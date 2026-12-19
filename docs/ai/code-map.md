@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2101 Rust files (998,235 lines) under `src/` and `crates/*/src/`; 218 JavaScript files (129,606 lines) under `web/`.
+2101 Rust files (998,316 lines) under `src/` and `crates/*/src/`; 218 JavaScript files (129,606 lines) under `web/`.
 
 ## Folders
 
@@ -1035,7 +1035,7 @@
 - `map_credit.rs` (104): THE MAP CREDIT, drawn by its own layer (whole-Earth maps rung 1, 2026-11-09; docs/design/whole-earth-maps.md section 11 and the finding docs/reference/findings/2026-11-08-whole-earth-map-data.md, i... Main items: visible, draw.
 - `mine_tasks.rs` (602): Tasks of my own ("Mine", docs/design/tasks.md rung 1, 2026-11-02; fixes BUG-217): the records, the merge, the notes to myself that carry them between my devices, and the encrypted file that keeps t... Main items: Record, MineTasks, is_id, new_id, wins, is_note, note_texts, pack_notes (+7 more).
 - `mod.rs` (1063): egui GUI system for the native desktop client. Main items: DonateAddress, PassphraseMode, ServerInfo, LauncherWhere, LauncherHome, GuiPage, GuiState, VERSION.
-- `navigation.rs` (1005): The top menu as data (docs/design/navigation.md, section 13; rung 1, 2026-11-03; rung 2, the desktop's two rows, the same day). Main items: Category, Item, Outside, Timings, Breadcrumb, Separator, MenuChapters, Chapter (+26 more).
+- `navigation.rs` (1023): The top menu as data (docs/design/navigation.md, section 13; rung 1, 2026-11-03; rung 2, the desktop's two rows, the same day). Main items: Category, Item, Outside, Timings, Breadcrumb, Separator, MenuChapters, Chapter (+27 more).
 - `notes_store.rs` (180): Your notes: the desktop Notes page's notes, kept encrypted on this device (kept since 2026-10-24, encrypted since 2026-12-17, BUG-533, GitHub issue 4). Main items: Keep, Save, ready, sync_at, save_if_changed_at, sync, save_if_changed.
 - `ops_registry.rs` (156): Server-owner action registry loader: `data/admin/ops_registry.json`, the data-driven map of EVERY admin/owner/moderator action and where it lives (this app, a /chat-command, a config file, or the V... Main items: OpsAction, OpsPlanned, OpsVpsOnly, OpsRegistry, surface_label, ops_registry, SURFACE_ORDER.
 - `org_door.rs` (865): The organisation door, rung 0 (2026-12-09; docs/reference/research/2026-12-08-org-round8/design.md, section 3, D1 to D5): the desktop's rules, with no socket, so each has a unit test (org_door_test... Main items: NotePass, Given, Held, Mark, DoorRecord, Gate, Row, Plan (+17 more).
@@ -1056,7 +1056,7 @@
 - `text_input.rs` (568): THE PHONE'S KEYBOARD, TYPED THROUGH A REAL TEXT CONNECTION (2026-12-04, BUG-461; docs/design/platforms.md rung A1 "The keyboard", android/README.md "The Java in the APK"). Main items: KeyboardText, Report, Ask, Bridge, utf16_to_char, char_to_utf16, events_between, key_events (+5 more).
 - `theme.rs` (1537): Theme system loaded from data/gui/theme.ron. Main items: Theme, translucent, unmultiplied, load_theme, default_theme.
 - `trade_types.rs` (81): The P2P trade value types (moved out of `state_types.rs` 2026-09-29, when an offer line gained the item id a finished trade moves, and that file was at its size budget). Main items: GuiTradeItem, GuiTrade.
-- `ui_snapshots.rs` (8864): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+2 more).
+- `ui_snapshots.rs` (8872): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+2 more).
 - `visible_area.rs` (327): The part of the window a person can see (2026-11-22, the phone; android/README.md, "What the code does differently on a phone"). Main items: CoveredPx, Covered, covered_px, in_points, before_frame, apply, covered, keep_in_view (+8 more).
 - `wake_view.rs` (40): What the death screen shows of where you can wake, and what it asked for (docs/design/game-setting-and-intro.md 5.6, rung 2, 2026-11-21). Main items: WakeEntry, WakeView.
 - `world_entry.rs` (94): Whether the person is in a world, and the world held still and quiet until they are (BUG-253, 2026-11-06).
@@ -1434,7 +1434,7 @@
 - `door.rs` (62): THE DOOR INTO THE WORLD (docs/design/navigation-redesign.md 13.14, 2026-12-15): with the four corners, a band along the slanted end of the bottom-left corner's section (Play's) with a door on it; p... Main items: band, draw.
 - `mod.rs` (498): THE MENU PAGE (docs/design/navigation-redesign.md section 4, rung 2, 2026-11-30): every page of the app in one list, from the operator's words on his phone: "Let's turn the main menu into a hamburg... Main items: open, take_return_focus, choose, phone_back, draw, group_heading, bar_choices.
 - `prefs.rs` (155): What a person chose about the top menu, and the room they last had open on each server (2026-11-30; docs/design/navigation-redesign.md sections 2, 4 and 10). Main items: TopBar, NavPrefs, top_bar, menu_bar_on, corners_on, separator_text, separator_id, remember_room (+2 more).
-- `realm_buttons.rs` (211): A CORNER'S PAGES AS BUTTONS (docs/design/navigation-redesign.md 13.18, 2026-12-18). Main items: Opens, pages, opens, popup_id, button_id, is_open, show, set_up_to_here.
+- `realm_buttons.rs` (237): A CORNER'S PAGES AS BUTTONS (docs/design/navigation-redesign.md 13.18, 2026-12-18). Main items: Opens, pages, opens, popup_id, button_id, is_open, show, set_up_to_here (+1 more).
 - `wip_badge.rs` (185): THE WIP BADGE (docs/design/navigation-redesign.md 13.11, 2026-12-14): with the four corners, the unfinished-software warning (gui/bottom_strip.rs) stands as a yellow band on the slanted end of the... Main items: shown, width, slant, band, is_open, open_for_snapshot, draw.
 - tests: `corners_tests.rs`, `menu_tests.rs`
 

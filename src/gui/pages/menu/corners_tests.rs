@@ -52,6 +52,28 @@ impl Drop for UpTo {
     }
 }
 
+/// Play holding `n` pages on this thread until dropped (realm_buttons.rs `play_holding`, put on the
+/// thread by navigation.rs `set_menu_here`): its own pages first, then Life's, so a test of a corner
+/// holding several pages stands whatever Play's lane leaves in it (one page, once Play holds all of
+/// Play).
+struct PlayHolding;
+impl PlayHolding {
+    fn at(n: usize) -> Self {
+        navigation::set_menu_here(Some(std::sync::Arc::new(super::super::realm_buttons::play_holding(n))));
+        PlayHolding
+    }
+}
+impl Drop for PlayHolding {
+    fn drop(&mut self) {
+        navigation::set_menu_here(None);
+    }
+}
+
+/// The page ids of the realm in `corner`, in the file's order.
+fn page_ids(menu: &navigation::Menu, corner: Corner) -> Vec<String> {
+    menu.realms.iter().find(|r| r.corner == corner).map(|r| r.groups.iter().flat_map(|g| g.items.iter().map(|b| b.id.clone())).collect()).unwrap_or_default()
+}
+
 /// A fresh state on `page` with the four corners chosen.
 fn on(page: GuiPage) -> GuiState {
     let mut state = GuiState::default();
@@ -129,7 +151,7 @@ fn every_page_sits_in_one_realm_and_each_realm_in_its_corner() {
     assert_eq!(realm(GuiPage::Settings, ""), Some("system"));
     assert_eq!(realm(GuiPage::Cheats, ""), Some("system"));
     assert_eq!(realm(GuiPage::RelayControl, ""), Some("system"), "the servers you run are System's");
-    assert_eq!(realm(GuiPage::Inventory, ""), Some("play"));
+    assert_eq!(realm(GuiPage::Play, ""), Some("play"), "the Play page is Play's (the one it keeps once it holds all of Play)");
     assert_eq!(realm(GuiPage::Chat, ""), Some("society"));
     assert_eq!(realm(GuiPage::Governance, ""), Some("society"));
     let (_, claude) = menu.realm_button(GuiPage::Dev, "claude").expect("a Dev part has a realm");
@@ -201,8 +223,14 @@ fn groups_and_pages_read_a_to_z_in_the_words_shown() {
 /// Back [[8.0 6.0] - [44.0 42.0]], Life [[0.0 0.0] - [80.9 48.0]]".
 #[test]
 fn the_corners_stand_in_the_corners_and_open_their_realm() {
-    // Every realm's table of contents (a realm holding few pages shows buttons instead: the next test).
+    // Every realm's table of contents (a realm holding few pages shows buttons instead: the next test),
+    // Play holding three pages so it has one to open.
     let _contents = UpTo::at(0);
+    let _play = PlayHolding::at(3);
+    let (held, other) = {
+        let menu = navigation::menu();
+        (page_ids(&menu, Corner::BottomLeft), page_ids(&menu, Corner::TopLeft).into_iter().next().expect("Life keeps a page"))
+    };
     let (ctx, mut theme, _p) = app();
     let mut state = on(GuiPage::Notes);
     settle(&ctx, &mut theme, &mut state);
@@ -224,8 +252,10 @@ fn the_corners_stand_in_the_corners_and_open_their_realm() {
     click(&ctx, &mut theme, &mut state, play.center());
     assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (GuiPage::Menu, Some("play")), "Play's corner opens its realm");
     settle(&ctx, &mut theme, &mut state);
-    assert!(drawn(&ctx, Id::unique(("menu_page_row", "inventory"))).is_some(), "Play's pages are listed");
-    assert!(drawn(&ctx, Id::unique(("menu_page_row", "wallet"))).is_none(), "and no other realm's");
+    for id in &held {
+        assert!(drawn(&ctx, Id::unique(("menu_page_row", id.as_str()))).is_some(), "Play's page {id} is listed");
+    }
+    assert!(drawn(&ctx, Id::unique(("menu_page_row", other.as_str()))).is_none(), "and no other realm's ({other})");
     assert!(drawn(&ctx, Id::unique("nav_back")).is_some(), "the bar stays over the Menu, its Back the Menu's");
     // Another corner switches the realm in place: Back still returns to Notes.
     click(&ctx, &mut theme, &mut state, society.center());
@@ -253,8 +283,8 @@ fn the_corners_stand_in_the_corners_and_open_their_realm() {
 
 /// A REALM HOLDING FEW PAGES SHOWS THEM AS BUTTONS BESIDE ITS CORNER (13.18, the operator,
 /// 2026-12-18: "just have two to four buttons on the play button. ... The Play directory feels
-/// excessive if we can get this down to 1-3 pages"). With a number that takes Play's pages in (the
-/// file's 4 is fewer than Play holds until its pages are cut down), a press on Play's corner leaves
+/// excessive if we can get this down to 1-3 pages"). With Play holding three pages (`PlayHolding`:
+/// Play's lane folds its own into one) and a number that takes them in, a press on Play's corner leaves
 /// the page where it is and shows Play's pages over the bottom bar, from the window's left edge, A
 /// to Z, each a finger tall, the corner lit while they show; a press on one opens it and closes the
 /// list; a press outside closes it, and so does Escape (the frame's nearest-popup close); from the
@@ -268,22 +298,19 @@ fn the_corners_stand_in_the_corners_and_open_their_realm() {
 fn a_realm_holding_few_pages_shows_them_as_buttons() {
     use super::super::realm_buttons::{self as rb, Opens};
     let (ctx, mut theme, _p) = app();
+    let _play = PlayHolding::at(3);
     let menu = navigation::menu();
-    let play = menu.realms.iter().find(|r| r.id == "play").expect("Play is a realm");
+    let play = menu.realms.iter().find(|r| r.corner == Corner::BottomLeft).expect("a realm in the bottom left");
+    let id = play.id.as_str();
     let pages = rb::pages(play);
-    {
-        let _file = UpTo::at(menu.file.realms.buttons_up_to);
-        if pages.len() > menu.file.realms.buttons_up_to {
-            assert_eq!(rb::opens(&menu, play), Opens::Contents, "Play holds {} pages, more than the file's {}: its table of contents", pages.len(), menu.file.realms.buttons_up_to);
-        }
-    }
+    assert_eq!(pages.len(), 3, "Play holds the three it was given");
     let _few = UpTo::at(pages.len());
-    let mut state = on(GuiPage::Inventory);
+    let mut state = on(GuiPage::Settings);
     settle(&ctx, &mut theme, &mut state);
-    let corner = drawn(&ctx, corner_id("play")).expect("Play's corner");
+    let corner = drawn(&ctx, corner_id(id)).expect("Play's corner");
     click(&ctx, &mut theme, &mut state, corner.center());
-    assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (GuiPage::Inventory, None), "the press leaves the page where it is: no table of contents");
-    assert!(egui::Popup::is_id_open(&ctx, rb::popup_id("play")), "Play's pages show beside its corner");
+    assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (GuiPage::Settings, None), "the press leaves the page where it is: no table of contents");
+    assert!(egui::Popup::is_id_open(&ctx, rb::popup_id(id)), "Play's pages show beside its corner");
     settle(&ctx, &mut theme, &mut state);
     let mut rows: Vec<(String, Rect)> = Vec::new();
     for b in &pages {
@@ -300,27 +327,28 @@ fn a_realm_holding_few_pages_shows_them_as_buttons() {
     assert_eq!(words, sorted, "A to Z, top to bottom");
     // A press outside closes it.
     click(&ctx, &mut theme, &mut state, Pos2::new(TV.x / 2.0, TV.y / 2.0));
-    assert!(!egui::Popup::is_id_open(&ctx, rb::popup_id("play")), "a press outside closes it");
+    assert!(!egui::Popup::is_id_open(&ctx, rb::popup_id(id)), "a press outside closes it");
     // Escape: the frame closes the nearest popup first (engine/frame_keys.rs).
     click(&ctx, &mut theme, &mut state, corner.center());
-    assert!(egui::Popup::is_id_open(&ctx, rb::popup_id("play")), "open again");
+    assert!(egui::Popup::is_id_open(&ctx, rb::popup_id(id)), "open again");
     assert!(crate::gui::history::close_popup(&ctx), "Escape finds it open");
     settle(&ctx, &mut theme, &mut state);
-    assert!(!egui::Popup::is_id_open(&ctx, rb::popup_id("play")), "and closes it");
+    assert!(!egui::Popup::is_id_open(&ctx, rb::popup_id(id)), "and closes it");
     // A press on a page opens it and closes the list.
     click(&ctx, &mut theme, &mut state, corner.center());
     settle(&ctx, &mut theme, &mut state);
-    let your_home = drawn(&ctx, rb::button_id("your_home")).expect("Your home's button");
-    click(&ctx, &mut theme, &mut state, your_home.center());
-    assert_eq!(state.shell.active_page, GuiPage::YourHome, "a press on a page opens it");
+    let pick = pages[0];
+    let at = drawn(&ctx, rb::button_id(&pick.id)).unwrap_or_else(|| panic!("{}'s button", pick.id));
+    click(&ctx, &mut theme, &mut state, at.center());
+    assert_eq!(state.shell.active_page, pick.page, "a press on {} opens it", pick.id);
     settle(&ctx, &mut theme, &mut state);
-    assert!(!egui::Popup::is_id_open(&ctx, rb::popup_id("play")), "and the list closes");
+    assert!(!egui::Popup::is_id_open(&ctx, rb::popup_id(id)), "and the list closes");
     // From the keyboard: Enter on the corner, and the keyboard goes on to the first page.
-    ctx.memory_mut(|m| m.request_focus(corner_id("play")));
+    ctx.memory_mut(|m| m.request_focus(corner_id(id)));
     settle(&ctx, &mut theme, &mut state);
     let enter = |pressed| egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
     frame(&ctx, &mut theme, &mut state, vec![enter(true), enter(false)]);
-    assert!(egui::Popup::is_id_open(&ctx, rb::popup_id("play")), "Enter opens the list");
+    assert!(egui::Popup::is_id_open(&ctx, rb::popup_id(id)), "Enter opens the list");
     settle(&ctx, &mut theme, &mut state);
     let first = pages.iter().min_by_key(|b| humanity_core::i18n::t_dyn(&b.label).to_lowercase()).expect("pages");
     assert_eq!(ctx.memory(|m| m.focused()), Some(rb::button_id(&first.id)), "the keyboard is on the first page, {}", first.id);
@@ -1227,9 +1255,10 @@ fn the_door_goes_straight_into_the_world() {
     click(&ctx, &mut theme, &mut state, at.center());
     assert_eq!(state.shell.active_page, GuiPage::None, "a press goes into the world");
     assert!(state.player.launcher_open_select, "with nothing played yet, through the character picker");
-    // Play's corner still opens Play's pages (its table of contents here; its buttons where it holds
-    // few, a_realm_holding_few_pages_shows_them_as_buttons).
+    // Play's corner still opens Play's pages (its table of contents here, holding three; its buttons
+    // where it holds few, a_realm_holding_few_pages_shows_them_as_buttons).
     let _contents = UpTo::at(0);
+    let _play = PlayHolding::at(3);
     let mut state = on(GuiPage::Notes);
     settle(&ctx, &mut theme, &mut state);
     click(&ctx, &mut theme, &mut state, play.center());

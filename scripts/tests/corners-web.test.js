@@ -17,7 +17,9 @@
 //  5. The door opens /download with the website's own hint (the world is in the desktop app).
 //  7. A realm holding few pages (realms.buttons_up_to, 13.18) shows them as buttons beside its
 //     corner, A to Z, the desktop-only ones saying so, the keyboard going on into them; one page
-//     opens at once; more keep the table of contents (Play's seven today).
+//     opens at once; more keep the table of contents. Play holds three for it (`playHolding`: its own
+//     pages first, then Life's), as the app's realm_buttons.rs `play_holding`: Play's lane folds its
+//     own pages into one, which opens at once.
 //  8. Life's section holds Back and Forward alone (13.19, the operator, 2026-12-18: "the life menu is
 //     still showing redundant buttons"): no Menu button and no path with the corners (the one-row bar
 //     keeps both), the arrows half as wide again as they are tall; the Menu's chapters close System's
@@ -53,6 +55,33 @@ const SETTINGS = 'humanity_settings';
 function made(shell, cls) {
   return shell.appended.filter((e) => String(e.className || '').split(/\s+/).includes(cls));
 }
+
+/**
+ * Play holding `n` pages, for a test of a corner holding several: an `edit` for loadShell that
+ * reshapes the realms shell.js was given (NAV_REALMS) before anything draws them. Its own pages first,
+ * A to Z, then Life's to make up the number, moved out of Life, as the app's realm_buttons.rs
+ * `play_holding`.
+ */
+function playHolding(n) {
+  function held(realms, count) {
+    var byWord = function (a, b) { return a.label.localeCompare(b.label); };
+    var pagesOf = function (r) { return [].concat.apply([], r.groups.map(function (g) { return g.items; })).sort(byWord); };
+    var play = realms.filter(function (r) { return r.corner === 'bottom_left'; })[0];
+    var life = realms.filter(function (r) { return r.corner === 'top_left'; })[0];
+    var own = pagesOf(play).slice(0, count);
+    var lent = pagesOf(life).slice(0, count - own.length);
+    life.groups.forEach(function (g) { g.items = g.items.filter(function (p) { return lent.indexOf(p) < 0; }); });
+    play.groups = [{ id: 'held', label: play.groups[0].label, key: play.groups[0].key, items: own.concat(lent) }];
+  }
+  return (src) => {
+    const at = /\n  var NAV_REALMS = \[[\s\S]*?\n  \];/;
+    assert.ok(at.test(src), 'shell.js declares NAV_REALMS where playHolding looks for it');
+    return src.replace(at, (whole) => whole + '\n  (' + held.toString() + ')(NAV_REALMS, ' + n + ');');
+  };
+}
+
+/** The shell's own number of pages shown as buttons, `n` in place of the file's. */
+const upTo = (n) => (src) => src.replace(/var NAV_REALM_BUTTONS_UP_TO = \d+;/, 'var NAV_REALM_BUTTONS_UP_TO = ' + n + ';');
 
 /** A computer's page with the corners chosen (the desktop's spelling, as config.json keeps it). */
 function cornersOn(opts = {}) {
@@ -154,8 +183,8 @@ function press(el, keys) {
 /**
  * A REALM HOLDING FEW PAGES SHOWS THEM AS BUTTONS BESIDE ITS CORNER (13.18, the operator, 2026-12-18:
  * "just have two to four buttons on the play button"). The number is the file's, written in by
- * gen-navigation.js; Play's seven website pages today are more, so its corner keeps its table of
- * contents. With a number that takes them in, a press shows them beside the corner, over the bottom
+ * gen-navigation.js. With Play holding three pages (`playHolding`) and a number that takes them in,
+ * a press shows them beside the corner, over the bottom
  * bar, A to Z, desktop-only pages saying so, and from the keyboard the first takes it. One page opens
  * at once. Seen red 2026-12-18 on the shell without its realm buttons: "the file's number is written
  * in" (NAV_REALM_BUTTONS_UP_TO undefined).
@@ -164,15 +193,14 @@ test('a realm holding few pages shows them as buttons beside its corner', () => 
   const shipped = cornersOn({ path: '/notes' });
   assert.strictEqual(shipped.ctx.hosNav.realmButtonsUpTo, NAV.realms.buttons_up_to, 'the file\'s number is written in');
   const playCorner = (shell) => made(shell, 'hos-corner').find((c) => c.attrs['data-corner'] === 'bottom_left');
-  const play = shipped.ctx.hosNav.realms.find((r) => r.id === 'play');
-  const count = play.groups.reduce((n, g) => n + g.items.length, 0);
-  if (count > NAV.realms.buttons_up_to) {
-    assert.strictEqual(playCorner(shipped).attrs['aria-haspopup'], undefined, 'Play holds ' + count + ' pages: its table of contents, as before');
-    press(playCorner(shipped));
-    assert.ok(String(shipped.ctx.location.href).endsWith('/menu#play'), 'a press opens Play\'s table of contents');
-  }
-  // A number that takes Play's pages in.
-  const few = cornersOn({ path: '/inventory', edit: (s) => s.replace(/var NAV_REALM_BUTTONS_UP_TO = \d+;/, 'var NAV_REALM_BUTTONS_UP_TO = ' + count + ';') });
+  // Play holding three, and a number that takes them in.
+  const three = (src) => upTo(3)(playHolding(3)(src));
+  const play = cornersOn({ path: '/notes', edit: three }).ctx.hosNav.realms.find((r) => r.corner === 'bottom_left');
+  const pages = play.groups.flatMap((g) => g.items);
+  assert.strictEqual(pages.length, 3, 'Play holds the three it was given');
+  const onScreen = pages.find((p) => !p.desktop && p.href !== '/download') || pages.find((p) => !p.desktop);
+  const here = onScreen ? onScreen.href : '/notes';
+  const few = cornersOn({ path: here, edit: three });
   const corner = playCorner(few);
   assert.strictEqual(corner.attrs['aria-haspopup'], 'true', 'said to a screen reader as opening a list');
   assert.strictEqual(corner.attrs['aria-expanded'], 'false', 'closed until pressed');
@@ -180,11 +208,10 @@ test('a realm holding few pages shows them as buttons beside its corner', () => 
   assert.ok(ev.prevented && ev.stopped, 'the press opens the list, not the table of contents');
   const pop = made(few, 'hos-realm-pop').pop();
   assert.ok(pop && pop.hidden === false, 'the list is open');
-  assert.strictEqual(pop.attrs['data-realm'], 'play');
+  assert.strictEqual(pop.attrs['data-realm'], play.id);
   assert.strictEqual(corner.attrs['aria-expanded'], 'true', 'said open');
   assert.ok(pop.style.bottom && pop.style.left, 'over the bottom bar, along the window\'s left edge: ' + JSON.stringify(pop.style));
   const items = made(few, 'hos-realm-pop-item');
-  const pages = play.groups.flatMap((g) => g.items);
   assert.strictEqual(items.length, pages.length, 'every page of Play, once');
   const words = items.map((i) => i.attrs['data-tip']);
   assert.deepStrictEqual(words, words.slice().sort((a, b) => a.localeCompare(b)), 'A to Z: ' + words.join(', '));
@@ -193,7 +220,8 @@ test('a realm holding few pages shows them as buttons beside its corner', () => 
     assert.ok(p, i.attrs['data-tip'] + ' is one of Play\'s pages');
     assert.strictEqual(i.attrs.href, p.href, i.attrs['data-tip'] + ' opens its page');
     assert.strictEqual(i.attrs['data-tip-desc'], p.desktop ? t('nav.in_desktop_app_hint') : t(p.hintKey), i.attrs['data-tip'] + ': its hint');
-    assert.strictEqual(i.attrs['aria-current'] === 'page', p.href === '/inventory', i.attrs['data-tip'] + ': marked only as the page on screen');
+    // A desktop-only page opens /download, which is no page of its own (shell.js marks only a website page).
+    assert.strictEqual(i.attrs['aria-current'] === 'page', !p.desktop && p.href === here, i.attrs['data-tip'] + ': marked only as the page on screen');
   }
   const where = made(few, 'hos-realm-pop-where');
   assert.strictEqual(where.length, pages.filter((p) => p.desktop).length, 'each desktop-only page says where it is');
@@ -202,9 +230,9 @@ test('a realm holding few pages shows them as buttons beside its corner', () => 
   assert.strictEqual(few.ctx.hosNav.realmOpens(one).kind, 'page', 'one page: at once');
   assert.strictEqual(few.ctx.hosNav.realmOpens({ groups: [] }).kind, 'contents', 'none: the table of contents');
   // Whatever the number (2026-12-19): one page still opens at once with buttons off.
-  const off = cornersOn({ path: '/notes', edit: (s) => s.replace(/var NAV_REALM_BUTTONS_UP_TO = \d+;/, 'var NAV_REALM_BUTTONS_UP_TO = 0;') });
+  const off = cornersOn({ path: '/notes', edit: (src) => upTo(0)(playHolding(3)(src)) });
   assert.strictEqual(off.ctx.hosNav.realmOpens(one).kind, 'page', 'one page: at once, the number 0');
-  assert.strictEqual(off.ctx.hosNav.realmOpens(off.ctx.hosNav.realms.find((r) => r.id === 'play')).kind, 'contents', 'the number 0: more than one page keeps the table of contents');
+  assert.strictEqual(off.ctx.hosNav.realmOpens(off.ctx.hosNav.realms.find((r) => r.corner === 'bottom_left')).kind, 'contents', 'the number 0: more than one page keeps the table of contents');
 });
 
 test('Life\'s section holds Back and Forward alone, and System holds the Menu\'s chapters', () => {

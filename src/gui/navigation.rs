@@ -961,9 +961,27 @@ fn desktop_rows(file: &File) -> Result<Vec<NavCategory>, String> {
 /// The menu read, shared by every frame until [`reload`] replaces it.
 static MENU: RwLock<Option<Arc<Menu>>> = RwLock::new(None);
 
+// A test's own menu, on its own thread (realm_buttons.rs `play_holding`): a realm shaped as the
+// test needs, whatever the shipped file holds today, without touching the process's menu the other
+// tests read at the same time.
+#[cfg(test)]
+thread_local! {
+    static MENU_HERE: std::cell::RefCell<Option<Arc<Menu>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Use `m` in place of the menu on this thread (None: the process's again).
+#[cfg(test)]
+pub(crate) fn set_menu_here(m: Option<Arc<Menu>>) {
+    MENU_HERE.with(|c| *c.borrow_mut() = m);
+}
+
 /// The menu: read from the data folder the first time it is asked for, then the same until the
 /// file is saved again ([`reload`]).
 pub fn menu() -> Arc<Menu> {
+    #[cfg(test)]
+    if let Some(m) = MENU_HERE.with(|c| c.borrow().clone()) {
+        return m;
+    }
     if let Some(m) = MENU.read().unwrap_or_else(|e| e.into_inner()).as_ref() {
         return m.clone();
     }

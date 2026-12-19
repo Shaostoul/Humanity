@@ -8704,20 +8704,28 @@ fn snapshot_corners_wip() {
     });
 }
 
-/// Play's pages as buttons beside its corner (navigation-redesign.md 13.18), over Inventory on the TV:
-/// the list open over the bottom bar, A to Z, Inventory marked in Play's green. The file's
-/// `buttons_up_to` is fewer than Play's pages until they are cut down, so the snapshot uses its
-/// own number on its thread (realm_buttons.rs `set_up_to_here`).
+/// Play's pages as buttons beside its corner (navigation-redesign.md 13.18), over the first of them on
+/// the TV: the list open over the bottom bar, A to Z, the page on screen marked in Play's green. Play
+/// holds four on the snapshot's thread (`play_holding`), and its number takes them in whatever the
+/// file says (realm_buttons.rs `set_up_to_here`).
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners_play_buttons() {
+    use crate::gui::navigation::{self, Corner};
     use crate::gui::pages::menu::realm_buttons;
+    // Play holding four (the file's number as it comes), its own pages first: Play's lane folds them
+    // into one page, which opens at once and shows no buttons (realm_buttons.rs `play_holding`).
+    let held = realm_buttons::play_holding(4);
+    let play = held.realms.iter().find(|r| r.corner == Corner::BottomLeft).expect("Play");
+    let (id, under) = (play.id.clone(), play.groups[0].items[0].page);
+    navigation::set_menu_here(Some(std::sync::Arc::new(held)));
     realm_buttons::set_up_to_here(Some(16));
     render_page_png("corners_play_buttons", 2560, 1440, |ctx, theme, state| {
-        egui::Popup::open_id(ctx, realm_buttons::popup_id("play"));
-        corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Inventory, None)
+        egui::Popup::open_id(ctx, realm_buttons::popup_id(&id));
+        corners_frame_on(ctx, theme, state, under, None)
     });
     realm_buttons::set_up_to_here(None);
+    navigation::set_menu_here(None);
 }
 
 /// The four corners with their words slanted at 45 degrees (`"label_style": "diagonal"`, question 1

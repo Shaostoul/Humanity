@@ -1536,8 +1536,13 @@ Checked against the code 2026-12-18: `src/gui/pages/menu/realm_buttons.rs` (`Ope
 `scripts/gen-navigation.js` (`webRealms`, `block`).
 
 Tests: `corners_tests.rs` `a_realm_holding_few_pages_shows_them_as_buttons` (and the two tests that
-press Play's corner for its table of contents hold the number at 0, so they keep working as Play
-shrinks); `scripts/tests/corners-web.test.js` 7.
+press Play's corner for its table of contents hold the number at 0); `scripts/tests/corners-web.test.js`
+7. All of them, and the `corners_play_buttons` snapshot, give Play its own number of pages on the
+test's thread (2026-12-19: realm_buttons.rs `play_holding` through navigation.rs `set_menu_here`;
+the website test's `playHolding`): Play's own pages first, then Life's. Once Play holds only the Play
+page, the shipped file's Play opens at once and these still test a corner holding several. Checked
+with Play cut to its one page in a scratch copy of the file (the native menu tests) and of the
+website's shell (the old website test failed there, the new one passes).
 
 ### 13.19 The top left says each thing once: Back and Forward beside Life (operator, 2026-12-18; built the same day)
 

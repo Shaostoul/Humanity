@@ -204,6 +204,32 @@ fn up_to_here() -> Option<usize> {
     UP_TO_HERE.with(|c| c.get())
 }
 
+/// The shipped menu with the bottom-left corner's realm (Play) holding exactly `n` pages, for a test
+/// or a snapshot of a corner holding several (navigation.rs `set_menu_here` puts it on the thread):
+/// its own pages first, A to Z, then Life's to make up the number, moved out of Life. Play's lane
+/// folds its pages into the Play page (one page, which opens at once), and Life keeps many real
+/// pages, so a test written against this does not hang on how many Play holds today.
+#[cfg(test)]
+pub(crate) fn play_holding(n: usize) -> Menu {
+    use crate::gui::navigation::NavGroup;
+    let mut m = (*crate::gui::navigation::menu()).clone();
+    let play = m.realms.iter().position(|r| r.corner == Corner::BottomLeft).expect("a realm in the bottom left");
+    let life = m.realms.iter().position(|r| r.corner == Corner::TopLeft).expect("a realm in the top left");
+    let real = |r: &NavRealm| -> Vec<NavButton> {
+        corners::sorted(r).into_iter().flat_map(|(_, items)| items).filter(|b| b.page != crate::gui::GuiPage::None).cloned().collect()
+    };
+    let mut held: Vec<NavButton> = real(&m.realms[play]).into_iter().take(n).collect();
+    let lent: Vec<NavButton> = real(&m.realms[life]).into_iter().take(n - held.len()).collect();
+    for g in &mut m.realms[life].groups {
+        g.items.retain(|b| !lent.iter().any(|x| x.id == b.id));
+    }
+    held.extend(lent);
+    assert_eq!(held.len(), n, "Play and Life hold {n} pages between them");
+    let label = m.realms[play].groups.first().map(|g| g.label.clone()).unwrap_or_default();
+    m.realms[play].groups = vec![NavGroup { id: "held".into(), label, items: held }];
+    m
+}
+
 #[cfg(not(test))]
 fn up_to_here() -> Option<usize> {
     None
