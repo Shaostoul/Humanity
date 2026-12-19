@@ -23,6 +23,14 @@ multiply them by 2.49; per ring and per train they stand. **And there is no home
 plan question 34): a ship is measured by its material's widest ring and what it holds (section 13,
 on the new plot). The ten-ring train below stays as a worked example.
 
+**Since 2026-12-19 ring D is removed** (master plan 1.14): "Let's just remove the odd one. We want to
+stick with the latest calculations/designs for max size. Let's start with just the steel ship, to
+save us time getting the other bits to work." The standard ring is the widest steel ring of section
+13: 2,286 m in radius, 2,670 m long, 17,055 homes, a turn every 96 s. The steel ship (two of them
+between two discs 4.7 km across) holds 34,110 homes, weighs 1.12 Gt and takes 1,124 TWh, 33 GWh a
+home; one more steel ring is 334 Mt and 471 TWh, so the yard builds one in a 365-day leg on 54 GW.
+The ring D figures in sections 1 to 12 and 14 stay as the record and as worked examples.
+
 **Corrected the same day** after an independent check re-derived every figure. Most held: the homes,
 spin, hull thicknesses, self-supporting limits, masses, spin-up, the thrust table, the light figures,
 the doses and the jump. The ones that did not, and what changed:

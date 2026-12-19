@@ -45,6 +45,10 @@ whose scripts this generator ports to Rust.
   not a new page.
 - **The player's home defaults onto the 1,000,000 colony module** (the operator, 2026-12-16: "so
   it looks as grand as possible"; master plan 1.10). So the 3D rungs build that ring first (section 9).
+  *Since 2026-12-19* (master plan 1.14, "Let's start with just the steel ship"): the player's home
+  moves to the steel ship, two counter-turning S690QL steel rings 2,286 m in radius and 2,670 m long
+  (17,055 homes each on 1.12's 34 x 55 m plots) between two discs 4.7 km across, and the other
+  material ships follow once it works. The rebuild is this lane's next work.
 - **Rung 0 needs no renderer and no game boot:** the generator plus a 2-D side-view lineup drawn
   by the Maps page. Rung 0 can be dispatched now. The 3D rungs follow ship-geometry's rungs.
 

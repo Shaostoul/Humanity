@@ -130,10 +130,11 @@ cheap material where nothing does.**
 
 ## Where the fleet's rings sit
 
-The fleet's own rings are 15.5 km across, built of carbon fibre: far inside what carbon fibre can
-do, so their walls stay thin and light. Each holds about 40,000 homes. They turn once every three
-minutes, gently enough that walking feels almost exactly like walking on Earth. A carbon ring could be five times as big, but
-every home on it would cost far more to build.
+The fleet starts with the steel ship: two steel rings, each as big as steel can reasonably make it,
+4.6 km across and 2.7 km long, turning opposite ways between two still discs. Together they hold
+34,110 homes. Each ring turns once every 96 seconds, and its wall is 54 cm of steel. Steel makes the
+cheapest homes in the lineup, and the rest of it, up to the carbon fibre giants, follows once the
+steel ship works.
 
 ## Where the numbers come from
 

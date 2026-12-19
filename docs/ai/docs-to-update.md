@@ -651,3 +651,8 @@ The design is `docs/design/base-service.md`; check what is built against the cod
   of date: `docs/FEATURES.md`'s homestead line ("one person on one 21 x 34 m cell"),
   `docs/user/creating/ship-and-home.md` if it gives the cell's size, and the in-app help for the
   plot and the hangar.
+- **The player's home moves to the steel ship** (decided 2026-12-19, the master plan's 1.14; ring D
+  removed). The game still builds the 1,000,000 module ring (7,765 x 9,318 m) until the generator's
+  lane rebuilds. When it lands, these go out of date: `docs/design/ship-generator.md`'s status and
+  its five orders, `docs/STATUS.md`'s ship generator row, `docs/FEATURES.md`'s lines on the
+  1,000,000 module as the player's ship, and the in-app help that names the ring's size.

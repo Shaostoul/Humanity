@@ -97,8 +97,10 @@ the entire homestead and start fresh to make sure we get all the weird artifacts
   yet a ramp). So the floors stay fixed: no gimbals, no tilting decks (3.14). Between manoeuvres
   the spine is weightless and the drum a plain 1 g.
   Since 2026-12-18 those are caps, not pushes: no drive can push the trains that hard (3.22.5).
-- **The fleet as a train** (2026-12-18, Proposal, 3.22). One standard ring, 7,765 m in radius and
-  1,878 m wide, 40,420 homes on the 34 x 55 m plot (1.12); no homes target, a ship holds what its rings hold (1.13). The rings ride a still spine like train
+- **The fleet as a train** (2026-12-18, Proposal, 3.22). Since 1.14 the standard ring is the widest
+  steel ring, 2,286 m in radius and 2,670 m long, 17,055 homes on the 34 x 55 m plot (1.12), and the
+  steel ship (two of them between two discs) is built first; ring D is removed, and there is no
+  homes target (1.13). The rings ride a still spine like train
   cars between two still discs, and the discs are the spaceships: they build the rings, pull the
   train, and hold the docks, the still homes, the main hub and the jump. Discs and collars shield
   the ends, so every roof is clear glass, and the rings are bare (decided 2026-12-19, question 31):
@@ -431,7 +433,7 @@ His words, after 3.20:
 - **The procedural ships of every size are built after the usage reset of 2026-12-17,** from
   [ship-generator.md](ship-generator.md).
 - **The player's home defaults onto the 1,000,000 colony module** (3.20), "so it looks as grand as
-  possible". The module rides in the fleet's train as a car (3.19.4), so the story holds. Drum 1
+  possible". *Since 2026-12-19* (1.14) it is on the steel ship instead. The module rides in the fleet's train as a car (3.19.4), so the story holds. Drum 1
   stays in the plan.
 - **Open: a roof close to the floor instead of flat end caps, at the larger sizes.** It would be
   ribbed glass, never one smooth sheet, and the ribs would also carry the repair crews. Being sized
@@ -477,7 +479,8 @@ Asked which house goes with it, he chose "34 x 55 house (Recommended)".
 - **What it changes** (derived, colony-any-size.js's grid: four plots a block round the ring, row
   pairs of 74 m):
   - Ring D holds **40,420 homes** (100,595 on the 21 x 34 m cell), 2,267 m2 of floor a home, and
-    its energy is **172 GWh a home** (69).
+    its energy is **172 GWh a home** (69). (Ring D is removed since 1.14; the steel ring holds
+    17,055, 2,248 m2 a home.)
   - A million homes would take 25 standard rings; since 1.13 there is no homes target.
   - The allotment of 1.11 gives a home's share of the floor 2,267 t at 1 t/m2; the berth stays 100 t.
   - Per-home figures elsewhere in this plan and in the fleet-train research were worked for the
@@ -503,8 +506,37 @@ His words, after question 34 asked whether a million homes take 26 standard ring
   at 32 GWh, the most homes for the least energy if its molybdenum is found (not counted).
 - **The 100,000-a-ring and million-a-train goals are dropped,** and question 34 with them. The
   player's home stays on the grandest ship (1.10).
-- **Still open: which ring the fleet itself builds** (question 23, recommending ring D: 7,765 m in
-  radius, carbon, 40,420 homes at 172 GWh a home). Ring D is no material's widest ring.
+- **Which ring the fleet itself builds** was left open here (question 23); 1.14 settles it: ring D,
+  no material's widest ring, is removed, and the steel ship comes first.
+
+### 1.14 Decided 2026-12-19: ring D is removed; the steel ship comes first, and the player's home is on it
+
+His words, after ring D was set beside the widest steel, maraging steel and carbon rings:
+
+> "Let's just remove the odd one. We want to stick with the latest calculations/designs for max
+> size. Let's start with just the steel ship, to save us time getting the other bits to work."
+
+- **Ring D is removed** (question 23 closed), and every ring is its material's widest (1.13). The
+  1,000,000 module ring the game builds today (7,765 x 9,318 m, 1.10, 3.22.3's ring C) is no
+  max-size design either: the steel ship replaces it as the player's home ship.
+- **The steel ship** (derived, `material-rings.js`; S690QL steel, 3.22.14):
+  - Two counter-turning rings, each 4,571 m across at the floor (2,286 m in radius, the hull
+    2,306 m) and 2,670 m long along the axis (36 row pairs).
+  - 1 g at the floor, a turn every 96 s (0.63 rpm), the rim at 151 m/s; walking feels a sideways
+    pull of 1.9% of g.
+  - The hull 544 mm of S690QL steel, 4.27 t/m2, weighing as much as what it carries.
+  - The homes: 252 plots round the ring (63 blocks of four), 36 row pairs, 17,055 homes a ring and
+    34,110 the pair, 2,248 m2 of floor a home, so 1.11's allotment is 2,248 t a home. The 55 x 55 m
+    hangars on the deck below (1.12); the rings bare (1.11).
+  - The two discs (3.22.5) 4.7 km across, a 120 m collar between the rings, 5.5 km long in all.
+  - 1.12 Gt (rings 0.67, discs and collar 0.45) and 1,124 TWh, 33 GWh a home.
+  - If the train grows a ring a leg (3.22), one more steel ring is 334 Mt and 471 TWh: the yard
+    builds it in a 365-day leg on 54 GW, where ring D needed 0.79 TW.
+- **One working before many:** the other seven ships of 3.22.14's lineup follow once the steel ship
+  and its homes work.
+- **What follows, in the generator's lane:** the steel ship's order, the ring's radius and length,
+  the discs at 4.7 km, and the player's home moved onto it. Ring D's per-ring and per-train figures
+  in 3.22 and the fleet-train research stay as worked examples.
 
 ## 2. Where the pieces disagree, and how this plan settles them
 
@@ -2370,8 +2402,9 @@ In order, verbatim:
 
 - **One standard ring**, 7,765 m in radius (the ring the player's home stands on now) and 1,878 m
   wide (39 row pairs): about 100,000 homes on the 21 x 34 m cell, a city a ring, ten to a million.
-  *Since 2026-12-19* the home is 34 x 55 m (1.12): 40,420 homes a ring, and there is no homes
-  target (1.13).
+  *Since 2026-12-19* the home is 34 x 55 m (1.12), there is no homes target (1.13), and ring D is
+  removed: the standard ring is the widest steel ring, 2,286 m in radius and 2,670 m long, 17,055
+  homes, and the steel ship is built first (1.14).
 - **Rings ride a still spine like train cars**, in counter-turning pairs, with a still disc at each
   end. The discs' faces, reaching past their rims to skirts over the end rings, and collars over
   the gaps carry the end shielding, so every roof is clear glass holding only air. The rings are
@@ -2398,6 +2431,9 @@ In order, verbatim:
   the caps the floors are built to.
 
 #### 3.22.3 The standard ring
+
+*Since 2026-12-19* (1.14) ring D is removed and the standard ring is the widest steel ring
+(3.22.14). This section is kept as the record of how ring D was chosen.
 
 His "Rings could be fixed radius/thickness". The radius sets the spin, the hull and the disc. The
 width along the axis sets the homes and the work. The thickness (deck, underside, floor zone, hull)
@@ -2908,7 +2944,7 @@ nanotube composite, a what-if, about 159 km.) Until 1.13 this table fitted each 
 - **Strong, light material where the spin pulls; cheap material where nothing does.** At the widest
   the rings take most of the energy, so steel cap frames save the carbon ship only 4%; on a narrow
   ring they saved it sevenfold.
-- **Against ring D** (question 23): steel at its own ceiling costs about a fifth of ring D's energy
+- **Against ring D** (question 23; ring D removed since 1.14): steel at its own ceiling costs about a fifth of ring D's energy
   a home (33 GWh against 172), if steel's 2 kWh/kg (a judgement) holds and its alloying elements are found in asteroid
   metal, and it means a ring 4.6 km across at 0.63 rpm instead of 1.10's grand one.
 
@@ -2952,7 +2988,8 @@ and `mass-per-home.js`.
 **Today a home's share of the 10-ring train weighs 9,433 t:** shield water 4,464, soil 1,457, the
 steel deck 1,251, buildings and everything in them 911, the discs' frames and machinery 573, the hull
 402, the roof 298, air 76 (derived). *Since 2026-12-19* (1.12) a home's share is 2.49 times each
-figure, on 2,267 m2 of floor; the allotment of 1 t/m2 above the soil is then 2,267 t a home.
+figure, on 2,267 m2 of floor; the allotment of 1 t/m2 above the soil is then 2,267 t a home (2,248 t on
+the steel ship's 2,248 m2, 1.14).
 
 **Thirds by mass do not fit.** Most of the train is none of the three (shield water, soil and air are
 64%); the structure is not a choice, since the hull follows what the floor carries; and a mobile third
@@ -3384,7 +3421,9 @@ settled, one marked OPEN keeps its recommendation until he answers.
       roof is clear glass holding only air, and its vaults turn to run round the ring (3.22.11).
       The roof is then no longer the radiator; the hull's outer skin is (3.22.9).
 23. **The standard ring** (new, 2026-12-18, after his "Rings could be fixed radius/thickness").
-    OPEN. *Recommendation* (3.22.3):
+    **DECIDED 2026-12-19: ring D is removed; the standard ring is the widest steel ring, and the
+    steel ship is built first** (1.14). His words: "Let's just remove the odd one. We want to stick
+    with the latest calculations/designs for max size." What was recommended, kept for the record (3.22.3):
     - **The ring:** 7,765 m in radius and 1,878 m wide (39 row pairs), with 3.20.2's cross-section:
       about 100,000 homes, a city a ring. Ten make a million. (40,420 homes since the 34 x 55 m
       home, 1.12; no homes target since 1.13. Ring D is no material's widest ring: of 3.22.14's
@@ -3477,7 +3516,8 @@ settled, one marked OPEN keeps its recommendation until he answers.
 32. **One mothership per material** (new, 2026-12-19). His words:
     > "What if we design a mothership cap and ring our of the different materials. Like this one is steel. This one is titanium. This one is carbon fiber. Etc. Just aim for the reasonably largest they should be in diameter. Maybe the thickness could be variable to fit capacity numbers. That way everyone gets to learn the science behind it all."
 
-    OPEN. *Recommendation* (3.22.14):
+    OPEN. *Recommendation* (3.22.14; since 1.14 the steel ship is built first and the others follow
+    once it works):
     - **Eight ships,** one each of S690QL steel, aluminium, basalt, titanium, maraging steel, aramid
       and the two carbon fibres, each pair of rings as wide across as a rope of its material could
       hang (4.6 km for steel to 113.5 km for T1100G carbon), where its hull weighs what it carries.
