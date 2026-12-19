@@ -16,7 +16,7 @@ use std::path::PathBuf;
 #[cfg(test)]
 pub(crate) mod wgsl_eval;
 
-/// The megashader's SOURCE PARTS (v0.973, docs/design/shader-organization.md):
+/// The megashader's SOURCE PARTS (v0.973, docs/design/materials-and-pipelines.md):
 /// contiguous numbered slices of the former pbr_simple.wgsl, concatenated in
 /// name order into the ONE module every PBR pipeline compiles. The split is
 /// file-level organization only - the assembled source is byte-identical to

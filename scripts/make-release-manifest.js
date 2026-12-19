@@ -8,7 +8,7 @@
 // .tar.gz bundles) from <dir>, computes each one's SHA-256 + size, and writes
 // release-manifest.json in the repo root. The operator then signs that file
 // with `HumanityOS --sign-release release-manifest.json` (hybrid Ed25519 +
-// Dilithium3) and uploads both to the GitHub release. See docs/release-signing.md.
+// Dilithium3) and uploads both to the GitHub release. See docs/admin/release-signing.md.
 //
 // The manifest covers exactly the asset NAMES the updater's find_platform_asset
 // looks for, so the hash check in src/release_update.rs lines up, and the phone

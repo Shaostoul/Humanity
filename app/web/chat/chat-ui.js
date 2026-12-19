@@ -2096,7 +2096,8 @@ var federatedRetryMs = 30000;
   // parity design. Runtime move (vs HTML cut-paste) keeps it reversible
   // and preserves every studio control's id/handler, the element just
   // changes parent. Mirrors how initUnifiedLeftSidebar restructures the
-  // left rail. See docs/design/web-native-parity.md + studio-streaming.md.
+  // left rail. See docs/design/web-native-parity.md and docs/design/studio-watch.md ("The first
+  // vision (2026-05-20)").
   function relocateStudioToRightRail() {
     const studio = document.getElementById('stream-studio-panel');
     const rightRail = document.getElementById('right-sidebar');
