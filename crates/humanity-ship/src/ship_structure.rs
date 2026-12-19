@@ -3468,7 +3468,7 @@ mod plot_handout_tests {
         let o = commons.origin_vec();
         let (lo, hi) = (o, o + Vec3::new(commons.body.width, commons.body.height, commons.body.depth));
         assert!(g.cmpge(lo).all() && g.cmple(hi).all(), "guest spawn {g:?} is outside the Commons {lo:?}..{hi:?}");
-        assert_eq!(plots.ship_id, "colony_1m", "the world ship drums.ron names");
+        assert_eq!(plots.ship_id, "steel_ship", "the world ship drums.ron names");
     }
 
     /// The player's own door, as the game sends it (`home_arrival_local`), arrives on any plot

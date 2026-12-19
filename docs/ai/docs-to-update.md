@@ -27,6 +27,27 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-19, "The steel ship is the world ship, on the 34 x 55 m plot" (master plan 1.12 and 1.14)
+
+- **What changed:** the ship you live on is the steel ship: two bare rings of S690QL steel, each
+  4.6 km across at the floor and 2,670 m long, 17,055 homes a ring, a turn every 96 s
+  (`data/ship/orders/steel_ship.ron`, `world_ship` in `data/ship/drums.ron`). Every home's plot
+  is 34 m along the ship and 55 m round it (`gen_rules.ron`'s grid), so the row of every size
+  (Z, F9) shows the steel ship beside the older orders, and the colony sizes that name their homes
+  are wider (the 1,000,000 module 24 km across). A ring is now as long as its whole row pairs. The
+  order form on Compare ships has a third shield choice, "None on the rings". The glass roof's
+  vaults span a block of four plots (225 m on the steel ship), its ribs and columns sized for it.
+  The vantages `zones-steel-ship-floor`, `looks-steel-ship-floor` and `zones-steel-ship-half`
+  replace the 1,000,000 module's floor views. Updated in the same change:
+  `docs/user/creating/ship-and-home.md` (the plot, the shield choice, the field values),
+  `docs/design/ship-generator.md`, `docs/design/home-grid.md`'s status,
+  `docs/design/home-and-ship-structure.md` and a new `docs/FEATURES.md` entry.
+- **Out of date:** any guide, help page or Library text that calls the home ship the 1,000,000
+  module, a plot "21 by 34 metres" or a cell "34 m round": grep `docs/`, `data/help/` and
+  `data/library/` for "1,000,000", "21 x 34", "21 by 34" and "colony_1m". The master plan's 1.14
+  "What follows, in the generator's lane" is built (the steel ship's order, its ring and the home on
+  it; the discs are still to come).
+
 ### 2026-12-19, Play reflows to as many columns as fit
 
 What a person sees: a Play page narrower than his TV no longer drops to one column at a time. It

@@ -2983,17 +2983,22 @@ mod tests {
         let path = plots_db("interacted");
         let (state, port, server) = relay_on(&path).await;
         let (mut a, a_key) = bind_socket(&state, port, [111u8; 32], Some("TalkA"), 1).await;
-        let (mut b, _) = bind_socket(&state, port, [112u8; 32], Some("SeeB"), 1).await;
+        let (mut b, b_key) = bind_socket(&state, port, [112u8; 32], Some("SeeB"), 1).await;
         let (mut chat, _) = bind_socket(&state, port, [113u8; 32], Some("OnlyChatC"), 1).await;
         welcome_after_join(&mut a, "TalkA").await;
         welcome_after_join(&mut b, "SeeB").await;
-        // Stand A beside a crew member, in the relay's own world (nothing walks there).
+        // Stand A beside a crew member, in the relay's own world (nothing walks there), and B 20 m
+        // off, in view (since 2026-12-19 the plots stand 74 m apart, and B's own plot, where B
+        // arrives, is out of view of the crew in the shared places).
         let crew = {
             let mut w = state.game_world.write().await;
             let (crew_id, at) = w.entities.iter().find(|(_, e)| e.components.get("chore_agent").is_some() && e.components.get("interactable").and_then(|i| i.as_bool()) == Some(true)).map(|(id, e)| (*id, e.position)).expect("a crew member");
             let id = w.find_player_entity(&a_key).expect("A in the world");
             w.update_position(id, [at[0] + 1.0, at[1], at[2]], [0.0, 0.0, 0.0, 1.0]);
+            let bid = w.find_player_entity(&b_key).expect("B in the world");
+            w.update_position(bid, [at[0] + 20.0, at[1], at[2]], [0.0, 0.0, 0.0, 1.0]);
             w.rejudge_view(id);
+            w.rejudge_view(bid);
             crew_id
         };
         let _ = game_messages_for(&mut chat, 200).await;
@@ -5369,7 +5374,8 @@ mod tests {
             ("a furnace", build_msg(7, "plot:p1", "furnace", [10.0, 0.0, 16.0], 0), "not_shared", "Furnace"),
             ("a planet site", build_msg(8, "site:moon-1", "wood_foundation", [16.0, 0.0, 16.0], 0), "bad_frame", "piece"),
             ("a plot this ship lacks", build_msg(9, "plot:p99", "wood_foundation", [4.0, 0.0, 22.0], 0), "bad_frame", "piece"),
-            ("a foundation over p1's line", found(10, [20.0, 0.0, 22.0]), "outside_frame", "Wood Foundation"),
+            // A 4 m foundation centred on p1's far edge, 34 m along (21 m until 2026-12-19).
+            ("a foundation over p1's line", found(10, [34.0, 0.0, 22.0]), "outside_frame", "Wood Foundation"),
             ("a foundation below the deck", found(11, [10.0, -2.0, 28.0]), "out_of_bounds", "Wood Foundation"),
         ];
         let mut wrong = Vec::new();

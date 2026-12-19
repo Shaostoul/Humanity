@@ -42,7 +42,11 @@ strip, and the 34 x 34 m square beside it is new room for the garden. One 55 x 5
 the deck below under each pair of facing homes (a row pair is 74 m along the axis), with a 9.5 m
 strip under each home's outer side for its lift, its pod and the lanes. A standard ring holds 40,420
 homes instead of 100,595. The sections below were written for the 21 x 34 m cell and are redrawn for
-the bigger plot in the generator's lane.
+the bigger plot in the generator's lane. **Built 2026-12-19:** the generator's grid is the 34 x 55 m
+plot (`data/ship/gen_rules.ron`'s `cell_along_m` 34, `cell_around_m` 55), a ring is as long as its
+whole row pairs, and the world ship is master plan 1.14's steel ship: 252 plots round its first
+ring, 36 row pairs, 17,055 homes a ring. The homestead still stands in the plot's corner as the
+21 x 34 m layout, not yet turned a quarter, and the hangar deck is not built yet.
 
 ## 0. In short
 

@@ -5,7 +5,10 @@ generated colony ship that replaced the hand-built seed ship on 2026-12-18: the 
 files in `data/ship/`, your home is `data/homes/homestead.ron`, and the home pod under it is
 `data/ship/home_pod.ron`. **Again 2026-12-19:** the generated ship's three files (`gen_rules.ron`,
 `drums.ron`, `looks.ron`) explained field by field at the end, the glass roof's steel members
-included, and Part 4's keys and server check corrected against the code.
+included, and Part 4's keys and server check corrected against the code. **And again 2026-12-19:**
+the world's ship is now the steel ship (`data/ship/orders/steel_ship.ron`), a home's plot is 34 m
+along and 55 m round, a ship's rings are as long as their whole row pairs, and an order's shield can
+be `Bare`.
 
 This guide shows you how to change your own home in HumanityOS (move a wall, add a door or a window,
 name a room) and explains how the ship around it works. You do not need any programming experience.
@@ -16,8 +19,9 @@ to see every number.
 
 Everyone in HumanityOS lives aboard one big ship. The game keeps the two apart:
 
-- **The ship** is the shared part, and it is generated: a colony ship of 1,000,000 homes, whose
-  first ring's floor is a grid of **plots** (cells of 21 by 34 metres) with numbered streets between
+- **The ship** is the shared part, and it is generated: the steel ship, two steel rings 4.6 km
+  across holding 17,055 homes each, whose first ring's floor is a grid of **plots** (34 metres
+  along the ship by 55 round it) with numbered streets between
   them ("Street N") and **Main Street**, the cross path at the floor's lowest point. Which ship stands
   in the world is `world_ship` in `data/ship/drums.ron` (one of the order files in
   `data/ship/orders/`, built by the rules in `data/ship/gen_rules.ron`), and `home_at` there puts
@@ -175,7 +179,8 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
 
 - **An order**, one small file per size in `data/ship/orders/`: `size` (homes per ring, or a
   radius in metres), `rings_per_car`, `cars`, `shape` (a `Drum` with flat end caps, or a `Band`
-  with a ribbed glass roof), `gravity_g`, `shield` (the water riding each ring, or a still shell),
+  with a ribbed glass roof), `gravity_g`, `shield` (the water riding each ring, a still shell, or
+  `Bare`: no water on the rings, which the steel ship has),
   `hull_material` and `head` (a locomotive at the front, or none). `sector_car.ron` explains every
   field. A new file is a new size: it joins Compare ships and the row in the world by itself.
 - **`data/ship/gen_rules.ron`**: the rules every order is built by: the cell grid of the floor and
@@ -368,11 +373,14 @@ The generator reads this file and an order (one file per size in `data/ship/orde
 every part of the ship. Change a number here and every ship that uses it changes, in the world and
 on the Maps page's **Compare ships** view. Its sections:
 
-- `grid`: the floor's cells, where the homes stand: a cell's size (`cell_around_m`,
-  `cell_along_m`), how many cells make a block between cross paths (`block_cells`), the narrowest
+- `grid`: the floor's cells, where the homes stand: a cell's size (`cell_around_m` 55,
+  `cell_along_m` 34: one home's plot, 55 m round the ring and 34 m along it), how many cells make a block between cross paths (`block_cells`), the narrowest
   path (`path_min_m`), the share of cells that are parks, commons, stairs and shafts
   (`shared_fraction`), the house's height (`house_height_m`) and the lift's core (`core_around_m`,
   `core_along_m`).
+- `length_over_radius` (1.2): how long a ring may be, in radii, and still spin steadily. A ring is
+  as long as the whole row pairs (two plots back to back and a path) that fit in that, and one more
+  path, so no floor is left over at its ends.
 - `shared_cells`: the kinds of shared cell, and how often each comes (`weight`).
 - `stack`: what lies under the grass: `deck_m` (soil and the deck), `underside_m` (the open space
   under the homes) and `floor_zone_m` (the tanks over the hull).
@@ -383,30 +391,30 @@ on the Maps page's **Compare ships** view. Its sections:
   the hull carries, the rail lines along the big rings, the power and heat, the air, and the engine
   car at the front. Their comments say what each number is.
 
-**The glass roof's steel** (in `structure`). The 1,000,000 home ship you live in, and the 100,000
-home one, have a glass roof of long arched vaults side by side. Its steel:
+**The glass roof's steel** (in `structure`). The steel ship you live in, and the big colony ships,
+have a glass roof of long arched vaults side by side, one over each block of plots. Its steel:
 
 - `roof_rib_every_m` (2): how far apart the ribs are along the ship. A rib is an arch over every
   vault, on the outside of the glass.
-- `roof_rib_width_m` (0.3) and `roof_rib_depth_m` (0.6): a rib's size, along the ship and away from
+- `roof_rib_width_m` (0.4) and `roof_rib_depth_m` (0.9): a rib's size, along the ship and away from
   the glass.
 - `roof_panes_m` (0.06): how far the ribs stand off the glass (the two panes hang under them).
 - `gutter_width_m` (2) and `gutter_depth_m` (1): the box beam over each valley, where two vaults
   meet.
-- `roof_column_every_m` (21) and `roof_column_width_m` (1.5): how far apart the square columns are,
+- `roof_column_every_m` (21) and `roof_column_width_m` (2): how far apart the square columns are,
   standing on the floor under each gutter, and how wide each is.
 - `roof_t_m2_of_floor` is the roof's weight for the ship's sums, not part of its look.
 
 What you will see: from your plot, look up. Through the glass the white ribs cross the roof every 2
 metres, the gutters run along the valleys, and the columns stand on the floor under them. Make
-`roof_rib_width_m` 1.0 and the ribs are more than three times as thick; make `roof_column_every_m`
+`roof_rib_width_m` 1.2 and the ribs are three times as thick; make `roof_column_every_m`
 42 and about half the columns are gone. If you change `roof_rib_every_m`, change the glass's panel
 size in `looks.ron` to match (the second number of `glass_laminated`'s `size_m`, 2.0), or the
 glass's frame lines no longer sit under the ribs.
 
 **`drums.ron`: which ship stands in the world, and how it is drawn**
 
-- `world_ship`: the order whose ship stands in the world, the one you live in (`"colony_1m"`, the
+- `world_ship`: the order whose ship stands in the world, the one you live in (`"steel_ship"`, the
   name of a file in `data/ship/orders/` without `.ron`). Your home stands on its first ring.
 - `home_at`: where the corner of the first plot, your home's, stands in the world, in metres.
   (0, 0, 0) keeps your home at the middle of the world; leave it.

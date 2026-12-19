@@ -648,12 +648,14 @@ fn order_panel(ctx: &egui::Context, theme: &Theme, lineup: &mut LineupState, mat
         });
         ui.horizontal(|ui| {
             ui.label(t("ship_gen.lineup.shield"));
-            let on = edit.order.shield == Shield::OnRing;
-            if widgets::Button::secondary(t("ship_gen.lineup.shield_on_ring")).active(on).hint("ship_gen.lineup.shield_on_ring_hint").show(ui, theme) {
-                edit.order.shield = Shield::OnRing;
-            }
-            if widgets::Button::secondary(t("ship_gen.lineup.shield_still")).active(!on).hint("ship_gen.lineup.shield_still_hint").show(ui, theme) {
-                edit.order.shield = Shield::StillShell;
+            for (shield, word, hint) in [
+                (Shield::OnRing, "ship_gen.lineup.shield_on_ring", "ship_gen.lineup.shield_on_ring_hint"),
+                (Shield::StillShell, "ship_gen.lineup.shield_still", "ship_gen.lineup.shield_still_hint"),
+                (Shield::Bare, "ship_gen.lineup.shield_bare", "ship_gen.lineup.shield_bare_hint"),
+            ] {
+                if widgets::Button::secondary(t(word)).active(edit.order.shield == shield).hint(hint).show(ui, theme) {
+                    edit.order.shield = shield;
+                }
             }
         });
         ui.horizontal(|ui| {

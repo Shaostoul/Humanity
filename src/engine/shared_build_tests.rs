@@ -191,7 +191,8 @@ fn asks_for(frame: &str) -> serde_json::Value {
 /// over your plot's line is refused for the plot rule; someone else's plot refuses a wall as theirs
 /// and a chest for its kind; the Commons refuses a wall without the ship-editing rank and takes it
 /// with the rank, but never a chest; a corridor takes nothing (with the rank its own words: since
-/// 2026-12-18 shown off every place, at the empty row of p1's pair, as the generated ship's
+/// 2026-12-18 shown off every place, at the empty row of p1's pair (6 m past p1's 34 m since
+/// 2026-12-19), as the generated ship's
 /// corridors are a metre long and no point of the build grid falls inside one); the
 /// Dev mode is exempt from nothing; a guest builds on no plot but in the Commons with the rank; and
 /// a wall reaching past the Commons' edge is refused for that.
@@ -230,7 +231,7 @@ fn the_gate_in_and_out_of_the_shared_world() {
         Row { what, joined, dev, ship, bp, at, planet: false, ranks, want }
     }
     let xz = |v: Vec3| (v.x, v.z);
-    let (yard, commons, their_plot, corridor) = (xz(in_plot("p1", 10.0, 10.0)), xz(in_commons(16.0, 30.0)), xz(in_plot("p2", 10.0, 10.0)), xz(in_plot("p1", 31.0, 17.0)));
+    let (yard, commons, their_plot, corridor) = (xz(in_plot("p1", 10.0, 10.0)), xz(in_commons(16.0, 30.0)), xz(in_plot("p2", 10.0, 10.0)), xz(in_plot("p1", 40.0, 17.0)));
     assert!(BuildFrames::of_ship(&p1).frame_at(Vec3::new(corridor.0, 0.0, corridor.1)).is_none(), "the empty row beside p1 is in no frame");
     let mut rows = vec![
         row("offline, your yard", false, false, &p1, "wood_wall", yard, none, Gate::Private),
@@ -240,7 +241,8 @@ fn the_gate_in_and_out_of_the_shared_world() {
         row("offline guest, the default plot's yard", false, false, &guest, "wood_wall", yard, none, plot_rule(true)),
         row("joined, your yard, a wall", true, false, &p1, "wood_wall", yard, none, Gate::Shared("plot:p1".into())),
         row("joined, your yard, a chest", true, false, &p1, "storage_chest", yard, none, Gate::Private),
-        row("joined, a foundation over your plot's line", true, false, &p1, "wood_foundation", xz(in_plot("p1", 20.0, 17.0)), none, plot_rule(false)),
+        // A 4 m foundation centred on p1's far edge, 34 m along (21 m until 2026-12-19).
+        row("joined, a foundation over your plot's line", true, false, &p1, "wood_foundation", xz(in_plot("p1", 34.0, 17.0)), none, plot_rule(false)),
         row("joined, someone else's plot, a wall", true, false, &p1, "wood_wall", their_plot, none, theirs(Why::NotYourPlot)),
         row("joined, someone else's plot, a chest", true, false, &p1, "storage_chest", their_plot, none, shells.clone()),
         row("joined, the Commons, no rank", true, false, &p1, "wood_wall", commons, none, theirs(Why::ShipRank)),
@@ -1462,7 +1464,8 @@ fn the_gate_opens_a_plot_you_hold_a_working_permit_for() {
     let checking = Gate::Refused(household_glue::CHECKING_WORDS.into());
     let rows: Vec<(&str, bool, &ShipStructure, &str, (f32, f32), Gate)> = vec![
         ("a wall on p2", true, &p1, "wood_wall", at_plot(2), Gate::Shared("plot:p2".into())),
-        ("a foundation over p2's line", true, &p1, "wood_foundation", (in_plot("p2", 20.0, 17.0).x, at_plot(2).1), Gate::Refused(PERMIT_PLOT_EDGE.into())),
+        // A 4 m foundation centred on p2's far edge, 34 m along (21 m until 2026-12-19).
+        ("a foundation over p2's line", true, &p1, "wood_foundation", (in_plot("p2", 34.0, 17.0).x, at_plot(2).1), Gate::Refused(PERMIT_PLOT_EDGE.into())),
         ("a chest on p2", true, &p1, "storage_chest", at_plot(2), Gate::Refused(shared::only_shell_pieces_words(&reg))),
         ("p3, being checked", true, &p1, "wood_wall", at_plot(3), checking.clone()),
         ("p4, not judged yet", true, &p1, "wood_wall", at_plot(4), checking),

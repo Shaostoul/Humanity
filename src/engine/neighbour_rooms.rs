@@ -210,14 +210,15 @@ mod tests {
         ship.assemble(design, "p1").expect("it assembles at p1")
     }
 
-    /// In the middle of p2's own street, beside it, on the generated ship (since 2026-12-18): p2
-    /// about 1 m off, p4 about 50 m, the player's own p1 about 70 m (inside the range, so its being
-    /// left out is the own-plot rule, not the distance), p5 about 97 m. (On the seed ship it stood in
-    /// First Street at (70, 1.7, 150), with the cabin block 24 m off and p4 148 m.)
+    /// Halfway between the player's own p1 and p2 along the row, level with p2's middle round the
+    /// floor (since 2026-12-19, when a row pair grew to 74 m and the plots stand one a pair): p2 and
+    /// p1 each about 57 m off (p1 inside the range, so its being left out is the own-plot rule, not
+    /// the distance), p5 about 205 m. From 2026-12-18 it stood in the middle of p2's own street,
+    /// where p1 is now 108 m off, past the range; on the seed ship in First Street at (70, 1.7, 150).
     fn eye_of(ship: &ShipStructure) -> Vec3 {
-        let p2 = ship.plots.iter().find(|p| p.id == "p2").expect("the ship has p2");
-        let street = ship.zones.iter().find(|z| z.id == p2.door.zone).expect("p2's street");
-        Vec3::new(street.origin.0 + street.body.width / 2.0, street.origin.1 + 1.7, street.origin.2 + street.body.depth / 2.0)
+        let plot = |id: &str| ship.plots.iter().find(|p| p.id == id).unwrap_or_else(|| panic!("the ship has {id}"));
+        let (p1, p2) = (plot("p1"), plot("p2"));
+        Vec3::new((p1.origin.0 + p1.size.0 + p2.origin.0) / 2.0, p2.origin.1 + 1.7, p2.origin.2 + p2.size.2 / 2.0)
     }
 
     fn in_plot(b: &RoomBox, p: &Plot) -> bool {
@@ -250,7 +251,7 @@ mod tests {
         let nl = neighbour_light(&ship, eye, &[]);
         let p2 = plot("p2");
         let p2_rooms: Vec<usize> = (0..nl.boxes.len()).filter(|&i| in_plot(&nl.boxes[i], &p2)).collect();
-        assert!(!p2_rooms.is_empty(), "no room of p2 is lit from the street beside it");
+        assert!(!p2_rooms.is_empty(), "no room of p2 is lit from between p1 and p2");
         let owned = assign_lights(&nl.boxes, &nl.lamps);
         let dark = DirectSource::Scene { lights: vec![], sun: None };
         let mut lit = 0;

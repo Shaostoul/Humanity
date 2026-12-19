@@ -12205,6 +12205,8 @@ window.HOS_I18N_EN = {
       "shape_drum": "Drum",
       "shape_drum_hint": "Flat end caps close each ring, and the air fills it up to the axis.",
       "shield": "Shield",
+      "shield_bare": "None on the rings",
+      "shield_bare_hint": "The rings carry no water: their floors and soil shield the homes, and the still discs and collars beside them keep the water shield.",
       "shield_on_ring": "On the ring",
       "shield_on_ring_hint": "The water shield spins with each ring.",
       "shield_still": "On a still shell",
@@ -12234,7 +12236,8 @@ window.HOS_I18N_EN = {
       "colony_10k": "Colony module, 10,000",
       "colony_1m": "Colony module, 1,000,000",
       "drum1_train": "Drum 1, three cars",
-      "sector_car": "Sector car"
+      "sector_car": "Sector car",
+      "steel_ship": "Steel ship"
     },
     "parts": {
       "bearing": "Bearing ring",

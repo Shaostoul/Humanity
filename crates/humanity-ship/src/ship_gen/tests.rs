@@ -21,6 +21,17 @@ fn data() -> GenData {
     GenData::load(&data_dir()).expect("the ship generator's data loads")
 }
 
+/// The generator's data with the home grid the master plan's tables of 3.17 to 3.21 were worked
+/// for: the 21 x 34 m cell, 34 m round the ring and 21 m along it (home-grid.md section 8 before
+/// master plan 1.12 made a home's plot 34 x 55 m). The sums under those tables are the generator's
+/// own; only the grid changed, so the tests holding them to the plan's worked figures run on it.
+fn old_cell() -> GenData {
+    let mut d = data();
+    d.rules.grid.cell_around_m = 34.0;
+    d.rules.grid.cell_along_m = 21.0;
+    d
+}
+
 fn plan(d: &GenData, id: &str) -> ShipPlan {
     let order = &d.orders.iter().find(|(i, _)| i == id).unwrap_or_else(|| panic!("data/ship/orders/{id}.ron is in the repo")).1;
     generate(id, order, &d.rules, &d.bow)
@@ -51,10 +62,11 @@ fn round(x: f64, places: i32) -> f64 {
 #[test]
 fn ship_gen_data_parses() {
     // In `just validate-data` (its name holds "parses"): the rules, the zone kinds, the space
-    // program's bow and every order load, and the five orders of the design's section 3 are there.
+    // program's bow and every order load, and the five orders of the design's section 3 and the
+    // steel ship (master plan 1.14) are there.
     let d = data();
     let ids: Vec<&str> = d.orders.iter().map(|(i, _)| i.as_str()).collect();
-    for id in ["sector_car", "drum1_train", "colony_10k", "colony_100k", "colony_1m"] {
+    for id in ["sector_car", "drum1_train", "colony_10k", "colony_100k", "colony_1m", "steel_ship"] {
         assert!(ids.contains(&id), "data/ship/orders/{id}.ron is missing (orders: {ids:?})");
     }
     assert_eq!(d.kinds.kinds.len(), 11, "the zone key has eleven kinds (ship-generator.md section 6)");
@@ -68,13 +80,16 @@ fn ship_gen_data_parses() {
 fn ship_gen_homes_on_the_grid_match_the_master_plan() {
     // 3.17.1: 496 a sector ring; 3.17.2: 2,976 on Drum 1 as three cars; 3.19.2: 7,941 a 1 km ring;
     // 3.20.1: 50,000 at 2,465 m and 500,395 at 7,765 m.
-    let d = data();
+    let d = old_cell();
     let r = &d.rules;
     assert_eq!(RingGrid::new(r, 250.0, 300.0).homes, 496);
     assert_eq!(RingGrid::new(r, 1000.0, 1200.0).homes, 7941);
     assert_eq!(RingGrid::new(r, 2465.0, ring_length(r, 2465.0)).homes, 50000);
     assert_eq!(RingGrid::new(r, 7765.0, ring_length(r, 7765.0)).homes, 500395);
-    assert_eq!(ring_length(r, 2465.0), 2958.0);
+    // 3.20.1's rings are 1.2 radii long, 2,958 and 9,318 m. Since master plan 1.13 a ring is its
+    // whole row pairs and a path: 61 pairs of 48 m and 6 m, 2,934 m, and 194 pairs, 9,318 m still
+    // (the homes, on whole pairs only, are the same).
+    assert_eq!(ring_length(r, 2465.0), 2934.0);
     assert_eq!(ring_length(r, 7765.0), 9318.0);
     assert_eq!(radius_for_homes(r, 50000), Some(2465.0), "colony-any-size.js 50000");
     assert_eq!(radius_for_homes(r, 500000), Some(7765.0), "colony-any-size.js 500000");
@@ -83,14 +98,58 @@ fn ship_gen_homes_on_the_grid_match_the_master_plan() {
     assert_eq!(plan(&d, "colony_10k").figures.homes, 15882);
     assert_eq!(plan(&d, "colony_100k").figures.homes, 100000);
     assert_eq!(plan(&d, "colony_1m").figures.homes, 1000790);
-    // 3.17.1: 950 m2 of drum floor a person on the sector ring.
-    assert_eq!(plan(&d, "sector_car").figures.floor_m2_per_person.round(), 950.0);
+    // 3.17.1: 950 m2 of drum floor a person on the sector ring, 300 m long; since master plan 1.13
+    // the ring is its whole row pairs, 294 m, so 931 m2 (the same 496 homes on less floor).
+    assert_eq!(plan(&d, "sector_car").figures.floor_m2_per_person.round(), 931.0);
+}
+
+#[test]
+fn ship_gen_the_plot_and_the_steel_ring_match_master_plan_1_12_and_1_14() {
+    // 1.12: a home's plot is 34 m along the axis and 55 m round the ring; four plots and a 6 m cross
+    // path make a block of at least 226 m, and two plots and a 6 m round path a row pair of 74 m.
+    // 1.14: the steel ring, 2,286 m in radius at the floor, holds 252 plots round (63 blocks of four)
+    // and 36 row pairs, is 2,670 m long (36 x 74 m and a path) and holds 17,055 homes.
+    let d = data();
+    let r = &d.rules;
+    assert_eq!((r.grid.cell_along_m, r.grid.cell_around_m), (34.0, 55.0));
+    assert_eq!(r.grid.block_cells as f64 * r.grid.cell_around_m + r.grid.path_min_m, 226.0);
+    let steel = RingGrid::new(r, 2286.0, ring_length(r, 2286.0));
+    assert_eq!(ring_length(r, 2286.0), 2670.0);
+    assert_eq!(steel.pair_pitch_m, 74.0);
+    assert_eq!((steel.blocks, steel.cells_around, steel.pairs), (63, 252, 36));
+    assert_eq!(steel.homes, 17055);
+    assert_eq!(steel.margin_m, 0.0, "the ring is its whole row pairs and a path, no floor left at its ends");
+    // 1.2 radii is 2,743.2 m: a 37th pair would need 2,744 m, over the steady-spin length.
+    assert!(ring_length(r, 2286.0) <= 1.2 * 2286.0);
+}
+
+#[test]
+fn ship_gen_the_steel_ship_matches_master_plan_1_14() {
+    // 1.14: two counter-turning rings, 34,110 homes, a turn every 96 s, the rings bare (1.11) so
+    // no water rides them; 2 x 2,670 m and the 80 m between them (the bearing gaps and the hub),
+    // 5,420 m without the discs. The hull: 1.14 has 544 mm (4.27 t/m2) under material-rings.js's
+    // load, the floor and the roof, 41.9 kPa; the generator's band load (glass-roof.js case 10)
+    // also counts the air's push across the 68 m from the roof's ties to the hull, 3.0 kPa, and
+    // the air's own weight, 0.7 kPa: 45.6 kPa, so 592 mm (4.65 t/m2). Steel holds itself here.
+    let d = data();
+    let p = plan(&d, "steel_ship");
+    let f = &p.figures;
+    assert!(p.refusals.is_empty(), "the steel ship is refused: {:?}", p.refusals);
+    assert_eq!(f.homes, 34110);
+    assert_eq!((60.0 / f.spin_rpm).round(), 96.0);
+    assert_eq!(round(f.length_without_head_m, 3), 5420.0);
+    assert_eq!(f.mass.shield_t, 0.0, "a bare ring carries no water");
+    let h = f.hull.as_ref().expect("the steel ship has a hull");
+    assert_eq!(h.material, "steel_s690ql");
+    assert_eq!(h.load_kpa.round(), 46.0);
+    assert_eq!(round(h.wall_m.expect("S690QL holds itself at 2,306 m"), 2), 0.59);
+    assert_eq!(f.hull_radius_m, 2306.0);
 }
 
 #[test]
 fn ship_gen_spins_match_the_master_plan() {
     // 3.17.1 and 3.20.1: 1.89, 0.95, 0.60 and 0.34 rpm.
-    let d = data();
+    let d = old_cell();
     for (id, rpm) in [("sector_car", 1.89), ("colony_10k", 0.95), ("colony_100k", 0.60), ("colony_1m", 0.34)] {
         assert_eq!(round(plan(&d, id).figures.spin_rpm, 2), rpm, "{id}'s spin");
     }
@@ -102,7 +161,7 @@ fn ship_gen_hull_walls_match_the_master_plan() {
     // 0.30 with it on the ring. Steel 4.1 with a still shield; with it on the ring 6.9, the S690QL
     // row of 3.20.3 (3.19.2's 7.0 assumed 350 MPa, half of 700, before the materials scan; noted
     // there 2026-12-17).
-    let d = data();
+    let d = old_cell();
     let r = &d.rules;
     let carbon = r.material("carbon_t700s_composite").unwrap();
     let steel = r.material("steel_s690ql").unwrap();
@@ -130,7 +189,7 @@ fn ship_gen_hull_walls_match_the_master_plan() {
 fn ship_gen_refuses_steel_at_the_million_size_with_its_reason() {
     // 3.20.3: S690QL "cannot hold itself" at 7.8 km; it holds only itself up to 4.6 km. The plan
     // says so and keeps the ship drawn, never swapping the material.
-    let d = data();
+    let d = old_cell();
     let p = drum(&d, RingSize::HomesPerRing(500000), "steel_s690ql");
     let refusal = p.refusals.iter().find_map(|r| match r {
         Refusal::HullCannotHoldItself { material, own_mpa, working_mpa, widest_m } => Some((material.clone(), *own_mpa, *working_mpa, *widest_m)),
@@ -151,7 +210,7 @@ fn ship_gen_refuses_steel_at_the_million_size_with_its_reason() {
 fn ship_gen_rib_and_stringer_spacing_at_drum_1() {
     // ship-generator.md 4.2: a hoop rib every 48 m along the ring (two 21 m rows and a 6 m path)
     // and a stringer every 142.8 m round it (four 34 m cells and a 6.8 m path) at Drum 1.
-    let d = data();
+    let d = old_cell();
     let p = plan(&d, "sector_car");
     let grid = &p.rings[0].grid;
     assert_eq!(grid.pair_pitch_m, 48.0);
@@ -175,9 +234,13 @@ fn ship_gen_rib_and_stringer_spacing_at_drum_1() {
 
 #[test]
 fn ship_gen_lengths_match_the_design_table() {
-    // ship-generator.md section 3: 660, 1,980, 2,480, 5,996 and 18,716 m without their heads.
-    let d = data();
-    for (id, len) in [("sector_car", 660.0), ("drum1_train", 1980.0), ("colony_10k", 2480.0), ("colony_100k", 5996.0), ("colony_1m", 18716.0)] {
+    // ship-generator.md section 3's table: 660, 1,980, 2,480, 5,996 and 18,716 m without their
+    // heads, with rings 1.2 radii long. Since master plan 1.13 a ring is its whole row pairs and a
+    // path, so on that table's cell they are 648, 1,944, 2,396, 5,948 and 18,716 m (the sector ring
+    // 294 m, the 1 km ring 1,158 m, the 2,465 m ring 2,934 m; the 7,765 m ring's 9,318 m is whole
+    // pairs already).
+    let d = old_cell();
+    for (id, len) in [("sector_car", 648.0), ("drum1_train", 1944.0), ("colony_10k", 2396.0), ("colony_100k", 5948.0), ("colony_1m", 18716.0)] {
         let p = plan(&d, id);
         assert_eq!(round(p.figures.length_without_head_m, 3), len, "{id}'s length without its head");
         assert!(p.figures.ship_length_m >= p.figures.length_without_head_m);
@@ -191,11 +254,13 @@ fn ship_gen_lengths_match_the_design_table() {
 
 #[test]
 fn ship_gen_drum_figures_match_the_master_plans_three_sizes() {
-    // 3.20.1, every colony size as a drum with its shield on the ring.
-    let d = data();
+    // 3.20.1, every colony size as a drum with its shield on the ring. Its air a person, 565 and
+    // 1,290 t, counts rings 1.2 radii long; since master plan 1.13 a ring is its whole row pairs
+    // (1,158 m and 2,934 m), so 545 and 1,280 t. The rest stands.
+    let d = old_cell();
     let sizes = [
-        (RingSize::Radius(1000.0), "steel_s690ql", 94.0, 565.0, 1.8, 0.37, 0.88, 5.5),
-        (RingSize::HomesPerRing(50000), "carbon_t700s_composite", 86.0, 1290.0, 4.2, 2.3, 5.6, 34.0),
+        (RingSize::Radius(1000.0), "steel_s690ql", 94.0, 545.0, 1.8, 0.37, 0.88, 5.5),
+        (RingSize::HomesPerRing(50000), "carbon_t700s_composite", 86.0, 1280.0, 4.2, 2.3, 5.6, 34.0),
         (RingSize::HomesPerRing(500000), "carbon_t700s_composite", 63.0, 3460.0, 12.9, 23.0, 55.6, 345.0),
     ];
     for (size, mat, axis_pct, air_pp, months, gw, food_gw, rad_km2) in sizes {
@@ -222,7 +287,7 @@ fn ship_gen_band_figures_match_the_glass_roof_section() {
     // (3.21.7's 989 km2 counts the wall at the floor's radius and the edge walls 66 m high; the
     // generator puts the wall at the hull's and the edge walls from the crown to the hull, 993 km2,
     // the same 2.18 a m2 of floor.)
-    let d = data();
+    let d = old_cell();
     let p = plan(&d, "colony_1m");
     let f = &p.figures;
     assert_eq!(round(f.mass.air_t / 2.0 / 1e9, 3), 0.031);
@@ -248,7 +313,7 @@ fn ship_gen_locomotive_from_the_space_program() {
     // stays 159,000, and the locomotive 200 m across holds about 9.5 decks, about 143 m long.
     // (3.19.3's 77,600, 244,900 and 220 m put the allowances on every row; corrected there
     // 2026-12-17, with colony-locomotive.js.)
-    let d = data();
+    let d = old_cell();
     let p = plan(&d, "colony_10k");
     let l = p.figures.locomotive.as_ref().expect("the 10,000 module has a locomotive");
     assert_eq!(l.people, 15882);
@@ -311,7 +376,7 @@ fn ship_gen_cells_start_half_a_cross_path_round_from_the_lowest_point() {
 #[test]
 fn ship_gen_shared_cells_number_exactly_what_the_grid_keeps() {
     // Every ring has exactly cells - homes shared cells, and each kind of shared cell appears.
-    let d = data();
+    let d = old_cell();
     let grid = RingGrid::new(&d.rules, 250.0, 300.0);
     let mut shared = 0;
     let mut seen = vec![0u32; d.rules.shared_cells.len()];
@@ -416,12 +481,12 @@ fn ship_gen_still_shell_and_end_cap_berths_lay_out() {
     // The other choices of an order build too: a still shell round each pair adds its ends and gap
     // to the length; craft berthing in a drum's end caps leave the locomotive the bays alone; and a
     // band asked to berth craft in end caps it does not have is refused with that reason.
-    let d = data();
+    let d = old_cell();
     let mut o = d.orders.iter().find(|(i, _)| i == "colony_10k").unwrap().1.clone();
     o.shield = Shield::StillShell;
     let p = generate("still", &o, &d.rules, &d.bow);
     let extra = 2.0 * (d.rules.loads.still_shell_gap_m + d.rules.loads.shield_water_m);
-    assert_eq!(round(p.figures.length_without_head_m, 3), 2480.0 + extra);
+    assert_eq!(round(p.figures.length_without_head_m, 3), 2396.0 + extra);
     assert!(p.parts.iter().any(|q| q.role == "still_shield"));
     o.shield = Shield::OnRing;
     o.head = Head::Locomotive { diameter_m: 200.0, parking: Parking::InEndCaps };

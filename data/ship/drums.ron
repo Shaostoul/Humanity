@@ -20,10 +20,9 @@
 //                unless one ship is asked for (the `zone_view_ship` showcase verb), smallest first,
 //                axes along x, each ship's floor lowest at start's y, centred along x at start's x,
 //                the first one's hull starting at start's z, then gap_m between hulls along +z.
-//                (0, 0, 9000) starts past the world ship's hull (colony_1m, its first ring 7,797 m
-//                round its axis, a few metres from home_at), with every floor about level with the
-//                home's. A new
-//                order file joins the row by itself.
+//                (0, 0, 3000) starts past the world ship's hull (the steel ship, its first ring
+//                2,306 m round its axis, a few metres from home_at), with every floor about level
+//                with the home's. A new order file joins the row by itself.
 //   patches      the patch tree that draws every surface (crates/humanity-core/src/surface_patches.rs):
 //     grid           lines each way in one patch's mesh (16: 289 points, about 550 triangles)
 //     split_px       a patch splits when the gap between its triangles and the true curve passes
@@ -54,10 +53,10 @@
 //                top, where the grass is), Outer, Side (across the axis, at either end).
 //   other_material   the rest's material.
 (
-    world_ship: "colony_1m",
+    world_ship: "steel_ship",
     home_at: (0.0, 0.0, 0.0),
     lineup: (
-        start: (0.0, 0.0, 9000.0),
+        start: (0.0, 0.0, 3000.0),
         gap_m: 500.0,
     ),
     patches: (

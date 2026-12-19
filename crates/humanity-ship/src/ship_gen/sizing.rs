@@ -132,10 +132,21 @@ impl RingGrid {
     }
 }
 
-/// A ring's length for its radius: `length_over_radius` radii, up to the whole metre.
+/// A ring's length for its radius: the whole row pairs that fit in `length_over_radius` radii, and
+/// the round path after the last of them, so no floor is left over at its ends (master plan 1.13
+/// and 1.14; material-rings.js: `rp = floor((1.2 R - lane) / 74)`, the ring `rp x 74 + lane`).
+/// A ring too short for one pair is the steady-spin length itself, with no homes on it.
 pub fn ring_length(rules: &GenRules, radius_m: f64) -> f64 {
-    // The small step down keeps 1.2 x 2465 (2958 exactly, or a hair over in binary) at 2958.
-    (radius_m * rules.length_over_radius - 1e-6).ceil()
+    let g = &rules.grid;
+    let widest = radius_m * rules.length_over_radius;
+    let pitch = 2.0 * g.cell_along_m + g.path_min_m;
+    // The small step up keeps a whole number of pairs that is exact in decimal (1.2 x 250 = 300,
+    // a hair under in binary) from losing its last pair.
+    let pairs = ((widest - g.path_min_m) / pitch + 1e-9).floor();
+    if pairs < 1.0 {
+        return widest;
+    }
+    pairs * pitch + g.path_min_m
 }
 
 /// The smallest radius, in the rules' steps, whose grid holds `homes` homes on one ring

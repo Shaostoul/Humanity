@@ -13,8 +13,10 @@
 //                  to the floor, its valleys over the cross paths, the ring's ends open (master plan
 //                  3.21).
 //   gravity_g      what the floor feels, in g.
-//   shield         OnRing (the water rides each spinning ring) or StillShell (a still shell round
-//                  each pair): question 18 of the master plan.
+//   shield         OnRing (the water rides each spinning ring), StillShell (a still shell round
+//                  each pair): question 18 of the master plan; or Bare (no water on the rings:
+//                  their floors shield the homes and still discs beside them keep the water;
+//                  master plan 1.11, question 31).
 //   hull_material  an id of gen_rules.ron's hull_materials.
 //   head           None, or Locomotive(diameter_m, parking: InLocomotive or InEndCaps).
 (

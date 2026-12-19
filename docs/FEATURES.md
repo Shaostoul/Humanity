@@ -3661,6 +3661,25 @@ zone_view_ship showcase verbs.
 - Native: src/engine/zone_view.rs; material type 28 in assets/shaders/pbr/90-fragment-main.wgsl
 - Design: docs/design/ship-generator.md rung 1, docs/design/ship-geometry.md rung 1
 
+### The Steel Ship Is Your Ship, on the 34 x 55 m Plot (2026-12-19)
+You now live on master plan 1.14's steel ship: two counter-turning rings of S690QL steel, 2,286 m
+in radius and 2,670 m long, turning once every 96 seconds for 1 g, 34,110 homes in all. A home's
+plot is 34 m along the ring's axis and 55 m round it (master plan 1.12), and a ring is as long as
+its whole row pairs (1.13), so no floor is left over at its ends. The rings carry no water (1.11,
+"bare rings"): their floors and soil shield the homes. The roof's vaults span a block, 225 m, on
+ribs and columns sized for it.
+- **The order** (data/ship/orders/steel_ship.ron): the floor's radius, two rings, the band roof,
+  shield `Bare`, the hull steel. The world's ship is drums.ron's `world_ship`.
+- **Compare ships** (Maps): a third shield choice, "None on the rings", and the steel ship in the
+  row.
+- **Figures:** the generator's hull is 592 mm (4.65 t/m2); master plan 1.14's 544 mm leaves out the
+  air's push between the roof's ties and the hull and the air's own weight.
+- **Not yet:** the homestead still stands in the plot's corner as its 21 x 34 m layout, the plot's
+  ground is level (up to 76 cm over the grass at its spine edge on this ring), and the hangar deck,
+  the end discs and the collar are later rungs.
+- Code: crates/humanity-ship/src/ship_gen/ (`Shield::Bare`, `sizing::ring_length`), crates/humanity-ship/src/ring_plots.rs
+- Design: docs/design/ship-generator.md, docs/design/home-grid.md, docs/design/mothership-master-plan.md 1.11 to 1.14
+
 ### Your Home on the Generated Colony Ship: Ship Generator Goal 3 (2026-12-18)
 You now live on the generated 1,000,000-home colony module (colony_1m), on one cell of its first
 ring's floor, in a homestead built round its lift. The hand-made seed ship (mothership-1, First

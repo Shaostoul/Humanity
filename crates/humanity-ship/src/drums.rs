@@ -176,7 +176,7 @@ impl Drums {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ship_gen::{generate, GenData, Shape};
+    use crate::ship_gen::{generate, GenData, Shape, Shield};
 
     fn data_dir() -> std::path::PathBuf {
         Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
@@ -197,39 +197,43 @@ mod tests {
         assert!(floor.length() < 1e-9);
     }
 
-    /// EACH SURFACE WITH ITS MATERIAL AND THICKNESS (ship-geometry.md rung 1): on the world's ship,
-    /// every surface of the shell resolves to a material and a depth above 0; the hull's is the
-    /// order's own material at the hull's depth; the shield is water as deep as the rules' water.
-    /// The hull and shield are checked on their whole faces, as the cut half shows them (whole, the
-    /// parts lying on them hide some).
+    /// EACH SURFACE WITH ITS MATERIAL AND THICKNESS (ship-geometry.md rung 1): on every order's
+    /// ship, the world's among them, every surface of the shell resolves to a material and a depth
+    /// above 0; the hull's is the order's own material at the hull's depth; the shield is water as
+    /// deep as the rules' water, on every order whose rings carry it (a bare ring, master plan 1.11,
+    /// has none). The hull and shield are checked on their whole faces, as the cut half shows them
+    /// (whole, the parts lying on them hide some).
     #[test]
     fn drums_every_surface_has_a_material_and_a_thickness() {
         use crate::ship_gen::shell::{Cutaway, Shell};
         let drums = Drums::load(&data_dir()).expect("data/ship/drums.ron parses");
         let d = GenData::load(&data_dir()).expect("the generator's data loads");
-        let order = &d.orders.iter().find(|(id, _)| *id == drums.world_ship).expect("the order exists").1;
-        let plan = generate(&drums.world_ship, order, &d.rules, &d.bow);
-        let mut shell = Shell::of(&plan, Cutaway::Whole, drums.patches.grid);
-        shell.append(Shell::of(&plan, Cutaway::Half, drums.patches.grid));
-        let mut seen_hull = false;
-        let mut seen_shield = false;
-        for s in &shell.surfaces {
-            let part = &plan.parts[s.part];
-            let (material, depth) = drums.material_of(part.role, s.own_depth_m, &order.hull_material);
-            assert!(!material.is_empty() && depth > 0.0, "{}: {material} at {depth} m", part.id);
-            if part.role == "hull" {
-                seen_hull = true;
-                assert_eq!(material, order.hull_material);
-                let Shape::Ring { r_in, r_out, .. } = part.shape else { panic!("the hull is a ring") };
-                assert!((depth - (r_out - r_in)).abs() < 1e-9);
+        assert!(d.orders.iter().any(|(id, _)| *id == drums.world_ship), "the world ship's order exists");
+        for (id, order) in &d.orders {
+            let plan = generate(id, order, &d.rules, &d.bow);
+            let mut shell = Shell::of(&plan, Cutaway::Whole, drums.patches.grid);
+            shell.append(Shell::of(&plan, Cutaway::Half, drums.patches.grid));
+            let mut seen_hull = false;
+            let mut seen_shield = false;
+            for s in &shell.surfaces {
+                let part = &plan.parts[s.part];
+                let (material, depth) = drums.material_of(part.role, s.own_depth_m, &order.hull_material);
+                assert!(!material.is_empty() && depth > 0.0, "{id}: {}: {material} at {depth} m", part.id);
+                if part.role == "hull" {
+                    seen_hull = true;
+                    assert_eq!(material, order.hull_material);
+                    let Shape::Ring { r_in, r_out, .. } = part.shape else { panic!("the hull is a ring") };
+                    assert!((depth - (r_out - r_in)).abs() < 1e-9);
+                }
+                if part.role == "shield" {
+                    seen_shield = true;
+                    assert_eq!(material, "water");
+                    assert!((depth - d.rules.loads.shield_water_m).abs() < 1e-9, "{id}: the shield is {depth} m deep");
+                }
             }
-            if part.role == "shield" {
-                seen_shield = true;
-                assert_eq!(material, "water");
-                assert!((depth - d.rules.loads.shield_water_m).abs() < 1e-9, "the shield is {depth} m deep");
-            }
+            assert!(seen_hull, "{id} has a hull");
+            assert_eq!(seen_shield, order.shield == Shield::OnRing, "{id}: a shield on its rings exactly when its order puts one there");
         }
-        assert!(seen_hull && seen_shield);
     }
 
     /// NOTHING STANDS BARE THAT CANNOT (2026-12-18: the operator saw the materials look's ships as
@@ -279,7 +283,10 @@ mod tests {
                     }
                 }
             }
-            assert!(cut_water > 0, "{id}: no cut opens its shield to show the water");
+            // A bare ring (master plan 1.11) carries no water to open.
+            if order.shield != Shield::Bare {
+                assert!(cut_water > 0, "{id}: no cut opens its shield to show the water");
+            }
             assert!(deck_top > 0, "{id}: no deck's top is drawn, so nothing here checks it");
         }
     }

@@ -276,6 +276,7 @@ pub const SHIP_ORDER_DRUM1_TRAIN_RON: &str = include_str!(concat!(env!("HUMANITY
 pub const SHIP_ORDER_COLONY_10K_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/colony_10k.ron"));
 pub const SHIP_ORDER_COLONY_100K_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/colony_100k.ron"));
 pub const SHIP_ORDER_COLONY_1M_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/colony_1m.ron"));
+pub const SHIP_ORDER_STEEL_SHIP_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/steel_ship.ron"));
 pub const GROW_MEDIA_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/garden/grow_media.ron"));
 pub const VEHICLE_KITS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/vehicles/kits.ron"));
 /// The mining drone's running costs: its energy a trip, its dock's charger and its service
@@ -586,6 +587,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "ship/orders/colony_10k.ron" => Some(SHIP_ORDER_COLONY_10K_RON),
         "ship/orders/colony_100k.ron" => Some(SHIP_ORDER_COLONY_100K_RON),
         "ship/orders/colony_1m.ron" => Some(SHIP_ORDER_COLONY_1M_RON),
+        "ship/orders/steel_ship.ron" => Some(SHIP_ORDER_STEEL_SHIP_RON),
         "garden/grow_media.ron" => Some(GROW_MEDIA_RON),
         "vehicles/kits.ron" => Some(VEHICLE_KITS_RON),
         "mining/drone.ron" => Some(MINING_DRONE_RON),
@@ -1046,6 +1048,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "ship/orders/colony_10k.ron",
     "ship/orders/colony_100k.ron",
     "ship/orders/colony_1m.ron",
+    "ship/orders/steel_ship.ron",
     "garden/grow_media.ron",
     "vehicles/kits.ron",
     "mining/drone.ron",

@@ -1411,7 +1411,7 @@
     },
     {
       "id": "zones-colony-1m-half",
-      "desc": "The ship generator's zone view of the 1,000,000 colony module (two rings 7,765 m in radius, 9,318 m long), cut in half along its spin axis (showcase zone_view half, zone_view_ship colony_1m), from beside the open side at the axis's height, looking across the cut at the half that is left, with a 100 degree field of view.",
+      "desc": "The ship generator's zone view of the 1,000,000 colony module (two rings 12,160 m in radius, 14,584 m long on master plan 1.12's plot), cut in half along its spin axis (showcase zone_view half, zone_view_ship colony_1m), from beside the open side at the axis's height, looking across the cut at the half that is left, with a 100 degree field of view.",
       "expect": "A half-pipe of flat colours against the stars, its cut face toward the camera: the floor's layers and the homes' band as thin coloured lines round the inside of the half circle, the hull outside them, the end caps or the band's roof closing each ring, the hubs and spokes between rings as solid discs. Every surface one flat colour by its kind, unshaded, the same brightness in sun or shade; no cracks or gaps where a fine patch meets a coarse one; the near edge sharp, the far side's curve smooth.",
       "_why": "The ship generator's rung 1 (docs/design/ship-generator.md section 9; engine/zone_view.rs): the shell built from the order through the patch tree, every surface in its zone kind's flat colour (data/ship/zone_kinds.ron), so the generated ship can be judged at each size. A vantage per size, as the rung asks.",
       "regressions": [
@@ -1422,7 +1422,7 @@
       ],
       "camera": {
         "station": "home",
-        "pose": "5047,7765,7805,0,0",
+        "pose": "7900,12160,12200,0,0",
         "time": 20.15
       },
       "showcase": {
@@ -1434,8 +1434,8 @@
       "settle_s": 12
     },
     {
-      "id": "zones-colony-100k-half",
-      "desc": "The ship generator's zone view of the 100,000 colony (two rings 2,465 m in radius), cut in half along its spin axis (showcase zone_view half, zone_view_ship colony_100k), from beside the open side at the axis's height, looking across the cut at the half that is left, with a 100 degree field of view.",
+      "id": "zones-steel-ship-half",
+      "desc": "The ship generator's zone view of the steel ship, the world ship (master plan 1.14: two bare rings of S690QL steel 2,286 m in radius and 2,670 m long), cut in half along its spin axis (showcase zone_view half, zone_view_ship steel_ship), from beside the open side at the axis's height, looking across the cut at the half that is left, with a 100 degree field of view.",
       "expect": "A half-pipe of flat colours against the stars, its cut face toward the camera: the floor's layers and the homes' band as thin coloured lines round the inside of the half circle, the hull outside them, the end caps or the band's roof closing each ring, the hubs and spokes between rings as solid discs. Every surface one flat colour by its kind, unshaded, the same brightness in sun or shade; no cracks or gaps where a fine patch meets a coarse one; the near edge sharp, the far side's curve smooth.",
       "_why": "The ship generator's rung 1 (docs/design/ship-generator.md section 9; engine/zone_view.rs): the shell built from the order through the patch tree, every surface in its zone kind's flat colour (data/ship/zone_kinds.ron), so the generated ship can be judged at each size. A vantage per size, as the rung asks.",
       "regressions": [
@@ -1446,7 +1446,31 @@
       ],
       "camera": {
         "station": "home",
-        "pose": "1602,2465,2505,0,0",
+        "pose": "1440,2286,2326,0,0",
+        "time": 20.15
+      },
+      "showcase": {
+        "zone_view": "half",
+        "zone_look": "zones",
+        "zone_view_ship": "steel_ship",
+        "fov": "100"
+      },
+      "settle_s": 12
+    },
+    {
+      "id": "zones-colony-100k-half",
+      "desc": "The ship generator's zone view of the 100,000 colony (two rings 3,885 m in radius on master plan 1.12's plot), cut in half along its spin axis (showcase zone_view half, zone_view_ship colony_100k), from beside the open side at the axis's height, looking across the cut at the half that is left, with a 100 degree field of view.",
+      "expect": "A half-pipe of flat colours against the stars, its cut face toward the camera: the floor's layers and the homes' band as thin coloured lines round the inside of the half circle, the hull outside them, the end caps or the band's roof closing each ring, the hubs and spokes between rings as solid discs. Every surface one flat colour by its kind, unshaded, the same brightness in sun or shade; no cracks or gaps where a fine patch meets a coarse one; the near edge sharp, the far side's curve smooth.",
+      "_why": "The ship generator's rung 1 (docs/design/ship-generator.md section 9; engine/zone_view.rs): the shell built from the order through the patch tree, every surface in its zone kind's flat colour (data/ship/zone_kinds.ron), so the generated ship can be judged at each size. A vantage per size, as the rung asks.",
+      "regressions": [
+        "the cut face shows every ring of the order",
+        "each surface is one flat colour, the legend's for its kind",
+        "no gaps or cracks between patches",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "2490,3885,3925,0,0",
         "time": 20.15
       },
       "showcase": {
@@ -1470,7 +1494,7 @@
       ],
       "camera": {
         "station": "home",
-        "pose": "650,1000,1040,0,0",
+        "pose": "645,1000,1040,0,0",
         "time": 20.15
       },
       "showcase": {
@@ -1494,7 +1518,7 @@
       ],
       "camera": {
         "station": "home",
-        "pose": "163,250,290,0,0",
+        "pose": "124,250,290,0,0",
         "time": 20.15
       },
       "showcase": {
@@ -1518,7 +1542,7 @@
       ],
       "camera": {
         "station": "home",
-        "pose": "163,250,290,0,0",
+        "pose": "124,250,290,0,0",
         "time": 20.15
       },
       "showcase": {
@@ -1530,13 +1554,13 @@
       "settle_s": 12
     },
     {
-      "id": "zones-colony-1m-floor",
-      "desc": "Inside the 1,000,000 colony module's first ring, standing on its floor 40 m from the hand-built ship's corner (showcase zone_view whole, zone_view_ship colony_1m: the module alone where the home will stand), looking along the floor away from the old ship and up: the floor rising ahead into a wall and over the top, 15.5 km across, the end caps closing the ring on either side.",
-      "expect": "Underfoot and ahead, the homes' band's flat colour running away and curving up until it stands vertical kilometres ahead and arches overhead; to the left and right far off, the end caps as walls of their own colour closing the ring. No old ship ahead (it is behind the camera); no stars except where the view passes beyond the ring's ends. The curve smooth everywhere, finer near the camera, with no cracks.",
-      "_why": "The view a person will have of the generated ring from rung 2 on, when the home stands on its floor: here only in the zone view's flat colours.",
+      "id": "zones-steel-ship-floor",
+      "desc": "Inside the steel ship's first ring (master plan 1.14, the world ship since 2026-12-19), standing on its floor 40 m fore of the home's corner and 40 m round towards the spine (showcase zone_view whole, zone_view_ship steel_ship), looking along the floor and up: the floor rising ahead into a wall and over the top, 4.6 km across, the band's edge walls closing the ring on either side.",
+      "expect": "Underfoot and ahead, the homes' band's flat colour running away and curving up until it stands vertical a few kilometres ahead and arches overhead; the glass roof's vaults over it in their own colour; to the left and right, 1.3 km off, the edge walls of their own colour closing the ring. No stars except where the view passes beyond the ring's ends. The curve smooth everywhere, finer near the camera, with no cracks.",
+      "_why": "The view a person has of the generated ring the home stands on: here only in the zone view's flat colours.",
       "regressions": [
         "the floor rises ahead and arches overhead",
-        "the end caps close the ring on both sides",
+        "the edge walls close the ring on both sides",
         "no gaps or cracks between patches",
         "panics=0"
       ],
@@ -1548,14 +1572,14 @@
       "showcase": {
         "zone_view": "whole",
         "zone_look": "zones",
-        "zone_view_ship": "colony_1m"
+        "zone_view_ship": "steel_ship"
       },
       "settle_s": 12
     },
     {
       "id": "zones-lineup",
-      "desc": "The ship generator's zone view with no ship pinned: every order in data/ship/orders/ side by side along +z past the far end of the hand-built ship, smallest first (data/ship/drums.ron's lineup), whole. From above the hand-built ship, off to one side, looking up the row, with a 90 degree field of view.",
-      "expect": "Five ships of flat colour against the stars, growing from a small drum close by to the 18.7 km million-home module filling the far part of the picture, each standing on the same floor level, gaps between them. Every surface one flat colour by its kind, unshaded; no cracks where a fine patch meets a coarse one.",
+      "desc": "The ship generator's zone view with no ship pinned: every order in data/ship/orders/ side by side along +z past the world ship's hull, smallest first (data/ship/drums.ron's lineup), whole. From above the world ship's floor, off to one side, looking up the row, with a 90 degree field of view.",
+      "expect": "Six ships of flat colour against the stars, growing from a small drum close by to the million-home module, 24 km across on 1.12's plot, filling the far part of the picture, each standing on the same floor level, gaps between them. Every surface one flat colour by its kind, unshaded; no cracks where a fine patch meets a coarse one.",
       "_why": "The operator's first goal, 2026-12-18: \"Getting the ships to spawn as the simple colors in their full size close together so I can easily look at them with the f9 dev flight cheat.\" This is the row he flies round (docs/design/ship-generator.md rung 1).",
       "regressions": [
         "every order in the row",
@@ -1565,7 +1589,7 @@
       ],
       "camera": {
         "station": "home",
-        "pose": "4500,5000,8400,3.3,-0.12",
+        "pose": "4500,5000,2400,3.3,-0.12",
         "time": 20.15
       },
       "showcase": {
@@ -1578,8 +1602,8 @@
     },
     {
       "id": "looks-lineup",
-      "desc": "The zone view in its materials look with no ship pinned: every order side by side along +z past the far end of the hand-built ship, smallest first, whole, each surface as what it is made of. The same camera as zones-lineup: above the hand-built ship, off to one side, looking up the row, 90 degree field of view.",
-      "expect": "Five ships lit by the sun against the stars, growing from a small drum close by to the 18.7 km million-home module: every hull white: the outside of each is its water shield's tanks, white thermal paint in 12 x 2.5 m plates with a soft mottle of weathering (data/ship/drums.ron's skin), never dark water; white radiator panels on the end caps, sunlit sides bright and the far sides in shadow. No shimmer or moire on the hulls: from this far the weld seams are part of the plates' grey, not lines.",
+      "desc": "The zone view in its materials look with no ship pinned: every order side by side along +z past the world ship's hull, smallest first, whole, each surface as what it is made of. The same camera as zones-lineup: above the world ship's floor, off to one side, looking up the row, 90 degree field of view.",
+      "expect": "Six ships lit by the sun against the stars, growing from a small drum close by to the million-home module: every hull white: the outside of each is its water shield's tanks, white thermal paint in 12 x 2.5 m plates with a soft mottle of weathering (data/ship/drums.ron's skin), never dark water; white radiator panels on the end caps, sunlit sides bright and the far sides in shadow. No shimmer or moire on the hulls: from this far the weld seams are part of the plates' grey, not lines.",
       "_why": "The operator's second goal, 2026-12-18: \"Our second goal is to get them to render with proper textures.\" The zone view's materials look (engine/zone_view.rs, data/ship/looks.ron, material type 29 in 90-fragment-main.wgsl).",
       "regressions": [
         "every order in the row",
@@ -1590,7 +1614,7 @@
       ],
       "camera": {
         "station": "home",
-        "pose": "4500,5000,8400,3.3,-0.12",
+        "pose": "4500,5000,2400,3.3,-0.12",
         "time": 20.15
       },
       "showcase": {
@@ -1615,7 +1639,7 @@
       ],
       "camera": {
         "station": "home",
-        "pose": "163,250,290,0,0",
+        "pose": "124,250,290,0,0",
         "time": 20.15
       },
       "showcase": {
@@ -1651,9 +1675,9 @@
       "settle_s": 12
     },
     {
-      "id": "looks-colony-1m-floor",
-      "desc": "Inside the 1,000,000 colony module's first ring in the materials look, standing on its floor 40 m from the hand-built ship's corner (the zones-colony-1m-floor camera), looking along the floor and up.",
-      "expect": "Grass and soil in soft patches underfoot and rising ahead into a wall of land curving overhead, the far side 15.5 km away, the glass roof vaults above dark and glossy in their frames, the end caps closing the ring; the ground's patches fading to an even green-brown with distance, never shimmering. Since rung 4 (2026-12-18): the next cross path's columns standing in a row ahead, 21 m apart, under the gutter beam along the valley, and the white ribs over the next vault above it; the rows beyond as thinner columns toward the horizon.",
+      "id": "looks-steel-ship-floor",
+      "desc": "Inside the steel ship's first ring in the materials look, standing on its floor 40 m fore of the home's corner and 40 m round towards the spine (the zones-steel-ship-floor camera), looking along the floor and up.",
+      "expect": "Grass and soil in soft patches underfoot and rising ahead into a wall of land curving overhead, the far side 4.6 km away, the glass roof vaults above dark and glossy in their frames, the edge walls closing the ring; the ground's patches fading to an even green-brown with distance, never shimmering. Since rung 4 (2026-12-18): the next cross path's columns standing in a row ahead, 21 m apart, under the gutter beam along the valley, and the white ribs over the next vault above it; the rows beyond as thinner columns toward the horizon.",
       "_why": "The operator's second goal, 2026-12-18: \"Our second goal is to get them to render with proper textures.\" The zone view's materials look (engine/zone_view.rs, data/ship/looks.ron, material type 29 in 90-fragment-main.wgsl).",
       "regressions": [
         "the ground reads as grass and soil",
@@ -1668,14 +1692,14 @@
       "showcase": {
         "zone_view": "whole",
         "zone_look": "materials",
-        "zone_view_ship": "colony_1m",
+        "zone_view_ship": "steel_ship",
         "fov": "75"
       },
       "settle_s": 15
     },
     {
       "id": "roof-floor-up",
-      "desc": "Standing on the grass of the 1,000,000 colony module's first ring, 40 m fore of the home's row, under the crown of the vault over column 1 (67 m round from the spine), looking along the vault (+x) and up at 57 degrees, at 12:00 station time, in the materials look.",
+      "desc": "Standing on the grass of the steel ship's first ring, 40 m fore of the home's row, under the crown of the vault over the first block (114 m round from the spine, the grass 2.1 m above the home's floor there), looking along the vault (+x) and up at 57 degrees, at 12:00 station time, in the materials look.",
       "expect": "The glass vault overhead: steel ribs arching across it every 2 m, receding along the vault toward its far end and fading into the glass's own lines past a few hundred metres; on either side the gutters running along the vault's edges 30 m up, each on its columns every 21 m; the sky and the far side of the ring through the panes.",
       "_why": "The orchestrator relaying the operator, 2026-12-18 (\"I think the rotation of the glass is wrong? It seems like we have a ton of rows of glass stretching horizontally from the ring instead of vertically. What's the proper look supposed to be?\"): build the roof's members so the roof reads as master plan 3.21.3 describes it from the floor and from above, with a vantage at floor level looking up through a vault and one from his angle. The members: ship_gen::shell's MEMBERS, data/ship/drums.ron's members.",
       "regressions": [
@@ -1685,7 +1709,7 @@
       ],
       "camera": {
         "station": "home",
-        "pose": "-40,1.8,67,1.5708,1.0",
+        "pose": "-40,3.9,110,1.5708,1.0",
         "time": 20.15
       },
       "showcase": {
@@ -1698,7 +1722,7 @@
     {
       "id": "roof-above-night",
       "desc": "The operator's angle of 2026-12-18: flying 54 m over the roof's crown above the home's row, 60 m fore of the home, looking along the axis (+x) and down at 20 degrees, at 00:00 station time, in the materials look.",
-      "expect": "The roof seen from above at night: the gutters as long lines running along the axis every 142.8 m round, the vaults' glass between them, the ribs crossing each vault every 2 m near the eye and the glass's lines beyond; the homes' row below through the panes; the ring curving up on both sides and space past the band's far end.",
+      "expect": "The roof seen from above at night: the gutters as long lines running along the axis every 228 m round, the vaults' glass between them, the ribs crossing each vault every 2 m near the eye and the glass's lines beyond; the homes' row below through the panes; the ring curving up on both sides and space past the band's far end.",
       "_why": "The orchestrator relaying the operator, 2026-12-18 (\"I think the rotation of the glass is wrong? It seems like we have a ton of rows of glass stretching horizontally from the ring instead of vertically. What's the proper look supposed to be?\"): build the roof's members so the roof reads as master plan 3.21.3 describes it from the floor and from above, with a vantage at floor level looking up through a vault and one from his angle. The members: ship_gen::shell's MEMBERS, data/ship/drums.ron's members.",
       "regressions": [
         "the roof's ribs arch over the vault",
@@ -1706,7 +1730,7 @@
       ],
       "camera": {
         "station": "home",
-        "pose": "-60,120,20,1.5708,-0.35",
+        "pose": "-60,122,20,1.5708,-0.35",
         "time": 8.15
       },
       "showcase": {

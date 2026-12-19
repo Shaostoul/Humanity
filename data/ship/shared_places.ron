@@ -7,9 +7,9 @@
 // data/machines/ship.ron, data/music/places.ron) stands where it stood inside them.
 //
 //   pair   the row pair it stands on, counted from the pair nearest halfway along the ring (0), aft
-//          positive. It takes the pair's two rows along the axis (42 m) and as many cells round as
-//          its body needs from column 0 (34 m each, at most a block). The homes take the twelve
-//          pairs nearest halfway that are left.
+//          positive. It takes the pair's two rows along the axis (68 m) and as many plots round as
+//          its body needs from column 0 (55 m each since master plan 1.12, at most a block). The
+//          homes take the twelve pairs nearest halfway that are left.
 //   door   where its corridor from the street comes in through its fore wall (the body's x = 0,
 //          facing the round path), metres round from the body's z = 0.
 //   zone   the zone: id (what the rooms, crew and stores are keyed to), label, purpose ("commons":
@@ -47,11 +47,13 @@
 // Materials: 0 = grid, 1 = steel/metal, 2 = concrete, 3 = wood, 4 = glass.
 (
     places: [
-        // The Commons: two rows along and two cells round, three pairs fore of halfway. Its corridor
+        // The Commons: one plot (34 m along, 55 m round), four pairs fore of halfway (three before
+        // 2026-12-19, when a pair grew from 48 m to 74 m: four keeps every home within five minutes
+        // of a mess hall). Its corridor
         // comes in at its fore wall's far corner, past the recreation room (local z 43.5..51.5), where
         // the seed ship's First Street came in through its round end (local x 5, z 55).
         (
-            pair: -3,
+            pair: -4,
             door: 53.3,
             zone: (
                 id: "commons",

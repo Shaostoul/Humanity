@@ -6,7 +6,10 @@ flying round with F9 (the operator's first goal), their materials (the second), 
 home on a cell of the 1,000,000 module's floor, the hand-built seed ship deleted (the third: section
 9, rung 2), and rung 4's first part: the band roof's ribs, gutters and columns drawn as members at
 their real sizes. The rest of rung 2 (walking the curved floor, the underside, the other rows), rung
-3, the rest of rung 4 and rung 5 are planned.
+3, the rest of rung 4 and rung 5 are planned. **2026-12-19:** the floor's grid is master plan
+1.12's plot, 34 m along the axis and 55 m round the ring, and a ring is as long as its whole row
+pairs (1.13); the steel ship (1.14, `data/ship/orders/steel_ship.ron`, its rings bare) is the world
+ship, and the player's home stands on its first ring.
 **Code:** the `ship_gen` module in `crates/humanity-ship/src/ship_gen/` (`mod.rs` the order, the
 rules and the plan; `sizing.rs` the master plan's arithmetic; `parts.rs` the layout; `tests.rs`
 the master plan's numbers pinned; no GPU, no game); `src/gui/pages/maps/lineup_view.rs` (the
@@ -98,8 +101,17 @@ An order is a few lines. A colony module of 100,000 homes:
 )
 ```
 
+**The steel ship** (master plan 1.14, 2026-12-19), on 1.12's plot (34 m along the axis, 55 m round
+the ring), the world ship: two bare rings of S690QL steel, 2,286 m in radius at the floor, each
+2,670 m long (36 row pairs of 74 m and a path) with 252 plots round (63 blocks of four), 17,055
+homes a ring, a turn every 96 s (0.63 rpm). The tests in `tests.rs` pin these.
+
 **The five orders to begin with** (derived by the sizing scripts; the 100,000 and 1,000,000 sizes
-by `colony-any-size.js`, which steps the radius by 5 m):
+by `colony-any-size.js`, which steps the radius by 5 m). Their figures were worked for the
+21 x 34 m cell and rings 1.2 radii long; the tests hold the generator to them on that cell. On
+1.12's plot the same orders hold about 2.5 times fewer homes a ring at a radius (the colony sizes
+that name homes grow instead: the 1,000,000 module's rings to 12,160 m), and the colony orders are
+to go once the steel ship works (1.14):
 
 | Order | Rings | Homes | Ring, radius x length | Spin | Length without its head | From |
 |---|---|---|---|---|---|---|
@@ -111,10 +123,11 @@ by `colony-any-size.js`, which steps the radius by 5 m):
 
 A new size is a new file in `data/ship/orders/`, never code (infinite-of-x).
 
-**Where the player's home sits is data too:** the starts file, `data/homes/starts.ron`, names the
-order, and it defaults to `colony_1m` (master plan 1.10). At that ring's radius a 34 m plot sags
-only about 19 mm below a straight line, against 578 mm on Drum 1 (derived, as home-grid.md section
-8's table), so a home built flat sits on it as on level ground.
+**Where the player's home sits is data too:** `world_ship` in `data/ship/drums.ron` names the
+order, `steel_ship` since 2026-12-19 (master plan 1.14; `colony_1m` before, 1.10). At that ring's
+radius a 55 m plot sags about 165 mm below a straight line across it (derived: 55² / (8 x 2,286)),
+against 1.51 m on Drum 1 (home-grid.md section 8's table), so a home built flat sits on it as on
+gentle ground.
 
 **The shapes.** `Drum` closes the ring with flat end caps held like a wheel, its air reaching the
 axis. `Band` is his idea of 2026-12-16 (master plan 1.10 and 3.21): a ribbed glass roof close to
@@ -129,8 +142,9 @@ columns, the ends of the ring open. Master plan 3.21 proposes `Band` for the 100
   panes hanging under it and the air pressing them up onto their seats (master plan 3.21.3). The
   gutters run along the valleys 30 m up, each a box beam and a rail; the columns stand every 21 m
   along each cross path from the gutter's foot to the floor. Their sections are in
-  `gen_rules.ron`'s `structure`: ribs 0.3 by 0.6 m, gutters 2 by 1 m, columns 1.5 m square, each
-  with the load it carries beside it;
+  `gen_rules.ron`'s `structure`: ribs 0.4 by 0.9 m, gutters 2 by 1 m, columns 2 m square, each
+  with the load it carries beside it (sized 2026-12-19 for the 225 m vault of 1.12's block; 0.3 by
+  0.6 m and 1.5 m for 3.21.3's 142.8 m one);
 - **the figures of 3.21:** the pull per metre, each rib's and column's load, the air, the skin to
   shield.
 
@@ -492,7 +506,7 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        whole.
    - **Checks:** the shell's tests (patches on their surfaces, the cutaways, faces outward, the
      openings exact holes, keys, placement, the tree's budget), the lineup's, `just
-     verify-runtime`, and a vantage per size (`zones-<size>-half`, `zones-colony-1m-floor`,
+     verify-runtime`, and a vantage per size (`zones-<size>-half`, `zones-steel-ship-floor`,
      `zones-lineup`).
    - **Cost:** see section 8's zone view line.
 2. **The floor, and the player's home on the 1,000,000 ring:**
@@ -502,13 +516,13 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      wrap (`hull.rs`, `hull_profile.ron`, the H key). In their place:
      - **The world ship's places** (`crates/humanity-ship/src/ring_plots.rs`), made again from the
        files at every load, on the game and the relay alike: the ship `drums.ron` names
-       (`world_ship`, colony_1m) is planned, and its first ring's grid holds the seed ship's shared
+       (`world_ship`: colony_1m when built, the steel ship since 2026-12-19) is planned, and its first ring's grid holds the seed ship's shared
        places (`data/ship/shared_places.ron`: the Commons with its mess hall, General Services and
        the South Commons, keeping their zone ids so the data keyed to them still finds them),
        twelve homestead plots on the row pairs nearest halfway along (p1 nearest), each pair's
        street (its round path, read "Street N") and the spine (the cross path at the floor's lowest
        point, read "Main Street") joining every street. General Services stands on the pair nearest
-       halfway, the Commons three pairs fore and the South Commons four aft, so both mess halls
+       halfway, the Commons four pairs fore (three until 2026-12-19, when a pair grew to 74 m) and the South Commons four aft, so both mess halls
        stand among the homes and none is more than four pairs from one (the five-minute walk rule,
        ship-homes-and-logistics.md 2.9). Open spans join zones a step apart (0.6 m or less) and the
        Maps levels merge floors within a step, because a place two cells round stands 0.24 m over

@@ -724,14 +724,17 @@ mod tests {
     }
 
     /// FINDING 7 of the increment 2 review, the other half: a plot the shipped design does not
-    /// fit (the Dev Plots panel made it 1 m narrower) is not drawn, the rule `assemble` uses for
+    /// fit (the Dev Plots panel made it 1 m narrower than the design) is not drawn, the rule `assemble` uses for
     /// the player's own home; it used to spill into the next plot or zone. Seen red 2026-10-04 on
     /// c98c5465b (no size check): "a neighbour that does not fit p2 is drawn: 1 neighbour(s)".
     #[test]
     fn a_neighbour_that_does_not_fit_its_plot_is_not_drawn() {
         let mut ship = on_without_pods("p1");
         let i = ship.plots.iter().position(|p| p.id == "p2").unwrap();
-        ship.plots[i].size.0 -= 1.0;
+        // A metre narrower than the design, whatever room the plot had round it (since master plan
+        // 1.12 the plot is 34 m along and the shipped design 21 m).
+        let design_w = HomeDesign::built_in(&ship.plots[i].kind).expect("the plot's design is built in").body.width;
+        ship.plots[i].size.0 = design_w - 1.0;
         let view = neighbour_view(&ship);
         let drawn = view.neighbours.iter().filter(|n| n.plot.id == "p2").count();
         assert_eq!(drawn, 0, "a neighbour that does not fit p2 is drawn: {drawn} neighbour(s)");

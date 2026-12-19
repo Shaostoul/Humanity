@@ -25,10 +25,10 @@
 //! without turning. The odd rows (back to back with these, their paths aft) and the cells further
 //! round wait for a mirrored design and for walking a curved floor.
 //!
-//! THE FLOOR CURVES. Across a cell's 34 m round, the ring's floor rises `r (1 - cos(s / r))`: 9 cm at
-//! colony_1m's column 0's far edge. A zone is flat, so each stands on the path's top at its far edge
-//! round, the highest point under it, and its near edge floats that much over the grass (32 cm
-//! under a shared place two cells round).
+//! THE FLOOR CURVES. Across a plot's 55 m round, the ring's floor rises `r (1 - cos(s / r))`: 76 cm
+//! at the steel ship's column 0's far edge (9 cm on the 1,000,000 module's 34 m cells before
+//! 2026-12-19). A zone is flat, so each stands on the path's top at its far edge round, the highest
+//! point under it, and its near edge floats that much over the grass.
 //!
 //! THE WAYS. Each pair's street is its round path, from column 0's start to the end of what stands
 //! in that pair; a front walk `VERGE_M` long (a plot's door corridor, a shared place's corridor)
@@ -430,7 +430,11 @@ mod tests {
     }
 
     /// Everything stands on the floor: each zone's near edge over the path's top at its far edge
-    /// round, by no more than the floor rises across what it covers, and never under it.
+    /// round, by no more than the floor rises across what it covers, and never under it. Every zone
+    /// stands in column 0, so the most is the floor's rise from the lowest point to column 0's far
+    /// edge: 76 cm on the steel ship's 2,286 m ring under a 55 m plot (9 cm on the 1,000,000
+    /// module's 34 m cells before 2026-12-19). A level plot floats that much at its spine edge until
+    /// its ground follows the curve (home-grid.md section 8).
     #[test]
     fn ring_plots_stand_on_the_floor() {
         let drums = Drums::load(&data_dir()).expect("drums.ron");
@@ -441,20 +445,23 @@ mod tests {
         let at = frame(&plan, &drums, &data.rules, &SharedPlaces::load(&data_dir()).expect("shared_places.ron")).expect("the frame");
         // The floor's lowest line, where the ring frame's axis stands its radius over it.
         let path_top = (at.y - plan.rings[0].radius_m) as f32 + ship_gen::PATH_DEPTH_M as f32;
+        let r = plan.rings[0].radius_m;
+        let far = plan.rings[0].grid.cell_s(0) + data.rules.grid.cell_around_m;
+        let rise = (r - r * det_math::cos(far / r)) as f32 + 1e-3;
         for p in &ship.plots {
             let over = p.origin.1 - path_top;
-            assert!(over >= 0.0 && over < 0.12, "plot {} floats {over} m over the path at the lowest point", p.id);
+            assert!(over >= 0.0 && over < rise, "plot {} floats {over} m over the path at the lowest point (the floor rises {rise} m under column 0)", p.id);
         }
         for z in ship.zones.iter().filter(|z| pod_plot(&z.id).is_none()) {
             let over = z.origin.1 - path_top;
-            assert!(over >= 0.0 && over < 0.4, "{} floats {over} m over the path at the lowest point", z.id);
+            assert!(over >= 0.0 && over < rise, "{} floats {over} m over the path at the lowest point (the floor rises {rise} m under column 0)", z.id);
         }
         // The pods stand on the underside's floor, as its freight lanes do (their top PATH_DEPTH_M
         // over it), the deck and the underside's height under the grass (gen_rules.ron).
         let lane_top = path_top - (data.rules.stack.deck_m + data.rules.stack.underside_m) as f32;
         for z in ship.zones.iter().filter(|z| pod_plot(&z.id).is_some()) {
             let over = z.origin.1 - lane_top;
-            assert!(over >= 0.0 && over < 0.12, "{} floats {over} m over the underside's floor at the lowest point", z.id);
+            assert!(over >= 0.0 && over < rise, "{} floats {over} m over the underside's floor at the lowest point", z.id);
         }
     }
 

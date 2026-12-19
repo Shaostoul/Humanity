@@ -19,13 +19,15 @@
     // Standard gravity, m/s2. The rings spin so the floor (level 0) feels the order's gravity_g of it.
     gravity_m_s2: 9.80665,
 
-    // THE GRID (home-grid.md section 8): one-person cells 34 m around the ring and 21 m along it, in
-    // blocks of four around with a cross path between blocks; rows back to back in pairs along the
-    // ring with a round path between pairs. Every path at least 6 m; the paths round the ring share
-    // what is left after whole blocks, so the circle closes exactly.
+    // THE GRID (home-grid.md section 8; master plan 1.12, decided 2026-12-19): one home's plot 55 m
+    // around the ring and 34 m along it (1,870 m2), in blocks of four around with a cross path
+    // between blocks (226 m a block and its path); rows back to back in pairs along the ring with a
+    // round path between pairs (74 m a pair and its path). Every path at least 6 m; the paths round
+    // the ring share what is left after whole blocks, so the circle closes exactly. (The master
+    // plan's tables of 3.17 to 3.21 were worked for the 21 x 34 m cell this replaced.)
     grid: (
-        cell_around_m: 34.0,
-        cell_along_m: 21.0,
+        cell_around_m: 55.0,
+        cell_along_m: 34.0,
         block_cells: 4,
         path_min_m: 6.0,
         // About 6% of cells are shared (commons, parks, stairs, ramps, shafts): the sizing scripts'
@@ -59,8 +61,10 @@
         floor_zone_m: 2.0,
     ),
 
-    // A ring's length over its radius (master plan 3.17.1: a free drum spins steadily only up to about
-    // 1.3 radii; 1.2 keeps a margin). The length is rounded up to the whole metre.
+    // A ring's length over its radius at most (master plan 3.17.1: a free drum spins steadily only up
+    // to about 1.3 radii; 1.2 keeps a margin). The ring is as long as the whole row pairs that fit in
+    // that, and a round path: no floor left over at its ends (master plan 1.13 and 1.14; the fleet
+    // research's material-rings.js, the steel ring's 36 row pairs and 2,670 m).
     length_over_radius: 1.2,
     // An order that names homes instead of a radius is given the smallest radius, in these steps,
     // whose grid holds them (colony-any-size.js steps the radius by 5 m).
@@ -131,27 +135,32 @@
         // The band roof's ribs every 2 m along the vault and columns every 21 m along each valley
         // (master plan 3.21.3).
         roof_rib_every_m: 2.0,
-        // Each rib carries 18.1 MN at a 142.8 m span and a 36 m rise (master plan 3.21.3): 0.051 m2 of
-        // steel, 400 kg a metre. Drawn as its outline, 0.3 m along the axis and 0.6 m deep (judgement:
-        // an I section holding that much steel, flanges 0.3 m wide).
-        roof_rib_width_m: 0.3,
-        roof_rib_depth_m: 0.6,
+        // Each rib carries the air's push on 2 m of glass times the vault's radius of curvature: 18.1 MN
+        // at 3.21.3's 142.8 m span and 36 m rise (master plan 3.21.3). Since 1.12's plot a vault spans
+        // a block of 226 m or more: 225 m at the steel ship's gutters, 36 m rise, a radius of 194 m, so
+        // about 39 MN, 0.11 m2 of steel at 355 MPa, 870 kg a metre (derived). Drawn as its outline,
+        // 0.4 m along the axis and 0.9 m deep (judgement: an I section holding that much steel,
+        // flanges 0.4 m wide and 8 cm thick, a 5 cm web).
+        roof_rib_width_m: 0.4,
+        roof_rib_depth_m: 0.9,
         // The ribs stand this far off the glass, on its axis side: the two pressure panes, 2 to 4 cm
         // each across 0.5 m, hang under them and the air presses them up onto their seats (master
         // plan 3.21.3; the Leipzig vault's panes hang under its outside steel ribs).
         roof_panes_m: 0.06,
-        // Each gutter is a box beam over a valley and a rail 9.3 km long for the maintenance cars
+        // Each gutter is a box beam over a valley and a rail the ring's length for the maintenance cars
         // (master plan 3.21.3): 2 m wide and 1 m deep (judgement).
         gutter_width_m: 2.0,
         gutter_depth_m: 1.0,
         roof_column_every_m: 21.0,
-        // A column holds 31,000 t-force at that span (master plan 3.21.3, in tension: it holds the
-        // roof down against the air), 0.86 m2 of steel at 355 MPa: a box 1.5 m square with walls about
-        // 15 cm thick (judgement).
-        roof_column_width_m: 1.5,
+        // A column holds the air's push on a span of roof 21 m along (in tension: it holds the roof
+        // down against the air): 31,000 t-force at 3.21.3's 142.8 m span (master plan 3.21.3); at the
+        // steel ship's 225 m span 101.3 kPa x 225 m x 21 m, about 48,800 t-force, 1.35 m2 of steel at
+        // 355 MPa (derived): a box 2 m square with walls about 19 cm thick (judgement).
+        roof_column_width_m: 2.0,
         // The roof's glass, ribs and mullions, about 0.3 t a square metre of floor (glass-roof.js, case
         // 10, judgement; the two pressure panes alone are 100 to 180 kg a square metre of roof, master
-        // plan 3.21.3).
+        // plan 3.21.3). Worked for 3.21.3's 142.8 m span; the 225 m span's ribs above are about 0.47 t
+        // a square metre of floor on their own, a figure for the structural solver to settle.
         roof_t_m2_of_floor: 0.3,
     ),
 

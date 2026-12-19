@@ -100,6 +100,10 @@ pub enum Shield {
     OnRing,
     /// On a still shell round each pair (the Stanford torus's way).
     StillShell,
+    /// None on the rings: their floors, soil and what stands on them shield the homes, and the
+    /// still discs and collars beside them keep the water (master plan 1.11, question 31: "Yes,
+    /// bare rings"). The hull carries no water.
+    Bare,
 }
 
 /// Where a locomotive's private craft are parked (master plan 3.19.3 and 3.20.1).

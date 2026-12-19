@@ -414,9 +414,12 @@ mod tests {
             world.despawn_player("e11e0d0a");
             world.despawn_player("e11e0d0b");
         }
-        // The Commons and the first two doors.
+        // The Commons and the two doors nearest it (the first two plots' until 2026-12-19, when the
+        // plots came to stand one a 74 m pair and p2 is 340 m from the Commons).
         let commons = ship.guest_spawn().expect("the ship has a Commons");
-        for (id, door) in doors.iter().take(2) {
+        let mut nearest = doors.clone();
+        nearest.sort_by(|a, b| a.1.distance(commons).total_cmp(&b.1.distance(commons)));
+        for (id, door) in nearest.iter().take(2) {
             let a = world.spawn_player("e11e0c0a", commons.to_array());
             let b = world.spawn_player("e11e0c0b", door.to_array());
             world.rejudge_view(a);

@@ -53,8 +53,9 @@ fn undersides_drawn(m: &HomesteadMeshes, o: Vec3, slabs: &[FloorSlab]) -> Vec<(f
 /// The shipped ship has three levels: the home pods on the underside's floor 18 m down, Basement 1
 /// (2026-12-18, home-grid.md section 3); the ring's floor every other zone stands on, named the
 /// ground; and the houses' roofs 3 m over it, which reaches the highest top. On the ring
-/// (2026-12-18) the shared places stand 0.24 m over the homes, where the floor curves up, and are
-/// the ground too.
+/// (2026-12-18) the shared places stood 0.24 m over the homes, two 34 m cells round where the floor
+/// curves up; since master plan 1.12 (2026-12-19) each takes one 55 m plot round, as a home does,
+/// and stands level with the homes.
 ///
 /// Seen red 2026-10-22 with the floors not merged (`dedup_by` left out): "the shipped ship has
 /// 44 levels: [0.0, 0.0, 0.0, ..., 3.0, 3.0, 3.0]" (every body's storeys, one level each). Seen red
@@ -71,7 +72,7 @@ fn the_shipped_ship_has_the_deck_and_the_upper_floor() {
     assert_eq!(levels[1], ShipLevel { ordinal: 0, floor: 0.0, top: 3.0 });
     assert_eq!((levels[2].ordinal, levels[2].floor), (1, 3.0));
     let commons = ship.zones.iter().find(|z| z.id == "commons").expect("the ring has its Commons");
-    assert!(commons.origin.1 > 0.1 && commons.origin.1 < crate::wall_collision::STEP_UP_M, "the Commons stands a little over the homes, where the floor curves: {}", commons.origin.1);
+    assert!(commons.origin.1.abs() < 1e-3, "the Commons stands level with the homes, one plot round as they are: {}", commons.origin.1);
     assert!(levels[2].top >= commons.origin.1 + commons.body.height - 1e-3, "the top level reaches the highest top");
     assert_eq!((levels[0].name(), levels[0].short_name()), ("Basement 1".to_string(), "B1".to_string()));
     assert_eq!((levels[1].name(), levels[1].short_name()), ("Storey 1 (ground)".to_string(), "1".to_string()));

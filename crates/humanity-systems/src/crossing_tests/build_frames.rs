@@ -74,8 +74,9 @@ fn frames_of_the_shipped_ship() {
     assert_eq!(commons.size, Vec3::new(34.0, 8.0, 55.0), "the Commons' body, data/ship/shared_places.ron");
     let p3 = frames.get("plot:p3").unwrap();
     let plot3 = relay.plots.iter().find(|p| p.id == "p3").unwrap();
-    // 6 m tall since ship homes increment 7 (two storeys); 21 x 34 m, one cell of the ring, since 2026-12-18.
-    assert_eq!((p3.kind, p3.origin, p3.size), (FrameKind::Plot, Vec3::from(plot3.origin), Vec3::new(21.0, 6.0, 34.0)));
+    // 6 m tall since ship homes increment 7 (two storeys); one plot of the ring, 34 x 55 m since
+    // 2026-12-19 (master plan 1.12; 21 x 34 m from 2026-12-18).
+    assert_eq!((p3.kind, p3.origin, p3.size), (FrameKind::Plot, Vec3::from(plot3.origin), Vec3::new(34.0, 6.0, 55.0)));
     assert_eq!((p3.place_id(), p3.plot_id(), commons.plot_id()), ("p3", Some("p3"), None));
 
     // Where a point stands.
@@ -150,7 +151,8 @@ fn frames_of_the_shipped_ship() {
 /// its box. Heights: a roof on walls is inside, a piece below the deck by more than a metre or
 /// over 40 m is not.
 ///
-/// Since 2026-12-18 on the generated ship's p1 and p2 (21 x 34 m, the door on the fore line);
+/// Since 2026-12-18 on the generated ship's p1 and p2 (34 x 55 m since 2026-12-19, 21 x 34 m until
+/// then; the door on the fore line);
 /// until then on the seed ship's (0..55 x 0..89, the door on the east line at z 40.5, p2's
 /// corner at z 99).
 /// Seen red 2026-10-05 with the slack doubled to 0.30 m: "a chest pokes 30 cm over the line".
@@ -161,7 +163,7 @@ fn a_footprint_over_the_plot_line_is_outside() {
     let (p1, p2) = (frames.get("plot:p1").unwrap(), frames.get("plot:p2").unwrap());
     let door_z = relay.plots.iter().find(|p| p.id == "p1").unwrap().door.lat - p1.origin.z;
     let (w, d) = (p1.size.x, p1.size.z);
-    assert_eq!((w, d), (21.0, 34.0), "p1 is one cell of the ring");
+    assert_eq!((w, d), (34.0, 55.0), "p1 is one plot of the ring");
     let reg = shipped_blueprints();
     let world = hecs::World::new();
     // `x`, `z`: metres from frame `f`'s corner.

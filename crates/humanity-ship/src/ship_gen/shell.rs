@@ -4,7 +4,8 @@
 //! WHAT BECOMES A SURFACE. Every part laid out as a solid of revolution (`Shape::Ring`: a hull, a
 //! shield, an end cap, a hub, the floor's layers) gives its four faces: the inner and outer
 //! cylinders and the two discs, each facing out of the solid. The cells of a ring give the homes'
-//! band the same way. A band's roof gives one surface a few vaults wide, its gutters creases the
+//! band the same way, but for its floor, which faces the axis: people stand inside the band, on its
+//! floor, and see it from above (2026-12-19). A band's roof gives one surface a few vaults wide, its gutters creases the
 //! grid always keeps. The paths and the cores are rung 2's and are not drawn here.
 //!
 //! MEMBERS (rung 4, 2026-12-18). The parts whose roles data/ship/drums.ron's `members` names (a band
@@ -993,7 +994,20 @@ impl Shell {
                 Shape::Ring { x0, x1, r_in, r_out } => solid(i, &part.kind, x0, x1, r_in, r_out, &mut surfaces),
                 Shape::Cells { ring, r_in, r_out } => {
                     if let Some(rp) = plan.rings.get(ring) {
+                        let first = surfaces.len();
                         solid(i, &part.kind, rp.x0, rp.x1, r_in, r_out, &mut surfaces);
+                        // The homes' band is where people stand, inside it on its floor, so its
+                        // floor faces the axis and is seen from above. Facing out, as a solid's
+                        // faces do, it met the deck's top face to face, both went as a touching
+                        // pair, and a person on the floor looking down saw through the ship to the
+                        // stars (the zone view from the floor, 2026-12-18 and 12-19 captures).
+                        // Facing the axis it lies on the deck's top the same way, and shows over it
+                        // as the later part.
+                        for surf in &mut surfaces[first..] {
+                            if surf.face == Face::Outer {
+                                surf.facing = -1.0;
+                            }
+                        }
                     }
                 }
                 Shape::Vaults { x0, x1, spring_r, rise_m, count, .. } => {
@@ -1586,6 +1600,30 @@ mod tests {
             }
         }
         assert!(checked > 20, "only {checked} faces checked");
+    }
+
+    /// THE FLOOR UNDERFOOT (2026-12-19). A person stands inside the homes' band, on its floor, so
+    /// looking down the zone view shows them the band's floor, facing the axis, and nothing at the
+    /// floor's radius faces away from them: on the steel ship's first ring, halfway along. Seen red
+    /// 2026-12-19 with the band's floor facing out, as a solid's faces do: it met the deck's top face
+    /// to face, both went, and no face was left at the floor (the captures from the floor on 12-18
+    /// and 12-19 showed the stars below the horizon).
+    #[test]
+    fn ship_shell_the_floor_underfoot_faces_the_person() {
+        let (plan, shell) = shell_of("steel_ship", Cutaway::Whole);
+        let ring = &plan.rings[0];
+        let (r, x) = (ring.radius_m, (ring.x0 + ring.x1) / 2.0);
+        let under: Vec<&ShellSurface> = shell
+            .surfaces
+            .iter()
+            .filter(|s| match s.shape {
+                SurfaceShape::Revolved { x0, x1, r0, r1, .. } => (r0 - r).abs() < 1e-6 && (r1 - r).abs() < 1e-6 && x0.min(x1) <= x && x0.max(x1) >= x,
+                _ => false,
+            })
+            .collect();
+        let seen: Vec<(&str, f64)> = under.iter().map(|s| (s.kind.as_str(), s.facing)).collect();
+        assert!(under.iter().any(|s| s.facing < 0.0 && s.kind == "homes"), "the homes' floor under a person, facing them: {seen:?}");
+        assert!(!under.iter().any(|s| s.facing > 0.0), "nothing at the floor faces away from the person: {seen:?}");
     }
 
     /// The disc's drawn area, in its own plane, over every patch `depth` levels down: only the

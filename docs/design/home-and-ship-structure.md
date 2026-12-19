@@ -15,6 +15,7 @@ road and rail graphs' cars. Planned work is in section 7.
 `room_types.rs`, `starts.rs`, `storey_edits.rs`, `hull.rs`; the engine's `src/engine/home_meshes.rs`,
 `world_sim.rs`, `home_plot.rs`, `save_slot.rs`, `own_home.rs`, `frame_save_editor.rs`.
 
+**Checked against the code 2026-12-19:** the world ship is the steel ship on the 34 x 55 m plot.
 **Checked against the code 2026-12-18:** the ship's files. The hand-made seed ship (`data/blueprints/ship_structure.ron` (removed)) and its hull wrap are gone; the ship is generated from `data/ship/` at every load ([ship-generator.md](ship-generator.md)).
 
 **Data:** `data/ship/` (the generated ship), `data/homes/<kind>.ron`, `data/homes/shipped/<kind>.ron`,
@@ -48,8 +49,8 @@ editor and by an AI or a modder in a text editor.
   hand-made seed ship's file is removed). One frame for the whole ship: metres, y up, the origin at
   plot p1's corner (drums.ron's `home_at`). It holds the shared places (the Commons, General
   Services, the South Commons), each row pair's street and Main Street, 12 homestead plots (p1 to
-  p12, one cell each, 21 x 34 m), a home pod under every plot, no districts, `default_plot:
-  Some("p1")` and `id: "colony_1m"`. Homes are not zones of it: each player's home is a design file
+  p12, one plot each, 34 m along and 55 m round since 2026-12-19), a home pod under every plot, no
+  districts, `default_plot: Some("p1")` and `id: "steel_ship"` (drums.ron's `world_ship`). Homes are not zones of it: each player's home is a design file
   (data/homes/<kind>.ron) that the loader places at that player's plot as zone "home".
 - **A home design**, `data/homes/<kind>.ron`, read into `HomeDesign { kind, door, body }`. It carries
   no position: `door` is the (x, z) point on its shell where a plot's corridor arrives, and `body` is
