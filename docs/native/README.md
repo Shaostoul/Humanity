@@ -23,13 +23,9 @@ not the current design: for how the engine works today, start from the current d
 
 ## The files here, and what became of each
 
-- `renderer_architecture.md`: the 2026-03 renderer proposal (Vulkan first, a deferred and forward
-  frame graph). **Superseded** by renderer-roadmap.md; the game runs DirectX 12 on Windows as a
-  forward renderer.
-- `custom_rust_wgpu_runtime_plan.md`: the scaffold plan for `core-*` and `engine-*` crates.
-  **Superseded** by crate-split.md; those crates were never made.
-- `visual_downgrade_matrix.md`: five global quality tiers. **Superseded** by graphics-settings.md,
-  where each control has its own levels, kept as data, each with its cost.
+- The renderer proposal (2026-03), the `core-*`/`engine-*` crate scaffold plan and the five global
+  quality tiers were deleted on 2026-12-19; renderer-roadmap.md, crate-split.md and
+  graphics-settings.md, which replaced them, name the commit to read each at.
 - `in_game_browser.md`: a Chromium-on-a-texture design. **Superseded** (its own banner, 2026-09-16)
   by the readable web, with embedded-browser.md for watching video.
 - `planet_icosphere_voxel_plan.md`: icosahedron root patches, a quadtree per face, skirts and LOD.

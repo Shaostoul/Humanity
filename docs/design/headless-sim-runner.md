@@ -573,3 +573,10 @@ Critical files: `src/lib.rs`, `src/engine/state.rs`, `src/engine/ipc.rs`,
 `src/engine/world_load.rs`, `src/engine/home_meshes.rs`; also `src/main.rs`, `crates/humanity-core/src/ecs/systems.rs`,
 `src/engine/rig_walk.rs`, `crates/humanity-systems/src/time.rs`, `src/save_load.rs`, `tests/engine_wiring_lint.rs`,
 `scripts/lib/machine-guard.js`.
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 1e9c3e1c5:docs/game/cli_playtest_mode.md`.
+
+- `game/cli_playtest_mode.md` (at 1e9c3e1c5): an earlier idea of a separate command-line playtest tool; `HumanityOS --sim` is what exists.

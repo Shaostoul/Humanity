@@ -1024,3 +1024,10 @@ recommendations, let's keep going").** Build to them as written below.
 - **Budgets.** `src/lib.rs` and `src/gui/mod.rs` are near their line budgets: increment 0
   frees `gui/mod.rs`, and `lib.rs` gets call lines only.
 - **One GPU.** Every vantage runs one rig at a time, in the background, per CLAUDE.md.
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 1e9c3e1c5:docs/game/celestial_navigation.md`.
+
+- `game/celestial_navigation.md` (at 1e9c3e1c5): the early celestial navigation design (positions from a ship's corridor to interstellar space, survey and expedition examples).

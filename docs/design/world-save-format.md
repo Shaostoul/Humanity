@@ -259,7 +259,7 @@ Run them with `just test-lib persistence` and `just test-lib save_load`.
 - **The autosave writes on the frame.** Moving its disk flush to a writer thread is listed in
   PRIORITIES TIER 0 (the stutter work), with its own review because every reader and writer of the
   file waits on it.
-- **[docs/reference/sqlite_save_backend.md](../reference/sqlite_save_backend.md) does not describe what
+- **`docs/reference/sqlite_save_backend.md` (deleted 2026-12-19) did not describe what
   exists:** there is no SQLite world save on the desktop, no events table and no `save_db`, `load_db`
   or `events` command. The only SQLite game store is the relay's, above.
 
@@ -274,8 +274,8 @@ Written plans:
 - **The autosave's disk flush on a writer thread** (PRIORITIES TIER 0).
 
 Suggestions (mine, not planned anywhere): remove the three dead fields, `list_saves`, `auto_save` and
-the `"real"` kind (KISS), and correct the `constructions` comment; give `docs/reference/sqlite_save_backend.md`
-a superseded banner pointing here.
+the `"real"` kind (KISS), and correct the `constructions` comment. (The old SQLite plan, `docs/reference/sqlite_save_backend.md` (deleted),
+is gone; see the end of this doc.)
 
 ## 8. Where to look
 
@@ -290,3 +290,10 @@ a superseded banner pointing here.
 - `src/engine/save_slot.rs` (and `save_slot_tests.rs`, `save_slot_home_tests.rs`): which save is live.
 - `src/engine/frame_save_editor.rs`, `src/engine/quit.rs`: when it is written.
 - `src/gui/pages/settings.rs`: Settings > Data, Save snapshots.
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 10a6f884b:docs/reference/sqlite_save_backend.md`.
+
+- `reference/sqlite_save_backend.md` (at 10a6f884b): the first persistence plan, a desktop SQLite store with an events table and `save_db` / `load_db` commands; never built.

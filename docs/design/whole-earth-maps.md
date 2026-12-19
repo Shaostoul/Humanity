@@ -1106,3 +1106,10 @@ section 14), rail beds (rail is not in the ways layer yet), and building parts w
    pixel; the crossfade covers it.
 6. **Overture's licence page lags Microsoft's relicence** (finding 10); harmless for an ODbL theme,
    but credits must follow the theme, not the old Microsoft line.
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 1e9c3e1c5:docs/game/geographic-data.md`.
+
+- `game/geographic-data.md` (at 1e9c3e1c5): the first open map stack plan: a self-hosted stack of zoom-level tiles over one county's OpenStreetMap and elevation data.

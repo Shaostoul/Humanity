@@ -334,3 +334,4 @@ Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple);
 read from git at the commit named, for example `git show 1e9c3e1c5:docs/design/two_timeline_offline_model.md`.
 
 - `two_timeline_offline_model.md` (at 1e9c3e1c5): the February 2026 two-timeline decision (a local timeline beside a server's, events merged by rules), marked Accepted but never built: each server keeps its own save instead.
+- `game/merge_rules_examples.md` (at 1e9c3e1c5): merge-rule examples for the two-timeline model's mergeable state, never built.

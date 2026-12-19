@@ -16,8 +16,7 @@ galaxy (the Maps page does that with its own camera, below).
 
 This page replaces the 2026-03 description, which called the camera an ECS component and described
 head bob, an F key, Tab cycling and a scale ladder that were never built that way. The early
-five-mode concept is kept as a record in
-[../game/camera_modes_architecture.md](../game/camera_modes_architecture.md).
+five-mode concept is named at the end of this doc, under "Earlier documents this replaces".
 
 ## 1. What it is for
 
@@ -196,3 +195,11 @@ moving the tuning numbers in section 3 into data; reading the WASM keys from the
 - `src/engine/animation.rs`: the first-person eye riding the head.
 - `src/renderer/taa.rs` (`taa_camera`), `src/renderer/mirror.rs`: jitter and the off-axis view.
 - `data/keybinds.toml`: the keys.
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 1e9c3e1c5:docs/game/camera_modes_architecture.md`.
+
+- `game/camera_modes_architecture.md` (at 1e9c3e1c5): camera modes for play and planning, including an Astral planning view that was never built (the nearest thing is the dev fly mode).
+- `game/first_third_person_traversal.md` (at 1e9c3e1c5): the first and third person traversal plan for the home and the ship.

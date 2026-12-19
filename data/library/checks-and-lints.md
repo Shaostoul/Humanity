@@ -5,8 +5,8 @@ what a green `just verify` actually proves. **Checked against the code 2026-12-1
 `scripts/run-lints.js`, `scripts/rig-tests.js`, `scripts/test-discovery.json`, each lint's own header
 comment, `scripts/install-git-hooks.js`, `scripts/hooks/tool-guard.js` and `.github/workflows/`.
 
-Replaces [validate_data.md](https://github.com/Shaostoul/Humanity/blob/main/docs/contributor/validate_data.md), which described a validator that `just validate-data`
-never ran; it is kept as a record. Which check to run for which change, and how long each takes:
+Replaces `validate_data.md` (deleted), which described a validator that `just validate-data`
+never ran (see the end of this page). Which check to run for which change, and how long each takes:
 [dev-loop.md](/library#dev-loop).
 
 ## The families at a glance
@@ -295,3 +295,10 @@ verify` and the runtime checks on a developer's machine, which is why a green CI
 - [../ai/builds.md](https://github.com/Shaostoul/Humanity/blob/main/docs/ai/builds.md): the build slot, the test-run policy, measured times.
 - [../design/words-i18n.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/words-i18n.md): the word system and its ratchets in full.
 - [../ai/renderer.md](https://github.com/Shaostoul/Humanity/blob/main/docs/ai/renderer.md): why renderer changes must boot, and how.
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 047b80fa1:docs/contributor/validate_data.md`.
+
+- `contributor/validate_data.md` (at 047b80fa1): the data-validation gate as first specified; `just validate-data` never ran its checks as one tool.

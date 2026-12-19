@@ -845,3 +845,10 @@ needs the models to fade out over the same distance band). And 1c, "Edges only".
 - **Depth of field and motion blur:** "Agreed. Both off by default."
 - **HDR display output:** "I don't but, I could. My brother's OLED on his laptop does HDR." Build it as Automatic (on when Windows reports HDR), testable on an HDR laptop; it stays in the plan, after the single tonemap.
 - **The one-time re-tune when lights move to real units:** "Yes." With before-and-after captures of the standard viewpoints.
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 1e9c3e1c5:docs/native/renderer_architecture.md`.
+
+- `native/renderer_architecture.md` (at 1e9c3e1c5): the 2026-03 renderer proposal (Rust engine, no Bevy).

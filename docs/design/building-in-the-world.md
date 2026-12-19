@@ -290,9 +290,9 @@ ship layouts) belong to the home's structure and the B editor, not to this loop:
   v0.530 (2026-06-24); [kiss-pass.md](kiss-pass.md) proposes removing them unless a realistic
   routing mode is on the roadmap.
 - **Taking down gives back every material** (a game choice), and nothing models wear.
-- **The older construction pages are stale.** `docs/game/construction/README.md` and
-  `processes.md` still say materials are not deducted (they have been since v0.746) and that an
-  unknown blueprint is silently dropped (it is refused with a reason); `states.md` still says
+- **The older construction pages were stale, and were deleted 2026-12-19** (named at the end of this doc). `docs/game/construction/README.md` (deleted) and
+  `processes.md` said materials are not deducted (they have been since v0.746) and that an
+  unknown blueprint is silently dropped (it is refused with a reason); `states.md` said
   rotation is always identity (quarter turns since 2026-09-27); README names a
   `data/blueprints/home_structure.ron` (removed) that does not exist. This document describes the loop as
   built.
@@ -335,3 +335,13 @@ it under the KISS rule.
 - `src/gui/pages/crafting.rs`: the blueprint list and Build.
 - `src/save_load.rs`, `crates/humanity-systems/src/persistence.rs`: `ConstructionSave`, time away.
 - `data/blueprints/basic.ron`: every buildable piece.
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 1e9c3e1c5:docs/game/construction.md`.
+
+- `game/construction.md` (at 1e9c3e1c5): the early-2026 design law for construction (first written 2026-01-16).
+- `game/construction/README.md` (at 10a6f884b): the abstract construction scope written in January 2026.
+- `game/construction/states.md` (at 1e9c3e1c5): the construction state list written in January 2026.
+- `game/construction/processes.md` (at 1e9c3e1c5): the construction process list as grounded on 2026-06-30.

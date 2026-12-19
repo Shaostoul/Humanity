@@ -2045,3 +2045,25 @@ out, and `reach_m` is 0.40 with the palm sliding along the slab.
   War'", GDC 2018.
 - glTF 2.0 skins: https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html.
 - VRM 1.0 humanoid bone names: https://github.com/vrm-c/vrm-specification.
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 1e9c3e1c5:docs/game/character_customization_roadmap.md`.
+
+- `game/character_customization_roadmap.md` (at 1e9c3e1c5): the first customization roadmap (body, base suit and attachment layers; six phases).
+
+Its layer model is not yet carried by any section above, so it is kept here word for word:
+
+> 1. **Body layer**
+>    - human morphology parameters
+>    - rig + physics constraints
+>
+> 2. **Base suit layer (always on)**
+>    - form-fitting full-body pressure/safety suit
+>    - supports visual style parameters without removing protective baseline
+>
+> 3. **Attachment layers**
+>    - skirts, blouses, belts, bandoliers, jewelry, gloves, socks, shoes, backpacks, etc.
+
+Its goal: "Support a customizable human character with realistic body physics and a continuous base suit layer (~1mm conceptual thickness) that always remains present, plus attachable style layers." Its requirement: "Cosmetic identity must remain portable across offline, p2p, and dedicated modes."

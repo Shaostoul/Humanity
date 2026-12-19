@@ -146,7 +146,7 @@ know. There are **18 settings** today (counted in the file and in `understood`, 
   in (a Cabin or a Homestead) is a start, not a difficulty either: it sets how much space you
   hold and how much looking after it needs, never how deep the world runs.
 
-Never built, and superseded by the levels above: `docs/game/difficulty_fidelity_matrix.md`
+Never built, and superseded by the levels above: `docs/game/difficulty_fidelity_matrix.md` (deleted; see the end of this doc)
 defined a five-rung ladder (Baby/Creative, Easy, Medium, Hard, Realistic) mapped to per-system
 fidelity levels L0 to L3 across eight domains, through a `FidelityPreset` enum. **No such enum
 exists; `grep FidelityPreset src/` is empty.** The per-setting levels are what that ladder was
@@ -367,6 +367,12 @@ choice for solo play is what remains.
 - `docs/design/engagement-modes.md`, the five per-domain engagement modes
 - `docs/design/characters-and-servers.md`, open / closed / hybrid custody
 - `docs/design/two-realities.md`, why there is no Real/Sim toggle
-- `docs/game/difficulty_fidelity_matrix.md`, the designed difficulty ladder (never built; superseded)
 - `docs/game/session_modes.md`, an alternate authority model, NOT the plan
 - `docs/design/gameplay-loop-map.md`, the tier stack (stale in its current-state half)
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 1e9c3e1c5:docs/game/difficulty_fidelity_matrix.md`.
+
+- `game/difficulty_fidelity_matrix.md` (at 1e9c3e1c5): the March 2026 five-rung difficulty ladder (Baby/Creative to Realistic) mapped to fidelity levels L0 to L3; never built.

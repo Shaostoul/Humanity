@@ -282,3 +282,18 @@ data file beside `data/server/`, under CLAUDE.md's "Moddable with a text editor"
   `handleDmBatch`), `web/chat/chat-dm-store.js`, `web/chat/chat-outbox.js`,
   `web/chat/chat-key-cards.js`, `web/shared/self-mail.js`.
 - Tests: the files named in section 5, plus `src/engine/crossing_tests/put_answer_parity.rs`.
+
+## Earlier documents this replaces
+
+Deleted 2026-12-19 in the docs condense pass (CLAUDE.md, Keep It Stupid Simple); each can still be
+read from git at the commit named, for example `git show 1e9c3e1c5:docs/network/social_graph.md`.
+
+- `network/social_graph.md` (at 1e9c3e1c5): the first follows, friends and direct-message model; its `follows` table, `Dm {from, to}` message and `handle_dm` were removed on 2026-08-23 and 2026-08-24.
+
+Its principles are not all restated in this doc, so they are kept here word for word as the first statement of the idea:
+
+> - **Identity is portable.** Your Dilithium3 keypair (derived from your BIP39 seed) is yours. It works on any server. (An Ed25519 key derived from the same seed backs the optional Solana wallet only — see CLAUDE.md's Cryptography table.)
+> - **Your social graph is yours.** Follow lists are stored client-side, not controlled by any server.
+> - **Mutual consent for DMs.** Both parties must follow each other (friends) before direct messaging.
+> - **Servers are meeting places, not gatekeepers.** You discover people on servers; your relationships transcend them.
+> - **Privacy by default.** Follow lists are not broadcast. Only you know who you follow unless you choose to share.

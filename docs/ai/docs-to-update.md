@@ -126,9 +126,12 @@ branch, landing after review). The rest is yours, ranked by how often it is read
    and move incident stories to `docs/history/gotcha-incidents.md`, keeping every command, path,
    number and rule. Start after the CLAUDE.md trim lands, since it may move text into them.
 3. **Superseded design docs:** done 2026-12-19 for the twelve `docs/design/README.md` listed as
-   superseded (each successor ends with "Earlier documents this replaces" and the commit). Still
-   bannered elsewhere: about 34 short docs in `docs/game/`, `docs/network/`, `docs/native/`,
-   `docs/contributor/`, `docs/admin/` and `docs/reference/`, for a later pass.
+   superseded (each successor ends with "Earlier documents this replaces" and the commit). Then 29 more
+   outside docs/design (docs/game, network, native, contributor, reference), the same way. Left
+   bannered on purpose: `docs/game/humanity_one.md` and `docs/game/ship_zoning_transit.md` (their
+   successor, mothership-master-plan.md, is being written in by an open lane),
+   `docs/admin/turn-rotation.md`, `docs/native/in_game_browser.md` and `docs/game/crypto_exchange.md`
+   (superseded only in part, or still the record of a decision).
 4. **Old drafts:** `docs/reference/research/2026-12-08-org-round8/` keeps v13 to v16 of its
    design (1.0 MB) beside the current `design.md` (v17). Delete the four, and have the README name
    the commit where each can be read.
