@@ -137,12 +137,8 @@ can condense? Maybe it'll save tokens and reading time?" The orchestrator measur
 and did two parts itself: the journal (131 KB to 31 KB, 52ee1e8c2) and a CLAUDE.md trim (on a
 branch, landing after review). The rest is yours, ranked by how often it is read:
 
-1. **`docs/PRIORITIES.md` TIER 0 is 144 KB** of the file's 214 KB, and every top-level session
-   reads "the top of TIER 0" (CLAUDE.md, START HERE step 2). Cut it to a short ranked list, about
-   15 KB: each item one to three lines and a pointer to its design doc or plan. Move what is done,
-   or detail that belongs in a design doc, to `docs/history/priorities-archive-2026-12.md` (planned) (the
-   older archives' naming) word for word. "Fenced arcs" (38 KB) likewise. Keep every item's number,
-   since docs and the journal cite them ("PRIORITIES item 15").
+1. **`docs/PRIORITIES.md` TIER 0:** done 2026-12-19 (144 KB to about 6 KB, and the fenced arcs to a
+   line each; the old text word for word in `docs/history/priorities-archive-2026-12.md`).
 2. **The agent docs local sessions read on every compile or release:** `docs/ai/builds.md`
    (47 KB), `docs/ai/release.md` (41 KB) and `docs/ai/orchestrator.md` (33 KB). Cut repetition
    and move incident stories to `docs/history/gotcha-incidents.md`, keeping every command, path,
