@@ -8,14 +8,17 @@ const DAY = 1.84e-3, HOUR_FULL = DAY / 24, YEAR_FULL = DAY * 365.25;   // Sv
 console.log(`open sky: ${f0(HOUR_FULL * 1e6)} uSv an hour from the whole sky, ${f0(HOUR_FULL / 2 * 1e6)} from half; ${f2(YEAR_FULL)} Sv a year`);
 
 // A bare window: its dose is the open sky's times its share of the whole sphere as seen from where people
-// spend their time. A rectangle of area A seen square-on from d metres: about A / d^2 steradians.
+// spend their time. A rectangle a x b seen square-on from d metres, from its centre's normal, subtends
+// 4 asin(a b / sqrt((a^2 + 4 d^2)(b^2 + 4 d^2))) steradians (exact; the first version used A / d^2, which
+// overstates a large window seen close).
+const rectSr = (a, b, d) => 4 * Math.asin(a * b / Math.sqrt((a * a + 4 * d * d) * (b * b + 4 * d * d)));
 const budget = 1e-3;   // what the windows may add in a year: the public limit (ICRP 103), on top of the 10 t/m2 walls' own
 console.log('\n--- a bare window in a home ---');
 for (const d of [3, 5]) for (const occ of [16 / 24, 8 / 24]) {
-  const frac = budget / (YEAR_FULL * occ), A = frac * 4 * PI * d * d;
-  console.log(`seen from ${d} m, ${f0(occ * 24)} h a day: at most ${f2(A)} m2 of bare window for 1 mSv a year`); }
+  const frac = budget / (YEAR_FULL * occ); let lo = 0, hi = 10; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; (rectSr(m, m, d) / (4 * PI) > frac ? hi = m : lo = m); }
+  console.log(`seen from ${d} m, ${f0(occ * 24)} h a day: at most ${f2(lo * lo)} m2 of bare window (a square) for 1 mSv a year`); }
 for (const [lab, A, d] of [['a 3 x 2 m picture window seen from 3 m', 6, 3], ['a 1 x 1 m window seen from 3 m', 1, 3]]) {
-  const frac = Math.min(0.5, A / (d * d) / (4 * PI)); console.log(`${lab}: ${f1(frac * 100)}% of the sphere, ${f1(frac * YEAR_FULL * (16 / 24) * 1000)} mSv a year at 16 h a day`); }
+  const [a, b] = A === 6 ? [3, 2] : [1, 1], frac = rectSr(a, b, d) / (4 * PI); console.log(`${lab}: ${f1(frac * 100)}% of the sphere, ${f1(frac * YEAR_FULL * (16 / 24) * 1000)} mSv a year at 16 h a day`); }
 
 // Mirror-relay ("periscope") windows: a front-surface mirror outside, behind a dog-leg through the wall,
 // so no straight line runs from space to the room. Cosmic rays do not turn corners; light does.

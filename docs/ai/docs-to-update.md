@@ -516,8 +516,10 @@ The design is `docs/design/base-service.md`; check what is built against the cod
   proposal, with nothing built, waiting for the operator's answers to its questions 23 to 30.
   It proposes one standard ring of about 100,000 homes, rings riding a still spine between two
   still discs that build them, still homes and a hub on the discs, the jump field between the
-  discs, one ring a leg, and food by sunlight piped down the axis. When he decides and the
-  generator builds it, these go out of date:
+  discs, one ring a leg, and food by sunlight piped down the axis. Corrected the same day after
+  an independent check (the ends closed by the discs' faces and 200 m collars, the ring's energy,
+  the hull materials, the sunline, the drive sized by power); nothing outside 3.22 and its research
+  quoted the old figures. When he decides and the generator builds it, these go out of date:
   - `docs/user/creating/ship-and-home.md`: the order's new fields (`width`, the round-the-ring
     vaults, the train shield, `head` and `tail` discs) and the disc files;
   - `docs/user/story/what_is_made_up_in_this_game.md`, item 3: the jump carries everything

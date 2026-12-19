@@ -29,14 +29,17 @@ function ring(name, R, L, mat) {
   const w = Math.sqrt(g / R), Rh = R + STACK, h = homes(R, L), floor = 2 * PI * R * L, hullA = 2 * PI * Rh * L;
   const wallT = wall(mat, Rh);
   // The two edge walls close the roof's air at the ring's ends: pressure walls only, 0.3 t/m2 like the roof
-  // (judgement). They need no shield: a collar covers every gap between rings, and a skirt on each end
-  // disc's rim covers the end ring's outer wall (train.js), so any ring can stand anywhere in a train.
+  // (judgement). They need no shield: a collar covers every gap between rings, and each end disc's face
+  // reaches past its rim to a skirt over the end ring (the closure, ends.js and train.js), so any ring can
+  // stand anywhere in a train.
   const walls = 2 * 2 * PI * Rh * WALL_H;
   const m = { floor: FLOOR_T * floor, shield: SHIELD_T * hullA, hull: wallT * hullA, roof: ROOF_T * (floor + walls), air: AIR_T * floor };
   const tot = Object.values(m).reduce((a, b) => a + b, 0);
   // spin energy: each layer at its own radius
   const v = r => w * r, E = 0.5 * 1000 * (m.floor * v(R) ** 2 + m.roof * v(R) ** 2 + m.air * v(R) ** 2 + m.hull * v(Rh) ** 2 + m.shield * v(Rh + 5) ** 2) / 3.6e15; // TWh
-  const Rd = R - CROWN - DISC_CLEAR, disc = SHIELD_T * PI * Rd * Rd;
+  // the disc's own rim passes inside the crown; its face, with the closure annulus, reaches over the skirt's
+  // water, 35 m outside the hull (a 15 m standoff, the skirt's 10 m, and the shield's 10 m): train.js
+  const Rd = R - CROWN - DISC_CLEAR, Rface = R + STACK + 35, disc = SHIELD_T * PI * Rface * Rface;
   return { name, R, L, Rh, h, rpm: 60 * w / (2 * PI), turn: 2 * PI / w, hull_v: w * Rh, cor_walk: 2 * w * 1.4 / g, cor_lift: 2 * w * 10 / g,
     lift_min: R / 10 / 60, head: 1.8 / R, floor, hullA, wallT, mat, m, tot, perHome: tot / h, floorPerHome: floor / h, E, Rd, disc,
     perMillion: Math.ceil(1e6 / h), perBillion: Math.ceil(1e9 / h) };
@@ -56,7 +59,7 @@ for (const c of cands) {
   console.log(`\n${c.name}: R ${f0(c.R)} m x W ${f0(c.L)} m, ${f0(c.h)} homes, floor ${f1(c.floor / 1e6)} km2 (${f0(c.floorPerHome)} m2 a home)`);
   console.log(`  spin ${f2(c.rpm)} rpm (a turn in ${f0(c.turn)} s), hull ${f0(c.hull_v)} m/s; walking Coriolis ${pc(c.cor_walk)} of g; a 10 m/s spoke lift ${f0(c.lift_min)} min, ${pc(c.cor_lift)} of g sideways; head ${(c.head * 100).toFixed(3)}% lighter`);
   console.log(`  hull ${c.mat}: ${c.wallT ? f2(c.wallT) + ' t/m2' : 'cannot hold itself'}; masses (Mt): floor ${f0(c.m.floor / 1e6)}, shield ${f0(c.m.shield / 1e6)}, hull ${f0(c.m.hull / 1e6)}, roof ${f0(c.m.roof / 1e6)}, air ${f0(c.m.air / 1e6)}; total ${f2(c.tot / 1e9)} Gt, ${f0(c.perHome)} t a home`);
-  console.log(`  spin-up ${f1(c.E)} TWh; rings per million homes ${c.perMillion}, per billion ${f0(c.perBillion)}; its disc ${f0(c.Rd)} m radius, ${f2(c.disc / 1e9)} Gt of water`);
+  console.log(`  spin-up ${f1(c.E)} TWh; rings per million homes ${c.perMillion}, per billion ${f0(c.perBillion)}; its disc's rim ${f0(c.Rd)} m, its face with the closure ${f0(c.R + STACK + 35)} m, ${f2(c.disc / 1e9)} Gt of water`);
 }
 // steel at the big radii, for the record
 for (const R of [R2, R3]) { const w2 = wall('steel_s690ql', R + STACK), w3 = wall('maraging_t250', R + STACK);
