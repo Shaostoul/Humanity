@@ -7,7 +7,8 @@ questions, who, what, when, where, why, and how, so you can start with confidenc
 Settings > Account's Recovery through trusted people, Settings > Privacy's Pictures on mobile data,
 Settings > Notifications' Stay connected while HumanityOS is closed) are where it says.*
 
-(Finding your way around and the icon beside the clock checked against the code on 2026-12-16:
+(Finding your way around and the icon beside the clock checked against the code on 2026-12-16, and
+the four corners again on 2026-12-19 (version 0.1593.0):
 the words come from the app's own word list, `data/i18n/en.json`.)
 
 ---
@@ -133,8 +134,13 @@ The bar at the top of the window can show these three ways. Pick one in the Menu
 - **Four corners** (computers only): Life top left, System top right, Play bottom left and
   Society bottom right, each in its own colour, with Back, Forward, the Menu and where you are
   between the top two. At the end of Life's corner, just after where you are, sit the date and
-  time (press them to open the Calendar on today); at the end of Play's corner, a door takes you
-  straight into the world, as the character you played last. The small yellow **WIP** band beside System is the unfinished-software warning:
+  time (press them to open the Calendar on the day they show; with Settings > Appearance > Time
+  zone set to UTC, the clock writes UTC after the time); at the end of Play's corner, a door takes
+  you straight into the world, as the character you played last. Beside Society, the chat button
+  opens the chat in a box at the bottom right of whatever page you are on (Alt+C does the same): its
+  red number counts the notices you have not opened, and a small dot means a conversation is unread.
+  Buttons light up with an outline under the pointer, and Tab goes round the bars from left to
+  right, the top bar first. The small yellow **WIP** band beside System is the unfinished-software warning:
   press it to read what that means.
 
 ## The icon beside the clock (computers)

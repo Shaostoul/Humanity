@@ -424,19 +424,6 @@ the commit. Still out of date:
   generator's other files in the entry above.
 - **The release note**, as above.
 
-### 2026-12-18, 0c156be85 and "Four corners: the hover made plain app-wide": the four corners finished
-
-What a person now sees, in the desktop app and the website alike. Under the pointer every button
-gets a lighter face and a 2-point outline (black on the corners' light bands, so it shows there
-too). The clock writes UTC after the time when the Time zone setting is UTC, and a press opens the
-Calendar on the day the clock shows. The bell beside Society shows a small dot when a conversation
-is unread and no notice is waiting, and its panel says how many, with Open Chat. Tab reads the
-bars left to right, top bar first; on a narrow window the clock gives way first. Out of date:
-`docs/user/getting-started.md`, the Four corners line, says a press on the date and time opens
-"the Calendar on today" (now the day the clock shows) and says nothing of the UTC word, the bell
-beside Society or its dot. `docs/user/creating/top-menu.md` was checked and is current;
-`data/help/topics.json` says nothing about the corners.
-
 ### 2026-12-18, 37716a1d5 (BUG-541): the desktop Wallet cannot send yet, and says so
 
 The desktop Wallet page's send form is gone: its Send button wrote a "Sent" line into the history
