@@ -141,7 +141,6 @@ notifications topic ("The bell at the top shows how many notices..."; the websit
 is still right); nothing else found in `docs/user/` (getting-started's dot is the tray icon's,
 still right), `docs/admin/` or `docs/OVERVIEW.md`.
 
-
 ### 2026-12-18, "Every ship is plated, not bare water" (ship generator goal 2, the materials look)
 
 In the materials look (the X key; Settings > Graphics > Ship look) every ship's outside is now its
@@ -337,7 +336,6 @@ and not committed yet, so moving one without a removal line in `scripts/sync-web
 the test before the commit, not only after the push. A contributor-side test; no person sees a
 difference. Out of date: nothing found in `docs/user/`, `docs/admin/`, `data/help/`,
 `docs/contributor/` or `docs/OVERVIEW.md`; delete this entry.
-
 
 ### 2026-12-18, (BUG-545): the website's service worker is in charge of its pages
 
@@ -563,27 +561,6 @@ this browser. They open only while your identity is unlocked; locked, the Notes 
 Out of date: the Notes help topic in `data/help/topics.json` ("kept in a file on this computer",
 "kept in this browser"); check its passphrase-lock and Log lines against
 `web/pages/notes-app.js` and `src/gui/pages/notes.rs`.
-
-### 2026-12-18, "The desktop gets Mission, Rules, Roadmap and Devlog": four desktop pages, Civilization folded into Mission
-
-The desktop app now has its own Mission, Rules, Roadmap and Devlog pages, mirroring the website's.
-Mission holds the old Humanity page's mission text and the live community numbers (the website's
-/civilization page was folded into /mission and deleted, no redirect). The **H** button's Humanity
-page is now a hub of cards, one per page of the Humanity row (Mission, Governance, Laws, Rules,
-Directory, Donate, Roadmap, Devlog, the Humanity Accord), on both apps. The Rules page's takedown
-log and copyright form open on the Files page. The Roadmap shows the newest three updates at its
-top, and the Devlog lists every release with Load older releases. The page list
-(`docs/user/every-page.md`), `docs/PAGES.md`, `docs/FEATURES.md` and the help topics for Humanity
-and Mission were updated in the commit. Still out of date:
-- `docs/user/skills/the_law_where_you_live.md` ("How HumanityOS and the game model it") says the
-  Laws section is on the Humanity page: Laws is its own page, a card on the Humanity page.
-- `docs/user/rights/unfinished_software.md` names the roadmap in the Library and on the website;
-  the desktop has a Roadmap page now too.
-- The help topics for Roadmap, Devlog and Rules (`data/help/topics.json`) are true but say only
-  the basics: what the desktop page adds (the newest updates on the Roadmap, Follow and Load older
-  releases on the Devlog, "Open the log" and "Report a copyright problem" on Rules) is unwritten.
-- The release note in `docs/outreach/since-last-update.md` for the release that ships it.
-
 
 ## Coming (still on a branch: leave these docs alone)
 
