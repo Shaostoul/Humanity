@@ -159,6 +159,37 @@ that its ship matches the server's ship, number for number, and refuses to join 
 (see "Playing on a server" below). Comments and spacing do not count; any changed value does. So
 change the ship only for playing on your own, and keep a copy of the original to put back.
 
+### Part 4: the ship generator's files
+
+Every size of colony ship (the sector car, Drum 1 as a three-car train, and the colony modules of
+10,000, 100,000 and 1,000,000 homes) is made by the generator from these files. Each file's header
+comments say what every field does and where each number comes from; read them first. A saved order
+or rules file redraws the ships within a second, on the Maps page's **Compare ships** view and in the
+world (fly out to the row of ships past your own with **F9**; **Z** cuts them open, **X** switches
+between zone colours and materials).
+
+- **An order**, one small file per size in `data/ship/orders/`: `size` (homes per ring, or a
+  radius in metres), `rings_per_car`, `cars`, `shape` (a `Drum` with flat end caps, or a `Band`
+  with a ribbed glass roof), `gravity_g`, `shield` (the water riding each ring, or a still shell),
+  `hull_material` and `head` (a locomotive at the front, or none). `sector_car.ron` explains every
+  field. A new file is a new size: it joins Compare ships and the row in the world by itself.
+- **`data/ship/gen_rules.ron`**: the rules every order is built by: the cell grid of the floor and
+  its path widths (`grid`), the `shared_cells`, the `hull_materials`, the ribs and stringers
+  (`structure`), the hubs, the loads, power and air. A change
+  here changes every ship that uses the rule.
+- **`data/ship/zone_kinds.ron`**: every kind of part a ship is made of and the colour the zone view
+  paints it (a colour set chosen to read for colour-blind eyes too).
+- **`data/ship/drums.ron`**: which order stands in the world as your ship (`world_ship`), where your
+  home stands (`home_at`), the row of other ships (`lineup`), how finely the surfaces are drawn
+  (`patches`) and what each part is made of (`materials`, with `skin` and `shows` for a material
+  that cannot stand bare, such as the water shield inside its painted tanks).
+- **`data/ship/looks.ron`**: how each material is drawn in the materials look: its `pattern`
+  (plates, a grid of panes, mottled patches, smooth, or not drawn), its colours, the plate or panel
+  size, the seam width, roughness and metallic. The running game reads it again when you save.
+
+These files change the ship itself, so the warning in Part 3 holds: a changed ship cannot join a
+server whose ship is different.
+
 ## Seeing it in the game
 
 - **Build editor changes** show at once while you edit, and are kept when you press **Save home**.

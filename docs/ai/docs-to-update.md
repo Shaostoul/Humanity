@@ -255,55 +255,6 @@ Leave out the contributor items. The notes say the website's notes return to the
 sync between your own devices in the next release. Write that line when the release that carries
 BUG-543 is tagged, not before.
 
-### 2026-12-18, "Ship generator rungs 0 and 1": every colony ship size, on Maps and full size in the world
-
-Every size of colony ship (the sector car, Drum 1 as a three-car train, and the colony module at
-10,000, 100,000 and 1,000,000 homes) is generated from one small order file in `data/ship/orders/`
-by the rules in `data/ship/gen_rules.ron`. A new size is a new order file.
-- **On the Maps page:** a fifth view, Compare ships. It shows every size side by side, cut in half
-  along the spin axis, in flat zone colours, true scale or each fitted. Under each ship are its
-  figures. A click on the legend shows one kind alone, a click on a part names it, and Change
-  edits an order's fields in place.
-- **In the world:** Z steps the zone view through whole, cut in half, cut across, and off. It is
-  also Settings, Graphics, "Ship zone view", with its cost, and the Maps "Ship zones" layer. Every
-  size stands at full size in a row past the far end of your ship, smallest first. F9 flies you
-  round them, and the mouse wheel speeds the flight up. A saved order or rules file redraws
-  within a second.
-
-The design docs (ship-generator.md, ship-geometry.md, the master plan), the crate cards,
-`docs/FEATURES.md`, `docs/STATUS.md` and `docs/PRIORITIES.md` were updated in the commit. Still
-out of date:
-- **`data/help/topics.json`, the Maps topic,** names four views. The Compare ships view and the
-  Ship zones layer are missing.
-- **`docs/user/creating/ship-and-home.md`** has no section on the ship generator's files. These
-  are the order files (homes per ring or a radius, rings per car, cars, the band or drum shape,
-  gravity, the shield, the hull material, the head), `gen_rules.ron` (the cell grid, path widths,
-  shared cells), `zone_kinds.ron` (the colours) and `drums.ron` (the lineup, the patch settings,
-  each part's material). Each file's header comments say what its fields do. Leave the seed ship
-  parts alone: see Coming.
-- **`docs/user/creating/key-bindings.md`** does not list `toggle_zone_view` (Z) among the actions
-  you can rebind, if it lists actions.
-- **The glossary:** no card for "zone view" or "spin axis", if the app's words mark them.
-- **The release note** in `docs/outreach/since-last-update.md` for the release that ships it.
-
-### 2026-12-18, "The generated ships in their materials" (ship generator goal 2), same landing
-
-X in the zone view, or Settings, Graphics, "Ship look", switches the generated ships between their
-zone colours and their materials. Materials is the default: the steel hull's welded plates, glass
-roofs in their frames, grass and soil on the floor, the radiators' panels, the shield's water, lit
-by the sun with shadows. Each look is one row of `data/ship/looks.ron`, editable in Notepad. Also
-in this landing: from far off the ships no longer vanish past the render distance, and faces that
-lay on one another no longer flicker.
-
-The design doc (ship-generator.md section 6), `docs/FEATURES.md` and the crate card were updated in
-the commit. Still out of date:
-- **`docs/user/creating/key-bindings.md`**: `ship_look` (X) joins `toggle_zone_view` (Z), if it
-  lists actions.
-- **`docs/user/creating/ship-and-home.md`**: `data/ship/looks.ron` (each material's pattern,
-  colours, plate size, seam width, roughness; its header says what each field does), beside the
-  generator's other files in the entry above.
-- **The release note**, as above.
-
 ### 2026-12-18, 0c156be85 and "Four corners: the hover made plain app-wide": the four corners finished
 
 What a person now sees, in the desktop app and the website alike. Under the pointer every button
