@@ -287,6 +287,104 @@ pub const INTRO: &str = "The ship's fleet supplies everyone aboard: meals from t
 pub const POWER_NOTE: &str = "Power for your home is counted by itself every minute you are in the shared world, and \
      power your home's own panels send back to the ship counts as given.";
 
+/// One kind of thing the fleet's ledger counts, as data/ship/fleet_ledger.ron lists it (the relay
+/// reads the same file; serde passes over the fields this does not need): a row of the fleet's
+/// stock table.
+#[derive(Clone, Debug, serde::Deserialize, PartialEq)]
+pub struct StockKind {
+    pub id: String,
+    pub direction: StockDirection,
+    pub label: String,
+    pub unit: String,
+}
+
+/// Which side of a player's ledger a kind is on.
+#[derive(Clone, Copy, Debug, serde::Deserialize, PartialEq)]
+pub enum StockDirection {
+    /// Something the fleet gives a player (a meal, power, a new body).
+    Used,
+    /// Something a player gives the fleet (items, power sent back).
+    Contributed,
+}
+
+#[derive(serde::Deserialize)]
+struct StockFile {
+    kinds: Vec<StockKind>,
+}
+
+/// The ledger file's kinds, from its words.
+pub fn parse_stock_kinds(text: &str) -> Result<Vec<StockKind>, String> {
+    ron::from_str::<StockFile>(text).map(|f| f.kinds).map_err(|e| e.to_string())
+}
+
+/// The file's modified time when it was last read, and its kinds.
+// reuse: site: kept only while the file's modified time matches (`reuse::keeps`); with all reuse
+// off, [`stock_kinds`] reads the file every frame.
+static STOCK_KEPT: std::sync::Mutex<(Option<std::time::SystemTime>, Option<std::sync::Arc<Vec<StockKind>>>)> = std::sync::Mutex::new((None, None));
+
+/// The kinds the fleet's ledger counts: the data folder's file (disk first, the copy built into the
+/// exe when it is missing or does not read), read again whenever its modified time changes.
+pub fn stock_kinds() -> std::sync::Arc<Vec<StockKind>> {
+    let dir = humanity_core::storage::data_dir();
+    let mtime = std::fs::metadata(dir.join(humanity_systems::ship_meals::LEDGER_FILE)).and_then(|m| m.modified()).ok();
+    let mut k = STOCK_KEPT.lock().unwrap_or_else(|e| e.into_inner());
+    if let (Some(have), Some(m)) = (&k.1, mtime) {
+        if humanity_core::reuse::keeps(k.0, m, humanity_core::reuse::enabled()) {
+            return have.clone();
+        }
+    }
+    let kinds = humanity_core::embedded_data::load_text_or_embedded(&dir, humanity_systems::ship_meals::LEDGER_FILE, parse_stock_kinds).unwrap_or_else(|e| {
+        log::error!("{e}: the fleet's stock table is empty this run");
+        Vec::new()
+    });
+    let kinds = std::sync::Arc::new(kinds);
+    *k = (mtime, Some(kinds.clone()));
+    kinds
+}
+
+/// The fleet's stock table (2026-12-19, top-menu-and-game-pages.md section 8, the operator: "The
+/// fleet inventory could show the infinite symbol for available stock and then have another value
+/// next to it representing what the player has consumed or provided for the fleet."): each kind the
+/// ledger counts, what the fleet has of it (\u{221e} while the server's supply is unlimited), and
+/// what you used of it or gave, with its worth, red for used and green for given, from your ledger
+/// on this server. A kind the server's ledger holds and this computer's file does not (a newer
+/// server) still gets its row, by the server's own words.
+pub fn draw_stock(ui: &mut egui::Ui, theme: &Theme, kinds: &[StockKind], ledger: Option<&FleetLedger>, supply: &str) {
+    use crate::gui::widgets::Hint;
+    use humanity_core::i18n::{t, tf};
+    // The infinity sign is one of the glyphs the egui font draws (docs/ai/code-patterns.md, "Theme
+    // and glyph lints"); it is en.json's like every word, with a hint that says it in words.
+    let (has, has_hint) = if supply == "stocked" { (t("inventory.stock_limited"), "inventory.stock_limited_hint") } else { (t("inventory.stock_unlimited"), "inventory.stock_unlimited_hint") };
+    // Each row: its words, its unit, whether it is used (else given), and your line of it.
+    let lines = ledger.map(|l| l.kinds.as_slice()).unwrap_or(&[]);
+    let mut rows: Vec<(&str, &str, bool, Option<&FleetKindLine>)> = kinds
+        .iter()
+        .map(|k| (k.label.as_str(), k.unit.as_str(), k.direction == StockDirection::Used, lines.iter().find(|x| x.kind == k.id)))
+        .collect();
+    rows.extend(lines.iter().filter(|x| !kinds.iter().any(|k| k.id == x.kind)).map(|x| (x.label.as_str(), x.unit.as_str(), x.direction == "used", Some(x))));
+    egui::Grid::new("fleet_stock").num_columns(3).striped(true).spacing([theme.spacing_md, theme.spacing_xs]).show(ui, |ui| {
+        for word in ["inventory.stock_what", "inventory.stock_fleet_has", "inventory.stock_yours"] {
+            ui.label(RichText::new(t(word)).size(theme.font_size_small).strong().color(theme.text_secondary()));
+        }
+        ui.end_row();
+        for (label, unit, used, line) in rows {
+            ui.label(RichText::new(label).color(theme.text_primary()));
+            ui.label(RichText::new(has).size(theme.font_size_heading).color(theme.text_primary())).hint(has_hint);
+            match line.filter(|x| x.quantity > 0.0) {
+                Some(x) => {
+                    let amount = amount_text(x.quantity, unit, None);
+                    let (key, color) = if used { ("inventory.stock_used", theme.danger()) } else { ("inventory.stock_gave", theme.success()) };
+                    ui.label(RichText::new(tf(key, &[("amount", &amount), ("worth", &credits(x.value))])).color(color));
+                }
+                None => {
+                    ui.label(RichText::new(t("inventory.stock_none")).color(theme.text_muted()));
+                }
+            }
+            ui.end_row();
+        }
+    });
+}
+
 /// How many of a thing: "3 meals", "2.25 kWh", "2 Bread".
 pub fn amount_text(quantity: f64, unit: &str, item_name: Option<&str>) -> String {
     let n = if (quantity - quantity.round()).abs() < 1e-6 { format!("{}", quantity.round()) } else { format!("{:.2}", quantity) };
@@ -459,6 +557,11 @@ pub fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::body_hint(ui, theme, POWER_NOTE);
     ui.add_space(theme.spacing_xs);
     let joined = state.world_people.copresence_active;
+    // What the fleet has and your part in it, first (the stock table); the ledger's words under it.
+    let ledger = state.homes.fleet.ledger.clone();
+    let supply = state.servers.server_settings.as_ref().map(|s| s.fleet_supply_mode.clone()).or_else(|| ledger.as_ref().map(|l| l.supply.clone())).unwrap_or_default();
+    draw_stock(ui, theme, &stock_kinds(), ledger.as_ref(), &supply);
+    ui.add_space(theme.spacing_sm);
     if let Some(l) = state.homes.fleet.ledger.clone() {
         if !joined {
             // Kept from the last visit to this server's shared world (a switch to another
@@ -517,20 +620,8 @@ fn draw_ledger(ui: &mut egui::Ui, theme: &Theme, l: &FleetLedger, supply: &str) 
         );
     }
     widgets::body_hint(ui, theme, supply_sentence(supply));
-    if !l.kinds.is_empty() {
-        ui.add_space(theme.spacing_sm);
-        widgets::subsection_label(ui, theme, "By kind");
-        egui::Grid::new("fleet_kinds").num_columns(3).spacing([theme.spacing_md, theme.spacing_xs]).show(ui, |ui| {
-            for k in &l.kinds {
-                ui.label(RichText::new(&k.label).color(theme.text_primary()));
-                ui.label(RichText::new(amount_text(k.quantity, &k.unit, None)).color(theme.text_secondary()));
-                let used = k.direction == "used";
-                let sign = if used { "used" } else { "given" };
-                ui.label(RichText::new(format!("{} {sign}", credits(k.value))).color(if used { theme.danger() } else { theme.success() }));
-                ui.end_row();
-            }
-        });
-    }
+    // Each kind's amount and worth is the stock table's, above (draw_stock; a "By kind" table here
+    // until 2026-12-19).
     if !l.recent.is_empty() {
         ui.add_space(theme.spacing_sm);
         widgets::subsection_label(ui, theme, "Newest lines");

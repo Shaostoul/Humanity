@@ -172,7 +172,6 @@
     maps: { href: '/maps', icon: 'map' },
     tasks: { href: '/tasks', icon: 'tasklist' },
     inventory: { href: '/inventory', icon: 'inventory' },
-    crafting: { href: '/crafting', icon: 'crafting' },
     quests: { href: null, icon: 'compass' },
     homes: { href: '/home', icon: 'home' },
     library: { href: '/library', icon: 'journal' },

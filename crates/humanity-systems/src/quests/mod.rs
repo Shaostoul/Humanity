@@ -2346,7 +2346,7 @@ mod quest_tests {
             notices(&data),
             vec![
                 format!("Quest complete: First Steps. You received 2 Iron Ingot and 30 {skill} XP."),
-                "New quest: Toolsmith. Forge a hammer: Esc > Crafting > Craft Hammer > Craft.".to_string(),
+                "New quest: Toolsmith. Forge a hammer: I > Crafting > Craft Hammer > Craft.".to_string(),
             ],
             "finishing First Steps tells the player"
         );

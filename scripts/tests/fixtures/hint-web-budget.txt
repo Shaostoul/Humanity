@@ -11,7 +11,7 @@
 5 page hi
 38 page home
 3 page identity
-55 page inventory
+53 page inventory
 21 page library
 18 page maps
 12 page onboarding

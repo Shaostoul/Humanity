@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2099 Rust files (997,193 lines) under `src/` and `crates/*/src/`; 218 JavaScript files (129,576 lines) under `web/`.
+2100 Rust files (997,850 lines) under `src/` and `crates/*/src/`; 218 JavaScript files (129,599 lines) under `web/`.
 
 ## Folders
 
@@ -75,6 +75,7 @@
 - `src/gui/pages/dev_agents/` (4 files): Dev > Claude: what Claude is doing (operator, 2026-10-22, the integrations between HumanityOS and Claude Code).
 - `src/gui/pages/files/` (52 files): The Files page (called the Media page until 2026-10-19; increment 2 of docs/design/files-showcase.md, 2026-10-11): the pictures, videos,...
 - `src/gui/pages/how_to/` (6 files): The How-to page (docs/design/how-to.md, increment 1, 2026-10-23): step-by-step procedures for real life and for this app, from data/how_t...
+- `src/gui/pages/inventory/` (1 files): Inventory: what you carry and wear, your home's storage, the fleet, and the recipe book, in columns (2026-12-19, docs/design/top-menu-and...
 - `src/gui/pages/library/` (5 files): Library: the in-app home for everything you READ.
 - `src/gui/pages/maps/` (32 files): The Maps page: one page, four views (Planet, Solar System, Galaxy, Night Sky), drawn by `draw` from `GuiState.tools.maps` (`gui/state_typ...
 - `src/gui/pages/maps/planet_view/` (3 files): The Maps page's Planet view: a named place on the real Earth, its OpenStreetMap roads, buildings and water drawn GPS-map style from the i...
@@ -176,7 +177,7 @@
 - `debug.rs` (125): In-app debug console: captures log messages for display in an egui overlay. Main items: push_debug, drain_debug_log, draw_debug_console.
 - `det_math.rs` (296): DETERMINISTIC MATHS: the same bits on every computer (BUG-426, 2026-11-28). Main items: Float, exp, exp2, exp_m1, ln, ln_1p, log2, log10 (+19 more).
 - `dev_travel.rs` (368): Dev travel math (v0.791.x, Dev > Dev > Travel) - pure helpers for the teleport tool that lets the operator inspect any solar body up close. Main items: teleport_viewpoint, look_angles, look_dir, planet_spin_from_time, frame_lock_capture, frame_lock_ship_pos, format_multiplier, VIEW_DISTANCE_RADII.
-- `embedded_data.rs` (1274): Compile-time embedded data files for offline operation. Main items: LoadReport, shipped_home_design, own_home_text, get_embedded, read_data_or_embedded, load_data_or_embedded, load_text_or_embedded, note_builtin_copy (+174 more).
+- `embedded_data.rs` (1278): Compile-time embedded data files for offline operation. Main items: LoadReport, shipped_home_design, own_home_text, get_embedded, read_data_or_embedded, load_data_or_embedded, load_text_or_embedded, note_builtin_copy (+175 more).
 - `frame_costs.rs` (1403): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`). Main items: GpuTiming, Entry, Snapshot, Spike, StageTimer, gpu_id_has_cpu_twin, spikes, thread_times (+37 more).
 - `i18n.rs` (685): Every word a person reads in the app, by key, from `data/i18n/<language>.json` (the ELI5 mandate, docs/PRIORITIES.md TIER 3). Main items: Segment, plain, segments, t, t_dyn, t_marked, t_marked_dyn, has (+11 more).
 - `lib.rs` (145): humanity-core: the bottom of the stack, which every other crate of the workspace uses (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-core.md).
@@ -316,7 +317,7 @@
 - `tests_rung2.rs` (299): The Music page's rung 2, the crate's half (docs/design/music-page.md sections 7, 8, 12 and 15a): the part meters read from the sound each part makes, Solo, a seek in a written piece, and written mu...
 - `tests_scores.rs` (162): The three public-domain pieces the score player ships (docs/design/score-player.md section 16, rung 2; converted by scripts/ly-to-mei.js from the Mutopia Project files the dated finding allows: doc...
 - `tests_stream.rs` (356): Streaming long recordings (crate::stream; docs/design/music.md section 23, "Memory"): the packet reader against kira's decode, a streamed note against the whole-file note, a stream that falls behin...
-- `tests_style.rs` (489): SOUND STYLES, rung 3a (docs/design/music-page.md section 15a and section 25): a style file changes the instruments heard, retro FM plays at the person's tuning, solo piano plays every part of a ful... Main items: measured_swing.
+- `tests_style.rs` (518): SOUND STYLES, rung 3a (docs/design/music-page.md section 15a and section 25): a style file changes the instruments heard, retro FM plays at the person's tuning, solo piano plays every part of a ful... Main items: measured_swing.
 - `tests_written.rs` (552): The score player's tests (docs/design/score-player.md; crate::mei, crate::written, crate::scores): the MEI reader on small MEI snippets, one element at a time, against values worked out by hand (a... Main items: mei_in, mei, bar, q.
 - `tests_written2.rs` (216): The score player's RUNG 2 (docs/design/score-player.md section 16): repeats and endings, grace notes, octave lines, fermatas, hairpins and accents, articulations, and the written piece in the piano...
 - `tune.rs` (125): TUNING A PIECE (docs/design/music-page.md section 6): what a person may change about a piece on the Music page without changing which piece it is. Main items: Tune, part_of, PIECE, ROLES, ROLE_IDS, NARROW_TEMPO_SPAN, PERCUSSION, TEXTURE.
@@ -568,7 +569,7 @@
 - `heat.rs` (468): Space heaters and the air they warm (2026-10-05, BUG-155). Main items: HeaterKind, Heater, StoveOxygen, AirHeat, Warmth, heaters, stoke, burn (+8 more).
 - `humidity.rs` (2113): Greenhouse humidity (2026-09-26, gardening depth: the air the crops grow in). Main items: HumidityData, FungusBreath, GrowRoom, AirMap, AirLayout, AirStep, AirOut, GuiView (+17 more).
 - `lighting.rs` (526): Grow lights light the plots near them (2026-09-26, gardening depth). Main items: LightingData, GrowPlot, LightNow, powered_lights, light_cover, light_at, lamp_cover, light_now (+4 more).
-- `mod.rs` (4811): Farming system -- crop growth simulation driven by time, water, and plant data. Main items: PlantDef, PlantRegistry, FarmingSystem, Shared, SharedFarm, is_field_area, light_growth_rate, stage_from_progress (+17 more).
+- `mod.rs` (4812): Farming system -- crop growth simulation driven by time, water, and plant data. Main items: PlantDef, PlantRegistry, FarmingSystem, Shared, SharedFarm, is_field_area, light_growth_rate, stage_from_progress (+17 more).
 - `outlook.rs` (338): A crop's wait and its water, in plain words (2026-10-12, first-hour audit F11). Main items: WaterSupply, CropOutlook, OutlookView, ripe_in_game_s, duration_words, wait_words, outlook, words_hold_until (+1 more).
 - `pests.rs` (1706): Garden pests and integrated pest management (2026-09-26, gardening depth). Main items: ControlKind, Condition, PestDef, ControlDef, PestData, CropConditions, ControlOutcome, CoverRow (+21 more).
 - `picking.rs` (835): Crops picked over a season, not harvested once (2026-09-26, gardening depth). Main items: Mode, Harvest, CropHarvest, HarvestWindows, Plan, Taken, Leaving, Picking (+25 more).
@@ -917,7 +918,7 @@
 - `sim_soak.rs` (689): `HumanityOS --sim soak` and `--sim ladder`: the homestead's systems stepped as fast as the CPU allows, with no window, no GPU and no listener (the headless sim runner's increment 2, 2026-11-15; doc... Main items: StepTolerances, Tolerance, Obs, Span, Verdict, Rung, SoakAsk, SoakReport (+10 more).
 - `sim_verbs.rs` (402): `HumanityOS --sim verbs [-|FILE] [--data DIR]`: the rigs' verbs with no window, no event loop and no wgpu Instance (the headless sim runner, increment 5, 2026-11-20; docs/design/headless-sim-runner... Main items: Session, cli.
 - `sim_walk.rs` (410): `HumanityOS --sim walk --route FILE`: the homestead entered and walked with no window, no event loop and no wgpu Instance (the headless sim runner, increment 4, 2026-11-15; docs/design/headless-sim... Main items: WalkReport, walk, cli.
-- `skills_mirror.rs` (154): The skill rows the pages read (`GuiState.player.skills`): built only on a frame that draws a page reading them, and on such a frame only when what they are made from moved (2026-11-21). Main items: Kept, sheet_drawn, read_this_frame, frame, run.
+- `skills_mirror.rs` (156): The skill rows the pages read (`GuiState.player.skills`): built only on a frame that draws a page reading them, and on such a frame only when what they are made from moved (2026-11-21). Main items: Kept, sheet_drawn, read_this_frame, frame, run.
 - `splash.rs` (128): The splash: the first picture in the window, drawn before the window is shown (BUG-029, finished 2026-12-10). Main items: window_icon, show_window, draw.
 - `state.rs` (1417): `EngineState`, everything the native app keeps between frames (renderer, camera, ECS world, GUI state, audio, planets, home meshes), plus the build editor's grab, hover and undo types. Main items: GrowSpot, ConstructionGrab, GizmoRole, HoverGizmo, ObjectGrab, ConstructionGizmoGrab, Gpu, EngineState (+5 more).
 - `stock_piles.rs` (916): Visible storage (2026-09-26; the gameplay arc's step 4). Main items: kind_for_class, stored_volumes, unit_counts, assign_kinds, pile_positions, rack_slots, in_storage_room, receive_machine_outputs (+18 more).
@@ -954,7 +955,7 @@
 - `mod.rs` (42): TESTS OF THE CRATES BELOW, TOGETHER WITH THE ENGINE (the crate split, 2026-10-31, docs/design/crate-split.md, "Not counted, and needed before each crate is cut").
 - `net_sync.rs` (106): From net/sync.rs's tests: a crew figure walks, turns and stops the way the engine poses it (`net_route::crew_figure_parts`).
 - `put_answer_parity.rs` (560): (no header comment)
-- `quests_opening.rs` (1400): THE OPENING (2026-10-04): a new player's first ten minutes, as the quest data in data/quests/getting_started.ron, played on the shipped data with the real systems.
+- `quests_opening.rs` (1398): THE OPENING (2026-10-04): a new player's first ten minutes, as the quest data in data/quests/getting_started.ron, played on the shipped data with the real systems.
 - `reach.rs` (89): From engine/reach.rs's tests (the GUI's reach rules): a ring our call setting refuses rings nothing, through the engine's call handling (`call_relay::on_ring`).
 - `ship_sight.rs` (91): From ship/sight.rs's tests: every shipped machine is E's from its own floor, the floor read by the engine's footing (`footing::Footing::floor_under`), not by the storey rule under test.
 - `ship_structure.rs` (46): From ship/ship_structure.rs (`storey_fields_tests`): an older game is refused as another ship, by the engine's welcome check (`home_plot::plan_welcome`).
@@ -1014,7 +1015,7 @@
 - `chat_box.rs` (445): THE CHAT BOX (docs/design/navigation-redesign.md 13.17, 2026-12-18): the chat in a box at the bottom right of every page but Chat, opened by the button where the notices bell was. Main items: ChatBox, read_kept, on_page, shows, place, rect, unread_count, open_or_close (+10 more).
 - `click_sound.rs` (37): The UI click sound's decision (v0.1112), moved verbatim out of `gui/mod.rs` on 2026-11-09 to keep that file under its line budget (tests/file_size_ratchet.rs); `gui/mod.rs` re-exports it, so `crate... Main items: ui_click_should_sound.
 - `connections.rs` (1827): The ACTIVE relay connection's life on the GUI side: parking it while another server is active, bringing a parked one back, closing it on purpose, and what an erased account does to it. Main items: EraseOutcome, Switched, connect_target, website_chat, erased_entry, changed_under_edits, page_draft, draft_after_settings_arrive (+6 more).
-- `dispatch.rs` (283): THE ONE page dispatch table (in-world screens, rung 1). Main items: draw_tool_page, page_id, page_from_id, ALL_PAGES, ENGINE_BOUND_PAGES.
+- `dispatch.rs` (280): THE ONE page dispatch table (in-world screens, rung 1). Main items: draw_tool_page, page_id, page_from_id, ALL_PAGES, ENGINE_BOUND_PAGES.
 - `drafts.rs` (253): Words the person has written and not yet sent or saved, every kind in one place (2026-11-28, the batch critic's second review of the phone's install by itself). Main items: Draft, unsent_words, DRAFTS.
 - `drop_files.rs` (320): Files dragged from the computer's file manager onto the window (operator, 2026-10-17: "Can we add drag and drop functionality like dragging a file on windows 10 file explorer into the humanityOS wi... Main items: Level, begin_frame, register, register_with_folders, refuse, take_for_picker, hovering, finish (+6 more).
 - `first_minutes.rs` (347): The first five minutes (the ELI5 mandate, docs/PRIORITIES.md TIER 3, 2026-10-22): a short guided tour for a new person, on the desktop app and the website alike, in plain words. Main items: FirstMinutes, Step, Place, steps, step_done, draw.
@@ -1045,7 +1046,7 @@
 - `private_profile.rs` (384): The Profile page's sections kept on this device only: Body & Measurements, Private Notes and the Interests tags (BUG-427, 2026-11-28). Main items: Keep, Save, record_text, ready, path_in, sync_at, save_if_changed_at, sync (+1 more).
 - `puzzle_card.rs` (66): The card shown while this device works on a busy server's sign-in puzzle (2026-11-27, docs/design/flood-defense.md, section 8): what is happening and why, about how long, how far along, and Cancel,... Main items: seconds_to_say, draw.
 - `quest_types.rs` (146): The Quests page's value types (moved out of `state_types.rs` 2026-10-30, when a quest card gained its chain, its id and its rewards for the chain window, and that file was at its size budget). Main items: GuiQuest, GuiAvailableQuest, keep_line.
-- `screen_surface.rs` (2321): A native egui page rendered into its own texture, so a flat SCREEN placed in the 3D world can show it (in-world screens, rung 1; the design doc is docs/design/in-world-screens.md). Main items: ScreenTextures, ScreenSource, ScreenWorld, ScreenProvider, WorldRenderState, WorldRender, LoadState, FoundText (+8 more).
+- `screen_surface.rs` (2358): A native egui page rendered into its own texture, so a flat SCREEN placed in the 3D world can show it (in-world screens, rung 1; the design doc is docs/design/in-world-screens.md). Main items: ScreenTextures, ScreenSource, ScreenWorld, ScreenProvider, WorldRenderState, WorldRender, LoadState, FoundText (+8 more).
 - `screen_tuning.rs` (163): The numbers the in-world screens' aim assist and resizing run on, from `data/gui/screens.json` (docs/design/in-world-screens.md, "Aim assist, any size, and each screen's own settings", 2026-11-06). Main items: AimTuning, SizePreset, SizeTuning, ScreensTuning, size_label, parse, tuning, SCREENS_FILE.
 - `server_rules.rs` (149): A SERVER'S GAMEPLAY RULES, THE GAME'S SIDE (2026-11-21; docs/design/server-rules.md).
 - `settings_state.rs` (569): The Settings page's state: which section is open (`SettingsCategory`) and every value the page edits (`SettingsState`, with its defaults). Main items: SettingsCategory, SettingsState.
@@ -1055,7 +1056,7 @@
 - `text_input.rs` (568): THE PHONE'S KEYBOARD, TYPED THROUGH A REAL TEXT CONNECTION (2026-12-04, BUG-461; docs/design/platforms.md rung A1 "The keyboard", android/README.md "The Java in the APK"). Main items: KeyboardText, Report, Ask, Bridge, utf16_to_char, char_to_utf16, events_between, key_events (+5 more).
 - `theme.rs` (1537): Theme system loaded from data/gui/theme.ron. Main items: Theme, translucent, unmultiplied, load_theme, default_theme.
 - `trade_types.rs` (81): The P2P trade value types (moved out of `state_types.rs` 2026-09-29, when an offer line gained the item id a finished trade moves, and that file was at its size budget). Main items: GuiTradeItem, GuiTrade.
-- `ui_snapshots.rs` (8834): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+2 more).
+- `ui_snapshots.rs` (8850): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+2 more).
 - `visible_area.rs` (327): The part of the window a person can see (2026-11-22, the phone; android/README.md, "What the code does differently on a phone"). Main items: CoveredPx, Covered, covered_px, in_points, before_frame, apply, covered, keep_in_view (+8 more).
 - `wake_view.rs` (40): What the death screen shows of where you can wake, and what it asked for (docs/design/game-setting-and-intro.md 5.6, rung 2, 2026-11-21). Main items: WakeEntry, WakeView.
 - `world_entry.rs` (94): Whether the person is in a world, and the world held still and quiet until they are (BUG-253, 2026-11-06).
@@ -1143,7 +1144,7 @@
 - `cloud_dev.rs` (1026): F10 cloud dev panel (v0.1254.4, operator request). Main items: DevTest, dev_tests, test_mark, draw.
 - `construction.rs` (4101): Construction editor (v0.455+). Main items: draw, sync_ship_machine_lock, exec_construction_command.
 - `cooking_panel.rs` (160): THE COOKING CARD on the Crafting page (cooking rung 1, 2026-11-21; docs/design/cooking.md). Main items: mode, choice_for, set_choice, dish_words, draw.
-- `crafting.rs` (1055): Crafting page, full crafting interface with sidebar categories, recipe list, detail panel, and craft queue with progress bars. Main items: pretty_id, draw, hub_summary.
+- `crafting.rs` (922): The recipe book: Inventory's Crafting column (2026-12-19, docs/design/top-menu-and-game-pages.md section 8; until then the Crafting page, with a column each for the kinds, the recipes and the chose... Main items: pretty_id, draw_column, ready_line.
 - `dev_ai.rs` (369): Dev > AI (2026-11-09; docs/design/embeddable-ai.md, 12.1; rung 1): the AI engine as a developer sees it. Main items: draw, ask_test_question, pretend_for_snapshot.
 - `dev_journal.rs` (306): Dev > Journal (2026-10-24, rung 2 of docs/design/play-journal.md): the play journal in the app, so reading what the game recorded never needs a terminal or the dev MCP (the GUI-first rule). Main items: KindRow, MarkRow, Snapshot, Act, listed_kinds, read_snapshot, clear, draw (+1 more).
 - `dev_music.rs` (228): The Dev page's Music card (docs/design/music.md, section 16; permanent dev tooling): the danger knob (an intensity slider, 0 calm to 1 the height of a meteor storm, and the hull-breach alarm) and w... Main items: GenreChoice, StandIn, MusicChoice, Playing, MusicReadout, MusicMemory, MusicDev, draw_card.
@@ -1156,7 +1157,7 @@
 - `donate.rs` (709): Donations page: the hero, then the ways to give (data/donate/routes.json: the maintainer on Patreon, not tax-deductible, then the nonprofit Sponsor-a-Can, tax-deductible), then more direct links wi... Main items: draw.
 - `escape_menu.rs` (910): The top menu: TWO ROWS since navigation rung 2 (2026-11-03; docs/design/navigation.md, sections 3, 4.1, 7 and 14). Main items: draw_nav_bar, menu_bar, help_button_shown, end_preview, corner_y, rows_height, primary_height, secondary_height (+18 more).
 - `files.rs` (1224): The Files page (called the Media page until 2026-10-19; increment 2 of docs/design/files-showcase.md, 2026-10-11): the pictures, videos, 3D models, sounds and files people on this server chose to s... Main items: Job, FilesAdmin, Place, FilesState, sync_sound, server_here, base_of, host_here (+40 more).
-- `fleet_ledger.rs` (738): THE FLEET LEDGER in the game (2026-10-04): Inventory > The fleet, and Server Settings > ADMIN > Fleet supply. Main items: FleetStore, FleetKindLine, FleetLine, FleetLedger, FleetGive, FleetTotals, FleetView, CounterAsk (+21 more).
+- `fleet_ledger.rs` (829): THE FLEET LEDGER in the game (2026-10-04): Inventory > The fleet, and Server Settings > ADMIN > Fleet supply. Main items: FleetStore, FleetKindLine, FleetLine, FleetLedger, FleetGive, FleetTotals, FleetView, CounterAsk (+26 more).
 - `funding_admin.rs` (181): Server Settings > ADMIN > Funding figures (2026-11-22; docs/design/live-funding.md). Main items: draw, update_frame.
 - `game_admin.rs` (374): Game Admin page (v0.474) -- game-world moderation, kept STRUCTURALLY SEPARATE from chat moderation. Main items: draw_section, format_ban_date.
 - `gameplay_rules_admin.rs` (169): Server Settings > ADMIN > Gameplay rules (2026-11-21; docs/design/server-rules.md). Main items: draw, update_frame.
@@ -1175,7 +1176,7 @@
 - `humanity.rs` (137): Humanity: what the **H** button opens, the Humanity row's hub (2026-12-17). Main items: Card, Cards, Opens, opens, cards, draw.
 - `identity_lookup.rs` (236): THE IDENTITY PAGE'S LOOK UP (BUG-435, 2026-12-17): what the server you are on knows of a DID, asked in the background the way the website's page asks (web/pages/identity-app.js through `HumOS.pq.en... Main items: Part, Resolution, Trust, AiStatus, Credential, Found, Lookup, Got (+8 more).
 - `identity.rs` (189): Identity hub page: your DID, and a look-up of any DID on the server you are on (its key, its trust score, the credentials issued to it, its AI status). Main items: draw.
-- `inventory.rs` (3605): Inventory grid with item slots, equipment section, weight tracking, item detail panel, and quick actions. Main items: GardenActions, hub_summary, test_open_garden_edit, test_close_garden_edit, test_open_mining_edit, test_close_mining_edit, test_select_placed, test_clear_placed (+12 more).
+- `inventory.rs` (3829): Inventory: what you carry and wear, your home's storage, the fleet, and the recipe book, in columns (2026-12-19, docs/design/top-menu-and-game-pages.md section 8). Main items: GardenActions, Side, hub_summary, test_open_garden_edit, test_close_garden_edit, test_open_mining_edit, test_close_mining_edit, test_select_placed (+13 more).
 - `keymap.rs` (477): Keymap reference overlay (v0.465). Main items: KeyBind, KeymapContext, live_keys, load_keymaps, current_context, binds_for, draw, draw_help_toggle (+2 more).
 - `laws.rs` (280): Laws page (v0.496): the rules that apply where you live, nested from Humanity down to your town. Main items: draw.
 - `library.rs` (1563): Library: the in-app home for everything you READ. Main items: show_doc, shown_doc, shown_place, show_place, show_curriculum, draw.
@@ -1377,6 +1378,10 @@
 - `words.rs` (61): The How-to page's own words, from data/how_to/words.json: the one file both apps read, and the one a translation copies (English only for now). Main items: parse, w, wf, minutes, clock.
 - tests: `tests.rs`
 
+## src/gui/pages/inventory/
+
+- `layout.rs` (373): Inventory's columns: which sections stand in which column, left to right and top to bottom, read from `data/gui/inventory.ron` (docs/design/top-menu-and-game-pages.md section 8, 2026-12-19). Main items: Layout, Column, parse, to_text, layout, load, save, name (+4 more).
+
 ## src/gui/pages/library/
 
 - `things_entry.rs` (284): One thing's entry in the Library's catalog (docs/design/library-catalog.md, rung 1, 2026-12-08): everything the data knows about it, and every way it connects to the rest.
@@ -1544,7 +1549,7 @@
 - `app_line.rs` (55): The app's own voice in the chat (the owner branch's seventh review, H1 (a), 2026-11-21). Main items: draw.
 - `band_bar.rs` (66): A reading on its scale, with the band where it is good drawn under it (2026-12-18, Your home's dashboard, rung D9; docs/design/companion-play.md, "The dashboard"). Main items: place, inside, show.
 - `body_pill.rs` (505): Universal "world object label" widget, a single widget that morphs through three visual states tied to the same anchor: Main items: BodyPill, PlacedPill, PillsLayout, BodyCardData, BodyCardResponse, compute_pill_layout, paint_pill_backgrounds, paint_pill_overlays (+1 more).
-- `button.rs` (599): Universal button widget, single source of truth for every button in the app. Main items: ButtonVariant, ButtonSize, Button, btn_primary, btn_secondary, btn_danger, btn_icon, compact_button (+1 more).
+- `button.rs` (606): Universal button widget, single source of truth for every button in the app. Main items: ButtonVariant, ButtonSize, Button, btn_primary, btn_secondary, btn_danger, btn_icon, compact_button (+1 more).
 - `cards.rs` (451): Cards that use the width (operator, 2026-10-30, of the Home page: "everything is left aligned. Main items: Grid, columns_for, detail_heading, status_badge, plain_badge, gauge, fold, fold_is_open (+6 more).
 - `chat_button.rs` (228): The chat button (2026-12-18, docs/design/navigation-redesign.md 13.17; the notice bell before it, notifications rung 2, 2026-10-31): a square button with the chat's icon and, when some notices are... Main items: Shown, count_text, chat_button, chat_button_on, paint_pill, label_for, notices_label, label_with.
 - `cover_tile.rs` (185): A cover slot and the small pieces of a library shelf (2026-10-19, first used by the Games page; the Apps page's since, pages/apps.rs): Main items: fill_uv, paint_cover, paint_cover_without_letter, thin_bar, fixed_cell, choice_pills.
@@ -1563,7 +1568,7 @@
 - `help_modal.rs` (312): Universal help modal. Main items: HelpTopic, HelpRegistry, load_help_registry, strip_html, help_button, draw.
 - `hint.rs` (336): A plain-language hint on every control (the ELI5 mandate, docs/PRIORITIES.md TIER 3, 2026-10-22): what this button, box or slider does, in words a person new to computers understands, shown when th... Main items: Hint, set_mode, mode, shown, below, show_words, show_on_focus, with_name (+7 more).
 - `how_it_works.rs` (91): "How this page works" (2026-10-20): a page's explanations folded behind one small toggle, so a page shows its things first and its reasons one click away. Main items: toggle, panel, part_heading, line, LABEL, TIP.
-- `icons.rs` (1495): Painter-drawn icons for egui. Main items: paint_moon, paint_bell, paint_door, paint_bell_off, paint_cog, paint_bolt, paint_droplet, paint_flame (+69 more).
+- `icons.rs` (1496): Painter-drawn icons for egui. Main items: paint_moon, paint_bell, paint_door, paint_bell_off, paint_cog, paint_bolt, paint_droplet, paint_flame (+69 more).
 - `identity_restore.rs` (188): THE START SCREEN OFFERS A KEPT IDENTITY BACK (2026-12-01, after BUG-443). Main items: Offer, on_start, on_start_in, draw, restore, start_fresh.
 - `image_cache_view.rs` (242): Full-screen image viewer for chat attachments. Main items: draw.
 - `image_cache.rs` (1016): Chat image cache and fetcher. Main items: ImageStatus, ImageCache, ImageRoute, image_kept, download_bytes, download_bytes_with, download_to, hide_token (+11 more).
@@ -1578,7 +1583,7 @@
 - `msg_format.rs` (325): Inline chat-message formatting: minimal markdown + URL detection (v0.702). Main items: SpanKind, FormatSpan, parse.
 - `notice_banner.rs` (53): The in-world notice banner (rung 2, part 2, 2026-10-31, docs/design/notifications.md section 3 item 4): a short banner at the top of the screen while the person plays, because a toast may sit behin... Main items: paint.
 - `offscreen.rs` (255): Lay out only what is on screen (2026-10-31, docs/design/sim-frame-cost.md, "After the two fixes"). Main items: KeyHasher, KeyBuild, set_test_override, enabled, style_key, skip_if_unseen, measure, show (+1 more).
-- `one_pane.rs` (118): One pane at a time where a page's columns do not fit (2026-12-07, docs/design/phone-tester-path.md). Main items: Pane, fits, show_pane, chosen.
+- `one_pane.rs` (125): One pane at a time where a page's columns do not fit (2026-12-07, docs/design/phone-tester-path.md). Main items: Pane, fits, show_pane, chosen, chosen_keys.
 - `over_limit.rs` (128): Characters past a field's limit, shown as they are typed: the part within the limit as the box draws it, the rest in the danger colour on the danger background (theme tokens `danger` and `danger_bg... Main items: over_from, layout_job, layouter, count.
 - `painted_card.rs` (252): A CARD PAINTED ON A LAYER: a frame and lines of words, drawn with the layer's painter (`layers::painter`), so it registers no widget and every click goes through it to whatever is under it (2026-11... Main items: Place, Words, PaintedCard, rect.
 - `panes.rs` (240): Panes beside each other or one above another, each a card, with a handle between each two that a drag moves (2026-10-19). Main items: Arrange, Moved, arrange_for, checked, lengths, drag, show.
@@ -2144,7 +2149,7 @@
 - `chat-room-history.js` (381): ── chat-room-history.js ────────────────────────────────────────────────── Main items: roomRowKey, roomShown, roomHoldLive, roomCatchUpCancel, roomReachStart, roomWatchScroll, roomFillScreen, roomReadBack (+8 more).
 - `chat-social.js` (1177): ── chat-social.js ──────────────────────────────────────────────────────── Main items: isFriend, sendFriendCodeRequest, takeFriendCodeAsk, redeemFriendCode, isFollowing, resolveNameToKey, updateFriendIndicators, addFollowContextMenu (+32 more).
 - `chat-storage-card.js` (86): ── chat-storage-card.js ────────────────────────────────────────────────── Main items: T, storageCardWanted, showStorageCard.
-- `chat-ui.js` (2893): ── chat-ui.js ──────────────────────────────────────────────────────────── Main items: toggleChannelVoice, startTitleFlash, stopTitleFlash, playNotificationChime, toggleSoundMenu, closeSoundMenuOutside, toggleIdentityMenu, closeIdentityMenuOutside (+75 more).
+- `chat-ui.js` (2894): ── chat-ui.js ──────────────────────────────────────────────────────────── Main items: toggleChannelVoice, startTitleFlash, stopTitleFlash, playNotificationChime, toggleSoundMenu, closeSoundMenuOutside, toggleIdentityMenu, closeIdentityMenuOutside (+75 more).
 - `chat-voice-calls.js` (577): ── chat-voice-calls.js ─────────────────────────────────────────────────── Main items: callCredentialsFor, callCannotConnect, showCallRoute, startCall, stopRingWait, acceptIncomingCall, rejectIncomingCall, hangupCall (+19 more).
 - `chat-voice-modal.js` (340): Per-user voice control modal (v0.484). Opened by clicking a person in a voice Main items: peerPrefKey, loadPeerPrefs, savePeerPrefs, applyPeerGain, ensureSquelchPoll, myRole, withTarget, row (+4 more).
 - `chat-voice-notes.js` (1021): ── chat-voice-notes.js ─────────────────────────────────────────────────── Main items: ogg, rulesFrom, currentRules, loadRules, levelOf, readLevelSetting, writeLevelSetting, clock (+21 more).
@@ -2169,7 +2174,7 @@
 
 - `accord-app.js` (134): HumanityOS Humanity Accord document browser. Main items: escapeHtml, slugFor, loadNav, renderNav, openDoc.
 - `add-app.js` (113): The /add page (2026-11-30, web/pages/add.html): who a My code link belongs to, and Add. Main items: view, lookUp, appLink, hasKey, show, run.
-- `apps-app.js` (1022): Apps page (web): the web mirror of the desktop app's Apps page (src/gui/pages/apps.rs, its Main items: entriesOf, toolsOf, inPart, hostOf, platformWords, entryFact, mainLink, categoriesOf (+16 more).
+- `apps-app.js` (1021): Apps page (web): the web mirror of the desktop app's Apps page (src/gui/pages/apps.rs, its Main items: entriesOf, toolsOf, inPart, hostOf, platformWords, entryFact, mainLink, categoriesOf (+16 more).
 - `backups-admin.js` (366): ── backups-admin.js ────────────────────────────────────────────────────── Main items: hex, sha256Hex, purpose, destinationFromForm, settingsParams, utc, ago, lagWords (+15 more).
 - `bugs-app.js` (337): HumanityOS Bug Reporter, Client logic Main items: wordsFor, fillMenus, getBrowserInfo, getVersion, getPublicKey, getDisplayName, showStatus, filters (+5 more).
 - `calculator-app.js` (503): ══════════════════════════════════════════════ Main items: setMode, getExprEl, getResultEl, updateDisplay, inputNum, inputConst, inputOp, inputFn (+30 more).
@@ -2201,7 +2206,7 @@
 - `humanity-app.js` (62): The Humanity page (web/pages/humanity.html, 2026-12-17): one card per page of the Humanity row, Main items: fillCards, bootInBrowser.
 - `identity-app.js` (143): Moved out of web/pages/identity.html (2026-11-20) so the site's Content-Security-Policy can refuse
 - `index-app.js` (437): The front door (web/pages/index.html, docs/design/front-door.md, adopted by the operator on Main items: createFrontDoor, bootInBrowser.
-- `inventory-app.js` (424): Moved out of web/pages/inventory.html (2026-11-20) so the site's Content-Security-Policy can refuse Main items: switchGearTab, load, save, nextId, getFilteredItems, toggleSection, setFilter, updateCounts (+25 more).
+- `inventory-app.js` (427): Moved out of web/pages/inventory.html (2026-11-20) so the site's Content-Security-Policy can refuse Main items: switchGearTab, load, save, nextId, getFilteredItems, toggleSection, setFilter, updateCounts (+25 more).
 - `join-app.js` (94): ── join-app.js ───────────────────────────────────────────────────────────── Main items: T, serverOf, linkFor, intentFor, shareFor, wire.
 - `laws-app.js` (208): Moved out of web/pages/laws.html (2026-11-20) so the site's Content-Security-Policy can refuse
 - `library-app.js` (1229): Library page: the web mirror of the native Library (src/gui/pages/library.rs). Main items: setSuggestedOrder, currentCat, catIsOpen, secIsOpen, esc, md, contentEl, libWord (+45 more).
@@ -2271,7 +2276,7 @@
 - `hold-confirm.js` (168): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (144): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: readOpen, writeOpen, createFold.
 - `how-to-logic.js` (523): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+34 more).
-- `i18n-en.js` (16528): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (16552): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (372): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, segments, plain, fillVars, lookup, fetchLang, matchLanguage, storedLanguage (+6 more).
 - `icons.js` (165): HumanityOS Shared Icon System
 - `kept-files.js` (364): ── kept-files.js ───────────────────────────────────────────────────────── Main items: cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req, openDb (+15 more).
@@ -2321,7 +2326,7 @@
 - `server-operator.js` (239): Who runs this server (2026-11-30), for the website's privacy page and rules page. Main items: t, el, load, operatorOf, isEmpty, isSaid, longLines, contactNode (+8 more).
 - `server-strip.js` (417): ── server-strip.js ─────────────────────────────────────────────────────── Main items: stripLabel, linkedOrigin, samePagePath, switchLinks, protectedHidesServers, mountServerStrip.
 - `settings.js` (545): Humanity Settings Panel Main items: load, save, hexToRgb, darken, applySettings, isOnChat, injectGearButton, togglePanel (+5 more).
-- `shell.js` (4096): HumanityOS Shared Shell, Nav + Footer Main items: showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl, spaceLadderPlan, cls, navTab, navEsc (+73 more).
+- `shell.js` (4092): HumanityOS Shared Shell, Nav + Footer Main items: showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl, spaceLadderPlan, cls, navTab, navEsc (+73 more).
 - `ship-plan.js` (185): The ship's PLAN for the web Maps page (Maps increment 3, "into the ship, deck by deck", Main items: storeyIndex, wallInStorey, bodyOnLevel, levelAt, resolve, wallsAt, roomsOn, roomIsNamed (+4 more).
 - `sol-orbits.js` (235): The Sun's family for the web Maps page (Maps increment 2, "a solar system Main items: secondsSinceJ2000, kepler, perifocal, precessionDegPerSec, bodyOrbit, eccentricAnomalyAt, orbitPoint, positionAU (+8 more).
 - `sound-levels.js` (263): shared/sound-levels.js: the person's own level for each sound the website plays (2026-11-06), Main items: keptDb, load, save, levelDb, setLevel, reset, resetAll, gain (+5 more).

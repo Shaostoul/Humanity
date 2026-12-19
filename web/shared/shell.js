@@ -454,7 +454,6 @@
     else if (p.startsWith('/dev'))       active = 'dev';
     else if (p.startsWith('/roadmap'))   active = 'roadmap';
     else if (p.startsWith('/donate'))    active = 'donate';
-    else if (p.startsWith('/crafting')) active = 'crafting';
     else if (p.startsWith('/mission'))   active = 'mission';
     // Library = everything you READ. /library is the full document tree plus the
     // dictionary; /accord is the Accord on its own public permalink. Both light
@@ -1369,7 +1368,6 @@
       { id: "onboarding", href: "/onboarding", icon: "compass", label: "Onboarding", key: "nav.onboarding", active: "quests" }, // i18n-exempt: en.json's words for its key
       { id: "tasks", href: "/tasks", icon: "tasklist", label: "Tasks", key: "nav.tasks", active: "tasks" }, // i18n-exempt: en.json's words for its key
       { id: "inventory", href: "/inventory", icon: "inventory", label: "Inventory", key: "nav.inventory", active: "gear" }, // i18n-exempt: en.json's words for its key
-      { id: "crafting", href: "/crafting", icon: "crafting", label: "Crafting", key: "nav.crafting", active: "crafting" }, // i18n-exempt: en.json's words for its key
       { id: "maps", href: "/maps", icon: "map", label: "Maps", key: "nav.maps", active: "map" } // i18n-exempt: en.json's words for its key
     ] },
     { cls: "nav-group-blue", tabs: [
@@ -1420,8 +1418,7 @@
       { id: "how_to", href: "/how-to", icon: "steps", label: "How-to", key: "nav.how_to", hint: "Step-by-step how-tos to follow and tick off, for real life and for this app.", hintKey: "nav.how_to_hint" } // i18n-exempt: en.json's words for its key
     ] },
     { id: "play", href: "/download", icon: "download", label: "Download", key: "nav.download", hint: "Opens the Download page: the HumanityOS app for a computer or an Android phone, where the game and every tool work.", hintKey: "nav.download_hint", items: [ // i18n-exempt: en.json's words for its key
-      { id: "inventory", href: "/inventory", icon: "inventory", label: "Inventory", key: "nav.inventory", hint: "What you have, where it is kept, and what you wear.", hintKey: "nav.inventory_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "crafting", href: "/crafting", icon: "crafting", label: "Crafting", key: "nav.crafting", hint: "Recipes, and making things from what you have.", hintKey: "nav.crafting_hint" } // i18n-exempt: en.json's words for its key
+      { id: "inventory", href: "/inventory", icon: "inventory", label: "Inventory", key: "nav.inventory", hint: "What you have, where it is kept, and what you wear.", hintKey: "nav.inventory_hint" } // i18n-exempt: en.json's words for its key
     ] },
     { id: "dev", href: "/dev", icon: "tool", label: "Dev", key: "nav.dev", hint: "The developer's tools: bugs, testing, performance, and what Claude is doing.", hintKey: "nav.dev_hint", items: [ // i18n-exempt: en.json's words for its key
       { id: "bugs", href: "/bugs", icon: "bug", label: "Bugs", key: "nav.bugs", hint: "Report a problem, and see the problems already reported.", hintKey: "nav.bugs_hint" }, // i18n-exempt: en.json's words for its key
@@ -1554,7 +1551,6 @@
     ] },
     { id: "play", label: "Play", key: "realm.play", hint: "The game: your characters, the worlds, quests, inventory and crafting. Opens everything in Play.", hintKey: "realm.play_hint", icon: "games", corner: "bottom_left", colour: "--realm-play", groups: [ // i18n-exempt: en.json's words for its key
       { id: "doing", label: "Doing", key: "realm.group_doing", items: [ // i18n-exempt: en.json's words for its key
-        { id: "crafting", href: "/crafting", icon: "crafting", label: "Crafting", key: "nav.crafting", hint: "Recipes, and making things from what you have.", hintKey: "nav.crafting_hint" }, // i18n-exempt: en.json's words for its key
         { id: "inventory", href: "/inventory", icon: "inventory", label: "Inventory", key: "nav.inventory", hint: "What you have, where it is kept, and what you wear.", hintKey: "nav.inventory_hint" }, // i18n-exempt: en.json's words for its key
         { id: "quests", href: "/download", icon: "compass", label: "Quests", key: "nav.quests", hint: "Quests in the game, step by step.", hintKey: "nav.quests_hint", desktop: true } // i18n-exempt: en.json's words for its key
       ] },

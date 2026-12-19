@@ -1551,11 +1551,18 @@ mod tests {
             .take_found_text()
             .expect("a run happened after the lookup")
             .expect("the inventory page draws a container named Home");
-        // The header reads "Home  (Silverdale, WA ...)": the prefix tier
-        // must beat "You  (Home)", which is drawn first and only contains
-        // the word.
+        // The prefix tier must beat "You  (Home)", which is drawn first (in the You column) and
+        // only contains the word.
         assert!(found.text.starts_with("Home"), "prefix match must win over a substring match: {:?}", found.text);
         assert!(found.matches >= 2, "both the Home header and the You row mention Home: {}", found.matches);
+        // The header reads "Home  (Silverdale, WA ...)". Since the page stands in columns
+        // (2026-12-19) the Your home column's heading "Home storage" also starts with the word and
+        // is drawn first, so the header is found by its own words up to its place, as the rig finds
+        // it (scripts/verify-screens.js INVENTORY_TARGET).
+        core.find_text("Home  (");
+        core.run(&mut theme, &mut state);
+        let found = core.take_found_text().expect("a run happened after the lookup").expect("the Home place's header is drawn");
+        assert!(found.text.starts_with("Home  ("), "the Home place's header: {:?}", found.text);
         // The found text is the header's label; the header's own recorded
         // click rect must contain it (same row), which ties the shape scan
         // to the widget the page actually made clickable.
@@ -1652,9 +1659,12 @@ mod tests {
             find(&mut core, &mut theme, &mut state, "Weight").is_none(),
             "clicking the Status TITLE must collapse the section (its Weight card must no longer be drawn)"
         );
-        // With Status collapsed the Home container header is on the wall.
-        let home = find(&mut core, &mut theme, &mut state, "Home").expect("Home is drawn once Status is collapsed");
-        assert!(home.text.starts_with("Home"), "{:?}", home.text);
+        // With Status collapsed the Home container header is on the wall (since the page stood in
+        // columns, 2026-12-19, it is there with Status open too: Status is in the You column, Home in
+        // the Your home column). Found by its own words up to its place, not the column's heading
+        // "Home storage" (scripts/verify-screens.js INVENTORY_TARGET).
+        let home = find(&mut core, &mut theme, &mut state, "Home  (").expect("Home is drawn once Status is collapsed");
+        assert!(home.text.starts_with("Home  ("), "{:?}", home.text);
         let hc = home.rect.center();
         assert!(
             hc.x > 0.0 && hc.x < w as f32 && hc.y > 0.0 && hc.y < h as f32,
@@ -1667,7 +1677,8 @@ mod tests {
     /// a wall screen nobody is looking at (`scripts/verify-screens.js` parks the camera at the
     /// web wall, so the inventory wall runs only while a request works it: one run per frame).
     /// On a 1280 x 720 wall with the starter kit's 23 stacks in the backpack, the rig scrolls
-    /// three notches at a time until the Home header is in the upper half, finds it, hovers it,
+    /// until the Home header is in the upper half (three notches while it is not drawn, a nudge to
+    /// just above the middle once it is), finds it, hovers it,
     /// finds the child row Garage, takes a snapshot (one more frame), clicks at the found point
     /// and finds Garage again. egui lands a wheel notch over about 14 runs; while `scroll`
     /// answered after its first run, the rest of the notch landed during the requests after it,
@@ -1687,12 +1698,30 @@ mod tests {
         use crate::gui::pages::inventory as inv;
         let mut theme = load_theme();
         let mut state = inventory_state();
-        // The starter kit's size (the live rig's backpack held 23 stacks): the carried list
-        // pushes Home low on the wall, so the rig's scroll loop runs.
+        // The starter kit's size (the live rig's backpack held 23 stacks).
         state.world.inventory_items = (0..23)
             .map(|i| Some(crate::gui::GuiItemSlot { item_id: format!("probe_{i}"), name: format!("Probe {i}"), quantity: 1, ..Default::default() }))
             .collect();
-        let (w, h) = (1280u32, 720u32);
+        // The header itself, never the person row "You  (Home)" that only mentions it, nor the
+        // column's heading "Home storage".
+        const HOME: &str = "Home  (";
+        let header = |f: Option<FoundText>| f.filter(|f| f.text.starts_with(HOME));
+        // Until the page stood in columns (2026-12-19) the carried list pushed Home low on the rig's
+        // 1280 x 720 wall; now the backpack is in the You column and Home is near the top of the
+        // Your home column, in the upper half of that wall. So the wall here is a short one, as tall
+        // as starts Home's header 10 points under its middle: measured on a tall wall first (the page
+        // lays out from the top, so the header stands at the same height on both), so whatever
+        // the page draws above it, the scroll path runs and one nudge settles it.
+        let w = 1280u32;
+        let probe_y = {
+            let mut probe = ScreenCore::new_headless("wall_screen_1", "inventory", w, 720, &theme);
+            probe.run(&mut theme, &mut state);
+            probe.run(&mut theme, &mut state);
+            probe.find_text(HOME);
+            probe.run(&mut theme, &mut state);
+            header(probe.take_found_text().flatten()).expect("precondition: the Home header is drawn on a 1280 x 720 wall").rect.center().y
+        };
+        let h = (2.0 * (probe_y - 10.0)).round() as u32;
         let mut core = ScreenCore::new_headless("wall_screen_1", "inventory", w, h, &theme);
         inv::test_clear_recorded_rects();
         inv::test_close_garden_edit();
@@ -1711,8 +1740,9 @@ mod tests {
         // `input_settled`, the condition `engine::screens::scroll_outcome` answers on (its time
         // bound is unit-tested beside it; here a frame count stands in for the wall clock, and
         // the engine is not reached from this crate's tests: scripts/check-crate-layers.js).
-        fn scroll(core: &mut ScreenCore, theme: &mut Theme, state: &mut GuiState, dy: f32) -> usize {
-            core.scroll((0.5, 0.5), dy);
+        // Each column scrolls on its own, so the wheel turns over Home's column (`u`), as the rig's does.
+        fn scroll(core: &mut ScreenCore, theme: &mut Theme, state: &mut GuiState, u: f32, dy: f32) -> usize {
+            core.scroll((u, 0.5), dy);
             for frames in 1..=600 {
                 core.run(theme, state);
                 if core.input_settled() {
@@ -1721,21 +1751,28 @@ mod tests {
             }
             panic!("the page was still moving 600 frames after the wheel event");
         }
-        // The header itself, never the person row "You  (Home)" that only mentions it.
-        let header = |f: Option<FoundText>| f.filter(|f| f.text.starts_with("Home"));
-
         // The rig's reveal loop (verify-screens.js, a0b).
         let mut scrolls = 0;
         for _ in 0..12 {
-            if header(find(&mut core, &mut theme, &mut state, "Home")).is_some_and(|f| f.rect.center().y <= h as f32 * 0.5) {
+            let at = header(find(&mut core, &mut theme, &mut state, HOME));
+            if at.as_ref().is_some_and(|f| f.rect.center().y <= h as f32 * 0.5) {
                 break;
             }
-            scroll(&mut core, &mut theme, &mut state, -3.0);
+            // Over the header's column when it is drawn, else over the Your home column (the second
+            // of four). A drawn header is nudged to 10 points above the middle (egui moves 40 points a
+            // line): it sits a row under its column's top, and a whole turn of three lines (about 120
+            // points) carried it past that edge, out of sight, where the loop never found it again
+            // (2026-12-19). One not drawn yet gets the whole turn.
+            let (u, dy) = match &at {
+                Some(f) => (f.rect.center().x / w as f32, -(f.rect.center().y - (h as f32 * 0.5 - 10.0)) / 40.0),
+                None => (0.375, -3.0),
+            };
+            scroll(&mut core, &mut theme, &mut state, u, dy);
             scrolls += 1;
         }
         assert!(scrolls > 0, "precondition: Home starts in the lower half of the wall or below it, so the scroll path runs");
 
-        let found = header(find(&mut core, &mut theme, &mut state, "Home")).expect("the Home header is on the wall after the scrolls");
+        let found = header(find(&mut core, &mut theme, &mut state, HOME)).expect("the Home header is on the wall after the scrolls");
         let c = found.rect.center();
         let uv = (c.x / w as f32, c.y / h as f32);
         // Hover, the child row, the snapshot's frame: three requests, three frames.
@@ -1744,7 +1781,7 @@ mod tests {
         let garage_before = find(&mut core, &mut theme, &mut state, "Garage");
         core.run(&mut theme, &mut state);
         // Where the header is at the moment of the click: where it was found, or the page moved.
-        let at_click = header(find(&mut core, &mut theme, &mut state, "Home")).map(|f| f.rect.center());
+        let at_click = header(find(&mut core, &mut theme, &mut state, HOME)).map(|f| f.rect.center());
 
         let open_id = egui::Id::unique(("place_open", "1"));
         let before = core.ctx().data(|d| d.get_temp::<bool>(open_id)).unwrap_or(true);

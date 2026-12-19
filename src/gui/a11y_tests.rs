@@ -113,7 +113,6 @@ const CONVERTED: &[GuiPage] = &[
     GuiPage::Notes,
     GuiPage::Tasks,
     GuiPage::Calendar,
-    GuiPage::Crafting,
     GuiPage::Laws,
     GuiPage::Wallet,
     GuiPage::Donate,

@@ -310,9 +310,9 @@ fn a_realm_holding_few_pages_shows_them_as_buttons() {
     // A press on a page opens it and closes the list.
     click(&ctx, &mut theme, &mut state, corner.center());
     settle(&ctx, &mut theme, &mut state);
-    let crafting = drawn(&ctx, rb::button_id("crafting")).expect("Crafting's button");
-    click(&ctx, &mut theme, &mut state, crafting.center());
-    assert_eq!(state.shell.active_page, GuiPage::Crafting, "a press on a page opens it");
+    let your_home = drawn(&ctx, rb::button_id("your_home")).expect("Your home's button");
+    click(&ctx, &mut theme, &mut state, your_home.center());
+    assert_eq!(state.shell.active_page, GuiPage::YourHome, "a press on a page opens it");
     settle(&ctx, &mut theme, &mut state);
     assert!(!egui::Popup::is_id_open(&ctx, rb::popup_id("play")), "and the list closes");
     // From the keyboard: Enter on the corner, and the keyboard goes on to the first page.

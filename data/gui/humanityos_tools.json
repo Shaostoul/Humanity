@@ -3,8 +3,7 @@
   "tools": [
     { "name": "Maps", "page": "maps", "line": "Every map in one place, from the solar system down to the ground." },
     { "name": "Tasks", "page": "tasks", "line": "Your own tasks on a board: to do, in progress, done." },
-    { "name": "Inventory", "page": "inventory", "line": "What you have, where it is kept, and what you wear." },
-    { "name": "Crafting", "page": "crafting", "line": "Recipes, and making things from what you have." },
+    { "name": "Inventory", "page": "inventory", "line": "What you have, where it is kept, what you wear, the fleet's stores, and every recipe to make things." },
     { "name": "Quests", "page": "quests", "line": "Quests in the game, step by step." },
     { "name": "Home", "page": "homes", "line": "Your homestead: its rooms, what it needs and what it makes." },
     { "name": "Library", "page": "library", "line": "The Humanity Accord, guides and the dictionary, to read." },

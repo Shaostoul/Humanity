@@ -11,14 +11,14 @@
 5 src/gui/pages/apps/library.rs
 40 src/gui/pages/cloud_dev.rs
 1 src/gui/pages/dev_agents/read.rs
-32 src/gui/pages/fleet_ledger.rs
+31 src/gui/pages/fleet_ledger.rs
 20 src/gui/pages/game_admin.rs
 1 src/gui/pages/herd.rs
 5 src/gui/pages/homes.rs
 24 src/gui/pages/host_node.rs
 10 src/gui/pages/household.rs
 13 src/gui/pages/hud.rs
-98 src/gui/pages/inventory.rs
+97 src/gui/pages/inventory.rs
 1 src/gui/pages/keymap.rs
 27 src/gui/pages/library.rs
 7 src/gui/pages/maps/body_list.rs

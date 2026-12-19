@@ -51,7 +51,7 @@
 28 web/pages/identity-app.js
 7 web/pages/identity.html
 27 web/pages/inventory-app.js
-98 web/pages/inventory.html
+96 web/pages/inventory.html
 31 web/pages/library-app.js
 8 web/pages/library.html
 55 web/pages/maps-app.js

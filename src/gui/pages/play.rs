@@ -25,8 +25,9 @@
 //! picker last scanned, and says only the last played until it has).
 //!
 //! The website: no game runs in a browser, so the website's Play opens /download
-//! (data/gui/navigation.json says so) and has no hub to mirror; its Inventory and Crafting pages
-//! stand on their own (docs/design/top-menu-and-game-pages.md, section 7).
+//! (data/gui/navigation.json says so) and has no hub to mirror; its Inventory page (with the recipe
+//! book as its Crafting tab since 2026-12-19) stands on its own (docs/design/top-menu-and-game-pages.md,
+//! sections 7 and 8).
 
 use egui::RichText;
 use humanity_core::i18n::{t, t_dyn, tf};
@@ -130,7 +131,6 @@ pub fn summary(state: &GuiState, b: &NavButton) -> Vec<String> {
     match b.page {
         GuiPage::Quests => crate::gui::pages::quests::hub_summary(state),
         GuiPage::Inventory => crate::gui::pages::inventory::hub_summary(state),
-        GuiPage::Crafting => crate::gui::pages::crafting::hub_summary(state),
         GuiPage::YourHome => crate::gui::pages::your_home::hub_summary(state),
         _ => vec![t_dyn(&b.hint).to_string()],
     }

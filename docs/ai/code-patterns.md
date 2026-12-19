@@ -173,6 +173,14 @@ other with "a test cfg this check does not understand". BUG-522's gate in the ot
 CI's Verify red on 2026-12-14 while every Rust check passed. `just rig-tests` runs it: run it before
 pushing Rust that adds a test cfg.
 
+**A row of framed cards is chunked by hand, never left to `ui.horizontal_wrapped`** (2026-12-19).
+Labels and buttons wrap there, but a `Frame` is laid out where the row has got to and then placed
+there whatever room is left, so a framed card never wraps: Inventory's Equipment row put its last
+two slots past the You column, hidden under the next one. Chunk the cards into `ui.horizontal`
+rows by what is left of the column (`ui.available_width()`), as `cards_per_row` in
+`src/gui/pages/inventory.rs` does. A vertical `ScrollArea` does not clip sideways either, so a row
+wider than its column paints over the next column and takes its clicks.
+
 ## Web gotchas
 
 - `settings.js` has `injectGearButton()` -- don't call it on pages that also load `shell.js` (already fixed: guards for `a[href="/settings"]`)

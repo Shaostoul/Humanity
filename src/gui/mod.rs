@@ -380,7 +380,6 @@ pub enum GuiPage {
     Music, // explore, tune, keep, export and see the game's music (docs/design/music-page.md)
     Notes,
     Calendar,
-    Crafting,
     Wallet,
     /// Stuff (2026-12-10, docs/design/stuff.md): the things you own in real life, how many and where
     /// each is kept, encrypted on this device; the page the Stuff category opens. pages/stuff.rs.
@@ -464,7 +463,8 @@ pub enum GuiPage {
     Websites,
     /// Play's own page, the game's hub (navigation rung 2, 2026-11-03; the hub, 2026-11-11): the
     /// world you will enter with its Enter the world button, and a card for each page of the Play
-    /// row (Characters, Quests, Inventory, Crafting) with what is in it now. A press on Play opens
+    /// row (Characters, Quests, Inventory; Crafting was a card until it became Inventory's column on
+    /// 2026-12-19) with what is in it now. A press on Play opens
     /// it and never goes into the world. pages/play.rs. (A Play variant of v0.360, a tab folding Crafting and Studio, went
     /// in v0.415.0: an unrelated page of the same name.)
     Play,

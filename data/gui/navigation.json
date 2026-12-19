@@ -95,8 +95,7 @@
         { "id": "servers", "label": "nav.servers", "hint": "nav.servers_hint", "icon": "network", "page": null, "web": null, "new": true,
           "_note": "New on both apps (section 8, rung 7). Until it is built, the servers you run (the Relay Control page) open from the chat's sidebar, as before (`outside`); they become its Yours part." },
         { "id": "quests", "label": "nav.quests", "hint": "nav.quests_hint", "icon": "compass", "page": "quests", "web": null, "desktop_only": true },
-        { "id": "inventory", "label": "nav.inventory", "hint": "nav.inventory_hint", "icon": "inventory", "page": "inventory", "web": "/inventory" },
-        { "id": "crafting", "label": "nav.crafting", "hint": "nav.crafting_hint", "icon": "crafting", "page": "crafting", "web": "/crafting" }
+        { "id": "inventory", "label": "nav.inventory", "hint": "nav.inventory_hint", "icon": "inventory", "page": "inventory", "web": "/inventory" }
       ]
     },
     {
@@ -191,7 +190,7 @@
       {
         "id": "play", "label": "realm.play", "hint": "realm.play_hint", "icon": "games", "colour": "realm_play", "corner": "bottom_left",
         "groups": [
-          { "id": "doing", "label": "realm.group_doing", "items": ["crafting", "inventory", "quests"] },
+          { "id": "doing", "label": "realm.group_doing", "items": ["inventory", "quests"] },
           { "id": "start", "label": "realm.group_start", "items": ["characters", "play", "servers", "worlds"] },
           { "id": "your_place", "label": "realm.group_your_place", "items": ["your_home"] }
         ]
@@ -215,7 +214,7 @@
       { "class": "nav-group-red", "items": ["chat"] },
       { "class": "nav-group-red", "items": ["watch", "files"] },
       { "class": "nav-group-green", "items": ["profile", "own_life", "stuff"] },
-      { "class": "nav-group-sim", "items": ["onboarding", "tasks", "inventory", "crafting", "maps"] },
+      { "class": "nav-group-sim", "items": ["onboarding", "tasks", "inventory", "maps"] },
       { "class": "nav-group-blue", "items": ["dev"] },
       { "class": "nav-group-red", "items": ["library", "how_to"] },
       { "class": "nav-group-settings", "items": ["settings"] }

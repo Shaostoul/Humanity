@@ -3358,6 +3358,24 @@ The operator: "Let's make sure the first server we have setup, via united-humani
 - Tests: `a_joined_game_reads_the_servers_levels_and_leaving_gives_the_persons_back`, `a_joined_games_systems_play_the_servers_levels_and_leaving_gives_the_persons_back`, `a_new_server_plays_forgiving_and_an_admins_rules_persist`, `an_admins_change_reaches_the_games_and_a_member_changes_nothing`, `in_a_servers_world_the_page_shows_its_rules_greyed`, `the_panel_shows_the_servers_rules_and_a_pick_becomes_the_update`, `every_ruled_setting_has_a_realistic_level`
 
 ### Inventory Page
+**In columns** (2026-12-19, docs/design/top-menu-and-game-pages.md section 8, the operator: "I was
+thinking the inventory page could be three or four columns. Like one column for the player gear and
+home inventory. Another for fleet inventory? Another for crafting?"): You (status, what you wear,
+your pack), Your home (Home storage, the garden, mining, vehicles), The fleet and Crafting, each
+column scrolling on its own. Which section stands in which column is `data/gui/inventory.ron`
+(Notepad, read again on save) or the page's Arrange panel, which writes the same file; a window too
+narrow for every column shows one at a time with a button per column (`widgets::one_pane::chosen_keys`).
+The fleet column opens on a stock table: each kind the fleet's ledger counts
+(`data/ship/fleet_ledger.ron`), what the fleet has of it (∞ while the server's supply is unlimited)
+and what you used of it or gave, with its worth. The Crafting column is the recipe book, the Crafting
+page folded in (its kind picker, the recipe list in two lines when narrow, the chosen recipe's card,
+the queue). The Play hub's Inventory card says how many recipes you can make now.
+- Native: `src/gui/pages/inventory.rs` (`column`, `section`), `src/gui/pages/inventory/layout.rs`,
+  `src/gui/pages/crafting.rs` (`draw_column`), `src/gui/pages/fleet_ledger.rs` (`draw_stock`);
+  data `data/gui/inventory.ron`
+- Website: the recipe book is the Inventory page's Crafting tab (`/inventory#crafting`; `/crafting`
+  until 2026-12-19), `web/pages/inventory.html`, `web/pages/crafting-app.js`
+
 Every part in a tint section (2026-11-11, the operator: "Tighten it up. Bring in the RGB sections like we have elsewhere"): Status red, The fleet blue, Equipment yellow, You and your places green, Garden cyan, Mining magenta, Vehicles red, each still a fold. The status cards are compact (name and number on one line over a thin bar, up to four across: two short rows for eight vitals), the equipment slots are labelled cards with the worn thing's name or Empty (a click takes it off), and the item tiles are tighter (80 points, a 40-point picture). Words by key.
 - Native: `src/gui/pages/inventory.rs`, `src/gui/widgets/tint_section.rs` (`frame`, the section without a title of its own)
 
@@ -4084,15 +4102,16 @@ amounts decimal text (`dirDecimal`), never floats; encoder untouched, byte-lock 
 `scripts/group-object-kat.mjs`.
 - Web: `web/pages/market-app.js`, `web/pages/market.html`, `web/shared/canonical-cbor.js`
 
-### Crafting Page
-Recipe browsing and crafting UI. A hand craft takes its inputs from the
+### Crafting (the recipe book; a page of its own until 2026-12-19)
+Recipe browsing and crafting UI, the Inventory page's Crafting column since 2026-12-19 (see
+Inventory Page). A hand craft takes its inputs from the
 backpack first, then home storage, then the tanks for tap water, wherever the
 player is aboard with their own home on the ship (BUG-147, 2026-10-04): the
 Ingredients card shows each input's split ("3 in backpack + 40 in home
 storage / needs 45") and says plainly what is short. What the backpack cannot
 take of the result goes to home storage with its grade; the rover, truck and
 Nova still roll out as vehicles. On a planet, in open space and as a guest on
-a shared ship, only the backpack counts, and the page says why.
+a shared ship, only the backpack counts, and the column says why.
 - Native: `src/gui/pages/crafting.rs`, `crates/humanity-systems/src/crafting/home_store.rs`
   (`HomeStore`, `Draw`), `src/engine/built_uses.rs` (`home_storage_here`)
 
@@ -6117,7 +6136,7 @@ durability. The inventory card shows "Uses left". Automated machines need no
 tools. The web Crafting page lists the same tools (v0.1348.0).
 - Native: `crates/humanity-systems/src/crafting/tools.rs`, `crates/humanity-systems/src/crafting/mod.rs`, `crates/humanity-systems/src/inventory/mod.rs` (`wear_item`), `src/gui/pages/crafting.rs`
 - Data: `data/crafting/tools.ron`, `data/items.csv` (durability)
-- Web: `scripts/gen-recipes-json.js` -> `data/recipes.json`, `web/pages/crafting.html`
+- Web: `scripts/gen-recipes-json.js` -> `data/recipes.json`, `web/pages/crafting-app.js` (the Crafting tab of `web/pages/inventory.html` since 2026-12-19)
 
 ### Tap Water and Water Vessels (fluids as litres)
 A recipe that needs a measure of tap water draws it from the home tanks when
@@ -6530,7 +6549,7 @@ Data-driven quest progression from RON files. 10 objective kinds: Gather, Craft,
 - Native: `crates/humanity-systems/src/quests/mod.rs`, `crates/humanity-systems/src/quests/objectives.rs`
 - Data: `data/quests/*.ron`, `data/entities/destinations.ron`
 
-**The opening: the first ten minutes (2026-10-04).** First Steps (`gs_first_steps`, accepted at spawn) is a new player's first ten minutes, in the order the operator accepted: check your vitals (press I, Inventory > Status), eat (a Basic Ration from the starting kit), plant (Inventory > Garden > the Variety Greens and Beans tower > Plant this tower), craft a tool (Esc > Crafting > Carve Fishing Rod, a plank and a wire from the Barn at the workbench), get 3 iron ore (Inventory > Mining, or the trading post), smelt iron (Crafting > Smelt Iron, coal from the trading post, or graphite from asteroid C-3), build a Storage Chest (Crafting > Structures > Build, then E), and step out of your own front door. Then Toolsmith and Build First Habitat follow as before. Each step's line is the HUD's quest line (64 characters with its counter) and names the key, page and section as the game shows them. A player who finished the old two-step First Steps keeps it finished (same id).
+**The opening: the first ten minutes (2026-10-04).** First Steps (`gs_first_steps`, accepted at spawn) is a new player's first ten minutes, in the order the operator accepted: check your vitals (press I, Inventory > Status), eat (a Basic Ration from the starting kit), plant (Inventory > Garden > the Variety Greens and Beans tower > Plant this tower), craft a tool (I > Crafting > Carve Fishing Rod, a plank and a wire from the Barn at the workbench), get 3 iron ore (Inventory > Mining, or the trading post), smelt iron (Crafting > Smelt Iron, coal from the trading post, or graphite from asteroid C-3), build a Storage Chest (Crafting > Structures > Build, then E), and step out of your own front door. Then Toolsmith and Build First Habitat follow as before. Each step's line is the HUD's quest line (64 characters with its counter) and names the key, page and section as the game shows them. A player who finished the old two-step First Steps keeps it finished (same id).
 - **Eat** counts what the food system really eats from the backpack (`eat_<item>`, `FoodSystem` on the consume channel; a drink is not eating). **Plant** counts every crop the player sows, from a backpack seed, a tower design or a bed (`plant_<crop>`, `FarmingSystem`; the showcase garden is not the player). Both count any item when the step names none. **View** is a view coming on screen: the Inventory page's Status section marks "vitals" (`GuiState::on_screen`) and `src/engine/quest_hooks.rs` reports it once per opening. A Plant button that plants nothing now says why (no seed in the backpack for what it grows, or every cup or plot already taken).
 - **Travel** is done while the player stands in the place AND it is the current step (`destinations_here`): walking past a place earlier does not count. A destination can be `at: Some(OwnFrontDoor(out_m: 1.5))` instead of a fixed `pos`: the doorstep of the player's OWN front door, on whichever plot they were given (the Commons for a family plot, First Street for a street plot), published every frame from the assembled ship (`front_door_of`, `publish_front_door`, `FRONT_DOOR_KEY`). A step line can say what the door opens on with `{front_door_opens_on}` (`step_text`). A guest (no plot, the home put away) has no front door aboard, and cannot build or craft at the home's stations either, so a guest's opening waits until they hold a plot or play solo.
 - Tests: `src/engine/crossing_tests/quests_opening.rs` (the engine's since the crate split moved tests that reach up) walks the whole opening on the shipped data with the real systems, plus one test per new kind, the HUD's 64 characters for every step of every shipped quest on every plot, the names each step quotes, and a returning player; `every_shipped_home_has_what_the_starter_quests_need` (`crates/humanity-ship/src/machines.rs`) checks both shipped homes have the food, the seeds, the tower, the stations and every recipe input the chain uses.

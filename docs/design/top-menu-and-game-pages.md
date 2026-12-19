@@ -396,3 +396,63 @@ panel (`src/gui/pages/play.rs`):
 - **The website:** no game runs in a browser, so the website's Play still opens /download and has no
   hub; its Inventory and Crafting pages are its own (the website's Inventory is the real-life
   inventory, with its own red, green and blue sections already).
+
+## 8. Inventory in columns, with Crafting and the fleet (planned 2026-12-19)
+
+The operator, 2026-12-18, asked how Play's pages could come down to a few (relayed by the
+orchestrator, verbatim):
+
+> I'm trying to think of how we could possibly remove this directory page and instead maybe just
+> have two to four buttons on the play button. I feel like we have two categories of things that
+> must happen in-game vs those that can happen out of game. I was thinking the inventory page could
+> be three or four columns. Like one column for the player gear and home inventory. Another for
+> fleet inventory? Another for crafting? The fleet inventory could show the infinite symbol for
+> available stock and then have another value next to it representing what the player has consumed
+> or provided for the fleet. Then down the road the fleet could end up with real stock numbers so
+> lead could run out, or whatever. Giving players things to focus on. At the very least the fleet
+> always needs resources for producing ammo and gear players lose while on missions. The Play
+> directory feels excessive if we can get this down to 1-3 pages.
+
+So Play keeps three pages: Play (the hub, section 7; Quests and the Characters picker fold into it,
+its own rungs), Your home (the home from outside the game; Ship status folded into it on
+2026-12-18), and Inventory, which takes in Crafting.
+
+**The layout.** Inventory's sections stand in four columns, left to right:
+
+1. **You**: your body and what you carry (health, food, water, energy, weight and volume), what you
+   wear, and your pack (the place tree's `person` entity with its backpack).
+2. **Your home**: the home's storage (every other entity of the place tree: the home's rooms, its
+   containers and built chests), the garden, the mining drones and the vehicles.
+3. **The fleet**: what the fleet holds and your part in it. While the server's supply is unlimited
+   (the operator's rule of 2026-10-04, `fleet_ledger.rs`), each kind shows ∞ (a glyph the egui font
+   draws, `docs/ai/code-patterns.md`) with what you used beside it and what you gave, then the
+   ledger's headline (in the red or in the black), Take a meal and Give at a fleet store, and held
+   gives.
+4. **Crafting**: the recipe book (the kinds, the recipes, the chosen recipe opened in place, the
+   queue), which today is its own page.
+
+Which section stands in which column, and in what order, is a data file (`data/gui/inventory.ron`,
+editable in Notepad and from the page, like `data/gui/your_home.ron`). A window too narrow for the
+columns side by side (a phone held upright) shows one at a time with the column picker
+(`widgets/one_pane.rs`), as Crafting does with its own columns today.
+
+**Rungs**, each checked working before the next:
+
+1. **The columns.** The sections move into their columns as they are; the place tree splits between
+   You and Your home; the selected item's card opens in the column it was picked in.
+2. **Crafting folds in.** The Crafting page's columns become one column (the kinds as a row of
+   choices over the recipes, the chosen recipe opened under its row, the queue under the list).
+   The Crafting page goes (`GuiPage::Crafting`, its menu entry, its wall screen cells), and every
+   way that opened it opens Inventory with its Crafting column shown (on a phone, that column
+   picked). The website mirrors it: the recipe book becomes a section of its Inventory page and
+   /crafting goes.
+3. **The fleet's stock.** The fleet column as a table: each kind the ledger counts
+   (`data/ship/fleet_ledger.ron`: meals, power drawn and returned, items given), ∞ in stock, and your
+   used and given beside it, in the red or in the black.
+4. **Per good (later).** The relay sends a player's totals per good, so the table lists each good
+   you used or gave (lead, steel, rations), not only each kind.
+5. **Real stock (later, the operator's "down the road").** With the server's supply set to stocked,
+   the column shows the fleet's real numbers, and the fleet's standing needs appear: the materials
+   for the ammunition and gear players lose on missions, so lead can run out and players have
+   something to bring in. Planned in [ship-homes-and-logistics.md](ship-homes-and-logistics.md),
+   the fleet ledger's "Left for later".

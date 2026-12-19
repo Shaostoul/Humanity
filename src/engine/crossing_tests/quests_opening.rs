@@ -845,7 +845,7 @@ fn walk_the_opening(mut game: Game, walk: &str, chest_at: (f32, f32)) {
     let said = game.until_past(2, 2, &format!("{walk}: planting the tower"));
     expect_step_notice(&game, &said, 3);
 
-    // 4. Craft a tool: Esc > Crafting > Carve Fishing Rod > Craft. A plank
+    // 4. Craft a tool: I > Crafting > Carve Fishing Rod > Craft. A plank
     //    and a wire from the Barn, at the workbench, 30 seconds.
     game.request("craft_request", "craft_fishing_rod");
     let said = game.until_past(3, 40, &format!("{walk}: carving the fishing rod"));
@@ -900,7 +900,7 @@ fn walk_the_opening(mut game: Game, walk: &str, chest_at: (f32, f32)) {
         game.notices(),
         vec![
             "Quest complete: First Steps. You received 2 Iron Ingot and 30 Smelting and metallurgy XP.".to_string(),
-            "New quest: Toolsmith. Forge a hammer: Esc > Crafting > Craft Hammer > Craft.".to_string(),
+            "New quest: Toolsmith. Forge a hammer: I > Crafting > Craft Hammer > Craft.".to_string(),
         ],
         "{walk}: the end of the opening says what it gave and what comes next"
     );
@@ -1194,9 +1194,6 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
     let src = |rel: &str| std::fs::read_to_string(root.join(rel)).unwrap_or_else(|e| panic!("{rel}: {e}"));
     let inventory = src("src/gui/pages/inventory.rs");
     let crafting = src("src/gui/pages/crafting.rs");
-    // The top menu is data since 2026-11-03 (data/gui/navigation.json, navigation rung 1); since
-    // rung 2 Crafting is in the Play row of its two rows.
-    let nav = crate::gui::navigation::load(&data_dir());
     let keys = String::from_utf8(read("keymaps.ron")).unwrap();
     let recipes = RecipeRegistry::from_csv(&read("recipes.csv")).unwrap();
     let items = ItemRegistry::from_csv(&read("items.csv")).unwrap();
@@ -1221,10 +1218,11 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
     assert_eq!(kb.key_words(GameAction::MenuBack), "Esc", "Esc opens the menu");
     assert!(keys.contains("keys: \"{interact} (look at a target)\""), "the F1 list shows the interact key");
     assert_eq!(kb.key_words(GameAction::Interact), "E", "E opens what the player looks at");
-    assert!(
-        nav.desktop.iter().flat_map(|c| &c.items).any(|b| b.page == crate::gui::GuiPage::Crafting && humanity_core::i18n::t_dyn(&b.label) == "Crafting"),
-        "the menu has a Crafting button"
-    );
+    // Crafting is the Inventory's Crafting column since 2026-12-19 (it was a page of its own, in the
+    // Play row of the top menu, data/gui/navigation.json), placed by data/gui/inventory.ron: I opens it.
+    let lay = crate::gui::pages::inventory::layout::parse(&String::from_utf8(read("gui/inventory.ron")).unwrap()).expect("inventory.ron reads");
+    let col = lay.column_of("crafting").expect("the Inventory has a Crafting column");
+    assert_eq!(humanity_core::i18n::t_dyn(&lay.shown()[col].title), "Crafting", "and it reads Crafting, the word the steps name");
     let starts = Starts::load(&data_dir());
     let mut read_openings = Vec::new();
     for start in starts.offered() {
@@ -1300,7 +1298,7 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
                     );
                 }
                 QuestObjective::Make { item_id, .. } => {
-                    has(t, "Crafting > ", "the page");
+                    has(t, "Crafting > ", "the Inventory's Crafting column");
                     let named: Vec<&str> = recipes.recipes_producing(item_id).iter().map(|r| r.name.as_str()).filter(|n| t.contains(n)).collect();
                     assert!(!named.is_empty(), "the opening's line {t:?} names none of the recipes that make {item_id}");
                 }
@@ -1318,7 +1316,7 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
                     assert!(
                         crafting.contains("RichText::new(\"Structures\")")
                             || (crafting.contains("t(\"crafting.structures\")") && en.contains("\"structures\": \"Structures\"")),
-                        "the Crafting page has Structures"
+                        "the recipe book's kinds have Structures"
                     );
                     assert!(blueprints.blueprints.contains_key(blueprint_id), "the blueprint ships");
                 }

@@ -134,8 +134,11 @@ const WEB_HOST = "united-humanity.us";
 // contains the word, and the person row "You  (Home)" does, drawn above the
 // header, so on a wall where the header is still below the fold a bare
 // `found` named the wrong row (the 2026-11-28 runs' first probes found
-// "You  (Home)" and skipped the section collapse on its say-so).
-const INVENTORY_TARGET = "Home";
+// "You  (Home)" and skipped the section collapse on its say-so). Since
+// Inventory stands in columns (2026-12-19) the heading "Home storage" of the
+// Your home column also starts with "Home" and is drawn first, so the target
+// is the header's own words up to its place: "Home  (".
+const INVENTORY_TARGET = "Home  (";
 function isHeader(find) {
   return !!(find && find.ok === true && find.found === true && Array.isArray(find.uv) &&
     String(find.text || "").startsWith(INVENTORY_TARGET));
@@ -802,8 +805,23 @@ async function main() {
       const at = await screen({ screen: SCREENS.inventory, find: { text: INVENTORY_TARGET } });
       const atHeader = isHeader(at);
       if (atHeader && at.uv[1] <= 0.5) break;
-      // Not drawn yet, or drawn in the lower half: scroll and look again.
-      const sc = await screen({ screen: SCREENS.inventory, action: "scroll", uv: [0.5, 0.5], dy: -3 });
+      // Not drawn yet, or drawn in the lower half: scroll and look again. Each
+      // of Inventory's columns scrolls on its own (2026-12-19), so the wheel
+      // turns over the header's own column when it is drawn, else over the
+      // Your home column (the second of four). A drawn header is nudged to 10
+      // points above the middle (egui moves 40 points a line; the wall's height
+      // is its centre in points over its uv): it sits a row under its column's
+      // top, and a whole turn of three lines (about 120 points) carries it past
+      // that edge, out of sight, where this loop would never find it again
+      // (2026-12-19). One not drawn yet gets the whole turn. The headless twin,
+      // screen_surface.rs a_scroll_answers..., runs the same nudge.
+      let dy = -3;
+      if (atHeader && Array.isArray(at.rect_px) && at.uv[1] > 0) {
+        const cy = at.rect_px[1] + at.rect_px[3] / 2;
+        const wallH = cy / at.uv[1];
+        dy = -(cy - (wallH * 0.5 - 10)) / 40;
+      }
+      const sc = await screen({ screen: SCREENS.inventory, action: "scroll", uv: [atHeader ? at.uv[0] : 0.375, 0.5], dy });
       const after = await screen({ screen: SCREENS.inventory, find: { text: INVENTORY_TARGET } });
       const afterHeader = isHeader(after);
       const rec = { scroll: sc, before_uv: atHeader ? at.uv : null, after_uv: afterHeader ? after.uv : null };

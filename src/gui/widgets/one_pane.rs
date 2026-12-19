@@ -25,7 +25,7 @@
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::Button;
-use humanity_core::i18n::t;
+use humanity_core::i18n::t_dyn;
 
 /// One of a page's panes: its word on the button and its hint, both keys.
 #[derive(Debug, Clone, Copy)]
@@ -53,6 +53,13 @@ pub fn show_pane(ctx: &egui::Context, page: &str, pane: usize) {
 /// whole width: the one last chosen while the app runs, else `first` (the page's main column, the
 /// list or the map rather than what it is filtered by). Where they fit: `None`, and nothing is drawn.
 pub fn chosen(ctx: &egui::Context, theme: &Theme, page: &str, panes: &[Pane], widths: &[f32], first: usize) -> Option<usize> {
+    let keys: Vec<(&str, &str)> = panes.iter().map(|p| (p.word, p.hint)).collect();
+    chosen_keys(ctx, theme, page, &keys, widths, first)
+}
+
+/// [`chosen`] for panes whose words and hints are keys read at run time, as (word, hint): a page
+/// whose columns come from a data file (Inventory's, data/gui/inventory.ron, 2026-12-19).
+pub fn chosen_keys(ctx: &egui::Context, theme: &Theme, page: &str, panes: &[(&str, &str)], widths: &[f32], first: usize) -> Option<usize> {
     if fits(ctx, widths) || panes.is_empty() {
         return None;
     }
@@ -64,8 +71,8 @@ pub fn chosen(ctx: &egui::Context, theme: &Theme, page: &str, panes: &[Pane], wi
             .inner_margin(egui::Margin::symmetric(theme.spacing_sm as i8, theme.spacing_xs as i8)))
         .show(root, |ui| {
             ui.horizontal_wrapped(|ui| {
-                for (i, p) in panes.iter().enumerate() {
-                    if Button::tab(t(p.word), i == pane).hint(p.hint).show(ui, theme) {
+                for (i, (word, hint)) in panes.iter().enumerate() {
+                    if Button::tab(t_dyn(word), i == pane).hint_dyn(hint).show(ui, theme) {
                         pane = i;
                     }
                 }
@@ -80,9 +87,9 @@ mod tests {
     use super::*;
 
     const PANES: [Pane; 3] = [
-        Pane { word: "crafting.categories", hint: "crafting.pane_categories_hint" },
-        Pane { word: "crafting.pane_recipes", hint: "crafting.pane_recipes_hint" },
-        Pane { word: "crafting.pane_details", hint: "crafting.pane_details_hint" },
+        Pane { word: "studio.pane_scenes", hint: "studio.pane_scenes_hint" },
+        Pane { word: "studio.pane_preview", hint: "studio.pane_preview_hint" },
+        Pane { word: "studio.pane_stream", hint: "studio.pane_stream_hint" },
     ];
 
     /// The pane one headless frame `w` points wide shows.

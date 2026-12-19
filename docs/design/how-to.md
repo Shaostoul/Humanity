@@ -795,8 +795,8 @@ shows, not what the data is.
    into how-to files with `makes` (the CSV's citation comments become `sources`, the station tool
    rules become each how-to's explicit `tools` and a checker rule); `RecipeRegistry` is built from
    how-tos; a golden test proves the registry built from how-tos equals the one built from the
-   CSV, field by field, **before** the CSV is deleted; the recipe lints read how-tos; the Crafting
-   page and `web/pages/crafting.html` read how-tos; recipes.csv, recipes.json and
+   CSV, field by field, **before** the CSV is deleted; the recipe lints read how-tos; the recipe
+   book (Inventory's Crafting column) and `web/pages/crafting-app.js` read how-tos; recipes.csv, recipes.json and
    `data/crafting/` are deleted, and the embedded fallback (`crates/humanity-core/src/embedded_data.rs`) carries the
    index, which holds every `makes`, so a bare exe can still craft. Each how-to's id may be its
    recipe's id, which keeps the golden test simple; keeping old saves' crafts in progress loading

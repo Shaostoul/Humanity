@@ -537,7 +537,7 @@
             id_prefix: "command", machine: "wall_screen", zone: "home", room: "room-command",
             origin: (2.395, 1.33, 0.1825), along: (0.0, 0.0, 1.0), rotation: 90.0,
             size_m: Some((0.80, 0.45)), gap_m: 0.05, rows: 2,
-            pages: ["inventory", "crafting", "quests", "homes"],
+            pages: ["inventory", "quests", "homes"],
         ),
         // On the north wall (z 25.925), behind the seat, past the home server: the people and the
         // days, and your own page.

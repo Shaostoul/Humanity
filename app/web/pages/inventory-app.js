@@ -5,11 +5,14 @@
 // ═════════════════════════════════════════════
 let activeGearTab = 'inventory';
 
+// The tabs: Inventory, Equipment and Crafting (the game's recipe book, crafting-app.js; its own page
+// /crafting until 2026-12-19, when the desktop's Crafting page became a column of Inventory).
 function switchGearTab(tab) {
   activeGearTab = tab;
   document.querySelectorAll('.gear-tab').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
   document.getElementById('inventory-content').style.display = tab === 'inventory' ? '' : 'none';
   document.getElementById('equipment-content').style.display = tab === 'equipment' ? '' : 'none';
+  document.getElementById('crafting-content').style.display = tab === 'crafting' ? '' : 'none';
   localStorage.setItem('hos_gear_active_tab', tab);
 }
 
@@ -418,6 +421,6 @@ if (lastFilter) {
   if (el) setFilter(lastFilter, el);
 }
 
-// Restore last active gear tab
-const savedGearTab = localStorage.getItem('hos_gear_active_tab');
-if (savedGearTab === 'equipment') switchGearTab('equipment');
+// The tab a link names (/inventory#crafting opens the recipe book), else the last one used.
+const savedGearTab = location.hash === '#crafting' ? 'crafting' : localStorage.getItem('hos_gear_active_tab');
+if (savedGearTab === 'equipment' || savedGearTab === 'crafting') switchGearTab(savedGearTab);

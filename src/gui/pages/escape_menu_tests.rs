@@ -337,7 +337,7 @@ fn play_only_opens_its_hub_and_the_hubs_button_enters() {
     // A card for each page of Play's row, and its button opens that page from the hub.
     let cards = crate::gui::pages::play::cards(&menu);
     let names: Vec<&str> = cards.iter().map(|b| t_dyn(&b.label)).collect();
-    for want in ["nav.characters", "nav.quests", "nav.inventory", "nav.crafting"] {
+    for want in ["nav.characters", "nav.quests", "nav.inventory"] {
         assert!(names.contains(&t(want)), "the hub has a card for {want}: {names:?}");
     }
     let mut r = Rows::new(TV);

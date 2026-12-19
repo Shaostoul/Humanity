@@ -63,6 +63,10 @@ rm -f "$DST/civilization.html" "$DST/pages/civilization-app.js" "$DST/pages/miss
 # covers every page; at shared/sw.js it covered only /shared/, where no page is. Removed by name so a
 # browser that registered the old one finds it gone at its next update check and lets it go.
 rm -f "$DST/shared/sw.js"
+# Retired 2026-12-19: the Crafting page folded into Inventory (its recipe book is the Inventory page's
+# Crafting tab, /inventory#crafting, still drawn by pages/crafting-app.js); /crafting went with no
+# redirect (CLAUDE.md 2026-10-19).
+rm -f "$DST/crafting.html"
 # Retired 2026-07-30: three catalogs merged into data/external/catalog.json.
 rm -f "$DST/data/resources.json" "$DST/data/resources/catalog.json" "$DST/data/tools/catalog.json"
 

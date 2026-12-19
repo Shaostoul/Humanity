@@ -5227,7 +5227,8 @@ fn snapshot_maps_system_overview() {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_inventory() {
-    render_page_png("inventory", 1280, 1700, |ctx, theme, state| {
+    // The operator's screen (2560 x 1440, 2026-12-19): every column side by side.
+    render_page_png("inventory", 2560, 1440, |ctx, theme, state| {
         // Reset any modal/selection opened by a prior snapshot (shared thread).
         crate::gui::pages::inventory::test_close_garden_edit();
         crate::gui::pages::inventory::test_close_mining_edit();
@@ -6673,9 +6674,24 @@ fn snapshot_profile_links() {
         crate::gui::pages::profile_page::draw(ctx, theme, state);
     });
 }
-page_snapshot!(snapshot_crafting, "crafting", crafting, 1280, 900);
+/// The recipe book, Inventory's Crafting column (a page of its own until 2026-12-19), alone across the
+/// window: as a window too narrow for every column shows it, without the row of column buttons.
+fn draw_crafting(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    ctx.root_ui(|root| egui::CentralPanel::default().frame(crate::gui::widgets::page_frame(theme)).show(root, |ui| {
+        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+            crate::gui::pages::crafting::draw_column(ui, theme, state, None);
+        });
+    }));
+}
 
-/// The Crafting page with a spacecraft pod selected (BUG-147): each part
+/// The recipe book with no recipe chosen.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_crafting() {
+    render_page_png("crafting", 1280, 900, |ctx, theme, state| draw_crafting(ctx, theme, state));
+}
+
+/// The recipe book with a spacecraft pod selected (BUG-147): each part
 /// split between the backpack and home storage, the last part 2 short in
 /// both together, and the pod (far bigger than the backpack) bound for home
 /// storage. The plain page snapshot selects no recipe, so it shows none of it.
@@ -6696,11 +6712,11 @@ fn snapshot_crafting_home_storage() {
                 state.homes.home_stock.insert(id, if i == last { need - need / 3 - 2 } else { need });
             }
         }
-        crate::gui::pages::crafting::draw(ctx, theme, state);
+        draw_crafting(ctx, theme, state);
     });
 }
 
-/// The Crafting page on Roast Poultry with its cooking card (cooking rung 1, 2026-11-21): the
+/// The recipe book on Roast Poultry with its cooking card (cooking rung 1, 2026-11-21): the
 /// Realistic level with a food thermometer in the backpack, the card set to low heat for 20
 /// minutes, so the thermometer reads under the safe line (the inside lags a low oven).
 fn cooking_card_state(state: &mut GuiState, level: &str, thermometer: bool) {
@@ -6722,7 +6738,7 @@ fn snapshot_crafting_cooking() {
     crate::gui::pages::cooking_panel::set_choice("cook_roast_chicken", humanity_systems::cooking::Heat::Low, 20.0);
     render_page_png("crafting_cooking", 1280, 1100, |ctx, theme, state| {
         cooking_card_state(state, "realistic", true);
-        crate::gui::pages::crafting::draw(ctx, theme, state);
+        draw_crafting(ctx, theme, state);
     });
 }
 
@@ -6769,7 +6785,7 @@ fn snapshot_server_settings_rules() {
 fn snapshot_crafting_cooking_simplified() {
     render_page_png("crafting_cooking_simplified", 1280, 1100, |ctx, theme, state| {
         cooking_card_state(state, "simplified", false);
-        crate::gui::pages::crafting::draw(ctx, theme, state);
+        draw_crafting(ctx, theme, state);
     });
 }
 
@@ -6789,7 +6805,7 @@ fn the_cooking_card_says_what_the_level_allows() {
         let mut out = None;
         for _ in 0..3 {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 4000.0))), ..Default::default() };
-            out = Some(ctx.run_pass(input, |ctx| crate::gui::pages::crafting::draw(ctx, &theme, &mut state)));
+            out = Some(ctx.run_pass(input, |ctx| draw_crafting(ctx, &theme, &mut state)));
         }
         out.expect("frames ran").shapes
     };
@@ -6845,7 +6861,7 @@ fn snapshot_crafting_preserving() {
     });
     render_page_png("crafting_preserving", 1280, 1200, |ctx, theme, state| {
         preserving_card_state(state, "guided");
-        crate::gui::pages::crafting::draw(ctx, theme, state);
+        draw_crafting(ctx, theme, state);
     });
 }
 
@@ -6857,7 +6873,7 @@ fn snapshot_crafting_preserving() {
 fn snapshot_crafting_preserving_simplified() {
     render_page_png("crafting_preserving_simplified", 1280, 1200, |ctx, theme, state| {
         preserving_card_state_with(state, "simplified", true);
-        crate::gui::pages::crafting::draw(ctx, theme, state);
+        draw_crafting(ctx, theme, state);
     });
 }
 
@@ -6875,7 +6891,7 @@ fn snapshot_crafting_preserving_realistic() {
     });
     render_page_png("crafting_preserving_realistic", 1280, 1200, |ctx, theme, state| {
         preserving_card_state(state, "realistic");
-        crate::gui::pages::crafting::draw(ctx, theme, state);
+        draw_crafting(ctx, theme, state);
     });
 }
 
@@ -6904,7 +6920,7 @@ fn the_preserving_card_says_what_the_level_allows() {
         let mut out = None;
         for _ in 0..3 {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 4000.0))), ..Default::default() };
-            out = Some(ctx.run_pass(input, |ctx| crate::gui::pages::crafting::draw(ctx, &theme, &mut state)));
+            out = Some(ctx.run_pass(input, |ctx| draw_crafting(ctx, &theme, &mut state)));
         }
         out.expect("frames ran").shapes
     };
@@ -6948,7 +6964,7 @@ fn crafting_names_tools_like_parts() {
             screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 4000.0))),
             ..Default::default()
         };
-        out = Some(ctx.run_pass(input, |ctx| crate::gui::pages::crafting::draw(ctx, &theme, &mut state)));
+        out = Some(ctx.run_pass(input, |ctx| draw_crafting(ctx, &theme, &mut state)));
     }
     let shapes = out.expect("frames ran").shapes;
     let drawn = |t: &str| crate::gui::screen_surface::find_text_in_shapes(&shapes, t).is_some();

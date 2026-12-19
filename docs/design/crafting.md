@@ -9,11 +9,13 @@ station check since v0.749; craft batches kept in the save since 2026-09-25; han
 grades, station power and tap water since 2026-09-26; machines working through the time away since
 2026-09-27; hand crafts drawing on home storage (BUG-147) and machines never taking from the
 backpack (BUG-150) since 2026-10-04; a machine's own feed vessel since 2026-10-20; cooking and
-preserving procedures since 2026-11-21; each machine's state as facts since 2026-11-28. Planned:
+preserving procedures since 2026-11-21; each machine's state as facts since 2026-11-28; the Crafting
+page folded into Inventory as its Crafting column, the recipe book, on 2026-12-19
+([top-menu-and-game-pages.md](top-menu-and-game-pages.md) section 8). Planned:
 section 7. Dormant: half the fields of `schemas/recipe.toml`, and `ManufacturingSystem` (section 6).
 **Code:** `crates/humanity-systems/src/crafting/` (`mod.rs`, `tools.rs`, `quality.rs`,
-`home_store.rs`, `away.rs`, `auto_lines.rs`); the engine's bridges in `src/engine/`; the page in
-`src/gui/pages/crafting.rs`. **Data:** `data/recipes.csv` (schema `schemas/recipe.toml`),
+`home_store.rs`, `away.rs`, `auto_lines.rs`); the engine's bridges in `src/engine/`; the recipe book in
+`src/gui/pages/crafting.rs` (`draw_column`, Inventory's Crafting column). **Data:** `data/recipes.csv` (schema `schemas/recipe.toml`),
 `data/crafting/tools.ron`, `data/crafting/categories.json`, `data/manufacturing.ron`
 (`quality_levels`), `data/items.csv`, `data/containers/fluids.ron` (`tap`), and the `auto_recipe` and
 `auto_keep` fields of `data/machines/*.ron`. **Related:** [the modder's recipe guide](../user/creating/recipe.md),
@@ -30,7 +32,7 @@ gathering (farming, mining, foraging, the trading post) and using or selling wha
 
 There are two ways to craft, and one system runs both:
 
-- **A hand craft.** The player presses Craft on the Crafting page. The recipe's inputs come out of
+- **A hand craft.** The player presses Craft in Inventory's Crafting column. The recipe's inputs come out of
   the backpack (and, at home, out of home storage), the craft runs for its time, and the result goes
   into the backpack. A hand craft can need a **station** (a machine placed in the home, such as a
   stove or a forge) and **hand tools** (a hammer, a saw), and what it makes can come out at a
@@ -62,7 +64,7 @@ when this version can read all of it, else the copy built into the exe, with one
 comments, columns are matched by the header). `Recipe::parse_ingredients` (`:64`) reads
 `item:qty|item:qty`; a missing quantity is 1. An empty `station_required` means "by hand".
 
-The Crafting page keeps its own list, `GuiState.acting.craft_recipes`, read by
+The recipe book keeps its own list, `GuiState.acting.craft_recipes`, read by
 `load_crafting_recipes` (`src/gui/loaders.rs:1129`) from the same file once at startup
 (`engine_boot.rs:148`); see section 6.
 
@@ -238,7 +240,7 @@ columns (`RecipeRow`, `crafting/mod.rs:176`):
 |---|---|
 | `id` | Unique key. A second row with the same id replaces the first (`tests/recipe_sources_lint.rs` refuses duplicates). |
 | `name` | Display name. |
-| `category` | Groups the recipe in the page's sidebar; also matched by tool rules. Each category must sit in exactly one leaf of `data/crafting/categories.json`. |
+| `category` | Groups the recipe under a kind in the recipe book's kind picker; also matched by tool rules. Each category must sit in exactly one leaf of `data/crafting/categories.json`. |
 | `inputs`, `outputs` | `item_id:qty` pairs joined by `|`. Ids are `data/items.csv` ids. |
 | `craft_time_sec` | Game seconds. 0 or less is instant. |
 | `station_required` | A machine's item id (`smelter_0`); its type is the id without `_0`. Empty: by hand. |
@@ -270,7 +272,7 @@ workbench in `home_solo.ron`.
 **`data/containers/fluids.ron`** `tap`: which items are a measure of tap water, drawn from the tanks.
 
 **When an edit takes effect:** recipe, tool and grade edits reach the crafting system when the world
-first opens in a run, if made before that, and otherwise after a restart; the Crafting page's list only
+first opens in a run, if made before that, and otherwise after a restart; the recipe book's list only
 on the next start (section 6). The website's read-only
 recipe browser reads `data/recipes.json`, made by `node scripts/gen-recipes-json.js`; the test
 `the_web_mirror_names_the_same_tools` (`tools.rs:138`) fails when it is stale.
@@ -297,7 +299,7 @@ fails the economy checks ([game-economy.md](game-economy.md) section 5).
 - **Engine:** `frame_sim_requests::carry` (the Craft button, the cooking and preserving cards, Dev's
   stock button); `stock_piles` (the `home_stock` mirror before the tick, taking what was spent and
   filing what was made after it); `save_load` (the save and the time away).
-- **Pages:** the Crafting page (`src/gui/pages/crafting.rs`, with `cooking_panel.rs` and
+- **Pages:** Inventory's Crafting column (`src/gui/pages/crafting.rs` `draw_column`, with `cooking_panel.rs` and
   `preserving_panel.rs`), the Inventory page's factory lines, the Your home page.
 - **Dev tooling:** the Cheats page's "Stock all materials" (Dev mode with the cheats switch on; on Crafting until 2026-12-11) puts a full
   stack of every recipe input in the backpack; the dev IPC's `{"stock":"1"}` does the same
@@ -320,7 +322,7 @@ fails the economy checks ([game-economy.md](game-economy.md) section 5).
 - **Every tool a recipe needs can be had** (sold, in a start's kit, in a home's storage at the start,
   or made with tools that can be had): `tools::tests::every_required_tool_can_be_had`. Tools kept at
   home start at home: `the_tools_kept_at_home_start_at_home`.
-- **Every recipe can be reached** from the game's real sources, and every category has a sidebar leaf:
+- **Every recipe can be reached** from the game's real sources, and every category has a leaf in the kind picker:
   `tests/recipe_sources_lint.rs`. **Every byproduct is used and no recipe makes mass or multiplies an
   item:** `tests/byproduct_use_lint.rs`. **Every `skill_required` is a real skill:**
   `skills::skill_tests::every_recipe_skill_is_a_real_skill`.
@@ -331,7 +333,7 @@ fails the economy checks ([game-economy.md](game-economy.md) section 5).
 
 ## 6. Limits and known gaps
 
-- **The Crafting page's queue is a picture, not the system's queue.** Pressing Craft adds a local
+- **The recipe book's queue is a picture, not the system's queue.** Pressing Craft adds a local
   progress bar timed in wall-clock seconds (`crafting.rs:899`, advanced in `draw`, `:92-106`; the
   code calls it "just a visual progress indicator"). It ignores the time speed, keeps running while
   the real craft is held for power or waits for room, ends when its own timer does, and would show a
@@ -380,7 +382,7 @@ Written plans:
 - **Companion play's later rungs** (the home's view sent by a server, more actions):
   [companion-play.md](companion-play.md).
 
-Suggestions (mine, not planned anywhere): let the Crafting page's queue read `active_crafts_export`
+Suggestions (mine, not planned anywhere): let the recipe book's queue read `active_crafts_export`
 and its recipe list read `recipe_registry`, which removes the second loader and the picture-only
 queue together; trim `schemas/recipe.toml` to the columns the game reads.
 

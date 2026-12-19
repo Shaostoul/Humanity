@@ -1015,7 +1015,8 @@ pub fn nav_icon(page: crate::gui::GuiPage) -> Option<fn(&egui::Painter, Rect, Co
         P::Inventory   => paint_box,
         P::Maps        => paint_pin,
         P::Market      => paint_bag,
-        P::Crafting    => paint_hammer,
+        // 2026-12-19: the Crafting page became Inventory's Crafting column; paint_hammer stays for
+        // the website's "crafting" icon name below.
         // v0.1147: Civilization variant merged into Humanity (paint_building
         // stays for future use).
         P::Studio      => paint_palette,

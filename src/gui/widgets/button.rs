@@ -87,7 +87,7 @@ pub struct Button<'a> {
     tooltip: Option<&'a str>,
     /// The plain-language hint's key in `data/i18n/` (`.hint`), shown as the
     /// tooltip unless the person turned hints off. See `widgets/hint.rs`.
-    hint: Option<&'static str>,
+    hint: Option<&'a str>,
     /// Where the tooltip opens: `None` at the pointer (egui's own), or above a bar whose top edge
     /// is this screen y (`tooltip_above`).
     tooltip_above: Option<f32>,
@@ -212,6 +212,13 @@ impl<'a> Button<'a> {
     /// hover in the Full and Hover hint modes, hidden in Off. With a `.tooltip`
     /// (an icon-only button's name) the name comes first, the hint under it.
     pub fn hint(mut self, key: &'static str) -> Self {
+        self.hint = Some(key);
+        self
+    }
+
+    /// [`Button::hint`] for a key read at run time: a button whose words come from a data file
+    /// (one_pane.rs `chosen_keys`, Inventory's columns).
+    pub fn hint_dyn(mut self, key: &'a str) -> Self {
         self.hint = Some(key);
         self
     }

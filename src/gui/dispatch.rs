@@ -20,7 +20,7 @@
 //! either drawn by this table or explicitly listed as engine-bound.
 
 use super::pages::{
-    apps, bugs, calculator, calendar, chat, cheats, crafting, devlog, donate, governance,
+    apps, bugs, calculator, calendar, chat, cheats, devlog, donate, governance,
     dev_tab, homes, how_to, humanity, identity, inventory, laws, library, maps, market, mission, music, notes, orgs, play, profile_page, quests,
     files, relay_control, roadmap, rules, server_settings, settings, studio, stuff, tasks, testing,
     wallet, watch, websites, your_home,
@@ -63,7 +63,6 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
         GuiPage::Music => music::draw(ctx, theme, state),
         GuiPage::Notes => notes::draw(ctx, theme, state),
         GuiPage::Calendar => calendar::draw(ctx, theme, state),
-        GuiPage::Crafting => crafting::draw(ctx, theme, state),
         GuiPage::Wallet => wallet::draw(ctx, theme, state),
         GuiPage::Stuff => stuff::draw(ctx, theme, state),
         GuiPage::Orgs => orgs::draw(ctx, theme, state),
@@ -125,7 +124,6 @@ pub fn page_id(page: GuiPage) -> &'static str {
         GuiPage::Music => "music",
         GuiPage::Notes => "notes",
         GuiPage::Calendar => "calendar",
-        GuiPage::Crafting => "crafting",
         GuiPage::Wallet => "wallet",
         GuiPage::Stuff => "stuff",
         GuiPage::Orgs => "orgs",
@@ -186,7 +184,6 @@ pub const ALL_PAGES: &[GuiPage] = &[
     GuiPage::Music,
     GuiPage::Notes,
     GuiPage::Calendar,
-    GuiPage::Crafting,
     GuiPage::Wallet,
     GuiPage::Stuff,
     GuiPage::Orgs,

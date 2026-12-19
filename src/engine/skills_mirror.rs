@@ -12,8 +12,9 @@
 //!   through pages/profile_skills.rs), the page open on its "skills" part, on the main screen or
 //!   on a wall screen (the bedroom's Profile screen beside the mirror; the standing mirror itself
 //!   until it became a real mirror on 2026-11-21);
-//! - the Crafting page: a recipe's skill level, the skill's name and the expected grade
-//!   (gui/pages/crafting.rs `player_skill_level`, `skill_display_name`).
+//! - the recipe book, the Inventory page's Crafting column (a page of its own until 2026-12-19): a
+//!   recipe's skill level, the skill's name and the expected grade (gui/pages/crafting.rs
+//!   `player_skill_level`, `skill_display_name`).
 //!
 //! So the rows are built only on a frame that draws one of them (`read_this_frame`), the way the
 //! Garden data is (engine/garden_mirror.rs, docs/design/sim-frame-cost.md S1). A wall screen is
@@ -49,7 +50,7 @@ use crate::gui::{GuiPage, GuiSkill};
 
 /// What is kept between frames (the main thread's `KEPT`; a test keeps its own).
 #[derive(Default)]
-/// reuse: site: the skill rows the Skills section and the Crafting page read: with the switch off
+/// reuse: site: the skill rows the Skills section and the recipe book read: with the switch off
 /// they are built on every frame that draws one of those pages, instead of kept while the key of
 /// what they are made from (the player's skills, the registry's stamp, the language) holds.
 pub(crate) struct Kept {
@@ -72,9 +73,10 @@ pub(crate) fn sheet_drawn(main: GuiPage, framed: &[GuiPage], profile_part: &str)
     profile_part == "skills" && crate::engine::screens::page_drawn(main, framed, GuiPage::Profile)
 }
 
-/// A page that reads the skill rows is drawn this frame: the skill sheet or the Crafting page.
+/// A page that reads the skill rows is drawn this frame: the skill sheet or the Inventory page (its
+/// Crafting column, the recipe book).
 pub(crate) fn read_this_frame(main: GuiPage, framed: &[GuiPage], profile_part: &str) -> bool {
-    sheet_drawn(main, framed, profile_part) || crate::engine::screens::page_drawn(main, framed, GuiPage::Crafting)
+    sheet_drawn(main, framed, profile_part) || crate::engine::screens::page_drawn(main, framed, GuiPage::Inventory)
 }
 
 /// The key of everything the rows are made from (the module notes).

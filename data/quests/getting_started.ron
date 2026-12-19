@@ -79,7 +79,7 @@
             (
                 // A fishing rod: the one tool a new home can make before it has
                 // metal (a plank and a wire from the Barn, at the workbench).
-                description: "Craft a tool: Esc > Crafting > Carve Fishing Rod > Craft",
+                description: "Craft a tool: I > Crafting > Carve Fishing Rod > Craft",
                 objective: Make(item_id: "fishing_rod_0", quantity: 1),
             ),
             (
@@ -122,7 +122,7 @@
         steps: [
             (
                 // The opening's reward is two iron ingots, one for this.
-                description: "Forge a hammer: Esc > Crafting > Craft Hammer > Craft",
+                description: "Forge a hammer: I > Crafting > Craft Hammer > Craft",
                 objective: Craft(recipe_id: "craft_hammer", quantity: 1),
             ),
         ],

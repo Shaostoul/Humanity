@@ -27,6 +27,28 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-19, Inventory in four columns, with Crafting folded in and the fleet's stock
+
+What a person sees: Inventory stands in four columns, You (status, what you wear, your pack), Your
+home (Home storage, the garden, mining, vehicles), The fleet and Crafting, each scrolling on its own;
+Arrange moves a part to another column or hides it, and `data/gui/inventory.ron` holds the same
+choice for Notepad. The fleet column opens on a table: each kind the fleet counts, what the fleet
+has of it (the infinity sign while the server's supply is unlimited) and what you used of it or
+gave. The Crafting page is gone from the menu: its recipe book is Inventory's Crafting column (I
+opens it), and the quests say "I > Crafting > ...". On the website, /crafting is gone and the
+recipe book is the Inventory page's Crafting tab (`/inventory#crafting`). The Play hub has no
+Crafting card; its Inventory card says how many recipes you can make now.
+
+Docs it leaves out of date (each says "the Crafting page" or `/crafting`; it is now the Crafting
+column of Inventory, or the website Inventory's Crafting tab):
+- `docs/user/skills/*.md` (about 35 skill guides name "the Crafting page"; grep "Crafting page"),
+  then `node scripts/build-library.js`;
+- `docs/user/creating/items.md`, `recipe.md` (its "sidebar group" is now the kind picker; the
+  website's crafting page is the Inventory page's Crafting tab), `skills.md`, `how-to-procedure.md`;
+- `docs/STATUS.md` and the design docs that mention the Crafting page in passing (grep
+  "Crafting page" in `docs/design/`; crafting.md, PAGES.md, FEATURES.md,
+  ui-navigation-map.md and top-menu-and-game-pages.md section 8 are updated).
+
 ### 2026-12-19, "The music block-budget gate holds on every CPU it runs on" (BUG-554, issue 46) and "Comments name the documents that replaced the deleted ones" (issue 43)
 
 - **What changed:** nothing a person sees. A music test that failed CI on some GitHub runners (retro FM costing 1.27 times the orchestra there, 0.87 times on the dev machine) now allows 1.5 times; `docs/design/music-page.md` (the block budget) says why, in the same commit. Four code comments that named deleted docs now name their successors.

@@ -109,7 +109,8 @@ fn the_reuse_switch_builds_the_rows_on_every_reading_frame() {
 
 /// THE READERS. The skill sheet is the Profile page's Skills section: the Profile page open on its
 /// "skills" part, on the main screen or on a wall screen (the bedroom's Profile screen). The rows'
-/// other reader is the Crafting page, on either. Nothing else reads them.
+/// other reader is the recipe book, Inventory's Crafting column (the Crafting page until 2026-12-19),
+/// on either. Nothing else reads them.
 ///
 /// Seen red 2026-11-21 against practice_view.rs's old rule for the sheet (`page_drawn(main, framed,
 /// Profile)`, which the main screen never met past its first frame while frame_ui_run.rs turned the
@@ -117,8 +118,8 @@ fn the_reuse_switch_builds_the_rows_on_every_reading_frame() {
 /// 2026-11-27 there is one Profile page (the alias went, `Real` took its name); seen red then with
 /// `sheet_drawn` reading only `main`: "a wall screen's Profile page on the Skills part".
 #[test]
-fn the_readers_are_the_skill_sheet_and_the_crafting_page() {
-    use GuiPage::{Crafting, Inventory, Profile, Quests};
+fn the_readers_are_the_skill_sheet_and_the_recipe_book() {
+    use GuiPage::{Inventory, Profile, Quests, YourHome};
     let none = GuiPage::None;
     // The main screen.
     assert!(sheet_drawn(Profile, &[], "skills"), "the main screen's Profile page on its Skills part");
@@ -127,10 +128,10 @@ fn the_readers_are_the_skill_sheet_and_the_crafting_page() {
     assert!(sheet_drawn(none, &[Quests, Profile], "skills"), "a wall screen's Profile page on the Skills part");
     assert!(!sheet_drawn(none, &[Profile], "body"), "a wall screen's Profile page on another part");
     assert!(!sheet_drawn(Inventory, &[Quests], "skills"), "neither page drawn");
-    // The Crafting page, and nothing else.
-    assert!(read_this_frame(Crafting, &[], "body"), "the main screen's Crafting page");
-    assert!(read_this_frame(none, &[Crafting], "body"), "a wall screen's Crafting page");
+    // The recipe book (Inventory's Crafting column), and nothing else.
+    assert!(read_this_frame(Inventory, &[], "body"), "the main screen's Inventory page");
+    assert!(read_this_frame(none, &[Inventory], "body"), "a wall screen's Inventory page");
     assert!(read_this_frame(Profile, &[], "skills"), "the sheet reads them too");
     assert!(!read_this_frame(none, &[], "skills"), "in the world with no page open, nothing reads them");
-    assert!(!read_this_frame(Inventory, &[Quests], "body"), "nor on pages that do not show them");
+    assert!(!read_this_frame(YourHome, &[Quests], "body"), "nor on pages that do not show them");
 }

@@ -282,14 +282,15 @@
     "inventory": {
       "title": "Inventory",
       "body": [
-        "What you have in the game: the items you carry and where each is kept, what you wear, and how much it all weighs. Pick an item to see its details and what you can do with it.",
+        "What you have in the game, in columns: you (what you wear and carry, and how much it weighs), your home (its storage, the garden, mining and vehicles), the fleet (what it has, and what you used of it and gave it) and crafting. Pick an item to see its details and what you can do with it.",
+        "Arrange moves a section to another column or hides it; the same choice is written in data/gui/inventory.ron, which Notepad can change. A window too narrow for every column shows one at a time, with a button per column.",
         "This is the game. The things you own in real life go on the Stuff page."
       ]
     },
     "crafting": {
       "title": "Crafting",
       "body": [
-        "Every recipe in the game: what it takes, what it makes and where to make it. Pick a category on the left, then a recipe to see its details.",
+        "Every recipe in the game, in Inventory's Crafting column (the website: Inventory's Crafting tab): what it takes, what it makes and where to make it. Pick a kind, then a recipe to see its details.",
         "In the desktop app, you can make what you have the parts for: it joins the queue, which shows how far along each item is."
       ]
     },
@@ -469,9 +470,6 @@
     "/cheats": [
       "cheats"
     ],
-    "/crafting": [
-      "crafting"
-    ],
     "/dev": [
       "dev"
     ],
@@ -505,7 +503,8 @@
       "recovery-phrase"
     ],
     "/inventory": [
-      "inventory"
+      "inventory",
+      "crafting"
     ],
     "/laws": [
       "laws"

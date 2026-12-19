@@ -1185,7 +1185,8 @@ The operator's answers (2026-12-14):
    **Where the title appears:** nothing on screen gives the game a name of its own yet; it is "the game"
    inside HumanityOS. The title arrives with rung 1, when the game becomes its own program: its window
    title, the tray's "Play Project Universe", the Title screen, and the few lines that now say "the
-   HumanityOS game" (the Crafting page's description in `en.json` and `web/pages/crafting.html`),
+   HumanityOS game" (the Crafting page's description in `en.json` and `web/pages/crafting.html` (removed), both gone
+   since Crafting folded into Inventory on 2026-12-19),
    all in that one piece of work (CLAUDE.md, names).
 6. **Tools first:** "Yes, tools first". The first download holds HumanityOS without the game, and
    Project Universe's data comes as a pack the first time the person presses Play (rung 3).

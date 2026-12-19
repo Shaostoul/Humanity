@@ -1,12 +1,19 @@
-//! Inventory grid with item slots, equipment section, weight tracking,
-//! item detail panel, and quick actions.
+//! Inventory: what you carry and wear, your home's storage, the fleet, and the recipe book, in
+//! columns (2026-12-19, docs/design/top-menu-and-game-pages.md section 8). Which section stands in
+//! which column is the layout file's (`data/gui/inventory.ron`, [`layout`]); each section is a
+//! function below `draw` (`status_section`, `places_section` drawn once for You and once for
+//! Your home, and the rest), and the Crafting column is pages/crafting.rs `draw_column` (the
+//! Crafting page folded in).
 
 use egui::{Color32, Frame, RichText, CornerRadius, ScrollArea, Stroke, Vec2};
 use crate::gui::{GardenArea, GuiAsteroid, GuiDrone, GuiState};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
-use humanity_core::i18n::t;
+use crate::gui::widgets::Hint;
+use humanity_core::i18n::{t, t_dyn};
 use std::cell::RefCell;
+
+pub(crate) mod layout;
 
 // Equipment slot definitions are loaded from `data/inventory/equipment_slots.json`
 // into `GuiState.equipment_slots` at startup (see `lib.rs`). The equipped Vec is
@@ -89,11 +96,9 @@ fn manifest_bar(ui: &mut egui::Ui, theme: &Theme, draft: &[(String, u32)], cap: 
     }
 }
 
-/// One vital as a TILE: a small card with the vital's name, its value, and a
-/// chunky rounded colour-by-level bar. A grid of these reads at a glance and uses
-/// the page width, replacing the old thin name/value/bar text rows.
 /// The Play hub's Inventory card (pages/play.rs, 2026-11-11): what you carry against what you can
-/// carry, how many things are in your pack, and your health once the vitals have synced.
+/// carry, how many things are in your pack, your health once the vitals have synced, and how many
+/// recipes you can make now (the Crafting card's line until Crafting became a column here).
 pub(crate) fn hub_summary(state: &GuiState) -> Vec<String> {
     use humanity_core::i18n::tf;
     let things: u32 = state.world.inventory_items.iter().flatten().map(|s| s.quantity).sum();
@@ -105,6 +110,7 @@ pub(crate) fn hub_summary(state: &GuiState) -> Vec<String> {
         let (hp, max) = (format!("{:.0}", state.world.player_health), format!("{:.0}", state.world.player_health_max));
         lines.push(tf("play.hub.inventory_health", &[("hp", &hp), ("max", &max)]));
     }
+    lines.extend(super::crafting::ready_line(state));
     lines
 }
 
@@ -139,7 +145,6 @@ fn vital_tile(ui: &mut egui::Ui, theme: &Theme, name: &str, value: &str, frac: f
 /// the worn thing's name, or Empty, edged in the accent when something is worn. A click on a filled
 /// slot takes it off (the caller does), and its hint says so.
 fn equip_slot(ui: &mut egui::Ui, theme: &Theme, slot: &str, worn: Option<&str>) -> egui::Response {
-    use crate::gui::widgets::Hint;
     let stroke = if worn.is_some() { Stroke::new(1.5_f32, theme.accent()) } else { Stroke::new(1.0_f32, theme.border()) };
     let inner = Frame::NONE
         .fill(theme.bg_card())
@@ -453,6 +458,23 @@ const EQUIP_SLOT_W: f32 = 104.0;
 /// An item tile's width (tightened 2026-11-11 from 96: a 40-point picture, its name, its count).
 const ITEM_TILE_W: f32 = 80.0;
 
+/// How many cards `card_w` wide (its gap included) fit on one row here: an item tile, an
+/// equipment slot, a garden slot. Every row of framed cards on this page is chunked by hand,
+/// because a framed card never wraps inside `horizontal_wrapped`: a Frame is laid out where the row
+/// has got to and then placed there, whatever room is left (v0.687, and on 2026-12-19 the
+/// Equipment row: its last two slots sat past the You column, hidden under Your home).
+///
+/// The width is what is left of THIS Ui, which is its column since Inventory stands in columns
+/// (2026-12-19), and never more than the window from here to its right edge (the v0.687 bound,
+/// from when the place tree's Ui was as wide as its content). Chunked by the window alone, Your
+/// home's rows ran across The fleet and Crafting columns at 2560 wide, painting over them and
+/// taking their clicks: a vertical ScrollArea does not clip sideways.
+fn cards_per_row(ui: &egui::Ui, card_w: f32, least: usize) -> usize {
+    let on_screen = ui.ctx().content_rect().right() - ui.min_rect().left() - 24.0;
+    let w = ui.available_width().min(on_screen);
+    ((w / card_w).floor() as usize).max(least)
+}
+
 /// Selected placed-pool item (by index into `state.placed_items`) for the inspect +
 /// "Move to" card — the spatial-inventory counterpart to `state.selected_slot` (which
 /// tracks the live backpack selection).
@@ -612,8 +634,10 @@ fn draw_container(
     widgets::card(ui, theme, |ui| {
         // Header: open triangle (a SHAPE, never a tofu glyph) + kind dot + label +
         // contents count. The WHOLE row toggles open (the trailing allocate claims the
-        // remaining width so the click target is the full row, not just the label).
-        let header = ui.horizontal(|ui| {
+        // remaining width so the click target is the full row, not just the label). Wrapped since
+        // the columns (2026-12-19): a column is about 320 points, and "Home  (Silverdale, WA ·
+        // 47.645, -122.695) · 3 items, 4 containers" on one line ran past it, under the next column.
+        let header = ui.horizontal_wrapped(|ui| {
             let (tri, _) = ui.allocate_exact_size(Vec2::splat(12.0), egui::Sense::hover());
             if open {
                 widgets::icons::paint_triangle_down(ui.painter(), tri, theme.text_muted());
@@ -717,19 +741,10 @@ fn draw_container(
             let has_tiles = (is_backpack && inv.iter().any(|s| s.is_some())) || !here.is_empty();
             if has_tiles {
                 ui.add_space(theme.spacing_xs);
-                // Wrap within the VISIBLE window, not the tree's unbounded
-                // content width -- a 36-item backpack rendered one endless row
-                // off the right edge with no way to reach the tail (operator
-                // field report 2026-07-04). Clamp the wrap width to what is
-                // actually on screen from this row's left edge.
-                let visible_w = (ui.ctx().content_rect().width() - ui.min_rect().left() - 24.0)
-                    .max(ITEM_TILE_W * 2.0);
-                // MANUAL row chunking (v0.687): horizontal_wrapped never wrapped
-                // here because the tree content Ui is width-unbounded, so a full
-                // backpack ran one endless row off screen with no way to reach
-                // the tail. Chunk by the visible width instead -- deterministic
-                // regardless of the parent layout.
-                let per_row = ((visible_w / (ITEM_TILE_W + 8.0)).floor() as usize).max(2);
+                // MANUAL row chunking (v0.687), by what is left of this column and on screen: a
+                // 36-item backpack once rendered one endless row off the right edge with no way to
+                // reach the tail (operator field report 2026-07-04). cards_per_row says why.
+                let per_row = cards_per_row(ui, ITEM_TILE_W + 8.0, 2);
                 if is_backpack {
                     let occupied: Vec<usize> = inv
                         .iter()
@@ -2091,15 +2106,10 @@ pub(crate) fn draw_garden_section(
                     let mut sel: Option<usize> = ui
                         .data_mut(|d| d.get_temp::<Option<usize>>(sel_id))
                         .flatten();
-                    // Wrap by the VISIBLE width (same fix as the backpack
-                    // grid: the tree content Ui is width-unbounded).
-                    let visible_w = (ui.ctx().content_rect().width()
-                        - ui.min_rect().left()
-                        - 24.0)
-                        .max(140.0);
+                    // Chunked by what is left of this column and on screen, as the backpack's
+                    // tiles are (cards_per_row says why).
                     const SLOT_TILE_W: f32 = 68.0;
-                    let per_row =
-                        ((visible_w / (SLOT_TILE_W + 6.0)).floor() as usize).max(2);
+                    let per_row = cards_per_row(ui, SLOT_TILE_W + 6.0, 2);
                     // Per-slot resolve, shared by the tiles and the card.
                     let slot_data = |s: usize| {
                         let spec = garden_slot_spec(&bed, cfg, s);
@@ -2353,7 +2363,6 @@ pub(crate) fn draw_garden_section(
                                                 // What the harvest basket keeps toward the next whole
                                                 // item of its produce (2026-11-21, farming/basket.rs).
                                                 if !c.kept.is_empty() {
-                                                    use crate::gui::widgets::Hint;
                                                     ui.label(
                                                         RichText::new(t("inventory.garden_kept_label"))
                                                             .size(theme.font_size_small)
@@ -2629,23 +2638,24 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         with_mining_edit(|m| m.open = Some(ast_id));
     }
 
-    let mut item_acts = ItemCardActions::default();
-    // Crop actions come from the Garden section in the central panel; applied after.
-    let mut garden_acts = GardenActions::default();
-    // Summon a world vehicle to drive itself to the player (Stage 3, v0.680),
-    // set by the Vehicles section's Summon button; applied after the panel.
-    let mut action_summon_vehicle: Option<u64> = None;
-    let mut action_follow_vehicle: Option<u64> = None;
-    let mut action_rest = false;
-    let mut action_compost = false;
-    // ── ONE PANEL (operator 2026-06-08: back to a single panel; the 3-panel split
-    //    read as stair-stepped). Everything in one CentralPanel + a vertical scroll,
-    //    widgets aligned, the status bars capped at theme.status_bar_width. The
-    //    detail block shows only when something is selected. ──
+    // What the sections ask for (the item card's quick actions, the garden's, Summon and Follow,
+    // a short rest, composting), applied to GuiState once the panel is drawn.
+    let mut acts = Acts::default();
+    // ── COLUMNS (2026-12-19, top-menu-and-game-pages.md section 8), the operator's "the inventory
+    //    page could be three or four columns": each section stands in the column the layout file
+    //    names (data/gui/inventory.ron), and each column scrolls on its own. (From 2026-06-08 it
+    //    was one panel in one scroll, after a three-panel split read as stair-stepped: these
+    //    columns are equal and start level.) ──
+    let lay = layout::layout();
+    let shown = lay.shown();
+    // Where the columns do not fit side by side (a phone held upright), one at a time across the
+    // whole width, with a button for each column along the top (widgets/one_pane.rs).
+    let keys: Vec<(&str, &str)> = shown.iter().map(|c| (c.title.as_str(), c.hint.as_str())).collect();
+    let widths = vec![lay.column_width; shown.len()];
+    let one = widgets::one_pane::chosen_keys(ctx, theme, PANES_PAGE, &keys, &widths, 0);
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
         .show(root, |ui| {
-        ScrollArea::vertical().show(ui, |ui| {
             ui.label(RichText::new(t("nav.inventory")).size(theme.font_size_title).color(theme.text_primary()));
             ui.add_space(theme.spacing_xs);
 
@@ -2682,7 +2692,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             // trees. Rendered up top so `tree_force` is set before any section reads
             // it (the buttons mutate it THIS frame; sections below pick it up).
             let mut tree_force: Option<bool> = None;
-            ui.horizontal(|ui| {
+            // Wrapped: four buttons are wider than a phone held upright.
+            ui.horizontal_wrapped(|ui| {
                 if widgets::Button::secondary(t("inventory.collapse_all")).hint("inventory.collapse_all_hint").show(ui, theme) {
                     tree_force = Some(false);
                 }
@@ -2699,644 +2710,38 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     state.homes.trees_start_collapsed = !state.homes.trees_start_collapsed;
                     tree_force = Some(!state.homes.trees_start_collapsed);
                 }
+                // Arrange: which column each section stands in (layout.rs), the same choices as
+                // data/gui/inventory.ron in Notepad.
+                let open = ui.data(|d| d.get_temp::<bool>(arrange_id())).unwrap_or(false);
+                let words = if open { t("inventory.arrange_done") } else { t("inventory.arrange") };
+                if widgets::Button::secondary(words).hint("inventory.arrange_hint").show(ui, theme) {
+                    ui.data_mut(|d| d.insert_temp(arrange_id(), !open));
+                }
             });
             let tree_default_open = !state.homes.trees_start_collapsed;
             ui.add_space(theme.spacing_sm);
-
-            // ── Status (collapsible) — the live player vitals. Body renders only
-            //    when the section is open; closes just before the Equipment divider. ──
-            crate::gui::widgets::tint_section::frame(ui, theme, crate::gui::widgets::tint_section::Tint::Red, |ui| {
-            if widgets::section_disclosure(ui, theme, ("inv_sec", "status"), t("inventory.status"), tree_force) {
-
-            // Live player vitals as a GRID OF TILES (name + value + a chunky
-            // colour-by-level bar) instead of thin text rows — using the width and
-            // reading at a glance. Weight is always shown; the survival vitals when
-            // the ECS has synced them (satiation_max > 0).
-            // The inventory system's own numbers (BUG-136): the limit is the
-            // pack's plus what is worn, scaled by the gravity where you stand.
-            let carry = state.world.carry;
-            let weight_frac = carry.fraction();
-            let weight_color = if carry.overloaded || weight_frac > 0.9 {
-                theme.danger()
-            } else if weight_frac > 0.7 {
-                theme.warning()
-            } else {
-                theme.accent()
-            };
-            let color_for = |frac: f32| {
-                if frac < 0.25 {
-                    theme.danger()
-                } else if frac < 0.5 {
-                    theme.warning()
-                } else {
-                    theme.accent()
-                }
-            };
-
-            // (label, value, fraction 0..1, colour) for each tile.
-            let mut tiles: Vec<(&str, String, f32, Color32)> = Vec::new();
-            tiles.push((
-                t("inventory.weight"),
-                carry.tile_value(),
-                weight_frac,
-                weight_color,
-            ));
-            // Volume tile (v0.726, material-storage Stage A): "the real limit
-            // of a container is its volume" — shown beside weight. Same
-            // fills-up-is-bad colouring as weight.
-            let (carry_vol, max_vol) = (carry.input.volume_l, carry.input.volume_capacity_l);
-            let vol_frac = if max_vol > 0.0 { (carry_vol / max_vol).clamp(0.0, 1.0) } else { 0.0 };
-            let vol_color = if vol_frac > 0.9 {
-                theme.danger()
-            } else if vol_frac > 0.7 {
-                theme.warning()
-            } else {
-                theme.accent()
-            };
-            tiles.push((
-                t("inventory.volume"),
-                format!("{:.1} / {:.0} L", carry_vol, max_vol),
-                vol_frac,
-                vol_color,
-            ));
-            let effects = state.world.vitals.effects.clone();
-            let has_vitals = state.world.vitals.satiation_max > 0.0;
-            if has_vitals {
-                let v = &state.world.vitals;
-                let sat_frac = (v.satiation / v.satiation_max).clamp(0.0, 1.0);
-                let hyd_frac = (v.hydration / v.hydration_max.max(1.0)).clamp(0.0, 1.0);
-                let energy_frac = (v.energy / v.energy_max.max(1.0)).clamp(0.0, 1.0);
-                let oxy_frac = (v.oxygen / v.oxygen_max.max(1.0)).clamp(0.0, 1.0);
-                let waste_frac = (v.waste / v.waste_max.max(1.0)).clamp(0.0, 1.0);
-                // High waste is BAD — inverted colour vs the other vitals.
-                let waste_col = if waste_frac > 0.75 {
-                    theme.danger()
-                } else if waste_frac > 0.5 {
-                    theme.warning()
-                } else {
-                    theme.text_secondary()
-                };
-                // Health leads the grid (v0.687, operator field report: the HUD
-                // shows a health bar but the inventory Status section did not).
-                let hp_frac = (state.world.player_health / state.world.player_health_max.max(1.0)).clamp(0.0, 1.0);
-                tiles.push((t("inventory.health"), format!("{:.0} / {:.0}", state.world.player_health, state.world.player_health_max), hp_frac, color_for(hp_frac)));
-                tiles.push((t("inventory.satiation"), format!("{:.0} / {:.0}", v.satiation, v.satiation_max), sat_frac, color_for(sat_frac)));
-                tiles.push((t("inventory.hydration"), format!("{:.0} / {:.0}", v.hydration, v.hydration_max), hyd_frac, color_for(hyd_frac)));
-                tiles.push((t("inventory.energy"), format!("{:.0} / {:.0}", v.energy, v.energy_max), energy_frac, color_for(energy_frac)));
-                tiles.push((t("inventory.oxygen"), format!("{:.0} / {:.0}", v.oxygen, v.oxygen_max), oxy_frac, color_for(oxy_frac)));
-                tiles.push((t("inventory.waste"), format!("{:.0} / {:.0}", v.waste, v.waste_max), waste_frac, waste_col));
-            }
-
-            ui.add_space(theme.spacing_xs);
-            // A grid of compact cards (2026-11-11, the operator: "Tighten it up"): as many across
-            // as fit at about fourteen letters each, up to four, so eight vitals take two short
-            // rows rather than three tall ones. Read-only, so they go straight into the columns.
-            let cols_n = ((ui.available_width() / (theme.font_size_body * 14.0)).floor() as usize).clamp(2, 4);
-            for row in tiles.chunks(cols_n) {
-                ui.columns(cols_n, |cols| {
-                    for (i, (name, value, frac, color)) in row.iter().enumerate() {
-                        vital_tile(&mut cols[i], theme, name, value, *frac, *color);
-                    }
-                });
-                ui.add_space(theme.spacing_xs);
-            }
-            // Where the Weight tile's limit comes from and, when it matters,
-            // why the player is slow or cannot jump (BUG-136).
-            ui.label(
-                RichText::new(carry.tile_note())
-                    .size(theme.font_size_small)
-                    .color(if carry.overloaded { theme.warning() } else { theme.text_muted() }),
-            );
-
-            if has_vitals {
-                // The vitals are on screen (2026-10-04): the opening's first
-                // step, "check your vitals", is done by looking here.
-                state.on_screen("vitals");
-                // Body temperature + seal status as a readout line under the grid.
-                let temp = state.world.vitals.body_temp_c;
-                use humanity_systems::body_heat::{HEAT_EXHAUSTION_C, HYPOTHERMIA_C};
-                let temp_col = if temp < HYPOTHERMIA_C || temp > HEAT_EXHAUSTION_C {
-                    theme.danger()
-                } else if temp < 36.0 || temp > 38.0 {
-                    theme.warning()
-                } else {
-                    theme.accent()
-                };
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new(t("inventory.body_temp")).color(theme.text_secondary()).size(theme.font_size_small));
-                    ui.label(
-                        RichText::new(format!("{:.1}°C", temp))
-                            .color(temp_col)
-                            .size(theme.font_size_small)
-                            .strong(),
-                    );
-                    ui.add_space(theme.spacing_md);
-                    // Outside is not airless on Earth: the Air bar says
-                    // whether there is air, this only says where you are.
-                    if state.world.vitals.sealed {
-                        ui.label(RichText::new(t("inventory.sealed")).size(theme.font_size_small).color(theme.accent()));
-                    } else if state.world.vitals.sheltered {
-                        // Under a built roof on enough walls (2026-09-27): out
-                        // of the wind and rain, at the outside temperature.
-                        ui.label(RichText::new(t("inventory.sheltered")).size(theme.font_size_small).color(theme.accent()));
-                    } else {
-                        ui.label(RichText::new(t("inventory.outside")).size(theme.font_size_small).color(theme.warning()));
-                    }
-                });
-            }
-
-            // Survival actions.
-            ui.add_space(theme.spacing_sm);
-            ui.horizontal(|ui| {
-                // A ten-minute nap (2026-09-27, systems::sleep::short_rest);
-                // a night in a built bed is what restores energy.
-                if widgets::Button::secondary(t("inventory.short_rest")).hint("inventory.short_rest_hint").show(ui, theme) {
-                    action_rest = true;
-                }
-                // Compost also draws off the stored urine as fertilizer (2026-09-26).
-                if widgets::Button::secondary(t("inventory.compost")).hint("inventory.compost_hint").show(ui, theme) {
-                    action_compost = true;
-                }
-            });
-            if !effects.is_empty() {
-                ui.add_space(theme.spacing_xs);
-                ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new(t("inventory.effects")).color(theme.text_secondary()));
-                    for (name, remaining) in &effects {
-                        // An illness lasts a day or two (BUG-162): hours, not
-                        // thousands of minutes.
-                        let label = if *remaining >= 2.0 * 3600.0 {
-                            format!("{} ({:.0}h)", name, remaining / 3600.0)
-                        } else if *remaining >= 60.0 {
-                            format!("{} ({:.0}m)", name, remaining / 60.0)
-                        } else {
-                            format!("{} ({:.0}s)", name, remaining)
-                        };
-                        egui::Frame::NONE
-                            .fill(theme.bg_secondary())
-                            .corner_radius(CornerRadius::same(3))
-                            .inner_margin(Vec2::new(6.0, 2.0))
-                            .show(ui, |ui| {
-                                ui.label(
-                                    RichText::new(label)
-                                        .size(theme.font_size_small)
-                                        .color(theme.text_primary()),
-                                );
-                            });
-                    }
-                });
-            }
-            // Each wound and illness in plain words: how it passes and what
-            // helps (2026-10-12, first-hour audit S8, systems::wounds).
-            for c in &state.world.vitals.care {
-                let color = match c.severity {
-                    0 => theme.text_secondary(),
-                    1 => theme.warning(),
-                    _ => theme.danger(),
-                };
-                ui.label(RichText::new(format!("{}: {}", c.name, c.line)).size(theme.font_size_small).color(color));
-            }
-            // A medbay's treatment, while an illness it treats is on you (2026-11-21, botulism).
-            super::medbay::draw(ui, theme);
-
-            } // ── end Status ──
-            });
-            ui.add_space(theme.spacing_sm);
-
-            // ── The fleet (2026-10-04): what you used from the ship's fleet and gave it, in the
-            //    red or the black, and taking a meal or giving at a fleet store (fleet_ledger.rs).
-            crate::gui::widgets::tint_section::frame(ui, theme, crate::gui::widgets::tint_section::Tint::Blue, |ui| {
-            if widgets::section_disclosure(ui, theme, ("inv_sec", "fleet"), t("inventory.fleet"), tree_force) {
-                super::fleet_ledger::draw_section(ui, theme, state);
-            }
-            });
-            ui.add_space(theme.spacing_sm);
-
-                // ── Equipment (collapsible) — closes before the You & places divider ──
-                crate::gui::widgets::tint_section::frame(ui, theme, crate::gui::widgets::tint_section::Tint::Yellow, |ui| {
-                if widgets::section_disclosure(ui, theme, ("inv_sec", "equipment"), t("inventory.equipment"), tree_force) {
-                ui.add_space(theme.spacing_xs);
-
-                // v0.750 (ladder rung 8): slots render the REAL worn state — the
-                // ECS Outfit component mirrored into state.outfit — instead of a
-                // page-local placeholder Vec. Click a filled slot to unequip
-                // (the item returns to your pack). Equipping happens from an
-                // item card's Equip button and MOVES the item out of the pack.
-                if !state.acting.equip_status.is_empty() {
-                    ui.label(
-                        RichText::new(&state.acting.equip_status)
-                            .size(theme.font_size_small)
-                            .color(theme.text_secondary()),
-                    );
-                    ui.add_space(theme.spacing_xs);
-                }
-                let slots = state.prefs.equipment_slots.clone();
-                ui.horizontal_wrapped(|ui| {
-                    for (slot_id, label) in &slots {
-                        let worn: Option<String> = state.player.outfit.equipped.get(slot_id).cloned();
-                        let display = worn.as_ref().map(|id| state.prefs.item_registry.items.get(id).map(|d| d.name.clone()).unwrap_or_else(|| id.clone()));
-                        if equip_slot(ui, theme, label, display.as_deref()).clicked() && worn.is_some() {
-                            state.acting.pending_unequip = Some(slot_id.clone());
-                        }
-                    }
-                });
-
-                } // ── end Equipment ──
-                });
+            if ui.data(|d| d.get_temp::<bool>(arrange_id())).unwrap_or(false) {
+                arrange_panel(ui, theme, &lay);
                 ui.add_space(theme.spacing_sm);
-
-                // Your entity / container tree — top-level entities (You, your
-                // home, a vehicle, …), each a container with its own contents,
-                // colour-coded by kind so "what is where" reads at a glance. The
-                // spine is data-driven (data/places/seed.json → state.places); the
-                // live backpack contents inject at the node marked kind:"backpack".
-                // No place data → flat backpack fallback.
-                // ── You & places (collapsible) — closes before the Garden divider ──
-                let header = if state.homes.places.is_empty() { t("inventory.backpack") } else { t("inventory.places") };
-                crate::gui::widgets::tint_section::frame(ui, theme, crate::gui::widgets::tint_section::Tint::Green, |ui| {
-                if widgets::section_disclosure(ui, theme, ("inv_sec", "places"), header, tree_force) {
-                ui.add_space(theme.spacing_xs);
-
-                // Nested-container inventory (operator 2026-06-22): each place renders
-                // as a card with item TILES + its child containers nested inside, so
-                // "what is where" reads spatially (person -> shirt -> pocket -> wallet)
-                // and multiple inventories are visible at once. Live backpack items
-                // inject at the kind:"backpack" node; seeded items live in any
-                // container's `items`. Clicking a tile selects it; its card shows below.
-                let mut places_out = PlacesOut::default();
-                let placed_sel = with_placed_sel(|s| *s);
-                // Container list computed ONCE for the whole tree render — both the
-                // right-click tile menus and the detail-card dropdowns feed from it.
-                let tree_containers = crate::gui::collect_containers(&state.homes.places);
-                if !state.homes.places.is_empty() {
-                    let places = state.homes.places.clone();
-                    for (i, place) in places.iter().enumerate() {
-                        draw_container(
-                            ui,
-                            theme,
-                            place,
-                            &state.world.inventory_items,
-                            &state.build.placed_items,
-                            // A built chest is addressed by its id, not its
-                            // index (crate::gui::place_path), so its contents
-                            // stay put as other things are built.
-                            &crate::gui::place_path(i, place),
-                            state.acting.selected_slot,
-                            placed_sel,
-                            &tree_containers,
-                            &mut places_out,
-                        );
-                        ui.add_space(theme.spacing_xs);
-                    }
-                } else if state.world.inventory_items.iter().all(|s| s.is_none()) {
-                    ui.label(
-                        RichText::new("Empty, mine, craft, or dev-stock to fill it.")
-                            .color(theme.text_muted()),
-                    );
-                } else {
-                    // No place spine: a single flat backpack grid of tiles. (No
-                    // containers exist without a spine, so no context menu here.)
-                    ui.horizontal_wrapped(|ui| {
-                        for (i, slot) in state.world.inventory_items.iter().enumerate() {
-                            if let Some(it) = slot {
-                                if item_tile(ui, theme, &it.name, &it.item_id, it.quantity, state.acting.selected_slot == Some(i)).clicked() {
-                                    places_out.clicked_slot = Some(i);
-                                }
-                            }
+            }
+            let trees = Trees { force: tree_force, default_open: tree_default_open };
+            match one {
+                Some(i) => column(ui, theme, state, i, shown[i], false, trees, &mut acts),
+                None => {
+                    ui.columns(shown.len(), |cols| {
+                        for (i, (ui, col)) in cols.iter_mut().zip(&shown).enumerate() {
+                            column(ui, theme, state, i, col, true, trees, &mut acts);
                         }
                     });
                 }
-
-                // Apply tile clicks to selection (toggle); live + placed are exclusive,
-                // and either clears the garden selection.
-                if let Some(i) = places_out.clicked_slot {
-                    state.acting.selected_slot = if state.acting.selected_slot == Some(i) { None } else { Some(i) };
-                    state.homes.garden_selection = None;
-                    with_placed_sel(|s| *s = None);
-                }
-                if let Some(idx) = places_out.clicked_placed {
-                    with_placed_sel(|s| *s = if *s == Some(idx) { None } else { Some(idx) });
-                    state.acting.selected_slot = None;
-                    state.homes.garden_selection = None;
-                }
-
-                // Right-click transfer actions from the tiles (v0.736). Same three
-                // mechanisms as the detail cards below, just triggered at the tile.
-                if let Some((i, target)) = places_out.stash_slot.take() {
-                    if let Some(Some(it)) = state.world.inventory_items.get(i) {
-                        let it = it.clone();
-                        state.acting.pending_inventory_transfers.push(humanity_systems::inventory::TransferOp {
-                            item_id: it.item_id.clone(),
-                            qty: it.quantity,
-                            add: false,
-                            wear: it.wear,
-                            quality: it.quality,
-                            age_s: it.age_s,
-                        });
-                        // Food goes into storage at the age it had (first-hour audit S6).
-                        state.build.placed_items.push(humanity_systems::inventory::placed::PlacedItem {
-                            key: it.item_id,
-                            name: it.name,
-                            qty: it.quantity,
-                            container: target,
-                            wear: it.wear,
-                            quality: it.quality,
-                            age_s: it.age_s,
-                        });
-                        if state.acting.selected_slot == Some(i) {
-                            state.acting.selected_slot = None;
-                        }
-                    }
-                }
-                if let Some(idx) = places_out.take_placed.take() {
-                    if let Some(pi) = state.build.placed_items.get(idx).cloned() {
-                        state.acting.pending_inventory_transfers.push(humanity_systems::inventory::TransferOp {
-                            item_id: pi.key,
-                            qty: pi.qty,
-                            add: true,
-                            wear: pi.wear,
-                            quality: pi.quality,
-                            age_s: pi.age_s,
-                        });
-                        state.build.placed_items.remove(idx);
-                        with_placed_sel(|s| *s = None);
-                    }
-                } else if let Some((idx, target)) = places_out.move_placed.take() {
-                    if let Some(p) = state.build.placed_items.get_mut(idx) {
-                        p.container = target;
-                    }
-                }
-
-                // The selected item's card, shown once below the section. A live
-                // backpack item gets the full action card; a placed item gets an
-                // inspect card + a "Move to" menu (the organize-layer transfer).
-                if let Some(i) = state.acting.selected_slot {
-                    if let Some(Some(it)) = state.world.inventory_items.get(i) {
-                        let it = it.clone();
-                        let containers = crate::gui::collect_containers(&state.homes.places);
-                        let mut stash_to: Option<String> = None;
-                        ui.add_space(theme.spacing_xs);
-                        widgets::card(ui, theme, |ui| {
-                            draw_item_card(ui, theme, &it, Some(&mut item_acts), &state.world_dev.quality_levels, &state.prefs.item_registry);
-                            // Stash the whole stack OUT of the live backpack into a
-                            // container (the backpack <-> container half of transfer).
-                            if !containers.is_empty() {
-                                ui.add_space(theme.spacing_xs);
-                                ui.horizontal(|ui| {
-                                    ui.label(
-                                        RichText::new("Stash to")
-                                            .size(theme.font_size_small)
-                                            .color(theme.text_secondary()),
-                                    );
-                                    egui::ComboBox::from_id_salt("backpack_stash_to")
-                                        .selected_text("a container")
-                                        .show_ui(ui, |ui| {
-                                            for (p, label) in &containers {
-                                                if ui.selectable_label(false, label.as_str()).clicked() {
-                                                    stash_to = Some(p.clone());
-                                                }
-                                            }
-                                        });
-                                });
-                            }
-                        });
-                        if let Some(target) = stash_to {
-                            state.acting.pending_inventory_transfers.push(humanity_systems::inventory::TransferOp {
-                                item_id: it.item_id.clone(),
-                                qty: it.quantity,
-                                add: false,
-                                wear: it.wear,
-                                quality: it.quality,
-                                age_s: it.age_s,
-                            });
-                            // Food goes into storage at the age it had (first-hour audit S6).
-                            state.build.placed_items.push(humanity_systems::inventory::placed::PlacedItem {
-                                key: it.item_id.clone(),
-                                name: it.name.clone(),
-                                qty: it.quantity,
-                                container: target,
-                                wear: it.wear,
-                                quality: it.quality,
-                                age_s: it.age_s,
-                            });
-                            state.acting.selected_slot = None;
-                        }
-                    }
-                } else if let Some(idx) = with_placed_sel(|s| *s) {
-                    if let Some(pi) = state.build.placed_items.get(idx).cloned() {
-                        let synth = crate::gui::GuiItemSlot {
-                            name: pi.name.clone(),
-                            item_id: pi.key.clone(),
-                            quantity: pi.qty,
-                            wear: pi.wear,
-                            quality: pi.quality,
-                            age_s: pi.age_s,
-                        };
-                        let containers = crate::gui::collect_containers(&state.homes.places);
-                        let mut move_to: Option<String> = None;
-                        let mut take_to_backpack = false;
-                        ui.add_space(theme.spacing_xs);
-                        widgets::card(ui, theme, |ui| {
-                            draw_item_card(ui, theme, &synth, None, &state.world_dev.quality_levels, &state.prefs.item_registry);
-                            ui.add_space(theme.spacing_xs);
-                            ui.horizontal(|ui| {
-                                ui.label(
-                                    RichText::new("Move to")
-                                        .size(theme.font_size_small)
-                                        .color(theme.text_secondary()),
-                                );
-                                let cur = containers
-                                    .iter()
-                                    .find(|(p, _)| *p == pi.container)
-                                    .map(|(_, l)| l.clone())
-                                    .unwrap_or_else(|| "(here)".to_string());
-                                egui::ComboBox::from_id_salt("placed_move_to")
-                                    .selected_text(cur)
-                                    .show_ui(ui, |ui| {
-                                        for (p, label) in &containers {
-                                            if *p != pi.container
-                                                && ui.selectable_label(false, label.as_str()).clicked()
-                                            {
-                                                move_to = Some(p.clone());
-                                            }
-                                        }
-                                    });
-                                // Pull this item INTO the live backpack.
-                                if widgets::secondary_button(ui, theme, "Take to backpack") {
-                                    take_to_backpack = true;
-                                }
-                            });
-                        });
-                        if take_to_backpack {
-                            // Food arrives in the backpack as old as it was in storage (S6).
-                            state.acting.pending_inventory_transfers.push(humanity_systems::inventory::TransferOp {
-                                item_id: pi.key.clone(),
-                                qty: pi.qty,
-                                add: true,
-                                wear: pi.wear,
-                                quality: pi.quality,
-                                age_s: pi.age_s,
-                            });
-                            // Remember where it came from: a full backpack sends
-                            // the rest back here (lib.rs, after the tick).
-                            state.acting.pending_take_origins.push(pi.clone());
-                            state.build.placed_items.remove(idx);
-                            with_placed_sel(|s| *s = None);
-                        } else if let Some(target) = move_to {
-                            if let Some(p) = state.build.placed_items.get_mut(idx) {
-                                p.container = target;
-                            }
-                        }
-                    } else {
-                        with_placed_sel(|s| *s = None);
-                    }
-                }
-
-                } // ── end You & places ──
-                });
-
-                // ── GARDEN (collapsible) — numbered SLOT rows per tower; click a
-                //    slot to expand its multi-row plant card. The Dev seed/grow
-                //    buttons sit in the body. Closes before the Mining divider. ──
-                ui.add_space(theme.spacing_sm);
-                crate::gui::widgets::tint_section::frame(ui, theme, crate::gui::widgets::tint_section::Tint::Cyan, |ui| {
-                if widgets::section_disclosure(ui, theme, ("inv_sec", "garden"), t("inventory.garden"), tree_force) {
-                draw_garden_section(ui, theme, state, tree_force, tree_default_open, &mut garden_acts);
-                } // ── end Garden ──
-                });
-
-                ui.add_space(theme.spacing_sm);
-                // ── Mining (collapsible) — commission drones to fetch ore from
-                //    finite asteroids. Closes before the panel's scroll area. ──
-                crate::gui::widgets::tint_section::frame(ui, theme, crate::gui::widgets::tint_section::Tint::Magenta, |ui| {
-                if widgets::section_disclosure(ui, theme, ("inv_sec", "mining"), t("inventory.mining"), tree_force) {
-                ui.add_space(theme.spacing_xs);
-                if state.homes.asteroids.is_empty() {
-                    ui.label(RichText::new("No asteroids in range.").color(theme.text_muted()));
-                } else {
-                    let drone_active = state.homes.drone_active;
-                    ui.label(
-                        RichText::new(if drone_active {
-                            "Your drone is out on a run, one asteroid at a time."
-                        } else {
-                            "Pick an asteroid to mine. A drone mines ONE asteroid per run; the haul is capped by what that rock holds."
-                        })
-                        .size(theme.font_size_small)
-                        .color(theme.text_muted()),
-                    );
-                    ui.add_space(theme.spacing_xs);
-                    // Asteroid CARDS: class swatch + name + distance + ore summary; click
-                    // one to open its per-asteroid mining modal (matching the garden tiles).
-                    let acols = 3usize;
-                    let asts = state.homes.asteroids.clone();
-                    ui.columns(acols, |cols| {
-                        for (i, ast) in asts.iter().enumerate() {
-                            let c = &mut cols[i % acols];
-                            if asteroid_card(c, theme, ast) && !drone_active {
-                                with_mining_edit(|m| m.open = Some(ast.id.clone()));
-                            }
-                            c.add_space(theme.spacing_sm);
-                        }
-                    });
-                    ui.add_space(theme.spacing_sm);
-                    draw_mining_map(ui, theme, &asts, &state.homes.drones);
-                    // Unified map (v0.688): this mini-map is a preview; the
-                    // Maps page carries the same Home marker, asteroid fan,
-                    // and drone dot on the REAL solar-system map.
-                    if ui.link(RichText::new("Open the full map on the Maps page").size(theme.font_size_small).color(theme.accent())).clicked() {
-                        state.go(crate::gui::GuiPage::Maps, crate::gui::How::From);
-                    }
-                }
-                ui.add_space(theme.spacing_xs);
-                draw_drone_rows(ui, theme, state, tree_force);
-                } // ── end Mining ──
-                });
-
-                // ── Vehicles (collapsible, Stage 3 v0.680) — every vehicle standing
-                //    in the world: deploy/factory output. Summon one and it DRIVES
-                //    itself to you; watch it come or walk alongside. ──
-                if !state.homes.vehicles.is_empty() || !state.acting.factory_status.is_empty() {
-                    ui.add_space(theme.spacing_sm);
-                    crate::gui::widgets::tint_section::frame(ui, theme, crate::gui::widgets::tint_section::Tint::Red, |ui| {
-                    if widgets::section_disclosure(ui, theme, ("inv_sec", "vehicles"), t("inventory.vehicles"), tree_force) {
-                        ui.add_space(theme.spacing_xs);
-                        // Live production lines (v0.681): what every auto machine is
-                        // doing RIGHT NOW and, when idle, exactly why ("waiting for
-                        // Steel Ingot x6") -- the operator's "no idea on percentages
-                        // or stages" feedback (2026-07-03).
-                        for line in &state.acting.factory_status {
-                            ui.label(
-                                RichText::new(line)
-                                    .size(theme.font_size_small)
-                                    .color(if line.contains('%') || line.ends_with("starting") {
-                                        theme.accent()
-                                    } else {
-                                        theme.text_secondary()
-                                    }),
-                            );
-                        }
-                        if !state.acting.factory_status.is_empty() {
-                            ui.add_space(theme.spacing_xs);
-                        }
-                        ui.label(
-                            RichText::new("Your vehicles in the world. Summon one and it drives itself to you.")
-                                .size(theme.font_size_small)
-                                .color(theme.text_muted()),
-                        );
-                        ui.add_space(theme.spacing_xs);
-                        let vehicles = state.homes.vehicles.clone();
-                        for v in &vehicles {
-                            ui.horizontal(|ui| {
-                                widgets::row_cell(ui, theme.cell_name_width, |ui| {
-                                    ui.label(
-                                        RichText::new(&v.name)
-                                            .size(theme.font_size_small)
-                                            .strong()
-                                            .color(theme.text_primary()),
-                                    );
-                                });
-                                widgets::row_cell(ui, theme.cell_short_width, |ui| {
-                                    ui.label(
-                                        RichText::new(format!("{:.0} m", v.distance))
-                                            .size(theme.font_size_small)
-                                            .color(theme.text_secondary()),
-                                    );
-                                });
-                                if v.in_transit {
-                                    ui.label(
-                                        RichText::new("En route to you...")
-                                            .size(theme.font_size_small)
-                                            .color(theme.accent()),
-                                    );
-                                    // Stage 3: watch the delivery -- chase-cam until
-                                    // you move or it arrives.
-                                    if widgets::compact_button(ui, theme, "Follow", widgets::ButtonVariant::Secondary) {
-                                        action_follow_vehicle = Some(v.bits);
-                                    }
-                                } else if v.distance > 6.0 {
-                                    if widgets::compact_button(ui, theme, "Summon", widgets::ButtonVariant::Primary) {
-                                        action_summon_vehicle = Some(v.bits);
-                                    }
-                                } else {
-                                    ui.label(
-                                        RichText::new("Parked here")
-                                            .size(theme.font_size_small)
-                                            .color(theme.text_muted()),
-                                    );
-                                }
-                            });
-                        }
-                    }
-                    });
-                } // ── end Vehicles ──
-        }); // close the single-panel ScrollArea
-        })); // close the single CentralPanel
+            }
+        }));
 
     // Apply the inline item card's quick action (set under the selected item row,
     // inside the panel) to GuiState now that the panel — and the snapshot-borrowing
     // card closure — are done. Drop clears the slot; Equip fills the first free
     // equipment slot; Eat/Drink/Plant bridge into the Food/Farming systems.
-    if item_acts.drop {
+    if acts.item.drop {
         if let Some(idx) = state.acting.selected_slot {
             if idx < state.world.inventory_items.len() {
                 state.world.inventory_items[idx] = None;
@@ -3344,7 +2749,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             }
         }
     }
-    if item_acts.equip {
+    if acts.item.equip {
         // v0.750 (ladder rung 8): equipping is REAL — the frame bridge
         // validates the item's slot against equipment.csv, MOVES it out of
         // the pack into the ECS Outfit, and swaps back anything worn there.
@@ -3354,71 +2759,71 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             }
         }
     }
-    if let Some(item_id) = item_acts.eat {
+    if let Some(item_id) = acts.item.eat {
         state.acting.pending_consume_item = Some(item_id);
     }
-    if let Some(item_id) = item_acts.drink {
+    if let Some(item_id) = acts.item.drink {
         state.acting.pending_drink_item = Some(item_id);
     }
-    if let Some(item_id) = item_acts.use_item {
+    if let Some(item_id) = acts.item.use_item {
         state.acting.pending_use_item = Some(item_id);
     }
-    if let Some(seed_id) = item_acts.plant {
+    if let Some(seed_id) = acts.item.plant {
         state.acting.pending_plant_seed = Some(seed_id);
     }
-    if let Some(kit_id) = item_acts.deploy {
+    if let Some(kit_id) = acts.item.deploy {
         state.acting.pending_deploy_kit = Some(kit_id);
     }
-    if let Some(bits) = action_summon_vehicle {
+    if let Some(bits) = acts.summon_vehicle {
         state.acting.pending_summon_vehicle = Some(bits);
     }
-    if let Some(bits) = action_follow_vehicle {
+    if let Some(bits) = acts.follow_vehicle {
         state.acting.pending_follow_vehicle = Some(bits);
     }
 
     // Apply the Garden actions (set inside the central panel) to GuiState; the main
     // loop bridges these into FarmingSystem's command channels before the next tick.
-    if let Some(ids) = garden_acts.plant_tower {
+    if let Some(ids) = acts.garden.plant_tower {
         state.acting.pending_plant_tower = Some(ids);
     }
-    if let Some(req) = garden_acts.plant_bed {
+    if let Some(req) = acts.garden.plant_bed {
         state.acting.pending_plant_bed = Some(req);
     }
-    if let Some(bits) = garden_acts.water_crop {
+    if let Some(bits) = acts.garden.water_crop {
         state.acting.pending_water_crop = Some(bits);
     }
-    if let Some(bits) = garden_acts.harvest_crop {
+    if let Some(bits) = acts.garden.harvest_crop {
         state.acting.pending_harvest_crop = Some(bits);
     }
-    if let Some(bits) = garden_acts.harvest_many {
+    if let Some(bits) = acts.garden.harvest_many {
         state.acting.pending_harvest_many = bits;
     }
-    if let Some(c) = garden_acts.pest_control {
+    if let Some(c) = acts.garden.pest_control {
         state.homes.garden_pests.pending = Some(c);
     }
-    if let Some(c) = garden_acts.weed {
+    if let Some(c) = acts.garden.weed {
         state.homes.garden_pests.weed_pending = Some(c);
     }
-    if let Some(c) = garden_acts.soil_ph {
+    if let Some(c) = acts.garden.soil_ph {
         state.homes.garden_pests.ph_pending = Some(c);
     }
-    if let Some(req) = garden_acts.pollinate {
+    if let Some(req) = acts.garden.pollinate {
         state.homes.garden_pests.pollinate_pending = Some(req);
     }
-    if let Some(bits) = garden_acts.clear_crop {
+    if let Some(bits) = acts.garden.clear_crop {
         state.homes.garden_pests.clear_pending = Some(bits);
     }
     // (The drone manifest is built + launched in the per-asteroid mining modal, which
     // sends the trip to the one judge, `GuiState.homes.home_acts`, companion play rung 2.)
     // Bridge the Short rest button to FoodSystem (a ten-minute nap).
-    if action_rest {
+    if acts.rest {
         state.acting.pending_rest = true;
     }
     // Bridge Compost (FoodSystem) + Fertilize (FarmingSystem).
-    if action_compost {
+    if acts.compost {
         state.acting.pending_compost = true;
     }
-    if let Some(bits) = garden_acts.fertilize_crop {
+    if let Some(bits) = acts.garden.fertilize_crop {
         state.acting.pending_fertilize_crop = Some(bits);
     }
 
@@ -3601,4 +3006,823 @@ mod drone_row_tests {
         sync_keep_mining(&mut ticked_now, false);
         assert!(ticked_now.homes.auto_mine_enabled, "ticked this frame: the main loop re-arms it");
     }
+}
+
+
+/// What the sections asked for this frame, applied once the panel is drawn: the item card and the
+/// garden read snapshots, never GuiState in the middle of drawing.
+#[derive(Default)]
+struct Acts {
+    item: ItemCardActions,
+    garden: GardenActions,
+    summon_vehicle: Option<u64>,
+    follow_vehicle: Option<u64>,
+    rest: bool,
+    compost: bool,
+}
+
+/// The page's Collapse all, Expand all and Start collapsed, for every section and tree.
+#[derive(Clone, Copy)]
+struct Trees {
+    force: Option<bool>,
+    default_open: bool,
+}
+
+/// Which side of the place tree a section shows (top-menu-and-game-pages.md section 8).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Side {
+    /// The people, and what they carry: the You column.
+    You,
+    /// Every other place: the home's rooms, containers and built chests.
+    Home,
+}
+
+impl Side {
+    /// Whether the top-level place `p` stands on this side: You holds the people (kind "person"),
+    /// Your home every other place.
+    pub(crate) fn holds(self, p: &crate::gui::Place) -> bool {
+        (p.kind == "person") == (self == Side::You)
+    }
+
+    /// The section's id, for its open or closed state.
+    fn id(self) -> &'static str {
+        match self {
+            Side::You => "pack",
+            Side::Home => "storage",
+        }
+    }
+
+    /// The side of the top-level place a path starts at (`crate::gui::place_path`'s first part),
+    /// Your home for a path no place starts.
+    pub(crate) fn of_path(places: &[crate::gui::Place], path: &str) -> Side {
+        let root = path.split('/').next().unwrap_or("");
+        match places.iter().enumerate().find(|(i, p)| crate::gui::place_path(*i, p) == root) {
+            Some((_, p)) if Side::You.holds(p) => Side::You,
+            _ => Side::Home,
+        }
+    }
+
+    /// The side that holds the backpack (the place marked kind "backpack"), You when no place does.
+    pub(crate) fn of_backpack(places: &[crate::gui::Place]) -> Side {
+        fn has(p: &crate::gui::Place) -> bool {
+            p.kind == "backpack" || p.children.iter().any(has)
+        }
+        match places.iter().find(|p| has(p)) {
+            Some(p) if !Side::You.holds(p) => Side::Home,
+            _ => Side::You,
+        }
+    }
+}
+
+/// The one-pane picker's memory, for a window too narrow for the columns.
+const PANES_PAGE: &str = "inventory";
+
+/// Whether the Arrange panel is open: kept in egui's memory while the app runs, not saved.
+fn arrange_id() -> egui::Id {
+    egui::Id::unique("inventory_arrange_open")
+}
+
+/// The Arrange panel in a card: the sections and their columns ([`layout::arrange`]); a change is
+/// saved to the layout file at once, and a save that fails says why.
+fn arrange_panel(ui: &mut egui::Ui, theme: &Theme, lay: &layout::Layout) {
+    let err_id = egui::Id::unique("inventory_arrange_error");
+    widgets::card(ui, theme, |ui| {
+        ui.label(RichText::new(t("inventory.arrange_title")).size(theme.font_size_heading).strong().color(theme.text_primary()));
+        if let Some(next) = layout::arrange(ui, theme, lay) {
+            let result = layout::save(&humanity_core::storage::data_dir(), &next);
+            ui.data_mut(|d| match result {
+                Ok(()) => d.remove::<String>(err_id),
+                Err(e) => {
+                    d.insert_temp(err_id, e);
+                }
+            });
+        }
+        if let Some(e) = ui.data(|d| d.get_temp::<String>(err_id)) {
+            widgets::alert(ui, theme, widgets::AlertKind::Error, &humanity_core::i18n::tf("inventory.arrange_failed", &[("why", &e)]));
+        }
+    });
+}
+
+/// One column: its heading (where the columns stand side by side), then its sections, scrolling on
+/// their own.
+#[allow(clippy::too_many_arguments)]
+fn column(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, i: usize, col: &layout::Column, heading: bool, trees: Trees, acts: &mut Acts) {
+    if heading {
+        ui.label(RichText::new(t_dyn(&col.title)).size(theme.font_size_heading).strong().color(theme.text_primary()))
+            .hint_dyn(&col.hint);
+        ui.add_space(theme.spacing_xs);
+    }
+    ScrollArea::vertical().id_salt(("inventory_column", i)).auto_shrink([false, false]).show(ui, |ui| {
+        for s in &col.sections {
+            section(ui, theme, state, s, trees, acts);
+        }
+    });
+}
+
+/// One section by its id in the layout file (layout.rs `SECTIONS`), with the space under it.
+fn section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, id: &str, trees: Trees, acts: &mut Acts) {
+    let drawn = match id {
+        "status" => {
+            status_section(ui, theme, state, trees.force, acts);
+            true
+        }
+        "equipment" => {
+            equipment_section(ui, theme, state, trees.force);
+            true
+        }
+        "pack" => {
+            places_section(ui, theme, state, trees.force, Side::You, acts);
+            true
+        }
+        "storage" => {
+            places_section(ui, theme, state, trees.force, Side::Home, acts);
+            true
+        }
+        "garden" => {
+            garden_section(ui, theme, state, trees.force, trees.default_open, acts);
+            true
+        }
+        "mining" => {
+            mining_section(ui, theme, state, trees.force);
+            true
+        }
+        "vehicles" => vehicles_section(ui, theme, state, trees.force, acts),
+        "fleet" => {
+            fleet_section(ui, theme, state, trees.force);
+            true
+        }
+        "crafting" => {
+            super::crafting::draw_column(ui, theme, state, trees.force);
+            true
+        }
+        _ => false,
+    };
+    if drawn {
+        ui.add_space(theme.spacing_sm);
+    }
+}
+
+
+/// Status: your body and what you carry, as tiles (health, food, water, energy, air, waste, weight,
+/// volume), the body's temperature, a short rest and composting, effects and care.
+fn status_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_force: Option<bool>, acts: &mut Acts) {
+    // ── Status (collapsible) — the live player vitals. Body renders only
+    //    when the section is open; closes just before the Equipment divider. ──
+    crate::gui::widgets::tint_section::frame(ui, theme, crate::gui::widgets::tint_section::Tint::Red, |ui| {
+    if widgets::section_disclosure(ui, theme, ("inv_sec", "status"), t("inventory.status"), tree_force) {
+
+    // Live player vitals as a GRID OF TILES (name + value + a chunky
+    // colour-by-level bar) instead of thin text rows — using the width and
+    // reading at a glance. Weight is always shown; the survival vitals when
+    // the ECS has synced them (satiation_max > 0).
+    // The inventory system's own numbers (BUG-136): the limit is the
+    // pack's plus what is worn, scaled by the gravity where you stand.
+    let carry = state.world.carry;
+    let weight_frac = carry.fraction();
+    let weight_color = if carry.overloaded || weight_frac > 0.9 {
+        theme.danger()
+    } else if weight_frac > 0.7 {
+        theme.warning()
+    } else {
+        theme.accent()
+    };
+    let color_for = |frac: f32| {
+        if frac < 0.25 {
+            theme.danger()
+        } else if frac < 0.5 {
+            theme.warning()
+        } else {
+            theme.accent()
+        }
+    };
+
+    // (label, value, fraction 0..1, colour) for each tile.
+    let mut tiles: Vec<(&str, String, f32, Color32)> = Vec::new();
+    tiles.push((
+        t("inventory.weight"),
+        carry.tile_value(),
+        weight_frac,
+        weight_color,
+    ));
+    // Volume tile (v0.726, material-storage Stage A): "the real limit
+    // of a container is its volume" — shown beside weight. Same
+    // fills-up-is-bad colouring as weight.
+    let (carry_vol, max_vol) = (carry.input.volume_l, carry.input.volume_capacity_l);
+    let vol_frac = if max_vol > 0.0 { (carry_vol / max_vol).clamp(0.0, 1.0) } else { 0.0 };
+    let vol_color = if vol_frac > 0.9 {
+        theme.danger()
+    } else if vol_frac > 0.7 {
+        theme.warning()
+    } else {
+        theme.accent()
+    };
+    tiles.push((
+        t("inventory.volume"),
+        format!("{:.1} / {:.0} L", carry_vol, max_vol),
+        vol_frac,
+        vol_color,
+    ));
+    let effects = state.world.vitals.effects.clone();
+    let has_vitals = state.world.vitals.satiation_max > 0.0;
+    if has_vitals {
+        let v = &state.world.vitals;
+        let sat_frac = (v.satiation / v.satiation_max).clamp(0.0, 1.0);
+        let hyd_frac = (v.hydration / v.hydration_max.max(1.0)).clamp(0.0, 1.0);
+        let energy_frac = (v.energy / v.energy_max.max(1.0)).clamp(0.0, 1.0);
+        let oxy_frac = (v.oxygen / v.oxygen_max.max(1.0)).clamp(0.0, 1.0);
+        let waste_frac = (v.waste / v.waste_max.max(1.0)).clamp(0.0, 1.0);
+        // High waste is BAD — inverted colour vs the other vitals.
+        let waste_col = if waste_frac > 0.75 {
+            theme.danger()
+        } else if waste_frac > 0.5 {
+            theme.warning()
+        } else {
+            theme.text_secondary()
+        };
+        // Health leads the grid (v0.687, operator field report: the HUD
+        // shows a health bar but the inventory Status section did not).
+        let hp_frac = (state.world.player_health / state.world.player_health_max.max(1.0)).clamp(0.0, 1.0);
+        tiles.push((t("inventory.health"), format!("{:.0} / {:.0}", state.world.player_health, state.world.player_health_max), hp_frac, color_for(hp_frac)));
+        tiles.push((t("inventory.satiation"), format!("{:.0} / {:.0}", v.satiation, v.satiation_max), sat_frac, color_for(sat_frac)));
+        tiles.push((t("inventory.hydration"), format!("{:.0} / {:.0}", v.hydration, v.hydration_max), hyd_frac, color_for(hyd_frac)));
+        tiles.push((t("inventory.energy"), format!("{:.0} / {:.0}", v.energy, v.energy_max), energy_frac, color_for(energy_frac)));
+        tiles.push((t("inventory.oxygen"), format!("{:.0} / {:.0}", v.oxygen, v.oxygen_max), oxy_frac, color_for(oxy_frac)));
+        tiles.push((t("inventory.waste"), format!("{:.0} / {:.0}", v.waste, v.waste_max), waste_frac, waste_col));
+    }
+
+    ui.add_space(theme.spacing_xs);
+    // A grid of compact cards (2026-11-11, the operator: "Tighten it up"): as many across
+    // as fit at about fourteen letters each, up to four, so eight vitals take two short
+    // rows rather than three tall ones. Read-only, so they go straight into the columns.
+    // One across where only one fits (a phone held upright, where two ran a value off the
+    // screen once the page stood in columns, 2026-12-19).
+    let cols_n = ((ui.available_width() / (theme.font_size_body * 14.0)).floor() as usize).clamp(1, 4);
+    for row in tiles.chunks(cols_n) {
+        ui.columns(cols_n, |cols| {
+            for (i, (name, value, frac, color)) in row.iter().enumerate() {
+                vital_tile(&mut cols[i], theme, name, value, *frac, *color);
+            }
+        });
+        ui.add_space(theme.spacing_xs);
+    }
+    // Where the Weight tile's limit comes from and, when it matters,
+    // why the player is slow or cannot jump (BUG-136).
+    ui.label(
+        RichText::new(carry.tile_note())
+            .size(theme.font_size_small)
+            .color(if carry.overloaded { theme.warning() } else { theme.text_muted() }),
+    );
+
+    if has_vitals {
+        // The vitals are on screen (2026-10-04): the opening's first
+        // step, "check your vitals", is done by looking here.
+        state.on_screen("vitals");
+        // Body temperature + seal status as a readout line under the grid.
+        let temp = state.world.vitals.body_temp_c;
+        use humanity_systems::body_heat::{HEAT_EXHAUSTION_C, HYPOTHERMIA_C};
+        let temp_col = if temp < HYPOTHERMIA_C || temp > HEAT_EXHAUSTION_C {
+            theme.danger()
+        } else if temp < 36.0 || temp > 38.0 {
+            theme.warning()
+        } else {
+            theme.accent()
+        };
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(t("inventory.body_temp")).color(theme.text_secondary()).size(theme.font_size_small));
+            ui.label(
+                RichText::new(format!("{:.1}°C", temp))
+                    .color(temp_col)
+                    .size(theme.font_size_small)
+                    .strong(),
+            );
+            ui.add_space(theme.spacing_md);
+            // Outside is not airless on Earth: the Air bar says
+            // whether there is air, this only says where you are.
+            if state.world.vitals.sealed {
+                ui.label(RichText::new(t("inventory.sealed")).size(theme.font_size_small).color(theme.accent()));
+            } else if state.world.vitals.sheltered {
+                // Under a built roof on enough walls (2026-09-27): out
+                // of the wind and rain, at the outside temperature.
+                ui.label(RichText::new(t("inventory.sheltered")).size(theme.font_size_small).color(theme.accent()));
+            } else {
+                ui.label(RichText::new(t("inventory.outside")).size(theme.font_size_small).color(theme.warning()));
+            }
+        });
+    }
+
+    // Survival actions.
+    ui.add_space(theme.spacing_sm);
+    ui.horizontal(|ui| {
+        // A ten-minute nap (2026-09-27, systems::sleep::short_rest);
+        // a night in a built bed is what restores energy.
+        if widgets::Button::secondary(t("inventory.short_rest")).hint("inventory.short_rest_hint").show(ui, theme) {
+            acts.rest = true;
+        }
+        // Compost also draws off the stored urine as fertilizer (2026-09-26).
+        if widgets::Button::secondary(t("inventory.compost")).hint("inventory.compost_hint").show(ui, theme) {
+            acts.compost = true;
+        }
+    });
+    if !effects.is_empty() {
+        ui.add_space(theme.spacing_xs);
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(t("inventory.effects")).color(theme.text_secondary()));
+            for (name, remaining) in &effects {
+                // An illness lasts a day or two (BUG-162): hours, not
+                // thousands of minutes.
+                let label = if *remaining >= 2.0 * 3600.0 {
+                    format!("{} ({:.0}h)", name, remaining / 3600.0)
+                } else if *remaining >= 60.0 {
+                    format!("{} ({:.0}m)", name, remaining / 60.0)
+                } else {
+                    format!("{} ({:.0}s)", name, remaining)
+                };
+                egui::Frame::NONE
+                    .fill(theme.bg_secondary())
+                    .corner_radius(CornerRadius::same(3))
+                    .inner_margin(Vec2::new(6.0, 2.0))
+                    .show(ui, |ui| {
+                        ui.label(
+                            RichText::new(label)
+                                .size(theme.font_size_small)
+                                .color(theme.text_primary()),
+                        );
+                    });
+            }
+        });
+    }
+    // Each wound and illness in plain words: how it passes and what
+    // helps (2026-10-12, first-hour audit S8, systems::wounds).
+    for c in &state.world.vitals.care {
+        let color = match c.severity {
+            0 => theme.text_secondary(),
+            1 => theme.warning(),
+            _ => theme.danger(),
+        };
+        ui.label(RichText::new(format!("{}: {}", c.name, c.line)).size(theme.font_size_small).color(color));
+    }
+    // A medbay's treatment, while an illness it treats is on you (2026-11-21, botulism).
+    super::medbay::draw(ui, theme);
+
+    } // ── end Status ──
+    });
+}
+
+/// The fleet: what it holds and what you used from it and gave it (fleet_ledger.rs).
+fn fleet_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_force: Option<bool>) {
+    // ── The fleet (2026-10-04): what you used from the ship's fleet and gave it, in the
+    //    red or the black, and taking a meal or giving at a fleet store (fleet_ledger.rs).
+    crate::gui::widgets::tint_section::frame(ui, theme, crate::gui::widgets::tint_section::Tint::Blue, |ui| {
+    if widgets::section_disclosure(ui, theme, ("inv_sec", "fleet"), t("inventory.fleet"), tree_force) {
+        super::fleet_ledger::draw_section(ui, theme, state);
+    }
+    });
+}
+
+/// Equipment: what you wear, a slot each; a click on a worn piece takes it off into your pack.
+fn equipment_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_force: Option<bool>) {
+    // ── Equipment (collapsible) — closes before the You & places divider ──
+    crate::gui::widgets::tint_section::frame(ui, theme, crate::gui::widgets::tint_section::Tint::Yellow, |ui| {
+    if widgets::section_disclosure(ui, theme, ("inv_sec", "equipment"), t("inventory.equipment"), tree_force) {
+    ui.add_space(theme.spacing_xs);
+
+    // v0.750 (ladder rung 8): slots render the REAL worn state — the
+    // ECS Outfit component mirrored into state.outfit — instead of a
+    // page-local placeholder Vec. Click a filled slot to unequip
+    // (the item returns to your pack). Equipping happens from an
+    // item card's Equip button and MOVES the item out of the pack.
+    if !state.acting.equip_status.is_empty() {
+        ui.label(
+            RichText::new(&state.acting.equip_status)
+                .size(theme.font_size_small)
+                .color(theme.text_secondary()),
+        );
+        ui.add_space(theme.spacing_xs);
+    }
+    let slots = state.prefs.equipment_slots.clone();
+    // In rows of even length (eight slots in a column that fits five stand four and four), chunked
+    // by hand: cards_per_row says why.
+    let fit = cards_per_row(ui, EQUIP_SLOT_W + ui.spacing().item_spacing.x, 1);
+    let per_row = slots.len().div_ceil(slots.len().div_ceil(fit).max(1)).max(1);
+    for row in slots.chunks(per_row) {
+        ui.horizontal(|ui| {
+            for (slot_id, label) in row {
+                let worn: Option<String> = state.player.outfit.equipped.get(slot_id).cloned();
+                let display = worn.as_ref().map(|id| state.prefs.item_registry.items.get(id).map(|d| d.name.clone()).unwrap_or_else(|| id.clone()));
+                if equip_slot(ui, theme, label, display.as_deref()).clicked() && worn.is_some() {
+                    state.acting.pending_unequip = Some(slot_id.clone());
+                }
+            }
+        });
+    }
+
+    } // ── end Equipment ──
+    });
+}
+
+/// One side of the place tree: You (the people, and the backpack they carry) or Your home (every
+/// other place: the home's rooms, containers and built chests). Each tile is clickable; the
+/// selected item's card opens under the side that holds it (top-menu-and-game-pages.md section 8).
+fn places_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_force: Option<bool>, side: Side, acts: &mut Acts) {
+    // Your entity / container tree — top-level entities (You, your
+    // home, a vehicle, …), each a container with its own contents,
+    // colour-coded by kind so "what is where" reads at a glance. The
+    // spine is data-driven (data/places/seed.json → state.places); the
+    // live backpack contents inject at the node marked kind:"backpack".
+    // No place data → flat backpack fallback.
+    // ── You & places (collapsible), drawn once per side since 2026-12-19 ──
+    let header = match side { Side::You => t("inventory.backpack"), Side::Home => t("inventory.storage") };
+    crate::gui::widgets::tint_section::frame(ui, theme, crate::gui::widgets::tint_section::Tint::Green, |ui| {
+    if widgets::section_disclosure(ui, theme, ("inv_sec", side.id()), header, tree_force) {
+    ui.add_space(theme.spacing_xs);
+
+    // Nested-container inventory (operator 2026-06-22): each place renders
+    // as a card with item TILES + its child containers nested inside, so
+    // "what is where" reads spatially (person -> shirt -> pocket -> wallet)
+    // and multiple inventories are visible at once. Live backpack items
+    // inject at the kind:"backpack" node; seeded items live in any
+    // container's `items`. Clicking a tile selects it; its card shows below.
+    let mut places_out = PlacesOut::default();
+    let placed_sel = with_placed_sel(|s| *s);
+    // Container list computed ONCE for the whole tree render — both the
+    // right-click tile menus and the detail-card dropdowns feed from it.
+    let tree_containers = crate::gui::collect_containers(&state.homes.places);
+    if !state.homes.places.is_empty() {
+        let places = state.homes.places.clone();
+        for (i, place) in places.iter().enumerate().filter(|(_, p)| side.holds(p)) {
+            draw_container(
+                ui,
+                theme,
+                place,
+                &state.world.inventory_items,
+                &state.build.placed_items,
+                // A built chest is addressed by its id, not its
+                // index (crate::gui::place_path), so its contents
+                // stay put as other things are built.
+                &crate::gui::place_path(i, place),
+                state.acting.selected_slot,
+                placed_sel,
+                &tree_containers,
+                &mut places_out,
+            );
+            ui.add_space(theme.spacing_xs);
+        }
+    } else if side == Side::Home {
+        ui.label(RichText::new(t("inventory.storage_empty")).color(theme.text_muted()));
+    } else if state.world.inventory_items.iter().all(|s| s.is_none()) {
+        ui.label(
+            RichText::new("Empty, mine, craft, or dev-stock to fill it.")
+                .color(theme.text_muted()),
+        );
+    } else {
+        // No place spine: a single flat backpack grid of tiles. (No
+        // containers exist without a spine, so no context menu here.) Chunked
+        // by hand, as every row of tiles is (cards_per_row says why).
+        let held: Vec<usize> = state.world.inventory_items.iter().enumerate().filter_map(|(i, s)| s.as_ref().map(|_| i)).collect();
+        for row in held.chunks(cards_per_row(ui, ITEM_TILE_W + 8.0, 2)) {
+            ui.horizontal(|ui| {
+                for &i in row {
+                    if let Some(it) = &state.world.inventory_items[i] {
+                        if item_tile(ui, theme, &it.name, &it.item_id, it.quantity, state.acting.selected_slot == Some(i)).clicked() {
+                            places_out.clicked_slot = Some(i);
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    // Apply tile clicks to selection (toggle); live + placed are exclusive,
+    // and either clears the garden selection.
+    if let Some(i) = places_out.clicked_slot {
+        state.acting.selected_slot = if state.acting.selected_slot == Some(i) { None } else { Some(i) };
+        state.homes.garden_selection = None;
+        with_placed_sel(|s| *s = None);
+    }
+    if let Some(idx) = places_out.clicked_placed {
+        with_placed_sel(|s| *s = if *s == Some(idx) { None } else { Some(idx) });
+        state.acting.selected_slot = None;
+        state.homes.garden_selection = None;
+    }
+
+    // Right-click transfer actions from the tiles (v0.736). Same three
+    // mechanisms as the detail cards below, just triggered at the tile.
+    if let Some((i, target)) = places_out.stash_slot.take() {
+        if let Some(Some(it)) = state.world.inventory_items.get(i) {
+            let it = it.clone();
+            state.acting.pending_inventory_transfers.push(humanity_systems::inventory::TransferOp {
+                item_id: it.item_id.clone(),
+                qty: it.quantity,
+                add: false,
+                wear: it.wear,
+                quality: it.quality,
+                age_s: it.age_s,
+            });
+            // Food goes into storage at the age it had (first-hour audit S6).
+            state.build.placed_items.push(humanity_systems::inventory::placed::PlacedItem {
+                key: it.item_id,
+                name: it.name,
+                qty: it.quantity,
+                container: target,
+                wear: it.wear,
+                quality: it.quality,
+                age_s: it.age_s,
+            });
+            if state.acting.selected_slot == Some(i) {
+                state.acting.selected_slot = None;
+            }
+        }
+    }
+    if let Some(idx) = places_out.take_placed.take() {
+        if let Some(pi) = state.build.placed_items.get(idx).cloned() {
+            state.acting.pending_inventory_transfers.push(humanity_systems::inventory::TransferOp {
+                item_id: pi.key,
+                qty: pi.qty,
+                add: true,
+                wear: pi.wear,
+                quality: pi.quality,
+                age_s: pi.age_s,
+            });
+            state.build.placed_items.remove(idx);
+            with_placed_sel(|s| *s = None);
+        }
+    } else if let Some((idx, target)) = places_out.move_placed.take() {
+        if let Some(p) = state.build.placed_items.get_mut(idx) {
+            p.container = target;
+        }
+    }
+
+    // The selected item's card, shown once below the section. A live
+    // backpack item gets the full action card; a placed item gets an
+    // inspect card + a "Move to" menu (the organize-layer transfer).
+    if let (Some(i), true) = (state.acting.selected_slot, Side::of_backpack(&state.homes.places) == side) {
+        if let Some(Some(it)) = state.world.inventory_items.get(i) {
+            let it = it.clone();
+            let containers = crate::gui::collect_containers(&state.homes.places);
+            let mut stash_to: Option<String> = None;
+            ui.add_space(theme.spacing_xs);
+            widgets::card(ui, theme, |ui| {
+                draw_item_card(ui, theme, &it, Some(&mut acts.item), &state.world_dev.quality_levels, &state.prefs.item_registry);
+                // Stash the whole stack OUT of the live backpack into a
+                // container (the backpack <-> container half of transfer).
+                if !containers.is_empty() {
+                    ui.add_space(theme.spacing_xs);
+                    ui.horizontal(|ui| {
+                        ui.label(
+                            RichText::new("Stash to")
+                                .size(theme.font_size_small)
+                                .color(theme.text_secondary()),
+                        );
+                        egui::ComboBox::from_id_salt("backpack_stash_to")
+                            .selected_text("a container")
+                            .show_ui(ui, |ui| {
+                                for (p, label) in &containers {
+                                    if ui.selectable_label(false, label.as_str()).clicked() {
+                                        stash_to = Some(p.clone());
+                                    }
+                                }
+                            });
+                    });
+                }
+            });
+            if let Some(target) = stash_to {
+                state.acting.pending_inventory_transfers.push(humanity_systems::inventory::TransferOp {
+                    item_id: it.item_id.clone(),
+                    qty: it.quantity,
+                    add: false,
+                    wear: it.wear,
+                    quality: it.quality,
+                    age_s: it.age_s,
+                });
+                // Food goes into storage at the age it had (first-hour audit S6).
+                state.build.placed_items.push(humanity_systems::inventory::placed::PlacedItem {
+                    key: it.item_id.clone(),
+                    name: it.name.clone(),
+                    qty: it.quantity,
+                    container: target,
+                    wear: it.wear,
+                    quality: it.quality,
+                    age_s: it.age_s,
+                });
+                state.acting.selected_slot = None;
+            }
+        }
+    } else if let Some(idx) = with_placed_sel(|s| *s).filter(|idx| state.build.placed_items.get(*idx).is_none_or(|pi| Side::of_path(&state.homes.places, &pi.container) == side)) {
+        if let Some(pi) = state.build.placed_items.get(idx).cloned() {
+            let synth = crate::gui::GuiItemSlot {
+                name: pi.name.clone(),
+                item_id: pi.key.clone(),
+                quantity: pi.qty,
+                wear: pi.wear,
+                quality: pi.quality,
+                age_s: pi.age_s,
+            };
+            let containers = crate::gui::collect_containers(&state.homes.places);
+            let mut move_to: Option<String> = None;
+            let mut take_to_backpack = false;
+            ui.add_space(theme.spacing_xs);
+            widgets::card(ui, theme, |ui| {
+                draw_item_card(ui, theme, &synth, None, &state.world_dev.quality_levels, &state.prefs.item_registry);
+                ui.add_space(theme.spacing_xs);
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new("Move to")
+                            .size(theme.font_size_small)
+                            .color(theme.text_secondary()),
+                    );
+                    let cur = containers
+                        .iter()
+                        .find(|(p, _)| *p == pi.container)
+                        .map(|(_, l)| l.clone())
+                        .unwrap_or_else(|| "(here)".to_string());
+                    egui::ComboBox::from_id_salt("placed_move_to")
+                        .selected_text(cur)
+                        .show_ui(ui, |ui| {
+                            for (p, label) in &containers {
+                                if *p != pi.container
+                                    && ui.selectable_label(false, label.as_str()).clicked()
+                                {
+                                    move_to = Some(p.clone());
+                                }
+                            }
+                        });
+                    // Pull this item INTO the live backpack.
+                    if widgets::secondary_button(ui, theme, "Take to backpack") {
+                        take_to_backpack = true;
+                    }
+                });
+            });
+            if take_to_backpack {
+                // Food arrives in the backpack as old as it was in storage (S6).
+                state.acting.pending_inventory_transfers.push(humanity_systems::inventory::TransferOp {
+                    item_id: pi.key.clone(),
+                    qty: pi.qty,
+                    add: true,
+                    wear: pi.wear,
+                    quality: pi.quality,
+                    age_s: pi.age_s,
+                });
+                // Remember where it came from: a full backpack sends
+                // the rest back here (lib.rs, after the tick).
+                state.acting.pending_take_origins.push(pi.clone());
+                state.build.placed_items.remove(idx);
+                with_placed_sel(|s| *s = None);
+            } else if let Some(target) = move_to {
+                if let Some(p) = state.build.placed_items.get_mut(idx) {
+                    p.container = target;
+                }
+            }
+        } else {
+            with_placed_sel(|s| *s = None);
+        }
+    }
+
+    } // ── end You & places ──
+    });
+}
+
+/// The garden: the grow machines and their crops (draw_garden_section).
+fn garden_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_force: Option<bool>, tree_default_open: bool, acts: &mut Acts) {
+    // ── GARDEN (collapsible) — numbered SLOT rows per tower; click a
+    //    slot to expand its multi-row plant card. The Dev seed/grow
+    //    buttons sit in the body. Closes before the Mining divider. ──
+    crate::gui::widgets::tint_section::frame(ui, theme, crate::gui::widgets::tint_section::Tint::Cyan, |ui| {
+    if widgets::section_disclosure(ui, theme, ("inv_sec", "garden"), t("inventory.garden"), tree_force) {
+    draw_garden_section(ui, theme, state, tree_force, tree_default_open, &mut acts.garden);
+    } // ── end Garden ──
+    });
+}
+
+/// Mining: the asteroids in range, the map, and the drone.
+fn mining_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_force: Option<bool>) {
+    // ── Mining (collapsible) — commission drones to fetch ore from
+    //    finite asteroids. Closes before the panel's scroll area. ──
+    crate::gui::widgets::tint_section::frame(ui, theme, crate::gui::widgets::tint_section::Tint::Magenta, |ui| {
+    if widgets::section_disclosure(ui, theme, ("inv_sec", "mining"), t("inventory.mining"), tree_force) {
+    ui.add_space(theme.spacing_xs);
+    if state.homes.asteroids.is_empty() {
+        ui.label(RichText::new("No asteroids in range.").color(theme.text_muted()));
+    } else {
+        let drone_active = state.homes.drone_active;
+        ui.label(
+            RichText::new(if drone_active {
+                "Your drone is out on a run, one asteroid at a time."
+            } else {
+                "Pick an asteroid to mine. A drone mines ONE asteroid per run; the haul is capped by what that rock holds."
+            })
+            .size(theme.font_size_small)
+            .color(theme.text_muted()),
+        );
+        ui.add_space(theme.spacing_xs);
+        // Asteroid CARDS: class swatch + name + distance + ore summary; click
+        // one to open its per-asteroid mining modal (matching the garden tiles).
+        let acols = 3usize;
+        let asts = state.homes.asteroids.clone();
+        ui.columns(acols, |cols| {
+            for (i, ast) in asts.iter().enumerate() {
+                let c = &mut cols[i % acols];
+                if asteroid_card(c, theme, ast) && !drone_active {
+                    with_mining_edit(|m| m.open = Some(ast.id.clone()));
+                }
+                c.add_space(theme.spacing_sm);
+            }
+        });
+        ui.add_space(theme.spacing_sm);
+        draw_mining_map(ui, theme, &asts, &state.homes.drones);
+        // Unified map (v0.688): this mini-map is a preview; the
+        // Maps page carries the same Home marker, asteroid fan,
+        // and drone dot on the REAL solar-system map.
+        if ui.link(RichText::new("Open the full map on the Maps page").size(theme.font_size_small).color(theme.accent())).clicked() {
+            state.go(crate::gui::GuiPage::Maps, crate::gui::How::From);
+        }
+    }
+    ui.add_space(theme.spacing_xs);
+    draw_drone_rows(ui, theme, state, tree_force);
+    } // ── end Mining ──
+    });
+}
+
+/// Vehicles: every vehicle of yours in the world, with Summon and Follow; only while there is one
+/// or a machine is making one.
+fn vehicles_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_force: Option<bool>, acts: &mut Acts) -> bool {
+    // ── Vehicles (collapsible, Stage 3 v0.680) — every vehicle standing
+    //    in the world: deploy/factory output. Summon one and it DRIVES
+    //    itself to you; watch it come or walk alongside. ──
+    if state.homes.vehicles.is_empty() && state.acting.factory_status.is_empty() {
+        return false;
+    }
+    {
+        crate::gui::widgets::tint_section::frame(ui, theme, crate::gui::widgets::tint_section::Tint::Red, |ui| {
+        if widgets::section_disclosure(ui, theme, ("inv_sec", "vehicles"), t("inventory.vehicles"), tree_force) {
+            ui.add_space(theme.spacing_xs);
+            // Live production lines (v0.681): what every auto machine is
+            // doing RIGHT NOW and, when idle, exactly why ("waiting for
+            // Steel Ingot x6") -- the operator's "no idea on percentages
+            // or stages" feedback (2026-07-03).
+            for line in &state.acting.factory_status {
+                ui.label(
+                    RichText::new(line)
+                        .size(theme.font_size_small)
+                        .color(if line.contains('%') || line.ends_with("starting") {
+                            theme.accent()
+                        } else {
+                            theme.text_secondary()
+                        }),
+                );
+            }
+            if !state.acting.factory_status.is_empty() {
+                ui.add_space(theme.spacing_xs);
+            }
+            ui.label(
+                RichText::new("Your vehicles in the world. Summon one and it drives itself to you.")
+                    .size(theme.font_size_small)
+                    .color(theme.text_muted()),
+            );
+            ui.add_space(theme.spacing_xs);
+            let vehicles = state.homes.vehicles.clone();
+            for v in &vehicles {
+                ui.horizontal(|ui| {
+                    widgets::row_cell(ui, theme.cell_name_width, |ui| {
+                        ui.label(
+                            RichText::new(&v.name)
+                                .size(theme.font_size_small)
+                                .strong()
+                                .color(theme.text_primary()),
+                        );
+                    });
+                    widgets::row_cell(ui, theme.cell_short_width, |ui| {
+                        ui.label(
+                            RichText::new(format!("{:.0} m", v.distance))
+                                .size(theme.font_size_small)
+                                .color(theme.text_secondary()),
+                        );
+                    });
+                    if v.in_transit {
+                        ui.label(
+                            RichText::new("En route to you...")
+                                .size(theme.font_size_small)
+                                .color(theme.accent()),
+                        );
+                        // Stage 3: watch the delivery -- chase-cam until
+                        // you move or it arrives.
+                        if widgets::compact_button(ui, theme, "Follow", widgets::ButtonVariant::Secondary) {
+                            acts.follow_vehicle = Some(v.bits);
+                        }
+                    } else if v.distance > 6.0 {
+                        if widgets::compact_button(ui, theme, "Summon", widgets::ButtonVariant::Primary) {
+                            acts.summon_vehicle = Some(v.bits);
+                        }
+                    } else {
+                        ui.label(
+                            RichText::new("Parked here")
+                                .size(theme.font_size_small)
+                                .color(theme.text_muted()),
+                        );
+                    }
+                });
+            }
+        }
+        });
+    } // ── end Vehicles ──
+    true
 }

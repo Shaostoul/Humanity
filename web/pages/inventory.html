@@ -73,7 +73,11 @@
       border-bottom: 1px solid var(--bg-input);
       flex-shrink: 0;
     }
+    /* Real buttons (keyboard and screen readers reach them), so the browser's button look is reset. */
     .gear-tab {
+      background: none;
+      border: none;
+      font-family: inherit;
       padding: var(--space-md) 1.4rem;
       font-size: 0.88rem;
       font-weight: 600;
@@ -85,6 +89,44 @@
     }
     .gear-tab:hover { color: var(--pg-hover-ink); }
     .gear-tab.active { color: var(--text); border-bottom-color: var(--success); }
+
+    /* ═══════════════════════════════════════════
+       CRAFTING TAB: the game's recipe book (2026-12-19, its own page /crafting until the desktop's
+       Crafting page folded into Inventory as a column, docs/design/top-menu-and-game-pages.md
+       section 8)
+       ═══════════════════════════════════════════ */
+    #crafting-content{flex:1;overflow-y:auto;padding:var(--space-xl) var(--space-2xl);max-width:1000px;width:100%;margin:0 auto;box-sizing:border-box}
+    .craft-hero{text-align:center;margin:var(--space-2xl) 0 var(--space-sm)}
+    .craft-hero h1{font-size:var(--text-3xl);margin:0 0 var(--space-sm)}
+    .craft-hero p{color:var(--text-muted);font-size:var(--text-base);max-width:600px;margin:0 auto;line-height:1.5}
+    .craft-note{text-align:center;font-size:var(--text-sm);color:var(--text-muted);margin-bottom:var(--space-xl)}
+    .craft-note a{color:var(--accent)}
+    .craft-controls{display:flex;flex-direction:column;gap:var(--space-md);margin-bottom:var(--space-lg)}
+    .craft-search{width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);color:var(--text);font-size:var(--text-base);box-sizing:border-box}
+    .craft-search:focus{outline:none;border-color:var(--border-focus)}
+    .cat-filters{display:flex;flex-wrap:wrap;gap:var(--space-sm)}
+    .cat-chip{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--pill-radius);padding:var(--space-xs) var(--space-md);font-size:var(--text-sm);color:var(--text-secondary);cursor:pointer;text-transform:capitalize;transition:border-color .15s,background .15s,color .15s}
+    .cat-chip:hover{border-color:var(--accent)}
+    .cat-chip:focus-visible{outline:2px solid var(--border-focus);outline-offset:2px}
+    .cat-chip[aria-pressed="true"]{background:var(--accent);color:var(--text-on-accent);border-color:var(--accent)}
+    .craft-count{font-size:var(--text-sm);color:var(--text-muted);margin-bottom:var(--space-md)}
+    .recipe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--space-lg)}
+    .recipe-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-lg);display:flex;flex-direction:column;gap:var(--space-sm);cursor:default}
+    .craft-reminder{text-align:center;font-size:var(--text-sm);color:var(--text-muted);margin:var(--space-md) 0 var(--space-lg)}
+    .recipe-card h3{margin:0;font-size:var(--text-lg);display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm)}
+    .recipe-cat{font-size:var(--text-xs);color:var(--text-muted);background:var(--bg-tertiary);border-radius:var(--badge-radius);padding:2px var(--space-sm);text-transform:capitalize;font-weight:600;white-space:nowrap}
+    .recipe-dish p{margin:0;font-size:var(--text-sm);line-height:1.4}
+    .recipe-method{color:var(--text-secondary)}
+    .recipe-hazard{color:var(--warning)}
+    .recipe-danger{color:var(--danger)}
+    .recipe-desc{font-size:var(--text-sm);color:var(--text-muted);line-height:1.4;margin:0}
+    .recipe-io{font-size:var(--text-sm);display:flex;align-items:center;gap:var(--space-sm);flex-wrap:wrap}
+    .io-items{display:flex;flex-wrap:wrap;gap:4px}
+    .io-item{background:var(--bg-tertiary);border-radius:var(--radius-sm);padding:2px var(--space-sm);color:var(--text-secondary);font-size:var(--text-xs)}
+    .io-out .io-item{color:var(--success)}
+    .io-arrow{color:var(--accent);font-weight:700}
+    .recipe-meta{display:flex;flex-wrap:wrap;gap:var(--space-md);font-size:var(--text-xs);color:var(--text-muted);border-top:1px solid var(--border);padding-top:var(--space-sm);margin-top:var(--space-xs)}
+    .craft-empty{text-align:center;padding:var(--space-3xl);color:var(--text-muted)}
 
     /* ═══════════════════════════════════════════
        INVENTORY TAB STYLES
@@ -646,6 +688,8 @@
 <body>
 <script src="/shared/events.js?v=1"></script>
 <script src="/shared/icons.js"></script>
+<script src="/shared/i18n-en.js"></script>
+<script src="/shared/i18n.js"></script>
 <script src="/shared/shell.js" data-active="gear"></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/settings.js"></script>
@@ -658,8 +702,9 @@
 
 <!-- ── Top-level tab bar ── -->
 <div id="gear-tabs">
-  <div class="gear-tab active" data-tab="inventory" data-on-click="switchGearTab('inventory')">Inventory</div>
-  <div class="gear-tab" data-tab="equipment" data-on-click="switchGearTab('equipment')">Equipment</div>
+  <button type="button" class="gear-tab active" data-tab="inventory" data-on-click="switchGearTab('inventory')" data-i18n="inventory.tab_items" data-i18n-tip="inventory.tab_items_hint" data-tip-desc="Shows what you carry and what is stored at your home, place by place.">Inventory</button>
+  <button type="button" class="gear-tab" data-tab="equipment" data-on-click="switchGearTab('equipment')" data-i18n="inventory.equipment" data-i18n-tip="inventory.tab_equipment_hint" data-tip-desc="Shows what you are wearing and holding, one slot for each part of the body.">Equipment</button>
+  <button type="button" class="gear-tab" data-tab="crafting" data-on-click="switchGearTab('crafting')" data-i18n="crafting.title" data-i18n-tip="inventory.tab_crafting_hint" data-tip-desc="Opens the recipe book: what you can make, what each recipe needs, and a button to make it.">Crafting</button>
 </div>
 
 <!-- ═══════════════════════════════════════════
@@ -767,6 +812,26 @@
 <!-- ═══════════════════════════════════════════
      EQUIPMENT TAB
      ═══════════════════════════════════════════ -->
+<!-- ═══════════════════════════════════════════
+     CRAFTING TAB: the game's recipe book (crafting-app.js)
+     ═══════════════════════════════════════════ -->
+<div id="crafting-content" style="display:none">
+    <div class="craft-hero">
+      <h1 data-i18n="crafting.title">Crafting</h1>
+      <p data-i18n="crafting.intro">Every recipe in HumanityOS: what it takes, what it makes, and where to make it. Search and browse the full reference below.</p>
+    </div>
+    <p class="craft-note"><span data-i18n="crafting.note_lead">These recipes are here for looking up. To actually make them, open the</span> <a href="/download" data-i18n="crafting.note_link" data-i18n-tip="crafting.download_hint" data-tip-desc="Opens the page where you can get the desktop app, which is where recipes are made.">desktop app</a>.</p>
+
+    <div class="craft-controls">
+      <input id="recipe-search" class="craft-search" type="search" data-i18n-placeholder="crafting.search_placeholder" placeholder="Search recipes, ingredients, or stations..." data-i18n-aria-label="crafting.search_label" aria-label="Search recipes" data-i18n-tip="crafting.search_hint" data-tip-desc="Type part of a name, an ingredient or a station to show only the recipes that match.">
+      <div id="cat-filters" class="cat-filters" role="group" data-i18n-aria-label="crafting.filter_label" aria-label="Filter recipes by category"></div>
+    </div>
+    <div id="recipe-count" class="craft-count" aria-live="polite"></div>
+    <p class="craft-reminder" data-i18n="crafting.reminder">Reference only. Make these in the desktop app.</p>
+    <div id="recipe-grid" class="recipe-grid"></div>
+    <div id="recipe-empty" class="craft-empty" hidden data-i18n="crafting.no_search_match">No recipes match your search.</div>
+</div>
+
 <div id="equipment-content" style="display:none">
 <p class="page-hint">Your equipment and loadout. Keep track of the tools, gear, and items you use every day. Organize them into sets so you're always ready.</p>
 <div id="equip-app">
@@ -922,5 +987,6 @@
 </div>
 
 <script src="/pages/inventory-app.js"></script>
+<script src="/pages/crafting-app.js"></script>
 </body>
 </html>

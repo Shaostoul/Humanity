@@ -104,7 +104,6 @@ Planned, not built yet: People.
 | Characters | Choose who you play and the world you play in. | Desktop only |  |
 | Quests | Quests in the game, step by step. | Desktop only |  |
 | Inventory | What you have, where it is kept, and what you wear. | Desktop and website | `/inventory` |
-| Crafting | Recipes, and making things from what you have. | Desktop and website | `/crafting` |
 
 Planned, not built yet: Worlds, Servers.
 

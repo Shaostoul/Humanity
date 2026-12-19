@@ -1,7 +1,9 @@
-//! Crafting page — full crafting interface with sidebar categories, recipe list,
-//! detail panel, and craft queue with progress bars.
+//! The recipe book: Inventory's Crafting column (2026-12-19, docs/design/top-menu-and-game-pages.md
+//! section 8; until then the Crafting page, with a column each for the kinds, the recipes and the
+//! chosen recipe, and the queue along the bottom). [`draw_column`] stacks them in one column: the
+//! kind picker over the recipe list, the chosen recipe under it, then the queue.
 
-use egui::{Color32, Frame, RichText, CornerRadius, ScrollArea, Stroke};
+use egui::{Color32, RichText, CornerRadius, ScrollArea, Stroke};
 use crate::gui::{GuiState, GuiRecipe};
 use humanity_core::i18n::{t, tf};
 use crate::gui::theme::Theme;
@@ -64,10 +66,6 @@ struct CraftPageState {
     search: String,
     queue: Vec<CraftQueueItem>,
     last_frame_time: f64,
-    /// One-shot: `Some(true/false)` forces every category group open/closed for a
-    /// single frame (the Expand-all / Collapse-all buttons), then clears so the
-    /// groups return to per-header user control.
-    force_groups_open: Option<bool>,
 }
 
 impl Default for CraftPageState {
@@ -76,7 +74,6 @@ impl Default for CraftPageState {
             search: String::new(),
             queue: Vec::new(),
             last_frame_time: 0.0,
-            force_groups_open: None,
         }
     }
 }
@@ -89,91 +86,51 @@ fn with_local<R>(f: impl FnOnce(&mut CraftPageState) -> R) -> R {
     LOCAL.with(|s| f(&mut s.borrow_mut()))
 }
 
-pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    // Advance queue timers
+/// The recipe book as one of Inventory's sections (2026-12-19, top-menu-and-game-pages.md section 8,
+/// the Crafting page folded into Inventory as its fourth column): the kind of recipe to show, the
+/// filter box and the recipes (the list as tall as about half the window, scrolling on its own),
+/// the chosen recipe opened under the list with its Craft button, then the queue.
+pub fn draw_column(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_force: Option<bool>) {
+    tick_queue(ui.ctx());
+    widgets::tint_section::frame(ui, theme, widgets::tint_section::Tint::Cyan, |ui| {
+        if !widgets::section_disclosure(ui, theme, ("inv_sec", "crafting"), t("inventory.col_crafting"), tree_force) { // i18n-exempt: an id (the layout's section id), not words
+            return;
+        }
+        ui.add_space(theme.spacing_xs);
+        kind_picker(ui, theme, state);
+        ui.add_space(theme.spacing_xs);
+        // Half the window for the list: room for a dozen recipes on the TV, and the chosen one's
+        // details still in view under it.
+        let list_h = (ui.ctx().content_rect().height() * 0.45).max(theme.touch_target * 4.0);
+        draw_recipes(ui, theme, state, list_h);
+        ui.add_space(theme.spacing_sm);
+        if let Some(idx) = state.acting.craft_selected {
+            if let Some(recipe) = state.acting.craft_recipes.get(idx).cloned() {
+                widgets::card(ui, theme, |ui| draw_recipe_detail(ui, theme, state, &recipe));
+            } else {
+                state.acting.craft_selected = None;
+            }
+        } else if state.acting.craft_selected_category.as_deref() != Some(STRUCTURES_CATEGORY) {
+            ui.label(RichText::new(t("crafting.select_recipe")).size(theme.font_size_body).color(theme.text_muted()));
+        }
+        ui.add_space(theme.spacing_sm);
+        queue_rows(ui, theme, state);
+    });
+    repaint_while_crafting(ui.ctx());
+}
+
+/// Advance the queue's timers by the time since the last frame that drew the recipe book.
+fn tick_queue(ctx: &egui::Context) {
     let now = ctx.input(|i| i.time);
     with_local(|local| {
-        let dt = if local.last_frame_time > 0.0 {
-            (now - local.last_frame_time) as f32
-        } else {
-            0.0
-        };
+        let dt = if local.last_frame_time > 0.0 { (now - local.last_frame_time) as f32 } else { 0.0 };
         local.last_frame_time = now;
         for item in &mut local.queue {
             item.elapsed += dt;
         }
         local.queue.retain(|item| item.elapsed < item.craft_time);
     });
-
-    // Where the three columns do not fit side by side (a phone held upright), one at a time across
-    // the whole width, with the craft queue still along the bottom (widgets/one_pane.rs).
-    if let Some(pane) = widgets::one_pane::chosen(ctx, theme, PANES_PAGE, &PANES, &COLUMNS, 1) {
-        draw_queue_panel(ctx, theme, state);
-        let (category_before, recipe_before) = (state.acting.craft_selected_category.clone(), state.acting.craft_selected);
-        let frame = if pane == 0 {
-            Frame::NONE.fill(theme.bg_sidebar()).inner_margin(theme.panel_margin)
-        } else {
-            Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding)
-        };
-        ctx.root_ui(|root| egui::CentralPanel::default().frame(frame).show(root, |ui| match pane {
-            0 => draw_categories(ui, theme, state),
-            1 => draw_recipes(ui, theme, state),
-            _ => draw_detail(ui, theme, state),
-        }));
-        // A kind chosen opens its recipes, and a recipe chosen opens its details.
-        if pane == 0 && state.acting.craft_selected_category != category_before {
-            widgets::one_pane::show_pane(ctx, PANES_PAGE, 1);
-        } else if pane == 1 && state.acting.craft_selected.is_some() && state.acting.craft_selected != recipe_before {
-            widgets::one_pane::show_pane(ctx, PANES_PAGE, 2);
-        }
-        repaint_while_crafting(ctx);
-        return;
-    }
-
-    // Left sidebar: recipe categories
-    ctx.root_ui(|root| egui::Panel::left("craft_categories")
-        .default_size(160.0)
-        .resizable(false)
-        .frame(Frame::NONE.fill(theme.bg_sidebar()).inner_margin(theme.panel_margin))
-        .show(root, |ui| {
-            draw_categories(ui, theme, state);
-        }));
-
-    // ── Right panel: selected recipe detail (full height, resizable) ──
-    // A SidePanel has a real bounded height, so the detail fills the screen instead
-    // of collapsing to its content height (the old in-CentralPanel layout relied on
-    // ui.available_height(), which came back tiny and cramped everything).
-    ctx.root_ui(|root| egui::Panel::right("craft_detail_panel")
-        .default_size(480.0)
-        .min_size(300.0)
-        .resizable(true)
-        .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-        .show(root, |ui| {
-            draw_detail(ui, theme, state);
-        }));
-
-    draw_queue_panel(ctx, theme, state);
-
-    // ── Center: recipe list (fills the remaining space) ──
-    ctx.root_ui(|root| egui::CentralPanel::default()
-        .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-        .show(root, |ui| {
-            draw_recipes(ui, theme, state);
-        }));
-
-    repaint_while_crafting(ctx);
 }
-
-/// The columns, for a window too narrow for them side by side: their words and hints (keys).
-const PANES: [widgets::one_pane::Pane; 3] = [
-    widgets::one_pane::Pane { word: "crafting.categories", hint: "crafting.pane_categories_hint" },
-    widgets::one_pane::Pane { word: "crafting.pane_recipes", hint: "crafting.pane_recipes_hint" },
-    widgets::one_pane::Pane { word: "crafting.pane_details", hint: "crafting.pane_details_hint" },
-];
-const PANES_PAGE: &str = "crafting";
-/// The narrowest each column can be read at side by side: the categories panel, the recipe list
-/// and the chosen recipe (its panel's least width).
-const COLUMNS: [f32; 3] = [160.0, 300.0, 300.0];
 
 /// Ask for frames while something is being crafted, so its progress bar moves.
 fn repaint_while_crafting(ctx: &egui::Context) {
@@ -184,200 +141,87 @@ fn repaint_while_crafting(ctx: &egui::Context) {
     });
 }
 
-/// The categories column: All, Structures and the data-driven groups of categories.
-fn draw_categories(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    ui.label(
-        RichText::new(t("crafting.categories"))
-            .size(theme.font_size_heading)
-            .color(theme.text_primary()),
-    );
-    ui.add_space(theme.spacing_xs);
+/// Which recipes the list shows: All, Structures (the blueprints built in the world), or one kind,
+/// under its group's name (data/crafting/categories.json). One picker where the page had a column.
+fn kind_picker(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    let current = state.acting.craft_selected_category.clone();
+    let shown = match current.as_deref() {
+        None => t("crafting.all").to_string(),
+        Some(STRUCTURES_CATEGORY) => t("crafting.structures").to_string(),
+        Some(c) => c.to_string(),
+    };
+    let groups = state.prefs.crafting_category_groups.clone();
+    let mut picked: Option<Option<String>> = None;
     ui.horizontal(|ui| {
-        if widgets::Button::ghost(t("crafting.expand_all"))
-            .size(widgets::ButtonSize::Small)
-            .hint("crafting.expand_all_hint")
-            .show(ui, theme)
-        {
-            with_local(|l| l.force_groups_open = Some(true));
-        }
-        if widgets::Button::ghost(t("crafting.collapse_all"))
-            .size(widgets::ButtonSize::Small)
-            .hint("crafting.collapse_all_hint")
-            .show(ui, theme)
-        {
-            with_local(|l| l.force_groups_open = Some(false));
-        }
-    });
-    ui.add_space(theme.spacing_xs);
-
-    ScrollArea::vertical().show(ui, |ui| {
-        // Data-driven collapsible group -> category tree (from
-        // data/crafting/categories.json). Snapshot the current selection into
-        // a local + defer the new selection, so no `state` borrow straddles
-        // the nested collapsing-header closures.
-        let current = state.acting.craft_selected_category.clone();
-        let groups = state.prefs.crafting_category_groups.clone();
-        let mut newly_selected: Option<Option<String>> = None;
-
-        if ui
-            .selectable_label(
-                current.is_none(),
-                RichText::new(t("crafting.all"))
-                    .size(theme.font_size_body)
-                    .color(theme.text_primary()),
-            )
-            .hint("crafting.all_hint")
-            .clicked()
-        {
-            newly_selected = Some(None);
-        }
-        // Structures (v0.746, ladder rung 2): blueprint BUILDING —
-        // timed, material-consuming construction in the world, not an
-        // inventory recipe. Sentinel category; the center panel branches.
-        if ui
-            .selectable_label(
-                current.as_deref() == Some(STRUCTURES_CATEGORY),
-                RichText::new(t("crafting.structures"))
-                    .size(theme.font_size_body)
-                    .color(theme.text_primary()),
-            )
-            .hint("crafting.structures_hint")
-            .clicked()
-        {
-            newly_selected = Some(Some(STRUCTURES_CATEGORY.to_string()));
-        }
-        ui.add_space(theme.spacing_xs);
-
-        // Expand-all / Collapse-all: consume the one-shot flag so it forces
-        // every group this frame, then reverts to user control.
-        let force_open = with_local(|l| l.force_groups_open.take());
-        for group in &groups {
-            egui::CollapsingHeader::new(
-                RichText::new(&group.name)
-                    .size(theme.font_size_small)
-                    .color(theme.text_secondary()),
-            )
-            .id_salt(&group.name)
-            .open(force_open)
-            .default_open(true)
-            .show(ui, |ui| {
-                for cat in &group.categories {
-                    let selected = current.as_deref() == Some(cat.as_str());
-                    if ui
-                        .selectable_label(
-                            selected,
-                            RichText::new(cat)
-                                .size(theme.font_size_body)
-                                .color(theme.text_primary()),
-                        )
-                        .hint("crafting.category_hint")
-                        .clicked()
-                    {
-                        newly_selected = Some(Some(cat.clone()));
+        ui.label(RichText::new(t("crafting.categories")).size(theme.font_size_small).color(theme.text_secondary()));
+        egui::ComboBox::from_id_salt("craft_kind")
+            .selected_text(shown)
+            .show_ui(ui, |ui| {
+                if ui.selectable_label(current.is_none(), t("crafting.all")).hint("crafting.all_hint").clicked() {
+                    picked = Some(None);
+                }
+                if ui
+                    .selectable_label(current.as_deref() == Some(STRUCTURES_CATEGORY), t("crafting.structures"))
+                    .hint("crafting.structures_hint")
+                    .clicked()
+                {
+                    picked = Some(Some(STRUCTURES_CATEGORY.to_string()));
+                }
+                for group in &groups {
+                    ui.separator();
+                    ui.label(RichText::new(&group.name).size(theme.font_size_small).color(theme.text_muted()));
+                    for cat in &group.categories {
+                        if ui.selectable_label(current.as_deref() == Some(cat.as_str()), cat).hint("crafting.category_hint").clicked() {
+                            picked = Some(Some(cat.clone()));
+                        }
                     }
                 }
             })
-            .header_response
-            .hint("crafting.group_hint");
-        }
-
-        if let Some(sel) = newly_selected {
-            state.acting.craft_selected_category = sel;
-            state.acting.craft_selected = None;
-        }
+            .response
+            .hint("crafting.kind_hint");
     });
+    if let Some(sel) = picked {
+        state.acting.craft_selected_category = sel;
+        state.acting.craft_selected = None;
+    }
 }
 
-/// The chosen recipe's column (its details and its Craft button), or a line asking for one.
-fn draw_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    ScrollArea::vertical()
-        .id_salt("craft_detail")
-        .auto_shrink([false, false])
-        .show(ui, |ui| {
-            if let Some(idx) = state.acting.craft_selected {
-                if let Some(recipe) = state.acting.craft_recipes.get(idx).cloned() {
-                    draw_recipe_detail(ui, theme, state, &recipe);
-                } else {
-                    state.acting.craft_selected = None;
-                }
-            } else {
-                ui.add_space(theme.spacing_xl);
-                ui.centered_and_justified(|ui| {
-                    ui.label(
-                        RichText::new(t("crafting.select_recipe"))
-                            .size(theme.font_size_body)
-                            .color(theme.text_muted()),
+/// The craft queue: each craft under way with its time left, and the last craft's status line.
+fn queue_rows(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
+    ui.label(RichText::new(t("crafting.craft_queue")).size(theme.font_size_body).strong().color(theme.text_primary()));
+    with_local(|local| {
+        if local.queue.is_empty() {
+            ui.label(RichText::new(t("crafting.no_active_crafts")).size(theme.font_size_small).color(theme.text_muted()));
+        } else {
+            for item in &local.queue {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(&item.recipe_name).size(theme.font_size_small).color(theme.text_primary()));
+                    let progress = (item.elapsed / item.craft_time).clamp(0.0, 1.0);
+                    let remaining = (item.craft_time - item.elapsed).max(0.0);
+                    ui.add(
+                        egui::ProgressBar::new(progress)
+                            .fill(theme.accent())
+                            .text(tf("crafting.seconds_remaining", &[("s", &format!("{:.1}", remaining))])),
                     );
                 });
             }
-        });
+        }
+    });
+    if !state.acting.craft_status.is_empty() {
+        ui.label(RichText::new(&state.acting.craft_status).size(theme.font_size_small).color(theme.success()));
+    }
 }
 
-/// The craft queue along the bottom of the page.
-fn draw_queue_panel(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    // ── Bottom strip: craft queue ──
-    ctx.root_ui(|root| egui::Panel::bottom("craft_queue")
-        .resizable(false)
-        .min_size(72.0)
-        .frame(Frame::NONE.fill(theme.bg_sidebar()).inner_margin(theme.card_padding))
-        .show(root, |ui| {
-            ui.label(
-                RichText::new(t("crafting.craft_queue"))
-                    .size(theme.font_size_heading)
-                    .color(theme.text_primary()),
-            );
-            ui.add_space(theme.spacing_xs);
-            with_local(|local| {
-                if local.queue.is_empty() {
-                    ui.label(
-                        RichText::new(t("crafting.no_active_crafts"))
-                            .size(theme.font_size_small)
-                            .color(theme.text_muted()),
-                    );
-                } else {
-                    for item in &local.queue {
-                        ui.horizontal(|ui| {
-                            ui.set_min_width(200.0);
-                            ui.label(
-                                RichText::new(&item.recipe_name)
-                                    .size(theme.font_size_small)
-                                    .color(theme.text_primary()),
-                            );
-                            let progress = (item.elapsed / item.craft_time).clamp(0.0, 1.0);
-                            let remaining = (item.craft_time - item.elapsed).max(0.0);
-                            ui.add(
-                                egui::ProgressBar::new(progress)
-                                    .fill(theme.accent())
-                                    .text(tf("crafting.seconds_remaining", &[("s", &format!("{:.1}", remaining))])),
-                            );
-                        });
-                    }
-                }
-            });
-            if !state.acting.craft_status.is_empty() {
-                ui.label(
-                    RichText::new(&state.acting.craft_status)
-                        .size(theme.font_size_small)
-                        .color(theme.success()),
-                );
-            }
-        }));
-}
-
-/// The recipe list: the title, the filter box, then the chosen category's recipes (or the
-/// blueprints, for Structures).
-fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+/// The recipe list: the filter box, then the chosen kind's recipes (or the blueprints, for
+/// Structures), the list at most `list_h` tall and scrolling on its own. Where the column is wide
+/// (the TV) a recipe is one aligned row (Name, Time, Station, Skill, Materials); narrower, two
+/// lines: its name, then its time, station, skill and materials.
+fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, list_h: f32) {
     // Owned filter/search read first, so no borrow of `state` straddles the mutable closures
     // below. `craft_selected_category` = None means "All" (no category filter).
     let filter_cat: Option<String> = state.acting.craft_selected_category.clone();
     let search_term = with_local(|local| local.search.to_lowercase());
 
-    ui.label(
-        RichText::new(t("crafting.title"))
-            .size(theme.font_size_title)
-            .color(theme.text_primary()),
-    );
-    ui.add_space(theme.spacing_sm);
     with_local(|local| {
         with_hint(ui, "crafting.filter_hint", |ui| widgets::search_bar(ui, theme, &mut local.search, t("crafting.filter_placeholder")));
     });
@@ -414,7 +258,8 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         let blueprints = state.build.blueprints.clone();
         ScrollArea::vertical()
             .id_salt("build_blueprint_list")
-            .auto_shrink([false, false])
+            .auto_shrink([false, true])
+            .max_height(list_h)
             .show(ui, |ui| {
                 if blueprints.is_empty() {
                     ui.label(
@@ -511,8 +356,9 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     // Column header (fixed, above the scroll so it stays put). Single-row
     // columnar layout (operator 2026-07-13): Name / Time / Station / Skill /
-    // Materials (widest, have/need + what it makes).
-    ui.horizontal(|ui| {
+    // Materials (widest, have/need + what it makes). Only where the row fits.
+    let wide = ui.available_width() >= CRAFT_NAME_W + CRAFT_TIME_W + CRAFT_STATION_W + CRAFT_SKILL_W + 160.0;
+    if wide { ui.horizontal(|ui| {
         let h = |ui: &mut egui::Ui, w: f32, label: &str| {
             col(ui, w, |ui| {
                 ui.label(RichText::new(label).size(theme.font_size_small).color(theme.text_muted()).strong());
@@ -537,11 +383,12 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 .strong(),
         ).truncate());
     });
-    ui.separator();
+    ui.separator(); }
 
     ScrollArea::vertical()
         .id_salt("craft_recipe_list")
-        .auto_shrink([false, false])
+        .auto_shrink([false, true])
+        .max_height(list_h)
         .show(ui, |ui| {
             let filtered: Vec<(usize, GuiRecipe)> = state
                 .acting.craft_recipes
@@ -582,9 +429,19 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     .inner_margin(egui::Margin::symmetric(4, 3));
 
                 // One aligned row per recipe (was two lines). Fixed-width
-                // columns via `col`; Materials takes the remaining width.
+                // columns via `col`; Materials takes the remaining width. In a
+                // narrow column, two lines instead (draw_recipes' notes).
                 let inner = frame.show(ui, |ui| {
                     ui.set_width(ui.available_width());
+                    if !wide {
+                        ui.add(egui::Label::new(RichText::new(&recipe.name).size(theme.font_size_body).color(theme.text_primary())).truncate());
+                        let (station, skill) = station_and_skill(recipe);
+                        let mut facts = vec![tf("crafting.seconds", &[("n", &recipe.craft_time_sec)])];
+                        facts.extend([station, skill].into_iter().filter(|w| w != "-"));
+                        ui.add(egui::Label::new(RichText::new(facts.join(" · ")).size(theme.font_size_small).color(theme.text_secondary())).truncate());
+                        ui.add(egui::Label::new(RichText::new(materials_line(state, recipe)).size(theme.font_size_small).color(theme.text_muted())).truncate());
+                        return;
+                    }
                     ui.horizontal(|ui| {
                         col(ui, CRAFT_NAME_W, |ui| {
                             ui.add(egui::Label::new(
@@ -598,45 +455,20 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                                     .color(theme.text_muted()),
                             );
                         });
+                        let (station, skill) = station_and_skill(recipe);
                         col(ui, CRAFT_STATION_W, |ui| {
-                            let st = if recipe.station_required.is_empty() || recipe.station_required == "none" {
-                                "-".to_string()
-                            } else {
-                                pretty_id(&recipe.station_required)
-                            };
                             ui.add(egui::Label::new(
-                                RichText::new(st).size(theme.font_size_small).color(theme.text_secondary()),
+                                RichText::new(station).size(theme.font_size_small).color(theme.text_secondary()),
                             ).truncate());
                         });
                         col(ui, CRAFT_SKILL_W, |ui| {
-                            let sk = match &recipe.skill_required {
-                                Some(s) if recipe.skill_level > 0 => format!("{} {}", pretty_id(s), recipe.skill_level),
-                                _ => "-".to_string(),
-                            };
                             ui.add(egui::Label::new(
-                                RichText::new(sk).size(theme.font_size_small).color(theme.text_muted()),
+                                RichText::new(skill).size(theme.font_size_small).color(theme.text_muted()),
                             ).truncate());
                         });
                         // Materials (widest, remaining): inputs have/need + output.
-                        let mats = recipe.inputs.iter().map(|(id, qty)| {
-                            let have = count_in_inventory(state, id);
-                            format!("{} {}/{}", pretty_id(id), have, qty)
-                        }).collect::<Vec<_>>().join(", ");
-                        let outs = recipe.outputs.iter().map(|(id, qty)| {
-                            if *qty > 1 {
-                                tf("crafting.item_count", &[("item", &pretty_id(id)), ("n", qty)])
-                            } else {
-                                pretty_id(id)
-                            }
-                        }).collect::<Vec<_>>().join(", ");
-                        let line = match (mats.is_empty(), outs.is_empty()) {
-                            (false, false) => tf("crafting.makes_with", &[("materials", &mats), ("outputs", &outs)]),
-                            (true, false) => tf("crafting.makes", &[("outputs", &outs)]),
-                            (false, true) => mats,
-                            (true, true) => String::new(),
-                        };
                         ui.add(egui::Label::new(
-                            RichText::new(line).size(theme.font_size_small).color(theme.text_muted()),
+                            RichText::new(materials_line(state, recipe)).size(theme.font_size_small).color(theme.text_muted()),
                         ).truncate());
                     });
                 });
@@ -646,6 +478,41 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 ui.add_space(1.0);
             }
         });
+}
+
+/// A recipe's station and skill as the list shows them, "-" for none.
+fn station_and_skill(recipe: &GuiRecipe) -> (String, String) {
+    let station = if recipe.station_required.is_empty() || recipe.station_required == "none" {
+        "-".to_string()
+    } else {
+        pretty_id(&recipe.station_required)
+    };
+    let skill = match &recipe.skill_required {
+        Some(s) if recipe.skill_level > 0 => format!("{} {}", pretty_id(s), recipe.skill_level),
+        _ => "-".to_string(),
+    };
+    (station, skill)
+}
+
+/// A recipe's materials as the list shows them: each input's have and need, and what it makes.
+fn materials_line(state: &GuiState, recipe: &GuiRecipe) -> String {
+    let mats = recipe.inputs.iter().map(|(id, qty)| {
+        let have = count_in_inventory(state, id);
+        format!("{} {}/{}", pretty_id(id), have, qty)
+    }).collect::<Vec<_>>().join(", ");
+    let outs = recipe.outputs.iter().map(|(id, qty)| {
+        if *qty > 1 {
+            tf("crafting.item_count", &[("item", &pretty_id(id)), ("n", qty)])
+        } else {
+            pretty_id(id)
+        }
+    }).collect::<Vec<_>>().join(", ");
+    match (mats.is_empty(), outs.is_empty()) {
+        (false, false) => tf("crafting.makes_with", &[("materials", &mats), ("outputs", &outs)]),
+        (true, false) => tf("crafting.makes", &[("outputs", &outs)]),
+        (false, true) => mats,
+        (true, true) => String::new(),
+    }
 }
 
 fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, recipe: &GuiRecipe) {
@@ -1032,19 +899,19 @@ fn count_in_inventory(state: &GuiState, item_id: &str) -> u32 {
     in_backpack(state, item_id) + in_home_storage(state, item_id) + from_tanks(state, item_id)
 }
 
-/// The Play hub's Crafting card (pages/play.rs, 2026-11-11): how many recipes there are and for
-/// how many of them the backpack, home storage and tanks hold every input now (the station and
-/// the skill are the recipe's own page's to say). Creative mode needs no materials.
-pub(crate) fn hub_summary(state: &GuiState) -> Vec<String> {
-    let total = state.acting.craft_recipes.len();
-    let mut lines = vec![tf("play.hub.crafting_recipes", &[("count", &total.to_string())])];
+/// The Play hub's line for crafting, on the Inventory card (pages/play.rs; the Crafting card's
+/// until the page folded into Inventory, 2026-12-19): for how many recipes the backpack, home
+/// storage and tanks hold every input now (the station and the skill are the recipe's own to say).
+/// Creative mode needs no materials. None before the recipes have loaded.
+pub(crate) fn ready_line(state: &GuiState) -> Option<String> {
     if state.player.creative_mode {
-        lines.push(t("play.hub.crafting_creative").to_string());
-    } else if total > 0 {
-        let ready = state.acting.craft_recipes.iter().filter(|r| r.inputs.iter().all(|(id, n)| count_in_inventory(state, id) >= *n)).count();
-        lines.push(tf("play.hub.crafting_ready", &[("count", &ready.to_string())]));
+        return Some(t("play.hub.crafting_creative").to_string());
     }
-    lines
+    if state.acting.craft_recipes.is_empty() {
+        return None;
+    }
+    let ready = state.acting.craft_recipes.iter().filter(|r| r.inputs.iter().all(|(id, n)| count_in_inventory(state, id) >= *n)).count();
+    Some(tf("play.hub.crafting_ready", &[("count", &ready.to_string())]))
 }
 
 /// Why home storage does not count where the player is, or None.

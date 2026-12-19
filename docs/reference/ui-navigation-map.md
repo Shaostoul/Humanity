@@ -69,8 +69,8 @@ HumanityOS (native top menu, from data/gui/navigation.json)
 |   |- Your home         -> Your home page (with the ship's power, water and air, and the machines' controls)
 |   |- Characters        -> the character picker in the world (page `none`, section `picker`)
 |   |- Quests            -> Quests page
-|   |- Inventory         -> Inventory page
-|   |- Crafting          -> Crafting page
+|   |- Inventory         -> Inventory page (its Crafting column is the recipe book, the Crafting
+|   |                      page until 2026-12-19)
 |   |  (planned, `new`, not drawn: Worlds, Servers)
 |- Dev            -> Dev page
 |   |- Bugs              -> Bug report page
@@ -123,7 +123,7 @@ in this bar: on the website it lives in the chat page's own header.
 **The menu file's website addresses**, by category (an item without one is desktop-only or not
 built): Humanity `/humanity` (`/mission`, `/identity`, `/governance`, `/laws`, `/rules`, `/donate`,
 `/roadmap`, `/devlog`; all on the desktop too since 2026-12-17); Play `/download`
-(`/inventory`, `/crafting`); Chat `/chat` (`/watch`, `/orgs`); Life `/home` (`/profile`, `/tasks`,
+(`/inventory`, with the recipe book as its Crafting tab since 2026-12-19); Chat `/chat` (`/watch`, `/orgs`); Life `/home` (`/profile`, `/tasks`,
 `/maps`); Stuff `/stuff` (`/files`, `/wallet`, `/market`); Apps `/apps` (`/notes`, `/calendar`,
 `/calculator`, `/music`, `/websites`); Library `/library` (`/how-to`); Dev `/dev` (`/bugs`,
 `/dev#claude`, and the website-only `/ops` and `/widgets`); Cheats none (desktop only: `/menu` lists
