@@ -57,7 +57,7 @@ Route A ends 2 outright and changes nothing about 1 and 3. Route B is what reach
   garden, AES-GCM under a key from your recovery phrase) and `/api/vault/sync`
   (`src/relay/storage/vault_sync.rs`, one opaque blob per key).
 - **Waking a sleeping device**: none. Web Push carries a fixed "New message" notice, sent only when
-  no device of yours is connected anywhere, and the service worker (`web/shared/sw.js`) only shows
+  no device of yours is connected anywhere, and the service worker (`web/sw.js`) only shows
   it. The desktop has no background service.
 - **Federation**: one identity works on many servers at once and has no home server, but DMs are not
   federated: an envelope sits on the server the sender was connected to

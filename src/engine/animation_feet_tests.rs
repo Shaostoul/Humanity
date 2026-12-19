@@ -306,7 +306,9 @@ fn the_shipped_clips_are_labelled_with_their_contacts() {
     }
 }
 
-/// THE SHIPPED HOMESTEAD'S OWN STAIR, through the real footing (`engine::feet_ground::ShipGround`
+/// THE HOMESTEAD'S OWN STAIR (the two-storey acre's stairs-1: the shipped homestead's until
+/// 2026-12-18, frozen since for these tests in tests/fixtures/homes/, `Aboard::homestead`; the
+/// shipped one-storey home has no stair yet), through the real footing (`engine::feet_ground::ShipGround`
 /// over `Footing`, the person's root as the step-up reference, `Footing::tread_at` for the treads'
 /// middles): both bodies walk the anim-stairs vantage's stand-in path (west up stairs-1 from its foot
 /// at x 41.0 to its head at 36.5, the root gliding up the line of the nosings at the path's 0.75 m/s

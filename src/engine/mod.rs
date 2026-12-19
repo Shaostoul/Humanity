@@ -349,6 +349,8 @@ pub mod doors;
 pub mod frame_copresence;
 pub mod frame_save_editor;
 pub mod frame_lists_home;
+/// The ship generator's zone view in the world (docs/design/ship-generator.md, rung 1).
+pub mod zone_view;
 pub mod frame_build_ghosts;
 pub mod frame_build_gizmos;
 pub mod frame_build_helpers;

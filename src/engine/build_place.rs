@@ -814,13 +814,14 @@ mod tests {
     use super::*;
 
     /// Increment 1a: aboard, a piece in hand is buildable only inside your own plot, ALL of it,
-    /// not just its centre. On the shipped ship assembled at p1 (0..55 x 0..89), with real
-    /// blueprints placed the way the ghost places them: a foundation in the yard and one flush
-    /// in the far corner are yours; a 4 x 4 m foundation centred at (54, 40) is refused, because
-    /// it spans x 52..56 across the home's door and into the corridor (the critic's case, which
-    /// the centre-only check let through); so is a 4 m wall centred on the east edge, running
-    /// north-south it fits and running east-west it reaches x 57; the Commons and p2 are
-    /// refused. Assembled at p2, the rule follows the plot. Without a ship there is no bound.
+    /// not just its centre. On the shipped ship assembled at p1 (0..21 x 0..34 on the generated
+    /// ship since 2026-12-18; 0..55 x 0..89 on the seed ship, where the critic's foundation stood
+    /// at (54, 40) and the wall at x 55), with real blueprints placed the way the ghost places
+    /// them: a foundation in the yard and one flush in the far corner are yours; a 4 x 4 m
+    /// foundation centred a metre inside the home's door is refused, because it spans across the
+    /// door and into the corridor (the critic's case, which the centre-only check let through); so
+    /// is a 4 m wall centred on the east edge, running north-south it fits and running east-west it
+    /// reaches 2 m past it; the Commons and p2 are refused. Assembled at p2, the rule follows the plot. Without a ship there is no bound.
     /// Then the whole decision `frame` uses (`refused_off_plot`): the Dev mode builds anywhere,
     /// a planet ghost is never bounded by a plot, and a ghost that could not be placed is not
     /// "off plot". Red checks, run: testing `pose.position` alone again fails the (54, 40)
@@ -836,16 +837,26 @@ mod tests {
         };
         let p1 = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("assembles at p1");
         let out = |s: &ShipStructure, id: &str, x: f32, z: f32, turns: u8| outside_own_plot(Some(s), &pose(id, x, z, turns));
-        assert!(!out(&p1, "wood_foundation", 30.0, 20.0, 0), "a foundation in the yard is yours");
-        assert!(!out(&p1, "wood_foundation", 53.0, 87.0, 0), "flush in the far corner is still yours");
-        assert!(out(&p1, "wood_foundation", 54.0, 40.0, 0), "centred inside, but it covers the door and a metre of the corridor");
-        assert!(!out(&p1, "wood_wall", 55.0, 30.0, 1), "a wall on the east edge, running north-south, is on the line: it fits");
-        assert!(out(&p1, "wood_wall", 55.0, 40.0, 0), "running east-west from the edge it reaches x 57");
-        assert!(out(&p1, "wood_foundation", 80.0, 40.0, 0), "the Commons is not your plot");
-        assert!(out(&p1, "wood_foundation", 30.0, 140.0, 0), "p2 is someone else's plot");
+        let plot = p1.home_plot().expect("the home stands on p1").clone();
+        let (o, size) = (plot.origin, plot.size);
+        let at = |x: f32, z: f32| (o.0 + x, o.2 + z);
+        // The home's door, and a metre inside it, off the plot's edge nearest it.
+        let door = humanity_ship::ship_structure::HomeDesign::built_in(&plot.kind).expect("the home design is built in").door;
+        let edges = [(door.0, (1.0, 0.0)), (size.0 - door.0, (-1.0, 0.0)), (door.1, (0.0, 1.0)), (size.2 - door.1, (0.0, -1.0))];
+        let inward = edges.iter().min_by(|a, b| a.0.total_cmp(&b.0)).expect("four edges").1;
+        let critic = at(door.0 + inward.0, door.1 + inward.1);
+        let (yard, corner, commons, theirs) = (at(10.0, 10.0), at(size.0 - 2.0, size.2 - 2.0), commons_xz(), p2_xz());
+        assert!(!out(&p1, "wood_foundation", yard.0, yard.1, 0), "a foundation in the yard is yours");
+        assert!(!out(&p1, "wood_foundation", corner.0, corner.1, 0), "flush in the far corner is still yours");
+        assert!(out(&p1, "wood_foundation", critic.0, critic.1, 0), "centred inside, but it covers the door and a metre of the corridor");
+        let east = |z: f32| (o.0 + size.0, o.2 + z);
+        assert!(!out(&p1, "wood_wall", east(10.0).0, east(10.0).1, 1), "a wall on the east edge, running north-south, is on the line: it fits");
+        assert!(out(&p1, "wood_wall", east(10.0).0, east(10.0).1, 0), "running east-west from the edge it reaches 2 m past it");
+        assert!(out(&p1, "wood_foundation", commons.0, commons.1, 0), "the Commons is not your plot");
+        assert!(out(&p1, "wood_foundation", theirs.0, theirs.1, 0), "p2 is someone else's plot");
         let p2 = ShipStructure::load_and_assemble_shipped(&data, Some("p2")).expect("assembles at p2");
-        assert!(!out(&p2, "wood_foundation", 30.0, 140.0, 0), "assembled at p2, p2 is yours");
-        assert!(out(&p2, "wood_foundation", 30.0, 20.0, 0), "and p1 is not");
+        assert!(!out(&p2, "wood_foundation", theirs.0, theirs.1, 0), "assembled at p2, p2 is yours");
+        assert!(out(&p2, "wood_foundation", yard.0, yard.1, 0), "and p1 is not");
         assert!(!outside_own_plot(None, &pose("wood_foundation", 1000.0, 1000.0, 0)), "no ship, no bound");
         assert!(off_plot_hint("Wall", false).contains("only inside your own plot"));
         // A guest (ship homes increment 2, the home put away) has no plot of this ship: nothing
@@ -853,19 +864,19 @@ mod tests {
         // before `outside_own_plot` knew an away home (no plot read as the legacy layout's "no
         // bound"): "a guest builds in the default plot's yard".
         let away = p1.put_home_away().expect("the home can be put away");
-        assert!(out(&away, "wood_foundation", 30.0, 20.0, 0), "a guest builds in the default plot's yard");
-        assert!(out(&away, "wood_foundation", 80.0, 40.0, 0), "or in the Commons");
+        assert!(out(&away, "wood_foundation", yard.0, yard.1, 0), "a guest builds in the default plot's yard");
+        assert!(out(&away, "wood_foundation", commons.0, commons.1, 0), "or in the Commons");
         assert!(off_plot_hint("Wall", true).contains("a guest on this ship"));
 
         // The whole decision.
         let ghost = |x: f32, z: f32, site: Option<PlanetSite>| -> Result<planet_build::Ghost, planet_build::CannotBuild> {
             Ok(planet_build::Ghost { pose: pose("wood_foundation", x, z, 0), site, above_floor: 0.0, occupied: false })
         };
-        assert!(refused_off_plot(Some(&p1), false, &ghost(80.0, 40.0, None)), "Normal mode, the Commons: refused");
-        assert!(!refused_off_plot(Some(&p1), false, &ghost(30.0, 20.0, None)), "Normal mode, your yard: built");
-        assert!(!refused_off_plot(Some(&p1), true, &ghost(80.0, 40.0, None)), "the Dev mode builds anywhere");
+        assert!(refused_off_plot(Some(&p1), false, &ghost(commons.0, commons.1, None)), "Normal mode, the Commons: refused");
+        assert!(!refused_off_plot(Some(&p1), false, &ghost(yard.0, yard.1, None)), "Normal mode, your yard: built");
+        assert!(!refused_off_plot(Some(&p1), true, &ghost(commons.0, commons.1, None)), "the Dev mode builds anywhere");
         let site = PlanetSite { body: "earth".into(), origin: glam::DVec3::new(6.371e6, 0.0, 0.0) };
-        assert!(!refused_off_plot(Some(&p1), false, &ghost(80.0, 40.0, Some(site))), "a planet site has no plot");
+        assert!(!refused_off_plot(Some(&p1), false, &ghost(commons.0, commons.1, Some(site))), "a planet site has no plot");
         assert!(!refused_off_plot(Some(&p1), false, &Err(planet_build::CannotBuild::OpenSpace)), "no ghost, nothing to refuse");
     }
 
@@ -879,10 +890,31 @@ mod tests {
         data
     }
 
+    /// Where a guest arrives in the Commons of the shipped ship, across the deck (x, z). (The seed
+    /// ship's (80, 40) until 2026-12-18.)
+    fn commons_xz() -> (f32, f32) {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let at = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1"))
+            .expect("assembles at p1")
+            .guest_spawn()
+            .expect("the ship has a Commons");
+        (at.x, at.z)
+    }
+
+    /// A spot of the yard of p2 of the shipped ship, someone else's plot when the home is on p1
+    /// (x, z). (The seed ship's (30, 140) until 2026-12-18.)
+    fn p2_xz() -> (f32, f32) {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let ship = humanity_ship::ship_structure::ShipStructure::load_ship_file(&data).expect("the ship loads");
+        let p2 = ship.plots.iter().find(|p| p.id == "p2").expect("the ship has p2");
+        (p2.origin.0 + 10.0, p2.origin.2 + 17.0)
+    }
+
     /// The ghost of `id` in the Commons of the shipped ship (outside every
     /// plot), as the ghost places a piece aboard.
     fn in_the_commons(reg: &BlueprintRegistry, id: &str) -> Result<planet_build::Ghost, planet_build::CannotBuild> {
-        let pose = placement::placement_pose(reg.get(id).unwrap(), Vec3::new(80.0, 0.0, 40.0), 0, &hecs::World::new(), reg, None);
+        let (x, z) = commons_xz();
+        let pose = placement::placement_pose(reg.get(id).unwrap(), Vec3::new(x, 0.0, z), 0, &hecs::World::new(), reg, None);
         Ok(planet_build::Ghost { pose, site: None, above_floor: 0.0, occupied: false })
     }
 
@@ -982,7 +1014,8 @@ mod tests {
             let pose = placement::placement_pose(bp, Vec3::new(x, 0.0, z), 0, &hecs::World::new(), reg, None);
             Ok(planet_build::Ghost { pose, site: None, above_floor: 0.0, occupied: false })
         };
-        let (commons, theirs, yard) = (at(80.0, 40.0), at(30.0, 140.0), at(30.0, 20.0));
+        let (c, p2) = (commons_xz(), p2_xz());
+        let (commons, theirs, yard) = (at(c.0, c.1), at(p2.0, p2.1), at(10.0, 10.0));
         let mut gui = GuiState::default();
         gui.prefs.settings.play_mode = crate::config::PlayMode::Dev;
         gui.build.ship_structure = Some(ShipStructure::load_and_assemble_shipped(&dir, Some("p1")).expect("assembles at p1"));
@@ -1414,7 +1447,8 @@ mod shared_world_tests {
         welcome(&mut Ctx { sb: &mut sb, world: &mut world, data: &data, gui: &mut gui }, &serde_json::json!({ "type": "game_welcome" }));
         hear(&mut sb, &mut world, &data, &mut gui, &FromRelay::Pieces { frame: "plot:p1".into(), seq: 0, server_time: T, part: 1, parts: 1, pieces: Vec::new() });
         let bp = reg.get("wood_wall").unwrap();
-        let pose = placement::placement_pose(bp, Vec3::new(30.0, 0.0, 20.0), 0, &world, &reg, None);
+        // In p1's yard (x 30 was on the seed ship's 55 m wide plots until 2026-12-18).
+        let pose = placement::placement_pose(bp, Vec3::new(10.0, 0.0, 20.0), 0, &world, &reg, None);
         gui.build.build_placing = Some(BuildPlacing {
             blueprint_id: "wood_wall".into(),
             name: "Wood Wall".into(),
@@ -1435,13 +1469,13 @@ mod shared_world_tests {
         let out = sent(&mut sb);
         assert_eq!(out.len(), 1, "{out:?}");
         assert_eq!((out[0]["type"].as_str(), out[0]["frame"].as_str(), out[0]["blueprint_id"].as_str()), (Some("game_build"), Some("plot:p1"), Some("wood_wall")));
-        assert_eq!(out[0]["position"], serde_json::json!([30.0, 0.0, 20.0]), "measured from p1's corner, the ship's origin");
+        assert_eq!(out[0]["position"], serde_json::json!([10.0, 0.0, 20.0]), "measured from p1's corner, the ship's origin");
         let req = out[0]["req_id"].as_u64().unwrap() as u32;
 
         assert_eq!(press_build_on(&mut gui, &world, &data, &sb), Press::Nothing, "on its way: a second E spends nothing");
         assert!(data.get::<Mutex<Vec<BuildRequest>>>("build_request").unwrap().lock().unwrap().is_empty());
 
-        let kept = Piece { piece_id: 40, blueprint_id: "wood_wall".into(), position: [30.0, 0.0, 20.0], rotation: [0.0, 0.0, 0.0, 1.0], scale: bp.size, placed_at: T, mine: true };
+        let kept = Piece { piece_id: 40, blueprint_id: "wood_wall".into(), position: [10.0, 0.0, 20.0], rotation: [0.0, 0.0, 0.0, 1.0], scale: bp.size, placed_at: T, mine: true };
         hear(&mut sb, &mut world, &data, &mut gui, &FromRelay::Built { frame: "plot:p1".into(), seq: 1, server_time: T, piece: kept, req_id: Some(req) });
         let mut q = world.query::<(hecs::Entity, (&Construction, &SharedPiece))>();
         let up: Vec<(u64, bool)> = q.iter().map(|(_e, (_c, k))| (k.piece_id, k.mine)).collect();

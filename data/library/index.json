@@ -1972,6 +1972,15 @@
       "name": "Getting Started",
       "docs": [
         {
+          "title": "HumanityOS on One Page",
+          "file": "OVERVIEW.md",
+          "tags": [
+            "beginner",
+            "project",
+            "reference"
+          ]
+        },
+        {
           "title": "Welcome",
           "file": "README.md",
           "tags": [
@@ -2448,7 +2457,7 @@
       "name": "How It Is Designed",
       "docs": [
         {
-          "title": "Design Overview",
+          "title": "What Design Means Here",
           "file": "DESIGN.md",
           "tags": [
             "contributor",

@@ -6,16 +6,17 @@
 //
 // RED FIRST (2026-11-04). Against the app as rung 4 left it (the notices panel, its bell, the help
 // button and the toasts in egui's Foreground, the incoming call a plain Middle window):
-// - the_order_with_a_popup_the_notices_panel_and_an_urgent_card_open: "the notices panel is under
-//   the popup's shade: notice_panel at 5, the shade at 1" (the panel drew over the dimmed screen and
-//   took clicks through it).
-// - a_popup_opened_while_the_notices_panel_is_open_covers_it: "round 0: the notices panel is under
-//   the popup's shade: notice_panel at 5, the shade at 1".
+// - the_order_with_a_popup_the_chat_box_and_an_urgent_card_open (then with the notices panel, which
+//   the chat box replaced on 2026-12-18, gui/chat_box.rs): "the notices panel is under the popup's
+//   shade: notice_panel at 5, the shade at 1" (the panel drew over the dimmed screen and took
+//   clicks through it).
+// - a_popup_opened_while_the_chat_box_is_open_covers_it (then the notices panel's): "round 0: the
+//   notices panel is under the popup's shade: notice_panel at 5, the shade at 1".
 // The three written after the fix were seen red in one run against layers.rs broken three ways on
 // purpose (then put back): the primary menu's Areas in Foreground, `close_nearest` always false,
 // and the shade's and the primary menu's website tokens swapped:
 // - the_shade_covers_both_menus_and_the_warning: "a press on the bell lands on the popup's shade,
-//   not Some(..), left: Some(false), right: Some(true)".
+//   not Some(..), left: Some(false), right: Some(true)" (the bell is the chat button since 2026-12-18).
 // - back_and_escape_close_every_popup_and_never_move_the_page_under_one: "Back with the image
 //   viewer open leaves the page where it is, left: Chat, right: Files".
 // - the_website_scale_is_the_same_order: "on the website PopupShade (z_menu_1 = 400) is nearer than
@@ -43,7 +44,8 @@ struct App {
 /// What the test draws over the page this frame.
 #[derive(Clone, Copy, Default)]
 struct Open {
-    notices: bool,
+    /// The chat box (gui/chat_box.rs), over the page's bottom right.
+    chat_box: bool,
     popup: bool,
     call: bool,
     toast: bool,
@@ -70,7 +72,7 @@ impl App {
             ..Default::default()
         };
         let (theme, state, now) = (&self.theme, &mut self.state, self.t);
-        state.updates.notify.panel_open = open.notices;
+        state.chat.chat_box.open = open.chat_box;
         state.calls.call_incoming = open.call.then(|| ("peer_key".to_string(), "Ada".to_string()));
         if open.toast && state.shell.toasts.is_empty() {
             state.toast("Saved", crate::gui::ToastKind::Success, now);
@@ -82,6 +84,7 @@ impl App {
             crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
             crate::gui::bottom_strip::draw(ctx, theme, state);
             warning_h = crate::gui::bottom_strip::height(ctx);
+            crate::gui::chat_box::draw(ctx, theme, state);
             ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
                 ui.label("The page");
             }));
@@ -92,7 +95,6 @@ impl App {
             }
             crate::gui::pages::chat::draw_incoming_call_modal(ctx, theme, state);
             crate::gui::pages::keymap::draw_help_toggle(ctx, theme, state);
-            crate::gui::notice_panel::draw(ctx, theme, state);
             crate::gui::widgets::draw_toasts(ctx, theme, state);
             arrange(ctx);
         });
@@ -130,27 +132,27 @@ fn popup_shade() -> Id {
 fn call() -> Id {
     Id::unique("Incoming call")
 }
-fn notices() -> Id {
-    Id::unique("notice_panel")
+fn chat_box() -> Id {
+    Id::unique("hos_chat_box")
 }
 
-/// The whole order at once: with a popup, the notices panel, an incoming call and a toast open,
-/// egui draws (back to front) the notices panel, the popup's shade, its window, the call, the
-/// toast: his 9, 5, 4, 2 and 1.
+/// The whole order at once: with a popup, the chat box, an incoming call and a toast open, egui
+/// draws (back to front) the chat box, the popup's shade, its window, the call, the toast: his 30,
+/// 5, 4, 2 and 1.
 #[test]
-fn the_order_with_a_popup_the_notices_panel_and_an_urgent_card_open() {
+fn the_order_with_a_popup_the_chat_box_and_an_urgent_card_open() {
     let mut app = App::new();
-    let all = Open { notices: true, popup: true, call: true, toast: true };
+    let all = Open { chat_box: true, popup: true, call: true, toast: true };
     for _ in 0..4 {
         app.frame(all, Vec::new());
     }
     let (n, s, w, c) = (
-        app.at(notices(), "the notices panel"),
+        app.at(chat_box(), "the chat box"),
         app.at(popup_shade(), "the popup's shade"),
         app.at(popup_window(), "the popup's window"),
         app.at(call(), "the incoming call"),
     );
-    assert!(n < s, "the notices panel is under the popup's shade: notice_panel at {n}, the shade at {s}");
+    assert!(n < s, "the chat box is under the popup's shade: the box at {n}, the shade at {s}");
     assert!(s < w, "the popup's window is on its shade: the shade at {s}, the window at {w}");
     assert!(w < c, "the incoming call is over the popup's window: Incoming call at {c}, the window at {w}");
     // The toast is PAINTED on layer 1, never an Area (BUG-316, 2026-11-15: an Area there took the
@@ -167,19 +169,19 @@ fn the_order_with_a_popup_the_notices_panel_and_an_urgent_card_open() {
     let order = app.order();
     let layer = |id: Id| order.iter().find(|l| l.id == id).copied().unwrap();
     assert_eq!(layer(call()).order, Layer::Urgent.order());
-    assert_eq!(layer(notices()).order, Layer::PrimaryDrop.order());
+    assert_eq!(layer(chat_box()).order, Layer::Footer.order());
     // A press on the call's card is the call's, over the popup; on the popup's middle, the window's.
     let card = app.rect(call(), "the incoming call");
     assert_eq!(app.top(card.center()), Some(call()), "the incoming call takes a press over the popup");
     let win = app.rect(popup_window(), "the popup's window");
     assert_eq!(app.top(win.center()), Some(popup_window()), "the popup's window takes a press on it");
-    // The panel is shaded: a press on it lands on the shade.
-    let panel = app.rect(notices(), "the notices panel");
-    assert_eq!(app.top(panel.right_bottom() - egui::vec2(8.0, 8.0)), Some(popup_shade()), "a press on the notices panel lands on the popup's shade");
+    // The box is shaded: a press on it lands on the shade.
+    let panel = app.rect(chat_box(), "the chat box");
+    assert_eq!(app.top(panel.right_bottom() - egui::vec2(8.0, 8.0)), Some(popup_shade()), "a press on the chat box lands on the popup's shade");
 }
 
-/// "This way it hides/shades the top menu buttons too": a press anywhere on both menus (the bell
-/// and the help button included) and on the unfinished-software warning lands on the popup's shade.
+/// "This way it hides/shades the top menu buttons too": a press anywhere on both menus (the chat
+/// button and the help button included) and on the unfinished-software warning lands on the popup's shade.
 #[test]
 fn the_shade_covers_both_menus_and_the_warning() {
     let mut app = App::new();
@@ -187,13 +189,13 @@ fn the_shade_covers_both_menus_and_the_warning() {
     for _ in 0..4 {
         app.frame(open, Vec::new());
     }
-    let bell = app.rect(Id::unique("notice_bell_button"), "the bell");
+    let bell = app.rect(Id::unique("hos_chat_button"), "the chat button");
     let help = app.rect(Id::unique("help_toggle_button"), "the help button");
     let rows = crate::gui::pages::escape_menu::rows_height(&app.ctx, &app.theme);
     assert!(app.warning_h > 0.0, "the warning shows");
     let warning_y = H - app.warning_h / 2.0;
     for (what, p) in [
-        ("the bell", bell.center()),
+        ("the chat button", bell.center()),
         ("the help button", help.center()),
         ("the primary row", egui::pos2(40.0, 12.0)),
         ("the secondary row", egui::pos2(W / 2.0, rows - 6.0)),
@@ -202,34 +204,34 @@ fn the_shade_covers_both_menus_and_the_warning() {
     ] {
         assert_eq!(app.top(p).map(|i| i == popup_shade()), Some(true), "a press on {what} lands on the popup's shade, not {:?}", app.top(p));
     }
-    // And they are drawn under it: the bell and the help button are Background, under every Middle layer.
+    // And they are drawn under it: the chat button and the help button are Background, under every Middle layer.
     let order = app.order();
-    for id in [Id::unique("notice_bell_button"), Id::unique("help_toggle_button")] {
+    for id in [Id::unique("hos_chat_button"), Id::unique("help_toggle_button")] {
         let l = order.iter().find(|l| l.id == id).unwrap();
         assert_eq!(l.order, Layer::Primary.order(), "{id:?} is part of the primary menu");
     }
 }
 
-/// Opened in the other order (the panel first, then a popup over it), and opened again: the
-/// popup's shade is still over the panel.
+/// Opened in the other order (the chat box first, then a popup over it), and opened again: the
+/// popup's shade is still over the box.
 #[test]
-fn a_popup_opened_while_the_notices_panel_is_open_covers_it() {
+fn a_popup_opened_while_the_chat_box_is_open_covers_it() {
     let mut app = App::new();
     for round in 0..2 {
         for _ in 0..3 {
-            app.frame(Open { notices: true, ..Default::default() }, Vec::new());
+            app.frame(Open { chat_box: true, ..Default::default() }, Vec::new());
         }
-        // A press on the panel raises it in egui's list, the way a person's click does.
-        let panel = app.rect(notices(), "the notices panel");
+        // A press on the box raises it in egui's list, the way a person's click does.
+        let panel = app.rect(chat_box(), "the chat box");
         let p = panel.right_bottom() - egui::vec2(8.0, 8.0);
         let m = egui::Modifiers::default();
-        app.frame(Open { notices: true, ..Default::default() }, vec![egui::Event::PointerMoved(p), egui::Event::PointerButton { pos: p, button: egui::PointerButton::Primary, pressed: true, modifiers: m }]);
-        app.frame(Open { notices: true, ..Default::default() }, vec![egui::Event::PointerButton { pos: p, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
+        app.frame(Open { chat_box: true, ..Default::default() }, vec![egui::Event::PointerMoved(p), egui::Event::PointerButton { pos: p, button: egui::PointerButton::Primary, pressed: true, modifiers: m }]);
+        app.frame(Open { chat_box: true, ..Default::default() }, vec![egui::Event::PointerButton { pos: p, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
         for _ in 0..3 {
-            app.frame(Open { notices: true, popup: true, ..Default::default() }, Vec::new());
+            app.frame(Open { chat_box: true, popup: true, ..Default::default() }, Vec::new());
         }
-        let (n, s) = (app.at(notices(), "the notices panel"), app.at(popup_shade(), "the popup's shade"));
-        assert!(n < s, "round {round}: the notices panel is under the popup's shade: notice_panel at {n}, the shade at {s}");
+        let (n, s) = (app.at(chat_box(), "the chat box"), app.at(popup_shade(), "the popup's shade"));
+        assert!(n < s, "round {round}: the chat box is under the popup's shade: the box at {n}, the shade at {s}");
         for _ in 0..2 {
             app.frame(Open::default(), Vec::new());
         }

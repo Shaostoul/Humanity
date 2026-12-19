@@ -90,6 +90,16 @@ function pxToRem(px) {
 function buildCss(tokens) {
   const t = tokens;
   const c = (k) => toCss(t[k]) || '#000';
+  // A see-through colour laid OVER a control, the same to the eye as in the desktop app: the app
+  // mixes it in linear light (theme.rs `translucent`), a browser in sRGB, so the same 12% white
+  // is #626262 over black there and #1f1f1f here. The website takes the alpha that gives the app's
+  // result over black (the sRGB encoding of the app's alpha).
+  const overlay = (k) => {
+    const tok = t[k];
+    if (!tok || tok.a === undefined || tok.a >= 1) return c(k);
+    const a = tok.a <= 0.0031308 ? tok.a * 12.92 : 1.055 * Math.pow(tok.a, 1 / 2.4) - 0.055;
+    return toCss({ ...tok, a: Math.round(a * 1000) / 1000 });
+  };
 
   const spacing_xs = n(t.spacing_xs, 2);
   const spacing_sm = n(t.spacing_sm, 4);
@@ -110,9 +120,15 @@ function buildCss(tokens) {
   lines.push(`  --bg-secondary: ${c('bg_secondary')};`);
   lines.push(`  --bg-tertiary: ${c('bg_tertiary')};`);
   lines.push(`  --bg-card: ${c('bg_card')};`);
-  lines.push(`  --bg-card-hover: ${c('bg_tertiary')};`);
+  lines.push(`  --bg-card-hover: ${overlay('hover_fill')};`);
   lines.push(`  --bg-input: ${c('bg_tertiary')};`);
-  lines.push(`  --bg-hover: ${c('bg_tertiary')};`);
+  lines.push(`  --bg-hover: ${overlay('hover_fill')};`);
+  // Whatever is under the pointer (2026-12-17, the operator: "the way the buttons highlight as I
+  // mouse over them is almost imperceptible"): the see-through fill over it (--bg-hover above) and
+  // the outline round it, theme.css's hover rule.
+  lines.push(`  --hover-fill: ${overlay('hover_fill')};`);
+  lines.push(`  --hover-outline: ${c('hover_outline')};`);
+  lines.push(`  --hover-outline-width: ${n(t.hover_outline_width, 2)}px;`);
   lines.push(`  --bg-modal: ${c('bg_modal')};`);
   lines.push(`  --bg-panel: ${c('bg_panel')};`);
   lines.push(`  --bg-sidebar: ${c('bg_sidebar')};`);
@@ -275,6 +291,25 @@ function buildCss(tokens) {
   lines.push(`  --section-yellow-bg: ${c('section_yellow_bg')};`);
   lines.push(`  --section-yellow: ${c('section_yellow')};`);
   lines.push('');
+  lines.push('  /* The four corners (docs/design/navigation-redesign.md 13.8, rung 8, the website\'s mirror of');
+  lines.push('     src/gui/pages/menu/corners.rs): each realm\'s colour (white words on all four), the bands on');
+  lines.push('     their slanted ends (dark ink on each: the bell\'s, the clock\'s, the door\'s; the WIP badge is');
+  lines.push('     --warning), the page\'s tint at the window\'s edges (its strength, and its depth as a share of');
+  lines.push('     the window\'s shorter side) and the slanted corners\' triangle. The same in the light theme. */');
+  lines.push(`  --realm-life: ${c('realm_life')};`);
+  lines.push(`  --realm-system: ${c('realm_system')};`);
+  lines.push(`  --realm-play: ${c('realm_play')};`);
+  lines.push(`  --realm-society: ${c('realm_society')};`);
+  lines.push(`  --realm-chat: ${c('realm_chat')};`);
+  lines.push(`  --realm-clock: ${c('realm_clock')};`);
+  lines.push(`  --realm-door: ${c('realm_door')};`);
+  lines.push(`  --realm-ink: ${c('realm_ink')};`);
+  lines.push(`  --realm-area-alpha: ${n(t.realm_area_alpha, 0.18)};`);
+  lines.push(`  --realm-area-depth: ${n(t.realm_area_depth, 0.12)};`);
+  lines.push(`  --realm-corner-size: ${n(t.realm_corner_size, 96)}px;`);
+  lines.push(`  --nav-primary-height: ${n(t.nav_primary_height, 48)}px;`);
+  lines.push(`  --nav-active-border-width: ${n(t.nav_active_border_width, 2.64625)}px;`);
+  lines.push('');
   lines.push('  /* The layer scale (navigation rung 3, docs/design/navigation.md section 6): every z-index on');
   lines.push('     the website is one of these, or calc(var(--z-x) + N) for a part raised inside its band.');
   lines.push('     Nearest first, his numbers: 1 tooltip, 2 urgent, 3 a popup\'s controls, 4 its window,');
@@ -330,9 +365,12 @@ const LIGHT = {
   '--bg-secondary': '#e8e8e8',
   '--bg-tertiary': '#e0e0e0',
   '--bg-card': '#ffffff',
-  '--bg-card-hover': '#f0f0f0',
+  // Under the pointer: a see-through black over the control, and a near-black outline round it.
+  '--bg-card-hover': 'rgba(0, 0, 0, 0.2)',
   '--bg-input': '#ffffff',
-  '--bg-hover': '#e0e0e0',
+  '--bg-hover': 'rgba(0, 0, 0, 0.2)',
+  '--hover-fill': 'rgba(0, 0, 0, 0.2)',
+  '--hover-outline': '#111111',
   '--bg-modal': 'rgba(0, 0, 0, 0.45)',
   '--bg-panel': '#ffffff',
   '--bg-sidebar': '#ebebeb',
@@ -399,6 +437,16 @@ const LIGHT = {
   '--section-magenta': '#9c2c90',
   '--section-yellow-bg': '#f6f0d6',
   '--section-yellow': '#7f6200',
+  // The four corners' colours carry their own ink (white on the realms, dark on the bands), never
+  // the page's, so they read the same on a light page as on a dark one.
+  '--realm-life': 'same',
+  '--realm-system': 'same',
+  '--realm-play': 'same',
+  '--realm-society': 'same',
+  '--realm-chat': 'same',
+  '--realm-clock': 'same',
+  '--realm-door': 'same',
+  '--realm-ink': 'same',
   // The Maps page's space is black in both themes (it is space; the line that
   // defines --map-space says so with theme-exempt), and its symbols sit on it,
   // so all of them keep their dark-theme colours.

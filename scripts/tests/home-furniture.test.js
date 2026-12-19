@@ -121,7 +121,8 @@ test("the reader reads the overrides, the instances and the arrays, comments and
     ["wardrobe_1", "tank_1", "ball_1", "rug_1", "ghost_1", "bed_0", "bed_1", "bed_2", "bed_3", "bed_4", "bed_5"]
   );
   const w = h.placements[0];
-  assert.deepStrictEqual([w.machine, w.offset, w.rotation, w.zone], ["wardrobe", [10, 3, 20], 90, "home"]);
+  assert.deepStrictEqual([w.machine, w.offset, w.rotation, w.zone, w.room], ["wardrobe", [10, 3, 20], 90, "home", "room-a"]);
+  assert.strictEqual(h.placements.find((p) => p.id === "bed_4").room, "room-b", "an array cell keeps its array's room");
   // MachineHome::all_instances: row r, column c at origin + (c * spacing.0, 0, r * spacing.1).
   assert.deepStrictEqual(h.placements.find((p) => p.id === "bed_4").offset, [32.5, 0, 53]);
 });
@@ -188,23 +189,80 @@ test("a straight walk's clearance is exact: through a piece 0, past its face the
   near(HF.clearance(w, [10.8, 19.4]), 0.5, "a placement 0.5 m east of the corner");
 });
 
-test("the real homestead's furniture reads, the pieces the storeys route keeps clear of among it", () => {
-  const h = HF.readShippedHome(path.join(__dirname, "..", ".."));
+// THE DEFAULT HOUSEHOLD (2026-12-18): `readShippedHome` reads the household a new player is given,
+// the default start's first, on that start's design, from data/homes/starts.ron, the file the game
+// reads it from. Until then it named the acre's family home (home.ron) itself, and when the ship
+// generator's one start put the one-person cell's household on a 21 x 34 m homestead, home.ron's
+// rows measured from the new design's trunk landed out in the grass and past the cell's edge.
+test("the default start is read as the game reads it: its design, its first household", () => {
+  const STARTS = `// starts (a comment with (brackets) and "default: \\"x\\"" in it)
+(
+    default: "flat",
+    starts: [
+        (id: "bunk", name: "Bunk (a bed)", design: "bunk", households: [(id: "solo", name: "Just you", machines: "bunk.ron")]),
+        (
+            id: "flat",
+            name: "Flat",
+            sentence: "Two rooms (and a balcony), machines: \\"none\\".",
+            design: "flat_design",
+            households: [
+                (id: "family", name: "A family of three", machines: "flat_family.ron"),
+                (id: "solo", name: "Just you", machines: "flat_solo.ron"),
+            ],
+        ),
+    ],
+)
+`;
+  assert.deepStrictEqual(HF.readDefaultStart(STARTS), { id: "flat", design: "flat_design", machines: "flat_family.ron" }, "the default, not the first start; its first household");
+  assert.strictEqual(HF.readDefaultStart(STARTS.replace('default: "flat"', 'default: "loft"')), null, "a default no start has");
+  const read = [];
+  const files = { "starts.ron": STARTS, "catalog.ron": "(machines: {}, furniture: {})", "flat_family.ron": "(instances: [(id: \"a_1\", machine: \"a\", room: \"r\", offset: (1.0, 0.0, 2.0), rotation: 0.0, zone: \"home\")])", "flat_design.ron": '(kind: "flat_design", door: (0.0, 1.0), trunk: (3.0, 4.0), body: ())' };
+  const h = HF.readShippedHome("R", (p) => {
+    read.push(path.basename(p));
+    return files[path.basename(p)];
+  });
+  assert.deepStrictEqual(read, ["starts.ron", "flat_family.ron", "catalog.ron", "flat_design.ron"], "the default start names the files read");
+  assert.deepStrictEqual([h.placements[0].offset, h.placements[0].room], [[4, 0, 6], "r"], "the row measured back from the start design's trunk, its room kept");
+});
+
+// THE REAL HOME: the default start's household (since 2026-12-18 the one-person cell's,
+// data/machines/home_cell.ron, on the homestead of data/homes/shipped/homestead.ron). Every row's
+// machine is in the catalog, and every piece, measured back from the design's trunk, stands inside
+// the room its row names (the design's zone of that id): a reader that dropped the trunk, a trunk
+// read from another design, or a household laid out for another home puts pieces outside their
+// rooms. Until 2026-12-18 this checked the acre's shelf_6 against the bedroom's skirting upstairs
+// and wardrobe_3 upstairs; both went with the acre. Seen red 2026-12-18 two ways: with the acre's
+// household (home.ron) on the cell's design, the old default, every piece names a room the cell does
+// not have (the first, 'shelf_1: its room "room-entry" is not a zone of homestead'); and with the
+// cell's household read without the trunk added back, all 59 pieces stand outside their rooms (the
+// first, bed_1, outside room-living).
+test("the real homestead's furniture reads: the default start's household, each piece inside the room its row names", () => {
+  const repo = path.join(__dirname, "..", "..");
+  const start = HF.readDefaultStart(fs.readFileSync(path.join(repo, "data", "homes", "starts.ron"), "utf8"));
+  assert.ok(start && start.design && start.machines, "data/homes/starts.ron names a default start with a design and a household");
+  const h = HF.readShippedHome(repo);
+  assert.deepStrictEqual(h, HF.readShippedHome(repo, undefined, start.machines, start.design), `the default is ${start.machines} on ${start.design}`);
   const fps = HF.footprints(h);
-  assert.ok(Object.keys(h.catalog).length > 100 && fps.length > 250, `${Object.keys(h.catalog).length} catalog entries, ${fps.length} pieces`);
+  assert.ok(Object.keys(h.catalog).length > 100 && fps.length > 0, `${Object.keys(h.catalog).length} catalog entries, ${fps.length} pieces`);
   assert.strictEqual(fps.length, h.placements.length, "every placement's machine is in the catalog");
-  const shelf = fps.find((f) => f.id === "shelf_6");
-  assert.ok(shelf, "shelf_6, against the bedroom's east wall");
-  // A 0.9 x 0.56 shelf turned 90 degrees at (41.652, 34.0): x 41.372 to 41.932, z 33.55 to 34.45,
-  // flush against the bedroom's skirting, whose face stands 18 mm off the wall's at 41.95 (a
-  // torus_145 skirting, data/blueprints/room_finishes.ron; 2026-11-15). Until 2026-11-14 it stood
-  // at (41.75, 36.6), 0.08 m into the wall (crates/humanity-ship/src/furniture_fit_tests.rs); moved
-  // flush to (41.652, 36.55), it still stood in the bedroom door's clear zone, so on 2026-11-15 it
-  // moved 2.55 m south along the wall, between the standing mirror and the door to the dressing
-  // room (crates/humanity-ship/src/doorway_tests.rs).
-  near(HF.distance(shelf, 41.372, 34.0), 0, "its west face");
-  near(HF.distance(shelf, 41.932, 34.0), 0, "its east face, on the skirting's face");
-  near(HF.distance(shelf, 41.652, 34.45), 0, "its south face");
-  const wardrobe = fps.find((f) => f.id === "wardrobe_3");
-  assert.ok(wardrobe && HF.stopsBody(wardrobe, 3, 1.7, 0.4), "wardrobe_3 stands upstairs, in the dressing room against U7");
+  const design = require("../draw-homes.js").parseRon(fs.readFileSync(path.join(repo, "data", "homes", "shipped", `${start.design}.ron`), "utf8"));
+  const zones = Object.fromEntries(design.body.zones.map((z) => [z.id, z]));
+  // The rows in the home pod under the plot (zone "home-pod", 2026-12-18: home-grid.md section 3)
+  // are measured from the pod's corner, inside data/ship/home_pod.ron's areas.
+  const pod = require("../draw-homes.js").parseRon(fs.readFileSync(path.join(repo, "data", "ship", "home_pod.ron"), "utf8"));
+  const podZones = Object.fromEntries(pod.body.zones.map((z) => [z.id, z]));
+  const inPod = new Set(h.placements.filter((p) => p.zone === "home-pod").map((p) => p.id));
+  assert.ok(inPod.size > 0, `${start.machines} furnishes the home pod`);
+  const outside = [];
+  for (const f of fps) {
+    const z = (inPod.has(f.id) ? podZones : zones)[f.room];
+    if (!z) {
+      outside.push(`${f.id}: its room "${f.room}" is not a zone of ${inPod.has(f.id) ? "the home pod" : start.design}`);
+      continue;
+    }
+    const [x0, z0, x1, z1] = [z.origin[0], z.origin[2], z.origin[0] + z.size[0], z.origin[2] + z.size[2]];
+    const off = HF.corners(f).find(([x, zz]) => x < x0 - 1e-6 || x > x1 + 1e-6 || zz < z0 - 1e-6 || zz > z1 + 1e-6);
+    if (off) outside.push(`${f.id}: its corner (${off.map((v) => v.toFixed(2)).join(", ")}) is outside ${f.room} (x ${x0} to ${x1}, z ${z0} to ${z1})`);
+  }
+  assert.deepStrictEqual(outside, [], `every piece of ${start.machines} inside its room`);
 });

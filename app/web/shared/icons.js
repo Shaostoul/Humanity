@@ -38,6 +38,9 @@
     // Crown, marks a group the current user created/owns (vs joined).
     crown: '<path d="M8,34 L11,16 L19,26 L24,12 L29,26 L37,16 L40,34 Z"/><line x1="8" y1="40" x2="40" y2="40"/>',
     home: '<polyline points="6,24 24,6 42,24"/><polyline points="10,22 10,42 38,42 38,22"/><rect x="18" y="28" width="12" height="14" rx="1"/>',
+    // The door into the world on Play's band (the desktop's widgets/icons.rs `paint_door`): a
+    // doorway, its door swung open toward you, an arrow going in.
+    door: '<polyline points="14,45 14,3 34,3 34,45"/><path d="M34,3 L45,8 L45,47 L34,45 Z" fill="currentColor"/><line x1="2" y1="26" x2="26" y2="26"/><polyline points="19,19 26,26 19,33"/>',
     inventory: '<rect x="10" y="16" width="28" height="26" rx="3"/><path d="M16,16 V10 A8,8 0 0 1 32,10 V16"/><rect x="16" y="24" width="16" height="8" rx="1"/><line x1="24" y1="26" x2="24" y2="30"/>',
     tasklist: '<rect x="8" y="6" width="32" height="38" rx="3"/><path d="M18,6 V4 A6,6 0 0 1 30,4 V6"/><polyline points="14,18 17,21 22,16"/><line x1="26" y1="19" x2="36" y2="19"/><polyline points="14,28 17,31 22,26"/><line x1="26" y1="29" x2="36" y2="29"/><line x1="14" y1="38" x2="22" y2="38"/><line x1="26" y1="38" x2="34" y2="38"/>',
     calendar: '<rect x="6" y="8" width="36" height="36" rx="3"/><line x1="6" y1="18" x2="42" y2="18"/><line x1="16" y1="8" x2="16" y2="4"/><line x1="32" y1="8" x2="32" y2="4"/><line x1="18" y1="18" x2="18" y2="44"/><line x1="30" y1="18" x2="30" y2="44"/><line x1="6" y1="28" x2="42" y2="28"/><line x1="6" y1="36" x2="42" y2="36"/>',

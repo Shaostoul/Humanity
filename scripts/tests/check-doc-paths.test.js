@@ -40,6 +40,31 @@ test('a doc naming a file that is not there fails, naming the line and the path'
   assert.match(r.out, /line 2: src\/gui\/gone\.rs/);
 });
 
+// 2026-12-17: this PC said 0 missing paths where Linux CI found two. A Windows checkout writes
+// .gitignore with CRLF (core.autocrlf), git reads each "\r\n" blank line as an empty pattern, and
+// an empty pattern matches every path that ends in a slash, so asking the folder form `x/` called
+// every missing path ignored. The CRLF file is written here by hand, so the test fails the old
+// script on Linux as well as on Windows.
+test('a CRLF .gitignore with blank lines still lets a missing path fail, and an ignored folder pass', () => {
+  const root = checkout('See `tools/list` and `scripts/gone.sh`; the relay keeps `data/held`.\n');
+  fs.writeFileSync(path.join(root, '.gitignore'), '# run-time files\r\n\r\ndata/relay.db\r\n\r\ndata/held/\r\n');
+  const r = run(root);
+  assert.strictEqual(r.code, 1, r.out);
+  assert.match(r.out, /docs\/user\/guide\.md: 2 paths/);
+  assert.match(r.out, /line 1: tools\/list\n/);
+  assert.match(r.out, /line 1: scripts\/gone\.sh/);
+});
+
+// Windows and macOS find `src/Gui/mod.rs` when the file is `src/gui/mod.rs`, and their git ignores
+// case; Linux does neither, so the path has to fail everywhere.
+test('a path whose case differs from the file fails, as it does on Linux', () => {
+  const r = run(checkout('See `src/Gui/mod.rs` and `data/Relay.db`.\n'));
+  assert.strictEqual(r.code, 1, r.out);
+  assert.match(r.out, /2 paths/);
+  assert.match(r.out, /src\/Gui\/mod\.rs/);
+  assert.match(r.out, /data\/Relay\.db/);
+});
+
 test('real files, modules, symbols, line numbers and patterns pass', () => {
   const r = run(checkout('`src/gui/mod.rs`, `src/gui` and `src/gui/mod.rs::draw`, `src/gui/mod.rs:12`, `src/gui/*.rs`, `src/NAME/mod.rs`, `web/pages/X.html`, `src/gui/your_page.rs`.\n'));
   assert.strictEqual(r.code, 0, r.out);

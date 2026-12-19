@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+// PARKED (2026-12-18). Its legs aboard walk the two-storey homestead of the 55 x 89 m acre, which
+// went with the seed ship on the operator's yes of 2026-12-18 ("Yes, delete them"), so after the
+// freshness gate the rig refuses with scripts/lib/falls-judge.js PARKED and boots nothing, until
+// the ring has a home to stage them in (that file's note says what re-staging needs; the planet
+// legs need none of it). --dry-verdict still judges a saved run. What follows is the rig as staged.
+//
 // verify-falls: proves in the RUNNING game that falls hurt the player the way the code and
 // data/medical/falls.ron say (2026-10-20, `just verify-falls`).
 //
@@ -385,6 +391,18 @@ if (DRY) {
   if (run.other_build) console.log(otherBuildNotice(run.other_build));
   const result = printVerdict(run, "DRY VERDICT (nothing was booted): ");
   process.exit(result.ok ? 0 : 2);
+}
+
+// ── PARKED (2026-12-18) ──────────────────────────────────────────────────────────────────────────
+// The acre its legs aboard were staged in went with the seed ship, and the rig waits to be
+// re-staged on the generated ring (scripts/lib/falls-judge.js, its note and PARKED). The freshness
+// gate first, so an exe that is not this tree's build is refused for that
+// (scripts/tests/rig-boot.test.js), then the sentence, before the machine is planned or waited for,
+// since nothing will boot.
+if (FJ.PARKED) {
+  if (!fs.existsSync(EXE)) refuse([`ERROR: exe not found: ${EXE}`, "  build one first: cargo build --features native --release"]);
+  if (runFreshGate(EXE, args, { cwd: REPO }).status !== 0) refuse(["verify-falls: REFUSED - see the freshness failure above. Nothing was booted."]);
+  refuse([FJ.PARKED]);
 }
 
 // ── refusals, before anything is touched ─────────────────────────────────────────────────────────

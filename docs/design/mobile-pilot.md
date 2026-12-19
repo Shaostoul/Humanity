@@ -127,7 +127,7 @@ Ranked by how much each stops a person using it as their everyday chat.
   starts a foreground service that keeps the connection open (`android/java/.../ChatService.java`,
   `src/notifications/stay_connected.rs`, the notices in `android/java/.../Notices.java`). The same
   notice rules as the desktop (`src/notifications/decide.rs`). The website has Web Push
-  (`web/shared/sw.js`, `src/relay/push_send.rs`); the server pushes only to a person with no socket
+  (`web/sw.js`, `src/relay/push_send.rs`); the server pushes only to a person with no socket
   open. Built 2026-11-20, "waiting on the phone" (now: the operator's phone received notices with
   it on, 2026-12-01).
 - **Missing (2026-11-30).** It is OFF by default and the first run does not offer it (the setting

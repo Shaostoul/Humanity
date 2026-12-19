@@ -31,7 +31,7 @@ use crate::gui::GuiState;
 const DOOR_ID: &str = "nav_door";
 
 /// The door's band: wide enough for the door's square to stand inside its slant
-/// (corners.rs `icon_band_width`, the bell's too), along the outside of the bottom-left corner's
+/// (corners.rs `icon_band_width`, the chat button's too), along the outside of the bottom-left corner's
 /// `section`.
 pub fn band(ctx: &egui::Context, theme: &Theme, section: &[Pos2; 4]) -> [Pos2; 4] {
     corners::sliver(section, Corner::BottomLeft, corners::icon_band_width(ctx, theme))

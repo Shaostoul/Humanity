@@ -10,7 +10,7 @@
 //! forward. [`pump`] takes them each frame or so and acts:
 //!
 //! - **A notice's tap** ([`Arrival::Notice`]) opens its conversation the way the bell's list does
-//!   (`gui/notice_panel.rs` `open_entry`), and only on a server already saved here: a notice's
+//!   (`gui/pages/chat/notices.rs` `open_entry`), and only on a server already saved here: a notice's
 //!   place never adds a server or dials one. It waits until the app is ready (first run done, the
 //!   identity unlocked), so a tap that started the app opens the conversation once the person has
 //!   typed their passphrase.
@@ -385,7 +385,7 @@ fn handle(state: &mut GuiState, link: &Link) {
 /// Open a notice's conversation, on a server already saved here (`open_entry` refuses any other).
 fn open(state: &mut GuiState, place: &Place) {
     log::info!("links: a notice's tap opens its conversation");
-    crate::gui::notice_panel::open_entry(state, &place.entry());
+    crate::gui::pages::chat::notices::open_entry(state, &place.entry());
 }
 
 /// Every frame (engine/frame_ui_run.rs): on Android, take what arrived when the window has just

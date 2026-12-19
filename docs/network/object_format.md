@@ -71,18 +71,16 @@ Objects are encoded as a CBOR map with these fields (matches `Object` in
 - created_at: optional integer (informational only)
 - references: array of text (object_id strings)
 - payload_schema_version: integer
-- payload_encoding: text, one of the two below; any other is refused
-  - "cbor_canonical_v1" for plaintext payload
-  - "xchacha20poly1305_v1" for ciphertext payload (defined for object-level encryption,
-    which no app writes today; group messages instead use their own AES-256-GCM
-    epoch-key scheme within the plaintext payload, see p2p-groups.md)
+- payload_encoding: text, "cbor_canonical_v1"; any other is refused. (The label
+  "xchacha20poly1305_v1", defined for an object-level encryption no app ever wrote, was
+  retired 2026-12-17, GitHub issue 8: what is private is sealed inside a plaintext payload,
+  as group messages are with their AES-256-GCM epoch-key scheme, see p2p-groups.md.)
 - payload: bytes
   - when payload_encoding is cbor_canonical_v1: EXACTLY the canonical CBOR encoding of
     what it holds (no repeated key, keys in canonical order, shortest integers and
     lengths, no indefinite length, no float, no tag, nothing left over: the rules in
     [canonical_cbor_rules.md](../reference/canonical_cbor_rules.md)). A number with a
     fraction (a price, a coordinate) is decimal text, never a float.
-  - ciphertext bytes when payload_encoding is xchacha20poly1305_v1, opaque to every reader
 - signature: bytes (3309-byte Dilithium3 signature)
 
 ## Canonical bytes for hashing and signing

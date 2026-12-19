@@ -1,9 +1,10 @@
 //! The one-row top bar (docs/design/navigation-redesign.md sections 2 and 3, rung 3, 2026-11-30),
 //! from the operator's words on his phone: "We'll have like the hamburger icon followed by the text
 //! "menu" ... then we can do the breadcrumb after with the H icon, parent page, sub page ... Then top
-//! right we'll have a notification bell icon".
+//! right we'll have a notification bell icon". (Since 2026-12-18 the bell is the chat button, which
+//! opens the chat; the notices are a place in the chat's list: gui/chat_box.rs.)
 //!
-//! `[Back][Forward]  [= Menu]  H · Parent · Page ......................... [Bell]`
+//! `[Back][Forward]  [= Menu]  H · Parent · Page ......................... [Chat]`
 //!
 //! - **Back and Forward** at the far left, the same buttons as the two rows' (escape_menu.rs).
 //! - **The Menu button**: the three-line icon and the word Menu (as "How buttons show" says: icon and
@@ -14,15 +15,15 @@
 //!   chosen separator between them, decorative and never a Tab stop. When it does not fit, the parent
 //!   becomes a "..." button that opens the Menu (whose header shows the whole path), then the "..."
 //!   goes too, then the page's name is cut with an ellipsis; the H always stays.
-//! - **The bell** is gui/notice_panel.rs's, at the window's right edge (no help button with this bar:
-//!   help is the Menu's Help chapter). The bar keeps its corner free.
+//! - **The chat button** is gui/chat_box.rs's, at the window's right edge (no help button with this
+//!   bar: help is the Menu's Help chapter). The bar keeps its corner free.
 //! - **With the four corners** (corners.rs, docs/design/navigation-redesign.md 13.8 rung 1) the bar
-//!   runs between the top two corners (the bell is in the bottom bar then), the line under it takes
+//!   runs between the top two corners (the chat button is in the bottom bar then), the line under it takes
 //!   the colour of the realm you are in, and on a realm's table of contents (the Menu page holding
 //!   one realm) the path ends in the realm's name. The clock stands just after the breadcrumb (on
 //!   the band outside Life's slanted end, clock.rs, 13.14), the WIP badge before System's corner.
 //!
-//! Tab order: Back, Forward, Menu, the breadcrumb's buttons, the bell (a11y_tests.rs walks it).
+//! Tab order: Back, Forward, Menu, the breadcrumb's buttons, the chat button (a11y_tests.rs walks it).
 //! Sizes are theme tokens: the row is `nav_primary_height`, a finger (the theme's `touch_target`)
 //! on a phone, and every button in it at least a finger wide there. COST: one row of at most six
 //! pieces laid out on frames the app draws anyway; the menu file is read once (navigation.rs).
@@ -48,8 +49,8 @@ const CRUMB_PAD: f32 = 6.0;
 const SEP_PAD: f32 = 4.0;
 /// Between an icon and its word.
 const ICON_GAP: f32 = 6.0;
-/// The room kept between the breadcrumb and the bell.
-const BELL_ROOM: f32 = 8.0;
+/// The room kept between the breadcrumb and the chat button.
+const BUTTON_ROOM: f32 = 8.0;
 
 /// Draw the bar (escape_menu.rs `draw_nav_bar` calls it when [`em::menu_bar`] says so). With the
 /// corners, returns where the top-left corner's section ends, just after the breadcrumb: the page's
@@ -105,11 +106,17 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> Option<
                 // Clear of the top-right corner's section and its WIP badge, with room for the
                 // top-left section's own slanted end (the bar's height) and the clock's band on it
                 // (13.14) after the breadcrumb.
+                // On a narrow window the clock gives way first: it shows only when the whole path
+                // fits beside it, so it never costs the path a word (at 800 wide it left the page's
+                // own name 12 points, seen 2026-12-17; clock.rs `fits`).
                 let bar = em::primary_height(ctx, theme);
+                let start = super::corners::top_right_start(ctx, theme, &menu);
                 let clock = if menu.realms.iter().any(|r| r.corner == crate::gui::navigation::Corner::TopLeft) { super::clock::width(ctx, theme) } else { 0.0 };
-                (super::corners::top_right_start(ctx, theme, &menu) - bar - clock - 2.0 * GAP).min(full.right())
+                let with_clock = start - bar - clock - 2.0 * GAP;
+                let whole = path_width(ui, theme, state.shell.nav.display, &path, &sep, bh);
+                (if with_clock >= x + whole { with_clock } else { start - bar - 2.0 * GAP }).min(full.right())
             } else {
-                full.right() - em::corner_size(ctx, theme) - BELL_ROOM
+                full.right() - em::corner_size(ctx, theme) - BUTTON_ROOM
             };
             let end = breadcrumb(ui, theme, state, &path, &sep, x, right.max(x), top, bh);
             if let Some(under) = under {
@@ -120,7 +127,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> Option<
                 for (corner, section) in painted {
                     match corner {
                         // The clock on the band outside Life's slanted end, just after the breadcrumb.
-                        crate::gui::navigation::Corner::TopLeft => super::clock::draw(ui, theme, state, &super::clock::band(ctx, theme, &section)),
+                        crate::gui::navigation::Corner::TopLeft if super::clock::fits(ctx, theme, &menu, end + GAP) => {
+                            super::clock::draw(ui, theme, state, &super::clock::band(ctx, theme, &section));
+                        }
                         // The WIP badge on the band outside System's slanted end.
                         crate::gui::navigation::Corner::TopRight if super::wip_badge::shown() => {
                             super::wip_badge::draw(ui, theme, state, &super::wip_badge::band(ctx, theme, &section));
@@ -154,11 +163,13 @@ fn menu_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, at: Pos2,
     if super::take_return_focus(ui.ctx()) {
         resp.request_focus();
     }
-    let fill = if resp.hovered() { theme.bg_tertiary() } else { theme.bg_secondary() };
+    let fill = if resp.hovered() { theme.hover_over(theme.bg_secondary()) } else { theme.bg_secondary() };
     let p = ui.painter();
     p.rect_filled(r, CornerRadius::same(6), fill);
-    // The border: the accent (rung 4 gives it the shared, quantised colour cycle).
-    p.rect_stroke(r, CornerRadius::same(6), Stroke::new(theme.nav_active_border_width, theme.accent()), StrokeKind::Inside);
+    // The border: the accent (rung 4 gives it the shared, quantised colour cycle); the hover
+    // outline under the pointer.
+    let edge = if resp.hovered() { theme.hover_stroke() } else { Stroke::new(theme.nav_active_border_width, theme.accent()) };
+    p.rect_stroke(r, CornerRadius::same(6), edge, StrokeKind::Inside);
     let ink = theme.text_strong();
     let mut cx = r.left() + PAD;
     if mode.show_icon() {
@@ -232,6 +243,31 @@ fn crumb_w(ui: &egui::Ui, theme: &Theme, mode: NavDisplayMode, c: &Crumb, bh: f3
     CRUMB_PAD + i + text_w(ui, crumb_words(c), theme.font_size_body) + CRUMB_PAD
 }
 
+/// Each level's width as the breadcrumb lays it out: its natural width, a button's least width for
+/// every level but the page on screen (which is not a button).
+fn level_widths(ui: &egui::Ui, theme: &Theme, mode: NavDisplayMode, path: &[Crumb], bh: f32) -> Vec<f32> {
+    let least = em::least_width(ui.ctx());
+    let last = path.len().saturating_sub(1);
+    path.iter()
+        .enumerate()
+        .map(|(i, c)| {
+            let w = crumb_w(ui, theme, mode, c, bh);
+            // A button is at least a finger wide on a phone; the page on screen is not a button.
+            if i == last { w } else { w.max(least) }
+        })
+        .collect()
+}
+
+/// A separator's width between two levels.
+fn sep_width(ui: &egui::Ui, theme: &Theme, sep: &str) -> f32 {
+    text_w(ui, sep, theme.font_size_body) + 2.0 * SEP_PAD
+}
+
+/// The whole path's width, nothing folded or cut.
+fn path_width(ui: &egui::Ui, theme: &Theme, mode: NavDisplayMode, path: &[Crumb], sep: &str, bh: f32) -> f32 {
+    level_widths(ui, theme, mode, path, bh).iter().sum::<f32>() + sep_width(ui, theme, sep) * path.len().saturating_sub(1) as f32
+}
+
 /// The pieces the breadcrumb draws, in order, with their widths, after fitting (module docs).
 #[derive(Debug, Clone, PartialEq)]
 enum Piece {
@@ -291,17 +327,9 @@ fn breadcrumb(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, path: &[Cr
     let mode = state.shell.nav.display;
     let least = em::least_width(ui.ctx());
     let last = path.len() - 1;
-    let widths: Vec<f32> = path
-        .iter()
-        .enumerate()
-        .map(|(i, c)| {
-            let w = crumb_w(ui, theme, mode, c, bh);
-            // A button is at least a finger wide on a phone; the page on screen is not a button.
-            if i == last { w } else { w.max(least) }
-        })
-        .collect();
+    let widths = level_widths(ui, theme, mode, path, bh);
     let parent = path.iter().position(|c| c.role == Role::Parent);
-    let sep_w = text_w(ui, sep, theme.font_size_body) + 2.0 * SEP_PAD;
+    let sep_w = sep_width(ui, theme, sep);
     let ell_w = (CRUMB_PAD + text_w(ui, "\u{2026}", theme.font_size_body) + CRUMB_PAD).max(least).max(bh * 0.75);
     let pieces = fit(&widths, parent, sep_w, ell_w, right - x0);
     let rows = em::rows_height(ui.ctx(), theme);
@@ -356,10 +384,14 @@ fn breadcrumb(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, path: &[Cr
     x
 }
 
-/// A breadcrumb button's face: the rows' quiet fill, lighter under the pointer.
+/// A breadcrumb button's face: the rows' quiet fill; under the pointer, the hover tokens' fill over
+/// it and their outline round it.
 fn paint_button(ui: &egui::Ui, theme: &Theme, r: Rect, hovered: bool) {
-    let fill = if hovered { theme.bg_tertiary() } else { theme.bg_secondary() };
+    let fill = if hovered { theme.hover_over(theme.bg_secondary()) } else { theme.bg_secondary() };
     ui.painter().rect_filled(r, CornerRadius::same(6), fill);
+    if hovered {
+        ui.painter().rect_stroke(r, CornerRadius::same(6), theme.hover_stroke(), StrokeKind::Inside);
+    }
 }
 
 /// A level's icon and words in `r`; `cut` when its words do not all fit (they end in an ellipsis).

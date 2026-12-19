@@ -189,7 +189,9 @@ fn toggle_button(ui: &mut egui::Ui, theme: &Theme, label: &str, on: bool, help: 
     ui.add(
         egui::Button::new(RichText::new(label).size(theme.font_size_small).color(colour))
             .fill(theme.bg_card())
-            .stroke(Stroke::new(0.8_f32, if on { theme.info() } else { theme.border() })),
+            .stroke(Stroke::new(0.8_f32, if on { theme.info() } else { theme.border() }))
+            // A finger's square at the least on a phone (a short word like "Belts" was 43 points wide).
+            .min_size(crate::gui::widgets::touch::min(ui)),
     )
     .on_hover_text(help)
 }

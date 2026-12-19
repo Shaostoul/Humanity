@@ -179,7 +179,7 @@ files is watched and read again while the app runs. The full table, with the cod
 
 | Kind of file | When the change shows |
 |---|---|
-| `data/keybinds.toml` (and your own key file), `data/planets/*.ron`, `data/plants_visual.ron`, `data/blueprints/hull_profile.ron`, `data/gui/navigation.json`, `data/social/sites.json`, anything under `data/characters/`, and `data/game.csv`'s gravity and walking-speed rows | live, usually within a frame (the gates in `src/engine/hot_reload_gates.rs`) |
+| `data/keybinds.toml` (and your own key file), `data/planets/*.ron`, `data/plants_visual.ron`, `data/blueprints/hull_profile.ron` (removed), `data/gui/navigation.json`, `data/social/sites.json`, anything under `data/characters/`, and `data/game.csv`'s gravity and walking-speed rows | live, usually within a frame (the gates in `src/engine/hot_reload_gates.rs`) |
 | The PBR shader's parts, `assets/shaders/pbr/*.wgsl` | live, rebuilt about once a second; every other shader is compiled into the exe |
 | `assets/emoji/`, `assets/icons/brands/` | live, each through a watcher of its own |
 | The game's registries (`items.csv`, `recipes.csv`, `plants.csv`, skills, creatures, kits and the rest) | read at start and at the first entry into the world only: restart |

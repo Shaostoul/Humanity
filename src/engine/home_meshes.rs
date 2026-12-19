@@ -322,39 +322,6 @@ fn roof_frame_rgba() -> [f32; 4] {
     [c[0], c[1], c[2], 1.0]
 }
 
-/// Regenerate + upload the HULL WRAP (ship-superstructure increment D): the generated
-/// exterior shell around the zone cluster, lofted from data/blueprints/hull_profile.ron
-/// (embedded fallback) with cutouts over glass roofs + glass corridor lids. Called wherever
-/// the ship structure rebuilds (load_world + rebuild_homestead), so adding/moving a zone
-/// grows the hull next frame. Reuses the prior mesh/material slot in place (the v0.531
-/// no-leak discipline: a per-frame editor drag must not orphan GPU buffers), and an emptied
-/// hull gives its slot to the home's spares (`assign_slots`). Purely visual: no collision is
-/// registered for the hull.
-pub(crate) fn rebuild_hull(state: &mut EngineState) {
-    // Lazy profile load (disk first, embedded fallback). Cached until the
-    // hot-reload poll sees hull_profile.ron change, which clears the cache
-    // and calls back in here (v0.770) - silhouette tuning without relaunch.
-    if state.hull_profile.is_none() {
-        state.hull_profile = humanity_ship::hull::HullProfile::load(&state.data_dir);
-    }
-    let meshes = match (state.gui_state.build.ship_structure.as_ref(), state.hull_profile.as_ref()) {
-        (Some(ship), Some(profile)) => humanity_ship::hull::generate_hull(ship, profile),
-        // No ship (legacy fibonacci layout) or no parseable profile: no hull.
-        _ => humanity_ship::hull::HullMeshes::default(),
-    };
-    let prior: Vec<Slot> = state.homestead_hull.into_iter().collect();
-    let need = usize::from(!meshes.plating.0.is_empty());
-    let renderer = &mut gpu!(state).renderer;
-    let (slots, idle) = assign_slots(&mut state.home_draw.spare, vec![(prior, need)], || new_slot(renderer));
-    for s in idle {
-        park_slot(&mut gpu!(state).renderer, s);
-    }
-    // Hull plating colors from the same wall-material palette as zone shells, so the
-    // profile's `material` id means the same thing everywhere.
-    let mat_id = state.hull_profile.as_ref().map_or(1, |p| p.material);
-    let color = humanity_ship::home_structure::HomeStructure::material_color(mat_id);
-    state.homestead_hull = fill_one(&mut gpu!(state).renderer, &slots[0], &meshes.plating, (color, 0.35, 0.55, mat_id as f32, 0.0));
-}
 
 /// Regenerate the homestead meshes from the live layout (the construction editor's apply).
 /// Also refreshes room lights + the sealed-volume bounds, since a height/wall edit changes
@@ -432,10 +399,7 @@ pub(crate) fn rebuild_homestead(state: &mut EngineState) {
     // Room GI follows the rooms (engine/room_gi.rs; a no-op when they did not change).
     crate::engine::room_gi::rooms_changed(state, &room_info);
     parts.part("cpu.home_rebuild.room_gi");
-    // The hull wrap follows the structure (increment D): a zone add/move/resize or a roof
-    // material change regrows the exterior shell in the same rebuild.
-    rebuild_hull(state);
-    parts.part("cpu.home_rebuild.hull");
+
     // Refresh lights + sealed bounds from the new room_info (height edits move them).
     let auto_lights = auto_room_lights(state.gui_state.build.ship_structure.as_ref(), room_info.iter().map(|r| (r.center, r.dimensions)));
     // v0.571: placed lights (across ALL zones, v0.754) override the auto synthesis (empty -> auto).

@@ -78,6 +78,8 @@ The worktree itself goes at the next `just clean-worktrees` (orchestrator, once 
 the session is merged or abandoned; `--dry-run` first shows each verdict and its reason).
 
 Record it: FEATURES.md for a new feature, BUGS.md for a fix, PRIORITIES.md if scope moved, a
-`recent_decisions` entry for a significant choice. Releases are batched (the `release` skill).
-After a wave of parallel agents has merged, run a critic over the batch: systems built side by
-side disagree at the seams.
+`recent_decisions` entry for a significant choice. In the merge commit itself, add an entry to
+`docs/ai/docs-to-update.md` for the docs the change left out of date (the agent's report should
+name them): the cloud project updates them (operator, 2026-12-18). Releases are batched (the
+`release` skill). After a wave of parallel agents has merged, run a critic over the batch: systems
+built side by side disagree at the seams.

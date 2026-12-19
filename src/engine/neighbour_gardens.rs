@@ -336,15 +336,17 @@ mod tests {
     /// grow machines whose medium has plots on the ground (a medium id ending in "_bed", not
     /// stacked), each where the game places it in the design. No shipped design kind has a machines
     /// file of its own name with a soil bed since the draft homes went (2026-12-11), so the homestead's
-    /// family machines (data/machines/home.ron, five grow beds and an oilseed bed) stand in a scratch
-    /// data folder as machines/homestead.ron; the cabin's own file, which holds no bed, gives none.
+    /// household (data/machines/home_cell.ron since 2026-12-18, its greenhouses' grow beds; the
+    /// acre's family file home.ron before) stands in a scratch data folder as machines/homestead.ron;
+    /// with no file of its name (the repo's data/, where there is none) a kind gives none. (The
+    /// cabin's own file, which held no bed, gave none until it went on 2026-12-18.)
     #[test]
     fn a_design_s_soil_beds_are_its_garden() {
         let media = humanity_systems::grow_machines::load_grow_media(&data());
         let design = humanity_ship::ship_structure::HomeDesign::built_in_ref("homestead").unwrap();
         let scratch = humanity_core::test_temp::dir("neighbour_garden_beds");
         std::fs::create_dir_all(scratch.join("machines")).unwrap();
-        std::fs::copy(data().join("machines").join("home.ron"), scratch.join("machines").join("homestead.ron")).unwrap();
+        std::fs::copy(data().join("machines").join("home_cell.ron"), scratch.join("machines").join("homestead.ron")).unwrap();
         let beds = design_beds(&scratch, "homestead", design, &media);
         assert!(!beds.is_empty(), "the homestead's soil beds are read");
         for b in &beds {
@@ -353,8 +355,8 @@ mod tests {
             let (w, d) = (design.body.width, design.body.depth);
             assert!(b.pos.x > 0.0 && b.pos.x < w && b.pos.z > 0.0 && b.pos.z < d, "{} stands inside the design: {:?}", b.machine, b.pos);
         }
-        let cabin = humanity_ship::ship_structure::HomeDesign::built_in_ref("cabin").unwrap();
-        assert!(design_beds(&data(), "cabin", cabin, &media).is_empty(), "the cabin has no soil bed");
+        assert!(!data().join("machines").join("homestead.ron").exists(), "the repo has no machines file of the kind's name");
+        assert!(design_beds(&data(), "homestead", design, &media).is_empty(), "with no file of its name, a kind has no soil bed");
     }
 
     /// A NEIGHBOUR'S BED DRAWS (2026-11-14). A design's garden is its beds' plots, one crop a plot,
@@ -387,9 +389,12 @@ mod tests {
                 None
             }
         };
-        // Standing in p3: p3 itself within the near range, p2 and p4 (52 and 57 m off) in the far
-        // range, p5 (156 m) past it.
-        let eye = Vec3::new(27.5, 1.7, 240.0);
+        // Standing in the middle of p2: p2 itself within the near range, p4 (37.5 m off) in the far
+        // range, p5 (85.5 m) past it, on the generated ship since 2026-12-18. (On the seed ship it
+        // stood in p3 at (27.5, 1.7, 240), with p2 and p4 52 and 57 m off and p5 156 m.)
+        let (inside, far_off, past) = ("p2", ["p4"], "p5");
+        let p = ship.plots.iter().find(|p| p.id == inside).expect("the ship has p2");
+        let eye = Vec3::new(p.origin.0 + p.size.0 / 2.0, 1.7, p.origin.2 + p.size.2 / 2.0);
         let mut out = Vec::new();
         draws(&ship, eye, &slots, &mut out);
         let plot = |id: &str| ship.plots.iter().find(|p| p.id == id).cloned().unwrap();
@@ -402,13 +407,13 @@ mod tests {
             let p = plot(id);
             out.iter().filter(move |o| o.position == Vec3::new(p.origin.0, p.origin.1, p.origin.2)).map(|o| o.mesh).collect::<Vec<_>>()
         };
-        assert_eq!(at("p3"), vec![7], "p3's garden is not drawn from inside it");
-        for id in ["p2", "p4"] {
+        assert_eq!(at(inside), vec![7], "{inside}'s garden is not drawn from inside it");
+        for id in far_off {
             assert!(dist(id) > NEAR_M && dist(id) <= FAR_M, "{id} stands in the far range ({} m)", dist(id));
             assert_eq!(at(id), vec![8], "{id}, {:.0} m away, draws the far garden", dist(id));
         }
         assert!(at("p1").is_empty(), "the player's own plot is drawn as a neighbour's garden");
-        assert!(dist("p5") > FAR_M, "p5 stands past the far range");
-        assert!(at("p5").is_empty(), "p5, {:.0} m away, draws a garden", dist("p5"));
+        assert!(dist(past) > FAR_M, "{past} stands past the far range");
+        assert!(at(past).is_empty(), "{past}, {:.0} m away, draws a garden", dist(past));
     }
 }

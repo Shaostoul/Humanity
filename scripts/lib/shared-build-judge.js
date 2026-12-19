@@ -1,3 +1,11 @@
+// PARKED (2026-12-18). The --build run's spots are the seed ship's metres (scripts/verify-copresence.js
+// BUILD_THEIRS and BUILD_OURS at 48, 0, 36 inside a 55 x 89 m acre, BUILD_ZONE_TRY in the Commons),
+// which went on the operator's yes of 2026-12-18 ("Yes, delete them"): a home is now a 21 x 34 m
+// cell of the generated ring. So `verify-copresence --build` refuses with PARKED below, after its
+// freshness gate, and boots nothing; --dry-verdict still judges a saved run, and the judge is
+// still tested on made-up runs. RE-STAGING needs those spots moved onto a home cell and the
+// Commons' place on the ring (data/ship/shared_places.ron); then set PARKED to null.
+//
 // THE SHARED-BUILD JUDGE (ship homes increment 5, "building only on your own plot", 2026-10-05;
 // docs/design/ship-homes-increment-5-plan.md section 5): did a real game, a real relay and two
 // scripted players keep the building rules, and draw what the relay keeps where it keeps it?
@@ -45,6 +53,9 @@
 // "Game: take-down refused ({reason}/{why})".
 
 "use strict";
+
+/** Why the rig refuses (see the note at the top of this file): null once it is re-staged. */
+const PARKED = "verify-copresence --build: PARKED - its building spots were in the seed ship's metres (each player's foundation at 48, 0, 36 inside a 55 x 89 m acre, the Commons' try beside its room block), which went on 2026-12-18, and it waits to be re-staged on the generated ring, which needs those spots moved onto a 21 x 34 m home cell and into the Commons where the ring puts it (scripts/lib/shared-build-judge.js PARKED). Nothing was booted.";
 
 const { judgeWalks, relayCorrections } = require("./copresence-judge.js");
 // The turn the game's placement makes (placement::quarter_turn), one copy, pinned to the Rust by
@@ -685,6 +696,7 @@ function judgeSharedBuild(run, evidence = {}) {
 }
 
 module.exports = {
+  PARKED,
   LIMITS,
   PLOT_SENTENCE,
   RANK_SENTENCE,

@@ -59,6 +59,8 @@ folder:
   - [cloud-project.md](cloud-project.md): the HumanityOS cloud project on claude.ai/code: its
     scope (everything except code, since 2026-12-17), what a cloud thread cannot do, and how
     its pull requests land.
+  - [docs-to-update.md](docs-to-update.md): the hand-off from code to the cloud project: each
+    code change that landed and the docs it left out of date.
   - The algorithms themselves: [../reference/cryptography.md](../reference/cryptography.md),
     the canonical table (not CLAUDE.md).
 - **[05-AI-ONBOARDING.md](05-AI-ONBOARDING.md)** the condensed minimum, if you need a

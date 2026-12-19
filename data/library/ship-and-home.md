@@ -2,7 +2,7 @@
 
 **Written 2026-12-11, checked against the code:** this guide replaces the old spaceship guide, which
 taught files in `data/ships/` that the game no longer reads. The ship is
-`data/blueprints/ship_structure.ron`; each home is a design file in `data/homes/`.
+`data/blueprints/ship_structure.ron` (removed); each home is a design file in `data/homes/`.
 
 This guide shows you how to change your own home in HumanityOS (move a wall, add a door or a window,
 name a room) and explains how the ship around it works. You do not need any programming experience.
@@ -14,7 +14,7 @@ to see every number.
 Everyone in HumanityOS lives aboard one big ship. The game keeps the two apart:
 
 - **The ship** is the shared part: the streets, the Commons, the corridors, and the **plots**, the
-  pieces of floor where homes go. It is one file, `data/blueprints/ship_structure.ron`. Everyone in a
+  pieces of floor where homes go. It is one file, `data/blueprints/ship_structure.ron` (removed). Everyone in a
   shared world must have exactly the same ship, so the ship is the part you should leave alone unless
   you play on your own.
 - **A home** is yours: the walls, doors, windows, rooms and lights inside your plot. Each kind of home
@@ -150,7 +150,7 @@ with a character who has never changed their home, to see the result.
 
 ### Part 3: the ship (Dev mode, playing on your own)
 
-The ship file, `data/blueprints/ship_structure.ron`, is edited the same two ways: the build editor in
+The ship file, `data/blueprints/ship_structure.ron` (removed), is edited the same two ways: the build editor in
 the Dev mode while you are not connected to a server (its zone selector picks which part of the ship
 the tools change), or a text editor while the game is closed. Its header comment explains each part:
 `zones` (the shared spaces), `corridors`, `plots`, `districts` and the ship's `id`.
@@ -185,7 +185,7 @@ A server's ship is the server's. When you play in a shared world:
   `data/homes/`, so a text edit does not follow you onto a server.
 - **Other players see the default.** Homes are not shared yet: everyone else on the server sees your
   plot as the default design of its kind, and you see theirs the same way.
-- **For a server's operator:** the server reads its own `data/blueprints/ship_structure.ron` when it
+- **For a server's operator:** the server reads its own `data/blueprints/ship_structure.ron` (removed) when it
   starts, and builds its rooms from it. A changed ship there refuses every player whose ship is not
   the same.
 

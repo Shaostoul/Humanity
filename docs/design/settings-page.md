@@ -5,7 +5,7 @@
 2.7). Built pieces carry their own dates in the code (Graphics with its costs 2026-11-10,
 Notifications 2026-10-30, AI 2026-11-09, Credits 2026-08-26, Updates moved here 2026-11-27, the
 narrow-screen picker 2026-11-27, Synced folders 2026-12-10). Known gaps: the Credits section is in
-the sidebar but not drawn (section 6), Dark Mode does nothing (BUG-234, open).
+the sidebar but not drawn (section 6). Dark Mode, which changed nothing, was removed 2026-12-17 (BUG-234).
 **Code:** `src/gui/pages/settings.rs` and `src/gui/pages/settings/` (27 files), the sections in
 other files (`settings_controls.rs`, `settings_gameplay.rs`, `settings_garden.rs`,
 `settings_music.rs`, `settings_time.rs`, `privacy.rs`, `safety.rs`, `files/in_messages.rs`),
@@ -56,7 +56,7 @@ the name in lower case (`pages/how_to.rs`). The scroll draws each section with t
 | Section | Drawn by | What it holds |
 |---|---|---|
 | Account | `draw_account_content` (settings.rs:683) | Your data, Identity (the key, the recovery phrase behind its gate, Restore from recovery phrase), Security (passphrase, how it unlocks), donation addresses; `settings/recovery.rs` (Recovery through trusted people), `own_fingerprint.rs`, `start_at_sign_in.rs` |
-| Appearance | `draw_appearance_content` (1487) | Basics (Dark Mode, Font Size, how hints are shown, language, the menu bar choices, timestamps), the theme editor (every colour token) |
+| Appearance | `draw_appearance_content` (1487) | Basics (Font Size, how hints are shown, language, the menu bar choices, timestamps), the theme editor (every colour token) |
 | Animations | `draw_animations_content` (2022) | The animated border's style (RGB cycle, solid, pulse, off) and speeds |
 | Widgets | `draw_widgets_content` (2302) | Every sizing token of the theme (radii, padding, slider sizes) |
 | Notifications | `settings/notifications.rs` | This device's choices, synced switches, quiet hours, the muted list |
@@ -185,8 +185,8 @@ The section list itself (`SECTIONS`) and each section's controls are code.
   save leg or its load leg. Scratch state is listed in `INTENTIONALLY_TRANSIENT` (which section is
   open, the scroll request, and the typed recovery phrase, which must never be saved).
 - **Every control changes something.** `tests/settings_used_lint.rs` (BUG-235) fails when a bound,
-  saved setting is read by nothing but its own control, save and load. `KNOWN_OFFENDERS` holds one
-  entry, `dark_mode` (BUG-234), and is meant to shrink.
+  saved setting is read by nothing but its own control, save and load. `KNOWN_OFFENDERS` is empty
+  since its last entry, `dark_mode` (BUG-234), went with its switch on 2026-12-17; it stays empty.
 - **Every theme token is editable in-app.** `tests/theme_editor_coverage.rs`
   (`every_theme_color_token_has_editor_row`, `every_theme_size_token_has_editor_row`) fails when a
   token in theme.rs has no row in settings.rs.
@@ -208,7 +208,6 @@ Snapshots: `tests/snapshots/settings_*.png` (`settings_full`, `settings_appearan
   sidebar and the match on 2026-08-26 (commit 9e382ffe7) without being added to that list. Its
   content is still rendered by the snapshot rig (`ui_snapshots.rs` calls `draw_credits_content`).
   Suggestion: one list, so the sidebar and the scroll cannot disagree.
-- **Dark Mode changes nothing** (BUG-234, open): the theme has one palette.
 - **The header comment of settings.rs** lists 10 categories; there are 18.
 - **The website's sections differ** from the desktop's (2.7), with no written reason per section.
 

@@ -33,6 +33,9 @@ log = { workspace = true }
 ron = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+# The space program's rows (data/ship/space_program.toml), which the ship generator sizes the
+# locomotive from (ship_gen, docs/design/ship-generator.md section 4.7).
+toml = { workspace = true }
 
 [dev-dependencies]
 # The core's test helpers (test_temp).

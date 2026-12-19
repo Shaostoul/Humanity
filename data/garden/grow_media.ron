@@ -33,6 +33,12 @@
 // about the crops: a 2 x 1 m bed or tray is two 1 m2 plots, a 2.4 x 2.4 m field four
 // 1.44 m2 plots (square-metre plots, the way a garden plan is drawn).
 //
+// place_columns (2026-12-18, Your home's dashboard): how many of a machine's places Your home
+// draws across in its tile strip, so the tiles stand the way the places do: a tower's cups ten to
+// a ring (its fifty cups are five rings), a rack's shelves one above another (1). Absent or 0: as
+// many as fit the card, a bed's two plots side by side. Narrower than that on a phone, the row
+// wraps (a finger needs 44 points a tile).
+//
 // takes (2026-10-12, first-hour audit F11): what a seed from the backpack may be sown
 // into (its Plant button sows into the nearest free place within reach,
 // crates/humanity-systems/src/farming/sowing.rs). Plants (the default when absent): every green plant.
@@ -46,6 +52,7 @@
             label: "Aeroponic tower - sun-lit, soil-less",
             note: "Roots hang in air, misted with nutrient water; the canopy lives under the skylight. Light, not floor area, is the cap.",
             show_slots: true,
+            place_columns: 10,
             controls: [
                 Slider(key: "water", label: "Mist water"),
                 Slider(key: "nutrient", label: "Nutrient feed (half is enough)"),
@@ -100,6 +107,7 @@
             // choice; data/garden/yields.ron (MUSHROOMS, THE RACK) says why.
             plots: 5,
             stacked: true,
+            place_columns: 1,
             // Each rack fruits inside its own tent (2026-09-26): the rack's
             // 1.2 x 1.8 x 0.6 m shelving wrapped in clear plastic, 5 cm clear
             // of it all round, holding ten 5 lb (2.27 kg) fruiting blocks.

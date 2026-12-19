@@ -1262,16 +1262,20 @@ mod tests {
         assert_eq!(parse_intensity("NaN"), None);
     }
 
-    /// The zone the camera stands in comes from the shipped ship's own boxes: the Commons, First
-    /// Street and the cabin block, each the purpose its file gives it.
+    /// The zone the camera stands in comes from the shipped ship's own boxes: the Commons and a
+    /// street, each the purpose the ship gives it, and nothing outside the ship. Since 2026-12-18 on
+    /// the generated ship, its places read off it (the seed ship's file before, with First Street
+    /// and the cabin block, a "residence", which went with it).
     #[test]
     fn the_zone_purpose_comes_from_the_ship_file() {
-        let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/blueprints/ship_structure.ron");
-        let ship: humanity_ship::ship_structure::ShipStructure = ron::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-        assert_eq!(zone_purpose_at(Some(&ship), glam::Vec3::new(90.0, 1.7, 50.0)), "commons");
-        assert_eq!(zone_purpose_at(Some(&ship), glam::Vec3::new(70.0, 1.7, 600.0)), "street");
-        assert_eq!(zone_purpose_at(Some(&ship), glam::Vec3::new(78.5, 1.5, 100.0)), "residence");
-        assert_eq!(zone_purpose_at(Some(&ship), glam::Vec3::new(-500.0, 1.7, 50.0)), "");
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let ship = humanity_ship::ship_structure::ShipStructure::load_ship_file(&data).expect("the world ship's places");
+        let commons = ship.guest_spawn().expect("the ship has a Commons");
+        assert_eq!(zone_purpose_at(Some(&ship), commons), "commons");
+        let street = ship.zones.iter().find(|z| z.purpose == "street").expect("the ship has a street");
+        let middle = street.origin_vec() + glam::Vec3::new(street.body.width / 2.0, 1.7, street.body.depth / 2.0);
+        assert_eq!(zone_purpose_at(Some(&ship), middle), "street");
+        assert_eq!(zone_purpose_at(Some(&ship), glam::Vec3::new(-5000.0, 1.7, 50.0)), "");
         assert_eq!(zone_purpose_at(None, glam::Vec3::ZERO), "");
     }
 

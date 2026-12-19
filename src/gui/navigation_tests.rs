@@ -104,7 +104,8 @@ fn every_page_in_the_rows_exists() {
         // Stuff (2026-12-10, docs/design/stuff.md): Files from Chat, Wallet and Market from Life.
         ("stuff", vec!["files", "wallet", "market"]),
         ("chat", vec!["watch", "studio", "orgs"]),
-        ("humanity", vec!["directory", "governance", "laws", "donate"]),
+        // Mission, Rules, Roadmap and Devlog joined on 2026-12-17, when each got its desktop page.
+        ("humanity", vec!["mission", "directory", "governance", "laws", "rules", "donate", "roadmap", "devlog"]),
         ("apps", vec!["notes", "calendar", "calculator", "music", "websites"]),
         ("library", vec!["how_to"]),
         ("play", vec!["your_home", "characters", "quests", "inventory", "crafting", "ship_status"]),
@@ -130,7 +131,7 @@ fn every_page_in_the_rows_exists() {
     // What waits for rung 7, named so a change to it is deliberate.
     let mut waiting: Vec<&str> = new.iter().copied().collect();
     waiting.sort_unstable();
-    assert_eq!(waiting, ["devlog", "mission", "people", "roadmap", "rules", "servers", "worlds"]);
+    assert_eq!(waiting, ["people", "servers", "worlds"]);
 }
 
 /// The entry `id` in a file read as JSON (a category, an item, or one outside the rows).

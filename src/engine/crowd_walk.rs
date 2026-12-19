@@ -390,7 +390,9 @@ mod tests {
     /// body stands up to): standing, the body is clear of every footprint (the seat itself where it
     /// settles: pushed back in, or left out) and of the walls, so the walk never has to push it out
     /// between a desk and its chair. A tucked chair (chair_5 under desk_1) is drawn pulled out
-    /// while sat on.
+    /// while sat on. Since 2026-12-18 the shipped homes are the Homestead's one household, and the
+    /// two-storey homestead's two (test_homes.rs; shipped until then, with the tucked chairs) are
+    /// walked beside it.
     /// RED, 2026-11-13, with `plan_seat` returning the row's own approach and no pull (the code
     /// before the fix), over the 182 seats of the six shipped homes: more than 55 failures (the
     /// head of the list was cut by the run's output filter), every dining chair of the ship's mess
@@ -409,6 +411,10 @@ mod tests {
         let (mut seats, mut pulled, mut homes) = (0, Vec::new(), 0);
         let mut failed = Vec::new();
         let mut seen = std::collections::HashSet::new();
+        // Each shipped home on its own plot; and since the seed ship's homes were deleted on 2026-12-18
+        // the two-storey homestead's two households too (test_homes.rs), shipped until then, whose
+        // desks have the tucked chairs.
+        let mut cases: Vec<(String, String, ShipStructure, std::path::PathBuf)> = Vec::new();
         for start in &starts.starts {
             let Some(plot) = file.plots.iter().find(|p| p.kind == start.plot_kind) else { continue };
             for household in &start.households {
@@ -416,52 +422,60 @@ mod tests {
                 if !path.exists() || !seen.insert((plot.id.clone(), household.machines.clone())) {
                     continue;
                 }
-                homes += 1;
                 let ship = ShipStructure::load_and_assemble_shipped(&data(), Some(&plot.id)).unwrap_or_else(|e| panic!("{} assembles on {}: {e}", start.design, plot.id));
-                let walls = humanity_ship::wall_collision::ship_wall_segments(&ship);
-                let home = humanity_systems::grow_machines::load_home(&path).unwrap_or_else(|| panic!("{} loads", household.machines));
-                let all = home.placements(&std::collections::HashMap::new(), Some(&ship.zone_rects()));
-                let furniture: Vec<Footprint> = all.iter().map(Footprint::of_placed).collect();
-                let types = home.instance_types();
-                for (i, p) in all.iter().enumerate() {
-                    let Some(def) = types.get(&p.id).and_then(|t| home.catalog.get(t)) else { continue };
-                    for id in &def.anchors {
-                        let Some(ai) = anchors.index(id) else { continue };
-                        let a = &anchors.anchors[ai];
-                        if a.kind != AnchorKind::Sit {
-                            continue;
+                cases.push((household.machines.clone(), plot.id.clone(), ship, path));
+            }
+        }
+        let shipped = cases.len();
+        for machines in humanity_ship::test_homes::TWO_STOREY_HOUSEHOLDS {
+            let path = data().join("machines").join(machines);
+            cases.push((machines.to_string(), "the two-storey homestead's p1".to_string(), humanity_ship::test_homes::two_storey_ship(), path));
+        }
+        for (machines, plot_id, ship, path) in &cases {
+            homes += 1;
+            let walls = humanity_ship::wall_collision::ship_wall_segments(&ship);
+            let home = humanity_systems::grow_machines::load_home(&path).unwrap_or_else(|| panic!("{machines} loads"));
+            let all = home.placements(&std::collections::HashMap::new(), Some(&ship.zone_rects()));
+            let furniture: Vec<Footprint> = all.iter().map(Footprint::of_placed).collect();
+            let types = home.instance_types();
+            for (i, p) in all.iter().enumerate() {
+                let Some(def) = types.get(&p.id).and_then(|t| home.catalog.get(t)) else { continue };
+                for id in &def.anchors {
+                    let Some(ai) = anchors.index(id) else { continue };
+                    let a = &anchors.anchors[ai];
+                    if a.kind != AnchorKind::Sit {
+                        continue;
+                    }
+                    seats += 1;
+                    let placed = Placed { anchor: ai, origin: Vec3::from(p.pos), yaw: p.anchor_yaw_deg().to_radians(), object: ObjectRef::Machine(i) };
+                    let own = furniture[i];
+                    let others: Vec<Footprint> = furniture.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, f)| *f).collect();
+                    let plan = plan_seat(a, &placed, Some(&own), &others, &walls);
+                    let out = Footprint { centre: (own.centre.0 + plan.back(&placed).x, own.centre.1 + plan.back(&placed).z), ..own };
+                    if plan.pull_m > 0.0 {
+                        pulled.push(p.id.clone());
+                    }
+                    // Up: the seat where it settles, the body where it stood up to.
+                    let settled = if a.tuck_after { own } else { out };
+                    let feet = plan.stand(a, &placed);
+                    let at = format!("{} ({}) in {} on {}", p.id, a.id, machines, plot_id);
+                    for (j, f) in furniture.iter().enumerate() {
+                        let f = if j == i { &settled } else { f };
+                        let d = f.distance(feet.x, feet.z);
+                        if f.stops_body(feet.y) && d < PLAYER_RADIUS - 0.01 {
+                            failed.push(format!("{at}: {:.3} m into {}'s footprint", PLAYER_RADIUS - d, all[j].id));
                         }
-                        seats += 1;
-                        let placed = Placed { anchor: ai, origin: Vec3::from(p.pos), yaw: p.anchor_yaw_deg().to_radians(), object: ObjectRef::Machine(i) };
-                        let own = furniture[i];
-                        let others: Vec<Footprint> = furniture.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, f)| *f).collect();
-                        let plan = plan_seat(a, &placed, Some(&own), &others, &walls);
-                        let out = Footprint { centre: (own.centre.0 + plan.back(&placed).x, own.centre.1 + plan.back(&placed).z), ..own };
-                        if plan.pull_m > 0.0 {
-                            pulled.push(p.id.clone());
-                        }
-                        // Up: the seat where it settles, the body where it stood up to.
-                        let settled = if a.tuck_after { own } else { out };
-                        let feet = plan.stand(a, &placed);
-                        let at = format!("{} ({}) in {} on {}", p.id, a.id, household.machines, plot.id);
-                        for (j, f) in furniture.iter().enumerate() {
-                            let f = if j == i { &settled } else { f };
-                            let d = f.distance(feet.x, feet.z);
-                            if f.stops_body(feet.y) && d < PLAYER_RADIUS - 0.01 {
-                                failed.push(format!("{at}: {:.3} m into {}'s footprint", PLAYER_RADIUS - d, all[j].id));
-                            }
-                        }
-                        let eye = Vec3::new(feet.x, feet.y + EYE_HEIGHT_M, feet.z);
-                        let held = resolve(eye, eye, PLAYER_RADIUS, &walls, &[]);
-                        let pushed = Vec3::new(held.x - eye.x, 0.0, held.z - eye.z).length();
-                        if pushed > 0.01 {
-                            failed.push(format!("{at}: pushed {pushed:.3} m by a wall"));
-                        }
+                    }
+                    let eye = Vec3::new(feet.x, feet.y + EYE_HEIGHT_M, feet.z);
+                    let held = resolve(eye, eye, PLAYER_RADIUS, &walls, &[]);
+                    let pushed = Vec3::new(held.x - eye.x, 0.0, held.z - eye.z).length();
+                    if pushed > 0.01 {
+                        failed.push(format!("{at}: pushed {pushed:.3} m by a wall"));
                     }
                 }
             }
         }
-        assert!(homes >= 3 && seats >= 20, "the shipped homes have their seats ({homes} homes, {seats} seats)");
+        assert!(shipped >= 1 && homes >= 3 && seats >= 20, "the homes have their seats ({shipped} shipped, {homes} homes, {seats} seats)");
         assert!(failed.is_empty(), "{} of {seats} seats stand the body up inside the furniture:\n{}", failed.len(), failed.join("\n"));
         for tucked in ["chair_5", "chair_22"] {
             assert!(pulled.iter().any(|p| p == tucked), "{tucked}, tucked under its desk, is pulled out to sit on (pulled: {pulled:?})");

@@ -118,14 +118,14 @@ that opens `/download`), then the Help chapter and How buttons show. The notices
 in this bar: on the website it lives in the chat page's own header.
 
 **The menu file's website addresses**, by category (an item without one is desktop-only or not
-built): Humanity `/humanity` (`/identity`, `/governance`, `/laws`, `/donate`; planned items with
-website pages already: `/mission`, `/rules`, `/roadmap`, `/devlog`); Play `/download`
+built): Humanity `/humanity` (`/mission`, `/identity`, `/governance`, `/laws`, `/rules`, `/donate`,
+`/roadmap`, `/devlog`; all on the desktop too since 2026-12-17); Play `/download`
 (`/inventory`, `/crafting`); Chat `/chat` (`/watch`, `/orgs`); Life `/home` (`/profile`, `/tasks`,
 `/maps`); Stuff `/stuff` (`/files`, `/wallet`, `/market`); Apps `/apps` (`/notes`, `/calendar`,
 `/calculator`, `/music`, `/websites`); Library `/library` (`/how-to`); Dev `/dev` (`/bugs`,
 `/dev#claude`, and the website-only `/ops` and `/widgets`); Cheats none (desktop only: `/menu` lists
 it dimmed with "In the desktop app", opening `/download`); Settings `/settings` (`/server-settings`, Server
-settings). Outside the rows: `/menu`, `/`, `/onboarding`, `/accord`, `/civilization`,
+settings). Outside the rows: `/menu`, `/`, `/onboarding`, `/accord`,
 `/wallet-guide`, `/recovery`, `/hi`, `/join`, `/add`, `/privacy`, `/404`.
 
 **The drawer** (`#mobile-hub-drawer`, the old row's overflow): still a hand-written list in
@@ -171,7 +171,7 @@ The 2026-08-16 list, re-checked 2026-12-11. Closed items are kept one line each 
 - **Closed:** 1 (Map / Maps / Cosmos: `GuiPage::Cosmos` merged into Maps in v0.1145), 2 (the
   Quests fork: Quests is the game's page, Tasks real life, the website's entry is Onboarding), 3
   (the web chat is titled Chat), 7 (Civilization: `GuiPage::Civilization` removed in v0.1147; the
-  website's `/civilization` is outside the rows, "to be merged into Mission"), 12 (the eleven
+  website's `/civilization` was folded into `/mission` and deleted on 2026-12-17), 12 (the eleven
   variants never shown: rung 2 put Calculator, Files, Bugs, Donate, Directory, Governance, Laws,
   Testing and Browser in the rows; `Trade` merged into Market and `Recovery` became a part of
   Settings > Account, so neither variant exists), 13 (Watch has `/watch`; Characters, Studio,

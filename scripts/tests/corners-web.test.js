@@ -1,0 +1,217 @@
+// The website's four corners (docs/design/navigation-redesign.md 13.8 rung 8, built 2026-12-17):
+// the mirror of the desktop app's src/gui/pages/menu/corners.rs, drawn by web/shared/shell.js from
+// the realms of data/gui/navigation.json (scripts/gen-navigation.js writes them in as NAV_REALMS).
+//
+// Run: node --test scripts/tests/corners-web.test.js
+//
+// What it proves, with shell.js run whole as a page loads it (wip-shell-harness.js):
+//  1. The choice: "corners" (or the desktop's "Corners") draws them on a computer's screen; a phone's
+//     screen keeps its Menu bar, as the desktop app does on a phone (prefs.rs `top_bar`).
+//  2. The realms are the file's, in its corners and colours, each group's pages the ones with a
+//     website address, desktop-only pages opening /download marked as such.
+//  3. Each corner is a link to its realm's table of contents (/menu#life), named and hinted from
+//     en.json; the realm of the page on screen is lit (aria-current), and on the Menu the one its
+//     #part names.
+//  4. The clock's words are the language's form (realm.clock_format), in this computer's time or UTC
+//     as Settings > Appearance > Time zone says.
+//  5. The door opens /download with the website's own hint (the world is in the desktop app).
+//  7. A realm holding few pages (realms.buttons_up_to, 13.18) shows them as buttons beside its
+//     corner, A to Z, the desktop-only ones saying so, the keyboard going on into them; one page
+//     opens at once; more keep the table of contents (Play's seven today).
+//  6. The folded footer leaves the window whole (2026-12-18, seen live in a browser: folded, it
+//     showed through the bottom bar between Play and Society, its links cut by the window's edge),
+//     its fold tab staying on the bar's top edge. The harness lays nothing out, so this reads the
+//     stylesheet's own rules; the result was looked at in a browser.
+//
+// Its layout (the sections' slants, the bands, the tint) is CSS, checked by eye in a browser at the
+// widths 13.8 names; HOS_WEB_DIR points the shell at another copy of web/ (how each part was seen red).
+//
+// Seen red 2026-12-17 on the shell as it stood before the corners (HOS_WEB_DIR at main's copy): all
+// five, the first with "chosen on a computer: the four corners". 6 seen red 2026-12-18 on the shell
+// before its fix ("no rule for :root[data-topbar=\"corners\"] .site-footer.collapsed").
+
+const { test } = require('node:test');
+const assert = require('node:assert');
+const path = require('node:path');
+
+const ROOT = path.join(__dirname, '..', '..');
+const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, 'web');
+const GEN = require(path.join(ROOT, 'scripts', 'gen-navigation.js'));
+const { loadShell, EN, t } = require('./wip-shell-harness.js');
+
+const NAV = JSON.parse(require('node:fs').readFileSync(GEN.NAV_PATH, 'utf8'));
+const SETTINGS = 'humanity_settings';
+
+/** Every element the shell made with `cls` among its classes. */
+function made(shell, cls) {
+  return shell.appended.filter((e) => String(e.className || '').split(/\s+/).includes(cls));
+}
+
+/** A computer's page with the corners chosen (the desktop's spelling, as config.json keeps it). */
+function cornersOn(opts = {}) {
+  return loadShell(Object.assign({ icons: true, local: { [SETTINGS]: { nav_top_bar: 'Corners' } } }, opts));
+}
+
+test('the corners show on a computer when chosen, and never on a phone', () => {
+  const shell = cornersOn();
+  assert.strictEqual(shell.ctx.hosNav.topBar(), 'corners', 'chosen on a computer: the four corners');
+  const phone = cornersOn();
+  phone.ctx.matchMedia = () => ({ matches: true, addEventListener() {} });
+  assert.strictEqual(phone.ctx.hosNav.topBar(), 'menu', 'chosen, on a phone\'s screen: the Menu bar (13.6)');
+  const rows = loadShell({ local: { [SETTINGS]: { nav_top_bar: 'rows' } } });
+  assert.strictEqual(rows.ctx.hosNav.topBar(), 'rows', 'the two rows stay the two rows');
+  assert.strictEqual(made(rows, 'hos-corner').length, 0, 'no corners without the choice');
+});
+
+test('the realms are the file\'s, in its corners and colours', () => {
+  const shell = cornersOn();
+  // Plain data (the shell's arrays are another realm's, node:vm).
+  const realms = JSON.parse(JSON.stringify(shell.ctx.hosNav.realms));
+  assert.deepStrictEqual(
+    realms.map((r) => [r.id, r.corner, r.colour]),
+    NAV.realms.list.map((r) => [r.id, r.corner, '--' + r.colour.replace(/_/g, '-')]),
+    'each realm in its corner, its colour the theme token\'s custom property'
+  );
+  const byId = new Map();
+  for (const c of NAV.categories) { byId.set(c.id, c); for (const i of c.items || []) byId.set(i.id, i); }
+  for (const o of NAV.outside || []) byId.set(o.id, o);
+  for (const r of realms) {
+    assert.strictEqual(r.label, GEN.word(EN, NAV.realms.list.find((x) => x.id === r.id).label), r.id + ': its words are en.json\'s');
+    for (const g of r.groups) {
+      assert.ok(g.items.length > 0, r.id + '/' + g.id + ': a group with no website page is left out');
+      for (const i of g.items) {
+        const entry = byId.get(i.id);
+        assert.ok(entry, r.id + ': `' + i.id + '` is an entry of the file');
+        if (entry.desktop_only) assert.deepStrictEqual([i.href, i.desktop], ['/download', true], i.id + ': a desktop page opens /download, marked');
+        else assert.strictEqual(i.href, entry.web, i.id + ': its website address');
+      }
+    }
+  }
+});
+
+test('each corner opens its realm, named and hinted, the page\'s realm lit', () => {
+  // Notes is Life's (13.7).
+  const shell = cornersOn({ path: '/notes' });
+  const corners = made(shell, 'hos-corner');
+  assert.deepStrictEqual(corners.map((c) => c.attrs['data-corner']).sort(), ['bottom_left', 'bottom_right', 'top_left', 'top_right'], 'four corners, one in each of the window\'s');
+  for (const c of corners) {
+    const r = shell.ctx.hosNav.realms.find((x) => x.corner === c.attrs['data-corner']);
+    assert.strictEqual(c.attrs.href, '/menu#' + r.id, r.id + ': opens its table of contents');
+    assert.strictEqual(c.attrs['aria-label'], t(r.key), r.id + ': named by its word');
+    assert.strictEqual(c.attrs['data-tip-desc'], t(r.hintKey), r.id + ': its hint');
+    const lit = String(c.className).includes('hos-lit');
+    assert.strictEqual(lit, r.id === 'life', r.id + ': lit only where the page is (Notes is Life\'s)');
+    assert.strictEqual(c.attrs['aria-current'] === 'true', r.id === 'life', r.id + ': said lit to a screen reader only there');
+  }
+  assert.strictEqual(shell.rootStyle['--hos-lit'], 'var(--realm-life)', 'the window\'s edges take Life\'s colour');
+  // On the Menu, the realm its #part names; with none, no realm is lit (every page is listed).
+  assert.strictEqual(cornersOn({ path: '/menu', hash: '#society' }).ctx.hosNav.litRealm(), 'society');
+  assert.strictEqual(cornersOn({ path: '/menu' }).ctx.hosNav.litRealm(), '');
+  // Settings is System's.
+  assert.strictEqual(cornersOn({ path: '/settings' }).ctx.hosNav.litRealm(), 'system');
+});
+
+test('the clock says the date and time in the language\'s form, in this computer\'s time or UTC', () => {
+  const at = new Date(Date.UTC(2026, 11, 17, 3, 4, 5));
+  const utc = cornersOn({ local: { [SETTINGS]: { nav_top_bar: 'corners', timestamp_zone: 'utc' } } });
+  const words = t('realm.clock_format', { year: '2026', month: '12', day: '17', hour: '03', minute: '04', second: '05' });
+  assert.strictEqual(words, '2026:12:17:03:04:05', 'the operator\'s YYYY:MM:DD:HH:MM:SS in English');
+  // In UTC it says so (2026-12-17: the operator\'s zone was UTC and nothing on the clock said why it read the next day).
+  assert.strictEqual(utc.ctx.hosNav.clockWords(at), t('realm.clock_utc', { time: words }), 'in UTC, UTC after the time');
+  assert.strictEqual(utc.ctx.hosNav.clockWords(at), '2026:12:17:03:04:05 UTC');
+  const local = cornersOn();
+  const two = (n) => String(n).padStart(2, '0');
+  assert.strictEqual(local.ctx.hosNav.clockWords(at), [at.getFullYear(), two(at.getMonth() + 1), two(at.getDate()), two(at.getHours()), two(at.getMinutes()), two(at.getSeconds())].join(':'), 'this computer\'s time by default');
+  const clock = made(local, 'hos-band-clock')[0];
+  assert.ok(clock, 'the clock stands on Life\'s end');
+  assert.deepStrictEqual([clock.attrs.href, clock.attrs['data-tip-desc']], ['/calendar', t('realm.clock_hint')], 'it opens the Calendar, and says so');
+});
+
+test('the door opens the download page, with the website\'s own hint', () => {
+  const shell = cornersOn();
+  const door = made(shell, 'hos-band-door')[0];
+  assert.ok(door, 'the door stands on Play\'s end');
+  assert.strictEqual(door.attrs.href, '/download', 'the world is in the desktop app');
+  assert.strictEqual(door.attrs['aria-label'], t('realm.door_label'));
+  assert.strictEqual(door.attrs['data-tip-desc'], t('realm.door_hint_web'));
+  assert.notStrictEqual(t('realm.door_hint_web'), t('realm.door_hint'), 'not the desktop\'s words, which promise the world itself');
+});
+
+/** A click on a corner as a pointer makes it (`keys`: as Enter on the link makes it, no pointer). */
+function press(el, keys) {
+  const ev = { button: 0, detail: keys ? 0 : 1, prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; } };
+  (el.listeners.click || []).forEach((f) => f(ev));
+  return ev;
+}
+
+/**
+ * A REALM HOLDING FEW PAGES SHOWS THEM AS BUTTONS BESIDE ITS CORNER (13.18, the operator, 2026-12-18:
+ * "just have two to four buttons on the play button"). The number is the file's, written in by
+ * gen-navigation.js; Play's seven website pages today are more, so its corner keeps its table of
+ * contents. With a number that takes them in, a press shows them beside the corner, over the bottom
+ * bar, A to Z, desktop-only pages saying so, and from the keyboard the first takes it. One page opens
+ * at once. Seen red 2026-12-18 on the shell without its realm buttons: "the file's number is written
+ * in" (NAV_REALM_BUTTONS_UP_TO undefined).
+ */
+test('a realm holding few pages shows them as buttons beside its corner', () => {
+  const shipped = cornersOn({ path: '/notes' });
+  assert.strictEqual(shipped.ctx.hosNav.realmButtonsUpTo, NAV.realms.buttons_up_to, 'the file\'s number is written in');
+  const playCorner = (shell) => made(shell, 'hos-corner').find((c) => c.attrs['data-corner'] === 'bottom_left');
+  const play = shipped.ctx.hosNav.realms.find((r) => r.id === 'play');
+  const count = play.groups.reduce((n, g) => n + g.items.length, 0);
+  if (count > NAV.realms.buttons_up_to) {
+    assert.strictEqual(playCorner(shipped).attrs['aria-haspopup'], undefined, 'Play holds ' + count + ' pages: its table of contents, as before');
+    press(playCorner(shipped));
+    assert.ok(String(shipped.ctx.location.href).endsWith('/menu#play'), 'a press opens Play\'s table of contents');
+  }
+  // A number that takes Play's pages in.
+  const few = cornersOn({ path: '/inventory', edit: (s) => s.replace(/var NAV_REALM_BUTTONS_UP_TO = \d+;/, 'var NAV_REALM_BUTTONS_UP_TO = ' + count + ';') });
+  const corner = playCorner(few);
+  assert.strictEqual(corner.attrs['aria-haspopup'], 'true', 'said to a screen reader as opening a list');
+  assert.strictEqual(corner.attrs['aria-expanded'], 'false', 'closed until pressed');
+  const ev = press(corner, true);
+  assert.ok(ev.prevented && ev.stopped, 'the press opens the list, not the table of contents');
+  const pop = made(few, 'hos-realm-pop').pop();
+  assert.ok(pop && pop.hidden === false, 'the list is open');
+  assert.strictEqual(pop.attrs['data-realm'], 'play');
+  assert.strictEqual(corner.attrs['aria-expanded'], 'true', 'said open');
+  assert.ok(pop.style.bottom && pop.style.left, 'over the bottom bar, along the window\'s left edge: ' + JSON.stringify(pop.style));
+  const items = made(few, 'hos-realm-pop-item');
+  const pages = play.groups.flatMap((g) => g.items);
+  assert.strictEqual(items.length, pages.length, 'every page of Play, once');
+  const words = items.map((i) => i.attrs['data-tip']);
+  assert.deepStrictEqual(words, words.slice().sort((a, b) => a.localeCompare(b)), 'A to Z: ' + words.join(', '));
+  for (const i of items) {
+    const p = pages.find((x) => t(x.key) === i.attrs['data-tip'] || x.label === i.attrs['data-tip']);
+    assert.ok(p, i.attrs['data-tip'] + ' is one of Play\'s pages');
+    assert.strictEqual(i.attrs.href, p.href, i.attrs['data-tip'] + ' opens its page');
+    assert.strictEqual(i.attrs['data-tip-desc'], p.desktop ? t('nav.in_desktop_app_hint') : t(p.hintKey), i.attrs['data-tip'] + ': its hint');
+    assert.strictEqual(i.attrs['aria-current'] === 'page', p.href === '/inventory', i.attrs['data-tip'] + ': marked only as the page on screen');
+  }
+  const where = made(few, 'hos-realm-pop-where');
+  assert.strictEqual(where.length, pages.filter((p) => p.desktop).length, 'each desktop-only page says where it is');
+  // One page opens at once; none, or more than the number, the table of contents.
+  const one = { groups: [{ items: [{ href: '/inventory', key: 'nav.inventory', label: 'Inventory' }] }] };
+  assert.strictEqual(few.ctx.hosNav.realmOpens(one).kind, 'page', 'one page: at once');
+  assert.strictEqual(few.ctx.hosNav.realmOpens({ groups: [] }).kind, 'contents', 'none: the table of contents');
+});
+
+test('the folded footer leaves the window whole, its fold tab on the bottom bar', () => {
+  const css = require('node:fs').readFileSync(path.join(WEB, 'shared', 'shell.js'), 'utf8').replace(/\r\n/g, '\n');
+  /** The declarations of the rule written exactly as `sel { ... }` in the shell's stylesheet. */
+  const rule = (sel) => {
+    const i = css.indexOf(sel + ' {');
+    assert.ok(i >= 0, 'no rule for ' + sel);
+    return css.slice(i + sel.length, css.indexOf('}', i));
+  };
+  // The footer stands on the bar along the bottom: --hos-wip-h, which the corners set to the bar's
+  // height. In the rows the opaque warning strip covers it folded; here the bar's middle is
+  // see-through, so folded it must go down its own height AND the bar's.
+  assert.match(rule('    .site-footer'), /bottom:\s*var\(--hos-wip-h/, 'the footer stands on the bottom bar');
+  assert.match(rule('    :root[data-topbar="corners"]'), /--hos-wip-h:\s*var\(--hos-cb-h\)/, 'the corners\' bar is what it stands on');
+  const folded = rule(':root[data-topbar="corners"] .site-footer.collapsed');
+  assert.match(folded, /transform:\s*translateY\(calc\(100% \+ var\(--hos-wip-h(, 0px)?\)\)\)/,
+    'folded: its top at the window\'s bottom edge, nothing of it in the bar\'s gap');
+  const tab = rule(':root[data-topbar="corners"] .site-footer.collapsed .footer-toggle');
+  assert.match(tab, /bottom:\s*calc\(100% \+ var\(--hos-wip-h(, 0px)?\)\)/, 'its fold tab stays on the bar\'s top edge, to unfold it');
+});

@@ -4,15 +4,16 @@
 //! - **A click on an operating-system notice opens its conversation.** Each notice carries a token
 //!   that names nothing: this run's id and a number ([`Targets::token`]). The run keeps the last
 //!   [`KEPT`] numbers' conversations in memory, so a click maps back to one ([`Targets::resolve`])
-//!   and opens it the way the in-app list does (`gui/notice_panel.rs` `open_entry`). The operating
+//!   and opens it the way the in-app list does (`gui/pages/chat/notices.rs` `open_entry`). The operating
 //!   system keeps a notice's words and its token (Windows in its notification database), so the
 //!   token holds no key, no address and no name. A token from another run, or one past the kept
 //!   numbers, opens the window only: what it named is gone with the list it belonged to.
 //! - **The cues that need no sound** ([`cues`]): in the world with the window in front, a short
 //!   banner at the top of the screen (a toast may sit behind a full-screen game, and a focused
 //!   window gets no toast); with the window behind, the taskbar button flashes. Both only for what
-//!   THE rule let through, and neither while the window is hidden in the tray (there is no
-//!   taskbar button then, and the toast is the cue). The banner's words are the notice's
+//!   THE rule let through, and neither while the window is hidden (a phone app off the screen,
+//!   engine/app_lifecycle.rs, or the connection-only start, engine/connection_only.rs: there is no
+//!   window to flash then, and the system's notice is the cue). The banner's words are the notice's
 //!   (`decide::words`), so it shows the message only when "What a notice shows" does. No banner
 //!   while the window is broadcast (Studio's Go Live captures what the window paints).
 
@@ -44,7 +45,7 @@ pub struct Targets {
 /// because a phone's tap must still open it after Android ended the run that posted it (the token
 /// would be from a dead run). Android keeps it in its own memory, inside the notice's
 /// PendingIntent, where no other app can read it, and writes none of it to disk (Notices.java). A
-/// tap opens it only on a server already saved here (`gui/notice_panel.rs` `open_entry`).
+/// tap opens it only on a server already saved here (`gui/pages/chat/notices.rs` `open_entry`).
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Place {
     pub server: String,
@@ -59,7 +60,7 @@ impl Place {
         Place { server: e.server.clone(), conversation: e.conversation.clone(), room: e.room.clone() }
     }
 
-    /// The list entry `gui/notice_panel.rs` `open_entry` opens for it: only its place is known
+    /// The list entry `gui/pages/chat/notices.rs` `open_entry` opens for it: only its place is known
     /// (who wrote, and what, stay with the notice).
     pub fn entry(&self) -> Entry {
         let kind = match self.conversation.split_once(':') {
@@ -154,7 +155,9 @@ pub fn run_id() -> &'static str {
 pub struct Window {
     /// It has the keyboard focus.
     pub focused: bool,
-    /// It is hidden in the tray (closed with "keeps running in the tray" on).
+    /// It is hidden: a phone app off the screen (engine/app_lifecycle.rs) or the connection-only
+    /// start (engine/connection_only.rs). The desktop game never hides since the base service took
+    /// the tray (piece 1e); closing it ends it.
     pub hidden: bool,
     /// The person is playing in the world (no page open over it).
     pub in_world: bool,

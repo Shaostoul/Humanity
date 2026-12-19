@@ -54,7 +54,7 @@ Most domain systems are documented in `docs/design/` AND implemented as modules 
 ## A) Ecosystem vision and product direction
 
 - Design sources:
-  - `docs/design/vision.md`
+  - `docs/OVERVIEW.md` (the whole project on one page)
   - `docs/ROADMAP.md` (the live, actively-maintained strategic roadmap; the old
     `product_roadmap.md`, `ecosystem_architecture.md`, and
     `project_universe_integration.md` drafts were archived to `docs/history/` 2026-06-30,

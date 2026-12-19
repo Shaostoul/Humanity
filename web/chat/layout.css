@@ -219,27 +219,39 @@ header h1 {
    The desktop's widgets/notice_bell.rs and gui/notice_panel.rs mirrored: a square bell button
    with the count of notices not opened yet in a pill on its corner (the unread colour), opening
    the last 100, each opening its conversation. Theme tokens only. */
-.notice-bell {
-  position: relative;
-  display: inline-flex;
+/* The Notices (chat-notify.js, 2026-12-18; the desktop's gui/pages/chat/notices.rs): a place in the
+   chat's list under the scratch pad, its row counting the notices not opened yet, and the list itself
+   shown where a conversation would be (the chat area's other parts hidden while it shows). */
+.sidebar-unified-left .unified-notices-row {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  justify-content: space-between;
+  gap: var(--space-sm);
+  width: 100%;
+  text-align: left;
+  padding: 0.28rem 0.42rem;
+  margin-bottom: 0.22rem;
+  font-size: var(--text-xs);
+  font-weight: 600;
   color: var(--text-muted);
+  background: var(--bg-card);
+  border: none;
+  border-radius: 0;
   cursor: pointer;
 }
-.notice-bell:hover,
-.notice-bell:focus-visible { color: var(--text); }
-.notice-bell.open { background: var(--accent); color: var(--text-on-accent); }
+.sidebar-unified-left .unified-notices-row:hover,
+.sidebar-unified-left .unified-notices-row:focus-visible { background: var(--bg-hover); color: var(--text); outline: none; }
+.sidebar-unified-left .unified-notices-row:has(.notice-count) { color: var(--text); }
+.sidebar-unified-left .unified-notices-row.active {
+  background: var(--accent-dim);
+  border-left: 3px solid var(--accent);
+  padding-left: calc(0.42rem - 2px);
+  color: var(--text);
+}
+.notices-row-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The count the row and the chat button show (the desktop's chat_button.rs paint_pill). */
 .notice-count {
-  position: absolute;
-  top: -5px;
-  right: -6px;
+  flex-shrink: 0;
   min-width: 15px;
   height: 15px;
   padding: 0 4px;
@@ -251,33 +263,56 @@ header h1 {
   line-height: 15px;
   text-align: center;
 }
-.notice-panel {
-  position: fixed;
-  z-index: var(--z-page-float);
-  width: min(340px, calc(100vw - 16px));
-  max-height: 70vh;
+/* While the Notices show, the open conversation's row is not lit: the Notices' row is. */
+body.notices-open .channel-item.active,
+body.notices-open .dm-item.active,
+body.notices-open .unified-scratch-row.active { background: none; color: var(--text-muted); border-left: 0; font-weight: normal; }
+#chat-area.notices-open > :not(#notices-view):not(#room-bar) { display: none !important; }
+#chat-area.notices-open #room-bar #channel-header { display: none !important; }
+.notices-view[hidden] { display: none; }
+#chat-area:not(.notices-open) > .notices-view { display: none; }
+.notices-view {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
-  padding: var(--space-sm);
-  background: var(--bg-panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  padding: var(--space-md) var(--space-lg);
 }
-.notice-panel[hidden] { display: none; }
-.notice-panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
+.notices-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
+.notices-head h2 { margin: 0; font-size: var(--text-lg); color: var(--text); }
 .notice-clear {
+  min-height: 32px;
   background: none;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   color: var(--text);
-  padding: 2px var(--space-sm);
+  padding: 2px var(--space-md);
   cursor: pointer;
   font-size: var(--text-xs);
 }
+.notice-clear:hover,
+.notice-clear:focus-visible { border-color: var(--accent); outline: none; }
 .notice-note,
 .notice-empty { font-size: var(--text-xs); color: var(--text-muted); }
+.notice-empty { margin-top: var(--space-md); }
+/* A phone's room bar names the Notices while they show (chat-notify.js sets the line) and has no
+   room to tell about or people to list. */
+#chat-area.notices-open #room-bar-people { display: none !important; }
+#chat-area.notices-open #room-bar-title { pointer-events: none; }
+
+/* In the chat box (/chat/?box=1, shell.js "The chat button and the chat box", 2026-12-18): the rooms
+   and the conversation, as the desktop's gui/chat_box.rs draws them. The page's own header row folds
+   away as on a phone (its sound and account menus still open from the room bar's menu), the people
+   beside it go (Open in Chat shows them), and on a computer's width the server strip goes too (the
+   rooms list names the servers; on a phone's width it folds into the room bar, phone.css). */
+:root[data-in-chat-box] #chat-screen > header { min-height: 0; height: 0; padding: 0; border: 0; overflow: visible; }
+:root[data-in-chat-box] #chat-screen > header > :not(#sound-menu):not(#identity-menu) { display: none !important; }
+:root[data-in-chat-box] #right-sidebar { display: none !important; }
+@media (min-width: 641px) {
+  :root[data-in-chat-box] #hos-server-strip { display: none !important; }
+}
 /* iPhone: Add to Home Screen to get notifications (chat-notify.js showIosHomeCard, 2026-11-30), and
    the browser that will not promise to keep this site's data (chat-storage-card.js, 2026-12-08). */
 .ios-home-card,

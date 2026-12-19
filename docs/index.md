@@ -3,6 +3,8 @@
 The guide to this folder is **[README.md](README.md)**, organized by who you are
 (user, admin, AI, contributor). This page is a flat index for quick scanning.
 
+**The whole project on one page: [OVERVIEW.md](OVERVIEW.md).**
+
 ## By audience
 
 - **[user/](user/)** using the app ([getting started](user/getting-started.md)).

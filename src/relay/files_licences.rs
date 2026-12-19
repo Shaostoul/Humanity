@@ -379,7 +379,10 @@ mod tests {
     /// to one without the other fails here.
     ///
     /// Seen red 2026-10-12 with rules.html's "keep backup copies" edited to "keep copies": "rule 7
-    /// of web/pages/rules.html is not the hosting paragraph of data/files/licences.json".
+    /// of web/pages/rules.html is not the hosting paragraph of data/files/licences.json". Since
+    /// 2026-12-17 the page is written from data/rules/page.json and en.json by
+    /// scripts/gen-rules-html.js, each element carrying its key; the desktop's Rules page shows the
+    /// same words (src/gui/pages/rules_tests.rs holds en.json's `rules.rule_7` to this file too).
     #[test]
     fn the_rules_page_carries_the_hosting_paragraph() {
         let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));
@@ -388,7 +391,7 @@ mod tests {
         let flat = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
         let page = flat(&rules);
         let shipped = parse_licences(&shipped_text()).expect("the shipped file parses");
-        let rule = flat(&format!("<b>7. {}</b> <span>{}</span>", shipped.hosting.heading, shipped.hosting.text));
+        let rule = flat(&format!("<b data-i18n=\"rules.rule_7_title\">7. {}</b> <span data-i18n=\"rules.rule_7\">{}</span>", shipped.hosting.heading, shipped.hosting.text));
         assert!(page.contains(&rule), "rule 7 of web/pages/rules.html is not the hosting paragraph of data/files/licences.json");
     }
 }

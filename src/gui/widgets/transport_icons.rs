@@ -204,7 +204,10 @@ impl<'a> IconButton<'a> {
     }
 
     /// Draw it; its response (clicked when pressed with the pointer or the keyboard).
-    pub fn show(self, ui: &mut egui::Ui, theme: &Theme) -> egui::Response {
+    pub fn show(mut self, ui: &mut egui::Ui, theme: &Theme) -> egui::Response {
+        // A finger's square at the least on a phone (the Music page's transport drew 30 to 36 points
+        // there, phone_path_tests.rs); the size asked for on a desktop.
+        self.size = self.size.max(super::touch::min(ui).x);
         let (rect, _) = ui.allocate_exact_size(Vec2::splat(self.size), Sense::hover());
         let sense = if self.enabled { Sense::click() } else { Sense::hover() }; // hint-exempt: the caller gives the hint by key (`IconButton::hint`)
         let resp = ui.interact(rect, self.id, sense);
@@ -218,7 +221,7 @@ impl<'a> IconButton<'a> {
         } else if !self.enabled {
             (Color32::TRANSPARENT, Stroke::NONE, theme.text_muted())
         } else {
-            (if hovered { theme.bg_tertiary() } else { Color32::TRANSPARENT }, Stroke::new(1.0_f32, theme.border()), theme.text_primary())
+            (if hovered { theme.hover_fill() } else { Color32::TRANSPARENT }, if hovered { theme.hover_stroke() } else { Stroke::new(1.0_f32, theme.border()) }, theme.text_primary())
         };
         let painter = ui.painter_at(rect.expand(2.0));
         let corner = if self.primary { CornerRadius::same((self.size * 0.5) as u8) } else { CornerRadius::same(theme.border_radius as u8) };

@@ -18,6 +18,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
+  <link rel="stylesheet" href="/shared/update-card.css">
   <style>
     /* Colours this page uses that have no theme token. The dark values are
        exactly the page's look before the light theme worked (2026-10-19);
@@ -63,6 +64,12 @@
       display: flex; align-items: center; gap: var(--space-lg);
       margin-bottom: var(--space-md); cursor: pointer; user-select: none;
     }
+    /* A theme's header is a button (it folds the theme), dressed as a heading. */
+    button.tier-header {
+      width: 100%; background: none; border: none; padding: 0; text-align: left;
+      color: inherit; font: inherit;
+    }
+    button.tier-header:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--radius-sm); }
     .tier-header h2 { font-size: var(--text-xl); font-weight: 700; }
     .tier-header .tier-badge {
       font-size: var(--text-xs); font-weight: 700; text-transform: uppercase;
@@ -73,10 +80,11 @@
     .tier-progress .progress-wrap { flex: 1; height: 6px; background: var(--bg-input); border-radius: 3px; overflow: hidden; }
     .tier-progress .progress-fill { height: 100%; border-radius: 3px; transition: width 0.4s ease; }
     .tier-progress .tier-count { font-size: var(--text-xs); color: var(--text-muted); white-space: nowrap; }
+    /* Open: pointing down; folded: pointing right (the desktop paints the same two triangles). */
     .tier-chevron {
-      display: inline-flex; transition: transform 0.2s; color: var(--text-muted);
+      display: inline-flex; transition: transform 0.2s; color: var(--text-muted); transform: rotate(90deg);
     }
-    .tier-chevron.collapsed { transform: rotate(-90deg); }
+    .tier-chevron.collapsed { transform: rotate(0deg); }
 
     /* ── Task cards ── */
     .tier-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-md); }
@@ -161,31 +169,14 @@
     /* ── Empty state ── */
     .tier-empty { font-size: var(--text-sm); color: var(--text-muted); padding: var(--space-lg); font-style: italic; }
 
-    /* ── Minigames section ── */
-    .minigames-section { margin-top: var(--space-3xl); }
-    .minigames-section h2 { font-size: var(--text-2xl); font-weight: 700; margin-bottom: var(--space-md); }
-    .minigames-section > p { font-size: var(--text-sm); color: var(--text-muted); margin-bottom: var(--space-xl); }
-    .minigame-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-lg); }
-    .minigame-card {
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-lg);
-      padding: var(--space-xl); transition: all 0.2s;
-    }
-    .minigame-card:hover { border-color: var(--accent-dim); background: var(--bg-card-hover); }
-    .minigame-icon { font-size: 2rem; margin-bottom: var(--space-md); }
-    .minigame-card h3 { font-size: var(--text-lg); font-weight: 700; margin-bottom: var(--space-sm); }
-    .minigame-card .genre { font-size: var(--text-xs); color: var(--accent); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: var(--space-md); }
-    .minigame-card p { font-size: var(--text-sm); color: var(--text-muted); line-height: 1.5; margin-bottom: var(--space-md); }
-    .minigame-card .controls { font-size: var(--text-xs); color: var(--text-muted); }
-    .minigame-card .controls strong { color: var(--text); }
-    .minigame-card .teaches {
-      font-size: var(--text-xs); color: var(--success); margin-top: var(--space-md);
-      padding-top: var(--space-md); border-top: 1px solid var(--border);
-    }
-    .minigame-status {
-      display: inline-block; font-size: var(--text-xs); font-weight: 700;
-      padding: var(--space-xs) var(--space-md); border-radius: var(--radius-sm);
-      background: rgba(136,136,136,0.15); color: var(--text-muted); margin-bottom: var(--space-md);
-    }
+    /* ── What changed lately: the newest three update cards (web/shared/update-card.css) ── */
+    .updates-section { margin-bottom: var(--space-2xl); }
+    .updates-head { display: flex; align-items: baseline; gap: var(--space-md); flex-wrap: wrap; margin-bottom: var(--space-md); }
+    .updates-head h2 { font-size: var(--text-xl); font-weight: 700; }
+    .updates-head h2[hidden] { display: none; }
+    .updates-head a { color: var(--accent); font-size: var(--text-sm); font-weight: 700; }
+    .rm-update-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+    .rm-update-list:empty { display: none; }
 
     /* ── Loading ── */
     .loading { text-align: center; padding: var(--space-3xl); color: var(--text-muted); font-size: var(--text-sm); }
@@ -193,7 +184,7 @@
     /* ── Responsive ── */
     @media (max-width: 600px) {
       main { padding: var(--space-md); }
-      .tier-cards, .minigame-grid { grid-template-columns: 1fr; }
+      .tier-cards { grid-template-columns: 1fr; }
       .overview-bar { flex-wrap: wrap; }
     }
   </style>
@@ -201,72 +192,41 @@
 </head>
 <body>
 <script src="/shared/events.js?v=1"></script>
+<script src="/shared/i18n-en.js"></script>
+<script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="roadmap"></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/settings.js"></script>
-
+<!-- The desktop's twin is its Roadmap page (src/gui/pages/roadmap.rs, 2026-12-17): the same file
+     (data/roadmap.json, tests/page_parity_lint.rs), the same words by key (roadmap.*), the same
+     order: what changed lately, how much is done, the filter, Right now, the themes, Recently
+     shipped. -->
 <main>
   <div class="roadmap-header">
-    <h1>Roadmap</h1>
-    <p>Where HumanityOS is going, by theme. This is the same list the maintainers build from: when the to-do list changes, this page changes. Generated from <code>docs/ROADMAP.md</code>.</p>
+    <h1 data-i18n="roadmap.title">Roadmap</h1>
+    <p data-i18n="roadmap.intro">Where HumanityOS is going, by theme. This is the same list the people building it work from: when their to-do list changes, this page changes.</p>
     <div class="overview-bar" id="overview-bar">
-      <div class="overview-stat"><strong id="overview-done">0</strong> done</div>
-      <div class="progress-wrap"><div class="progress-fill" id="overview-fill" style="width:0"></div></div>
-      <div class="overview-stat"><strong id="overview-total">0</strong> total</div>
+      <div class="overview-stat" id="overview-done"></div>
+      <div class="progress-wrap"><div class="progress-fill" id="overview-fill"></div></div>
+      <div class="overview-stat" id="overview-total"></div>
     </div>
   </div>
 
-  <div class="filter-bar" id="filter-bar">
-    <button class="filter-btn active" data-filter="all">All</button>
-    <button class="filter-btn" data-filter="done">Done</button>
-    <button class="filter-btn" data-filter="in_progress">In Progress</button>
-    <button class="filter-btn" data-filter="testing">Testing</button>
-    <button class="filter-btn" data-filter="backlog">Backlog</button>
-  </div>
-
-  <div id="tiers-container"><div class="loading">Loading roadmap...</div></div>
-
-  <!-- Proposed Minigames -->
-  <section class="minigames-section">
-    <h2>Proposed Minigames</h2>
-    <p>Starter games that teach HumanityOS concepts through play. These are in the design phase.</p>
-    <div class="minigame-grid">
-
-      <div class="minigame-card">
-        <div class="minigame-icon">&#x1F5D1;</div>
-        <h3>Trash Collector</h3>
-        <div class="genre">Action / Cleanup</div>
-        <span class="minigame-status">Proposed</span>
-        <p>Simple 2D game where you pick up litter on a map. Ties into Sponsor-a-Can. Arrow keys to move, collect trash items, avoid obstacles. Score = items collected.</p>
-        <div class="controls"><strong>Controls:</strong> Arrow keys to move, spacebar to pick up</div>
-        <div class="teaches">Teaches: The recycling mission and community cleanup</div>
-      </div>
-
-      <div class="minigame-card">
-        <div class="minigame-icon">&#x1F4E6;</div>
-        <h3>Resource Rush</h3>
-        <div class="genre">Puzzle / Sorting</div>
-        <span class="minigame-status">Proposed</span>
-        <p>Tetris-like puzzle where falling resource blocks (wood, metal, food) must be sorted into correct community bins. Speed increases over time.</p>
-        <div class="controls"><strong>Controls:</strong> Left/Right to move, Down to drop, Up to rotate</div>
-        <div class="teaches">Teaches: Resource management and community allocation</div>
-      </div>
-
-      <div class="minigame-card">
-        <div class="minigame-icon">&#x1F4E1;</div>
-        <h3>Signal Tower</h3>
-        <div class="genre">Tower Defense / Strategy</div>
-        <span class="minigame-status">Proposed</span>
-        <p>Tower defense where you place relay servers to connect communities. Waves of "disconnection" threats. Each tower extends the network.</p>
-        <div class="controls"><strong>Controls:</strong> Click to place towers, drag to aim</div>
-        <div class="teaches">Teaches: The federation concept and network resilience</div>
-      </div>
-
+  <section class="updates-section" id="rm-updates">
+    <div class="updates-head">
+      <h2 id="rm-updates-title" data-i18n="front_door.updates_title" hidden>What changed lately</h2>
+      <a href="/devlog" data-i18n="roadmap.every_update" data-i18n-tip="roadmap.every_update_hint" data-tip-desc="Opens the Devlog: every release of HumanityOS, newest first.">Every update</a>
     </div>
+    <div class="rm-update-list" id="rm-update-list" role="list" data-i18n-aria-label="front_door.updates_title" aria-label="What changed lately"></div>
   </section>
+
+  <div class="filter-bar" id="filter-bar"></div>
+
+  <div id="tiers-container"><div class="loading" data-i18n="roadmap.loading">Loading the roadmap...</div></div>
 </main>
 
+<script src="/shared/front-door.js"></script>
 <script src="/pages/roadmap-app.js"></script>
 </body>
 </html>

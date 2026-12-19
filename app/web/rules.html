@@ -72,222 +72,104 @@
 <script src="/shared/defaults.js"></script>
 <script src="/shared/settings.js"></script>
 
+<!-- rules:begin: written by scripts/gen-rules-html.js from data/rules/page.json and data/i18n/en.json; edit those, then run it -->
 <div class="rules-wrap">
-
-  <h1>Rules, moderation and appeals</h1>
-  <p class="lede">
-    These are the rules for <strong>united-humanity.us</strong>, the server run by this
-    project. They sit on top of the <a href="/library#communication-and-association">Humanity
-    Accord</a>, which takes precedence: a server rule may be stricter than the Accord, never
-    looser, and never coercive.
-  </p>
-  <p class="updated">Published 6 September 2026; rule 7 and the section on work put here without permission added 12 October 2026; the copyright form and the public takedown log added 13 October 2026. Anyone running their own HumanityOS server writes their own rules; these bind this server only. <span data-i18n="rules.checked_line">The table of powers, how to report and the list of what this server does not have yet were checked against the server's code on 20 November 2026.</span></p>
-
-  <h2>The rules</h2>
-
-  <div class="rule"><b>1. Respect every person.</b>
-    <span>No harassment, hate speech, doxxing or targeted attacks. Disagreement is fine. Contempt is not.</span></div>
-  <div class="rule"><b>2. Act in good faith.</b>
-    <span>Communicate honestly. No deception or manipulation. If you got something wrong, say so. Everyone here is still learning.</span></div>
-  <div class="rule"><b>3. Protect privacy.</b>
-    <span>Do not share someone else's personal information without their consent. Your identity here is yours; treat everyone else's the same way.</span></div>
-  <div class="rule"><b>4. Keep it legal.</b>
-    <span>No illegal content, threats or fraud.</span></div>
-  <div class="rule"><b>5. Stay roughly on topic.</b>
-    <span>Channels exist for a reason. Use #global for anything broad.</span></div>
-  <div class="rule"><b>6. Build rather than burn.</b>
-    <span>Constructive criticism is welcome and wanted. Wrecking things for its own sake is not.</span></div>
-  <!-- Rule 7 is the hosting paragraph the operator approved on 2026-10-12
-       (docs/design/media-round-5-plan.md section 10). The same words are data/files/licences.json
-       `hosting`, which both apps show beside Add to Files; keep the two identical. -->
-  <div class="rule" id="uploads"><b>7. Your uploads stay yours.</b>
-    <span>When you put a file on this server, you keep every right you have in it. You give the people who run this server, and anyone who runs it after them, a free, non-exclusive permission to store your file, keep backup copies, make previews and smaller copies of it, and show it and offer it for download to the people you chose (everyone, or this server's members), on this server only, for as long as you leave it here. When you remove the file or your account, the permission ends, apart from backup copies, which age out on the server's own schedule. This permission lets no one else use your file: what others may do with it is set by the licence you chose. Only upload what you have the right to share.</span></div>
-  <!-- Rule 8 (2026-11-30) is the terms line the Philippines' RA 11930, Section 9(a)(1), asks of every
-       internet intermediary: "the prohibition of any form or any conduct of streaming or
-       live-streaming" of child sexual abuse or exploitation material
-       (docs/reference/findings/2026-11-30-philippines-cybercrime-act-preservation.md, section 5). -->
+  <h1 data-i18n="rules.title">Rules, moderation and appeals</h1>
+  <p class="lede"><span data-i18n="rules.lede_a">These are the rules for united-humanity.us, the server run by this project. They sit on top of the</span> <a href="/library#communication-and-association" data-i18n="rules.lede_accord" data-i18n-tip="rules.lede_accord_hint" data-tip-desc="Opens the Humanity Accord's section on communication and association in the Library.">Humanity Accord</a><span data-i18n="rules.lede_b">, which takes precedence: a server rule may be stricter than the Accord, never looser, and never coercive.</span></p>
+  <p class="updated"><span data-i18n="rules.published">Published 6 September 2026; rule 7 and the section on work put here without permission added 12 October 2026; the copyright form and the public takedown log added 13 October 2026. Anyone running their own HumanityOS server writes their own rules; these bind this server only.</span> <span data-i18n="rules.checked_line">The table of powers, how to report and the list of what this server does not have yet were checked against the server's code on 20 November 2026.</span></p>
+  <h2 data-i18n="rules.rules_title">The rules</h2>
+  <div class="rule"><b data-i18n="rules.rule_1_title">1. Respect every person.</b>
+    <span data-i18n="rules.rule_1">No harassment, hate speech, doxxing or targeted attacks. Disagreement is fine. Contempt is not.</span></div>
+  <div class="rule"><b data-i18n="rules.rule_2_title">2. Act in good faith.</b>
+    <span data-i18n="rules.rule_2">Communicate honestly. No deception or manipulation. If you got something wrong, say so. Everyone here is still learning.</span></div>
+  <div class="rule"><b data-i18n="rules.rule_3_title">3. Protect privacy.</b>
+    <span data-i18n="rules.rule_3">Do not share someone else's personal information without their consent. Your identity here is yours; treat everyone else's the same way.</span></div>
+  <div class="rule"><b data-i18n="rules.rule_4_title">4. Keep it legal.</b>
+    <span data-i18n="rules.rule_4">No illegal content, threats or fraud.</span></div>
+  <div class="rule"><b data-i18n="rules.rule_5_title">5. Stay roughly on topic.</b>
+    <span data-i18n="rules.rule_5">Channels exist for a reason. Use #global for anything broad.</span></div>
+  <div class="rule"><b data-i18n="rules.rule_6_title">6. Build rather than burn.</b>
+    <span data-i18n="rules.rule_6">Constructive criticism is welcome and wanted. Wrecking things for its own sake is not.</span></div>
+  <!-- Rule 7 is the hosting paragraph the operator approved on 2026-10-12 (docs/design/media-round-5-plan.md section 10). The same words are data/files/licences.json `hosting`, which both apps show beside Add to Files; a test in src/relay/files_licences.rs and one in src/gui/pages/rules_tests.rs keep the copies identical. -->
+  <div class="rule" id="uploads"><b data-i18n="rules.rule_7_title">7. Your uploads stay yours.</b>
+    <span data-i18n="rules.rule_7">When you put a file on this server, you keep every right you have in it. You give the people who run this server, and anyone who runs it after them, a free, non-exclusive permission to store your file, keep backup copies, make previews and smaller copies of it, and show it and offer it for download to the people you chose (everyone, or this server's members), on this server only, for as long as you leave it here. When you remove the file or your account, the permission ends, apart from backup copies, which age out on the server's own schedule. This permission lets no one else use your file: what others may do with it is set by the licence you chose. Only upload what you have the right to share.</span></div>
+  <!-- Rule 8 (2026-11-30) is the terms line the Philippines' RA 11930, Section 9(a)(1), asks of every internet intermediary: the prohibition of any form or any conduct of streaming or live-streaming of child sexual abuse or exploitation material (docs/reference/findings/2026-11-30-philippines-cybercrime-act-preservation.md, section 5). -->
   <div class="rule" id="no-child-abuse"><b data-i18n="rules.rule_csam_title">8. Never anything that sexually exploits a child.</b>
     <span data-i18n="rules.rule_csam">Sharing, streaming or live-streaming child sexual abuse or exploitation material, or any sexual exploitation of a child, is forbidden on this server: in every room, file, call and stream. It is removed and reported to the authorities.</span></div>
-
   <div class="callout hard">
-    <h3>The limits that are not negotiable</h3>
-    <p>
-      A few things are prohibited regardless of intent, belief, culture, consent or claimed
-      authorization. They are not weighed against context and they do not get a proportional
-      first response. Sexual exploitation of children is the clearest of them: it means
-      immediate permanent removal and reporting to the authorities, with no warning step and
-      no appeal on this server.
-    </p>
-    <p>
-      The full list, and why it is written as absolute, is in
-      <a href="/library#absolute-prohibitions">Absolute Prohibitions</a>.
-    </p>
+    <h3 data-i18n="rules.hard_title">The limits that are not negotiable</h3>
+    <p data-i18n="rules.hard_body">A few things are prohibited regardless of intent, belief, culture, consent or claimed authorization. They are not weighed against context and they do not get a proportional first response. Sexual exploitation of children is the clearest of them: it means immediate permanent removal and reporting to the authorities, with no warning step and no appeal on this server.</p>
+    <p><span data-i18n="rules.hard_more">The full list, and why it is written as absolute:</span> <a href="/library#absolute-prohibitions" data-i18n="rules.hard_link" data-i18n-tip="rules.hard_link_hint" data-tip-desc="Opens Absolute Prohibitions in the Library: what is never allowed, whatever the reason, and why.">Absolute Prohibitions</a></p>
   </div>
-
-  <h2>Who moderates, and what they can actually do</h2>
-  <p>
-    The Accord requires every space to declare who can moderate it and what powers they hold.
-    On this server that is the operator (admin) and anyone the operator has made a moderator.
-    This table is the real list, taken from the code that enforces it, not a summary of
-    intentions.
-  </p>
-
+  <h2 data-i18n="rules.powers_title">Who moderates, and what they can actually do</h2>
+  <p data-i18n="rules.powers_intro">The Accord requires every space to declare who can moderate it and what powers they hold. On this server that is the operator (admin) and anyone the operator has made a moderator. This table is the real list, taken from the code that enforces it, not a summary of intentions.</p>
   <div class="scroll-x">
   <table class="powers">
-    <thead><tr><th>Action</th><th>Who</th><th>What it does</th><th>Reversible</th></tr></thead>
+    <thead><tr><th data-i18n="rules.col_action">Action</th><th data-i18n="rules.col_who">Who</th><th data-i18n="rules.col_does">What it does</th><th data-i18n="rules.col_undo">Reversible</th></tr></thead>
     <tbody>
-      <tr><td>Kick</td><td>Moderator</td><td data-i18n="rules.kick_does">Closes your connection and takes you off this server's member list, your name with you. Nothing is kept on record, and you can reconnect and join again straight away. It is a way to interrupt, not to exclude.</td><td>Yes, instantly</td></tr>
-      <tr><td>Mute</td><td>Moderator</td><td>You stay connected and can read, but cannot post in channels or send private messages.</td><td>Yes</td></tr>
-      <tr><td>Ban</td><td>Admin only</td><td>Refuses your key at connection. It is checked before anything else and survives restarts.</td><td>Yes, by an admin</td></tr>
+      <tr><td data-i18n="rules.kick">Kick</td><td data-i18n="rules.kick_who">Moderator</td><td data-i18n="rules.kick_does">Closes your connection and takes you off this server's member list, your name with you. Nothing is kept on record, and you can reconnect and join again straight away. It is a way to interrupt, not to exclude.</td><td data-i18n="rules.kick_undo">Yes, instantly</td></tr>
+      <tr><td data-i18n="rules.mute">Mute</td><td data-i18n="rules.mute_who">Moderator</td><td data-i18n="rules.mute_does">You stay connected and can read, but cannot post in channels or send private messages.</td><td data-i18n="rules.mute_undo">Yes</td></tr>
+      <tr><td data-i18n="rules.ban">Ban</td><td data-i18n="rules.ban_who">Admin only</td><td data-i18n="rules.ban_does">Refuses your key at connection. It is checked before anything else and survives restarts.</td><td data-i18n="rules.ban_undo">Yes, by an admin</td></tr>
       <tr><td data-i18n="rules.hide_keep">Hide and keep</td><td data-i18n="rules.hide_keep_who">Moderator</td><td data-i18n="rules.hide_keep_does">On a report about a post: takes the post and its pictures and files out of every view at once, and keeps one copy sealed so that only the server's owner can open it, for a year (longer only under a legal hold, sooner if law enforcement asks for it to be destroyed). Nobody can view it in the app, the owner included; the owner can only export it into a file, for a report to the authorities. Every step is signed and logged. A server nobody has claimed yet refuses it.</td><td data-i18n="rules.hide_keep_undo">Yes, by the owner (Restore)</td></tr>
       <tr><td data-i18n="rules.owner">Be the server's owner</td><td data-i18n="rules.owner_who">One person: whoever claims it with the one-time code from the server machine, or the owner hands it to</td><td data-i18n="rules.owner_does">Counts as an admin. The only one who can export, legally hold, destroy or restore a kept copy, and the only one who can hand the role to another member or name one successor (who has no powers until they hold the role). Every kept copy is sealed to the owner's key card, and the successor's. Nobody can ban, mute, kick, demote or erase the owner.</td><td data-i18n="rules.owner_undo">Yes, only by the owner handing it on</td></tr>
-      <tr><td>Delete a message</td><td>Moderator (anyone may delete their own)</td><td data-i18n="rules.delete_does">Removes it for everyone, with the pictures and files its author posted only in it.</td><td><strong>No</strong></td></tr>
-      <tr><td>Wipe a channel</td><td>Admin only</td><td>Deletes that channel's history.</td><td><strong>No</strong></td></tr>
-      <tr><td>Change someone's role</td><td>Admin only</td><td>Grants or removes moderator and similar roles.</td><td>Yes</td></tr>
+      <tr><td data-i18n="rules.delete">Delete a message</td><td data-i18n="rules.delete_who">Moderator (anyone may delete their own)</td><td data-i18n="rules.delete_does">Removes it for everyone, with the pictures and files its author posted only in it.</td><td><strong data-i18n="rules.delete_undo">No</strong></td></tr>
+      <tr><td data-i18n="rules.wipe">Wipe a channel</td><td data-i18n="rules.wipe_who">Admin only</td><td data-i18n="rules.wipe_does">Deletes that channel's history.</td><td><strong data-i18n="rules.wipe_undo">No</strong></td></tr>
+      <tr><td data-i18n="rules.role">Change someone's role</td><td data-i18n="rules.role_who">Admin only</td><td data-i18n="rules.role_does">Grants or removes moderator and similar roles.</td><td data-i18n="rules.role_undo">Yes</td></tr>
     </tbody>
   </table>
   </div>
-
-  <p>
-    Ordinary response is proportional, in this order: a word about it, then mute, then kick,
-    then ban. Immediate removal is for severe harm or for repeated violations after the
-    earlier steps, and for the absolute limits above, which skip the ladder entirely.
-  </p>
-
-  <h3>What a ban is, exactly</h3>
-  <p>
-    A ban is attached to your identity key, not to your name, your address or your device. It
-    has no expiry: nothing removes it automatically, so it stays until an admin lifts it.
-    Because it is key-based, generating a new identity gets around it, which is a deliberate
-    consequence of not tracking people by address. We would rather a determined person be able
-    to come back than build the surveillance it would take to stop them.
-  </p>
-
-  <h2>Reporting something</h2>
-  <!-- How reports are made since the report window (2026-10-09; the old /report command now only
-       says this), and the content policy (2026-11-20, docs/legal/content-policy.md in the Library). -->
+  <p data-i18n="rules.ladder">Ordinary response is proportional, in this order: a word about it, then mute, then kick, then ban. Immediate removal is for severe harm or for repeated violations after the earlier steps, and for the absolute limits above, which skip the ladder entirely.</p>
+  <h3 data-i18n="rules.ban_title">What a ban is, exactly</h3>
+  <p data-i18n="rules.ban_body">A ban is attached to your identity key, not to your name, your address or your device. It has no expiry: nothing removes it automatically, so it stays until an admin lifts it. Because it is key-based, generating a new identity gets around it, which is a deliberate consequence of not tracking people by address. We would rather a determined person be able to come back than build the surveillance it would take to stop them.</p>
+  <h2 data-i18n="rules.report_title">Reporting something</h2>
   <p data-i18n="rules.report_how">Use Report on one of the person's messages, in your conversation with them, or on their name in the member list, and choose the reason. Reports wait for this server's admins and moderators, who are volunteers, not police. The person you report is not told who reported them.</p>
-  <p><span data-i18n="rules.report_policy">What is never allowed, how to report it straight to the authorities, and what an admin does about a report are in the content policy.</span>
-    <a href="/library#content-policy" data-i18n="content_policy.open" data-i18n-tip="content_policy.open_hint" data-tip-desc="Opens the content policy in the Library: what is never allowed on HumanityOS servers, how to report it here or straight to the authorities, and what a server's operator does about a report.">Read the content policy</a></p>
-  <p>
-    You do not have to involve a moderator at all if you would rather not. You can block or
-    mute anyone yourself, close a conversation, or leave a space, and nobody is told that you
-    did. The Accord treats that as your right rather than a lesser option.
-  </p>
-
-  <h2 id="takedowns">If your work was put here without your permission</h2>
-  <p>
-    If something on this server is yours (a picture, a video, a model, a piece of writing) and it
-    was put here without your permission, tell us. An admin will look at it and can take it down.
-  </p>
+  <p><span data-i18n="rules.report_policy">What is never allowed, how to report it straight to the authorities, and what an admin does about a report are in the content policy.</span> <a href="/library#content-policy" data-i18n="content_policy.open" data-i18n-tip="content_policy.open_hint" data-tip-desc="Opens the content policy in the Library: what is never allowed on HumanityOS servers, how to report it here or straight to the authorities, and what a server's operator does about a report.">Read the content policy</a></p>
+  <p data-i18n="rules.report_self">You do not have to involve a moderator at all if you would rather not. You can block or mute anyone yourself, close a conversation, or leave a space, and nobody is told that you did. The Accord treats that as your right rather than a lesser option.</p>
+  <h2 id="takedowns" data-i18n="rules.takedown_title">If your work was put here without your permission</h2>
+  <p data-i18n="rules.takedown_intro">If something on this server is yours (a picture, a video, a model, a piece of writing) and it was put here without your permission, tell us. An admin will look at it and can take it down.</p>
   <ul>
-    <li><strong>Anyone, signed in or not:</strong> open the item on the <a href="/files">Files page</a>
-      and press <strong>Report a copyright problem</strong> (the same button is at the foot of the
-      Files page, where you give the item's number or its address, which looks like
-      <code>united-humanity.us/files/12</code>). Say why the work is yours and tick the box. Your name
-      and how to reach you are optional, and only this server's admins see them. The admins are told
-      inside HumanityOS.</li>
-    <li><strong>If you are a member here,</strong> you can also open the item and choose Report, with
-      the reason "My work, shared without my permission", saying in the note which file it is and why
-      it is yours.</li>
+    <li><strong data-i18n="rules.takedown_anyone_lead">Anyone, signed in or not:</strong> <span data-i18n="rules.takedown_anyone_a">open the item on the</span> <a href="/files" data-i18n="rules.takedown_files" data-i18n-tip="rules.takedown_files_hint" data-tip-desc="Opens the Files page, where each item has Report a copyright problem.">Files page</a> <span data-i18n="rules.takedown_anyone_b">and press Report a copyright problem (the same button is at the foot of the Files page, where you give the item's number or its address, which looks like united-humanity.us/files/12). Say why the work is yours and tick the box. Your name and how to reach you are optional, and only this server's admins see them. The admins are told inside HumanityOS.</span></li>
+    <li><strong data-i18n="rules.takedown_member_lead">If you are a member here,</strong> <span data-i18n="rules.takedown_member">you can also open the item and choose Report, with the reason &quot;My work, shared without my permission&quot;, saying in the note which file it is and why it is yours.</span></li>
   </ul>
-  <p>
-    Every decision is published in the takedown log below: which item, when it was reported and
-    decided, whether it was removed or kept, and the admin's note. Who reported it, and how to reach
-    them, is never shown, and the name, contact and statement a person gave are deleted from the
-    server 90 days after the decision.
-  </p>
-  <p>
-    If something of yours was taken down and you believe that was a mistake, because it is yours or
-    you had the right to share it, say so the same way and it will be looked at again.
-  </p>
-
-  <h3 id="takedown-log-heading">The public takedown log</h3>
-  <p class="updated">
-    Every copyright report this server has decided, the latest first. It is read from the server
-    each time this page opens.
-  </p>
+  <p data-i18n="rules.takedown_published">Every decision is published in the public takedown log: which item, when it was reported and decided, whether it was removed or kept, and the admin's note. Who reported it, and how to reach them, is never shown, and the name, contact and statement a person gave are deleted from the server 90 days after the decision.</p>
+  <p data-i18n="rules.takedown_mistake">If something of yours was taken down and you believe that was a mistake, because it is yours or you had the right to share it, say so the same way and it will be looked at again.</p>
+  <h3 id="takedown-log-heading" data-i18n="rules.log_title">The public takedown log</h3>
+  <p class="updated" data-i18n="rules.log_about">Every copyright report this server has decided, the latest first. It is read from the server each time it is opened.</p>
+  <!-- The public takedown log (2026-10-13): read from GET /api/files/takedowns by /pages/files-takedown.js and drawn with textContent only. -->
   <div id="takedown-log" class="takedown-log" aria-live="polite">
-    <p class="takedown-log-empty">Loading the takedown log...</p>
+    <p class="takedown-log-empty" data-i18n="rules.log_loading">Loading the takedown log...</p>
   </div>
-
-  <!-- Where legal notices go (2026-11-30): what this server's owner said under Server Settings >
-       Who runs this server, read from GET /api/server-operator by /shared/server-operator.js and
-       drawn with textContent only; a server whose owner said nothing says so. The 24-hour line is
-       RA 11930, Section 9(a)(3); the owner's procedure is docs/admin/court-orders-and-removals.md. -->
   <h2 id="legal-notices" data-i18n="rules.notices_title">Legal notices to this server</h2>
   <p data-i18n="rules.notices_intro">Removal notices, court orders and other legal notices for this server go to the person or group responsible for it:</p>
+  <!-- Where legal notices go (2026-11-30): what this server's owner said under Server Settings > Who runs this server, read from GET /api/server-operator; a server whose owner said nothing says so. The 24-hour line below is RA 11930, Section 9(a)(3); the owner's procedure is docs/admin/court-orders-and-removals.md. -->
   <p id="server-operator-notices" aria-live="polite"><span data-i18n="rules.notices_loading">Asking the server who runs it...</span></p>
   <p data-i18n="rules.notices_removal">A notice that identifies child sexual abuse material on this server is acted on within 24 hours of its arrival.</p>
-
-  <h2>Appealing a decision</h2>
-  <p>
-    Every moderation decision on this server can be questioned, and the person who made it has
-    to be able to say who they are and why they did it.
-  </p>
+  <h2 data-i18n="rules.appeal_title">Appealing a decision</h2>
+  <p data-i18n="rules.appeal_intro">Every moderation decision on this server can be questioned, and the person who made it has to be able to say who they are and why they did it.</p>
   <ul>
-    <li><strong>If you can still connect</strong> (muted, kicked, or a message removed): message an
-      admin directly and ask. You do not need anyone's permission to send that message.</li>
-    <li><strong>If you are banned</strong> you cannot connect at all, so no in-app route can work.
-      Open an issue at
-      <a href="https://github.com/Shaostoul/Humanity/issues" target="_blank" rel="noopener">github.com/Shaostoul/Humanity/issues</a>.
-      It is public, which cuts both ways: it means an appeal cannot be quietly ignored, and it
-      means you should not put private details in it.</li>
+    <li><strong data-i18n="rules.appeal_connected_lead">If you can still connect</strong> <span data-i18n="rules.appeal_connected">(muted, kicked, or a message removed): message an admin directly and ask. You do not need anyone's permission to send that message.</span></li>
+    <li><strong data-i18n="rules.appeal_banned_lead">If you are banned</strong> <span data-i18n="rules.appeal_banned">you cannot connect at all, so no in-app route can work. Open an issue on GitHub instead. It is public, which cuts both ways: it means an appeal cannot be quietly ignored, and it means you should not put private details in it:</span> <a href="https://github.com/Shaostoul/Humanity/issues" target="_blank" rel="noopener" data-i18n="rules.appeal_issues" data-i18n-tip="rules.appeal_issues_hint" data-tip-desc="Opens this project's public list of issues on GitHub in your browser.">github.com/Shaostoul/Humanity/issues</a></li>
   </ul>
-  <p>
-    There is no fixed deadline and no limit on asking twice. If a moderator cannot explain a
-    decision in terms of a rule on this page, the decision is wrong.
-  </p>
-
+  <p data-i18n="rules.appeal_after">There is no fixed deadline and no limit on asking twice. If a moderator cannot explain a decision in terms of a rule on this page, the decision is wrong.</p>
   <div class="callout gap">
-    <h3>What this server does not have yet</h3>
-    <p>
-      Saying you have protections you do not have is itself a harm, so here is the honest
-      state of it:
-    </p>
+    <h3 data-i18n="rules.gap_title">What this server does not have yet</h3>
+    <p data-i18n="rules.gap_intro">Saying you have protections you do not have is itself a harm, so here is the honest state of it:</p>
     <ul>
-      <li><strong>The moderation audit log is half built.</strong> A moderator can now take an
-        action as a signed record: it names who acted, carries a written reason, and anyone can
-        fetch it and check the signature without trusting this server. Where a moderator uses that
-        path, the action is genuinely attributable rather than attributable-if-we-tell-you.
-        <br>What is NOT done: the older ways of moderating (a typed command, a button) still change
-        the database directly with no signed record, so not every action is logged yet, and this
-        server has not yet published the signed policy that declares who may moderate it. Until
-        both land, treat the log as a growing record rather than a complete one, and keep asking.</li>
+      <li><strong data-i18n="rules.gap_log_lead">The moderation audit log is half built.</strong> <span data-i18n="rules.gap_log">A moderator can now take an action as a signed record: it names who acted, carries a written reason, and anyone can fetch it and check the signature without trusting this server. Where a moderator uses that path, the action is genuinely attributable rather than attributable-if-we-tell-you.</span> <span data-i18n="rules.gap_log_more">What is NOT done: the older ways of moderating (a typed command, a button) still change the database directly with no signed record, so not every action is logged yet, and this server has not yet published the signed policy that declares who may moderate it. Until both land, treat the log as a growing record rather than a complete one, and keep asking.</span></li>
       <li data-i18n="rules.gap_outcome">You are not told what was decided on a report you filed. Each report has a status the admins and moderators see, open or decided, and downloading your data shows each report you filed with its decision. Ask if you want to know more.</li>
-      <li><strong>A ban message gives no reason and no contact.</strong> All you see is that you were
-        banned. That is why this page exists at a public address you can reach while banned.</li>
+      <li><strong data-i18n="rules.gap_ban_lead">A ban message gives no reason and no contact.</strong> <span data-i18n="rules.gap_ban">All you see is that you were banned. That is why this page exists at a public address you can reach while banned.</span></li>
       <li data-i18n="rules.gap_warning">A warning is a notice the server sends you, asking you to keep to the rules. It is not kept as a record of its own, only as the decision on a report when it came from one.</li>
-      <li><strong>No copyright agent is registered for this server yet.</strong> In the United States
-        the law shields a site from blame for what its members upload only once the site registers an
-        agent with the Copyright Office to receive takedown notices. This server has not done that yet. Until it
-        does, only people an admin has verified can upload files at all (a new member cannot), and
-        takedown requests come through the route above.</li>
+      <li><strong data-i18n="rules.gap_agent_lead">No copyright agent is registered for this server yet.</strong> <span data-i18n="rules.gap_agent">In the United States the law shields a site from blame for what its members upload only once the site registers an agent with the Copyright Office to receive takedown notices. This server has not done that yet. Until it does, only people an admin has verified can upload files at all (a new member cannot), and takedown requests come through the route above.</span></li>
     </ul>
-    <p>
-      Progress on these is tracked in the open, in
-      <a href="https://github.com/Shaostoul/Humanity/blob/main/docs/design/signed_moderation_logs.md" target="_blank" rel="noopener">the
-      signed moderation logs design</a>.
-    </p>
+    <p><span data-i18n="rules.gap_progress">Progress on these is tracked in the open:</span> <a href="https://github.com/Shaostoul/Humanity/blob/main/docs/design/signed_moderation_logs.md" target="_blank" rel="noopener" data-i18n="rules.gap_design" data-i18n-tip="rules.gap_design_hint" data-tip-desc="Opens the signed moderation logs design on GitHub in your browser.">the signed moderation logs design</a></p>
   </div>
-
-  <h2>Changing these rules</h2>
-  <p>
-    Rules should not change because one person decided so in private. This server has a
-    <a href="/governance">governance</a> page where anyone can put up a <em>local rule</em>
-    proposal and everyone can vote on it, with each vote cryptographically signed by the person
-    casting it. That is the intended route for amending this page.
-  </p>
-  <p>
-    If a rule here ever conflicts with the Humanity Accord, the Accord wins and the rule is void.
-  </p>
-
-  <h2>If you disagree with how this place is run</h2>
+  <h2 data-i18n="rules.change_title">Changing these rules</h2>
+  <p><span data-i18n="rules.change_a">Rules should not change because one person decided so in private. This server has a</span> <a href="/governance" data-i18n="rules.change_governance" data-i18n-tip="rules.change_governance_hint" data-tip-desc="Opens Governance, where anyone can propose a local rule and everyone can vote on it.">governance</a> <span data-i18n="rules.change_b">page where anyone can put up a local rule proposal and everyone can vote on it, with each vote cryptographically signed by the person casting it. That is the intended route for amending this page.</span></p>
+  <p data-i18n="rules.change_accord">If a rule here ever conflicts with the Humanity Accord, the Accord wins and the rule is void.</p>
+  <h2 data-i18n="rules.disagree_title">If you disagree with how this place is run</h2>
   <p data-i18n="rules.disagree_body">You can leave, and you can start your own. The software is free and open source, a server is a single binary, and nothing here punishes you for running one. The Accord is explicit that forking a community is legitimate rather than disloyal. A space that could not be left, or could not be replaced, would not be worth being in.</p>
-
 </div>
-<!-- The public takedown log above (#takedown-log): read from GET /api/files/takedowns and drawn
-     with textContent only. -->
+<!-- rules:end -->
 <script src="/pages/files-takedown.js?v=1"></script>
 <script src="/shared/server-operator.js?v=2"></script>
 </body>

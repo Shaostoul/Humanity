@@ -1,8 +1,8 @@
 /* The update card (docs/design/front-door.md, section 3): one release, built by
    web/shared/front-door.js updateCard, on the front page's row (web/pages/index.html) and the
    Devlog's list (web/pages/devlog.html). Theme tokens only; no colour is written here.
-   The desktop twin, src/gui/widgets/update_card.rs, is the design's rung 5 (the Humanity
-   overview), still to be built.
+   The desktop twin is src/gui/widgets/update_card.rs (2026-12-17), on its Devlog and Roadmap
+   pages; the design's rung 5 puts it on the Humanity overview too.
 
    About seven lines in all: the version and the date, the headline (up to five lines: at 220 px,
    the narrowest card, none of the last 100 real headlines is cut), Release notes. */

@@ -186,7 +186,7 @@
   <!-- Real voting: pq.js provides the KAT-locked Dilithium3 derivation/signing,
        pq-relay-auth.js provides getPqIdentity (seed from localStorage). -->
   <script src="/chat/pq.js?v=2026121301"></script>
-  <script src="/shared/pq-relay-auth.js?v=20261210"></script>
+  <script src="/shared/pq-relay-auth.js?v=20261217"></script>
 
   <div class="container">
     <header class="gov-hero">
@@ -198,7 +198,7 @@
     <div class="accord-callout">
       <strong data-i18n="governance.web_callout_heading">Accord power-asymmetry mitigation.</strong>
       <span data-i18n="governance.web_callout_a"><span data-term="vote_weight">Vote weight</span> equals your <span data-term="trust_score">trust score</span> at vote time,</span> <strong data-i18n="governance.web_callout_cap">capped at 0.95</strong>. <span data-i18n="governance.web_callout_b">No single high-trust voter can dominate. AI agents are excluded from voting per Accord, votes require sentient <span data-term="consent">consent</span>. See the</span>
-      <a href="/accord#humanity-accord" data-i18n="humanity.web_accord" data-i18n-tip="governance.web_accord_link_hint" data-tip-desc="Opens the Humanity Accord, the agreement that sets these voting rules.">Humanity Accord</a>.
+      <a href="/accord#humanity-accord" data-i18n="humanity.card_accord" data-i18n-tip="governance.web_accord_link_hint" data-tip-desc="Opens the Humanity Accord, the agreement that sets these voting rules.">Humanity Accord</a>.
     </div>
 
     <div class="scope-tabs" id="scope-tabs">
@@ -239,11 +239,9 @@
       <div class="propose-row">
         <div class="propose-field">
           <label for="prop-type" data-i18n="governance.type_label">Type</label>
-          <select id="prop-type" data-i18n-tip="governance.type_hint" data-tip-desc="Chooses what kind of proposal this is. Each kind has its own rules for how many people must vote and how many must agree."></select>
-        </div>
-        <div class="propose-field">
-          <label for="prop-scope" data-i18n="governance.scope_label">Scope</label>
-          <select id="prop-scope" data-i18n-tip="governance.scope_hint" data-tip-desc="Chooses who votes: the members of this server only, or every server together."></select>
+          <select id="prop-type" data-i18n-tip="governance.type_hint" data-tip-desc="Chooses what kind of proposal this is. This server's own list: each kind has its own scope and its own rules for how many people must vote and how many must agree."></select>
+          <span id="prop-scope" class="prop-type-tag"></span>
+          <span id="prop-no-kinds" class="prop-type-tag" data-i18n="governance.no_kinds" hidden>This server has not said which kinds of proposal it takes, so a proposal cannot be made here yet.</span>
         </div>
         <div class="propose-field">
           <label for="prop-days" data-i18n="governance.days_label">Voting window (days)</label>

@@ -71,3 +71,82 @@ Still to do:
 ## Relationship to Track S (studio/streaming)
 
 The left-rail studio REMOVAL happens here (parity); the right-rail studio widget + viewers + persistent stream + privacy guard are Track S (`studio-streaming.md`). They interlock at the rails, so do parity step 1 (left rail) + step 2 (right rail) before Track S's S1 (right-rail studio widget) lands in the cleaned-up frame.
+
+## The Humanity row's pages (2026-12-17)
+
+Four website pages had no desktop page: `/mission`, `/rules`, `/roadmap` and `/devlog`
+([navigation.md](navigation.md), section 9, "Build on the desktop"). They were built on the desktop
+one at a time, each reading what its website twin reads, every word by key from `data/i18n/en.json`.
+Where a twin cannot match exactly, it says so here.
+
+**Devlog** (`src/gui/pages/devlog.rs`, `web/pages/devlog.html`). The same cards from the same
+server answer (`GET /api/releases`, 25 at a time, Load older releases), the same signed dressing,
+the same Follow line (`data/devlog/follow.json`, read by both; `tests/page_parity_lint.rs`). What
+differs, and why:
+- A card's date names the month in full ("December 15", `calendar.date_short`); the website asks
+  the browser for its own short local form ("Dec 15"), which no key can give.
+- The desktop's heading and words sit at the left, as on its other pages; the website centres its
+  heading, as its other public pages do.
+- The website lists the release feed in its `<head>` for feed readers, which a desktop page has no
+  place for; the Follow line's RSS link is on both.
+- The desktop asks for the list again when the page is opened anew or the server changes (a
+  website page is loaded again each visit).
+
+**Roadmap** (`src/gui/pages/roadmap.rs`, `web/pages/roadmap.html` with `roadmap-app.js`). The same
+file (`data/roadmap.json`, a `tests/page_parity_lint.rs` pair), the same words by key (`roadmap.*`; the
+website wrote every word in English in its script until this day), the same order: the newest three
+update cards with Every update, how much is done, the filter with a hint on each status, Right now
+(shown whatever the filter, on both), the themes with their progress and folds, and Recently shipped
+(under All and Done). The website gained the three cards. What differs, and why:
+- The website's page carried a hand-written "Proposed Minigames" section from March 2026 (v0.37),
+  listed nowhere else in the repo, so it was removed rather than copied to the desktop. Its three
+  ideas, kept here so they are not lost: Trash Collector (pick up litter on a map, tied to
+  Sponsor-a-Can; teaches recycling and community cleanup), Resource Rush (a falling-block puzzle that
+  sorts wood, metal and food into the right community bins; teaches resource allocation) and Signal
+  Tower (place relay servers to keep communities connected against waves of disconnection; teaches
+  federation and network resilience). An idea like these belongs in docs/ROADMAP.md, which feeds the
+  file both pages read, or in the activities catalog (docs/design/activities.md).
+- The desktop reads the file again when it changes on disk (its modified time); the website reads it
+  on each visit.
+
+**Rules** (`src/gui/pages/rules.rs`, `web/pages/rules.html`). One file for both, `data/rules/page.json`
+(blocks of keys and links, a `tests/page_parity_lint.rs` pair), its words `rules.*` in en.json. The
+desktop draws it; the website's page is the same file written as plain HTML between two markers by
+`scripts/gen-rules-html.js` (`scripts/tests/rules-web.test.js` fails while the two differ). What
+differs, and why:
+- The website's words are in the HTML itself, not drawn by a script: a rules page must read with
+  JavaScript off and for someone who is banned, so its words cannot wait on a script. Every element
+  still carries its key, so a language other than English replaces them as on any page.
+- The takedown log and the copyright form are a part of the website's /rules (`files-takedown.js`);
+  on the desktop the two buttons open them on the Files page, where they already are, rather than a
+  second copy of the same form. The log's button says "Open the log" (`rules.log_open`), because
+  the heading over it already names the log.
+- Rule 7 is the hosting paragraph both apps show beside Add to Files (`data/files/licences.json`), the
+  same words by key (`rules.rule_7`); a test holds the two equal.
+- Three sentences that ran on into a link ("is in", "Open an issue at", "tracked in the open, in")
+  now end with a colon before it (`rules.hard_more`, `rules.appeal_banned`, `rules.gap_progress`), so a
+  sentence is one key and its link another on both apps; and the takedown log's note says "each time
+  it is opened" (`rules.log_about`), true of both apps.
+
+**Mission** (`src/gui/pages/mission.rs`, `web/pages/mission.html` with `mission-app.js`). The same
+words by key (`mission.*`, moved from `humanity.*` when the Mission Dashboard left the Humanity
+page) in the same order (`scripts/tests/mission-web.test.js` compares the two pages' keys one by
+one), and the same eight tiles and activity lines from the same server answer (`GET /api/civilization`).
+The website's `/civilization` page, which showed those numbers its own way (six cards of its own,
+coloured by hand), was folded in and deleted. What differs, and why:
+- Get oriented opens Quests on the desktop and `/onboarding` on the website: the learn-by-doing
+  chains are the website's Onboarding page and the desktop's Quests (`navigation.json`'s `outside`
+  entry for `onboarding` says so), so each button has the hint for its own page.
+- The Humanity Accord opens in the desktop's Library and at `/accord` on the website, the Library's
+  Accord shelf on a permalink of its own: the same document.
+- Until 2026-12-17 the desktop's Read the Humanity Accord opened its own copy in a popup (built into
+  the exe); it opens the Library's now, one copy of the document.
+- Follows left the numbers on both: the server keeps no follow graph, so the tile was always 0.
+  Since 2026-12-18 the server's answer carries no follow count either
+  (`src/relay/storage/civilization.rs`).
+
+**Humanity** (`src/gui/pages/humanity.rs`, `web/pages/humanity.html` with `humanity-app.js`). The row's
+hub on both apps: one card per page of the Humanity row from `data/humanity/cards.json` (a
+`tests/page_parity_lint.rs` pair), each card's words and hint by key. A card names the page it opens on
+each app (`page` or `library` for the desktop, `web` for the website), since the Directory is the
+desktop's Identity page and the Accord a Library page there.

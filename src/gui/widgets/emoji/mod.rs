@@ -262,11 +262,6 @@ impl EmojiIndex {
         EmojiIndex::from_json(&text)
     }
 
-    /// Where the shipped pack's list sits beside the exe.
-    pub fn shipped_path() -> std::path::PathBuf {
-        humanity_core::storage::assets_dir().join("emoji").join("index.json")
-    }
-
     /// How many pictures the list names (each key once).
     pub fn len(&self) -> usize {
         self.files.len()

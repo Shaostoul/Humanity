@@ -129,6 +129,18 @@ pub(super) fn room_tapped(ctx: &egui::Context) {
     ctx.data_mut(|d| d.insert_temp(egui::Id::unique(ROOM_TAPPED), true));
 }
 
+/// Forget a row's tap, before a rooms list is drawn (the chat box's narrow list, gui/chat_box.rs).
+pub(crate) fn clear_room_tapped(ctx: &egui::Context) {
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(ROOM_TAPPED), false));
+}
+
+/// Whether a row was tapped in the rooms list drawn since [`clear_room_tapped`], forgetting it.
+pub(crate) fn take_room_tapped(ctx: &egui::Context) -> bool {
+    let tapped = ctx.data(|d| d.get_temp::<bool>(egui::Id::unique(ROOM_TAPPED))).unwrap_or(false);
+    clear_room_tapped(ctx);
+    tapped
+}
+
 /// Draw Chat's columns as a phone shows them (the module docs).
 pub(super) fn columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // The bottom strip as drawn this frame (it is drawn before the page), for the choice above,
@@ -180,9 +192,8 @@ pub(super) fn columns(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) 
         ctx.root_ui(|root| egui::CentralPanel::default()
             .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(0.0))
             .show(root, |ui| {
-                if !super::protected::draws_hidden_room(ui, theme, state) {
-                    super::draw_conversation(ui, theme, state);
-                }
+                // The conversation, or the Notices (chat/notices.rs), as the desktop's centre draws them.
+                super::draw_open(ui, theme, state, super::composer::Place::Page);
             }));
     }
     ctx.data_mut(|d| d.insert_temp(id, rooms));

@@ -51,6 +51,7 @@ Your memory between sessions is the **disk, not the conversation**. Anything onl
 | What to work on next | `docs/PRIORITIES.md` | whenever scope/priority shifts |
 | Lesson / gotcha / incident | the right `docs/` file (`INCIDENT-PLAYBOOK.md`, the design doc, `BUGS.md`) | when learned |
 | Session narrative | `docs/history/<date>.md` | at session end |
+| Docs a code change left out of date, for the cloud project | `docs/ai/docs-to-update.md` | in the commit that lands the code |
 
 Session START already reloads `CLAUDE.md`, `MEMORY.md`, `orchestrator_state.json`, and `PRIORITIES.md` (see the START HERE checklist), so what's on disk carries forward; what's only in-context does not. Write small + immediately; never let a durable learning live only in the current conversation.
 
@@ -305,3 +306,38 @@ suggestions. Let's work through these").** For the top-level session, the orches
   ONE line, `ssh humanity-vps "..."` (the permission rule matches only that form; a heredoc script
   is refused). Secrets and policy flips stay his. A dispatched agent only READS the servers unless
   its brief says otherwise.
+
+## 10. The working norms in their long form (operator directives)
+
+(Moved here from CLAUDE.md on 2026-12-18, word for word, when it was trimmed again; operator: "Maybe it'll save tokens and reading time?" CLAUDE.md keeps the rule's name and a short form, with its full force.)
+
+**Do everything; no stopping points (operator, 2026-05-26, then emphatically 2026-05-29).** Work
+directed tasks through to completion and report when they are actually *done*: no stopping points,
+checkpoints, recaps or "want me to continue?" replies. **Do EVERYTHING: there is no value in
+deferring; deferral itself is the error.** Never end a reply offering options and awaiting a
+go-ahead, never ask permission to start the next item, and never cite reply or context length as a
+reason to defer or split work. He interrupts the *instant* anything needs correcting, so a stop
+only wastes a round-trip; the only acceptable delay is him being away from the keyboard. Resolve
+forks by making the reasonable call; pause only for an irreversible taste or direction decision
+genuinely his alone (this replaced the 2026-05-26 "pause for genuine forks" line). Recaps are not
+produced in replies: history lives in the logs (the journal, `docs/history/`, `git log`, release
+notes), so answer "what did we do" from them, and reply with what shipped and what is in flight. **Correctness is NOT
+sacrificed for speed:** double-check subagent and automated work before it ships; "fast" means zero
+*artificial* stops, and "do it right" means carefully and completely, not later. **Build to the
+end point (operator, 2026-12-18):** "Where there's a logical conclusion or end point with all the
+features developed, aim for that. Don't just parts 1, 2, 3 and leave out 4, 5, 6. All 6 are
+required for us to reach v1.0. There may be more or less than 6." Every rung of a feature's plan
+gets built, each one checked working before the next (one working before many, below).
+
+**Nobody is using the platform yet (operator, restated 2026-07-31).** Do NOT weigh "live users" in
+engineering decisions until launch: prefer the RIGHT fix over the fast patch, never spend tokens or
+scope protecting hypothetical users from a change, and justify a revert by a clean base to build
+on, not by user-harm urgency. **This is never a reason to skip protection** (operator,
+2026-10-09): "Security is definitely something we need to get right. We must protect the users."
+Build privacy and safety in now, safe by default; a security or privacy finding is work to do now.
+"Nobody uses it yet" settles urgency and compatibility, never whether to protect.
+
+**Space is not scarce for real assets (operator, 2026-11-09).** Verbatim: "We don't need to be so
+careful with space usage. This stuff sounds reasonable. I'm sure we'll end up having larger ones as
+we get closer to v1.0". Keep useful asset data whole and do not raise MB-scale size as a question;
+GB-scale data lives in release assets, not git, and every download is still asked first.

@@ -39,7 +39,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 ## Start here: principles that bind every design
 
 - [DESIGN.md](DESIGN.md)
-- [Humanity Ecosystem Vision](vision.md)
+- [HumanityOS on one page](../OVERVIEW.md), the whole project in one read
 - [Accord Constraints](accord_constraints.md)
 - [realism_constraints.md](realism_constraints.md)
 - [simulation_laws.md](simulation_laws.md)

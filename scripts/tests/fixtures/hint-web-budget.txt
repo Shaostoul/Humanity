@@ -1,7 +1,7 @@
 # The website HINT ratchet's budgets: per page, how many controls still have no plain-language
 # hint (data-tip-desc / data-i18n-tip). Checked by scripts/tests/hints-web.test.js; the numbers
 # only go DOWN, and a page not listed has a budget of zero.
-# Controls without a hint: 797 of 1500
+# Controls without a hint: 782 of 1507
 1 page accord
 2 page backups-admin
 277 page chat
@@ -14,14 +14,11 @@
 55 page inventory
 21 page library
 18 page maps
-1 page mission
 12 page onboarding
 19 page ops
 57 page profile
 20 page recovery
-7 page roadmap
-6 page rules
-46 page server-settings
+45 page server-settings
 80 page settings
 3 page wallet-guide
 2 page watch

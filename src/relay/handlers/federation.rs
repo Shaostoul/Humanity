@@ -451,7 +451,7 @@ pub async fn recheck_peer_key(state: &Arc<RelayState>, server_id: &str) -> Resul
         .ok_or_else(|| "No such server in the registry.".to_string())?;
     if !(row.url.starts_with("https://") || row.url.starts_with("http://")) {
         return Err(format!(
-            "{} was added by its key, not by a web address, so there is nowhere to fetch a new key from. Remove it and add it again with its new key (from its Host Node page).",
+            "{} was added by its key, not by a web address, so there is nowhere to fetch a new key from. Remove it and add it again with its new key (its admin finds it in Server settings, under Federation).",
             row.name
         ));
     }

@@ -114,7 +114,7 @@ pub(crate) fn station_types_here(
     machines: &[(&str, &str)],
     ship: Option<&humanity_ship::ship_structure::ShipStructure>,
 ) -> std::collections::HashSet<String> {
-    use humanity_ship::ship_structure::HOME_ZONE_ID;
+    use humanity_ship::ship_structure::{HOME_POD_ZONE_ID, HOME_ZONE_ID};
     use humanity_systems::construction::{built_station_types_where, StationsWhere};
     let away = ship.is_some_and(|s| s.home_is_away());
     // Where the put-away home is kept: a piece standing over it was built in
@@ -132,7 +132,7 @@ pub(crate) fn station_types_here(
         _ => Default::default(),
     };
     if *here == StationsWhere::Home {
-        types.extend(machines.iter().filter(|(_, zone)| !(away && *zone == HOME_ZONE_ID)).map(|(m, _)| m.to_string()));
+        types.extend(machines.iter().filter(|(_, zone)| !(away && (*zone == HOME_ZONE_ID || *zone == HOME_POD_ZONE_ID))).map(|(m, _)| m.to_string()));
     }
     types
 }
@@ -198,11 +198,13 @@ mod tests {
     /// Seen red first (2026-10-21) with the reach test reading the walls and the slabs only (the
     /// live doors local to lib.rs's collision block): "[\"the pantry's door shut: E finds
     /// Some(Store)\", \"the pantry's door shut: take down finds a piece\"]".
+    ///
+    /// Since 2026-12-18 on the frozen two-storey homestead (test_homes.rs), the shipped homestead
+    /// until then, whose pantry has the door.
     #[test]
     fn a_shut_home_door_stops_e_and_take_down() {
         use humanity_systems::construction::uses::{first_in_view, looked_at};
-        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).unwrap();
+        let ship = humanity_ship::test_homes::two_storey_ship();
         assert_eq!(ship.zones[ship.home_zone_index()].origin, (0.0, 0.0, 0.0), "the home on p1 stands at the ship's origin");
         let walls = humanity_ship::wall_collision::ship_wall_segments(&ship);
         let placements = humanity_ship::door_panels::ship_panel_placements(&ship);

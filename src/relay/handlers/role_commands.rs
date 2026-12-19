@@ -112,13 +112,20 @@ pub async fn name_command(state: &Arc<RelayState>, me: &str, cmd: &str, target: 
     let (words, changed) = name_command_in(state, me, cmd, target);
     // In the admin log, as the registry's own actions are (2026-11-29, the fifth critic's review: a
     // chat command never reached it). Only an admin's: anyone else was refused before anything ran.
+    // What was done, never to whom (storage/admin_log.rs: a name in the log would outlive the
+    // person's account erase); until 2026-12-17 the row held the answer, which names the person, and
+    // `/verify`, `/unverify` and `/donor` were not logged at all (BUG-535).
     let logged = match cmd {
-        "/name-release" => Some("members.name_release"),
-        "/name-unhold" => Some("members.name_unhold"),
+        "/name-release" => Some(("members.name_release", "Released a name.")),
+        "/name-unhold" => Some(("members.name_unhold", "Lifted a released name's hold.")),
+        "/verify" => Some(("members.verify", "Marked a member verified.")),
+        "/unverify" => Some(("members.unverify", "Took a member's verified badge away.")),
+        "/donor" => Some(("members.donor", "Marked a member a donor.")),
         _ => None,
     };
-    if let Some(action) = logged.filter(|_| is_admin_role(&state.db.get_role(me).unwrap_or_default())) {
-        if let Err(e) = state.db.admin_log_append(me, action, &words, changed) {
+    if let Some((action, done)) = logged.filter(|_| is_admin_role(&state.db.get_role(me).unwrap_or_default())) {
+        let summary = if changed { done } else { "A change that did not apply." };
+        if let Err(e) = state.db.admin_log_append(me, action, summary, changed) {
             tracing::error!("admin log: could not record {action}: {e}");
         }
     }

@@ -1,12 +1,12 @@
 // Child of pages/menu/corners.rs (#[path]): the four corners (docs/design/navigation-redesign.md
 // 13.8, rung 1, 2026-12-14; 13.11, the same day). The realms as data (every page in one realm's
 // group, each realm in a corner of its own), the corners drawn headless at the operator's TV (2560 x
-// 1440) and read back from egui's last pass, what a click on one opens, the bell's new place, the
+// 1440) and read back from egui's last pass, what a click on one opens, the chat button's place, the
 // windows that stand on the bottom bar, the slanted corners' click area, the ink on each colour, the
 // frame cost, and (13.11) the operator's colours, the corners' sections with their slanted ends in
 // place of a line across the bars, and the WIP badge that stands in for the warning strip; (13.12)
-// white words, the bell's band, the page's tint and the lit word's colour cycle. Each test
-// was seen red once on 2026-12-14 (the first by an edit of the data file, the slanted corners' by a
+// white words, the chat button's band (the bell's until 13.17), the page's tint and the lit word's
+// colour cycle; (13.17) the tint split round the chat box. Each test was seen red once on 2026-12-14 (the first by an edit of the data file, the slanted corners' by a
 // real fault, the rest by one breakage each in a build of its batch); what it saw is at the test.
 
 use super::*;
@@ -37,6 +37,21 @@ fn app() -> (egui::Context, Theme, Preview) {
     (ctx, theme, Preview)
 }
 
+/// A test's own `buttons_up_to` on its thread until dropped (realm_buttons.rs): 0 keeps every
+/// realm's table of contents, whatever the file says and however few pages Play keeps.
+struct UpTo;
+impl UpTo {
+    fn at(n: usize) -> Self {
+        super::super::realm_buttons::set_up_to_here(Some(n));
+        UpTo
+    }
+}
+impl Drop for UpTo {
+    fn drop(&mut self) {
+        super::super::realm_buttons::set_up_to_here(None);
+    }
+}
+
 /// A fresh state on `page` with the four corners chosen.
 fn on(page: GuiPage) -> GuiState {
     let mut state = GuiState::default();
@@ -45,14 +60,10 @@ fn on(page: GuiPage) -> GuiState {
     state
 }
 
-/// One frame as the app draws a page: the top menu (the corners with it), the page.
+/// One frame as the app draws a page: the top menu (the corners with it), the chat box when open and
+/// the tint round it (engine/frame_ui_run.rs's order), the page.
 fn frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
-    let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, TV)), events, ..Default::default() };
-    ctx.run_pass(input, |ctx| {
-        crate::gui::history::frame(ctx, state);
-        em::draw_nav_bar(ctx, theme, state);
-        crate::gui::dispatch::draw_tool_page(ctx, state.shell.active_page, theme, state);
-    })
+    frame_at(ctx, theme, state, TV, events)
 }
 
 fn settle(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) -> egui::FullOutput {
@@ -190,6 +201,8 @@ fn groups_and_pages_read_a_to_z_in_the_words_shown() {
 /// Back [[8.0 6.0] - [44.0 42.0]], Life [[0.0 0.0] - [80.9 48.0]]".
 #[test]
 fn the_corners_stand_in_the_corners_and_open_their_realm() {
+    // Every realm's table of contents (a realm holding few pages shows buttons instead: the next test).
+    let _contents = UpTo::at(0);
     let (ctx, mut theme, _p) = app();
     let mut state = on(GuiPage::Notes);
     settle(&ctx, &mut theme, &mut state);
@@ -218,11 +231,104 @@ fn the_corners_stand_in_the_corners_and_open_their_realm() {
     click(&ctx, &mut theme, &mut state, society.center());
     assert_eq!(state.shell.nav.realm.as_deref(), Some("society"));
     settle(&ctx, &mut theme, &mut state);
-    let chat = drawn(&ctx, Id::unique(("menu_page_row", "chat"))).expect("Society lists Chat");
+    // Society's pages can run past the screen's foot (since 2026-12-17, when Mission and Rules got
+    // desktop pages, Chat's row lay below a 1440-point screen and the click landed on nothing):
+    // the wheel brings the row into view first, as a person scrolls to it.
+    let row = Id::unique(("menu_page_row", "chat"));
+    for _ in 0..20 {
+        let shown = ctx.read_response(row).expect("Society lists Chat");
+        if shown.interact_rect.height() >= shown.rect.height() - 0.5 {
+            break;
+        }
+        let wheel = egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: egui::vec2(0.0, -200.0), phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Wheel, modifiers: egui::Modifiers::default() };
+        frame(&ctx, &mut theme, &mut state, vec![egui::Event::PointerMoved(egui::pos2(TV.x / 2.0, TV.y / 2.0)), wheel]);
+        settle(&ctx, &mut theme, &mut state);
+    }
+    let chat = drawn(&ctx, row).expect("Society lists Chat");
     click(&ctx, &mut theme, &mut state, chat.center());
     assert_eq!(state.shell.active_page, GuiPage::Chat, "a row opens its page");
     assert!(state.back());
     assert_eq!(state.shell.active_page, GuiPage::Notes, "Back returns to the page the corner was pressed over");
+}
+
+/// A REALM HOLDING FEW PAGES SHOWS THEM AS BUTTONS BESIDE ITS CORNER (13.18, the operator,
+/// 2026-12-18: "just have two to four buttons on the play button. ... The Play directory feels
+/// excessive if we can get this down to 1-3 pages"). With a number that takes Play's pages in (the
+/// file's 4 is fewer than Play holds until its pages are cut down), a press on Play's corner leaves
+/// the page where it is and shows Play's pages over the bottom bar, from the window's left edge, A
+/// to Z, each a finger tall, the corner lit while they show; a press on one opens it and closes the
+/// list; a press outside closes it, and so does Escape (the frame's nearest-popup close); from the
+/// keyboard the first takes it. One page opens at once; none, or more than the number, the table
+/// of contents.
+/// Seen red 2026-12-18 with `opens` giving the table of contents for two pages or more: "the press
+/// leaves the page where it is", left: (Menu, Some("play")), right: (Inventory, None).
+#[test]
+fn a_realm_holding_few_pages_shows_them_as_buttons() {
+    use super::super::realm_buttons::{self as rb, Opens};
+    let (ctx, mut theme, _p) = app();
+    let menu = navigation::menu();
+    let play = menu.realms.iter().find(|r| r.id == "play").expect("Play is a realm");
+    let pages = rb::pages(play);
+    {
+        let _file = UpTo::at(menu.file.realms.buttons_up_to);
+        if pages.len() > menu.file.realms.buttons_up_to {
+            assert_eq!(rb::opens(&menu, play), Opens::Contents, "Play holds {} pages, more than the file's {}: its table of contents", pages.len(), menu.file.realms.buttons_up_to);
+        }
+    }
+    let _few = UpTo::at(pages.len());
+    let mut state = on(GuiPage::Inventory);
+    settle(&ctx, &mut theme, &mut state);
+    let corner = drawn(&ctx, corner_id("play")).expect("Play's corner");
+    click(&ctx, &mut theme, &mut state, corner.center());
+    assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (GuiPage::Inventory, None), "the press leaves the page where it is: no table of contents");
+    assert!(egui::Popup::is_id_open(&ctx, rb::popup_id("play")), "Play's pages show beside its corner");
+    settle(&ctx, &mut theme, &mut state);
+    let mut rows: Vec<(String, Rect)> = Vec::new();
+    for b in &pages {
+        let r = drawn(&ctx, rb::button_id(&b.id)).unwrap_or_else(|| panic!("{} has its button", b.id));
+        assert!(r.bottom() <= corner.top() + 0.5, "{} stands over the bottom bar: {r:?}, the corner {corner:?}", b.id);
+        assert!(r.left() < 16.0, "{} stands from the window's left edge: {r:?}", b.id);
+        assert!(r.height() >= theme.touch_target - 0.5, "{} is a finger tall: {r:?}", b.id);
+        rows.push((humanity_core::i18n::t_dyn(&b.label).to_lowercase(), r));
+    }
+    rows.sort_by(|a, b| a.1.top().total_cmp(&b.1.top()));
+    let words: Vec<&str> = rows.iter().map(|(w, _)| w.as_str()).collect();
+    let mut sorted = words.clone();
+    sorted.sort();
+    assert_eq!(words, sorted, "A to Z, top to bottom");
+    // A press outside closes it.
+    click(&ctx, &mut theme, &mut state, Pos2::new(TV.x / 2.0, TV.y / 2.0));
+    assert!(!egui::Popup::is_id_open(&ctx, rb::popup_id("play")), "a press outside closes it");
+    // Escape: the frame closes the nearest popup first (engine/frame_keys.rs).
+    click(&ctx, &mut theme, &mut state, corner.center());
+    assert!(egui::Popup::is_id_open(&ctx, rb::popup_id("play")), "open again");
+    assert!(crate::gui::history::close_popup(&ctx), "Escape finds it open");
+    settle(&ctx, &mut theme, &mut state);
+    assert!(!egui::Popup::is_id_open(&ctx, rb::popup_id("play")), "and closes it");
+    // A press on a page opens it and closes the list.
+    click(&ctx, &mut theme, &mut state, corner.center());
+    settle(&ctx, &mut theme, &mut state);
+    let crafting = drawn(&ctx, rb::button_id("crafting")).expect("Crafting's button");
+    click(&ctx, &mut theme, &mut state, crafting.center());
+    assert_eq!(state.shell.active_page, GuiPage::Crafting, "a press on a page opens it");
+    settle(&ctx, &mut theme, &mut state);
+    assert!(!egui::Popup::is_id_open(&ctx, rb::popup_id("play")), "and the list closes");
+    // From the keyboard: Enter on the corner, and the keyboard goes on to the first page.
+    ctx.memory_mut(|m| m.request_focus(corner_id("play")));
+    settle(&ctx, &mut theme, &mut state);
+    let enter = |pressed| egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
+    frame(&ctx, &mut theme, &mut state, vec![enter(true), enter(false)]);
+    assert!(egui::Popup::is_id_open(&ctx, rb::popup_id("play")), "Enter opens the list");
+    settle(&ctx, &mut theme, &mut state);
+    let first = pages.iter().min_by_key(|b| humanity_core::i18n::t_dyn(&b.label).to_lowercase()).expect("pages");
+    assert_eq!(ctx.memory(|m| m.focused()), Some(rb::button_id(&first.id)), "the keyboard is on the first page, {}", first.id);
+    // One page opens at once; none, or more than the number, the table of contents.
+    let one = NavRealm { groups: vec![navigation::NavGroup { id: "one".into(), label: String::new(), items: vec![pages[0].clone()] }], ..play.clone() };
+    assert_eq!(rb::opens(&menu, &one), Opens::Page(pages[0]), "one page: at once");
+    let none = NavRealm { groups: Vec::new(), ..play.clone() };
+    assert_eq!(rb::opens(&menu, &none), Opens::Contents, "none: the table of contents");
+    let _less = UpTo::at(pages.len() - 1);
+    assert_eq!(rb::opens(&menu, play), Opens::Contents, "more than the number: the table of contents");
 }
 
 /// THE CORNER OF THE REALM YOU ARE IN IS LIT, AND THE MENU BUTTON LISTS EVERY REALM (13.8). On a page,
@@ -251,30 +357,106 @@ fn the_realm_you_are_in_is_lit_and_the_menu_lists_every_realm() {
     }
 }
 
-/// THE BELL STANDS IN THE BOTTOM BAR ON ITS OWN BAND AT THE END OF SOCIETY'S CORNER (13.1: beside chat;
-/// 13.12, the operator: "the bell could be in a slanted sliver like the WIP badge"): a light cyan band
-/// (`realm_bell`) along Society's slanted end, the bell in its middle; its list opens upward from
-/// there. Seen red 2026-12-14 with escape_menu.rs `bell_rect` still giving its top slot: "the bell is
-/// in the bottom bar: [[2526.0 11.0] - [2552.0 37.0]]"; the band's part seen red the same day with the
-/// band left unpainted: "the band is the theme's realm_bell".
+/// THE CHAT BUTTON STANDS IN THE BOTTOM BAR ON ITS OWN BAND AT THE END OF SOCIETY'S CORNER (13.1: the
+/// bell beside chat; 13.12, the operator: "the bell could be in a slanted sliver like the WIP badge";
+/// 13.17: "the bell should just open chat"): a light cyan band (`realm_chat`) along Society's slanted
+/// end, the button in its middle; the chat box opens up and to the left from there, its right edge on
+/// the window's ("Like the button expands"). Seen red 2026-12-14 with escape_menu.rs `bell_rect`
+/// still giving its top slot: "the bell is in the bottom bar: [[2526.0 11.0] - [2552.0 37.0]]"; the
+/// band's part seen red the same day with the band left unpainted: "the band is the theme's
+/// realm_chat" (then `realm_bell`).
 #[test]
-fn the_bell_stands_on_its_band_at_societys_end() {
+fn the_chat_button_stands_on_its_band_at_societys_end() {
     let (ctx, mut theme, _p) = app();
     let mut state = on(GuiPage::Notes);
     let out = settle(&ctx, &mut theme, &mut state);
     let society = drawn(&ctx, corner_id("society")).expect("Society's corner");
-    let bell = ctx.memory(|m| m.area_rect(Id::unique("notice_bell_button"))).expect("the bell is drawn");
+    let button = ctx.memory(|m| m.area_rect(Id::unique("hos_chat_button"))).expect("the chat button is drawn");
     let bar = bottom_height(&ctx, &theme);
-    assert!(bell.top() >= TV.y - bar && bell.bottom() <= TV.y, "the bell is in the bottom bar: {bell:?}");
-    let band = bell_band(&ctx, &theme).expect("Society's corner has the bell's band");
+    assert!(button.top() >= TV.y - bar && button.bottom() <= TV.y, "the chat button is in the bottom bar: {button:?}");
+    let band = chat_band(&ctx, &theme).expect("Society's corner has the chat button's band");
     assert_eq!((band[3], band[0]), (Pos2::new(society.left(), TV.y - bar), Pos2::new(society.left() - bar, TV.y)), "the band lies along Society's slanted end: {band:?}");
-    assert!(band_rect(&band).contains(bell.center()), "the bell stands on its band: {bell:?}, band {band:?}");
-    let painted = shapes(&out).into_iter().any(|s| matches!(s, Shape::Path(p) if p.closed && p.points == band.to_vec() && p.fill == theme.realm_bell()));
-    assert!(painted, "the band is the theme's realm_bell");
-    state.updates.notify.panel_open = true;
+    assert!(band_rect(&band).contains(button.center()), "the chat button stands on its band: {button:?}, band {band:?}");
+    let painted = shapes(&out).into_iter().any(|s| matches!(s, Shape::Path(p) if p.closed && p.points == band.to_vec() && p.fill == theme.realm_chat()));
+    assert!(painted, "the band is the theme's realm_chat");
+    // Its whole band takes the press, as the clock's, the door's and the WIP badge's do: a press at
+    // the band's end, beside the button, opens the box (2026-12-17; seen red with the press on the
+    // bell's own square alone: "a press at the band's end, beside the bell, opens the list").
+    let mid = band_rect(&band);
+    let beside = Pos2::new(mid.left() + 3.0, mid.center().y);
+    assert!(!Rect::from_center_size(mid.center(), Vec2::splat(em::corner_size(&ctx, &theme))).contains(beside), "the press is beside the button, not on it");
+    click(&ctx, &mut theme, &mut state, beside);
+    assert!(state.chat.chat_box.open, "a press at the band's end, beside the button, opens the chat box");
     settle(&ctx, &mut theme, &mut state);
-    let panel = ctx.memory(|m| m.area_rect(Id::unique("notice_panel"))).expect("the list opens");
-    assert!(panel.bottom() <= bell.top(), "the list opens upward from the bell: {panel:?}");
+    let chat_box = ctx.memory(|m| m.area_rect(Id::unique("hos_chat_box"))).expect("the chat box opens");
+    assert!(chat_box.bottom() <= button.top() + 0.5, "the box stands above the button's bar: {chat_box:?}, the button {button:?}");
+    assert!((chat_box.right() - TV.x).abs() < 0.5, "the box's right edge is the window's: {chat_box:?}");
+    assert!((chat_box.bottom() - (TV.y - bar)).abs() < 0.5, "the box stands on the bottom bar: {chat_box:?}, the bar {bar}");
+    // Pressed again, the button closes it.
+    click(&ctx, &mut theme, &mut state, button.center());
+    assert!(!state.chat.chat_box.open, "a press on the button again closes the chat box");
+}
+
+/// THE TINT SPLITS ROUND THE CHAT BOX (13.17, the operator, 2026-12-18: "The chat would have the blue
+/// facing inwards to the chat and the red of life would adjust to the edge of the expanded chat"): on
+/// Notes (Life's) with the box open, Life's tint keeps off the box and runs along its edge, full just
+/// outside it; inside the box Society's blue (the chat's realm) faces inward from its edges, full at
+/// them, half half its depth in (`realm_area_depth` of the box's shorter side), clear in its middle.
+/// The box's edge is the chat's colour too. Closed, Life's tint reaches the window's bottom right
+/// again and no blue is drawn.
+///
+/// Seen red 2026-12-18 with the box left out of the shapes the page's tint keeps off: "Life's tint
+/// keeps off the box: some at [2340.0 1152.0], the box [[2120.0 912.0] - [2560.0 1392.0]]".
+#[test]
+fn the_tint_splits_round_the_chat_box() {
+    let (ctx, mut theme, _p) = app();
+    let menu = crate::gui::navigation::menu();
+    let full = theme.realm_area_alpha;
+    let life = super::colour(&theme, &menu.realms[menu.realm_index("life").expect("Life")]);
+    let blue = chat_colour(&theme).expect("a realm holds the Chat page");
+    assert_eq!(blue, super::colour(&theme, &menu.realms[menu.realm_index("society").expect("Society")]), "the chat's colour is Society's");
+    let mut state = on(GuiPage::Notes);
+    state.chat.chat_box.open = true;
+    let out = settle(&ctx, &mut theme, &mut state);
+    let b = ctx.memory(|m| m.area_rect(Id::unique("hos_chat_box"))).expect("the chat box is drawn");
+    assert_eq!(crate::gui::chat_box::edge_for_test(&theme, &state), blue, "the box's edge is the chat's colour");
+    let outer = tints(&out);
+    assert_eq!(outer.len(), 1, "one page tint");
+    let m = &outer[0];
+    assert!(m.vertices.iter().any(|v| v.color == life.gamma_multiply(full)), "Life's colour at full strength");
+    for p in [b.center(), b.left_top() + Vec2::splat(4.0), b.right_bottom() - Vec2::splat(4.0)] {
+        assert!(strength_at(m, p).is_none(), "Life's tint keeps off the box: some at {p:?}, the box {b:?}");
+    }
+    let depth = TV.x.min(TV.y) * theme.realm_area_depth;
+    let off_left = Pos2::new(b.left() - 1.5, b.center().y);
+    let got = strength_at(m, off_left);
+    assert!(got.is_some_and(|g| (g - full * (1.0 - 1.5 / depth)).abs() < 0.012), "Life's tint full just left of the box: {got:?} at {off_left:?}");
+    // The box's own tint: a mesh over the box exactly, in the chat's colour.
+    let inner: Vec<egui::Mesh> = shapes(&out)
+        .into_iter()
+        .filter_map(|s| match s {
+            Shape::Mesh(m) if !m.vertices.is_empty() && (m.calc_bounds().min - b.min).length() < 0.01 && (m.calc_bounds().max - b.max).length() < 0.01 => Some((*m).clone()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(inner.len(), 1, "one tint inside the box");
+    let i = &inner[0];
+    assert!(i.vertices.iter().any(|v| v.color == blue.gamma_multiply(full)), "the chat's blue at full strength at the box's edges");
+    let in_depth = b.width().min(b.height()) * theme.realm_area_depth;
+    let near = |p: Pos2, want: f32, what: &str| {
+        let got = strength_at(i, p);
+        assert!(got.is_some_and(|g| (g - want).abs() < 0.012), "{what}: strength {got:?} at {p:?}, wanted {want:.3}");
+    };
+    near(Pos2::new(b.left() + 0.5, b.center().y), full * (1.0 - 0.5 / in_depth), "full at the box's left edge, inside");
+    near(Pos2::new(b.center().x, b.top() + in_depth / 2.0), full / 2.0, "half half its depth below the box's top");
+    assert!(strength_at(i, b.center()).is_none_or(|g| g == 0.0), "clear in the box's middle");
+    // Closed: no blue, and Life's tint reaches the window's bottom right corner region again.
+    state.chat.chat_box.open = false;
+    let out = settle(&ctx, &mut theme, &mut state);
+    assert!(!shapes(&out).into_iter().any(|s| matches!(s, Shape::Mesh(m) if (m.calc_bounds().min - b.min).length() < 0.01)), "closed, no tint inside where the box stood");
+    let m = &tints(&out)[0];
+    let p = Pos2::new(b.left() - 1.5, b.center().y);
+    assert!(strength_at(m, p).is_none_or(|g| g < full * 0.5), "closed, the tint no longer runs along the box's edge: {:?} at {p:?}", strength_at(m, p));
 }
 
 /// WINDOWS ANCHORED TO THE BOTTOM STAND ON THE CORNERS' BOTTOM BAR (dialogs, toasts, the chat videos'
@@ -327,17 +509,23 @@ fn a_slanted_corner_takes_clicks_only_inside_its_triangle() {
 }
 
 /// THE CORNERS' WORDS AND ICONS ARE WHITE AND STAND OUT (13.12, the operator: "Let's do white text
-/// on all text by default so they're all consistent looking"): the theme's `text_strong` on every
+/// on all text by default so they're all consistent looking"): the theme's `realm_ink`, white, on every
 /// corner, at WCAG's 4.5 to 1 on the full colours (the slanted words sit on them) and 3 to 1 on the
 /// dimmed ones (the icon), in the shipped theme and the defaults; the two bands, yellow and light
 /// cyan, take the ink that stands out on them. Seen red 2026-12-14 (rung 1's form, the ink picked per
 /// colour, with `ink_on` always light: "the ink on realm_life is 3.1 to 1"); in this form the same day
 /// with the shipped theme's System put back to rung 1's light grey: "the shipped theme: white on
-/// realm_system is 1.9 to 1".
+/// realm_system is 1.9 to 1". A light theme keeps it white (2026-12-17: the ink was `text_strong`,
+/// black there, 2.6 to 1 on Society's blue; seen red with `ink` put back to `text_strong`: "a light
+/// theme: the corners' ink is white").
 #[test]
 fn the_ink_on_each_corner_is_white_and_stands_out() {
+    let mut light = load_theme();
+    light.text_strong = (0.0, 0.0, 0.0, 1.0);
+    light.bg_card = (0.96, 0.96, 0.96, 1.0);
+    assert_eq!(ink(&light), Color32::WHITE, "a light theme: the corners' ink is white");
     for (whose, theme) in [("the shipped theme", load_theme()), ("the defaults", crate::gui::theme::default_theme())] {
-        assert_eq!(ink(&theme), theme.text_strong(), "{whose}: white on every corner");
+        assert_eq!(ink(&theme), Color32::WHITE, "{whose}: white on every corner");
         for (name, full) in [("realm_life", theme.realm_life()), ("realm_system", theme.realm_system()), ("realm_play", theme.realm_play()), ("realm_society", theme.realm_society())] {
             let r = contrast(ink(&theme), full);
             assert!(r >= 4.5, "{whose}: white on {name} is {r:.1} to 1");
@@ -345,11 +533,11 @@ fn the_ink_on_each_corner_is_white_and_stands_out() {
             let r = contrast(ink(&theme), dim);
             assert!(r >= 3.0, "{whose}: white on dimmed {name} is {r:.1} to 1");
         }
-        for (name, band) in [("warning", theme.warning()), ("realm_bell", theme.realm_bell()), ("realm_clock", theme.realm_clock()), ("realm_door", theme.realm_door())] {
+        for (name, band) in [("warning", theme.warning()), ("realm_chat", theme.realm_chat()), ("realm_clock", theme.realm_clock()), ("realm_door", theme.realm_door())] {
             let r = contrast(ink_on(band, theme.text_strong(), theme.text_on_accent()), band);
             assert!(r >= 4.5, "{whose}: the band's ink on {name} is {r:.1} to 1");
             let r = contrast(Theme::ink_on(band), band);
-            assert!(r >= 4.5, "{whose}: the bell's ink on {name} is {r:.1} to 1");
+            assert!(r >= 4.5, "{whose}: the band icon's ink on {name} is {r:.1} to 1");
         }
     }
 }
@@ -391,10 +579,13 @@ fn the_corners_ask_for_one_frame_a_second_and_cost_little() {
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, TV)), ..Default::default() };
         let mut took = 0.0;
         let out = ctx.run_pass(input, |ctx| {
-            let end = crate::gui::pages::menu::bar::draw(ctx, &theme, &mut state);
             let t0 = std::time::Instant::now();
+            draw_first(ctx, &theme, &mut state);
+            let first = t0.elapsed();
+            let end = crate::gui::pages::menu::bar::draw(ctx, &theme, &mut state);
+            let t1 = std::time::Instant::now();
             draw(ctx, &theme, &mut state, end);
-            took = t0.elapsed().as_secs_f64() * 1000.0;
+            took = (first + t1.elapsed()).as_secs_f64() * 1000.0;
         });
         idle = out.viewport_output.get(&egui::ViewportId::ROOT).map_or(std::time::Duration::MAX, |v| v.repaint_delay);
         ms.push(took);
@@ -402,7 +593,11 @@ fn the_corners_ask_for_one_frame_a_second_and_cost_little() {
     ms.sort_by(f64::total_cmp);
     let (best, median) = (ms[0], ms[ms.len() / 2]);
     println!("the four corners, 2560x1440: fastest {best:.3} ms a frame, median {median:.3} (test build)");
-    assert!(best < 1.5, "the corners took {best:.3} ms on their fastest frame of 200 (median {median:.3}): a blow-up");
+    // 4 ms: a blow-up is several times the frame (a file read or a parse each frame), while a test
+    // build beside other sessions' compiles runs up to half again slower than alone (alone 1.08 ms,
+    // 2026-12-17; beside them 1.571 in v0.1591.0's release run and 1.648 the day before, both over
+    // the old 1.5 and both passing run alone, recorded FLAKY).
+    assert!(best < 4.0, "the corners took {best:.3} ms on their fastest frame of 200 (median {median:.3}): a blow-up");
     // Held to a whole second, the clock's next one is a second away.
     assert!(idle <= std::time::Duration::from_secs(1) && idle > std::time::Duration::from_millis(900), "an idle frame with the corners asks for one frame, at the clock's next second: {idle:?}");
     // The tint's mesh alone (13.13), round the shapes the corners stand on over Notes.
@@ -465,7 +660,7 @@ fn texts(out: &egui::FullOutput) -> Vec<(String, Rect)> {
 
 /// THE CORNERS' COLOURS ARE THE OPERATOR'S (13.11, 2026-12-14: "The play button should be green and
 /// the chat should be blue. Settings is gray."), in the shipped theme and in the defaults: Life red,
-/// System grey, Play green, Society blue (not the cyan rung 1 shipped), and the bell's band light
+/// System grey, Play green, Society blue (not the cyan rung 1 shipped), and the chat button's band light
 /// cyan (13.12: "Lighter cyan color that pairs with colorblindness?"). Seen red 2026-12-14 with
 /// data/gui/theme.ron's `realm_play` put back to rung 1's blue: "the shipped theme: Play is green:
 /// (68, 119, 170)".
@@ -481,8 +676,8 @@ fn the_realm_colours_are_the_operators() {
         assert!(g > r + 60 && g > b + 60, "{whose}: Play is green: {:?}", (r, g, b));
         let (r, g, b) = rgb(theme.realm_society());
         assert!(b > r + 60 && b > g + 40, "{whose}: Society is blue, not cyan: {:?}", (r, g, b));
-        let (r, g, b) = rgb(theme.realm_bell());
-        assert!(g > r + 60 && b > r + 60 && g + b > 380, "{whose}: the bell's band is light cyan: {:?}", (r, g, b));
+        let (r, g, b) = rgb(theme.realm_chat());
+        assert!(g > r + 60 && b > r + 60 && g + b > 380, "{whose}: the chat button's band is light cyan: {:?}", (r, g, b));
         // 13.14: the clock's band a lighter partner of Life's red, the door's of Play's green.
         let (r, g, b) = rgb(theme.realm_clock());
         assert!(r > g + 60 && r > b + 60 && r + g + b > 550, "{whose}: the clock's band is light pink: {:?}", (r, g, b));
@@ -753,7 +948,7 @@ fn the_tint_runs_to_the_windows_edges_and_round_the_corners() {
         let system = edges.iter().find(|(e, _)| e[0] == Pos2::new(TV.x, bar)).expect("System's section's edge");
         let play = edges.iter().find(|(e, _)| e[0] == Pos2::new(0.0, TV.y - bottom_height(&ctx, &theme))).expect("Play's section's edge");
         let mut bands = vec![
-            bell_band(&ctx, &theme).expect("the bell's band"),
+            chat_band(&ctx, &theme).expect("the chat button's band"),
             super::super::clock::band(&ctx, &theme, &[Pos2::ZERO, life.0[2], life.0[1], life.0[0]]),
             super::super::door::band(&ctx, &theme, &[Pos2::new(0.0, TV.y), play.0[2], play.0[1], play.0[0]]),
         ];
@@ -879,7 +1074,8 @@ impl Drop for Pinned {
 /// the clock on life. Form YYYY:MM:DD:HH:MM:SS"): the date and time in the operator's form, every
 /// number its full figures, on a light pink band (`realm_clock`) along the slanted end of Life's
 /// section, level and inside the band, clear of the WIP badge and System's corner; a press opens the
-/// Calendar on today. Seen red 2026-12-15 with the seconds one too many: "the operator's form,
+/// Calendar on the day it shows. In UTC it says so (2026-12-17: the operator's zone was UTC and
+/// nothing on the clock said why it read the next day). Seen red 2026-12-15 with the seconds one too many: "the operator's form,
 /// YYYY:MM:DD:HH:MM:SS", left: "2026:12:15:14:03:10"; and with a press opening nothing: "a press
 /// opens the Calendar", left: Notes.
 #[test]
@@ -889,6 +1085,8 @@ fn the_clock_stands_after_the_breadcrumb_and_opens_the_calendar() {
     assert_eq!(clock::words(PINNED, 0), "2026:12:15:14:03:09", "the operator's form, YYYY:MM:DD:HH:MM:SS");
     assert_eq!(clock::words(PINNED, -8 * 3600), "2026:12:15:06:03:09", "eight hours west of UTC");
     assert_eq!(clock::words(0, 0), "1970:01:01:00:00:00", "every number its full figures");
+    assert_eq!(clock::shown(PINNED, 0, true), "2026:12:15:14:03:09 UTC", "in UTC it says so");
+    assert_eq!(clock::shown(PINNED, 0, false), "2026:12:15:14:03:09", "in this computer's zone it says nothing more");
     let (ctx, mut theme, _p) = app();
     let mut state = on(GuiPage::Notes);
     let out = settle(&ctx, &mut theme, &mut state);
@@ -900,7 +1098,7 @@ fn the_clock_stands_after_the_breadcrumb_and_opens_the_calendar() {
     assert!(band_rect(&band).contains(at.center()), "the clock takes clicks on its band: {at:?}, band {band:?}");
     let painted = shapes(&out).into_iter().any(|s| matches!(s, Shape::Path(p) if p.closed && p.points == band.to_vec() && p.fill == theme.realm_clock()));
     assert!(painted, "the band is the theme's realm_clock");
-    let words = clock::words(PINNED, 0);
+    let words = clock::shown(PINNED, 0, clock::utc());
     let (_, r) = texts(&out).into_iter().find(|(s, _)| *s == words).expect("the time is written");
     for p in [r.left_top(), r.right_top(), r.left_bottom(), r.right_bottom()] {
         assert_eq!(polygon_distance(&band, p), 0.0, "the time stands inside its band: {r:?}, band {band:?}");
@@ -909,8 +1107,7 @@ fn the_clock_stands_after_the_breadcrumb_and_opens_the_calendar() {
     assert!(band[1].x <= right, "clear of the WIP badge and System's corner: band {band:?}, they start at {right}");
     click(&ctx, &mut theme, &mut state, at.center());
     assert_eq!(state.shell.active_page, GuiPage::Calendar, "a press opens the Calendar");
-    let today = crate::gui::pages::calendar::today();
-    assert_eq!((state.tools.cal_year, state.tools.cal_month, state.tools.cal_selected_day), today, "on today");
+    assert_eq!((state.tools.cal_year, state.tools.cal_month, state.tools.cal_selected_day), (2026, 12, 15), "on the day it shows");
 }
 
 /// THE DOOR GOES STRAIGHT INTO THE WORLD (13.14, the operator: "for play I like the idea of the door
@@ -939,9 +1136,310 @@ fn the_door_goes_straight_into_the_world() {
     click(&ctx, &mut theme, &mut state, at.center());
     assert_eq!(state.shell.active_page, GuiPage::None, "a press goes into the world");
     assert!(state.player.launcher_open_select, "with nothing played yet, through the character picker");
-    // Play's corner still opens Play's pages.
+    // Play's corner still opens Play's pages (its table of contents here; its buttons where it holds
+    // few, a_realm_holding_few_pages_shows_them_as_buttons).
+    let _contents = UpTo::at(0);
     let mut state = on(GuiPage::Notes);
     settle(&ctx, &mut theme, &mut state);
     click(&ctx, &mut theme, &mut state, play.center());
     assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (GuiPage::Menu, Some("play")), "Play's corner opens Play's pages");
+}
+
+// ── 2026-12-17, the corners at 100% (the operator: "I really want to get that working 100%") ──
+
+/// One frame of a window `size` as the app draws a page (as [`frame`], any size).
+fn frame_at(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, size: Vec2, events: Vec<egui::Event>) -> egui::FullOutput {
+    let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)), events, ..Default::default() };
+    ctx.run_pass(input, |ctx| {
+        crate::gui::history::frame(ctx, state);
+        em::draw_nav_bar(ctx, theme, state);
+        crate::gui::chat_box::draw(ctx, theme, state);
+        super::tint(ctx, theme, state);
+        crate::gui::dispatch::draw_tool_page(ctx, state.shell.active_page, theme, state);
+    })
+}
+
+/// Every control in the bars by name, with the id it takes clicks and the keyboard by: the four
+/// corners, the top bar's (Back, Forward, the Menu button, the path's levels), the bands' (the clock,
+/// the WIP badge, the door) and the chat button.
+fn bar_controls() -> Vec<(&'static str, Id)> {
+    vec![
+        ("life", corner_id("life")),
+        ("back", Id::unique("nav_back")),
+        ("forward", Id::unique("nav_forward")),
+        ("menu", Id::unique(crate::gui::pages::menu::bar::MENU_BUTTON_ID)),
+        ("crumb_home", Id::unique("nav_crumb_home")),
+        ("crumb_parent", Id::unique("nav_crumb_parent")),
+        ("crumb_more", Id::unique("nav_crumb_more")),
+        ("crumb_current", Id::unique("nav_crumb_current")),
+        ("clock", Id::unique("nav_clock")),
+        ("wip", Id::unique("nav_wip_badge")),
+        ("system", corner_id("system")),
+        ("play", corner_id("play")),
+        ("door", Id::unique("nav_door")),
+        ("society", corner_id("society")),
+    ]
+}
+
+/// Where each control in the bars stands this frame, the chat button's band included.
+fn bar_rects(ctx: &egui::Context) -> Vec<(&'static str, Rect)> {
+    let mut out: Vec<(&'static str, Rect)> = bar_controls().into_iter().filter_map(|(n, id)| drawn(ctx, id).map(|r| (n, r))).collect();
+    out.extend(ctx.memory(|m| m.area_rect(Id::unique("hos_chat_button"))).map(|r| ("chat", r)));
+    out
+}
+
+/// Notes, reached from Apps (a path of three levels), with the corners.
+fn on_notes_from_apps() -> GuiState {
+    let mut state = on(GuiPage::Apps);
+    // The Notes page shows the notes only for an unlocked identity (kept encrypted per identity since
+    // BUG-533; locked, it is one notice with nothing to reach, and Tab after the chat button found nothing):
+    // unlock one, the page a person with an identity uses (under a test the page reads no file).
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+    state.profile.profile_public_key = "ab".repeat(32);
+    state.go(GuiPage::Notes, How::Beside);
+    state
+}
+
+/// THE KEYBOARD READS THE BARS LEFT TO RIGHT, THE TOP ONE FIRST (13.6 item 7: the corners named in a
+/// fixed order): from nothing held, Tab reaches Life, Back, the Menu button (Forward rests: nothing to
+/// go forward to), the path's levels, the clock, the WIP badge, System, then Play, the door, Society
+/// and the chat button (the bell until 2026-12-18), and then the page; each with its name for a screen reader, the corners "selected"
+/// when lit, and each showing its hint while it holds the keyboard. Seen red 2026-12-17 (the audit
+/// before corners.rs `draw_first`): the four corners after the door, "back, menu, crumb_home,
+/// crumb_parent, clock, wip, door, life, system, play, society, bell".
+#[test]
+fn tab_reads_the_bars_left_to_right() {
+    let _pin = Pinned::at(PINNED);
+    let (ctx, mut theme, _p) = app();
+    ctx.enable_accesskit();
+    ctx.global_style_mut(|s| {
+        s.interaction.tooltip_delay = 0.0;
+        s.interaction.show_tooltips_only_when_still = false;
+    });
+    let mut state = on_notes_from_apps();
+    settle(&ctx, &mut theme, &mut state);
+    let tab = || {
+        vec![
+            egui::Event::Key { key: egui::Key::Tab, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE },
+            egui::Event::Key { key: egui::Key::Tab, physical_key: None, pressed: false, repeat: false, modifiers: egui::Modifiers::NONE },
+        ]
+    };
+    let controls = bar_controls();
+    let mut walk: Vec<String> = Vec::new();
+    for _ in 0..14 {
+        let out = frame(&ctx, &mut theme, &mut state, tab());
+        let id = ctx.memory(|m| m.focused()).expect("Tab gives something the keyboard");
+        let info = out.platform_output.events.iter().find_map(|e| match e {
+            egui::output::OutputEvent::FocusGained(i) => Some(i.clone()),
+            _ => None,
+        });
+        let name = match controls.iter().find(|(_, i)| *i == id) {
+            Some((n, _)) => n.to_string(),
+            None if info.as_ref().and_then(|i| i.label.clone()) == Some(crate::gui::widgets::chat_button::label_with(0, 0)) => "chat".to_string(),
+            None => break,
+        };
+        let info = info.unwrap_or_else(|| panic!("{name}: a screen reader hears it when it takes the keyboard"));
+        assert!(info.label.as_deref().is_some_and(|l| !l.is_empty()), "{name}: it has a name: {info:?}");
+        if ["life", "system", "play", "society"].contains(&name.as_str()) {
+            assert_eq!(info.selected, Some(name == "life"), "{name}: selected for a screen reader only while lit (Notes is Life's)");
+        }
+        frame(&ctx, &mut theme, &mut state, Vec::new());
+        let hinted = ctx.memory(|m| m.areas().visible_layer_ids().iter().any(|l| l.order == egui::Order::Tooltip));
+        assert!(hinted, "{name}: its hint shows while it holds the keyboard");
+        walk.push(name);
+    }
+    assert_eq!(
+        walk,
+        ["life", "back", "menu", "crumb_home", "crumb_parent", "clock", "wip", "system", "play", "door", "society", "chat"],
+        "Tab reads the top bar left to right, then the bottom bar, then the page"
+    );
+}
+
+/// NOTHING IN THE BARS OVERLAPS OR LEAVES THE WINDOW, AT ANY WIDTH A COMPUTER'S WINDOW TAKES, AND THE
+/// PATH KEEPS ITS PAGE: from the TV's 2560 points to 640, on a page with a path of three levels
+/// (Notes from Apps) and one of two (Settings). On a narrow window the clock gives way first (clock.rs
+/// `fits`), so the page's own name keeps room to read. Seen red 2026-12-17 (the audit before `fits`):
+/// at 800 wide the page's name had 12 points ("crumb_current is 11.9 wide"); at 640 the clock ran
+/// over System's corner and the WIP badge ("system and clock overlap 28.7 x 48.0", "clock and wip
+/// 42.4 x 48.0").
+#[test]
+fn nothing_in_the_bars_overlaps_at_any_width() {
+    let _pin = Pinned::at(PINNED);
+    // The page's own name at its whole width, from the TV, where nothing is cut: [Notes, Settings].
+    let mut whole = [0.0_f32; 2];
+    for (w, h) in [(2560.0, 1440.0), (1920.0, 1080.0), (1280.0, 720.0), (1024.0, 768.0), (800.0, 600.0), (640.0, 480.0)] {
+        for notes in [true, false] {
+            let size = egui::vec2(w, h);
+            let (ctx, mut theme, _p) = app();
+            let mut state = if notes { on_notes_from_apps() } else { on(GuiPage::Settings) };
+            for _ in 0..3 {
+                frame_at(&ctx, &mut theme, &mut state, size, Vec::new());
+            }
+            let rects = bar_rects(&ctx);
+            let names: Vec<&str> = rects.iter().map(|(n, _)| *n).collect();
+            for must in ["life", "system", "play", "society", "back", "menu", "crumb_home", "crumb_current", "wip", "door", "chat"] {
+                assert!(names.contains(&must), "{w}x{h}: {must} is drawn: {names:?}");
+            }
+            for (i, (a, ra)) in rects.iter().enumerate() {
+                assert!(ra.left() >= -0.5 && ra.right() <= w + 0.5 && ra.top() >= -0.5 && ra.bottom() <= h + 0.5, "{w}x{h}: {a} stays in the window: {ra:?}");
+                for (b, rb) in &rects[i + 1..] {
+                    let o = ra.intersect(*rb);
+                    assert!(o.width() <= 0.5 || o.height() <= 0.5, "{w}x{h}: {a} and {b} overlap {:.1} x {:.1}", o.width(), o.height());
+                }
+            }
+            let current = rects.iter().find(|(n, _)| *n == "crumb_current").map(|(_, r)| *r).expect("the page's own level");
+            let bh = em::primary_button_height(&ctx, &theme);
+            assert!(current.width() >= bh, "{w}x{h}: the page's own name keeps room to read: crumb_current is {:.1} wide", current.width());
+            let whole = &mut whole[usize::from(!notes)];
+            if w == 2560.0 {
+                *whole = current.width();
+            }
+            // The clock shows wherever it fits: on the TV, a full HD screen and 1280 wide. It never
+            // costs the path a word: with it, nothing is folded and the page's name is whole (seen
+            // red 2026-12-17 at 800 wide: the clock left the page's own name 11.9 points).
+            if w >= 1280.0 {
+                assert!(names.contains(&"clock"), "{w}x{h}: the clock shows");
+            }
+            if names.contains(&"clock") {
+                assert!(!names.contains(&"crumb_more") && (!notes || names.contains(&"crumb_parent")), "{w}x{h}: with the clock the path is whole: {names:?}");
+                assert!((current.width() - *whole).abs() <= 0.5, "{w}x{h}: with the clock the page's own name is whole: {:.1} of {:.1}", current.width(), *whole);
+            }
+        }
+    }
+}
+
+
+/// EVERY CONTROL IN THE BARS ANSWERS THE POINTER: resting on each (the four corners, Back, the Menu
+/// button, the path's levels, the clock, the WIP badge, the door and the chat button), it is the one a press
+/// would reach and its hint shows; Forward, greyed with nothing to go forward to, takes no press and
+/// still says why. Seen red 2026-12-17 with the bell's band claimed at a rect of the
+/// screen's inside its Area (notice_bell.rs): the Area grew to 204 x 400 points and Society's corner
+/// stopped taking the pointer (its response read hovered: false, the pointer on its word).
+#[test]
+fn every_control_in_the_bars_answers_the_pointer() {
+    let _pin = Pinned::at(PINNED);
+    let (ctx, mut theme, _p) = app();
+    ctx.global_style_mut(|s| {
+        s.interaction.tooltip_delay = 0.0;
+        s.interaction.show_tooltips_only_when_still = false;
+    });
+    let mut state = on_notes_from_apps();
+    settle(&ctx, &mut theme, &mut state);
+    let controls = bar_controls();
+    let rects = bar_rects(&ctx);
+    assert!(rects.len() >= 13, "the bars' controls are drawn: {rects:?}");
+    for (name, r) in rects {
+        // The page on screen is words, not a button: it takes no press.
+        if name == "crumb_current" {
+            continue;
+        }
+        for _ in 0..3 {
+            frame(&ctx, &mut theme, &mut state, vec![egui::Event::PointerMoved(r.center())]);
+        }
+        let want = controls.iter().find(|(n, _)| *n == name).map(|(_, id)| *id);
+        let greyed = want.and_then(|id| ctx.read_response(id)).is_some_and(|r| !r.enabled());
+        let reached = ctx.viewport(|vp| vp.hits.click.map(|w| (w.id, w.layer_id)));
+        if greyed {
+            assert_ne!(reached.map(|(id, _)| id), want, "{name}: greyed, it takes no press");
+        } else {
+            let (id, layer) = reached.unwrap_or_else(|| panic!("{name}: a press at its middle reaches something"));
+            match want {
+                Some(want) => assert_eq!(id, want, "{name}: a press at its middle reaches it"),
+                None => assert_eq!(layer.id, Id::unique("hos_chat_button"), "{name}: a press at its middle reaches it"),
+            }
+        }
+        let hinted = ctx.memory(|m| m.areas().visible_layer_ids().iter().any(|l| l.order == egui::Order::Tooltip));
+        assert!(hinted, "{name}: its hint shows while the pointer rests on it");
+    }
+}
+
+// ── 13.15: whatever is under the pointer, seen plainly (2026-12-17) ────────────────────────────
+
+/// Where a shape is outlined plainly, if it is: a rectangle's edge in the hover stroke, or a path at
+/// the hover outline's width whose line stands out from the path's own fill at 3 to 1 or more (WCAG's
+/// minimum for a control's edge; a band), or, round no fill of its own (a corner's triangle, drawn
+/// over its colour), in a colour `Theme::hover_stroke_on` gives. 2026-12-17: the clock's band was
+/// outlined in white on its light pink, under 2 to 1, which an exact match of the stroke passed.
+fn outlined_in(s: &Shape, hover: egui::Stroke) -> Option<Rect> {
+    match s {
+        Shape::Rect(r) if r.stroke == hover => Some(r.rect),
+        Shape::Path(p) if p.stroke.width == hover.width => match p.stroke.color {
+            egui::epaint::ColorMode::Solid(c) if p.fill.a() == 255 && contrast(c, p.fill) >= 3.0 => Some(Rect::from_points(&p.points)),
+            egui::epaint::ColorMode::Solid(c) if p.fill.a() == 0 && [hover.color, Color32::WHITE, Color32::BLACK].contains(&c) => {
+                Some(Rect::from_points(&p.points))
+            }
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// EVERY CONTROL IN THE BARS IS PLAIN UNDER THE POINTER (the operator, 2026-12-17: "the way the
+/// buttons highlight as I mouse over them is almost imperceptible. We need to make it more drastic so
+/// people with poor vision see it clearly."): with the pointer on each control of the two bars, an
+/// outline in the hover tokens' stroke stands round it. Seen red before the hover tokens: Back's face
+/// went from #000000 to #010101 and nothing more, "back: under the pointer it has the hover outline
+/// round it".
+#[test]
+fn every_control_in_the_bars_is_plain_under_the_pointer() {
+    let _pin = Pinned::at(PINNED);
+    let (ctx, mut theme, _p) = app();
+    let mut state = on_notes_from_apps();
+    settle(&ctx, &mut theme, &mut state);
+    let hover = theme.hover_stroke();
+    let controls = bar_controls();
+    for (name, r) in bar_rects(&ctx) {
+        // The page on screen is words, not a button.
+        if name == "crumb_current" {
+            continue;
+        }
+        let mut out = frame(&ctx, &mut theme, &mut state, vec![egui::Event::PointerMoved(r.center())]);
+        for _ in 0..2 {
+            out = frame(&ctx, &mut theme, &mut state, vec![egui::Event::PointerMoved(r.center())]);
+        }
+        // Greyed (Forward with nowhere to go): it takes no press, and says so by not lighting.
+        let want = controls.iter().find(|(n, _)| *n == name).map(|(_, id)| *id);
+        if want.and_then(|id| ctx.read_response(id)).is_some_and(|r| !r.enabled()) {
+            continue;
+        }
+        let outlined = shapes(&out).iter().filter_map(|s| outlined_in(s, hover)).any(|o| o.intersects(r));
+        assert!(outlined, "{name}: under the pointer it has the hover outline round it");
+    }
+}
+
+/// THE HOVER IS PLAIN IN THE THEME THE APP SHIPS, AND IN ITS DEFAULTS: the hover fill over each
+/// ground a control stands on is at least 1.5 to 1 from it, and the outline at least 3 to 1 (WCAG
+/// 1.4.11's contrast for the parts of a control). Seen red with hover still `bg_tertiary`: the
+/// shipped theme's #010101 over a #040404 card is 0.97 to 1, darker under the pointer.
+#[test]
+fn the_hover_is_plain_in_the_shipped_theme_and_the_defaults() {
+    for (whose, theme) in [("the shipped theme", load_theme()), ("the defaults", crate::gui::theme::default_theme())] {
+        for (name, ground) in [("bg_primary", theme.bg_primary()), ("bg_secondary", theme.bg_secondary()), ("bg_card", theme.bg_card())] {
+            let r = contrast(theme.hover_over(ground), ground);
+            assert!(r >= 1.5, "{whose}: the hover fill over {name} is {r:.2} to 1");
+            let r = contrast(theme.hover_stroke().color, ground);
+            assert!(r >= 3.0, "{whose}: the hover outline on {name} is {r:.2} to 1");
+            // And the words on a control under the pointer still read (2026-12-17: at 22% the fill,
+            // mixed in linear light, made the face #848484 and the words on it 3.1 to 1).
+            let r = contrast(theme.text_primary(), theme.hover_over(ground));
+            assert!(r >= 4.5, "{whose}: the words on {name} under the pointer are {r:.2} to 1");
+        }
+        // On a coloured ground the outline takes a colour that stands out from it (2026-12-17: white
+        // on the clock's light pink band was under 2 to 1): every band and every corner's colour.
+        for (name, ground) in [
+            ("warning", theme.warning()),
+            ("realm_chat", theme.realm_chat()),
+            ("realm_clock", theme.realm_clock()),
+            ("realm_door", theme.realm_door()),
+            ("realm_life", theme.realm_life()),
+            ("realm_system", theme.realm_system()),
+            ("realm_play", theme.realm_play()),
+            ("realm_society", theme.realm_society()),
+        ] {
+            let edge = theme.hover_stroke_on(ground);
+            let r = contrast(edge.color, ground);
+            assert!(r >= 3.0, "{whose}: the hover outline on {name} is {r:.2} to 1");
+            assert_eq!(edge.width, theme.hover_stroke().width, "{whose}: on {name}, the hover outline's width");
+        }
+    }
 }

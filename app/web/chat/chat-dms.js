@@ -877,7 +877,7 @@ function dmSafePreview(raw) {
   // Encrypted attachment marker: show a friendly label, never the base64.
   const fm = (typeof pqParseFileMarker === 'function') ? pqParseFileMarker(raw) : null;
   // A voice message: "(a voice message)", as the desktop app's list and footer say it (rows.rs preview).
-  if (fm && privateFileVoiceMs(fm) !== null && window.i18n && typeof i18n.t === 'function') return i18n.t('chat_footer.voice_message');
+  if (fm && privateFileVoiceMs(fm) !== null && window.i18n && typeof i18n.t === 'function') return i18n.t('chat.preview_voice_message');
   if (fm) return ((fm.mime || '').startsWith('image/') ? '🔒 Photo' : '🔒 ' + (fm.name || 'File'));
   // An invitation to a group: its name, never its ticket (chat-people.js).
   const inv = typeof hosPeople !== 'undefined' ? hosPeople.parseInvite(raw) : null;
@@ -936,6 +936,8 @@ function renderDmList() {
   if (typeof wireContactRequestButtons === 'function') wireContactRequestButtons(list);
   wirePurgeMailboxHold();
   if (typeof window.refreshUnifiedLeftHeaderCounts === 'function') window.refreshUnifiedLeftHeaderCounts();
+  // The chat button's dot counts unread DMs too (chat-notify.js unreadChats, 2026-12-18).
+  if (window.HosChatNotify && window.HosChatNotify.refreshCounts) window.HosChatNotify.refreshCounts();
 }
 
 /** Attach the press-and-hold gate to the mailbox-scrub row after each render.

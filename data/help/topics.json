@@ -336,8 +336,8 @@
     "humanity": {
       "title": "Humanity",
       "body": [
-        "The overview of HumanityOS: why it exists, how it protects you, and how the work is going, with live numbers from the community.",
-        "The buttons here lead to the shared civic pages, which are also in the Humanity row of the menu: Governance (decide together), Laws (the rules where you live), the Directory (identity and trust) and Donate."
+        "The shared civic side of HumanityOS, one card for each page of the Humanity row: Mission (why it exists, with live numbers from this server), Governance (decide together), Laws (the rules where you live), Rules (this server's rules and appeals), the Directory (identity and trust), Donate, the Roadmap, the Devlog and the Humanity Accord.",
+        "Press a card to open its page. The same pages are in the Humanity row of the menu."
       ]
     },
     "watch": {
@@ -377,7 +377,8 @@
       "title": "Mission",
       "body": [
         "Why HumanityOS exists: to end poverty by helping people meet their own needs, to protect the freedoms that keep power honest, and to keep the software free and open forever.",
-        "The page also shows how HumanityOS protects you, and how the work is going."
+        "The page also shows how HumanityOS protects you and what it does when things go wrong, and how the work is going in this server's own numbers: members, messages, the market and tasks. Refresh asks the server again.",
+        "The whole case is the essay Humanity's Mission in the Library, linked at the top of the page."
       ]
     },
     "roadmap": {

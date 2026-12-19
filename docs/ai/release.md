@@ -65,7 +65,7 @@ batching rule above; these are the steps of a RELEASE.
 
 **Before tagging a release, ALWAYS:**
 1. Bump version: `node scripts/bump-version.js [patch|minor]`
-   - It writes the version into the root `Cargo.toml`, any crate under `crates/` that carries its own, `Cargo.lock`'s `humanity-*` entries, `web/shared/sw.js`, `web/pages/settings-app.js`, `web/pages/ops-app.js`, `web/shared/shell.js`, `web/pages/download.html` and `download-app.js`, then every page whose script `?v=` moved and the script-version table. Stage what `--changed-list <file>` writes, BY NAME, in the release commit (`just release` does): a hand-kept list is the one that bites (the v0.1316.0 commit missed a file because the list here was short, and this list still named `ops.html` after the stamp moved to `ops-app.js`). Checked against `scripts/bump-version.js` on 2026-12-16.
+   - It writes the version into the root `Cargo.toml`, any crate under `crates/` that carries its own, `Cargo.lock`'s `humanity-*` entries, `web/sw.js`, `web/pages/settings-app.js`, `web/pages/ops-app.js`, `web/shared/shell.js`, `web/pages/download.html` and `download-app.js`, then every page whose script `?v=` moved and the script-version table. Stage what `--changed-list <file>` writes, BY NAME, in the release commit (`just release` does): a hand-kept list is the one that bites (the v0.1316.0 commit missed a file because the list here was short, and this list still named `ops.html` after the stamp moved to `ops-app.js`). Checked against `scripts/bump-version.js` on 2026-12-16.
 2. Commit the version bump IN the same commit (not separate)
 3. Push to main
 4. Tag and release: `git tag vX.Y.Z && git push origin vX.Y.Z && gh release create vX.Y.Z --title "vX.Y.Z" --notes "..."`
@@ -210,6 +210,14 @@ waits for every pack the catalog names; `just sign-release` downloads them (`--p
 and the manifest step refuses a pack missing or not matching the catalog at the tag. After `just
 map-packs` builds a pack, commit it and run `node scripts/gen-map-pack-catalog.js` (the recipe does),
 or `just preflight` refuses the stale catalog.
+
+**A name keeps its kind (BUG-431, 2026-12-17).** A device moves a release's changed files in all or
+nothing (src/updater/data_sync.rs `move_in`), and a file cannot take a folder's place nor a folder's
+file be written over a file, so a release that made a path once carried as a file into a folder (or
+the reverse) could never be moved in by a device that holds the old one. `just tag` refuses such a
+release, and `just preflight` says so earlier (`node scripts/check-path-kinds.js`, against every path
+the release's folders ever held in git history, since a device keeps a file a later release
+dropped). Give the new folder or file a name of its own.
 
 **A desktop updates from the same list, and both show the signed notes (2026-11-29, docs/design/
 platforms.md "The rest of the approved list").** A desktop's update fetches the files that changed

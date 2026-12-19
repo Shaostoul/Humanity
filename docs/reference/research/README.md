@@ -54,3 +54,5 @@ you add a folder.
 - [`2026-12-15-ship-sizing/`](2026-12-15-ship-sizing/README.md): Ship sizing for the homestead grid (research 2026-12-15)
 - [`2026-12-15-underside-height-and-deck/`](2026-12-15-underside-height-and-deck/README.md): The underside: how tall it should be, and how the floor deck above it is carried
 - [`2026-12-16-linux-session-compositors/`](2026-12-16-linux-session-compositors/README.md): Session compositors for HumanityOS on Linux (2026-12-16)
+- [`2026-12-18-band-roof-forms/`](2026-12-18-band-roof-forms/README.md): The band's roof: vaults, domes, one tube, opaque, or vaults with the shield at the ends (2026-12-18)
+- [`2026-12-18-fleet-train/`](2026-12-18-fleet-train/README.md): The fleet as a train: the standard ring, the disc locomotive, still homes, the jump, build pace and food by sunlight (2026-12-18)

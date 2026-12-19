@@ -101,53 +101,65 @@ pub(crate) fn run(state: &mut EngineState) {
         if state.gui_state.world_people.copresence_active && !dev_mode {
             log::warn!("Dev travel: requires Dev play mode while in the shared world");
         } else if target == "home" {
-            if let Some((ship, cam, yaw, pitch)) = state.cheat_travel_home.take() {
-                // Drop the surface FPS basis (task #76) before
-                // restoring the saved world-basis yaw/pitch, or
-                // they would be reinterpreted in the tangent
-                // frame and the home view would point wrong.
-                state.camera.clear_surface();
-                // v0.911 (operator: "TPd back to home [and] the
-                // home wasn't actually there but all the markers
-                // ... were displaying"): since the v0.881 orbital
-                // station, the home MOVES at ~7.66 km/s, so the
-                // position stashed at departure is thousands of
-                // km stale after any wander - the player returned
-                // to empty space while the label overlays (which
-                // never ride station_off) still projected home
-                // content. Dock to the station's CURRENT frame;
-                // the stashed f64 is only the fallback for the
-                // pre-orbit window where the station position is
-                // still zero.
-                let station = state.station_world_pos;
-                if station.length_squared() > 1.0 {
-                    state.ship_world_pos = station;
-                    state.station_ride = true;
-                } else {
-                    state.ship_world_pos = ship;
-                }
-                state.camera.roll = 0.0;
-                state.camera.position = cam;
-                state.camera.yaw = yaw;
-                state.camera.pitch = pitch;
-                // Back inside the hull: fly mode off, gravity +
-                // walls + survival rules resume.
-                state.gui_state.world_dev.cheat_fly_mode = false;
-                state.controller.fly_mode = false;
-                state.gui_state.world_dev.cheat_travel_away = false;
-                // Back home: release the planet frame-lock, anchor and
-                // all (v0.1225 - see the other release site).
-                state.frame_lock_body = None;
-                state.frame_lock_anchor = glam::DVec3::ZERO;
-                // Rejoin the shared world if this session was shared
-                // before travel stepped out (launcher intent rules:
-                // only clear solo if the step-out set it).
-                if state.cheat_travel_stepped_out {
-                    state.cheat_travel_stepped_out = false;
-                    state.gui_state.world_people.copresence_solo = false;
-                }
-                log::info!("Dev travel: returned home");
+            // Return home lands you ABOARD, riding the ship (2026-12-18, docs/design/world-frames-
+            // and-coordinates.md section 2.2a): at the pose saved when you left if it is in the
+            // hull, else at the home's arrival point (humanity_ship::station::ride::home_landing).
+            // It used to need a saved pose, which only a teleport or the fast flight saved, so
+            // after flying out of the hull under the speed cap it did nothing; and a pose saved out
+            // beside the ship put you back out there.
+            let saved = state.cheat_travel_home.take();
+            // Drop the surface FPS basis (task #76) before writing the yaw and pitch, or they
+            // would be reinterpreted in the tangent frame and the home view would point wrong.
+            state.camera.clear_surface();
+            // v0.911 (operator: "TPd back to home [and] the home wasn't actually there but all the
+            // markers ... were displaying"): the home MOVES along its orbit, so the origin stashed
+            // at departure is far stale after any wander. Dock to the station's CURRENT frame; the
+            // stashed origin is only the fallback for the pre-orbit window where the station
+            // position is still zero.
+            let station = state.station_world_pos;
+            if station.length_squared() > 1.0 {
+                state.ship_world_pos = station;
+                state.station_ride = true;
+            } else if let Some((ship, ..)) = saved {
+                state.ship_world_pos = ship;
             }
+            // Already in the hull (flown back in on a trip that stepped out of the shared world,
+            // which keeps this button offered): stay where you are; Return home only ends the trip.
+            // Otherwise the pose saved when you left (always taken in the hull,
+            // frame_station::save_home_pose), else the home's arrival point.
+            let here = (state.station_ride && state.aboard_station)
+                .then_some((state.ship_world_pos, state.camera.position, state.camera.yaw, state.camera.pitch));
+            let saved = here.or(saved);
+            let bounds = crate::engine::zone_view::aboard_bounds(state);
+            let land = humanity_ship::station::ride::home_landing(
+                saved.map(|(_, cam, _, _)| cam.as_dvec3()),
+                bounds,
+                state.fps_spawn.as_dvec3(),
+            );
+            // The saved look goes with the saved pose; at the arrival point, level, facing as now.
+            let (yaw, pitch) = match saved {
+                Some((_, cam, yaw, pitch)) if cam.as_dvec3() == land => (yaw, pitch),
+                _ => (state.camera.yaw, 0.0),
+            };
+            state.camera.roll = 0.0;
+            state.camera.position = land.as_vec3();
+            state.camera.yaw = yaw;
+            state.camera.pitch = pitch;
+            // Back inside the hull: fly mode off, gravity + walls + survival rules resume.
+            state.gui_state.world_dev.cheat_fly_mode = false;
+            state.controller.fly_mode = false;
+            state.gui_state.world_dev.cheat_travel_away = false;
+            // Back home: release the planet frame-lock, anchor and all (v0.1225 - see the other
+            // release site).
+            state.frame_lock_body = None;
+            state.frame_lock_anchor = glam::DVec3::ZERO;
+            // Rejoin the shared world if this session was shared before travel stepped out
+            // (launcher intent rules: only clear solo if the step-out set it).
+            if state.cheat_travel_stepped_out {
+                state.cheat_travel_stepped_out = false;
+                state.gui_state.world_people.copresence_solo = false;
+            }
+            log::info!("Dev travel: returned home (aboard at {land:.1?})");
         } else if let Some(body) = humanity_core::cosmos::find_body(&target) {
             // Engaging travel while joined: step out first (the solo
             // branch above sends game_leave next frame).
@@ -178,14 +190,7 @@ pub(crate) fn run(state: &mut EngineState) {
             );
             // Stash home exactly once (first departure), so
             // chained teleports still return to the true home.
-            if state.cheat_travel_home.is_none() {
-                state.cheat_travel_home = Some((
-                    state.ship_world_pos,
-                    state.camera.position,
-                    state.camera.yaw,
-                    state.camera.pitch,
-                ));
-            }
+            crate::engine::frame_station::save_home_pose(state);
             state.ship_world_pos = vantage;
             // Park the camera just above the hull so the ship
             // doesn't block the view (it rides along below you),
@@ -294,14 +299,7 @@ pub(crate) fn run(state: &mut EngineState) {
             );
             let vantage =
                 body_rel_earth + dir_out * (surface_radius + altitude_km * 1000.0);
-            if state.cheat_travel_home.is_none() {
-                state.cheat_travel_home = Some((
-                    state.ship_world_pos,
-                    state.camera.position,
-                    state.camera.yaw,
-                    state.camera.pitch,
-                ));
-            }
+            crate::engine::frame_station::save_home_pose(state);
             state.ship_world_pos = vantage;
             if state.camera.mode != crate::renderer::camera::CameraMode::FirstPerson {
                 state

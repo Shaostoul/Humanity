@@ -67,7 +67,7 @@ fn upload(renderer: &mut egui_wgpu::Renderer, device: &wgpu::Device, queue: &wgp
 /// ECS-synced + dynamic fields (vitals, crops, asteroids, chat, tasks, …) are
 /// filled with representative sample values that mirror what the live main loop
 /// bridges in each frame. Keep this in sync with the GuiState fields the pages read.
-fn demo_state() -> GuiState {
+pub(crate) fn demo_state() -> GuiState {
     let mut s = GuiState::default();
     let data = std::path::Path::new("data");
 
@@ -394,6 +394,24 @@ thread_local! {
     /// off every pass's screen the way the app's frame loop takes them. Nothing for every snapshot
     /// but the phone ones ([`render_page_png_covered`]).
     static SNAPSHOT_COVER: std::cell::Cell<crate::gui::visible_area::Covered> = std::cell::Cell::new(Default::default());
+    /// Where the pointer rests on every pass of the next render, in points, so a snapshot shows what
+    /// is under it lit and its hint up ([`render_page_png_pointer`]). None for every other snapshot.
+    static SNAPSHOT_POINTER: std::cell::Cell<Option<egui::Pos2>> = const { std::cell::Cell::new(None) };
+}
+
+/// [`render_page_png`] with the pointer resting at `at` (points) on every pass and hints shown at
+/// once, so the snapshot shows the control under it lit and its hint (the four corners' hover
+/// snapshots, 2026-12-17).
+pub(crate) fn render_page_png_pointer(name: &str, w: u32, h: u32, at: egui::Pos2, frame: impl Fn(&egui::Context, &mut Theme, &mut GuiState)) {
+    SNAPSHOT_POINTER.with(|c| c.set(Some(at)));
+    render_page_png(name, w, h, |ctx, theme, state| {
+        ctx.global_style_mut(|s| {
+            s.interaction.tooltip_delay = 0.0;
+            s.interaction.show_tooltips_only_when_still = false;
+        });
+        frame(ctx, theme, state);
+    });
+    SNAPSHOT_POINTER.with(|c| c.set(None));
 }
 
 /// What the app's frame loop does to the input before every pass: the Font Size, then the visible
@@ -500,6 +518,8 @@ pub(crate) fn render_page_png_checked(
                 egui::pos2(0.0, 0.0),
                 egui::vec2(w as f32 / zoom, h as f32 / zoom),
             )),
+            // A hover snapshot's pointer, on every pass (render_page_png_pointer).
+            events: SNAPSHOT_POINTER.with(|c| c.get()).map(|p| vec![egui::Event::PointerMoved(p)]).unwrap_or_default(),
             ..Default::default()
         };
         // ── egui-wgpu renderer ──
@@ -540,7 +560,11 @@ pub(crate) fn render_page_png_checked(
             let mut primed = ctx.run_pass(prime, |_| {});
             upload(&mut renderer, device, queue, &mut primed.textures_delta);
         }
-        for warm_t in [Some(0.0_f64), None] {
+        // A hover snapshot takes one more: a control in an Area (a corner) is laid out unseen on the
+        // Area's first pass, so the pointer finds it from the third pass and its hint, an Area of its
+        // own, shows from the fourth (the Society corner's hint was missing, 2026-12-17).
+        let hover = SNAPSHOT_POINTER.with(|c| c.get()).is_some();
+        for warm_t in [Some(0.0_f64), None, None].into_iter().take(if hover { 3 } else { 2 }) {
             let mut warm_input = raw_input.clone();
             warm_input.time = warm_t;
             before_pass(&ctx, &mut warm_input, &mut state.prefs.settings.font_size);
@@ -1162,29 +1186,31 @@ fn seed_notices(state: &mut crate::gui::GuiState) {
     state.shell.active_page = crate::gui::GuiPage::Chat;
 }
 
-/// The header with the notices bell (rung 2, gui/notice_panel.rs): four notices not opened yet,
-/// their count in the pill on the bell, beside the help button.
+/// The header with the chat button where the notices bell was (2026-12-18, gui/chat_box.rs): four
+/// notices not opened yet, their count in the pill on the button, beside the help button.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_notification_bell() {
-    render_page_png("notification_bell", 1280, 200, |ctx, theme, state| {
+fn snapshot_chat_button() {
+    render_page_png("chat_button", 1280, 200, |ctx, theme, state| {
         seed_notices(state);
         crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
         crate::gui::pages::keymap::draw_help_toggle(ctx, theme, state);
     });
 }
 
-/// The bell's panel open (rung 2): the last notices, newest first, each saying the kind, who and
+/// The Notices open in the chat (2026-12-18, pages/chat/notices.rs; the bell's panel before): the
+/// row under the scratch pad, and the last notices, newest first, each saying the kind, who and
 /// where, and when; never what was said (the default "who it is from"); the count gone, because
-/// opening the panel sees them.
+/// opening the Notices sees them.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_notification_panel() {
-    render_page_png("notification_panel", 1280, 640, |ctx, theme, state| {
+fn snapshot_chat_notices() {
+    render_page_png("chat_notices", 1280, 640, |ctx, theme, state| {
         seed_notices(state);
-        state.updates.notify.panel_open = true;
+        state.chat.chat_active_channel = crate::gui::pages::chat::notices::CHANNEL.to_string();
         crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
         crate::gui::pages::keymap::draw_help_toggle(ctx, theme, state);
+        crate::gui::dispatch::draw_tool_page(ctx, crate::gui::GuiPage::Chat, theme, state);
     });
 }
 
@@ -3644,8 +3670,16 @@ fn snapshot_server_strip_media() {
 fn wip_strip_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, page: crate::gui::GuiPage) {
     state.shell.active_page = page;
     crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
-    crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
+    strip_box_tint(ctx, theme, state);
     crate::gui::dispatch::draw_tool_page(ctx, page, theme, state);
+}
+
+/// What the frame draws after the top menu and before the page (engine/frame_ui_run.rs): the bottom
+/// strip at the pinned version, the chat box when open, and the four corners' tint round it.
+fn strip_box_tint(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
+    crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
+    crate::gui::chat_box::draw(ctx, theme, state);
+    crate::gui::pages::menu::corners::tint(ctx, theme, state);
 }
 
 /// The unfinished-software warning (docs/design/app-bottom-strip.md, rung 1): one amber line
@@ -3684,40 +3718,42 @@ fn snapshot_wip_strip_title() {
     crate::gui::pages::title::set_version_for_snapshot(None);
 }
 
-/// The chat footer (docs/design/app-bottom-strip.md section 4, rungs 2 and 3) over the Inventory
-/// page, signed in to a server, in `mode`; the check refuses a picture without the footer's line.
-fn chat_footer_snapshot(name: &str, mode: crate::gui::bottom_strip::chat_footer::Mode) {
+/// The chat box (docs/design/navigation-redesign.md 13.17, gui/chat_box.rs) open over the Inventory
+/// page with the two rows, signed in to a server, `width` wide; the check refuses a picture without
+/// the box's Open in Chat.
+fn chat_box_snapshot(name: &str, width: f32) {
     render_page_png_checked(
         name,
         1280,
         720,
         crate::gui::font_size::DEFAULT_PERCENT,
-        |ctx, theme, state| {
+        move |ctx, theme, state| {
             state.chat.connected_server_url = "https://united-humanity.us".into();
-            state.chat.chat_footer.mode = mode;
+            state.chat.chat_box.open = true;
+            state.chat.chat_box.width = width;
             wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Inventory);
         },
         |_, out| {
-            let words = humanity_core::i18n::t("chat_footer.open_in_chat");
-            crate::gui::screen_surface::find_text_in_shapes(&out.shapes, words).map(|_| ()).ok_or_else(|| format!("the footer's {words:?} is not drawn"))
+            let words = humanity_core::i18n::t("chat_box.open_in_chat");
+            crate::gui::screen_surface::find_text_in_shapes(&out.shapes, words).map(|_| ()).ok_or_else(|| format!("the box's {words:?} is not drawn"))
         },
     );
 }
 
-/// The chat footer folded: one line on the warning, the channel, its newest message, the unread
-/// count, Open in Chat and Show more.
+/// The chat box at its first size: the chat icon in its top-left corner, Rooms, the conversation's
+/// name, Open in Chat, the conversation and the box to type in, standing on the warning at the
+/// window's right edge.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_chat_footer_folded() {
-    chat_footer_snapshot("chat_footer_folded", crate::gui::bottom_strip::chat_footer::Mode::Folded);
+fn snapshot_chat_box() {
+    chat_box_snapshot("chat_box", crate::gui::chat_box::DEFAULT_WIDTH);
 }
 
-/// The chat footer unfolded: the last messages newest at the bottom and the box to type in, on
-/// the warning, the page above it.
+/// The chat box dragged wide: the rooms list beside the conversation.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_chat_footer_unfolded() {
-    chat_footer_snapshot("chat_footer_unfolded", crate::gui::bottom_strip::chat_footer::Mode::Unfolded);
+fn snapshot_chat_box_wide() {
+    chat_box_snapshot("chat_box_wide", 760.0);
 }
 
 /// Where What this means leads: the Library open on the page about the warning, the strip still
@@ -4706,6 +4742,103 @@ fn snapshot_title_tv() {
     crate::gui::pages::title::set_version_for_snapshot(None);
 }
 page_snapshot!(snapshot_humanity, "humanity", humanity, 1280, 900);
+
+/// The Mission page (2026-12-17): the hero, Start here and the first cards, with the server's numbers
+/// put in place as an answer would (no network: the address is a closed port on this computer).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_mission() {
+    render_page_png("mission", 1280, 900, |ctx, theme, state| {
+        state.servers.server_url = "http://127.0.0.1:9".into();
+        state.governance.civ_stats_loaded = true;
+        state.governance.civ_stats = Some(crate::gui::GuiCivStats::from_relay_json(&serde_json::json!({
+            "population": {"total_members": 1234, "online_now": 17, "new_this_week": 3},
+            "infrastructure": {"channels": 12, "voice_channels": 2, "projects": 7, "total_messages": 98765, "messages_today": 41},
+            "economy": {"active_listings": 5, "total_trades": 9, "total_reviews": 4},
+            "resources": {"total_tasks": 20, "tasks_completed": 15, "tasks_in_progress": 3, "tasks_open": 2},
+            "social": {"total_dms": 6},
+            "activity": {"most_active_channel": "welcome", "peak_online": 31}
+        })));
+        crate::gui::pages::mission::draw(ctx, theme, state);
+    });
+}
+
+/// The Rules page (2026-12-17): the lede, the published line and the first rules, from the
+/// data/rules/page.json that ships. No server connected, so the legal-notices line says nobody said.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_rules() {
+    render_page_png("rules", 1280, 900, |ctx, theme, state| {
+        state.servers.server_url = String::new();
+        crate::gui::pages::rules::draw(ctx, theme, state);
+    });
+}
+
+/// The Devlog (2026-12-17): six releases as the server would answer, the newest and the fourth
+/// signed (the verified colour's band and wash, the Signed mark), one headline long enough to be cut
+/// at five lines, and Load older releases under them. No network: the list is put in place as an
+/// answer would put it.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_devlog() {
+    render_page_png("devlog", 1280, 900, |ctx, theme, state| {
+        state.servers.server_url = "http://127.0.0.1:9".into();
+        let titles = [
+            "the desktop gets its own Devlog, Roadmap, Rules and Mission pages",
+            "planet clouds read white in daylight",
+            "the corners of the window: Life, System, Play and Society, each with its sections, a clock and a door into the world, and every control answering the pointer and the keyboard at six window sizes from a television down to a small laptop",
+            "signed voting on local rules",
+            "the home rebuilds where you stand when its file is saved",
+            "fixes from the bug lane",
+        ];
+        let day = 86_400_000_u64;
+        let cards = titles
+            .iter()
+            .enumerate()
+            .map(|(i, t)| {
+                let version = format!("0.{}.0", 1550 - i);
+                crate::gui::widgets::update_card::Update { url: crate::relay::front_door::release_page(&version), version, title: (*t).into(), at: 1_797_292_800_000 - i as u64 * day, signed: i == 0 || i == 3 }
+            })
+            .collect();
+        state.governance.devlog = crate::gui::pages::devlog::DevlogState {
+            cards,
+            next: Some(41),
+            started: true,
+            server: "http://127.0.0.1:9".into(),
+            drawn_at: ctx.input(|i| i.time),
+            ..Default::default()
+        };
+        crate::gui::pages::devlog::draw(ctx, theme, state);
+    });
+}
+
+/// The Roadmap (2026-12-17): the newest three update cards at its top (the second signed), how much
+/// is done, the filter, Right now and the first themes, from the data/roadmap.json that ships.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_roadmap() {
+    render_page_png("roadmap", 1280, 900, |ctx, theme, state| {
+        state.servers.server_url = "http://127.0.0.1:9".into();
+        let titles = ["the desktop gets its own Devlog and Roadmap pages", "planet clouds read white in daylight", "signed voting on local rules"];
+        let day = 86_400_000_u64;
+        let cards = titles
+            .iter()
+            .enumerate()
+            .map(|(i, t)| {
+                let version = format!("0.{}.0", 1550 - i);
+                crate::gui::widgets::update_card::Update { url: crate::relay::front_door::release_page(&version), version, title: (*t).into(), at: 1_797_292_800_000 - i as u64 * day, signed: i == 1 }
+            })
+            .collect();
+        state.governance.roadmap.updates = crate::gui::pages::devlog::DevlogState {
+            cards,
+            started: true,
+            server: "http://127.0.0.1:9".into(),
+            drawn_at: ctx.input(|i| i.time),
+            ..Default::default()
+        };
+        crate::gui::pages::roadmap::draw(ctx, theme, state);
+    });
+}
 page_snapshot!(snapshot_chat, "chat", chat, 1280, 900);
 
 /// The channels as every server makes them (2026-11-02, docs/design/chat-channels.md), on the
@@ -5774,6 +5907,42 @@ fn homes_state(state: &mut GuiState) {
     }
 }
 
+/// Your home with the operator's save of 2026-12-18 (his screenshot that day: the old acre's grow
+/// areas and the Commons' in a ring home, the ring home's own grow machines empty;
+/// docs/design/companion-play.md, the dashboard), at his screen's 2560 by 1440.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_your_home_operator() {
+    render_page_png("your_home_operator", 2560, 1440, |ctx, theme, state| {
+        humanity_core::platform::device::set_phone_preview_here(Some(false));
+        crate::gui::pages::your_home::tests::fill_operator_state(state, false);
+        crate::gui::pages::your_home::draw(ctx, theme, state);
+    });
+}
+
+/// The same home with every grow machine planted (each place by a fixed rule: most growing, a
+/// share ripe, a few dead, short of water or empty), at 2560 by 1440: the tiles as they fill.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_your_home_planted() {
+    render_page_png("your_home_planted", 2560, 1440, |ctx, theme, state| {
+        humanity_core::platform::device::set_phone_preview_here(Some(false));
+        crate::gui::pages::your_home::tests::fill_operator_state(state, true);
+        crate::gui::pages::your_home::draw(ctx, theme, state);
+    });
+}
+
+/// The planted home's whole page at 2560 wide, tall enough for every widget at once.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_your_home_planted_whole() {
+    render_page_png("your_home_planted_whole", 2560, 4400, |ctx, theme, state| {
+        humanity_core::platform::device::set_phone_preview_here(Some(false));
+        crate::gui::pages::your_home::tests::fill_operator_state(state, true);
+        crate::gui::pages::your_home::draw(ctx, theme, state);
+    });
+}
+
 /// The Home page (2026-10-30: one scroll, cards in rows that fill the width): the Household card
 /// beside Where you live, the animals as cards, the readouts side by side, the loops as cards with
 /// their explanations folded. Tall, to show the page down to the ideal loops.
@@ -6044,6 +6213,58 @@ fn snapshot_maps_galaxy() {
         state.tools.maps.view = crate::gui::pages::maps::MapView::Galactic;
         crate::gui::pages::maps::draw(ctx, theme, state);
     });
+}
+
+/// The Maps page's Compare ships view (docs/design/ship-generator.md section 7, rung 0): every
+/// order in data/ship/orders/ cut along its spin axis, in True scale and in Each fitted. The check
+/// refuses a picture missing any order's name or its figures: the view drew nothing when the
+/// generator's files failed to load, and words alone would pass a blank canvas.
+fn lineup_check(out: &egui::FullOutput) -> Result<(), String> {
+    let dir = humanity_core::storage::data_dir();
+    let data = humanity_ship::ship_gen::GenData::load(&dir).map_err(|e| format!("the ship generator's data did not load: {e}"))?;
+    for (id, order) in &data.orders {
+        let name = humanity_core::i18n::t_dyn(&order.name_key);
+        if crate::gui::screen_surface::find_text_in_shapes(&out.shapes, name).is_none() {
+            return Err(format!("the lineup drew no {id} ({name})"));
+        }
+    }
+    if crate::gui::screen_surface::find_text_in_shapes(&out.shapes, " turns a minute").is_none() {
+        return Err("the lineup drew no ship's figures".to_string());
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_maps_compare_ships() {
+    render_page_png_checked(
+        "maps_compare_ships",
+        1600,
+        1000,
+        crate::gui::font_size::DEFAULT_PERCENT,
+        |ctx, theme, state| {
+            state.tools.maps.view = crate::gui::pages::maps::MapView::CompareShips;
+            crate::gui::pages::maps::draw(ctx, theme, state);
+        },
+        |_, out| lineup_check(out),
+    );
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_maps_compare_ships_fitted() {
+    render_page_png_checked(
+        "maps_compare_ships_fitted",
+        1600,
+        2200,
+        crate::gui::font_size::DEFAULT_PERCENT,
+        |ctx, theme, state| {
+            state.tools.maps.view = crate::gui::pages::maps::MapView::CompareShips;
+            state.tools.maps.lineup.fitted = true;
+            crate::gui::pages::maps::draw(ctx, theme, state);
+        },
+        |_, out| lineup_check(out),
+    );
 }
 
 /// The WHO/WHERE picker (v0.1147): the Play/Characters restructure's mode-0
@@ -7110,7 +7331,19 @@ fn snapshot_calendar_phone() {
         crate::gui::pages::calendar::draw(ctx, theme, state);
     });
 }
-page_snapshot!(snapshot_notes, "notes", notes, 1280, 900);
+/// Notes for an unlocked identity (kept encrypted per identity since 2026-12-17, BUG-533; locked, the
+/// page says they open with it): the sample's two notes, the garden plan open.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_notes() {
+    render_page_png("notes", 1280, 900, |ctx, theme, state| {
+        if state.identity.identity_keys.is_none() {
+            state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+            state.profile.profile_public_key = "ab12cd34".into();
+        }
+        crate::gui::pages::notes::draw(ctx, theme, state);
+    });
+}
 
 /// Your stuff (docs/design/stuff.md rung 1) for an unlocked identity: things in three places and one
 /// with no place yet, one lent out, one that runs out, and the drill open for changing.
@@ -7576,8 +7809,8 @@ fn snapshot_nav_rows_720_200_preview() {
 }
 
 /// THE ONE LAYER ORDER (navigation rung 3, 2026-11-04; gui/layers.rs): a full-screen popup over the
-/// Files page on the operator's 2560 by 1440 screen. Its shade dims both rows of the menu (the bell
-/// and the help button too), the open notices panel, the page and the warning (5); the popup's
+/// Files page on the operator's 2560 by 1440 screen. Its shade dims both rows of the menu (the chat
+/// button and the help button too), the open chat box, the page and the warning (5); the popup's
 /// window stands on it (4) with its controls (3); an incoming call shows over the popup in the
 /// urgent band under the menus (2); a toast over everything (1). The warning's version is pinned
 /// so the picture does not change with every release.
@@ -7586,13 +7819,14 @@ fn snapshot_nav_rows_720_200_preview() {
 fn snapshot_popup_over_menus() {
     render_page_png_at("popup_over_menus", 2560, 1440, 100.0, |ctx, theme, state| {
         state.shell.active_page = crate::gui::GuiPage::Files;
-        state.updates.notify.panel_open = true;
+        state.chat.chat_box.open = true;
         state.calls.call_incoming = Some(("peer_key".to_string(), "Ada".to_string()));
         if state.shell.toasts.is_empty() {
             state.toast("Saved", crate::gui::ToastKind::Success, ctx.input(|i| i.time));
         }
         crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.1548.0");
+        crate::gui::chat_box::draw(ctx, theme, state);
         crate::gui::pages::files::draw(ctx, theme, state);
         let mut open = true;
         crate::gui::widgets::dialog(ctx, theme, "snapshot_popup", &humanity_core::i18n::t("wip.more"), &mut open, |ui| {
@@ -7603,7 +7837,6 @@ fn snapshot_popup_over_menus() {
         });
         crate::gui::pages::chat::draw_incoming_call_modal(ctx, theme, state);
         crate::gui::pages::keymap::draw_help_toggle(ctx, theme, state);
-        crate::gui::notice_panel::draw(ctx, theme, state);
         crate::gui::widgets::draw_toasts(ctx, theme, state);
         crate::gui::layers::arrange(ctx);
     });
@@ -8319,7 +8552,7 @@ fn nav_redesign_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiSta
     let page = state.shell.active_page;
     crate::gui::history::frame(ctx, state);
     crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
-    crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
+    strip_box_tint(ctx, theme, state);
     crate::gui::dispatch::draw_tool_page(ctx, page, theme, state);
 }
 
@@ -8367,12 +8600,22 @@ fn snapshot_menu_bar() {
 /// The four corners (docs/design/navigation-redesign.md 13.8, rung 1, 2026-12-14) chosen on the TV:
 /// over Notes (Life lit), or with `realm` that realm's table of contents opened by its corner.
 fn corners_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, realm: Option<&str>) {
+    corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Notes, realm);
+}
+
+/// [`corners_frame`] over `page` (reached from Apps, so the breadcrumb has a parent).
+fn corners_frame_on(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, page: crate::gui::GuiPage, realm: Option<&str>) {
     // The clock (13.14) held to one time, so every run draws the same figures: 2026-12-15 14:03:09
     // UTC. The snapshot's thread ends with it.
     crate::gui::pages::menu::clock::pin(Some(1_797_343_389));
     if state.shell.history.is_empty() {
+        // Notes shows the notes only for an unlocked identity (kept encrypted per identity since
+        // BUG-533; locked, it is one notice): unlock one, so the corners stand over the notes as a
+        // person with an identity sees them (under a test the page reads no file).
+        state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+        state.profile.profile_public_key = "ab".repeat(32);
         state.go(crate::gui::GuiPage::Apps, crate::gui::How::Replace);
-        state.go(crate::gui::GuiPage::Notes, crate::gui::How::Beside);
+        state.go(page, crate::gui::How::Beside);
         state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Corners);
         if let Some(r) = realm {
             crate::gui::pages::menu::corners::open_realm(state, r);
@@ -8381,12 +8624,12 @@ fn corners_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, r
     let page = state.shell.active_page;
     crate::gui::history::frame(ctx, state);
     crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
-    crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
+    strip_box_tint(ctx, theme, state);
     crate::gui::dispatch::draw_tool_page(ctx, page, theme, state);
 }
 
 /// The four corners on the TV over Notes: Life lit top left with the clock on its end, System top
-/// right with the WIP badge, Play bottom left with the door, Society and the bell bottom right, the
+/// right with the WIP badge, Play bottom left with the door, Society and the chat button bottom right, the
 /// one-row bar between the top two.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
@@ -8410,6 +8653,22 @@ fn snapshot_corners_wip() {
         crate::gui::pages::menu::wip_badge::open_for_snapshot(ctx);
         corners_frame(ctx, theme, state, None)
     });
+}
+
+/// Play's pages as buttons beside its corner (navigation-redesign.md 13.18), over Inventory on the TV:
+/// the list open over the bottom bar, A to Z, Inventory marked in Play's green. The file's
+/// `buttons_up_to` is fewer than Play's seven pages until they are cut down, so the snapshot uses its
+/// own number on its thread (realm_buttons.rs `set_up_to_here`).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_play_buttons() {
+    use crate::gui::pages::menu::realm_buttons;
+    realm_buttons::set_up_to_here(Some(16));
+    render_page_png("corners_play_buttons", 2560, 1440, |ctx, theme, state| {
+        egui::Popup::open_id(ctx, realm_buttons::popup_id("play"));
+        corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Inventory, None)
+    });
+    realm_buttons::set_up_to_here(None);
 }
 
 /// The four corners with their words slanted at 45 degrees (`"label_style": "diagonal"`, question 1
@@ -8439,4 +8698,117 @@ fn snapshot_corners_slanted() {
     navigation::reload(&folder);
     assert_eq!(navigation::menu().file.realms.label_style, navigation::LabelStyle::Diagonal, "the slanted copy is read");
     render_page_png("corners_slanted", 2560, 1440, |ctx, theme, state| corners_frame(ctx, theme, state, None));
+}
+
+// ── The four corners' audit (2026-12-17): the sizes, realms, hovers and theme the four above miss ──
+
+/// The four corners over Notes in a 1280 x 720 window.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_small() {
+    render_page_png("corners_small", 1280, 720, |ctx, theme, state| corners_frame(ctx, theme, state, None));
+}
+
+/// The four corners over Notes in an 800 x 600 window, the narrowest a desktop window is likely to be.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_narrow() {
+    render_page_png("corners_narrow", 800, 600, |ctx, theme, state| corners_frame(ctx, theme, state, None));
+}
+
+/// The four corners over Settings on the TV: System lit, the tint grey.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_system() {
+    render_page_png("corners_system", 2560, 1440, |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Settings, None));
+}
+
+/// The four corners over Governance on the TV: Society lit, the tint blue.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_society() {
+    render_page_png("corners_society", 2560, 1440, |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Governance, None));
+}
+
+/// The four corners over the Play hub on the TV: Play lit, the tint green.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_play() {
+    render_page_png("corners_play", 2560, 1440, |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Play, None));
+}
+
+/// The pointer resting on Society's corner on the TV over Notes: the corner lit and its hint up.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_hover() {
+    render_page_png_pointer("corners_hover", 2560, 1440, egui::pos2(2500.0, 1416.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
+}
+
+/// The pointer resting on the clock on the TV over Notes: its band edged and its hint up.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_hover_clock() {
+    render_page_png_pointer("corners_hover_clock", 2560, 1440, egui::pos2(620.0, 24.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
+}
+
+/// The pointer resting on Back on the TV over Notes (2026-12-17): the hover tokens' fill over its face
+/// and their outline round it (the operator: "the way the buttons highlight as I mouse over them is
+/// almost imperceptible").
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_hover_back() {
+    render_page_png_pointer("corners_hover_back", 2560, 1440, egui::pos2(103.0, 24.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
+}
+
+/// The chat button (the bell until 2026-12-18) with a conversation unread and no notice waiting, on
+/// the TV over Notes (2026-12-17): the accent dot where the count would be (the operator: "it shows 1
+/// unread but the notification icon isn't lit up").
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_chat_dot() {
+    render_page_png("corners_chat_dot", 2560, 1440, |ctx, theme, state| {
+        if state.chat.chat_channels.is_empty() {
+            state.chat.chat_channels.push(crate::gui::ChatChannel { id: "local".into(), name: "local".into(), unread: true, ..Default::default() });
+        }
+        corners_frame(ctx, theme, state, None)
+    });
+}
+
+/// The chat box open from the button on Society's band, on the TV over Notes (13.17): Life's red
+/// tint running to the box's edge, Society's blue facing inward inside it, the box edged in blue.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_chat_box() {
+    render_page_png("corners_chat_box", 2560, 1440, |ctx, theme, state| {
+        state.chat.chat_box.open = true;
+        corners_frame(ctx, theme, state, None)
+    });
+}
+
+/// The four corners on the TV at Font Size 150%, over Notes.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_large() {
+    render_page_png_at("corners_large", 2560, 1440, 150.0, |ctx, theme, state| corners_frame(ctx, theme, state, None));
+}
+
+/// The four corners in a light theme a person might make (pale backgrounds, dark words), on the TV
+/// over Notes: what still reads when the theme is not the shipped dark one.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_light() {
+    render_page_png("corners_light", 2560, 1440, |ctx, theme, state| {
+        let pale = |v: f32| (v, v, v, 1.0);
+        theme.bg_primary = pale(0.96);
+        theme.bg_panel = pale(0.96);
+        theme.bg_secondary = pale(0.90);
+        theme.bg_card = pale(0.92);
+        theme.bg_tertiary = pale(0.84);
+        theme.text_primary = pale(0.10);
+        theme.text_secondary = pale(0.25);
+        theme.text_muted = pale(0.40);
+        theme.text_strong = pale(0.0);
+        theme.apply_to_egui(ctx);
+        corners_frame(ctx, theme, state, None)
+    });
 }

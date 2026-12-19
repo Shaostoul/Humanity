@@ -1,183 +1,219 @@
-/**
- * Roadmap page. Renders data/roadmap.json, which is generated from docs/ROADMAP.md
- * (the single source of truth, also the maintainers' build to-do list) by
- * scripts/roadmap-to-json.js. Shows the "Right now" queue, the themed sections with
- * progress, and the recently-shipped list. Status badges: done / building / next /
- * planned / future.
- */
-(function () {
+/* The Roadmap page (web/pages/roadmap.html). Renders data/roadmap.json, which
+   scripts/roadmap-to-json.js writes from docs/ROADMAP.md (the single source of truth, also the
+   maintainers' build to-do list): what changed lately (the newest three update cards, the same
+   card the Devlog shows), how much is done, the status filter, the "Right now" queue, the themes
+   with their progress, and the recently shipped list. Statuses: building, next, planned, future,
+   done.
+
+   The desktop's twin is its Roadmap page (src/gui/pages/roadmap.rs, 2026-12-17): the same file
+   (tests/page_parity_lint.rs holds both to it), the same words by key (roadmap.* in
+   data/i18n/en.json), the same order. Until that day every word here was written in English in
+   this file and the page carried a hand-written "Proposed Minigames" section from March 2026 that
+   nothing else listed (its three ideas are kept in docs/design/web-native-parity.md).
+
+   Built with textContent, so nothing in the file can become markup. Works in the browser (it
+   starts itself) and under Node for scripts/tests/front-door-web.test.js, which tests the update
+   card's other pages too (module.exports). */
+(function (root) {
   'use strict';
 
-  let data = null;
-  let activeFilter = 'all';
-  const collapsed = {};
+  var NODE = typeof module === 'object' && module && module.exports;
+  /** The filter's order, and every status the file uses (roadmap.rs STATUSES is the same list). */
+  var STATUSES = ['building', 'next', 'planned', 'future', 'done'];
+  /** How many update cards the top of the page shows (the desktop shows the same three). */
+  var UPDATES = 3;
 
-  const STATUS_LABEL = {
-    done: 'done',
-    building: 'building',
-    next: 'next',
-    planned: 'planned',
-    future: 'future',
-  };
-  // Order for "is this filtered out": the filter matches a status directly.
-  const FILTERS = [
-    { key: 'all', label: 'All' },
-    { key: 'building', label: 'Building' },
-    { key: 'next', label: 'Next' },
-    { key: 'planned', label: 'Planned' },
-    { key: 'future', label: 'Future' },
-    { key: 'done', label: 'Done' },
-  ];
+  /** env = { document, fetch, t(key, vars), hint(el, key), icon, fd, now() }. */
+  function createRoadmap(env) {
+    var doc = env.document;
+    var T = env.t;
+    var state = { data: null, filter: 'all', folded: {} };
 
-  async function load() {
-    try {
-      const res = await fetch('/data/roadmap.json', { cache: 'no-store' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      data = await res.json();
-    } catch (e) {
-      console.warn('[roadmap] Failed to load roadmap.json:', e);
-      const c = document.getElementById('tiers-container');
-      if (c) c.innerHTML = '<div class="tier-empty">Could not load the roadmap right now.</div>';
-      return;
+    function el(tag, cls, words) {
+      var e = doc.createElement(tag);
+      if (cls) e.className = cls;
+      if (words != null) e.textContent = words;
+      return e;
     }
-    buildFilterBar();
-    render();
-  }
 
-  function buildFilterBar() {
-    const bar = document.getElementById('filter-bar');
-    if (!bar) return;
-    bar.innerHTML = FILTERS.map(function (f) {
-      return '<button class="filter-btn' + (f.key === 'all' ? ' active' : '') +
-        '" data-filter="' + f.key + '">' + f.label + '</button>';
-    }).join('');
-  }
+    function passes(item) {
+      return state.filter === 'all' || item.status === state.filter;
+    }
 
-  function render() {
-    const container = document.getElementById('tiers-container');
-    if (!container || !data) return;
+    function badge(status) {
+      var s = STATUSES.indexOf(status) >= 0 ? status : 'planned';
+      return el('span', 'status-badge ' + s, T('roadmap.status_' + s));
+    }
 
-    // Overall progress across themed items.
-    const done = (data.summary && data.summary.done) || 0;
-    const total = (data.summary && data.summary.total) || 0;
-    setText('overview-done', done);
-    setText('overview-total', total);
-    const fill = document.getElementById('overview-fill');
-    if (fill) fill.style.width = (total ? (done / total) * 100 : 0) + '%';
-
-    let html = '';
-
-    // ── Right now ──
-    if (data.now && data.now.length) {
-      html += '<section class="now-section">';
-      html += '<div class="now-header"><h2>Right now</h2>' +
-        '<span class="now-sub">what is being worked on next</span></div>';
-      html += '<ol class="now-list">';
-      data.now.forEach(function (item) {
-        html += '<li class="now-item">' + statusBadge(item.status) +
-          '<span class="now-text">' + esc(item.text) + '</span></li>';
+    /** The filter's buttons, each with its hint; the pressed one marked. */
+    function filterBar() {
+      var bar = doc.getElementById('filter-bar');
+      if (!bar) return;
+      bar.replaceChildren();
+      ['all'].concat(STATUSES).forEach(function (key) {
+        var b = el('button', 'filter-btn' + (state.filter === key ? ' active' : ''),
+          key === 'all' ? T('roadmap.filter_all') : T('roadmap.status_' + key));
+        b.setAttribute('type', 'button');
+        b.setAttribute('data-filter', key);
+        b.setAttribute('aria-pressed', state.filter === key ? 'true' : 'false');
+        env.hint(b, 'roadmap.filter_' + key + '_hint');
+        b.addEventListener('click', function () { state.filter = key; render(); });
+        bar.appendChild(b);
       });
-      html += '</ol></section>';
     }
 
-    // ── Themes ──
-    (data.themes || []).forEach(function (theme, i) {
-      const key = 'theme' + i;
-      const pct = theme.total ? Math.round((theme.done / theme.total) * 100) : 0;
-      const isCollapsed = collapsed[key];
-      const filtered = (theme.items || []).filter(passesFilter);
-
-      html += '<section class="tier-section">';
-      html += '<div class="tier-header" ' + hosOn.attr('click', '__rmToggle(' + hosArg(key) + ')') + '>';
-      html += '<span class="tier-chevron' + (isCollapsed ? ' collapsed' : '') + '">' + chevron() + '</span>';
-      html += '<h2>' + esc(theme.title) + '</h2>';
-      html += '<span class="tier-badge">' + pct + '%</span>';
-      html += '</div>';
-
-      if (theme.description) {
-        html += '<p class="tier-desc">' + esc(theme.description) + '</p>';
-      }
-
-      html += '<div class="tier-progress">';
-      html += '<div class="progress-wrap"><div class="progress-fill" style="width:' + pct +
-        '%;background:var(--success)"></div></div>';
-      html += '<span class="tier-count">' + theme.done + ' / ' + theme.total + '</span>';
-      html += '</div>';
-
-      if (!isCollapsed) {
-        if (filtered.length === 0) {
-          html += '<div class="tier-empty">Nothing here matches the current filter.</div>';
-        } else {
-          html += '<ul class="rm-items">';
-          filtered.forEach(function (item) {
-            html += '<li class="rm-item">' + statusBadge(item.status) +
-              '<span class="rm-text">' + esc(item.text) +
-              (item.version ? ' <span class="rm-ver">' + esc(item.version) + '</span>' : '') +
-              '</span></li>';
-          });
-          html += '</ul>';
+    function itemList(items, lead) {
+      var ul = el('ul', 'rm-items');
+      items.forEach(function (item) {
+        var li = el('li', 'rm-item');
+        if (lead && item.version) li.appendChild(el('span', 'rm-ver lead', item.version));
+        if (!lead) li.appendChild(badge(item.status));
+        var text = el('span', 'rm-text', item.text);
+        if (!lead && item.version) {
+          text.appendChild(doc.createTextNode(' '));
+          text.appendChild(el('span', 'rm-ver', item.version));
         }
-      }
-      html += '</section>';
-    });
-
-    // ── Recently shipped ──
-    if (data.recent && data.recent.length && (activeFilter === 'all' || activeFilter === 'done')) {
-      html += '<section class="tier-section recent-section">';
-      html += '<div class="tier-header"><h2>Recently shipped</h2></div>';
-      html += '<ul class="rm-items">';
-      data.recent.forEach(function (item) {
-        html += '<li class="rm-item">' +
-          (item.version ? '<span class="rm-ver lead">' + esc(item.version) + '</span>' : '') +
-          '<span class="rm-text">' + esc(item.text) + '</span></li>';
+        li.appendChild(text);
+        ul.appendChild(li);
       });
-      html += '</ul></section>';
+      return ul;
     }
 
-    container.innerHTML = html;
+    function render() {
+      var data = state.data;
+      var box = doc.getElementById('tiers-container');
+      if (!box || !data) return;
+      filterBar();
+
+      var done = (data.summary && data.summary.done) || 0;
+      var total = (data.summary && data.summary.total) || 0;
+      var d = doc.getElementById('overview-done');
+      if (d) d.textContent = T('roadmap.done_count', { n: done });
+      var tot = doc.getElementById('overview-total');
+      if (tot) tot.textContent = T('roadmap.total_count', { n: total });
+      var fill = doc.getElementById('overview-fill');
+      if (fill) fill.style.width = (total ? (done / total) * 100 : 0) + '%';
+
+      box.replaceChildren();
+
+      // Right now: the queue, shown whatever the filter (the desktop does the same).
+      var now = data.now || [];
+      if (now.length) {
+        var ns = el('section', 'now-section');
+        var nh = el('div', 'now-header');
+        nh.appendChild(el('h2', '', T('roadmap.now_title')));
+        nh.appendChild(el('span', 'now-sub', T('roadmap.now_sub')));
+        ns.appendChild(nh);
+        var ol = el('ol', 'now-list');
+        now.forEach(function (item) {
+          var li = el('li', 'now-item');
+          li.appendChild(badge(item.status));
+          li.appendChild(el('span', 'now-text', item.text));
+          ol.appendChild(li);
+        });
+        ns.appendChild(ol);
+        box.appendChild(ns);
+      }
+
+      // The themes: a header that folds the theme, its progress, then its items.
+      (data.themes || []).forEach(function (theme, i) {
+        var pct = theme.total ? Math.round((theme.done / theme.total) * 100) : 0;
+        var folded = !!state.folded[i];
+        var sec = el('section', 'tier-section');
+        var head = el('button', 'tier-header');
+        head.setAttribute('type', 'button');
+        head.setAttribute('aria-expanded', folded ? 'false' : 'true');
+        env.hint(head, 'roadmap.theme_fold_hint');
+        var chev = el('span', 'tier-chevron' + (folded ? ' collapsed' : ''));
+        chev.setAttribute('aria-hidden', 'true');
+        if (chev.insertAdjacentHTML) chev.insertAdjacentHTML('beforeend', '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4,2 12,8 4,14"/></svg>');
+        head.appendChild(chev);
+        head.appendChild(el('h2', '', theme.title));
+        head.appendChild(el('span', 'tier-badge', pct + '%'));
+        head.addEventListener('click', function () { state.folded[i] = !state.folded[i]; render(); });
+        sec.appendChild(head);
+        if (theme.description) sec.appendChild(el('p', 'tier-desc', theme.description));
+        var prog = el('div', 'tier-progress');
+        var wrap = el('div', 'progress-wrap');
+        var bar = el('div', 'progress-fill');
+        bar.style.width = pct + '%';
+        bar.style.background = 'var(--success)';
+        wrap.appendChild(bar);
+        prog.appendChild(wrap);
+        prog.appendChild(el('span', 'tier-count', T('roadmap.theme_count', { done: theme.done, total: theme.total })));
+        sec.appendChild(prog);
+        if (!folded) {
+          var items = (theme.items || []).filter(passes);
+          sec.appendChild(items.length ? itemList(items, false) : el('div', 'tier-empty', T('roadmap.filter_empty')));
+        }
+        box.appendChild(sec);
+      });
+
+      // Recently shipped: under All and Done only (each is shipped, so no badge).
+      if ((data.recent || []).length && (state.filter === 'all' || state.filter === 'done')) {
+        var rs = el('section', 'tier-section recent-section');
+        var rh = el('div', 'tier-header');
+        rh.appendChild(el('h2', '', T('roadmap.recent_title')));
+        rs.appendChild(rh);
+        rs.appendChild(itemList(data.recent, true));
+        box.appendChild(rs);
+      }
+    }
+
+    /** The newest three update cards from this server's GET /api/releases; the heading shows once
+        a card has arrived. Every update (the Devlog) is always there. */
+    function updates() {
+      var list = doc.getElementById('rm-update-list');
+      var title = doc.getElementById('rm-updates-title');
+      if (!list) return Promise.resolve();
+      return env.fetch('/api/releases?limit=' + UPDATES, { cache: 'no-cache' })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function (j) {
+          var deps = { document: doc, t: T, hint: env.hint, icon: env.icon, now: env.now ? env.now() : Date.now() };
+          (j.releases || []).slice(0, UPDATES).forEach(function (u) {
+            if (!u || typeof u.title !== 'string') return;
+            list.appendChild(env.fd.updateCard(u, deps));
+          });
+          if (title) title.hidden = !list.childNodes.length;
+        })
+        .catch(function () { if (title) title.hidden = true; });
+    }
+
+    function load() {
+      return env.fetch('/data/roadmap.json', { cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function (j) { state.data = j; render(); })
+        .catch(function () {
+          var box = doc.getElementById('tiers-container');
+          if (!box) return;
+          box.replaceChildren();
+          box.appendChild(el('div', 'tier-empty', T('roadmap.unavailable')));
+        });
+    }
+
+    function start() {
+      return Promise.all([load(), updates()]);
+    }
+
+    return { start: start, render: render, state: state };
   }
 
-  function passesFilter(item) {
-    if (activeFilter === 'all') return true;
-    return item.status === activeFilter;
+  function bootInBrowser(win) {
+    var doc = win.document;
+    var i18n = win.i18n;
+    var go = function () {
+      createRoadmap({
+        document: doc, fetch: function (u, i) { return win.fetch(u, i); },
+        t: function (k, v) { return i18n ? i18n.t(k, v) : k; },
+        hint: function (e, k) { if (i18n) i18n.hint(e, k); },
+        icon: win.hosIcon ? function (n, s) { return win.hosIcon(n, s); } : null,
+        fd: win.HosFrontDoor, now: function () { return Date.now(); }
+      }).start();
+    };
+    if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', go);
+    else go();
   }
 
-  function statusBadge(status) {
-    const s = status || 'planned';
-    return '<span class="status-badge ' + s + '">' + esc(STATUS_LABEL[s] || s) + '</span>';
-  }
-
-  function setText(id, v) {
-    const el = document.getElementById(id);
-    if (el) el.textContent = v;
-  }
-
-  function esc(s) {
-    const d = document.createElement('div');
-    d.textContent = s == null ? '' : s;
-    return d.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
-
-  function chevron() {
-    return '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4,2 12,8 4,14"/></svg>';
-  }
-
-  window.__rmToggle = function (key) {
-    collapsed[key] = !collapsed[key];
-    render();
-  };
-
-  const filterBar = document.getElementById('filter-bar');
-  if (filterBar) {
-    filterBar.addEventListener('click', function (e) {
-      const btn = e.target.closest('.filter-btn');
-      if (!btn) return;
-      document.querySelectorAll('.filter-btn').forEach(function (b) { b.classList.remove('active'); });
-      btn.classList.add('active');
-      activeFilter = btn.dataset.filter;
-      render();
-    });
-  }
-
-  load();
-})();
+  if (NODE) module.exports = { createRoadmap: createRoadmap, STATUSES: STATUSES };
+  else bootInBrowser(root);
+})(typeof window !== 'undefined' ? window : globalThis);

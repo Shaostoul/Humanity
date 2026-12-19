@@ -342,7 +342,7 @@ fn draw_walls(paint: &egui::Painter, theme: &Theme, proj: &MapProjector, me: &Ma
             paint.line_segment([p, q], stroke);
         }
     };
-    for (o, b) in levels::standing_bodies(ship) {
+    for (o, b) in levels::standing_bodies(ship).into_iter().filter(|(o, b)| levels::body_on_level(*o, b, level)) {
         let (x0, z0, x1, z1) = (o.x as f64, o.z as f64, (o.x + b.width) as f64, (o.z + b.depth) as f64);
         let Some(q) = floor_quad(proj, me, (x0, z0), (x1, z1), floor) else { continue };
         if (q[2] - q[0]).length() < WALLS_MIN_PX {

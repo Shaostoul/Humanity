@@ -415,9 +415,10 @@ fn default_kind() -> String {
 pub fn default_start() -> String {
     "homestead".to_string()
 }
-/// The household of a save from before the starts: the family, the old default.
+/// The household of a save that names none: one person, the homestead's only household since the
+/// ship generator's goal 3 (2026-12-18).
 pub fn default_household() -> String {
-    "family".to_string()
+    "solo".to_string()
 }
 fn default_character_name() -> String {
     "Wanderer".to_string()
@@ -1142,18 +1143,21 @@ mod tests {
         }
     }
 
+    /// A new offline save: the homestead's one person ("solo", since the ship generator's goal 3 of
+    /// 2026-12-18; "family" until then).
     #[test]
     fn new_offline_has_defaults() {
         let h = WorldSave::new_offline("My Homestead", "homestead");
         assert_eq!(h.kind, "offline");
-        assert_eq!((h.start.as_str(), h.household.as_str()), ("homestead", "family"));
+        assert_eq!((h.start.as_str(), h.household.as_str()), ("homestead", "solo"));
         assert!(h.server.is_empty() && h.ship_place.is_none() && h.ship_meals == ShipMeals::default());
         assert_eq!(h.name, "My Homestead");
         assert!(h.inventory.is_empty());
     }
 
-    /// A save written before the starts (ship homes increment 6) loads as a homestead for a
-    /// family with no place aboard and no meals counted, whatever else it holds: the operator's
+    /// A save written before the starts (ship homes increment 6) loads as a homestead for one
+    /// person (for a family until 2026-12-18, when the homestead's only household became one
+    /// person) with no place aboard and no meals counted, whatever else it holds: the operator's
     /// own home must come through the update unchanged. The fixture is a save the v0.1484.0 exe
     /// wrote in a probe rig's sandbox on 2026-10-11 (.probe-rig/clips/saves/offline_home.json),
     /// copied unedited; WorldSave's shape did not change between v0.1484 and v0.1488. It still
@@ -1169,7 +1173,7 @@ mod tests {
         let save = load_world(&path).unwrap_or_else(|e| panic!("a save from before the starts loads: {e}"));
         assert_eq!(save.kind, "offline");
         assert_eq!(save.start, "homestead");
-        assert_eq!(save.household, "family");
+        assert_eq!(save.household, "solo");
         assert!(save.server.is_empty());
         assert_eq!(save.ship_place, None);
         assert_eq!(save.ship_meals, ShipMeals::default());

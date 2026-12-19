@@ -1,6 +1,8 @@
 //! The admin log (2026-10-22, docs/design/in-app-ops.md): every change an admin makes through the
 //! action registry (src/relay/admin/), so the admins of a server can see who changed what and
-//! when, from inside the app, instead of reading the relay's journal over SSH.
+//! when, from inside the app, instead of reading the relay's journal over SSH. The same changes
+//! made by a typed chat command or a profile's moderation buttons write the same row (2026-12-17,
+//! BUG-535: src/relay/admin/members.rs `log_moderation`, src/relay/handlers/role_commands.rs).
 //!
 //! WHAT A ROW HOLDS. When (milliseconds), which action (its registry id), a one-line summary the
 //! action wrote, and whether it worked. Never a password, token or web address: the alert-channel

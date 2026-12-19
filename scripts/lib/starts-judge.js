@@ -1,3 +1,13 @@
+// PARKED (2026-12-18). The run chooses the Cabin (CHOSEN_START) and reads the plots, the default
+// plot and the mess hall from data/blueprints/ship_structure.ron. The seed ship, its cabin block
+// and every start but the homestead went on the operator's yes of 2026-12-18 ("Yes, delete
+// them"), so `verify-copresence --starts` refuses with PARKED below, after its freshness gate,
+// and boots nothing; --dry-verdict still judges a saved run (it carries its own data). The judge
+// is still tested on the seed world as readTreeData read it, frozen in
+// scripts/tests/fixtures/seed-world.json `starts_data`. RE-STAGING needs a second start to
+// choose on a server (or the run rewritten round the homestead), and the plots, the default plot
+// and the mess hall read from the generated ring instead of the ship file; then set PARKED to null.
+//
 // THE STARTS JUDGE (ship homes increment 6, "the starts as data, the Cabin, the mess hall",
 // 2026-10-12; docs/design/ship-homes-increment-6-plan.md section 6, `just verify-starts`): did a
 // real game, a real relay and one scripted walker show that a player who chooses a Cabin on a
@@ -63,6 +73,9 @@
 // (refused/<why>)" (src/relay/handlers/home_plots.rs), and the corrections the --plots judge reads.
 
 "use strict";
+
+/** Why the rig refuses (see the note at the top of this file): null once it is re-staged. */
+const PARKED = "verify-copresence --starts: PARKED - it chose the Cabin on the seed ship (its cabin block and mess hall, read from data/blueprints/ship_structure.ron), which went on 2026-12-18 with every start but the homestead, and it waits to be re-staged on the generated ring, which needs a second start to choose there and the plots and mess hall read from the ring (scripts/lib/starts-judge.js PARKED). Nothing was booted.";
 
 const path = require("path");
 const { readShipPlots, relayCorrections } = require("./copresence-judge.js");
@@ -878,6 +891,7 @@ function judgeStarts(run, evidence = {}) {
 }
 
 module.exports = {
+  PARKED,
   CHOSEN_START,
   EYE_M,
   STAND_FRONT_M,

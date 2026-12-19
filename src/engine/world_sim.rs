@@ -80,7 +80,7 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
     // are generated here as data and uploaded by the world load.)
     // v0.534/v0.754: prefer the SHIP model (many zones, each a fixed outer box + freely-drawn
     // interior walls). Since increment 1a (docs/design/ship-homes-and-logistics.md) that is
-    // ASSEMBLED: the ship file (blueprints/ship_structure.ron), plus this player's home design
+    // ASSEMBLED: the ship (generated from data/ship/ since 2026-12-18), plus this player's home design
     // (homes/<kind>.ron) as zone "home" at their plot's origin, plus the plot's door corridor.
     // The plot is the one this identity remembers for the configured server, in offline play
     // too (so stepping into the shared world later only confirms it), else the ship's default

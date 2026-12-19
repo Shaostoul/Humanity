@@ -1,7 +1,5 @@
 # The website's front door: a title screen with tools in it
 
-<!-- planned files: src/gui/widgets/update_card.rs -->
-
 **Status (2026-11-02, evening): BUILT, rungs 1 to 4 of section 10.** The operator adopted it the
 same day ("Let's do it."; on the signed look "Keep and update devlog too."; on chat "Let's exclude
 it from the front page. It's not worth the hassle."), and it is now the live front page

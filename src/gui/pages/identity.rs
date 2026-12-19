@@ -1,196 +1,188 @@
-//! Identity hub page: DID, Verifiable Credentials, trust score, AI status.
-//! Mirrors web/pages/identity.html.
+//! Identity hub page: your DID, and a look-up of any DID on the server you are on (its key, its
+//! trust score, the credentials issued to it, its AI status). Mirrors web/pages/identity.html.
 //!
-//! For the v1 native shipment, this is a read-only viewer. Editing/credential
-//! issuance flows live in their respective screens (Profile for self-issued
-//! VCs, Settings for Recovery, etc.). This page consolidates the read view.
+//! A read-only viewer: credentials are issued elsewhere (Profile for self-issued ones, Settings for
+//! recovery). Since 2026-12-17 (BUG-435) Look up asks the server, through identity_lookup.rs, and
+//! shows what came back or why nothing did; until then it set a flag nothing read and the page drew
+//! the same cards for any text typed.
 
 use egui::{RichText, ScrollArea};
+use humanity_core::i18n::{t, t_marked, tf};
+
+use crate::gui::pages::identity_lookup::{self, Found, Lookup, Part};
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{self, Button};
+use crate::gui::widgets::{self, Button, Hint};
 use crate::gui::GuiState;
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    identity_lookup::poll(&mut state.identity.identity_lookup, ctx);
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(widgets::page_frame(theme))
         .show(root, |ui| {
             ScrollArea::vertical().show(ui, |ui| {
-                widgets::section_header(ui, theme, "Identity & Credentials");
-                ui.label(
-                    RichText::new(
-                        "Look up any DID. See its current key, trust score breakdown, every \
-                         Verifiable Credential issued to it, and its AI-status declaration. \
-                         Inputs always exposed \u{2014} no black-box reputation.",
-                    )
-                    .color(theme.text_muted())
-                    .size(theme.font_size_small),
-                );
+                widgets::section_header(ui, theme, t("identity.title"));
+                // The intro marks its jargon for the glossary cards, so it is drawn with its marks.
+                widgets::glossary_words(ui, theme, t_marked("identity.intro"), theme.font_size_small, theme.text_muted());
                 ui.add_space(theme.spacing_md);
 
-                // ── Your own DID ──
-                //
-                // This page was lookup-only, in both clients, so you had to
-                // already know your DID to use the page that explains DIDs.
-                // Nothing anywhere showed it to you.
-                //
-                // Derived locally: a DID is base58 of the first 16 bytes of
-                // BLAKE3 over your Dilithium public key, so computing it sends
-                // nothing anywhere and works offline.
-                if !state.profile.profile_public_key.is_empty() {
-                    if let Ok(pk) = hex::decode(&state.profile.profile_public_key) {
-                        let did = humanity_protocol::did::did_for_pubkey(&pk);
-                        widgets::card(ui, theme, |ui| {
-                            ui.label(
-                                RichText::new("YOUR DID")
-                                    .color(theme.text_muted())
-                                    .size(theme.font_size_small),
-                            );
-                            ui.horizontal(|ui| {
-                                ui.label(
-                                    RichText::new(&did)
-                                        .color(theme.text_primary())
-                                        .monospace(),
-                                );
-                                if Button::secondary("Copy").show(ui, theme) {
-                                    ui.ctx().copy_text(did.clone());
-                                    state.chat.ws_status = "DID copied.".to_string();
-                                }
-                            });
-                            // Say plainly that it probably does not resolve yet.
-                            // A DID resolves from the signed objects you have
-                            // published, and most members have published none,
-                            // so a lookup 404s and looks broken rather than
-                            // merely unused.
-                            widgets::body_hint(
-                                ui, theme,
-                                "This is yours and it is valid offline: it is a hash of your \
-                                 public key. Looking it up on a server only works once you have \
-                                 published a signed object, so a new account resolves to nothing \
-                                 yet.",
-                            );
-                        });
-                        ui.add_space(theme.spacing_md);
-                    }
-                }
+                draw_your_did(ui, theme, state);
 
-                // DID lookup row
+                // The look-up row: Enter in the box or the button asks.
+                let mut asked = false;
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("DID:").color(theme.text_secondary()));
-                    ui.add_sized(
-                        [ui.available_width() - 120.0, theme.input_height],
-                        egui::TextEdit::singleline(&mut state.identity.identity_lookup_did)
-                            .hint_text("did:hum:..."),
-                    );
-                    if Button::primary("Look up").show(ui, theme) {
-                        state.identity.identity_lookup_pending = true;
-                    }
-                });
-
-                ui.add_space(theme.spacing_md);
-
-                if state.identity.identity_lookup_did.is_empty() {
-                    ui.label(
-                        RichText::new(
-                            "Enter a DID above to see its identity card. \
-                             A DID looks like did:hum:<22-char base58>.",
+                    ui.label(RichText::new(t("identity.did_label")).color(theme.text_secondary()));
+                    let field = ui
+                        .add_sized(
+                            [ui.available_width() - 120.0, theme.input_height],
+                            egui::TextEdit::singleline(&mut state.identity.identity_lookup_did).hint_text("did:hum:..."), // i18n-exempt: the shape of every DID, the same in every language
                         )
-                        .color(theme.text_muted()),
-                    );
-                    return;
+                        .hint("identity.did_field_hint");
+                    asked |= field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                    asked |= Button::primary(t("identity.look_up")).hint("identity.look_up_hint").show(ui, theme);
+                });
+                if asked {
+                    state.identity.identity_lookup = identity_lookup::start(&state.servers.server_url, &state.identity.identity_lookup_did);
                 }
-
-                widgets::card(ui, theme, |ui| {
-                    ui.label(
-                        RichText::new("DID Resolution").color(theme.accent()).strong().size(theme.font_size_heading),
-                    );
-                    ui.add_space(theme.spacing_xs);
-                    widgets::detail_row(ui, theme, "DID", &state.identity.identity_lookup_did);
-                    widgets::detail_row(ui, theme, "Crypto suite", "ml-dsa-65");
-                    widgets::detail_row(
-                        ui,
-                        theme,
-                        "Server endpoint",
-                        "GET /api/v2/did/{did}",
-                    );
-                });
-
-                ui.add_space(theme.spacing_sm);
-
-                widgets::card(ui, theme, |ui| {
-                    ui.label(
-                        RichText::new("Trust Score").color(theme.accent()).strong().size(theme.font_size_heading),
-                    );
-                    ui.label(
-                        RichText::new(
-                            "Aggregate of: VCs received, vouching graph entropy, activity \
-                             diversity (last 90d), account age, economic stake, legacy reputation. \
-                             Capped at 0.95 for governance vote weighting (Accord power-asymmetry).",
-                        )
-                        .color(theme.text_muted())
-                        .size(theme.font_size_small),
-                    );
-                    ui.add_space(theme.spacing_xs);
-                    widgets::detail_row(
-                        ui,
-                        theme,
-                        "Server endpoint",
-                        "GET /api/v2/trust/{did}",
-                    );
-                });
-
-                ui.add_space(theme.spacing_sm);
-
-                widgets::card(ui, theme, |ui| {
-                    ui.label(
-                        RichText::new("Verifiable Credentials").color(theme.accent()).strong().size(theme.font_size_heading),
-                    );
-                    ui.label(
-                        RichText::new(
-                            "Every VC about this DID across the federated network. Issuer-auth-checked \
-                             revocation. Subject-auth-checked withdrawal (Accord consent).",
-                        )
-                        .color(theme.text_muted())
-                        .size(theme.font_size_small),
-                    );
-                    ui.add_space(theme.spacing_xs);
-                    widgets::detail_row(
-                        ui,
-                        theme,
-                        "Server endpoint",
-                        "GET /api/v2/credentials?subject={did}",
-                    );
-                });
-
-                ui.add_space(theme.spacing_sm);
-
-                widgets::card(ui, theme, |ui| {
-                    ui.label(
-                        RichText::new("AI / Subject Class").color(theme.accent()).strong().size(theme.font_size_heading),
-                    );
-                    ui.label(
-                        RichText::new(
-                            "human / ai_agent / institution. AI agents must declare via subject_class_v1 \
-                             AND post a controlled_by_v1 binding to a human operator. AI excluded from \
-                             governance voting per Accord (votes require sentient consent).",
-                        )
-                        .color(theme.text_muted())
-                        .size(theme.font_size_small),
-                    );
-                    ui.add_space(theme.spacing_xs);
-                    widgets::detail_row(
-                        ui,
-                        theme,
-                        "Server endpoint",
-                        "GET /api/v2/ai-status/{did}",
-                    );
-                });
-
                 ui.add_space(theme.spacing_md);
-                ui.label(
-                    RichText::new("Same view on the web: united-humanity.us/identity")
-                        .color(theme.text_muted())
-                        .size(theme.font_size_small),
-                );
+
+                match &state.identity.identity_lookup {
+                    Lookup::Idle => {
+                        ui.label(RichText::new(t("identity.enter_did")).color(theme.text_muted()));
+                    }
+                    Lookup::Refused(why) => widgets::alert(ui, theme, widgets::AlertKind::Warning, why),
+                    Lookup::Asking { .. } => {
+                        ui.horizontal(|ui| {
+                            ui.spinner();
+                            ui.label(RichText::new(tf("identity.asking", &[("server", &state.servers.server_url)])).color(theme.text_muted()));
+                        });
+                    }
+                    Lookup::Done(found) => draw_found(ui, theme, found),
+                }
             });
         }));
+}
+
+/// Your own DID, derived here from your key: a DID is base58 of the first 16 bytes of BLAKE3 over
+/// your Dilithium public key, so showing it sends nothing anywhere and works offline. (This page was
+/// look-up only at first, so you had to know your DID already to use the page that explains DIDs.)
+fn draw_your_did(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    if state.profile.profile_public_key.is_empty() {
+        return;
+    }
+    let Ok(pk) = hex::decode(&state.profile.profile_public_key) else { return };
+    let did = humanity_protocol::did::did_for_pubkey(&pk);
+    widgets::card(ui, theme, |ui| {
+        ui.label(RichText::new(t("identity.your_did")).color(theme.text_muted()).size(theme.font_size_small));
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(&did).color(theme.text_primary()).monospace());
+            if Button::secondary(t("identity.copy")).hint("identity.copy_hint").show(ui, theme) {
+                ui.ctx().copy_text(did.clone());
+                state.chat.ws_status = t("identity.copied").to_string();
+            }
+        });
+        widgets::body_hint(ui, theme, t("identity.your_did_note"));
+    });
+    ui.add_space(theme.spacing_md);
+}
+
+/// The four answers, each in its own card; one that failed says why there.
+fn draw_found(ui: &mut egui::Ui, theme: &Theme, found: &Found) {
+    let heading = |ui: &mut egui::Ui, words: &str| {
+        ui.label(RichText::new(words).color(theme.accent()).strong().size(theme.font_size_heading));
+        ui.add_space(theme.spacing_xs);
+    };
+    let failed = |ui: &mut egui::Ui, why: &str| widgets::alert(ui, theme, widgets::AlertKind::Warning, why);
+
+    widgets::card(ui, theme, |ui| {
+        heading(ui, &t("identity.resolution"));
+        widgets::detail_row(ui, theme, "DID", &found.did); // i18n-exempt: the name of the identifier, the same in every language
+        match &found.resolution {
+            Part::Found(r) => {
+                widgets::detail_row(ui, theme, &t("identity.suite"), &r.crypto_suite);
+                widgets::detail_row(ui, theme, &t("identity.key_start"), &format!("{}\u{2026}", r.key_head));
+                let how = if r.source == "membership" { t("identity.found_by_membership") } else { t("identity.found_by_objects") };
+                widgets::detail_row(ui, theme, &t("identity.found_by"), &how);
+                for (key, ms) in [("identity.first_seen", r.first_seen), ("identity.last_seen", r.last_seen)] {
+                    if let Some(ms) = ms {
+                        widgets::detail_row(ui, theme, &t(key), &crate::gui::pages::files::item_view::day_words(ms));
+                    }
+                }
+                if let Some(n) = r.object_count {
+                    widgets::detail_row(ui, theme, &t("identity.object_count"), &n.to_string());
+                }
+            }
+            Part::Nothing => {
+                ui.label(RichText::new(t("identity.not_known")).color(theme.text_muted()));
+            }
+            Part::Failed(why) => failed(ui, why),
+        }
+    });
+    ui.add_space(theme.spacing_sm);
+
+    widgets::card(ui, theme, |ui| {
+        heading(ui, &t("identity.trust"));
+        match &found.trust {
+            Part::Found(trust) => {
+                ui.label(RichText::new(format!("{:.2}", trust.total)).color(theme.accent()).size(theme.font_size_heading * 1.5).strong());
+                for (name, value) in &trust.parts {
+                    widgets::detail_row(ui, theme, &name.replace('_', " "), &format!("{value:.2}"));
+                }
+                widgets::body_hint(ui, theme, t("identity.trust_parts"));
+            }
+            Part::Nothing => {
+                ui.label(RichText::new(t("identity.nothing_said")).color(theme.text_muted()));
+            }
+            Part::Failed(why) => failed(ui, why),
+        }
+    });
+    ui.add_space(theme.spacing_sm);
+
+    widgets::card(ui, theme, |ui| {
+        heading(ui, &t("identity.ai"));
+        match &found.ai {
+            Part::Found(ai) => {
+                ui.label(RichText::new(&ai.subject_class).color(theme.text_primary()).strong());
+                match (&ai.operator_did, ai.subject_class == "ai_agent") {
+                    (Some(op), _) => widgets::detail_row(ui, theme, &t("identity.ai_operator"), op),
+                    (None, true) => widgets::alert(ui, theme, widgets::AlertKind::Warning, &t("identity.ai_no_operator")),
+                    (None, false) => {
+                        ui.label(RichText::new(t("identity.ai_unbound")).color(theme.text_muted()));
+                    }
+                }
+            }
+            Part::Nothing => {
+                ui.label(RichText::new(t("identity.nothing_said")).color(theme.text_muted()));
+            }
+            Part::Failed(why) => failed(ui, why),
+        }
+    });
+    ui.add_space(theme.spacing_sm);
+
+    widgets::card(ui, theme, |ui| {
+        match &found.credentials {
+            Part::Found(list) => {
+                heading(ui, &tf("identity.credentials", &[("count", &list.len().to_string())]));
+                if list.is_empty() {
+                    ui.label(RichText::new(t("identity.no_credentials")).color(theme.text_muted()));
+                }
+                for c in list {
+                    let colour = if c.ended { theme.text_muted() } else { theme.text_primary() };
+                    ui.label(RichText::new(&c.schema_id).color(colour).strong());
+                    ui.label(RichText::new(tf("identity.credential_from", &[("issuer", &c.issuer_did)])).color(theme.text_muted()).size(theme.font_size_small));
+                    if c.ended {
+                        ui.label(RichText::new(t("identity.credential_ended")).color(theme.warning()).size(theme.font_size_small));
+                    }
+                    ui.add_space(theme.spacing_xs);
+                }
+            }
+            Part::Nothing => {
+                heading(ui, &tf("identity.credentials", &[("count", &"0")]));
+                ui.label(RichText::new(t("identity.no_credentials")).color(theme.text_muted()));
+            }
+            Part::Failed(why) => {
+                heading(ui, &tf("identity.credentials", &[("count", &"?")]));
+                failed(ui, why);
+            }
+        }
+    });
 }

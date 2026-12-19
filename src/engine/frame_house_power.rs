@@ -92,17 +92,10 @@ pub(crate) fn run(state: &mut EngineState) {
         };
         let wish = state.controller.fly_wish_dir_up(&state.camera, up_axis);
         if wish.length_squared() > 0.0 {
-            // First world-scale departure stashes home so the
-            // Dev page's "Return home" can restore it.
-            if state.cheat_travel_home.is_none() {
-                state.cheat_travel_home = Some((
-                    state.ship_world_pos,
-                    state.camera.position,
-                    state.camera.yaw,
-                    state.camera.pitch,
-                ));
-                state.gui_state.world_dev.cheat_travel_away = true;
-            }
+            // A world-scale departure saves home (once, from inside the hull) so the Dev page's
+            // "Return home" can restore it, and offers that button.
+            crate::engine::frame_station::save_home_pose(state);
+            state.gui_state.world_dev.cheat_travel_away = true;
             let step = (state.controller.speed as f64)
                 * (state.controller.fly_speed_mult as f64)
                 * (dt as f64);
@@ -120,12 +113,8 @@ pub(crate) fn run(state: &mut EngineState) {
             // exponential approach that lands you in the band
             // in a couple of frames no matter the gear, while
             // deep space (huge alt) never notices the cap.
-            let cam_world = state.ship_world_pos
-                + glam::DVec3::new(
-                    state.camera.position.x as f64,
-                    state.camera.position.y as f64,
-                    state.camera.position.z as f64,
-                );
+            // In world axes even while riding, where the camera's numbers are hull axes.
+            let cam_world = crate::engine::frame_station::camera_world(state);
             let mut min_alt = f64::MAX;
             // Earth is the frame origin and the primary
             // landable body; the locked body (if any, e.g.
@@ -163,9 +152,19 @@ pub(crate) fn run(state: &mut EngineState) {
             } else {
                 step
             };
-            state.ship_world_pos +=
-                glam::DVec3::new(wish.x as f64, wish.y as f64, wish.z as f64)
-                    * governed;
+            let step_v = glam::DVec3::new(wish.x as f64, wish.y as f64, wish.z as f64) * governed;
+            if state.station_ride {
+                // IN THE SHIP'S OWN FRAME (2026-12-18, docs/design/world-frames-and-coordinates.md
+                // section 2.2a): the step moves the camera there, in render space (hull axes), as
+                // flight under the cap does. It used to move ship_world_pos, which the ride put
+                // straight back on the station next frame, so W did nothing until one frame's
+                // step leapt past the box and the ship let go with a jump. Past the frame's reach
+                // the station block hands over to the outer frame next frame (rebased onto the
+                // camera, nothing seen to move), and from then on this moves the origin as before.
+                state.camera.position += step_v.as_vec3();
+            } else {
+                state.ship_world_pos += step_v;
+            }
         }
     }
 

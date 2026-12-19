@@ -1,10 +1,15 @@
-//! THE HOMESTEAD'S UPPER FLOOR, CHECKED (ship homes increment 7, lane C1).
+//! THE HOMESTEAD'S UPPER FLOOR, CHECKED (ship homes increment 7, lane C1), AND THE SHIPPED HOME'S
+//! LAYOUT.
 //!
 //! docs/design/homestead-upper-floor.md placed every slab, wall, door, room and machine of the
 //! homestead's second storey and checked them with a throwaway script. These are those checks as
-//! tests, run on the design the exe ships (data/homes/shipped/homestead.ron through
-//! `HomeDesign::built_in`) and on the two machine files, so an edit that breaks the layout fails
-//! the build instead of a walk-through:
+//! tests. Since 2026-12-18 (the ship generator's goal 3) that two-storey homestead is the frozen
+//! test fixture `crate::test_homes::two_storey_homestead`, with the acre's two machine files laid
+//! out in it, and the shipped homestead is the one-storey home on a cell of the ring
+//! (`HomeDesign::built_in`, data/homes/shipped/homestead.ron, its household home_cell.ron). The
+//! checks of any home (doors and windows on their walls, every room reached and lit, every machine
+//! in its room) run on both; the checks of the upper floor run on the fixture. An edit that breaks
+//! a layout fails the build instead of a walk-through:
 //!
 //! - two storeys, no two rooms overlapping on either, the ground rooms tiling the acre, and every
 //!   room the flood fill finds named by its zone;
@@ -37,17 +42,24 @@ const GUARD_MIN_M: f32 = 0.914;
 /// A rectangle in plan: (min x, min z, max x, max z), body-local metres.
 type Rect = (f32, f32, f32, f32);
 
+/// The two-storey homestead (`crate::test_homes`), whose upper floor these checks were written for.
+fn home() -> HomeDesign {
+    crate::test_homes::two_storey_homestead()
+}
+
 /// The shipped homestead, read from data/homes/shipped/homestead.ron in the checkout rather than
 /// the copy compiled into the test program, so a check can be rerun against an edited file
-/// without a rebuild. They are the same file (`include_str!` in crates/humanity-core/src/embedded_data.rs), which the
-/// first test below holds.
-fn home() -> HomeDesign {
-    let text = std::fs::read_to_string(shipped_path()).expect("data/homes/shipped/homestead.ron");
+/// without a rebuild. They are the same file (`include_str!` in
+/// crates/humanity-core/src/embedded_data.rs).
+fn shipped() -> HomeDesign {
+    let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join("homes").join("shipped").join("homestead.ron");
+    let text = std::fs::read_to_string(path).expect("data/homes/shipped/homestead.ron");
     ron::from_str(&text).expect("the shipped homestead parses")
 }
 
-fn shipped_path() -> std::path::PathBuf {
-    std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join("homes").join("shipped").join("homestead.ron")
+/// Both homes and their machine files: (what, design, households).
+fn both() -> [(&'static str, HomeDesign, &'static [&'static str]); 2] {
+    [("the two-storey homestead", home(), &["home.ron", "home_solo.ron"]), ("the shipped homestead", shipped(), &["home_cell.ron"])]
 }
 
 fn zone_rect(z: &Zone) -> Rect {
@@ -125,6 +137,14 @@ fn ceiling_over(h: &HomeDesign, x: f32, z: f32, y: f32) -> f32 {
         .fold(h.body.height, f32::min)
 }
 
+/// The shipped homestead these checks read from the checkout is the one the exe embeds.
+#[test]
+fn the_shipped_homestead_on_disk_is_what_the_exe_embeds() {
+    let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join("homes").join("shipped").join("homestead.ron");
+    let on_disk = std::fs::read_to_string(path).unwrap().replace("\r\n", "\n");
+    assert_eq!(on_disk, humanity_core::embedded_data::HOME_HOMESTEAD_RON.replace("\r\n", "\n"), "data/homes/shipped/homestead.ron is not what the exe embeds: rebuild");
+}
+
 /// THE HOMESTEAD HAS TWO STOREYS AND NO TWO ROOMS OVERLAP. The storeys are 0 to 3.0 and 3.0 to
 /// 6.0; on each, no two room zones overlap; the ground rooms tile the 55 x 89 m acre; each zone
 /// stands on its storey's floor and rises to its room's ceiling, the slab over it or the roof where
@@ -141,8 +161,6 @@ fn ceiling_over(h: &HomeDesign, x: f32, z: f32, y: f32) -> f32 {
 #[test]
 fn the_homestead_has_two_storeys_and_no_two_rooms_overlap() {
     let h = home();
-    let on_disk = std::fs::read_to_string(shipped_path()).unwrap().replace("\r\n", "\n");
-    assert_eq!(on_disk, humanity_core::embedded_data::HOME_HOMESTEAD_RON.replace("\r\n", "\n"), "data/homes/shipped/homestead.ron is not what the exe embeds: rebuild");
     let b = &h.body;
     let storeys = b.storeys();
     assert_eq!(
@@ -244,14 +262,20 @@ fn the_slabs_and_the_four_openings_tile_the_acre_and_only_the_upstairs_floor_is_
     }
 }
 
-/// What lies on one side of a door: a room zone of the door's storey, or an elevator's car.
+/// What lies on one side of a door: a room zone of the door's storey, an elevator's car, or the
+/// world outside the home's box (the shipped homestead's front door, in its street wall, opens
+/// onto the street, 2026-12-18).
 #[derive(Debug, Clone, PartialEq)]
 enum Side {
     Room(String),
     Elevator(String),
+    Outside,
 }
 
 fn side_at(h: &HomeDesign, storeys: &[Storey], k: usize, x: f32, z: f32) -> Option<Side> {
+    if x < 0.0 || z < 0.0 || x > h.body.width || z > h.body.depth {
+        return Some(Side::Outside);
+    }
     if let Some(z) = zones_on(h, storeys, k).into_iter().find(|zn| strictly_inside(zone_rect(zn), x, z)) {
         return Some(Side::Room(z.id.clone()));
     }
@@ -292,12 +316,12 @@ fn doors(h: &HomeDesign) -> Vec<(usize, String, Option<Side>, Option<Side>)> {
 /// 30.0) to (50.0, 38.0), base 0) runs past the wall's 8 m".
 #[test]
 fn every_door_and_window_is_on_its_wall_and_every_door_joins_two_rooms() {
-    let h = home();
+    for (home_name, h, _) in both() {
     for (i, w) in h.body.walls.iter().enumerate() {
         let len = wall_len(w);
         let mut spans: Vec<(f32, f32)> = Vec::new();
         for o in &w.openings {
-            let what = format!("the {:?} at {} on wall {i} ({:?} to {:?}, base {})", o.kind, o.at, w.a, w.b, w.base);
+            let what = format!("{home_name}: the {:?} at {} on wall {i} ({:?} to {:?}, base {})", o.kind, o.at, w.a, w.b, w.base);
             assert!(o.at >= -EPS && o.at + o.width <= len + EPS, "{what} runs past the wall's {len} m");
             assert!(o.sill >= 0.0 && o.sill + o.height <= w.height + EPS, "{what} rises past the wall's {} m", w.height);
             let t = o.at + o.width * 0.5;
@@ -314,10 +338,11 @@ fn every_door_and_window_is_on_its_wall_and_every_door_joins_two_rooms() {
     }
     for (k, what, a, b) in doors(&h) {
         let (Some(a), Some(b)) = (a.clone(), b.clone()) else {
-            panic!("{what} on storey {k} opens onto nothing: {a:?} and {b:?}");
+            panic!("{home_name}: {what} on storey {k} opens onto nothing: {a:?} and {b:?}");
         };
-        assert_ne!(a, b, "{what} opens from {a:?} into itself");
-        assert!(matches!(a, Side::Room(_)) || matches!(b, Side::Room(_)), "{what} joins no room");
+        assert_ne!(a, b, "{home_name}: {what} opens from {a:?} into itself");
+        assert!(matches!(a, Side::Room(_)) || matches!(b, Side::Room(_)), "{home_name}: {what} joins no room");
+    }
     }
 }
 
@@ -338,10 +363,12 @@ fn links(h: &HomeDesign) -> Vec<(String, String, String, Option<usize>)> {
         Some(Side::Room(r)) => r,
         other => panic!("no room on storey {k} at ({x}, {z}): {other:?}"),
     };
-    // The stair: the room at its foot, on the ground, and the room at its top, upstairs.
-    let stairs = piece(h, "stairs-1");
-    let (_, _, run) = structure::structure_type(&stairs.type_id).expect("the stairs type").size;
-    out.push((room(0, local_to_world(stairs, 0.0, -run * 0.5 - 0.3)), room(1, local_to_world(stairs, 0.0, run * 0.5 + 0.3)), "stairs-1".into(), None));
+    // The stair: the room at its foot, on the ground, and the room at its top, upstairs (a home
+    // of one storey has none).
+    if let Some(stairs) = h.body.structures.iter().find(|s| s.id == "stairs-1") {
+        let (_, _, run) = structure::structure_type(&stairs.type_id).expect("the stairs type").size;
+        out.push((room(0, local_to_world(stairs, 0.0, -run * 0.5 - 0.3)), room(1, local_to_world(stairs, 0.0, run * 0.5 + 0.3)), "stairs-1".into(), None));
+    }
     // The elevator: the room it stands in, and every room its landing doors open into.
     for s in h.body.structures.iter().filter(|s| structure::structure_type(&s.type_id).map_or(false, |t| t.kind == StructureKind::Elevator)) {
         let base = room(0, (s.pos.0, s.pos.2));
@@ -350,8 +377,9 @@ fn links(h: &HomeDesign) -> Vec<(String, String, String, Option<usize>)> {
         }
     }
     // The ladder: the room it stands in, and the room you step into over its top.
-    let ladder = piece(h, "ladder-1");
-    out.push((room(0, (ladder.pos.0, ladder.pos.2)), room(1, local_to_world(ladder, 0.0, 0.4)), "ladder-1".into(), None));
+    if let Some(ladder) = h.body.structures.iter().find(|s| s.id == "ladder-1") {
+        out.push((room(0, (ladder.pos.0, ladder.pos.2)), room(1, local_to_world(ladder, 0.0, 0.4)), "ladder-1".into(), None));
+    }
     out
 }
 
@@ -383,17 +411,24 @@ fn reached(start: &str, links: &[(String, String, String, Option<usize>)], only_
 /// (the old stairs-1, in the vehicle bay, led to no floor).
 #[test]
 fn every_room_is_reached_from_the_front_door_and_every_upstairs_room_from_the_stair_top() {
+    for (home_name, h, _) in both() {
+        let storeys = h.body.storeys();
+        let links = links(&h);
+        let all: BTreeSet<String> = h.body.zones.iter().map(|z| z.id.clone()).collect();
+        // Inside the front door: the two-storey homestead's is in its east wall (x 55), the shipped
+        // one's in its street wall (x 0).
+        let inward = if h.door.0 > h.body.width * 0.5 { -0.3 } else { 0.3 };
+        let front = match side_at(&h, &storeys, 0, h.door.0 + inward, h.door.1) {
+            Some(Side::Room(r)) => r,
+            other => panic!("{home_name}: nothing inside the front door: {other:?}"),
+        };
+        let from_front = reached(&front, &links, None);
+        let missing: Vec<&String> = all.difference(&from_front).collect();
+        assert!(missing.is_empty(), "{home_name}: not reached from the front door ({front}): {missing:?}");
+    }
     let h = home();
     let storeys = h.body.storeys();
     let links = links(&h);
-    let all: BTreeSet<String> = h.body.zones.iter().map(|z| z.id.clone()).collect();
-    let front = match side_at(&h, &storeys, 0, h.door.0 - 0.3, h.door.1) {
-        Some(Side::Room(r)) => r,
-        other => panic!("nothing inside the front door: {other:?}"),
-    };
-    let from_front = reached(&front, &links, None);
-    let missing: Vec<&String> = all.difference(&from_front).collect();
-    assert!(missing.is_empty(), "not reached from the front door ({front}): {missing:?}");
 
     let stairs = piece(&h, "stairs-1");
     let (_, _, run) = structure::structure_type(&stairs.type_id).expect("the stairs type").size;
@@ -638,10 +673,10 @@ fn machine_height(def: &crate::machines::MachineDef) -> f32 {
 /// the house is its offset plus the trunk.
 #[test]
 fn every_machine_stands_in_its_room_on_its_storey_under_its_ceiling() {
-    let h = home();
+    for (_, h, files) in both() {
     let storeys = h.body.storeys();
     let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join("machines");
-    for file in ["home.ron", "home_solo.ron"] {
+    for &file in files {
         let machines = crate::machines::MachineHome::load(&root.join(file)).unwrap_or_else(|| panic!("{file} parses"));
         let mut ids = BTreeSet::new();
         for inst in machines.all_instances().iter().filter(|i| i.zone == "home") {
@@ -659,6 +694,7 @@ fn every_machine_stands_in_its_room_on_its_storey_under_its_ceiling() {
             assert!(top <= ceiling + EPS, "{what} reaches {top:.3} m, the ceiling over it is {ceiling}");
         }
     }
+    }
 }
 
 /// EVERY ROOM HAS A LIGHT, AND EVERY LIGHT IS IN A ROOM ON ITS STOREY UNDER ITS CEILING. A lamp
@@ -672,7 +708,7 @@ fn every_machine_stands_in_its_room_on_its_storey_under_its_ceiling() {
 /// \"room-back-corridor\", \"room-lift-lobby\"]".
 #[test]
 fn every_room_has_a_light_and_every_light_is_in_a_room_under_its_ceiling() {
-    let h = home();
+    for (home_name, h, _) in both() {
     let storeys = h.body.storeys();
     let mut lit: BTreeSet<String> = BTreeSet::new();
     for l in &h.body.lights {
@@ -680,7 +716,7 @@ fn every_room_has_a_light_and_every_light_is_in_a_room_under_its_ceiling() {
         points.extend(l.path.iter().copied());
         for (x, y, z) in points {
             let k = storey_index(&storeys, y);
-            let what = format!("the {} at ({x}, {y}, {z})", l.type_id);
+            let what = format!("{home_name}: the {} at ({x}, {y}, {z})", l.type_id);
             let Some(zn) = zones_on(&h, &storeys, k).into_iter().find(|zn| {
                 let r = zone_rect(zn);
                 x >= r.0 - EPS && x <= r.2 + EPS && z >= r.1 - EPS && z <= r.3 + EPS
@@ -693,5 +729,41 @@ fn every_room_has_a_light_and_every_light_is_in_a_room_under_its_ceiling() {
         }
     }
     let dark: Vec<&str> = h.body.zones.iter().filter(|z| !lit.contains(&z.id)).map(|z| z.id.as_str()).collect();
-    assert!(dark.is_empty(), "rooms with no light: {dark:?}");
+    assert!(dark.is_empty(), "{home_name}: rooms with no light: {dark:?}");
+    }
+}
+
+/// THE DESIGN'S DOOR IS A DOOR (2026-12-18): where a wall of the design stands across the point
+/// every plot's corridor comes in at (`HomeDesign::door`, ring_plots.rs), within 0.2 m of it (a wall
+/// set its own thickness inside the box's edge), that point is the middle of a door opening in that
+/// wall, so the corridor meets the front door and nobody walks into the wall beside it. (Where no
+/// wall stands there, the corridor's cut through the shell is the door, as on the two-storey acre.)
+/// The open-plot walk (wall_collision.rs) found the shipped homestead's front door at z 23.5 to
+/// 24.5 while its corridor came in at 23.5, and stopped at the wall; this holds it.
+#[test]
+fn the_designs_door_is_the_middle_of_a_front_door() {
+    for (home_name, h, _) in both() {
+        let (dx, dz) = h.door;
+        let mut across = 0;
+        let mut found = Vec::new();
+        for w in &h.body.walls {
+            let len = ((w.b.0 - w.a.0).powi(2) + (w.b.1 - w.a.1).powi(2)).sqrt();
+            if len < 1e-3 {
+                continue;
+            }
+            let u = ((w.b.0 - w.a.0) / len, (w.b.1 - w.a.1) / len);
+            // How far along the wall the door point falls, and how far off its line.
+            let along = (dx - w.a.0) * u.0 + (dz - w.a.1) * u.1;
+            let off = ((dx - w.a.0) * u.1 - (dz - w.a.1) * u.0).abs();
+            if off > 0.2 || along < 0.0 || along > len {
+                continue;
+            }
+            across += 1;
+            found.extend(w.openings.iter().filter(|o| o.kind == OpeningKind::Door).map(|o| o.at + o.width * 0.5 - along));
+        }
+        if across == 0 {
+            continue;
+        }
+        assert!(found.iter().any(|d| d.abs() < 0.05), "{home_name}: the wall across the design's door ({dx}, {dz}) has no door opening centred there; its doors' middles are {found:?} m along from it");
+    }
 }

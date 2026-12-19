@@ -151,6 +151,16 @@ const BAR_KEYS = [
   'nav.breadcrumb_name', 'nav.breadcrumb_home', 'nav.breadcrumb_home_hint', 'nav.breadcrumb_parent_hint',
   'nav.breadcrumb_more', 'nav.breadcrumb_more_hint', 'nav.breadcrumb_current',
   'nav.in_desktop_app', 'nav.in_desktop_app_hint',
+  // The four corners' (web/shared/shell.js navCorners, 2026-12-17): the clock, the door, the bottom
+  // bar's name, the Menu's realm notes and the WIP badge with the warning it opens.
+  'realm.clock_format', 'realm.clock_utc', 'realm.clock_label', 'realm.clock_hint', 'realm.door_label', 'realm.door_hint_web',
+  'realm.bottom_bar_name', 'realm.view_note', 'realm.all_note',
+  'wip.badge', 'wip.label', 'wip.badge_hint', 'wip.badge_heading', 'wip.line', 'wip.more', 'wip.more_hint', 'wip.version',
+  // The chat button and the chat box (shell.js, 13.17, 2026-12-18): drawn as the page loads too.
+  'chat_box.button', 'chat_box.button_hint', 'chat_box.button_hint_chat', 'chat_box.button_hint_phone',
+  'chat_box.button_notices', 'chat_box.unread_conversations', 'chat_box.close_hint', 'chat_box.open_in_chat',
+  'chat_box.open_in_chat_hint', 'chat_box.resize_left_hint', 'chat_box.resize_top_hint', 'chat_box.unread',
+  'chat_box.unread_hint',
 ];
 
 /**
@@ -223,7 +233,65 @@ function webNav(navText, enText) {
   });
   const words = {};
   for (const k of BAR_KEYS) words[k] = need(k, 'the bar');
-  return { tree, outside, separators, home: b.home, sep: b.default_separator, chapters, words };
+  return { tree, outside, separators, home: b.home, sep: b.default_separator, chapters, words, realms: webRealms(nav, en, entry, need) };
+}
+
+/** The corners a realm may stand in, and the theme tokens a realm's colour may name (theme.css's --realm-*). */
+const CORNERS = ['top_left', 'top_right', 'bottom_left', 'bottom_right'];
+const REALM_COLOURS = ['realm_life', 'realm_system', 'realm_play', 'realm_society'];
+
+/**
+ * The four corners (docs/design/navigation-redesign.md 13.8, rung 8: the website's mirror, 2026-12-17),
+ * from the file's `realms`: each realm's words, icon, corner, colour (the CSS custom property
+ * gen-theme-css.js writes for its token) and its groups, each group's pages that the website has
+ * (`entry`'s shape, as NAV_TREE's): a page with a website address as it is; a desktop-only page
+ * dimmed, opening /download with "In the desktop app" (`desktop: true`), as the Cheats category is;
+ * a page with neither (not built, or not on the website) left out, and a group left with none too.
+ * An item written `{ id, label, hint }` (the own-life category named for its page, 13.8) takes
+ * those words. The desktop's own rules (every page in one group, the corners and tokens known) are
+ * src/gui/navigation.rs's; this refuses only what the website cannot draw.
+ */
+function webRealms(nav, en, entry, need) {
+  const r0 = nav.realms;
+  if (!r0) return { style: 'level', list: [], buttonsUpTo: 0 };
+  const byId = new Map(places(nav).map((p) => [p.id, p]));
+  const style = r0.label_style || 'level';
+  if (style !== 'level' && style !== 'diagonal') throw new Error('realms: label_style `' + style + '` is neither level nor diagonal');
+  const seen = new Set();
+  const list = (r0.list || []).map((r) => {
+    const who = 'the realm `' + r.id + '`';
+    if (!CORNERS.includes(r.corner)) throw new Error(who + ': the corner `' + r.corner + '` is none of ' + CORNERS.join(', '));
+    if (seen.has(r.corner)) throw new Error(who + ': another realm stands in the corner `' + r.corner + '` already');
+    seen.add(r.corner);
+    if (!REALM_COLOURS.includes(r.colour)) throw new Error(who + ': the colour `' + r.colour + '` is none of ' + REALM_COLOURS.join(', '));
+    const groups = (r.groups || []).map((g) => {
+      const items = [];
+      for (const it of g.items || []) {
+        const id = typeof it === 'string' ? it : it.id;
+        const p = byId.get(id);
+        if (!p) throw new Error(who + ': its group `' + g.id + '` names `' + id + '`, which is no entry');
+        // The realm's own words for it, where it gives some (the own-life category: "Home plans"),
+        // and never the top row's web_label then.
+        const own = typeof it === 'string' ? null : it;
+        const words = own ? Object.assign({}, p, { label: own.label || p.label, hint: own.hint || p.hint }) : p;
+        let e;
+        if (p.web) e = entry(words);
+        else if (p.desktop_only) { e = entry(Object.assign({}, words, { web: DOWNLOAD })); e.desktop = true; }
+        if (!e) continue;
+        if (own) Object.assign(e, { label: need(words.label, who), key: words.label, hint: words.hint ? need(words.hint, who) : '', hintKey: words.hint || '' });
+        items.push(e);
+      }
+      return { id: g.id, label: need(g.label, who), key: g.label, items };
+    }).filter((g) => g.items.length);
+    return {
+      id: r.id, label: need(r.label, who), key: r.label, hint: need(r.hint, who), hintKey: r.hint,
+      icon: r.icon || '', corner: r.corner, colour: '--' + r.colour.replace(/_/g, '-'), groups,
+    };
+  });
+  // 13.18: a realm holding this many pages or fewer shows them as buttons beside its corner.
+  const upTo = r0.buttons_up_to === undefined ? 0 : r0.buttons_up_to;
+  if (!Number.isInteger(upTo) || upTo < 0) throw new Error('realms: buttons_up_to `' + r0.buttons_up_to + '` is not a whole number of pages');
+  return { style, list, buttonsUpTo: upTo };
 }
 
 /** The generated block, its BEGIN and END lines included. */
@@ -274,6 +342,22 @@ function block(row, web) {
     const keys = Object.keys(web.words);
     keys.forEach((k, i) => lines.push('    ' + q(k) + ': ' + q(web.words[k]) + (i < keys.length - 1 ? ',' : '') + EX));
     lines.push('  };');
+    const realms = web.realms || { style: 'level', list: [], buttonsUpTo: 0 };
+    lines.push('  // The four corners (docs/design/navigation-redesign.md 13.8, rung 8): each realm, its corner, colour and groups.');
+    lines.push('  var NAV_REALM_STYLE = ' + q(realms.style) + ';');
+    lines.push('  var NAV_REALM_BUTTONS_UP_TO = ' + Number(realms.buttonsUpTo || 0) + '; // a realm holding this many pages or fewer shows them as buttons (13.18)');
+    lines.push('  var NAV_REALMS = [');
+    realms.list.forEach((r, ri) => {
+      lines.push('    { id: ' + q(r.id) + ', label: ' + q(r.label) + ', key: ' + q(r.key) + ', hint: ' + q(r.hint) + ', hintKey: ' + q(r.hintKey) +
+        ', icon: ' + q(r.icon) + ', corner: ' + q(r.corner) + ', colour: ' + q(r.colour) + ', groups: [' + EX);
+      r.groups.forEach((g, gi) => {
+        lines.push('      { id: ' + q(g.id) + ', label: ' + q(g.label) + ', key: ' + q(g.key) + ', items: [' + EX);
+        g.items.forEach((i, ii) => lines.push('        ' + one(i) + ' }' + (ii < g.items.length - 1 ? ',' : '') + EX));
+        lines.push('      ] }' + (gi < r.groups.length - 1 ? ',' : ''));
+      });
+      lines.push('    ] }' + (ri < realms.list.length - 1 ? ',' : ''));
+    });
+    lines.push('  ];');
   }
   lines.push(END);
   return lines.join('\n');

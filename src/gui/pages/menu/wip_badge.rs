@@ -147,7 +147,7 @@ fn paint(p: &egui::Painter, theme: &Theme, band: &[Pos2; 4], rect: Rect, strong:
 fn popup(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, anchor: Rect, just_opened: bool) -> bool {
     let mut more = false;
     let width = POPUP_WIDTH.min(ctx.content_rect().width() - 2.0 * EDGE);
-    // The primary row's drop-down (layer 9, gui/layers.rs), as the bell's list is: under the
+    // The primary row's drop-down (layer 9, gui/layers.rs), as the help panel is: under the
     // badge's right end, so it stays on the window.
     let area = layers::area(ctx, Id::unique(POPUP_ID), Layer::PrimaryDrop)
         .pivot(Align2::RIGHT_TOP)

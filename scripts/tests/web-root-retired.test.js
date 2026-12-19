@@ -17,9 +17,16 @@
 //  1. Every .html, .js or .css file ever deleted from (or renamed away from) web/pages/ or
 //     web/shared/, and not back in the repo, is removed from the web root by a line of the
 //     script, at the path the deploy put it (pages/*.html at the root, page scripts under
-//     pages/, shared files under shared/). Read from git history, so nothing has to remember.
+//     pages/, shared files under shared/). Read from git history, so nothing has to remember,
+//     and from what `git status` shows deleted or renamed away and not committed yet, staged or
+//     not (BUG-547), so a run before the commit catches a move too. History alone is not enough
+//     at the moment it matters: BUG-545 moved web/shared/sw.js, the lane ran this test before
+//     committing and it passed, because the move was not in history yet; CI skips this check
+//     (its checkout is shallow), so main went red only on the next full run, after the push.
 //  2. The check catches what it is for: with a removal taken out of the script it names exactly
-//     the file that would stay live.
+//     the file that would stay live. And it counts a removal in a scratch repo however it was
+//     made: a committed deletion, a staged rename out of the folder, a staged deletion, a file
+//     deleted or renamed and not staged; a file put back is not counted.
 //  3. The data step publishes git's list of tracked JSON and CSV (the CSVs since 2026-12-08, for
 //     the Library's catalog of things; since 2026-12-09 only the CSVs a page reads), not a
 //     wildcard over data/, and refuses a folder that is not a git checkout.
@@ -36,38 +43,56 @@
 //      dashboard.html, data.html, landing.html, media.html, pages/media-add.js, ... ,
 //      pages/tools-app.js, projects.html, shared-files.html, shared/media.css, tools.html
 //   3. "the data step publishes a wildcard over data/": the old rsync --include='*.json' line.
+//
+// Red first for BUG-547, 2026-12-18, in a scratch checkout of 995d169a4 (before BUG-545's move)
+// with `git mv web/shared/sw.js web/sw.js` staged and not committed: the test as it was passed
+// (the miss the lane's run made); this one failed, naming shared/sw.js as a file that would stay
+// live. With 10d6c59f7's `rm -f "$DST/shared/sw.js"` line added to the script it passed.
 
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
 const REPO = path.resolve(__dirname, '..', '..');
 const SCRIPT = process.env.HOS_SYNC_SCRIPT || path.join(REPO, 'scripts', 'sync-web-root.sh');
 
-function git(args) {
-  return execFileSync('git', ['-C', REPO, ...args], { encoding: 'utf8', maxBuffer: 64 << 20 });
+function gitIn(dir, args) {
+  return execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', maxBuffer: 64 << 20 });
 }
+const git = (args) => gitIn(REPO, args);
 
 // A shallow checkout (CI's default) has no history to read, so check 1 would pass on nothing.
 function shallow() {
   return git(['rev-parse', '--is-shallow-repository']).trim() === 'true';
 }
 
-// Every top-level page, page script or shared file that git history shows leaving web/pages/ or
-// web/shared/ and that is not in the repo now.
-function retiredFiles() {
-  const out = git(['log', '--diff-filter=DR', '--name-status', '--format=', '--', 'web/pages/', 'web/shared/']);
-  const gone = new Set();
-  for (const line of out.split('\n')) {
+const WATCHED = ['web/pages/', 'web/shared/'];
+
+// The old path of each top-level page, page script or shared file a --name-status listing shows
+// deleted or renamed away, that is not in the checkout at `dir` now (a file put back is not gone).
+function goneIn(dir, listing, gone) {
+  for (const line of listing.split('\n')) {
     const parts = line.trim().split('\t');
     if (parts.length < 2) continue;
     const old = parts[1]; // "D\tpath" or "R100\told\tnew": the old path either way
     if (!/^web\/(pages|shared)\/[^/]+\.(html|js|css)$/.test(old)) continue;
-    if (fs.existsSync(path.join(REPO, old))) continue;
+    if (fs.existsSync(path.join(dir, old))) continue;
     gone.add(old);
   }
+}
+
+// Every page, page script or shared file that left web/pages/ or web/shared/ and is not back:
+// what git history shows, and what is deleted or renamed away and not committed yet (BUG-547).
+// `git diff HEAD` sets the working tree, the index's new files included, against the last commit:
+// the deletions and renames `git status` lists, staged or not (a `git mv`, a `git rm`, a plain
+// delete or rename), all show. Without that half, a run before the commit misses the move.
+function retiredFiles(dir = REPO) {
+  const gone = new Set();
+  goneIn(dir, gitIn(dir, ['log', '--diff-filter=DR', '--name-status', '--format=', '--', ...WATCHED]), gone);
+  goneIn(dir, gitIn(dir, ['diff', 'HEAD', '--name-status', '--diff-filter=DR', '--', ...WATCHED]), gone);
   return [...gone].sort();
 }
 
@@ -144,6 +169,39 @@ function removesShipped(text) {
   const pats = removals(text);
   return shippedFiles().filter((rel) => covered(rel, pats));
 }
+
+// BUG-547: a removal counts however it was made, committed or not, staged or not. Built in a scratch
+// repo, so the test never touches the real checkout's index or files.
+test('a removal not committed yet counts too, staged or not', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hos-web-root-retired-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const g = (...args) => gitIn(dir, args);
+  const put = (rel) => {
+    fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+    fs.writeFileSync(path.join(dir, rel), rel + '\n');
+  };
+  const commit = (msg) => g('-c', 'user.name=test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', msg);
+  g('init', '-q');
+  g('config', 'core.autocrlf', 'false');                   // the files as written, and no warnings
+  for (const rel of ['web/pages/old.html', 'web/pages/staged-gone.html', 'web/pages/plain-gone-app.js',
+                     'web/pages/plain-renamed.css', 'web/shared/moved.js', 'web/shared/back.js', 'web/shared/kept.js']) put(rel);
+  g('add', '.');
+  commit('start');
+  g('rm', '-q', 'web/pages/old.html');
+  commit('a page retired');                                  // committed: history has it
+  g('mv', 'web/shared/moved.js', 'web/moved.js');            // BUG-545's shape: a staged move out of the folder
+  g('rm', '-q', 'web/pages/staged-gone.html');               // a staged deletion
+  fs.rmSync(path.join(dir, 'web/pages/plain-gone-app.js'));  // deleted, not staged
+  fs.renameSync(path.join(dir, 'web/pages/plain-renamed.css'), path.join(dir, 'web/pages/plain-renamed-2.css')); // renamed, not staged
+  g('rm', '-q', 'web/shared/back.js');
+  put('web/shared/back.js');                                 // removed and put back: not gone
+  const files = retiredFiles(dir);
+  assert.deepStrictEqual(files, ['web/pages/old.html', 'web/pages/plain-gone-app.js', 'web/pages/plain-renamed.css',
+                                 'web/pages/staged-gone.html', 'web/shared/moved.js']);
+  // Where the deploy put them: a script that removes none of them leaves them all live.
+  assert.deepStrictEqual(stillLive('', files), ['old.html', 'pages/plain-gone-app.js', 'pages/plain-renamed.css',
+                                                'shared/moved.js', 'staged-gone.html']);
+});
 
 test('no removal names a file the website still ships', () => {
   assert.deepStrictEqual(removesShipped(scriptText()), [], 'these files are shipped AND removed');

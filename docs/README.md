@@ -7,6 +7,9 @@ to meet their own needs: water, energy, food, shelter, knowledge, and a voice.
 Live: [united-humanity.us](https://united-humanity.us) ·
 Code: [github.com/Shaostoul/Humanity](https://github.com/Shaostoul/Humanity)
 
+**The whole project on one page:** [OVERVIEW.md](OVERVIEW.md), what HumanityOS is, every part
+and how the parts fit, and where it stands, with a link to the detail for each part.
+
 This folder is organized by **who you are**. Pick the path that fits you.
 
 ---

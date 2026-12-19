@@ -151,6 +151,19 @@ const PARITY_PAIRS: &[ParityPair] = &[
     // And with only the startup line for the FAQ taken out of lib.rs:
     //   "Donate (FAQ): src/lib.rs no longer reads `donate/faq.json` (expected a
     //    line with `crate::gui::load_donate_faq(&data_dir)`)"
+    // The Devlog's Follow line (2026-12-17, when the desktop got its Devlog): where to follow the
+    // releases, one list for both apps. Seen red 2026-12-17 in a scratch copy with the web page's
+    // fetch taken out: "Devlog (follow): web/pages/devlog-app.js no longer reads".
+    ParityPair {
+        page: "Devlog (follow)",
+        native: &["src/gui/pages/devlog.rs"],
+        web: &["web/pages/devlog-app.js"],
+        data_file: "devlog/follow.json",
+        reads: &[
+            ("src/gui/pages/devlog.rs", "KeptJson::new(\"devlog/follow.json\")"),
+            ("web/pages/devlog-app.js", "env.fetch('/data/devlog/follow.json'"),
+        ],
+    },
     ParityPair {
         page: "Donate (giving routes)",
         native: &["src/gui/loaders.rs", "src/gui/mod.rs", "src/gui/pages/donate.rs"],
@@ -309,6 +322,45 @@ const PARITY_PAIRS: &[ParityPair] = &[
         reads: &[
             ("src/gui/pages/how_to/words.rs", "humanity_core::embedded_data::read_data_or_embedded(&humanity_core::storage::data_dir(), \"how_to/words.json\")"),
             ("web/pages/how-to-app.js", "getJson('/data/how_to/words.json'),"),
+        ],
+    },
+    // The Roadmap (2026-12-17, when the desktop got its Roadmap): one file for both apps,
+    // written by scripts/roadmap-to-json.js from docs/ROADMAP.md. Seen red 2026-12-17 in a scratch
+    // copy with the web page's fetch taken out: "Roadmap: web/pages/roadmap-app.js no longer reads".
+    ParityPair {
+        page: "Roadmap",
+        native: &["src/gui/pages/roadmap.rs"],
+        web: &["web/pages/roadmap-app.js"],
+        data_file: "roadmap.json",
+        reads: &[
+            ("src/gui/pages/roadmap.rs", "KeptJson::new(\"roadmap.json\")"),
+            ("web/pages/roadmap-app.js", "env.fetch('/data/roadmap.json'"),
+        ],
+    },
+    // Rules (2026-12-17, when the desktop got its Rules page): one file for both apps. The website's
+    // page is written from it by scripts/gen-rules-html.js (a rules page must read with JavaScript
+    // off), so the script is the web side's reader; scripts/tests/rules-web.test.js holds the
+    // written page to the file. Seen red 2026-12-17 in a scratch copy with the desktop's read
+    // renamed: "Rules: src/gui/pages/rules.rs no longer reads".
+    ParityPair {
+        page: "Rules",
+        native: &["src/gui/pages/rules.rs"],
+        web: &["scripts/gen-rules-html.js"],
+        data_file: "rules/page.json",
+        reads: &[
+            ("src/gui/pages/rules.rs", "KeptJson::new(\"rules/page.json\")"),
+            ("scripts/gen-rules-html.js", "path.join(ROOT, 'data', 'rules', 'page.json')"),
+        ],
+    },
+    // The Humanity page's cards (2026-12-17, when it became the Humanity row's hub on both apps).
+    ParityPair {
+        page: "Humanity (cards)",
+        native: &["src/gui/pages/humanity.rs"],
+        web: &["web/pages/humanity-app.js"],
+        data_file: "humanity/cards.json",
+        reads: &[
+            ("src/gui/pages/humanity.rs", "KeptJson::new(\"humanity/cards.json\")"),
+            ("web/pages/humanity-app.js", "env.fetch('/data/humanity/cards.json'"),
         ],
     },
 ];

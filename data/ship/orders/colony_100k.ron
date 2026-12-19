@@ -1,0 +1,16 @@
+// HumanityOS SHIP ORDER: the colony module of 100,000 (master plan 3.20): 50,000 homes a ring, a
+// composite hull, and the ribbed glass roof of 3.21 instead of end caps (a proposal: switch `shape`
+// to Drum to see the full drum). The fields are explained in sector_car.ron.
+(
+    name_key: "ship_gen.orders.colony_100k",
+    size: HomesPerRing(50000),
+    rings_per_car: 2,
+    cars: 1,
+    // Master plan 3.21.3: one vault a block, gutters 30 m up, each vault rising 36 m more.
+    shape: Band(roof: Vaults(blocks_per_vault: 1, rise_m: 36.0, spring_m: 30.0)),
+    gravity_g: 1.0,
+    shield: OnRing,
+    // Master plan 3.20.3: past about 2.5 km, a fibre composite hull, carbon first.
+    hull_material: "carbon_t700s_composite",
+    head: Locomotive(diameter_m: 300.0, parking: InLocomotive),
+)

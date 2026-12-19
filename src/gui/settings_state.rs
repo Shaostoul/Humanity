@@ -336,7 +336,6 @@ pub struct SettingsState {
     /// Its cone, in degrees (the range and the default are data/gui/screens.json's `aim`).
     pub screen_aim_cone_deg: f32,
     // Appearance
-    pub dark_mode: bool,
     /// The Font Size, in percent (100 to 200): the whole app's zoom (gui/font_size.rs).
     pub font_size: f32,
     /// The top menu's second row previews a category while the pointer rests on its button
@@ -531,7 +530,6 @@ impl Default for SettingsState {
             invert_y: false,
             screen_aim_assist: true,
             screen_aim_cone_deg: crate::gui::screen_tuning::tuning().aim.cone_deg_default,
-            dark_mode: true,
             font_size: font_size::DEFAULT_PERCENT,
             nav_preview: true,
             hint_display: HintDisplay::default(),

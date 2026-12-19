@@ -319,3 +319,8 @@ mod tests;
 #[cfg(test)]
 #[path = "phone_path_tests.rs"]
 mod phone_path_tests;
+
+/// The same pages at a desktop's size: no words on a clickable thing take its click (2026-12-18).
+#[cfg(test)]
+#[path = "click_trap_tests.rs"]
+mod click_trap_tests;

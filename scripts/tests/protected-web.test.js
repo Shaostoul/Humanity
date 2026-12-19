@@ -1426,7 +1426,7 @@ test("the setup's state stays on this device: not in the self notes, the account
   // The settings page's backup: its key list does not name it, and an import never writes it.
   const settings = fs.readFileSync(path.join(WEB, "pages", "settings-app.js"), "utf8");
   const exportList = settings.slice(settings.indexOf("function exportData()"), settings.indexOf("const out = {};", settings.indexOf("function exportData()")));
-  assert.ok(exportList.includes("hos_notes_v1"), "the backup's key list is there");
+  assert.ok(exportList.includes("hos_skills_v1"), "the backup's key list is there"); // (the notes left it with BUG-534)
   assert.ok(!exportList.includes(P.PROTECTED_STORAGE_KEY), "and does not name the setup");
   const vault = settings.slice(settings.indexOf("async function vault_syncToCloud()"), settings.indexOf("window.vault_syncToCloud"));
   assert.deepEqual([...vault.matchAll(/localStorage\.getItem\(([^)]*)\)/g)].map((x) => x[1]), ["VAULT_LS_KEY"], "the vault sync reads the vault only");

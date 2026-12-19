@@ -38,6 +38,8 @@ pub mod corners;
 pub mod crumbs;
 pub mod door;
 pub mod prefs;
+// A corner's pages as buttons, for a realm holding few (13.18, 2026-12-18).
+pub mod realm_buttons;
 pub mod wip_badge;
 
 use egui::{CornerRadius, FontId, Frame, Id, Rect, RichText, Sense, Stroke, Vec2};
@@ -100,8 +102,7 @@ pub fn choose(state: &mut GuiState, b: &NavButton) {
 }
 
 /// THE PHONE'S OWN BACK BUTTON (engine/frame_keys.rs; Android gives it to winit as the "go back"
-/// key, which egui does not read). Nearest first: an open popup or drop-down, the bell's list, the
-/// pinned help panel, the Menu page, the chat's own sheets on a phone (My code, the rooms list, the
+/// key, which egui does not read). Nearest first: an open popup or drop-down, the pinned help panel, the Menu page, the chat's own sheets on a phone (My code, the rooms list, the
 /// People list: [`close_chat_sheet`]), then the history's Back. On
 /// the title screen it does nothing; in the world it brings back the page left. True when it did
 /// something. A device must confirm it: winit's mapping is read from its source, not seen on a
@@ -112,10 +113,6 @@ pub fn phone_back(ctx: &egui::Context, state: &mut GuiState) -> bool {
     }
     // The scanner, over every page while open: Back closes it and stops the camera (gui/scan/).
     if crate::gui::scan::close(state) {
-        return true;
-    }
-    if state.updates.notify.panel_open {
-        state.updates.notify.panel_open = false;
         return true;
     }
     if state.shell.help_panel_pinned {
@@ -142,7 +139,7 @@ fn close_chat_sheet(ctx: &egui::Context) -> bool {
     chat::people::my_code::close(ctx) || chat::close_rooms_list(ctx) || chat::people::close(ctx)
 }
 
-/// Draw the Menu page: its header (Back, the title; the bell stands at its right edge, drawn by the
+/// Draw the Menu page: its header (Back, the title; the chat button stands at its right edge, drawn by the
 /// frame's top menu, escape_menu.rs) and the one scroll of chapters.
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let menu = crate::gui::navigation::menu();
@@ -180,7 +177,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 }
 
 /// The Menu page's header: its Back (closing the Menu: the history's Back, so the page under it
-/// comes back) and the title, a row of the top bar's height so the bell centres in it.
+/// comes back) and the title, a row of the top bar's height so the chat button centres in it.
 fn header(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::Panel::top("menu_page_header")
         .exact_size(em::primary_height(ctx, theme))
@@ -195,9 +192,12 @@ fn header(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             let icon = theme.nav_icon_size;
             let r = Rect::from_min_size(egui::pos2(full.left(), full.center().y - bh / 2.0), Vec2::new((8.0 + icon + 6.0 + tw + 10.0).max(em::least_width(ctx)), bh));
             let resp = em::named(ui.interact(r, Id::unique("menu_page_back"), Sense::click()), true, None, words);
-            let fill = if resp.hovered() { theme.bg_tertiary() } else { theme.bg_secondary() };
+            let fill = if resp.hovered() { theme.hover_over(theme.bg_secondary()) } else { theme.bg_secondary() };
             let p = ui.painter();
             p.rect_filled(r, CornerRadius::same(6), fill);
+            if resp.hovered() {
+                p.rect_stroke(r, CornerRadius::same(6), theme.hover_stroke(), egui::StrokeKind::Inside);
+            }
             crate::gui::widgets::icons::paint_arrow_left(p, Rect::from_min_size(egui::pos2(r.left() + 6.0, r.center().y - icon / 2.0), Vec2::splat(icon)), theme.text_primary());
             p.text(egui::pos2(r.left() + 8.0 + icon + 6.0, r.center().y), egui::Align2::LEFT_CENTER, words, FontId::proportional(size), theme.text_primary());
             if resp.hint("menu.back_hint").clicked() && !state.back() {

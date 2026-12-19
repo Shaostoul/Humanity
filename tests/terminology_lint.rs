@@ -89,6 +89,18 @@ const RETIRED_MEDIA_PAGE: &[(&str, &str)] = &[
 ];
 /// Records, not copy: what was posted or sent stays as it was.
 const SKIP: &[&str] = &["docs/outreach/posts", "docs/outreach/applications"];
+/// Page names retired from the app (GitHub issue 19, 2026-12-17, BUG-540), each with what a person
+/// finds now: a server's federation key is in Server settings, under Federation (it was the Host
+/// Node page), and the identity is under Settings > Account (it was Settings > Identity). Matched on
+/// every line of the app's code and its word list, comments included, since a comment that names a
+/// page sends the next reader to look for it; `terminology-exempt` on a line that must quote one.
+const RETIRED_PAGE_NAMES: &[(&str, &str)] = &[
+    ("Host Node", "Server settings, under Federation (where a server's federation key is), or the Servers page's \"Host a node on this PC\""),
+    ("Settings > Identity", "Settings > Account"),
+    ("Settings &gt; Identity", "Settings &gt; Account"),
+];
+/// Where those names are looked for: everything the app is built from, and its words.
+const RETIRED_PAGE_SCAN: &[&str] = &["src", "crates", "web", "data/i18n/en.json"];
 
 fn project_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -148,6 +160,32 @@ fn says_no_account(lower: &str) -> bool {
         from = end;
     }
     false
+}
+
+/// No retired page name is left in the app's code or words (BUG-540). Red first, 2026-12-17,
+/// against the tree as GitHub issue 19 found it: eight lines, the issue's seven and a comment beside
+/// `/server-add-key` in relay.rs that it missed.
+#[test]
+fn retired_page_names_are_gone_from_the_code() {
+    let root = project_root();
+    let mut files = Vec::new();
+    for s in RETIRED_PAGE_SCAN {
+        walk(&root, &root.join(s), &mut files);
+    }
+    assert!(files.len() > 1000, "the lint found only {} files: is CARGO_MANIFEST_DIR the repo?", files.len());
+    let mut bad: Vec<String> = Vec::new();
+    for f in &files {
+        let Ok(text) = fs::read_to_string(f) else { continue };
+        for (n, line) in text.lines().enumerate() {
+            if line.contains(EXEMPT) {
+                continue;
+            }
+            if let Some((old, new)) = RETIRED_PAGE_NAMES.iter().find(|(old, _)| line.contains(old)) {
+                bad.push(format!("{}:{}: \"{old}\" -> {new}", f.strip_prefix(&root).unwrap_or(f).display(), n + 1));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "retired page names in the app ({}):\n  {}", bad.len(), bad.join("\n  "));
 }
 
 #[test]

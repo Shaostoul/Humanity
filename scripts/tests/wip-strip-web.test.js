@@ -253,6 +253,7 @@ test('5. every page with the site menu loads shell.js, so every page carries the
   const without = pages
     .filter((p) => !/\/shared\/shell\.js/.test(fs.readFileSync(p, 'utf8')))
     .map((p) => path.relative(WEB, p).split(path.sep).join('/'));
-  // mission.html is a forwarder: it holds only a redirect to the Library and draws no page.
-  assert.deepStrictEqual(without, ['pages/mission.html']);
+  // Every page: mission.html was a forwarder to the Library without the menu until 2026-12-17, when
+  // it became the desktop Mission page's mirror.
+  assert.deepStrictEqual(without, []);
 });

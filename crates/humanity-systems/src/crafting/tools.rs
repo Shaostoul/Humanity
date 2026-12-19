@@ -192,7 +192,7 @@ mod tests {
         // Every start's kit (ship homes increment 6 moved the starting kit into the starts).
         let kit = String::from_utf8(data("homes/starts.ron")).unwrap();
         // And what a home's storage holds at the start (the canners, 2026-11-21).
-        let stored = String::from_utf8(data("places/seed.json")).unwrap() + &String::from_utf8(data("places/cabin_seed.json")).unwrap();
+        let stored = String::from_utf8(data("places/seed.json")).unwrap();
 
         let per_recipe: Vec<(Vec<String>, Vec<String>)> = recipes
             .iter()

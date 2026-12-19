@@ -1,3 +1,16 @@
+// PARKED (2026-12-18). The legs aboard were staged in the two-storey homestead of the 55 x 89 m
+// acre (stairs-1 up to its upper floor, ladder-1 through its hatch, the deck placed in the
+// greenhouse open to its 6 m roof), which went with the seed ship on the operator's yes of
+// 2026-12-18 ("Yes, delete them"): the homestead is now one storey on a 21 x 34 m cell of the
+// generated ring, 5 m tall, so readTreeData finds no stairs, no ladder and no room for the deck.
+// The rig refuses with PARKED below, after its freshness gate, and boots nothing; --dry-verdict
+// still judges a saved run (it carries its own data). The judge is still tested on the acre as
+// readTreeData read it, frozen in scripts/tests/fixtures/seed-world.json. The planet legs need
+// none of the ship (Earth, data/planets/earth.ron, and basic.ron's deck); they could run alone
+// once the rig can run without the legs aboard (`run.plan` already judges a subset). RE-STAGING
+// needs a home on the ring with a stair to an upper floor, a ladder through a hatch onto it, and a
+// room open to a roof tall enough for a deck at that floor's height; then set PARKED to null.
+//
 // THE FALLS JUDGE (2026-10-20, `just verify-falls`): in the RUNNING game, does a fall the player
 // walks into hurt the way the code and data/medical/falls.ron say, in both Illness and injury
 // modes, and does a drop the player did not walk into hurt nobody?
@@ -104,6 +117,9 @@
 // the drop).
 
 "use strict";
+
+/** Why the rig refuses (see the note at the top of this file): null once it is re-staged. */
+const PARKED = "verify-falls: PARKED - its legs aboard were staged in the two-storey homestead of the 55 x 89 m acre (stairs-1 up to its upper floor, ladder-1 through its hatch, a deck in the greenhouse open to its 6 m roof), which went with the seed ship on 2026-12-18, and it waits to be re-staged on the generated ring, which needs a home there with a stair to an upper floor, a ladder through a hatch onto it, and a room open to a roof tall enough for a deck at that floor's height (scripts/lib/falls-judge.js PARKED). Nothing was booted.";
 
 const path = require("path");
 const HF = require("./home-furniture.js");
@@ -255,6 +271,8 @@ function readStructureTypes(text) {
       shape: (body.match(/\bshape\s*:\s*(\w+)/) || [])[1],
       size: size ? size[1].split(",").map((v) => Number(v.trim())) : null,
       steps: Number((body.match(/\bsteps\s*:\s*(\d+)/) || [])[1] || 0),
+      // An Elevator's own speed, metres a second (`speed_m_s: Some(1.0)`, 2026-12-18), else null.
+      speed_m_s: Number((body.match(/\bspeed_m_s\s*:\s*Some\(\s*([\d.]+)\s*\)/) || [])[1]) || null,
     };
   });
   return out;
@@ -1165,6 +1183,7 @@ function verdictLines(result) {
 }
 
 module.exports = {
+  PARKED,
   LIMITS,
   PLANET,
   ABOARD_LEGS,

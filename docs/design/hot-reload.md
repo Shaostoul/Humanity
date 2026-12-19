@@ -21,6 +21,9 @@ shader). **Data:** every file under `data/`, and `assets/shaders/pbr/`, `assets/
 files, the busiest gate), [config-and-data-folders.md](config-and-data-folders.md) (which data folder
 is watched), [materials-and-pipelines.md](materials-and-pipelines.md) (the megashader's parts),
 [infinite-of-x.md](infinite-of-x.md).
+
+**Checked against the code 2026-12-18:** the ship's files. The hand-made seed ship (`data/blueprints/ship_structure.ron` (removed)) and its hull wrap are gone; the ship is generated from `data/ship/` at every load ([ship-generator.md](ship-generator.md)).
+
 **Checked against the code 2026-12-11, after the registries went live:** sections 2 to 8 describe the
 reload as built. **Earlier the same day (fact-checked):** `data/sounds.toml`'s file, volume and bus
 choices are read once at start (only the loudness lookup follows the reuse switch); the count of
@@ -206,8 +209,7 @@ change shows at the next start.
 | `data/keybinds.toml` and the person's `keybinds.toml` | yes | both read again; a refused file keeps the old keys and says which line (`hot_reload_gates.rs:84`, `src/config/keybinds_file.rs:186` `apply_changes`, then `reload` at `:154`) |
 | `data/planets/*.ron` | yes | planet defs read again, surface meshes rebuilt (`hot_reload_gates.rs:31-36`, `net_route.rs:967`) |
 | `data/plants_visual.ron` | yes | every procedural plant regenerated next frame (`hot_reload_gates.rs:41-43`) |
-| `data/homes/<kind>.ron` (the design in effect), `data/blueprints/ship_structure.ron`, the household's `data/machines/<file>.ron`, the ship machines it names and `data/machines/catalog.ron` | yes (2026-12-12; the catalog 2026-12-14) | the home rebuilt where the player stands about 300 ms after a save, offline, when the home was built from the data files (the Dev play mode, or no home of the character's own); a file that does not read, or a design that no longer fits its plot, is refused with its reason and the home stays as it was; waits while the build editor is open (`home_reload.rs`, [live-building.md](live-building.md)) |
-| `data/blueprints/hull_profile.ron` | yes | the hull regrown; an invalid edit falls back to the built-in profile (`hot_reload_gates.rs:65-73`) |
+| `data/homes/<kind>.ron` (the design in effect), `data/ship/shared_places.ron` (the generated ship's shared places), the household's `data/machines/<file>.ron`, the ship machines it names and `data/machines/catalog.ron` | yes (2026-12-12; the catalog 2026-12-14) | the home rebuilt where the player stands about 300 ms after a save, offline, when the home was built from the data files (the Dev play mode, or no home of the character's own); a file that does not read, or a design that no longer fits its plot, is refused with its reason and the home stays as it was; waits while the build editor is open (`home_reload.rs`, [live-building.md](live-building.md)) |
 | `data/gui/navigation.json` | yes | the top menu read again; a copy that does not read is refused and the menu keeps what it had (`hot_reload_gates.rs:77-79`, `src/gui/navigation.rs:655`) |
 | `data/social/sites.json` | yes | the sites Social links recognise (`hot_reload_gates.rs:90-92`, `src/gui/pages/profile_links.rs:194`) |
 | `data/characters/**` | yes | the character library read again next frame: bodies, role maps, clips, the graph (`hot_reload_gates.rs:96-98`, `src/engine/animation.rs:662`) |

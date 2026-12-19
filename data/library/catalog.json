@@ -1856,6 +1856,15 @@
       "name": "Getting Started",
       "docs": [
         {
+          "title": "HumanityOS on One Page",
+          "src": "docs/OVERVIEW.md",
+          "tags": [
+            "beginner",
+            "project",
+            "reference"
+          ]
+        },
+        {
           "title": "Welcome",
           "src": "docs/user/README.md",
           "tags": [
@@ -2332,7 +2341,7 @@
       "name": "How It Is Designed",
       "docs": [
         {
-          "title": "Design Overview",
+          "title": "What Design Means Here",
           "src": "docs/design/DESIGN.md",
           "tags": [
             "contributor",
