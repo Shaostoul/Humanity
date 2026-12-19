@@ -27,38 +27,6 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
-### 2026-12-18, a corner's pages as buttons, for a realm holding few
-
-With the four corners, a realm holding `realms.buttons_up_to` pages or fewer (`data/gui/navigation.json`,
-4 as shipped) now shows them as buttons beside its corner when the corner is pressed, instead of
-opening its table of contents; one page opens at once. No realm qualifies today (Play holds seven
-pages); Play's corner turns into buttons by itself once its pages are cut to three. Updated in the
-commit: `docs/design/navigation-redesign.md` 13.18, FEATURES.md, `docs/user/creating/top-menu.md`
-(the field). Out of date once Play is cut down: any user guide that says Play's corner opens a list
-of Play's pages (none found today in `docs/user/` or `data/help/`).
-
-Also out of date with the chat box above (13.17), which landed beside this:
-`docs/outreach/posts/2026-12-18-four-corners.md`, Society's post, says "The bell beside the corner
-holds your notices". The bell is now the chat button: it opens the chat in a box at the bottom right,
-and the notices are the chat's Notices row. If the thread is not posted yet, change that line.
-
-### 2026-12-18, the bell opens the chat: the chat box on every page, the Notices in the chat
-
-The notices bell in every top menu is now the chat button. On a computer it opens the chat in a box
-at the bottom right of any page (the Chat page's own rooms and conversation; resize it from its top
-and left edges; its top-left corner closes it; Open in Chat opens the whole page); on the Chat page
-it goes back; on a phone it opens Chat. Alt+C does the same. Its red number counts the notices not
-opened yet, and a dot says a conversation is unread. The notices themselves are now a place in the
-chat, "Notices", just under the scratch pad, in place of the bell's popup. The chat footer (the
-line across the bottom of every page) and its Settings > Appearance row are gone. With the four
-corners the button sits on the light cyan band by Society, and the page's colour runs round the
-open box while Society's blue faces inward inside it. The website has the same button, box and
-Notices. Design docs, FEATURES.md, the bottom strip, notifications and key-binding docs were updated
-in the commit (docs/design/navigation-redesign.md 13.17). Out of date: `data/help/topics.json`'s
-notifications topic ("The bell at the top shows how many notices..."; the website's mute "its bell"
-is still right); nothing else found in `docs/user/` (getting-started's dot is the tray icon's,
-still right), `docs/admin/` or `docs/OVERVIEW.md`.
-
 ### 2026-12-18, "Every ship is plated, not bare water" (ship generator goal 2, the materials look)
 
 In the materials look (the X key; Settings > Graphics > Ship look) every ship's outside is now its
