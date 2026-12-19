@@ -109,19 +109,6 @@ names drums.ron, gen_rules.ron or looks.ron), so a modder's section on these thr
 write, not to fix. FEATURES.md and ship-generator.md were updated in the same commit; the crate
 cards list files, not items, so they need nothing.
 
-### 2026-12-18, "Every ship is plated, not bare water" (ship generator goal 2, the materials look)
-
-In the materials look (the X key; Settings > Graphics > Ship look) every ship's outside is now its
-water shield's tanks: white thermal paint in 12 x 2.5 m plates, lit by the sun, where it was drawn
-as deep water and read as near-black blue cylinders. The water shows only where a cut opens the ship
-(Z: half or across), and a deck shows its grass on top and its steel plate underneath. What a face
-of a part shows is data: `data/ship/drums.ron`'s new `skin` and `shows` on each material row, the
-white `painted_tank_wall` in `data/ship/looks.ron`. Docs left out of date: any guide or help page
-that describes the ships' materials look or its colours (grep "Ship look", "materials look" in
-`docs/user/` and `data/help/`); `docs/user/creating/ship-and-home.md` if it lists drums.ron's
-fields. The leftover lines naming the seed ship's deleted files were rewritten in the same commit
-(`docs/FEATURES.md`, player-home.md, ship-superstructure.md, ship-homes-and-logistics.md).
-
 ### 2026-12-18, ab1425318 (v0.1593.0): the release's outreach entry
 
 v0.1593.0 is tagged. Its release notes (`gh release view v0.1593.0`) are the source. Add its entry

@@ -5886,7 +5886,7 @@
       "save_bookmark": "Save a place bookmark (dev)",
       "save_bookmark_hint": "Saves where the camera stands and looks, for taking the same picture again.",
       "ship_look": "Ship look",
-      "ship_look_hint": "Swaps how the ship zone view draws the generated colony ships: every surface flat in its zone kind's colour, or as what it is made of (welded plates, glass panes, grass and soil, water).",
+      "ship_look_hint": "Swaps how the ship zone view draws the generated colony ships: every surface flat in its zone kind's colour, or as what it is made of (the white plates of the water shield's tanks outside, glass panes, grass and soil, and the water where a cut opens the ship).",
       "shoulder_swap": "Shoulder swap / roll",
       "shoulder_swap_hint": "In third person, moves the camera to your other shoulder. In dev flight it rolls left.",
       "sprint": "Sprint / fly down",
@@ -15334,7 +15334,7 @@
       "materials": "Materials",
       "zones": "Zone colours"
     },
-    "zone_look_hint": "How the ship zone view draws the generated colony ships. Zone colours: every surface flat in its zone kind's colour and unlit, so what is what reads from far away. Materials: each surface as what it is made of, in sunlight and shadow: the hull's welded plates, the roofs' glass panes in their frames, grass and soil, the shield's water where a cut opens it. The patterns are made on your graphics card from each material's numbers in data/ship/looks.ron, which you can change in Notepad, so they never repeat and take no video memory. The air under the homes is left out, so a cut shows that space empty. Materials takes the same video memory as zone colours (the same pieces, and a dozen more materials of a few bytes each). It costs more drawing time: each pixel works out its pattern, and the ships are lit and cast shadows, so the shadow pass draws them too. The line below shows both on this computer.",
+    "zone_look_hint": "How the ship zone view draws the generated colony ships. Zone colours: every surface flat in its zone kind's colour and unlit, so what is what reads from far away. Materials: each surface as what it is made of, in sunlight and shadow: outside, the water shield's tanks in white thermal paint, 12 by 2.5 m plates; the roofs' glass panes in their frames; a deck's grass on top and its steel plate underneath; the shield's water only where a cut opens the ship. The patterns are made on your graphics card from each material's numbers in data/ship/looks.ron, which you can change in Notepad, so they never repeat and take no video memory. The air under the homes is left out, so a cut shows that space empty. Materials takes the same video memory as zone colours (the same pieces, and a dozen more materials of a few bytes each). It costs more drawing time: each pixel works out its pattern, and the ships are lit and cast shadows, so the shadow pass draws them too. The line below shows both on this computer.",
     "zone_view": "Ship zone view (Z)",
     "zone_view_choice": {
       "across": "Cut across",
