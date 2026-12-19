@@ -42,6 +42,9 @@ has the database.
 Signs worth checking, from the app first (no terminal needed):
 
 - **Server Settings > ADMIN > Every admin action > Admin log**: changes nobody on your team made.
+  Since 2026-12-18 it also holds every kick, ban and mute and their undoing (typed in chat, from a
+  profile or in a report's decision) and the typed `/verify`, `/unverify` and `/donor`: a burst of
+  them nobody on your team did is a sign too.
 - **Server Settings > Members**: an admin or moderator you did not appoint.
 - **Your alert channels** (Server Settings > ADMIN > Alert channels) and **System health**.
 

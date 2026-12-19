@@ -437,41 +437,6 @@ bars left to right, top bar first; on a narrow window the clock gives way first.
 beside Society or its dot. `docs/user/creating/top-menu.md` was checked and is current;
 `data/help/topics.json` says nothing about the corners.
 
-### 2026-12-18, 37716a1d5 (BUG-541): the desktop Wallet cannot send yet, and says so
-
-The desktop Wallet page's send form is gone: its Send button wrote a "Sent" line into the history
-and took the amount off the balance without sending anything. The card in its place says the
-desktop app cannot send SOL yet and names the website's Wallet page, which can, from the same
-wallet. Out of date: the wallet help topic in `data/help/topics.json` ("From the Wallet page you
-can check your balance, send and receive payments, stake, see token swaps") is true of the
-website only; say what the desktop page does (balance, address, history, tokens).
-
-### 2026-12-18, aafc9374d (BUG-540) and a20e8ee8f (BUG-539): federation key words, every proposal kind
-
-Both apps' New proposal forms now list every kind of proposal the server takes (the nine in
-`data/governance/proposal_types.ron`, each with its own turnout and majority) where they offered
-three. Out of date: `docs/user/skills/making_an_agreement_that_holds.md`, around line 494, names
-the three ("a local rule, a change to one of the server's settings, or an amendment to the
-Humanity Accord"). BUG-540 only renamed the Host Node page in messages and the website's Add by
-key field (Server settings, under Federation); no guide named it.
-
-### 2026-12-18, 027db82cb (BUG-435): the desktop Identity page's Look up works
-
-Typing a DID on the desktop Identity page and pressing Look up (or Enter) now asks the server
-and shows what it knows: the public key, the trust score and its parts, the credentials issued to
-it, and whether it says it is an AI, with its own words for each kind of failure. Out of date:
-the identity help topic in `data/help/topics.json` says nothing of the page's Look up. Found
-while checking: the same topic says "The same key is also your wallet address", untrue since
-2026-11-19 (the wallet key is made from the seed under its own label, `docs/design/wallet.md`).
-
-### 2026-12-18, d32bb46f3 (BUG-535): every kick, ban and mute is in the admin log
-
-A kick, ban or mute and their undoing, typed in chat (`/kick`, `/ban`, `/mute` and the rest), from a
-profile's buttons or in a report's decision, and the typed `/verify`, `/unverify` and `/donor`, now
-write a row in Server Settings > ADMIN > Every admin action > Admin log (what was done, never to
-whom); before, only what Server Settings itself ran was logged. Worth a line in
-`docs/admin/SELF-HOSTING.md`'s table of chat commands (around line 1153) and in `docs/admin/breach-plan.md`'s "Notice it".
-
 ### 2026-12-18, 863c6fad9 (BUG-533) and a6b7d30f0 (BUG-534): notes are kept encrypted per identity
 
 Notes are now kept encrypted under your identity: on the desktop in a file per identity in the
