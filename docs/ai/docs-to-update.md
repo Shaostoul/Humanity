@@ -153,9 +153,8 @@ branch, landing after review). The rest is yours, ranked by how often it is read
    successor holds all its decisions (git keeps the old text; name the commit in the successor's
    "Superseded" note), fold any decision the successor lacks into it first, redirect every link,
    and update `docs/design/README.md`. Dated snapshots stay.
-4. **Old drafts:** `docs/reference/research/2026-12-08-org-round8/` keeps v13 to v16 of its
-   design (1.0 MB) beside the current `design.md` (v17). Delete the four, and have the README name
-   the commit where each can be read.
+4. **Old drafts:** done 2026-12-19 (the org-round8 drafts v13 to v16 deleted; its README names
+   the commit where each can be read).
 5. **The largest design docs:** split each into its decisions (what the code must follow) and its
    dated logs and research (moved under `docs/reference/research/` or `docs/history/`), so a
    lane that reads the doc reads only the first part. In order of size: `files-showcase.md`

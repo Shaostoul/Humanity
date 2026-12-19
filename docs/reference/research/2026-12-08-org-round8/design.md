@@ -18,8 +18,8 @@ devices move by an organisation entry; S4b' judges the appointment against P; a 
 the fold enforces `MEMBER_CAP`. Rung 0's door gains the delivery critic's lines (the forwarder, refusals, one
 streaming device and the relay's count, records by object id, the outbox as one stream item, a linear packer,
 chunking by bytes, the "all" rows), and section 6 is recomputed at about 6 entries a note. The door's code is being
-fixed to those lines by a separate agent; v17 changes only the design's words. v16 is kept beside this file as
-org-round8-design-v16.md. The critics' v16 scripts are in scripts/ (orgrules16-*.mjs, orgdel16-*.mjs) with their
+fixed to those lines by a separate agent; v17 changes only the design's words. v16 was kept beside this file as
+org-round8-design-v16.md (deleted 2026-12-19; in git at dbce332c4). The critics' v16 scripts are in scripts/ (orgrules16-*.mjs, orgdel16-*.mjs) with their
 outputs; v17's own scripts are scripts/v17-*.mjs, each printing a positive control and showing red on v16's rule and
 green on v17's, with what they printed in outputs/.
 
@@ -31,7 +31,7 @@ and asked about on every phone it splits, the owner can always appoint a new cle
 disputed ownership no longer stops a group, S4's trimming always ends, and every person's designated device is
 defined. Rung 0's door is unchanged in shape; the built door's review (8f648f005) found code defects, which a
 separate agent is fixing now, and where the design's words allowed them or were silent v16 changes the words and says
-so in section 3 (marked "v16, the built door's review"). v15 is kept beside this file as org-round8-design-v15.md.
+so in section 3 (marked "v16, the built door's review"). v15 was kept beside this file as org-round8-design-v15.md (deleted 2026-12-19; in git at a39ff6549, as the README says).
 The critics' v15 scripts are now in scripts/ (orgrules15-*.mjs, orgdel15-*.mjs/.js) with their outputs; v16's own
 scripts are scripts/v16-*.mjs, each printing a positive control and showing red on v15's rule and green on v16's, with
 what they printed in outputs/. v16's code facts were read from the repository on 2026-12-09 and carry their file:line.
@@ -41,14 +41,14 @@ reviews/org-round8-v14-delivery-review.md). The book half of volumes keeps v14's
 specification lines. The no-book half is redesigned: only the owner or an organiser may start a no-book volume, and
 the turn names everything its writer's phone holds (option A, recommended), with option B written fairly beside it
 and the choice put to the operator as Q9. Rung 0's door is v13's D5 word for word plus the two lines the delivery
-critic asked for, and the website asks for persistent storage and stores bytes. v14 is kept beside this file as
-org-round8-design-v14.md. v15's new code facts were read from the repository on 2026-12-09 and carry their
+critic asked for, and the website asks for persistent storage and stores bytes. v14 was kept beside this file as
+org-round8-design-v14.md (deleted 2026-12-19; in git at f99a0ba55). v15's new code facts were read from the repository on 2026-12-09 and carry their
 file:line; its new scripts are this folder's scripts/v15-*.mjs, with what they printed in outputs/.
 
 Version 14 folded in the operator's answers of 2026-12-09 to the seven questions (operator-brief.md, *His answers*):
 volumes are in the first build, a minute book is the default for a new group, and Q1, Q2, Q3, Q5 and Q6 are
-accepted as recommended. v13, the version both critics called READY, is kept beside this file as
-org-round8-design-v13.md; versions 1 to 12 stayed in the session scratchpad and are not kept here (each version's
+accepted as recommended. v13, the version both critics called READY, was kept beside this file as
+org-round8-design-v13.md (deleted 2026-12-19; in git at 63231c36c); versions 1 to 12 stayed in the session scratchpad and are not kept here (each version's
 changes are in the tables below). v14's new code facts were read from the repository on 2026-12-09 and carry their
 file:line; its new scripts are this folder's scripts/v14-volume-*.mjs, with what they printed in outputs/.
 

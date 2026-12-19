@@ -35,9 +35,11 @@ seven did.
   round must pass (v17's table first) and where I think a critic is wrong; section 8 the laws (LV1
   to LV14 for volumes); section 9 the risks left, per mode; section 10 the questions with his
   answers; section 11 the assumptions and the order of work.
-- [org-round8-design-v16.md](org-round8-design-v16.md): v16 as both critics reviewed it, kept for
-  comparison; likewise [v15](org-round8-design-v15.md), likewise [v14](org-round8-design-v14.md) and [v13](org-round8-design-v13.md) (v13 as
-  both critics called it READY).
+- The older drafts, v13 to v16, were deleted on 2026-12-19 (the docs condense pass: 1.0 MB that
+  only repeated what design.md's change tables record). Each can still be read from git, at the
+  commit that added it: v16 (as both critics reviewed it) at dbce332c4, v15 at a39ff6549, v14 at
+  f99a0ba55 and v13 (as both critics called it READY) at 63231c36c, for example
+  `git show dbce332c4:docs/reference/research/2026-12-08-org-round8/org-round8-design-v16.md`.
 - [operator-brief.md](operator-brief.md): the seven questions in plain words, for the operator, with
   his answers to all nine, and (v16) what the v15 reviews found after he answered Q8 and Q9, written
   beside those answers (no new question); (v17) what the v16 reviews found, beside the same answers,
