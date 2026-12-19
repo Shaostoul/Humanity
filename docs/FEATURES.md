@@ -3308,15 +3308,16 @@ The operator: "Can we not make all bindings rebindable in a human readable forma
 - Data: `data/keybinds.toml`, `data/keymaps.ron`, `data/i18n/en.json` (`controls.*`, `keys.*`)
 - Tests: `every_action_the_code_handles_has_a_default_in_the_data_file`, `every_action_named_in_the_file_exists`, `no_key_is_written_into_rust_as_a_default` (bindings_tests.rs); `a_bad_key_name_or_a_doubled_key_is_refused_with_words` (keymap_file_tests.rs); `editing_the_persons_file_while_running_changes_what_a_key_does`, `a_broken_edit_is_refused_with_words_and_the_last_good_map_stays`, `the_controls_page_writes_the_persons_file_and_not_config_json` (config/keybinds_file_tests.rs); `free_key_binds_and_marks_the_key_file` (keybind_capture.rs); `every_key_is_listed_and_a_change_goes_to_the_key_file` (settings_controls_tests.rs); `the_key_list_names_the_live_keys` (keymap.rs)
 
-### Play: the game's hub (2026-11-11)
-The operator: "Let's turn the play page into the MCP/overview of all the dedicated game related pages." Play in the top menu only ever opens this page (no press and hold). On it: the world you will enter (who and where you played last) with its Enter the world button, in a magenta tint section, then a card per page of Play's row in data/gui/navigation.json (Characters, Quests, Inventory, Crafting; Worlds and Servers join when built), each a tint section with a live summary (the last character and the saves the picker counted; the quest under way and its step; what you carry and your health; the recipes and how many you have the materials for) and an Open button that opens the page as a step from the hub (Escape comes back). Up to three cards across. The website's Play opens /download (no game runs in a browser), so it has no hub to mirror.
-- Native: `src/gui/pages/play.rs` (`cards`, `summary`, `open_card`, `enter_world`), each page's `hub_summary` (`quests.rs`, `inventory.rs`, `crafting.rs`, `your_home.rs`)
-- Test: `escape_menu_tests.rs` `play_only_opens_its_hub_and_the_hubs_button_enters`; snapshot `play_page`
+### Play: the game, all on one page (2026-12-19; the game's hub since 2026-11-11)
+The operator, 2026-12-19: "How about instead of just a menu we actually move all of the data onto the play page? I'm sure it'd all fit quite nicely with how much optimizing we're doing. I have such a big TV that I use." Play in the top menu only ever opens this page (no press and hold, since 2026-11-11). On it: a title row (Collapse all, Expand all, Start collapsed, Arrange, Creative mode where the play mode allows it); a magenta banner with the world Enter the world goes into and who goes in, a button per character saved on this computer (which chooses them), Choose who and where (the full character picker) and Enter the world; then the columns of `data/gui/play.ron` (Notepad or Arrange): You (status, equipment, pack), Your home (how it stands and what needs you, the same drawing as the Your home page, a press opening that page at the part; then storage, the garden, mining, vehicles), Quests and the fleet (the quest cards, Available and Completed, the chain window; the fleet's stock), and Crafting (the recipe book). The Characters, Quests, Inventory and Crafting pages folded in and are gone; whatever opened one opens Play at its section (`GuiState::go_play_at`: I at Status, a chest's Store at storage, the Map's asteroid at mining, Get oriented at the quests), and where only one column fits, that column shows. Your home keeps its own page for what needs the whole width (docs/design/top-menu-and-game-pages.md section 9). The website's Play is `/play` (`web/pages/play.html`, `play-app.js`; `/inventory` until 2026-12-19): the desktop app's download beside the website's own items, equipment and recipe book (tabs on a narrow window, side by side on a wide one).
+- Native: `src/gui/pages/play.rs` (`draw`, `title_row`, `banner`, `column`, `section`, `next_pairing`, `choose`, `enter_world`), `src/gui/pages/play/layout.rs`, the sections in `inventory.rs` (`section`, `before`, `after`), `your_home.rs` (`section`), `quests.rs` (`section`), `crafting.rs` (`draw_column`), `src/gui/history.rs` (`go_play_at`)
+- Data: `data/gui/play.ron`
+- Tests: `play_tests.rs` (`the_banner_and_every_section_draw_at_his_tv`, `opening_play_at_a_section_shows_its_column_where_one_fits`, `a_character_chosen_in_the_banner_is_who_goes_in`, `the_home_sections_button_opens_your_home`), `escape_menu_tests.rs` `play_only_opens_its_hub_and_the_hubs_button_enters`; snapshots `play`, `play_page`
 
 ### Your home: the whole home on one page, read only (companion play rung 1, 2026-11-28)
 The operator, 2026-11-24: "We also need to think of how players could do some gameplay stuff in a non-3D game wise. Like tending to crops, equipment, or something else." The plan (docs/design/companion-play.md) makes one host run each home, with the 3D game and a panel on the desktop or the phone as two windows onto it; this rung is the panel's read model and its page on the desktop, from the world on this computer. **The home's view** (`humanity_systems::home_view::HomeView`, built by `home_view::build(world, data, now)`, no feature gate so the relay builds it): each grow area (plants, how many ripe, when the next ripens as a game-time instant, health and water, irrigated or thirsty, the pests noticed), the herd (the Homes page's `HerdRow`s), water (the store; the tanks folded by type, with what flows into them from outside, a cistern's rain inlet; the machines that bring water in, a well pump; those that pass water through and make none, the water heater; and the air handlers' coils as water given back from the air, saying so when they condense none: since BUG-428, 2026-11-28, every producer the plumbing counts was a "maker", the coils at "0.0 L a minute" and the water heater among them), power (made, used, the batteries, generators folded by type with their fuel, the ship's feed), air (the home's own and each grow room's and tent's), home storage's totals and most-held items, every automated machine with what it is doing (folded when alike), the drone (where, when back, its battery and trips), and "Needs you in the world" (ripe crops, crops to water by hand, pests, animals to collect from or care for, a generator to refuel). It carries ids, numbers and states, no English of its own: what an automated machine is doing is now published by the crafting tick as facts per machine (`crafting::auto_lines`), and the old English factory lines are made from them. **The page** (under Play, first in its row, with a Play hub card): the top line (how the home is, from this computer, running or held), Needs you in the world, then a tint section per domain whose header is its state in words, opened for detail; one column under 600 points, two above; Animals and the loops drawn by the Homes page's own code; the Ship status page's words for power, water and air. Its controls came with rung 2 (the next entry). The view is built only on a frame that draws Your home or the Play hub, at most once a second, the farm brought to now first; its version moves only when what a person would see changed; with the reuse switch off it is built every such frame. On a phone the page says plainly that the 3D world it reads is not on phones yet, what works instead and what is coming. The family homestead's view measured 5,464 bytes of JSON as it starts and 14,471 with all 91 of its grow machines planted (cap 16 KB; re-measured after BUG-428).
 - Systems: `crates/humanity-systems/src/home_view/` (`HomeView`, `build`, `same_as`, `next_version`), `crates/humanity-systems/src/crafting/auto_lines.rs` (`AutoLine`, `AutoState`, `LINES_KEY`), `animal_care::HerdRow` (serde)
-- Native: `src/engine/home_view.rs` (`read_this_frame`, `due`, `rebuild`, `build_for_this_frame`, called from `frame_ui_run.rs`), `src/gui/pages/your_home.rs` (`draw`, `hub_summary`, `standing`, `need_words`, `area_titles`), `herd::draw_rows`, `homes::loop_figures`
+- Native: `src/engine/home_view.rs` (`read_this_frame`, `due`, `rebuild`, `build_for_this_frame`, called from `frame_ui_run.rs`), `src/gui/pages/your_home.rs` (`draw`, `section`, `standing`, `need_words`, `area_titles`), `herd::draw_rows`, `homes::loop_figures`
 - Data: `data/gui/navigation.json` (the Play row's `your_home`), `data/i18n/en.json` (`your_home.*`, `nav.your_home`)
 - Tests: `the_views_numbers_are_each_systems_own`, `the_family_homesteads_view_is_at_most_16_kb`, `the_view_is_built_while_a_reader_shows_and_every_frame_with_reuse_off`, `the_version_holds_while_nothing_changed`, `the_page_fits_a_phone` (engine/home_view_tests.rs); `on_a_phone_the_page_says_why_it_has_no_home`, `the_hub_card_says_how_the_home_is` (your_home_tests.rs); `like_machines_fold_into_one_row_with_a_count`, `the_version_moves_only_when_something_a_person_sees_changed`, `a_dry_generator_needs_a_hand_and_the_view_reads_back_from_json` (home_view/tests.rs); `each_state_says_the_words_the_channel_always_carried` (auto_lines); snapshots `your_home`, `your_home_phone`, `your_home_on_a_phone`
 
@@ -3361,24 +3362,25 @@ The operator: "Let's make sure the first server we have setup, via united-humani
 - Data: `data/gameplay/presets.json`, `data/gameplay/levels.json` (`personal`), `data/admin/ops_registry.json`
 - Tests: `a_joined_game_reads_the_servers_levels_and_leaving_gives_the_persons_back`, `a_joined_games_systems_play_the_servers_levels_and_leaving_gives_the_persons_back`, `a_new_server_plays_forgiving_and_an_admins_rules_persist`, `an_admins_change_reaches_the_games_and_a_member_changes_nothing`, `in_a_servers_world_the_page_shows_its_rules_greyed`, `the_panel_shows_the_servers_rules_and_a_pick_becomes_the_update`, `every_ruled_setting_has_a_realistic_level`
 
-### Inventory Page
+### The inventory's sections (Play's columns since 2026-12-19; the Inventory page until then)
 **In columns** (2026-12-19, docs/design/top-menu-and-game-pages.md section 8, the operator: "I was
 thinking the inventory page could be three or four columns. Like one column for the player gear and
 home inventory. Another for fleet inventory? Another for crafting?"): You (status, what you wear,
 your pack), Your home (Home storage, the garden, mining, vehicles), The fleet and Crafting, each
-column scrolling on its own. Which section stands in which column is `data/gui/inventory.ron`
+column scrolling on its own. Which section stands in which column is `data/gui/play.ron`
 (Notepad, read again on save) or the page's Arrange panel, which writes the same file; a window too
 narrow for every column shows one at a time with a button per column (`widgets::one_pane::chosen_keys`).
 The fleet column opens on a stock table: each kind the fleet's ledger counts
 (`data/ship/fleet_ledger.ron`), what the fleet has of it (∞ while the server's supply is unlimited)
 and what you used of it or gave, with its worth. The Crafting column is the recipe book, the Crafting
 page folded in (its kind picker, the recipe list in two lines when narrow, the chosen recipe's card,
-the queue). The Play hub's Inventory card says how many recipes you can make now.
-- Native: `src/gui/pages/inventory.rs` (`column`, `section`), `src/gui/pages/inventory/layout.rs`,
+the queue). The same day these columns became the Play page's, with Your home's and the quests'
+sections (the Play entry above).
+- Native: `src/gui/pages/inventory.rs` (`section`), `src/gui/pages/play/layout.rs`,
   `src/gui/pages/crafting.rs` (`draw_column`), `src/gui/pages/fleet_ledger.rs` (`draw_stock`);
-  data `data/gui/inventory.ron`
-- Website: the recipe book is the Inventory page's Crafting tab (`/inventory#crafting`; `/crafting`
-  until 2026-12-19), `web/pages/inventory.html`, `web/pages/crafting-app.js`
+  data `data/gui/play.ron`
+- Website: the recipe book is the Play page's Crafting tab (`/crafting` until 2026-12-19, then a
+  tab of `/inventory`, which became `/play` the same day), `web/pages/play.html`, `web/pages/crafting-app.js`
 
 Every part in a tint section (2026-11-11, the operator: "Tighten it up. Bring in the RGB sections like we have elsewhere"): Status red, The fleet blue, Equipment yellow, You and your places green, Garden cyan, Mining magenta, Vehicles red, each still a fold. The status cards are compact (name and number on one line over a thin bar, up to four across: two short rows for eight vitals), the equipment slots are labelled cards with the worn thing's name or Empty (a click takes it off), and the item tiles are tighter (80 points, a 40-point picture). Words by key.
 - Native: `src/gui/pages/inventory.rs`, `src/gui/widgets/tint_section.rs` (`frame`, the section without a title of its own)
@@ -4107,7 +4109,7 @@ amounts decimal text (`dirDecimal`), never floats; encoder untouched, byte-lock 
 - Web: `web/pages/market-app.js`, `web/pages/market.html`, `web/shared/canonical-cbor.js`
 
 ### Crafting (the recipe book; a page of its own until 2026-12-19)
-Recipe browsing and crafting UI, the Inventory page's Crafting column since 2026-12-19 (see
+Recipe browsing and crafting UI, the Play page's Crafting column since 2026-12-19 (see
 Inventory Page). A hand craft takes its inputs from the
 backpack first, then home storage, then the tanks for tap water, wherever the
 player is aboard with their own home on the ship (BUG-147, 2026-10-04): the
@@ -6005,7 +6007,7 @@ ItemStack slots, add/remove/transfer, max stack from data. Volume tracking
 (items.csv column generated by `scripts/gen-item-volumes.js` from mass /
 material density × per-category packing fraction; `RECOMPUTE_MATS=` env to
 refresh a material's rows); `Inventory.volume_current_l` recalculated every
-tick beside weight, `volume_capacity_l` default 65 L; the Inventory page shows
+tick beside weight, `volume_capacity_l` default 65 L; the Play page shows
 a Volume tile + per-item Volume detail row. Slice 2 ENFORCEMENT (v0.727):
 `add_item_volume_gated` caps by remaining litres on transfers/crafting/
 harvest/compost; `outputs_fit` volume headroom pauses auto-machines; a
@@ -6099,7 +6101,7 @@ and altitude; a low-acid jar canned any other way (boiling water, not vented, to
 too short) carries a botulism risk on the jar, and eating it can give Botulism: by the Illness and
 injury setting, fatal in Realistic unless treated at a medbay, serious but survivable in Forgiving
 (the operator's call, 2026-11-21). The medbay's treatment: stand in a medbay (General Services has one)
-and choose Get treated (the Inventory page's Status section, or [E] there). The canners
+and choose Get treated (the Play page's Status section, or [E] there). The canners
 are kept at home (data/crafting/tools.ron `at_home`: the homestead's Barn), and a craft at home takes
 them from storage. A dried or canned food keeps on its own USDA
 profile's longer clock (dried apples six months, a jar a year); an eaten jar hands back its empty
@@ -6140,7 +6142,7 @@ durability. The inventory card shows "Uses left". Automated machines need no
 tools. The web Crafting page lists the same tools (v0.1348.0).
 - Native: `crates/humanity-systems/src/crafting/tools.rs`, `crates/humanity-systems/src/crafting/mod.rs`, `crates/humanity-systems/src/inventory/mod.rs` (`wear_item`), `src/gui/pages/crafting.rs`
 - Data: `data/crafting/tools.ron`, `data/items.csv` (durability)
-- Web: `scripts/gen-recipes-json.js` -> `data/recipes.json`, `web/pages/crafting-app.js` (the Crafting tab of `web/pages/inventory.html` since 2026-12-19)
+- Web: `scripts/gen-recipes-json.js` -> `data/recipes.json`, `web/pages/crafting-app.js` (the Crafting tab of `web/pages/play.html` since 2026-12-19)
 
 ### Tap Water and Water Vessels (fluids as litres)
 A recipe that needs a measure of tap water draws it from the home tanks when
@@ -6200,7 +6202,7 @@ in by data, no ids in code; the first structure the look ray meets wins, so a wa
   Lack 2006, Sleep 29(6)) that repays ten minutes of sleep (1.6 energy points) and lifts the `fatigued` slowdown
   for 155 minutes (the `refreshed` buff) for a tired person, not an exhausted one (energy below 10); a second
   nap inside the window adds nothing. Only the bed restores energy (`sleep::short_rest`).
-- `provides: "storage"` (the Storage Chest): every finished one is a container in the Inventory page's "You &
+- `provides: "storage"` (the Storage Chest): every finished one is a container in the Play page's "You &
   your places" tree (a keyed node, `gui/organize.rs` `sync_built_stores`), so drag onto its header, right-click
   Stash to / Take to backpack / Move to all work on it, and its contents count as home storage for crafting and
   building (a chest built in the home; one built on a planet holds what is on that planet). Its items are placed items filed under `built:<uid>`; `Structure.uid` is saved with the structure,
@@ -6220,7 +6222,7 @@ in by data, no ids in code; the first structure the look ray meets wins, so a wa
   the windward side stops it, and each open side facing into it lets in the cosine of the wind's angle to it, so
   three walls keep the wind off only with the open side turned away from it ("back to the wind"). The HUD's
   survival rows say "Sheltered", "Out of the rain and the wind", or "Out of the rain; 70% of the wind gets in",
-  and the Inventory page's readout says Sealed / Sheltered / Outside.
+  and the Play page's readout says Sealed / Sheltered / Outside.
 
 **Walls on uneven ground meet at the top (2026-09-28).** A piece standing on the ground that touches a finished piece
 of the same kind and built height whose top is within 0.3 m of its own is made that much taller or shorter, its
@@ -6396,7 +6398,7 @@ jumping in nonzero G based on weight/mass. We can obviously carry heavier in low
   (`carry_speed_factor`) apart from the status-effect and gear multiplier: dev flight, the planet's flight band
   (10-100 km), swimming and ladders move at their usual speed whatever is carried. On a planet Space is a held climb
   at walking speed rather than a one-shot jump, so the jump scale gates climbing in mid-air too.
-- Shown: the Inventory page's Weight tile (the real limit where you stand, and a line saying where it comes from and
+- Shown: the Play page's Weight tile (the real limit where you stand, and a line saying where it comes from and
   why you are slow or cannot jump) and a HUD line under the survival bars while overloaded.
 - Not modelled, because the movement model has no momentum there: starting and stopping are instant in both walks
   (no horizontal inertia), and there is no zero-g pushing (the homestead always has its gravity; dev flight is a
@@ -6554,7 +6556,7 @@ Data-driven quest progression from RON files. 10 objective kinds: Gather, Craft,
 - Data: `data/quests/*.ron`, `data/entities/destinations.ron`
 
 **The opening: the first ten minutes (2026-10-04).** First Steps (`gs_first_steps`, accepted at spawn) is a new player's first ten minutes, in the order the operator accepted: check your vitals (press I, Inventory > Status), eat (a Basic Ration from the starting kit), plant (Inventory > Garden > the Variety Greens and Beans tower > Plant this tower), craft a tool (I > Crafting > Carve Fishing Rod, a plank and a wire from the Barn at the workbench), get 3 iron ore (Inventory > Mining, or the trading post), smelt iron (Crafting > Smelt Iron, coal from the trading post, or graphite from asteroid C-3), build a Storage Chest (Crafting > Structures > Build, then E), and step out of your own front door. Then Toolsmith and Build First Habitat follow as before. Each step's line is the HUD's quest line (64 characters with its counter) and names the key, page and section as the game shows them. A player who finished the old two-step First Steps keeps it finished (same id).
-- **Eat** counts what the food system really eats from the backpack (`eat_<item>`, `FoodSystem` on the consume channel; a drink is not eating). **Plant** counts every crop the player sows, from a backpack seed, a tower design or a bed (`plant_<crop>`, `FarmingSystem`; the showcase garden is not the player). Both count any item when the step names none. **View** is a view coming on screen: the Inventory page's Status section marks "vitals" (`GuiState::on_screen`) and `src/engine/quest_hooks.rs` reports it once per opening. A Plant button that plants nothing now says why (no seed in the backpack for what it grows, or every cup or plot already taken).
+- **Eat** counts what the food system really eats from the backpack (`eat_<item>`, `FoodSystem` on the consume channel; a drink is not eating). **Plant** counts every crop the player sows, from a backpack seed, a tower design or a bed (`plant_<crop>`, `FarmingSystem`; the showcase garden is not the player). Both count any item when the step names none. **View** is a view coming on screen: the Play page's Status section marks "vitals" (`GuiState::on_screen`) and `src/engine/quest_hooks.rs` reports it once per opening. A Plant button that plants nothing now says why (no seed in the backpack for what it grows, or every cup or plot already taken).
 - **Travel** is done while the player stands in the place AND it is the current step (`destinations_here`): walking past a place earlier does not count. A destination can be `at: Some(OwnFrontDoor(out_m: 1.5))` instead of a fixed `pos`: the doorstep of the player's OWN front door, on whichever plot they were given (the Commons for a family plot, First Street for a street plot), published every frame from the assembled ship (`front_door_of`, `publish_front_door`, `FRONT_DOOR_KEY`). A step line can say what the door opens on with `{front_door_opens_on}` (`step_text`). A guest (no plot, the home put away) has no front door aboard, and cannot build or craft at the home's stations either, so a guest's opening waits until they hold a plot or play solo.
 - Tests: `src/engine/crossing_tests/quests_opening.rs` (the engine's since the crate split moved tests that reach up) walks the whole opening on the shipped data with the real systems, plus one test per new kind, the HUD's 64 characters for every step of every shipped quest on every plot, the names each step quotes, and a returning player; `every_shipped_home_has_what_the_starter_quests_need` (`crates/humanity-ship/src/machines.rs`) checks both shipped homes have the food, the seeds, the tower, the stations and every recipe input the chain uses.
 

@@ -1,6 +1,6 @@
 //! The medbay's "Get treated" (2026-11-21, the operator's call on botulism; systems::medbay).
 //!
-//! Botulism kills in Realistic unless a medbay treats it. The Inventory page's Status section
+//! Botulism kills in Realistic unless a medbay treats it. The Play page's Status section
 //! shows this button under the illness lines while anything on the player is an illness a medbay
 //! treats: pressable in a medbay, greyed elsewhere with where to go. [E] in a medbay asks the same
 //! (engine/frame_keys.rs). The engine says where the player is (`set_here`, engine/medbay.rs) and

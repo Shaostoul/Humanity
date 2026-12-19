@@ -71,7 +71,7 @@ pub fn show<R>(ui: &mut egui::Ui, theme: &Theme, tint: Tint, title: &str, add: i
 }
 
 /// The section's fill and edge in `tint` around what `add` draws, the full width available, with
-/// no title of its own: for a part that brings its own heading, such as the Inventory page's
+/// no title of its own: for a part that brings its own heading, such as the Play page's
 /// sections, each a fold that opens and closes (`widgets::section_disclosure`) (2026-11-11).
 pub fn frame<R>(ui: &mut egui::Ui, theme: &Theme, tint: Tint, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
     let c = color(theme, tint);

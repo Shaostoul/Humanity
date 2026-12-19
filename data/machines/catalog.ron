@@ -16,7 +16,7 @@
 //              test (crates/humanity-ship/src/machines/catalog.rs `problems`) refuses a piece with
 //              a port, power or a running part, and a machine filed under "Furniture".
 //   items      are NOT here. A mug, a kettle or a hammer lives in storage, in the places tree a
-//              start seeds (data/places/seed.json, the Inventory page), as a row of data/items.csv.
+//              start seeds (data/places/seed.json, the Play page), as a row of data/items.csv.
 //              Placing a type takes the item `<type>_0` from the player's bag
 //              (crates/humanity-ship/src/machines.rs), so a machine or a piece of furniture is
 //              still built from an item; a hand item is simply never set down as a machine.
@@ -599,7 +599,7 @@
             container_type: None,
             model: None,
             screen: Some((
-                source: "inventory",
+                source: "play",
                 px: (1024, 600),
                 face: "front",
                 bezel_m: 0.015,
@@ -2425,7 +2425,7 @@
             container_type: None,
             model: None,
             screen: Some((
-                source: "inventory",
+                source: "play",
                 px: (1280, 720),
                 face: "front",
                 bezel_m: 0.03,
@@ -2437,7 +2437,7 @@
             label: "Wall screen",
             category: "Displays",
             stats: [(kind: "display", value: "1280 x 720 touchscreen", status: "ok")],
-            screen: Some((source: "page:inventory", px: (1280, 720), face: "front", bezel_m: 0.02, brightness: 1.2)),
+            screen: Some((source: "page:play", px: (1280, 720), face: "front", bezel_m: 0.02, brightness: 1.2)),
         ),
         "washer": (
             shape: "box",

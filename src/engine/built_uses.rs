@@ -1,5 +1,5 @@
 //! Built beds and chests in use (2026-09-27): the crosshair prompt, the E
-//! press, and the built chests kept in the Inventory page's places tree. And
+//! press, and the built chests kept in the Play page's places tree. And
 //! the home's own machines that are used the same way (2026-10-04, first-hour
 //! audit F5): the bedroom's bed, whose def `provides: Some("rest")`, sleeps you
 //! as a built bed does (`machine_use`, `use_machine`). And a built fire
@@ -19,7 +19,7 @@ use humanity_systems::construction::{uses, BlueprintRegistry, DoorOpen, Structur
 const REACH_M: f32 = 5.0;
 
 /// Once per frame: keep every built chest in the places tree (so it is a
-/// container on the Inventory page and in every Stash to menu), and set the
+/// container on the Play page and in every Stash to menu), and set the
 /// crosshair prompt for the bed or chest the player is looking at.
 pub(crate) fn frame(state: &mut EngineState) {
     let stores = uses::built_stores(
@@ -438,7 +438,7 @@ pub(crate) fn use_machine_label(data: &humanity_core::hot_reload::data_store::Da
 }
 
 /// The E press on a built structure. A bed: lie down and sleep the night
-/// (`systems::sleep`). A chest: open the Inventory page, where it is a
+/// (`systems::sleep`). A chest: open the Play page, where it is a
 /// container like any other. Returns false when the crosshair prompt is
 /// empty, so the E chain carries on to what comes after.
 pub(crate) fn activate(state: &mut EngineState) -> bool {
@@ -476,7 +476,8 @@ pub(crate) fn activate(state: &mut EngineState) -> bool {
             state.gui_state.shell.pending_notices.push(msg);
         }
         uses::StructureUse::Store => {
-            state.gui_state.go(crate::gui::GuiPage::Inventory, crate::gui::How::Beside);
+            // Play's Storage section: the home's rooms, containers and built chests.
+            state.gui_state.go_play_at("storage", crate::gui::How::Beside);
             // Opening a page mid-walk swallows the key releases: clear held
             // movement in both movers, as the NPC talk card does.
             state.controller.stop_movement();

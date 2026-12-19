@@ -140,7 +140,7 @@ pub struct ActingArea {
     /// player; bridged into the "summon_vehicle" channel.
     pub pending_summon_vehicle: Option<u64>,
     /// Maps -> Inventory jump (unified map slice 2): an asteroid id whose
-    /// mining modal should open when the Inventory page next draws.
+    /// mining modal should open when the Play page next draws.
     pub pending_open_mining_modal: Option<String>,
     /// GUI -> engine: chase-cam this vehicle (entity bits) while it self-drives;
     /// any WASD input or arrival breaks the follow (Stage 3, v0.690).

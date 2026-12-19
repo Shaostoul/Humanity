@@ -53,7 +53,7 @@
 
   /** The pages a go step opens on the website, by the desktop's page id. A page the website has no
       twin of is done in the desktop app, and the step says so. */
-  var WEB_PAGES = { settings: '/settings', library: '/library', apps: '/apps', tasks: '/tasks', maps: '/maps', market: '/market', files: '/files', how_to: '/how-to', inventory: '/inventory', chat: '/chat' };
+  var WEB_PAGES = { settings: '/settings', library: '/library', apps: '/apps', tasks: '/tasks', maps: '/maps', market: '/market', files: '/files', how_to: '/how-to', play: '/play', chat: '/chat' };
 
   var st = {
     categories: [], planned: [], index: [], names: {}, locale: null, bodies: {}, runs: [],

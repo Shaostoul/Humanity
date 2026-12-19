@@ -12,7 +12,7 @@ use crate::gui::GuiState;
 /// the person has entered a world this session, and not while the character picker is open), the
 /// save stamp's hold kept with it (save_load `hold_world` / `run_world`), and the systems ticked by
 /// `dt` while it runs and by no time while it is held: they still take what a page asks of them
-/// (a transfer on the Inventory page), but nothing grows, ages, flies, wears or is eaten. Returns
+/// (a transfer on the Play page), but nothing grows, ages, flies, wears or is eaten. Returns
 /// the time the world moved on by, for the frame's other world clocks (the packs left where the
 /// player fell, engine/death_pack.rs).
 pub(crate) fn tick(runner: &mut SystemRunner, world: &mut hecs::World, data: &DataStore, gui: &mut GuiState, world_loaded: bool, dt: f32) -> f32 {

@@ -13,7 +13,7 @@
 #
 # File format: JSON, one object with a `slots` array (and a `_comment` string the loader ignores).
 #   { "slots": [ { "id": "head", "label": "Head" }, ... ] }
-# The order of the array is the order the Inventory page draws the slots in.
+# The order of the array is the order the Play page draws the slots in.
 #
 # Read by: load_equipment_slots in src/gui/loaders.rs (id and label only), at boot in
 #   src/engine/engine_boot.rs into GuiState.equipment_slots, drawn by the Equipment section of
@@ -57,7 +57,7 @@ example = "grip_r"
 type = "string"
 required = true
 description = """
-The words on the slot's card on the Inventory page. They are English in the data today (the file
+The words on the slot's card on the Play page. They are English in the data today (the file
 predates the words-by-key rule); the body regions that replace it carry en.json keys."""
 constraints = "Plain words, under 20 characters."
 example = "Right hand"

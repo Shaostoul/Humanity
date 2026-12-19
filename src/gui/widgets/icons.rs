@@ -1012,10 +1012,11 @@ pub fn nav_icon(page: crate::gui::GuiPage) -> Option<fn(&egui::Painter, Rect, Co
         // 2026-10-20: the Recovery page became a part of Settings > Account
         // (paint_lifebuoy is pub and stays for it or another page).
         P::Tasks       => paint_checklist,
-        P::Inventory   => paint_box,
+        // 2026-12-19: the Inventory and Quests pages folded into Play (paint_box and paint_compass
+        // are pub and stay for the named icons below).
         P::Maps        => paint_pin,
         P::Market      => paint_bag,
-        // 2026-12-19: the Crafting page became Inventory's Crafting column; paint_hammer stays for
+        // 2026-12-19: the Crafting page became Play's Crafting column; paint_hammer stays for
         // the website's "crafting" icon name below.
         // v0.1147: Civilization variant merged into Humanity (paint_building
         // stays for future use).
@@ -1045,7 +1046,6 @@ pub fn nav_icon(page: crate::gui::GuiPage) -> Option<fn(&egui::Painter, Rect, Co
         P::Cheats   => paint_unlock,
         P::Library  => paint_scroll,
         P::HowTo    => paint_stairs,
-        P::Quests   => paint_compass,
         // None = FPS game mode; the "Play" nav button carries this page and gets
         // the play-triangle glyph.
         P::None     => paint_play,

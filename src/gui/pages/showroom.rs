@@ -44,7 +44,7 @@ use crate::gui::{GuiState, LauncherWhere};
 
 // Wardrobe slots come from data/inventory/equipment_slots.json (v0.942
 // infinite-of-x: was a hardcoded array duplicating that registry). The
-// inventory page and this wardrobe now share the one slot list via
+// Play page and this wardrobe now share the one slot list via
 // gui_state.equipment_slots (id, label), loaded at startup.
 
 /// Sentinel id for the VIRTUAL "server you are connected to right now" row in
@@ -307,7 +307,7 @@ fn draw_picker(ctx: &Context, theme: &Theme, state: &mut GuiState) {
 /// world name (the saves dir holds `offline_home.json` AND `auto_save.json`,
 /// which carry the SAME `WorldSave.name`), newest kept, so a row name is a
 /// usable id.
-fn load_homes(state: &mut GuiState) {
+pub(crate) fn load_homes(state: &mut GuiState) {
     let dir = humanity_systems::persistence::saves_dir();
     // Your own home's save, if it has one (the new-home row offers the choice only while it has
     // none), and the connected server's card asks the server afresh each time the picker opens.

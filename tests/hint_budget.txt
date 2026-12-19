@@ -10,7 +10,7 @@
 8 page host_node
 8 page household
 23 page how_to
-48 page inventory
+47 page inventory
 1 page keymap
 14 page library
 9 page maps

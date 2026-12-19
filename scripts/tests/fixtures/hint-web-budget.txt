@@ -11,11 +11,11 @@
 5 page hi
 38 page home
 3 page identity
-53 page inventory
 21 page library
 18 page maps
 12 page onboarding
 19 page ops
+53 page play
 57 page profile
 20 page recovery
 45 page server-settings

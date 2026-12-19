@@ -4,7 +4,7 @@
 // every need is in the game today plus the engine pieces P1 (joins, `after: AnyOf`), P2 (the
 // tracked quest on the HUD) and P3 (the intake ledger), with the objective kinds those steps
 // name: Drink, Keep and Learn (E1 to E3). Each chain's first quest is OFFERED (`after: None`):
-// it waits on the Quests page under Available, so a new player's HUD is not flooded with seven
+// it waits on Play's Quests section under Available, so a new player's HUD is not flooded with seven
 // chains in the first minutes (design 1.3). The steps left for later rungs, and what each waits
 // for, are listed in the design's section 4.3 note for rung 1.
 //
@@ -19,7 +19,7 @@
 // A number that is the GAME's choice, not a fact about the world, says so where it is shown.
 //
 // Objective kinds (crates/humanity-systems/src/quests/objectives.rs):
-//   View(view: "vitals")              the Inventory page's Status section came on screen
+//   View(view: "vitals")              the Play page's Status section came on screen
 //   Learn(page: "library:<file>")     a Library guide opened (data/library/<file>.md)
 //   Learn(page: "how_to:<id>")        a how-to opened (data/how_to/**/<id>.json)
 //   Drink(item_id, quantity)          drinks the body actually took (FoodSystem)
@@ -51,7 +51,7 @@
         // EFSA itself (its journal refused automated reading on 2026-11-21), so they are not taught.
         description: "Your body loses water all day: about two and a half litres in this game's reckoning, and more in the heat or when you work hard. The US National Academies' figures for adults are about 2.7 litres a day for women and 3.7 for men, from drinks and food together, and about a fifth of it comes from food. Thirst, a dry mouth and darker urine are signs of drying out. Take in a day's water and keep your Hydration up for a whole day.",
         steps: [
-            (description: "See your Hydration: press I, Inventory > Status", objective: View(view: "vitals")),
+            (description: "See your Hydration: press I, Play > Status", objective: View(view: "vitals")),
             (description: "Fill a bottle at a water tank: E, then Fill", objective: Gather(item_id: "water_bottle_0", quantity: 1)),
             (description: "Drink 2 bottles: press I, click one, then Drink", objective: Drink(item_id: Some("water_bottle_0"), quantity: 2)),
             // Counts food's water as well as drinks (the intake ledger, W2): that is the lesson.
@@ -80,7 +80,7 @@
         // (food.rs DAILY_KCAL, 21 CFR 101.9(d)(9)).
         description: "Your body runs on food energy. Food labels use 2,000 kcal a day as a general guide, and your own need may be higher or lower with your age, sex, size and how active you are. Watch your Satiation and eat a day's worth.",
         steps: [
-            (description: "See your Satiation: press I, Inventory > Status", objective: View(view: "vitals")),
+            (description: "See your Satiation: press I, Play > Status", objective: View(view: "vitals")),
             (description: "Read: Nutrition That Keeps You Working (Library)", objective: Learn(page: "library:nutrition_that_keeps_you_working")),
             (description: "Eat 2,000 kcal of food in one day", objective: Keep(reading: "intake.kcal_24h", min: Some(2000.0))),
         ],
@@ -226,7 +226,7 @@
         // told people to nap).
         description: "Adults 18 to 60 need 7 or more hours of sleep a night (7 to 9 from 61 to 64, and 7 to 8 from 65). Your Energy falls while you are awake and comes back while you sleep, so you are tired at bedtime, as everyone is. Below 25, the point at which this game makes you fatigued, you slow down. The game puts that about 17 hours after you wake, because one study found that people kept awake 17 to 19 hours did as badly on some tests as they had at a blood alcohol level of 0.05%, or worse. Sleep in your bed each night and go two days without growing fatigued.",
         steps: [
-            (description: "See your Energy: press I, Inventory > Status", objective: View(view: "vitals")),
+            (description: "See your Energy: press I, Play > Status", objective: View(view: "vitals")),
             (description: "Keep your Energy at 25 or more for 2 days", objective: Keep(reading: "vital.energy", min: Some(25.0), hours: 48.0)),
         ],
         rewards: [],

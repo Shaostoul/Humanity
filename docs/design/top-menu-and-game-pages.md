@@ -12,7 +12,10 @@ options below are no longer open choices but its inputs. **The findings stand:**
 Worlds and Servers pages build on, and section 5 (the Characters relayout, built). The questions in
 section 6 are replaced by navigation.md's section 16, except question 6 (text size on the TV),
 which is BUG-225. **Section 7 (2026-11-11)** is the operator's newer answer for Play: it opens the
-game's hub and never goes into the world by itself.
+game's hub and never goes into the world by itself. **Section 9 (2026-12-19)** is the newest: Play's
+page holds all of Play, and the Characters, Quests, Inventory and Crafting pages folded into it.
+
+Checked against the code 2026-12-19 (src/gui/pages/play.rs, play/layout.rs, data/gui/play.ron).
 
 **Status (2026-11-02):** a plan with options. Sections 4a to 4d are taste decisions for the
 operator: nothing in them is built or decided. Section 5, the Characters page relayout, is decided
@@ -368,7 +371,7 @@ and Servers (the depth) (C1 and D1); and the menu's colours mean one thing each,
 own systems inside the game (A1). Built in rungs: the Characters relayout (done), Servers, Worlds,
 Play's words, the menu, the overview.
 
-## 7. Play as the game's hub (built 2026-11-11)
+## 7. Play as the game's hub (built 2026-11-11; its cards replaced by the pages themselves, section 9)
 
 The operator, 2026-11-11: "Let's turn the play page into the MCP/overview of all the dedicated game
 related pages. Then we can have the dedicated sub-pages of the game. Let's remove clicking play
@@ -397,7 +400,7 @@ panel (`src/gui/pages/play.rs`):
   hub; its Inventory and Crafting pages are its own (the website's Inventory is the real-life
   inventory, with its own red, green and blue sections already).
 
-## 8. Inventory in columns, with Crafting and the fleet (planned 2026-12-19)
+## 8. Inventory in columns, with Crafting and the fleet (rungs 1 to 3 built 2026-12-19; the columns are Play's since section 9)
 
 The operator, 2026-12-18, asked how Play's pages could come down to a few (relayed by the
 orchestrator, verbatim):
@@ -431,7 +434,7 @@ its own rungs), Your home (the home from outside the game; Ship status folded in
 4. **Crafting**: the recipe book (the kinds, the recipes, the chosen recipe opened in place, the
    queue), which today is its own page.
 
-Which section stands in which column, and in what order, is a data file (`data/gui/inventory.ron`,
+Which section stands in which column, and in what order, is a data file (`data/gui/inventory.ron` (renamed `data/gui/play.ron`, section 9),
 editable in Notepad and from the page, like `data/gui/your_home.ron`). A window too narrow for the
 columns side by side (a phone held upright) shows one at a time with the column picker
 (`widgets/one_pane.rs`), as Crafting does with its own columns today.
@@ -456,3 +459,59 @@ columns side by side (a phone held upright) shows one at a time with the column 
    for the ammunition and gear players lose on missions, so lead can run out and players have
    something to bring in. Planned in [ship-homes-and-logistics.md](ship-homes-and-logistics.md),
    the fleet ledger's "Left for later".
+
+## 9. Play holds all of Play (built 2026-12-19)
+
+The operator, 2026-12-19, looking at the Play corner's page (relayed by the orchestrator, verbatim):
+"How about instead of just a menu we actually move all of the data onto the play page? I'm sure
+it'd all fit quite nicely with how much optimizing we're doing. I have such a big TV that I use."
+(65 inches at 2560x1440, about four feet away.) It supersedes section 7's cards and section 8's
+"Play keeps three pages": the page holds what every Play page held, as working sections, not links.
+
+**The page** (`src/gui/pages/play.rs`):
+
+- **The title row**: the page's name, Collapse all, Expand all, Start collapsed, Arrange, and
+  Creative mode where the play mode allows it, with a line saying whether planting and crafting use
+  things up.
+- **The banner**, a magenta tint section: the world Enter the world goes into and who goes in, in
+  words; a button per character saved on this computer (the character, and their home where its
+  name differs), which chooses them for Enter the world; Choose who and where (the full character
+  picker, the Characters page's job); and Enter the world. On a phone it says why there is no world
+  (the hardware-notice rule). The saves are read once a run, not per frame.
+- **The columns**, from `data/gui/play.ron` (Notepad, or Arrange; `play/layout.rs`, which was
+  Inventory's): **You** (status, equipment, pack), **Your home** (`home`: how it stands and what
+  needs you, drawn by `your_home.rs` with the same functions as its page; then storage, the
+  garden, mining, vehicles), **Quests and the fleet** (`quests`: the quest cards, Available,
+  Completed and the chain window; then `fleet`) and **Crafting**. Each column scrolls on its own.
+  A window too narrow for them shows one at a time (`widgets/one_pane.rs`). A column needs at
+  least 420 points (`column_width` in the file): the fleet's table and a quest card need about that
+  much, and at Inventory's old 320 they ran into the next column. So his TV at 2560 shows all four,
+  and a window restored to half a screen shows one with a button for each. Nothing drawn in a column
+  may reach the next (`play_tests.rs`, `nothing_in_a_column_runs_into_the_next_at_his_tv`).
+
+**Opening at a section.** Whatever opened a folded page opens Play at the section it showed
+(`GuiState::go_play_at`, `shell.play_focus`): the I key at Status (the vitals step still finishes
+there), a chest's Store at storage, the Map's asteroid at mining, the Mission page's Get oriented
+at the quests. The column scrolls to the section, and where one column shows, that column is chosen.
+Wall screens, notifications and room actions that showed a folded page show `page:play`.
+
+**Your home keeps its own page.** Its section on Play is the top line, the status band and what
+needs you; a press on a tile or a job, or Your home's full dashboard, opens the page at that part.
+What stays on the page needs the whole width at 2560x1440: the crops machine by machine (25 beds,
+seven across, about 1000 points tall), the power chart and the graphs over time, and the machines'
+controls. In one of four columns about 620 points wide the crops alone would stack several screens
+deep. If the dashboard comes down to what a column holds, it folds in too.
+
+**Gone, with no aliases** (the no-duplicate-pages rule and the names rule): `GuiPage::Inventory`
+and `GuiPage::Quests`, the Characters, Quests and Inventory items of Play's row and realm (the realm's
+Doing group with them), `data/gui/inventory.ron` (renamed: now `data/gui/play.ron`, with the sections
+`home` and `quests` added), the hub's cards (`play::cards`, each page's `hub_summary`), and the
+help topic `inventory` (its words are the `play` topic's). Worlds and Servers stay in Play's row,
+planned (section 4d).
+
+**The website** mirrors it as far as a browser can: `/inventory` became `/play` (`play.html`,
+`play-app.js`), which says the game runs in the desktop app beside a button to the download, over
+the website's own items, equipment and recipe book: tabs on a narrow window, side by side on a wide
+one (1800 pixels or more, his TV), as the desktop's columns stand. The website's Play tab opens it
+(it opened /download before; /download is now an entry of its own outside the rows, so its path
+still names it).

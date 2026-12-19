@@ -3,7 +3,7 @@
 //!
 //! The list is code, not data, because every reading is one match arm reading one field: a
 //! reading in a quest file that is not here could never be met, so the shipped-quest test refuses
-//! one (`shipped_quest_objective_ids_all_resolve`). The words the Quests page shows for each come
+//! one (`shipped_quest_objective_ids_all_resolve`). The words Play's Quests section shows for each come
 //! from data/i18n/en.json by key (`label_key`). The design named a data file of labels
 //! (data/quests/readings.ron); words live in en.json, so the list is only this table.
 //!

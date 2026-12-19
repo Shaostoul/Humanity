@@ -46,9 +46,10 @@ fn shipped_bedroom_screen_walls_name_real_pages_and_overlap_nothing() {
         }
         let placed = home.placements(&std::collections::HashMap::new(), Some(&zones));
         let cells: Vec<_> = placed.iter().filter(|p| home.screen_walls.iter().any(|w| w.pages.iter().any(|pg| w.cell_id(pg) == p.id))).collect();
-        // 8 since 2026-12-19: the Crafting screen went when Crafting folded into Inventory (the east
-        // wall holds Inventory, Quests, Maps, Your home and Homes; the west wall Chat, Tasks and Calendar).
-        assert!(cells.len() >= 8, "{file}: {} cells", cells.len());
+        // 7 since 2026-12-19: the Crafting screen went when Crafting folded into Inventory, then the
+        // Inventory and Quests screens became one Play screen when both folded into Play (the east
+        // wall holds Play, Maps, Your home and Homes; the west wall Chat, Tasks and Calendar).
+        assert!(cells.len() >= 7, "{file}: {} cells", cells.len());
         assert!(placed.iter().any(|p| p.id == "profile_screen_1" && p.room == "room-bedroom"), "{file}: the Profile screen stays");
         for c in &cells {
             let b = bounds(c);

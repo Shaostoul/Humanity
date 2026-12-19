@@ -1,10 +1,10 @@
-//! The Garden data the Inventory page shows: every crop with its card (N-P-K, light, pH, pollination,
+//! The Garden data the Play page shows: every crop with its card (N-P-K, light, pH, pollination,
 //! picking, the air, weeds, the outlook), the pests and row covers per area, weeds, pollination
 //! and the rooms' air (docs/design/sim-frame-cost.md, S1, 2026-10-30).
 //!
 //! lib.rs built it from the ECS world on EVERY world frame (about 15 small allocations, 6 to 8
 //! formats and 20 lookups per crop, five views that each walk every crop: estimated 4 to 9 ms a
-//! frame with the showcase's 1,981 crops), though its only reader is the Inventory page
+//! frame with the showcase's 1,981 crops), though its only reader is the Play page
 //! (gui/pages/inventory.rs). Since 2026-10-30 it is built only on a frame that draws that page: the
 //! main screen's open page (lib.rs, before the main UI runs) or an in-world screen showing it
 //! (engine/screens.rs `frame_surfaces`), and at most once a frame.
@@ -168,13 +168,13 @@ thread_local! {
     static ROWS: RefCell<Rows> = RefCell::new(Rows::default());
 }
 
-/// Build the Garden data for the main screen's Inventory page, unless it was built already this
+/// Build the Garden data for the main screen's Play page, unless it was built already this
 /// frame.
 pub(crate) fn build_for_this_frame(state: &mut EngineState) {
     build_once(state, false);
 }
 
-/// Build the Garden data for a wall screen showing the Inventory page (engine/screens.rs), unless it
+/// Build the Garden data for a wall screen showing the Play page (engine/screens.rs), unless it
 /// was built already this frame; at most an eighth of the crops' rows are built again (`SLICES`).
 pub(crate) fn build_for_wall_screen(state: &mut EngineState) {
     build_once(state, true);

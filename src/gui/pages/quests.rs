@@ -1,6 +1,7 @@
-//! Quests: the SIM quest surface, gameplay only. Live quests from the in-game
-//! QuestSystem (auto-tracked, XP rewards): active with step progress, available
-//! to accept, then completed.
+//! Quests: the SIM quest surface, gameplay only, a section of the Play page since 2026-12-19
+//! (pages/play.rs; it was a page of its own until Play took in every game page). Live quests from
+//! the in-game QuestSystem (auto-tracked, XP rewards): active with step progress, available to
+//! accept, then completed.
 //!
 //! The learn-by-doing chains (`data/onboarding/quests.json`) used to share this
 //! page as a second column; they moved to the Tasks page (operator 2026-08-16:
@@ -15,11 +16,11 @@
 //! "Step 2 of 8" over a meter with a segment per step, the step the player is on as the card's
 //! focus, and its rewards. A click on any quest (under way, available or finished) opens its
 //! chain in a window (`quests/chain_window.rs`): in normal play only what the player has
-//! reached, in Dev every quest and step, the ones not reached yet dimmed. The page uses the
+//! reached, in Dev every quest and step, the ones not reached yet dimmed. The section uses the
 //! width it has: the quests under way in a wide column, Available and Completed beside them,
-//! stacked when the window is narrow.
+//! stacked in a column as narrow as Play's.
 
-use egui::{Frame, RichText, ScrollArea, Stroke};
+use egui::{Frame, RichText, Stroke};
 use crate::gui::GuiState;
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
@@ -28,9 +29,6 @@ use crate::gui::widgets::{with_hint, Hint};
 
 mod chain_window;
 
-/// Widest the content gets: the quests under way and the column beside them. Unclamped, an
-/// ultrawide window would stretch a card into one line of text floating in space.
-const CONTENT_MAX_WIDTH: f32 = 1120.0;
 /// The column of Available and Completed quests beside the ones under way.
 const SIDE_COLUMN_WIDTH: f32 = 340.0;
 /// Narrower than this, the two columns stack.
@@ -48,61 +46,21 @@ const METER_HEIGHT: f32 = 8.0;
 /// The accent stripe down the left of a card under way and of its current step.
 const STRIPE: f32 = 3.0;
 
-/// The Play hub's Quests card (pages/play.rs, 2026-11-11): the first quest under way and its
-/// step, then how many more wait and how many are done, read from what GuiState holds.
-pub(crate) fn hub_summary(state: &GuiState) -> Vec<String> {
-    let done = state.player.quests.iter().filter(|q| q.completed).count();
-    let mut lines = Vec::new();
-    // The HUD's quest first (P2), then how many others are under way.
-    match crate::gui::pages::hud::hud_quest(&state.player.quests) {
-        Some(q) => {
-            let (step, total) = ((q.step_index + 1).min(q.step_total.max(1)).to_string(), q.step_total.max(1).to_string());
-            lines.push(tf("play.hub.quests_now", &[("quest", &q.name), ("step", &step), ("total", &total)]));
-            let more = state.player.quests.iter().filter(|q| !q.completed).count().saturating_sub(1);
-            if more > 0 {
-                lines.push(tf("play.hub.quests_more", &[("count", &more.to_string())]));
-            }
+/// The Quests section on the Play page: its heading, which folds it shut like the inventory's
+/// sections (Play's Collapse all and Expand all reach it), then the quests.
+pub(crate) fn section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_force: Option<bool>) {
+    widgets::tint_section::frame(ui, theme, widgets::tint_section::Tint::Green, |ui| {
+        if widgets::section_disclosure(ui, theme, ("inv_sec", "quests"), t("quests.title"), tree_force) { // i18n-exempt: an id (the layout's section id), not words
+            ui.label(RichText::new(t("quests.subtitle")).size(theme.font_size_small).color(theme.text_secondary()));
+            ui.add_space(theme.spacing_sm);
+            draw_game_quests(ui, theme, state);
         }
-        None => lines.push(t("play.hub.quests_none").to_string()),
-    }
-    if !state.player.quests_available.is_empty() {
-        lines.push(tf("play.hub.quests_available", &[("count", &state.player.quests_available.len().to_string())]));
-    }
-    if done > 0 {
-        lines.push(tf("play.hub.quests_done", &[("count", &done.to_string())]));
-    }
-    lines
+    });
 }
 
-pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    ctx.root_ui(|root| egui::CentralPanel::default()
-        .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-        .show(root, |ui| {
-            ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-                ui.vertical(|ui| {
-                    ui.set_max_width(CONTENT_MAX_WIDTH);
-
-                    // Page title matches the nav button; before v0.1144 the
-                    // page never stated its own name (only section eyebrows).
-                    ui.label(
-                        RichText::new(t("quests.title"))
-                            .size(theme.font_size_title)
-                            .color(theme.text_primary()),
-                    );
-                    // Subtitle replaces the old SIM QUESTS eyebrow (the whole
-                    // page is sim now) and points at where the real-life
-                    // tutorials went.
-                    ui.label(
-                        RichText::new(t("quests.subtitle"))
-                            .size(theme.font_size_small)
-                            .color(theme.text_secondary()),
-                    );
-                    ui.add_space(theme.spacing_md);
-
-                    draw_game_quests(ui, theme, state);
-                });
-            });
-        }));
+/// A quest's chain, in a window over the page (`quests/chain_window.rs`): Play draws it after its
+/// panel, whether its Quests section is in sight or not, while a chain is open.
+pub(crate) fn chain_window(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     chain_window::draw(ctx, theme, state);
 }
 
@@ -198,7 +156,10 @@ fn draw_active(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, open: &mut Op
     } else {
         for q in active {
             ui.scope(|ui| {
-                ui.set_max_width(CARD_MAX_WIDTH);
+                // Never wider than the room there is: egui's set_max_width GROWS a narrower ui, and
+                // in a column of the Play page (2026-12-19) the card ran on under the next column,
+                // widening everything drawn after it in its own.
+                ui.set_max_width(CARD_MAX_WIDTH.min(ui.available_width()));
                 active_card(ui, theme, q, open, track);
             });
         }

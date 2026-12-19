@@ -1,9 +1,20 @@
-// Moved out of web/pages/inventory.html (2026-11-20) so the site's Content-Security-Policy can refuse
-// inline script (docs/PRIORITIES.md item 6b). It runs at the same place in the page as before.
+// The website's Play page (web/pages/play.html, named Inventory until 2026-12-19, when the desktop's
+// Inventory, Crafting and Quests pages folded into its Play page). Moved out of the page's HTML
+// (2026-11-20) so the site's Content-Security-Policy can refuse inline script (docs/PRIORITIES.md
+// item 6b). It runs at the same place in the page as before.
 // ═════════════════════════════════════════════
 // TAB SWITCHING
 // ═════════════════════════════════════════════
 let activeGearTab = 'inventory';
+
+// The banner's height (the desktop app and its download, play.html's #play-banner), so the parts
+// under it fill the rest of the window (play.html's --play-banner-h), however its words wrap.
+function sizePlayBanner() {
+  const b = document.getElementById('play-banner');
+  if (b) document.documentElement.style.setProperty('--play-banner-h', b.offsetHeight + 'px');
+}
+window.addEventListener('resize', sizePlayBanner);
+sizePlayBanner();
 
 // The tabs: Inventory, Equipment and Crafting (the game's recipe book, crafting-app.js; its own page
 // /crafting until 2026-12-19, when the desktop's Crafting page became a column of Inventory).

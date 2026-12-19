@@ -18,7 +18,7 @@
 24 src/gui/pages/host_node.rs
 10 src/gui/pages/household.rs
 13 src/gui/pages/hud.rs
-97 src/gui/pages/inventory.rs
+93 src/gui/pages/inventory.rs
 1 src/gui/pages/keymap.rs
 27 src/gui/pages/library.rs
 7 src/gui/pages/maps/body_list.rs

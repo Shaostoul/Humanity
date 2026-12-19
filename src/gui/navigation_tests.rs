@@ -108,8 +108,9 @@ fn every_page_in_the_rows_exists() {
         ("humanity", vec!["mission", "directory", "governance", "laws", "rules", "donate", "roadmap", "devlog"]),
         ("apps", vec!["notes", "calendar", "calculator", "music", "websites"]),
         ("library", vec!["how_to"]),
-        // Crafting folded into Inventory on 2026-12-19 (its Crafting column).
-        ("play", vec!["your_home", "characters", "quests", "inventory"]),
+        // Crafting folded into Inventory on 2026-12-19 (its Crafting column), then Characters, Quests
+        // and Inventory into Play the same day (Play's page holds them; Worlds and Servers are planned).
+        ("play", vec!["your_home"]),
         ("dev", vec!["bugs", "testing", "performance", "planet_tuner", "claude", "journal", "ai"]),
         // Cheats (2026-12-11): its page holds every cheat, so it has no row.
         ("cheats", vec![]),
@@ -174,9 +175,9 @@ fn entry<'a>(v: &'a mut serde_json::Value, id: &str) -> &'a mut serde_json::Valu
 fn a_malformed_row_fails_loudly() {
     type Break = fn(&mut serde_json::Value);
     let cases: &[(&str, Break, &str)] = &[
-        ("a field the file does not know", |v| entry(v, "inventory")["pgae"] = "inventory".into(), "unknown field `pgae`"),
-        ("a word key en.json lacks", |v| entry(v, "inventory")["label"] = "nav.inventry".into(), "the entry `inventory`: its label `nav.inventry` is not a key in data/i18n/en.json"),
-        ("a page that is not a page", |v| entry(v, "inventory")["page"] = "invent".into(), "the entry `inventory`: `invent` is not a desktop page"),
+        ("a field the file does not know", |v| entry(v, "maps")["pgae"] = "maps".into(), "unknown field `pgae`"),
+        ("a word key en.json lacks", |v| entry(v, "maps")["label"] = "nav.mapz".into(), "the entry `maps`: its label `nav.mapz` is not a key in data/i18n/en.json"),
+        ("a page that is not a page", |v| entry(v, "maps")["page"] = "mapz".into(), "the entry `maps`: `mapz` is not a desktop page"),
         ("an id twice", |v| entry(v, "tasks")["id"] = "maps".into(), "the entry `maps` is in the file twice"),
         ("a desktop page twice", |v| entry(v, "tasks")["page"] = "maps".into(), "the desktop page `maps` is another entry's already"),
         ("a website address twice", |v| entry(v, "tasks")["web"] = "/maps".into(), "the website address `/maps` is another entry's already"),
@@ -253,7 +254,7 @@ fn place_of_finds_each_page_in_its_row() {
     let item = |c: usize, id: &str| menu.desktop[c].items.iter().position(|b| b.id == id).unwrap();
     let (dev, play, humanity) = (cat("dev"), cat("play"), cat("humanity"));
     assert_eq!(menu.place_of(GuiPage::Play, ""), Some((play, None)));
-    assert_eq!(menu.place_of(GuiPage::Inventory, ""), Some((play, Some(item(play, "inventory")))));
+    assert_eq!(menu.place_of(GuiPage::YourHome, ""), Some((play, Some(item(play, "your_home")))));
     assert_eq!(menu.place_of(GuiPage::Identity, ""), Some((humanity, Some(item(humanity, "directory")))));
     assert_eq!(menu.place_of(GuiPage::Dev, "claude"), Some((dev, Some(item(dev, "claude")))));
     assert_eq!(menu.place_of(GuiPage::Dev, "dev"), Some((dev, None)));

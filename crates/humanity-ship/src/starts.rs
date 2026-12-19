@@ -118,7 +118,7 @@ pub fn is_start_id(s: &str) -> bool {
     !s.is_empty() && s.len() <= 32 && s.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_')
 }
 
-/// Every start's opening quest, as (start id, quest id), read once per run. The Quests page's
+/// Every start's opening quest, as (start id, quest id), read once per run. Play's Quests section's
 /// Available list asks every frame which quests are some start's opening, so a player is never
 /// offered another start's (2026-10-12: a homestead player was offered the Cabin's "Settling
 /// In", and a Cabin player the homestead's "First Steps").
@@ -385,7 +385,7 @@ pub fn refusal_words(r: HomeRefusal, asked: &Start, held: Option<&HeldHome>, fre
 mod tests {
     use super::*;
 
-    /// EACH START NAMES ITS OWN OPENING, READ ONCE (the Quests page leaves out every other
+    /// EACH START NAMES ITS OWN OPENING, READ ONCE (Play's Quests section leaves out every other
     /// start's, lib.rs's Available list). Seen red 2026-10-12 with `opening_quests` returning an
     /// empty list: "the homestead's opening is listed" failed. The file ships one start since
     /// 2026-12-18, so one opening.

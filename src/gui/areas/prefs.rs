@@ -60,7 +60,7 @@ pub struct PrefsArea {
     /// The theme file (data/gui/theme.ron) is to be written at the frame's end: the Cheats page's
     /// switch (`Theme::cheats_enabled`, 2026-12-11) saves itself, never from inside a page.
     pub pending_theme_save: bool,
-    /// Equipment slots for the inventory page (`data/inventory/equipment_slots.json`).
+    /// Equipment slots for the Play page (`data/inventory/equipment_slots.json`).
     pub equipment_slots: Vec<(String, String)>,
     /// Bug-report severity labels (`data/bugs/taxonomy.json`).
     pub bug_severities: Vec<String>,

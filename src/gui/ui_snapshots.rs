@@ -770,7 +770,7 @@ fn inventory_container_header_click_toggles_open() {
     let run = |ctx: &egui::Context, events: Vec<egui::Event>, state: &mut GuiState, theme: &Theme| {
         let input = egui::RawInput { screen_rect: Some(screen), events, ..Default::default() };
         // The frame's shapes are not what this test reads (its state and egui's memory are).
-        let _ = ctx.run_pass(input, |ctx| crate::gui::pages::inventory::draw(ctx, theme, state));
+        let _ = ctx.run_pass(input, |ctx| crate::gui::pages::play::draw(ctx, theme, state));
     };
 
     // Settle: lay the page out twice so the places section expands + records the
@@ -2767,7 +2767,7 @@ fn snapshot_how_to() {
     });
 }
 
-/// Inventory > The fleet (2026-10-04, pages/fleet_ledger.rs): a player in the shared world
+/// Play > The fleet (2026-10-04, pages/fleet_ledger.rs): a player in the shared world
 /// standing at the mess hall's stores, 4 CR in the red after one meal and two loaves given,
 /// with the give form showing the backpack's bread.
 #[test]
@@ -3743,7 +3743,7 @@ fn chat_box_snapshot(name: &str, width: f32) {
             state.chat.connected_server_url = "https://united-humanity.us".into();
             state.chat.chat_box.open = true;
             state.chat.chat_box.width = width;
-            wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Inventory);
+            wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Play);
         },
         |_, out| {
             let words = humanity_core::i18n::t("chat_box.open_in_chat");
@@ -5240,14 +5240,14 @@ fn snapshot_maps_system_overview() {
 }
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_inventory() {
-    // The operator's screen (2560 x 1440, 2026-12-19): every column side by side.
-    render_page_png("inventory", 2560, 1440, |ctx, theme, state| {
+fn snapshot_play() {
+    // The operator's screen (2560 x 1440, 2026-12-19): the banner over every column side by side.
+    render_page_png("play", 2560, 1440, |ctx, theme, state| {
         // Reset any modal/selection opened by a prior snapshot (shared thread).
         crate::gui::pages::inventory::test_close_garden_edit();
         crate::gui::pages::inventory::test_close_mining_edit();
         crate::gui::pages::inventory::test_clear_placed();
-        crate::gui::pages::inventory::draw(ctx, theme, state);
+        crate::gui::pages::play::draw(ctx, theme, state);
     });
 }
 
@@ -5257,18 +5257,18 @@ fn snapshot_inventory_transfer() {
     // 2600 tall (2026-09-27): the inspect + "Move to" card this snapshot exists
     // to show sits BELOW every place tree, and the Home place grew a Barn, which
     // pushed the card past the old 1700 px canvas. The capture then came out
-    // byte-identical to snapshot_inventory and guarded nothing.
+    // byte-identical to the page's own snapshot (snapshot_play now) and guarded nothing.
     render_page_png("inventory_transfer", 1280, 2600, |ctx, theme, state| {
         crate::gui::pages::inventory::test_close_garden_edit();
         crate::gui::pages::inventory::test_close_mining_edit();
         // Select the first placed item so the inspect + "Move to" transfer card shows.
         crate::gui::pages::inventory::test_select_placed(0);
-        crate::gui::pages::inventory::draw(ctx, theme, state);
+        crate::gui::pages::play::draw(ctx, theme, state);
         crate::gui::pages::inventory::test_clear_placed();
     });
 }
 
-/// The Inventory page's Garden groups themselves (2026-10-31): the snapshots above end before the
+/// The Play page's Garden groups themselves (2026-10-31): the snapshots above end before the
 /// first group. A normal window scrolled into the middle of a big garden (the demo's towers plus
 /// 800 crops in 40 machine groups), so groups and rows of tiles lie above and below the view and
 /// are SKIPPED (gui/widgets/offscreen.rs) on the captured frame, the harness's third. The picture
@@ -5327,7 +5327,7 @@ fn snapshot_inventory_garden() {
 fn snapshot_garden_modal_soil() {
     render_page_png("garden_modal_soil", 900, 980, |ctx, theme, state| {
         crate::gui::pages::inventory::test_open_garden_edit("grow_bed");
-        crate::gui::pages::inventory::draw(ctx, theme, state);
+        crate::gui::pages::play::draw(ctx, theme, state);
     });
 }
 
@@ -5408,7 +5408,7 @@ fn snapshot_inventory_garden_card() {
 fn snapshot_mining_modal() {
     render_page_png("mining_modal", 900, 980, |ctx, theme, state| {
         crate::gui::pages::inventory::test_open_mining_edit("m12");
-        crate::gui::pages::inventory::draw(ctx, theme, state);
+        crate::gui::pages::play::draw(ctx, theme, state);
     });
 }
 
@@ -5439,7 +5439,7 @@ fn snapshot_mining_map() {
 fn snapshot_garden_modal_tower() {
     render_page_png("garden_modal_tower", 900, 980, |ctx, theme, state| {
         crate::gui::pages::inventory::test_open_garden_edit("aeroponic_tower_nutrition");
-        crate::gui::pages::inventory::draw(ctx, theme, state);
+        crate::gui::pages::play::draw(ctx, theme, state);
     });
 }
 
@@ -7097,9 +7097,18 @@ fn snapshot_library_things_phone_entry() {
 // state to show the real feed; the bare macro version rendered an empty page).
 page_snapshot!(snapshot_identity, "identity", identity, 1280, 900);
 page_snapshot!(snapshot_wallet, "wallet", wallet, 1280, 900);
-page_snapshot!(snapshot_quests, "quests", quests, 1280, 900);
+/// The Play page opened at its Quests section (the Quests page folded into Play, 2026-12-19), in a
+/// window too narrow for every column: the Quests column is the one shown.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_quests() {
+    render_page_png("quests", 1280, 900, |ctx, theme, state| {
+        state.shell.play_focus = Some("quests");
+        crate::gui::pages::play::draw(ctx, theme, state);
+    });
+}
 
-/// The shipped quests (data/quests), for the Quests page's snapshots.
+/// The shipped quests (data/quests), for the Play page's Quests section's snapshots.
 fn shipped_quests() -> humanity_systems::quests::QuestRegistry {
     humanity_systems::quests::QuestRegistry::from_ron_dir(std::path::Path::new("data/quests"))
 }
@@ -7151,7 +7160,7 @@ fn after_the_habitat(reg: &humanity_systems::quests::QuestRegistry) -> humanity_
     }
 }
 
-/// The Quests page after the habitat (2026-10-30): its four branches under way side by side,
+/// Play's Quests section after the habitat (2026-10-30): its four branches under way side by side,
 /// the finished quests in the column beside them.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
@@ -7161,7 +7170,8 @@ fn snapshot_quests_branches() {
     render_page_png("quests_branches", 1280, 900, |ctx, theme, state| {
         state.player.quests = tracker.active_quests.iter().map(|a| snapshot_quest(&reg, &a.quest_id, a.current_step)).collect();
         state.player.quests.extend(tracker.completed_quests.iter().map(|c| GuiQuest::completed(Some(&reg), c)));
-        crate::gui::pages::quests::draw(ctx, theme, state);
+        state.shell.play_focus = Some("quests");
+        crate::gui::pages::play::draw(ctx, theme, state);
     });
 }
 
@@ -7202,7 +7212,8 @@ fn survival_quests_state(state: &mut crate::gui::GuiState) {
 fn snapshot_quests_survival() {
     render_page_png("quests_survival", 1280, 1000, |ctx, theme, state| {
         survival_quests_state(state);
-        crate::gui::pages::quests::draw(ctx, theme, state);
+        state.shell.play_focus = Some("quests");
+        crate::gui::pages::play::draw(ctx, theme, state);
     });
 }
 
@@ -7218,14 +7229,15 @@ fn snapshot_hud_quests() {
     });
 }
 
-/// The chain window open on `focus` over the Quests page, as `reveal` shows it.
+/// The chain window open on `focus` over Play's Quests section, as `reveal` shows it.
 fn quest_chain_png(name: &str, h: u32, tracker: humanity_systems::quests::QuestTracker, focus: &str, reveal: humanity_systems::quests::chain::Reveal) {
     let reg = shipped_quests();
     let view = snapshot_words(|w| humanity_systems::quests::chain::build(&reg, &tracker, focus, reveal, w)).expect("the chain");
     render_page_png(name, 1280, h, |ctx, theme, state| {
         state.player.quest_chain_open = Some(focus.to_string());
         state.player.quest_chain = Some(view.clone());
-        crate::gui::pages::quests::draw(ctx, theme, state);
+        state.shell.play_focus = Some("quests");
+        crate::gui::pages::play::draw(ctx, theme, state);
     });
 }
 
@@ -7881,8 +7893,8 @@ fn snapshot_popup_over_menus() {
     });
 }
 
-/// Play's own page under the menu (navigation rung 2): who and where was played last, and Enter
-/// the world, in the app's restored window.
+/// The Play page under the menu in the app's restored window (1280 x 720): the world banner (where
+/// you go, who goes in, Enter the world) over as many of its columns as fit (2026-12-19).
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_play_page() {

@@ -1,19 +1,19 @@
-//! Inventory: what you carry and wear, your home's storage, the fleet, and the recipe book, in
-//! columns (2026-12-19, docs/design/top-menu-and-game-pages.md section 8). Which section stands in
-//! which column is the layout file's (`data/gui/inventory.ron`, [`layout`]); each section is a
-//! function below `draw` (`status_section`, `places_section` drawn once for You and once for
-//! Your home, and the rest), and the Crafting column is pages/crafting.rs `draw_column` (the
-//! Crafting page folded in).
+//! The inventory's sections on the Play page (2026-12-19, docs/design/top-menu-and-game-pages.md
+//! sections 7 and 8): what you carry and wear, your home's storage, the garden, the mining drones,
+//! the vehicles and the fleet. They were the Play page's columns until that page, Crafting and
+//! Quests folded into Play the same day; which column each stands in is Play's layout file
+//! (`data/gui/play.ron`, pages/play/layout.rs). Each section is a function below [`section`]
+//! (`status_section`, `places_section` drawn once for You and once for Your home, and the rest);
+//! Play calls [`before`] ahead of its panel and [`after`] once it is drawn.
 
-use egui::{Color32, Frame, RichText, CornerRadius, ScrollArea, Stroke, Vec2};
+use egui::{Color32, Frame, RichText, CornerRadius, Stroke, Vec2};
 use crate::gui::{GardenArea, GuiAsteroid, GuiDrone, GuiState};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::widgets::Hint;
-use humanity_core::i18n::{t, t_dyn};
+use humanity_core::i18n::t;
 use std::cell::RefCell;
 
-pub(crate) mod layout;
 
 // Equipment slot definitions are loaded from `data/inventory/equipment_slots.json`
 // into `GuiState.equipment_slots` at startup (see `lib.rs`). The equipped Vec is
@@ -94,24 +94,6 @@ fn manifest_bar(ui: &mut egui::Ui, theme: &Theme, draft: &[(String, u32)], cap: 
         painter.rect_filled(seg, egui::CornerRadius::same(2), palette[i % palette.len()]);
         x += seg_w;
     }
-}
-
-/// The Play hub's Inventory card (pages/play.rs, 2026-11-11): what you carry against what you can
-/// carry, how many things are in your pack, your health once the vitals have synced, and how many
-/// recipes you can make now (the Crafting card's line until Crafting became a column here).
-pub(crate) fn hub_summary(state: &GuiState) -> Vec<String> {
-    use humanity_core::i18n::tf;
-    let things: u32 = state.world.inventory_items.iter().flatten().map(|s| s.quantity).sum();
-    let mut lines = vec![
-        tf("play.hub.inventory_weight", &[("value", &state.world.carry.tile_value())]),
-        tf("play.hub.inventory_things", &[("count", &things.to_string())]),
-    ];
-    if state.world.vitals.satiation_max > 0.0 {
-        let (hp, max) = (format!("{:.0}", state.world.player_health), format!("{:.0}", state.world.player_health_max));
-        lines.push(tf("play.hub.inventory_health", &[("hp", &hp), ("max", &max)]));
-    }
-    lines.extend(super::crafting::ready_line(state));
-    lines
 }
 
 /// One status card: its name and its number on one line, a thin bar under them (2026-11-11: the
@@ -2617,7 +2599,10 @@ pub(crate) fn machine_types_of(home: &humanity_ship::machines::MachineHome, ids:
     out
 }
 
-pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+/// What Play does before it draws the inventory's sections (pages/play.rs): the equipment slots
+/// filled from `data/inventory/equipment_slots.json`, and the asteroid's mining window the Maps
+/// page asked for.
+pub(crate) fn before(state: &mut GuiState) {
     // Populate equipped slots from the loaded
     // `data/inventory/equipment_slots.json` (lazily: guards against the GUI
     // rendering before lib.rs has wired the loaded data into GuiState).
@@ -2628,115 +2613,18 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 .collect();
         }
     });
-
-    // The selected item's inline expand-in-place card records its quick action here
-    // (Eat/Drink/Plant/Equip/Drop); applied to GuiState after the panel closes (the
-    // card only borrows an inventory snapshot, never GuiState mid-render).
-    // Maps page jump (unified map slice 2): open the clicked asteroid's
-    // mining modal as this page draws.
+    // Maps page jump (unified map slice 2): open the clicked asteroid's mining modal as the page
+    // draws.
     if let Some(ast_id) = state.acting.pending_open_mining_modal.take() {
         with_mining_edit(|m| m.open = Some(ast_id));
     }
+}
 
-    // What the sections ask for (the item card's quick actions, the garden's, Summon and Follow,
-    // a short rest, composting), applied to GuiState once the panel is drawn.
-    let mut acts = Acts::default();
-    // ── COLUMNS (2026-12-19, top-menu-and-game-pages.md section 8), the operator's "the inventory
-    //    page could be three or four columns": each section stands in the column the layout file
-    //    names (data/gui/inventory.ron), and each column scrolls on its own. (From 2026-06-08 it
-    //    was one panel in one scroll, after a three-panel split read as stair-stepped: these
-    //    columns are equal and start level.) ──
-    let lay = layout::layout();
-    let shown = lay.shown();
-    // Where the columns do not fit side by side (a phone held upright), one at a time across the
-    // whole width, with a button for each column along the top (widgets/one_pane.rs).
-    let keys: Vec<(&str, &str)> = shown.iter().map(|c| (c.title.as_str(), c.hint.as_str())).collect();
-    let widths = vec![lay.column_width; shown.len()];
-    let one = widgets::one_pane::chosen_keys(ctx, theme, PANES_PAGE, &keys, &widths, 0);
-    ctx.root_ui(|root| egui::CentralPanel::default()
-        .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
-        .show(root, |ui| {
-            ui.label(RichText::new(t("nav.inventory")).size(theme.font_size_title).color(theme.text_primary()));
-            ui.add_space(theme.spacing_xs);
-
-            // Creative / survival fine-tune. The PLAY MODE owns this flag since
-            // task #50: Normal pins it off (survival, no cheats -- the per-frame
-            // bridge in lib.rs enforces it, so no toggle is shown), while
-            // Creative/Dev preset it on but keep this toggle live so resource
-            // consumption can be tested without leaving the mode.
-            if state.prefs.settings.play_mode.allows(crate::config::Capability::FreeResources) {
-                widgets::toggle(ui, theme, "Creative mode", &mut state.player.creative_mode);
-                ui.label(
-                    RichText::new(if state.player.creative_mode {
-                        "Creative: plant + craft freely, nothing consumed."
-                    } else {
-                        "Survival: planting + crafting consume seeds + materials."
-                    })
-                    .size(theme.font_size_small)
-                    .color(theme.text_muted()),
-                );
-            } else {
-                ui.label(
-                    RichText::new(
-                        "Survival (Normal play mode): planting + crafting consume \
-                         seeds + materials. Change the play mode in Settings > Gameplay.",
-                    )
-                    .size(theme.font_size_small)
-                    .color(theme.text_muted()),
-                );
-            }
-            ui.add_space(theme.spacing_sm);
-
-            // Collapse/Expand/Start-collapsed controls (operator 2026-06-08): ONE
-            // control set driving every collapsible SECTION below + their nested
-            // trees. Rendered up top so `tree_force` is set before any section reads
-            // it (the buttons mutate it THIS frame; sections below pick it up).
-            let mut tree_force: Option<bool> = None;
-            // Wrapped: four buttons are wider than a phone held upright.
-            ui.horizontal_wrapped(|ui| {
-                if widgets::Button::secondary(t("inventory.collapse_all")).hint("inventory.collapse_all_hint").show(ui, theme) {
-                    tree_force = Some(false);
-                }
-                if widgets::Button::secondary(t("inventory.expand_all")).hint("inventory.expand_all_hint").show(ui, theme) {
-                    tree_force = Some(true);
-                }
-                // "Start collapsed" as a proper bordered button — the whole area is
-                // clickable; .active() renders the ON state like a pressed button.
-                if widgets::Button::new(t("inventory.start_collapsed"))
-                    .hint("inventory.start_collapsed_hint")
-                    .active(state.homes.trees_start_collapsed)
-                    .show(ui, theme)
-                {
-                    state.homes.trees_start_collapsed = !state.homes.trees_start_collapsed;
-                    tree_force = Some(!state.homes.trees_start_collapsed);
-                }
-                // Arrange: which column each section stands in (layout.rs), the same choices as
-                // data/gui/inventory.ron in Notepad.
-                let open = ui.data(|d| d.get_temp::<bool>(arrange_id())).unwrap_or(false);
-                let words = if open { t("inventory.arrange_done") } else { t("inventory.arrange") };
-                if widgets::Button::secondary(words).hint("inventory.arrange_hint").show(ui, theme) {
-                    ui.data_mut(|d| d.insert_temp(arrange_id(), !open));
-                }
-            });
-            let tree_default_open = !state.homes.trees_start_collapsed;
-            ui.add_space(theme.spacing_sm);
-            if ui.data(|d| d.get_temp::<bool>(arrange_id())).unwrap_or(false) {
-                arrange_panel(ui, theme, &lay);
-                ui.add_space(theme.spacing_sm);
-            }
-            let trees = Trees { force: tree_force, default_open: tree_default_open };
-            match one {
-                Some(i) => column(ui, theme, state, i, shown[i], false, trees, &mut acts),
-                None => {
-                    ui.columns(shown.len(), |cols| {
-                        for (i, (ui, col)) in cols.iter_mut().zip(&shown).enumerate() {
-                            column(ui, theme, state, i, col, true, trees, &mut acts);
-                        }
-                    });
-                }
-            }
-        }));
-
+/// What the sections asked for this frame (the item card's quick actions, the garden's, Summon
+/// and Follow, a short rest, composting), applied to GuiState once Play's panel is drawn (the card
+/// only borrows an inventory snapshot, never GuiState mid-render); then the windows a section opens
+/// (a grow area's, an asteroid's), drawn over the page.
+pub(crate) fn after(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, acts: Acts) {
     // Apply the inline item card's quick action (set under the selected item row,
     // inside the panel) to GuiState now that the panel — and the snapshot-borrowing
     // card closure — are done. Drop clears the slot; Equip fills the first free
@@ -3012,7 +2900,7 @@ mod drone_row_tests {
 /// What the sections asked for this frame, applied once the panel is drawn: the item card and the
 /// garden read snapshots, never GuiState in the middle of drawing.
 #[derive(Default)]
-struct Acts {
+pub(crate) struct Acts {
     item: ItemCardActions,
     garden: GardenActions,
     summon_vehicle: Option<u64>,
@@ -3021,11 +2909,13 @@ struct Acts {
     compost: bool,
 }
 
-/// The page's Collapse all, Expand all and Start collapsed, for every section and tree.
+/// Play's Collapse all, Expand all and Start collapsed, for every section and tree.
 #[derive(Clone, Copy)]
-struct Trees {
-    force: Option<bool>,
-    default_open: bool,
+pub(crate) struct Trees {
+    /// Every section and tree shut (false) or open (true) this frame, when a button asked.
+    pub force: Option<bool>,
+    /// Whether a tree opens unfolded (Start collapsed off).
+    pub default_open: bool,
 }
 
 /// Which side of the place tree a section shows (top-menu-and-game-pages.md section 8).
@@ -3074,53 +2964,10 @@ impl Side {
     }
 }
 
-/// The one-pane picker's memory, for a window too narrow for the columns.
-const PANES_PAGE: &str = "inventory";
-
-/// Whether the Arrange panel is open: kept in egui's memory while the app runs, not saved.
-fn arrange_id() -> egui::Id {
-    egui::Id::unique("inventory_arrange_open")
-}
-
-/// The Arrange panel in a card: the sections and their columns ([`layout::arrange`]); a change is
-/// saved to the layout file at once, and a save that fails says why.
-fn arrange_panel(ui: &mut egui::Ui, theme: &Theme, lay: &layout::Layout) {
-    let err_id = egui::Id::unique("inventory_arrange_error");
-    widgets::card(ui, theme, |ui| {
-        ui.label(RichText::new(t("inventory.arrange_title")).size(theme.font_size_heading).strong().color(theme.text_primary()));
-        if let Some(next) = layout::arrange(ui, theme, lay) {
-            let result = layout::save(&humanity_core::storage::data_dir(), &next);
-            ui.data_mut(|d| match result {
-                Ok(()) => d.remove::<String>(err_id),
-                Err(e) => {
-                    d.insert_temp(err_id, e);
-                }
-            });
-        }
-        if let Some(e) = ui.data(|d| d.get_temp::<String>(err_id)) {
-            widgets::alert(ui, theme, widgets::AlertKind::Error, &humanity_core::i18n::tf("inventory.arrange_failed", &[("why", &e)]));
-        }
-    });
-}
-
-/// One column: its heading (where the columns stand side by side), then its sections, scrolling on
-/// their own.
-#[allow(clippy::too_many_arguments)]
-fn column(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, i: usize, col: &layout::Column, heading: bool, trees: Trees, acts: &mut Acts) {
-    if heading {
-        ui.label(RichText::new(t_dyn(&col.title)).size(theme.font_size_heading).strong().color(theme.text_primary()))
-            .hint_dyn(&col.hint);
-        ui.add_space(theme.spacing_xs);
-    }
-    ScrollArea::vertical().id_salt(("inventory_column", i)).auto_shrink([false, false]).show(ui, |ui| {
-        for s in &col.sections {
-            section(ui, theme, state, s, trees, acts);
-        }
-    });
-}
-
-/// One section by its id in the layout file (layout.rs `SECTIONS`), with the space under it.
-fn section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, id: &str, trees: Trees, acts: &mut Acts) {
+/// One of the inventory's sections by its id in Play's layout file (pages/play/layout.rs
+/// `SECTIONS`), with the space under it. False for an id that is not one of these (Play draws
+/// its own: how the home stands, the quests).
+pub(crate) fn section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, id: &str, trees: Trees, acts: &mut Acts) -> bool {
     let drawn = match id {
         "status" => {
             status_section(ui, theme, state, trees.force, acts);
@@ -3146,6 +2993,7 @@ fn section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, id: &str, tre
             mining_section(ui, theme, state, trees.force);
             true
         }
+        // A vehicles section with no vehicles draws nothing, and no space under it.
         "vehicles" => vehicles_section(ui, theme, state, trees.force, acts),
         "fleet" => {
             fleet_section(ui, theme, state, trees.force);
@@ -3155,13 +3003,13 @@ fn section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, id: &str, tre
             super::crafting::draw_column(ui, theme, state, trees.force);
             true
         }
-        _ => false,
+        _ => return false,
     };
     if drawn {
         ui.add_space(theme.spacing_sm);
     }
+    true
 }
-
 
 /// Status: your body and what you carry, as tiles (health, food, water, energy, air, waste, weight,
 /// volume), the body's temperature, a short rest and composting, effects and care.

@@ -30,7 +30,12 @@
 //! WHAT IT DRAWS FROM: the home's view, `GuiState.homes.home_view`, and its grow areas' tiles,
 //! `GuiState.homes.home_tiles` (humanity_systems::home_view and its `tiles`, built by
 //! engine/home_view.rs from the world on this computer, at most once a second while this page or the
-//! Play hub shows).
+//! Play page shows).
+//!
+//! ON THE PLAY PAGE (2026-12-19): Play's "home" section is this page's top line, status band and
+//! Needs you ([`section`], drawn by the same functions); a click on a tile or a job there opens this
+//! page at that part. The rest stays here because it needs the whole width: the crops machine by
+//! machine, the power chart and the graphs over time, the machines' controls.
 //!
 //! ITS CONTROLS (rung 2, 2026-11-29): in the Machines widget, what each automated machine makes and
 //! keeps, every switch and every thermostat, drawn by the same functions as the walk-up card's
@@ -44,15 +49,16 @@
 //! world does not run on a phone yet (platforms.md A1), and this rung reads the home from the world
 //! running on this device, so a phone has no home to show. The page says so, what works instead
 //! (the desktop app) and what is coming (a server's home, rung 6; your own computer's, rung 9),
-//! the way the Play hub shows the `Capability::World3d` notice. Laid out narrow (a desktop window
+//! the way the Play page's banner shows the `Capability::World3d` notice. Laid out narrow (a desktop window
 //! made small), the grid is one column and the status band two.
 //!
 //! THE WEBSITE: not yet. It mirrors this page in rung 12 (section 7), from the same words, theme
 //! tokens and layout file, once the native page is proven and a server sends the view (docs/PAGES.md
 //! says so); until then no web page has these widgets.
 //!
-//! THE SHIP STATUS PAGE folds into this page's power, water and air later (the operator,
-//! 2026-11-28: "Sure."), not in this rung; those widgets already use its words.
+//! THE SHIP STATUS PAGE folded into this page's power, water and air on 2026-12-19 (the operator,
+//! 2026-11-28: "Sure."): the ship's power, water and air are those widgets' own figures, and the
+//! Ship status page is gone.
 
 use std::collections::HashMap;
 
@@ -483,12 +489,13 @@ fn top_line(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView) {
 }
 
 /// The status band: a tile for each part of the home the layout shows, in its order; a click goes
-/// to that part's widget.
-fn status_band(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, layout: &Layout) {
+/// to that part's widget. True when a tile was clicked.
+fn status_band(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, layout: &Layout) -> bool {
     let shown: Vec<Domain> = layout.widgets.iter().filter(|s| s.show).filter_map(|s| Domain::from_id(&s.id)).filter(|d| present(*d, view, state)).collect();
     if shown.is_empty() {
-        return;
+        return false;
     }
+    let mut asked = false;
     let gap = theme.spacing_sm;
     // Two across at least on a narrow window, so the band stays a glance.
     let min_w = layout.stat_width.min(((ui.available_width() - gap) / 2.0).floor()).max(120.0);
@@ -502,9 +509,11 @@ fn status_band(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, la
         let stat = Stat { icon: layout.icon(d.id()), name: d.title(), headline: headline(d, view, state), words: tile_words(d, view, state), colour: colour(theme, s) };
         if stat_tile::show(ui, theme, ("your_home_stat", d.id()), &stat, ui.available_width(), tile_h, "your_home.stat_hint") {
             jump_to(ui.ctx(), d.id());
+            asked = true;
         }
     });
     ui.add_space(theme.spacing_md);
+    asked
 }
 
 /// A part's one figure on the status band.
@@ -651,9 +660,11 @@ pub fn need_lines(state: &GuiState, view: &HomeView) -> Vec<NeedLine> {
     out
 }
 
-/// "Needs you in the world": the hand jobs, each a line that goes to its widget on a click.
-fn needs(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, layout: &Layout) {
+/// "Needs you in the world": the hand jobs, each a line that goes to its widget on a click. True
+/// when a line was clicked.
+fn needs(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, layout: &Layout) -> bool {
     let lines = need_lines(state, view);
+    let mut asked = false;
     full_card(ui, theme, "needs", Some(Tint::Red), |ui| {
         let (s, words) = if lines.is_empty() { (Standing::Good, t("your_home.needs_none").to_string()) } else { (Standing::Watch, tn("your_home.needs_lines", lines.len() as i64, &[])) };
         heading(ui, theme, layout.icon("needs"), t("your_home.needs"), &words, s);
@@ -680,9 +691,11 @@ fn needs(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, layout: 
             }
             if resp.clicked() {
                 jump_to(ui.ctx(), &l.to);
+                asked = true;
             }
         }
     });
+    asked
 }
 
 /// One hand job in words, its area named as the page names it (`garden::titles`).
@@ -1040,25 +1053,36 @@ fn readable(id: &str) -> String {
     c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
 }
 
-// ── The Play hub's card ─────────────────────────────────────────────────────────────────────
+// ── On the Play page ────────────────────────────────────────────────────────────────────────
 
-/// What the Play hub's Your home card says (pages/play.rs): how the home is, its crops, and how
-/// many hand jobs wait. A phone says it has none to show yet.
-pub fn hub_summary(state: &GuiState) -> Vec<String> {
-    if !device::has(Capability::World3d) {
-        return vec![t("your_home.hub_phone").to_string()];
-    }
-    let Some(view) = state.homes.home_view.as_ref() else {
-        return vec![t("your_home.hub_empty").to_string()];
-    };
-    let mut out = Vec::new();
-    if view.rules == Rules::Held {
-        out.push(t("your_home.hub_held").to_string());
-    }
-    out.push(tf("your_home.hub_crops", &[("crops", &crops_standing(state, view).1)]));
-    let n = view.needs.len() as i64;
-    out.push(if n == 0 { t("your_home.hub_no_needs").to_string() } else { tn("your_home.hub_needs", n, &[]) });
-    out
+/// Play's "home" section (pages/play.rs, 2026-12-19): how the home stands, under a heading that
+/// folds it shut like Play's other sections. The top line, the status band and Needs you, drawn by
+/// this page's own functions, then a button to this page for the rest. True when a tile, a job or
+/// the button asked for this page: a tile's or a job's jump is kept (`jump_to`), so the page opens
+/// scrolled to that part and outlines it.
+pub fn section(ui: &mut Ui, theme: &Theme, state: &GuiState, tree_force: Option<bool>) -> bool {
+    let mut asked = false;
+    tint_section::frame(ui, theme, Tint::Green, |ui| {
+        if !widgets::section_disclosure(ui, theme, ("inv_sec", "home"), t("play.sec_home"), tree_force) { // i18n-exempt: an id (the layout's section id), not words
+            return;
+        }
+        if !device::has(Capability::World3d) {
+            widgets::alert(ui, theme, widgets::AlertKind::Info, t("your_home.phone"));
+            return;
+        }
+        if let Some(view) = state.homes.home_view.as_ref() {
+            let layout = layout::layout();
+            top_line(ui, theme, state, view);
+            ui.add_space(theme.spacing_sm);
+            asked |= status_band(ui, theme, state, view, &layout);
+            asked |= needs(ui, theme, state, view, &layout);
+        } else {
+            ui.label(RichText::new(t("your_home.empty")).size(theme.font_size_body).color(theme.text_secondary()));
+            ui.add_space(theme.spacing_sm);
+        }
+        asked |= widgets::Button::secondary(t("play.home_open")).hint("play.home_open_hint").show(ui, theme);
+    });
+    asked
 }
 
 // pub(crate): the engine's fit test draws the page with its helpers (engine/home_view_tests.rs).

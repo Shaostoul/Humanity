@@ -235,7 +235,8 @@ fn a_rest_on_another_category_previews_its_row_and_leaving_brings_back_the_pages
 }
 
 /// A CLICK IN THE PREVIEW OPENS THAT PAGE: the pointer rests on Play, travels down into the second
-/// row (the preview stays while it is on either row) and clicks Quests.
+/// row (the preview stays while it is on either row) and clicks Your home (Quests until it folded
+/// into Play, 2026-12-19).
 ///
 /// Seen red 2026-11-03 with `in_rows` reading the primary row only: the preview ended while the
 /// pointer was in the second row, so the click landed on Chat's own row: "the click in Play's
@@ -247,12 +248,12 @@ fn a_click_in_the_preview_opens_that_page() {
     let out = r.frame(Vec::new());
     r.move_to(at(&out, &t_dyn(&category(&menu, "play").button.label)));
     let out = r.wait(0.25);
-    let quests = at(&out, t("nav.quests"));
+    let home = at(&out, t("nav.your_home"));
     // Down into the row, slowly enough to cross the leave time if the row did not hold it.
-    r.move_to(egui::pos2(quests.x, r.theme.nav_primary_height + 2.0));
+    r.move_to(egui::pos2(home.x, r.theme.nav_primary_height + 2.0));
     r.wait(0.4);
-    r.click(quests);
-    assert_eq!(r.state.shell.active_page, GuiPage::Quests, "the click in Play's preview opens Quests");
+    r.click(home);
+    assert_eq!(r.state.shell.active_page, GuiPage::YourHome, "the click in Play's preview opens Your home");
 }
 
 /// THE PREVIEW SWITCH OFF MEANS NO PREVIEW: with Settings > Appearance's "Show a category's pages
@@ -278,8 +279,8 @@ fn the_preview_switch_off_means_no_preview() {
 /// clicking play immediately starting the game"). A tap on Play opens Play's page and does not go
 /// in; a press held two seconds, far past rung 2's 800 ms hold, still never goes into the world,
 /// and its release opens Play's page as a tap does; on the hub, Enter the world goes in on a click,
-/// and on Enter while the keyboard is on it; and the hub has a card for each page of Play's row
-/// that opens something, whose button opens that page as a step from the hub.
+/// and on Enter while the keyboard is on it; and the page holds the game itself, its columns (You,
+/// Your home, Quests and the fleet, Crafting; 2026-12-19) rather than a card for each game page.
 ///
 /// Seen red 2026-11-11 with the rung 2 hold put back in `category_button` (a press held 0.8 s
 /// calling `play::enter_world`): "a press held 2 s on Play never goes into the world; left: None,
@@ -334,22 +335,18 @@ fn play_only_opens_its_hub_and_the_hubs_button_enters() {
         }
         assert_eq!(r.state.shell.active_page, GuiPage::None, "Enter the world goes in ({})", if keyboard { "Enter" } else { "a click" });
     }
-    // A card for each page of Play's row, and its button opens that page from the hub.
-    let cards = crate::gui::pages::play::cards(&menu);
-    let names: Vec<&str> = cards.iter().map(|b| t_dyn(&b.label)).collect();
-    for want in ["nav.characters", "nav.quests", "nav.inventory"] {
-        assert!(names.contains(&t(want)), "the hub has a card for {want}: {names:?}");
-    }
+    // The game itself on the page: a heading (or a pane button) for each column, and the You
+    // column's Status section, with nothing entered.
     let mut r = Rows::new(TV);
     r.with_page = true;
     r.state.shell.active_page = GuiPage::Play;
     r.frame(Vec::new());
     let out = r.frame(Vec::new());
-    let open_inventory = humanity_core::i18n::tf("play.hub.open", &[("page", &t("nav.inventory"))]);
-    let button = at(&out, &open_inventory);
-    r.click(button);
-    assert_eq!(r.state.shell.active_page, GuiPage::Inventory, "Open Inventory opens the Inventory page");
-    assert!(!r.state.player.launcher_open_select, "and does not go into the world");
+    for want in ["play.col_you", "play.col_home", "play.col_quests", "play.col_crafting", "inventory.status"] {
+        at(&out, t(want));
+    }
+    assert_eq!(r.state.shell.active_page, GuiPage::Play, "and nothing goes into the world");
+    assert!(!r.state.player.launcher_open_select, "nor opens the character picker");
 }
 
 /// The rows at a Font Size in a window of `px` pixels: the words drawn in each of the two rows,

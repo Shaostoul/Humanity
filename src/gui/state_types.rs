@@ -752,7 +752,7 @@ pub struct GuiAsteroid {
     pub distance: f32,
 }
 
-/// One world vehicle for the Inventory page's Vehicles section (Stage 3, v0.680):
+/// One world vehicle for the Play page's Vehicles section (Stage 3, v0.680):
 /// what it is, where it stands, and whether it is currently driving itself.
 #[cfg(feature = "native")]
 #[derive(Debug, Clone)]

@@ -18,7 +18,7 @@
 //
 // Every step is something the game sees the player do, reported where it really
 // happens:
-//   View(view: "vitals")   the Inventory page's Status section came on screen
+//   View(view: "vitals")   the Play page's Status section came on screen
 //                          (the vitals with their numbers; the HUD's own rows show
 //                          only once a need runs low, so a healthy player has none
 //                          on screen to look at)
@@ -60,7 +60,7 @@
         description: "Your first ten minutes aboard: check on yourself, eat, plant, make a tool, bring in iron and smelt it, build something, then step out of your own front door.",
         steps: [
             (
-                description: "Check your vitals: press I, see Inventory > Status",
+                description: "Check your vitals: press I, see Play > Status",
                 objective: View(view: "vitals"),
             ),
             (
@@ -85,7 +85,7 @@
             (
                 // The drone, or the trading post in the vehicle bay: E at it
                 // opens its card, whose Trade button opens the shop.
-                description: "Get 3 iron ore: Inventory > Mining, or trading post (E)",
+                description: "Get 3 iron ore: Play > Mining, or trading post (E)",
                 objective: Gather(item_id: "iron_ore_0", quantity: 3),
             ),
             (

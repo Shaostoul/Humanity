@@ -42,7 +42,7 @@ const hasWords = (key) => words.has(key) || (words.has(key + '.one') && words.ha
 // Key-shaped literals that are something else, each with its reason.
 const NOT_KEYS = new Map([
   // Keys a test writes wrong on purpose, to see the refusal.
-  ['nav.inventry', 'navigation_tests: a misspelt label key the nav loader must refuse'],
+  ['nav.mapz', 'navigation_tests: a misspelt label key the nav loader must refuse'],
   ['privacy.no_such_key', 'privacy.rs tests: a tier name key the parser must refuse'],
   ['room_types.kitchen.purpose', 'room_types.rs test: a type with no key keeps its file\'s words'],
   ['instrument_packs.instrument.fixture_upright', 'stream_tests: a test instrument\'s words key, never shown'],

@@ -1,5 +1,5 @@
-// INVENTORY'S COLUMNS: which sections stand in which column, left to right, top to bottom
-// (src/gui/pages/inventory/layout.rs; docs/design/top-menu-and-game-pages.md section 8).
+// PLAY'S COLUMNS: which sections stand in which column, left to right, top to bottom
+// (src/gui/pages/play/layout.rs; docs/design/top-menu-and-game-pages.md section 9).
 //
 // Edit this file in Notepad, or with the page's Arrange button: the page reads it again the moment
 // it is saved. A copy the game cannot read is refused (the log says why) and the page keeps what it
@@ -12,23 +12,28 @@
 //                    "status"     your health, food, water, energy, and what you carry;
 //                    "equipment"  what you wear;
 //                    "pack"       your pack (the place list's You);
+//                    "home"       how your home stands: a tile for each of its parts and the jobs
+//                                 that need you in the world (the Your home page has the rest);
 //                    "storage"    your home's rooms, containers and built chests (the rest of
 //                                 the place list);
 //                    "garden"     the grow machines and their crops;
 //                    "mining"     the asteroids and the mining drone;
 //                    "vehicles"   your vehicles in the world;
+//                    "quests"     the quests you are on, their steps, and the ones waiting;
 //                    "fleet"      what the fleet holds, and what you used from it and gave it;
 //                    "crafting"   the recipe book: what you can make, and the queue.
 //                  A section in no column is not shown. A column with no sections is left out.
 //   column_width   the least width of a column, points. A window narrower than all the columns
-//                  together (a phone held upright) shows one column at a time, with a button for
-//                  each along the top.
+//                  together (a phone held upright, or the app's window restored to half a screen)
+//                  shows one column at a time, with a button for each along the top. 420 since
+//                  2026-12-19: the fleet's table and a quest card need about that much, and at 320
+//                  they ran past their column into the next.
 (
     columns: [
-        (title: "inventory.col_you", hint: "inventory.col_you_hint", sections: ["status", "equipment", "pack"]),
-        (title: "inventory.col_home", hint: "inventory.col_home_hint", sections: ["storage", "garden", "mining", "vehicles"]),
-        (title: "inventory.col_fleet", hint: "inventory.col_fleet_hint", sections: ["fleet"]),
-        (title: "inventory.col_crafting", hint: "inventory.col_crafting_hint", sections: ["crafting"]),
+        (title: "play.col_you", hint: "play.col_you_hint", sections: ["status", "equipment", "pack"]),
+        (title: "play.col_home", hint: "play.col_home_hint", sections: ["home", "storage", "garden", "mining", "vehicles"]),
+        (title: "play.col_quests", hint: "play.col_quests_hint", sections: ["quests", "fleet"]),
+        (title: "play.col_crafting", hint: "play.col_crafting_hint", sections: ["crafting"]),
     ],
-    column_width: 320.0,
+    column_width: 420.0,
 )

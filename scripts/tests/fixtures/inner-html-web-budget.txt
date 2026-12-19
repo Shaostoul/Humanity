@@ -31,7 +31,6 @@
 4 web/pages/home-app.js
 1 web/pages/identity-app.js
 2 web/pages/index-app.js
-6 web/pages/inventory-app.js
 3 web/pages/laws-app.js
 6 web/pages/library-app.js
 2 web/pages/maps-app.js
@@ -40,6 +39,7 @@
 2 web/pages/onboarding-app.js
 1 web/pages/ops-admin-map.js
 1 web/pages/ops-app.js
+6 web/pages/play-app.js
 1 web/pages/privacy-app.js
 5 web/pages/profile-app.js
 5 web/pages/recovery-app.js

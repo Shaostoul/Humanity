@@ -1,0 +1,196 @@
+//! The Play page holding all of Play (2026-12-19, the operator: "How about instead of just a menu
+//! we actually move all of the data onto the play page?"), drawn headless: the banner and every
+//! column's sections at his TV, a section opened from elsewhere showing its column where only one
+//! fits, a character chosen in the banner becoming what Enter the world goes in as, and the home
+//! section's button opening Your home's full dashboard.
+
+use super::*;
+use crate::gui::theme::load_theme;
+
+/// His TV, 2560x1440 (docs/design/top-menu-and-game-pages.md), made tall enough that every
+/// section of every column is in sight at once: egui paints only what is, so on 1440 points a
+/// section below a column's first screen would never be drawn.
+const TV_WHOLE_PAGE: egui::Vec2 = egui::Vec2::new(2560.0, 6000.0);
+/// A phone held upright (a OnePlus 9 Pro), where one column shows at a time.
+const PHONE: egui::Vec2 = egui::Vec2::new(412.0, 915.0);
+
+fn ctx() -> (egui::Context, Theme) {
+    let ctx = crate::gui::headless::context();
+    crate::gui::fonts::install_font_fallbacks(&ctx);
+    let theme = load_theme();
+    theme.apply_to_egui(&ctx);
+    (ctx, theme)
+}
+
+/// One frame of the page on `screen`, with `events`.
+fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, screen: egui::Vec2, events: Vec<egui::Event>) -> egui::FullOutput {
+    let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, screen)), events, ..Default::default() };
+    ctx.run_pass(input, |ctx| draw(ctx, theme, state))
+}
+
+/// Every text drawn this frame, with its rectangle.
+fn texts(out: &egui::FullOutput) -> Vec<(String, egui::Rect)> {
+    fn walk(shape: &egui::Shape, found: &mut Vec<(String, egui::Rect)>) {
+        match shape {
+            egui::Shape::Text(t) => {
+                let words = t.galley.text().trim().to_string();
+                if !words.is_empty() {
+                    found.push((words, t.galley.rect.translate(t.pos.to_vec2())));
+                }
+            }
+            egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, found)),
+            _ => {}
+        }
+    }
+    let mut found = Vec::new();
+    for cs in &out.shapes {
+        walk(&cs.shape, &mut found);
+    }
+    found
+}
+
+fn drawn(out: &egui::FullOutput, words: &str) -> Option<egui::Rect> {
+    texts(out).into_iter().find(|(s, _)| s == words).map(|(_, r)| r)
+}
+
+/// A state whose saves are already read (none), so no frame scans the stand-in saves folder.
+fn state() -> GuiState {
+    let mut state = GuiState::default();
+    state.player.launcher_homes_loaded = true;
+    state
+}
+
+/// THE BANNER AND EVERY SECTION, AT HIS TV: the world Enter the world goes into, its button and the
+/// character picker's, then each column's heading and each section's title (the inventory's, Your
+/// home's, the quests' and the recipe book's), all on the one page.
+///
+/// Seen red 2026-12-19 by leaving `"quests"` out of `section`'s match: "quests.title is drawn".
+#[test]
+fn the_banner_and_every_section_draw_at_his_tv() {
+    let (ctx, theme) = ctx();
+    let mut state = state();
+    let page = state.shell.active_page;
+    frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
+    let out = frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
+    for key in [
+        "play.world", "play.enter", "play.choose", "play.characters_none",
+        "play.col_you", "play.col_home", "play.col_quests",
+        "inventory.status", "inventory.equipment", "play.sec_home", "inventory.storage", "inventory.garden",
+        "inventory.mining", "quests.title", "inventory.fleet", "play.home_open",
+    ] {
+        assert!(drawn(&out, t(key)).is_some(), "{key} is drawn: {:?}", texts(&out).iter().map(|(s, _)| s.as_str()).collect::<Vec<_>>());
+    }
+    // Crafting's column heading and its section's title are the same words: both drawn.
+    assert_eq!(texts(&out).iter().filter(|(s, _)| s == t("play.col_crafting")).count(), 2, "Crafting's heading and its section");
+    // Four columns side by side: You's heading left of Crafting's.
+    let (you, crafting) = (drawn(&out, t("play.col_you")).unwrap(), drawn(&out, t("play.col_crafting")).unwrap());
+    assert!(you.left() < crafting.left() && (you.top() - crafting.top()).abs() < 1.0, "the columns stand side by side: {you:?}, {crafting:?}");
+    assert_eq!(state.shell.active_page, page, "drawing the page goes nowhere");
+}
+
+/// OPENING PLAY AT A SECTION: where one column fits at a time (a phone held upright), Play opened
+/// at the quests (the Mission page's Get oriented, `go_play_at`) shows the column holding them,
+/// not the first.
+///
+/// Seen red 2026-12-19 with the focus taken but not passed to `one_pane::show_pane`: "the quests'
+/// column shows" failed on the You column's Status.
+#[test]
+fn opening_play_at_a_section_shows_its_column_where_one_fits() {
+    let (ctx, theme) = ctx();
+    let mut state = state();
+    frame(&ctx, &theme, &mut state, PHONE, Vec::new());
+    let out = frame(&ctx, &theme, &mut state, PHONE, Vec::new());
+    assert!(drawn(&out, t("inventory.status")).is_some(), "Play opens at the first column: You, Status on top");
+    state.go_play_at("quests", crate::gui::How::From);
+    assert_eq!(state.shell.active_page, GuiPage::Play, "go_play_at opens Play");
+    frame(&ctx, &theme, &mut state, PHONE, Vec::new());
+    let out = frame(&ctx, &theme, &mut state, PHONE, Vec::new());
+    assert!(drawn(&out, t("quests.title")).is_some(), "the quests' column shows");
+    assert!(drawn(&out, t("inventory.status")).is_none(), "and not the You column");
+    assert_eq!(state.shell.play_focus, None, "the focus is used once");
+}
+
+/// A CHARACTER CHOSEN IN THE BANNER is who Enter the world goes in as, in their home: the banner's
+/// line says so, and the pairing is the one the picker preselects.
+///
+/// Seen red 2026-12-19 with `choose` setting the world only: "the line names the character".
+#[test]
+fn a_character_chosen_in_the_banner_is_who_goes_in() {
+    let (ctx, theme) = ctx();
+    let mut state = state();
+    state.player.launcher_homes = vec![
+        crate::gui::LauncherHome { world: "Ridge".into(), character: "Ada".into(), design: "homestead".into(), timestamp: 1 },
+        crate::gui::LauncherHome { world: "Coast".into(), character: "Coast".into(), design: "cabin".into(), timestamp: 2 },
+    ];
+    assert_eq!(next_pairing(&state), t("play.none"), "nothing chosen yet");
+    let page = state.shell.active_page;
+    frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
+    let out = frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
+    let ada = tf("play.character_in", &[("character", &"Ada"), ("home", &"Ridge")]);
+    let chip = drawn(&out, &ada).expect("a chip for Ada in Ridge");
+    assert!(drawn(&out, "Coast").is_some(), "a character named as their home shows the name once");
+    frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, vec![egui::Event::PointerMoved(chip.center())]);
+    frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, vec![egui::Event::PointerButton { pos: chip.center(), button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() }]);
+    frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, vec![egui::Event::PointerButton { pos: chip.center(), button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() }]);
+    assert_eq!((state.player.launcher_last_world.as_str(), state.player.launcher_last_character.as_str()), ("home:Ridge", "Ridge"));
+    assert_eq!(next_pairing(&state), tf("play.next", &[("character", &"Ada"), ("world", &"Ridge")]), "the line names the character");
+    assert_eq!(state.shell.active_page, page, "choosing goes nowhere: Enter the world does");
+}
+
+/// THE HOME SECTION'S BUTTON opens Your home, the full dashboard (the crops machine by machine,
+/// the graphs, the machines' controls), kept as its own page because they need the whole width.
+///
+/// Seen red 2026-12-19 with `your_home::section` dropping the button's press: "left: None, right:
+/// YourHome".
+#[test]
+fn the_home_sections_button_opens_your_home() {
+    let (ctx, theme) = ctx();
+    let mut state = state();
+    frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
+    let out = frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
+    let button = drawn(&out, t("play.home_open")).expect("the button is drawn").center();
+    frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, vec![egui::Event::PointerMoved(button)]);
+    frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, vec![egui::Event::PointerButton { pos: button, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() }]);
+    frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, vec![egui::Event::PointerButton { pos: button, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() }]);
+    assert_eq!(state.shell.active_page, GuiPage::YourHome);
+}
+
+/// NOTHING IN A COLUMN RUNS INTO THE NEXT, AT HIS TV: with a quest under way (its card, its step
+/// count at the card's right edge) and the fleet's ledger under it, every word drawn below the
+/// column headings ends before the next column's heading begins, and the last column's before the
+/// screen's edge.
+///
+/// The fault it holds: the quest card called egui's `set_max_width(760)`, which GROWS a narrower
+/// ui, so in a column about 620 points wide the card ran on under Crafting and the fleet's words
+/// after it wrapped at the card's width (seen in tests/snapshots/play.png, 2026-12-19). Seen red
+/// the same day with that line back: "The ship's fleet supplies everyone aboard: ..." in column 2
+/// ends at 2050, past 1922".
+#[test]
+fn nothing_in_a_column_runs_into_the_next_at_his_tv() {
+    let (ctx, theme) = ctx();
+    let mut state = state();
+    state.player.quests = vec![crate::gui::GuiQuest {
+        id: "first_steps".into(),
+        name: "First Steps".into(),
+        step_index: 1,
+        step_total: 8,
+        step_desc: "Eat something".into(),
+        chain_name: "First Steps".into(),
+        chain_pos: 1,
+        ..Default::default()
+    }];
+    frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
+    let out = frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
+    let mut edges: Vec<f32> = ["play.col_you", "play.col_home", "play.col_quests", "play.col_crafting"]
+        .iter()
+        .map(|k| drawn(&out, t(k)).unwrap_or_else(|| panic!("{k}'s heading is drawn")).left())
+        .collect();
+    let below = drawn(&out, t("play.col_you")).unwrap().bottom();
+    assert!(edges.windows(2).all(|w| w[0] < w[1]), "the four columns stand left to right: {edges:?}");
+    edges.push(TV_WHOLE_PAGE.x);
+    assert!(drawn(&out, &tf("quests.step_count", &[("n", &2), ("total", &8)])).is_some(), "the quest's card is drawn");
+    for (words, r) in texts(&out).into_iter().filter(|(_, r)| r.top() >= below) {
+        let col = edges.iter().rposition(|&x| x <= r.left() + 0.5).unwrap_or(0).min(3);
+        assert!(r.right() <= edges[col + 1] + 0.5, "{words:?} in column {col} ends at {:.0}, past {:.0}", r.right(), edges[col + 1]);
+    }
+}

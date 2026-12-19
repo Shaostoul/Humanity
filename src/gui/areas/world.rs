@@ -127,7 +127,7 @@ pub struct WorldArea {
     /// on the F2 overlay so gravity_curve tuning is visible live.
     pub surface_gravity_now: Option<f32>,
     /// The player's carried load, its limit where they stand and what it does
-    /// to them (BUG-136): the Inventory page's Weight tile and the HUD's
+    /// to them (BUG-136): the Play page's Weight tile and the HUD's
     /// overload line. Published each frame by `engine::carry_load`.
     pub carry: humanity_systems::encumbrance::CarryState,
     /// Current mouse-wheel speed gear shown next to the altitude.
@@ -163,11 +163,11 @@ pub struct WorldArea {
     pub stations_here: std::collections::HashSet<String>,
     pub stations_where: humanity_systems::construction::StationsWhere,
     /// Player vitals (satiation/hydration + active status effects), synced from the
-    /// ECS each frame for the HUD / inventory page to display.
+    /// ECS each frame for the HUD / Play page to display.
     pub vitals: GuiVitals,
     /// The views a quest can ask the player to open (2026-10-04, the
     /// opening's "check your vitals"), as drawn this frame: a page adds one
-    /// through `on_screen` while it shows it ("vitals": the Inventory page's
+    /// through `on_screen` while it shows it ("vitals": the Play page's
     /// Status section with the vitals synced). The frame glue
     /// (engine::quest_hooks) reports each view that came on screen since the
     /// frame before as a quest event, once, and keeps the frame before in

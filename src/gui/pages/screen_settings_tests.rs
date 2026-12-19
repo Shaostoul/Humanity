@@ -14,7 +14,7 @@ fn home() -> MachineHome {
         r#"(
             overrides: {
                 "wall_screen": (shape: "box", size: (1.2, 0.7, 0.05), color: (0.1, 0.1, 0.1), label: "Wall screen",
-                    screen: Some((source: "inventory", px: (1280, 720), face: "front", bezel_m: 0.02, brightness: 1.0))),
+                    screen: Some((source: "play", px: (1280, 720), face: "front", bezel_m: 0.02, brightness: 1.0))),
                 "camera_post": (shape: "box", size: (0.14, 1.7, 0.14), color: (0.2, 0.2, 0.2), camera: Some((0.0, -8.0, 70.0))),
             },
             instances: [
@@ -46,7 +46,7 @@ fn shows_after_save_and_load(home: &MachineHome, id: &str) -> ScreenSource {
 #[test]
 fn the_cogs_choice_changes_the_source_and_survives_a_save_and_load() {
     let mut home = home();
-    assert_eq!(shows_after_save_and_load(&home, "wall_screen_1"), ScreenSource::Page(GuiPage::Inventory), "the def's page to start");
+    assert_eq!(shows_after_save_and_load(&home, "wall_screen_1"), ScreenSource::Page(GuiPage::Play), "the def's page to start");
     assert!(set_show(&mut home, "wall_screen_1", &Show::Page(GuiPage::Tasks)));
     assert!(!set_show(&mut home, "wall_screen_1", &Show::Page(GuiPage::Tasks)), "the same choice again changes nothing");
     assert_eq!(shows_after_save_and_load(&home, "wall_screen_1"), ScreenSource::Page(GuiPage::Tasks));
@@ -62,7 +62,7 @@ fn the_cogs_choice_changes_the_source_and_survives_a_save_and_load() {
 /// screen show the camera post, and a click on "A HumanityOS page" makes it show a page again.
 ///
 /// Seen red 2026-11-06 with the camera radio's click ignored (`if false && camera_radio.clicked()`):
-/// "the camera radio chose the camera post" failed, the source still the def's "inventory".
+/// "the camera radio chose the camera post" failed, the source still the def's "play".
 #[test]
 fn clicking_a_camera_in_the_panel_makes_the_screen_show_it() {
     let theme = load_theme();

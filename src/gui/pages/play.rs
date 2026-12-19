@@ -1,167 +1,286 @@
-//! Play: THE GAME'S HUB (2026-11-11). The operator, that day: "Let's turn the play page into the
-//! MCP/overview of all the dedicated game related pages. Then we can have the dedicated sub-pages
-//! of the game. Let's remove clicking play immediately starting the game. We need to make more use
-//! of the play."
+//! PLAY: THE GAME IN ONE PAGE (2026-12-19, docs/design/top-menu-and-game-pages.md section 9).
 //!
-//! So Play in the top menu only ever opens this page (navigation rung 2's press and hold, which
-//! went straight into the world, is gone: a press of any length opens the hub), and the page is a
-//! master control panel for the game:
+//! WHY. The operator, looking at the Play corner's page that day: "How about instead of just a menu
+//! we actually move all of the data onto the play page? I'm sure it'd all fit quite nicely with how
+//! much optimizing we're doing. I have such a big TV that I use." So Play holds what the game's
+//! pages held, as working panels rather than links to them: the Inventory, Crafting, Quests and
+//! Characters pages folded in here and are gone (CLAUDE.md's no-duplicate-pages rule). It was the
+//! game's hub before that (2026-11-11): the world you would enter, and a card for each game page.
 //!
-//! - THE WORLD YOU WILL ENTER, in a tint section: who and where was played last, in words, and the
-//!   Enter the world button (a click, or Enter while it has the keyboard). It is the one way in
-//!   from here; the title screen's Enter World and the Characters picker's Enter bar are the
-//!   others, each a button a person presses on purpose.
-//! - A CARD FOR EACH OF THE GAME'S PAGES, each a tint section with a live summary of what is in it
-//!   now and a button that opens it. The cards are not a list in this file: they are the Play
-//!   row of data/gui/navigation.json (the same file the top menu draws), every item that opens
-//!   something, in the file's order. A page added to Play's row there gets its card here the same
-//!   day, its summary its own hint until its page writes a `hub_summary`.
+//! - THE BANNER across the top: the world Enter the world goes into and who goes in, the characters
+//!   saved on this computer to choose from (Characters' job), the full character picker (a new
+//!   character, a server, a home, how the character looks: the world's showroom), and Enter the
+//!   world (a click, or Enter while it has the keyboard). Play never goes into the world by itself.
+//! - THE COLUMNS under it, as data/gui/play.ron lays them out ([`layout`]; the Arrange button edits
+//!   the same file): You (status, equipment, the pack), Your home (how it stands, its storage, the
+//!   garden, the mining drones, the vehicles), Quests and the fleet, and Crafting. Each column
+//!   scrolls on its own; a window too narrow for all of them shows one at a time, with a button for
+//!   each along the top (widgets/one_pane.rs).
 //!
-//! A card's page opens as a step FROM the hub (gui/history.rs `How::From`), so Escape on it comes
-//! back here; Characters opens the character picker, as its row item does.
+//! YOUR HOME KEEPS ITS OWN PAGE. Its section here is the home's top line, its status band and the
+//! jobs that need you in the world, drawn by Your home's own functions (`your_home::section`); a
+//! click on a tile or a job opens Your home at that part. The rest of that dashboard (the crops
+//! machine by machine, the power chart and the graphs over time, the machines' controls) needs the
+//! whole width of the operator's 2560-point screen: in one of four columns the crops alone stack
+//! several screens deep.
 //!
-//! COST: a handful of labels and buttons on a page frame the app draws anyway; the summaries read
-//! what GuiState already holds (no file read, no disk scan: Characters counts the saves the
-//! picker last scanned, and says only the last played until it has).
+//! OPENING AT A SECTION. What opened one of the folded pages opens Play at its section instead
+//! (`GuiState::go_play_at`): I and a stored chest at Status, the HUD's quest line and the Mission
+//! page's Get oriented at Quests, an asteroid on the map at Mining. With the columns one at a time,
+//! that section's column is the one shown; side by side, its column scrolls to it.
 //!
-//! The website: no game runs in a browser, so the website's Play opens /download
-//! (data/gui/navigation.json says so) and has no hub to mirror; its Inventory page (with the recipe
-//! book as its Crafting tab since 2026-12-19) stands on its own (docs/design/top-menu-and-game-pages.md,
-//! sections 7 and 8).
+//! COST: the sections read what GuiState holds. The banner's characters come from the saves folder,
+//! read once (the first time Play draws, and again after the character picker has opened, which
+//! reads it itself), never every frame.
+//!
+//! THE WEBSITE: no game runs in a browser. The website's Play page (web/pages/play.html) says so
+//! with the download, and holds the website's own items, equipment and recipe book.
 
-use egui::RichText;
+use egui::{Frame, RichText};
 use humanity_core::i18n::{t, t_dyn, tf};
 
-use crate::gui::navigation::{self, NavButton};
+use crate::gui::pages::{inventory, quests, your_home};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::tint_section::{self, Tint};
 use crate::gui::widgets::{self, Hint};
 use crate::gui::{GuiPage, GuiState};
 
-/// The world section's colour: the Play category's own is purple, so magenta stands for it.
+pub mod layout;
+
+/// The banner's colour: the Play category's own is purple, so magenta stands for it.
 pub const WORLD_TINT: Tint = Tint::Magenta;
-/// The cards' colours, in order, round again after the last: every card in a colour of its own
-/// beside its neighbours, and never the world section's.
-pub const CARD_TINTS: [Tint; 5] = [Tint::Red, Tint::Green, Tint::Blue, Tint::Cyan, Tint::Yellow];
-/// Cards across, at most: three reads at a glance on the operator's TV and on a laptop.
-const MAX_COLUMNS: usize = 3;
+
+/// The one-pane picker's memory, for a window too narrow for the columns.
+const PANES_PAGE: &str = "play";
+
+/// What the page was asked to do this frame, done once its panel is drawn.
+#[derive(Debug, Clone, PartialEq)]
+enum Press {
+    /// Go into the world: with the chosen pairing, or through the character picker (`picker`).
+    Enter { picker: bool },
+    /// Choose the character saved in this home (`LauncherHome::world`) for Enter the world.
+    Choose(String),
+    /// Open the Your home page (a tile, a job or its button in the home section).
+    YourHome,
+}
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    ctx.root_ui(|root| egui::CentralPanel::default().frame(widgets::page_frame(theme)).show(root, |ui| {
-        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            widgets::section_header(ui, theme, t("nav.play"));
-            ui.label(RichText::new(t("play.hub.lead")).size(theme.font_size_small).color(theme.text_muted()));
+    // The characters saved on this computer, read once (the character picker resets the flag each
+    // time it opens and reads the folder itself).
+    if !state.player.launcher_homes_loaded {
+        super::showroom::load_homes(state);
+    }
+    inventory::before(state);
+    let lay = layout::layout();
+    let shown = lay.shown();
+    let focus = state.shell.play_focus.take();
+    // Where the columns do not fit side by side (a phone held upright, a small wall screen), one at
+    // a time across the whole width, with a button for each column along the top.
+    let keys: Vec<(&str, &str)> = shown.iter().map(|c| (c.title.as_str(), c.hint.as_str())).collect();
+    let widths = vec![lay.column_width; shown.len()];
+    if let Some(c) = focus.and_then(|f| lay.column_of(f)) {
+        widgets::one_pane::show_pane(ctx, PANES_PAGE, c);
+    }
+    let one = widgets::one_pane::chosen_keys(ctx, theme, PANES_PAGE, &keys, &widths, 0);
+    let mut acts = inventory::Acts::default();
+    let mut press: Option<Press> = None;
+    ctx.root_ui(|root| egui::CentralPanel::default()
+        .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
+        .show(root, |ui| {
+            let trees = title_row(ui, theme, state);
+            ui.add_space(theme.spacing_xs);
+            banner(ui, theme, state, &mut press);
             ui.add_space(theme.spacing_sm);
-
-            tint_section::show(ui, theme, WORLD_TINT, t("play.hub.world"), |ui| {
-                ui.label(RichText::new(last_played(state)).size(theme.font_size_body).color(theme.text_primary()));
-                ui.add_space(theme.spacing_xs);
-                // A phone has no 3D world yet (Android rung A1): the button's place says why, what
-                // it needs and what works instead (CLAUDE.md's hardware-notice rule).
-                use humanity_core::platform::device::{self, Capability};
-                if device::has(Capability::World3d) {
-                    if widgets::Button::primary(t("play.enter")).hint("play.enter_hint").show(ui, theme) {
-                        enter_world(state, false);
-                    }
-                } else {
-                    widgets::alert(ui, theme, widgets::AlertKind::Info, &t(device::notice_key(Capability::World3d)));
-                }
-            });
-            ui.add_space(theme.spacing_sm);
-
-            let menu = navigation::menu();
-            let cards = cards(&menu);
-            let width = ui.available_width();
-            let across = columns_for(width, theme);
-            let mut open: Option<NavButton> = None;
-            for (row, chunk) in cards.chunks(across).enumerate() {
-                ui.columns(across, |cols| {
-                    for (i, b) in chunk.iter().enumerate() {
-                        let tint = CARD_TINTS[(row * across + i) % CARD_TINTS.len()];
-                        if card(&mut cols[i], theme, state, tint, b) {
-                            open = Some((*b).clone());
-                        }
-                    }
-                });
+            if ui.data(|d| d.get_temp::<bool>(arrange_id())).unwrap_or(false) {
+                arrange_panel(ui, theme, &lay);
                 ui.add_space(theme.spacing_sm);
             }
-            if let Some(b) = open {
-                open_card(state, &b);
+            match one {
+                Some(i) => column(ui, theme, state, i, shown[i], false, trees, focus, &mut acts, &mut press),
+                None => {
+                    ui.columns(shown.len(), |cols| {
+                        for (i, (ui, col)) in cols.iter_mut().zip(&shown).enumerate() {
+                            column(ui, theme, state, i, col, true, trees, focus, &mut acts, &mut press);
+                        }
+                    });
+                }
+            }
+        }));
+    inventory::after(ctx, theme, state, acts);
+    quests::chain_window(ctx, theme, state);
+    match press {
+        Some(Press::Enter { picker }) => enter_world(state, picker),
+        Some(Press::Choose(world)) => choose(state, &world),
+        Some(Press::YourHome) => state.go(GuiPage::YourHome, crate::gui::How::From),
+        None => {}
+    }
+}
+
+/// The page's name, then one control set for every section and tree in the columns (operator
+/// 2026-06-08: Collapse all, Expand all, Start collapsed), Arrange, and Creative mode where the play
+/// mode allows it. Drawn before the columns so a press reaches them this frame.
+fn title_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> inventory::Trees {
+    let mut force: Option<bool> = None;
+    // Wrapped: the buttons are wider than a phone held upright.
+    ui.horizontal_wrapped(|ui| {
+        ui.label(RichText::new(t("nav.play")).size(theme.font_size_title).color(theme.text_primary()));
+        ui.add_space(theme.spacing_md);
+        if widgets::Button::secondary(t("play.collapse_all")).hint("play.collapse_all_hint").show(ui, theme) {
+            force = Some(false);
+        }
+        if widgets::Button::secondary(t("play.expand_all")).hint("play.expand_all_hint").show(ui, theme) {
+            force = Some(true);
+        }
+        // Start collapsed as a bordered button: the whole area is clickable, and .active() draws
+        // the ON state like a pressed button.
+        if widgets::Button::new(t("play.start_collapsed")).hint("play.start_collapsed_hint").active(state.homes.trees_start_collapsed).show(ui, theme) {
+            state.homes.trees_start_collapsed = !state.homes.trees_start_collapsed;
+            force = Some(!state.homes.trees_start_collapsed);
+        }
+        // Arrange: which column each section stands in (layout.rs), the same choices as
+        // data/gui/play.ron in Notepad.
+        let open = ui.data(|d| d.get_temp::<bool>(arrange_id())).unwrap_or(false);
+        let words = if open { t("play.arrange_done") } else { t("play.arrange") };
+        if widgets::Button::secondary(words).hint("play.arrange_hint").show(ui, theme) {
+            ui.data_mut(|d| d.insert_temp(arrange_id(), !open));
+        }
+        // Creative or survival. The PLAY MODE owns this flag (task #50): Normal pins it off (the
+        // per-frame bridge in lib.rs enforces it, so no switch is shown), while Creative and Dev set
+        // it on but keep the switch live, so using things up can be tested without leaving the mode.
+        if state.prefs.settings.play_mode.allows(crate::config::Capability::FreeResources) {
+            ui.add_space(theme.spacing_md);
+            widgets::with_hint(ui, "play.creative_hint", |ui| widgets::toggle(ui, theme, t("play.creative"), &mut state.player.creative_mode));
+        }
+    });
+    let words = if !state.prefs.settings.play_mode.allows(crate::config::Capability::FreeResources) {
+        t("play.survival_normal")
+    } else if state.player.creative_mode {
+        t("play.creative_on")
+    } else {
+        t("play.creative_off")
+    };
+    ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_muted()));
+    inventory::Trees { force, default_open: !state.homes.trees_start_collapsed }
+}
+
+/// The banner: the world Enter the world goes into and who goes in, the characters saved on this
+/// computer, the full character picker, and Enter the world.
+fn banner(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, press: &mut Option<Press>) {
+    use humanity_core::platform::device::{self, Capability};
+    tint_section::show(ui, theme, WORLD_TINT, t("play.world"), |ui| {
+        ui.label(RichText::new(next_pairing(state)).size(theme.font_size_body).color(theme.text_primary()));
+        ui.add_space(theme.spacing_xs);
+        // A phone has no 3D world yet (Android rung A1): the buttons' place says why, what it needs
+        // and what works instead (CLAUDE.md's hardware-notice rule).
+        if !device::has(Capability::World3d) {
+            widgets::alert(ui, theme, widgets::AlertKind::Info, &t(device::notice_key(Capability::World3d)));
+            return;
+        }
+        ui.horizontal_wrapped(|ui| {
+            if widgets::Button::primary(t("play.enter")).hint("play.enter_hint").show(ui, theme) {
+                *press = Some(Press::Enter { picker: false });
+            }
+            ui.add_space(theme.spacing_md);
+            ui.label(RichText::new(t("play.characters")).size(theme.font_size_body).color(theme.text_secondary()));
+            let chosen = state.player.launcher_last_world.strip_prefix("home:");
+            for h in &state.player.launcher_homes {
+                // The character's name, and the home they live in when it is called something else.
+                let name = h.character.trim();
+                let words = if name.is_empty() || name == h.world { h.world.clone() } else { tf("play.character_in", &[("character", &name), ("home", &h.world)]) };
+                if ui.selectable_label(chosen == Some(h.world.as_str()), words).hint("play.character_hint").clicked() {
+                    *press = Some(Press::Choose(h.world.clone()));
+                }
+            }
+            if state.player.launcher_homes_loaded && state.player.launcher_homes.is_empty() {
+                ui.label(RichText::new(t("play.characters_none")).size(theme.font_size_small).color(theme.text_muted()));
+            }
+            if widgets::Button::secondary(t("play.choose")).hint("play.choose_hint").show(ui, theme) {
+                *press = Some(Press::Enter { picker: true });
             }
         });
-    }));
+    });
 }
 
-/// The hub's cards: Play's row in the menu file, each item that opens something (a page, or the
-/// character picker), in the file's order. Worlds and Servers, not built yet, open nothing and
-/// have no card until they do.
-pub fn cards(menu: &navigation::Menu) -> Vec<&NavButton> {
-    menu.desktop
-        .iter()
-        .find(|c| c.button.page == GuiPage::Play)
-        .map(|c| c.items.iter().filter(|b| b.page != GuiPage::None || b.picker()).collect())
-        .unwrap_or_default()
+/// Whether the Arrange panel is open: kept in egui's memory while the app runs, not saved.
+fn arrange_id() -> egui::Id {
+    egui::Id::unique("play_arrange_open")
 }
 
-/// How many cards across fit `width`: each needs room for its summary on a line or two.
-fn columns_for(width: f32, theme: &Theme) -> usize {
-    let min_card = theme.font_size_body * 18.0;
-    ((width / min_card).floor() as usize).clamp(1, MAX_COLUMNS)
-}
-
-/// One card: the page's name as the section's title, its summary, and its Open button. True when
-/// the button was pressed.
-fn card(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, tint: Tint, b: &NavButton) -> bool {
-    let name = t_dyn(&b.label);
-    tint_section::show(ui, theme, tint, name, |ui| {
-        for line in summary(state, b) {
-            ui.label(RichText::new(line).size(theme.font_size_small).color(theme.text_primary()));
+/// The Arrange panel in a card: the sections and their columns ([`layout::arrange`]); a change is
+/// saved to the layout file at once, and a save that fails says why.
+fn arrange_panel(ui: &mut egui::Ui, theme: &Theme, lay: &layout::Layout) {
+    let err_id = egui::Id::unique("play_arrange_error");
+    widgets::card(ui, theme, |ui| {
+        ui.label(RichText::new(t("play.arrange_title")).size(theme.font_size_heading).strong().color(theme.text_primary()));
+        if let Some(next) = layout::arrange(ui, theme, lay) {
+            let result = layout::save(&humanity_core::storage::data_dir(), &next);
+            ui.data_mut(|d| match result {
+                Ok(()) => d.remove::<String>(err_id),
+                Err(e) => {
+                    d.insert_temp(err_id, e);
+                }
+            });
         }
+        if let Some(e) = ui.data(|d| d.get_temp::<String>(err_id)) {
+            widgets::alert(ui, theme, widgets::AlertKind::Error, &tf("play.arrange_failed", &[("why", &e)]));
+        }
+    });
+}
+
+/// One column: its heading (where the columns stand side by side), then its sections, scrolling on
+/// their own; scrolled to the section Play was opened at, when it holds that one.
+#[allow(clippy::too_many_arguments)]
+fn column(
+    ui: &mut egui::Ui,
+    theme: &Theme,
+    state: &mut GuiState,
+    i: usize,
+    col: &layout::Column,
+    heading: bool,
+    trees: inventory::Trees,
+    focus: Option<&str>,
+    acts: &mut inventory::Acts,
+    press: &mut Option<Press>,
+) {
+    if heading {
+        ui.label(RichText::new(t_dyn(&col.title)).size(theme.font_size_heading).strong().color(theme.text_primary())).hint_dyn(&col.hint);
         ui.add_space(theme.spacing_xs);
-        ui.button(tf("play.hub.open", &[("page", &name)])).hint_dyn(&b.hint).clicked()
-    })
+    }
+    egui::ScrollArea::vertical().id_salt(("play_column", i)).auto_shrink([false, false]).show(ui, |ui| {
+        for s in &col.sections {
+            if focus == Some(s.as_str()) {
+                let at = egui::Rect::from_min_size(ui.cursor().min, egui::vec2(ui.available_width(), 1.0));
+                ui.scroll_to_rect(at, Some(egui::Align::Min));
+            }
+            section(ui, theme, state, s, trees, acts, press);
+        }
+    });
 }
 
-/// What a card says: its page's own `hub_summary`, read from what GuiState holds now. A page with
-/// none yet says its row item's hint, so a new card is never empty.
-pub fn summary(state: &GuiState, b: &NavButton) -> Vec<String> {
-    if b.picker() {
-        return characters_summary(state);
-    }
-    match b.page {
-        GuiPage::Quests => crate::gui::pages::quests::hub_summary(state),
-        GuiPage::Inventory => crate::gui::pages::inventory::hub_summary(state),
-        GuiPage::YourHome => crate::gui::pages::your_home::hub_summary(state),
-        _ => vec![t_dyn(&b.hint).to_string()],
+/// One section by its id in the layout file (layout.rs `SECTIONS`): Your home's and the quests here,
+/// the inventory's in pages/inventory.rs.
+fn section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, id: &str, trees: inventory::Trees, acts: &mut inventory::Acts, press: &mut Option<Press>) {
+    match id {
+        "home" => {
+            if your_home::section(ui, theme, state, trees.force) {
+                *press = Some(Press::YourHome);
+            }
+            ui.add_space(theme.spacing_sm);
+        }
+        "quests" => {
+            quests::section(ui, theme, state, trees.force);
+            ui.add_space(theme.spacing_sm);
+        }
+        // The layout file refuses an id no section has (layout.rs `parse`), so this is the rest.
+        _ => {
+            inventory::section(ui, theme, state, id, trees, acts);
+        }
     }
 }
 
-/// The Characters card: who was played last, and how many characters are saved on this computer
-/// once the picker has counted them (it scans the saves each time it opens; the hub never does).
-fn characters_summary(state: &GuiState) -> Vec<String> {
-    let mut lines = Vec::new();
-    let who = state.player.launcher_last_character.as_str();
-    lines.push(if who.is_empty() { t("play.hub.characters_none").to_string() } else { tf("play.hub.characters_last", &[("character", &who)]) });
-    if state.player.launcher_homes_loaded {
-        let n = state.player.launcher_homes.len().to_string();
-        lines.push(tf("play.hub.characters_saved", &[("count", &n)]));
-    }
-    lines.push(t("play.hub.characters_open").to_string());
-    lines
-}
-
-/// Open a card's page, a step from the hub so Escape on it comes back here; Characters opens the
-/// character picker (the world's showroom), as its row item in the top menu does.
-pub fn open_card(state: &mut GuiState, b: &NavButton) {
-    if b.page == GuiPage::None {
-        enter_world(state, b.picker());
-        return;
-    }
-    state.go(b.page, crate::gui::How::From);
-}
-
-/// Who and where was played last, in words: what Enter the world goes into.
-pub fn last_played(state: &GuiState) -> String {
+/// Who Enter the world goes in as and where, in words: the pairing chosen on this page or entered
+/// last.
+pub fn next_pairing(state: &GuiState) -> String {
     let last = state.player.launcher_last_world.as_str();
     let world = if let Some(home) = last.strip_prefix("home:") {
         // "home:" with no name is the fresh homestead, a real pairing (GuiState::record_pairing).
@@ -171,18 +290,36 @@ pub fn last_played(state: &GuiState) -> String {
     } else {
         return t("play.none").to_string();
     };
-    let who = state.player.launcher_last_character.as_str();
+    let who = character_of(state, &state.player.launcher_last_character);
     if who.is_empty() {
-        tf("play.last_no_character", &[("world", &world)])
+        tf("play.next_no_character", &[("world", &world)])
     } else {
-        tf("play.last", &[("character", &who), ("world", &world)])
+        tf("play.next", &[("character", &who), ("world", &world)])
     }
 }
 
-/// Go into the world: with the character and world played last, or through the character picker
-/// when none is recorded or `picker` asks for it (Characters). One function for every way in from
-/// the pages: the hub's Enter the world, its Characters card, and the Characters item of the Play
-/// row. Play itself never calls it (2026-11-11: a press on Play only opens the hub).
+/// The name of the character saved in home `world` (a character is its save until the
+/// character/world split, so the pairing names it by its home); the home's name while the saves
+/// have not been read, or when the save has no character name.
+fn character_of(state: &GuiState, world: &str) -> String {
+    match state.player.launcher_homes.iter().find(|h| h.world == world) {
+        Some(h) if !h.character.trim().is_empty() => h.character.clone(),
+        _ => world.to_string(),
+    }
+}
+
+/// Choose the character saved in home `world` for Enter the world: it goes in as them, in that
+/// home. Remembered the way an Enter is (the picker preselects it next time too), and written to
+/// the settings file when the world is entered.
+fn choose(state: &mut GuiState, world: &str) {
+    state.player.launcher_last_world = format!("home:{world}");
+    state.player.launcher_last_character = world.to_string();
+}
+
+/// Go into the world: with the character and world chosen here or played last, or through the
+/// character picker when none is recorded or `picker` asks for it (the banner's Choose who and
+/// where). One function for every way in from the pages: the banner's two buttons, the Escape
+/// menu's, and the corner's door.
 ///
 /// Entering the world is not a step of the history (docs/design/navigation.md section 11): the
 /// history stays on the page left, so Escape in the world returns to it and Back after that goes
@@ -197,3 +334,7 @@ pub fn enter_world(state: &mut GuiState, picker: bool) {
     }
     state.enter_world();
 }
+
+#[cfg(test)]
+#[path = "play_tests.rs"]
+mod tests;

@@ -384,7 +384,7 @@ fn planting_says_when_it_ripens_in_real_time() {
     assert_eq!(
         notices(&data),
         vec!["Planted lettuce in the grow bed beside you, plot 1 of 2. It ripens in about 45 days of real time. \
-              The home's irrigation keeps it watered. Look after it in Inventory > Garden."
+              The home's irrigation keeps it watered. Look after it in Play > Garden."
             .to_string()]
     );
 }

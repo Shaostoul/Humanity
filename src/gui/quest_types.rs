@@ -1,4 +1,4 @@
-//! The Quests page's value types (moved out of `state_types.rs` 2026-10-30, when a quest card
+//! The Play page's Quests section's value types (moved out of `state_types.rs` 2026-10-30, when a quest card
 //! gained its chain, its id and its rewards for the chain window, and that file was at its size
 //! budget). `pub use quest_types::*` in the parent keeps the `crate::gui::GuiQuest` spelling.
 //!
@@ -110,7 +110,7 @@ impl GuiQuest {
 }
 
 /// A quest the player COULD accept (v0.747.x, ladder rung 4): its `after`
-/// met, not active, not completed. The Quests page's Available section.
+/// met, not active, not completed. The Play page's Quests section's Available section.
 #[derive(Debug, Clone)]
 pub struct GuiAvailableQuest {
     pub id: String,
@@ -126,7 +126,7 @@ mod tests {
     /// A Keep step's card line fills every word it names (2026-11-21): the reading, its value and
     /// unit, the band, and the hours held, with no placeholder left for a person to read.
     /// Seen red 2026-11-21 with the words as rung 1 wrote them, single braces where the word
-    /// source fills double (`i18n::fill`): the GPU snapshot of the Quests page read "{reading} is
+    /// source fills double (`i18n::fill`): the GPU snapshot of Play's Quests section read "{reading} is
     /// {value} {unit} now; keep it at {value} {unit} or more. Held for {held} of {hours} hours.",
     /// and this test: "a placeholder was left: {reading} is {value} {unit} now; keep it at {value}
     /// {unit} or more. Held for {held} of {hours} hours."

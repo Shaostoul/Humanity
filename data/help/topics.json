@@ -173,7 +173,7 @@
       "body": [
         "Stuff is a list of the things you own in real life: what each one is, how many you have and where it is kept. Type a name in the box at the top and press Add; then fill in the rest.",
         "Your things are grouped by where they are kept. The filters show what lasts, what runs out, and what you have lent out. Tap a thing to change it; every change is kept as you make it.",
-        "The list is encrypted with your key and kept on this device only. No server ever sees it. Your character's backpack in the game is a different list: Inventory, under Play."
+        "The list is encrypted with your key and kept on this device only. No server ever sees it. Your character's backpack in the game is a different list, on the Play page."
       ]
     },
     "files": {
@@ -279,40 +279,33 @@
         "The Library is what you read; the How-to page is what you do, step by step."
       ]
     },
-    "inventory": {
-      "title": "Inventory",
-      "body": [
-        "What you have in the game, in columns: you (what you wear and carry, and how much it weighs), your home (its storage, the garden, mining and vehicles), the fleet (what it has, and what you used of it and gave it) and crafting. Pick an item to see its details and what you can do with it.",
-        "Arrange moves a section to another column or hides it; the same choice is written in data/gui/inventory.ron, which Notepad can change. A window too narrow for every column shows one at a time, with a button per column.",
-        "This is the game. The things you own in real life go on the Stuff page."
-      ]
-    },
     "crafting": {
       "title": "Crafting",
       "body": [
-        "Every recipe in the game, in Inventory's Crafting column (the website: Inventory's Crafting tab): what it takes, what it makes and where to make it. Pick a kind, then a recipe to see its details.",
+        "Every recipe in the game, in Play's Crafting column (on the website: Play's Crafting tab): what it takes, what it makes and where to make it. Pick a kind, then a recipe to see its details.",
         "In the desktop app, you can make what you have the parts for: it joins the queue, which shows how far along each item is."
       ]
     },
     "quests": {
       "title": "Quests",
       "body": [
-        "Your quests in the game, step by step: the ones you are on with how far you have got, the ones you can take up, and the ones you finished. Completing a quest earns experience.",
+        "Your quests in the game, step by step, in Play's Quests and the fleet column: the ones you are on with how far you have got, the ones you can take up, and the ones you finished. Completing a quest earns experience. A click on a quest shows its whole chain.",
         "Quests are for the game. Real-life to-dos and the learn-by-doing chains are on the Tasks page."
       ]
     },
     "play": {
       "title": "Play",
       "body": [
-        "Play is the game's home page. It shows the world you will go into, who you played and where, and the <strong>Enter the world</strong> button. Pressing Play in the menu only opens this page: it never starts the game by itself.",
-        "Below are the game's pages: Characters, Quests, Inventory and Crafting, each with what is in it now.",
-        "The 3D world is in the desktop app only."
+        "Play is the game, all on one page. Across the top: the world you will go into and who goes in, the characters saved on this computer (pick one for <strong>Enter the world</strong>), <strong>Choose who and where</strong> for the full character picker, and <strong>Enter the world</strong>. Pressing Play in the menu only opens this page: it never starts the game by itself.",
+        "Below, in columns: <strong>You</strong> (how you are, what you wear and what you carry, and how much it weighs), <strong>Your home</strong> (how it stands and what needs you, then its storage, the garden, mining and vehicles), <strong>Quests and the fleet</strong> (your quests step by step, then what the fleet has and what you used of it and gave it) and <strong>Crafting</strong>. Pick an item to see its details and what you can do with it.",
+        "Arrange moves a section to another column or hides it; the same choice is written in data/gui/play.ron, which Notepad can change. Collapse all, Expand all and Start collapsed open and close every section at once. A window too narrow for every column shows one at a time, with a button per column.",
+        "This is the game. The things you own in real life go on the Stuff page. The 3D world is in the desktop app only; on the website this page keeps your own list of what you carry, keep and wear, and the recipe book."
       ]
     },
     "your-home": {
       "title": "Your home",
       "body": [
-        "Your home in the game, all of it on one page: crops, animals, water, power and its tie to the ship, air, storage and machines, and what needs you in the world. It is also the ship's status: what the ship gives your home and what your home gives back.",
+        "Your home in the game, all of it on one page: crops, animals, water, power and its tie to the ship, air, storage and machines, and what needs you in the world. It is also the ship's status: what the ship gives your home and what your home gives back. The Play page shows how it stands and what needs you; a press there opens this page at that part.",
         "<strong>Power</strong> starts with what your home makes, what it uses and the difference, in large figures. One chart below shows where the power comes from (your own generators, the ship, the battery) and where it goes (your machines, the battery, back to the ship), each band as wide as its share. <strong>Water</strong> shows what comes in, what is used and the tanks, and <strong>Air</strong> shows each reading against the range where it is good.",
         "Each of the three has a graph over time. One choice picks how far back every graph goes, in game time. The graphs fill in while the world runs and start empty each time the app starts.",
         "The <strong>Machines</strong> widget has the controls your home's machines have: what each automatic machine makes and keeps, the switches and the thermostats. Jobs that need hands, such as harvesting, collecting, moving goods or refuelling, need your character in the world.",
@@ -502,10 +495,6 @@
       "identity",
       "recovery-phrase"
     ],
-    "/inventory": [
-      "inventory",
-      "crafting"
-    ],
     "/laws": [
       "laws"
     ],
@@ -542,14 +531,13 @@
       "orgs"
     ],
     "/play": [
-      "play"
+      "play",
+      "crafting",
+      "quests"
     ],
     "/profile": [
       "profile",
       "identity"
-    ],
-    "/quests": [
-      "quests"
     ],
     "/recovery": [
       "recovery-phrase",

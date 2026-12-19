@@ -1,7 +1,7 @@
 // A person playing the survival quests at home, for the soak (`HumanityOS --sim soak --routine
 // survival_week --days 70`; 2026-11-20, docs/design/quest-chains.md rung 1). The daily routine's
 // day (daily.ron: drinks, meals, the night in bed) with the clicks a player makes to play the
-// survival chains of data/quests/survival.ron: Accept each offered chain on the Quests page, look
+// survival chains of data/quests/survival.ron: Accept each offered chain on Play's Quests section, look
 // at the vitals, open the guides and the how-to its steps name, mix the oral rehydration salts,
 // plant, and compost. Every act is the request a page sends, carried by the same bridges
 // (src/engine/sim_routine.rs), so a quest finishes here only if the real systems finish it.
@@ -11,15 +11,15 @@
 //
 // The acts beyond daily.ron's (`what` names what they act on; `day` limits one to one day of the
 // run, 0 the first):
-//   Accept   the Quests page's Accept on quest `what`
-//   View     a view on screen: "vitals" is the Inventory page's Status section
+//   Accept   the Play page's Quests section's Accept on quest `what`
+//   View     a view on screen: "vitals" is the Play page's Status section
 //   Read     opening a guide: "library:<file stem>", or "how_to:<id>" on the How-to page
 //   Craft    the Crafting page's Craft on recipe `what`
 //   Plant    the backpack's Plant on seed `what` (into a grow machine within reach)
 //   PlantTower  the Garden page's "Plant this tower" on tower design `what`: every empty slot
 //            whose seed the backpack holds
-//   Compost  the Inventory page's Compost
-//   Store    the Inventory page's Stash to: every stack of item `what` in the backpack, into the
+//   Compost  the Play page's Compost
+//   Store    the Play page's Stash to: every stack of item `what` in the backpack, into the
 //            home-storage container labelled `into` ("Barn")
 // A count step counts from the moment its quest was accepted, so the views and readings run
 // every day: a quest started later (Keep It starts when Food First ends) still sees one.

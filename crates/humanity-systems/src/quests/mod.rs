@@ -5,7 +5,7 @@
 //! objectives are met, and awards item rewards on completion.
 
 pub mod objectives;
-/// A quest's chain for the Quests page's chain window (2026-10-30).
+/// A quest's chain for the Play page's Quests section's chain window (2026-10-30).
 pub mod chain;
 /// What must be finished before a quest starts (2026-11-20, P1).
 pub mod after;
@@ -2257,16 +2257,16 @@ mod quest_tests {
     }
 
     /// THE IRON STEP SAYS WHERE. It read "Acquire 3 iron ore (mine it with a
-    /// drone, or stock it)": the drone is on the Inventory page, which it never
+    /// drone, or stock it)": the drone is on the Play page, which it never
     /// said, and "stock it" is a Dev-mode button. It now names the two places a
-    /// new player gets ore, and this holds them true: the Inventory page has a
+    /// new player gets ore, and this holds them true: the Play page has a
     /// Mining section, and every shipped home places a trading post. (It was
     /// the first step; since 2026-10-04 it is the fifth of the opening's, and
     /// every step's fit in the HUD's line is held by
     /// engine::crossing_tests::quests_opening::every_step_of_every_shipped_quest_fits_the_hud_line.)
     ///
     /// Red, run on the shipped quest before this: "the first step names the
-    /// Inventory page's Mining section: Acquire 3 iron ore (mine it with a
+    /// Play page's Mining section: Acquire 3 iron ore (mine it with a
     /// drone, or stock it)".
     #[test]
     fn the_iron_step_says_where_to_get_iron_ore() {
@@ -2279,13 +2279,14 @@ mod quest_tests {
             .find(|s| matches!(&s.objective, QuestObjective::Gather { item_id, .. } if item_id == "iron_ore_0"))
             .expect("First Steps gathers iron ore")
             .description;
-        assert!(iron.contains("Inventory > Mining"), "the iron step names the Inventory page's Mining section: {iron}");
+        assert!(iron.contains("Play > Mining"), "the iron step names the Play page's Mining section: {iron}");
         assert!(iron.contains("trading post"), "the iron step names the trading post: {iron}");
         assert!(!iron.contains("stock"), "the iron step points at no Dev-mode button: {iron}");
         // The places it names exist.
-        let inventory = std::fs::read_to_string(root.join("src/gui/pages/inventory.rs")).expect("the Inventory page source");
+        // The inventory's sections are drawn on the Play page since 2026-12-19 (src/gui/pages/inventory.rs).
+        let inventory = std::fs::read_to_string(root.join("src/gui/pages/inventory.rs")).expect("the inventory's sections' source");
         // Its words by key since 2026-11-11 (data/i18n/en.json `inventory.mining`).
-        assert!(inventory.contains("t(\"inventory.mining\"), tree_force"), "the Inventory page has a Mining section");
+        assert!(inventory.contains("t(\"inventory.mining\"), tree_force"), "the Play page has the inventory's Mining section");
         for file in ["home.ron", "home_solo.ron"] {
             let home = crate::grow_machines::load_home(&root.join("data/machines").join(file)).unwrap_or_else(|| panic!("{file} parses"));
             assert!(
@@ -2354,7 +2355,7 @@ mod quest_tests {
 
     /// THE STARTER QUESTS RUN ON. After Toolsmith the HUD's quest line went
     /// blank: Build First Habitat named no prerequisite, so the chaining never
-    /// reached it and a new player had to find it on the Quests page. The data
+    /// reached it and a new player had to find it on Play's Quests section. The data
     /// now says it follows Toolsmith, and the chaining accepts it the moment
     /// Toolsmith is done.
     ///

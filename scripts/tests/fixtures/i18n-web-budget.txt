@@ -50,8 +50,6 @@
 1 web/pages/how-to.html
 28 web/pages/identity-app.js
 7 web/pages/identity.html
-27 web/pages/inventory-app.js
-96 web/pages/inventory.html
 31 web/pages/library-app.js
 8 web/pages/library.html
 55 web/pages/maps-app.js
@@ -60,6 +58,8 @@
 4 web/pages/ops-admin-map.js
 6 web/pages/ops-app.js
 109 web/pages/ops.html
+27 web/pages/play-app.js
+96 web/pages/play.html
 15 web/pages/profile-app.js
 106 web/pages/profile.html
 34 web/pages/recovery-app.js

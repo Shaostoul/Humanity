@@ -92,13 +92,11 @@ test('the row shell.js draws is the file\'s today_row.web, words, icons and lit 
   const entries = byId(NAV);
   const activeOf = NAV.today_row.web_active || {};
   const labelOf = NAV.today_row.web_label || {};
-  // web_icon: the website tab's own icon where it differs (Play is Download there, 2026-11-04).
-  const iconOf = NAV.today_row.web_icon || {};
   const want = NAV.today_row.web.map((g) => ({
     cls: g.class,
     tabs: g.items.map((id) => {
       const e = entries.get(id);
-      return { id, href: e.web, label: words(labelOf[id] || e.label), icon: iconOf[id] || e.icon, active: activeOf[id] || id };
+      return { id, href: e.web, label: words(labelOf[id] || e.label), icon: e.icon, active: activeOf[id] || id };
     }),
   }));
   // A page for each tab, lighting it the way its page does (its script tag's data-active, the key
@@ -236,23 +234,24 @@ test('the bar is a named nav holding an ol, the current page marked, the separat
   for (const k of ['nav.back', 'nav.forward', 'nav.menu_name']) assert.ok(buttons.includes(words(k)), 'a button named ' + words(k));
 });
 
-// The words the path gives a page are the website's (web_label: Play opens /download, so it is
-// Download), except where they are the path's own Home: the own-life category keeps its own word,
-// Life, as on the phone app, so the path never says Home for two places.
-test('the path never says Home for two places, and Play is Download on the website', () => {
+// The words the path gives a page are the website's (web_label), except where they are the path's
+// own Home: the own-life category keeps its own word, Life, as on the phone app, so the path never
+// says Home for two places. Play is Play on the website too since 2026-12-19 (/play: the website's
+// items, equipment and recipe book, beside the download), no longer Download.
+test('the path never says Home for two places, and Play is Play on the website', () => {
   const web = GEN.webNav(NAV_TEXT, fs.readFileSync(GEN.EN_PATH, 'utf8'));
   const cat = (id) => web.tree.find((c) => c.id === id);
   assert.strictEqual(cat('own_life').label, words('nav.own_life'), 'own_life keeps its own word');
   assert.notStrictEqual(cat('own_life').label, words('nav.breadcrumb_home'));
-  assert.strictEqual(cat('play').label, words('nav.download'));
-  assert.strictEqual(cat('play').hint, words('nav.download_hint'), 'with the Download page\'s own hint');
-  assert.strictEqual(cat('play').icon, 'download');
+  assert.strictEqual(cat('play').label, words('nav.play'));
+  assert.strictEqual(cat('play').href, '/play');
 });
 
 // A DESKTOP-ONLY CATEGORY (Cheats, 2026-12-11; the operator: "Let's add a dedicated cheats button
 // between dev and settings"): the game runs on the desktop, so the website's Menu page lists it
 // dimmed with "In the desktop app", opening /download, and no breadcrumb path ever names it (its
-// /download is Play's page here).
+// /download is the Download page here, outside the rows, since the website's Play opened /play
+// on 2026-12-19).
 // Seen red 2026-12-11 with gen-navigation.js still dropping categories without a website address:
 // "Cheats is in the website's tree", undefined.
 test('a desktop-only category is listed dimmed, opens /download, and is never in a path', () => {
@@ -268,7 +267,7 @@ test('a desktop-only category is listed dimmed, opens /download, and is never in
   assert.deepStrictEqual(ids.slice(-3), ['dev', 'cheats', 'settings'], 'between Dev and Settings, as the operator asked');
   const { ctx } = loadShell({ path: '/download', active: 'play', icons: true });
   const roles = Array.from(ctx.hosNav.crumbs('/download', ''), (l) => l.role + ' ' + l.e.id);
-  assert.deepStrictEqual(roles, ['home humanity', 'current play'], '/download is Play\'s page in a path, never Cheats');
+  assert.deepStrictEqual(roles, ['home humanity', 'current download'], '/download is the Download page in a path, never Cheats');
   assert.strictEqual(words('nav.in_desktop_app'), 'In the desktop app');
   const broken = JSON.parse(NAV_TEXT);
   broken.categories.find((c) => c.id === 'cheats').web = '/cheats';

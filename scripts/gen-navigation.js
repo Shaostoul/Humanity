@@ -114,7 +114,6 @@ function webRow(navText, enText, iconsText) {
   const today = (nav.today_row && nav.today_row.web) || [];
   const activeOf = (nav.today_row && nav.today_row.web_active) || {};
   const labelOf = (nav.today_row && nav.today_row.web_label) || {};
-  const iconOf = (nav.today_row && nav.today_row.web_icon) || {};
   const shown = new Set();
   const row = today.map((g) => {
     if (typeof g.class !== 'string' || !g.class.trim()) throw new Error('today\'s website row has a group with no class');
@@ -127,7 +126,7 @@ function webRow(navText, enText, iconsText) {
         if (shown.has(id)) throw new Error('today\'s website row shows `' + id + '` twice');
         shown.add(id);
         const key = labelOf[id] || p.label;
-        return { id, href: p.web, icon: iconOf[id] || p.icon, label: word(en, key), key, active: activeOf[id] || id };
+        return { id, href: p.web, icon: p.icon, label: word(en, key), key, active: activeOf[id] || id };
       }),
     };
   });
@@ -176,7 +175,7 @@ const BAR_KEYS = [
  *    Onboarding), so the path can name them.
  *  - separators, home (the category the H opens), sep (the default separator's id), chapters
  *    (the Menu's chapters after the categories) and words (BAR_KEYS' English).
- * An entry's words are the website's (today_row.web_label and web_icon, as the tab row shows them,
+ * An entry's words are the website's (today_row.web_label, as the tab row shows them,
  * with `<web_label>_hint` where en.json has it), except where those words are the path's own Home
  * (nav.breadcrumb_home): then its own, so the path never says Home for two places.
  */
@@ -185,7 +184,6 @@ function webNav(navText, enText) {
   const en = JSON.parse(enText);
   const today = nav.today_row || {};
   const labelOf = today.web_label || {};
-  const iconOf = today.web_icon || {};
   const homeWords = word(en, 'nav.breadcrumb_home');
   const need = (key, who) => {
     const w = word(en, key);
@@ -202,7 +200,7 @@ function webNav(navText, enText) {
     }
     const who = 'the entry `' + p.id + '`';
     return {
-      id: p.id, href: p.web, icon: iconOf[p.id] || p.icon || '', label: need(key, who), key,
+      id: p.id, href: p.web, icon: p.icon || '', label: need(key, who), key,
       hint: hintKey ? need(hintKey, who) : '', hintKey: hintKey || '',
     };
   };

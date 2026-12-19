@@ -5,7 +5,7 @@
 //! district has no rooms yet), read off the room the HUD's room card names (`hud::room_at`), by the PAGE its action
 //! opens ("medbay"), the way the walk-up stations are found (engine/frame_keys.rs): a label can be
 //! reworded, the page is the action's identity. The answer goes to the food system, which refuses
-//! a treatment asked for anywhere else, and to the Inventory page's button.
+//! a treatment asked for anywhere else, and to the Play page's button.
 
 use crate::engine::state::EngineState;
 

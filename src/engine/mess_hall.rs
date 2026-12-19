@@ -3,7 +3,7 @@
 //! drinking water.
 //!
 //! TAKE A MEAL. In a server's shared world the meal is the server's: the counter asks the
-//! nearest fleet store in reach (`game_interact take_meal`, the same request Inventory > The
+//! nearest fleet store in reach (`game_interact take_meal`, the same request Play > The
 //! fleet sends, `fleet_ledger::take_meal_at_nearest`), the server counts it on the player's
 //! fleet ledger, one a meal time, and its answer is eaten by engine/fleet.rs `on_meal`. While
 //! joined the counter NEVER serves a meal of its own: a meal not on the ledger would be food
@@ -24,7 +24,7 @@
 //!
 //! The card's buttons (gui/pages/hud.rs) only ask (`FleetView::counter_ask`); `frame`, called
 //! each frame from lib.rs beside the trading post's flag, sets the card's flag, carries out the
-//! ask and mirrors the meter for Inventory > The fleet.
+//! ask and mirrors the meter for Play > The fleet.
 
 use std::path::Path;
 
@@ -181,7 +181,7 @@ fn meter(data: &mut DataStore) -> humanity_systems::persistence::ShipMeals {
 }
 
 /// Each frame (lib.rs, beside the trading post's flag): whether the pinned card is a serving
-/// counter, the button its card asked for carried out, and the meter mirrored for Inventory >
+/// counter, the button its card asked for carried out, and the meter mirrored for Play >
 /// The fleet.
 pub(crate) fn frame(state: &mut EngineState) {
     let gs = &mut state.gui_state;

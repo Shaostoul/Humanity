@@ -530,8 +530,8 @@ impl PlacedMachine {
 pub struct ScreenDef {
     /// What the screen shows, as a source string parsed by
     /// `gui::screen_surface::ScreenSource::parse`: a page id from
-    /// `gui::dispatch::page_id` ("inventory", "tasks", "chat", "watch", ...,
-    /// optionally written "page:inventory"), or "watch:<stream id>" for a live
+    /// `gui::dispatch::page_id` ("play", "tasks", "chat", "watch", ...,
+    /// optionally written "page:play"), or "watch:<stream id>" for a live
     /// stream, "camera:<machine instance id>" for an in-game camera,
     /// "video:<path>" for a clip, "web:<url>" for the readable web. An unknown
     /// string logs a warning and shows a notice screen; it never fails the load.
@@ -6174,7 +6174,7 @@ mod screen_size_tests {
     #[test]
     fn a_resized_screen_saves_and_loads_its_size_and_its_body_and_pixels_follow() {
         // The smallest wall screen def RON accepts (every other field is defaulted).
-        let tv: MachineDef = ron::from_str(r#"(shape: "box", size: (1.2, 0.7, 0.05), color: (0.1, 0.1, 0.1), screen: Some((source: "inventory", px: (1280, 720), face: "front", bezel_m: 0.02, brightness: 1.0)))"#).expect("a wall screen def parses");
+        let tv: MachineDef = ron::from_str(r#"(shape: "box", size: (1.2, 0.7, 0.05), color: (0.1, 0.1, 0.1), screen: Some((source: "play", px: (1280, 720), face: "front", bezel_m: 0.02, brightness: 1.0)))"#).expect("a wall screen def parses");
         let mut catalog = BTreeMap::new();
         catalog.insert("wall_screen".to_string(), tv);
         let inst = |id: &str, size: Option<(f32, f32)>| MachineInstance { id: id.into(), machine: "wall_screen".into(), room: "g".into(), offset: (5.0, 1.2, 5.0), rotation: 90.0, zone: "home".into(), screen_source: None, screen_size_m: size };

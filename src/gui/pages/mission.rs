@@ -32,6 +32,9 @@ pub const ACCORD: &str = "humanity-accord";
 enum Press {
     /// Open a page, as a step from here (Escape comes back).
     Go(GuiPage),
+    /// Open the Play page at its Quests section, as a step from here (the Quests page folded into
+    /// Play on 2026-12-19).
+    Quests,
     /// Open a Library page.
     Read(&'static str),
     /// Ask the server for its numbers again.
@@ -52,6 +55,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     });
     match press {
         Some(Press::Go(page)) => state.go(page, How::From),
+        Some(Press::Quests) => state.go_play_at("quests", How::From),
         Some(Press::Read(slug)) => {
             if !super::library::show_doc(state, slug) {
                 log::warn!("Mission: the Library has no {slug:?} document; opening the Library as it is");
@@ -107,7 +111,7 @@ fn body(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, press: &mut Option<P
         ui.add_space(theme.spacing_sm);
         ui.horizontal_wrapped(|ui| {
             if widgets::Button::primary(t("mission.get_oriented")).hint("mission.get_oriented_hint").show(ui, theme) {
-                *press = Some(Press::Go(GuiPage::Quests));
+                *press = Some(Press::Quests);
             }
             if widgets::Button::secondary(t("mission.see_laws")).hint("humanity.see_laws_hint").show(ui, theme) {
                 *press = Some(Press::Go(GuiPage::Laws));
@@ -239,7 +243,7 @@ fn body(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, press: &mut Option<P
     widgets::card_with_header(ui, theme, t("mission.be_part"), |ui| {
         ui.horizontal_wrapped(|ui| {
             if widgets::Button::primary(t("mission.get_oriented")).hint("mission.get_oriented_hint").show(ui, theme) {
-                *press = Some(Press::Go(GuiPage::Quests));
+                *press = Some(Press::Quests);
             }
             if widgets::Button::secondary(t("mission.fund_work")).hint("humanity.fund_work_hint").show(ui, theme) {
                 *press = Some(Press::Go(GuiPage::Donate));

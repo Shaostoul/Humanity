@@ -435,7 +435,8 @@
     // Recovery through trusted people is a part of Settings in the app (2026-10-20).
     else if (p.startsWith('/recovery'))   active = 'settings';
     else if (p.startsWith('/home'))      active = 'home';
-    else if (p.startsWith('/inventory')) active = 'gear';
+    // The website's Play page (was Inventory until 2026-12-19, when the desktop's game pages folded into Play).
+    else if (p.startsWith('/play'))      active = 'play';
     else if (p.startsWith('/onboarding')) active = 'quests';
     else if (p.startsWith('/tasks'))     active = 'tasks';
     else if (p.startsWith('/calendar'))  active = 'calendar';
@@ -1346,7 +1347,7 @@
   var NAV_SOURCE = 'data/gui/navigation.json'; // the file this is written from (tests/page_parity_lint.rs looks for this line)
   var NAV_ROW = [
     { cls: "nav-group-sim", tabs: [
-      { id: "play", href: "/download", icon: "download", label: "Download", key: "nav.download", active: "play" }, // i18n-exempt: en.json's words for its key
+      { id: "play", href: "/play", icon: "games", label: "Play", key: "nav.play", active: "play" }, // i18n-exempt: en.json's words for its key
       { id: "apps", href: "/apps", icon: "apps", label: "Apps", key: "nav.apps", active: "apps" } // i18n-exempt: en.json's words for its key
     ] },
     { cls: "nav-group-red", tabs: [
@@ -1367,7 +1368,6 @@
     { cls: "nav-group-sim", tabs: [
       { id: "onboarding", href: "/onboarding", icon: "compass", label: "Onboarding", key: "nav.onboarding", active: "quests" }, // i18n-exempt: en.json's words for its key
       { id: "tasks", href: "/tasks", icon: "tasklist", label: "Tasks", key: "nav.tasks", active: "tasks" }, // i18n-exempt: en.json's words for its key
-      { id: "inventory", href: "/inventory", icon: "inventory", label: "Inventory", key: "nav.inventory", active: "gear" }, // i18n-exempt: en.json's words for its key
       { id: "maps", href: "/maps", icon: "map", label: "Maps", key: "nav.maps", active: "map" } // i18n-exempt: en.json's words for its key
     ] },
     { cls: "nav-group-blue", tabs: [
@@ -1417,8 +1417,7 @@
     { id: "library", href: "/library", icon: "journal", label: "Library", key: "nav.library", hint: "Everything to read, and the step-by-step how-tos: the Humanity Accord, guides and the dictionary.", hintKey: "nav.library_hint", items: [ // i18n-exempt: en.json's words for its key
       { id: "how_to", href: "/how-to", icon: "steps", label: "How-to", key: "nav.how_to", hint: "Step-by-step how-tos to follow and tick off, for real life and for this app.", hintKey: "nav.how_to_hint" } // i18n-exempt: en.json's words for its key
     ] },
-    { id: "play", href: "/download", icon: "download", label: "Download", key: "nav.download", hint: "Opens the Download page: the HumanityOS app for a computer or an Android phone, where the game and every tool work.", hintKey: "nav.download_hint", items: [ // i18n-exempt: en.json's words for its key
-      { id: "inventory", href: "/inventory", icon: "inventory", label: "Inventory", key: "nav.inventory", hint: "What you have, where it is kept, and what you wear.", hintKey: "nav.inventory_hint" } // i18n-exempt: en.json's words for its key
+    { id: "play", href: "/play", icon: "games", label: "Play", key: "nav.play", hint: "Opens Play, the game in one place: the world you go into and its Enter the world button, your characters, quests, inventory and crafting. It never starts the game by itself.", hintKey: "nav.play_hint", items: [ // i18n-exempt: en.json's words for its key
     ] },
     { id: "dev", href: "/dev", icon: "tool", label: "Dev", key: "nav.dev", hint: "The developer's tools: bugs, testing, performance, and what Claude is doing.", hintKey: "nav.dev_hint", items: [ // i18n-exempt: en.json's words for its key
       { id: "bugs", href: "/bugs", icon: "bug", label: "Bugs", key: "nav.bugs", hint: "Report a problem, and see the problems already reported.", hintKey: "nav.bugs_hint" }, // i18n-exempt: en.json's words for its key
@@ -1434,7 +1433,8 @@
   ];
   var NAV_OUTSIDE = [
     { id: "menu", href: "/menu", icon: "", label: "Menu", key: "nav.menu", hint: "Opens the list of every page, with help for this page and how the buttons show.", hintKey: "nav.menu_hint" }, // i18n-exempt: en.json's words for its key
-    { id: "onboarding", href: "/onboarding", icon: "compass", label: "Onboarding", key: "nav.onboarding", hint: "Getting started by doing: short chains of steps toward clean water, food and power.", hintKey: "nav.onboarding_hint" } // i18n-exempt: en.json's words for its key
+    { id: "onboarding", href: "/onboarding", icon: "compass", label: "Onboarding", key: "nav.onboarding", hint: "Getting started by doing: short chains of steps toward clean water, food and power.", hintKey: "nav.onboarding_hint" }, // i18n-exempt: en.json's words for its key
+    { id: "download", href: "/download", icon: "download", label: "Download", key: "nav.download", hint: "Opens the Download page: the HumanityOS app for a computer or an Android phone, where the game and every tool work.", hintKey: "nav.download_hint" } // i18n-exempt: en.json's words for its key
   ];
   var NAV_CRUMB = { home: "humanity", sep: "middle_dot" };
   var NAV_SEPARATORS = [
@@ -1549,14 +1549,9 @@
         { id: "settings", href: "/settings", icon: "settings", label: "Settings", key: "nav.settings", hint: "Everything you can change about this app, and the settings of a server you are on.", hintKey: "nav.settings_hint" } // i18n-exempt: en.json's words for its key
       ] }
     ] },
-    { id: "play", label: "Play", key: "realm.play", hint: "The game: your characters, the worlds, quests, inventory and crafting. Opens everything in Play.", hintKey: "realm.play_hint", icon: "games", corner: "bottom_left", colour: "--realm-play", groups: [ // i18n-exempt: en.json's words for its key
-      { id: "doing", label: "Doing", key: "realm.group_doing", items: [ // i18n-exempt: en.json's words for its key
-        { id: "inventory", href: "/inventory", icon: "inventory", label: "Inventory", key: "nav.inventory", hint: "What you have, where it is kept, and what you wear.", hintKey: "nav.inventory_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "quests", href: "/download", icon: "compass", label: "Quests", key: "nav.quests", hint: "Quests in the game, step by step.", hintKey: "nav.quests_hint", desktop: true } // i18n-exempt: en.json's words for its key
-      ] },
+    { id: "play", label: "Play", key: "realm.play", hint: "The game, all on Play: the world you go into and your characters, what you carry, your home, quests, the fleet and crafting.", hintKey: "realm.play_hint", icon: "games", corner: "bottom_left", colour: "--realm-play", groups: [ // i18n-exempt: en.json's words for its key
       { id: "start", label: "Start", key: "realm.group_start", items: [ // i18n-exempt: en.json's words for its key
-        { id: "characters", href: "/download", icon: "user", label: "Characters", key: "nav.characters", hint: "Choose who you play and the world you play in.", hintKey: "nav.characters_hint", desktop: true }, // i18n-exempt: en.json's words for its key
-        { id: "play", href: "/download", icon: "download", label: "Download", key: "nav.download", hint: "Opens the Download page: the HumanityOS app for a computer or an Android phone, where the game and every tool work.", hintKey: "nav.download_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "play", href: "/play", icon: "games", label: "Play", key: "nav.play", hint: "Opens Play, the game in one place: the world you go into and its Enter the world button, your characters, quests, inventory and crafting. It never starts the game by itself.", hintKey: "nav.play_hint" }, // i18n-exempt: en.json's words for its key
         { id: "worlds", href: "/download", icon: "globe", label: "Worlds", key: "nav.worlds", hint: "The worlds kept on this computer: carry on with one, or start a new one.", hintKey: "nav.worlds_hint", desktop: true } // i18n-exempt: en.json's words for its key
       ] }
     ] },
@@ -2654,15 +2649,13 @@
       mobileLink('/',          location.host + ' (front door)') +
       mobileLink('/humanity',  'Humanity') +
       mobileLink('/chat',      'Chat') +
-      mobileLink('/download',  'Play (desktop app)') +
+      mobileLink('/play',      'Play') +
       // Apps: HumanityOS's own tools, free programs and real-world help (2026-10-20).
       mobileLink('/apps',      'Apps') +
       mobileLink('/profile',   'Profile') +
       mobileLink('/home',      'Home') +
       mobileLink('/onboarding','Onboarding') +
       mobileLink('/tasks',     'Tasks') +
-      mobileLink('/inventory', 'Inventory') +
-      mobileLink('/crafting',  'Crafting') +
       mobileLink('/maps',      'Maps') +
       mobileLink('/dev',       'Dev') +
       mobileLink('/library',   'Library') +

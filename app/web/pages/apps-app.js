@@ -171,8 +171,7 @@
   const TOOL_PAGES = {
     maps: { href: '/maps', icon: 'map' },
     tasks: { href: '/tasks', icon: 'tasklist' },
-    inventory: { href: '/inventory', icon: 'inventory' },
-    quests: { href: null, icon: 'compass' },
+    play: { href: '/play', icon: 'games' },
     homes: { href: '/home', icon: 'home' },
     library: { href: '/library', icon: 'journal' },
     how_to: { href: '/how-to', icon: 'steps' },

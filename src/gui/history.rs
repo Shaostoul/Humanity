@@ -213,6 +213,14 @@ impl GuiState {
         self.shell.history.settle = true;
     }
 
+    /// Open the Play page at one of its sections (pages/play/layout.rs `SECTIONS`, 2026-12-19): what
+    /// opened one of the pages folded into Play opens it here instead (I and a stored chest at
+    /// "status", the HUD's quest line at "quests", an asteroid on the map at "mining").
+    pub fn go_play_at(&mut self, section: &'static str, how: How) {
+        self.shell.play_focus = Some(section);
+        self.go(GuiPage::Play, how);
+    }
+
     /// Go to a place inside a page (a Settings section from its sidebar or a link to it).
     pub fn go_to(&mut self, place: Place, how: How) {
         self.note_page_left();

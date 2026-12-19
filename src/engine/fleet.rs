@@ -1,4 +1,4 @@
-//! The fleet ledger's engine half (2026-10-04): the server's answers into the Inventory page's
+//! The fleet ledger's engine half (2026-10-04): the server's answers into the Play page's
 //! fleet panel, a give's items out of the backpack, a meal eaten, and the home's reactor power
 //! reported while the player is in the shared world. The panel and its words are
 //! gui/pages/fleet_ledger.rs; the server's side is relay/handlers/fleet_ledger.rs.
@@ -38,7 +38,7 @@
 //!
 //! A MEAL. The server's answer to `take_meal` names the good a meal is (`meal_item`, a Basic
 //! Ration); the game puts one in the backpack and eats it at once (the Eat button's path), so a
-//! meal charged to the ledger is a meal eaten. It is asked for from Inventory > The fleet or at
+//! meal charged to the ledger is a meal eaten. It is asked for from Play > The fleet or at
 //! the mess hall's serving counter (engine/mess_hall.rs, increment 6), which away from a server
 //! serves the ship's stores on this computer instead, through the same `feed`.
 //!

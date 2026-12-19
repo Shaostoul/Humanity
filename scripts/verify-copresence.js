@@ -5081,8 +5081,8 @@ async function mainHousehold() {
 //   showcase verbs  {"choose_start":"cabin"}  a server card's Choose (save_slot::choose_on_server)
 //                   {"pairing":"home"|"server"}  the picker's Enter (save_slot::enter_pairing)
 //                   {"meal":"1"} {"water":"1"}   the serving counter's two buttons (mess_hall.rs)
-//                   {"stock":"1"}               the Crafting page's Dev stock (increment 5)
-//                   {"page":"inventory"|"none"} open a page (5b), for the opening's first step
+//                   {"stock":"1"}               the recipe book's Dev stock (increment 5)
+//                   {"page":"play"|"none"}      open a page (5b), for the opening's first step
 //                   Each home verb's result is the probe's `home_session.last_verb`, and only the
 //                   LAST is kept, so the rig sends `choose_start` and `pairing` as two requests.
 //   the probe's     home_session (ipc.rs home_session_core): which save is live, its start, the
@@ -5488,9 +5488,9 @@ async function runStartsOnce(runStamp, cleanups) {
     save();
     if (!manifest.steps_ok.joined.ok) throw new Error("the game never stood in the server's world on its server save");
 
-    // ── 6. TO THE MESS HALL. The opening's first step first: the vitals on screen (Inventory >
+    // ── 6. TO THE MESS HALL. The opening's first step first: the vitals on screen (Play >
     // Status), as a player checks them. Then through the doors to stand in front of the counter.
-    await showcase({ page: "inventory" });
+    await showcase({ page: "play" });
     await sleep(2500);
     const pv = await probe();
     await showcase({ page: "none" });

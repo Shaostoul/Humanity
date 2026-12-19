@@ -85,17 +85,14 @@
     },
     {
       "id": "play", "label": "nav.play", "hint": "nav.play_hint", "icon": "games", "colour": "nav_cat_play",
-      "page": "play", "web": "/download",
-      "_note": "Section 16.1, question 2 (rung 2): a tap opened Play's page and a press and hold went straight into the world. Since 2026-11-11 (the operator: \"Let's remove clicking play immediately starting the game\") a press of any length opens Play's page, the game's hub: the world you will enter with its Enter the world button, and a card for each item of this row that opens something (pages/play.rs reads this row). No game runs in a browser, so the website's Play opens /download.",
+      "page": "play", "web": "/play",
+      "_note": "Section 16.1, question 2 (rung 2): a tap opened Play's page and a press and hold went straight into the world. Since 2026-11-11 (the operator: \"Let's remove clicking play immediately starting the game\") a press of any length opens Play's page. Since 2026-12-19 (the operator: \"How about instead of just a menu we actually move all of the data onto the play page?\") that page holds the game itself: the world you will enter, the characters and Enter the world, then the columns of You, Your home, Quests and the fleet, and Crafting (pages/play.rs); the Characters, Quests and Inventory items went with their pages. No game runs in a browser, so the website's Play page (/play) says so beside its download and holds the website's own items, equipment and recipe book.",
       "items": [
         { "id": "your_home", "label": "nav.your_home", "hint": "nav.your_home_hint", "icon": "home", "page": "your_home", "web": null, "_note": "Companion play rung 1 (docs/design/companion-play.md): first, so tending is one tap from Play. Native on the desktop and the phone (where it says the 3D world is not there yet); the website mirrors it in rung 12." },
-        { "id": "characters", "label": "nav.characters", "hint": "nav.characters_hint", "icon": "user", "page": "none", "section": "picker", "web": null, "desktop_only": true },
         { "id": "worlds", "label": "nav.worlds", "hint": "nav.worlds_hint", "icon": "globe", "page": null, "web": null, "desktop_only": true, "new": true,
           "_note": "New on the desktop (section 8, rung 7)." },
         { "id": "servers", "label": "nav.servers", "hint": "nav.servers_hint", "icon": "network", "page": null, "web": null, "new": true,
-          "_note": "New on both apps (section 8, rung 7). Until it is built, the servers you run (the Relay Control page) open from the chat's sidebar, as before (`outside`); they become its Yours part." },
-        { "id": "quests", "label": "nav.quests", "hint": "nav.quests_hint", "icon": "compass", "page": "quests", "web": null, "desktop_only": true },
-        { "id": "inventory", "label": "nav.inventory", "hint": "nav.inventory_hint", "icon": "inventory", "page": "inventory", "web": "/inventory" }
+          "_note": "New on both apps (section 8, rung 7). Until it is built, the servers you run (the Relay Control page) open from the chat's sidebar, as before (`outside`); they become its Yours part." }
       ]
     },
     {
@@ -132,12 +129,13 @@
     }
   ],
   "outside": [
-    { "id": "world", "page": "none", "why": "The world itself, first person: the Enter the world button on Play's hub and the Characters picker's Enter go in (section 11: entering the world is never a menu step)." },
+    { "id": "world", "page": "none", "why": "The world itself, first person: the Enter the world button on Play's banner and the character picker's Enter go in (section 11: entering the world is never a menu step)." },
     { "id": "title_screen", "label": "nav.title_screen", "hint": "nav.title_screen_hint", "page": "title", "why": "The title screen, what the app opens on (the Boot page's first choice and its default, Settings > Account, 2026-12-11) and on return from the tray in the world; never in a menu (section 3). Its words name it in the Boot page's list." },
     { "id": "relay_control", "label": "nav.relay_control", "hint": "nav.relay_control_hint", "page": "relay_control", "why": "The servers you run (the Relay Control page), opened from the chat's sidebar: it becomes the Servers page's Yours part when Servers is built (section 8, rung 7). Its words name it in the breadcrumb." },
     { "id": "menu", "label": "nav.menu", "hint": "nav.menu_hint", "page": "menu", "web": "/menu", "why": "The Menu page, every page in one list (docs/design/navigation-redesign.md section 4): the top bar's Menu button opens it, so it is never a row of its own. The website's /menu since 2026-12-01 (section 11)." },
     { "id": "front_door", "web": "/", "why": "The website's front door: shell.js draws it itself at the row's left end (section 3: it becomes the site's name)." },
     { "id": "onboarding", "label": "nav.onboarding", "hint": "nav.onboarding_hint", "icon": "compass", "web": "/onboarding", "why": "The learn-by-doing chains; Start here on the front door opens it (section 9). Today's website row shows it where the desktop shows Quests." },
+    { "id": "download", "label": "nav.download", "hint": "nav.download_hint", "icon": "download", "web": "/download", "why": "The desktop app's download: the website's Play page, the corner's door and each desktop-only page open it. It was the website's Play tab until that tab opened /play (2026-12-19), so it is never a row of its own." },
     { "id": "accord", "web": "/accord", "why": "The Library's Accord shelf on a permalink of its own, an address to share (section 9)." },
     { "id": "wallet_guide", "web": "/wallet-guide", "why": "The Wallet's help page, to move into the help system on both apps (section 9)." },
     { "id": "recovery", "web": "/recovery", "why": "Recovery through trusted people: a part of Settings > Account on the desktop (section 9)." },
@@ -190,8 +188,7 @@
       {
         "id": "play", "label": "realm.play", "hint": "realm.play_hint", "icon": "games", "colour": "realm_play", "corner": "bottom_left",
         "groups": [
-          { "id": "doing", "label": "realm.group_doing", "items": ["inventory", "quests"] },
-          { "id": "start", "label": "realm.group_start", "items": ["characters", "play", "servers", "worlds"] },
+          { "id": "start", "label": "realm.group_start", "items": ["play", "servers", "worlds"] },
           { "id": "your_place", "label": "realm.group_your_place", "items": ["your_home"] }
         ]
       },
@@ -214,13 +211,12 @@
       { "class": "nav-group-red", "items": ["chat"] },
       { "class": "nav-group-red", "items": ["watch", "files"] },
       { "class": "nav-group-green", "items": ["profile", "own_life", "stuff"] },
-      { "class": "nav-group-sim", "items": ["onboarding", "tasks", "inventory", "maps"] },
+      { "class": "nav-group-sim", "items": ["onboarding", "tasks", "maps"] },
       { "class": "nav-group-blue", "items": ["dev"] },
       { "class": "nav-group-red", "items": ["library", "how_to"] },
       { "class": "nav-group-settings", "items": ["settings"] }
     ],
-    "web_active": { "own_life": "home", "onboarding": "quests", "inventory": "gear", "maps": "map" },
-    "web_label": { "own_life": "nav.home", "play": "nav.download" },
-    "web_icon": { "play": "download" }
+    "web_active": { "own_life": "home", "onboarding": "quests", "maps": "map" },
+    "web_label": { "own_life": "nav.home" }
   }
 }

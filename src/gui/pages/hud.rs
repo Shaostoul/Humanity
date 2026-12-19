@@ -810,7 +810,7 @@ pub fn draw(
             // strip below this) read as a duplicate set of number keys
             // (operator 2026-07-18: "we have two hotbars... only one set of
             // the 10 number keys") and is gone - carried items live on the
-            // Inventory page; the HUD shows only the bar the keys drive.
+            // Play page; the HUD shows only the bar the keys drive.
             let slot_size = 44.0;
             let start_y = screen.bottom() - slot_size - 16.0;
             {
@@ -1340,7 +1340,7 @@ fn crew_label_lines(name: &str, activity: &str, cam_dist: f32) -> Option<(String
 }
 
 /// The quest the HUD shows (2026-11-20, P2, docs/design/quest-chains.md 1.5): the one marked
-/// `tracked` (the Quests page's "Show on HUD", else the most recently accepted, as the quest
+/// `tracked` (the Play page's Quests section's "Show on HUD", else the most recently accepted, as the quest
 /// mirror marks it), else the last one under way. It used to be the FIRST under way, so once a
 /// quest started its branches the HUD kept showing whichever began first.
 pub(crate) fn hud_quest(quests: &[crate::gui::GuiQuest]) -> Option<&crate::gui::GuiQuest> {
@@ -2146,7 +2146,7 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
 }
 
 /// The counter's meal line in a server's shared world: the server counts it.
-pub const COUNTER_MEAL_SHARED: &str = "Free crew meals, one a meal time; each is a line in your fleet ledger (Inventory > The fleet).";
+pub const COUNTER_MEAL_SHARED: &str = "Free crew meals, one a meal time; each is a line in your fleet ledger (Play > The fleet).";
 /// The counter's meal line away from a server: this computer counts it.
 pub const COUNTER_MEAL_HERE: &str = "Free crew meals from the ship's stores, one a meal time, counted on this computer.";
 /// The counter's water line.
@@ -3187,7 +3187,7 @@ mod counter_card_tests {
     ///
     /// Seen red 2026-10-12 with the ledger line taken out of `counter_meal_line` (the shared
     /// world given the line for this computer): "in a server's world the card says \"each is a
-    /// line in your fleet ledger (Inventory > The fleet)\"".
+    /// line in your fleet ledger (Play > The fleet)\"".
     #[test]
     fn the_counter_card_in_words() {
         let ctx = crate::gui::headless::context();
@@ -3207,7 +3207,7 @@ mod counter_card_tests {
         gs.world_people.copresence_active = true;
         gs.homes.fleet.counter_status = "Filled 2 x Water Bottle (1 L) from the ship's water.".into();
         let out = frame(&ctx, &theme, &mut gs, Vec::new());
-        let ledger_line = "each is a line in your fleet ledger (Inventory > The fleet)";
+        let ledger_line = "each is a line in your fleet ledger (Play > The fleet)";
         assert!(find_text_in_shapes(&out.shapes, ledger_line).is_some(), "in a server's world the card says {ledger_line:?}");
         assert!(find_text_in_shapes(&out.shapes, "counted on this computer").is_none(), "and not that this computer counts it");
         assert!(find_text_in_shapes(&out.shapes, "Filled 2 x Water Bottle").is_some(), "the count it filled is shown");

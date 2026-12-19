@@ -1,4 +1,4 @@
-//! THE FLEET LEDGER in the game (2026-10-04): Inventory > The fleet, and Server Settings >
+//! THE FLEET LEDGER in the game (2026-10-04): Play > The fleet, and Server Settings >
 //! ADMIN > Fleet supply.
 //!
 //! The operator, verbatim: "For the sake of simplicity during early development we'll say the
@@ -493,7 +493,7 @@ pub fn take_meal_at_nearest(state: &GuiState) -> Result<serde_json::Value, Strin
     }
 }
 
-/// "On this computer the ship's stores have fed you 3 meals and 1.5 L of water." (Inventory >
+/// "On this computer the ship's stores have fed you 3 meals and 1.5 L of water." (Play >
 /// The fleet out of a server's world: the mess hall's counter counts here then.)
 pub fn meals_here_sentence(m: &humanity_systems::persistence::ShipMeals) -> String {
     let meals = if m.taken == 1 { "1 meal".to_string() } else { format!("{} meals", m.taken) };
@@ -551,7 +551,7 @@ pub fn give_message(h: &FleetHeld, home: &str) -> serde_json::Value {
     })
 }
 
-/// Inventory > The fleet: the player's own ledger, and taking a meal or giving at a store.
+/// Play > The fleet: the player's own ledger, and taking a meal or giving at a store.
 pub fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::body_hint(ui, theme, INTRO);
     widgets::body_hint(ui, theme, POWER_NOTE);

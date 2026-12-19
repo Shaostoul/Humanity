@@ -10,35 +10,35 @@
     "after": "inventory_after.png",
     "child_text": "Garage",
     "find": {
-      "ok": true, "screen": "wall_screen_1", "source": "page:inventory", "kind": "page", "action": "find",
+      "ok": true, "screen": "wall_screen_1", "source": "page:play", "kind": "page", "action": "find",
       "wants_keyboard": false, "hover_widget": false, "cursor_icon": "Default", "focused": false,
       "found": true, "text": "Home  (Silverdale, WA · 47.645, -122.695)", "matches": 2,
       "uv": [0.083, 0.146], "rect_px": [64.0, 240.0, 300.0, 18.0]
     },
     "hover": {
-      "ok": true, "screen": "wall_screen_1", "source": "page:inventory", "kind": "page", "action": "hover",
+      "ok": true, "screen": "wall_screen_1", "source": "page:play", "kind": "page", "action": "hover",
       "wants_keyboard": false, "hover_widget": true, "cursor_icon": "PointingHand", "focused": false,
       "uv": [0.083, 0.146]
     },
     "child_before": {
-      "ok": true, "screen": "wall_screen_1", "source": "page:inventory", "kind": "page", "action": "find",
+      "ok": true, "screen": "wall_screen_1", "source": "page:play", "kind": "page", "action": "find",
       "wants_keyboard": false, "hover_widget": true, "cursor_icon": "PointingHand", "focused": false,
       "found": true, "text": "Garage", "matches": 1,
       "uv": [0.094, 0.208], "rect_px": [96.0, 292.0, 48.0, 18.0]
     },
     "find_again": {
-      "ok": true, "screen": "wall_screen_1", "source": "page:inventory", "kind": "page", "action": "find",
+      "ok": true, "screen": "wall_screen_1", "source": "page:play", "kind": "page", "action": "find",
       "wants_keyboard": false, "hover_widget": true, "cursor_icon": "PointingHand", "focused": false,
       "found": true, "text": "Home  (Silverdale, WA · 47.645, -122.695)", "matches": 2,
       "uv": [0.083, 0.146], "rect_px": [64.0, 240.0, 300.0, 18.0]
     },
     "click": {
-      "ok": true, "screen": "wall_screen_1", "source": "page:inventory", "kind": "page", "action": "click",
+      "ok": true, "screen": "wall_screen_1", "source": "page:play", "kind": "page", "action": "click",
       "wants_keyboard": false, "hover_widget": true, "cursor_icon": "PointingHand", "focused": false,
       "uv": [0.083, 0.146]
     },
     "child_after": {
-      "ok": true, "screen": "wall_screen_1", "source": "page:inventory", "kind": "page", "action": "find",
+      "ok": true, "screen": "wall_screen_1", "source": "page:play", "kind": "page", "action": "find",
       "wants_keyboard": false, "hover_widget": true, "cursor_icon": "PointingHand", "focused": false,
       "found": true, "text": "Garage", "matches": 1,
       "uv": [0.094, 0.208], "rect_px": [96.0, 292.0, 48.0, 18.0]

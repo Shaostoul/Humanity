@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title data-i18n="page_titles.inventory">Inventory, HumanityOS</title>
+  <title data-i18n="page_titles.play">Play, HumanityOS</title>
   <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
-  <meta name="description" data-i18n-content="page_meta.inventory" content="Your own list of what you own, sorted by where it is (on you, in your bag or at home), saved in this browser.">
+  <meta name="description" data-i18n-content="page_meta.play" content="The game runs in the free HumanityOS desktop app. Here: your own list of what you carry, keep and wear, and the recipe book, saved in this browser.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="HumanityOS">
-  <meta property="og:title" data-i18n-content="page_titles.inventory" content="Inventory, HumanityOS">
-  <meta property="og:description" data-i18n-content="page_meta.inventory" content="Your own list of what you own, sorted by where it is (on you, in your bag or at home), saved in this browser.">
-  <meta property="og:url" content="https://united-humanity.us/inventory">
+  <meta property="og:title" data-i18n-content="page_titles.play" content="Play, HumanityOS">
+  <meta property="og:description" data-i18n-content="page_meta.play" content="The game runs in the free HumanityOS desktop app. Here: your own list of what you carry, keep and wear, and the recipe book, saved in this browser.">
+  <meta property="og:url" content="https://united-humanity.us/play">
   <meta property="og:image" content="https://united-humanity.us/shared/social/og-banner.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -66,6 +66,26 @@
     }
 
     /* ── Top-level tab bar ── */
+    /* The banner over the tabs: the game runs in the desktop app (its Play page holds the world,
+       the characters, your home and your quests); the download is one press away. */
+    #play-banner { padding: var(--space-md) var(--space-lg); background: var(--bg-secondary); border-bottom: 1px solid var(--bg-input); }
+    #play-banner h1 { margin: 0 0 var(--space-xs); font-size: 1.4rem; color: var(--text); }
+    #play-banner p { margin: 0 0 var(--space-sm); color: var(--text-secondary); max-width: 70ch; }
+    #play-banner .play-get { display: inline-block; padding: var(--space-xs) var(--space-md); border-radius: var(--radius); background: var(--accent); color: var(--text-on-accent); text-decoration: none; font-weight: 600; }
+    #play-banner .play-get:hover, #play-banner .play-get:focus-visible { background: var(--accent-hover); }
+    /* The three parts' holder: one at a time under the tabs, or side by side on a wide screen. */
+    #play-columns { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+    @media (min-width: 1800px) {
+      /* His TV (2560 wide): Items, Equipment and Crafting side by side, as the desktop's Play page
+         stands in columns; the tabs go. !important beats the tabs' inline display:none. */
+      #gear-tabs { display: none; }
+      #play-columns { flex-direction: row; }
+      #inventory-content, #equipment-content, #crafting-content { display: block !important; min-width: 0; border-right: 1px solid var(--bg-input); }
+      #inventory-content { flex: 2; order: 1; }
+      #equipment-content { flex: 1; order: 2; }
+      #crafting-content { flex: 1; order: 3; max-width: none; height: calc(100vh - 42px - var(--hos-wip-h, 0px) - var(--play-banner-h, 0px)); }
+      #inv-app, #equip-app { height: calc(100vh - 42px - var(--hos-wip-h, 0px) - var(--play-banner-h, 0px)); }
+    }
     #gear-tabs {
       display: flex;
       gap: 0;
@@ -136,7 +156,7 @@
       display: flex;
       flex: 1;
       overflow: hidden;
-      height: calc(100vh - 42px - 38px - var(--hos-wip-h, 0px));
+      height: calc(100vh - 42px - 38px - var(--hos-wip-h, 0px) - var(--play-banner-h, 0px));
     }
 
     /* ── Left Sidebar ── */
@@ -457,7 +477,7 @@
     #equip-app {
       display: flex;
       flex: 1;
-      height: calc(100vh - 42px - 38px - var(--hos-wip-h, 0px));
+      height: calc(100vh - 42px - 38px - var(--hos-wip-h, 0px) - var(--play-banner-h, 0px));
       overflow: hidden;
     }
 
@@ -690,7 +710,7 @@
 <script src="/shared/icons.js"></script>
 <script src="/shared/i18n-en.js"></script>
 <script src="/shared/i18n.js"></script>
-<script src="/shared/shell.js" data-active="gear"></script>
+<script src="/shared/shell.js" data-active="play"></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/settings.js"></script>
 <script src="/shared/hold-confirm.js?v=1"></script>
@@ -700,6 +720,13 @@
   <div class="eli5-expert">Dual-tab inventory system. Inventory tracks items by location (player carried, worn, home storage, fleet). Equipment manages loadout slots mapped to body positions. All data persists in localStorage with category filtering and search.</div>
 </div>
 
+<!-- ── The banner: the game itself runs in the desktop app (pages/play.rs is its Play page) ── -->
+<div id="play-banner">
+  <h1 data-i18n="nav.play">Play</h1>
+  <p data-i18n="play.web_lead">The game runs in the HumanityOS desktop app: the world, your characters, your home and your quests. Here on the website: your own list of what you carry and keep, what you wear, and the recipe book.</p>
+  <a class="play-get" href="/download" data-i18n="play.web_download" data-i18n-tip="play.web_download_hint" data-tip-desc="Opens the download page for the free desktop app, where the game runs.">Get the desktop app</a>
+</div>
+
 <!-- ── Top-level tab bar ── -->
 <div id="gear-tabs">
   <button type="button" class="gear-tab active" data-tab="inventory" data-on-click="switchGearTab('inventory')" data-i18n="inventory.tab_items" data-i18n-tip="inventory.tab_items_hint" data-tip-desc="Shows what you carry and what is stored at your home, place by place.">Inventory</button>
@@ -707,6 +734,9 @@
   <button type="button" class="gear-tab" data-tab="crafting" data-on-click="switchGearTab('crafting')" data-i18n="crafting.title" data-i18n-tip="inventory.tab_crafting_hint" data-tip-desc="Opens the recipe book: what you can make, what each recipe needs, and a button to make it.">Crafting</button>
 </div>
 
+<!-- The three parts: tabs on a narrow window; side by side on a wide one (his TV), as the
+     desktop's Play page stands in columns (the @media rule above). -->
+<div id="play-columns">
 <!-- ═══════════════════════════════════════════
      INVENTORY TAB
      ═══════════════════════════════════════════ -->
@@ -866,6 +896,7 @@
   </div>
 </div>
 </div>
+</div><!-- /play-columns -->
 
 <!-- ── Inventory Add / Edit Modal ── -->
 <div id="item-modal-backdrop" data-on-click="closeModalOnBackdrop(event)">
@@ -986,7 +1017,7 @@
   </div>
 </div>
 
-<script src="/pages/inventory-app.js"></script>
+<script src="/pages/play-app.js?v=2026121901"></script>
 <script src="/pages/crafting-app.js"></script>
 </body>
 </html>

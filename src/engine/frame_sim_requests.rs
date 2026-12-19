@@ -48,7 +48,7 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
             }
         }
     }
-    // The medbay's treatment (2026-11-21): the Inventory page's "Get treated" or [E] in a medbay.
+    // The medbay's treatment (2026-11-21): the Play page's "Get treated" or [E] in a medbay.
     if crate::gui::pages::medbay::take_asked() {
         humanity_systems::medbay::request(data);
     }
@@ -182,7 +182,7 @@ pub(crate) fn carry(gui: &mut GuiState, data: &mut DataStore, world: &mut hecs::
     // period -- force the flag off each frame so no stale
     // toggle, old config, or future code path can leave free
     // resources on for a Normal player. Creative/Dev keep the
-    // Inventory page's Creative toggle as a live fine-tune
+    // Play page's Creative toggle as a live fine-tune
     // (testing real consumption while in Dev is legitimate).
     if !gui
         .prefs.settings

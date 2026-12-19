@@ -4,8 +4,14 @@ Status: PLAN (2026-12-15). Nothing here is built yet but the door on Play's band
 ([navigation-redesign.md](navigation-redesign.md) 13.14), which goes straight into the world. Each
 rung below is one increment, checked and committed on its own.
 
+**Checked against the code 2026-12-19:** Play's page now holds all of Play
+([top-menu-and-game-pages.md](top-menu-and-game-pages.md) section 9): the Characters, Quests,
+Inventory and Crafting pages folded into it, and its banner has a button per saved character, the
+full picker and Enter the world. Play's groups in `data/gui/navigation.json` are Start (Play,
+Servers, Worlds) and Your place (Your home). Rung P4 below (a Characters page) becomes a section of
+Play, not a page of its own (the no-duplicate-pages rule); the Worlds page of P1 may follow it.
 **Checked against the code 2026-12-16:** section 2 ("Today") and the code this plan builds on still
-hold on main. Play's groups in `data/gui/navigation.json` are Doing (Crafting, Inventory, Quests),
+hold on main. Play's groups in `data/gui/navigation.json` were Doing (Crafting, Inventory, Quests),
 Start (Play, Characters, Servers, Worlds) and Your place (Your home; Ship status folded into it on
 2026-12-18). Worlds and Servers
 are marked `"new": true` with no desktop page, and Characters opens the picker in the world

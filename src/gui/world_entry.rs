@@ -16,7 +16,7 @@
 //! THE RULE: nothing of a world runs or speaks before the person enters it.
 //! - The world RUNS once the person has stood in it this session (`world_entered`), and not while
 //!   the character picker is open, where they choose which world to enter (`note_world_frame`).
-//!   Held, its systems still take what a page asks of them (a transfer on the Inventory page) but
+//!   Held, its systems still take what a page asks of them (a transfer on the Play page) but
 //!   no time passes for them: nothing grows, ages, flies, wears or is eaten (engine/world_hold.rs).
 //! - What the world SAYS while held waits (`world_notice`, `held_world_notices`) and is shown on
 //!   the frame the person enters. A system's REPLY to what the person did on a page (a craft

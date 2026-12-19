@@ -159,7 +159,7 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
         "drink_request",
         std::sync::Mutex::new(Option::<String>::None),
     );
-    // Gardening command channels (inventory page -> FarmingSystem): plant a
+    // Gardening command channels (Play page -> FarmingSystem): plant a
     // seed by item id, water/harvest a crop by entity bits, dev-grow all.
     data_store.insert(
         "plant_request",

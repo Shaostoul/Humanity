@@ -79,7 +79,7 @@ pub(crate) fn off_the_record<R>(gui: &mut crate::gui::GuiState, draw: impl FnOnc
 mod tests {
     use super::*;
 
-    /// A VIEW COUNTS ONCE PER OPENING. The Inventory page marks the vitals
+    /// A VIEW COUNTS ONCE PER OPENING. The Play page marks the vitals
     /// as on screen every frame it shows them; the quest event goes out on
     /// the first of those frames only, and again only after the view was
     /// closed and opened again.
@@ -101,21 +101,21 @@ mod tests {
     }
 
     /// A WALL SCREEN'S PAGE IS NOT ONE THE PLAYER OPENED (2026-10-04). The
-    /// Entry's inventory wall draws the real Inventory page, Status
+    /// Entry's inventory wall draws the real Play page, Status
     /// section and all, whenever it is in front of the player; drawn off the
     /// record, the vitals it shows do not finish "check your vitals: press I".
     /// The wall screens' frame goes through it (read from its source, so the
     /// helper cannot pass while the screens stop calling it).
     ///
     /// Red, run with what the wall drew kept on the record: "the wall's
-    /// Inventory page does not count as opening it" (left: ["vitals", "map"],
+    /// Play page does not count as opening it" (left: ["vitals", "map"],
     /// right: ["map"]).
     #[test]
     fn a_page_on_a_wall_screen_does_not_count_as_opened() {
         let mut gui = crate::gui::GuiState::default();
         gui.on_screen("map");
         off_the_record(&mut gui, |gui| gui.on_screen("vitals"));
-        assert_eq!(views_that_came_on_screen(&mut gui), vec!["map"], "the wall's Inventory page does not count as opening it");
+        assert_eq!(views_that_came_on_screen(&mut gui), vec!["map"], "the wall's Play page does not count as opening it");
         let screens = include_str!("screens.rs");
         assert!(
             screens.contains("crate::engine::quest_hooks::off_the_record(gui_state, |gui_state| {"),

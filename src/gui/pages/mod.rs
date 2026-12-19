@@ -98,7 +98,7 @@ pub mod crafting;
 pub mod cooking_panel;
 /// The preserving card on the Crafting page: drying and canning procedures (preserving rung 1, 2026-11-21).
 pub mod preserving_panel;
-/// The medbay's "Get treated" in the Inventory page's Status section (2026-11-21, botulism).
+/// The medbay's "Get treated" in the Play page's Status section (2026-11-21, botulism).
 pub mod medbay;
 // Guilds retired into Organisations (orgs) on 2026-11-15: docs/design/organisations.md, "Decided".
 pub mod orgs;
@@ -135,7 +135,7 @@ pub mod gameplay_rules_admin;
 // The Donate page's "This month" card and its editor, Server Settings > ADMIN > Funding figures (2026-11-22).
 pub mod donate_figures;
 pub mod funding_admin;
-// The fleet ledger (2026-10-04): Inventory > The fleet, and Server Settings > ADMIN > Fleet supply.
+// The fleet ledger (2026-10-04): Play > The fleet, and Server Settings > ADMIN > Fleet supply.
 pub mod fleet_ledger;
 pub mod identity;
 pub(crate) mod identity_lookup;

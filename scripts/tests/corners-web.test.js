@@ -226,7 +226,7 @@ test('a realm holding few pages shows them as buttons beside its corner', () => 
   const where = made(few, 'hos-realm-pop-where');
   assert.strictEqual(where.length, pages.filter((p) => p.desktop).length, 'each desktop-only page says where it is');
   // One page opens at once; none, or more than the number, the table of contents.
-  const one = { groups: [{ items: [{ href: '/inventory', key: 'nav.inventory', label: 'Inventory' }] }] };
+  const one = { groups: [{ items: [{ href: '/play', key: 'nav.play', label: 'Play' }] }] };
   assert.strictEqual(few.ctx.hosNav.realmOpens(one).kind, 'page', 'one page: at once');
   assert.strictEqual(few.ctx.hosNav.realmOpens({ groups: [] }).kind, 'contents', 'none: the table of contents');
   // Whatever the number (2026-12-19): one page still opens at once with buttons off.

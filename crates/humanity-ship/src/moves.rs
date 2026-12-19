@@ -191,7 +191,7 @@ pub fn floor_distance(a: Vec3, b: Vec3) -> f32 {
 // 5 m" is no longer enough to say a person can reach something: a store on the floor above, 2.3 m
 // over their head through a 0.25 m slab, is inside a 5 m sphere. What follows is the one rule both
 // sides use for it (the relay's stores, fleet gives, interactions and entity details; the game's
-// serving counter and Inventory > The fleet), so the game never offers what the relay refuses.
+// serving counter and Play > The fleet), so the game never offers what the relay refuses.
 
 /// The reach of every interaction with the world, metres: 5, the walk-up card's own reach. A
 /// store, a serving counter and anything the relay lets a player interact with are in reach within

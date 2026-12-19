@@ -61,7 +61,7 @@ pub enum QuestObjective {
     },
     /// Open a view of the game (2026-10-04, the opening): the interface
     /// reports each view as `view_<view>` the moment it comes on screen.
-    /// "vitals" is the Inventory page's Status section, every vital with its
+    /// "vitals" is the Play page's Status section, every vital with its
     /// numbers (src/gui/pages/inventory.rs).
     View { view: String },
     /// Drink (2026-11-20, E1 of docs/design/quest-chains.md 2.10): the food

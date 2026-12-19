@@ -21,7 +21,7 @@
 
 use super::pages::{
     apps, bugs, calculator, calendar, chat, cheats, devlog, donate, governance,
-    dev_tab, homes, how_to, humanity, identity, inventory, laws, library, maps, market, mission, music, notes, orgs, play, profile_page, quests,
+    dev_tab, homes, how_to, humanity, identity, laws, library, maps, market, mission, music, notes, orgs, play, profile_page,
     files, relay_control, roadmap, rules, server_settings, settings, studio, stuff, tasks, testing,
     wallet, watch, websites, your_home,
 };
@@ -50,7 +50,6 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
         // camera, the world and the renderer. They stay in lib.rs.
         GuiPage::None | GuiPage::Title => return false,
         GuiPage::Settings => settings::draw(ctx, theme, state),
-        GuiPage::Inventory => inventory::draw(ctx, theme, state),
         GuiPage::Chat => chat::draw(ctx, theme, state),
         GuiPage::Tasks => tasks::draw(ctx, theme, state),
         GuiPage::Market => market::draw(ctx, theme, state),
@@ -72,7 +71,6 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
         GuiPage::Watch => watch::draw(ctx, theme, state),
         GuiPage::Files => files::draw(ctx, theme, state),
         GuiPage::Apps => apps::draw(ctx, theme, state),
-        GuiPage::Quests => quests::draw(ctx, theme, state),
         GuiPage::Homes => homes::draw(ctx, theme, state),
         GuiPage::ServerSettings => server_settings::draw(ctx, theme, state),
         GuiPage::RelayControl => relay_control::draw(ctx, theme, state),
@@ -111,7 +109,6 @@ pub fn page_id(page: GuiPage) -> &'static str {
         GuiPage::None => "none",
         GuiPage::Title => "title",
         GuiPage::Settings => "settings",
-        GuiPage::Inventory => "inventory",
         GuiPage::Chat => "chat",
         GuiPage::Tasks => "tasks",
         GuiPage::Market => "market",
@@ -133,7 +130,6 @@ pub fn page_id(page: GuiPage) -> &'static str {
         GuiPage::Watch => "watch",
         GuiPage::Files => "files",
         GuiPage::Apps => "apps",
-        GuiPage::Quests => "quests",
         GuiPage::Homes => "homes",
         GuiPage::ServerSettings => "server_settings",
         GuiPage::RelayControl => "relay_control",
@@ -171,7 +167,6 @@ pub const ALL_PAGES: &[GuiPage] = &[
     GuiPage::None,
     GuiPage::Title,
     GuiPage::Settings,
-    GuiPage::Inventory,
     GuiPage::Chat,
     GuiPage::Tasks,
     GuiPage::Market,
@@ -193,7 +188,6 @@ pub const ALL_PAGES: &[GuiPage] = &[
     GuiPage::Watch,
     GuiPage::Files,
     GuiPage::Apps,
-    GuiPage::Quests,
     GuiPage::Homes,
     GuiPage::ServerSettings,
     GuiPage::RelayControl,

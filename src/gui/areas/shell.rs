@@ -113,6 +113,10 @@ pub struct ShellArea {
     /// while no such config field existed and every tick was discarded on
     /// exit; the field is real now.)
     pub onboarding_quest_progress: std::collections::HashMap<String, bool>,
+    /// The Play page's section to open at (one of pages/play/layout.rs `SECTIONS`), set by
+    /// `GuiState::go_play_at` and taken by the page's next frame: its column is the one shown when
+    /// the columns go one at a time, and its column scrolls to it when they stand side by side.
+    pub play_focus: Option<&'static str>,
 }
 
 impl Default for ShellArea {
@@ -148,6 +152,7 @@ impl Default for ShellArea {
             help_registry: crate::gui::widgets::help_modal::HelpRegistry::new(),
             active_help_topic: None,
             onboarding_quest_progress: std::collections::HashMap::new(),
+            play_focus: None,
         }
     }
 }

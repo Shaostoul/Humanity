@@ -1,4 +1,4 @@
-//! The Inventory page's Garden section costs what is on screen, not what exists (2026-10-31,
+//! The Play page's Garden section costs what is on screen, not what exists (2026-10-31,
 //! docs/design/sim-frame-cost.md "After the two fixes"; the technique: gui/widgets/offscreen.rs).
 //!
 //! Drawn for real, headless, the way the page draws it (a central panel, a vertical scroll area,

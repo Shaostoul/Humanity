@@ -16,7 +16,7 @@
     "open_chat":            (label: "Open Chat", page: "chat"),
     "check_federation":     (label: "Federation Status", page: "members"),
     "shop_market":          (label: "Marketplace", page: "market"),
-    // medbay (2026-11-21, systems::medbay): [E] or the Inventory page's button asks for it
+    // medbay (2026-11-21, systems::medbay): [E] or the Play page's button asks for it
     "medbay_treatment":     (label: "Get treated", page: "medbay"),
     // respawner
     "respawn":              (label: "Respawn", page: "respawn"),
@@ -28,10 +28,10 @@
     // bedroom
     "change_outfit":        (label: "Change Outfit", page: "wardrobe"),
     "sleep":                (label: "Sleep", page: "sleep"),
-    "personal_storage":     (label: "Personal Storage", page: "inventory"),
+    "personal_storage":     (label: "Personal Storage", page: "play"),
     // kitchen
     "cook":                 (label: "Cook", page: "crafting", filter: "cooking"),
-    "store_food":           (label: "Store Food", page: "inventory", filter: "food"),
+    "store_food":           (label: "Store Food", page: "play", filter: "food"),
     "eat":                  (label: "Eat", page: "vitals"),
     // livingroom
     "gather":               (label: "Gather", page: "social"),
@@ -50,7 +50,7 @@
     "dispatch_drone":       (label: "Dispatch Drone", page: "mining"),
     "operate_turret":       (label: "Operate Turret", page: "turret"),
     // depot
-    "bulk_storage":         (label: "Bulk Storage", page: "inventory"),
+    "bulk_storage":         (label: "Bulk Storage", page: "play"),
     "stage_trade":          (label: "Stage Trade", page: "market"),
     "route_supplies":       (label: "Route Supplies", page: "logistics"),
     // hangar

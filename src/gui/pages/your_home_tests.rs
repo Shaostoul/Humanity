@@ -447,35 +447,10 @@ fn on_a_phone_the_page_says_why_it_has_no_home() {
     let (ctx, theme) = phone_ctx();
     let out = draw_on_phone(&ctx, &theme, &mut state, PHONE, 3);
     let words: Vec<String> = texts(&out).into_iter().map(|(w, _, _)| w).collect();
-    let card = hub_summary(&state);
     humanity_core::platform::device::set_phone_preview_here(None);
     let said = words.join(" ");
     assert!(said.contains(t("your_home.phone").split('.').next().unwrap()), "the phone's notice was not shown: {words:?}");
     assert!(!words.iter().any(|w| w == t("your_home.crops")), "the phone was shown the sections: {words:?}");
-    assert_eq!(card, vec![t("your_home.hub_phone").to_string()], "the hub card on a phone");
-}
-
-/// The Play hub's card reads the view: held until the world is entered, the crops in words, and
-/// how many hand jobs wait (pages/play.rs shows these lines under the card's name). Seen red
-/// 2026-11-28 with the held line left out: "held first: [\"Crops: 1 grow area, 2 ripe.\", \"1 thing
-/// needs you in the world.\"]".
-#[test]
-fn the_hub_card_says_how_the_home_is() {
-    humanity_core::platform::device::set_phone_preview_here(Some(false));
-    let mut state = GuiState::default();
-    assert_eq!(hub_summary(&state), vec![t("your_home.hub_empty").to_string()], "no view yet");
-    let view = HomeView {
-        rules: Rules::Held,
-        crops: vec![GrowArea { area: "bed_1".into(), machine: "warm_bed".into(), places: 2, unit: "plot".into(), crops: 4, ripe: 2, ..Default::default() }],
-        needs: vec![Need::Harvest { area: "bed_1".into(), count: 2 }],
-        ..Default::default()
-    };
-    state.homes.home_view = Some(view);
-    let lines = hub_summary(&state);
-    humanity_core::platform::device::set_phone_preview_here(None);
-    assert_eq!(lines[0], t("your_home.hub_held"), "held first: {lines:?}");
-    assert!(lines[1].contains(&tn("your_home.crops_ripe", 2, &[])), "the crops line names the ripe: {lines:?}");
-    assert_eq!(lines[2], tn("your_home.hub_needs", 1, &[]), "one hand job: {lines:?}");
 }
 
 /// THE ANIMALS SECTION SAYS HOW MANY ONCE (BUG-428): its header says "7 animals", and the cards

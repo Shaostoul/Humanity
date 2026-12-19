@@ -13,7 +13,7 @@
 //          first carried food in `foods` (the harvest's produce first); carrying none, "Take to
 //          backpack" on one from home storage, then eat it.
 //   Sleep  lying down in the home's bed for the night (the bed's prompt).
-//   Rest   the Inventory page's Rest button: a ten-minute nap.
+//   Rest   the Play page's Rest button: a ten-minute nap.
 //
 // A day of water: the body loses about 50 hydration points a day (food.rs, about 2.5 L), and a
 // bottle carries 0.5 L, so six drinks a day keep it topped up. Food: satiation falls 100 points in

@@ -40,7 +40,7 @@ struct HelpTopicsFile {
     #[serde(default)]
     pages: HashMap<String, Vec<String>>,
     /// Alias map for native screens whose name does not derive to a web route.
-    /// GuiPage variant name -> a key in `pages` (e.g. "Quests" -> "/onboarding").
+    /// GuiPage variant name -> a key in `pages` (e.g. "Homes" -> "/home").
     /// Data, not a match arm, so pairing a new page with existing help is a
     /// one-line edit to the JSON. The web reader ignores unknown top-level keys.
     #[serde(default)]
@@ -72,7 +72,7 @@ impl HelpRegistry {
     ///
     /// `page_name` is the `GuiPage` variant name (e.g. "Wallet"). Resolution:
     ///   1. `native_pages["Wallet"]` if present, for screens whose name is not
-    ///      the web route (GuiPage::Quests is the web's "/onboarding" page);
+    ///      the web route (GuiPage::Homes is the web's "/home" page);
     ///   2. otherwise the derived route "/" + lowercased name, which already
     ///      hits for most pages ("Chat" -> "/chat", "Studio" -> "/studio").
     /// Both land in the SAME `pages` map the web client uses, so a topic added
