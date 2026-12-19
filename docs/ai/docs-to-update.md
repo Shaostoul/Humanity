@@ -400,3 +400,16 @@ The design is `docs/design/base-service.md`; check what is built against the cod
   top-left corner (Menu and the path). Both are mocked and waiting for the operator's answer. The
   corners themselves, the hover, the clock's UTC and the bell's dot landed on 2026-12-18 (To
   update, above); guides that describe the chat box or the top-left buttons wait for this.
+- **The fleet as a train** (2026-12-18, the mothership master plan's section 3.22): a design
+  proposal, with nothing built, waiting for the operator's answers to its questions 23 to 30.
+  It proposes one standard ring of about 100,000 homes, rings riding a still spine between two
+  still discs that build them, still homes and a hub on the discs, the jump field between the
+  discs, one ring a leg, and food by sunlight piped down the axis. When he decides and the
+  generator builds it, these go out of date:
+  - `docs/user/creating/ship-and-home.md`: the order's new fields (`width`, the round-the-ring
+    vaults, the train shield, `head` and `tail` discs) and the disc files;
+  - `docs/user/story/what_is_made_up_in_this_game.md`, item 3: the jump carries everything
+    between a train's two yard discs;
+  - the in-app help and the glossary: "sunline", "yard disc", "end disc", "mirror-relay
+    window";
+  - if the fleet ledger's rungs are built, the Fleet ledger page's help.
