@@ -4279,7 +4279,7 @@ window.HOS_I18N_EN = {
     "no_species": "No creatures.csv loaded (expected data/creatures.csv).",
     "ready": "Cheats are on.",
     "return_home": "Return home",
-    "return_home_hint": "Back to where you were before the first teleport.",
+    "return_home_hint": "Back aboard your ship, riding it: where you were when you left it, or your home's arrival point if you left from somewhere else. Offered as soon as you leave the hull.",
     "search_hint": "Finds a species by its name, id or kind.",
     "search_placeholder": "Search species",
     "shared_world": "You are in a shared world. Travelling steps you out of it (the others see you leave, and your avatar does not linger); Return home steps you back in.",
