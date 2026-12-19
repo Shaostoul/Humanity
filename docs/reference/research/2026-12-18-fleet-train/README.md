@@ -17,6 +17,7 @@ The scripts sit beside this note; each runs with `node <file>.js` and prints eve
 | `sunlight.js` | the star's light for crops, the collector, the beam down the axis, heat, the sunline's brightness |
 | `build-pace.js` | materials and energy per ring, the throughput one ring a leg needs, the leg, the jump's charge, combat's share |
 | `still-homes.js` | the dose behind still homes' windows, the window kinds, the trip from a ring, weightlessness |
+| `max-radius.js` | the largest ring each material allows, the practical ceiling, stronger fibres, and what a bigger ring costs in build time |
 
 Marks: **(S)** a source, listed at the end; **(D)** derived by these scripts or the scripts they
 reuse; **(J)** a judgement, to be replaced by a source when one is found. Everything not marked
@@ -336,7 +337,88 @@ From the middle of each ring's floor in a train of 10 (share of the sky, D):
 Near a star, the bow disc shows the collector's shaded back. The stern disc shows the night sky,
 with the planets lit from behind the viewer, so they are full.
 
-## 11. Not settled here
+## 11. The largest ring
+
+The operator asked, relayed by the orchestrator the same day: "What's the maximum radius ring we
+can build?" (`max-radius.js`)
+
+**The theoretical ceiling.** A spinning wall at 1 g pulls on itself with stress rho g R. The widest
+ring whose wall can hold only itself, with nothing on it, is R_max = s_w / (rho g), at the working
+stresses of `gen_rules.ron` (D):
+
+| Material | Working stress | Density | Widest ring |
+|---|---|---|---|
+| S690QL steel | 355 MPa | 7,850 kg/m3 | 4.6 km |
+| aluminium 2219-T87 | 213 | 2,840 | 7.6 km |
+| Ti-6Al-4V | 448 | 4,470 | 10.2 km |
+| maraging T-250 | 952 | 8,027 | 12.1 km |
+| basalt fibre composite | 655 | 2,060 | 32.4 km |
+| aramid fibre composite | 828 | 1,344 | 62.8 km |
+| carbon T700S composite | 1,275 | 1,560 | 83.3 km |
+| **carbon T1100G composite**, in production (S: Toray's composite strength, 3,460 MPa at 60% fibre, halved) | 1,730 | 1,554 (J) | 113.5 km |
+| carbon T1200 composite, announced 2023 (S: fibre 8.0 GPa; composite D, at T1100G's ratio) | 1,977 | 1,554 (J) | about 130 km |
+| nanotube fibre composite, a what-if (S: fibre 8.2 GPa; composite and density J) | 2,027 | 1,300 | about 159 km |
+
+The orchestrator's figures from master plan 3.20.3 (83, 63, 32, about 12, 10 and 7.6 km) agree.
+
+**The practical ceiling is lower.** Every metre of radius thickens the wall, and past some radius
+the hull outweighs the 10 t/m2 shield it carries, doubling the shell (D):
+
+| Material | Band in a train (140 kPa) | Drum (238 kPa, 3.20.3's load) |
+|---|---|---|
+| aramid | 26 km | 18 km |
+| carbon T700S | 34 km | 24 km |
+| carbon T1100G | 47 km | 33 km |
+| carbon T1200, estimate | 53 km | 38 km |
+| nanotube what-if | 66 km | 46 km |
+
+**A note on the loads.** The orchestrator's two carbon curves re-derive to within rounding:
+2.5, 5.3, 10.4, 22.5 and 62.6 t/m2 of hull at 7.8, 15, 25, 40 and 60 km for a drum, and 1.5, 3.1,
+6.1, 13.2 and 36.9 for the lighter case. The lighter curve is the right one for the train's band,
+but for another reason than "shield on discs". The band keeps its shield on the hull, while its air
+leaves the hull's hoop through the roof's ties: 140 kPa is the floor, the shield and the roof. A
+drum with its shield moved off the ring happens to carry the same 140 kPa, from the air and the
+floor.
+
+**What a bigger ring costs.** Rings 1,878 m wide with a T700S hull, built by ring D's yard (sized to
+build ring D in a year, 1.67 TW) (D):
+
+| Radius | Homes | Hull | Mass | Energy | A home | At ring D's yard | A turn | A 10 m/s lift to the axis | Each disc's water |
+|---|---|---|---|---|---|---|---|---|---|
+| 2.5 km | 31,967 | 0.44 t/m2 | 0.43 Gt | 1,513 TWh | 47 GWh | 0.1 years | 1.7 min | 4 min | 0.2 Gt |
+| 7.8 km | 100,595 | 1.47 | 1.46 | 14,677 | 146 | 1.0 | 2.9 | 13 | 1.8 |
+| 15 km | 194,444 | 3.14 | 3.10 | 59,286 | 305 | 4.0 | 4.1 | 25 | 7.0 |
+| 25 km | 324,367 | 6.12 | 6.05 | 191,129 | 589 | 13 | 5.3 | 42 | 19.5 |
+| 40 km | 518,812 | 13.19 | 13.0 | 655,235 | 1,263 | 45 | 6.7 | 67 | 50.0 |
+| 60 km | 778,365 | 36.73 | 36.2 | 2,730,497 | 3,508 | 186 | 8.2 | 100 | 112.7 |
+
+The 7.8 km row matches section 8's ring D to 0.1%; the difference is the hull's radius, taken
+20 m out here. The rim moves at 276 m/s at 7.8 km, 495 m/s at 25 km and 767 m/s at 60 km.
+
+**Against one ring a leg.** The energy a home climbs with the radius, because the hull does. So
+at a fixed yard a bigger ring takes longer per home, not just per ring. Holding a ring a leg at
+ring D's energy, a 15 km ring could be only 465 m wide (about 48,000 homes), and a 25 km ring 144 m
+(about 25,000). **About 7.8 km is the largest radius at which one ring a leg is still a city.**
+Past it the radius buys a slower spin and a grander sky, and costs build pace.
+
+**The 2030 fibre.** T1100G is a production fibre (S, Toray). At 7.8 km it thins the hull from 1.47
+to 1.05 t/m2 and cuts ring D's energy about 28%, to 10,636 TWh (106 GWh a home). That assumes a
+kilogram of it takes the same energy to make as T700S (J: its energy was not found). One ring a leg
+at ring D's energy could then be 2,590 m wide, about 139,000 homes. It is recommended as a new
+hull material row for the generator (working 1,730 MPa, 1,554 kg/m3), the standard ring's 2030
+hull.
+
+**A Bishop ring** (S, as Wikipedia describes it; Bishop's 1997 page was not opened): about
+1,000 km in radius and 500 km wide, open-topped, its air held in by walls, of nanotube materials.
+- **What it needs:** holding only itself at 1 g takes 9.8 MJ/kg of working specific strength, or
+  19.6 at failure at the factor of 2 (D).
+- **What exists:** T700S composite works at 0.82, 12 times short; T1100G at 1.11, 9 times short.
+  The best nanotube fibre found breaks at about 6.3 MJ/kg, at an assumed density (J).
+- **The gap:** single nanotubes exceed 100 GPa (S, as Zhang and others put it), so the strength
+  exists at the scale of one molecule but no one has made it in bulk. A Bishop ring belongs to a
+  far future, not a 2030 fleet.
+
+## 12. Not settled here
 
 - The disc's frame and machinery at 15% of its water, and its solid centre's 1,500 m radius, are
   judgements; the disc needs its own structural pass.
@@ -380,6 +462,14 @@ with the planets lit from behind the viewer, so they are full.
   $2,718 billion, 2.5% of world GDP.
 - [CRS RS22926, Costs of Major U.S. Wars](https://www.everycrsreport.com/reports/RS22926.html):
   World War II at 35.8% of GDP in 1945.
+- [Toray T1100G data sheet](https://www.toraycma.com/wp-content/uploads/T1100G-Data-Sheet.pdf): fibre
+  7,000 MPa at 1.79 g/cm3; composite 3,460 MPa at 60% fibre.
+- [Toray, T1200 (2023)](https://www.toraycma.com/?p=3524):
+  fibre 8.0 GPa.
+- Zhang and others 2024, Science 384, 1318 to 1323, doi 10.1126/science.adj1082: nanotube fibre at
+  8.2 GPa quasi-static (14 GPa dynamic), against more than 100 GPa for single nanotubes.
+- [Bishop Ring (habitat), Wikipedia](https://en.wikipedia.org/wiki/Bishop_Ring_(habitat)), citing
+  Bishop's 1997 "Open Air Space Habitats" (not opened).
 - The ship-sizing research, [B, industry](../2026-12-15-ship-sizing/B-industry.md) (F6 the water
   release, F24 and F25 plastics from CO2, F28 material use, the derived water-from-rock table) and
   [E, hull materials](../2026-12-15-ship-sizing/E-hull-materials.md) (F29 carbon fibre at

@@ -2334,6 +2334,20 @@ water) is the cross-section of 3.20.2, already the same at every size.
   city.
 - **The alternative** is ring B: about a third of the energy a home, a disc a third the size, a
   faster spin (0.60 rpm, 1.8% of g walking). It would mean leaving 1.10's grand ring.
+- **The largest ring** (his question, relayed by the orchestrator the same day: "What's the maximum
+  radius ring we can build?"). The research's section 11 has the figures.
+  - **In theory:** a carbon T700S wall can hold only itself out to 83 km. The stronger T1100G fibre,
+    in production now, reaches 113 km, and the best nanotube fibre made would reach about 160 km.
+  - **In practice** the hull outweighs the shield it carries past about 34 km, and the energy a home
+    climbs all the way: 146 GWh at 7.8 km, 305 at 15 km, 589 at 25 km.
+  - **Against one ring a leg:** at ring D's energy a 15 km ring could be only 465 m wide (about
+    48,000 homes), and a 25 km ring 144 m. So 7.8 km is about the largest radius at which a ring a
+    leg is still a city.
+  - **The 2030 hull:** T1100G thins the hull from 1.47 to 1.05 t/m2 and cuts the ring's energy
+    about 28%, so a ring a leg could be 2,590 m wide (about 139,000 homes). Recommended as a new
+    hull material row for the generator.
+  - **A Bishop ring** (1,000 km) needs a material 12 times stronger for its weight than T700S
+    composite. That strength exists only in single nanotubes, never yet in bulk.
 - **What it does to colony modules** (question 21's 1 km pair of 15,882 homes): with one standard,
   a colony module is one standard pair between two end discs, 201,190 homes and 7.3 Gt. Its
   founders fill a few sectors and the rest grows into it. Question 23 asks.
@@ -2632,7 +2646,7 @@ order struct refuses unknown fields today, so each new field needs its code, and
     shape: Band(roof: Vaults(direction: RoundRing, span: RowPair, rise_m: 24, spring_m: 0)),
     gravity_g: 1.0,
     shield: Train(rings: OnRing, ends: Discs, gaps: Collars(width_m: 120, standoff_m: 15)),
-    hull_material: "carbon_t700s",
+    hull_material: "carbon_t1100g_composite", // a new row (3.22.3); "carbon_t700s_composite" today
     head: Disc("yard"),                     // replaces Locomotive { diameter_m, parking }
     tail: Disc("yard"),                     // new
 )
@@ -3087,6 +3101,9 @@ settled, one marked OPEN keeps its recommendation until he answers.
       hull. Ring B is the cheaper standard.
     - **The consequence:** a colony module becomes one standard pair between two end discs, 201,190
       homes, instead of question 21's 15,882; its founders fill a few sectors and grow into it.
+    - **The largest ring** (your question): 83 km in theory for today's carbon fibre, but the energy
+      a home climbs with the radius, and past 7.8 km a ring a leg stops being a city. Keep 7.765 m,
+      and give it the T1100G fibre's hull as its 2030 material (about 28% less energy a ring).
 24. **The discs** (new, 2026-12-18). OPEN. *Recommendation* (3.22.5):
     - **One still disc design**, its fittings a list in data. Yard discs at both ends of a train:
       the bow builds rings and carries the collector, the stern holds the hub, the still homes and
