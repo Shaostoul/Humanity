@@ -27,6 +27,19 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-18, "The band roof's members" (ship generator rung 4)
+
+The colony module's glass roof now stands on its ribs, gutters and columns at their real sizes (white
+painted steel), drawn near the eye; the roof's glass panes are now 0.5 m round by 2 m along (they
+were 4 m). New data: `data/ship/drums.ron`'s `members` list and `patches.member_side_per_width`;
+`data/ship/gen_rules.ron`'s `structure` gains the roof's sections (`roof_rib_width_m`,
+`roof_rib_depth_m`, `roof_panes_m`, `gutter_width_m`, `gutter_depth_m`,
+`roof_column_width_m`); `data/ship/looks.ron` gains `white_painted_steel`. No guide covers the generated ship's data
+files yet: `docs/user/creating/ship-and-home.md` describes the rooms' files only (checked: it never
+names drums.ron, gen_rules.ron or looks.ron), so a modder's section on these three is a doc to
+write, not to fix. FEATURES.md and ship-generator.md were updated in the same commit; the crate
+cards list files, not items, so they need nothing.
+
 ### 2026-12-18, a corner's pages as buttons, for a realm holding few
 
 With the four corners, a realm holding `realms.buttons_up_to` pages or fewer (`data/gui/navigation.json`,

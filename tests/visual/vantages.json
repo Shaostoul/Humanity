@@ -1653,7 +1653,7 @@
     {
       "id": "looks-colony-1m-floor",
       "desc": "Inside the 1,000,000 colony module's first ring in the materials look, standing on its floor 40 m from the hand-built ship's corner (the zones-colony-1m-floor camera), looking along the floor and up.",
-      "expect": "Grass and soil in soft patches underfoot and rising ahead into a wall of land curving overhead, the far side 15.5 km away, the glass roof vaults above dark and glossy in their frames, the end caps closing the ring; the ground's patches fading to an even green-brown with distance, never shimmering.",
+      "expect": "Grass and soil in soft patches underfoot and rising ahead into a wall of land curving overhead, the far side 15.5 km away, the glass roof vaults above dark and glossy in their frames, the end caps closing the ring; the ground's patches fading to an even green-brown with distance, never shimmering. Since rung 4 (2026-12-18): the next cross path's columns standing in a row ahead, 21 m apart, under the gutter beam along the valley, and the white ribs over the next vault above it; the rows beyond as thinner columns toward the horizon.",
       "_why": "The operator's second goal, 2026-12-18: \"Our second goal is to get them to render with proper textures.\" The zone view's materials look (engine/zone_view.rs, data/ship/looks.ron, material type 29 in 90-fragment-main.wgsl).",
       "regressions": [
         "the ground reads as grass and soil",
@@ -1669,6 +1669,49 @@
         "zone_view": "whole",
         "zone_look": "materials",
         "zone_view_ship": "colony_1m",
+        "fov": "75"
+      },
+      "settle_s": 15
+    },
+    {
+      "id": "roof-floor-up",
+      "desc": "Standing on the grass of the 1,000,000 colony module's first ring, 40 m fore of the home's row, under the crown of the vault over column 1 (67 m round from the spine), looking along the vault (+x) and up at 57 degrees, at 12:00 station time, in the materials look.",
+      "expect": "The glass vault overhead: steel ribs arching across it every 2 m, receding along the vault toward its far end and fading into the glass's own lines past a few hundred metres; on either side the gutters running along the vault's edges 30 m up, each on its columns every 21 m; the sky and the far side of the ring through the panes.",
+      "_why": "The orchestrator relaying the operator, 2026-12-18 (\"I think the rotation of the glass is wrong? It seems like we have a ton of rows of glass stretching horizontally from the ring instead of vertically. What's the proper look supposed to be?\"): build the roof's members so the roof reads as master plan 3.21.3 describes it from the floor and from above, with a vantage at floor level looking up through a vault and one from his angle. The members: ship_gen::shell's MEMBERS, data/ship/drums.ron's members.",
+      "regressions": [
+        "the roof's ribs arch over the vault",
+        "the gutters stand on columns",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "-40,1.8,67,1.5708,1.0",
+        "time": 20.15
+      },
+      "showcase": {
+        "zone_view": "ship",
+        "zone_look": "materials",
+        "fov": "75"
+      },
+      "settle_s": 15
+    },
+    {
+      "id": "roof-above-night",
+      "desc": "The operator's angle of 2026-12-18: flying 54 m over the roof's crown above the home's row, 60 m fore of the home, looking along the axis (+x) and down at 20 degrees, at 00:00 station time, in the materials look.",
+      "expect": "The roof seen from above at night: the gutters as long lines running along the axis every 142.8 m round, the vaults' glass between them, the ribs crossing each vault every 2 m near the eye and the glass's lines beyond; the homes' row below through the panes; the ring curving up on both sides and space past the band's far end.",
+      "_why": "The orchestrator relaying the operator, 2026-12-18 (\"I think the rotation of the glass is wrong? It seems like we have a ton of rows of glass stretching horizontally from the ring instead of vertically. What's the proper look supposed to be?\"): build the roof's members so the roof reads as master plan 3.21.3 describes it from the floor and from above, with a vantage at floor level looking up through a vault and one from his angle. The members: ship_gen::shell's MEMBERS, data/ship/drums.ron's members.",
+      "regressions": [
+        "the roof's ribs arch over the vault",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "-60,120,20,1.5708,-0.35",
+        "time": 8.15
+      },
+      "showcase": {
+        "zone_view": "ship",
+        "zone_look": "materials",
         "fov": "75"
       },
       "settle_s": 15

@@ -5,8 +5,20 @@
 //! shield, an end cap, a hub, the floor's layers) gives its four faces: the inner and outer
 //! cylinders and the two discs, each facing out of the solid. The cells of a ring give the homes'
 //! band the same way. A band's roof gives one surface a few vaults wide, its gutters creases the
-//! grid always keeps. The repeated members (ribs, stringers, spokes, columns) are rung 4's, and the
-//! paths and the cores rung 2's: they are not drawn here.
+//! grid always keeps. The paths and the cores are rung 2's and are not drawn here.
+//!
+//! MEMBERS (rung 4, 2026-12-18). The parts whose roles data/ship/drums.ron's `members` names (a band
+//! roof's ribs, gutters and columns) are drawn as members, box sections at their real sizes. Each is
+//! one surface over its run's rectangle round and along (`SurfaceShape::Members`), and a patch of it
+//! builds the members inside its own rectangle once it is fine (each side at most drums.ron's
+//! `patches.member_side_per_width` times the members' width) and nothing before. A coarse patch's
+//! error is the members' width, so the tree splits toward the eye only where they would be about
+//! `split_px` pixels wide, never because a patch fills much of the view
+//! (`PatchSurface::splits_by_angle`), and its empty patches do not count against the leaf budget
+//! (`PatchSurface::draws`): a 0.3 m rib draws within about 230 m of the eye, a 2 m gutter
+//! within about 1.5 km, and past that the roof's glass carries their lines in its own pattern
+//! (data/ship/looks.ron). A member on a patch's far edge belongs to the next patch, so each is drawn
+//! once. Rings of members (hoop ribs, round paths) and the cells' cores have no member form yet.
 //!
 //! THE RING'S FRAME. Metres; x along the spin axis as the plan lays it out; the axis through the
 //! origin; theta round it from straight down, so a point at radius r is (x, -r cos theta,
@@ -88,6 +100,222 @@ pub enum SurfaceShape {
     /// quads each facing into its opening. Drawn whole as one patch (flat faces need no splitting),
     /// so a cap's openings cost the tree one root; `Shell` builds and bounds it, not `point`.
     Walls { first: usize, last: usize },
+    /// A run of members (`Member`) from x0 to x1 along and theta0 to theta1 round, its patches
+    /// building the members inside them once each side is at most `side_m` (`Shell` builds and
+    /// bounds it). u: round; v: along x.
+    Members { x0: f64, x1: f64, theta0: f64, theta1: f64, side_m: f64, member: Member },
+}
+
+/// One run of members, box sections in the ring's frame (rung 4). Theta 0 is straight down, the
+/// floor's lowest line, where the first of every run round stands (a gutter over the first cross
+/// path, `Shape::BarsAround` and `Shape::Posts`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Member {
+    /// Ribs `width_m` along the axis and `depth_m` deep, one every `pitch_m` from `x0` (the first's
+    /// fore face), each an arch over every one of `vaults` vaults round (springing at `spring_r`,
+    /// rising `rise_m`), `gap_m` out from the glass toward the axis: the panes hang under their ribs
+    /// (master plan 3.21.3).
+    Arches { x0: f64, pitch_m: f64, count: u64, width_m: f64, depth_m: f64, gap_m: f64, spring_r: f64, rise_m: f64, vaults: u64 },
+    /// `count` bars evenly round, each along the whole run, `width_m` across, from `r_in` to
+    /// `r_out` out from the axis: gutters, spokes.
+    Bars { count: u64, width_m: f64, r_in: f64, r_out: f64 },
+    /// Posts `width_m` square from `r_in` to `r_out`, `count_around` evenly round and
+    /// `count_along` along, `pitch_m` apart, the first centred on `x0`: a band roof's columns.
+    Posts { x0: f64, pitch_m: f64, count_along: u64, count_around: u64, width_m: f64, r_in: f64, r_out: f64 },
+}
+
+/// How far a straight piece of a rib may stray from its arch, metres: under the gap it stands off the
+/// glass by, so a piece never dips into the panes.
+const ARCH_TOL_M: f64 = 0.02;
+
+impl Member {
+    /// Its width across, metres: a coarse patch's error, and what sets how fine a patch must be.
+    pub fn width_m(&self) -> f64 {
+        match *self {
+            Member::Arches { width_m, .. } | Member::Bars { width_m, .. } | Member::Posts { width_m, .. } => width_m,
+        }
+    }
+
+    /// The radii it reaches: (nearest the axis, farthest from it).
+    pub fn radii(&self) -> (f64, f64) {
+        match *self {
+            Member::Arches { depth_m, gap_m, spring_r, rise_m, .. } => (spring_r - rise_m - gap_m - depth_m, spring_r),
+            Member::Bars { r_in, r_out, .. } | Member::Posts { r_in, r_out, .. } => (r_in, r_out),
+        }
+    }
+
+    /// Theta of the `k`th of `count` evenly round, the first at theta 0.
+    fn round_at(k: u64, count: u64) -> f64 {
+        k as f64 / count.max(1) as f64 * TAU
+    }
+
+    /// Build the members inside the patch from theta `t` and x `x` (each from, to, and whether
+    /// "to" is the run's own end, which then counts as inside) into `mesh`; `run` is the run's
+    /// own x0 and x1, where a bar's ends are closed.
+    fn build(&self, mesh: &mut MemberMesh, t: (f64, f64, bool), x: (f64, f64, bool), run: (f64, f64)) {
+        let (ta, tb, t_end) = t;
+        let (xa, xb, x_end) = x;
+        let in_t = |th: f64| th >= ta - 1e-12 && (th < tb - 1e-12 || (t_end && th <= tb + 1e-12));
+        let in_x = |xx: f64| xx >= xa - 1e-9 && (xx < xb - 1e-9 || (x_end && xx <= xb + 1e-9));
+        // Out from the axis and round it at theta.
+        let dirs = |th: f64| {
+            let (s, c) = det_math::sin_cos(th);
+            (DVec3::new(0.0, -c, s), DVec3::new(0.0, s, c))
+        };
+        match *self {
+            Member::Bars { count, width_m, r_in, r_out } => {
+                for k in 0..count {
+                    let th = Self::round_at(k, count);
+                    if !in_t(th) {
+                        continue;
+                    }
+                    let (d, w) = dirs(th);
+                    let o = DVec3::new(xa, 0.0, 0.0) + d * r_in - w * (width_m / 2.0);
+                    // Its ends closed only at the run's own ends (a patch edge between them is open
+                    // to the next patch's piece).
+                    let faces = [xa <= run.0 + 1e-9, xb >= run.1 - 1e-9, true, true, true, true];
+                    mesh.cuboid(o, DVec3::X * (xb - xa), d * (r_out - r_in), w * width_m, faces);
+                }
+            }
+            Member::Posts { x0, pitch_m, count_along, count_around, width_m, r_in, r_out } => {
+                let first = (((xa - x0) / pitch_m).ceil().max(0.0)) as u64;
+                for j in first..count_along {
+                    let xc = x0 + j as f64 * pitch_m;
+                    if !in_x(xc) {
+                        if xc > xb {
+                            break;
+                        }
+                        continue;
+                    }
+                    for k in 0..count_around {
+                        let th = Self::round_at(k, count_around);
+                        if !in_t(th) {
+                            continue;
+                        }
+                        let (d, w) = dirs(th);
+                        let o = DVec3::new(xc - width_m / 2.0, 0.0, 0.0) + d * r_in - w * (width_m / 2.0);
+                        // Its four sides: its top meets the gutter, its foot the floor.
+                        mesh.cuboid(o, DVec3::X * width_m, d * (r_out - r_in), w * width_m, [true, true, false, false, true, true]);
+                    }
+                }
+            }
+            Member::Arches { x0, pitch_m, count, width_m, depth_m, gap_m, spring_r, rise_m, vaults } => {
+                let vault = TAU / vaults.max(1) as f64;
+                let span = vault * spring_r;
+                // Steps short enough that a straight piece strays under ARCH_TOL_M from its arch.
+                let rho = arch_radius(span, rise_m);
+                let step = 2.0 * (2.0 * ARCH_TOL_M * rho).sqrt();
+                let per_vault = (span / step).ceil().max(2.0);
+                let glass = |th: f64| {
+                    let r = spring_r - vault_height(th / TAU * vaults as f64, spring_r, rise_m, vaults);
+                    let (s, c) = det_math::sin_cos(th);
+                    DVec3::new(0.0, -r * c, r * s)
+                };
+                let first = (((xa - x0) / pitch_m).ceil().max(0.0)) as u64;
+                for j in first..count {
+                    let fx = x0 + j as f64 * pitch_m;
+                    if !in_x(fx) {
+                        if fx > xb {
+                            break;
+                        }
+                        continue;
+                    }
+                    let bx = (fx + width_m).min(run.1);
+                    if bx <= fx {
+                        continue;
+                    }
+                    // Each vault's own arch between its gutters, inside the patch's turn.
+                    let mut a = ta;
+                    while a < tb - 1e-12 {
+                        let b = (((a / vault) + 1e-9).floor() + 1.0) * vault;
+                        let b = b.min(tb);
+                        let n = (((b - a) / vault) * per_vault).ceil().max(1.0) as usize;
+                        // Each step's point on the glass and its normal toward the axis, in the
+                        // plane across the axis.
+                        let pts: Vec<(DVec3, DVec3)> = (0..=n)
+                            .map(|i| {
+                                let th = a + (b - a) * i as f64 / n as f64;
+                                let e = 1e-7;
+                                let tan = glass((th + e).min(b)) - glass((th - e).max(a));
+                                let p = glass(th);
+                                let mut nrm = DVec3::new(0.0, -tan.z, tan.y).normalize_or_zero();
+                                if nrm.dot(p) > 0.0 {
+                                    nrm = -nrm;
+                                }
+                                (p, nrm)
+                            })
+                            .collect();
+                        let at = |q: DVec3, xx: f64| DVec3::new(xx, q.y, q.z);
+                        for i in 0..n {
+                            let ((p0, n0), (p1, n1)) = (pts[i], pts[i + 1]);
+                            let (lo0, hi0) = (p0 + n0 * gap_m, p0 + n0 * (gap_m + depth_m));
+                            let (lo1, hi1) = (p1 + n1 * gap_m, p1 + n1 * (gap_m + depth_m));
+                            // Metres round the arch at each end of the step, for its texture.
+                            let (s0, s1) = (mesh.wrap((a + (b - a) * i as f64 / n as f64) * spring_r), mesh.wrap((a + (b - a) * (i + 1) as f64 / n as f64) * spring_r));
+                            let w = bx - fx;
+                            // Underneath (seen from the floor through the glass), on top (seen from
+                            // space), and its fore and aft sides.
+                            mesh.quad([at(lo0, fx), at(lo1, fx), at(lo1, bx), at(lo0, bx)], [-n0, -n1, -n1, -n0], [(s0, 0.0), (s1, 0.0), (s1, w), (s0, w)]);
+                            mesh.quad([at(hi0, fx), at(hi1, fx), at(hi1, bx), at(hi0, bx)], [n0, n1, n1, n0], [(s0, 0.0), (s1, 0.0), (s1, w), (s0, w)]);
+                            mesh.quad([at(lo0, fx), at(lo1, fx), at(hi1, fx), at(hi0, fx)], [-DVec3::X; 4], [(s0, 0.0), (s1, 0.0), (s1, depth_m), (s0, depth_m)]);
+                            mesh.quad([at(lo0, bx), at(lo1, bx), at(hi1, bx), at(hi0, bx)], [DVec3::X; 4], [(s0, 0.0), (s1, 0.0), (s1, depth_m), (s0, depth_m)]);
+                        }
+                        a = b;
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A member patch's mesh as it is built: f32 offsets from its anchor (ring frame).
+struct MemberMesh {
+    anchor: DVec3,
+    /// Whole `UV_WRAP_M` spans taken off the metres round, chosen once a patch.
+    off: f64,
+    vertices: Vec<Vertex>,
+    indices: Vec<u32>,
+}
+
+impl MemberMesh {
+    /// Metres round, less the patch's whole spans.
+    fn wrap(&self, m: f64) -> f64 {
+        m - self.off
+    }
+
+    /// A quad, its corners in order round it either way, facing `n` (each corner's normal), with
+    /// each corner's texture coordinates in metres.
+    fn quad(&mut self, p: [DVec3; 4], n: [DVec3; 4], uv: [(f64, f64); 4]) {
+        let base = self.vertices.len() as u32;
+        for k in 0..4 {
+            self.vertices.push(vertex(p[k] - self.anchor, n[k], uv[k].0, uv[k].1));
+        }
+        let front = (p[1] - p[0]).cross(p[2] - p[0]).dot(n[0] + n[2]) >= 0.0;
+        if front {
+            self.indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+        } else {
+            self.indices.extend_from_slice(&[base, base + 2, base + 1, base, base + 3, base + 2]);
+        }
+    }
+
+    /// A straight box with corners `o + a i + b j + c k` (i, j, k each 0 or 1), the faces `faces`
+    /// says of its six (-a, +a, -b, +b, -c, +c), each facing out, its texture in metres along its
+    /// own two sides.
+    fn cuboid(&mut self, o: DVec3, a: DVec3, b: DVec3, c: DVec3, faces: [bool; 6]) {
+        let sides = [(a, b, c), (b, c, a), (c, a, b)];
+        for (axis, &(n, e1, e2)) in sides.iter().enumerate() {
+            let out = n.normalize_or_zero();
+            let (l1, l2) = (e1.length(), e2.length());
+            for (far, sign) in [(false, -1.0), (true, 1.0)] {
+                if !faces[axis * 2 + far as usize] {
+                    continue;
+                }
+                let base = if far { o + n } else { o };
+                let nn = out * sign;
+                self.quad([base, base + e1, base + e1 + e2, base + e2], [nn; 4], [(0.0, 0.0), (l1, 0.0), (l1, l2), (0.0, l2)]);
+            }
+        }
+    }
 }
 
 /// An opening through an end cap's discs (ship-geometry.md section 3): a `w` wide, `h` tall
@@ -326,6 +554,13 @@ impl ShellSurface {
             }
             // Evaluated by the shell, which holds the walls (`Shell::bound`, `Shell::patch_mesh`).
             SurfaceShape::Walls { .. } => DVec3::ZERO,
+            // A run of members: its outermost radius (the shell bounds and builds it).
+            SurfaceShape::Members { x0, x1, theta0, theta1, member, .. } => {
+                let th = theta0 + (theta1 - theta0) * u;
+                let r = member.radii().1;
+                let (s, c) = det_math::sin_cos(th);
+                DVec3::new(x0 + (x1 - x0) * v, -r * c, r * s)
+            }
         }
     }
 
@@ -359,6 +594,7 @@ impl ShellSurface {
                 (p.x, p.y)
             }
             SurfaceShape::Walls { .. } => (0.0, 0.0),
+            SurfaceShape::Members { x0, x1, theta0, theta1, member, .. } => ((theta0 + (theta1 - theta0) * u) * member.radii().1, x0 + (x1 - x0) * v),
         }
     }
 
@@ -379,6 +615,10 @@ impl ShellSurface {
             }
             SurfaceShape::Flat { .. } => DVec3::Z,
             SurfaceShape::Walls { .. } => DVec3::X,
+            SurfaceShape::Members { theta0, theta1, .. } => {
+                let (s, c) = det_math::sin_cos(theta0 + (theta1 - theta0) * u);
+                DVec3::new(0.0, -c, s)
+            }
             SurfaceShape::Vaults { .. } => {
                 let e = 1e-4;
                 let p = self.point(u, v);
@@ -437,6 +677,11 @@ impl ShellSurface {
                 rho * (1.0 - det_math::cos((seg / (2.0 * rho)).min(PI / 2.0)))
             }
             SurfaceShape::Flat { .. } | SurfaceShape::Walls { .. } => 0.0,
+            // How far its patch's sides bow from straight lines round, its bound's padding.
+            SurfaceShape::Members { theta0, theta1, member, .. } => {
+                let step = (theta1 - theta0) * (u1 - u0) / grid as f64;
+                member.radii().1 * (1.0 - det_math::cos(step / 2.0))
+            }
         }
     }
 }
@@ -704,6 +949,13 @@ impl Shell {
     /// look leaves out air, data/ship/looks.ron's `Void`, so a cut shows the space under the homes
     /// empty with the deck's underside above it, not a painted slab).
     pub fn of_without(plan: &ShipPlan, cut: Cutaway, grid: u32, leave_out: &dyn Fn(&str) -> bool) -> Self {
+        Self::of_drawn(plan, cut, grid, leave_out, &|_| false, 0.0)
+    }
+
+    /// The shell of `plan` without the parts `leave_out` names (as `of_without`), and with the
+    /// parts whose role `members` names drawn as members (data/ship/drums.ron's `members`), a patch
+    /// of them fine once each side is at most `member_side_per_width` times their width.
+    pub fn of_drawn(plan: &ShipPlan, cut: Cutaway, grid: u32, leave_out: &dyn Fn(&str) -> bool, members: &dyn Fn(&str) -> bool, member_side_per_width: f64) -> Self {
         let (t0, t1) = match cut {
             Cutaway::Half => (PI, TAU),
             _ => (0.0, TAU),
@@ -776,13 +1028,57 @@ impl Shell {
                         first = last;
                     }
                 }
-                // Members (rung 4), paths and cores (rung 2).
-                Shape::RingsAlong { .. } | Shape::BarsAround { .. } | Shape::Posts { .. } | Shape::CellCores { .. } => {}
+                // Members (rung 4: drawn below when drums.ron names their role), paths and cores
+                // (rung 2).
+                Shape::RingsAlong { .. } | Shape::BarsAround { .. } | Shape::Posts { .. } | Shape::Arches { .. } | Shape::CellCores { .. } => {}
             }
         }
         let mut surfaces = resolve_coplanar_faces(surfaces);
         let mut walls = Vec::new();
         let cuts = lift_openings(plan, &mut surfaces, &mut walls, (t0, t1));
+        // The members, after the faces are settled: they are no faces and hide none.
+        for (i, part) in plan.parts.iter().enumerate() {
+            if leave_out(part.role) || !members(part.role) {
+                continue;
+            }
+            let (member, x0, whole_x1) = match part.shape {
+                Shape::Arches { x0, pitch_m, count, width_m, depth_m, gap_m, spring_r, rise_m, vaults } => {
+                    if count == 0 {
+                        continue;
+                    }
+                    (Member::Arches { x0, pitch_m, count, width_m, depth_m, gap_m, spring_r, rise_m, vaults }, x0, x0 + pitch_m * (count - 1) as f64 + width_m)
+                }
+                Shape::BarsAround { x0, x1, r_in, r_out, count, width_m } => (Member::Bars { count, width_m, r_in, r_out }, x0, x1),
+                Shape::Posts { x0, pitch_m, count_along, count_around, width_m, r_in, r_out } => {
+                    if count_along == 0 {
+                        continue;
+                    }
+                    (Member::Posts { x0, pitch_m, count_along, count_around, width_m, r_in, r_out }, x0 - width_m / 2.0, x0 + pitch_m * (count_along - 1) as f64 + width_m / 2.0)
+                }
+                _ => continue,
+            };
+            let x1 = clip_x1(whole_x1);
+            if x1 <= x0 + 1e-6 || member.width_m() <= 0.0 {
+                continue;
+            }
+            let r = member.radii().1;
+            let roots_u = count_for(r * (t1 - t0), ROOT_M, 1, 64);
+            let roots_v = count_for(x1 - x0, ROOT_M, 1, 64);
+            surfaces.push(ShellSurface {
+                part: i,
+                kind: part.kind.clone(),
+                shape: SurfaceShape::Members { x0, x1, theta0: t0, theta1: t1, side_m: member.width_m() * member_side_per_width.max(1.0), member },
+                facing: 1.0,
+                face: Face::Outer,
+                two_sided: false,
+                roots_u,
+                roots_v,
+                cuts: Vec::new(),
+                own_depth_m: member.width_m(),
+                at: DVec3::ZERO,
+                ship: 0,
+            });
+        }
         let mut roots = Vec::new();
         for (s, surf) in surfaces.iter().enumerate() {
             for ru in 0..surf.roots_u {
@@ -866,6 +1162,15 @@ impl Shell {
         Some((s as usize, u0, v0, u0 + side / nu, v0 + side / nv))
     }
 
+    /// Whether a patch of a run of members is fine enough to draw them: each side at most its
+    /// surface's `side_m` (None for any other surface).
+    fn members_fine(&self, s: usize, u0: f64, v0: f64, u1: f64, v1: f64) -> Option<bool> {
+        let SurfaceShape::Members { x0, x1, theta0, theta1, side_m, member } = self.surfaces[s].shape else { return None };
+        let round = (theta1 - theta0) * (u1 - u0) * member.radii().1;
+        let along = (x1 - x0) * (v1 - v0);
+        Some(round <= side_m * (1.0 + 1e-9) && along <= side_m * (1.0 + 1e-9))
+    }
+
     /// One patch's mesh: f32 offsets from its anchor (ring frame, f64), its triangles front-facing
     /// the surface's way (both ways for a two-sided one), with a skirt.
     pub fn patch_mesh(&self, key: &PatchKey) -> Option<PatchMesh> {
@@ -875,6 +1180,18 @@ impl Shell {
         // anchor moved back into it (the same f32 offsets either way).
         let (world_anchor, _) = self.bound(key);
         let anchor = world_anchor - surf.at;
+        if let SurfaceShape::Members { x0, x1, theta0, theta1, member, .. } = surf.shape {
+            // The members inside it once it is fine; nothing before (the glass's own lines carry
+            // them from afar).
+            let (ta, tb) = (theta0 + (theta1 - theta0) * u0, theta0 + (theta1 - theta0) * u1);
+            let (xa, xb) = (x0 + (x1 - x0) * v0, x0 + (x1 - x0) * v1);
+            let mid = (ta + tb) / 2.0 * member.radii().1;
+            let mut mesh = MemberMesh { anchor, off: (mid / UV_WRAP_M).floor() * UV_WRAP_M, vertices: Vec::new(), indices: Vec::new() };
+            if self.members_fine(s, u0, v0, u1, v1) == Some(true) {
+                member.build(&mut mesh, (ta, tb, u1 >= 1.0 - 1e-12), (xa, xb, v1 >= 1.0 - 1e-12), (x0, x1));
+            }
+            return Some(PatchMesh { anchor: world_anchor, kind: surf.kind.clone(), surface: s, vertices: mesh.vertices, indices: mesh.indices });
+        }
         if let SurfaceShape::Walls { first, last } = surf.shape {
             // Each wall two triangles, facing into its opening (the corners are in that order).
             let mut vertices = Vec::with_capacity((last - first) * 4);
@@ -1075,6 +1392,24 @@ impl PatchSurface for Shell {
             let r = corners.iter().map(|p| (*p - c).length()).fold(0.0, f64::max);
             return (c, r);
         }
+        if let SurfaceShape::Members { x0, x1, theta0, theta1, member, .. } = surf.shape {
+            // Its corners and the middle of its turn, at both radii it reaches, padded by its
+            // turn's bow and by a member's width (a member on the patch's edge stands half or all
+            // of its width past it).
+            let (r_lo, r_hi) = member.radii();
+            let mut pts = Vec::with_capacity(12);
+            for th in [theta0 + (theta1 - theta0) * u0, theta0 + (theta1 - theta0) * (u0 + u1) / 2.0, theta0 + (theta1 - theta0) * u1] {
+                let (s, c) = det_math::sin_cos(th);
+                for x in [x0 + (x1 - x0) * v0, x0 + (x1 - x0) * v1] {
+                    for r in [r_lo, r_hi] {
+                        pts.push(DVec3::new(x, -r * c, r * s) + surf.at);
+                    }
+                }
+            }
+            let c = pts.iter().fold(DVec3::ZERO, |a, p| a + *p) / pts.len() as f64;
+            let r = pts.iter().map(|p| (*p - c).length()).fold(0.0, f64::max);
+            return (c, r + surf.error(u0, u1, 2) + member.width_m());
+        }
         // The corners, the edges' middles and the centre, padded by the patch's own curve.
         let mut pts = [DVec3::ZERO; 9];
         for (k, (u, v)) in [(u0, v0), (u1, v0), (u0, v1), (u1, v1), ((u0 + u1) / 2.0, v0), ((u0 + u1) / 2.0, v1), (u0, (v0 + v1) / 2.0), (u1, (v0 + v1) / 2.0), ((u0 + u1) / 2.0, (v0 + v1) / 2.0)].into_iter().enumerate() {
@@ -1087,9 +1422,26 @@ impl PatchSurface for Shell {
 
     fn error_m(&self, key: &PatchKey) -> f64 {
         match self.patch_rect(key) {
-            Some((s, u0, _, u1, _)) => self.surfaces[s].error(u0, u1, self.grid),
+            // A run of members: their width while the patch is too coarse to draw them, then none.
+            Some((s, u0, v0, u1, v1)) => match (self.members_fine(s, u0, v0, u1, v1), self.surfaces[s].shape) {
+                (Some(true), _) => 0.0,
+                (Some(false), SurfaceShape::Members { member, .. }) => member.width_m(),
+                _ => self.surfaces[s].error(u0, u1, self.grid),
+            },
             None => 0.0,
         }
+    }
+
+    /// A run of members splits by its error alone: drawn exactly once fine and not at all before,
+    /// its patches gain nothing from splitting for their curve, and the culling of a fine one is
+    /// not worth the draws that splitting it on would add.
+    fn splits_by_angle(&self, key: &PatchKey) -> bool {
+        self.patch_rect(key).map(|(s, ..)| !matches!(self.surfaces[s].shape, SurfaceShape::Members { .. })).unwrap_or(true)
+    }
+
+    /// A coarse patch of members draws nothing, so the leaf budget does not count it.
+    fn draws(&self, key: &PatchKey) -> bool {
+        self.patch_rect(key).map(|(s, u0, v0, u1, v1)| self.members_fine(s, u0, v0, u1, v1) != Some(false)).unwrap_or(true)
     }
 }
 
@@ -1492,5 +1844,166 @@ mod tests {
         let faces = |sh: &Shell, role: &str| sh.surfaces.iter().filter(|s| plan.parts[s.part].role == role).count();
         assert!(faces(&without, "deck") > faces(&whole, "deck"), "the deck's underside is kept");
         assert!(faces(&without, "floor_zone") > faces(&whole, "floor_zone"), "the floor zone's top is kept");
+    }
+
+    /// The shell with the roof's members drawn, as data/ship/drums.ron draws them.
+    fn members_of(id: &str, cut: Cutaway) -> (ShipPlan, Shell) {
+        let (plan, _) = shell_of(id, cut);
+        let roles = ["roof_ribs", "gutters", "roof_columns"];
+        let shell = Shell::of_drawn(&plan, cut, 16, &|_| false, &|role| roles.contains(&role), 256.0);
+        (plan, shell)
+    }
+
+    /// The first fine patch of surface `s` (one that draws its members) holding the point (u, v) of
+    /// the surface, walking down from its root.
+    fn fine_patch_at(shell: &Shell, s: usize, u: f64, v: f64) -> PatchKey {
+        let surf = &shell.surfaces[s];
+        let (nu, nv) = (surf.roots_u as f64, surf.roots_v as f64);
+        let (ru, rv) = (((u * nu).floor() as u32).min(surf.roots_u - 1), ((v * nv).floor() as u32).min(surf.roots_v - 1));
+        let root = shell.roots.iter().position(|&r| r == (s as u32, ru, rv)).expect("the surface's root") as u32;
+        let (mut pu, mut pv) = (u * nu - ru as f64, v * nv - rv as f64);
+        let mut key = PatchKey::root(root);
+        while shell.error_m(&key) > 0.0 {
+            assert!(key.depth < 30, "the patch never comes fine");
+            let q = (pu >= 0.5) as u8 | (((pv >= 0.5) as u8) << 1);
+            pu = (pu * 2.0).fract();
+            pv = (pv * 2.0).fract();
+            key = key.child(q);
+        }
+        key
+    }
+
+    /// The point a member patch's vertex stands at, ring frame.
+    fn at(mesh: &PatchMesh, v: &Vertex) -> DVec3 {
+        mesh.anchor + DVec3::new(v.position[0] as f64, v.position[1] as f64, v.position[2] as f64)
+    }
+
+    /// THE ROOF'S RIBS (rung 4, 2026-12-18; master plan 3.21.3): every rib is an arch over its vault on
+    /// the glass's axis side, the panes hanging under it, so every point of a rib lies between `gap_m`
+    /// and `gap_m + depth_m` from the glass and nearer the axis than the glass is, from the gutter's
+    /// side to the crown (its last metre runs into the gutter beam); and each rib is centred on a whole multiple of its pitch along the axis, where the
+    /// glass draws its own line (data/ship/looks.ron). Before this a rib was a flat ring from the
+    /// crown's radius to the gutters', standing clear of the glass everywhere but at the crown.
+    #[test]
+    fn ship_shell_roof_ribs_arch_over_each_vault_on_its_glass() {
+        let (plan, shell) = members_of("colony_1m", Cutaway::Whole);
+        let s = shell.surfaces.iter().position(|q| plan.parts[q.part].role == "roof_ribs").expect("the band has ribs");
+        let SurfaceShape::Members { member: Member::Arches { pitch_m, width_m, depth_m, gap_m, spring_r, rise_m, vaults, .. }, .. } = shell.surfaces[s].shape else {
+            panic!("the ribs are arches")
+        };
+        let glass = |th: f64| spring_r - vault_height(th / TAU * vaults as f64, spring_r, rise_m, vaults);
+        let vault = TAU / vaults as f64;
+        // Patches round the first vault's gutter, its quarter and its crown, halfway along.
+        let mut seen_gutter = false;
+        let mut seen_crown = false;
+        for f in [0.02, 0.25, 0.5] {
+            let key = fine_patch_at(&shell, s, f * vault / TAU, 0.5);
+            let mesh = shell.patch_mesh(&key).expect("a patch");
+            assert!(!mesh.indices.is_empty(), "a fine patch draws its ribs");
+            assert!(mesh.vertices.len() < 20_000, "{} vertices in one patch", mesh.vertices.len());
+            for v in &mesh.vertices {
+                let p = at(&mesh, v);
+                let r = (p.y * p.y + p.z * p.z).sqrt();
+                let th = p.z.atan2(-p.y).rem_euclid(TAU);
+                // Metres round from the nearest gutter: within its half width a rib's end is inside the
+                // gutter beam, where two vaults' glass meets in a valley and the next vault's glass is
+                // the nearer.
+                let into = (th / vault).fract();
+                let from_gutter = into.min(1.0 - into) * vault * spring_r;
+                seen_gutter |= from_gutter < 2.0;
+                seen_crown |= (into - 0.5).abs() < 0.01;
+                if from_gutter < 1.0 {
+                    continue;
+                }
+                assert!(r < glass(th), "a rib at theta {th} stands on the axis side of the glass: r {r}, glass {}", glass(th));
+                // Its distance from the arch in its own plane across the axis.
+                let mut d = f64::MAX;
+                for k in -2000..=2000 {
+                    let t = th + k as f64 * 1e-6;
+                    let g = glass(t);
+                    d = d.min(((p.y + g * t.cos()).powi(2) + (p.z - g * t.sin()).powi(2)).sqrt());
+                }
+                assert!(d > gap_m - ARCH_TOL_M - 0.005 && d < gap_m + depth_m + 0.005, "a rib point {d} m from the glass, not {gap_m} to {}", gap_m + depth_m);
+                // Its fore or aft face, half its width either side of a whole pitch.
+                let off = (p.x / pitch_m - (p.x / pitch_m).round()) * pitch_m;
+                assert!((off.abs() - width_m / 2.0).abs() < 1e-3, "a rib face at x {} is {off} m off a whole pitch", p.x);
+            }
+        }
+        assert!(seen_gutter && seen_crown, "the ribs reach from the gutter to the crown");
+    }
+
+    /// THE ROOF'S GUTTERS AND COLUMNS (rung 4; master plan 3.21.3): a gutter over every valley, 30 m
+    /// up, carried on columns every 21 m along each cross path, so the columns stand on the paths and
+    /// never on a home. Every run round the axis stands where a cross path runs; each column reaches
+    /// from the gutter's foot to the floor; a fine patch of columns draws only columns, every point
+    /// within a column's half diagonal of its line out from the axis and between the gutter and the floor.
+    #[test]
+    fn ship_shell_roof_gutters_stand_on_columns_over_the_cross_paths() {
+        let (plan, shell) = members_of("colony_1m", Cutaway::Whole);
+        let rp = &plan.rings[0];
+        let shape = |role: &str| plan.parts.iter().find(|q| q.id.starts_with("car0.ring0") && q.role == role).map(|q| q.shape.clone()).unwrap_or_else(|| panic!("ring 0 has {role}"));
+        let Shape::BarsAround { count: paths, .. } = shape("cross_paths") else { panic!("cross paths are bars") };
+        let Shape::BarsAround { count: gutters, r_out: gutter_foot, .. } = shape("gutters") else { panic!("gutters are bars") };
+        let Shape::Posts { count_around, pitch_m, width_m, r_in, r_out, .. } = shape("roof_columns") else { panic!("columns are posts") };
+        assert_eq!(paths % gutters, 0, "every gutter over a cross path: {paths} paths, {gutters} gutters");
+        assert_eq!(count_around, gutters, "a row of columns under every gutter");
+        assert_eq!(pitch_m, 21.0);
+        assert_eq!(r_in, gutter_foot, "the columns hold the gutters up");
+        assert_eq!(r_out, rp.radius_m, "the columns stand on the floor");
+        assert!((rp.radius_m - gutter_foot - 30.0).abs() < 1e-9, "the gutters 30 m up");
+        let s = shell.surfaces.iter().position(|q| plan.parts[q.part].role == "roof_columns" && plan.parts[q.part].id.starts_with("car0.ring0")).expect("drawn");
+        let key = fine_patch_at(&shell, s, 0.0, 0.5);
+        let mesh = shell.patch_mesh(&key).expect("a patch");
+        assert!(!mesh.indices.is_empty(), "a fine patch of columns draws them");
+        let step = TAU / count_around as f64;
+        for v in &mesh.vertices {
+            let p = at(&mesh, v);
+            let r = (p.y * p.y + p.z * p.z).sqrt();
+            assert!(r > r_in - 1e-3 && r < r_out + 1e-3, "a column point at r {r}");
+            let th = p.z.atan2(-p.y);
+            let line = (th / step).round() * step;
+            let off = r * (th - line).sin();
+            assert!(off.abs() <= width_m / 2.0 * 1.0001 + 1e-4, "a column point {off} m round from its line");
+        }
+    }
+
+    /// MEMBERS SPLIT BY THEIR ERROR ALONE (rung 4): seen from the floor, the members near the eye are
+    /// drawn from fine patches and the far ones' patches are never split for their size on screen;
+    /// a coarse patch of members builds nothing and the leaf budget does not count it. The floor's
+    /// tree fills its budget with or without members, so the members take from the rest of the
+    /// tree exactly the draws they make and no more.
+    #[test]
+    fn ship_shell_members_draw_near_the_eye_inside_the_budget() {
+        let (plan, with) = members_of("colony_1m", Cutaway::Whole);
+        let (_, without) = shell_of("colony_1m", Cutaway::Whole);
+        let rp = &plan.rings[0];
+        let cam = DVec3::new((rp.x0 + rp.x1) / 2.0, -(rp.radius_m - 1.8), 0.0);
+        let p = SelectParams { split_px: 1.5, keep_split: 0.7, px_per_rad: 1125.0 / 60f64.to_radians(), max_angle_rad: 40f64.to_radians(), max_depth: 22, max_leaves: 2000, max_requests: 64 };
+        let all = |_: &PatchKey| true;
+        let a = select(&without, cam, &|_, _| true, &HashSet::new(), &all, &p);
+        let b = select(&with, cam, &|_, _| true, &HashSet::new(), &all, &p);
+        let member = |sh: &Shell, k: &PatchKey| sh.patch_rect(k).is_some_and(|(s, ..)| matches!(sh.surfaces[s].shape, SurfaceShape::Members { .. }));
+        let drawn: Vec<&PatchKey> = b.draws.iter().filter(|k| member(&with, k)).collect();
+        let fine = drawn.iter().filter(|k| with.draws(k)).count();
+        let rest = b.draws.len() - drawn.len();
+        // The worst screen error among the rest's leaves, in pixels, with and without the members.
+        let worst = |sh: &Shell, keys: &mut dyn Iterator<Item = &PatchKey>| {
+            keys.filter(|k| !member(sh, k)).map(|k| {
+                let (c, r) = sh.bound(k);
+                sh.error_m(k) / ((c - cam).length() - r).max(1.0) * p.px_per_rad
+            }).fold(0.0, f64::max)
+        };
+        eprintln!(
+            "floor tree: {} leaves without members, {} with ({} of members, {fine} of them drawing); the rest's worst error {:.2} px without, {:.2} px with",
+            a.draws.len(), b.draws.len(), drawn.len(), worst(&without, &mut a.draws.iter()), worst(&with, &mut b.draws.iter())
+        );
+        assert!(a.draws.len() + 3 > p.max_leaves, "the floor's tree fills its budget without members: {}", a.draws.len());
+        assert!(fine > 0, "members near the eye are drawn");
+        assert!(fine < 400, "{fine} member draws");
+        assert!(rest + fine <= p.max_leaves, "the draws stay inside the budget: {rest} + {fine}");
+        assert!(rest + fine + 3 > p.max_leaves, "the members' empty patches take none of it: {rest} + {fine}");
+        let coarse = with.roots.iter().position(|&(s, ..)| matches!(with.surfaces[s as usize].shape, SurfaceShape::Members { .. })).expect("a root of members") as u32;
+        let root = PatchKey::root(coarse);
+        assert!(with.error_m(&root) > 0.0 && with.patch_mesh(&root).expect("a patch").indices.is_empty(), "a coarse patch of members builds nothing");
     }
 }

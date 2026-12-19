@@ -4,8 +4,9 @@
 data and its tests, the Compare ships view on the Maps page, every size in 3D at full scale for
 flying round with F9 (the operator's first goal), their materials (the second), and the player's
 home on a cell of the 1,000,000 module's floor, the hand-built seed ship deleted (the third: section
-9, rung 2). The rest of rung 2 (walking the curved floor, the underside, the other rows) and rungs 3
-to 5 are planned.
+9, rung 2), and rung 4's first part: the band roof's ribs, gutters and columns drawn as members at
+their real sizes. The rest of rung 2 (walking the curved floor, the underside, the other rows), rung
+3, the rest of rung 4 and rung 5 are planned.
 **Code:** the `ship_gen` module in `crates/humanity-ship/src/ship_gen/` (`mod.rs` the order, the
 rules and the plan; `sizing.rs` the master plan's arithmetic; `parts.rs` the layout; `tests.rs`
 the master plan's numbers pinned; no GPU, no game); `src/gui/pages/maps/lineup_view.rs` (the
@@ -117,7 +118,15 @@ the floor, many vaults side by side with their valleys over the cross paths, the
 columns, the ends of the ring open. Master plan 3.21 proposes `Band` for the 100,000 and
 1,000,000 orders and `Drum` for the rest. The generator adds, for a `Band`:
 - **the roof's parts:** columns on the cross paths, gutters, ribs, panes and the edge walls, each
-  with its zone kind (glass is `hull`, the ribs and columns `structure`, the gutter rails `ways`);
+  with its zone kind (glass is `hull`, the ribs and columns `structure`, the gutter rails `ways`).
+  The vaults run along the axis, from edge wall to edge wall, each spanning one block round the
+  ring between two cross paths. A rib is an arch over every vault, one every 2 m along the axis,
+  centred on whole multiples of 2 m (`Shape::Arches`): it stands on the glass's axis side, the
+  panes hanging under it and the air pressing them up onto their seats (master plan 3.21.3). The
+  gutters run along the valleys 30 m up, each a box beam and a rail; the columns stand every 21 m
+  along each cross path from the gutter's foot to the floor. Their sections are in
+  `gen_rules.ron`'s `structure`: ribs 0.3 by 0.6 m, gutters 2 by 1 m, columns 1.5 m square, each
+  with the load it carries beside it;
 - **the figures of 3.21:** the pull per metre, each rib's and column's load, the air, the skin to
   shield.
 
@@ -145,7 +154,8 @@ the structural solver or the operator to correct).
    - **Deck columns:** a column at every home's core (home-grid.md section 7).
    - **The rest:** spokes in the end caps, the hub's bearing ring and the couplers.
    - **Member sections are judgement** until the structural solver sizes them (ship-geometry.md
-     section 5; rung 2 here).
+     section 5; rung 2 here). The roof's are data since 2026-12-18 (`gen_rules.ron`'s
+     `structure`), each beside the master plan's load it carries (rung 4).
 3. **The floor.**
    - **Cells and bands:** cells by home-grid's rule, in bands: home bands, farm bands, the greenbelt
      and the landings (master plan 3.4; which band holds what is data).
@@ -290,7 +300,8 @@ Settings, Graphics, "Ship look":
   no video memory. Scanned textures for the last metre under the eye are the next rung, a download
   the operator chooses. The glass lets the light through (its `alpha` in looks.ron), drawn in the
   transparent list with its frames solid. The Maps page's layer is always zone colours.
-  (Checked against the code 2026-12-18: `engine/zone_view.rs`, `drums.rs`, `ship_gen/shell.rs`.)
+  (Checked against the code 2026-12-18: `engine/zone_view.rs`, `drums.rs`, `ship_gen/shell.rs`;
+  again after the roof's members, the same day.)
 
   The pattern's numbers ride in the material's `params2`, the second colour in its `w`. The shared
   shader tail reads a material with `params2.w` above zero as a body in the sky lit by its own sun
@@ -544,6 +555,41 @@ cells across and along, never one size in code. Rung 2 below waits for the third
    after the floor.
 4. **The support structure as members:** ribs, stringers, columns and spokes with real sections,
    sized by the structural solver (ship-geometry.md rung 3).
+   - **Built 2026-12-18: the band roof's members.** The ribs, gutters and columns are drawn at their
+     real sizes, as box sections in white painted steel (`ship_gen::shell`'s MEMBERS,
+     `SurfaceShape::Members`). Which parts are drawn as members is `drums.ron`'s `members` list.
+     Each run is one surface of the patch tree, and a patch draws its members only once it is fine,
+     each side at most `patches.member_side_per_width` (256) times their width; a coarse patch draws
+     nothing, and its error is the members' width. So the tree splits toward the eye only where they
+     would be about `split_px` pixels wide, never for a patch's size on screen
+     (`PatchSurface::splits_by_angle`), and its empty patches do not count against the leaf
+     budget, which counts draws (`PatchSurface::draws`); a fine patch draws and competes for the
+     budget like any other. A rib draws within about 230 m of the eye, a column within
+     about 1.1 km, a gutter within about 1.5 km. Past that the glass's own lines carry the roof's
+     frame: its panes are 0.5 m round by 2 m along (master plan 3.21.3's mullions and ribs), and the
+     ribs are centred on its lines every 2 m, so the drawn rib covers the painted one.
+     - **Why the patch tree and not instancing:** the tree already chooses what is near the eye,
+       culls it and reuses each built patch across a save, and a member patch is one more draw like
+       any other; a fine rib patch holds at most about 13,000 vertices.
+     - **Why the ribs stand on the glass's outside:** every pressure window seats its pane on the
+       pressure side so the air presses it onto its frame (the Cupola, NASA's standard for glass),
+       and the big glazed vaults hang their panes under outside steel ribs (Leipzig, master plan
+       3.21.3, F34), which also carry the cradles that reach any pane.
+     - **Checked by:** `ship_shell_roof_ribs_arch_over_each_vault_on_its_glass` (every rib point
+       between 6 and 66 cm off the glass on its axis side, from the gutter to the crown, centred on
+       the glass's lines), `ship_shell_roof_gutters_stand_on_columns_over_the_cross_paths` and
+       `ship_shell_members_draw_near_the_eye_inside_the_budget` (the floor's tree fills its budget
+       without members, and the members' empty patches take none of it; under 400 patches of members
+       drawn). The rig vantages `roof-floor-up` and
+       `roof-above-night` show them.
+   - **Still to build:** the solver that sizes the sections from the loads (the roof's numbers are
+     the master plan's figures today); the hoop ribs and stringers inside the hull, the spokes and
+     the bearing (the spokes are bars round the axis, so listing "spokes" in `members` draws them,
+     not yet checked by eye); the mullions as geometry for the last metres under the eye.
+   - **Waiting on the operator:** the master plan's question 29 (3.22.11) recommends turning the
+     band's vaults to run round the ring, 48 m across over each row pair. The roof is built to 3.21.3
+     today (vaults along the axis); on a yes, the vault's direction becomes the order's, and the ribs,
+     gutters and columns follow the vaults.
 5. **Hubs, the locomotive, hangars, reactors, radiators and the stern;** cars that couple and
    uncouple (3.17.5).
 

@@ -280,7 +280,13 @@ pub struct StructureRules {
     pub spoke_lift_every_m: f64,
     pub spoke_lift_width_m: f64,
     pub roof_rib_every_m: f64,
+    pub roof_rib_width_m: f64,
+    pub roof_rib_depth_m: f64,
+    pub roof_panes_m: f64,
+    pub gutter_width_m: f64,
+    pub gutter_depth_m: f64,
     pub roof_column_every_m: f64,
+    pub roof_column_width_m: f64,
     pub roof_t_m2_of_floor: f64,
 }
 
@@ -504,7 +510,7 @@ pub enum Shape {
     /// shell, a disc, a solid hub (r_in 0).
     Ring { x0: f64, x1: f64, r_in: f64, r_out: f64 },
     /// `count` thin rings `width_m` wide, `pitch_m` apart along the axis from `x0` (the first's
-    /// fore face): hoop ribs, round paths, roof ribs.
+    /// fore face): hoop ribs, round paths.
     RingsAlong { x0: f64, pitch_m: f64, count: u64, width_m: f64, r_in: f64, r_out: f64 },
     /// `count` bars spaced evenly round the axis, each running `x0` to `x1` along it and `r_in` to
     /// `r_out` out from it, `width_m` across: stringers, cross paths, rail, spokes, spoke lifts.
@@ -523,6 +529,11 @@ pub enum Shape {
     /// at radius `spring_r` and rising `rise_m` toward the axis across its `span_m` (the arc between
     /// gutters, measured at the floor).
     Vaults { x0: f64, x1: f64, spring_r: f64, rise_m: f64, span_m: f64, count: u64 },
+    /// A band roof's ribs: `count` arches `width_m` along the axis and `depth_m` deep, `pitch_m`
+    /// apart from `x0` (the first's fore face), each over every one of the roof's `vaults` vaults
+    /// (springing at `spring_r`, rising `rise_m`) on the axis side of the glass, `gap_m` off it: the
+    /// panes hang under their ribs (master plan 3.21.3).
+    Arches { x0: f64, pitch_m: f64, count: u64, width_m: f64, depth_m: f64, gap_m: f64, spring_r: f64, rise_m: f64, vaults: u64 },
 }
 
 /// One part of a plan: a stable id ("car0.ring1.hull"), its ROLE (what it is: `ship_gen.parts.<role>`

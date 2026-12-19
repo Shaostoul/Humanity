@@ -83,6 +83,19 @@ pub trait PatchSurface {
     fn bound(&self, key: &PatchKey) -> (DVec3, f64);
     /// How far the patch's triangles stray from the true surface, metres, when it is built.
     fn error_m(&self, key: &PatchKey) -> f64;
+    /// Whether the patch splits while it fills more of the view than `SelectParams::max_angle_rad`,
+    /// whatever its error (yes for a surface: a big patch near the eye splits for its curve and its
+    /// culling). A surface drawn exactly once its patches are fine and not at all before (a ship's
+    /// members, ship_gen::shell) says no: its patches split only where their error asks.
+    fn splits_by_angle(&self, _key: &PatchKey) -> bool {
+        true
+    }
+    /// Whether the patch, once built, has anything to draw (yes for a surface; no for a ship's
+    /// coarse patch of members). `SelectParams::max_leaves` counts draws, so a patch that draws
+    /// nothing takes nothing from the rest of the tree.
+    fn draws(&self, _key: &PatchKey) -> bool {
+        true
+    }
 }
 
 /// The tree's settings (data/ship/drums.ron's `patches`).
@@ -130,6 +143,9 @@ fn want(s: &dyn PatchSurface, key: &PatchKey, cam: DVec3, p: &SelectParams) -> f
     let d = (c - cam).length();
     let by_error = screen_error_px(s.error_m(key), c, r, cam, p.px_per_rad) / p.split_px.max(1e-6);
     // The angle the bounding sphere fills (inside it: the whole view).
+    if !s.splits_by_angle(key) {
+        return by_error;
+    }
     let angle = if d <= r { std::f64::consts::PI } else { 2.0 * crate::det_math::asin((r / d).min(1.0)) };
     by_error.max(angle / p.max_angle_rad.max(1e-6))
 }
@@ -180,11 +196,15 @@ pub fn select(
         }
         heap.push(Ranked(want(s, &key, cam, p), key));
     }
-    let mut leaves = heap.len();
+    // The leaves that draw: the budget counts draws, so a patch with nothing to draw is not one.
+    let draws = |k: &PatchKey| s.draws(k) as usize;
+    let mut leaves: usize = heap.iter().map(|r| draws(&r.1)).sum();
     while let Some(Ranked(w, key)) = heap.pop() {
         let line = if was_split.contains(&key) { p.keep_split } else { 1.0 };
         let mut split = false;
-        if w > line && key.depth < p.max_depth.min(MAX_DEPTH) && leaves + 3 <= p.max_leaves {
+        // A split adds at most three draws; one of a patch that draws nothing may add four, so its
+        // children's own count is checked below.
+        if w > line && key.depth < p.max_depth.min(MAX_DEPTH) && (leaves + 3 <= p.max_leaves || draws(&key) == 0) {
             let kids: Vec<(PatchKey, DVec3, f64)> = (0..4u8)
                 .map(|q| {
                     let k = key.child(q);
@@ -193,11 +213,14 @@ pub fn select(
                 })
                 .collect();
             let seen: Vec<&(PatchKey, DVec3, f64)> = kids.iter().filter(|(_, c, r)| visible(*c, *r)).collect();
-            if seen.iter().all(|(k, ..)| is_built(k)) {
+            let after = leaves + seen.iter().map(|(k, ..)| draws(k)).sum::<usize>() - draws(&key);
+            if after > p.max_leaves {
+                // Over the budget: drawn as it is.
+            } else if seen.iter().all(|(k, ..)| is_built(k)) {
                 split = true;
                 sel.split.insert(key);
                 sel.culled += 4 - seen.len();
-                leaves = leaves + seen.len() - 1;
+                leaves = after;
                 for (k, ..) in seen {
                     heap.push(Ranked(want(s, k, cam, p), *k));
                 }
@@ -240,6 +263,31 @@ mod tests {
         }
     }
 
+    /// The same square, its error nothing once a patch is a sixteenth of it across and a metre
+    /// before that, as a ship's members are (drawn only once fine), and split by its error alone.
+    struct Members;
+    impl PatchSurface for Members {
+        fn root_count(&self) -> u32 {
+            1
+        }
+        fn bound(&self, key: &PatchKey) -> (DVec3, f64) {
+            Flat.bound(key)
+        }
+        fn error_m(&self, key: &PatchKey) -> f64 {
+            if key.unit_rect().2 <= 1.0 / 16.0 {
+                0.0
+            } else {
+                1.0
+            }
+        }
+        fn splits_by_angle(&self, _key: &PatchKey) -> bool {
+            false
+        }
+        fn draws(&self, key: &PatchKey) -> bool {
+            key.unit_rect().2 <= 1.0 / 16.0
+        }
+    }
+
     fn params() -> SelectParams {
         SelectParams { split_px: 1.0, keep_split: 0.7, px_per_rad: 1000.0, max_angle_rad: 1.0, max_depth: 12, max_leaves: 4000, max_requests: 64 }
     }
@@ -270,6 +318,41 @@ mod tests {
         });
         let (near, far) = (near.expect("a patch under the eye"), far.expect("a patch at the far corner"));
         assert!(near.depth > far.depth + 3, "near {} far {}", near.depth, far.depth);
+    }
+
+    /// A surface that splits by its error alone splits near the eye until its patches are fine,
+    /// and no further, and far from the eye not at all, however much of the view a patch fills:
+    /// seen from 3 km over the square's middle (each patch's error a metre, under half a pixel
+    /// there) it stays one patch, though it fills 27 degrees of a view that splits past 11; from
+    /// 10 m over a corner the corner is split to sixteenths and the far corner is not. Its coarse
+    /// patches, which draw nothing, take nothing from the leaf budget: with a budget of just the
+    /// drawn patches the selection is the same as with a large one.
+    #[test]
+    fn surface_patches_split_by_error_alone_when_the_surface_asks() {
+        let all = |_: &PatchKey| true;
+        let mut p = params();
+        p.split_px = 2.0;
+        p.max_angle_rad = 0.2;
+        let (c, r) = Members.bound(&PatchKey::root(0));
+        let cam = DVec3::new(500.0, 3000.0, 500.0);
+        assert!(2.0 * (r / (c - cam).length()).asin() > p.max_angle_rad, "the root fills more than the angle limit");
+        let sel = select(&Members, cam, &|_, _| true, &HashSet::new(), &all, &p);
+        assert_eq!(sel.draws, vec![PatchKey::root(0)], "far, a patch filling much of the view is not split");
+        let near = DVec3::new(10.0, 10.0, 10.0);
+        let sel = select(&Members, near, &|_, _| true, &HashSet::new(), &all, &p);
+        let at = |sel: &Selection, x: f64| {
+            *sel.draws.iter().find(|k| {
+                let (u, v, s) = k.unit_rect();
+                (u..u + s).contains(&x) && (v..v + s).contains(&x)
+            }).expect("a patch there")
+        };
+        assert_eq!(sel.draws.iter().map(|k| k.depth).max(), Some(4), "split to sixteenths and no further");
+        assert_eq!(at(&sel, 0.001).depth, 4, "the corner under the eye is split to sixteenths");
+        assert!(at(&sel, 0.99).depth < 4, "the far corner is not");
+        let drawn = sel.draws.iter().filter(|k| Members.draws(k)).count();
+        assert!(drawn < sel.draws.len(), "some leaves draw nothing ({drawn} of {} draw)", sel.draws.len());
+        let tight = select(&Members, near, &|_, _| true, &HashSet::new(), &all, &SelectParams { max_leaves: drawn, ..p });
+        assert_eq!(tight.draws, sel.draws, "a budget of the drawn patches alone holds the same selection");
     }
 
     /// Nothing below the root built: the root is drawn and its children asked for; nothing unbuilt

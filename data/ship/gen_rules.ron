@@ -131,7 +131,24 @@
         // The band roof's ribs every 2 m along the vault and columns every 21 m along each valley
         // (master plan 3.21.3).
         roof_rib_every_m: 2.0,
+        // Each rib carries 18.1 MN at a 142.8 m span and a 36 m rise (master plan 3.21.3): 0.051 m2 of
+        // steel, 400 kg a metre. Drawn as its outline, 0.3 m along the axis and 0.6 m deep (judgement:
+        // an I section holding that much steel, flanges 0.3 m wide).
+        roof_rib_width_m: 0.3,
+        roof_rib_depth_m: 0.6,
+        // The ribs stand this far off the glass, on its axis side: the two pressure panes, 2 to 4 cm
+        // each across 0.5 m, hang under them and the air presses them up onto their seats (master
+        // plan 3.21.3; the Leipzig vault's panes hang under its outside steel ribs).
+        roof_panes_m: 0.06,
+        // Each gutter is a box beam over a valley and a rail 9.3 km long for the maintenance cars
+        // (master plan 3.21.3): 2 m wide and 1 m deep (judgement).
+        gutter_width_m: 2.0,
+        gutter_depth_m: 1.0,
         roof_column_every_m: 21.0,
+        // A column holds 31,000 t-force at that span (master plan 3.21.3, in tension: it holds the
+        // roof down against the air), 0.86 m2 of steel at 355 MPa: a box 1.5 m square with walls about
+        // 15 cm thick (judgement).
+        roof_column_width_m: 1.5,
         // The roof's glass, ribs and mullions, about 0.3 t a square metre of floor (glass-roof.js, case
         // 10, judgement; the two pressure panes alone are 100 to 180 kg a square metre of roof, master
         // plan 3.21.3).

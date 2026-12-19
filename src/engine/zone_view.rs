@@ -266,7 +266,9 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
         let hull = hull_of(&plan.order_id);
         // In the materials look a part made of a Void material (air) is no solid at all.
         let void = |role: &str| look == ZoneLook::Materials && looks.of(&drums.material_of(role, 1.0, &hull).0).pattern == Pattern::Void;
-        let mut one = Shell::of_without(plan, cutaway, drums.patches.grid, &void);
+        // The roof's ribs, gutters and columns as members (drums.ron's `members`).
+        let members = |role: &str| drums.members.iter().any(|m| m == role);
+        let mut one = Shell::of_drawn(plan, cutaway, drums.patches.grid, &void, &members, drums.patches.member_side_per_width);
         one.place(*at);
         // Each face its own: a shield's water shows only where a cut opens its tanks.
         surface_material.extend(one.surfaces.iter().map(|s| drums.face_material(plan.parts[s.part].role, s.own_depth_m, &hull, s.face).0));

@@ -37,6 +37,11 @@
 //                    lineup's roots (about 780, every size whole) more than half for splitting near the eye
 //     max_requests   at most this many patch builds asked for a frame
 //     build_ms       the time a frame may spend building patches
+//     member_side_per_width  a patch of members draws them once each side is at most this many
+//                    times their width, and nothing before (its error is their width, so it splits
+//                    only near the eye, never for its size on screen)
+//   members      the plan's parts drawn as members, by role: box sections at their real sizes, from
+//                where they are about split_px pixels wide (ship-generator.md rung 4)
 //   materials    what each surface is made of, by its part's role (en.json's ship_gen.parts.<role>
 //                names them). "hull" means the order's own hull material (its hull_material line).
 //                thickness_m: the plate's depth through the surface; left out, it is the part's own
@@ -64,7 +69,17 @@
         max_leaves: 2000,
         max_requests: 48,
         build_ms: 2.0,
+        // A patch of members (the roof's ribs, gutters and columns) draws them once each side is at
+        // most this many times their width: a 0.3 m rib's patches are 77 m, a 2 m gutter's 512 m.
+        // Fewer means more patches each holding fewer members.
+        member_side_per_width: 256.0,
     ),
+    // MEMBERS (ship-generator.md rung 4): the plan's parts drawn as members, box sections at their
+    // real sizes (data/ship/gen_rules.ron's `structure`), each from where it is about split_px pixels
+    // wide (a 0.3 m rib within about 230 m of the eye, a 1.5 m column within about 1.1 km); past
+    // that the glass's own lines carry the ribs. A role the plan lays out as bars or posts round the
+    // axis can be added (the spokes are "spokes"; rings of members, such as the hoop ribs, cannot yet).
+    members: ["roof_ribs", "gutters", "roof_columns"],
     materials: [
         // The pressure hull and its walls: the order's own material.
         (role: "hull", material: "hull"),
@@ -89,6 +104,11 @@
         (role: "floor_zone", material: "water_and_tanks"),
         // Radiators: white heat-rejection panels (data/ship/looks.ron draws them).
         (role: "radiators", material: "radiator_panel"),
+        // The roof's steel: ribs and gutters out in the sun and vacuum, and the columns under them,
+        // painted white.
+        (role: "roof_ribs", material: "white_painted_steel"),
+        (role: "gutters", material: "white_painted_steel"),
+        (role: "roof_columns", material: "white_painted_steel"),
     ],
     other_material: "steel_panel",
 )

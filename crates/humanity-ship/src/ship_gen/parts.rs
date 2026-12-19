@@ -263,16 +263,32 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
             let vaults_round = (grid.blocks / v.blocks_per_vault.max(1) as u64).max(1);
             let span = 2.0 * PI * r / vaults_round as f64;
             p.add(id, "roof", "hull", Shape::Vaults { x0, x1, spring_r: gutter, rise_m: v.rise_m, span_m: span, count: vaults_round });
-            let ribs = ((x1 - x0) / s.roof_rib_every_m).floor() as u64;
-            p.add(id, "roof_ribs", "structure", Shape::RingsAlong { x0, pitch_m: s.roof_rib_every_m, count: ribs, width_m: 0.3, r_in: crown, r_out: gutter });
-            p.add(id, "gutters", "ways", Shape::BarsAround { x0, x1, r_in: gutter - 1.0, r_out: gutter, count: vaults_round, width_m: 2.0 });
+            // A rib centred on every whole multiple of its pitch along the axis between the edge
+            // walls (where the glass's own lines run, data/ship/looks.ron), each an arch over every
+            // vault standing on the panes.
+            let (pitch, rw) = (s.roof_rib_every_m, s.roof_rib_width_m);
+            let first = ((x0 + wall + rw / 2.0) / pitch).ceil() * pitch;
+            let last_ok = x1 - wall - rw / 2.0;
+            let ribs = if last_ok >= first { ((last_ok - first) / pitch).floor() as u64 + 1 } else { 0 };
+            p.add(id, "roof_ribs", "structure", Shape::Arches {
+                x0: first - rw / 2.0,
+                pitch_m: pitch,
+                count: ribs,
+                width_m: rw,
+                depth_m: s.roof_rib_depth_m,
+                gap_m: s.roof_panes_m,
+                spring_r: gutter,
+                rise_m: v.rise_m,
+                vaults: vaults_round,
+            });
+            p.add(id, "gutters", "ways", Shape::BarsAround { x0, x1, r_in: gutter - s.gutter_depth_m, r_out: gutter, count: vaults_round, width_m: s.gutter_width_m });
             let along = ((x1 - x0) / s.roof_column_every_m).floor() as u64;
             p.add(id, "roof_columns", "structure", Shape::Posts {
                 x0: x0 + s.roof_column_every_m / 2.0,
                 pitch_m: s.roof_column_every_m,
                 count_along: along,
                 count_around: vaults_round,
-                width_m: 1.5,
+                width_m: s.roof_column_width_m,
                 r_in: gutter,
                 r_out: r,
             });
@@ -304,5 +320,6 @@ pub(super) fn shape_extent(shape: &Shape, rings: &[RingPlan]) -> (f64, f64, f64)
             None => (0.0, 0.0, 0.0),
         },
         Shape::Vaults { x0, x1, spring_r, .. } => (x0, x1, spring_r),
+        Shape::Arches { x0, pitch_m, count, width_m, spring_r, .. } => (x0, x0 + pitch_m * count.saturating_sub(1) as f64 + width_m, spring_r),
     }
 }

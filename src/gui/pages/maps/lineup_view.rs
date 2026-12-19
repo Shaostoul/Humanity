@@ -254,6 +254,16 @@ fn cut_rects<'a>(plan: &'a ShipPlan, data: &'a GenData, m_per_px: f64) -> Vec<Cu
                     layers[1].push(CutRect { x0: a, x1: a + width_m, r0: r_in, r1: r_out, kind, part: i, shell: false, shared: None });
                 }
             }
+            Shape::Arches { x0, pitch_m, count, width_m, depth_m, gap_m, spring_r, rise_m, .. } => {
+                // Each rib seen from the side: from its top at the crown to the gutters.
+                if width_m < min_m || count > MAX_REPEATS {
+                    continue;
+                }
+                for k in 0..count {
+                    let a = x0 + k as f64 * pitch_m;
+                    layers[1].push(CutRect { x0: a, x1: a + width_m, r0: spring_r - rise_m - gap_m - depth_m, r1: spring_r, kind, part: i, shell: false, shared: None });
+                }
+            }
             Shape::BarsAround { x0, x1, r_in, r_out, width_m, .. } => {
                 // One bar as if it lay in the cut; too thin either way, a detail.
                 if (r_out - r_in) < min_m && (x1 - x0) < min_m || width_m <= 0.0 {

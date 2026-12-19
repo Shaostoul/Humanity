@@ -27,6 +27,8 @@ pub struct PatchSettings {
     pub max_leaves: usize,
     pub max_requests: usize,
     pub build_ms: f64,
+    /// A patch of members draws them once each side is at most this many times their width.
+    pub member_side_per_width: f64,
 }
 
 impl PatchSettings {
@@ -80,6 +82,9 @@ pub struct Drums {
     pub home_at: (f64, f64, f64),
     pub lineup: Lineup,
     pub patches: PatchSettings,
+    /// The roles drawn as members (`ship_gen::shell`'s MEMBERS): a band roof's ribs, gutters and
+    /// columns.
+    pub members: Vec<String>,
     pub materials: Vec<RoleMaterial>,
     pub other_material: String,
 }
@@ -90,8 +95,8 @@ impl Drums {
         if d.patches.grid < 2 || d.patches.grid > 64 {
             return Err(format!("{DRUMS_FILE}: patches.grid {} is not 2 to 64", d.patches.grid));
         }
-        if d.patches.max_leaves == 0 || d.patches.split_px <= 0.0 || d.patches.max_angle_deg <= 0.0 {
-            return Err(format!("{DRUMS_FILE}: patches needs max_leaves, split_px and max_angle_deg above 0"));
+        if d.patches.max_leaves == 0 || d.patches.split_px <= 0.0 || d.patches.max_angle_deg <= 0.0 || d.patches.member_side_per_width < 1.0 {
+            return Err(format!("{DRUMS_FILE}: patches needs max_leaves, split_px and max_angle_deg above 0, and member_side_per_width of 1 or more"));
         }
         if d.lineup.gap_m < 0.0 {
             return Err(format!("{DRUMS_FILE}: lineup.gap_m must not be below 0"));

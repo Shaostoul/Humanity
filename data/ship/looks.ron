@@ -66,11 +66,17 @@
         (material: "painted_tank_wall", pattern: Plates, colour: (235, 236, 233), second: Some((182, 184, 182)), roughness: 0.6, size_m: (12.0, 2.5), line_mm: 12, variation: 0.2),
         // The radiation shield's water, seen where a cut opens its tanks: deep water.
         (material: "water", pattern: Smooth, colour: (18, 52, 70), roughness: 0.05),
-        // The band roofs: laminated glass panes 4 m round by 2 m along between the ribs, in
-        // aluminium frames. The panes let most of the light through (about four fifths, clear
+        // The band roofs: laminated glass panes 0.5 m round by 2 m along, between the main ribs
+        // every 2 m and the light mullions every 0.5 m between them (master plan 3.21.3), in
+        // aluminium frames. Near the eye the ribs themselves are drawn over the lines every 2 m
+        // (data/ship/drums.ron's `members`, centred on them); farther off these lines are all of
+        // the roof's frame. The panes let most of the light through (about four fifths, clear
         // laminated glass's share at a slant), so the sky and the sun show from the floor; the
         // frames are solid.
-        (material: "glass_laminated", pattern: Grid, colour: (22, 34, 40), second: Some((168, 172, 176)), roughness: 0.05, size_m: (4.0, 2.0), line_mm: 60, variation: 0.05, alpha: 0.2),
+        (material: "glass_laminated", pattern: Grid, colour: (22, 34, 40), second: Some((168, 172, 176)), roughness: 0.05, size_m: (0.5, 2.0), line_mm: 60, variation: 0.05, alpha: 0.2),
+        // The roof's ribs, gutters and columns: steel painted white, as the tanks' outer wall is (a
+        // member in the sun and vacuum takes the same thermal paint), a little rougher.
+        (material: "white_painted_steel", pattern: Smooth, colour: (226, 228, 226), roughness: 0.5),
         // The ground: grass and soil over the deck's plate, in patches up to 30 m.
         (material: "soil_on_steel_deck", pattern: Mottle, colour: (74, 104, 48), second: Some((104, 84, 60)), roughness: 0.9, size_m: (30.0, 0.0), variation: 0.6),
         // The homes' cells: the homes themselves stand there (goal 3, 2026-12-18: your home and the

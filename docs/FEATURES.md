@@ -3669,6 +3669,22 @@ would shimmer, from the hull up close to a 15 km ring far off.
 - Native: src/engine/zone_view.rs (material type 29); `ship_look` in assets/shaders/pbr/90-fragment-main.wgsl
 - Design: docs/design/ship-generator.md section 6, "The materials look"
 
+### The Band Roof's Ribs, Gutters and Columns: Ship Generator Rung 4 (2026-12-18)
+Look up from the floor of the 1,000,000-home colony module, or fly over its roof, and the glass
+vaults stand on their frame at its real size: a white steel rib arching over every vault every 2 m
+along the axis, the panes hanging under them; a gutter beam along each valley 30 m up; and a column
+under it every 21 m along each cross path, so no column stands on a home. The vaults run along the
+spin axis from one edge wall to the other, each spanning one block round the ring (master plan
+3.21.3). The members draw near the eye and fade into the glass's own lines beyond (ribs within about
+230 m, columns about 1.1 km, gutters about 1.5 km), and their far patches take nothing from the
+frame's draw budget. Which parts are drawn as members, and how fine a patch must be to draw them,
+is data/ship/drums.ron (`members`, `patches.member_side_per_width`); their sizes are
+data/ship/gen_rules.ron's `structure`, each beside the load it carries.
+- Shell: crates/humanity-ship/src/ship_gen/shell.rs (MEMBERS, `SurfaceShape::Members`, `Member`)
+- Plan: crates/humanity-ship/src/ship_gen/parts.rs and mod.rs (`Shape::Arches`)
+- Patch tree: crates/humanity-core/src/surface_patches.rs (`PatchSurface::splits_by_angle`, `draws`)
+- Design: docs/design/ship-generator.md section 9, rung 4
+
 ### Map Label Placement (2026-09-27)
 Star and street names on the Maps views never print over each other: one greedy
 collision pass per view, the standard interactive-map technique. Names are offered
