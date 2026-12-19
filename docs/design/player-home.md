@@ -7,7 +7,9 @@ The 55 x 89 m homestead this page designs is deleted with its starts, so what fo
 
 **Checked against the code 2026-12-11:** where the home lives ("The footprint"): its own design
 file, `data/homes/homestead.ron`, 55 x 89 x 6 m, not a zone of `ship_structure.ron`. The "Files this
-touches" table records the 2026-09-19 pass as it was.
+touches" table records the 2026-09-19 pass as it was. **Again 2026-12-19:** the bedroom's screen
+wall names `_your_home` where it named `_ship_status` (`data/machines/home.ron` and `home_solo.ron`,
+the cell id `<id_prefix>_<page>` from `crates/humanity-ship/src/machines/screen_walls.rs`).
 
 Written 2026-09-19, from the operator's brief: "feel free to redesign the whole
 initial player home to better utilize the full space we have. You can base it on
@@ -288,7 +290,7 @@ get one. How screens work at all is [in-world-screens.md](in-world-screens.md).
 | `desk_monitor_2` | Great room (screens den) | `page:chat` | On the den's desk. Comms at the comms station. |
 | `standing_mirror_1` | Bedroom | `page:profile` | The operator's own example. A 1 by 2 m portrait panel beside the bedroom door. Since 2026-11-21 a real mirror (docs/design/mirrors.md); the Profile page moved to `profile_screen_1` beside it. |
 | `profile_screen_1` | Bedroom | `profile` | Added 2026-11-21 when the standing mirror became a real mirror: a wall screen on the east wall south of the mirror, 1.2 m up. |
-| `bedroom_inventory`, `_crafting`, `_quests`, `_maps`, `_ship_status`, `_homes` | Bedroom, south wall | one page each | The command center (2026-11-27), two rows of three 87-inch screens on the hall-side wall, clear of the door. |
+| `bedroom_inventory`, `_crafting`, `_quests`, `_maps`, `_your_home`, `_homes` | Bedroom, south wall | one page each | The command center (2026-11-27), two rows of three 87-inch screens on the hall-side wall, clear of the door. The fifth showed Ship status until 2026-12-18, when that page folded into Your home. |
 | `bedroom_chat`, `_tasks`, `_calendar` | Bedroom, west wall | one page each | One row over the bed. |
 
 **The Bedroom is the command center (operator, 2026-11-21).** Verbatim: "We can treat the

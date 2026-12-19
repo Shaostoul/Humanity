@@ -10,7 +10,8 @@ thing, step by step, with every term explained as you go.
 guide builds on and to list every guide, and the old claim that nothing here needs programming was
 replaced by the honest list at the end. **Again 2026-12-11 (hot reload):** the game's lists (items,
 recipes, plants, skills, quests and the rest) are read again while the game runs, so the basics
-entry no longer says "when you first enter the world".
+entry no longer says "when you first enter the world". **Again 2026-12-19:** the Ship and home entry
+names the generated ship's files, which that guide now explains field by field.
 
 ## Start here
 
@@ -46,7 +47,9 @@ After that, pick whatever sounds fun. There is no required order.
 
 - **[Planet](/library#planet)**: make a world of your own, with its size, colours and terrain.
 - **[Ship and home](/library#ship-and-home)**: the ship you live in and the designs of the homes on it.
-  (It replaces the older spaceship guide, which taught ship files the game no longer reads.)
+  (It replaces the older spaceship guide, which taught ship files the game no longer reads.) It
+  ends with the generated ship's own files, `gen_rules.ron`, `drums.ron` and `looks.ron`, field by
+  field: the floor's grid, the glass roof's ribs, gutters and columns, and how each material looks.
 - **[Room structure](/library#room-structure)**: design a room layout the game can build from.
 - **[Weather and climate](/library#weather-and-climate)**: storms and other weather events, and each
   world's climate.

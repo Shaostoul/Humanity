@@ -4,6 +4,9 @@
 (`src/relay/handlers/federation_phase3_tests.rs`), the federation row's `link` object with its
 `flow`, `sending` and `bans` (`src/relay/handlers/federation_log.rs` `peer_view`), the shared-room
 ban message quoted in step 6, and the `/ban` and `/unban` commands are as this page says.
+**Again 2026-12-19:** step 1's Federated box and the one Save at the end of the channels table's
+titles (`src/gui/pages/server_settings.rs` `draw_channels_admin`), and the website's own box for
+each channel in its federation panel (`web/pages/server-settings-console.js`, `fed-channels`).
 
 Written 2026-10-22 for the operator's pair, united-humanity.us (called A below) and public.guide
 (B), which already share #global and #announcements. It runs on the live servers the same check
@@ -35,9 +38,12 @@ nothing here lands in a room people read. Allow about 20 minutes.
 
 Do each step in a room both servers share; the first step makes one.
 
-1. **A test room on both.** On each server, Server Settings > Channels: add a channel with the
-   same id on both, for example `fed-test`, and tick Federated. The id must match exactly; the
-   name shown can differ.
+1. **A test room on both.** On each server, Server Settings > Channels in the desktop app: add a
+   channel with the same id on both, for example `fed-test`, tick Federated in its row, then press
+   **Save** at the end of the table's column titles (one Save for every row you changed; a line
+   under the titles says what it saved). The id must match exactly; the name shown can differ.
+   (On the website's Server settings page, the federation panel's "Channels that travel to peers"
+   has a box for each channel, which takes effect as soon as you tick it.)
 2. **A message.** Post in #fed-test on A. It appears in #fed-test on B within a few seconds.
    Post on B: it appears on A.
 3. **An edit.** Edit your message on A. B shows the new words (an app from before this release

@@ -639,14 +639,15 @@ alphabetical. Non-alphabetical lists throw people off." (now principle 7 of
 [ui-system.md](ui-system.md)).
 
 Every page that exists on 2026-12-12, sorted into the four, groups and items A to Z ("planned" marks
-what is not built yet):
+what is not built yet). Checked against the code 2026-12-19: Ship status is no page now (Your
+place holds Your home alone, `data/gui/navigation.json` `realms`):
 
 | Life (red) | System (grey) | Play (green since 13.11; blue here) | Society (blue since 13.11; cyan here) |
 |---|---|---|---|
 | **Belongings:** Budget (planned), Files, Market, Wallet | **Cheats:** Fly, Spawn, Stock up, Travel | **Doing:** Crafting, Inventory, Quests | **Groups:** Directory, Organisations, People |
 | **Learning:** How-to, Library | **Dev:** AI, Bugs, Claude, Journal, Ops, Performance, Planet tuner, Testing, Widget playground | **In the world:** Compass, Hotbar, Vitals, World chat | **HumanityOS itself:** Devlog, Donate, Mission, Roadmap |
 | **Place:** Food and garden (planned), Home plans, Maps | **Server:** Server settings | **Start:** Characters, Servers, Worlds | **Rules:** Governance, Laws, Rules |
-| **Tools:** Calculator, Music, Websites | **Settings:** Account and recovery phrase, AI downloads, Controls, Credits and licences, Data and synced folders, Graphics, Notifications, Play mode, Privacy, Sound and calls, Theme and widgets, Updates | **Your place:** Ship status, Your home | **Share:** Studio, Watch |
+| **Tools:** Calculator, Music, Websites | **Settings:** Account and recovery phrase, AI downloads, Controls, Credits and licences, Data and synced folders, Graphics, Notifications, Play mode, Privacy, Sound and calls, Theme and widgets, Updates | **Your place:** Your home (Ship status folded into it, 2026-12-18) | **Share:** Studio, Watch |
 | **You:** Body and health (planned), Calendar, Notes, Profile, Tasks | | | **Talk:** Chat, Notices |
 
 What it changes in today's ten-entry menu: Apps folds into Life (its Notes, Calendar, Calculator,

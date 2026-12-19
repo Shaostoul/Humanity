@@ -3,7 +3,9 @@
 **Written 2026-12-11, checked against the code; rewritten 2026-12-19 (version 0.1593.0)** for the
 generated colony ship that replaced the hand-built seed ship on 2026-12-18: the ship is made from the
 files in `data/ship/`, your home is `data/homes/homestead.ron`, and the home pod under it is
-`data/ship/home_pod.ron`.
+`data/ship/home_pod.ron`. **Again 2026-12-19:** the generated ship's three files (`gen_rules.ron`,
+`drums.ron`, `looks.ron`) explained field by field at the end, the glass roof's steel members
+included, and Part 4's keys and server check corrected against the code.
 
 This guide shows you how to change your own home in HumanityOS (move a wall, add a door or a window,
 name a room) and explains how the ship around it works. You do not need any programming experience.
@@ -165,8 +167,11 @@ Every size of colony ship (the sector car, Drum 1 as a three-car train, and the 
 10,000, 100,000 and 1,000,000 homes) is made by the generator from these files. Each file's header
 comments say what every field does and where each number comes from; read them first. A saved order
 or rules file redraws the ships within a second, on the Maps page's **Compare ships** view and in the
-world (fly out to the row of ships past your own with **F9**; **Z** cuts them open, **X** switches
-between zone colours and materials).
+world (press **Z** once to stand every size in a row beside your own, again to cut them open; **X**
+switches between zone colours and materials; **F9** flies, in the Dev play mode with the cheats
+switch on). The three files that decide how your ship is built and drawn, `gen_rules.ron`,
+`drums.ron` and `looks.ron`, are explained field by field, for someone who has never edited one, in
+**The generated ship's files, field by field** at the end of this guide.
 
 - **An order**, one small file per size in `data/ship/orders/`: `size` (homes per ring, or a
   radius in metres), `rings_per_car`, `cars`, `shape` (a `Drum` with flat end caps, or a `Band`
@@ -174,21 +179,25 @@ between zone colours and materials).
   `hull_material` and `head` (a locomotive at the front, or none). `sector_car.ron` explains every
   field. A new file is a new size: it joins Compare ships and the row in the world by itself.
 - **`data/ship/gen_rules.ron`**: the rules every order is built by: the cell grid of the floor and
-  its path widths (`grid`), the `shared_cells`, the `hull_materials`, the ribs and stringers
-  (`structure`), the hubs, the loads, power and air. A change
-  here changes every ship that uses the rule.
+  its path widths (`grid`), the `shared_cells`, the `hull_materials`, the ribs and stringers and
+  the glass roof's ribs, gutters and columns (`structure`), the hubs, the loads, power and air. A
+  change here changes every ship that uses the rule.
 - **`data/ship/zone_kinds.ron`**: every kind of part a ship is made of and the colour the zone view
   paints it (a colour set chosen to read for colour-blind eyes too).
 - **`data/ship/drums.ron`**: which order stands in the world as your ship (`world_ship`), where your
   home stands (`home_at`), the row of other ships (`lineup`), how finely the surfaces are drawn
-  (`patches`) and what each part is made of (`materials`, with `skin` and `shows` for a material
-  that cannot stand bare, such as the water shield inside its painted tanks).
+  (`patches`), which parts are drawn as steel members at their real sizes (`members`: the glass
+  roof's ribs, gutters and columns) and what each part is made of (`materials`, with `skin` and
+  `shows` for a material that cannot stand bare, such as the water shield inside its painted tanks).
 - **`data/ship/looks.ron`**: how each material is drawn in the materials look: its `pattern`
   (plates, a grid of panes, mottled patches, smooth, or not drawn), its colours, the plate or panel
-  size, the seam width, roughness and metallic. The running game reads it again when you save.
+  size, the seam width, roughness and metallic. The roof's steel is `white_painted_steel`. The
+  running game reads it again when you save.
 
-These files change the ship itself, so the warning in Part 3 holds: a changed ship cannot join a
-server whose ship is different.
+The world ship's order, `gen_rules.ron`, and `world_ship` and `home_at` in `drums.ron` make the ship
+itself, so the warning in Part 3 holds for them: a changed ship cannot join a server whose ship is
+different. How the ship is drawn (`looks.ron`, and `drums.ron`'s `lineup`, `patches`, `members` and
+`materials`) is not part of that check.
 
 ## Seeing it in the game
 
@@ -311,3 +320,139 @@ Every number is in metres unless it says otherwise. Fields marked optional can b
 A field the game does not know is ignored, and a Save from the build editor in the Dev mode drops it.
 For the project's rule that content like homes must live in data files rather than code, see
 [Infinite of X](/library#infinite-of-x).
+
+## The generated ship's files, field by field
+
+*Checked against the code 2026-12-19: the loaders in `crates/humanity-ship/src/` (`drums.rs`,
+`ship_looks.rs`, `ship_gen/mod.rs` and `ship_gen/shell.rs` for the members) and the world's redraw,
+`src/engine/zone_view.rs`.*
+
+Three files in `data/ship/` decide how the ship you live in is built and how it looks:
+`gen_rules.ron`, `drums.ron` and `looks.ron`. This section is for someone who has never changed
+one: what each file decides, the fields you are most likely to change, and what you will see. Each
+file also starts with a long comment (the lines that start with `//`) explaining every field and
+where each number comes from.
+
+**Before you start**
+
+- Read [Modding basics](/library#modding-basics) first: it says where your data folder is and how to edit
+  a RON file without breaking it. Copy a file somewhere safe before you change it, so you can put
+  it back.
+- Sizes are in metres unless the field's name says otherwise: `_mm` is millimetres, `_px` pixels on
+  your screen, `_deg` degrees.
+- Change one number at a time, save, and look.
+
+**How to see a change**
+
+- In the world, about a second after you save, the ship is drawn again from the files.
+- To see the outside of the ship, use the Dev play mode with the cheats switch on (the Cheats page):
+  **F9** flies, **Z** stands every size of ship in a row beside your own (press it again to cut
+  them open, in half and then across), and **X** switches between zone colours (each kind of part
+  in one flat colour) and the materials look, which is what you see unless you change it (also in
+  Settings > Graphics > Ship look).
+- Where the plots, homes and streets stand is worked out when the game builds your world, so a
+  change that moves them (the floor's `grid`, `world_ship`, `home_at`) shows there the next time the
+  world is built: restart the game, or switch to another save.
+- If a file has a mistake (a missing bracket, a misspelt field, a number out of range), the ship is
+  not drawn until you fix it and save again. The log, `game.log` (where it is: "If something goes
+  wrong", above), has a line starting `Zone view:` that says what is wrong.
+- Changing the ship itself stops you joining a server whose ship is different (Part 3). How the
+  ship is drawn does not: see the end of Part 4.
+
+**`gen_rules.ron`: the rules every ship is built by**
+
+The generator reads this file and an order (one file per size in `data/ship/orders/`) and works out
+every part of the ship. Change a number here and every ship that uses it changes, in the world and
+on the Maps page's **Compare ships** view. Its sections:
+
+- `grid`: the floor's cells, where the homes stand: a cell's size (`cell_around_m`,
+  `cell_along_m`), how many cells make a block between cross paths (`block_cells`), the narrowest
+  path (`path_min_m`), the share of cells that are parks, commons, stairs and shafts
+  (`shared_fraction`), the house's height (`house_height_m`) and the lift's core (`core_around_m`,
+  `core_along_m`).
+- `shared_cells`: the kinds of shared cell, and how often each comes (`weight`).
+- `stack`: what lies under the grass: `deck_m` (soil and the deck), `underside_m` (the open space
+  under the homes) and `floor_zone_m` (the tanks over the hull).
+- `hull_materials`: what a hull can be made of, each with the stress it is allowed to take
+  (`working_mpa`) and its weight (`density_kg_m3`). An order picks one by its `id`.
+- `structure`: the steel that holds the ship together, the glass roof's included (below).
+- `hubs`, `loads`, `rail`, `power`, `air` and `locomotive`: the still hub at the middle, the weights
+  the hull carries, the rail lines along the big rings, the power and heat, the air, and the engine
+  car at the front. Their comments say what each number is.
+
+**The glass roof's steel** (in `structure`). The 1,000,000 home ship you live in, and the 100,000
+home one, have a glass roof of long arched vaults side by side. Its steel:
+
+- `roof_rib_every_m` (2): how far apart the ribs are along the ship. A rib is an arch over every
+  vault, on the outside of the glass.
+- `roof_rib_width_m` (0.3) and `roof_rib_depth_m` (0.6): a rib's size, along the ship and away from
+  the glass.
+- `roof_panes_m` (0.06): how far the ribs stand off the glass (the two panes hang under them).
+- `gutter_width_m` (2) and `gutter_depth_m` (1): the box beam over each valley, where two vaults
+  meet.
+- `roof_column_every_m` (21) and `roof_column_width_m` (1.5): how far apart the square columns are,
+  standing on the floor under each gutter, and how wide each is.
+- `roof_t_m2_of_floor` is the roof's weight for the ship's sums, not part of its look.
+
+What you will see: from your plot, look up. Through the glass the white ribs cross the roof every 2
+metres, the gutters run along the valleys, and the columns stand on the floor under them. Make
+`roof_rib_width_m` 1.0 and the ribs are more than three times as thick; make `roof_column_every_m`
+42 and about half the columns are gone. If you change `roof_rib_every_m`, change the glass's panel
+size in `looks.ron` to match (the second number of `glass_laminated`'s `size_m`, 2.0), or the
+glass's frame lines no longer sit under the ribs.
+
+**`drums.ron`: which ship stands in the world, and how it is drawn**
+
+- `world_ship`: the order whose ship stands in the world, the one you live in (`"colony_1m"`, the
+  name of a file in `data/ship/orders/` without `.ron`). Your home stands on its first ring.
+- `home_at`: where the corner of the first plot, your home's, stands in the world, in metres.
+  (0, 0, 0) keeps your home at the middle of the world; leave it.
+- `lineup`: where the row of every size starts (`start`) and the space between two ships (`gap_m`).
+- `patches`: how finely the ship's surfaces are drawn, in patches, small near you and large far
+  away. `split_px` (1.5) is how far a patch may stray from the true curve, in pixels on your screen,
+  before it splits into smaller ones: smaller is smoother and costs more. `max_leaves` is the most
+  patches drawn in a frame, and `build_ms` the time a frame may spend making them.
+  `member_side_per_width` (256) is for the roof's steel: a patch draws its ribs, gutters and columns
+  once each of its sides is at most this many times their width (a 0.3 m rib's patches are 77 m).
+  Most people leave `patches` alone.
+- `members`: the parts drawn as steel members at their real sizes, by their role:
+  `["roof_ribs", "gutters", "roof_columns"]`. Take one out and that part is not drawn at all. Each
+  member is drawn once it is about `split_px` pixels wide on your screen (a 0.3 m rib within about
+  230 m of you); farther off, the glass's own frame lines stand in for the ribs. You can add a part
+  the ship lays out as bars or posts, such as `"spokes"`; a ring of members, such as the hoop ribs,
+  cannot be drawn this way yet, and any other part named here is drawn as it always is.
+- `materials`: what each part is made of, by its `role` (the app's words name each role, under
+  `ship_gen.parts` in `data/i18n/en.json`). `material` is a row of `looks.ron`, or `"hull"` for the
+  order's own hull material; `thickness_m`, `skin` and `shows` can be left out (the file's header
+  says what each does). The roof's steel is `(role: "roof_ribs", material: "white_painted_steel")`,
+  and the same for `gutters` and `roof_columns`: point one at another material, such as
+  `"steel_panel"`, and it is drawn as that.
+- `other_material`: what every part not listed in `materials` is made of.
+
+**`looks.ron`: how each material looks**
+
+One row per material, named by its `material` (the names `drums.ron`'s `materials` use, and the
+hull materials of `gen_rules.ron`). A material with no row is drawn as `fallback`. This is what the
+materials look draws; the zone colours come from `zone_kinds.ron` instead. The fields:
+
+- `pattern`, written without quote marks: `Plates` (rows of plates, each row moved half a plate
+  along, with seams between), `Grid` (panels in a straight grid with lines between, like glass in
+  frames), `Mottle` (two colours in soft patches, like grass and soil), `Smooth` (one colour, like
+  water or painted steel) or `Void` (not drawn at all, like air). The `fallback` cannot be `Void`.
+- `colour`: red, green and blue, each 0 to 255, for example `(226, 228, 226)`. `second`: the lines'
+  colour (or the second colour of a `Mottle`), written `Some((150, 152, 150))`; left out, it is the
+  same as `colour`.
+- `roughness`: 0 is a mirror, 1 is chalk. `metallic`: 0 painted, 1 bare metal; left out, 0.
+  `variation`: 0 to 1, how much the colour wanders from plate to plate. Each must be 0 to 1.
+- `size_m`: a plate's or panel's size, round the ship and along it, in metres (for `Mottle`, the
+  biggest patch and 0). Each must divide 3,000 evenly (0.5, 1, 2, 2.5, 3, 4, 5, 6, 10, 12 and so
+  on), or a seam shows every 3 km (the file's header has the whole rule).
+- `line_mm`: the seams' or frames' width, in millimetres (under 1000).
+- `alpha`: 0 to 1, how much light a pane stops; below 1 it is see-through (the roof's glass is
+  0.2). Left out, 1: solid.
+
+The roof's steel is the row `white_painted_steel` (`pattern: Smooth`, `colour: (226, 228, 226)`,
+`roughness: 0.5`). To paint the ribs, gutters and columns red, change its colour to
+`(180, 40, 30)` and save: about a second later the roof's steel is red. The glass is
+`glass_laminated`: panes 0.5 m round by 2 m along, `size_m: (0.5, 2.0)`, in 60 mm frames. Two rows
+for one material are refused like any other mistake.

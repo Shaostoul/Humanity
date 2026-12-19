@@ -39,6 +39,14 @@
         "Read the whole Accord in the Library, on its own shelf. It takes about fifteen minutes."
       ]
     },
+    "chat-rooms": {
+      "title": "Rooms and older messages",
+      "body": [
+        "<strong>The rooms list</strong> at the side names the server you are on, with its rooms under it. In the desktop app the other servers you have added are listed too, each with its rooms: pressing one of their rooms takes you to that server and opens the room, and a server's cog opens its settings. On a phone, the server's name is at the top of the chat, and the menu there has Switch server.",
+        "<strong>Older messages:</strong> scroll up. At the top of a room the app reads the hundred messages before the oldest one shown and puts them above it, keeping your place, until the top says you have reached the start of the room. While a page is on its way the top says so; if one could not be read, press <strong>Try again</strong>.",
+        "Reading a room without joining (the website's read view), press <strong>Show older messages</strong> instead."
+      ]
+    },
     "chat-context-menu": {
       "title": "Right-click menu",
       "body": [
@@ -303,8 +311,11 @@
     "your-home": {
       "title": "Your home",
       "body": [
-        "Your home in the game, all of it on one page: crops, animals, water, power and its tie to the ship, air, storage and machines, and what needs you in the world.",
-        "It is for looking, not changing: to tend things, go into the world."
+        "Your home in the game, all of it on one page: crops, animals, water, power and its tie to the ship, air, storage and machines, and what needs you in the world. It is also the ship's status: what the ship gives your home and what your home gives back.",
+        "<strong>Power</strong> starts with what your home makes, what it uses and the difference, in large figures. One chart below shows where the power comes from (your own generators, the ship, the battery) and where it goes (your machines, the battery, back to the ship), each band as wide as its share. <strong>Water</strong> shows what comes in, what is used and the tanks, and <strong>Air</strong> shows each reading against the range where it is good.",
+        "Each of the three has a graph over time. One choice picks how far back every graph goes, in game time. The graphs fill in while the world runs and start empty each time the app starts.",
+        "The <strong>Machines</strong> widget has the controls your home's machines have: what each automatic machine makes and keeps, the switches and the thermostats. Jobs that need hands, such as harvesting, collecting, moving goods or refuelling, need your character in the world.",
+        "<strong>Arrange</strong>, at the top right, shows, hides and moves the widgets."
       ]
     },
     "bugs": {
@@ -318,7 +329,8 @@
       "title": "The Menu",
       "body": [
         "The Menu lists every page of HumanityOS in one place. Pick one to go there; Back returns you to the page you were on.",
-        "After the pages come <strong>Help</strong> (guidance for the page you were on, the keys, and how to report a problem) and <strong>How buttons show</strong>: pictures, names or both on the buttons, what goes between the parts of the path at the top, and which top bar to use."
+        "After the pages come <strong>Help</strong> (guidance for the page you were on, the keys, and how to report a problem) and <strong>How buttons show</strong>: pictures, names or both on the buttons, what goes between the parts of the path at the top, and which top bar to use.",
+        "With the four corners (a computer's top bar) there is no Menu button: each corner opens its own pages, and Help and How buttons show are at the end of System's corner, top right."
       ]
     },
     "settings": {
@@ -448,6 +460,7 @@
       "calendar"
     ],
     "/chat": [
+      "chat-rooms",
       "chat-context-menu",
       "groups-vs-servers",
       "identity",

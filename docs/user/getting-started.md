@@ -9,7 +9,9 @@ Settings > Notifications' Stay connected while HumanityOS is closed) are where i
 
 (Finding your way around and the icon beside the clock checked against the code on 2026-12-16, and
 the four corners again on 2026-12-19 (version 0.1593.0):
-the words come from the app's own word list, `data/i18n/en.json`.)
+the words come from the app's own word list, `data/i18n/en.json`. Checked against the code again
+2026-12-19: with the four corners the top bar has no Menu button, so where to choose the top bar and
+find each page's help now names System's corner, `src/gui/pages/menu/bar.rs` and `mod.rs`.)
 
 ---
 
@@ -124,8 +126,9 @@ Everything in HumanityOS sits in one of four groups:
 - **System**: how the app itself works. Its settings, the servers you run, and the developer's
   tools.
 
-The bar at the top of the window can show these three ways. Pick one in the Menu, under
-**How buttons show**, or in Settings > Appearance, under **Top bar**:
+The bar at the top of the window can show these three ways. Pick one in Settings > Appearance,
+under **Top bar**, or under **How buttons show** at the end of the Menu (with the four corners there
+is no Menu button: press System's corner, top right, and it is at the end of the list that opens):
 
 - **Two rows** (what a computer starts with): every group along the top, and the pages of the
   one you are in under it. It needs a wide screen.
@@ -200,7 +203,8 @@ The whole story, line by line: [The icon beside the clock](the-icon-beside-the-c
 ## Next steps
 
 - Find your way around: **[every page of HumanityOS](every-page.md)**, what each is for and where
-  it is. Each page's own help is in the Menu, under Help.
+  it is. Each page's own help is in the Menu, under Help (with the four corners, at the end of
+  System's corner).
 - Read the fuller story in **[ONBOARDING.md](ONBOARDING.md)**.
 - See what is coming in **[the roadmap](../ROADMAP.md)**.
 - Want to run this for your own community? **[Self-hosting](../admin/SELF-HOSTING.md)**
