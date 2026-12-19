@@ -1,6 +1,6 @@
 //! The Chat page's own tools around the box you type in (moved out of chat/composer.rs on
-//! 2026-11-27, when the phone got its own row of them). The chat footer on the other pages leaves
-//! them out, Open in Chat beside it (gui/bottom_strip/chat_footer.rs).
+//! 2026-11-27, when the phone got its own row of them). The chat box on the other pages has them
+//! too (gui/chat_box.rs): its windows are drawn there as here (chat.rs `windows`).
 //!
 //! - **A desktop** ([`inline`]): search, the pins (with their count), the commands' help and Attach
 //!   in the box's row, before Send, as they always were, then Voice in a direct message or a group

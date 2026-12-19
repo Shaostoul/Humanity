@@ -100,8 +100,7 @@ pub fn choose(state: &mut GuiState, b: &NavButton) {
 }
 
 /// THE PHONE'S OWN BACK BUTTON (engine/frame_keys.rs; Android gives it to winit as the "go back"
-/// key, which egui does not read). Nearest first: an open popup or drop-down, the bell's list, the
-/// pinned help panel, the Menu page, the chat's own sheets on a phone (My code, the rooms list, the
+/// key, which egui does not read). Nearest first: an open popup or drop-down, the pinned help panel, the Menu page, the chat's own sheets on a phone (My code, the rooms list, the
 /// People list: [`close_chat_sheet`]), then the history's Back. On
 /// the title screen it does nothing; in the world it brings back the page left. True when it did
 /// something. A device must confirm it: winit's mapping is read from its source, not seen on a
@@ -112,10 +111,6 @@ pub fn phone_back(ctx: &egui::Context, state: &mut GuiState) -> bool {
     }
     // The scanner, over every page while open: Back closes it and stops the camera (gui/scan/).
     if crate::gui::scan::close(state) {
-        return true;
-    }
-    if state.updates.notify.panel_open {
-        state.updates.notify.panel_open = false;
         return true;
     }
     if state.shell.help_panel_pinned {
@@ -142,7 +137,7 @@ fn close_chat_sheet(ctx: &egui::Context) -> bool {
     chat::people::my_code::close(ctx) || chat::close_rooms_list(ctx) || chat::people::close(ctx)
 }
 
-/// Draw the Menu page: its header (Back, the title; the bell stands at its right edge, drawn by the
+/// Draw the Menu page: its header (Back, the title; the chat button stands at its right edge, drawn by the
 /// frame's top menu, escape_menu.rs) and the one scroll of chapters.
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let menu = crate::gui::navigation::menu();
@@ -180,7 +175,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 }
 
 /// The Menu page's header: its Back (closing the Menu: the history's Back, so the page under it
-/// comes back) and the title, a row of the top bar's height so the bell centres in it.
+/// comes back) and the title, a row of the top bar's height so the chat button centres in it.
 fn header(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::Panel::top("menu_page_header")
         .exact_size(em::primary_height(ctx, theme))

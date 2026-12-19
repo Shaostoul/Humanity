@@ -156,6 +156,11 @@ const BAR_KEYS = [
   'realm.clock_format', 'realm.clock_utc', 'realm.clock_label', 'realm.clock_hint', 'realm.door_label', 'realm.door_hint_web',
   'realm.bottom_bar_name', 'realm.view_note', 'realm.all_note',
   'wip.badge', 'wip.label', 'wip.badge_hint', 'wip.badge_heading', 'wip.line', 'wip.more', 'wip.more_hint', 'wip.version',
+  // The chat button and the chat box (shell.js, 13.17, 2026-12-18): drawn as the page loads too.
+  'chat_box.button', 'chat_box.button_hint', 'chat_box.button_hint_chat', 'chat_box.button_hint_phone',
+  'chat_box.button_notices', 'chat_box.unread_conversations', 'chat_box.close_hint', 'chat_box.open_in_chat',
+  'chat_box.open_in_chat_hint', 'chat_box.resize_left_hint', 'chat_box.resize_top_hint', 'chat_box.unread',
+  'chat_box.unread_hint',
 ];
 
 /**

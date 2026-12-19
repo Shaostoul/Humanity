@@ -13,7 +13,11 @@
 // Since 2026-11-03 (navigation rung 1) it also keeps the top menu's markup (`navHtml`), and with
 // `opts.icons` runs web/shared/icons.js first, so the menu's icons are drawn as a page draws them
 // (scripts/tests/navigation-web.test.js). Since 2026-12-17 the four corners' test reads the elements
-// the shell made (`appended`, scripts/tests/corners-web.test.js).
+// the shell made (`appended`, scripts/tests/corners-web.test.js). Since 2026-12-18 the chat box's
+// test (scripts/tests/chat-box-web.test.js) loads a page's address with its query (`opts.search`),
+// inside a frame of the site (`opts.framed`: what it posts to the page around it is `posted`),
+// delivers document events (`fireDoc`), and the shell's fetch also answers
+// /data/keybindings/web.json.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -130,15 +134,15 @@ function loadShell(opts = {}) {
   const events = [];
   const fetchFile = (url) => {
     const rel = String(url).split('?')[0];
-    if (rel === '/data/gui/wip_mute.json') {
-      const text = fs.readFileSync(path.join(ROOT, 'data', 'gui', 'wip_mute.json'), 'utf8');
+    if (rel === '/data/gui/wip_mute.json' || rel === '/data/keybindings/web.json') {
+      const text = fs.readFileSync(path.join(ROOT, rel.slice(1)), 'utf8');
       return Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(text)) });
     }
     return new Promise(() => {});
   };
   const ctx = {
     document: doc,
-    location: { hostname: 'united-humanity.us', host: 'united-humanity.us', pathname: opts.path || '/pages/notes.html', href: 'https://united-humanity.us' + (opts.path || '/pages/notes.html') + (opts.hash || ''), search: '', hash: opts.hash || '' },
+    location: { hostname: 'united-humanity.us', host: 'united-humanity.us', origin: 'https://united-humanity.us', pathname: opts.path || '/pages/notes.html', href: 'https://united-humanity.us' + (opts.path || '/pages/notes.html') + (opts.search || '') + (opts.hash || ''), search: opts.search || '', hash: opts.hash || '' },
     localStorage: local, sessionStorage: session,
     navigator: anything(), matchMedia: () => ({ matches: false, addEventListener() {} }),
     fetch: fetchFile, XMLHttpRequest: class { open() {} send() {} setRequestHeader() {} },
@@ -153,6 +157,15 @@ function loadShell(opts = {}) {
   };
   ctx.window = ctx;
   ctx.self = ctx;
+  // A page of its own, or one inside a frame of the site (opts.framed) whose page around it keeps
+  // what it is posted.
+  const posted = [];
+  ctx.top = ctx;
+  ctx.parent = ctx;
+  if (opts.framed) {
+    ctx.top = {};
+    ctx.parent = { postMessage: (data, origin) => posted.push({ data, origin }) };
+  }
   vm.createContext(ctx);
   if (opts.icons) vm.runInContext(fs.readFileSync(path.join(WEB, 'shared', 'icons.js'), 'utf8'), ctx, { filename: 'icons.js' });
   const version = opts.version || '0.1547.0';
@@ -163,13 +176,16 @@ function loadShell(opts = {}) {
   // The markup writes the menu `hidden` (a test checks it does); this stand-in reads no markup.
   if (menu && menu.hidden === undefined && /class="hos-wip-menu" role="menu" hidden>/.test(String(stripHolder.innerHTML))) menu.hidden = true;
   return {
-    ctx, rootStyle, appended, local: local.map, session: session.map, timers, events, clock,
+    ctx, rootStyle, appended, local: local.map, session: session.map, timers, events, clock, posted,
+    html,
     strip,
     /** The top menu's markup, as the shell wrote it. */
     navHtml: navHolder ? String(navHolder.innerHTML) : null,
     mute: strip ? strip.querySelector('.hos-wip-mute') : null,
     menu,
     readDone: () => (docListeners.DOMContentLoaded || []).forEach((f) => f()),
+    /** Deliver a document event (keydown, ...). */
+    fireDoc: (type, e) => (docListeners[type] || []).forEach((f) => f(e || { type })),
     /** Deliver a window event (storage, hashchange, hos-library-doc, ...). */
     fire: (type, e) => (winListeners[type] || []).forEach((f) => f(e || { type })),
     /** Let the promises the shell started (the menu's fetch) settle. */

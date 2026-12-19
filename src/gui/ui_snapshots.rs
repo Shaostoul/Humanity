@@ -1186,29 +1186,31 @@ fn seed_notices(state: &mut crate::gui::GuiState) {
     state.shell.active_page = crate::gui::GuiPage::Chat;
 }
 
-/// The header with the notices bell (rung 2, gui/notice_panel.rs): four notices not opened yet,
-/// their count in the pill on the bell, beside the help button.
+/// The header with the chat button where the notices bell was (2026-12-18, gui/chat_box.rs): four
+/// notices not opened yet, their count in the pill on the button, beside the help button.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_notification_bell() {
-    render_page_png("notification_bell", 1280, 200, |ctx, theme, state| {
+fn snapshot_chat_button() {
+    render_page_png("chat_button", 1280, 200, |ctx, theme, state| {
         seed_notices(state);
         crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
         crate::gui::pages::keymap::draw_help_toggle(ctx, theme, state);
     });
 }
 
-/// The bell's panel open (rung 2): the last notices, newest first, each saying the kind, who and
+/// The Notices open in the chat (2026-12-18, pages/chat/notices.rs; the bell's panel before): the
+/// row under the scratch pad, and the last notices, newest first, each saying the kind, who and
 /// where, and when; never what was said (the default "who it is from"); the count gone, because
-/// opening the panel sees them.
+/// opening the Notices sees them.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_notification_panel() {
-    render_page_png("notification_panel", 1280, 640, |ctx, theme, state| {
+fn snapshot_chat_notices() {
+    render_page_png("chat_notices", 1280, 640, |ctx, theme, state| {
         seed_notices(state);
-        state.updates.notify.panel_open = true;
+        state.chat.chat_active_channel = crate::gui::pages::chat::notices::CHANNEL.to_string();
         crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
         crate::gui::pages::keymap::draw_help_toggle(ctx, theme, state);
+        crate::gui::dispatch::draw_tool_page(ctx, crate::gui::GuiPage::Chat, theme, state);
     });
 }
 
@@ -3668,8 +3670,16 @@ fn snapshot_server_strip_media() {
 fn wip_strip_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, page: crate::gui::GuiPage) {
     state.shell.active_page = page;
     crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
-    crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
+    strip_box_tint(ctx, theme, state);
     crate::gui::dispatch::draw_tool_page(ctx, page, theme, state);
+}
+
+/// What the frame draws after the top menu and before the page (engine/frame_ui_run.rs): the bottom
+/// strip at the pinned version, the chat box when open, and the four corners' tint round it.
+fn strip_box_tint(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
+    crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
+    crate::gui::chat_box::draw(ctx, theme, state);
+    crate::gui::pages::menu::corners::tint(ctx, theme, state);
 }
 
 /// The unfinished-software warning (docs/design/app-bottom-strip.md, rung 1): one amber line
@@ -3708,40 +3718,42 @@ fn snapshot_wip_strip_title() {
     crate::gui::pages::title::set_version_for_snapshot(None);
 }
 
-/// The chat footer (docs/design/app-bottom-strip.md section 4, rungs 2 and 3) over the Inventory
-/// page, signed in to a server, in `mode`; the check refuses a picture without the footer's line.
-fn chat_footer_snapshot(name: &str, mode: crate::gui::bottom_strip::chat_footer::Mode) {
+/// The chat box (docs/design/navigation-redesign.md 13.17, gui/chat_box.rs) open over the Inventory
+/// page with the two rows, signed in to a server, `width` wide; the check refuses a picture without
+/// the box's Open in Chat.
+fn chat_box_snapshot(name: &str, width: f32) {
     render_page_png_checked(
         name,
         1280,
         720,
         crate::gui::font_size::DEFAULT_PERCENT,
-        |ctx, theme, state| {
+        move |ctx, theme, state| {
             state.chat.connected_server_url = "https://united-humanity.us".into();
-            state.chat.chat_footer.mode = mode;
+            state.chat.chat_box.open = true;
+            state.chat.chat_box.width = width;
             wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Inventory);
         },
         |_, out| {
-            let words = humanity_core::i18n::t("chat_footer.open_in_chat");
-            crate::gui::screen_surface::find_text_in_shapes(&out.shapes, words).map(|_| ()).ok_or_else(|| format!("the footer's {words:?} is not drawn"))
+            let words = humanity_core::i18n::t("chat_box.open_in_chat");
+            crate::gui::screen_surface::find_text_in_shapes(&out.shapes, words).map(|_| ()).ok_or_else(|| format!("the box's {words:?} is not drawn"))
         },
     );
 }
 
-/// The chat footer folded: one line on the warning, the channel, its newest message, the unread
-/// count, Open in Chat and Show more.
+/// The chat box at its first size: the chat icon in its top-left corner, Rooms, the conversation's
+/// name, Open in Chat, the conversation and the box to type in, standing on the warning at the
+/// window's right edge.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_chat_footer_folded() {
-    chat_footer_snapshot("chat_footer_folded", crate::gui::bottom_strip::chat_footer::Mode::Folded);
+fn snapshot_chat_box() {
+    chat_box_snapshot("chat_box", crate::gui::chat_box::DEFAULT_WIDTH);
 }
 
-/// The chat footer unfolded: the last messages newest at the bottom and the box to type in, on
-/// the warning, the page above it.
+/// The chat box dragged wide: the rooms list beside the conversation.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_chat_footer_unfolded() {
-    chat_footer_snapshot("chat_footer_unfolded", crate::gui::bottom_strip::chat_footer::Mode::Unfolded);
+fn snapshot_chat_box_wide() {
+    chat_box_snapshot("chat_box_wide", 760.0);
 }
 
 /// Where What this means leads: the Library open on the page about the warning, the strip still
@@ -7797,8 +7809,8 @@ fn snapshot_nav_rows_720_200_preview() {
 }
 
 /// THE ONE LAYER ORDER (navigation rung 3, 2026-11-04; gui/layers.rs): a full-screen popup over the
-/// Files page on the operator's 2560 by 1440 screen. Its shade dims both rows of the menu (the bell
-/// and the help button too), the open notices panel, the page and the warning (5); the popup's
+/// Files page on the operator's 2560 by 1440 screen. Its shade dims both rows of the menu (the chat
+/// button and the help button too), the open chat box, the page and the warning (5); the popup's
 /// window stands on it (4) with its controls (3); an incoming call shows over the popup in the
 /// urgent band under the menus (2); a toast over everything (1). The warning's version is pinned
 /// so the picture does not change with every release.
@@ -7807,13 +7819,14 @@ fn snapshot_nav_rows_720_200_preview() {
 fn snapshot_popup_over_menus() {
     render_page_png_at("popup_over_menus", 2560, 1440, 100.0, |ctx, theme, state| {
         state.shell.active_page = crate::gui::GuiPage::Files;
-        state.updates.notify.panel_open = true;
+        state.chat.chat_box.open = true;
         state.calls.call_incoming = Some(("peer_key".to_string(), "Ada".to_string()));
         if state.shell.toasts.is_empty() {
             state.toast("Saved", crate::gui::ToastKind::Success, ctx.input(|i| i.time));
         }
         crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
         crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.1548.0");
+        crate::gui::chat_box::draw(ctx, theme, state);
         crate::gui::pages::files::draw(ctx, theme, state);
         let mut open = true;
         crate::gui::widgets::dialog(ctx, theme, "snapshot_popup", &humanity_core::i18n::t("wip.more"), &mut open, |ui| {
@@ -7824,7 +7837,6 @@ fn snapshot_popup_over_menus() {
         });
         crate::gui::pages::chat::draw_incoming_call_modal(ctx, theme, state);
         crate::gui::pages::keymap::draw_help_toggle(ctx, theme, state);
-        crate::gui::notice_panel::draw(ctx, theme, state);
         crate::gui::widgets::draw_toasts(ctx, theme, state);
         crate::gui::layers::arrange(ctx);
     });
@@ -8540,7 +8552,7 @@ fn nav_redesign_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiSta
     let page = state.shell.active_page;
     crate::gui::history::frame(ctx, state);
     crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
-    crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
+    strip_box_tint(ctx, theme, state);
     crate::gui::dispatch::draw_tool_page(ctx, page, theme, state);
 }
 
@@ -8612,12 +8624,12 @@ fn corners_frame_on(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState
     let page = state.shell.active_page;
     crate::gui::history::frame(ctx, state);
     crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
-    crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
+    strip_box_tint(ctx, theme, state);
     crate::gui::dispatch::draw_tool_page(ctx, page, theme, state);
 }
 
 /// The four corners on the TV over Notes: Life lit top left with the clock on its end, System top
-/// right with the WIP badge, Play bottom left with the door, Society and the bell bottom right, the
+/// right with the WIP badge, Play bottom left with the door, Society and the chat button bottom right, the
 /// one-row bar between the top two.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
@@ -8732,13 +8744,13 @@ fn snapshot_corners_hover_back() {
     render_page_png_pointer("corners_hover_back", 2560, 1440, egui::pos2(103.0, 24.0), |ctx, theme, state| corners_frame(ctx, theme, state, None));
 }
 
-/// The bell with a conversation unread and no notice waiting, on the TV over Notes (2026-12-17): the
-/// accent dot where the count would be (the operator: "it shows 1 unread but the notification icon
-/// isn't lit up").
+/// The chat button (the bell until 2026-12-18) with a conversation unread and no notice waiting, on
+/// the TV over Notes (2026-12-17): the accent dot where the count would be (the operator: "it shows 1
+/// unread but the notification icon isn't lit up").
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_corners_bell_dot() {
-    render_page_png("corners_bell_dot", 2560, 1440, |ctx, theme, state| {
+fn snapshot_corners_chat_dot() {
+    render_page_png("corners_chat_dot", 2560, 1440, |ctx, theme, state| {
         if state.chat.chat_channels.is_empty() {
             state.chat.chat_channels.push(crate::gui::ChatChannel { id: "local".into(), name: "local".into(), unread: true, ..Default::default() });
         }
@@ -8746,12 +8758,13 @@ fn snapshot_corners_bell_dot() {
     });
 }
 
-/// The notices list open from the bell on Society's band, on the TV over Notes.
+/// The chat box open from the button on Society's band, on the TV over Notes (13.17): Life's red
+/// tint running to the box's edge, Society's blue facing inward inside it, the box edged in blue.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_corners_bell() {
-    render_page_png("corners_bell", 2560, 1440, |ctx, theme, state| {
-        state.updates.notify.panel_open = true;
+fn snapshot_corners_chat_box() {
+    render_page_png("corners_chat_box", 2560, 1440, |ctx, theme, state| {
+        state.chat.chat_box.open = true;
         corners_frame(ctx, theme, state, None)
     });
 }

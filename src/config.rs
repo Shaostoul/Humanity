@@ -308,11 +308,11 @@ pub struct AppConfig {
     /// which a new version ends. A mute of this session is never written here. Absent = not muted.
     #[serde(default, deserialize_with = "crate::gui::bottom_strip::mute::read_kept", skip_serializing_if = "Option::is_none")]
     pub wip_mute: Option<crate::gui::bottom_strip::WipMute>,
-    /// The chat footer on the pages other than Chat (2026-11-15, gui/bottom_strip/chat_footer.rs):
-    /// `mode` ("off", "folded", "unfolded") and the unfolded strip's `height` in points. Read
-    /// leniently: a record this build cannot read is the default (folded, 180). Absent = the default.
-    #[serde(default, deserialize_with = "crate::gui::bottom_strip::chat_footer::read_kept")]
-    pub chat_footer: crate::gui::bottom_strip::chat_footer::ChatFooter,
+    /// The chat box on the pages other than Chat (2026-12-18, gui/chat_box.rs): whether it is `open`
+    /// and its `width` and `height` in points. Read leniently: a record this build cannot read is the
+    /// default (closed, 440 by 480). Absent = the default.
+    #[serde(default, deserialize_with = "crate::gui::chat_box::read_kept")]
+    pub chat_box: crate::gui::chat_box::ChatBox,
     // Settings
     #[serde(default = "default_fov")]
     pub fov: f32,
@@ -1723,7 +1723,7 @@ impl AppConfig {
             controls_hint_shown: state.shell.controls_hint_shown,
             first_minutes: state.shell.first_minutes.clone(),
             wip_mute: crate::gui::bottom_strip::mute::kept(state.calls.wip_mute.as_ref()),
-            chat_footer: state.chat.chat_footer.clone(),
+            chat_box: state.chat.chat_box.clone(),
             fov: state.prefs.settings.fov,
             mouse_sensitivity: state.prefs.settings.mouse_sensitivity,
             invert_y: state.prefs.settings.invert_y,
@@ -1982,7 +1982,7 @@ impl AppConfig {
         state.shell.controls_hint_shown = self.controls_hint_shown;
         state.shell.first_minutes = self.first_minutes.clone();
         state.calls.wip_mute = crate::gui::bottom_strip::mute::kept(self.wip_mute.as_ref());
-        state.chat.chat_footer = self.chat_footer.clone();
+        state.chat.chat_box = self.chat_box.clone();
         state.prefs.settings.fov = self.fov;
         // Guard against a non-positive saved value (a 0.0 would freeze the camera look).
         state.prefs.settings.mouse_sensitivity = if self.mouse_sensitivity > 0.0 {

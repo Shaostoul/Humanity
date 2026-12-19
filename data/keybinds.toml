@@ -98,7 +98,7 @@ history_forward = ["Alt+ArrowRight"]
 font_larger = ["Ctrl+Equal", "Ctrl+Shift+Equal", "Ctrl+NumpadAdd"]
 font_smaller = ["Ctrl+Minus", "Ctrl+NumpadSubtract"]
 font_reset = ["Ctrl+0", "Ctrl+Numpad0"]
-chat_footer_fold = ["Alt+C"]
+chat_box = ["Alt+C"]
 paste_image = ["Ctrl+V"]
 push_to_talk = ["CapsLock"]
 

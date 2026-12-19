@@ -332,7 +332,9 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         // frame (the actual clipboard read + upload lives in
         // chat.rs so the networking/state code stays there).
         // Operator-reported 2026-05-15 (3rd attempt).
-        if pressed && does(GA::PasteImage) && state.gui_state.shell.active_page == GuiPage::Chat {
+        // The chat box on the other pages takes one too (gui/chat_box.rs; chat.rs `before` reads it
+        // there only while the box's text box has the keyboard).
+        if pressed && does(GA::PasteImage) && (state.gui_state.shell.active_page == GuiPage::Chat || crate::gui::chat_box::shows(&state.gui_state)) {
             state.gui_state.chat.pending_clipboard_paste = true;
         }
 

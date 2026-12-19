@@ -204,7 +204,10 @@ impl<'a> IconButton<'a> {
     }
 
     /// Draw it; its response (clicked when pressed with the pointer or the keyboard).
-    pub fn show(self, ui: &mut egui::Ui, theme: &Theme) -> egui::Response {
+    pub fn show(mut self, ui: &mut egui::Ui, theme: &Theme) -> egui::Response {
+        // A finger's square at the least on a phone (the Music page's transport drew 30 to 36 points
+        // there, phone_path_tests.rs); the size asked for on a desktop.
+        self.size = self.size.max(super::touch::min(ui).x);
         let (rect, _) = ui.allocate_exact_size(Vec2::splat(self.size), Sense::hover());
         let sense = if self.enabled { Sense::click() } else { Sense::hover() }; // hint-exempt: the caller gives the hint by key (`IconButton::hint`)
         let resp = ui.interact(rect, self.id, sense);

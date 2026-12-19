@@ -470,10 +470,11 @@ pub struct Theme {
     pub realm_play: C,
     #[serde(default = "default_realm_society")]
     pub realm_society: C,
-    // The band the notices bell stands on, on the slanted end of Society's corner (13.12): Tol's
-    // bright cyan, the partner his scheme gives the blue, so the two stay apart for colour-blind eyes.
-    #[serde(default = "default_realm_bell")]
-    pub realm_bell: C,
+    // The band the chat button stands on, on the slanted end of Society's corner (13.12; the notices
+    // bell's until 13.17, 2026-12-18): Tol's bright cyan, the partner his scheme gives the blue, so
+    // the two stay apart for colour-blind eyes.
+    #[serde(default = "default_realm_chat")]
+    pub realm_chat: C,
     // The band the clock stands on, on the slanted end of Life's corner (13.14): Tol's light pink,
     // a lighter partner of Life's red, dark figures on it.
     #[serde(default = "default_realm_clock")]
@@ -759,7 +760,7 @@ impl Theme {
     pub fn realm_system(&self) -> Color32 { Self::c32(&self.realm_system) }
     pub fn realm_play(&self) -> Color32 { Self::c32(&self.realm_play) }
     pub fn realm_society(&self) -> Color32 { Self::c32(&self.realm_society) }
-    pub fn realm_bell(&self) -> Color32 { Self::c32(&self.realm_bell) }
+    pub fn realm_chat(&self) -> Color32 { Self::c32(&self.realm_chat) }
     pub fn realm_clock(&self) -> Color32 { Self::c32(&self.realm_clock) }
     pub fn realm_door(&self) -> Color32 { Self::c32(&self.realm_door) }
     pub fn realm_ink(&self) -> Color32 { Self::c32(&self.realm_ink) }
@@ -1231,7 +1232,7 @@ fn default_realm_life()    -> C { (0.733, 0.333, 0.400, 1.0) } // #BB5566
 fn default_realm_system()  -> C { (0.463, 0.463, 0.463, 1.0) } // #767676
 fn default_realm_play()    -> C { (0.133, 0.533, 0.200, 1.0) } // #228833
 fn default_realm_society() -> C { (0.267, 0.467, 0.667, 1.0) } // #4477AA
-fn default_realm_bell()    -> C { (0.400, 0.800, 0.933, 1.0) } // #66CCEE, Tol's bright cyan
+fn default_realm_chat()    -> C { (0.400, 0.800, 0.933, 1.0) } // #66CCEE, Tol's bright cyan
 fn default_realm_clock()   -> C { (1.000, 0.667, 0.733, 1.0) } // #FFAABB, Tol's light pink
 fn default_realm_door()    -> C { (0.733, 0.800, 0.200, 1.0) } // #BBCC33, Tol's light pear
 fn default_realm_ink()     -> C { (1.000, 1.000, 1.000, 1.0) } // white, on every realm colour
@@ -1458,7 +1459,7 @@ pub(crate) fn default_theme() -> Theme {
         realm_system: default_realm_system(),
         realm_play: default_realm_play(),
         realm_society: default_realm_society(),
-        realm_bell: default_realm_bell(),
+        realm_chat: default_realm_chat(),
         realm_clock: default_realm_clock(),
         realm_door: default_realm_door(),
         realm_ink: default_realm_ink(),

@@ -10,7 +10,8 @@ both apps draw from; **rung 2, the double menu on the desktop** (2026-11-03; Pla
 was taken out on 2026-11-11, so a press on Play opens its hub); **rung 3, the one layer order**
 (`src/gui/layers.rs`, 2026-11-04); **rung 4, Back and Forward on the desktop**
 (`src/gui/history.rs`, 2026-11-04); **rung 8, the footer chat** on layer 30
-(`src/gui/bottom_strip/chat_footer.rs`, 2026-11-15). **Rung 5 in part:** the website's phone bar
+(`src/gui/bottom_strip/chat_footer.rs` (removed), 2026-11-15; since 2026-12-18 the chat box on the
+same layer, `src/gui/chat_box.rs`, navigation-redesign.md 13.17). **Rung 5 in part:** the website's phone bar
 and `/menu` page came from [navigation-redesign.md](navigation-redesign.md) on 2026-12-01, drawn
 from the same file; the website's two rows and `web/shared/history.js` do not exist, so above 768
 px the website keeps its single row. **Not built:** rung 6 (`widgets::layout`, no such file) and
@@ -995,8 +996,9 @@ finding.
    the Humanity overview (with app-bottom-strip.md's rungs 4 and 5, the overview's bands). One
    increment each. *Gate:* each page's own tests and snapshots, `docs/PAGES.md`, the parity pairs.
 8. **The footer chat** (app-bottom-strip.md rungs 2 and 3, the chat's renamed channels) takes layer
-   30, the slot this design keeps for it. **Built 2026-11-15** (`src/gui/bottom_strip/chat_footer.rs`,
-   `Layer::Footer` in `src/gui/layers.rs`).
+   30, the slot this design keeps for it. **Built 2026-11-15** (`src/gui/bottom_strip/chat_footer.rs` (removed),
+   `Layer::Footer` in `src/gui/layers.rs`); **replaced 2026-12-18 by the chat box** on the same
+   layer (`src/gui/chat_box.rs`, navigation-redesign.md 13.17). Checked against the code 2026-12-18.
 
 Rungs 1 to 3 change shared files (`escape_menu.rs`, `shell.js`, `lib.rs`'s frame, `theme.ron`), so
 they go one at a time; rung 7's pages can go in parallel once rung 2 has landed.

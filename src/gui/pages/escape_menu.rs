@@ -3,7 +3,7 @@
 //!
 //! The PRIMARY ROW is the design's eight categories, each a page of its own (Humanity, Play, Chat,
 //! the own-life category, Apps, Library, Dev, Settings), with Back and Forward at its left end and
-//! the Aa switch, the notices bell and help at its right. The SECONDARY ROW under it lists the
+//! the Aa switch, the chat button and help at its right. The SECONDARY ROW under it lists the
 //! category's other pages: the category of the page on screen, or, while the pointer rests on
 //! another category's button (`timings.preview_rest_ms`, 200 ms), that category's, a PREVIEW in
 //! the same row and at the same height, so nothing on the page moves. The pointer can travel down
@@ -108,12 +108,13 @@ fn step(prev: Hover, now: f64, hovered: Option<usize>, in_rows: bool, docked: Op
 const ONE_ROW_ID: &str = "nav_one_row_bar";
 
 /// Draw the top menu: the one-row bar (Back, Forward, Menu, the breadcrumb: pages/menu/bar.rs) or
-/// the two rows, as [`menu_bar`] says, then the notices bell at the window's top-right corner.
-/// The Menu page covers the bar (it has its own header with Back, docs/design/navigation-redesign.md
-/// section 4), so there only the bell is drawn, at the same corner of the Menu's header. With the
-/// four corners (pages/menu/corners.rs, 13.8 rung 1) the bar runs between the top two on every page,
-/// the Menu page included (the bar's Back is the Menu's), the bottom bar holds the other two and the
-/// bell stands on its band at the end of Society's corner ([`bell_rect`], 13.12).
+/// the two rows, as [`menu_bar`] says, then the chat button (gui/chat_box.rs, where the notices bell
+/// was until 2026-12-18) at the window's top-right corner. The Menu page covers the bar (it has its
+/// own header with Back, docs/design/navigation-redesign.md section 4), so there only the button is
+/// drawn, at the same corner of the Menu's header. With the four corners (pages/menu/corners.rs, 13.8
+/// rung 1) the bar runs between the top two on every page, the Menu page included (the bar's Back is
+/// the Menu's), the bottom bar holds the other two and the button stands on its band at the end of
+/// Society's corner ([`chat_button_rect`], 13.12).
 pub fn draw_nav_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let one = menu_bar(state);
     ctx.data_mut(|d| d.insert_temp(Id::unique(ONE_ROW_ID), one));
@@ -134,9 +135,9 @@ pub fn draw_nav_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     if corners {
         crate::gui::pages::menu::corners::draw(ctx, theme, state, top_left_end);
     }
-    // The notices bell (notifications rung 2), at the corner beside help (or in its place where
-    // there is no help button): every page with this header has it (gui/notice_panel.rs).
-    crate::gui::notice_panel::draw(ctx, theme, state);
+    // The chat button (where the notices bell was), at the corner beside help (or in its place
+    // where there is no help button): every page with this header has it (gui/chat_box.rs).
+    crate::gui::chat_box::button(ctx, theme, state);
 }
 
 /// Whether the top menu is the one-row bar (the Menu button and the breadcrumb) rather than the two
@@ -172,7 +173,7 @@ pub fn end_preview(ctx: &egui::Context) -> bool {
 }
 
 /// The y offset that centres a square of `size` in the primary row, for the buttons anchored at
-/// the window's top-right corner (the notices bell, help).
+/// the window's top-right corner (the chat button, help).
 pub fn corner_y(ctx: &egui::Context, theme: &Theme, size: f32) -> f32 {
     // A phone's row is exactly a finger tall, and so are its corner buttons ([`finger`]).
     let edge = if finger(ctx).is_some() { 0.0 } else { 2.0 };
@@ -230,7 +231,7 @@ pub(crate) fn least_width(ctx: &egui::Context) -> f32 {
     finger(ctx).unwrap_or(0.0)
 }
 
-/// The side of the two square buttons in the window's top-right corner (help, and the notices bell
+/// The side of the two square buttons in the window's top-right corner (help, and the chat button
 /// beside it): `keymap::HELP_TOGGLE_SIZE` on a desktop; on a phone a finger's height (the theme's
 /// `touch_target`, which the theme makes every control's least height there), held inside the
 /// primary row. Read from the style's control height rather than the phone switch, so a test lays
@@ -242,7 +243,7 @@ pub fn corner_size(ctx: &egui::Context, theme: &Theme) -> f32 {
     control.max(crate::gui::pages::keymap::HELP_TOGGLE_SIZE).min((primary_height(ctx, theme) - room).max(crate::gui::pages::keymap::HELP_TOGGLE_SIZE))
 }
 
-/// Where the corner button `slot` stands (0: help, at the right edge; 1: the notices bell, left of
+/// Where the corner button `slot` stands (0: help, at the right edge; 1: the chat button, left of
 /// it), in the window's points: worked out from the screen and the size alone, centred in the
 /// primary row. (2026-11-23: anchored by the size they had last frame, the two stood off the
 /// right edge on a phone's first frame, which a phone drawing only on change could keep, and help,
@@ -250,23 +251,26 @@ pub fn corner_size(ctx: &egui::Context, theme: &Theme) -> f32 {
 pub fn corner_rect(ctx: &egui::Context, theme: &Theme, slot: usize) -> Rect {
     let size = corner_size(ctx, theme);
     let screen = ctx.content_rect();
-    let right = screen.right() - 8.0 - slot as f32 * (size + crate::gui::notice_panel::BELL_GAP);
+    let right = screen.right() - 8.0 - slot as f32 * (size + CORNER_GAP);
     Rect::from_min_size(egui::pos2(right - size, screen.top() + corner_y(ctx, theme, size)), Vec2::splat(size))
 }
 
-/// Where the notices bell stands: just inside Society's corner in the bottom bar while the four
-/// corners show (pages/menu/corners.rs), else its slot at the window's top-right corner.
-pub fn bell_rect(ctx: &egui::Context, theme: &Theme, state: &GuiState) -> Rect {
+/// The gap between the two corner buttons (help, and the chat button left of it).
+pub const CORNER_GAP: f32 = 6.0;
+
+/// Where the chat button stands: on its band at the end of Society's corner in the bottom bar while
+/// the four corners show (pages/menu/corners.rs), else its slot at the window's top-right corner.
+pub fn chat_button_rect(ctx: &egui::Context, theme: &Theme, state: &GuiState) -> Rect {
     if crate::gui::pages::menu::corners::on(state) {
-        return crate::gui::pages::menu::corners::bell_rect(ctx, theme);
+        return crate::gui::pages::menu::corners::chat_rect(ctx, theme);
     }
-    corner_rect(ctx, theme, bell_slot(!help_button_shown(state)))
+    corner_rect(ctx, theme, chat_slot(!help_button_shown(state)))
 }
 
-/// Which corner slot the notices bell stands in: beside help (slot 1) where the help button stands,
+/// Which corner slot the chat button stands in: beside help (slot 1) where the help button stands,
 /// in help's own place (slot 0, the right edge) where it does not (a phone, the one-row bar:
 /// [`help_button_shown`]).
-pub fn bell_slot(no_help: bool) -> usize {
+pub fn chat_slot(no_help: bool) -> usize {
     if no_help {
         0
     } else {
@@ -274,13 +278,13 @@ pub fn bell_slot(no_help: bool) -> usize {
     }
 }
 
-/// The room the window's top-right corner keeps for the help button and the notices bell, which
+/// The room the window's top-right corner keeps for the help button and the chat button, which
 /// stand there and are not laid out in the row.
 pub(crate) fn corner_reserve(ctx: &egui::Context, theme: &Theme, help: bool) -> f32 {
     if !help {
-        return corner_size(ctx, theme) + 18.0; // the bell alone: no help button (a phone, the one-row bar)
+        return corner_size(ctx, theme) + 18.0; // the chat button alone: no help button (a phone, the one-row bar)
     }
-    2.0 * corner_size(ctx, theme) + crate::gui::notice_panel::BELL_GAP + 18.0
+    2.0 * corner_size(ctx, theme) + CORNER_GAP + 18.0
 }
 
 /// A response named for assistive technology (its words, and whether it is the current one), so
@@ -443,7 +447,7 @@ fn primary_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, menu: &
             x += 10.0;
             out.first_x = x;
 
-            // The Aa switch, at the right end before the corner the bell and help keep.
+            // The Aa switch, at the right end before the corner the chat button and help keep.
             let aa_w = bh;
             let aa = Rect::from_min_size(egui::pos2(full.right() - corner_reserve(ctx, theme, help_button_shown(state)) - aa_w, cy - bh / 2.0), Vec2::new(aa_w, bh));
 

@@ -4,7 +4,7 @@
 //! - **A click on an operating-system notice opens its conversation.** Each notice carries a token
 //!   that names nothing: this run's id and a number ([`Targets::token`]). The run keeps the last
 //!   [`KEPT`] numbers' conversations in memory, so a click maps back to one ([`Targets::resolve`])
-//!   and opens it the way the in-app list does (`gui/notice_panel.rs` `open_entry`). The operating
+//!   and opens it the way the in-app list does (`gui/pages/chat/notices.rs` `open_entry`). The operating
 //!   system keeps a notice's words and its token (Windows in its notification database), so the
 //!   token holds no key, no address and no name. A token from another run, or one past the kept
 //!   numbers, opens the window only: what it named is gone with the list it belonged to.
@@ -45,7 +45,7 @@ pub struct Targets {
 /// because a phone's tap must still open it after Android ended the run that posted it (the token
 /// would be from a dead run). Android keeps it in its own memory, inside the notice's
 /// PendingIntent, where no other app can read it, and writes none of it to disk (Notices.java). A
-/// tap opens it only on a server already saved here (`gui/notice_panel.rs` `open_entry`).
+/// tap opens it only on a server already saved here (`gui/pages/chat/notices.rs` `open_entry`).
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Place {
     pub server: String,
@@ -60,7 +60,7 @@ impl Place {
         Place { server: e.server.clone(), conversation: e.conversation.clone(), room: e.room.clone() }
     }
 
-    /// The list entry `gui/notice_panel.rs` `open_entry` opens for it: only its place is known
+    /// The list entry `gui/pages/chat/notices.rs` `open_entry` opens for it: only its place is known
     /// (who wrote, and what, stay with the notice).
     pub fn entry(&self) -> Entry {
         let kind = match self.conversation.split_once(':') {

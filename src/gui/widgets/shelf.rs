@@ -53,7 +53,8 @@ pub struct Picked<S> {
 pub fn toolbar<S: Copy + PartialEq>(ui: &mut Ui, theme: &Theme, search: &mut String, hint: &str, sorts: &[(S, &str, &str)], sort: S, layout: Layout, layout_tips: [&str; 2]) -> Picked<S> {
     let mut picked = Picked { sort: None, layout: None };
     ui.horizontal_wrapped(|ui| {
-        ui.add(egui::TextEdit::singleline(search).hint_text(hint).desired_width(220.0));
+        // A finger tall on a phone (phone_path_tests.rs: 22 points was too short to tap).
+        ui.add(egui::TextEdit::singleline(search).hint_text(hint).desired_width(220.0).min_size(super::touch::min(ui)));
         ui.add_space(theme.spacing_md);
         ui.label(RichText::new("Sort").size(theme.font_size_small).color(theme.text_secondary()));
         let words: Vec<String> = sorts.iter().map(|(_, w, _)| w.to_string()).collect();

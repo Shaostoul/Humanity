@@ -115,7 +115,7 @@ sound is a row.
    - Each notice runs on one worker thread fed by a bounded queue: the frame never waits for COM,
      D-Bus or a process, and a burst past the queue is dropped, not queued forever.
    - **A click on a notice opens its conversation (rung 2, part 2, built 2026-10-31)**, through the
-     in-app list's own path (`gui/notice_panel.rs` `open_entry`), and shows the window (from the
+     in-app list's own path (`gui/pages/chat/notices.rs` `open_entry`), and shows the window (from the
      tray too). Each notice carries a token that names nothing, this run's random id and a number
      (`notifications/clicks.rs`); the run keeps the last 64 numbers' conversations in memory. The
      operating system keeps a notice's payload (Windows in `wpndatabase.db`), so the token holds
@@ -145,9 +145,15 @@ sound is a row.
 2. **The sound**, played by the app's own mixer (`pending_sfx`, the sound catalog), so the choice
    of sound, the volume and quiet hours are ours. The OS notice is silent (`<audio silent>`) so
    the two never double.
-3. **The in-app list** (rung 2, part 1, built 2026-10-31): a bell in the header with the count of
-   unseen notices, opening a panel of the last 100 (kind, who, where, when; never the text unless
-   the person's setting shows text), each opening its conversation; the same list on the website.
+3. **The in-app list** (rung 2, part 1, built 2026-10-31; a place in the chat since 2026-12-18):
+   the Notices, a place in the chat's list just under the scratch pad, with the count of unseen
+   notices on its row and on the chat button, showing the last 100 (kind, who, where, when; never
+   the text unless the person's setting shows text), each opening its conversation; the same list
+   on the website. Until 2026-12-18 a bell in the header opened them in a small panel; the
+   operator then: "I think the bell should just open chat. Notifications can be a channel in the
+   chat, like the scratch pad and what not. That way things are in predictable locations." The
+   bell became the chat button (docs/design/navigation-redesign.md 13.17), which opens the chat in
+   a box on any page, and the panel became the Notices.
    - **What goes in it:** whatever THE rule lets through. The rule answers a third thing beside
      the notice and the sound, `list`, true exactly when it answers `notify`: also with the
      window in front (the focused-window case of 4.9), and also with desktop notices and the
@@ -157,30 +163,33 @@ sound is a row.
      person's view: a line you are looking at needs no entry, and a burst of lines is one entry
      (the burst guard's five seconds holds the second line back, and the list goes further:
      a later notice for a conversation whose entry is not seen yet folds into that entry, its
-     sender and time the latest, so an hour of chatting with the panel shut is one entry, not one
-     every five seconds). A muted or quiet-hours notice is not listed either: a mute and quiet
+     sender and time the latest, so an hour of chatting with the Notices not shown is one entry,
+     not one every five seconds). A muted or quiet-hours notice is not listed either: a mute and quiet
      hours stop notices, and the list holds notices; the unread dots still show.
-   - **Seen means the panel was opened;** while it stays open a new entry is seen as it arrives.
-     The bell's number is the count of unseen entries, kept as entries come and go, so the bell
-     reads it in constant time each frame.
-   - **Where the bell sits:** on the desktop, in the header of every page (not the first-person
-     world, whose banner is part 2, nor the title screen), anchored just left of the help button
-     the way that button is, so a wrapping nav row never moves it (`gui/notice_panel.rs`,
-     `widgets/notice_bell.rs`). On the website, in the chat page's own header, left of the
-     sound menu (`web/chat/chat-notify.js`; `.notice-bell`, `.notice-count`, `.notice-panel` in
-     `web/chat/layout.css`), not in the shared header of every page: the website's notices come
-     only from an open chat tab, and the list is that tab's memory, so another page would show a
-     bell that could never fill. The sound menu's button beside it showed a bell too; it is a
-     speaker now, so the header has one bell and it means the notices.
-   - **With no notice waiting but a conversation unread, an accent dot stands where the count
+   - **Seen means the Notices were shown;** while they show, a new entry is seen as it arrives.
+     The count is of unseen entries, kept as entries come and go, so the row and the chat button
+     read it in constant time each frame.
+   - **Where they are:** a place in the chat's list, just under the scratch pad, in the Chat page
+     and in the chat box alike (`gui/pages/chat/notices.rs` `draw_row` and `draw`; the room id
+     `app:notices` is this device's, never a server's room, and private like the scratch pad). The
+     list shows where a conversation would, with its Clear and the note that it is kept only until
+     HumanityOS closes. On the website the same place in the chat page's list
+     (`web/chat/chat-notify.js` `mountRow`, `openNotices`; `.unified-notices-row`,
+     `.notices-view` in `web/chat/layout.css`): opening a room, a conversation, a group or an
+     organisation's chat closes it. The website's notices come only from an open chat (the Chat
+     page, or the chat box on another page), and the list is that page's memory.
+   - **The chat button counts them** (`widgets/chat_button.rs`; on the website `web/shared/shell.js`,
+     told by `chat-notify.js` `renderCounts`): its red pill is the notices not opened yet, and
+     **with no notice waiting but a conversation unread, an accent dot stands where the count
      would** (2026-12-17, the operator: "it shows 1 unread but the notification icon isn't lit
-     up"), the bell says so to a screen reader, and its panel says how many conversations are
-     unread, with Open Chat on the desktop (`widgets/notice_bell.rs` `paint_dot`,
-     `gui/notice_panel.rs`). The number still counts notices alone: a room is at mentions unless set
-     otherwise, so its ordinary lines are unread without notifying. The website's dot counts the
-     same conversations: the rooms its chat page marks unread (chat-ui.js `markUnread`) and the
-     direct messages its DM list marks (chat-dms.js `dmConversations`), in `chat-notify.js`
-     `unreadChats`. Checked against the code 2026-12-18.
+     up"), and it says so to a screen reader (`chat_button::label_with`). The number still counts
+     notices alone: a room is at mentions unless set otherwise, so its ordinary lines are unread
+     without notifying. The dot counts the conversations the Chat page marks unread
+     (`gui/chat_box.rs` `unread_count`); the website's the rooms its chat page marks unread
+     (chat-ui.js `markUnread`) and the direct messages its DM list marks (chat-dms.js
+     `dmConversations`), in `chat-notify.js` `unreadChats`. A website page whose chat box was
+     never opened has no chat connected, so its button shows no counts until it is. Checked against
+     the code 2026-12-18.
    - **Kept in memory for the run (the tab, on the website), never written to disk.** What was
      said is kept only when the person's "What a notice shows" setting shows the message when it
      arrives; otherwise who, where and when. Rung 4 moves it to the encrypted local store beside
@@ -212,8 +221,8 @@ sound is a row.
      and the message", what. `clicks::Window::broadcasting` (the publisher running, or the
      Studio's live flag) stops a new banner, and the HUD stops one already up when the broadcast
      begins. What else of the notices could be in such a picture, checked the same day: the OS
-     toast and the taskbar flash are outside the window, so never in it; the bell in a page's
-     header shows a number with no names (the page itself is the person's choice to show, as the
+     toast and the taskbar flash are outside the window, so never in it; the chat button in a
+     page's header shows a number with no names (the page itself is the person's choice to show, as the
      Chat page is); the notice panel shows names only when the person opens it, the same choice as
      opening Chat. Those stay.
    - **The flash** only for a person's launch: a rig's background window never lights the
@@ -333,7 +342,7 @@ setup hides never notifies. Where each kind is raised (rung 2):
 | Mute a conversation (a person) | this device | | the DM's right-click | the DM's bell, or its right-click | 2 part 1 (built) |
 | Per-room level: every line / mentions / nothing | this device | mentions | the room's right-click; the rooms set otherwise listed in Settings > Muted, with Back to mentions | same | 2 part 1 (built) |
 | Quiet-hours exceptions: friends' DMs, mentions | server (synced) | off | Settings, under quiet hours | Settings, under quiet hours (the unread DnD section and the "Notification Sound" switch removed) | 2 part 1 (built) |
-| The in-app list: the bell, its count and the panel | (memory only) | | every page's header | the chat page's header | 2 part 1 (built) |
+| The in-app list: the Notices, counted on the chat button (the bell and its panel until 2026-12-18) | (memory only) | | the chat's list, on the Chat page and in the chat box | the chat page's list, and in the chat box | 2 part 1 (built) |
 | Per-kind sound, or None | this device | the kind's own (data) | Settings > Notifications > Sounds, with Play | Settings > Notifications > Sounds, with Play (the chat's sound menu keeps on or off) | 3 (built) |
 | Game events, per event | this device | per event in data | Settings, "Your home" | n/a (the website has no game) | 3 (built) |
 | The always-allow list (calls and messages through quiet hours) | my devices (notes to myself), never a server | nobody | a DM's right-click; Settings lists it with Remove | a DM's bell or right-click; Settings lists it with Remove | 3 (built) |
@@ -439,12 +448,12 @@ is what runs now and why.
   only one `taskkill` finds while the window is hidden, as a hidden rig boot's is) counts too, and is
   kept from that window's procedure, which would destroy it: the second rig run of 2026-10-31 found a
   hidden game outliving `taskkill` until it was forced 15 s later.
-- **The icon shows state:** a dot in the unread colour (`danger`, the bell's count) at its
+- **The icon shows state:** a dot in the unread colour (`danger`, the chat button's count) at its
   top-right for notices not opened yet (the in-app list's unseen count), and the picture dimmed
   and grey with a bell and a slash at its bottom-right while everything is muted, both drawn by
   `notifications::tray::picture` (pure, tested) in theme tokens over the app icon at 32 pixels,
   only when the look changes. The tooltip says the same in words: "HumanityOS", "Muted until
-  14:00", "Notices: 3 not opened yet" (the bell's own words), and "Your identity is locked" while it
+  14:00", "Notices: 3 not opened yet" (the Notices row's own words, `chat_button::notices_label`), and "Your identity is locked" while it
   is (piece 1e), cut to Windows' 127 units. The same
   picture goes to Linux's tray. Not built, recorded for later: on macOS a short title beside the
   menu-bar icon (the count); and Windows' overlay badge on the taskbar button
@@ -548,8 +557,8 @@ is what runs now and why.
 ## 8. Accessibility
 
 - Never sound alone: every notice is also a toast (read aloud by Narrator, Orca and VoiceOver) or,
-  focused, the unread dot; rung 2 adds the in-app list (built: the bell says its count to a screen
-  reader, "Notices: 3 not opened yet") and the taskbar flash (part 2) for people who cannot hear
+  focused, the unread dot; rung 2 adds the in-app list (built: the Notices' row and the chat button say its count to
+  a screen reader, "Notices: 3 not opened yet") and the taskbar flash (part 2) for people who cannot hear
   it.
 - Every control has its plain-language hint by key (`notifications.*_hint`) and is reachable by
   keyboard; the mute lengths are menu items, not a slider. The tray's menu is the operating
@@ -563,9 +572,9 @@ is what runs now and why.
 - **Per frame, idle: nothing new but constant-time reads.** The decision runs only when a live
   message arrives, inside the socket pump that already handles it. The per-frame work is two
   `Option::take` checks (a test notice asked for, a sound preview asked for) and, since rung 2, the
-  header's bell: it reads the list's unseen count (a counter kept as entries come and go, never a
-  walk of the list) and paints a few shapes and at most three characters. The panel, while open,
-  lays out its entries (at most 100, in a scroll area). The worker thread sleeps on its queue.
+  chat button (the header's bell until 2026-12-18): it reads the list's unseen count (a counter kept
+  as entries come and go, never a walk of the list) and paints a few shapes and at most three
+  characters. The Notices, while they show, lay out their entries (at most 100, in a scroll area). The worker thread sleeps on its queue.
 - **Per live room line (rung 2):** every live line of a listed room now becomes a candidate (a
   mention, a reply, or an ordinary line), because "every line" is the person's choice per room and
   the rule is the only place that knows it. A line in a room at the default level stops at
@@ -639,7 +648,8 @@ is what runs now and why.
 separate increment.
 
 *Part 1 (2026-10-31, built):*
-- The in-app list (section 3, item 3): the bell, its count and the panel on both apps; the rule's
+- The in-app list (section 3, item 3): the bell, its count and the panel on both apps (since
+  2026-12-18 the Notices in the chat, counted on the chat button); the rule's
   `list` answer; entries opening their conversations.
 - Mute a conversation (a DM's right-click on the desktop; a DM's bell or right-click on the
   website), with the new reason `person_muted` in both twins and in the shared cases.
@@ -671,8 +681,8 @@ separate increment.
   `notify-send`'s default action, the website through the browser notice's `onclick`.
 - The in-world banner and the taskbar flash, through the rule's answer and `clicks::cues`.
 - Two leftovers of part 1: the bell's panel left open on entering the world was still open on
-  return (the page check ran only while the header was drawn; `notice_panel::keep_to_header` runs
-  every frame now), and the burst guard's time was keyed by the conversation without its server
+  return (the page check ran only while the header was drawn; `notice_panel::keep_to_header` ran
+  every frame since; both went with the panel, 2026-12-18, the Notices being a place in the chat), and the burst guard's time was keyed by the conversation without its server
   (two servers' "general" rooms shared one five seconds; `decide::burst_key`, which the Windows
   notice's tag now hashes too).
 - For a rig, the dev IPC's `debug/notice_request.json` (`debug/tray_request.json` until piece 1e,
@@ -903,7 +913,7 @@ notices grouped per conversation in the notification centre.
 - `cargo test --lib notifications` (through `just test-lib notifications`): the shared cases, quiet
   hours, mutes, mention matching, toast XML and argument escaping, the data file's keys all in
   `en.json`, the settings round trip through `config.json`; since rung 2 the list (folds, unseen,
-  the cap, text only by choice), conversation mutes and room levels, the bell's count, the room-
+  the cap, text only by choice), conversation mutes and room levels, the Notices' count, the room-
   line, federated, DM-friend and contact-request candidates (`engine/notify.rs`), and the
   exceptions' parse (`engine/ipc_parse.rs`, off unless the server says on).
 - `node --test scripts/tests/notify-rules-web.test.js`: the website's twin on the same cases.
@@ -916,8 +926,9 @@ notices grouped per conversation in the notification centre.
   the exceptions on the wire.
 - Snapshots: `just snapshot notification_settings` (now with the exceptions and a muted
   conversation and room level), `just snapshot chat_muted_server`, and since rung 2
-  `just snapshot notification_bell` (the header's bell with a count) and
-  `just snapshot notification_panel` (its panel open); since part 2 `just snapshot notice_banner`
+  `just snapshot notification_bell` and `just snapshot notification_panel` (the bell and its
+  panel, replaced 2026-12-18 by `just snapshot chat_button`, the chat button with a count, and
+  `just snapshot chat_notices`, the Notices open on the Chat page); since part 2 `just snapshot notice_banner`
   (the in-world banner under the compass), and `notification_settings` shows the tray switch and
   "Keep HumanityOS running in the background".
 - A real notice cannot be snapshotted: Settings > Notifications > Show a test notification is how
@@ -926,7 +937,7 @@ notices grouped per conversation in the notification centre.
 - Rung 2, part 2: the tray's menu, tooltip and picture, a notice's click token and what it opens,
   the cues, the launch attribute's escaping and Linux's action arguments
   (`notifications/tests.rs`); the burst guard across servers
-  (`engine/notify.rs`); the panel shut off the header (`gui/notice_panel.rs`); every way out of the
+  (`engine/notify.rs`); the panel shut off the header (the panel removed 2026-12-18); every way out of the
   frame loop saving, the tray's Quit included (`engine/quit.rs`); the website's notice click
   (`notify-list-web.test.js`, test 8). A real tray, a real click and a real flash cannot be
   driven by a test: since piece 1e (2026-12-15) `just verify-tray` launches the base service and the
@@ -992,8 +1003,8 @@ conversation, and joining the village server must not mean typing its address.
    finishes in onCreate. It has to be an activity of its own: the app is Android's NativeActivity,
    launched singleTask, so an intent sent to it while it runs goes to `onNewIntent`, which
    NativeActivity ignores and the app cannot override. `src/links/mod.rs` takes what arrived (on
-   focus regained, else once a second: a JNI call) and opens it through the bell's own path
-   (`gui/notice_panel.rs` `open_entry`), which opens only a server already saved here; a tap that
+   focus regained, else once a second: a JNI call) and opens it through the Notices' own path
+   (`gui/pages/chat/notices.rs` `open_entry`), which opens only a server already saved here; a tap that
    started the app waits until the passphrase is typed. Unlike the desktop's token (section 3,
    item 1), the phone's notice names the conversation, because it must still open after Android
    ended the run that posted it. Android keeps a PendingIntent's extras in its own memory, shows

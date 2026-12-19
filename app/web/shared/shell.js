@@ -13,6 +13,13 @@
   if (window.__HOS_SHELL_INIT__) return;
   window.__HOS_SHELL_INIT__ = true;
 
+  // Inside the chat box (/chat/?box=1 in a frame of this site, "The chat button and the chat box"
+  // below): the Chat page alone, its top menu, strip, footer and buttons hidden before the first
+  // paint (the CSS under :root[data-in-chat-box]).
+  var HOS_IN_CHAT_BOX = false;
+  try { HOS_IN_CHAT_BOX = window.top !== window && /(?:^|&)box=1(?:&|$)/.test(location.search.slice(1)); } catch (e) { HOS_IN_CHAT_BOX = false; }
+  if (HOS_IN_CHAT_BOX) document.documentElement.setAttribute('data-in-chat-box', '');
+
   // ── Mirror awareness (site-resilience layer, 2026-08-13) ──
   // The full site is auto-published to shaostoul.github.io so it stays
   // reachable when the primary server is down. On the mirror, live features
@@ -1196,8 +1203,8 @@
     }
     .hos-band::before { content: ''; position: absolute; inset: 0; z-index: calc(var(--z-page) - 1); background: var(--hos-band); }
     .hos-band:hover, .hos-band:focus-visible, .hos-band[aria-expanded="true"] { background: var(--text-strong); }
-    .hos-band-clock, .hos-band-door { clip-path: polygon(var(--hos-cb-h) 0, 100% 0, calc(100% - var(--hos-cb-h)) 100%, 0 100%); }
-    .hos-band-clock::before, .hos-band-door::before { clip-path: polygon(calc(var(--hos-cb-h) + var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e) * 2.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-h) - var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e)), calc(var(--hos-cb-e) * 2.4142) calc(100% - var(--hos-cb-e))); }
+    .hos-band-clock, .hos-band-door, .hos-band-chat { clip-path: polygon(var(--hos-cb-h) 0, 100% 0, calc(100% - var(--hos-cb-h)) 100%, 0 100%); }
+    .hos-band-clock::before, .hos-band-door::before, .hos-band-chat::before { clip-path: polygon(calc(var(--hos-cb-h) + var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e) * 2.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-h) - var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e)), calc(var(--hos-cb-e) * 2.4142) calc(100% - var(--hos-cb-e))); }
     .hos-band-wip { clip-path: polygon(0 0, calc(100% - var(--hos-cb-h)) 0, 100% 100%, var(--hos-cb-h) 100%); }
     .hos-band-wip::before { clip-path: polygon(calc(var(--hos-cb-e) * 2.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-h) - var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e) * 2.4142) calc(100% - var(--hos-cb-e)), calc(var(--hos-cb-h) + var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e))); }
     .hos-band-clock { --hos-band: var(--realm-clock); margin-left: calc(-1 * var(--hos-cb-h)); padding: 0 calc(var(--hos-cb-h) / 2 + 0.6em + 4px); }
@@ -1218,6 +1225,89 @@
     .hos-wip-pop-foot { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
     .hos-wip-pop-version { color: var(--text-muted); }
     .hos-wip-pop-more { color: var(--warning); text-decoration: underline; }
+    /* ── The chat button and the chat box (navigation-redesign.md 13.17, 2026-12-18; the desktop's
+       gui/chat_box.rs and widgets/chat_button.rs). The button: the corner buttons' square, the chat
+       icon, the pill of notices not opened in the unread colour, else the accent dot for a
+       conversation unread. In the two rows it stands under the nav beside the help button (placed by
+       JS); on a phone's one-row bar at the bar's end; with the four corners on its band (below). ── */
+    .hos-chat-btn {
+      position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none;
+      width: 38px; height: 38px; padding: 0; box-sizing: border-box; cursor: pointer; font: inherit;
+      background: var(--bg-secondary); color: var(--text-muted); border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .hos-chat-btn .hos-i, .hos-chat-btn .hos-i svg { width: 20px; height: 20px; }
+    .hos-chat-btn.hos-chat-waiting { color: var(--text); }
+    .hos-chat-btn:hover, .hos-chat-btn:focus-visible { background: var(--bg-hover); color: var(--text); border-color: var(--border-focus); outline: none; }
+    .hos-chat-btn[aria-expanded="true"] { background: var(--accent); color: var(--text-on-accent); border-color: var(--accent); }
+    .hos-chat-pill {
+      position: absolute; top: -5px; right: -6px; min-width: 15px; height: 15px; padding: 0 4px; box-sizing: border-box;
+      border-radius: 8px; background: var(--danger); color: var(--text-on-accent);
+      font-size: 0.62rem; font-weight: 700; line-height: 15px; text-align: center; pointer-events: none;
+    }
+    .hos-chat-dot {
+      position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 0 1.5px var(--bg); pointer-events: none;
+    }
+    #hos-chat-button { position: fixed; z-index: calc(var(--z-menu-1) + 1); }
+    :root[data-topbar="menu"] #hos-chat-button, :root[data-topbar="corners"] #hos-chat-button { display: none !important; }
+    .hos-bar .hos-chat-btn { margin-left: auto; width: var(--touch-target); height: var(--touch-target); }
+    /* On the corners' bottom bar: a band in the chat's colour along the outside of Society's slanted
+       end (corners.rs chat_band), its icon in the band's ink; the band is its face. */
+    .hos-band-chat { --hos-band: var(--realm-chat); margin-right: calc(-1 * var(--hos-cb-h)); width: calc(var(--hos-cb-h) + 64px); padding: 0 calc(var(--hos-cb-h) / 2); }
+    .hos-band-chat .hos-i, .hos-band-chat .hos-i svg { width: 20px; height: 20px; }
+    .hos-band-chat .hos-chat-mark { position: relative; display: inline-flex; }
+    /* The box: at the bottom right, standing on the strip (or the corners' bottom bar), its size from
+       JS (--hos-box-w and -h, held between the top menu and the strip as chat_box.rs place does); the
+       footer's layer, over the page and its footer panel, under the menus and popups. Inside, the
+       grips and the tint are raised within the box's own stacking. */
+    .hos-chat-box {
+      position: fixed; right: 0; bottom: var(--hos-wip-h, 0px); z-index: calc(var(--z-footer) + 1);
+      width: var(--hos-box-w, 440px); height: var(--hos-box-h, 480px); box-sizing: border-box;
+      display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--border); border-right: 0;
+    }
+    .hos-chat-box[hidden] { display: none; }
+    :root[data-topbar="corners"] .hos-chat-box { border: var(--nav-active-border-width, 2.65px) solid var(--hos-chat-realm, var(--border)); border-right: 0; border-bottom: 0; }
+    .hos-chat-box-head { display: flex; align-items: center; gap: 8px; flex: none; padding: 4px 8px 4px 4px; background: var(--bg-card); border-bottom: 1px solid var(--border); }
+    .hos-chat-box-open { color: var(--text); text-decoration: none; padding: 6px 8px; border-radius: var(--radius-sm); font-size: 0.9rem; }
+    .hos-chat-box-open:hover, .hos-chat-box-open:focus-visible { background: var(--bg-hover); outline: none; }
+    .hos-chat-box-unread { color: var(--text-muted); font-size: 0.85rem; white-space: nowrap; }
+    .hos-chat-box-unread[hidden] { display: none; }
+    .hos-chat-box-frame { flex: 1; min-height: 0; width: 100%; border: 0; display: block; background: var(--bg); }
+    .hos-chat-resizing .hos-chat-box-frame { pointer-events: none; }
+    .hos-chat-grip { position: absolute; z-index: calc(var(--z-page) + 2); }
+    .hos-chat-grip-top { left: 0; right: 0; top: -3px; height: 6px; cursor: ns-resize; }
+    .hos-chat-grip-left { top: 0; bottom: 0; left: -3px; width: 6px; cursor: ew-resize; }
+    /* With the four corners, the chat's realm colour (Society's blue, --hos-chat-realm, set with the
+       corners) faces inward from the box's edges over what is in it, as strong as the page's tint and as deep as the box's shorter side
+       times the theme's depth (corners.rs vignette); taking no clicks. */
+    .hos-chat-box-tint { display: none; position: absolute; inset: 0; pointer-events: none; z-index: calc(var(--z-page) + 1); }
+    :root[data-topbar="corners"] .hos-chat-box-tint {
+      display: block;
+      --hos-ctint: color-mix(in srgb, var(--hos-chat-realm, transparent) calc(var(--realm-area-alpha) * 100%), transparent);
+      --hos-ctint-d: calc(min(var(--hos-box-w, 440px), var(--hos-box-h, 480px)) * var(--realm-area-depth));
+      background: linear-gradient(to bottom, var(--hos-ctint), transparent var(--hos-ctint-d)),
+                  linear-gradient(to top, var(--hos-ctint), transparent var(--hos-ctint-d)),
+                  linear-gradient(to right, var(--hos-ctint), transparent var(--hos-ctint-d)),
+                  linear-gradient(to left, var(--hos-ctint), transparent var(--hos-ctint-d));
+    }
+    /* And the page's tint keeps off the box and runs along its top and left edges, its top-left
+       corner rounded (the box one more shape the vignette fades from). */
+    :root[data-chat-box-open] .hos-corners-tint {
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--hos-wip-h, 0px) - var(--hos-box-h)), calc(100% - var(--hos-box-w)) calc(100% - var(--hos-wip-h, 0px) - var(--hos-box-h)), calc(100% - var(--hos-box-w)) calc(100% - var(--hos-wip-h, 0px)), 100% calc(100% - var(--hos-wip-h, 0px)), 100% 100%, 0 100%);
+      background: linear-gradient(to bottom, var(--hos-tint), transparent var(--hos-tint-d)),
+                  linear-gradient(to top, var(--hos-tint), transparent var(--hos-tint-d)),
+                  linear-gradient(to right, var(--hos-tint), transparent var(--hos-tint-d)),
+                  linear-gradient(to left, var(--hos-tint), transparent var(--hos-tint-d)),
+                  linear-gradient(to left, var(--hos-tint), transparent) right var(--hos-box-w) bottom var(--hos-wip-h, 0px) / var(--hos-tint-d) var(--hos-box-h) no-repeat,
+                  linear-gradient(to top, var(--hos-tint), transparent) right 0 bottom calc(var(--hos-wip-h, 0px) + var(--hos-box-h)) / var(--hos-box-w) var(--hos-tint-d) no-repeat,
+                  radial-gradient(circle farthest-side at 100% 100%, var(--hos-tint), transparent) right var(--hos-box-w) bottom calc(var(--hos-wip-h, 0px) + var(--hos-box-h)) / var(--hos-tint-d) var(--hos-tint-d) no-repeat;
+    }
+    /* Inside the box (/chat/?box=1): the Chat page alone, the shell's own parts hidden. */
+    :root[data-in-chat-box] { --hos-wip-h: 0px !important; }
+    :root[data-in-chat-box] .hub-nav, :root[data-in-chat-box] .hub-nav-spacer, :root[data-in-chat-box] .site-footer,
+    :root[data-in-chat-box] .hos-wip-strip, :root[data-in-chat-box] .hos-wip-spacer, :root[data-in-chat-box] .hos-skip-link,
+    :root[data-in-chat-box] #hos-help-toggle, :root[data-in-chat-box] #hos-help-panel, :root[data-in-chat-box] #mobile-hub-drawer,
+    :root[data-in-chat-box] .hos-chat-btn, :root[data-in-chat-box] .hos-chat-box { display: none !important; }
     /* The hint mode (Settings > Appearance > Page Hints, 2026-10-22, the desktop
        app's Full / Hover / Off): a setting's description line hides behind a
        "(?)" in Hover and is gone in Off; its words stay the hover hint. */
@@ -1374,7 +1464,20 @@
     "wip.line": "Unfinished software: it can be wrong, break, or lose your work. Do not rely on it for health, safety, food or water. It comes as is, with no [[warranty]].", // i18n-exempt: en.json's words for its key
     "wip.more": "What this means", // i18n-exempt: en.json's words for its key
     "wip.more_hint": "Opens a page in the Library about what unfinished means here, why this bar is here, what the software does not promise, and how to report a problem.", // i18n-exempt: en.json's words for its key
-    "wip.version": "Version {{version}}" // i18n-exempt: en.json's words for its key
+    "wip.version": "Version {{version}}", // i18n-exempt: en.json's words for its key
+    "chat_box.button": "Chat", // i18n-exempt: en.json's words for its key
+    "chat_box.button_hint": "Opens the chat in a box at the bottom right of this page, and closes it again. The red number is how many notices you have not opened yet: they wait in Notices, at the top of the chat's list. A dot with no number: a conversation has messages you have not read.", // i18n-exempt: en.json's words for its key
+    "chat_box.button_hint_chat": "You are in Chat. Takes you back to the page you were on, where this button opens the chat in a box.", // i18n-exempt: en.json's words for its key
+    "chat_box.button_hint_phone": "Opens Chat. The red number is how many notices you have not opened yet: they wait in Notices, at the top of the chat's list. A dot with no number: a conversation has messages you have not read.", // i18n-exempt: en.json's words for its key
+    "chat_box.button_notices": "{{count}} notices not opened yet", // i18n-exempt: en.json's words for its key
+    "chat_box.unread_conversations": "unread conversations: {{count}}", // i18n-exempt: en.json's words for its key
+    "chat_box.close_hint": "Closes the chat box. The chat button opens it again, as it was.", // i18n-exempt: en.json's words for its key
+    "chat_box.open_in_chat": "Open in Chat", // i18n-exempt: en.json's words for its key
+    "chat_box.open_in_chat_hint": "Opens the whole Chat page on this conversation, with the people in it. The box is not shown there.", // i18n-exempt: en.json's words for its key
+    "chat_box.resize_left_hint": "Drag this edge left or right to make the chat box wider or narrower. Wide enough, your rooms stand beside the conversation. The size is remembered.", // i18n-exempt: en.json's words for its key
+    "chat_box.resize_top_hint": "Drag this edge up or down to make the chat box taller or shorter. The size is remembered.", // i18n-exempt: en.json's words for its key
+    "chat_box.unread": "{{count}} unread", // i18n-exempt: en.json's words for its key
+    "chat_box.unread_hint": "Conversations with messages you have not read yet. Rooms shows which ones." // i18n-exempt: en.json's words for its key
   };
   // The four corners (docs/design/navigation-redesign.md 13.8, rung 8): each realm, its corner, colour and groups.
   var NAV_REALM_STYLE = "level";
@@ -1602,6 +1705,9 @@
   // under the phone width a saved corners choice draws the one-row bar, as the desktop app's prefs.rs
   // `top_bar` does on a phone. The desktop app saves the choice capitalised ("Corners"); either reads.
   function navTopBar() {
+    // Inside the chat box the page has no top menu of its own (CSS above); the rows' choice keeps the
+    // corners' bars and tint from being made there.
+    if (HOS_IN_CHAT_BOX) return 'rows';
     var c = String(navPrefs().nav_top_bar || '').toLowerCase();
     var phone = !!(window.matchMedia && window.matchMedia('(max-width: ' + NAV_PHONE_WIDTH + 'px)').matches);
     if (c === 'corners') return phone ? 'menu' : 'corners';
@@ -1730,6 +1836,8 @@
     crumbs.appendChild(ol);
     bar.appendChild(crumbs);
     if (corners) navCornersTop(outer, lit);
+    // The phone's one-row bar ends with the chat button (bar.rs BUTTON_ROOM): it opens the Chat page.
+    else if (navTopBar() === 'menu' && !HOS_IN_CHAT_BOX) outer.appendChild(chatButtonEl('bar'));
     navBarFit(outer);
     navCornersApply(lit);
   }
@@ -1784,6 +1892,11 @@
       var r = NAV_REALMS.filter(function (x) { return '#' + x.id === hash; })[0];
       return r ? r.id : '';
     }
+    return navRealmOfPath(path, hash);
+  }
+  // The realm whose groups hold a page (an address with its #part exactly, the page exactly, or a
+  // page under it); '' when none does.
+  function navRealmOfPath(path, hash) {
     var full = path + hash, best = '', score = 0;
     NAV_REALMS.forEach(function (r) {
       r.groups.forEach(function (g) {
@@ -1953,6 +2066,10 @@
     var realm = NAV_REALMS.filter(function (r) { return r.id === lit; })[0];
     tint.hidden = !realm;
     if (realm) document.documentElement.style.setProperty('--hos-lit', 'var(' + realm.colour + ')');
+    // The chat's own realm colour (Society's blue): the chat box's edge and its inward tint
+    // (corners.rs chat_colour).
+    var chatRealm = NAV_REALMS.filter(function (r) { return r.id === navRealmOfPath('/chat', ''); })[0];
+    if (chatRealm) document.documentElement.style.setProperty('--hos-chat-realm', 'var(' + chatRealm.colour + ')');
     var bottom = document.getElementById('hos-corners-bottom');
     if (!bottom) {
       bottom = navEl('nav', 'hos-corners-bottom', { id: 'hos-corners-bottom', 'aria-label': navWord('realm.bottom_bar_name') });
@@ -1972,10 +2089,276 @@
     bottom.appendChild(navEl('span', 'hos-bar-gap', { 'aria-hidden': 'true' }));
     var soc = navRealmAt('bottom_right');
     if (soc) {
+      // The chat button's band on the outside of Society's slanted end (13.17).
+      bottom.appendChild(chatButtonEl('band'));
       var ss = navSection('bottom_right');
       ss.appendChild(navCornerEl(soc, lit === soc.id));
       bottom.appendChild(ss);
     }
+    chatRender();
+  }
+
+  // ── The chat button and the chat box (docs/design/navigation-redesign.md 13.17, 2026-12-18) ──
+  // The website's mirror of the desktop app's gui/chat_box.rs and widgets/chat_button.rs. The
+  // operator, 2026-12-18: "I think the bell should just open chat. ... Then we could just have a
+  // resizable box appear for the chat at the bottom right. Like the button expands. The top left of
+  // the box remains the chat icon but when expanded it collapses the chat window. This way the chat
+  // window can look the same in the society window too and all other pages."
+  // - The button (chatButtonEl): in the two rows, under the nav at the top right, left of the help
+  //   button; at the end of a phone's one-row bar; with the four corners, on a band along the
+  //   outside of Society's slanted end. Its pill: the notices not opened yet; with none, a dot while
+  //   a conversation has messages not read (both told by the chat's chat-notify.js renderCounts).
+  // - Pressed (chatPress): on a computer's page it opens the box, and closes it again; on a phone it
+  //   opens the Chat page; on the Chat page it goes back to where you were. Alt+C does the same
+  //   (data/keybindings/web.json, rebindable under Settings > Keybindings).
+  // - The box (chatBoxShow): at the bottom right, standing on the bottom strip (or the corners'
+  //   bottom bar), under the top menu, resized from its top and left edges; whether it is open and
+  //   its size are kept in this browser (hos_chat_box). In it the Chat page itself, /chat/?box=1:
+  //   one chat, not a second one, its own menu, strip and footer hidden. Its top-left corner is the
+  //   chat button again, which closes it. Closed, it is only hidden, so the chat in it stays
+  //   connected and the counts go on. A page whose box was never opened in this tab has no chat
+  //   connected, so its button shows no counts until it is (the desktop app is always connected).
+  // - With the four corners, the edges' tint keeps off the box and runs along it, and inside it the
+  //   chat's realm colour faces inward (the CSS above, corners.rs vignette).
+  var CHAT_BOX_KEY = 'hos_chat_box';
+  var CHAT_FROM_KEY = 'hos_chat_from';
+  // As chat_box.rs: the size it opens at, the least it shrinks to, the most of the window's width it
+  // takes, and the gap under the top menu.
+  var CHAT_BOX = { width: 440, height: 480, minWidth: 320, minHeight: 240, maxWidthShare: 0.9, topGap: 8 };
+  var chatCounts = { unseen: 0, chats: 0 };
+  var chatBoxEl = null;
+
+  function chatOnChatPage() { return navNormPath(location.pathname) === '/chat'; }
+  function chatPhone() { return !!(window.matchMedia && window.matchMedia('(max-width: ' + NAV_PHONE_WIDTH + 'px)').matches); }
+  // A count's words: none, the number, then 99+ (chat_button.rs count_text).
+  function chatCountText(n) { return n <= 0 ? '' : n > 99 ? '99+' : String(n); }
+  // The kept record, read leniently (chat_box.rs read_kept): a missing or odd field is its default.
+  function chatBoxKept() {
+    var k = {};
+    try { k = JSON.parse(localStorage.getItem(CHAT_BOX_KEY) || '{}') || {}; } catch (e) { k = {}; }
+    var num = function (v, d) { return typeof v === 'number' && isFinite(v) && v > 0 ? v : d; };
+    return { open: k.open === true, width: num(k.width, CHAT_BOX.width), height: num(k.height, CHAT_BOX.height) };
+  }
+  function chatBoxKeep(k) {
+    try { localStorage.setItem(CHAT_BOX_KEY, JSON.stringify({ open: !!k.open, width: Math.round(k.width), height: Math.round(k.height) })); } catch (e) { /* private mode: this page only */ }
+  }
+  // The box's size in its room (chat_box.rs place): its kept size, never smaller than the least
+  // unless the room is, never wider than the share of the window, never taller than the room.
+  function chatBoxPlace(room, width, height) {
+    var clamp = function (v, lo, hi) { return Math.min(Math.max(v, lo), hi); };
+    var maxW = Math.max(room.width * CHAT_BOX.maxWidthShare, Math.min(CHAT_BOX.minWidth, room.width));
+    var maxH = Math.max(room.height, 0);
+    return { width: clamp(width, Math.min(CHAT_BOX.minWidth, maxW), maxW), height: clamp(height, Math.min(CHAT_BOX.minHeight, maxH), maxH) };
+  }
+  // The room between the top menu (and, in the rows, the help and chat buttons under it) and the
+  // bottom strip or bar.
+  function chatBoxRoom() {
+    var bottom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hos-wip-h')) || 0;
+    var top = 0;
+    var bar = document.getElementById('hos-server-strip') || document.querySelector('.hub-nav');
+    if (bar) top = bar.getBoundingClientRect().bottom;
+    var btn = document.getElementById('hos-chat-button');
+    if (btn && btn.offsetParent !== null) top = Math.max(top, btn.getBoundingClientRect().bottom);
+    return { width: document.documentElement.clientWidth, height: window.innerHeight - bottom - top - CHAT_BOX.topGap, bottom: bottom };
+  }
+
+  // The words a screen reader gets (chat_button.rs label_with) and the hint for where it is.
+  function chatButtonWords() {
+    var w = navWord('chat_box.button');
+    var n = chatCountText(chatCounts.unseen);
+    if (n) w += ', ' + navWord('chat_box.button_notices', { count: n });
+    if (chatCounts.chats > 0) w += ', ' + navWord('chat_box.unread_conversations', { count: String(chatCounts.chats) });
+    return w;
+  }
+  function chatButtonHint(kind) {
+    if (kind === 'box') return navWord('chat_box.close_hint');
+    return navWord(chatOnChatPage() ? 'chat_box.button_hint_chat' : chatPhone() ? 'chat_box.button_hint_phone' : 'chat_box.button_hint');
+  }
+  // A chat button: 'rows' (fixed under the nav), 'bar' (the phone's one-row bar), 'band' (the
+  // corners' bottom bar) or 'box' (the box's top-left corner, which closes it).
+  function chatButtonEl(kind) {
+    var el = kind === 'band' ? navBand('button', 'chat', { type: 'button' }) : navEl('button', 'hos-chat-btn', { type: 'button' });
+    el.className += ' hos-chat-any';
+    el.setAttribute('data-chat-kind', kind);
+    var mark = navEl('span', 'hos-chat-mark');
+    mark.appendChild(navIcon('chat', 20));
+    el.appendChild(mark);
+    el.addEventListener('click', function (e) { e.preventDefault(); chatPress(); });
+    chatPaint(el);
+    return el;
+  }
+  // One button drawn for the counts and the box's state.
+  function chatPaint(el) {
+    var kind = el.getAttribute('data-chat-kind');
+    var words = chatButtonWords();
+    var hint = chatButtonHint(kind);
+    el.setAttribute('aria-label', words);
+    el.setAttribute('data-tip', words);
+    el.setAttribute('data-tip-desc', hint);
+    el.setAttribute('aria-expanded', kind === 'box' || chatOnChatPage() || (chatBoxEl && !chatBoxEl.hidden) ? 'true' : 'false');
+    el.classList.toggle('hos-chat-waiting', chatCounts.unseen + chatCounts.chats > 0);
+    var mark = el.querySelector('.hos-chat-mark') || el;
+    var old = mark.querySelector('.hos-chat-pill, .hos-chat-dot');
+    if (old) old.remove();
+    var n = chatCountText(chatCounts.unseen);
+    if (n) { var pill = navEl('span', 'hos-chat-pill', { 'aria-hidden': 'true' }); pill.textContent = n; mark.appendChild(pill); }
+    else if (chatCounts.chats > 0) mark.appendChild(navEl('span', 'hos-chat-dot', { 'aria-hidden': 'true' }));
+  }
+  function chatRender() {
+    if (HOS_IN_CHAT_BOX) return;
+    Array.prototype.forEach.call(document.querySelectorAll('.hos-chat-any'), chatPaint);
+    var unread = chatBoxEl && chatBoxEl.querySelector('.hos-chat-box-unread');
+    if (unread) {
+      unread.hidden = chatCounts.chats <= 0;
+      unread.textContent = navWord('chat_box.unread', { count: String(chatCounts.chats) });
+    }
+  }
+
+  function chatPress() {
+    // Inside the box: the page around it closes it.
+    if (HOS_IN_CHAT_BOX) {
+      try { window.parent.postMessage({ type: 'hos-chat-box-close' }, location.origin); } catch (e) { /* no page around it */ }
+      return;
+    }
+    if (chatOnChatPage()) { chatGoBack(); return; }
+    if (chatPhone()) { chatGoToChat(); return; }
+    var k = chatBoxKept();
+    k.open = !k.open;
+    chatBoxKeep(k);
+    chatBoxShow();
+  }
+  function chatRemember() {
+    try { sessionStorage.setItem(CHAT_FROM_KEY, location.pathname + location.search + location.hash); } catch (e) { /* the referrer then */ }
+  }
+  function chatGoToChat() { chatRemember(); location.href = '/chat'; }
+  // Back from the Chat page (chat_box.rs press: state.back()): the page before it in this tab, else
+  // the page it was opened from, else Home. Only an address of this site.
+  function chatGoBack() {
+    var from = '';
+    try { from = sessionStorage.getItem(CHAT_FROM_KEY) || ''; } catch (e) { /* none */ }
+    var sameSite = false;
+    try { sameSite = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) { sameSite = false; }
+    if (sameSite && history.length > 1) { history.back(); return; }
+    location.href = from.charAt(0) === '/' && from.charAt(1) !== '/' ? from : '/';
+  }
+
+  function chatBoxBuild() {
+    var box = navEl('section', 'hos-chat-box', { id: 'hos-chat-box', 'aria-label': navWord('chat_box.button') });
+    var head = navEl('div', 'hos-chat-box-head');
+    head.appendChild(chatButtonEl('box'));
+    var open = navEl('a', 'hos-chat-box-open', { href: '/chat', 'data-tip': navWord('chat_box.open_in_chat'), 'data-tip-desc': navWord('chat_box.open_in_chat_hint') });
+    open.textContent = navWord('chat_box.open_in_chat');
+    open.addEventListener('click', chatRemember);
+    head.appendChild(open);
+    var unread = navEl('span', 'hos-chat-box-unread', { 'data-tip': navWord('chat_box.unread_hint'), 'data-tip-desc': navWord('chat_box.unread_hint') });
+    unread.hidden = true;
+    head.appendChild(unread);
+    box.appendChild(head);
+    box.appendChild(navEl('iframe', 'hos-chat-box-frame', { src: '/chat/?box=1', title: navWord('chat_box.button') }));
+    box.appendChild(navEl('div', 'hos-chat-box-tint', { 'aria-hidden': 'true' }));
+    var top = navEl('div', 'hos-chat-grip hos-chat-grip-top', { 'data-tip-desc': navWord('chat_box.resize_top_hint'), 'aria-hidden': 'true' });
+    var left = navEl('div', 'hos-chat-grip hos-chat-grip-left', { 'data-tip-desc': navWord('chat_box.resize_left_hint'), 'aria-hidden': 'true' });
+    chatGrip(top, 'y');
+    chatGrip(left, 'x');
+    box.appendChild(top);
+    box.appendChild(left);
+    document.body.appendChild(box);
+    return box;
+  }
+  // Its size for the room this moment, written where the box and the tint read it.
+  function chatBoxSize(k) {
+    var room = chatBoxRoom();
+    var p = chatBoxPlace(room, k.width, k.height);
+    var st = document.documentElement.style;
+    st.setProperty('--hos-box-w', p.width + 'px');
+    st.setProperty('--hos-box-h', p.height + 'px');
+    return p;
+  }
+  // Shown while it is open, on any page but Chat, on a computer (chat_box.rs shows).
+  function chatBoxShow() {
+    if (HOS_IN_CHAT_BOX) return;
+    var k = chatBoxKept();
+    var shows = k.open && !chatOnChatPage() && !chatPhone();
+    var root = document.documentElement;
+    if (shows) {
+      if (!chatBoxEl) chatBoxEl = chatBoxBuild();
+      chatBoxEl.hidden = false;
+      chatBoxSize(k);
+      root.setAttribute('data-chat-box-open', '');
+    } else {
+      if (chatBoxEl) chatBoxEl.hidden = true;
+      root.removeAttribute('data-chat-box-open');
+    }
+    chatRender();
+  }
+  // A drag on its top edge (axis y) or left edge (axis x): the box grows away from its corner, held
+  // in its room; the size is kept when the drag ends.
+  function chatGrip(el, axis) {
+    el.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 || !chatBoxEl) return;
+      e.preventDefault();
+      var k = chatBoxKept();
+      var from = chatBoxPlace(chatBoxRoom(), k.width, k.height);
+      var sx = e.clientX;
+      var sy = e.clientY;
+      chatBoxEl.classList.add('hos-chat-resizing');
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* the window then */ }
+      var move = function (ev) {
+        if (axis === 'x') k.width = from.width + (sx - ev.clientX);
+        else k.height = from.height + (sy - ev.clientY);
+        var p = chatBoxSize(k);
+        k.width = p.width;
+        k.height = p.height;
+      };
+      var up = function () {
+        el.removeEventListener('pointermove', move);
+        el.removeEventListener('pointerup', up);
+        el.removeEventListener('pointercancel', up);
+        chatBoxEl.classList.remove('hos-chat-resizing');
+        chatBoxKeep(k);
+      };
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
+    });
+  }
+
+  // The counts: the Chat page's own (on /chat), or the box's chat's (its frame tells this page).
+  function chatTakeCounts(d) {
+    var n = function (v) { return Math.max(0, Math.floor(Number(v) || 0)); };
+    chatCounts = { unseen: n(d && d.unseen), chats: n(d && d.chats) };
+    chatRender();
+  }
+  window.addEventListener('hos-chat-counts', function (e) { chatTakeCounts(e.detail); });
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || typeof e.data !== 'object' || !chatBoxEl) return;
+    var frame = chatBoxEl.querySelector('iframe');
+    if (!frame || e.source !== frame.contentWindow) return;
+    if (e.data.type === 'hos-chat-counts') chatTakeCounts(e.data);
+    else if (e.data.type === 'hos-chat-box-close') { var k = chatBoxKept(); k.open = false; chatBoxKeep(k); chatBoxShow(); }
+  });
+
+  // The rows' button, fixed under the nav left of the help button (placed with it, chatPlaceRows).
+  function chatPlaceRows() {
+    var btn = document.getElementById('hos-chat-button');
+    if (!btn) return;
+    var bar = document.getElementById('hos-server-strip') || document.querySelector('.hub-nav');
+    var top = bar ? Math.round(bar.getBoundingClientRect().bottom) + 8 : 12;
+    var help = document.getElementById('hos-help-toggle');
+    var helpW = help && help.offsetParent !== null ? help.offsetWidth : 38;
+    btn.style.top = top + 'px';
+    btn.style.right = (10 + helpW + 6) + 'px';
+  }
+  window.hosChatBox = { press: chatPress, show: chatBoxShow, counts: function () { return { unseen: chatCounts.unseen, chats: chatCounts.chats }; }, place: chatBoxPlace };
+  if (!HOS_IN_CHAT_BOX) {
+    var chatRowsBtn = chatButtonEl('rows');
+    chatRowsBtn.id = 'hos-chat-button';
+    document.body.appendChild(chatRowsBtn);
+    var chatAgain = function () { chatPlaceRows(); chatBoxShow(); };
+    window.addEventListener('resize', chatAgain);
+    document.addEventListener('DOMContentLoaded', chatAgain);
+    window.addEventListener('load', chatAgain);
+    window.addEventListener('storage', function (e) { if (e.key === CHAT_BOX_KEY) chatBoxShow(); });
   }
 
   // ── The app commits to one reality: your real life. ──
@@ -2033,7 +2416,7 @@
     navEl.insertBefore(bar, navEl.firstChild);
     navApplyTopBar();
     navBarFill(bar);
-    window.hosNav.refreshBar = function () { navApplyTopBar(); navBarFill(bar); };
+    window.hosNav.refreshBar = function () { navApplyTopBar(); navBarFill(bar); chatPlaceRows(); chatBoxShow(); };
     if (window.matchMedia) {
       var mq = window.matchMedia('(max-width: ' + NAV_PHONE_WIDTH + 'px)');
       if (mq.addEventListener) mq.addEventListener('change', navApplyTopBar);
@@ -2062,7 +2445,7 @@
     if (target) {
       if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
     } else {
-      var shellParts = '.hos-skip-link, .hub-nav, .site-footer, #mobile-hub-drawer, #webview-tabs-bar, #hos-help-toggle';
+      var shellParts = '.hos-skip-link, .hub-nav, .site-footer, #mobile-hub-drawer, #webview-tabs-bar, #hos-help-toggle, .hos-chat-any, #hos-chat-box, #hos-corners-bottom';
       var all = document.querySelectorAll('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])');
       for (var i = 0; i < all.length && !target; i++) {
         if (!all[i].closest(shellParts) && all[i].offsetParent !== null && !all[i].disabled) target = all[i];
@@ -3557,14 +3940,18 @@
   // format matches the capture: modifiers + e.code, e.g. "Ctrl+KeyK".
   (function initKeybinds() {
     var actions = {}; // combo -> href
+    var acts = {}; // combo -> what it does on this page ("chat_box": the chat button, 13.17)
+    var ACTS = { chat_box: function () { if (window.hosChatBox) window.hosChatBox.press(); } };
     function rebuild(groups) {
       var stored = {};
       try { stored = JSON.parse(localStorage.getItem('hos_keybinds_v1')) || {}; } catch (e) { stored = {}; }
       actions = {};
+      acts = {};
       groups.forEach(function (g) {
         (g.binds || []).forEach(function (b) {
           var combo = stored[b.id] !== undefined ? stored[b.id] : b.default;
           if (combo && b.href) actions[combo] = b.href;
+          if (combo && b.act && ACTS[b.act]) acts[combo] = ACTS[b.act];
         });
       });
     }
@@ -3584,6 +3971,11 @@
       if (e.shiftKey) combo += 'Shift+';
       if (e.metaKey) combo += 'Meta+';
       combo += e.code;
+      if (acts[combo]) {
+        e.preventDefault();
+        acts[combo]();
+        return;
+      }
       var href = actions[combo];
       if (href) {
         e.preventDefault();

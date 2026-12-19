@@ -1583,13 +1583,6 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
             state.prefs.settings_dirty = true;
         }
 
-        // The chat footer on every page but Chat (gui/bottom_strip/chat_footer.rs, 2026-11-15):
-        // Off, Folded, Unfolded; its key is the keymap's (data/keybinds.toml), named in the hint.
-        if crate::gui::bottom_strip::chat_footer::setting_row(ui, theme, &mut state.chat.chat_footer) {
-            state.prefs.settings_dirty = true;
-        }
-        widgets::setting_hint(ui, theme, hint, &crate::gui::bottom_strip::chat_footer::setting_words(&state.prefs.keybinds));
-
         // The hint-display mode itself (Full / Hover / Off): how every
         // description on this page, and every control's hover hint, is shown.
         if hint_display_picker(ui, theme, &mut state.prefs.settings.hint_display) {
@@ -1975,7 +1968,7 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
                     (t("realm.play"),    &mut theme.realm_play as *mut _, 1),
                     (t("realm.society"), &mut theme.realm_society as *mut _, 1),
                     (t("settings.theme_realm_door"), &mut theme.realm_door as *mut _, 1),
-                    (t("settings.theme_realm_bell"), &mut theme.realm_bell as *mut _, 1),
+                    (t("settings.theme_realm_chat"), &mut theme.realm_chat as *mut _, 1),
                 ];
                 for (label, ptr, col) in realms {
                     let color_tuple = unsafe { &mut *ptr };

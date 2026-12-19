@@ -1,6 +1,6 @@
 /* ── chat-notify.js ──────────────────────────────────────────────────────────
  * The chat's notifications (2026-10-30, docs/design/notifications.md), the
- * desktop app's engine/notify.rs, chat/mute_menu.rs and gui/notice_panel.rs
+ * desktop app's engine/notify.rs, chat/mute_menu.rs and gui/pages/chat/notices.rs
  * mirrored:
  *
  * - HosChatNotify.decide(c, at): THE rule (/shared/notify-rules.js) with the
@@ -11,10 +11,12 @@
  *   the mutes (hos_notify_mutes) and each room's level (hos_notify_levels).
  *   chat-ui.js notifyNewMessage acts on the answer.
  * - The in-app list (rung 2): whatever the rule lets through is listed, also
- *   with the tab in front; the bell in the chat page's header shows how many
- *   are not opened yet and opens the last 100, each opening its conversation.
- *   Kept in this tab's memory only, never written anywhere (rung 4 adds an
- *   encrypted store). Seen means the panel was opened.
+ *   with the tab in front, in the Notices: a place in the chat's list under
+ *   the scratch pad (2026-12-18; the bell's panel before), whose row and the
+ *   shell's chat button (shell.js, the bell's place) count the ones not
+ *   opened yet; it shows the last 100, each opening its conversation. Kept in
+ *   this tab's memory only, never written anywhere (rung 4 adds an encrypted
+ *   store). Seen means the Notices were shown.
  * - Mute server: the bell on this server's row in the sidebar, opening the
  *   lengths from /data/notifications/notifications.json (1 hour, 8 hours,
  *   until I unmute), or Unmute while muted. A server's mute stops notices from
@@ -63,6 +65,7 @@
   function rerender() {
     if (typeof renderServerList === 'function') renderServerList();
     if (typeof renderDmList === 'function') renderDmList();
+    if (noticesOpen) renderNotices();
   }
 
   if (typeof fetch === 'function') {
@@ -535,12 +538,18 @@
   }
 
   // ── The in-app list (rung 2): newest first, at most LIST_KEPT, this tab's memory only ──
+  // Shown in the Notices, a place in the chat's list just under the scratch pad (2026-12-18, the
+  // desktop app's gui/pages/chat/notices.rs; the operator: "Notifications can be a channel in the
+  // chat, like the scratch pad and what not. That way things are in predictable locations."). The
+  // bell that opened a panel of them became the shell's chat button (shell.js), which opens the
+  // chat; its pill and the row's count the ones not opened yet.
   var list = [];
   var unseen = 0;
-  var panelOpen = false;
+  var noticesOpen = false;
 
   /** Add the notice `c` (what was said kept only when the person's setting shows it); a later
-   *  notice for a conversation whose entry is not seen yet folds into that entry. */
+   *  notice for a conversation whose entry is not seen yet folds into that entry. While the
+   *  Notices show, a new one is seen as it arrives. */
   function listAdd(c, showChoice, now) {
     var text = showChoice === 'name_and_text' && c.text ? String(c.text) : null;
     for (var i = 0; i < list.length; i++) {
@@ -552,13 +561,14 @@
         e.text = text;
         e.at = now;
         e.variant = c.variant || '';
+        if (noticesOpen) e.seen = true;
         list.unshift(e);
         refreshList();
         return;
       }
     }
-    list.unshift({ kind: c.kind, server: c.server, room: c.room || null, conversation: c.conversation, sender: c.sender, room_name: c.room_name || '', text: text, at: now, seen: panelOpen, variant: c.variant || '' });
-    if (!panelOpen) unseen++;
+    list.unshift({ kind: c.kind, server: c.server, room: c.room || null, conversation: c.conversation, sender: c.sender, room_name: c.room_name || '', text: text, at: now, seen: noticesOpen, variant: c.variant || '' });
+    if (!noticesOpen) unseen++;
     while (list.length > LIST_KEPT) {
       var old = list.pop();
       if (!old.seen) unseen--;
@@ -572,8 +582,8 @@
   }
 
   function refreshList() {
-    renderBell();
-    if (panelOpen) renderPanel();
+    renderCounts();
+    if (noticesOpen) renderNotices();
   }
 
   var BELL = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M3.2 11.6h9.6M4 11.4c.6-1 .7-2.4.7-4.1a3.3 3.3 0 016.6 0c0 1.7.1 3.1.7 4.1"/><circle cx="8" cy="13.6" r="1" fill="currentColor" stroke="none"/>';
@@ -584,17 +594,18 @@
     return svg + (muted ? SLASH : '') + '</svg>';
   }
 
-  /** The header bell's count pill text: none, the number, then 99+ (the desktop's count_text). */
+  /** A count pill's text (the Notices' row, the chat button): none, the number, then 99+ (the
+   *  desktop's chat_button.rs count_text). The bell drawn below is a row's mute mark. */
   function countText(n) {
     if (n <= 0) return '';
     return n > 99 ? '99+' : String(n);
   }
 
   /** Conversations with something unread: the rooms chat-ui.js markUnread keeps and the direct
-   *  messages chat-dms.js marks (its dmConversations, a row's unread_count), the bell's dot when no
-   *  notice waits, as the desktop's widgets/notice_bell.rs counts its rooms and DMs
-   *  (bottom_strip/chat_footer.rs unread_count). A notice is what calls for you; an unread
-   *  conversation is anything not read yet (a room is at mentions unless set otherwise). */
+   *  messages chat-dms.js marks (its dmConversations, a row's unread_count), the chat button's dot
+   *  when no notice waits, as the desktop's gui/chat_box.rs `unread_count` counts its rooms and DMs.
+   *  A notice is what calls for you; an unread conversation is anything not read yet (a room is at
+   *  mentions unless set otherwise). */
   function unreadChats() {
     var rooms = Object.keys(window.unreadChannelCounts || {}).length;
     var dms = (typeof dmConversations !== 'undefined' && Array.isArray(dmConversations))
@@ -603,18 +614,47 @@
     return rooms + dms;
   }
 
-  function renderBell() {
-    var b = document.getElementById('notice-bell');
-    if (!b) return;
+  /** The counts the chat button shows (shell.js, the bell's place): the notices not opened and the
+   *  conversations unread, told to this page's shell and, inside the chat box's frame
+   *  (/chat/?box=1), to the page around it; and the Notices row's count. */
+  function renderCounts() {
+    var counts = { unseen: unseen, chats: unreadChats() };
+    try { window.dispatchEvent(new CustomEvent('hos-chat-counts', { detail: counts })); } catch (e) { /* no CustomEvent: no pill */ }
+    if (window.parent && window.parent !== window) {
+      try { window.parent.postMessage({ type: 'hos-chat-counts', unseen: counts.unseen, chats: counts.chats }, location.origin); } catch (e) { /* no page around it */ }
+    }
+    renderRow();
+  }
+
+  /** The Notices' row in the chat's list, just under the scratch pad's (chat-ui.js makes that row
+   *  and calls this with it; wire() tries too, whichever comes last places it). */
+  function mountRow(after) {
+    after = after || document.getElementById('unified-scratch-row');
+    if (!after || !after.parentNode) return;
+    var row = document.getElementById('unified-notices-row');
+    if (!row) {
+      row = document.createElement('button');
+      row.type = 'button';
+      row.id = 'unified-notices-row';
+      row.className = 'unified-notices-row';
+      if (window.i18n) window.i18n.hint(row, 'notifications.channel_hint_web');
+      row.addEventListener('click', function () { openNotices(); });
+    }
+    if (row.previousSibling !== after) after.parentNode.insertBefore(row, after.nextSibling);
+    renderRow();
+  }
+
+  /** The row's words: its name and, when some are not opened yet, their count in the pill; lit
+   *  while the Notices show. */
+  function renderRow() {
+    var row = document.getElementById('unified-notices-row');
+    if (!row) return;
     var n = countText(unseen);
-    var chats = unreadChats();
-    b.classList.toggle('open', panelOpen);
-    b.classList.toggle('waiting', !!n || chats > 0);
-    b.setAttribute('aria-expanded', panelOpen ? 'true' : 'false');
-    var label = n ? T('notifications.bell') + ': ' + T('notifications.bell_count', { count: n }) : T('notifications.bell');
-    if (chats > 0) label += ', ' + T('notifications.bell_chats', { count: chats });
-    b.setAttribute('aria-label', label);
-    b.innerHTML = bellSvg(false, 16) + (n ? '<span class="notice-count">' + esc(n) + '</span>' : (chats > 0 ? '<span class="notice-dot"></span>' : ''));
+    var name = T('notifications.channel');
+    row.classList.toggle('active', noticesOpen);
+    row.setAttribute('aria-current', noticesOpen ? 'true' : 'false');
+    row.setAttribute('aria-label', n ? name + ': ' + T('notifications.unseen_count', { count: n }) : name);
+    row.innerHTML = '<span class="notices-row-name">' + esc(name) + '</span>' + (n ? '<span class="notice-count">' + esc(n) + '</span>' : '');
   }
 
   function clockOf(secs) {
@@ -623,46 +663,80 @@
     return pad(d.getHours()) + ':' + pad(d.getMinutes());
   }
 
-  function renderPanel() {
-    var p = document.getElementById('notice-panel');
+  /** The Notices, where a conversation would be (the desktop's notices.rs `draw`): the chat area
+   *  shows the list in place of the messages and the box to type in. Opening another room, a
+   *  conversation, a group or an organisation's chat closes it (wireOpeners). */
+  function openNotices() {
+    var area = document.getElementById('chat-area');
+    if (!area) return;
+    var v = document.getElementById('notices-view');
+    if (!v) {
+      v = document.createElement('section');
+      v.id = 'notices-view';
+      v.className = 'notices-view';
+      v.setAttribute('aria-labelledby', 'notices-view-title');
+      area.insertBefore(v, document.getElementById('messages'));
+    }
+    noticesOpen = true;
+    markSeen();
+    area.classList.add('notices-open');
+    document.body.classList.add('notices-open');
+    // A phone's room bar names them (chat-phone.js writes the room's name back when one opens).
+    var line = document.getElementById('room-bar-line');
+    var desc = document.getElementById('room-bar-desc');
+    if (line) line.textContent = T('notifications.channel');
+    if (desc) desc.hidden = true;
+    // A phone shows the list in place of the rooms, as a room's row does.
+    if (typeof isMobile === 'function' && isMobile() && typeof closeSidebars === 'function') closeSidebars();
+    renderNotices();
+    renderCounts();
+  }
+
+  function closeNotices() {
+    if (!noticesOpen) return;
+    noticesOpen = false;
+    var area = document.getElementById('chat-area');
+    if (area) area.classList.remove('notices-open');
+    document.body.classList.remove('notices-open');
+    renderCounts();
+  }
+
+  /** The list: its name, Clear, the note that it is kept only for this tab, and the entries newest
+   *  first, each opening its conversation. */
+  function renderNotices() {
+    var p = document.getElementById('notices-view');
     var R = rules();
-    if (!p || !R) return;
+    if (!p) return;
     p.innerHTML = '';
     var head = document.createElement('div');
-    head.className = 'notice-panel-head';
-    var h = document.createElement('strong');
-    h.textContent = T('notifications.panel_heading');
+    head.className = 'notices-head';
+    var h = document.createElement('h2');
+    h.id = 'notices-view-title';
+    h.textContent = T('notifications.channel');
     head.appendChild(h);
     if (list.length) {
       var clear = document.createElement('button');
       clear.type = 'button';
       clear.className = 'notice-clear';
-      clear.textContent = T('notifications.panel_clear');
-      if (window.i18n) window.i18n.hint(clear, 'notifications.panel_clear_hint');
+      clear.textContent = T('notifications.list_clear');
+      if (window.i18n) window.i18n.hint(clear, 'notifications.list_clear_hint');
       clear.addEventListener('click', function (e) { e.stopPropagation(); list = []; unseen = 0; refreshList(); });
       head.appendChild(clear);
     }
     p.appendChild(head);
     var note = document.createElement('div');
     note.className = 'notice-note';
-    note.textContent = T('notifications.panel_note_web');
+    note.textContent = T('notifications.list_note_web');
     p.appendChild(note);
-    // The conversations with something unread, said above the notices (the bell's dot); the
-    // rooms and DMs lists beside this panel mark which.
-    var chats = unreadChats();
-    if (chats > 0) {
-      var line = document.createElement('div');
-      line.className = 'notice-chats';
-      line.textContent = T('notifications.panel_chats', { count: chats });
-      p.appendChild(line);
-    }
     if (!list.length) {
       var empty = document.createElement('div');
       empty.className = 'notice-empty';
-      empty.textContent = T('notifications.panel_empty');
+      empty.textContent = T('notifications.list_empty');
       p.appendChild(empty);
       return;
     }
+    // The entries' words need the data file; until it is here, the note alone (rerender draws them).
+    if (!R) return;
     var showChoice = show();
     list.forEach(function (e) {
       var row = document.createElement('button');
@@ -684,7 +758,7 @@
       when.className = 'notice-when';
       when.textContent = clockOf(e.at);
       row.appendChild(when);
-      row.addEventListener('click', function (ev) { ev.stopPropagation(); closePanel(); openEntry(e); });
+      row.addEventListener('click', function (ev) { ev.stopPropagation(); closeNotices(); openEntry(e); });
       p.appendChild(row);
     });
   }
@@ -719,62 +793,20 @@
     }
   }
 
-  function placePanel() {
-    var p = document.getElementById('notice-panel');
-    var b = document.getElementById('notice-bell');
-    if (!p || !b || !b.getBoundingClientRect) return;
-    var r = b.getBoundingClientRect();
-    p.style.top = Math.round(r.bottom + 4) + 'px';
-    p.style.right = Math.max(8, Math.round((window.innerWidth || 0) - r.right)) + 'px';
-  }
-
-  function openPanel() {
-    var p = document.getElementById('notice-panel');
-    if (!p) return;
-    panelOpen = true;
-    markSeen();
-    p.hidden = false;
-    renderPanel();
-    placePanel();
-    renderBell();
-    setTimeout(function () { document.addEventListener('click', outsidePanel, true); }, 0);
-  }
-
-  function closePanel() {
-    var p = document.getElementById('notice-panel');
-    panelOpen = false;
-    if (p) p.hidden = true;
-    document.removeEventListener('click', outsidePanel, true);
-    renderBell();
-  }
-
-  function outsidePanel(e) {
-    var p = document.getElementById('notice-panel');
-    var b = document.getElementById('notice-bell');
-    if (p && !p.contains(e.target) && !(b && b.contains(e.target))) closePanel();
-  }
-
-  /** The bell in the chat page's header, left of the sound menu's, and its panel. */
-  function wireHeaderBell() {
-    if (document.getElementById('notice-bell')) return;
-    var before = document.getElementById('sound-toggle');
-    if (!before || !before.parentNode) return;
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.id = 'notice-bell';
-    b.className = 'notice-bell';
-    b.setAttribute('aria-haspopup', 'dialog');
-    if (window.i18n) window.i18n.hint(b, 'notifications.bell_hint');
-    b.addEventListener('click', function (e) { e.stopPropagation(); if (panelOpen) closePanel(); else openPanel(); });
-    before.parentNode.insertBefore(b, before);
-    var p = document.createElement('div');
-    p.id = 'notice-panel';
-    p.className = 'notice-panel';
-    p.setAttribute('role', 'dialog');
-    p.setAttribute('aria-label', T('notifications.panel_heading'));
-    p.hidden = true;
-    document.body.appendChild(p);
-    renderBell();
+  /** Leaving the Notices: another room, a conversation, a group or an organisation's chat (each
+   *  wrapped once, as chat-orgs.js does for its own view). */
+  function wireOpeners() {
+    if (window.__hosNoticesOpeners) return;
+    window.__hosNoticesOpeners = true;
+    ['switchChannel', 'openDmConversation', 'openGroup', 'openP2pGroup', 'openOrgChat'].forEach(function (name) {
+      var orig = typeof window[name] === 'function' ? window[name] : null;
+      if (!orig) return;
+      var wrapped = function () { closeNotices(); return orig.apply(this, arguments); };
+      if (name === 'switchChannel') switchChannel = wrapped; // eslint-disable-line no-global-assign
+      else if (name === 'openDmConversation') openDmConversation = wrapped; // eslint-disable-line no-global-assign
+      else if (name === 'openGroup') openGroup = wrapped; // eslint-disable-line no-global-assign
+      else window[name] = wrapped;
+    });
   }
 
   // ── Mutes and levels ──
@@ -1078,7 +1110,9 @@
   function wire() {
     wireList('server-list');
     wireList('dm-list');
-    wireHeaderBell();
+    wireOpeners();
+    mountRow();
+    renderCounts();
     showIosHomeCard();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
@@ -1086,7 +1120,6 @@
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     closeMenu();
-    if (panelOpen) closePanel();
   });
 
   window.HosChatNotify = {
@@ -1099,15 +1132,19 @@
     dmBellHtml: dmBellHtml,
     prefsData: prefsData,
     toggleDm: toggleDm,
-    // The in-app list, for the panel and for tests.
+    // The in-app list, for the Notices and for tests.
     list: function () { return list.slice(); },
     unseen: function () { return unseen; },
-    // The bell drawn again, after chat-ui.js marks a room read or unread and chat-dms.js redraws
-    // its DM list (its dot).
-    refreshBell: function () { renderBell(); if (panelOpen) renderPanel(); },
-    openPanel: openPanel,
-    closePanel: closePanel,
-    // Open a notice's conversation (an entry's {kind, conversation, room, sender}): the panel's
+    unreadChats: unreadChats,
+    // The counts told again, after chat-ui.js marks a room read or unread and chat-dms.js redraws
+    // its DM list (the chat button's dot).
+    refreshCounts: function () { renderCounts(); if (noticesOpen) renderNotices(); },
+    // The Notices' row under the scratch pad's (chat-ui.js, once it made that row), and the Notices.
+    mountRow: mountRow,
+    openNotices: openNotices,
+    closeNotices: closeNotices,
+    noticesOpen: function () { return noticesOpen; },
+    // Open a notice's conversation (an entry's {kind, conversation, room, sender}): the Notices'
     // rows and a click on the browser's own notice (chat-ui.js notifyNewMessage, rung 2 part 2).
     openEntry: openEntry,
     // Rung 3: each kind's sound, the always-allow list, a ringing call, a task notice.

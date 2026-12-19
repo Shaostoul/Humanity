@@ -123,8 +123,9 @@ that. Held movement actions feed the controller (`engine/input.rs::apply_game_ac
 `InputState` in the DataStore (`frame_keys.rs:799`), which the driving and movement stages read.
 
 The app's page shortcuts that egui sees but the window's raw keys do not reach (the text size, Back
-and Forward, the chat footer fold) ask `Keybinds::egui_pressed` (`bindings.rs:618`): used in
-`gui/font_size.rs`, `gui/history.rs` and `gui/bottom_strip/chat_footer.rs`.
+and Forward, the chat box's Alt+C) ask `Keybinds::egui_pressed` (`bindings.rs:618`): used in
+`gui/font_size.rs`, `gui/history.rs` and `gui/chat_box.rs` (`chat_box`, which replaced the chat
+footer's `chat_footer_fold` on 2026-12-18, the same key).
 
 ### Rebinding in the app: Settings > Controls
 
@@ -203,7 +204,7 @@ problem: it holds only changes.
 
 - **Reads the map:** `engine/frame_keys.rs` (`actions_for`), `engine/build_place.rs` (`actions_for`,
   `:1024`), `gui/font_size.rs`, `gui/history.rs`,
-  `gui/bottom_strip/chat_footer.rs` (`egui_pressed`), `gui/pages/keymap.rs` (`all_key_words`), and any
+  `gui/chat_box.rs` (`egui_pressed`), `gui/pages/keymap.rs` (`all_key_words`), and any
   hint that names a key (`Keybinds::key_words`: "Press E to use" follows a rebind).
 - **Writes the map:** `engine/keybind_capture.rs` (capture), `settings_controls.rs` (reset, Reset
   all), `keybinds_file::reload` (a file saved on disk).
@@ -269,7 +270,7 @@ running" (checked 2026-12-11):
   `handle`): Space plays and pauses, N or Right and P or Left step through the list, S shuffles,
   R cycles repeat, U shows or hides Up next, L likes, 1 to 4 pick a tab, `[` and `]` show fewer or
   more bars in the piano roll, F turns following the music on or off, `/` searches Written music.
-  Elsewhere: Escape closes the notification panel (`src/gui/notice_panel.rs:123`) and the server list
+  Elsewhere: Escape closes the server list
   (`src/gui/pages/server_strip.rs:385`); Home recentres the Maps canvas
   (`src/gui/pages/maps/controls.rs:48`); Left and Right page through a game's screenshots
   (`src/gui/pages/apps/game_detail.rs:384`); Ctrl+Enter cuts to program in Studio

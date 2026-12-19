@@ -135,8 +135,8 @@ game_actions! {
     FontLarger => "font_larger",
     FontSmaller => "font_smaller",
     FontReset => "font_reset",
-    /// Fold or unfold the chat footer (gui/bottom_strip/chat_footer.rs).
-    ChatFooterFold => "chat_footer_fold",
+    /// Open or close the chat box on a page, as its button does (gui/chat_box.rs).
+    ChatBox => "chat_box",
     /// Paste a clipboard image on the Chat page.
     PasteImage => "paste_image",
     /// Held: talk in a call in push-to-talk or push-to-mute (Settings > Audio > Voice).

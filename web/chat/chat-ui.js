@@ -1965,9 +1965,13 @@ var federatedRetryMs = 30000;
       };
       unified.insertBefore(scratchRow, unified.firstChild);
     }
+    // The Notices' row just under it (chat-notify.js mountRow, 2026-12-18): a place in the list, as
+    // the desktop's left_panel.rs draws notices.rs draw_row after the scratch pad's.
+    if (window.HosChatNotify && window.HosChatNotify.mountRow) window.HosChatNotify.mountRow(scratchRow);
     // Keep the row's active highlight in sync with the current context.
     function refreshScratchActive() {
-      const isScratch = (typeof activeChannel !== 'undefined' && activeChannel === '__scratch__')
+      const isScratch = !(window.HosChatNotify && window.HosChatNotify.noticesOpen && window.HosChatNotify.noticesOpen())
+        && (typeof activeChannel !== 'undefined' && activeChannel === '__scratch__')
         && !(typeof activeDmPartner !== 'undefined' && activeDmPartner)
         && !(typeof activeGroupId !== 'undefined' && activeGroupId);
       scratchRow.classList.toggle('active', !!isScratch);
@@ -2505,8 +2509,8 @@ function renderUnreadDots() {
       el.appendChild(dot);
     }
   });
-  // The header bell's dot follows (chat-notify.js, 2026-12-17).
-  if (window.HosChatNotify && window.HosChatNotify.refreshBell) window.HosChatNotify.refreshBell();
+  // The chat button's dot follows (chat-notify.js renderCounts, 2026-12-18).
+  if (window.HosChatNotify && window.HosChatNotify.refreshCounts) window.HosChatNotify.refreshCounts();
 }
 
 // Hook into handleMessage to track unread for other channels.

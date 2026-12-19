@@ -58,6 +58,8 @@ enum Open {
     Room { id: String, desc: String },
     /// A room of this device only (the scratch pad), or one the server no longer lists.
     Unlisted { id: String },
+    /// The Notices, this device's list (chat/notices.rs): no room to describe, nothing to set.
+    Notices,
     Dm { key: String, name: String },
     Group { id: String, name: String, status: String },
     /// An organisation's chat (rung 3g, chat/org_chat.rs).
@@ -67,6 +69,9 @@ enum Open {
 
 fn open_of(state: &GuiState) -> Open {
     let ac = state.chat.chat_active_channel.clone();
+    if super::notices::is(&ac) {
+        return Open::Notices;
+    }
     if let Some(key) = ac.strip_prefix("dm:") {
         let name = state
             .chat.chat_dms
@@ -131,6 +136,7 @@ fn title_words(theme: &Theme, state: &GuiState, open: &Open) -> TitleWords {
             TitleWords { line, room_at, ink: theme.text_primary(), desc: desc.clone(), has_info: true }
         }
         Open::Unlisted { id } => TitleWords { line: format!("# {id}"), room_at: 0, ink: theme.text_primary(), desc: String::new(), has_info: true },
+        Open::Notices => TitleWords { line: t("notifications.channel").to_string(), room_at: 0, ink: theme.text_primary(), desc: String::new(), has_info: false },
         Open::Dm { name, .. } => TitleWords { line: tf("chat.phone.dm_title", &[("name", name)]), room_at: 0, ink: theme.dm_accent(), desc: String::new(), has_info: false },
         Open::Group { name, status, .. } => {
             let desc = if status.is_empty() { t("chat.phone.encrypted").to_string() } else { format!("{}  {status}", t("chat.phone.encrypted")) };
@@ -292,6 +298,7 @@ fn menu_items(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, open: &Ope
             info_item(ui);
             switch_item(ui);
         }
+        Open::Notices => switch_item(ui),
         Open::Dm { key, name } => {
             // Call, first (2026-12-01): the operator's phone test of v0.1581.0 found no way to
             // start a call on a phone; the only Call was on the person card, reached through
@@ -338,8 +345,8 @@ pub(super) fn draw_room_info(ctx: &egui::Context, theme: &Theme, state: &mut Gui
         Open::Room { id, desc } => (format!("# {id}"), desc.clone()),
         Open::Unlisted { id } => (format!("# {id}"), String::new()),
         Open::Commons { room, carriers } => (format!("# {room}"), tf("chat.phone.commons", &[("servers", carriers)])),
-        // A conversation has no room to describe: the window closes.
-        Open::Dm { .. } | Open::Group { .. } | Open::Org { .. } => {
+        // A conversation, or the Notices, has no room to describe: the window closes.
+        Open::Dm { .. } | Open::Group { .. } | Open::Org { .. } | Open::Notices => {
             ctx.data_mut(|d| d.insert_temp(id, false));
             return;
         }

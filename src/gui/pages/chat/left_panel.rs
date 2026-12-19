@@ -2,7 +2,8 @@
 //! what the centre panel is showing.
 //!
 //! Top to bottom it is the connect box (only while disconnected), the
-//! scratchpad row, Direct Messages, Groups, Commons, and Servers, and under an
+//! scratchpad row, the Notices row (chat/notices.rs, 2026-12-18), Direct
+//! Messages, Groups, Commons, and Servers, and under an
 //! expanded server its channel list with the add/edit/pin affordances. Picking
 //! any row in here is the page's one way of setting `chat_active_channel`,
 //! which is why the whole rail is one cluster rather than several: every
@@ -223,6 +224,8 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
     crate::gui::widgets::fling::vertical(ui, "chat_left_scroll", reduce, ScrollArea::vertical().auto_shrink([false, false]), |ui| {
             // ── Scratchpad (local-only, above everything) ──
             draw_scratchpad_row(ui, theme, state);
+            // ── The Notices, this device's too, under it (chat/notices.rs) ──
+            super::notices::draw_row(ui, theme, state);
 
             super::protected::draw_sidebar_line(ui, theme, state); // step G's line, then the DMs Section (red tint)
             draw_dm_section(ui, theme, state);

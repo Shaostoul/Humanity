@@ -1,9 +1,10 @@
 //! The one-row top bar (docs/design/navigation-redesign.md sections 2 and 3, rung 3, 2026-11-30),
 //! from the operator's words on his phone: "We'll have like the hamburger icon followed by the text
 //! "menu" ... then we can do the breadcrumb after with the H icon, parent page, sub page ... Then top
-//! right we'll have a notification bell icon".
+//! right we'll have a notification bell icon". (Since 2026-12-18 the bell is the chat button, which
+//! opens the chat; the notices are a place in the chat's list: gui/chat_box.rs.)
 //!
-//! `[Back][Forward]  [= Menu]  H · Parent · Page ......................... [Bell]`
+//! `[Back][Forward]  [= Menu]  H · Parent · Page ......................... [Chat]`
 //!
 //! - **Back and Forward** at the far left, the same buttons as the two rows' (escape_menu.rs).
 //! - **The Menu button**: the three-line icon and the word Menu (as "How buttons show" says: icon and
@@ -14,15 +15,15 @@
 //!   chosen separator between them, decorative and never a Tab stop. When it does not fit, the parent
 //!   becomes a "..." button that opens the Menu (whose header shows the whole path), then the "..."
 //!   goes too, then the page's name is cut with an ellipsis; the H always stays.
-//! - **The bell** is gui/notice_panel.rs's, at the window's right edge (no help button with this bar:
-//!   help is the Menu's Help chapter). The bar keeps its corner free.
+//! - **The chat button** is gui/chat_box.rs's, at the window's right edge (no help button with this
+//!   bar: help is the Menu's Help chapter). The bar keeps its corner free.
 //! - **With the four corners** (corners.rs, docs/design/navigation-redesign.md 13.8 rung 1) the bar
-//!   runs between the top two corners (the bell is in the bottom bar then), the line under it takes
+//!   runs between the top two corners (the chat button is in the bottom bar then), the line under it takes
 //!   the colour of the realm you are in, and on a realm's table of contents (the Menu page holding
 //!   one realm) the path ends in the realm's name. The clock stands just after the breadcrumb (on
 //!   the band outside Life's slanted end, clock.rs, 13.14), the WIP badge before System's corner.
 //!
-//! Tab order: Back, Forward, Menu, the breadcrumb's buttons, the bell (a11y_tests.rs walks it).
+//! Tab order: Back, Forward, Menu, the breadcrumb's buttons, the chat button (a11y_tests.rs walks it).
 //! Sizes are theme tokens: the row is `nav_primary_height`, a finger (the theme's `touch_target`)
 //! on a phone, and every button in it at least a finger wide there. COST: one row of at most six
 //! pieces laid out on frames the app draws anyway; the menu file is read once (navigation.rs).
@@ -48,8 +49,8 @@ const CRUMB_PAD: f32 = 6.0;
 const SEP_PAD: f32 = 4.0;
 /// Between an icon and its word.
 const ICON_GAP: f32 = 6.0;
-/// The room kept between the breadcrumb and the bell.
-const BELL_ROOM: f32 = 8.0;
+/// The room kept between the breadcrumb and the chat button.
+const BUTTON_ROOM: f32 = 8.0;
 
 /// Draw the bar (escape_menu.rs `draw_nav_bar` calls it when [`em::menu_bar`] says so). With the
 /// corners, returns where the top-left corner's section ends, just after the breadcrumb: the page's
@@ -115,7 +116,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> Option<
                 let whole = path_width(ui, theme, state.shell.nav.display, &path, &sep, bh);
                 (if with_clock >= x + whole { with_clock } else { start - bar - 2.0 * GAP }).min(full.right())
             } else {
-                full.right() - em::corner_size(ctx, theme) - BELL_ROOM
+                full.right() - em::corner_size(ctx, theme) - BUTTON_ROOM
             };
             let end = breadcrumb(ui, theme, state, &path, &sep, x, right.max(x), top, bh);
             if let Some(under) = under {

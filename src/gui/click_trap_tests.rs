@@ -67,13 +67,15 @@ fn settled(scene: &Scene) -> (egui::Context, Theme, GuiState, egui::FullOutput) 
 }
 
 /// One widget of the last pass: its layer, id, where it takes the pointer (in its layer's own
-/// coordinates) and what it senses.
+/// coordinates), what it senses, and whether it is whole on the screen (`whole`: not cut by the
+/// edge of the screen or of the scroll area it is in).
 #[derive(Clone)]
 struct Widget {
     layer: egui::LayerId,
     id: egui::Id,
     rect: egui::Rect,
     sense: egui::Sense,
+    whole: bool,
 }
 
 fn widgets(ctx: &egui::Context) -> Vec<Widget> {
@@ -82,7 +84,9 @@ fn widgets(ctx: &egui::Context) -> Vec<Widget> {
         for (layer, rects) in v.prev_pass.widgets.layers() {
             for w in rects {
                 if w.enabled && w.interact_rect.is_positive() {
-                    out.push(Widget { layer: *layer, id: w.id, rect: w.interact_rect, sense: w.sense });
+                    // egui's `interact_rect` is the widget's `rect` cut to its clip rectangle.
+                    let whole = w.interact_rect.expand(0.5).contains_rect(w.rect);
+                    out.push(Widget { layer: *layer, id: w.id, rect: w.interact_rect, sense: w.sense, whole });
                 }
             }
         }
@@ -118,9 +122,14 @@ fn is_scroll_bar(ctx: &egui::Context, rect: egui::Rect) -> bool {
     rect.width().min(rect.height()) <= bar && rect.width().max(rect.height()) >= 4.0 * bar
 }
 
+/// Only what is whole on the screen is pressed at: a thing cut by the screen's bottom edge or by its
+/// scroll area's shows a sliver, whose centre is no place a person presses, and egui's hit test there
+/// weighs the sliver against the clickable thing's own (2026-12-18: the chat footer's line gone from
+/// the bottom of every page, the window's edge cut through a Crafting card at 4,000 points down, and
+/// its "Craft Hammock", 5 points of it showing, counted as covered by the card's 8).
 fn suspects(ctx: &egui::Context, all: &[Widget]) -> Vec<Suspect> {
     let mut out = Vec::new();
-    for this in all.iter().filter(|w| w.sense.senses_click()) {
+    for this in all.iter().filter(|w| w.sense.senses_click() && w.whole) {
         let centre = this.rect.center();
         let words = is_label(this.sense) && !is_scroll_bar(ctx, this.rect);
         // The smallest clickable thing it lies inside: a row inside a card is the row.

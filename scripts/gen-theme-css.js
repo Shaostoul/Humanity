@@ -300,7 +300,7 @@ function buildCss(tokens) {
   lines.push(`  --realm-system: ${c('realm_system')};`);
   lines.push(`  --realm-play: ${c('realm_play')};`);
   lines.push(`  --realm-society: ${c('realm_society')};`);
-  lines.push(`  --realm-bell: ${c('realm_bell')};`);
+  lines.push(`  --realm-chat: ${c('realm_chat')};`);
   lines.push(`  --realm-clock: ${c('realm_clock')};`);
   lines.push(`  --realm-door: ${c('realm_door')};`);
   lines.push(`  --realm-ink: ${c('realm_ink')};`);
@@ -443,7 +443,7 @@ const LIGHT = {
   '--realm-system': 'same',
   '--realm-play': 'same',
   '--realm-society': 'same',
-  '--realm-bell': 'same',
+  '--realm-chat': 'same',
   '--realm-clock': 'same',
   '--realm-door': 'same',
   '--realm-ink': 'same',

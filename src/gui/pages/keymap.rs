@@ -310,7 +310,7 @@ pub fn draw_help_toggle(ctx: &Context, theme: &Theme, state: &mut GuiState) {
 pub fn draw_help_toggle_as(ctx: &Context, theme: &Theme, state: &mut GuiState, phone: bool) {
     // A phone has no F1 and no keyboard shortcuts: the panel this opens lists the desktop's keys
     // (operator, 2026-11-23: "I can't do F1 on my phone"), so no button and no stranded pin. The
-    // bell takes its corner (escape_menu::bell_slot). With the one-row bar (a phone's own, a
+    // chat button takes its corner (escape_menu::chat_slot). With the one-row bar (a phone's own, a
     // computer's by choice) help is the Menu page's Help chapter (pages/menu/mod.rs, 2026-11-30:
     // docs/design/navigation-redesign.md section 2, item 5), so no button there either.
     if phone || crate::gui::pages::escape_menu::menu_bar(state) {
