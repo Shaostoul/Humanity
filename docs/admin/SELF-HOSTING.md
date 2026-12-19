@@ -779,8 +779,38 @@ different port, or none" when this is the cause.
 
 ```bash
 # Install nginx and certbot
-sudo apt install nginx certbot python3-certbot-nginx
+sudo apt install nginx certbot
 ```
+
+**The certificate comes first, then nginx; renewals never stop nginx** (checked against
+`scripts/provision-vps.sh` step 11 and `scripts/nginx/humanity.conf` on 2026-12-18). The shipped
+config names the certificate's files, so nginx cannot start until they exist. Get the first
+certificate with certbot answering on port 80 by itself, once, with nginx stopped. After that every
+renewal goes through the running nginx ("webroot": its port-80 server answers Let's Encrypt's check
+from `/var/www/letsencrypt`), and a hook reloads nginx when a certificate is renewed. Put your own
+domain and email in:
+
+```bash
+# 1. The first certificate (nginx stopped, this once)
+sudo systemctl stop nginx
+sudo certbot certonly --standalone -n --agree-tos -m you@example.com \
+    -d your-domain.com -d chat.your-domain.com
+# 2. Once nginx runs the shipped config (the steps below), renewals go through it,
+#    with a reload after each one (reconfigure tests a renewal, so nginx must be up)
+sudo install -d /var/www/letsencrypt /etc/letsencrypt/renewal-hooks/deploy
+printf '#!/bin/sh\nsystemctl reload nginx\n' | sudo tee /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
+sudo chmod +x /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
+# ...after nginx has started:
+sudo certbot reconfigure --cert-name your-domain.com --webroot --webroot-path /var/www/letsencrypt -n
+```
+
+The shipped config also includes `/etc/letsencrypt/options-ssl-nginx.conf` and
+`/etc/letsencrypt/ssl-dhparams.pem`, which only certbot's nginx plugin makes; `provision-vps.sh`
+writes both (certbot's standard TLS options and the RFC 7919 ffdhe2048 group), and you can copy
+them out of it. Once nginx is running (the next steps), check renewal with
+`sudo certbot renew --dry-run`. Never add hooks that stop and start nginx around a renewal: until
+2026-12-17 this project's servers did, which took the site down for seconds twice a day and made a
+webroot certificate beside it fail to renew.
 
 **The shortest correct path is to install the config this repo already ships**,
 which is what `scripts/provision-vps.sh` does and what the live node runs:
@@ -789,7 +819,7 @@ which is what `scripts/provision-vps.sh` does and what the live node runs:
 sudo cp scripts/nginx/humanity.conf /etc/nginx/sites-available/humanity
 sudo sed -i 's/united-humanity\.us/your-domain.com/g' /etc/nginx/sites-available/humanity
 sudo ln -sf /etc/nginx/sites-available/humanity /etc/nginx/sites-enabled/humanity
-sudo nginx -t && sudo systemctl reload nginx
+sudo nginx -t && sudo systemctl restart nginx
 ```
 
 The annotated version below explains what that config does. Two things in it are
@@ -958,10 +988,11 @@ server {
 ```
 
 ```bash
-# Enable site and get TLS certificate
+# Enable the site (the certificate already exists: see "The certificate comes first" above)
 sudo ln -s /etc/nginx/sites-available/humanity /etc/nginx/sites-enabled/
-sudo certbot --nginx -d your-domain.com
-sudo nginx -t && sudo systemctl restart nginx
+sudo nginx -t && sudo systemctl start nginx
+sudo certbot reconfigure --cert-name your-domain.com --webroot --webroot-path /var/www/letsencrypt -n
+sudo certbot renew --dry-run
 ```
 
 **Post-quantum TLS for visitors (checked 2026-12-06).** On Debian 13, whose OpenSSL is 3.5, nginx

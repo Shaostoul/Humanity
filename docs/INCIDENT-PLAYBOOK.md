@@ -37,7 +37,7 @@ ssh humanity-vps "nginx -t; systemctl status nginx --no-pager -n 10"
 ```bash
 ssh humanity-vps "certbot certificates"
 ```
-Expired: `certbot renew`. If renew fails: read the certbot log + fix the underlying issue (DNS, port 80 accessibility, rate limit).
+Expired: `certbot renew` (`certbot renew --dry-run` tests it without spending a real order). Every certificate renews by webroot through the RUNNING nginx since 2026-12-17 (`scripts/provision-vps.sh`, "RENEWAL"), and a deploy hook reloads nginx after a renewal, so never stop nginx to renew. If renew fails: read `/var/log/letsencrypt/letsencrypt.log`. "Connection refused" means nginx was not answering on port 80: check it is running and that no hook in `/etc/letsencrypt/renewal-hooks/pre/` stops it (the old `stop-nginx.sh` is the classic cause, and re-running `provision-vps.sh` removes it). Otherwise fix the underlying issue (DNS, port 80 reachable from outside, rate limit). A renewal file still saying `authenticator = standalone` (`/etc/letsencrypt/renewal/<domain>.conf`) needs `certbot reconfigure --cert-name <domain> --webroot --webroot-path /var/www/letsencrypt -n`.
 
 ### Disk full
 ```bash

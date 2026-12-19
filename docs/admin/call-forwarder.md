@@ -237,7 +237,8 @@ rollback below at hand.
    that ships it.
 3. **On the server, as root:** add the name to the node's settings and run the provision script,
    which installs `libnginx-mod-stream`, adds the name to the certificate (stopping nginx for about
-   30 seconds while certbot answers on port 80), installs the front door and the moved https blocks,
+   30 seconds while certbot answers on port 80, then switching renewals back to webroot through
+   the running nginx, so later renewals never stop it), installs the front door and the moved https blocks,
    sets `TURN_TLS_HOST` in the relay's `.env`, and checks the result:
 
    ```bash
@@ -256,7 +257,10 @@ rollback below at hand.
    chat.united-humanity.us -d turn.united-humanity.us`, `systemctl start nginx`; install the three
    nginx files (the stream file to `/etc/nginx/humanity-stream.conf`, with
    `include /etc/nginx/humanity-stream.conf;` appended to `/etc/nginx/nginx.conf`); `nginx -t`;
-   `systemctl reload nginx`; add `TURN_TLS_HOST=turn.united-humanity.us` to `/opt/Humanity/.env`;
+   `systemctl reload nginx`; `certbot reconfigure --cert-name united-humanity.us --webroot
+   --webroot-path /var/www/letsencrypt -n` (after the reload, so the new port-80 server answers its
+   test: the `--expand` wrote standalone back into the renewal file, and a standalone renewal would
+   need nginx stopped); add `TURN_TLS_HOST=turn.united-humanity.us` to `/opt/Humanity/.env`;
    `systemctl restart humanity-relay`.
 
 ### Checking it from outside
