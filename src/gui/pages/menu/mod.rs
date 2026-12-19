@@ -218,10 +218,15 @@ fn header(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     em::rgb_separator(ctx, theme, "menu_page_header_sep", state.acting.attack_pulse_active);
 }
 
-/// The list: where you are, the categories' chapters, then the chapters after them.
+/// The list: where you are, the categories' chapters, then the chapters after them. With the corners
+/// there is no "You are here" line (13.19): the Menu page is then a realm's table of contents, its
+/// heading names the realm and its corner is lit, so a line naming the page it was opened over ("You
+/// are here: Humanity · Chat" over Play's pages, the operator's screen of 2026-12-18) would say a
+/// third thing, and the wrong one.
 fn list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, menu: &Menu, under: Option<&(GuiPage, String)>, focus_first: bool) {
     ui.add_space(theme.spacing_md);
-    if let Some((page, section)) = under {
+    let corners = corners::on(state);
+    if let (false, Some((page, section))) = (corners, under) {
         let path = crumbs::crumbs(menu, *page, section);
         let sep = prefs::separator_text(menu, &state.shell.nav.separator);
         let words = tf("menu.you_are_here", &[("path", &crumbs::path_words(&path, sep))]);
@@ -229,7 +234,6 @@ fn list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, menu: &Menu, und
     }
     let mut first = focus_first;
     let mut chosen: Option<NavButton> = None;
-    let corners = corners::on(state);
     // One realm's table of contents (a corner opened it), or every page.
     let one_realm = if corners { state.shell.nav.realm.as_deref().and_then(|id| menu.realm_index(id)) } else { None };
     if corners {

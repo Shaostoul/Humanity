@@ -1990,8 +1990,10 @@
     var pages = navRealmPages(r);
     // A realm whose table of contents ends in the Menu's chapters (Help, How buttons show: 13.19) keeps it.
     var holds = NAV_CHAPTERS.some(function (c) { return c.realm === r.id; });
-    if (holds || !pages.length || pages.length > NAV_REALM_BUTTONS_UP_TO) return { kind: 'contents', pages: pages };
-    return { kind: pages.length === 1 ? 'page' : 'buttons', pages: pages };
+    if (holds || !pages.length) return { kind: 'contents', pages: pages };
+    // One page opens at once whatever the number (as the app's realm_buttons.rs `opens`, 2026-12-19).
+    if (pages.length === 1) return { kind: 'page', pages: pages };
+    return { kind: pages.length > NAV_REALM_BUTTONS_UP_TO ? 'contents' : 'buttons', pages: pages };
   }
   function navRealmPopOpen(id) {
     var p = document.getElementById('hos-realm-pop');

@@ -2249,7 +2249,7 @@ window.HOS_I18N_EN = {
     "theme_realm_door": "Door into the world band",
     "theme_realm_heading": "The four corners",
     "theme_realm_ink": "Corner ink (icons and slanted words)",
-    "theme_realm_note": "Life, System, Play and Society: each corner's triangle, the edge of its part of the bars, the tint round the page while you are in it, and its headings in the Menu. The corner ink, white unless you change it, sits on them in a light theme too, so keep them dark enough for it to read. Shown when the top bar is Four corners.",
+    "theme_realm_note": "Life, System, Play and Society: each corner's triangle, the edge of its part of the bars, the tint round the page while you are in it, and the headings on the page its corner opens. The corner ink, white unless you change it, sits on them in a light theme too, so keep them dark enough for it to read. Shown when the top bar is Four corners.",
     "time": {
       "custom_speed": "Custom speed",
       "custom_speed_hint": "Drag for any speed: 1 is real time, and higher numbers make everything in the world happen faster.",
@@ -11042,7 +11042,7 @@ window.HOS_I18N_EN = {
     "default_size_hint": "Puts this screen back to the size it was made at.",
     "shows": "What it shows",
     "show_page": "A HumanityOS page",
-    "show_page_hint": "This screen always shows one of the app's pages, the same page you open from the menu.",
+    "show_page_hint": "This screen always shows one of the app's pages, the same page you open from the top bar.",
     "page_hint": "Chooses which page this screen shows.",
     "page_item_hint": "Shows this page on the screen.",
     "show_camera": "A camera",

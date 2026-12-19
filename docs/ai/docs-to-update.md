@@ -27,6 +27,23 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-19, the four corners: no "You are here" line, and where the Menu page's pieces went (13.19)
+
+With the four corners chosen, a corner's page (a realm's table of contents) no longer shows "You are
+here: ..." above its pages: its heading names the realm (the line had named the page it was opened
+over, so Play's page read "You are here: Humanity · Chat"). With the two rows or the one-row bar the
+Menu page keeps the line. With the corners nothing opens the page listing every page at once: every
+page is in its corner's list, and Help and How buttons show end System's. Updated in the commit:
+`docs/design/navigation-redesign.md` 13.19 (points 2 and 6), FEATURES.md, and two hints in en.json
+(the realm colours' note in Settings, the wall screen's page hint); the docs queue had already given
+`docs/user/every-page.md` and the Menu's help topic their corners sentence. Nothing else found:
+no hint, help topic or Library guide tells a person on the corners to press Menu.
+
+In the same commit, a corner whose part holds exactly one page opens that page straight away whatever
+`realms.buttons_up_to` says (it did only while the number was 1 or more): 13.18 point 4, FEATURES and
+`docs/user/creating/top-menu.md` updated. Once Play holds only the Play page, its corner opens it; a
+guide that says Play's corner opens a list of Play's pages will then be out of date (none found today).
+
 ### 2026-12-19, "The ship seen from outside its frame stands as it flies" (world frames rung 6)
 
 - **What changed:** past the ship's reach (733 km for the world ship; its frame lets go at about

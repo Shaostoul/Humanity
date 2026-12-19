@@ -1341,9 +1341,9 @@
     },
     {
       "path": "/chat/index.html",
-      "hash": "sha256:49f7f29fa8a80260cf7c5a40bbf316e6ec2132c3629fce1321e8f055af90f9bc",
+      "hash": "sha256:55af553f8e8ad964b4977c05fa451daf78b522e344f6304a3976cd37d0c314ac",
       "size": 80117,
-      "modified": 1797683998
+      "modified": 1797691733
     },
     {
       "path": "/chat/inputs.css",
@@ -1827,9 +1827,9 @@
     },
     {
       "path": "/pages/menu-app.js",
-      "hash": "sha256:c5ffeb1f363ad986fcfc9bd99589455ba679f12bd91dfa3136f3931dff1a72a5",
-      "size": 13134,
-      "modified": 1797683998
+      "hash": "sha256:b5dfcdaa6cf916cb1b003daf654b6cf442df07803c51c247b886e8e53c4b0ec0",
+      "size": 13510,
+      "modified": 1797691733
     },
     {
       "path": "/pages/mission-app.js",
@@ -2253,9 +2253,9 @@
     },
     {
       "path": "/shared/i18n-en.js",
-      "hash": "sha256:608e01ddb4714affc4faa2c654fdddf3b07e23673521bed4b42385560d6c7c01",
-      "size": 1197243,
-      "modified": 1797683998
+      "hash": "sha256:3cffb331de795ddbba2f410f13304184764619373785a920242d3172517798a9",
+      "size": 1197556,
+      "modified": 1797691733
     },
     {
       "path": "/shared/i18n.js",
@@ -2637,9 +2637,9 @@
     },
     {
       "path": "/shared/shell.js",
-      "hash": "sha256:9d989cfe48bf333155564c260f1a259f3b35d70de49c80710c2c2c74890955b3",
-      "size": 253661,
-      "modified": 1797683998
+      "hash": "sha256:241c390f64fd8d364b90a96b7392891a406f54dc7044f661f0a6083fb841c2ee",
+      "size": 253815,
+      "modified": 1797691733
     },
     {
       "path": "/shared/ship-plan.js",
@@ -2687,7 +2687,7 @@
       "path": "/shared/theme.css",
       "hash": "sha256:0c3ea54d1b89b3a377651a958471343fcbd72e50ada29b9459389ab383b33bc6",
       "size": 24778,
-      "modified": 1797684008
+      "modified": 1797691787
     },
     {
       "path": "/shared/tint-section.css",
@@ -2816,6 +2816,6 @@
       "modified": 1797564608
     }
   ],
-  "total_size": 20445528,
+  "total_size": 20446371,
   "file_count": 469
 }

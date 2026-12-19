@@ -46,9 +46,13 @@
   var fromHref = from ? nav.crumbs(fromPath, fromHash).slice(-1)[0] : null;
   fromHref = fromHref && fromHref.role !== 'home' ? fromHref.e.href : '';
 
+  // With the corners no line (13.19, as the app): the page is a realm's table of contents, its heading
+  // names the realm and its corner is lit, so naming the page it was opened over would say a third
+  // thing, and the wrong one ("You are here: Humanity · Chat" over Play's pages).
   function sayWhere() {
+    here.hidden = nav.topBar() === 'corners';
     var levels = from ? nav.crumbs(fromPath, fromHash) : nav.crumbs('/menu', '');
-    here.textContent = t('menu.you_are_here', { path: nav.pathWords(levels) });
+    here.textContent = here.hidden ? '' : t('menu.you_are_here', { path: nav.pathWords(levels) });
   }
 
   document.getElementById('menu-back').addEventListener('click', function () { nav.menuBack(); });
@@ -243,6 +247,7 @@
       if (nav.refreshBar) nav.refreshBar();
       listPages();
       showChapters();
+      sayWhere();
     });
   }
 

@@ -35,6 +35,7 @@
 // five, the first with "chosen on a computer: the four corners". 6 seen red 2026-12-18 on the shell
 // before its fix ("no rule for :root[data-topbar=\"corners\"] .site-footer.collapsed"). 8 seen red
 // 2026-12-18 on main's shell before 13.19: "no Menu button with the corners", 1 !== 0.
+// 7's one page at the number 0 seen red 2026-12-19 on main's shell: "one page: at once, the number 0".
 
 const { test } = require('node:test');
 const assert = require('node:assert');
@@ -200,6 +201,10 @@ test('a realm holding few pages shows them as buttons beside its corner', () => 
   const one = { groups: [{ items: [{ href: '/inventory', key: 'nav.inventory', label: 'Inventory' }] }] };
   assert.strictEqual(few.ctx.hosNav.realmOpens(one).kind, 'page', 'one page: at once');
   assert.strictEqual(few.ctx.hosNav.realmOpens({ groups: [] }).kind, 'contents', 'none: the table of contents');
+  // Whatever the number (2026-12-19): one page still opens at once with buttons off.
+  const off = cornersOn({ path: '/notes', edit: (s) => s.replace(/var NAV_REALM_BUTTONS_UP_TO = \d+;/, 'var NAV_REALM_BUTTONS_UP_TO = 0;') });
+  assert.strictEqual(off.ctx.hosNav.realmOpens(one).kind, 'page', 'one page: at once, the number 0');
+  assert.strictEqual(off.ctx.hosNav.realmOpens(off.ctx.hosNav.realms.find((r) => r.id === 'play')).kind, 'contents', 'the number 0: more than one page keeps the table of contents');
 });
 
 test('Life\'s section holds Back and Forward alone, and System holds the Menu\'s chapters', () => {

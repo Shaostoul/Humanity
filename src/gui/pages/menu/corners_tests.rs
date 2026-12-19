@@ -258,10 +258,12 @@ fn the_corners_stand_in_the_corners_and_open_their_realm() {
 /// the page where it is and shows Play's pages over the bottom bar, from the window's left edge, A
 /// to Z, each a finger tall, the corner lit while they show; a press on one opens it and closes the
 /// list; a press outside closes it, and so does Escape (the frame's nearest-popup close); from the
-/// keyboard the first takes it. One page opens at once; none, or more than the number, the table
-/// of contents.
+/// keyboard the first takes it. One page opens at once, whatever the number; none, or more than the
+/// number, the table of contents.
 /// Seen red 2026-12-18 with `opens` giving the table of contents for two pages or more: "the press
-/// leaves the page where it is", left: (Menu, Some("play")), right: (Inventory, None).
+/// leaves the page where it is", left: (Menu, Some("play")), right: (Inventory, None); 2026-12-19
+/// with one page opening at once only while the number was 1 or more: "one page: at once, the number
+/// 0".
 #[test]
 fn a_realm_holding_few_pages_shows_them_as_buttons() {
     use super::super::realm_buttons::{self as rb, Opens};
@@ -325,6 +327,13 @@ fn a_realm_holding_few_pages_shows_them_as_buttons() {
     // One page opens at once; none, or more than the number, the table of contents.
     let one = NavRealm { groups: vec![navigation::NavGroup { id: "one".into(), label: String::new(), items: vec![pages[0].clone()] }], ..play.clone() };
     assert_eq!(rb::opens(&menu, &one), Opens::Page(pages[0]), "one page: at once");
+    {
+        // Whatever the number says (2026-12-19): a list of one, or a table of contents of one, would be
+        // a step for nothing.
+        let _off = UpTo::at(0);
+        assert_eq!(rb::opens(&menu, &one), Opens::Page(pages[0]), "one page: at once, the number 0");
+        assert_eq!(rb::opens(&menu, play), Opens::Contents, "the number 0: more than one page keeps the table of contents");
+    }
     let none = NavRealm { groups: Vec::new(), ..play.clone() };
     assert_eq!(rb::opens(&menu, &none), Opens::Contents, "none: the table of contents");
     let _less = UpTo::at(pages.len() - 1);
@@ -338,9 +347,12 @@ fn a_realm_holding_few_pages_shows_them_as_buttons() {
 /// Menu button and no path. Help and How buttons show close System's table of contents and no other
 /// realm's, and a realm holding them keeps its table of contents however few pages it holds. Closed
 /// while the keyboard was in it, a table of contents gives the keyboard back to its corner, and the
-/// corner never takes it while the table of contents still shows.
+/// corner never takes it while the table of contents still shows. A realm's table of contents draws
+/// no "You are here" line (2026-12-19: its heading names the realm; the line named the page it was
+/// opened over), and the two rows' and the one-row bar's Menu page still do.
 /// Seen red 2026-12-18 with bar.rs drawing the Menu button and the path with the corners again:
-/// "None: no nav_menu_button with the corners".
+/// "None: no nav_menu_button with the corners"; 2026-12-19 with mod.rs drawing the line with the
+/// corners: "Some(\"life\"): no \"You are here:\" line on a realm's table of contents".
 #[test]
 fn the_top_left_says_each_thing_once() {
     use super::super::realm_buttons::{self as rb, Opens};
@@ -348,12 +360,18 @@ fn the_top_left_says_each_thing_once() {
     let menu = navigation::menu();
     let bh = em::primary_button_height(&ctx, &theme);
     let not_drawn = [crate::gui::pages::menu::bar::MENU_BUTTON_ID, "nav_crumb_home", "nav_crumb_parent", "nav_crumb_more", "nav_crumb_current"];
+    // "You are here: ...", the Menu page's line naming the page it was opened over.
+    let here = tf("menu.you_are_here", &[("path", &String::new())]).trim_end().to_string();
+    let says_where = |out: &egui::FullOutput| texts(out).iter().any(|(w, _)| w.starts_with(&here));
     let mut state = on_notes_from_apps();
     settle(&ctx, &mut theme, &mut state);
     for realm in [None, Some("life")] {
         if let Some(r) = realm {
             open_realm(&mut state, r);
-            settle(&ctx, &mut theme, &mut state);
+            let out = settle(&ctx, &mut theme, &mut state);
+            // Its heading names the realm and its corner is lit: no line naming Notes (the operator's
+            // screen of 2026-12-18 read "You are here: Humanity · Chat" over Play's pages).
+            assert!(!says_where(&out), "{realm:?}: no \"{here}\" line on a realm's table of contents");
         }
         for id in ["nav_back", "nav_forward"] {
             let r = drawn(&ctx, Id::unique(id)).unwrap_or_else(|| panic!("{realm:?}: {id} is drawn"));
@@ -387,6 +405,15 @@ fn the_top_left_says_each_thing_once() {
     settle(&ctx, &mut theme, &mut state);
     assert_eq!(state.shell.active_page, GuiPage::Notes);
     assert_eq!(ctx.memory(|m| m.focused()), Some(corner_id("system")), "closed, the keyboard goes back to System's corner");
+    // Without the corners the Menu page keeps the line: it is the one place the two rows and the
+    // one-row bar's Menu say where you were.
+    for bar in [prefs::TopBar::Rows, prefs::TopBar::Menu] {
+        let mut state = on_notes_from_apps();
+        state.shell.nav.top_bar = Some(bar);
+        crate::gui::pages::menu::open(&ctx, &mut state, false);
+        let out = settle(&ctx, &mut theme, &mut state);
+        assert!(says_where(&out), "{bar:?}: the Menu page says where you were");
+    }
 }
 
 /// THE CORNER OF THE REALM YOU ARE IN IS LIT, AND THE MENU BUTTON LISTS EVERY REALM (13.8). On a page,

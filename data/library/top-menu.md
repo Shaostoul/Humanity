@@ -96,9 +96,9 @@ Each of the four parts looks like this (shortened):
   in **Settings**, **Appearance**). Save, and the corners change at once.
 - `buttons_up_to`, at the top of `realms` (4 as it comes): a realm holding this many pages or fewer
   shows them as buttons beside its corner when you press the corner, instead of opening a page that
-  lists them; a realm with only one page opens it straight away. Set it to `0` to keep the list
-  page for every corner, or higher to see more corners turn into buttons. Save, and the corners
-  change at once.
+  lists them; a realm with only one page opens it straight away, whatever the number. Set it to `0`
+  to keep the list page for every corner holding two pages or more, or higher to see more corners
+  turn into buttons. Save, and the corners change at once.
 
 ## Step by step: put Browser first under Apps
 

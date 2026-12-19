@@ -10,7 +10,9 @@
 //!   Life, Society and System keep their tables of contents until they shrink too, and a realm turns
 //!   into buttons by itself when pages leave it (the realm counts the pages this app has: a page not
 //!   built yet is not one).
-//! - **One page opens at once**: a corner with nothing to choose between goes straight there.
+//! - **One page opens at once**: a corner with nothing to choose between goes straight there, whatever
+//!   `buttons_up_to` says (2026-12-19, the orchestrator for the operator, who wants everything on the
+//!   Play page: a realm holding exactly one page opens it, with no list and no single button).
 //! - **The buttons** read A to Z in the language shown (ui-system.md principle 7), with no group
 //!   headings (two to four need none): each its icon (as "How buttons show" says) and its name, a
 //!   finger tall, its plain-language hint where the pointer rests or the keyboard lands; the page on
@@ -63,7 +65,8 @@ pub fn pages(r: &NavRealm) -> Vec<&NavButton> {
     all
 }
 
-/// What a press on `r`'s corner does, from how many pages it holds and the file's `buttons_up_to`.
+/// What a press on `r`'s corner does, from how many pages it holds and the file's `buttons_up_to`:
+/// one page opens at once whatever the number.
 pub fn opens<'a>(menu: &Menu, r: &'a NavRealm) -> Opens<'a> {
     let up_to = up_to_here().unwrap_or(menu.file.realms.buttons_up_to);
     let all = pages(r);
@@ -73,8 +76,10 @@ pub fn opens<'a>(menu: &Menu, r: &'a NavRealm) -> Opens<'a> {
     }
     match all.len() {
         0 => Opens::Contents,
-        n if n > up_to => Opens::Contents,
+        // Nothing to choose between: its one page, whatever the number (a list of one, or a table of
+        // contents of one, would be a step for nothing).
         1 => Opens::Page(all[0]),
+        n if n > up_to => Opens::Contents,
         _ => Opens::Buttons(all),
     }
 }

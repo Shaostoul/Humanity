@@ -1509,7 +1509,11 @@ does once its realm holds few pages.
    rests or the keyboard lands; the page on screen marked in the realm's colour and said "selected"
    to a screen reader. On the website a desktop-only page says "In the desktop app" and opens the
    Download page, as on the Menu page.
-4. **One page opens at once**: a corner with nothing to choose between goes straight to it.
+4. **One page opens at once**: a corner with nothing to choose between goes straight to it, whatever
+   `buttons_up_to` says (2026-12-19, for the operator's wish to have everything on the Play page, the
+   Your home lane folding Play's other pages into it: a realm holding exactly one page opens it, with
+   no list and no single button; `realm_buttons.rs` `opens`, `shell.js` `navRealmOpens`, the tests
+   with the number at 0).
 5. **Closing**: a press on a page opens it and closes the list; so do Escape (the frame's
    nearest-popup close, engine/frame_keys.rs), a press outside it, and the corner again.
 6. **The keyboard**: the corner pressed with Enter or Space puts the keyboard on the first page; Tab
@@ -1547,9 +1551,14 @@ which the orchestrator read as his go-ahead.
    tall (`bar.rs` `ARROW_WIDE`, 1.5; the website's rule says the same), its arrow square in the
    middle. No Menu button and no path: Life's section ends just after Forward, and the clock stands
    on its slanted end as before (it now fits down to narrower windows, the path's room being free).
-2. **Where you are** is said once each way: the lit corner says the realm (and opens its pages), the
-   page names itself, and a realm's table of contents keeps its "You are here" line (the page it was
-   opened over).
+2. **Where you are** is said once each way: the lit corner says the realm (and opens its pages), and
+   the page names itself in its own heading. With the corners the Menu page draws no "You are here"
+   line (2026-12-19): it is then a realm's table of contents, whose heading names the realm, and the
+   line named the page it was opened over (the operator's screen of Play's corner read "You are here:
+   Humanity · Chat" over Play's pages). No other page has such a line, and none gets one: "You are
+   here: Life · Notes" over the Notes page would say the lit corner and the page's heading a second
+   time, the repeat he pointed at. The two rows and the one-row bar keep the line on their Menu page,
+   where it says where you were.
 3. **The Menu's Help and How buttons show close System's table of contents** (the corners have no
    Menu button to reach the Menu page that lists every page). Data, not code: each chapter of
    `menu.chapters_after` in `data/gui/navigation.json` takes an optional `realm`, System's for both
@@ -1565,17 +1574,39 @@ which the orchestrator read as his go-ahead.
    and the chat button.
 5. **The other top bars are unchanged**: the one-row bar (a phone's) and the two rows keep the Menu
    button and the path.
+6. **Where the Menu page's pieces went**, with the corners (2026-12-19, the orchestrator's conditions:
+   everything it held stays reachable, and each piece's place is written here):
+   - **Every page**: in its realm's table of contents, which its corner opens. `src/gui/navigation.rs`
+     `check_realms` refuses a file where a page is in no group or in two, so none is lost.
+   - **Help** (guidance for the page you were on, the keys, Report a problem): the end of System's
+     table of contents. Report a problem's page is also Bugs, in System's Dev group.
+   - **How buttons show** (the button style, the separator, the top bar): the end of System's table
+     of contents, and Settings > Appearance as before.
+   - **The Menu page listing every page at once**: with the corners nothing on the desktop opens it.
+     The Menu button and the path's "…" were its only ways in, and no key opens it (`data/keymaps.ron`
+     describes none). Phones never show the corners (a phone with them saved draws the one-row bar
+     and its Menu button, `prefs.rs` `top_bar`). A narrow computer window keeps the corners, every
+     control showing down to 640 points wide (`nothing_in_the_bars_overlaps_at_any_width`), so each
+     page stays a corner away. The website's /menu still lists every realm at its address.
+   - **The words that pointed at the Menu**: the Menu's help topic (`data/help/topics.json` `menu`),
+     the every-page guide (`docs/user/every-page.md`), the realm colours' note in Settings
+     (`settings.theme_realm_note`) and the wall screen's hint (`screens.show_page_hint`) now say what
+     the corners do; the getting-started and top-menu guides did with the first landing. No hint,
+     help topic or Library guide tells a person on the corners to press Menu.
 
-Checked against the code 2026-12-18: `src/gui/pages/menu/bar.rs` (`draw`, `ARROW_WIDE`),
+Checked against the code 2026-12-18, and 2026-12-19 for points 2 and 6 (`src/gui/pages/menu/mod.rs`
+`list`, `web/pages/menu-app.js` `sayWhere`): `src/gui/pages/menu/bar.rs` (`draw`, `ARROW_WIDE`),
 `src/gui/pages/escape_menu.rs` (`arrow_button`), `src/gui/pages/menu/mod.rs` (`list`),
 `src/gui/pages/menu/corners.rs` (`draw_corners`), `src/gui/pages/menu/realm_buttons.rs` (`opens`),
 `src/gui/navigation.rs` (`Chapter::realm`), `data/gui/navigation.json` (`menu.chapters_after`);
 `web/shared/shell.js` (`navBarFill`, `navMenuAndPath`, `navRealmOpens`), `web/pages/menu-app.js`
 (`showChapters`), `scripts/gen-navigation.js`.
 
-Tests: `corners_tests.rs` `the_top_left_says_each_thing_once` (new), and the bar's own tests now
+Tests: `corners_tests.rs` `the_top_left_says_each_thing_once` (new; since 2026-12-19 also no "You are
+here" line on a realm's table of contents, and the line on the two rows' and the one-row bar's Menu),
+and the bar's own tests now
 without the Menu button and the path (`tab_reads_the_bars_left_to_right`,
 `nothing_in_the_bars_overlaps_at_any_width`, `the_bars_hold_sections_not_a_line_across`,
 `the_clock_stands_after_forward_and_opens_the_calendar`); `scripts/tests/corners-web.test.js` 8 and
-`scripts/tests/menu-chapters-web.test.js` (new). Every `corners*` snapshot shows the new top left;
+`scripts/tests/menu-chapters-web.test.js` (new; its third test the line). Every `corners*` snapshot shows the new top left;
 `corners_system_contents` (new) shows System's table of contents ending with the two chapters.
