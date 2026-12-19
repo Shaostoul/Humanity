@@ -96,19 +96,6 @@ before you enter the world (BUG-551). Docs left out of date:
 - `docs/outreach/since-last-update.md`: worth a line for the next post (the ship's and the
   home's power in one chart, graphs over time).
 
-### 2026-12-18, "The band roof's members" (ship generator rung 4)
-
-The colony module's glass roof now stands on its ribs, gutters and columns at their real sizes (white
-painted steel), drawn near the eye; the roof's glass panes are now 0.5 m round by 2 m along (they
-were 4 m). New data: `data/ship/drums.ron`'s `members` list and `patches.member_side_per_width`;
-`data/ship/gen_rules.ron`'s `structure` gains the roof's sections (`roof_rib_width_m`,
-`roof_rib_depth_m`, `roof_panes_m`, `gutter_width_m`, `gutter_depth_m`,
-`roof_column_width_m`); `data/ship/looks.ron` gains `white_painted_steel`. No guide covers the generated ship's data
-files yet: `docs/user/creating/ship-and-home.md` describes the rooms' files only (checked: it never
-names drums.ron, gen_rules.ron or looks.ron), so a modder's section on these three is a doc to
-write, not to fix. FEATURES.md and ship-generator.md were updated in the same commit; the crate
-cards list files, not items, so they need nothing.
-
 ### 2026-12-18, the home and ship design docs: fold the overlaps (the operator's ask)
 
 Not a code landing: a cleanup the operator asked for. When the home pod landing (3ee6b2c90) had to

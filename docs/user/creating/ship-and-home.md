@@ -175,16 +175,20 @@ between zone colours and materials).
   field. A new file is a new size: it joins Compare ships and the row in the world by itself.
 - **`data/ship/gen_rules.ron`**: the rules every order is built by: the cell grid of the floor and
   its path widths (`grid`), the `shared_cells`, the `hull_materials`, the ribs and stringers
-  (`structure`), the hubs, the loads, power and air. A change
+  (`structure`, which also sizes a band roof: its ribs every 2 m with `roof_rib_width_m` and
+  `roof_rib_depth_m`, how far the glass hangs under them `roof_panes_m`, the gutters
+  `gutter_width_m` and `gutter_depth_m`, and the columns `roof_column_every_m` and
+  `roof_column_width_m`), the hubs, the loads, power and air. A change
   here changes every ship that uses the rule.
 - **`data/ship/zone_kinds.ron`**: every kind of part a ship is made of and the colour the zone view
   paints it (a colour set chosen to read for colour-blind eyes too).
 - **`data/ship/drums.ron`**: which order stands in the world as your ship (`world_ship`), where your
   home stands (`home_at`), the row of other ships (`lineup`), how finely the surfaces are drawn
-  (`patches`) and what each part is made of (`materials`, with `skin` and `shows` for a material
+  (`patches`, with `member_side_per_width` for the roof's members), which parts of the plan are drawn
+  as real-sized members (`members`: the roof's ribs, gutters and columns) and what each part is made of (`materials`, with `skin` and `shows` for a material
   that cannot stand bare, such as the water shield inside its painted tanks).
 - **`data/ship/looks.ron`**: how each material is drawn in the materials look: its `pattern`
-  (plates, a grid of panes, mottled patches, smooth, or not drawn), its colours, the plate or panel
+  (plates, a grid of panes, mottled patches, smooth, or not drawn), its colours (the roof's members are `white_painted_steel`), the plate or panel
   size, the seam width, roughness and metallic. The running game reads it again when you save.
 
 These files change the ship itself, so the warning in Part 3 holds: a changed ship cannot join a
