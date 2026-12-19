@@ -55,9 +55,9 @@ Humanity speaks many languages. The mission should too.
 3. **Explore the repo**, see what exists, what's planned
    → [github.com/Shaostoul/Humanity](https://github.com/Shaostoul/Humanity)
 
-4. **Download the app**, try the [desktop app](https://github.com/Shaostoul/Humanity/releases/latest) or install the PWA on mobile
+4. **Download the app**, try the [desktop app](https://github.com/Shaostoul/Humanity/releases/latest) (Windows, macOS, Linux), the early Android app from the same page, or install the website as an app on any phone
 
-5. **Pick something small**, fix a typo, clarify a sentence, add a detail. Small contributions matter.
+5. **Pick something small**, fix a typo, clarify a sentence, add a detail. Small contributions matter. To write code, start at [CONTRIBUTING.md](https://github.com/Shaostoul/Humanity/blob/main/CONTRIBUTING.md), the path from setting up your computer to your first pull request.
 
 ---
 

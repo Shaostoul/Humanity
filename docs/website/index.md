@@ -80,7 +80,7 @@ Everything is aimed at helping people become capable of helping themselves and e
 
 ## The Simulation (born as Project Universe)
 
-The game layer, started in 2019 as Project Universe and now the Sim side of HumanityOS:
+The game, started in 2019 as Project Universe and now the place you walk into through Play:
 
 - players as crew in humanity's first interstellar fleet,
 - non-combat systems first,

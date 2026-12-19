@@ -17,6 +17,8 @@ straight at the real source:
 - **[Browse docs/network/ on GitHub](https://github.com/Shaostoul/Humanity/tree/main/docs/network)**, the relay protocol, object format, and federation model.
 - **[Browse docs/game/ on GitHub](https://github.com/Shaostoul/Humanity/tree/main/docs/game)**, gameplay systems and simulation design.
 - **[Browse docs/contributor/ on GitHub](https://github.com/Shaostoul/Humanity/tree/main/docs/contributor)**, the architecture overview and contributor onboarding sequence.
-- **[CLAUDE.md](https://github.com/Shaostoul/Humanity/blob/main/CLAUDE.md)**, the single source of truth for the as-built architecture, file map, and non-negotiable design rules.
+- **[The design index](https://github.com/Shaostoul/Humanity/blob/main/docs/design/README.md)**, every design document by subsystem, each naming its code and data files at the top.
+- **[The code map](https://github.com/Shaostoul/Humanity/blob/main/docs/ai/code-map.md)**, one line per source file (generated).
+- **[CLAUDE.md](https://github.com/Shaostoul/Humanity/blob/main/CLAUDE.md)**, the non-negotiable design rules every contributor and AI session follows, and where to read before each kind of change.
 
 *Design defines what must be true. Implementations make it real.*
