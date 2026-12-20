@@ -2644,6 +2644,14 @@ High contrast, reduced motion, font scaling, colorblind mode filters.
   and saved; Ctrl+Plus / Ctrl+Minus step it by ten, Ctrl+0 puts it back to 100%. The in-world
   screens keep their own scale. `src/gui/font_size.rs`; snapshots `settings_appearance_100/150/200`
   and `top_row_150_at_720` / `top_row_200_at_720`.
+- Native: the attack alert (2026-12-20, BUG-569; since v0.745 a recoloured menu line only): hit while
+  a page is open, and for 3 real seconds the screen's edges glow and every line, edge and border of
+  the UI takes the alert's colour, so damage reads without sound. Settings > Animations picks the
+  style (Pulse red, Pulse yellow, Flash white, Solid with no motion, or None for sound only), its
+  speed, the glow's strength and depth, and "Test attack pulse for 3s" shows it. Colours from the
+  theme's danger, warning and strong text tokens; Solid and the Animations master switch's Off hold
+  still. `src/gui/attack_alert.rs`; snapshots `settings_attack_pulse_red`, `settings_attack_solid`;
+  design: docs/design/ui-system.md ("The attack alert").
 
 ---
 

@@ -156,13 +156,13 @@ pub struct ActingArea {
     pub pending_accept_quest: Option<String>,
     /// Quest id the player chose to show on the HUD (P2); applied like Accept.
     pub pending_track_quest: Option<String>,
-    /// True when the player is taking damage / under attack — flips the
-    /// nav RGB separator from cyclic spectrum to a pulsing red so the
-    /// player can tell mid-menu without sound. Set by combat / damage
-    /// systems; cleared after a short cooldown.
+    /// True while the attack alert is up (gui/attack_alert.rs): a hit, or Settings' test, in the
+    /// last 3 real seconds. On a page the screen's edges glow and the UI's lines take the alert's
+    /// colour, so the player can tell mid-menu without sound. Raised by `attack_alert::hit`, ended
+    /// by `attack_alert::settle`.
     pub attack_pulse_active: bool,
-    /// game_time when attack_pulse_active was last set; used to auto-clear
-    /// after a few seconds of no new damage events.
+    /// When the last hit came, on the alert's own clock (`attack_alert::clock`: real seconds since
+    /// the app started, never the world's game clock; BUG-569).
     pub attack_pulse_last_hit_at: f64,
     /// The death screen's Respawn button; lib.rs performs the respawn
     /// (teleport to spawn, reset vitals, remove Dead) and clears it.

@@ -271,7 +271,7 @@ A text box from `text_box::show(..)` is hinted on `.response.response` (egui 0.3
 
 What is drawn over what is one order for the whole app, the operator's (docs/design/navigation.md
 section 6), nearest the viewer first: 1 tooltips, hints and toasts; 2 urgent (an incoming call, an
-emergency alert); 3, 4 and 5 a full-screen popup's controls, its window and its shade, which dims and
+emergency alert, the attack alert's glow); 3, 4 and 5 a full-screen popup's controls, its window and its shade, which dims and
 blocks everything farther away, both menus and the warning included; 9 the primary row's drop-downs
 (the notices and help panels); 10 the primary menu; 19 and 20 the secondary row's More and the row;
 21 the unfinished-software warning; 30 the footer chat; 40 the page's drop-downs and windows that are
@@ -307,6 +307,43 @@ not full-screen popups (in the world, the HUD and its panels); 41 and up the pag
   shade, `var(--z-page-float)` for a page's drop-down, `calc(var(--z-page) + N)` for a part raised
   over its neighbours inside the page. A popup's shade covers the whole window (`inset: 0`), never
   stopping at the warning. `scripts/tests/z-index-scale-web.test.js` refuses a number.
+
+## The attack alert: the screen's edges and every line, on every page (BUG-569, 2026-12-20)
+
+**Checked against the code 2026-12-20 (BUG-569):** `src/gui/attack_alert.rs`, its tests in
+`src/gui/attack_alert_tests.rs`; raised in `engine/frame_settles.rs` and by Settings > Animations'
+test button (`pages/settings.rs` `draw_animations_content`), drawn from `engine/frame_ui_run.rs`.
+
+When you are hit while a page is open, the screen says so without sound. The operator, that day:
+"Can we have it flash the vignette red and the lines/edges/borders of the ui elements?" For 3 real
+seconds after the last hit, on every page (never over the world, whose HUD has its own signs):
+
+- **A glow at the screen's edges** in the alert's colour, on the urgent layer (2 above: over every
+  page and popup, painted, so it takes no click), fading to nothing a share of the window's shorter
+  side in. Its strength at the edge and its depth are theme tokens, `attack_glow_alpha` and
+  `attack_glow_depth` in `data/gui/theme.ron`, with sliders on Settings > Animations ("Edge glow",
+  "Edge glow depth") under the style.
+- **Every line, edge and border in the same colour.** `Theme::border` answers the alert's colour
+  while it is up (the theme's `alert_edges`, set before each frame's pass and never saved), so
+  every outline our own widgets draw takes it; egui's own strokes (separators, panel lines, the
+  outlines of checkboxes, radios and egui's buttons, windows' edges) take it at the start of the
+  frame and are given back when it ends (`attack_alert::begin`). The menu's separator line and its
+  lit word take it through `escape_menu::channeling_color`.
+
+The colour is the person's style (`attack_indicator_style`): Pulse red pulses the theme's `danger`
+token between bright and dark, Pulse yellow its `warning` token, Flash white blinks between
+`text_strong` and `danger`, Solid (no motion) holds `danger` still, and so does every style with
+the Animations master switch Off; None (sound only) shows nothing. Speed is
+`attack_indicator_speed`. "Test attack pulse for 3s" raises the same alert a hit does.
+
+**One clock.** The alert runs on real time (`attack_alert::clock`, seconds since the app started),
+read by every writer and by the one place that ends it (`attack_alert::settle`, once a frame).
+Until BUG-569 the test button stamped egui's clock while the frame ended the alert against the
+world's game clock, so the test ended on the next frame and nothing showed; a real hit lasted 3
+GAME seconds, a fraction of a second at a faster time speed.
+
+**The website** shows no attack indicator in its Settings (it has no world to be hit in), so there
+is no twin to mirror (BUG-569's choice: gate both or neither, and neither shows it).
 
 ## Component registry
 

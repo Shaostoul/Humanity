@@ -1351,6 +1351,38 @@ fn snapshot_settings_privacy() {
     });
 }
 
+/// Settings > Animations mid attack alert (BUG-569, gui/attack_alert.rs): the whole frame as the
+/// app draws it on a page (the top menu, the strip, the page), scrolled to the Animations section
+/// and its test button, with the alert's strokes set first and its glow last, as
+/// engine/frame_ui_run.rs does, at `time` on the pulse's clock (0 is halfway between bright and
+/// dark; Solid is the same at every time).
+fn settings_under_attack(name: &str, style: u8, time: f32) {
+    use crate::gui::attack_alert;
+    render_page_png(name, 1600, 1000, |ctx, theme, state| {
+        theme.attack_indicator_style = style;
+        state.prefs.settings.category = crate::gui::SettingsCategory::Animations;
+        state.prefs.settings.scroll_to_section = Some(crate::gui::SettingsCategory::Animations);
+        attack_alert::hit(&mut state.acting);
+        let look = attack_alert::look(theme, time);
+        theme.alert_edges = look.map(|l| l.line());
+        attack_alert::begin(ctx, look);
+        wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Settings);
+        attack_alert::draw(ctx, theme, look);
+    });
+}
+
+#[test]
+    #[ignore = "GPU snapshot; run via `just snapshots`"]
+    fn snapshot_settings_attack_pulse_red() {
+    settings_under_attack("settings_attack_pulse_red", crate::gui::theme::attack::PULSE_RED, 0.0);
+}
+
+#[test]
+    #[ignore = "GPU snapshot; run via `just snapshots`"]
+    fn snapshot_settings_attack_solid() {
+    settings_under_attack("settings_attack_solid", crate::gui::theme::attack::BORDER_ONLY, 0.0);
+}
+
 #[test]
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_settings_full() {

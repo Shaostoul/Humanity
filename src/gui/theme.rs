@@ -550,6 +550,19 @@ pub struct Theme {
     pub attack_indicator_style: u8,
     #[serde(default = "default_anim_speed")]
     pub attack_indicator_speed: f32,
+    /// The attack alert's glow at the screen's edges (BUG-569, 2026-12-20; gui/attack_alert.rs):
+    /// how strong its colour is at the very edge, 0 to 1, and how far in it reaches, as a share of
+    /// the window's shorter side. Settings > Animations, under the attack indicator's style.
+    #[serde(default = "default_attack_glow_alpha")]
+    pub attack_glow_alpha: f32,
+    #[serde(default = "default_attack_glow_depth")]
+    pub attack_glow_depth: f32,
+    /// The attack alert's line colour while it is up on a page, set before each frame's pass by
+    /// engine/frame_ui_run.rs (gui/attack_alert.rs): [`Theme::border`] answers it, so every line,
+    /// edge and border our widgets draw takes the alert's colour. Never saved or read from a file:
+    /// egui's colour has no serde in this build, so the skip is what lets the theme compile at all.
+    #[serde(skip)]
+    pub alert_edges: Option<Color32>,
 
     /// Show the Dev top-tier category in the nav (Testing / Bugs /
     /// Agents / AI Usage / Files). Default true during the dev period;
@@ -701,7 +714,9 @@ impl Theme {
     pub fn inspect_bounds(&self) -> Color32 { Self::c32(&self.inspect_bounds) }
     pub fn inspect_box(&self) -> Color32 { Self::c32(&self.inspect_box) }
     pub fn inspect_collision(&self) -> Color32 { Self::c32(&self.inspect_collision) }
-    pub fn border(&self) -> Color32 { Self::c32(&self.border) }
+    /// The lines, edges and borders of the UI: the `border` token, or the attack alert's colour
+    /// while it is up (`alert_edges`, gui/attack_alert.rs).
+    pub fn border(&self) -> Color32 { self.alert_edges.unwrap_or_else(|| Self::c32(&self.border)) }
     pub fn border_focus(&self) -> Color32 { Self::c32(&self.border_focus) }
     /// The see-through colour laid over a control under the pointer (`hover_over`).
     pub fn hover_fill(&self) -> Color32 { Self::c32(&self.hover_fill) }
@@ -1258,6 +1273,8 @@ fn default_nav_separator_anim() -> u8 { 2 }   // RGB_CYCLE
 fn default_active_border_anim() -> u8 { 2 }   // RGB_CYCLE
 fn default_attack_anim() -> u8 { 1 }          // PULSE_RED
 fn default_anim_speed() -> f32 { 1.0 }
+fn default_attack_glow_alpha() -> f32 { 0.55 }
+fn default_attack_glow_depth() -> f32 { 0.14 }
 fn default_nav_dev_visible() -> bool { true } // ON during dev period; flip at v1.0
 fn default_cheats_enabled() -> bool { true } // ON during dev; turn off for demos / servers
 // The layer scale (navigation rung 3): his number, then what it is.
@@ -1482,6 +1499,9 @@ pub(crate) fn default_theme() -> Theme {
         nav_active_border_animation: default_active_border_anim(),
         attack_indicator_style: default_attack_anim(),
         attack_indicator_speed: default_anim_speed(),
+        attack_glow_alpha: default_attack_glow_alpha(),
+        attack_glow_depth: default_attack_glow_depth(),
+        alert_edges: None,
         nav_dev_visible: default_nav_dev_visible(),
         cheats_enabled: default_cheats_enabled(),
         z_page: default_z_page(),

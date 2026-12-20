@@ -11,28 +11,21 @@ pub(crate) fn run(state: &mut EngineState) {
     humanity_core::frame_costs::span("cpu.span.settles");
     // ── Bridge ECS/DataStore state into GuiState for GUI pages ──
 
-    // Bridge player health and inventory from ECS
+    // The world's game clock, for what below runs on game time (the attack alert does not: it
+    // runs on real time, gui/attack_alert.rs).
     let now_s = state
         .data_store
         .get::<std::sync::Mutex<humanity_systems::time::GameTime>>("game_time")
         .and_then(|m| m.lock().ok().map(|t| t.elapsed_seconds as f64))
         .unwrap_or(0.0);
+    // Bridge player health and inventory from ECS
     for (health, _ctrl) in state.game_world.world.query::<(&Health, &Controllable)>().iter() {
-        // Any health DROP pulses the attack indicator (v0.745):
-        // the nav separator flashes red so damage is legible
-        // even mid-menu; it clears after 3 quiet game-seconds.
-        if health.current < state.gui_state.world.player_health - 0.01 {
-            state.gui_state.acting.attack_pulse_active = true;
-            state.gui_state.acting.attack_pulse_last_hit_at = now_s;
-        }
-        state.gui_state.world.player_health = health.current;
-        state.gui_state.world.player_health_max = health.max;
+        settle_health(&mut state.gui_state, health.current, health.max);
     }
-    if state.gui_state.acting.attack_pulse_active
-        && now_s - state.gui_state.acting.attack_pulse_last_hit_at > 3.0
-    {
-        state.gui_state.acting.attack_pulse_active = false;
-    }
+    // It ends 3 real seconds after the last hit, on the clock every hit is stamped with (until
+    // BUG-569 this read the world's game clock while Settings' test stamped egui's, so the test
+    // ended on the next frame).
+    crate::gui::attack_alert::settle(&mut state.gui_state.acting);
 
     humanity_core::frame_costs::span("cpu.span.settle_livestock");
     // ── Livestock collect bridge (v0.751, ladder rung 7) ──
@@ -716,3 +709,19 @@ pub(crate) fn run(state: &mut EngineState) {
         crate::engine::home_plot::respawn_through_relay(state);
     }
 }
+
+/// The player's health into the GUI, once a frame. Any DROP raises the attack alert (v0.745;
+/// gui/attack_alert.rs since BUG-569): on a page the screen's edges glow and the UI's lines take
+/// its colour, so damage is legible mid-menu without sound. The world runs while a page is open,
+/// so a hit taken then (a fall, hunger, a creature) raises it on whatever page is up.
+pub(crate) fn settle_health(gs: &mut GuiState, current: f32, max: f32) {
+    if current < gs.world.player_health - 0.01 {
+        crate::gui::attack_alert::hit(&mut gs.acting);
+    }
+    gs.world.player_health = current;
+    gs.world.player_health_max = max;
+}
+
+#[cfg(test)]
+#[path = "frame_settles_tests.rs"]
+mod tests;

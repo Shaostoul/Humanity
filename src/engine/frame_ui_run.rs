@@ -45,7 +45,13 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     crate::gui::text_input::before_frame(&state.egui_ctx, &mut raw_input);
     // The card while Play waits for the 3D world to be ready (engine/world_prep.rs).
     let world_prep_view = crate::engine::world_prep::view(state);
+    // The attack alert's look this frame, on a page while a hit (or Settings' test) is under 3 s
+    // old (gui/attack_alert.rs, BUG-569): the theme's `border` answers its colour for the pass, so
+    // every line our widgets draw takes it; egui's own strokes take it in the pass's first step.
+    let alert = crate::gui::attack_alert::now(&state.theme, &state.gui_state.acting, state.gui_state.shell.active_page != GuiPage::None);
+    state.theme.alert_edges = alert.map(|l| l.line());
     let full_output = state.egui_ctx.run_pass(raw_input, |ctx| {
+        crate::gui::attack_alert::begin(ctx, alert);
         // (The `GuiPage::Profile` alias that forwarded to the Real page was normalised here until
         // 2026-11-27, when the alias went and the Real page took the name Profile: there is one
         // Profile page and nothing to normalise. A page draw still may not steer the app: the
@@ -548,6 +554,8 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // The card while this device solves a busy server's sign-in puzzle (gui/puzzle_card.rs).
         crate::gui::puzzle_card::draw(ctx, &state.theme, &mut state.gui_state);
         crate::gui::widgets::draw_underwater_tint(ctx, &state.gui_state);
+        // The attack alert's glow at the screen's edges, over every page and popup (gui/attack_alert.rs).
+        crate::gui::attack_alert::draw(ctx, &state.theme, alert);
 
         // Draw debug console overlay (F12 toggle, on top of everything)
         humanity_core::debug::draw_debug_console(

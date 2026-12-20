@@ -781,45 +781,27 @@ pub(crate) fn menu_time(ctx: &egui::Context, attack_pulse: bool) -> f32 {
 /// the active category's tinted color) and as the BORDER_ONLY attack color.
 ///
 /// Shared by active nav buttons + the RGB separator so all attention-grabbing
-/// elements animate in lockstep.
+/// elements animate in lockstep. Under an attack pulse it is the attack alert's line colour
+/// (gui/attack_alert.rs `look`, since BUG-569 the theme's danger and warning tokens rather than
+/// pure reds and yellows), the same colour the alert gives every line and border on the page; with
+/// "None (sound only)" the pulse changes nothing here.
 pub fn channeling_color(
     theme: &Theme,
     time: f32,
     attack_pulse: bool,
     fallback: Color32,
 ) -> Color32 {
-    use crate::gui::theme::{anim, attack as atk};
-
-    if !theme.animations_enabled {
-        // Hold a static color when animations are disabled. For attack
-        // mode pick the danger color; otherwise use the fallback.
-        return if attack_pulse { theme.danger() } else { fallback };
-    }
+    use crate::gui::theme::anim;
 
     if attack_pulse {
-        let t_speed = (time * 4.0 * theme.attack_indicator_speed).max(0.0);
-        match theme.attack_indicator_style {
-            atk::NONE => {} // fall through to non-attack path
-            atk::PULSE_RED => {
-                let t = t_speed.sin() * 0.5 + 0.5;
-                let v = 0.55 + 0.45 * t;
-                // theme-exempt: programmatic pulse from theme tokens.
-                return Color32::from_rgb((v * 255.0) as u8, 0, 0);
-            }
-            atk::PULSE_YELLOW => {
-                let t = t_speed.sin() * 0.5 + 0.5;
-                let v = 0.55 + 0.45 * t;
-                // theme-exempt: programmatic pulse from theme tokens.
-                return Color32::from_rgb((v * 255.0) as u8, (v * 220.0) as u8, 0);
-            }
-            atk::FLASH_WHITE => {
-                // Square-ish blink at ~6 Hz.
-                let t = ((time * 12.0 * theme.attack_indicator_speed).sin() > 0.0) as u8;
-                return if t == 1 { Color32::WHITE } else { theme.danger() };
-            }
-            atk::BORDER_ONLY => return theme.danger(),
-            _ => {}
+        if let Some(look) = crate::gui::attack_alert::look(theme, time) {
+            return look.line();
         }
+    }
+
+    if !theme.animations_enabled {
+        // Hold a static color when animations are disabled.
+        return fallback;
     }
 
     // Non-attack path: separator/active-border animation style.

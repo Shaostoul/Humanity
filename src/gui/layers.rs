@@ -13,7 +13,7 @@
 //! | Layer | What |
 //! |---|---|
 //! | 1 | Tooltips, hints, toasts, the note while files are dragged over the window |
-//! | 2 | Urgent: an incoming call and the call's own bar, an emergency alert |
+//! | 2 | Urgent: an incoming call and the call's own bar, an emergency alert, the attack alert's glow at the screen's edges (gui/attack_alert.rs) |
 //! | 3 | A full-screen popup's controls |
 //! | 4 | The popup's window |
 //! | 5 | The popup's shade: it dims and blocks everything farther away, both menus and the warning too |
@@ -81,7 +81,8 @@ pub enum Layer {
     /// here ([`painter`], `widgets::painted_card`): an Area here still takes the click of whatever
     /// is under it (BUG-316), so `tests/layer_lint.rs` refuses one.
     Tooltip,
-    /// 2: urgent: an incoming call and the call's own bar, an emergency alert.
+    /// 2: urgent: an incoming call and the call's own bar, an emergency alert, the attack alert's
+    /// glow at the screen's edges (painted, so it takes no click; gui/attack_alert.rs).
     Urgent,
     /// 3: a full-screen popup's controls (its drop-down lists are egui's, in Foreground).
     PopupControls,

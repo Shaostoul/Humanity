@@ -2145,6 +2145,8 @@ pub(crate) fn draw_animations_content(ui: &mut egui::Ui, theme: &mut Theme, stat
     let mut border_anim = theme.nav_active_border_animation;
     let mut atk_style = theme.attack_indicator_style;
     let mut atk_speed = theme.attack_indicator_speed;
+    let mut atk_glow = theme.attack_glow_alpha;
+    let mut atk_glow_depth = theme.attack_glow_depth;
     let mut dev_visible = theme.nav_dev_visible;
 
     // ── Master switch ──
@@ -2199,9 +2201,18 @@ pub(crate) fn draw_animations_content(ui: &mut egui::Ui, theme: &mut Theme, stat
             changed = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.animations.attack_speed_note"));
+        if widgets::labeled_slider(ui, theme, t("settings.animations.attack_glow"), &mut atk_glow, 0.0..=1.0) {
+            changed = true;
+        }
+        widgets::setting_hint(ui, theme, hint, t("settings.animations.attack_glow_note"));
+        if widgets::labeled_slider(ui, theme, t("settings.animations.attack_glow_depth"), &mut atk_glow_depth, 0.0..=0.5) {
+            changed = true;
+        }
+        widgets::setting_hint(ui, theme, hint, t("settings.animations.attack_glow_depth_note"));
+        // The same alert a hit raises, on the same clock (gui/attack_alert.rs, BUG-569: this
+        // stamped egui's clock while the frame ended it against the world's, so nothing showed).
         if widgets::Button::secondary(t("settings.animations.test_attack")).hint("settings.animations.test_attack_hint").show(ui, theme) {
-            state.acting.attack_pulse_active = true;
-            state.acting.attack_pulse_last_hit_at = ui.ctx().input(|i| i.time);
+            crate::gui::attack_alert::hit(&mut state.acting);
         }
     });
 
@@ -2225,16 +2236,12 @@ pub(crate) fn draw_animations_content(ui: &mut egui::Ui, theme: &mut Theme, stat
     theme.nav_active_border_animation = border_anim;
     theme.attack_indicator_style = atk_style;
     theme.attack_indicator_speed = atk_speed;
+    theme.attack_glow_alpha = atk_glow;
+    theme.attack_glow_depth = atk_glow_depth;
     theme.nav_dev_visible = dev_visible;
 
-    // Auto-clear the test attack pulse after 3 seconds.
-    if state.acting.attack_pulse_active {
-        let now = ui.ctx().input(|i| i.time);
-        if now - state.acting.attack_pulse_last_hit_at > 3.0 {
-            state.acting.attack_pulse_active = false;
-        }
-        ui.ctx().request_repaint();
-    }
+    // (The test alert's own end, on egui's clock, went with BUG-569: the frame ends every alert in
+    // one place, gui/attack_alert.rs `settle`, and its glow keeps the frames coming meanwhile.)
 
     ui.add_space(md);
     if widgets::Button::primary(t("settings.animations.save")).hint("settings.animations.save_hint").show(ui, theme) {

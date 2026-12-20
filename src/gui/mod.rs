@@ -40,6 +40,10 @@ pub mod drop_files;
 /// The OpenStreetMap credit over the 3D view, on its own layer (whole-Earth maps rung 1).
 #[cfg(feature = "native")]
 pub mod map_credit;
+/// The attack alert on every page: the screen's edges glow and the UI's lines turn its colour
+/// while you are hit, or Settings' test is pressed (BUG-569).
+#[cfg(feature = "native")]
+pub mod attack_alert;
 /// An egui page rendered into its own texture for an in-world screen (in-world screens, rung 1).
 #[cfg(feature = "native")]
 pub mod screen_surface;
