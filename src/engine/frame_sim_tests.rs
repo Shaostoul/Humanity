@@ -250,9 +250,9 @@ fn the_soaks_body_breathes_the_homes_air() {
 /// placed no air handler: the home's air rose from 42% at the start to 65% on day 10 and 100% by day
 /// 25, so powdery mildew (above 50%) took the opening's tower from day 10 and gray mold (85% and
 /// more) from day 30, and the survival soak's lettuce grew at half speed
-/// (`the_survival_chains_finish_in_the_soak`).
+/// (`the_survival_chains_finish_in_the_soak`). Ignored until home_cell.ron placed its air handlers
+/// (BUG-549 fixed, 2026-12-19).
 #[test]
-#[ignore = "2026-12-19 (BUG-549): the one-person homestead places no air handler yet, so its air rises past 50% from day 4"]
 fn the_shipped_home_holds_its_own_air_at_its_setpoint() {
     let tol = tolerances();
     let life = humanity_systems::life_support::LifeSupportData::parse(&std::fs::read_to_string(data_dir().join("life_support.ron")).expect("data/life_support.ron")).expect("life_support.ron parses");
@@ -522,8 +522,8 @@ fn the_routine_soak_in_a_process_of_its_own() {
 /// moved, "the person died playing the survival quests: Some((2316599.97, \"starvation\"))" (the
 /// 24 L reward filled the backpack, so food from storage no longer fitted).
 ///
-/// Ignored since 2026-12-18 (BUG-549): on the shipped one-person homestead (data/machines/
-/// home_cell.ron) Grow Your Own does not finish in 70 days. Seen so 2026-12-18 with the home pod:
+/// Ignored from 2026-12-18 until 2026-12-19 (BUG-549, fixed): on the shipped one-person homestead
+/// (data/machines/home_cell.ron) Grow Your Own did not finish in 70 days. Seen so 2026-12-18 with the home pod:
 /// "the soak finished [10 quests] of the survival quests; under way [\"gs_first_steps\",
 /// \"food_grow\"]; crops 4 (grown 70.0 days each on average, health 55)". (First Steps is not one
 /// of the survival quests: it has no `starts`.) The cause, traced 2026-12-19: the cell home places
@@ -536,9 +536,9 @@ fn the_routine_soak_in_a_process_of_its_own() {
 /// handler in the home's air (tried 2026-12-19) the soak finished every survival quest with no pest
 /// control act. The home pod (home-grid.md section 3) brought the Barn (the Store act works again)
 /// and the workbench and smelter; before the irrigation went in the crops died of thirst inside a
-/// day (health 0).
+/// day (health 0). Since home_cell.ron places its air handlers (2026-12-19) the home's air holds 50%
+/// and the soak finishes every survival quest with no pest control act.
 #[test]
-#[ignore = "2026-12-18 (BUG-549): the one-person homestead places no air handler, so its air reaches 100% humidity by day 25 and mildew and gray mold slow the lettuce; Grow Your Own does not finish in 70 days"]
 fn the_survival_chains_finish_in_the_soak() {
     let tol = tolerances();
     let routine = sim_routine::Routine::load(&data_dir(), "survival_week").expect("data/sim/routines/survival_week.ron");

@@ -3705,6 +3705,12 @@ ribs and columns sized for it.
   pod draw no ceiling either. A machine grid in a
   machine file can turn (`rotation` on an `arrays` row), and a home's narrow stores stand against
   its outer wall whichever way they run (`ZoneFiller::cells_within`).
+- **The homestead's air** (2026-12-19, BUG-549): six air handlers under its ceilings, one in each
+  greenhouse (two in the tropical one) holding it at 75% humidity and one over the living room
+  holding the home's own air at 50%, every coil's water back to the tanks; until then its air
+  reached 100% in about 25 days and mildew and gray mold took the garden. The air machines'
+  controller lands each air on its setpoint over a slice (BUG-567). Measured in
+  docs/design/ship-life-support.md section 11.
 - **The underside** (2026-12-19): a 55 m hangar under each pair of facing homes, round the ring
   (`gen_rules.ron`'s `stack.hangar_m`), 13 m tall (still a proposal), and between the hangars
   19 m strips under the homes' backs for their lifts, pods and freight lanes.

@@ -30,12 +30,14 @@ use humanity_systems::life_support::{self, LifeSupportData};
 ///
 /// Since 2026-12-18 the households measured here (home.ron, home_solo.ron) stand in the frozen
 /// two-storey homestead they were made for (test_homes.rs), which was the shipped homestead until
-/// the generated ship's one-storey home took its place.
+/// the generated ship's one-storey home took its place. Since 2026-12-19 (BUG-549) the shipped
+/// one-person homestead's household (`CELL_HOUSEHOLD`) is measured too, in the home it is laid out
+/// in (`home_ship`), its home pod's rows (the scrubber, the makers) with the surface's.
 fn shipped_home(file: &str) -> (DataStore, hecs::World) {
     let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));
     let data_dir = root.join("data");
     let home = humanity_systems::grow_machines::load_home(&data_dir.join("machines").join(file)).expect("home parses");
-    let ship = humanity_ship::test_homes::two_storey_ship();
+    let (ship, home_m3) = home_ship(file, &data_dir);
     // The machines below stand where the world puts them (`placements` over the ship's zones:
     // the home zone's rows measured from the design's trunk since minimum-home rung 1), which is
     // in the rooms' frame because the home stands on p1, at the origin.
@@ -49,7 +51,8 @@ fn shipped_home(file: &str) -> (DataStore, hecs::World) {
     let room_types = humanity_ship::room_types::RoomTypeRegistry::load(&data_dir);
     let rooms = room_types.room_bounds(&ship.generate_meshes().room_info);
     let model = humanity_systems::grow_machines::GrowFoodModel::load(&data_dir).expect("grow model");
-    let all: Vec<_> = home.all_instances().into_iter().filter(|i| i.zone == "home").collect();
+    let household = |z: &str| z == "home" || z == humanity_ship::ship_structure::HOME_POD_ZONE_ID;
+    let all: Vec<_> = home.all_instances().into_iter().filter(|i| household(&i.zone)).collect();
     let mut plots = Vec::new();
     let mut areas = HashMap::new();
     let mut sow: Vec<(String, String, u32)> = Vec::new();
@@ -87,12 +90,9 @@ fn shipped_home(file: &str) -> (DataStore, hecs::World) {
     for inst in &all {
         crate::engine::home_spawn::spawn_home_machine_entity(&mut world, inst, &home.catalog[&inst.machine], &power, &water, at.get(&inst.id).copied(), None);
     }
-    // As big as the home whose rooms these are (ship homes increment 4: each home its own air):
-    // the two-storey homestead since 2026-12-18 (the shipped design until then, never this
-    // checkout's own home, which a Save can change). Seen that day with the shipped one-storey
-    // cell home's 348 m3 here under the two-storey rooms: "home.ron: home 0.5761957870443185".
-    let shipped = humanity_ship::test_homes::two_storey_homestead();
-    let home_m3 = humanity_ship::ship_space::home_air_volume_m3(&shipped.body);
+    // As big as the home whose rooms these are (ship homes increment 4: each home its own air,
+    // `home_ship`). Seen 2026-12-18 with the shipped one-storey cell home's 348 m3 here under the
+    // two-storey rooms: "home.ron: home 0.5761957870443185".
     crate::engine::home_spawn::spawn_home_air_space(&mut world, crate::engine::home_spawn::home_metabolic_kcal(&home), home_m3);
     for (area, plant, slot) in sow {
         world.spawn((crop(&data, &plant, &area, slot, 0.0),));
@@ -100,10 +100,36 @@ fn shipped_home(file: &str) -> (DataStore, hecs::World) {
     (data, world)
 }
 
+/// The shipped one-person homestead's household (data/homes/starts.ron's default start, since
+/// 2026-12-18).
+const CELL_HOUSEHOLD: &str = "home_cell.ron";
+
+/// The home `file`'s household is laid out in, and that home's own air, m3. The one-person
+/// homestead's (`CELL_HOUSEHOLD`) on p1 of the generated world ship (`ShipStructure::load_ship_file`),
+/// the homestead design built in (the shipped one, never this checkout's own home, which a Save
+/// can change), its air the volume the game gives it (`own_home_air_m3`); the acre's two households
+/// in the frozen two-storey homestead (test_homes.rs). Both stand at the ship's origin (p1's corner
+/// is `home_at`, (0, 0, 0), in data/ship/drums.ron), which `shipped_home` checks.
+fn home_ship(file: &str, data_dir: &std::path::Path) -> (humanity_ship::ship_structure::ShipStructure, f32) {
+    use humanity_ship::ship_structure::{HomeDesign, ShipStructure};
+    if file == CELL_HOUSEHOLD {
+        let design = HomeDesign::built_in(humanity_ship::ring_plots::PLOT_KIND).expect("the homestead design is built in");
+        let ship = ShipStructure::load_ship_file(data_dir).expect("the world ship loads").assemble(design, "p1").expect("the homestead stands on p1");
+        let m3 = crate::engine::home_spawn::own_home_air_m3(data_dir, Some(&ship));
+        (ship, m3)
+    } else {
+        let shipped = humanity_ship::test_homes::two_storey_homestead();
+        (humanity_ship::test_homes::two_storey_ship(), humanity_ship::ship_space::home_air_volume_m3(&shipped.body))
+    }
+}
+
 /// What a shipped home's air settles to over a day, with day and night.
 #[derive(Debug, Default)]
 struct HomeDay {
     greenhouse_rh: f64,
+    /// Every grow room's own air (the fruiting tents left out), its humidity averaged over the
+    /// day, by room id (BUG-549, 2026-12-19: the one-person homestead has four greenhouses).
+    rooms_rh: std::collections::BTreeMap<String, f64>,
     home_rh: f64,
     tents_rh: (f64, f64),
     co2_ppm: (f64, f64),
@@ -191,6 +217,9 @@ fn settle_home_with(file: &str, tweak: impl Fn(&mut LifeSupportData), tweak_worl
         let n = per_day as f64;
         day.greenhouse_rh += m.rooms.get("room-greenhouse").map_or(0.0, |a: &RoomAir| d.rh_of(a.vapour_g_m3, d.room_temp_c)) / n;
         day.home_rh += d.rh_of(m.home_air.vapour_g_m3, map.home_temp_c) / n;
+        for (id, a) in m.rooms.iter().filter(|(id, _)| !id.starts_with("tent:")) {
+            *day.rooms_rh.entry(id.clone()).or_default() += d.rh_of(a.vapour_g_m3, humidity::room_temp_at(&d, a.warmed_k)).min(1.0) / n;
+        }
         for (id, a) in &m.rooms {
             if id.starts_with("tent:") {
                 let rh = d.rh_of(a.vapour_g_m3, d.room_temp_c);
@@ -373,6 +402,52 @@ fn the_shipped_homes_hold_their_air_and_return_their_water() {
             estimated.demand
         );
     }
+}
+
+/// THE ONE-PERSON HOMESTEAD HOLDS EVERY AIR AND HANDS ITS WATER BACK (BUG-549, 2026-12-19): the
+/// shipped household (data/machines/home_cell.ron) at full planting over a day and a night, in the
+/// home it is laid out in on the generated ship. Each of its four greenhouses keeps its own air (a
+/// room holding a grow machine does) and is held at the 75% a grow room is kept at by its air
+/// handlers; the home's own air, which the greenhouses' air leaks into and the person breathes
+/// into, at the 50% its own handler holds (data/life_support.ron); no water condenses on a wall;
+/// and the coils hand back, to within 1%, every litre put in the air. The air handlers' catalog
+/// average (what the power meter charges one for a day until it has run one) is what the day
+/// measured, as the acre's households' are held (`the_shipped_homes_hold_their_air_and_return_their_water`).
+/// The household's own breath is not in it yet: the home's air takes it from the Food loop's
+/// `food_demand_kcal`, and this household has no loops yet (BUG-568).
+///
+/// Measured 2026-12-19: every greenhouse at 75.0%, the home's own air at 50.0%, 362.0 L handed
+/// back of 362.0 L put in the air, the six handlers 589 W together (at the day's end the tropical
+/// pair at 37% of their airflow, the warm glass's at 12%, the cool and temperate ones' at 7%). Seen red that day
+/// with no air handler placed (home_cell.ron as it shipped): "pod-p1:room_1's air averaged 92% over
+/// the day, over the 75% a grow room is held at; every grow room [("pod-p1:room_1", 92.0),
+/// ("room-cool", 100.0), ("room-temperate", 100.0), ("room-tropical", 100.0),
+/// ("room-warm", 100.0)]" (the pod's workshop, which the mushroom rack's tent makes a grow room,
+/// breathes the home's air, at 100% too); and with eight placed but the controller flat out over a
+/// whole slice as it was (BUG-567): "288.79086991399527 L returned of 362.00800220668214 L put in
+/// the air", the tropical pair running full and off by turns.
+#[test]
+fn the_cell_home_holds_every_air_and_returns_its_water() {
+    let ld = life();
+    let day = settle_home(CELL_HOUSEHOLD, |_| {});
+    let rooms = format!("{:?}", day.rooms_rh.iter().map(|(id, rh)| (id.as_str(), (rh * 100.0).round())).collect::<Vec<_>>());
+    assert!(day.rooms_rh.len() >= 4, "the four greenhouses keep their own air: {rooms}");
+    for (id, rh) in &day.rooms_rh {
+        assert!(*rh <= ld.grow_room_setpoint_rh + 0.02, "{id}'s air averaged {:.0}% over the day, over the {:.0}% a grow room is held at; every grow room {rooms}", rh * 100.0, ld.grow_room_setpoint_rh * 100.0);
+    }
+    assert!(day.home_rh <= ld.home_setpoint_rh + 0.02, "the home's own air averaged {:.0}% over the day, over its {:.0}%; every grow room {rooms}", day.home_rh * 100.0, ld.home_setpoint_rh * 100.0);
+    assert!(day.surface_l < 0.01, "{} L condensed on walls, lost to the tanks", day.surface_l);
+    let into_air = day.breathed_indoor_l + day.tents_breath_l + day.humidifier_l + day.people_l;
+    assert!((day.returned_l - into_air).abs() < 0.01 * into_air, "{} L returned of {into_air} L put in the air", day.returned_l);
+    let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join("machines");
+    let home = humanity_systems::grow_machines::load_home(&root.join(CELL_HOUSEHOLD)).expect("home_cell.ron parses");
+    let Some(humanity_ship::machines::MachinePower::Consumer { average_watts: Some(avg), .. }) = home.catalog["air_handler"].power else {
+        panic!("home_cell.ron's air handler carries no average_watts")
+    };
+    let (total, units) = day.by_type.get("air_handler").copied().unwrap_or_default();
+    assert!(units > 0, "home_cell.ron places no air handler");
+    let measured = total / units as f64;
+    assert!((measured - f64::from(avg)).abs() <= (0.05 * measured).max(1.0), "home_cell.ron's air handlers average {measured:.1} W a unit over the day, its catalog says {avg}");
 }
 
 /// The same two homes with the home's own air held at 60% (the EPA's

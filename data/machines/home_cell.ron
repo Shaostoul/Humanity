@@ -388,11 +388,13 @@
             dehumidifies_m3_h: 1842.0,
             stats: [(kind: "power", value: "325 W flat out, about 0.19 W per m3/h on its Low speed", status: "ok"), (kind: "water", value: "condensate back to the tanks", status: "ok"), (kind: "air", value: "holds a grow room at 75% humidity, the home's air at 50%", status: "ok")],
             // average_watts: the power meter's estimate for a day until it has run one (then what
-            // it drew, crates/humanity-systems/src/day_energy.rs), about 192 W a unit
-            // over a day at full planting (the five: greenhouse, court, home), measured by
-            // crates/humanity-systems/src/farming/life_support_tests.rs (which holds this figure to the measured
-            // draw) on the rooms the game publishes (2026-10-21; 201.1 W on 2026-09-27).
-            power: Some(Consumer(watts: 325.0, priority: 2, average_watts: Some(192.3))),
+            // it drew, crates/humanity-systems/src/day_energy.rs), about 98 W a unit over a day at
+            // full planting for this home's six (the four greenhouses, the tropical one with two,
+            // and the home's own air), measured 2026-12-19 by
+            // src/engine/crossing_tests/farming_life_support.rs
+            // `the_cell_home_holds_every_air_and_returns_its_water`, which holds this figure to the
+            // measured draw (BUG-549; it was the acre's solo home's 192.3, copied with the rest).
+            power: Some(Consumer(watts: 325.0, priority: 2, average_watts: Some(98.2))),
             ports: [
                 (utility: Electricity, dir: In, label: "fan", watts: 325.0),
                 (utility: Water, dir: Out, label: "condensate"),
@@ -499,6 +501,24 @@
         // inside a day (farming/outlook.rs `WaterSupply::holds` needs a running irrigator; the
         // engine's `a_game_day_passes_with_no_gpu`, seen that day: 4 crops grew 143,470 s of 345,600).
         (id: "irrigation_1", machine: "irrigation_system", room: "room-warm", offset: (-3.65, 0.0, 2.9), rotation: 0.0, zone: "home"),
+        // THE AIR HANDLERS (BUG-549, 2026-12-19), hung under the ceiling, each holding the air it stands
+        // in (docs/design/ship-life-support.md): each greenhouse keeps its own air (a room holding a
+        // grow machine does) and is held at 75% humidity by one, the tropical towers' by two (they
+        // breathe out 236 L a day, which one handler takes at 74% of its airflow just sown, too
+        // little room for a grown canopy); the home's own air, which the greenhouses' air leaks
+        // into, at 50% by the one over the living room. Every coil's water runs back to the tanks.
+        // The counts are what the cell home's balance test measures at full planting
+        // (src/engine/crossing_tests/farming_life_support.rs
+        // `the_cell_home_holds_every_air_and_returns_its_water`). Until then this home placed none:
+        // its air reached 100% humidity in 25 days and mildew and gray mold took the garden. Each
+        // hangs on the house's storey with its 242 mm cabinet's top under the ceiling: 2.5 m in the
+        // house (its ceiling 2.75 m), 2.7 m in the glass (lidded at 5 m), as the acre's homes hang them.
+        (id: "air_handler_home", machine: "air_handler", room: "room-living", offset: (0.85, 2.5, -2.5), rotation: 0.0, zone: "home"),
+        (id: "air_handler_cool", machine: "air_handler", room: "room-cool", offset: (-5.65, 2.7, -1.5), rotation: 0.0, zone: "home"),
+        (id: "air_handler_warm", machine: "air_handler", room: "room-warm", offset: (-3.15, 2.7, 9.0), rotation: 0.0, zone: "home"),
+        (id: "air_handler_temperate", machine: "air_handler", room: "room-temperate", offset: (-13.4, 2.7, 3.5), rotation: 0.0, zone: "home"),
+        (id: "air_handler_tropical_1", machine: "air_handler", room: "room-tropical", offset: (-13.65, 2.7, 10.0), rotation: 0.0, zone: "home"),
+        (id: "air_handler_tropical_2", machine: "air_handler", room: "room-tropical", offset: (-13.65, 2.7, 13.0), rotation: 0.0, zone: "home"),
         // A seat in the sun.
         (id: "seat_1", machine: "chair", room: "room-grass", offset: (-24.65, 0.0, -2.5), rotation: 0.0, zone: "home"),
         (id: "side_table_1", machine: "side_table", room: "room-grass", offset: (-24.65, 0.0, -1.3), rotation: 0.0, zone: "home"),

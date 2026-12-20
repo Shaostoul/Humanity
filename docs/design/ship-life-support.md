@@ -12,14 +12,15 @@ its air and water real closed loops around the garden.
 8's "fleet ledger (not built)" now says which half was built on 2026-10-04. How the machines load
 and run: [home-machines.md](home-machines.md).
 
-**Checked against the code 2026-12-19 (BUG-549):** the shipped homes' balance test is
-`the_shipped_homes_hold_their_air_and_return_their_water` in
-`src/engine/crossing_tests/farming_life_support.rs` (it left the systems crate's tests to build the
-home the way the engine does), and it measures the acre's two households, home.ron and
-home_solo.ron, in the frozen two-storey ship. The home that ships, the one-person homestead
-(`data/machines/home_cell.ron`), places no air handler and no exhaust fan yet, so its own air rises
-from 42% humidity to 100% in about 25 days (`the_shipped_home_holds_its_own_air_at_its_setpoint` in
-`src/engine/frame_sim_tests.rs`, ignored until the cell's air handlers go in).
+**Checked against the code 2026-12-19 (BUG-549, BUG-567):** the shipped homes' balance tests are
+in `src/engine/crossing_tests/farming_life_support.rs` (they left the systems crate's tests to build
+the home the way the engine does): `the_shipped_homes_hold_their_air_and_return_their_water`
+measures the acre's two households, home.ron and home_solo.ron, in the frozen two-storey ship, and
+`the_cell_home_holds_every_air_and_returns_its_water` the home that ships, the one-person homestead
+(`data/machines/home_cell.ron`), on p1 of the generated world ship. Until that day the cell home
+placed no air handler, so its own air rose from 42% humidity to 100% in about 25 days; it now
+places six (section 11). The air machines' controller lands each air on its setpoint over a slice
+(section 2, the air handler).
 
 Where things live:
 
@@ -31,7 +32,7 @@ Where things live:
 | The crops' gas exchange and the irrigation's kept water | `crates/humanity-systems/src/farming/mod.rs` (the crop loop) |
 | The boundary test and the modes | `crates/humanity-systems/src/farming/life_support_tests.rs` |
 | The shipped homes' balance, built as the engine builds a home | `src/engine/crossing_tests/farming_life_support.rs` |
-| The machines | `air_handler` and `air_recycler` (now the CO2 scrubber) in `data/machines/home.ron` and `home_solo.ron`; the one-person homestead (`home_cell.ron`) places the scrubber and no air handler yet (BUG-549) |
+| The machines | `air_handler` and `air_recycler` (now the CO2 scrubber) in `data/machines/home.ron`, `home_solo.ron` and the one-person homestead's `home_cell.ron` (its six air handlers since 2026-12-19, BUG-549) |
 | The mushrooms' air (2026-09-27): what stale air costs them, what each fungus breathes, the CO2 fans' controller | `data/garden/humidity.ron` (STALE AIR, THE FUNGI'S BREATH, THE CO2 FANS); `tent_co2_fan` and `room_co2_fan` in both home files |
 | What the power meter charges a day (2026-09-27; measured since 2026-10-22) | `MachineHome::day_draw` in `crates/humanity-ship/src/machines.rs`: what each machine drew over its last game day (`crates/humanity-ship/src/machines/day_energy.rs`), else its data's estimate (`MachineDef::average_load_watts`, `average_watts` on the air machines in both home files) |
 | What it credits a day, and the backstop apart (2026-09-27) | `MachineDef::average_supply_watts` and `backstop_watts` in `crates/humanity-ship/src/machines.rs`; the solar panel's `average_watts`, the wind turbine's day-average `watts` and the generator in both home files (section 7) |
@@ -773,3 +774,41 @@ flat out and the tents at 68 to 82% humidity, under the oyster's 85%. The solo h
 450 ran 429 to 451 with 1.94 kg taken up (was 430 to 452 and 1.92), its tents at 90%. The two
 homes' Water and Air loops (data/machines/home.ron, home_solo.ron) carry these figures with their
 source.
+
+## 11. 2026-12-19: the one-person homestead's air (BUG-549, BUG-567)
+
+The home that ships since 2026-12-18 is the one-person homestead on a cell of the generated ship
+(`data/machines/home_cell.ron`), and until 2026-12-19 it placed no air handler: nothing took water
+out of its air, which rose from 42% humidity to 100% in about 25 days, and mildew and gray mold
+held the survival soak's lettuce at half speed (BUG-549). Each of its four greenhouses holds a
+grow machine, so each keeps its own air (section 9), and the pod's workshop, which the mushroom
+rack's tent makes a grow room, breathes the home's. Now it hangs six air handlers under its
+ceilings: one in each greenhouse, two in the tropical one (its sixteen towers breathe out 236 L a
+day, which one handler takes at 74% of its airflow just sown, too little room for a grown canopy),
+and one over the living room for the home's own air.
+
+`the_cell_home_holds_every_air_and_returns_its_water` measures it as section 10 measures the
+acre's homes: the household's machines (the surface's and the pod's) on p1 of the world ship, every
+bed and tower sown, a day to settle and a day measured.
+
+| | One-person homestead |
+|---|---|
+| The home's own air | 7,640 m3 (`own_home_air_m3`), 11 rooms counted for the leak, 0.22 kg a day leaked overboard |
+| Grow rooms, m3: humidity held | warm 720, temperate 262.5, cool 245, tropical 245: each 75.0%; the pod's workshop 147: 50.5% |
+| The home's own air | 50.0% |
+| Breathed into the air, L a day | 362.0: the tropical towers 236.0, the warm beds 64.9, the cool and temperate beds 30.0 each, the mushroom tent 1.2 |
+| Returned by the coils | 362.0 L a day of the 362.0 put in the air (at the day's end the tropical pair handing back 226.9 L a day, the warm one 38.1, the cool 20.8, the temperate 20.2, the home's the rest); none condensed on a wall |
+| Drawn by the irrigation / kept by the crops | 381.8 / 19.9 L a day |
+| Air handlers | 589 W together over the day, 98.2 W a unit (`average_watts` in home_cell.ron); at the day's end the tropical pair at 37% of their airflow, the warm one at 12%, the cool and temperate at 7% |
+| Home air CO2 over the day | 302 to 354 ppm; the crops took up 1.33 kg, the tent breathed out 0.59; the scrubber idle |
+
+The household's own breath is not in these figures: the home's air takes it from the household's
+Food loop (`food_demand_kcal`, section 2), and home_cell.ron has no loops yet (BUG-568).
+
+**The controller (BUG-567).** The tropical greenhouse first showed what the acre's larger
+greenhouses never had: a handler strong for its room (two, 15 changes of its air an hour through
+the coil) run flat out for a whole 0.12 h slice dried it from 82% to 57%, and the next slice,
+below the hold band, idled while it climbed back to 82%, by turns every slice. The coils' litres,
+set from the share at a slice's end, read 288.8 L a day of the 362 put in the air. The pull
+machines now run, above the setpoint, at the one share that lands the slice on it, as the CO2 fans
+have since section 7 (`life_support::pull_share`, `a_pull_machine_lands_its_air_on_the_setpoint_and_holds_it`).

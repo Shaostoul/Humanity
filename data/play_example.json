@@ -318,6 +318,12 @@
           "kind": "furniture",
           "category": "",
           "count": 1
+        },
+        {
+          "label": "Air handler (condensing coil)",
+          "kind": "machine",
+          "category": "Life support",
+          "count": 1
         }
       ]
     },
@@ -390,6 +396,12 @@
           "kind": "machine",
           "category": "Water",
           "count": 1
+        },
+        {
+          "label": "Air handler (condensing coil)",
+          "kind": "machine",
+          "category": "Life support",
+          "count": 1
         }
       ]
     },
@@ -402,6 +414,42 @@
           "kind": "machine",
           "category": "Food",
           "count": 1
+        }
+      ]
+    },
+    {
+      "zone": "home",
+      "room": "Cool greenhouse",
+      "things": [
+        {
+          "label": "Air handler (condensing coil)",
+          "kind": "machine",
+          "category": "Life support",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "zone": "home",
+      "room": "Temperate greenhouse",
+      "things": [
+        {
+          "label": "Air handler (condensing coil)",
+          "kind": "machine",
+          "category": "Life support",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "zone": "home",
+      "room": "Tropical greenhouse",
+      "things": [
+        {
+          "label": "Air handler (condensing coil)",
+          "kind": "machine",
+          "category": "Life support",
+          "count": 2
         }
       ]
     },
