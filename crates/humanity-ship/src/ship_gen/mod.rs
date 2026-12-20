@@ -120,6 +120,9 @@ pub enum Head {
     None,
     /// The colony locomotive: everything that does not spin, on decks in a cylinder this wide.
     Locomotive { diameter_m: f64, parking: Parking },
+    /// A still disc of clear water at each end of the rings, a skirt from each over its end ring and
+    /// a collar over each gap between two rings (master plan 3.22.5; the rules' `discs`).
+    EndDiscs,
 }
 
 /// One ORDER: a size of ship, as `data/ship/orders/<id>.ron` writes it (each file's header says what
@@ -325,6 +328,40 @@ pub struct AirRules {
     pub slices: u32,
 }
 
+/// The end discs, their skirts and the collars (master plan 3.22.5; gen_rules.ron's header).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DiscRules {
+    pub gap_m: f64,
+    pub past_floor_m: f64,
+    pub water_m: f64,
+    pub frame_share: f64,
+    pub frame_material: String,
+    pub skirt_m: f64,
+    pub collar_m: f64,
+    pub collar_past_floor_m: f64,
+}
+
+impl DiscRules {
+    /// The discs' water, tonnes a square metre, at the shield's density (`loads`).
+    pub fn water_t_m2(&self, loads: &Loads) -> f64 {
+        if loads.shield_water_m > 0.0 {
+            self.water_m * loads.shield_t_m2 / loads.shield_water_m
+        } else {
+            0.0
+        }
+    }
+
+    /// Each disc's frame plate: as thick as its share of the water's mass in `frame` (0 when the
+    /// material is not in the rules' list).
+    pub fn frame_m(&self, loads: &Loads, frame: Option<&HullMaterial>) -> f64 {
+        match frame {
+            Some(m) if m.density_kg_m3 > 0.0 => self.frame_share * self.water_t_m2(loads) * 1e3 / m.density_kg_m3,
+            _ => 0.0,
+        }
+    }
+}
+
 /// The locomotive's decks.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -358,6 +395,7 @@ pub struct GenRules {
     pub underside_lane_m: f64,
     pub power: PowerRules,
     pub air: AirRules,
+    pub discs: DiscRules,
     pub locomotive: LocomotiveRules,
 }
 

@@ -185,6 +185,9 @@ fn figure_lines(plan: &ShipPlan, data: &GenData) -> (Vec<String>, Vec<String>) {
         }
     }
     lines.push(tf("ship_gen.lineup.figures.mass", &[("floor", &commas(f.mass.floor_and_soil_t)), ("shield", &commas(f.mass.shield_t))]));
+    if f.mass.discs_water_t + f.mass.discs_frame_t > 0.0 {
+        lines.push(tf("ship_gen.lineup.figures.discs", &[("water", &commas(f.mass.discs_water_t)), ("frame", &commas(f.mass.discs_frame_t))]));
+    }
     lines.push(tf("ship_gen.lineup.figures.air", &[("t", &commas(f.air_t_per_person))]));
     lines.push(tf("ship_gen.lineup.figures.power", &[("all_on", &commas(f.power.near_star_all_on_mw)), ("average", &commas(f.power.near_star_average_mw))]));
     lines.push(tf("ship_gen.lineup.figures.radiators", &[("area", &format!("{:.1}", f.radiator_m2 / 1e6))]));
@@ -669,6 +672,22 @@ fn order_panel(ctx: &egui::Context, theme: &Theme, lineup: &mut LineupState, mat
                 if widgets::Button::secondary(t(word)).active(edit.order.shield == shield).hint(hint).show(ui, theme) {
                     edit.order.shield = shield;
                 }
+            }
+        });
+        // What leads the rings: nothing, a locomotive, or a still disc at each end (master plan
+        // 3.19.3 and 3.22.5). A locomotive chosen here starts at 800 m across, parked aboard; its
+        // file's line takes any other size.
+        ui.horizontal(|ui| {
+            ui.label(t("ship_gen.lineup.head"));
+            let is_loco = matches!(edit.order.head, Head::Locomotive { .. });
+            if widgets::Button::secondary(t("ship_gen.lineup.head_none")).active(edit.order.head == Head::None).hint("ship_gen.lineup.head_none_hint").show(ui, theme) {
+                edit.order.head = Head::None;
+            }
+            if widgets::Button::secondary(t("ship_gen.lineup.head_locomotive")).active(is_loco).hint("ship_gen.lineup.head_locomotive_hint").show(ui, theme) && !is_loco {
+                edit.order.head = Head::Locomotive { diameter_m: 800.0, parking: Parking::InLocomotive };
+            }
+            if widgets::Button::secondary(t("ship_gen.lineup.head_end_discs")).active(edit.order.head == Head::EndDiscs).hint("ship_gen.lineup.head_end_discs_hint").show(ui, theme) {
+                edit.order.head = Head::EndDiscs;
             }
         });
         ui.horizontal(|ui| {

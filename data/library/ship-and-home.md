@@ -180,7 +180,8 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   radius in metres), `rings_per_car`, `cars`, `shape` (a `Drum` with flat end caps, or a `Band`
   with a ribbed glass roof), `gravity_g`, `shield` (the water riding each ring, a still shell, or
   `Bare`: no water on the rings, which the steel ship has),
-  `hull_material` and `head` (a locomotive at the front, or none). `sector_car.ron` explains every
+  `hull_material` and `head` (a locomotive at the front, `EndDiscs`: a still disc of water closing
+  each end, which the steel ship has, or none). `sector_car.ron` explains every
   field. A new file is a new size: it joins Compare ships and the row in the world by itself.
 - **`data/ship/gen_rules.ron`**: the rules every order is built by: the cell grid of the floor and
   its path widths (`grid`), the `shared_cells`, the `hull_materials`, the ribs and stringers and
@@ -389,6 +390,14 @@ on the Maps page's **Compare ships** view. Its sections:
 - `hull_materials`: what a hull can be made of, each with the stress it is allowed to take
   (`working_mpa`) and its weight (`density_kg_m3`). An order picks one by its `id`.
 - `structure`: the steel that holds the ship together, the glass roof's included (below).
+- `discs`: the end discs of a ship whose order says `head: EndDiscs`. `gap_m` (30 m) is how far
+  each disc stands off its ring's end; `past_floor_m` (55 m) is how far the disc's rim reaches past
+  the rings' floor; `water_m` (10 m) is how deep the clear water is in the discs, their skirts and
+  the collars (0 takes the water away, and the discs' frames with it); `frame_share` (0.15) is each
+  disc's steel frame as a share of its water's weight, in `frame_material` (one of the
+  `hull_materials`); `skirt_m` (120 m) is how far each disc's skirt of water reaches back over its
+  end ring; `collar_m` (120 m) is how wide the collar of water over each gap between two rings is;
+  `collar_past_floor_m` (45 m) is how far out from the floor the skirts and collars sit.
 - `hubs`, `loads`, `rail`, `power`, `air` and `locomotive`: the still hub at the middle, the weights
   the hull carries, the rail lines along the big rings, the power and heat, the air, and the engine
   car at the front. Their comments say what each number is.

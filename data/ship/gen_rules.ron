@@ -205,6 +205,36 @@
         slices: 2000,
     ),
 
+    // THE END DISCS (master plan 3.22.5 and 1.14; the fleet research's material-rings.js, its CAPS):
+    // an order whose head is EndDiscs is closed by a still disc at each end of its rings, clear water
+    // over its whole face, its rim this far past the rings' floor; a skirt of water reaching back
+    // from each disc over its end ring; and a collar of water over each gap between two rings. Bare
+    // rings (master plan question 31) are shielded by their own floors; the discs, skirts and
+    // collars close the lines of sight the floors leave open at the ends and between the rings.
+    //   gap_m                from a ring's end to its disc's inner face (train.js's D_GAP)
+    //   past_floor_m         the disc's rim past the rings' floor radius (CAP_PAST)
+    //   water_m              the clear water of the discs, skirts and collars, metres; at the
+    //                        shield's density, 10 m is 10 t a square metre (master plan 1.5). An open
+    //                        question asks whether the discs and collars keep it (the fleet lane):
+    //                        change it here; 0 takes it away, and the frames with it (each is a
+    //                        share of its water)
+    //   frame_share          each disc's frame, steel, as a share of its water's mass (train.js, a
+    //                        judgement), in frame_material, drawn as a plate that heavy
+    //   skirt_m, collar_m    how far each skirt reaches back from its disc, and each collar's width
+    //                        along the axis (3.22.5: 120 m collars; 200 m would cut the dose under a
+    //                        collar from 0.5 to under 0.1 mSv a year for 39 Mt more water each)
+    //   collar_past_floor_m  the skirts' and the collars' inner radius past the floor (COLLAR_PAST)
+    discs: (
+        gap_m: 30.0,
+        past_floor_m: 55.0,
+        water_m: 10.0,
+        frame_share: 0.15,
+        frame_material: "steel_s690ql",
+        skirt_m: 120.0,
+        collar_m: 120.0,
+        collar_past_floor_m: 45.0,
+    ),
+
     // THE LOCOMOTIVE (master plan 3.19.3; colony-locomotive.js): the space program's bow rows
     // (data/ship/space_program.toml, zone "bow") for the module's people, with the program's own
     // circulation and structure allowances on the rows it marks net, on decks this far apart in a

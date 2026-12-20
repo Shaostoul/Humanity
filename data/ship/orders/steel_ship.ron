@@ -16,5 +16,5 @@
     shield: Bare,
     // Master plan 1.13 and 1.14: S690QL at its widest ring, the hull as heavy as what it carries.
     hull_material: "steel_s690ql",
-    head: None,
+    head: EndDiscs,
 )

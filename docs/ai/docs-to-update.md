@@ -27,6 +27,20 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-19, "The steel ship is closed by end discs" (master plan 3.22.5 and 1.14)
+
+- **What changed:** each end of the steel ship is closed by a still disc 4.7 km across, its clear
+  water 10 m deep facing outward and its steel frame behind it, 30 m off the rings; a skirt of water
+  reaches 120 m back from each disc over its end ring, and a 120 m collar of water stands over the
+  gap between the two rings. The rings stay bare. The ship is 5,500 m long. The order says
+  `head: EndDiscs`, the sizes are `discs` in `data/ship/gen_rules.ron`, and the Compare ships form
+  has a "Head" row (none, locomotive, end discs). Updated in the same change:
+  `docs/user/creating/ship-and-home.md` (`head`, `discs`), `docs/design/ship-generator.md` and
+  `docs/FEATURES.md`.
+- **Out of date:** any guide, help page or Library text that says the steel ship's ends are open or
+  that it is 5.4 km long: grep `docs/user/`, `data/help/` and `data/library/` for "steel ship",
+  "end disc" and "5,420".
+
 ### 2026-12-19, "Hangars under the homes" (master plan 1.12)
 
 - **What changed:** under every pair of facing homes, on the deck 18 m below, the ship has a

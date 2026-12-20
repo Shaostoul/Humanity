@@ -18,7 +18,9 @@
 //                  their floors shield the homes and still discs beside them keep the water;
 //                  master plan 1.11, question 31).
 //   hull_material  an id of gen_rules.ron's hull_materials.
-//   head           None, or Locomotive(diameter_m, parking: InLocomotive or InEndCaps).
+//   head           None, Locomotive(diameter_m, parking: InLocomotive or InEndCaps), or EndDiscs (a
+//                  still disc of clear water at each end and a collar over each gap between rings,
+//                  sized by gen_rules.ron's discs: master plan 3.22.5).
 (
     name_key: "ship_gen.orders.sector_car",
     size: Radius(250.0),

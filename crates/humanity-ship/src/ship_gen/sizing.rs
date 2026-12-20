@@ -323,6 +323,10 @@ pub struct MassFigures {
     pub air_t: f64,
     /// A band's roof: its glass, ribs and mullions (none for a drum).
     pub roof_t: f64,
+    /// The end discs' clear water with their skirts' and the collars', and the discs' steel frames
+    /// (master plan 3.22.5; none without end discs).
+    pub discs_water_t: f64,
+    pub discs_frame_t: f64,
 }
 
 /// Power, the whole ship, MW (master plan 3.18.1).
@@ -517,8 +521,24 @@ pub fn figures(order: &Order, rules: &GenRules, bow: &BowProgram, radius_m: f64,
         0.0
     };
 
+    // The end discs (master plan 3.22.5; material-rings.js's caps): clear water over each disc's
+    // whole face and over each skirt and collar, at their inner radius; each disc's frame a share of
+    // its own water.
+    let (discs_water_kg, discs_frame_kg) = if order.head == Head::EndDiscs {
+        let d = &rules.discs;
+        let t = d.water_t_m2(&rules.loads) * 1e3;
+        let disc_r = radius_m + d.past_floor_m;
+        let collar_r = radius_m + d.collar_past_floor_m;
+        let faces = 2.0 * PI * disc_r * disc_r * t;
+        let skirts = 2.0 * 2.0 * PI * collar_r * d.skirt_m * t;
+        let collars = rings.saturating_sub(1) as f64 * 2.0 * PI * collar_r * d.collar_m * t;
+        (faces + skirts + collars, d.frame_share * faces)
+    } else {
+        (0.0, 0.0)
+    };
+
     let locomotive = match order.head {
-        Head::None => None,
+        Head::None | Head::EndDiscs => None,
         Head::Locomotive { diameter_m, parking } => {
             if parking == Parking::InEndCaps && vaults.is_some() {
                 refusals.push(Refusal::NoEndCapsToBerthIn);
@@ -550,6 +570,8 @@ pub fn figures(order: &Order, rules: &GenRules, bow: &BowProgram, radius_m: f64,
             floor_and_soil_t: floor_kg * ring_count / 1e3,
             air_t: air_kg * ring_count / 1e3,
             roof_t: roof_kg * ring_count / 1e3,
+            discs_water_t: discs_water_kg / 1e3,
+            discs_frame_t: discs_frame_kg / 1e3,
         },
         power,
         radiator_m2,

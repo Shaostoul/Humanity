@@ -92,6 +92,12 @@
         (role: "still_shield", material: "water", skin: Some("painted_tank_wall")),
         (role: "still_shield_fore", material: "water", skin: Some("painted_tank_wall")),
         (role: "still_shield_aft", material: "water", skin: Some("painted_tank_wall")),
+        // The end discs' clear water, their skirts and the collars (master plan 3.22.5), and the
+        // discs' steel frames.
+        (role: "disc_water", material: "water", skin: Some("painted_tank_wall")),
+        (role: "skirt", material: "water", skin: Some("painted_tank_wall")),
+        (role: "collar", material: "water", skin: Some("painted_tank_wall")),
+        (role: "disc_frame", material: "steel_panel"),
         // A band's glass roof: two pressure panes of laminated glass, 100 to 180 kg a square metre of
         // roof (master plan 3.21, glass-roof.js); 150 kg at 2,500 kg a cubic metre is 60 mm.
         (role: "roof", material: "glass_laminated", thickness_m: Some(0.06)),

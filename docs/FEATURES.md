@@ -3703,8 +3703,13 @@ ribs and columns sized for it.
 - **The underside** (2026-12-19): a 55 m hangar under each pair of facing homes, round the ring
   (`gen_rules.ron`'s `stack.hangar_m`), 13 m tall (still a proposal), and between the hangars
   19 m strips under the homes' backs for their lifts, pods and freight lanes.
+- **The end discs** (2026-12-19): a still disc of clear water 10 m deep at each end, 4,682 m
+  across and 30 m off the rings, its steel frame behind it, with a skirt of water 120 m back over
+  each end ring and a 120 m collar over the gap between the rings (`head: EndDiscs`; sizes in
+  `gen_rules.ron`'s `discs`). The ship is 5,500 m long and 1.16 Gt. Compare ships gains a "Head"
+  row: none, a locomotive or end discs.
 - **Not yet:** the plot's ground is level (up to 76 cm over the grass at its spine edge on this
-  ring), and the end discs and the collar are a later rung.
+  ring).
 - Code: crates/humanity-ship/src/ship_gen/ (`Shield::Bare`, `sizing::ring_length`), crates/humanity-ship/src/ring_plots.rs
 - Design: docs/design/ship-generator.md, docs/design/home-grid.md, docs/design/mothership-master-plan.md 1.11 to 1.14
 

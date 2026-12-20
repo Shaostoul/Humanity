@@ -115,6 +115,19 @@ walls, 30.5 m long. They are 13 m tall, `stack.underside_m`, which is still home
 7's proposal, not a decision. Not yet: walls between a hangar and its strips, and crossings under
 the cross paths.
 
+**The end discs** (master plan 3.22.5 and 1.14, 2026-12-19; the order's `head: EndDiscs`): a
+still disc closes each end of the steel ship, 30 m off its rings, its rim 55 m past their floor
+(4,682 m across). Each is its clear water, 10 m deep and its own part (`disc_water`, outward), and
+its steel frame behind it (`disc_frame`, 15% of the water's weight: 0.19 m of S690QL drawn as a
+plate). A skirt of water reaches 120 m back from each disc over its end ring, and a 120 m collar of
+water stands over the 80 m gap between the two rings, both 45 to 55 m past the floor. The rings
+stay bare. The ship is then 5,500 m long, the discs, skirts and collar 449 Mt and the whole ship
+1.16 Gt (1.14: 0.45 and 1.14 Gt; its rings 0.70 Gt to the generator's 0.71, which counts the band's
+end walls in the hull, and the air). Every size is a value in
+`gen_rules.ron`'s `discs`; `water_m` is the open question of whether the discs and collar keep
+their water (0 takes it away, and the frames with it). The Compare ships form's "Head" row picks
+none, a locomotive or end discs.
+
 **The five orders to begin with** (derived by the sizing scripts; the 100,000 and 1,000,000 sizes
 by `colony-any-size.js`, which steps the radius by 5 m). Their figures were worked for the
 21 x 34 m cell and rings 1.2 radii long; the tests hold the generator to them on that cell. On
