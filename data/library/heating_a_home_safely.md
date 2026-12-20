@@ -660,8 +660,8 @@ carbon monoxide this guide is about.
   (`crates/humanity-core/src/ecs/components.rs`); holding them there costs you nothing. The
   home's electric water heater draws power for the hot water its fixtures
   use, but it warms no room (`data/machines/home.ron`).
-- **A space heater you build warms the air it stands in.** The Crafting
-  page's Build Heater recipe makes an "Electric space heater" (two steel
+- **A space heater you build warms the air it stands in.** The Avatar
+  page's Crafting section's Build Heater recipe makes an "Electric space heater" (two steel
   ingots, three wire and a copper ingot at a workbench, Engineering level
   2; `data/recipes.csv`). Placed in a room of your home with the
   Construction editor (in Normal play it takes the heater from your
@@ -699,7 +699,7 @@ carbon monoxide this guide is about.
   rest and the Home page meters it, and under Realistic a heater left
   running in a big room drains the batteries (Settings > Gameplay, Ship
   life support).
-- **A heat pump gives more heat than it draws.** The Crafting page's
+- **A heat pump gives more heat than it draws.** The Avatar page's Crafting section's
   Build Heat Pump recipe makes a "Heat Pump" (seven steel ingots, five
   copper ingots, six aluminium ingots, six wire, two circuit boards, six
   plastic sheets and a rubber sheet at a workbench, Engineering level 4;
@@ -828,7 +828,7 @@ carbon monoxide this guide is about.
   one of the two things NOAA's record names in the carbon monoxide deaths
   after the 2006 storm.
 - **A campfire warms you outdoors.** On a planet's ground you can build a
-  campfire (the Campfire ability, or the Crafting page's structures list),
+  campfire (the Campfire ability, or the Crafting section's structures list),
   and while it burns your body feels its heat: standing 1.5 m from it on a
   clear, calm 0 C night, your surroundings feel like about 16 C instead of
   minus 11, and at 20 m it makes no difference. It cannot be built aboard

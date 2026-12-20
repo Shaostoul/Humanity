@@ -509,7 +509,7 @@ The game does not model invasive species.
 **Two settings change this.** The game starts in the Normal play mode
 (Settings > Gameplay > Play mode), where hoeing needs a hoe in your pack
 and wears it, and mulch comes out of your pack. In Creative, or in Dev if
-you choose it, materials are free while the Inventory page's Creative
+you choose it, materials are free while the Avatar page's Creative
 mode switch is on, so hoeing needs no hoe and mulch costs nothing from
 your pack. And "Start every session from the default home" (Settings >
 Gameplay) is off by default, so your garden, its weeds and its seed bank

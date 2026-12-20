@@ -476,8 +476,8 @@ The game has soap, lye, animal fat, and a recipe that joins them.
 - **Play mode.** The game starts in the Normal play mode (Settings >
   Gameplay > Play mode), where Make Soap Bar uses up its fat, lye and
   water, so soap is something you spend. In Creative, or in Dev if you
-  choose it, crafting uses up no materials while the Inventory page's
-  Creative mode switch is on. In every mode the Crafting page asks for
+  choose it, crafting uses up no materials while the Avatar page's
+  Creative mode switch is on. In every mode the Avatar page's Crafting section asks for
   the fat, lye and water to be in your backpack or the home's storage
   (or the water in the home's tanks) and for a Chemistry Set to be where
   you are, and the recipe needs Chemistry level 2. In Dev, while the
@@ -649,7 +649,7 @@ read through a page reader that returns the page's own text.
 - The Play mode setting and what it frees (`PlayMode` and
   `play_mode_allows` in `src/config.rs`); the crafting checks and the
   stocking of every recipe input (`crates/humanity-systems/src/crafting/mod.rs`); the
-  Crafting page's own checks (`src/gui/pages/crafting.rs`); the "Stock
+  Crafting section's own checks (`src/gui/pages/crafting.rs`); the "Stock
   all materials" and "Every skill to Master" buttons and the "Cheats on"
   switch on the Cheats page (`src/gui/pages/cheats.rs`; `cheats_enabled`
   in `data/gui/theme.ron`).

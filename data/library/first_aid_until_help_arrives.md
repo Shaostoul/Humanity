@@ -812,8 +812,8 @@ spot, and little else of what this guide is about.
   applied by nothing.
 - **Medical items put health back, treat wounds, or say why not.** The
   item list includes a Bandage, a Medkit, a Splint, Antiseptic,
-  Painkillers and a Defibrillator (`data/items.csv`), and the Crafting
-  page has recipes that make some of them (`data/recipes.csv`). In the
+  Painkillers and a Defibrillator (`data/items.csv`), and the Avatar
+  page's Crafting section has recipes that make some of them (`data/recipes.csv`). In the
   Inventory each one has a Use button. A Bandage puts back 5 health, a
   Medkit 30 and an Advanced Medkit 50, up to full; each stops Bleeding and
   cleans and covers your wounds, and so does Antiseptic. Antibiotics end
@@ -1111,7 +1111,7 @@ where each piece lives now.*
   (The old medical catalogue, `data/medical.ron` (removed), and its never-run
   system were deleted on 12 October 2026.) The medical items in
   `data/items.csv`, the medical recipes in `data/recipes.csv`, the
-  Inventory's Use button (`src/gui/pages/inventory.rs`), and what each
+  the Avatar page's Use button (`src/gui/pages/inventory.rs`), and what each
   item does when used, the health it restores, the conditions it ends
   and what it says when it cannot help, in `data/medical/treatments.ron`,
   applied by `crates/humanity-systems/src/treatment.rs`. Skill experience from crafting:

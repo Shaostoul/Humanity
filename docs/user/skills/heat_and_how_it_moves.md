@@ -465,7 +465,7 @@ wood stove puts into the air it stands in aboard.
   normal, so harm waits until the real balance would have you below about
   27 C or above about 43 C, and then comes at half the rate for each
   degree you read past 32 C or 40 C (the setting's own hint explains it
-  the same way). Realistic is the real balance. In either, the Inventory page always shows your core
+  the same way). Realistic is the real balance. In either, the Avatar page always shows your core
   temperature, the HUD shows it once it leaves the normal range, and the
   game gives you the conditions Shivering, Hypothermia (below 35 C,
   which slows you), Heat Exhaustion (above 39 C, which also slows you)

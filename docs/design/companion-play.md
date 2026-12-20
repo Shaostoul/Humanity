@@ -82,7 +82,7 @@ His answer, 2026-11-27: "Let's go ahead plan it."
 | Host a node | `src/gui/pages/host_node.rs`: the relay in this app's own process on its own thread; Who can connect (this computer, or devices on my network); a Public address; Tailscale (`ON_TAILNET`); the owner's door on 127.0.0.1 for this app's key alone (`src/relay/audience.rs`) | Single player as your own server, mostly built |
 | Your identity on the phone | Settings > Account, under Identity: a QR another device scans to bring this identity onto it (`src/gui/pages/settings.rs`) | The phone signs in as you |
 | Your own mailbox, sealed | `src/net/self_mail.rs`, key cards ([key-cards.md](key-cards.md)) | A way for notices to reach your phone without opening your PC (question 5) |
-| The Play hub | `src/gui/pages/avatar.rs`: a card per game page with its `hub_summary` ([top-menu-and-game-pages.md](top-menu-and-game-pages.md) section 7) | Where the panel's card goes |
+| The Avatar page | `src/gui/pages/avatar.rs`: Your home's band in its Your home column, drawn by `your_home::section` (a click opens Your home at that part; [top-menu-and-game-pages.md](top-menu-and-game-pages.md) sections 9 and 10; the Play hub's cards and their `hub_summary` went on 2026-12-19) | Where the panel's card goes |
 | The home's widgets | `src/gui/pages/home_loops.rs`, `herd.rs` (`animal_care::HerdRow`), `household.rs` on the Homes page | Reused, not rebuilt |
 
 **What a server holds today, and how often it speaks.** The relay is the authority for: who owns
@@ -421,8 +421,8 @@ Native first (CLAUDE.md, Rust-first canonical UI). One page, `src/gui/pages/your
   for its glossary card.
 - **Play on a phone:** the world card keeps its notice that the 3D world needs a desktop for now,
   and the Your home card comes first, so tending is one tap from Play.
-- **On the desktop:** the same page, a card on the Play hub (with its `hub_summary`), its widgets
-  across the whole width ("The dashboard", section 11).
+- **On the desktop:** the same page, its band on the Avatar page (`your_home::section`, since 2026-12-19; a
+  card on the Play hub before), its widgets across the whole width ("The dashboard", section 11).
 - **In the world:** the same page can be a wall screen's content (`page:your_home`,
   [in-world-screens.md](in-world-screens.md)), for instance at the bedroom command center, if the
   operator wants it there.

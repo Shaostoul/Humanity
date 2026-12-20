@@ -1,7 +1,7 @@
 # Adding an Item to HumanityOS
 
 **Checked against the code 2026-12-11 (hot reload):** `items.csv`, `recipes.csv`, `equipment.csv`
-and `trade_goods.ron` are read again a moment after you save them, and the Inventory page's item
+and `trade_goods.ron` are read again a moment after you save them, and the Avatar page's item
 card now reads the same item list as the rest of the game; the trading post's list and eating still
 wait for a restart.
 
@@ -44,8 +44,8 @@ Not every column does something yet. This is what the game reads today:
 | Column | What it does in the game |
 |---|---|
 | `id` | The item's internal name. Every other file names your item by this. |
-| `name` | What players see in the pack, the Crafting page and everywhere else. |
-| `category` | Shown as a coloured badge on the item's card in the Inventory page. Nothing else uses it. |
+| `name` | What players see in the pack, the Avatar page's Crafting section and everywhere else. |
+| `category` | Shown as a coloured badge on the item's card on the Avatar page. Nothing else uses it. |
 | `subcategory` | Shown on the item's card. Nothing else uses it. |
 | `base_material` | Shown on the card as "Material". Nothing checks it. |
 | `weight_kg` | The mass of one, in kilograms. Counts against what you can carry. |
@@ -115,7 +115,7 @@ The trading post (in your homestead, and aboard the ship) sells everything liste
 2. Save, then **close the game fully and start it again**. The game reads `trade_goods.ron` again
    as soon as you save it, but the trading post builds the list it shows only once per run.
 3. Walk up to the trading post, press E for its card, press **Trade**, and buy your walking stick.
-4. Press I to open the Inventory page. Your stick is in your pack; select it to see its card with
+4. Press I to open the Avatar page. Your stick is in your pack; select it to see its card with
    the category, weight, material and description you wrote.
 
 ### Craft it
@@ -134,7 +134,7 @@ new character who starts there. A character you already have keeps what they hav
 
 Each of these is a separate file that names your item by its id.
 
-- **Wear it or hold it: `data/equipment.csv`.** Without a row here, the Inventory page refuses to
+- **Wear it or hold it: `data/equipment.csv`.** Without a row here, the Avatar page refuses to
   equip an item ("That item has no wearable stats"). The columns are `id`, `slot` (one of the ids in
   `data/inventory/equipment_slots.json`: `head`, `chest`, `legs`, `feet`, `hands`, `grip_r` for the
   main hand, `grip_l`, `back`), `clo` (how warm a garment is; the file's comments give real values),
@@ -157,7 +157,7 @@ Each of these is a separate file that names your item by its id.
 `trade_goods.ron` are among the game's lists, which it reads again about a third of a second after
 you save one, with no restart. A message at the corner of the screen says "Data files read again:
 items.csv." Your item's name, weight and card change at once, in your pack too, and a recipe that
-makes it appears on the Crafting page.
+makes it appears in the Avatar page's Crafting section.
 
 Two things still wait for a restart:
 
@@ -219,6 +219,6 @@ trust the header in `items.csv` and this guide.
 For the curious: the game reads `items.csv` through `ItemRegistry::from_csv` in
 `crates/humanity-systems/src/inventory/mod.rs`, called from `load_data_registries` in
 `src/engine/registries.rs` at start and again after each save of one of the game's lists
-(`src/engine/registry_reload.rs`). The Inventory page's card shows the same item list, the copy the
+(`src/engine/registry_reload.rs`). The Avatar page's card shows the same item list, the copy the
 last read made (`GuiState.prefs.item_registry`). The rule that anything there can be more than one of
 lives in a data file is in [infinite-of-x.md](/library#infinite-of-x).

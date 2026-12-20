@@ -467,7 +467,7 @@ A free blue plastic drum, with a faded label.
 The game has a little of this, mostly in what crafting leaves behind.
 
 - **Taking a piece down gives everything back.** While holding a piece
-  to place from the Crafting page, the Swing tool key (F by default)
+  to place from the Avatar page's Crafting section, the Swing tool key (F by default)
   takes down the finished piece you are looking at and returns every
   material to your pack, and what does not fit there to storage, with a
   message saying so. A campfire is the one exception: it gives back its
@@ -503,8 +503,8 @@ The game has a little of this, mostly in what crafting leaves behind.
   Gameplay > Play mode), where crafting uses up what goes into it, so
   byproducts matter as stock. In Creative, or in Dev if you choose it,
   crafting does not use up what goes into it unless you turn off the
-  Creative mode switch on the Inventory page. Building a piece from the
-  Crafting page uses up its materials in every mode: from your pack
+  Creative mode switch on the Avatar page. Building a piece from the
+  Avatar page's Crafting section uses up its materials in every mode: from your pack
   first, then the home's storage, on board the ship, and from your pack
   alone on a planet.
 - **Starting from the default home.** Settings > Gameplay > "Start every

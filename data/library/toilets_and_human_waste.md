@@ -681,13 +681,13 @@ keeping the waste contained, and washing hands.
 The game turns human waste into fertiliser at the press of a button, and
 skips everything in between.
 
-- **Your waste is a reading, not a bucket.** On the Inventory page your
+- **Your waste is a reading, not a bucket.** On the Avatar page your
   Waste reading rises slowly while you live, filling in about three days
   of game time, and each solid meal adds to it. Above 75 you get the
   Unsanitary effect, which slows you a little. The HUD shows the reading
   when it passes half full (`crates/humanity-systems/src/food.rs`,
   `data/status_effects.csv`, `src/gui/pages/hud.rs`).
-- **One button empties it.** The Inventory page's Compost and draw off
+- **One button empties it.** The Avatar page's Compost and draw off
   urine button turns every 25 points of Waste into one bag of Fertilizer
   at once and empties the reading. That is the same Fertilizer the home's
   Composter makes from plant material, and the garden uses it the same

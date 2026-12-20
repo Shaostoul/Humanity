@@ -559,8 +559,8 @@ The game has clay, a kiln, and a handful of things fired in it.
   Gameplay > Play mode), where a firing uses up the clay and fuel its
   recipe calls for, so clay is something you collect and spend. In
   Creative, or in Dev if you choose it, crafting uses up no materials
-  while the Inventory page's Creative mode switch is on. In every mode
-  the Crafting page asks for the materials to be in your backpack or the
+  while the Avatar page's Creative mode switch is on. In every mode
+  the Avatar page's Crafting section asks for the materials to be in your backpack or the
   home's storage and for a kiln to be where you are before it lets you
   press Craft, and a recipe that needs a skill level still needs it. In
   Dev, while the Cheats page's "Cheats on" switch is on (as it is by
@@ -691,7 +691,7 @@ place. Web pages and documents were read on 4 October 2026.
 - The Play mode setting and what it frees (`PlayMode` and
   `play_mode_allows` in `src/config.rs`); the crafting checks that
   skip materials, station and tools in Creative and Dev
-  (`crates/humanity-systems/src/crafting/mod.rs`); the Crafting page's own checks on
+  (`crates/humanity-systems/src/crafting/mod.rs`); the Crafting section's own checks on
   materials, tools, station and skill (`src/gui/pages/crafting.rs`); the
   "Stock all materials" and "Every skill to Master" buttons and the
   "Cheats on" switch on the Cheats page (`src/gui/pages/cheats.rs`;

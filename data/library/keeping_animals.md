@@ -644,8 +644,8 @@ lets you collect from them.
 - **Play mode.** The game starts in the Normal play mode (Settings >
   Gameplay > Play mode), where cooking uses up the milk it calls for. In
   Creative, or in Dev if you choose it, materials are free while the
-  Creative mode switch on the Inventory page is on, which it is unless
-  you turn it off, so cooking uses up no milk, though the Crafting page
+  Creative mode switch on the Avatar page is on, which it is unless
+  you turn it off, so cooking uses up no milk, though the Avatar page's Crafting section
   still wants it on hand. Collecting, spoiling and the risk of raw milk
   work the same in every mode.
 - **Starting from the default home.** Settings > Gameplay > "Start every
@@ -912,7 +912,7 @@ where each piece lives now.*
 - The game clock and its default Realistic speed (`DEFAULT_TIME_SPEED` in
   `crates/humanity-systems/src/time.rs`); the Play mode setting and free materials
   (`PlayMode` and `play_mode_allows` in `src/config.rs`; the Creative
-  mode switch on the Inventory page, `src/gui/pages/inventory.rs`); the
+  mode switch on the Avatar page, `src/gui/pages/inventory.rs`); the
   "Start every session from the default home" setting (`src/config.rs`,
   `src/save_load.rs`).
 - [How Animals Work](/library#how-animals-work), [Animal Health and

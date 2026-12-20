@@ -539,7 +539,7 @@ nothing carries a disease to you.
   (`data/status_effects.csv`) has rows for plague, parasites, infection
   and flu, but nothing in the game applies them yet. The one illness you
   can catch is food poisoning, from spoiled or some raw foods.
-- **Your waste is the one sanitation mechanic.** On the Inventory page,
+- **Your waste is the one sanitation mechanic.** On the Avatar page,
   the Waste reading rises slowly while you live, filling in about three
   days of game time, and each solid meal adds to it. Above 75 you get the
   Unsanitary effect, which makes you 5 percent slower. The "Compost and

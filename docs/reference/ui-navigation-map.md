@@ -6,7 +6,9 @@
 water and air on 2026-12-18, so it is no page now), Trade's merge into Market (2026-11-27),
 the website's phone bar and `/menu` (2026-12-01) and the Apps rename; its web tree named Platform
 and Tools, and its OPEN items named `GuiPage::Cosmos`, `Trade` and `Recovery`, none of which exist.
-**Again 2026-12-19:** Ship status is gone from `data/gui/navigation.json` and `src/gui/dispatch.rs`;
+**Again 2026-12-20:** Play's block and the website's rows follow `navigation.json`: Play opens the
+Avatar page (the Inventory, Crafting, Quests and Characters pages folded into it), at `/avatar` on the
+website. **Again 2026-12-19:** Ship status is gone from `data/gui/navigation.json` and `src/gui/dispatch.rs`;
 the tree below never listed it, and its Your home line no longer says "read only" (the machines'
 controls have been on the page since 2026-11-29).
 
@@ -64,13 +66,12 @@ HumanityOS (native top menu, from data/gui/navigation.json)
 |   |- Notes | Calendar | Calculator | Music | Websites
 |- Library        -> Library page
 |   |- How-to            -> How-to page
-|- Play           -> Play page, the game's hub (Enter the world is on it; a press on Play never
-|   |                 goes into the world, since 2026-11-11)
+|- Play           -> Avatar page: you in the game (2026-12-20; the Play page from 2026-12-19). The
+|   |                 world you go into, your characters and Enter the world across the top, then
+|   |                 You, Your home, Quests and the fleet, and Crafting; the Inventory, Crafting,
+|   |                 Quests and Characters pages folded into it on 2026-12-19. A press on Play
+|   |                 never goes into the world (since 2026-11-11)
 |   |- Your home         -> Your home page (with the ship's power, water and air, and the machines' controls)
-|   |- Characters        -> the character picker in the world (page `none`, section `picker`)
-|   |- Quests            -> Quests page
-|   |- Inventory         -> Inventory page (its Crafting column is the recipe book, the Crafting
-|   |                      page until 2026-12-19)
 |   |  (planned, `new`, not drawn: Worlds, Servers)
 |- Dev            -> Dev page
 |   |- Bugs              -> Bug report page
@@ -85,7 +86,7 @@ HumanityOS (native top menu, from data/gui/navigation.json)
 |- [Aa]           display-mode cycle (icons / text / both)
 
 Outside the rows (each with its reason in the file's `outside`):
-|- the world (page `none`): Enter the world on Play's hub, or Enter in the Characters picker
+|- the world (page `none`): Enter the world on the Avatar page, or Enter in the character picker
 |- the title screen (page `title`): shown at launch
 |- Servers you run (Relay Control page): from the chat's sidebar
 |- Menu (Menu page): the top bar's Menu button; every page in one list, Help and How buttons show last
@@ -102,12 +103,12 @@ desktop's two rows), in coloured groups:
 ```
 united-humanity.us (web, wider than 768 px)
 |
-|- [Download (/download) | Apps]          (Play's entry says "Download" on the website)
+|- [Play (/avatar) | Apps]                (the website's Avatar page is a read-only example; its banner's button is the download)
 |- [Humanity]
 |- [Chat]
 |- [Watch | Files]
 |- [Profile | Home (/home) | Stuff]       (the Life category says "Home" in this row)
-|- [Onboarding | Tasks | Inventory | Crafting | Maps]   (Onboarding where the desktop has Quests)
+|- [Onboarding | Tasks | Maps]            (Onboarding where the desktop's Quests were)
 |- [Dev]
 |- [Library | How-to]
 |- [Settings]
@@ -122,8 +123,8 @@ in this bar: on the website it lives in the chat page's own header.
 
 **The menu file's website addresses**, by category (an item without one is desktop-only or not
 built): Humanity `/humanity` (`/mission`, `/people`, `/governance`, `/laws`, `/rules`, `/donate`,
-`/roadmap`, `/devlog`; all on the desktop too since 2026-12-17, People since 2026-12-19); Play `/download`
-(`/inventory`, with the recipe book as its Crafting tab since 2026-12-19); Chat `/chat` (`/watch`, `/orgs`); Life `/home` (`/profile`, `/tasks`,
+`/roadmap`, `/devlog`; all on the desktop too since 2026-12-17, People since 2026-12-19); Play `/avatar` (`/inventory` until 2026-12-19, `/play` until 2026-12-20, each gone with no redirect;
+Your home, Worlds and Servers have no website address yet); Chat `/chat` (`/watch`, `/orgs`); Life `/home` (`/profile`, `/tasks`,
 `/maps`); Stuff `/stuff` (`/files`, `/wallet`, `/market`); Apps `/apps` (`/notes`, `/calendar`,
 `/calculator`, `/music`, `/websites`); Library `/library` (`/how-to`); Dev `/dev` (`/bugs`,
 `/dev#claude`, and the website-only `/ops` and `/widgets`); Cheats none (desktop only: `/menu` lists

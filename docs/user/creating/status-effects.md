@@ -43,7 +43,7 @@ id,name,type,duration_s,stackable,max_stacks,tick_interval_s,stat_modifier,damag
 | Column | What it means | Does the game act on it today? |
 |---|---|---|
 | `id` | The effect's internal name. The game starts effects by this id. | Yes |
-| `name` | What players see: on the Inventory page's Effects line, and as the "Cause:" on the death screen when an effect's damage was what killed you | Yes |
+| `name` | What players see: on the Avatar page's Effects line, and as the "Cause:" on the death screen when an effect's damage was what killed you | Yes |
 | `type` | `buff`, `debuff`, `condition`, `environmental`, `disease`, `wound` or `poison`. A `disease` or a `wound` counts **game** time (so sleeping or a faster game clock moves it along); the rest count real seconds. | Yes, that difference |
 | `duration_s` | How long it lasts, in seconds. `0` means "as long as its cause lasts" (Hungry lasts while you are hungry). | Yes |
 | `stackable` | `true` or `false`. | Read, not acted on: no effect stacks yet, and getting one again restarts its timer |
@@ -88,7 +88,7 @@ it starts. Well Nourished starts when you eat until you are well fed.
 4. **Save** (Ctrl+S). No restart is needed: the running game reads the file again about a third of
    a second later, and a message at the corner of the screen says "Data files read again:
    status_effects.csv."
-5. **Eat a proper meal**, until your Satiation is high. Press I: the Inventory page's **Effects:**
+5. **Eat a proper meal**, until your Satiation is high. Press I: the Avatar page's **Effects:**
    line now shows Well Fed and Well Nourished with their time left, and you walk a quarter faster
    instead of a tenth.
 
@@ -141,7 +141,7 @@ effect of type `disease` or `wound` does to the body, but what *starts* an illne
    you save it, but what eating a meal of each grade does is read once, when the game starts.
 4. **Cook a dish by hand** and eat it. How cooking works (the method, the heat, the time, and when a
    dish is "done") is in [the cooking design](../../design/cooking.md). The Effects line on the
-   Inventory page shows **Hearty** with twenty minutes on it.
+   Avatar page shows **Hearty** with twenty minutes on it.
 
 ## When your change shows up
 

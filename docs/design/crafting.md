@@ -199,7 +199,7 @@ two machines sharing an input cannot both spend it.
 Each machine's state is decided once per tick as an `auto_lines::AutoLine` (working with a
 percentage, starting, waiting for a named input, resting at its keep target, pad full, inventory
 full, no home, unknown recipe, switched off), published under `auto_lines::LINES_KEY` for the Your
-home page, with the English line made from it in `auto_craft_status` for the Inventory page's factory
+home page, with the English line made from it in `auto_craft_status` for the Avatar page's factory
 lines. What a person sets on a machine (its recipe, keep target and switch) goes through
 `home_actions` and is saved as `machine_settings` ([companion-play.md](companion-play.md)). What a
 machine's vessel holds is kept across restarts by `machine_levels.rs`, so the refinery's drum is
@@ -300,7 +300,7 @@ fails the economy checks ([game-economy.md](game-economy.md) section 5).
   stock button); `stock_piles` (the `home_stock` mirror before the tick, taking what was spent and
   filing what was made after it); `save_load` (the save and the time away).
 - **Pages:** Inventory's Crafting column (`src/gui/pages/crafting.rs` `draw_column`, with `cooking_panel.rs` and
-  `preserving_panel.rs`), the Inventory page's factory lines, the Your home page.
+  `preserving_panel.rs`), the Avatar page's factory lines (drawn by `src/gui/pages/inventory.rs`), the Your home page.
 - **Dev tooling:** the Cheats page's "Stock all materials" (Dev mode with the cheats switch on; on Crafting until 2026-12-11) puts a full
   stack of every recipe input in the backpack; the dev IPC's `{"stock":"1"}` does the same
   (`src/engine/ipc.rs:1438`).

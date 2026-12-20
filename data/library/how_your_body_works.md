@@ -623,7 +623,7 @@ The game gives your character a simple body that runs on real-world
 timescales, and leaves out nearly everything that can go wrong inside one.
 
 - **Health and the vitals.** You have Health out of 100, and on the
-  Inventory page six more readings: Satiation (how fed you are), Hydration,
+  Avatar page six more readings: Satiation (how fed you are), Hydration,
   Energy, Oxygen, Waste and Body temp. Settings > Gameplay > "Survival bars
   on the HUD" decides how many show under the health bar. The default,
   "When low", shows food, water and energy once they fall below half,

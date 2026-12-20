@@ -500,7 +500,7 @@ slope debris have been added.
   `data/geology.ron`, listing rock types (granite, basalt and others in
   the three families of this guide), ore veins and soil types, but in
   the current build nothing reads it during play.
-- **Mining happens in space.** The Mining section of the Inventory page
+- **Mining happens in space.** The Mining section of the Avatar page
   sends a drone to one of three test asteroids (a metallic, a stony and
   a carbon-rich one) placed for the mining loop during development. It
   brings back ores such as iron, nickel, copper and graphite, and every

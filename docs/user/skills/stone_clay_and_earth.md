@@ -517,7 +517,7 @@ them.
   and Purified Water; and a kiln is built from 12 Stone Bricks and 4 Raw
   Clay, once your Shelter Building skill reaches level 3
   (`data/recipes.csv`).
-- **What you can build.** From the Crafting page, a Stone Foundation
+- **What you can build.** From the Avatar page's Crafting section, a Stone Foundation
   takes 12 Stone Bricks and a Stone Wall 10 (`data/blueprints/basic.ron`).
 
 **Two settings change this.**
@@ -526,10 +526,10 @@ them.
   Gameplay > Play mode), where a craft uses up its materials, so Stone
   Bricks and Cement cost the stone, clay and sand you collected. In
   Creative, or in Dev if you choose it, a craft uses up no materials and
-  wears no tools while the Inventory page's Creative mode switch is on,
-  though the Crafting page still wants them on hand before it lets you
+  wears no tools while the Avatar page's Creative mode switch is on,
+  though the Avatar page's Crafting section still wants them on hand before it lets you
   press Craft. In every mode, building a wall or a foundation from the
-  Crafting page takes its bricks from your pack or the home's storage.
+  Avatar page's Crafting section takes its bricks from your pack or the home's storage.
 - **Starting from the default home.** Settings > Gameplay > "Start every
   session from the default home" is off by default, so what you
   collected is kept between launches. With the setting on, only your
