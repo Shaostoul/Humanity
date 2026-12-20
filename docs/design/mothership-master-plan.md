@@ -104,7 +104,7 @@ the entire homestead and start fresh to make sure we get all the weird artifacts
   cars between two still discs, and the discs are the spaceships: they build the rings, pull the
   train, and hold the docks, the still homes, the main hub and the jump. Nothing on the train
   carries a water shield, rings, discs or collars (decided 2026-12-19, 1.11 and 1.16): every roof is
-  clear glass, a floor is its own shield, and each home sits out solar storms in a refuge on the deck
+  clear glass, a floor is its own shield, and each home sits out solar storms in a refuge on the underside
   below its floor. The discs stay, dry, for their other jobs; each ring is sealed by its own edge
   walls, so a disc can undock and fly off while its rings keep their air and their people. Since
   2026-12-20 a train has one disc, the stern's, holding it all, so the bow end stays open on the
@@ -156,7 +156,7 @@ recommendation stands.
 | 1. How big is the ship? | "How do we end up measuring the total size of the ship? Do we need to plot the size for each home, hangar, engineering bay, industrial zone, reactor room, bridge, storage areas, transportation like railways and elevetors, etc?" | Answered with a space program (3.12): yes, every KIND of space gets its area per person or per unit, and the ship's size follows from the population. The population to write down is still his (question 1 stays open). |
 | 2. Cylinder or hyperboloid? | "I believe this is the best route." | **Decided: Drum 1 (then called Sector 1) is a plain cylinder**, 250 m x 2 km. The hyperboloid stays a candidate for the ship's outer form or a later sector. |
 | 3. Where the drum's light comes from | On the sunline: "I look forward to seeing it." | **The sunline is the drum's light**: the spine's light strip on the ship's day cycle (3.2, 3.13). Piped sunlight or lamps follows where the fleet is, still open as game-setting-and-intro.md question 2. |
-| 4. One deck or many for homes? | "We'll start with one. We might change depending on how the game develops. One floor is easier. However we still want to allow multiple stories so that we can get multiple floors working, just not multiple homesteads stacked vertically. I wouldn't mind apartments and other tight packed arrangements being multiple stories. That way we could have like an atrium with trees and a common gathering area." | **Decided: one deck, the drum floor.** One homestead per plot, never stacked; a home may have storeys of its own (the homestead's upper floor); apartments and other tight-packed homes may be multi-storey buildings around an atrium with trees and a common gathering area. The apartment block template is data (3.6). |
+| 4. One level or many for homes? | "We'll start with one. We might change depending on how the game develops. One floor is easier. However we still want to allow multiple stories so that we can get multiple floors working, just not multiple homesteads stacked vertically. I wouldn't mind apartments and other tight packed arrangements being multiple stories. That way we could have like an atrium with trees and a common gathering area." | **Decided: one level, the drum floor (topside).** One homestead per plot, never stacked; a home may have storeys of its own (the homestead's upper floor); apartments and other tight-packed homes may be multi-storey buildings around an atrium with trees and a common gathering area. The apartment block template is data (3.6). |
 | The garden | "Our goal is a minimalist survival garden that provides all the nutrients it possibly can." | **The garden's goal** (3.10). The garden is designed separately by the homestead engineer (`docs/design/survival-garden.md`, in progress). He did not speak to wiping his own planting, so question 6 stays open. |
 | 7. The old walls in the Commons | "Let's try it." | **Decided**: the eight-material showroom ring moves to an exhibit room of its own in N1's commons; the 15-wall room block is retired (6.1, 6.2). |
 | 8. Ore nodes aboard? | "Correct. Resources come from distant asteroids we send the drones to collect." And: "We can allow players to pilot drones and add a drone mining game for mining but, I don't know how we should do it. Maybe a cargo capacity and fuel limit." | **Decided: no wild nodes aboard**; ore comes from distant asteroids by drone. The drone mining game, automated by default with an optional piloted mode, limited by propellant and hold, is designed in [drone-mining.md](drone-mining.md). |
@@ -249,7 +249,7 @@ Verbatim, each to one of the coordinator's questions:
 The operator, to the twelve decisions at the end of [the sizes research](../reference/research/2026-11-13-mothership-sizes/README.md), with the coordinator's recommendations (shield: 5 mSv a year): "I'm happy with your recommendations for all 12 things. Let's go with those." So:
 
 1. **Housing:** all five tiers (barracks, dormitory, co-housing cluster, row house, homestead) as home kinds, barracks also as General Services, and one showcase sector per style on the tram line (1.4).
-2. **Homestead plot:** 34 x 55 m per household (a Fibonacci rectangle: its squares 34, 21, 13, 8, 5, 3, 2, 1, 1 are the garden, the workshop and vehicle bay, and the home's rooms, the coordinator's draft C of 2026-11-12), plus a 21 x 34 m one-person homestead. *Since 2026-12-19* (1.12): the 34 x 55 m plot is every home's, with a 55 x 55 m hangar on the deck below. **Redirected the next day (2026-11-13):** "What if we instead go the route of figuring out which rooms we actually need. Like they're unique enough to justify their own room. Like the kitchen or bedroom." So the homes are designed from a ROOM PROGRAM (each room justified by a function needing walls of its own, sized from the standards in the sizes research), laid out on the decided plots; Fibonacci stays only where it genuinely fits, not as a rule the rooms obey: [the home room program](home-room-program.md), phase 1 proposed 2026-11-13 with two drafts and seven questions.
+2. **Homestead plot:** 34 x 55 m per household (a Fibonacci rectangle: its squares 34, 21, 13, 8, 5, 3, 2, 1, 1 are the garden, the workshop and vehicle bay, and the home's rooms, the coordinator's draft C of 2026-11-12), plus a 21 x 34 m one-person homestead. *Since 2026-12-19* (1.12): the 34 x 55 m plot is every home's, with a 55 x 55 m hangar on the underside. **Redirected the next day (2026-11-13):** "What if we instead go the route of figuring out which rooms we actually need. Like they're unique enough to justify their own room. Like the kitchen or bedroom." So the homes are designed from a ROOM PROGRAM (each room justified by a function needing walls of its own, sized from the standards in the sizes research), laid out on the decided plots; Fibonacci stays only where it genuinely fits, not as a rule the rooms obey: [the home room program](home-room-program.md), phase 1 proposed 2026-11-13 with two drafts and seven questions.
 3. **Transport classes:** S shuttle (19 seats), M ferry (72), C freighter (C-130J size), H heavy lift (one 100-tonne-plus vehicle a bay); Starship-sized craft later.
 4. **Bays:** one S per 2,000 people, one M per 5,000, one C and one H per 10,000, at least one of each; four mooring masts.
 5. **Private craft:** an R44-size four-seater, one for every 20 people. His addition the same day: "We could offer an upgradeable hangar spot for users. Start is a small craft and then upgrading to like 12 and then so forth. That way a player could earn the right to lead a 100 man party on a PvE expedition." So a player's hangar spot grows with what they earn: the four-seater first, then a 12-seat craft, and upward to craft for a 100-person PvE expedition.
@@ -304,11 +304,11 @@ The operator, to the twelve decisions at the end of [the sizes research](../refe
 From his answers on the ship-geometry proposal ([ship-geometry.md](ship-geometry.md), which holds
 the detail):
 
-- **Level 0 is the top side:** "Okay, so let's assume the home level is 0 where the giant pastures
+- **Topside is where people live:** "Okay, so let's assume the home level is 0 where the giant pastures
   and forests are. We should technically allow some multi-story buildings on the top side. Maybe
   homes are only 1-3 stories. Special buildings can be taller, like top side spaceship hangars or
   other logistics stuff." So homes are 1 to 3 storeys, special buildings may be taller, and the
-  industry, storage and water of 1.3 sit at negative levels between the floor and the hull. Its
+  industry, storage and water of 1.3 sit on the underside, between the floor and the hull. Its
   open point, the atrium block's 4 storeys, was set aside with the block on 2026-12-15 (1.7).
 - **Physically accurate, damage included:** "Let's do our best to make everything look physically
   accurate. Obviously we can't put this stuff to the test but, if the simulated design can even
@@ -330,12 +330,12 @@ everything will be line a nice neat grid over the whole surface of the drum of e
 about."
 
 - **The atrium block of 3.6 is set aside**, kept as a later variant, not deleted.
-- **The one-storey house for one person comes first**, each with its own lift down to the level
-  below; claiming a home claims its lift.
-- **The level below is tall and shared**: industry, freight, walkers, craft and goods. home-grid.md
+- **The one-storey house for one person comes first**, each with its own lift down to the
+  underside; claiming a home claims its lift.
+- **The underside is tall and shared**: industry, freight, walkers, craft and goods. home-grid.md
   proposes 13 m clear with the hull moving out to 270 m, and homes on a grid whose cells are each one
   plot, one lift and one column of the deck. Those sizes are proposals.
-  *Since 2026-12-19* (1.12): a home's plot is 34 x 55 m, with a 55 x 55 m hangar on the deck below
+  *Since 2026-12-19* (1.12): a home's plot is 34 x 55 m, with a 55 x 55 m hangar on the underside
   under each pair of facing homes.
 
 ### 1.8 Decided 2026-12-15: every home at full power, heat as the price, parts that work, layers of backup
@@ -457,9 +457,9 @@ His words, after 3.20:
   berth in the still bays for what flies; the ship's own share is never allotted; his thirds live on
   as shares of the fleet's output, a server setting.
 
-### 1.12 Decided 2026-12-19: a 34 x 55 home with a 55 x 55 hangar on the deck below
+### 1.12 Decided 2026-12-19: a 34 x 55 home with a 55 x 55 hangar on the underside
 
-His words, after tables of hangars from 144 m down to 13 m, in the plot or on the deck below:
+His words, after tables of hangars from 144 m down to 13 m, in the plot or on the underside:
 
 > "Let's do on the deck below and the house size 55x55 hangar on the deck below. That's big enough
 > to fit fighter jets like the F22. Unless you think a 89x89 hangar would be better for gameplay."
@@ -470,15 +470,15 @@ Asked which house goes with it, he chose "34 x 55 house (Recommended)".
   household plot, now every home's, and 2.6 times 1.7's 21 x 34 m cell. The 21 x 34 m layout
   (home-grid.md section 3), turned a quarter, fills the plot's 21 m strip; the 34 x 34 m square
   beside it is new room for the garden to grow.
-- **One 55 x 55 m hangar on the deck below each pair of facing homes.** A row pair is 74 m along the
+- **One 55 x 55 m hangar on the underside under each pair of facing homes.** A row pair is 74 m along the
   axis (two plots and a 6 m lane), so the hangar sits under the pair with a 9.5 m strip under each
   home's outer side for its lift, its pod and the freight lanes: 1,512 m2 of hangar a home. Under
   home-grid.md's proposed 13 m underside it takes F-22s (18.9 m long, 13.6 m across the wings,
   5.1 m tall; S, the US Air Force's fact sheet), two or three a home, or a C-130J (29.3 m long,
   40.4 m across, 11.8 m tall; S, the Air Force's and Lockheed Martin's fact sheets), towed.
-- **Why 55 and not 89** (his question): the deck's 13 m height limits the hangar as much as its
+- **Why 55 and not 89** (his question): the underside's 13 m height limits the hangar as much as its
   floor does. A 55 m square already takes a C-130J-sized craft, and anything much bigger needs a
-  taller deck. An 89 m hangar under these homes would be shared by about five homes, the same
+  taller underside. An 89 m hangar under these homes would be shared by about five homes, the same
   1,500 m2 a home as a 55 shared by two. *Proposal:* a few shared halls of 89 and 144 m to a
   neighbourhood for group craft (the 100-person expedition of 1.5 item 5), where the hull stands
   further out, and the largest craft at the discs' still docks (3.22.5).
@@ -535,7 +535,7 @@ His words, after ring D was set beside the widest steel, maraging steel and carb
     to the roof's ties (3.0 kPa, 3.22.14).
   - The homes: 252 plots round the ring (63 blocks of four), 36 row pairs, 17,055 homes a ring and
     34,110 the pair, 2,248 m2 of floor a home, so 1.11's allotment is 2,248 t a home. The 55 x 55 m
-    hangars on the deck below (1.12), where each home also has its storm refuge; no shield water
+    hangars on the underside (1.12), where each home also has its storm refuge; no shield water
     anywhere (1.11, 1.16).
   - The two discs (3.22.5) 4.7 km across, their frames holding no water, and the 80 m between the
     rings open, with no collar (1.16); 5.5 km long in all. (With one disc, decided 2026-12-20 in 1.18:
@@ -625,8 +625,8 @@ His words, after the discs' and collars' water was shown to be 47% of a home's s
   it raises the risk of cancer and cataracts, which the realistic mode counts and a new body clears
   (question 31).
 - **A storm refuge under each floor.** A big solar storm builds over hours, so the crew implant's
-  flare alarm (game-setting-and-intro.md, section 2.4) sends people down to the deck below their
-  home. There the floor overhead is 4.27 t/m2 and the steel ship's hull beneath is 4.65, each more
+  flare alarm (game-setting-and-intro.md, section 2.4) sends people down to the underside below
+  their home. There the floor overhead is 4.27 t/m2 and the steel ship's hull beneath is 4.65, each more
   than twenty times the 0.1 to 0.2 a storm shelter needs (a carbon ring's 0.44 t/m2 hull is twice
   it). On an open floor the storm comes in through the open ends: 17 to 29% of the sphere on the
   steel ship, so a storm like August 1972's, about 1.6 Gy in a space suit, would give about 0.3 to
@@ -644,7 +644,7 @@ His words, after the discs' and collars' water was shown to be 47% of a home's s
   came from a dose model that weighed the train's open ends twice and left out the floor under a
   person (the research's section 12). The figures above are the corrected ones.
 - **What follows, in the generator's lane:** the steel ship's discs drawn as frames with no water, a
-  refuge on each home's deck below, and the comment on `Shield::Bare` in
+  refuge on the underside under each home, and the comment on `Shield::Bare` in
   `crates/humanity-ship/src/ship_gen/mod.rs`, which still says the discs and collars keep the water.
 
 ### 1.17 Decided 2026-12-20: the Captain, his day and year, and shared hangar halls
@@ -664,7 +664,7 @@ His answers to question 36:
 - **His routine is a few day shapes, and the year has events added and removed while the world
   runs,** as data a modder edits and in an admin's editor beside the world clock (that subsection,
   section 7).
-- **A home's craft leaves by a few locks shared along its hangar hall,** in the hangar deck's floor;
+- **A home's craft leaves by a few locks shared along its hangar hall,** in the underside's floor;
   and hangars come in four kinds, one ship or many, on a spinning ring or a still structure: 3.22.16.
 - **One disc a train** is his idea of the same message: 1.18, with question 37.
 
@@ -780,6 +780,60 @@ ship of 1.14 with one disc (1.18). Proposal, apart from the one disc and the ope
 - **The jump field's second pole** is a fitting on the mast, as 1.18 says.
 - **What follows:** the generator draws one disc at the stern and, later, the mast (ship-gen is
   told); the collector beside the bow and its tether are a sunlight rung of their own (3.22.9).
+
+### 1.20 Proposed 2026-12-20: topside and underside, a town centre a ring, the trams and the way to the other ring (open)
+
+The homestead lane's plan for the steel ship's rings, in [home-grid.md](home-grid.md) sections 10
+to 16, answering his words of the same day:
+
+> "We have an aboveground and below ground or top deck below deck, i don't know what the right terms are. Top side is residential, gardens, etc. Bottom side is industrial."
+
+> "We also need to come up with a centralized gathering zone like a mall and town hall."
+
+> "We need to figure out the ramps, walls, ladders, elevators, train rails around the ship. All that stuff."
+
+- **The words, settled the same day by that lane** (home-grid.md, "The words"): **topside** is the
+  ring's floor and everything on it under the band roof; **the deck** is only the 5 m structure
+  under it; the **underside** is the 13 m clear level under the deck, its floor 18 m below topside;
+  the hangar hall is a place on the underside. "Level 0", "the deck below", "the hangar deck",
+  "the level below" and "negative levels" are retired as names of a level, and this plan uses the
+  new words since; his quoted words stay as he said them.
+- **Zoning** (section 10): topside quiet, green and on foot (homes, gardens, parks, commons, and
+  the cells holding the public stairs, the ramps and the air shafts); the underside loud and heavy
+  (home pods, yards, hangars and their halls, freight, the trams, and each ring's air and water
+  plants under the shaft cells and the town centre, 3.18.8's note).
+- **Two tiers of gathering place** (section 11): a neighbourhood commons cell for about every
+  78 homes, about 218 a ring, each within 420 m by the paths of every home it serves, with the
+  mess hall the planning rules ask; and one town centre a ring, at its middle on Main Street. The
+  centre is two blocks facing across the middle street, 142 x 220 m, with the square, the town
+  hall, the ring's hall (1,000 seated), the clinic, the library, the sports hall and a mall of
+  12,000 m2 to let: about 25,200 m2 of floor. General Services folds into the town hall's block.
+  The rings meet only through the still hub, so the ship's council meets in one ring's hall with
+  the other joined by screen.
+- **The trams run under the floor, fast only along the axis** (sections 12.1 and 12.6). Moving
+  round the ring adds to or takes from the floor's speed of about 150 m/s, and a rider's weight
+  with it. So 21 along lines a ring run the ring's length under every third cross path at 12 m/s,
+  10 stops each, and one round line cruises at 7 m/s and never above 10 (a rider within about 10%
+  of their weight), in a 14 m strip of the middle hangar band, whose berths become 41 m along.
+  A stair cell, a public stair and two lifts, stands over each of the 210 stops, and every home
+  is within about 490 m of one.
+- **Between topside and underside** (section 12.3): each home's own lift and spiral stair, the
+  stair cells, helix ramps for carts and small vehicles, escalators from the town square down to
+  the central station, and goods lifts at the town centre and the hub ends.
+- **The underside is an underground building** (section 12.5): sprinklered, with 3-hour fire
+  walls round the ring along the edges of every hangar band and a door through them every 40 m.
+  Roads run only there, along the hangar halls and under the cross paths without a tram
+  (section 12.9).
+- **The way to the other ring** (sections 12.7 and 12.8): an along line to the hub end, a lift up
+  the edge wall's 66 m, a spoke lift 2,220 m up to the still hub, a transfer car matching the
+  other ring's spin, and down the same way. That is about 32 minutes from hub end to hub end and
+  about 70 from far end to far end. The farthest home is about 37 minutes from its own town
+  hall, 22 on average.
+- **Homes are copies now, and every one its own later** (section 13), all of it data.
+- **Open:** home-grid.md section 16's questions are his, each with a recommendation the work
+  follows until he answers; among them one town centre a ring (9), how short the far side's trip
+  must be (12) and no roads topside (13). What the plan asks of the ship generator went to that
+  lane through the orchestrator (home-grid.md section 14).
 
 ## 2. Where the pieces disagree, and how this plan settles them
 
@@ -993,8 +1047,8 @@ farms take 122.2 m2 a person fed (the comfortable garden, 3.10), and 10.8 kW a p
   block), Apartment (37 to 70 m2 in a block around a common house), Townhouse, House,
   Smallholding, Homestead (55 x 89 m, the default start), Farm. Each kind is a row of
   data/homes/starts.ron with its shipped design; Cabin and Homestead are offered today.
-- **One deck for homes, one homestead per plot** (decided 2026-11-06, section 1.1; homes 1 to 3
-  storeys and the drum floor as level 0, decided 2026-12-14, section 1.6): homes stand
+- **One level for homes, one homestead per plot** (decided 2026-11-06, section 1.1; homes 1 to 3
+  storeys and the drum floor as topside, decided 2026-12-14, section 1.6): homes stand
   on the drum floor; homesteads are never stacked one above another; a home may have storeys of
   its own (the homestead's upper floor, 2026-10-20); apartments and other tight-packed homes may
   be multi-storey buildings around an atrium (the block below). Cabin blocks may stack too (the
@@ -1130,6 +1184,11 @@ generator turns into a design file. Proposal throughout:
 | The ship's farms | each sector's farm band (3.15); 122.2 m2 of growing floor for each person they feed, the comfortable garden's own figure (3.12), on one level (decided 2026-11-07) |
 | The Arena and the Armory | greenbelt (the field) and the bow (target ranges): sport by consent (decided 2026-11-03) |
 
+*Since 2026-12-20* (1.20, a proposal): the table above is Drum 1's. On the steel ship each ring
+has a neighbourhood commons, with its mess hall, for about every 78 homes, and one town centre at
+its middle with the clinic, the library, the hall, the sports hall and a mall
+([home-grid.md](home-grid.md) section 11).
+
 ### 3.11 Transit
 
 | Mode | Route | Numbers |
@@ -1144,6 +1203,10 @@ generator turns into a design file. Proposal throughout:
 The resilience rule of docs/game/ship_zoning_transit.md:77-110 stands: every critical place has a
 fast route and a slow one, and no single lift or line failure isolates a district (the stairs in
 each end cap are the slow route).
+
+*Since 2026-12-20* (1.20, a proposal): the table above is Drum 1's. On the steel ship the trams
+run on the underside, 21 along lines a ring and one round line, and the way to the other ring is
+through the still hub ([home-grid.md](home-grid.md) section 12).
 
 ### 3.12 The space program: how the ship's size is measured
 
@@ -1967,9 +2030,18 @@ chemicals and petroleum (B, F37).
 For one ring of 496 homes unless the row says otherwise (derived from the sections above and the
 space program's rows):
 
+*Since 2026-12-20* ([home-grid.md](home-grid.md) section 10.2): this table is for a ring of 496
+homes, the sector ring of 3.17.1. A steel ship ring (1.14) holds 17,055 homes, 34 times as many,
+so its plants grow with it: about 69,000 m2 of water and waste plant and 17,000 m2 of air plant
+(derived), standing on the underside under the shaft cells and the town centre (that page's
+proposal), together less than half the 204,000 m2 under a ring's 109 shaft cells. Its commons,
+clinic, shops and halls are, in 1.20's proposal, the neighbourhood commons and the town centre.
+And no ring carries shield water since 1.11 and 1.16: the Shield row is gone, and the fire water
+comes from tanks.
+
 | Zone | Where | Size | Power |
 |---|---|---|---|
-| Homes | the ring's floor, level 0 | 496 plots of 21 x 34 m | 10.9 MW all-on, 0.5 MW average |
+| Homes | topside, the ring's floor | 496 plots of 21 x 34 m | 10.9 MW all-on, 0.5 MW average |
 | Gardens' lamps | each home's greenhouse | 90,000 m2 of garden | 15.6 MW all-on |
 | The sunline | the ring's axis | a lamp line 300 m long | 12.7 MW all-on in case A (grass and daylight) |
 | Commons, schools, clinic, shops, halls, parks | the 32 shared cells on the floor | about 22,800 m2. The space program's civic rows and parks need about 12,500 | in the services |
@@ -3376,11 +3448,11 @@ single ship, multiship, and fit for the spinning ring and for the static nonrota
 structure (a disc, a still ship, a hub station), and holds one craft or many. What the frame
 changes is the physics:
 
-| | On a spinning ring (the hangar deck under the homes) | On a still structure |
+| | On a spinning ring (the underside, under the homes) | On a still structure |
 |---|---|---|
-| Weight | the ring's 1 g: craft stand on their gear and are towed or taxied; the deck's 13 m sets the tallest craft | none: craft float, held by clamps, and height is free |
+| Weight | the ring's 1 g: craft stand on their gear and are towed or taxied; the underside's 13 m sets the tallest craft | none: craft float, held by clamps, and height is free |
 | Air | inside the hull, at the ring's own air, so craft leave through a lock | may be open to space: craft berth in vacuum, people board through docking tubes, and only a maintenance bay holds air |
-| The way out | down through a lock in the deck's floor, the outer hull: the craft drops out at the rim's speed (151 m/s on the steel ship) as a load leaves a bomb bay | straight out of an open door, at a walking pace |
+| The way out | down through a lock in the underside's floor, the outer hull: the craft drops out at the rim's speed (151 m/s on the steel ship) as a load leaves a bomb bay | straight out of an open door, at a walking pace |
 | Coming back | matching the rim's speed, then climbing up into the lock against the ring's 1 g, as a jet that lands vertically rises into a hangar above it, onto a cradle that takes its weight | matching the structure's own motion and drifting in, as a ship docks at a space station today |
 | What it suits | the homes' own craft, near the people who fly them | big craft, cargo, the yard's haulers, the fleet's visitors |
 
@@ -3390,7 +3462,7 @@ changes is the physics:
 - **Many:** berths along a taxiway, sharing their way out: on a ring, a hall with a few locks; on a
   still structure, an open hall.
 
-**The home hall** (the shared hall decided; the deck as ship-gen built it, `642f281e2`):
+**The home hall** (the shared hall decided; the underside as ship-gen built it, `642f281e2`):
 - Each pair of facing homes keeps its 55 x 55 m hangar (1.12) as its berths, open to the hall that
   runs round the ring under their path. The hall is the taxiway, and a few locks along it are
   every craft's way out.
@@ -3399,7 +3471,7 @@ changes is the physics:
   its 470 or so homes) need about 4 locks at an average hour and about 10 at a busy one, taken as
   three times the average.
 - **A lock keeps its air:** a chamber for the hall's largest craft (the C-130 class of 1.12, about
-  45 x 35 m and the deck's 13 m) holds about 20,000 m3, some 25 t of air at sea-level density, so
+  45 x 35 m and the underside's 13 m) holds about 20,000 m3, some 25 t of air at sea-level density, so
   its air is pumped into tanks and back, never let out, and smaller craft use smaller chambers.
 - **Drones:** a home's drone can then live in its own hangar and leave by the hall's lock, which
   [drone-mining.md](drone-mining.md)'s question 3 (the drone's home, recommended the bow's bay
@@ -3421,7 +3493,7 @@ changes is the physics:
 ```ron
 // data/ship/hangars/home_hall.ron (Proposal): one hangar kind
 (
-    frame: Spinning,                      // Spinning (a ring's hangar deck) or Still (a disc, a still ship, a hub)
+    frame: Spinning,                      // Spinning (a ring's underside) or Still (a disc, a still ship, a hub)
     berths: Many(berth_m: (55.0, 55.0)),  // One or Many; a pair of facing homes' hangar (1.12)
     taxiway_m: 55.0,                      // the hall round the ring under the round path
     way_out: Locks(per_hall: 4, chamber_m: (45.0, 35.0, 13.0), cycle_min: 10),
@@ -3730,7 +3802,7 @@ settled, one marked OPEN keeps its recommendation until he answers.
    watt first. *Since 2026-12-15 this is the biggest number in the ship* (3.18.1): near a star a
    homestead ring averages about 2 kW a person, and between the stars 24 to 112 kW, depending on
    what the lamps light. If jumps are short (3.14), the fleet lives near stars almost all the time.
-4. **One deck or many for homes?** DECIDED 2026-11-06: one deck, the drum floor; one homestead a
+4. **One level or many for homes?** DECIDED 2026-11-06: one level, the drum floor; one homestead a
    plot, never stacked; homes may have their own storeys; apartments stack around an atrium (3.6).
 5. **What do we keep of today's home?** OPEN. *Recommendation:* the homestead design whole (your
    2026-09-19 redesign and the upper floor) as every homestead's template; drop the train
@@ -3936,7 +4008,7 @@ settled, one marked OPEN keeps its recommendation until he answers.
       and collars' water, he answered: "Let's go ahead and get rid of it. Since we got rid of the
       main shields." The steel ship falls to 0.75 Gt and a ten-ring train to 5.0 Gt; a floor near a
       star takes about 85 to 150 mSv a year on the steel ship and 115 to 240 in that train; storms
-      are sat out in a refuge on the deck below each home, and the water's other jobs move into
+      are sat out in a refuge on the underside below each home, and the water's other jobs move into
       tanks. The discs stay, dry, for the locomotive, the still homes and the docks; each ring is
       sealed by its own edge walls, so a disc can undock and fly off and its rings keep their air
       and their people.
@@ -4000,8 +4072,8 @@ settled, one marked OPEN keeps its recommendation until he answers.
     on the website as his day, his whereabouts and his live home.
     - **The Captain's name.** The intro's address calls him only "your Captain"; the plan works with
       any name.
-    - **How a craft leaves the hangar deck** (1.12 set the hangar's size, not its door).
-      *Recommendation:* a few locks in the deck's floor shared along each hangar hall, not one for
+    - **How a craft leaves the underside** (1.12 set the hangar's size, not its door).
+      *Recommendation:* a few locks in the underside's floor shared along each hangar hall, not one for
       every home: fewer holes in the hull, a place where neighbours meet, and the busy hangar feed
       (a hall's 470 or so homes pass its locks about every 90 seconds at a trip a home a day).
     - **The website's example home** becoming the Captain's live home. *Recommendation:* yes, in
