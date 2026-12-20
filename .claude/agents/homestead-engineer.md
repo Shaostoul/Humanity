@@ -16,8 +16,10 @@ residents in one homestead is comparatively easy.
 
 ## What already exists, read it before proposing anything
 
-- `docs/design/homestead-solo-design.md` - the source of truth for the numbers.
-- `docs/design/homestead.md`, `home-design.md`, `homes-as-profiles.md`.
+- `docs/design/minimum-home.md` and `docs/design/home-grid.md` (its section 17 holds the
+  one-person design's numbers and decisions, folded there 2026-12-20) - the source of truth for
+  the numbers.
+- `docs/design/home-grid.md`, `home-and-ship-structure.md`, `homes-as-profiles.md`.
 - `data/home_outline.json` - the ideal closed loop, SEVEN loops (Power, Water, Food,
   Air, Climate, Nutrients and waste, Shelter and workshop), each at TWO tiers: bare
   minimum, and a life of luxury with current technology. Dual units throughout,
