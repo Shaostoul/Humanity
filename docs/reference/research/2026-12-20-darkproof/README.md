@@ -294,6 +294,25 @@ His replies, quoted exactly, to the three ideas as they were put to him:
 
 None of the three is scheduled yet; each needs a design of its own before it is built.
 
+## 6.2 The developer's reply (2026-12-20)
+
+The developer wrote to the operator on 2026-12-20, after he sent them this review's summary. What
+they said, summarised from a private message:
+
+- The review is mostly right. There is no licence yet and choosing one is planned; the builds are
+  test builds, and an App Store submission is waiting on review; their security review did not
+  cover the cryptography, which they say themselves.
+- The apps are written in Kotlin (Android and desktop) and Swift (iPhone), with no Rust.
+- Their wire format is written up in their spec: check-ins, places, the duress PIN, and a sealed
+  message that fits 163 bytes for LoRa. They offered it for us to use, and offered to compare notes
+  on the size problem in section 6 item 2 (a 3,309-byte signature over LoRa).
+
+Their spec carries no licence either, like the rest of their repository. Whether a wire format can
+be implemented from reading an unlicensed spec is a legal question for a dated finding
+([../../findings/README.md](../../findings/README.md)) before anything is built from it; the
+simpler path is asking them to put a licence on the spec itself. Being able to reach DarkProof
+users over the same Meshtastic or MeshCore radios would be worth more than borrowing ideas.
+
 ## What we don't know
 
 - What the @DarkproofApp thread of 2026-12-12 says (x.com disallows fetching), and whether that
