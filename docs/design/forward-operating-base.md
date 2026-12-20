@@ -47,9 +47,10 @@ arc is in 10.5.
   Most tubes are "up to several dozen feet wide"
   ([US National Park Service](https://www.nps.gov/havo/learn/nature/lava-tubes.htm)).
 - **The base's tube** (J): 20 m wide, 15 m high and several kilometres long, at the large end of
-  Earth's tubes. That is a plausible tube on a 1 g world. How wide a natural roof can span falls
-  as gravity rises, so the figure follows the answer to 10.5's question 1 on the planet's size. On
-  a made world a wider tube needs no excuse, but the realistic one comes first.
+  Earth's tubes. That is a plausible tube on a 1 g world. The planet is proposed at 1.5 g
+  (10.5.6), and how wide a natural roof can span falls as gravity rises (J), so 20 m is generous
+  for a natural tube there. On a made world a wider tube needs no excuse, but the realistic one
+  comes first.
 - **The engine already has the shape.** [terrain-detail.md](terrain-detail.md) puts lava tubes
   among the caves built as voxel volumes behind a portal in the heightmap, "exactly how the mining
   loop's asteroids already work, applied planetside". Pieces built in the tube stand in a build
@@ -58,7 +59,10 @@ arc is in 10.5.
 - **The storm and the landing.** His storm "makes seeing anything difficult", and it is what stops
   people landing anywhere. The base's pad on the volcano's flank, by the tube's mouth, is where
   craft land (J): guided down on instruments, which is what makes the descent an ordeal. The
-  descent is also when the client moves to the planet's server (10.5.4).
+  descent is also when the client moves to the planet's server (10.5.4). The climb back is the
+  harder half: at the proposed 4 widths and 1.5 g a low orbit needs 19.4 km/s, beyond any chemical
+  rocket, so only the fleet's high-thrust craft leave from the pad, and a launch track up the
+  volcano's flank is a late goal for the colony (10.5.6).
 
 ## 3. The layout, from the mouth inward
 

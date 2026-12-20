@@ -45,6 +45,40 @@ before ever landing. The planet publicly advertises its own artificiality to
 anyone doing physics homework, which fits "the artificial planet IS the
 fleet's destination mystery" (terrain-detail.md).
 
+### Proposed 2026-12-20: Neptune's width at 1.5 g, a hollow shell (open)
+
+The operator's words of 2026-12-20, in full in
+[game-setting-and-intro.md](game-setting-and-intro.md) 10.5.6: "I meant like 1.5x gravity with
+3-5x size. Since it's manufactured we could have it be kind of hollow. I'm not sure, I want it to
+be unique, not just a standard planet." And: "Larger but, some how lighter. I'm not sure on the
+exact values. What do you think?" The table above stays canon until he settles the values. The
+proposal, worked through in 10.5.6, with 3 and 5 widths beside it there:
+
+| Property | Proposed (4x Earth's width) | Canon (above) | Why |
+|---|---|---|---|
+| Radius | 25,484 km (4.0x Earth) | 12,742 km (2.0x) | his "3-5x size", the middle |
+| Surface gravity | 14.7 m/s2 (1.50 g) | 9.81 m/s2 (1.00 g) | his "1.5x gravity" |
+| Implied mass | 1.43e26 kg (24x Earth) | 4x | g = GM/R^2: 1.5 times 4 squared |
+| Mean density | about 2,070 kg/m3 (0.37x Earth) | 0.50x | 24x mass in 64x volume: his "lighter" |
+| Speed for a low orbit | 19.4 km/s (Earth 7.9) | 11.2 km/s | sqrt(gR) |
+| Escape velocity | 27.4 km/s (2.45x Earth) | 15.8 km/s | sqrt(2GM/R) |
+| Surface area | 16x Earth (about 8.2 billion km2) | 4x | area scales with R^2 |
+
+What changes for this document if it is chosen:
+
+- **The tell grows.** A world of Neptune's width (Neptune: 3.9 Earth widths, 17 Earth masses,
+  gas and ice with no surface) with a solid desert under foot is one nature does not make.
+- **The hollow is real physics.** It is weightless inside by the shell theorem, below, and the
+  machine gravity is unchanged. If the shell were as dense as steel it would be about 2,470 km
+  thick and 74% of the world hollow.
+- **What holds it up is made up, said plainly.** A self-gravitating shell this size is squeezed
+  at about a quarter of density times gravity times radius, hundreds of gigapascals, against
+  under about 1 GPa for the strongest steels. The canon's 2-width world already needs about
+  94 GPa. The makers' materials do it.
+- **`data/planets/agartha.ron` stays as it is** until he decides. Then its radius, gravity and
+  `gravity_curve` (the falloff with height scales from 14.7 m/s2) change through the Planet
+  Tuner, which writes the file.
+
 ### Gravity inside a hollow world is manufactured, by physics
 
 The shell theorem says a uniform hollow shell exerts ZERO net gravity

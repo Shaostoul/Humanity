@@ -1409,8 +1409,10 @@ The orchestrator's answer to his question. Checked here against
   - When you go back up, the planet's server signs a manifest for the return.
   - Open-net visitors bring only their name and look. This keeps the dual-net rule that the two
     economies never mix.
+  - *Answered the same day* (10.5.6, question 5): his dual net, with transfers signed between the
+    closed-net servers of our network.
 
-### 10.5.5 Still open
+### 10.5.5 Open on 2026-12-20 (all five answered the same day: 10.5.6)
 
 1. **The planet's size.** Canon has 2.0 times Earth's radius, 4 times its mass, 1 g. His "Maybe
    1.5x Earth and like 3-5x Earth" reads two ways:
@@ -1437,3 +1439,109 @@ The orchestrator's answer to his question. Checked here against
    mothership first. With the system sealed, does their transport come in through the barrier
    (which lets ships in, as it let the fleet in), or do they start aboard?
 5. **What crosses between servers** (10.5.4): the manifests proposed there, or another way.
+
+### 10.5.6 His answers to 10.5.5 (2026-12-20, quoted exactly)
+
+1. **The planet's size.** To the orchestrator's one-line question: "I meant like 1.5x gravity with
+   3-5x size. Since it's manufactured we could have it be kind of hollow. I'm not sure, I want it
+   to be unique, not just a standard planet." And to reading (b): "Maybe more like this? Larger
+   but, some how lighter. I'm not sure on the exact values. What do you think?"
+
+   Read as: 3 to 5 times Earth's width, 1.5 g at the surface, and light for its size because it is
+   hollow. With the gravity fixed, the mass is 1.5 times the width squared, in Earth's units:
+
+   | Width | Mass | Density | Surface | Speed for a low orbit | Escape speed | Its shell, if as dense as steel |
+   |---|---|---|---|---|---|---|
+   | 3x Earth's | 13.5 Earths | 0.50x Earth's | 9 Earths | 16.8 km/s | 23.7 km/s | 2,560 km thick, 65% of it hollow |
+   | 4x Earth's | 24 Earths | 0.37x Earth's | 16 Earths | 19.4 km/s | 27.4 km/s | 2,470 km thick, 74% hollow |
+   | 5x Earth's | 37.5 Earths | 0.30x Earth's | 25 Earths | 21.6 km/s | 30.6 km/s | 2,410 km thick, 79% hollow |
+
+   Earth's are 7.9 and 11.2 km/s. (Computed: g = GM/R2, a low orbit's speed sqrt(gR), escape
+   speed sqrt(2) times that. A shell as dense as rock, 3,000 kg/m3, would be 7,500 to 10,800 km
+   thick and 8 to 45% hollow.)
+
+   - **Why it reads as made.** Neptune is 3.9 times Earth's width and 17 times its mass, a giant
+     of gas and ice with no ground to stand on
+     ([NASA's Neptune fact sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/neptunefact.html)).
+     A world as wide as Neptune with a solid desert, 1.5 g and a hollow inside is one that nature
+     does not make. That is a stronger clue than the canon's half density, and it is "not just a
+     standard planet".
+   - **The hollow inside.** The shell theorem makes it weightless (artificial-planet.md), and the
+     canon's machine gravity takes over there. The canon also says "The way out, if one exists, is
+     on or in Agartha". The inside of the shell is the natural place for it.
+   - **Said plainly** (2.5). No known material holds a hollow world up. A shell this size is
+     squeezed by its own weight at about a quarter of density times gravity times radius: about
+     280 GPa at 4 widths even if it were only as dense as rock. The strongest steels hold under
+     about 1 GPa (J). The canon's own hollow world of 2 widths already needs about 94 GPa. The
+     makers' materials do it, which is what the crew call magic (respawn-and-revival.md M2).
+   - **Leaving is the ordeal.** A low orbit at 4 widths needs 19.4 km/s, 2.5 times Earth's.
+     - A hydrogen-oxygen rocket (about 4.4 km/s of exhaust) would have to weigh about 140 times
+       what reaches orbit, against about 8 from Earth. At 3 widths it would be 80 times; at 5
+       widths, 240. (J: 2.5 km/s lost to gravity and air on the way up.)
+     - So nothing climbs out on a chemical rocket. The landers are the fleet's own high-thrust
+       craft, and a launch track up the volcano is a late goal for the colony.
+   - **On the body.** 1.5 g is half as much weight again, so the realistic and simplified modes
+     both need it.
+   - **The horizon.** At 4 widths a standing person sees 9.3 km, against Earth's 4.7, where the
+     storm lets them see at all.
+   - *Recommendation (the orchestrator's, checked here):* **4 widths, 1.5 g, a hollow shell.**
+     - It is the middle of his range.
+     - 16 Earths of surface is room for an MMO.
+     - Neptune's width with a desert on it reads as made at a glance.
+     - 3 widths only keeps the canon's density. 5 widths makes the climb out harder still (a
+       rocket of 240 times its payload against 140) for half again the surface.
+     - Recorded in [artificial-planet.md](artificial-planet.md) as a proposal, not decided, since
+       he said "I'm not sure on the exact values".
+2. **The barrier.** "Only merciful on entry. No one can leave without like a tech upgrade that
+   grants a ship the ability to pass through. Kind of like the system was intentionally made a
+   trap." Closed. Read with his "some are able to leave since they found the secret", the secret is
+   that upgrade.
+3. **Jumps.** "Yes, only inside the bubble." Closed: jumps carry craft between places in the
+   system, never through the barrier. One thing follows. A jump starts from a mothership or a
+   beacon (3.3), so a jump that could end on the planet's surface would skip the descent he wants
+   to be an ordeal (10.5.7, question 2).
+4. **Players who start after the tragedy.** "We can just treat them as one of the unnamed NPCs
+   already inhabiting the fleet." Closed. A player who starts after the trap begins as one of the
+   fleet's people already aboard the mothership. So the intro's transport ride (5.1 to 5.3) is for
+   players who start before the tragedy, and a start aboard replaces it after (a rung for
+   section 9).
+5. **What people carry between servers.** His words in full:
+
+   > "For MMO servers I figured the inventories would be fixed. Like the open net vs closed battle net discussion we had a long while ago in a different chat. Open net is like people playing from their own computer and able to join some servers. Like joining a different world with your character inventory/skills still intact. Though for a MMO the transferring to a different world could be the point where the player is stripped of their open net gear and gets locked to their closed net gear on the MMO server (ours or a private one, I think we have a toggle for it.) We don't want people cheating while switching between MMO servers. I'd probably only allow people's inventories from servers in our network. Any server/character from outside starts fresh or whatever they had last time they played. Like if we have players transferring servers via a stargate like thing then the transitioning through the worm hole would be the inventory/character management step. I'm not sure, what do you think?"
+
+   This is the dual net as [characters-and-servers.md](characters-and-servers.md) designed it
+   (2026-06-16 and 2026-07-10), and it settles 10.5.4's open point. Closed.
+   - **On MMO servers the server holds the character.** An MMO server, ours or a private one that
+     chooses it, is closed net: it holds each character and its inventory itself, so a modified
+     app cannot invent gear.
+   - **Inside our network, transfers are signed.** A character moves between closed-net servers
+     by a transfer the sending server signs and the receiving server checks: 10.5.4's manifest,
+     passed between the servers themselves.
+   - **From outside, a fresh start.** A character from outside the network starts fresh, or with
+     what it had when it last played on that server. Today's per-server saves already start
+     everyone fresh by default (characters-and-servers.md, "Per-server saves"). They come from his
+     rule of 2026-10-04: "I don't want people cheating in MMO servers by loading homes fully
+     kitted out and cheated inventory."
+   - **The gate is the crossing.** Passing through a gate or a wormhole between worlds is where a
+     character changes from its open-net self (its own save) to its closed-net self, as the storm
+     descent is for the planet.
+   - **The toggle he remembers does not exist yet.** It is designed as a server's
+     `character_policy` (open, closed or hybrid, characters-and-servers.md), but `character_policy`,
+     the signed `character_v1` object and server-held characters are not built. What exists:
+     - the Open Net and Closed Net cards in the Showroom (`src/gui/pages/showroom.rs`, the words
+       `characters.open_net` and `characters.closed_net`);
+     - the reserved `character_mode` field every join carries, always "local" today;
+     - per-server saves, kept on each player's own device.
+
+     Inventories held by the server are ship homes increment 8.
+
+### 10.5.7 Still open
+
+1. **The planet's exact values.** Proposed: 4 widths, 1.5 g, a hollow shell (10.5.6). He said "I'm
+   not sure on the exact values".
+2. **Jumps and the descent.** *Recommendation:* jumps end in space outside the debris shells, and
+   the way down through the shells and the storm is always flown. That keeps the arrival an ordeal,
+   and gives the descent the time the hand-off between servers needs (10.5.4).
+3. **Which servers are "in our network".** *Recommendation:* the closed-net servers whose
+   operators both opt in to trust each other's transfers, as both opt in to a federated room today
+   ([federation-ux.md](federation-ux.md)), with ours as the first.
