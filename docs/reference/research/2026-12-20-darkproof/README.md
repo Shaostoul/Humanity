@@ -284,6 +284,16 @@ read for ideas but never copied**; each idea below names an open implementation 
 run through an unnamed card company and a server of the project's own; website AI that sends prompts
 to outside AI services (HumanityOS runs AI only locally, and only when chosen).
 
+## 6.1 The operator on the three ideas (2026-12-20)
+
+His replies, quoted exactly, to the three ideas as they were put to him:
+
+- **Safety check-ins with shared places for water, shelter and charging:** "I figure that's something we could also build to show on the in-game Earth as well since we're using open street maps and other business data." So the real tool (Life, Maps) and the game's Earth both show them, from the same data.
+- **Off-grid messaging through companion radios:** "Definitely worth considering. IIRC we presently support LAN networks but, I'm not sure about the full mesh. Though for the safety sake it seems worth it to implement." What exists, checked the same day: a person can run their own server on a local network and point the apps at it, but devices do not relay for each other, and the LoRa code is a stub nothing calls (section 5). The signature size (section 6, idea 2) is the first design question.
+- **A duress PIN:** "Definitely something worth considering too."
+
+None of the three is scheduled yet; each needs a design of its own before it is built.
+
 ## What we don't know
 
 - What the @DarkproofApp thread of 2026-12-12 says (x.com disallows fetching), and whether that
