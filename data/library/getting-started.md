@@ -198,6 +198,12 @@ The whole story, line by line: [The icon beside the clock](/library#the-icon-bes
   while HumanityOS is closed" in Settings > Notifications (off by default, because Android
   then shows a notice in the bar for as long as it runs). A notice says who a message is
   from, never what it says unless you choose that.
+- **If you are hit in the game while a page is open,** the app shows it for 3 seconds: the
+  screen's edges glow and every outline turns the alert's colour (red pulsing by default). Pick
+  another style in Settings > Animations: Pulse yellow, Flash white, **Solid (no motion)**, a steady
+  colour for anyone bothered by flashing, or None (sound only). Two sliders set the glow's strength
+  and depth, and **Test attack pulse for 3s** shows it. Turning Animations enabled off holds every
+  moving colour still.
 - **Stuck or curious about a word?** The app has a built-in glossary and plain-language
   hints. You are not expected to already know any of this.
 
