@@ -1292,8 +1292,10 @@ pub fn step_rooms(
             let v0 = st.vapour_g_m3;
             let mut h = humidifier_share(v0, source, n, hum_max, outside, hum_set);
             let h_req = humidifier_share(v0, source, n, hum_max_all, outside, hum_set);
-            let ash = life_support::pull_share(v0, set_a, a_max, v_coil, source + h * hum_max + n * (outside - set_a));
-            let ash_req = life_support::pull_share(v0, set_a, a_max_all, v_coil, source + h * hum_max + n * (outside - set_a));
+            let exchange = [(n, outside)];
+            let slice_v = life_support::Slice { source: source + h * hum_max, sinks: &exchange, hours: sh, ceiling: sat };
+            let ash = life_support::pull_share(v0, set_a, a_max, v_coil, &slice_v);
+            let ash_req = life_support::pull_share(v0, set_a, a_max_all, v_coil, &slice_v);
             let a = ash * a_max;
             let sinks = [(n, outside), (a, v_coil)];
             // The humidifiers' output held at its setpoint, the coil counted.
@@ -1359,8 +1361,10 @@ pub fn step_rooms(
                 };
                 let (b_max, b_max_all) = (scrub(true), scrub(false));
                 let set_c = life_support::co2_g_m3(d, ld.scrubber_setpoint_ppm, t_room);
-                let csh = life_support::pull_share(c0, set_c, b_max, 0.0, s_c + n * (outside_c - set_c));
-                scrubber_req[i] = life_support::pull_share(c0, set_c, b_max_all, 0.0, s_c + n * (outside_c - set_c));
+                let exchange_c = [(n, outside_c)];
+                let slice_c = life_support::Slice { source: s_c, sinks: &exchange_c, hours: sh, ceiling: f64::INFINITY };
+                let csh = life_support::pull_share(c0, set_c, b_max, 0.0, &slice_c);
+                scrubber_req[i] = life_support::pull_share(c0, set_c, b_max_all, 0.0, &slice_c);
                 let b = csh * b_max;
                 let rc = relax(c0, s_c, &[(n, outside_c), (b, 0.0)], sh, f64::INFINITY);
                 st.co2_g_m3 = rc.x;

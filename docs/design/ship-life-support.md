@@ -125,14 +125,24 @@ catalogue's fan with the ISS coil is a stated game choice: the catalogue's own
 coil on 7 C water leaves its air at an 11.9 C dew point, too warm to dry a 20 C
 home below about 60%. Its controller holds its air at 75% in a grow room (BVAD
 2022's "about 75%" for plants) and 50% in the home's own air (the top of the
-EPA's ideal 30 to 50%). Its draw follows the catalogue's three speeds, cycling
+EPA's ideal 30 to 50%). Over a slice it runs at the one steady share that lands
+its air on the setpoint (`life_support::pull_share`, solved exactly through
+`relax`, as the CO2 fans' `co2_fan_duty`), flat out only when even that cannot
+bring the air down; at the setpoint, the share whose balance settles on it. A
+real humidistat cycles the fan about its setpoint, which over a slice is that
+share. Until 2026-12-19 (BUG-567) it ran flat out for the whole slice whenever
+its air started above the setpoint: two handlers in the one-person homestead's
+245 m3 tropical greenhouse dried it from 82% to 57% in one 0.12 h slice, idled
+the next while it climbed back to 82%, and never held 75%. Its draw follows the catalogue's three speeds, cycling
 on Low below them (permanent split capacitor motors do not follow the fan laws).
 Its condensate goes back to the cistern through its plumbing island.
 
 **The CO2 scrubber** is the ISS Carbon Dioxide Removal Assembly: 4.74 kg a day
 at a 2 torr inlet (Peters 2017), 860 W average (Hanford 2004 Table 7.3.2),
 venting overboard. It runs only above 2,636 ppm (0.267 kPa, BVAD 2022's coming
-crew limit) and takes a fixed share of the carbon dioxide in the air it draws.
+crew limit) and takes a fixed share of the carbon dioxide in the air it draws. Its
+controller is the air handler's (`pull_share`): over a slice, the share that lands
+its air on 2,636 ppm.
 
 **Leakage**: BVAD 2022's 0.02 kg of air a day per module, each of the home's
 rooms counted as one (23 in the acre, 0.46 kg a day).

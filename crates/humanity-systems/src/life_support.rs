@@ -494,23 +494,79 @@ pub fn time_to(x0: f64, s: f64, sinks: &[(f64, f64)], target: f64) -> Option<f64
     }
 }
 
+/// The rest of an air's balance over one slice, what a pull machine's
+/// controller works against (`pull_share`): what its sources add an hour (per
+/// m3), its other sinks as `relax` takes them (each an exchange an hour and
+/// what it pulls toward), the slice's hours and the air's ceiling.
+#[derive(Debug, Clone, Copy)]
+pub struct Slice<'a> {
+    pub source: f64,
+    pub sinks: &'a [(f64, f64)],
+    pub hours: f64,
+    pub ceiling: f64,
+}
+
+impl Slice<'_> {
+    /// What the rest of the balance adds an hour while the air sits at `x`:
+    /// its sources less its other sinks.
+    pub fn load_at(&self, x: f64) -> f64 {
+        self.source + self.sinks.iter().map(|(k, u)| k.max(0.0) * (u - x)).sum::<f64>()
+    }
+}
+
 /// The share, 0..1, a machine that pulls an air's `x` toward `target` (a
-/// coil's vapour, a scrubber's zero) runs at to hold the air at `set`: flat
-/// out above it; at it (down to `HOLD_BAND` of it) the share whose balance
-/// settles exactly on it; idle below. `gain` is the machine's pull an hour at
-/// full share (per m3); `load` is what the rest of the air's balance adds an
-/// hour when the air sits at `set` (its sources less its other sinks).
-pub fn pull_share(x: f64, set: f64, gain: f64, target: f64, load: f64) -> f64 {
+/// coil's vapour, a scrubber's zero) runs at over `slice` to hold the air at
+/// `set`. Above the setpoint, the one steady share that ends the slice on it
+/// (solved exactly through `relax`), flat out when even that cannot bring it
+/// down, off when the rest of the balance alone would; at it (down to
+/// `HOLD_BAND` of it) the share whose balance settles exactly on it; idle
+/// below. `gain` is the machine's pull an hour at full share (per m3).
+///
+/// A real one is a humidistat or a CO2 controller cycling its machine about
+/// the setpoint, which over a slice is that steady share, as the CO2 fans'
+/// (`farming::humidity::co2_fan_duty`). Until 2026-12-19 (BUG-549) it ran
+/// flat out for the whole slice whenever the air started above: two air
+/// handlers in the one-person homestead's 245 m3 tropical greenhouse (15 air
+/// changes an hour through the coil) dried it from 82% humidity to 57% in a
+/// 7-minute slice, idled the next while it climbed back to 82%, and so on
+/// every slice, never holding the 75% they were set to.
+pub fn pull_share(x: f64, set: f64, gain: f64, target: f64, slice: &Slice) -> f64 {
     if !(gain > 0.0) || !(set > target) {
         return 0.0;
     }
     if x > set {
-        return 1.0;
+        if !(slice.hours > 0.0) {
+            return 1.0;
+        }
+        let mut sinks = slice.sinks.to_vec();
+        sinks.push((0.0, target));
+        let last = sinks.len() - 1;
+        let mut end = |share: f64| {
+            sinks[last].0 = share * gain;
+            relax(x, slice.source, &sinks, slice.hours, slice.ceiling).x
+        };
+        if end(1.0) >= set {
+            return 1.0;
+        }
+        if end(0.0) <= set {
+            return 0.0;
+        }
+        // More pull, lower air at the slice's end: bisect for the share that lands on it.
+        let (mut lo, mut hi) = (0.0f64, 1.0f64);
+        for _ in 0..40 {
+            let mid = 0.5 * (lo + hi);
+            if end(mid) > set {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        return 0.5 * (lo + hi);
     }
     if x < set * HOLD_BAND {
         return 0.0;
     }
-    (load / (gain * (set - target))).clamp(0.0, 1.0)
+    (slice.load_at(set) / (gain * (set - target))).clamp(0.0, 1.0)
 }
 
 // -- The machines -------------------------------------------------------------------
@@ -601,12 +657,13 @@ pub fn step_home(
     let hq: f64 = handlers.iter().filter(|u| u.powered).map(|u| u.capacity).sum();
     let a_max = hq / v;
     let set_v = ld.home_setpoint_rh.clamp(0.0, 1.0) * sat;
-    let load_v = s_v - f_leak * set_v;
-    let share_v = pull_share(state.vapour_g_m3, set_v, a_max, v_coil, load_v);
+    let leak = [(f_leak, 0.0)];
+    let slice_v = Slice { source: s_v, sinks: &leak, hours: h, ceiling: sat };
+    let share_v = pull_share(state.vapour_g_m3, set_v, a_max, v_coil, &slice_v);
     // What a handler the electrical sim has shed would run at with power:
     // its request (2026-09-27), the controller's share with every unit.
     let a_all = handlers.iter().map(|u| u.capacity).sum::<f64>() / v;
-    let share_v_req = pull_share(state.vapour_g_m3, set_v, a_all, v_coil, load_v);
+    let share_v_req = pull_share(state.vapour_g_m3, set_v, a_all, v_coil, &slice_v);
     let a = share_v * a_max;
     let rv = relax(state.vapour_g_m3, s_v, &[(a, v_coil), (f_leak, 0.0)], h, sat);
     let condensed_g = rv.to_sink(a, v_coil, h) * v;
@@ -648,10 +705,10 @@ pub fn step_home(
     let sc_g_h: f64 = scrubbers.iter().filter(|u| u.powered).map(|u| u.capacity * 1000.0 / 24.0).sum();
     let b_max = sc_g_h / rated_g_m3 / v;
     let set_c = co2_g_m3(hd, ld.scrubber_setpoint_ppm, t);
-    let load_c = s_c - f_leak * set_c;
-    let share_c = pull_share(state.co2_g_m3, set_c, b_max, 0.0, load_c);
+    let slice_c = Slice { source: s_c, sinks: &leak, hours: h, ceiling: f64::INFINITY };
+    let share_c = pull_share(state.co2_g_m3, set_c, b_max, 0.0, &slice_c);
     let b_all = scrubbers.iter().map(|u| u.capacity * 1000.0 / 24.0).sum::<f64>() / rated_g_m3 / v;
-    let share_c_req = pull_share(state.co2_g_m3, set_c, b_all, 0.0, load_c);
+    let share_c_req = pull_share(state.co2_g_m3, set_c, b_all, 0.0, &slice_c);
     let b = share_c * b_max;
     let rc = relax(state.co2_g_m3, s_c, &[(b, 0.0), (f_leak, 0.0)], h, f64::INFINITY);
     let taken_home_g = uptake_g_h * h - rc.short * v;
@@ -791,6 +848,38 @@ mod tests {
         assert!((d.fan_power_share(1.0) - 1.0).abs() < 1e-12);
         assert!((d.fan_power_share(0.841) - 0.818).abs() < 1e-9 && (d.fan_power_share(0.658) - 0.695).abs() < 1e-9);
         assert!((d.fan_power_share(0.329) - 0.3475).abs() < 1e-9, "half of Low cycles half the time");
+    }
+
+    /// AN AIR HANDLER THAT CAN DRY ITS ROOM WITHIN A SLICE HOLDS IT ON ITS SETPOINT (BUG-549,
+    /// 2026-12-19). The one-person homestead's tropical greenhouse as the farm stepped it: 245 m3,
+    /// its towers breathing 40.1 g/m3 an hour into it, 0.3 air changes an hour with the home's air
+    /// at 8.57 g/m3, two air handlers' 3,684 m3/h through a coil at 6.84 g/m3 (15.0 changes an
+    /// hour), held at 75% of 18.32 g/m3, slices of 0.12 h. From 82% it ends the first slice on its
+    /// setpoint and stays there, the share steady, never flat out and then off by turns.
+    ///
+    /// Seen red 2026-12-19 with the share above the setpoint flat out again, as it was: "slice 0
+    /// ended at 10.374 g/m3, not its setpoint 13.743; shares so far [1.000]", the 57% the farm's
+    /// own step reached in that greenhouse.
+    #[test]
+    fn a_pull_machine_lands_its_air_on_the_setpoint_and_holds_it() {
+        let (source, exchange, gain, coil, sat, h) = (40.137, [(0.3, 8.568)], 15.037, 6.842, 18.324, 0.12);
+        let set = 0.75 * sat;
+        let slice = Slice { source, sinks: &exchange, hours: h, ceiling: sat };
+        let mut x = 15.041;
+        let mut shares = Vec::new();
+        for k in 0..20 {
+            let share = pull_share(x, set, gain, coil, &slice);
+            x = relax(x, source, &[exchange[0], (share * gain, coil)], h, sat).x;
+            shares.push(share);
+            assert!((x - set).abs() < 1e-6 * set, "slice {k} ended at {x:.3} g/m3, not its setpoint {set:.3}; shares so far {shares:.3?}");
+        }
+        // Held, it runs at the share whose balance settles on the setpoint.
+        let steady = slice.load_at(set) / (gain * (set - coil));
+        assert!(shares[1..].iter().all(|s| (s - steady).abs() < 1e-3), "{shares:.4?}, steady {steady:.4}");
+        // Flat out only when even that cannot bring it down; off when the rest alone would.
+        assert_eq!(pull_share(sat, set, 0.5, coil, &slice), 1.0, "a small handler over a wet room runs flat out");
+        let dry = Slice { source: 0.0, sinks: &[(30.0, 8.568)], hours: h, ceiling: sat };
+        assert_eq!(pull_share(14.0, set, gain, coil, &dry), 0.0, "an air the exchange alone brings under its setpoint needs no coil");
     }
 
     /// The coil's air at the home's 20 C holds about 40% humidity: why the
