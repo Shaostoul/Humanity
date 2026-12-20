@@ -60,54 +60,6 @@ page's sections, `/play` and `data/gui/play.ron` (renamed: `/avatar` and `data/g
   in `docs/design/`: about 60 files, mostly history notes; say the Play page where it describes
   today).
 
-### 2026-12-19, the title screen as the four corners (13.20)
-
-With the four corners chosen as the top bar, the title screen (the returning player's table of
-contents) lists the four realms in place of the categories: Life top left, System top right, Play
-bottom left, Society bottom right, each realm's heading opening its table of contents, its groups
-and pages under it A to Z. One column where two do not fit; the two rows and the one-row bar keep the
-categories. Updated in the commit: `docs/design/navigation-redesign.md` 13.20 (and rung 6's status),
-FEATURES.md (Title), `docs/user/creating/top-menu.md` (the `corner` bullet). Out of date: any guide
-or post describing the title screen's chapters as the categories (Life, Stuff, Chat, ...) for a
-person on the corners; none found in `docs/user/` or `data/help/`.
-
-### 2026-12-19, "The music block-budget gate holds on every CPU it runs on" (BUG-554, issue 46) and "Comments name the documents that replaced the deleted ones" (issue 43)
-
-- **What changed:** nothing a person sees. A music test that failed CI on some GitHub runners (retro FM costing 1.27 times the orchestra there, 0.87 times on the dev machine) now allows 1.5 times; `docs/design/music-page.md` (the block budget) says why, in the same commit. Four code comments that named deleted docs now name their successors.
-- **Out of date:** nothing; no user, admin or help page names the block budget or those comments.
-
-### 2026-12-19, the four corners: no "You are here" line, and where the Menu page's pieces went (13.19)
-
-With the four corners chosen, a corner's page (a realm's table of contents) no longer shows "You are
-here: ..." above its pages: its heading names the realm (the line had named the page it was opened
-over, so Play's page read "You are here: Humanity · Chat"). With the two rows or the one-row bar the
-Menu page keeps the line. With the corners nothing opens the page listing every page at once: every
-page is in its corner's list, and Help and How buttons show end System's. Updated in the commit:
-`docs/design/navigation-redesign.md` 13.19 (points 2 and 6), FEATURES.md, and two hints in en.json
-(the realm colours' note in Settings, the wall screen's page hint); the docs queue had already given
-`docs/user/every-page.md` and the Menu's help topic their corners sentence. Nothing else found:
-no hint, help topic or Library guide tells a person on the corners to press Menu.
-
-In the same commit, a corner whose part holds exactly one page opens that page straight away whatever
-`realms.buttons_up_to` says (it did only while the number was 1 or more): 13.18 point 4, FEATURES and
-`docs/user/creating/top-menu.md` updated. Once Play holds only the Play page, its corner opens it; a
-guide that says Play's corner opens a list of Play's pages will then be out of date (none found today).
-
-### 2026-12-19, "The ship seen from outside its frame stands as it flies" (world frames rung 6)
-
-- **What changed:** past the ship's reach (733 km for the world ship; its frame lets go at about
-  917 km) the home and the generated ship are drawn at the ship's attitude, not squared to the
-  world's axes, so a ship seen from far off no longer swings end-on at the hand-over. The design
-  doc (`docs/design/world-frames-and-coordinates.md`, section 2.2a, rung 6) is updated in the same
-  commit.
-- **Out of date:** nothing a person reads names this; `docs/FEATURES.md` has no entry for the
-  ship's frame at all (rungs 1 to 6). A cloud thread may add one beside the ship generator's, in
-  plain words: you can fly away from the ship and look back at it, and it stays as it is.
-
-### 2026-12-19, (BUG-553): a Commons room keeps working with one server down, and a room bridged no more is left
-
-In the desktop app a Commons room (a chat room two or more of your servers bridge) is now made of the servers whose channel lists bridge it, whether or not each is signed in at that moment: when one server's connection drops, the room stays in the Commons, its dot for that server goes, the number beside it still counts both, and what you type goes through the other server. A Commons room that fewer than two of your servers bridge any more (deleted, no longer federated, or the servers unlinked) is left for the same room on the server you are on, else #global. Updated in the same commit: `docs/design/federation-ux.md` (the Commons rules and build order 7), FEATURES.md. Out of date: nothing found in `docs/user/`, `docs/admin/` or `data/help/` (no guide describes the chat Commons; the in-app Commons explainer's words already say "two or more of your servers"). Delete this entry once checked.
-
 ### 2026-12-18, the home and ship design docs: fold the overlaps (the operator's ask)
 
 Not a code landing: a cleanup the operator asked for. When the home pod landing (3ee6b2c90) had to
