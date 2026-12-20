@@ -3764,6 +3764,20 @@ ribs and columns sized for it.
 - Code: crates/humanity-ship/src/ship_gen/ (`Shield::Bare`, `sizing::ring_length`), crates/humanity-ship/src/ring_plots.rs
 - Design: docs/design/ship-generator.md, docs/design/home-grid.md, docs/design/mothership-master-plan.md 1.11 to 1.14
 
+### The Ship's Own Frame: Fly Away, Stop, and Come Back (2026-12-18 and 19)
+Fly away from the ship (Dev flight) and stop, and you hang where you stopped beside it, moving with
+it, as you would holding station beside a real spacecraft; fly back within its reach and it holds you again. Until
+2026-12-18 leaving the hull let go of the ship at once, so it shot off along its orbit at about 3 km/s
+and could not be caught. Near the ship you are in its own frame; it lets go only far out (the world
+ship's frame reaches 733 km and lets go at about 917 km), and every hand-over keeps the view exactly
+as it was. An F6 bookmark near the ship is saved in the ship's frame, so restoring it puts you back
+beside the ship, not where it was. Since 2026-12-19 (rung 6) the ship seen from past its frame
+stands as it flies, at its own attitude, instead of swinging end-on at the hand-over. Still planned
+(rung 7): past its reach the ship goes on along its orbit.
+- Settings: data/stations/home.ron `local_frame` (`reach_radii`, `min_reach_m`, `release_factor`)
+- Code: crates/humanity-ship/src/station/ride.rs (the frames and transitions as one step), src/engine/frame_station.rs
+- Design: docs/design/world-frames-and-coordinates.md section 2.2a
+
 ### Your Home on the Generated Colony Ship: Ship Generator Goal 3 (2026-12-18)
 *Since 2026-12-19 the home ship is the steel ship (the entry above), and the colony orders, this
 one included, have left the data.*

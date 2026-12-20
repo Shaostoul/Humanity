@@ -527,17 +527,6 @@ page's sections, `/play` and `data/gui/play.ron` (renamed: `/avatar` and `data/g
 - **What changed:** nothing a person sees yet; no server seeds. The repo again holds everything a server needs to share its release downloads as torrents: `scripts/vps/regen-releases-manifest` is the seeder, `scripts/vps/release-seeding.json` holds its rules (which files, the trackers, the upload cap, the peer port), and `scripts/provision-vps.sh` installs transmission only with `HUMANITY_SEED_RELEASES=1`, TCP only. It seeds only while Server settings, Services, "Release seeding" is on, read from `/api/server-info` (new field `release_seeding`). The switch's hint and the glossary's "torrent" card now say what is true.
 - **Out of date:** `docs/admin/SELF-HOSTING.md` (and its library copy, `node scripts/build-library.js`), where it describes what `scripts/provision-vps.sh` sets up: add `HUMANITY_SEED_RELEASES`, the operator's choice, which opens a TCP port and spends transfer allowance. Also any page that says HumanityOS seeds its downloads today: grep `docs/admin/`, `docs/website/` and `docs/OVERVIEW.md` for "torrent" and "seed" (the hits for "magnet" in `docs/user/` are about magnetism). `docs/admin/torrent-infrastructure.md`, `docs/design/services-toggles.md`, `docs/admin/distribution-mirrors.md` and `docs/FEATURES.md` are already updated.
 
-### 2026-12-19, the title screen as the four corners (13.20)
-
-With the four corners chosen as the top bar, the title screen (the returning player's table of
-contents) lists the four realms in place of the categories: Life top left, System top right, Play
-bottom left, Society bottom right, each realm's heading opening its table of contents, its groups
-and pages under it A to Z. One column where two do not fit; the two rows and the one-row bar keep the
-categories. Updated in the commit: `docs/design/navigation-redesign.md` 13.20 (and rung 6's status),
-FEATURES.md (Title), `docs/user/creating/top-menu.md` (the `corner` bullet). Out of date: any guide
-or post describing the title screen's chapters as the categories (Life, Stuff, Chat, ...) for a
-person on the corners; none found in `docs/user/` or `data/help/`.
-
 ### 2026-12-19, Inventory in four columns, with Crafting folded in and the fleet's stock
 
 What a person sees: Inventory stands in four columns, You (status, what you wear, your pack), Your
@@ -564,43 +553,6 @@ column of Inventory, or the website Inventory's Crafting tab):
 
 - **What changed:** the desktop Server page's Services section lists one helper program, release seeding (transmission). On a server without it, which is every server today, it says "not installed on this server" and offers no Start. The coturn (voice) row is gone, since coturn is banned, and so is the relay's permission to start it. The Server dashboard's line about "TURN (voice) and torrent services" now names the one real helper. `docs/design/services-toggles.md` and `docs/FEATURES.md` are updated in the same commit.
 - **Out of date:** any admin guide that shows the Services panel with a voice row or calls its switches "soft gates". Grep `docs/admin/` and `data/help/` for "Services", "coturn" and "TURN". `docs/admin/torrent-infrastructure.md` and `distribution-mirrors.md` stay right: seeding is still not serving.
-
-### 2026-12-19, "The music block-budget gate holds on every CPU it runs on" (BUG-554, issue 46) and "Comments name the documents that replaced the deleted ones" (issue 43)
-
-- **What changed:** nothing a person sees. A music test that failed CI on some GitHub runners (retro FM costing 1.27 times the orchestra there, 0.87 times on the dev machine) now allows 1.5 times; `docs/design/music-page.md` (the block budget) says why, in the same commit. Four code comments that named deleted docs now name their successors.
-- **Out of date:** nothing; no user, admin or help page names the block budget or those comments.
-
-### 2026-12-19, the four corners: no "You are here" line, and where the Menu page's pieces went (13.19)
-
-With the four corners chosen, a corner's page (a realm's table of contents) no longer shows "You are
-here: ..." above its pages: its heading names the realm (the line had named the page it was opened
-over, so Play's page read "You are here: Humanity · Chat"). With the two rows or the one-row bar the
-Menu page keeps the line. With the corners nothing opens the page listing every page at once: every
-page is in its corner's list, and Help and How buttons show end System's. Updated in the commit:
-`docs/design/navigation-redesign.md` 13.19 (points 2 and 6), FEATURES.md, and two hints in en.json
-(the realm colours' note in Settings, the wall screen's page hint); the docs queue had already given
-`docs/user/every-page.md` and the Menu's help topic their corners sentence. Nothing else found:
-no hint, help topic or Library guide tells a person on the corners to press Menu.
-
-In the same commit, a corner whose part holds exactly one page opens that page straight away whatever
-`realms.buttons_up_to` says (it did only while the number was 1 or more): 13.18 point 4, FEATURES and
-`docs/user/creating/top-menu.md` updated. Once Play holds only the Play page, its corner opens it; a
-guide that says Play's corner opens a list of Play's pages will then be out of date (none found today).
-
-### 2026-12-19, "The ship seen from outside its frame stands as it flies" (world frames rung 6)
-
-- **What changed:** past the ship's reach (733 km for the world ship; its frame lets go at about
-  917 km) the home and the generated ship are drawn at the ship's attitude, not squared to the
-  world's axes, so a ship seen from far off no longer swings end-on at the hand-over. The design
-  doc (`docs/design/world-frames-and-coordinates.md`, section 2.2a, rung 6) is updated in the same
-  commit.
-- **Out of date:** nothing a person reads names this; `docs/FEATURES.md` has no entry for the
-  ship's frame at all (rungs 1 to 6). A cloud thread may add one beside the ship generator's, in
-  plain words: you can fly away from the ship and look back at it, and it stays as it is.
-
-### 2026-12-19, (BUG-553): a Commons room keeps working with one server down, and a room bridged no more is left
-
-In the desktop app a Commons room (a chat room two or more of your servers bridge) is now made of the servers whose channel lists bridge it, whether or not each is signed in at that moment: when one server's connection drops, the room stays in the Commons, its dot for that server goes, the number beside it still counts both, and what you type goes through the other server. A Commons room that fewer than two of your servers bridge any more (deleted, no longer federated, or the servers unlinked) is left for the same room on the server you are on, else #global. Updated in the same commit: `docs/design/federation-ux.md` (the Commons rules and build order 7), FEATURES.md. Out of date: nothing found in `docs/user/`, `docs/admin/` or `data/help/` (no guide describes the chat Commons; the in-app Commons explainer's words already say "two or more of your servers"). Delete this entry once checked.
 
 ### 2026-12-18, the home and ship design docs: fold the overlaps (the operator's ask)
 
