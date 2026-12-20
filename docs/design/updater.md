@@ -201,6 +201,10 @@ an Android app cannot go back). Installing an older version goes through the sam
   `data_sync_tests.rs`).
 - **Downloads continue where they stopped, and a part of another version is never continued**
   (`fetch_tests.rs`).
+- **A host that goes quiet in the middle of an answer fails the attempt after a minute**
+  (`fetch.rs` `READ_TIMEOUT`), the same limit in a test as in the app, so a test server that a busy
+  machine left waiting is waited for (BUG-561; checked against the code 2026-12-19:
+  `fetch_tests.rs::a_server_gone_silent_fails_the_attempt`, `a_server_slow_to_answer_is_waited_for`).
 
 ## 6. Limits and known gaps
 

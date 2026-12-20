@@ -129,8 +129,11 @@ pub fn agent() -> ureq::Agent {
 
 /// How long a connection may take to open ([`agent`]).
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
-/// How long an answer may go silent ([`agent`]); a test's silent server is given up on sooner.
-pub const READ_TIMEOUT: Duration = if cfg!(test) { Duration::from_millis(400) } else { Duration::from_secs(60) };
+/// How long an answer may go silent ([`agent`]). The same in a test (BUG-561, 2026-12-19): it was
+/// 400 ms there, so the one test of a silent server ended quickly, and a test server's thread that
+/// a busy machine left waiting longer failed downloads meant to succeed. The silent-server test
+/// gives its own agent a short limit instead (fetch_tests.rs).
+pub const READ_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// [`to_part`] through `agent`: one agent for many files keeps its connections open between them
 /// (2026-11-29, the critic: an agent per file was a fresh TLS connection per file, and a release can

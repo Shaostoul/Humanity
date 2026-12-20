@@ -134,21 +134,43 @@ fn a_server_that_sends_more_than_the_file_has_is_stopped() {
     assert!(!part.exists(), "the part of a server that sent too much was kept");
 }
 
+/// A SERVER SLOW TO ANSWER IS WAITED FOR IN A TEST AS IT IS IN THE APP (BUG-561, 2026-12-19): the
+/// read limit under test was 400 ms, so a test server's thread that a busy machine left waiting
+/// longer failed a download that was meant to succeed ("Could not fetch the release manifest: HTTP
+/// error: timeout: per read", the flaky-test log, 2026-12-18). Tests take the app's own limit now.
+///
+/// Seen red 2026-12-19 with the 400 ms limit back: "a server that answered after 1.5 s was given up
+/// on".
+#[test]
+fn a_server_slow_to_answer_is_waited_for() {
+    let body = sample(1000);
+    let server = serve(vec![("/f", body.clone())], Mode::Slow);
+    let dir = humanity_core::test_temp::dir("fetch_slow");
+    let part = dir.path().join("f.part");
+    let got = to_part(&format!("{}/f", server.base), &part, 1000, &mut |_| true);
+    assert!(got.is_ok(), "a server that answered after {:?} was given up on: {got:?}", crate::updater::test_server::SLOW_ANSWER);
+    assert_eq!(server.ranges_for("/f"), vec![None], "one request, answered late, was enough");
+}
+
 /// A SERVER GONE SILENT FAILS THE ATTEMPT INSTEAD OF HOLDING THE DOWNLOAD FOREVER (2026-11-29, the
-/// critic's third look: ureq has no read timeout of its own): it answers nothing, and the fetch gives
-/// up after READ_TIMEOUT (shortened under test) and its tries, well within the wait here.
+/// critic's third look: ureq has no read timeout of its own): the app's agent carries a read limit,
+/// and with one a fetch from a server that answers nothing gives up after the limit and its tries,
+/// well within the wait here. The limit is a minute (READ_TIMEOUT), so this fetch uses an agent of
+/// its own with a short one (BUG-561: the short limit was every test's until 2026-12-19).
 ///
 /// Seen red 2026-11-29 with the agent's read timeout left off: "the fetch from a silent server never
-/// ended".
+/// ended"; and 2026-12-19 with it left off `agent`: "the app's agent has no read limit".
 #[test]
 fn a_server_gone_silent_fails_the_attempt() {
+    assert_eq!(agent().config().timeout_per_read(), Some(READ_TIMEOUT), "the app's agent has no read limit");
     let server = serve(vec![("/f", sample(1000))], Mode::Silent);
     let dir = humanity_core::test_temp::dir("fetch_silent");
     let part = dir.path().join("f.part");
     let url = format!("{}/f", server.base);
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
-        let _ = tx.send(to_part(&url, &part, 1000, &mut |_| true));
+        let quick = crate::net::http::idle_agent(CONNECT_TIMEOUT, std::time::Duration::from_millis(400));
+        let _ = tx.send(to_part_with(&quick, &url, &part, 1000, &mut |_| true));
     });
     let got = rx.recv_timeout(std::time::Duration::from_secs(30)).expect("the fetch from a silent server never ended");
     assert!(got.is_err(), "a silent server's fetch succeeded: {got:?}");

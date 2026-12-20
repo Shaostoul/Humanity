@@ -19,7 +19,13 @@ pub enum Mode {
     IgnoreRanges,
     /// The request read and never answered, the connection held open: a server gone silent.
     Silent,
+    /// Ranges answered, each answer only after [`SLOW_ANSWER`]: a server thread a busy machine left
+    /// waiting, as one was on 2026-12-18 (BUG-561).
+    Slow,
 }
+
+/// How late a [`Mode::Slow`] server answers: longer than a starved thread has been seen to wait.
+pub const SLOW_ANSWER: std::time::Duration = std::time::Duration::from_millis(1500);
 
 /// A running server: its address, and the requests it has seen as (path, Range header).
 pub struct Server {
@@ -57,6 +63,9 @@ pub fn serve(files: Vec<(&'static str, Vec<u8>)>, mode: Mode) -> Server {
             if mode == Mode::Silent {
                 held_open.push(s);
                 continue;
+            }
+            if mode == Mode::Slow {
+                std::thread::sleep(SLOW_ANSWER);
             }
             let Some((_, body)) = files.iter().find(|(p, _)| *p == path) else {
                 let _ = s.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
