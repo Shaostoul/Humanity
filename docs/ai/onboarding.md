@@ -236,7 +236,7 @@ Key endpoints for AI agents:
 | `/api/tasks` | GET/POST | View or create tasks |
 | `/api/tasks/{id}` | PATCH/DELETE | Update or remove tasks |
 | `/api/profile/{key}` | GET | Look up a signed profile |
-| `/api/members` | GET | List server members |
+| `/api/members` | GET | List server members (only those who chose to be listed), each with the role the server enforces; `?staff=true` gives the listed owners, admins and moderators alone |
 | `/api/stats` | GET | Server statistics |
 | `/health` | GET | Server health check |
 

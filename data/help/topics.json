@@ -157,7 +157,7 @@
       "body": [
         "Your profile is how you show yourself to others: your name, picture and bio, your interests and skills, your links, and more. Its parts are listed down the side; pick one to change it.",
         "You choose who sees each part. What you keep private stays on your device.",
-        "Your identity (your key, what others vouch for, your trust score) is on the Directory page under Humanity."
+        "Your identity (your key, what others vouch for, your trust score) is on the People page, under Look someone up; your key, with Copy, is also in Settings > Account."
       ]
     },
     "tasks": {
@@ -348,7 +348,7 @@
     "humanity": {
       "title": "Humanity",
       "body": [
-        "The shared civic side of HumanityOS, one card for each page of the Humanity row: Mission (why it exists, with live numbers from this server), Governance (decide together), Laws (the rules where you live), Rules (this server's rules and appeals), the Directory (identity and trust), Donate, the Roadmap, the Devlog and the Humanity Accord.",
+        "The shared civic side of HumanityOS, one card for each page of the Humanity row: Mission (why it exists, with live numbers from this server), Governance (decide together), Laws (the rules where you live), Rules (this server's rules and appeals), People (who is on this server, the member directory and Look someone up), Donate, the Roadmap, the Devlog and the Humanity Accord.",
         "Press a card to open its page. The same pages are in the Humanity row of the menu."
       ]
     },
