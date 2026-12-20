@@ -202,7 +202,12 @@ during this pass. "Evidence" is how it was found to be unused; "risk" is what re
   sites, two WASM helpers left in `platform.rs`), the root declares `js-sys` and
   `wasm-bindgen-futures` that no root source uses, and nothing builds it (no CI job, no recipe).
   Proposal: confirm whether a browser build of the engine is still wanted; if not, remove the
-  feature, its `cfg` branches and its dependencies.
+  feature, its `cfg` branches and its dependencies. **Decided 2026-12-20: kept.** The operator:
+  "I feel like we should consider having it. We're not using it at the moment but, that could be
+  different a week or month from now." The question was a 3D view on the website someday (walking
+  round the Captain's home), which the engine's own browser build would draw from the app's code.
+  Still nothing builds it, so its first use starts by getting it to compile again
+  ([engine-wasm.md](engine-wasm.md)).
 - **The `mesh` feature's LoRa transport** (`src/relay/transport/lora.rs`, `LoraConfig`,
   `LoraTransport`, the `serialport` dependency): nothing constructs it. Same question.
 - **Pipe routing** (`crates/humanity-systems/src/construction/routing.rs`, about 350 lines, and

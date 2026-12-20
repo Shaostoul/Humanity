@@ -9,7 +9,9 @@
     "Issue #6, release seeding (bug lane's plan in the notes folder, issue-6-seeding-plan.md): rungs 2 to 4 open TCP port 51413 only (DHT, uTP and local discovery off; no public UDP) and spend transfer allowance. His three answers: the upload cap (placeholder 512 KB/s in scripts/vps/release-seeding.json), every file or archives only, united-humanity.us only or public.guide too.",
     "Ancestry slider words African / Asian / European (MakeHuman says Caucasian), and proportions \"shorter legs / longer legs\" (MakeHuman: unusual / idealistic): rec keep as built.",
     "Map full-detail reach inside a pack: rec keep 100 m until the renderer batches patch draws and the forest cost item lands.",
-    "Streets on mapped seawalls (Tracyton Blvd NW): rec rung 3 reads OSM seawalls / retaining walls / embankments as a stepped shore type."
+    "Streets on mapped seawalls (Tracyton Blvd NW): rec rung 3 reads OSM seawalls / retaining walls / embankments as a stepped shore type.",
+    "The app's own default bar: two rows or the four corners, so both apps look the same out of the box (the website defaults to the corners since 0f15d8f78).",
+    "The website's page background: keep the galaxy (his 2026-07-16 choice) as the default, or the app's plain black."
   ],
   "recent_decisions": [
     {
@@ -93,6 +95,42 @@
       "date": "2026-12-19",
       "decision": "OPERATOR DECISION, question 31 finished: no shield water anywhere on the fleet train, the end discs and collars included. Verbatim: \"Let's go ahead and get rid of it. Since we got rid of the main shields.\" The train is about 5 Gt instead of 9.5; each floor keeps a storm refuge; near a star about 169 to 307 mSv a year. The fleet lane writes it into the master plan; the ship generator lane sets the steel ship's disc and collar water depth to 0 in its B to E landing.",
       "why": "He had already chosen bare rings (question 31); the discs and collars were the last water."
+    },
+    {
+      "date": "2026-12-19",
+      "decision": "The HOS price-card question went to the community instead of being decided alone. A dated finding is in the Library to share, docs/reference/findings/2026-12-19-hos-price-card.md (https://united-humanity.us/library#2026-12-19-hos-price-card), beside the 12-17 notice finding. It gives options A (no card) and B (a card with the notice on it, the price fetched by our own server from the PumpSwap pool), with no recommendation. The operator asked: \"Let's create the finding as a doc in the library I can share and ask people on. We also have that voting system, maybe we could use that too?\" A local_rule proposal (14 days, 10% quorum, two thirds to pass) was drafted for him to post, since it must be signed with his key. Earnings figures never go in the repo. The #crypto description should carry the notice beside the address; he was told once."
+    },
+    {
+      "date": "2026-12-19",
+      "decision": "@FOSSHumanityOS is the project's own X account (operator: \"Yes, it's mine\"). It's listed in the README, about, get-involved, the mission doc, the front page's sameAs and data/devlog/follow.json (a4054f15d)."
+    },
+    {
+      "date": "2026-12-19",
+      "decision": "The website looks like the app (operator, two screenshots): \"The app is how the web should look with its widgets, styling, elements, etc.\" The four-corners lane landed rungs 1 to 4 (0f15d8f78, 91eff145f, 93626a86d, 3e0a1bf2f, 6823ae74d, 9d30c29f2, e356df26c, 227c0ac93): the corners as the website default, the chat page, the theme's corners and colours, shared .hos-* widgets, the page frame, Menu and Settings. The plan is web-native-parity.md, \"The website looks like the app\". No Commons section on the website, which talks to one server. His Play corner feedback (one button per Play realm page; the enter-world button mirrored) goes before the next rung."
+    },
+    {
+      "date": "2026-12-20",
+      "decision": "public.guide's #announcements: 53 old posts deleted with his yes (\"Delete them\"): 50 \"[Watchdog] Relay recovered\" posts from BUG-252 (2026-11-04/05) and 3 August federation tests. The server's sqlite3 guard refuses writes on the live relay.db even with the relay stopped, so the delete was made on a copy with the relay stopped, checked (counts and integrity), swapped in, and the relay restarted. The encrypted 06:41 UTC backup holds the old posts; the unencrypted copies made for the job were removed. NEVER /wipe #announcements from the Commons view: it sends via united-humanity.us and would delete the real changelog (2,503 Deploy Bot posts since 2026-03-16)."
+    },
+    {
+      "date": "2026-12-20",
+      "decision": "#announcements in every app on every server holds the full changelog (operator: \"Can we have the public guide announcements contain the full list of the HumanityOS updates as well like united-humanity?\"). It's with the bug lane. Part A: the desktop's Commons view merges both carriers (today it shows only public.guide's copy). Part B: /api/send posts in a shared room go through forward_to_federation; history reads serve stored federated posts; an admin \"fetch this room's history\" backfill from a linked server, in both apps; one line per post across carriers. Hold the day's release until B lands, so public.guide gets it; then run the backfill there."
+    },
+    {
+      "date": "2026-12-20",
+      "decision": "A homestead and decks lane was created at his request (local_b0591cbc). His words: \"Let's dedicate a subagent to the homestead design on the steel drum mothership ... Top side is residential, gardens, etc. Bottom side is industrial. We also need to come up with a centralized gathering zone like a mall and town hall. We need to figure out the ramps, walls, ladders, elevators, train rails around the ship ... For now we can just copy the first homestead design to others but, we eventually want to have them all look different.\" Then roads for vehicles and walking mechs, and a sold mech's delivery by a crew driver or the buyer. Words settled: topside and underside (the deck = the 5 m structure between). It owns data/homes/, data/ship/home_pod.ron, data/ship/shared_places.ron and the home docs. Ship-gen keeps ring_plots.rs, gen_rules.ron, drums, looks, the sunline, the hull, discs and hangars; placement requests go through the orchestrator. BUG-549 moved to it. Deleting six superseded home docs approved, once every live decision and quote has moved."
+    },
+    {
+      "date": "2026-12-20",
+      "decision": "Crew with lives, next ideas planned by fleet-design (596da88eb, ff2b03c47): the Captain is the demo character people follow (Follow in the app; his day, dot and live home on the website), donor-named crew by opt-in only, the ship populated in steps, and a busy hangar camera feed after hangar traffic. Find and Directions on the ship map (maps-zoom-to-anything increment 4) went to the desktop-pages lane. Ship-gen's estimate: a whole-looking mothership in plain shapes in a few days, fully generating in about 10 to 14 working days."
+    },
+    {
+      "date": "2026-12-20",
+      "decision": "The engine's browser build (the wasm feature) is KEPT, not removed (kiss-pass.md). The operator: \"I feel like we should consider having it. We're not using it at the moment but, that could be different a week or month from now.\" Asked as a 3D view on the website someday. Nothing builds it yet. three.js stays ruled out for the game (engine-wasm.md)."
+    },
+    {
+      "date": "2026-12-20",
+      "decision": "Fleet question 37 decided by the operator in the fleet-design lane: one disc a train, at the stern; the bow stays open on the stars, a planet or the star. Verbatim: \"Also, let's only have one disc. That way one side of the ship is always open with a place to see stars or the planet. Like Earth orbit it'd be cool to have the open side facing the planet. Or the sun.\" Master plan 1.18 and 1.19 (3a0d18b4e). The ship-gen order still builds two end discs until its lane moves to one."
     }
   ],
   "active_scopes_to_avoid": [
@@ -135,6 +173,6 @@
     "2026-12-16 BUG-525 (operator's call): bring increment 4 of docs/design/files-showcase.md forward (smaller copies) so public visitors can really be limited to previews, or leave the tick removed until then."
   ],
   "how_to_resume": "1. `just brief` (version/CI/signing). 2. docs/PRIORITIES.md \"Active focus\" - the top item is fully specified, start implementing rather than investigating. 3. This file for WHY. Note the ONE-GPU rule: `tasklist //FI \"IMAGENAME eq HumanityOS.exe\"` before booting any rig, and never boot beside the operator instance.",
-  "last_updated": "2026-12-19",
+  "last_updated": "2026-12-20",
   "serialization_convention": "Write this file with JSON.stringify(state, null, 2) - two-space indent, the file's actual format (this note said one-space until 2026-10-12, while the file had two; a one-space write re-indented 640 lines). Two sessions serializing with different indents re-churned 800-line diffs against each other (2026-08-29); match this or the diff noise returns."
 }

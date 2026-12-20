@@ -9,6 +9,12 @@ job and no recipe, and whether a browser build of the engine is still wanted is 
 [kiss-pass.md](kiss-pass.md) ("Found, not removed"). The "What Compiles to WASM" table below is the
 plan's expectation, never confirmed by a build.
 
+**Kept, 2026-12-20.** The operator, asked whether the website should someday have a 3D view (walking
+round the Captain's home): "I feel like we should consider having it. We're not using it at the
+moment but, that could be different a week or month from now." So the `wasm` feature stays. Nothing
+builds it yet, so whoever first uses it starts by getting `src/wasm_entry.rs` to compile. A
+JavaScript renderer such as three.js stays ruled out for the game, for the reasons below.
+
 **Checked against the code 2026-12-11:** the `engine-wasm/` crate, the `Platform` trait and the
 "`crates/` no longer exists" note were wrong; the sections below say what is real.
 
