@@ -205,8 +205,8 @@ The design is the master plan's 3.21.3 note of 2026-12-20 and 1.19.
 - **The front wall** (D): a clear end wall looked through straight on passes 75% through four
   uncoated panes, the open end's only view of what lies dead on the axis.
 - **Decided the same day: the bigger panes** (master plan question 39): "I think we should go with
-  the bigger panes. ... The better view might be worth it despite the extra cost." Recorded as 2 m
-  panes between slim bars every 2 m, no mullions. The panes then weigh 400 to 800 kg/m2 of roof,
+  the bigger panes. ... The better view might be worth it despite the extra cost." Then: "Let's
+  proceed with the 2m ones." 2 m panes between slim bars every 2 m, no mullions. The panes then weigh 400 to 800 kg/m2 of roof,
   3.9 to 7.8 kPa under 1 g, which the deep arches carry when the air is out. With the one-day
   orbit's steel spine the steel ship comes to 0.79 to 0.84 Gt and 34.7 to 37.9 GWh a home (D).
 

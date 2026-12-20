@@ -2515,7 +2515,7 @@ have larger windows?" The arithmetic is the band roof research's
   0.5 m.
 - **Decided 2026-12-20: the bigger panes** (question 39). His words: "I think we should go with the
   bigger panes. What do you mean by no strips? Just less metal in the panes? The better view might
-  be worth it despite the extra cost." Recorded as the largest he was shown, the one with no strips:
+  be worth it despite the extra cost." Then, asked which: "Let's proceed with the 2m ones."
   - **Slim round bars every 2 m**, dark bronze, each with a seat along it for the panes' edges and
     their double seals.
   - **Panes 2 m wide, spanning bar to bar,** so no mullions: between two bars the glass is one clear
@@ -4019,9 +4019,9 @@ settled, one marked OPEN keeps its recommendation until he answers.
     put to him, a 1.2 m carbon wall, hid its energy (1,640 TWh) and is withdrawn.
 39. **Larger windows in the roof** (new, 2026-12-20, after his "Do they have to be 2m spacing or is
     there a way to have larger windows?"). **DECIDED 2026-12-20** (3.21.3): "I think we should go
-    with the bigger panes. ... The better view might be worth it despite the extra cost." Recorded
-    as panes 2 m wide between slim bars every 2 m, with no mullions: the largest he was shown, and
-    the one with no strips. What hides the sky is the ribs' depth, not their
+    with the bigger panes. ... The better view might be worth it despite the extra cost." Panes 2 m
+    wide between slim bars every 2 m, with no mullions, confirmed: "Let's proceed with the 2m
+    ones." What hides the sky is the ribs' depth, not their
     spacing (3.21.3's note of 2026-12-20). *Recommendation:* slim round tension bars in place of
     the deep ribs, still every 2 m, with a deep arch every 21 m to hold the roof up without its air,
     and the panes kept at 0.5 m. Panes 1 m wide halve the mullions (10% of the sky to 5%) for 2.5 to
