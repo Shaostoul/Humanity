@@ -86,20 +86,6 @@ Out of date:
   aboard (desktop: the Find box on the Map page while aboard; website: the Ship button's plan).
 - `docs/user/getting-started.md` or another guide, only if it tells a new player how to find the
   Commons or another place aboard: the Map page's Find now does it.
-### 2026-12-20, "The homestead's air handlers" (BUG-549, BUG-567)
-
-What a person sees: in the one-person homestead, an air handler hangs under the ceiling of each
-greenhouse (two in the tropical one) and over the living room; the greenhouses hold 75% humidity
-and the home's own air 50%, and the coils send every litre back to the tanks, where before the air
-reached 100% and mould took the garden. The design doc (docs/design/ship-life-support.md, section
-11) and FEATURES.md were updated in the commits. Out of date:
-
-- `docs/user/skills/watering_and_irrigation.md` ("On the ship the water goes round") quotes the
-  three-person home's measured day (780 litres drawn, 91 net), and that home no longer ships. The
-  home that ships, the one-person homestead, on its measured day at full planting: the irrigation
-  drew 381.8 litres, the coils returned all 362.0 that went into the air, and the crops kept 19.9
-  (section 11). Its Library copy follows (`node scripts/build-library.js`).
-
 ### 2026-12-20, "The website's footer never covers a page; a finger's size for Settings' switches and the corners' arrows" (app-bottom-strip.md, phone-tester-path.md)
 
 What a person sees on the website: the footer (the licence, GitHub, the mirror, Privacy, the content
