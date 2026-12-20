@@ -1,10 +1,10 @@
 //! One item sitting in a container of the home's places tree: the item pool
-//! the Play page organizes and the world save persists.
+//! the Avatar page organizes and the world save persists.
 //!
 //! It lives here, not in `src/gui`, so the save format (`persistence`)
 //! compiles into the relay as well as the desktop app (2026-09-28, the first
 //! rung of multiplayer in docs/design/playable-assessment-2026-09-19.md).
-//! The Play page builds the pool (`gui::flatten_placed_items`).
+//! The Avatar page builds the pool (`gui::flatten_placed_items`).
 
 /// One item placed in a container, for the organize-layer inventory (operator
 /// 2026-06-22: "one item pool; each item records WHICH container it's in", and

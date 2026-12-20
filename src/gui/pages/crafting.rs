@@ -1,5 +1,5 @@
-//! The recipe book: the Play page's Crafting column (2026-12-19, docs/design/top-menu-and-game-pages.md
-//! sections 7 and 8; the Play page's column earlier that day, and until then the Crafting page,
+//! The recipe book: the Avatar page's Crafting column (2026-12-19, docs/design/top-menu-and-game-pages.md
+//! sections 7 and 8; the Avatar page's column earlier that day, and until then the Crafting page,
 //! with a column each for the kinds, the recipes and the chosen recipe, and the queue along the
 //! bottom). [`draw_column`] stacks them in one column: the
 //! kind picker over the recipe list, the chosen recipe under it, then the queue.
@@ -94,7 +94,7 @@ fn with_local<R>(f: impl FnOnce(&mut CraftPageState) -> R) -> R {
 pub fn draw_column(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_force: Option<bool>) {
     tick_queue(ui.ctx());
     widgets::tint_section::frame(ui, theme, widgets::tint_section::Tint::Cyan, |ui| {
-        if !widgets::section_disclosure(ui, theme, ("inv_sec", "crafting"), t("play.col_crafting"), tree_force) { // i18n-exempt: an id (the layout's section id), not words
+        if !widgets::section_disclosure(ui, theme, ("inv_sec", "crafting"), t("avatar.col_crafting"), tree_force) { // i18n-exempt: an id (the layout's section id), not words
             return;
         }
         ui.add_space(theme.spacing_xs);

@@ -450,7 +450,7 @@ pub mod screens;
 /// Mirrors: which one reflects this frame, its glass quads and its reflection pass (2026-11-21,
 /// docs/design/mirrors.md; the renderer's side is renderer/mirror.rs).
 pub mod mirrors;
-// The Garden data the Play page shows, built only on a frame that draws it (2026-10-30).
+// The Garden data the Avatar page shows, built only on a frame that draws it (2026-10-30).
 pub mod garden_mirror;
 /// Settings > Gameplay's garden and ship levels (garden pests, pollination, soil pH, picking,
 /// ship life support; data/gameplay/levels.json) into their systems, once a frame (2026-11-12).

@@ -14,7 +14,7 @@ fn home() -> MachineHome {
         r#"(
             overrides: {
                 "wall_screen": (shape: "box", size: (1.2, 0.7, 0.05), color: (0.1, 0.1, 0.1), label: "Wall screen",
-                    screen: Some((source: "play", px: (1280, 720), face: "front", bezel_m: 0.02, brightness: 1.0))),
+                    screen: Some((source: "avatar", px: (1280, 720), face: "front", bezel_m: 0.02, brightness: 1.0))),
                 "camera_post": (shape: "box", size: (0.14, 1.7, 0.14), color: (0.2, 0.2, 0.2), camera: Some((0.0, -8.0, 70.0))),
             },
             instances: [
@@ -46,7 +46,7 @@ fn shows_after_save_and_load(home: &MachineHome, id: &str) -> ScreenSource {
 #[test]
 fn the_cogs_choice_changes_the_source_and_survives_a_save_and_load() {
     let mut home = home();
-    assert_eq!(shows_after_save_and_load(&home, "wall_screen_1"), ScreenSource::Page(GuiPage::Play), "the def's page to start");
+    assert_eq!(shows_after_save_and_load(&home, "wall_screen_1"), ScreenSource::Page(GuiPage::Avatar), "the def's page to start");
     assert!(set_show(&mut home, "wall_screen_1", &Show::Page(GuiPage::Tasks)));
     assert!(!set_show(&mut home, "wall_screen_1", &Show::Page(GuiPage::Tasks)), "the same choice again changes nothing");
     assert_eq!(shows_after_save_and_load(&home, "wall_screen_1"), ScreenSource::Page(GuiPage::Tasks));

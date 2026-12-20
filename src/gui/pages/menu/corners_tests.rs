@@ -158,7 +158,7 @@ fn every_page_sits_in_one_realm_and_each_realm_in_its_corner() {
     assert_eq!(realm(GuiPage::Settings, ""), Some("system"));
     assert_eq!(realm(GuiPage::Cheats, ""), Some("system"));
     assert_eq!(realm(GuiPage::RelayControl, ""), Some("system"), "the servers you run are System's");
-    assert_eq!(realm(GuiPage::Play, ""), Some("play"), "the Play page is Play's (the one it keeps once it holds all of Play)");
+    assert_eq!(realm(GuiPage::Avatar, ""), Some("play"), "the Avatar page is Play's (the one it keeps once it holds all of Play)");
     assert_eq!(realm(GuiPage::Chat, ""), Some("society"));
     assert_eq!(realm(GuiPage::Governance, ""), Some("society"));
     let (_, claude) = menu.realm_button(GuiPage::Dev, "claude").expect("a Dev part has a realm");
@@ -260,7 +260,7 @@ fn the_corners_stand_in_the_corners_and_open_their_realm() {
     assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (GuiPage::Menu, Some("play")), "Play's corner opens its realm");
     settle(&ctx, &mut theme, &mut state);
     for id in &held {
-        assert!(drawn(&ctx, Id::unique(("menu_page_row", id.as_str()))).is_some(), "Play's page {id} is listed");
+        assert!(drawn(&ctx, Id::unique(("menu_page_row", id.as_str()))).is_some(), "the Avatar page {id} is listed");
     }
     assert!(drawn(&ctx, Id::unique(("menu_page_row", other.as_str()))).is_none(), "and no other realm's ({other})");
     assert!(drawn(&ctx, Id::unique("nav_back")).is_some(), "the bar stays over the Menu, its Back the Menu's");
@@ -1343,7 +1343,7 @@ fn the_clock_stands_after_forward_and_opens_the_calendar() {
 
 /// THE DOOR GOES STRAIGHT INTO THE WORLD (13.14, the operator: "for play I like the idea of the door
 /// for immediate entry on the sliver"): a light pear band (`realm_door`) along the slanted end of
-/// Play's section, a door in its middle; a press goes into the world (pages/play.rs `enter_world`),
+/// Play's section, a door in its middle; a press goes into the world (pages/avatar.rs `enter_world`),
 /// with nothing played yet through the character picker; Play's corner still opens Play's pages.
 /// Seen red 2026-12-15 with a press doing nothing: "a press goes into the world", left: Notes; and
 /// with the band painted in the bell's colour: "the band is the theme's realm_door".

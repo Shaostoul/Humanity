@@ -42,9 +42,9 @@ pub(crate) enum ActKind {
     Sleep,
     /// A ten-minute nap (the Rest button).
     Rest,
-    /// The Play page's Quests section's Accept on quest `what` (2026-11-20, the survival quests' soak).
+    /// The Avatar page's Quests section's Accept on quest `what` (2026-11-20, the survival quests' soak).
     Accept,
-    /// A view coming on screen: `what` "vitals" is the Play page's Status section (the
+    /// A view coming on screen: `what` "vitals" is the Avatar page's Status section (the
     /// page marks it, `GuiState.world.views_on_screen`).
     View,
     /// Opening a guide, as the page notes it: `what` "library:<file stem>" (the Library page)
@@ -57,9 +57,9 @@ pub(crate) enum ActKind {
     /// The Garden page's "Plant this tower" on tower design `what` (data/towers/
     /// aeroponic_configs.ron): every empty slot whose seed the backpack holds is sown.
     PlantTower,
-    /// The Play page's Compost button.
+    /// The Avatar page's Compost button.
     Compost,
-    /// The Play page's "Stash to" on every stack of item `what` the backpack holds, into the
+    /// The Avatar page's "Stash to" on every stack of item `what` the backpack holds, into the
     /// home-storage container labelled `into` (2026-11-21, preserving rung 1: the empty canning jars
     /// eaten jars hand back go to the Barn, where a craft at home still takes them).
     Store,
@@ -78,7 +78,7 @@ pub(crate) struct Act {
     /// Only on this day of the run (0 = the day it starts on); None every day.
     #[serde(default)]
     pub day: Option<u32>,
-    /// Where a Store act puts things: a container's label in the Play page's Stash to list
+    /// Where a Store act puts things: a container's label in the Avatar page's Stash to list
     /// ("Barn"); empty for the other acts.
     #[serde(default)]
     pub into: String,
@@ -575,7 +575,7 @@ pub(crate) fn ripe_crops(world: &hecs::World, data: &DataStore) -> Vec<u64> {
     crops.into_iter().filter(|(e, mature)| picking.ready(*e, *mature)).map(|(e, _)| e.to_bits().into()).collect()
 }
 
-/// The Play page's "Stash to" on every stack of `item` the backpack holds, into the
+/// The Avatar page's "Stash to" on every stack of `item` the backpack holds, into the
 /// home-storage container labelled `into`, as the page sends it (inventory.rs: a removal from the
 /// backpack worn and graded as the stack is, and the stack into the container at the age it had).
 /// False when the backpack holds none or no container has that label.

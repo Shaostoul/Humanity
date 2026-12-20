@@ -1,4 +1,4 @@
-//! The chain window (operator, 2026-10-30): a click on a quest on Play's Quests section opens every
+//! The chain window (operator, 2026-10-30): a click on a quest on Avatar's Quests section opens every
 //! quest of its chain, top to bottom, each with its steps, the clicked one outlined in the
 //! accent colour. Quests that need the same one finished are BRANCHES, drawn as a small tree
 //! off it; finishing it starts them all, so none locks another.

@@ -39,7 +39,7 @@
 //! page state (`pages/inventory.rs` has one, others do too). That state is
 //! per THREAD, not per context, so the main UI and a screen showing the same
 //! page share it: opening the inventory's garden editor on a wall screen
-//! opens it on the full-screen Play page as well. Acceptable for rung 1; the
+//! opens it on the full-screen Avatar page as well. Acceptable for rung 1; the
 //! fix is moving that state into egui memory (`ctx.data`), page by page.
 
 use super::dispatch::{draw_tool_page, page_from_id};
@@ -141,7 +141,7 @@ impl Drop for TextureSwap<'_> {
 ///
 /// | string                        | variant                      |
 /// |-------------------------------|------------------------------|
-/// | `play` or `page:play`         | `Page(GuiPage::Play)`        |
+/// | `play` or `page:play`         | `Page(GuiPage::Avatar)`        |
 /// | `watch:<stream id>`           | `Live` (an MJPEG live stream)  |
 /// | `camera:<machine instance id>`| `Camera` (an in-game camera)   |
 /// | `video:<path>`                | `Video` (a WebM clip)          |
@@ -388,7 +388,7 @@ pub struct FoundText {
 /// tiers, best first: an EXACT match (the galley's whole text equals
 /// `query`), then a text that STARTS WITH it, then one that merely
 /// CONTAINS it; within a tier the first in drawing order wins. So asking
-/// for "Home" on the Play page finds the container header "Home  (Silverdale,
+/// for "Home" on the Avatar page finds the container header "Home  (Silverdale,
 /// WA ...)" before the person row "You  (Home)" that only mentions it.
 /// Texts clipped entirely away (a label scrolled out of its scroll area)
 /// are skipped. This is the only per-widget text lookup egui affords:
@@ -934,7 +934,7 @@ pub struct ScreenSurface {
 }
 
 /// What a surface does on its turn (stutter survey 2, 2026-10-31). A page screen's first sight was
-/// one frame that built its page's data (the Play page's Garden rows, every grow area at
+/// one frame that built its page's data (the Avatar page's Garden rows, every grow area at
 /// once), ran the page twice (egui's warm-up: Windows and Areas measure themselves on the first
 /// run and settle on the second), uploaded its new font atlas and painted: 16 to 42 ms of the
 /// main thread when it came into view (the Library, the Crafting and the Quests pages the worst),
@@ -1487,8 +1487,8 @@ mod tests {
         let mut theme = load_theme();
         let mut state = inventory_state();
         let (w, h) = (1280u32, 1700u32);
-        let mut core = ScreenCore::new_headless("test_screen", "play", w, h, &theme);
-        assert_eq!(core.source, ScreenSource::Page(GuiPage::Play));
+        let mut core = ScreenCore::new_headless("test_screen", "avatar", w, h, &theme);
+        assert_eq!(core.source, ScreenSource::Page(GuiPage::Avatar));
 
         crate::gui::pages::inventory::test_clear_recorded_rects();
         crate::gui::pages::inventory::test_close_garden_edit();
@@ -1536,7 +1536,7 @@ mod tests {
         let mut theme = load_theme();
         let mut state = inventory_state();
         let (w, h) = (1280u32, 1700u32);
-        let mut core = ScreenCore::new_headless("test_screen", "play", w, h, &theme);
+        let mut core = ScreenCore::new_headless("test_screen", "avatar", w, h, &theme);
         crate::gui::pages::inventory::test_clear_recorded_rects();
         crate::gui::pages::inventory::test_close_garden_edit();
         crate::gui::pages::inventory::test_close_mining_edit();
@@ -1550,7 +1550,7 @@ mod tests {
         let found = core
             .take_found_text()
             .expect("a run happened after the lookup")
-            .expect("the Play page draws a container named Home");
+            .expect("the Avatar page draws a container named Home");
         // The prefix tier must beat "You  (Home)", which is drawn first (in the You column) and
         // only contains the word.
         assert!(found.text.starts_with("Home"), "prefix match must win over a substring match: {:?}", found.text);
@@ -1632,7 +1632,7 @@ mod tests {
         let mut theme = load_theme();
         let mut state = inventory_state();
         let (w, h) = (1280u32, 720u32);
-        let mut core = ScreenCore::new_headless("wall_screen_1", "play", w, h, &theme);
+        let mut core = ScreenCore::new_headless("wall_screen_1", "avatar", w, h, &theme);
         crate::gui::pages::inventory::test_clear_recorded_rects();
         crate::gui::pages::inventory::test_close_garden_edit();
         crate::gui::pages::inventory::test_close_mining_edit();
@@ -1714,7 +1714,7 @@ mod tests {
         // the page draws above it, the scroll path runs and one nudge settles it.
         let w = 1280u32;
         let probe_y = {
-            let mut probe = ScreenCore::new_headless("wall_screen_1", "play", w, 720, &theme);
+            let mut probe = ScreenCore::new_headless("wall_screen_1", "avatar", w, 720, &theme);
             probe.run(&mut theme, &mut state);
             probe.run(&mut theme, &mut state);
             probe.find_text(HOME);
@@ -1722,7 +1722,7 @@ mod tests {
             header(probe.take_found_text().flatten()).expect("precondition: the Home header is drawn on a 1280 x 720 wall").rect.center().y
         };
         let h = (2.0 * (probe_y - 10.0)).round() as u32;
-        let mut core = ScreenCore::new_headless("wall_screen_1", "play", w, h, &theme);
+        let mut core = ScreenCore::new_headless("wall_screen_1", "avatar", w, h, &theme);
         inv::test_clear_recorded_rects();
         inv::test_close_garden_edit();
         inv::test_close_mining_edit();
@@ -1840,7 +1840,7 @@ mod tests {
         let theme = load_theme();
         let mut state = GuiState::default();
         let (w, h) = (640u32, 360u32);
-        let mut core = ScreenCore::new_headless("probe", "play", w, h, &theme);
+        let mut core = ScreenCore::new_headless("probe", "avatar", w, h, &theme);
         // A capture-free closure is Copy, so the same draw can run again.
         let draw = |ctx: &egui::Context, _: &mut GuiState| {
             ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
@@ -1919,7 +1919,7 @@ mod tests {
             }));
         };
         let painted = |spread: bool, state: &mut GuiState| {
-            let mut core = ScreenCore::new_headless("probe", "play", 640, 360, &theme);
+            let mut core = ScreenCore::new_headless("probe", "avatar", 640, 360, &theme);
             let mut frames = 0;
             loop {
                 frames += 1;
@@ -2005,7 +2005,7 @@ mod tests {
     /// panic, never a silent fallback to some other page).
     #[test]
     fn source_strings_parse_by_scheme() {
-        assert_eq!(ScreenSource::parse("play"), ScreenSource::Page(GuiPage::Play));
+        assert_eq!(ScreenSource::parse("avatar"), ScreenSource::Page(GuiPage::Avatar));
         assert_eq!(ScreenSource::parse("page:tasks"), ScreenSource::Page(GuiPage::Tasks));
         assert_eq!(ScreenSource::parse(" page: chat "), ScreenSource::Page(GuiPage::Chat));
         assert_eq!(ScreenSource::parse("watch:home-cam"), ScreenSource::Live("home-cam".into()));
@@ -2074,7 +2074,7 @@ mod tests {
         let main_id = main_handle.id();
         state.identity.link_device_qr = Some(("payload".into(), main_handle));
 
-        let mut core = ScreenCore::new_headless("s", "play", 64, 64, &theme);
+        let mut core = ScreenCore::new_headless("s", "avatar", 64, 64, &theme);
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             core.run_with(&mut state, |_ctx, st| {
                 // Inside the swap: the main handle is NOT here.
@@ -2133,7 +2133,7 @@ mod tests {
     fn wants_keyboard_follows_text_field_focus() {
         let mut state = GuiState::default();
         let theme = load_theme();
-        let mut core = ScreenCore::new_headless("s", "play", 300, 120, &theme);
+        let mut core = ScreenCore::new_headless("s", "avatar", 300, 120, &theme);
         let mut text = String::new();
         let draw = |ctx: &egui::Context, _st: &mut GuiState, text: &mut String| {
             ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
@@ -2170,7 +2170,7 @@ mod tests {
         let mut state = GuiState::default();
         state.prefs.settings.font_size = crate::gui::font_size::MAX_PERCENT;
         let theme = load_theme();
-        let mut core = ScreenCore::new_headless("s", "play", 400, 300, &theme);
+        let mut core = ScreenCore::new_headless("s", "avatar", 400, 300, &theme);
         let draw = |ctx: &egui::Context, _: &mut GuiState| {
             ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| ui.label("x")));
         };
@@ -2318,7 +2318,7 @@ mod tests {
         assert_eq!(state.shell.active_page, GuiPage::None, "and the app stays in the world");
     }
 
-    /// BUG-136, THE TILE ITSELF: the Play page's Weight tile draws the
+    /// BUG-136, THE TILE ITSELF: the Avatar page's Weight tile draws the
     /// inventory system's limit (`GuiState.world.carry`), with the worn pack's
     /// bonus and the gravity where the player stands, and the line under the
     /// tiles says where the limit comes from. The original bug lived in
@@ -2331,7 +2331,7 @@ mod tests {
         use humanity_systems::encumbrance::{evaluate, CarryInput, CarryMode, ONE_G_M_S2};
         let mut theme = load_theme();
         let mut state = inventory_state();
-        let mut core = ScreenCore::new_headless("test_screen", "play", 1280, 1700, &theme);
+        let mut core = ScreenCore::new_headless("test_screen", "avatar", 1280, 1700, &theme);
         crate::gui::pages::inventory::test_clear_recorded_rects();
         let pack = CarryInput { carried_kg: 62.0, capacity_kg: 50.0, bonus_kg: 25.0, ..CarryInput::default() };
         let mut find = |state: &mut GuiState, text: &str| {

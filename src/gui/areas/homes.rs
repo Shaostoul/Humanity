@@ -64,7 +64,7 @@ pub struct HomesArea {
     /// tower_id (e.g. "nutrition" -> 0.0..=1.0 water level). lib.rs bridges this into the
     /// DataStore's "garden_irrigation" channel each frame; FarmingSystem tops matching
     /// crops up to the target. Empty = no automated irrigation. Snapshotted by the
-    /// Play page each frame from the garden edit configs.
+    /// Avatar page each frame from the garden edit configs.
     pub garden_irrigation: std::collections::HashMap<String, f32>,
     /// Per-area nutrient strength the garden edit modal publishes (tower_id -> 0..1).
     /// Bridged to the DataStore's "garden_nutrient" channel; FarmingSystem scales
@@ -101,7 +101,7 @@ pub struct HomesArea {
     /// drone data, when it flies free. Synced by engine::drone::bridge.
     pub drone_readout: Option<humanity_systems::mining::DroneReadout>,
     /// World vehicles (Stage 3, v0.680), synced from the ECS each frame for the
-    /// Play page's Vehicles section.
+    /// Avatar page's Vehicles section.
     pub vehicles: Vec<GuiVehicle>,
     /// The home's MACHINE layout (data/machines/home.ron), loaded at startup + EDITABLE in
     /// the construction editor (v0.519: machine placement -- the #1 home-design parity gap).

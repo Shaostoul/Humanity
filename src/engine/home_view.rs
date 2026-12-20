@@ -53,7 +53,7 @@ thread_local! {
 /// A page that reads the view is drawn this frame: Your home or the Play hub (its card), on the
 /// main screen (`main`) or on a wall screen framed last tick (`framed`).
 pub(crate) fn read_this_frame(main: GuiPage, framed: &[GuiPage]) -> bool {
-    crate::engine::screens::page_drawn(main, framed, GuiPage::YourHome) || crate::engine::screens::page_drawn(main, framed, GuiPage::Play)
+    crate::engine::screens::page_drawn(main, framed, GuiPage::YourHome) || crate::engine::screens::page_drawn(main, framed, GuiPage::Avatar)
 }
 
 /// Is the view built this frame? Only while a reader shows, and then with reuse on once

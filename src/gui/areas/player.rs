@@ -18,7 +18,7 @@ pub struct PlayerArea {
     ///
     /// OWNED by the play mode since task #50 (see `crate::config::PlayMode`):
     /// Normal FORCES it off every frame (the lib.rs bridge enforces survival);
-    /// picking Creative/Dev presets it on, after which the Play page's
+    /// picking Creative/Dev presets it on, after which the Avatar page's
     /// toggle remains a live fine-tune inside those modes (testing real
     /// consumption while in Dev is legitimate). The default follows the
     /// default play mode (Normal since 2026-10-04: off);
@@ -38,8 +38,8 @@ pub struct PlayerArea {
     pub quests_available: Vec<GuiAvailableQuest>,
     /// Guides and how-tos opened this frame ("library:<file>", "how_to:<id>"), for Learn steps.
     pub quest_learned: Vec<String>,
-    /// The quest whose chain window is open (a click on its card on Play's Quests section), and its
-    /// chain, which the quest mirror builds only while that window is open on Play's Quests section,
+    /// The quest whose chain window is open (a click on its card on Avatar's Quests section), and its
+    /// chain, which the quest mirror builds only while that window is open on Avatar's Quests section,
     /// the main screen's or a wall screen's (`engine::screens::page_drawn`;
     /// `systems::quests::chain`, 2026-10-30): everything in Dev, what the player has reached
     /// otherwise.

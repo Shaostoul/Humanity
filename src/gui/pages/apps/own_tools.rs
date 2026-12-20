@@ -106,7 +106,7 @@ mod tests {
             assert!(!t.name.trim().is_empty() && !t.line.trim().is_empty(), "{} has a name and a line", t.page);
             assert!(seen.insert(t.page.clone()), "{} is listed once", t.page);
         }
-        for name in ["Maps", "Tasks", "Library", "Studio", "Watch", "Files", "Play"] {
+        for name in ["Maps", "Tasks", "Library", "Studio", "Watch", "Files", "Avatar"] {
             assert!(tools.iter().any(|t| t.name == name), "{name} is listed");
         }
     }

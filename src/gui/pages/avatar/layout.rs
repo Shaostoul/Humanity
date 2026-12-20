@@ -1,5 +1,5 @@
-//! Play's columns: which sections stand in which column, left to right and top to bottom, read from
-//! `data/gui/play.ron` (docs/design/top-menu-and-game-pages.md section 9, 2026-12-19; Inventory's
+//! Avatar's columns: which sections stand in which column, left to right and top to bottom, read from
+//! `data/gui/avatar.ron` (docs/design/top-menu-and-game-pages.md section 9, 2026-12-19; Inventory's
 //! own columns until Inventory, Crafting and Quests folded into Play the same day).
 //!
 //! The file is the person's to edit in Notepad (CLAUDE.md's moddable rule): saved while the app
@@ -25,7 +25,7 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, Hint};
 
 /// The file, relative to the data folder.
-pub const FILE: &str = "gui/play.ron";
+pub const FILE: &str = "gui/avatar.ron";
 
 /// The sections the page knows how to draw, by the id the file names them with: the code's own list
 /// of kinds (an enum spelled as words), not a list of things in the world. The items, places,
@@ -59,8 +59,8 @@ impl Layout {
         self.columns.iter().filter(|c| !c.sections.is_empty()).collect()
     }
 
-    /// Which of [`Layout::shown`]'s columns holds section `id`, when one does: the column Play shows
-    /// when it opens at that section one column at a time (`GuiState::go_play_at`), and the tests'
+    /// Which of [`Layout::shown`]'s columns holds section `id`, when one does: the column Avatar shows
+    /// when it opens at that section one column at a time (`GuiState::go_avatar_at`), and the tests'
     /// (this file's and the opening quests', engine/crossing_tests/quests_opening.rs).
     pub fn column_of(&self, id: &str) -> Option<usize> {
         self.shown().iter().position(|c| c.sections.iter().any(|s| s == id))
@@ -150,7 +150,7 @@ pub fn layout() -> Arc<Layout> {
         (Ok(l), _) => Arc::new(l),
         (Err(e), Some(have)) => {
             if k.0 != mtime {
-                log::error!("data/{FILE} cannot be read ({e}): Play keeps the columns it had");
+                log::error!("data/{FILE} cannot be read ({e}): Avatar keeps the columns it had");
             }
             k.0 = mtime;
             return have;
@@ -166,7 +166,7 @@ pub fn layout() -> Arc<Layout> {
 pub fn load(data_dir: &Path) -> Layout {
     humanity_core::embedded_data::load_text_or_embedded(data_dir, FILE, parse).unwrap_or_else(|e| {
         // The exe's own copy is checked by a test, so this is a data folder AND an exe both broken.
-        log::error!("{e}: Play shows every section in one column this run");
+        log::error!("{e}: Avatar shows every section in one column this run");
         fallback()
     })
 }
@@ -175,8 +175,8 @@ pub fn load(data_dir: &Path) -> Layout {
 fn fallback() -> Layout {
     Layout {
         columns: vec![Column {
-            title: "nav.play".into(),
-            hint: "nav.play_hint".into(),
+            title: "nav.avatar".into(),
+            hint: "nav.avatar_hint".into(),
             sections: SECTIONS.iter().map(|s| (*s).to_string()).collect(),
         }],
         column_width: 420.0,
@@ -195,8 +195,8 @@ pub fn save(data_dir: &Path, layout: &Layout) -> Result<(), String> {
         // log says so, as every read of a built-in copy does.
         // The file named in words, not FILE: scripts/tests/compiled-in.test.js reads this call to know
         // the built-in copy says so when it is used.
-        humanity_core::embedded_data::note_builtin_copy("gui/play.ron", "no notes in the file on disk, so the Arrange panel writes the exe's own notes above your columns");
-        text = header(humanity_core::embedded_data::PLAY_RON);
+        humanity_core::embedded_data::note_builtin_copy("gui/avatar.ron", "no notes in the file on disk, so the Arrange panel writes the exe's own notes above your columns");
+        text = header(humanity_core::embedded_data::AVATAR_RON);
     }
     // The body in the file's own line endings (a Windows copy is CRLF), so the notes and the body match.
     if text.contains("\r\n") {
@@ -219,14 +219,14 @@ pub fn name(id: &str) -> &'static str {
         "status" => t("inventory.status"),
         "equipment" => t("inventory.equipment"),
         "pack" => t("inventory.backpack"),
-        "home" => t("play.sec_home"),
+        "home" => t("avatar.sec_home"),
         "storage" => t("inventory.storage"),
         "garden" => t("inventory.garden"),
         "mining" => t("inventory.mining"),
         "vehicles" => t("inventory.vehicles"),
         "quests" => t("quests.title"),
         "fleet" => t("inventory.fleet"),
-        "crafting" => t("play.col_crafting"),
+        "crafting" => t("avatar.col_crafting"),
         _ => "",
     }
 }
@@ -255,28 +255,28 @@ pub fn moved(layout: &Layout, id: &str, to: Option<usize>) -> Layout {
 pub fn arrange(ui: &mut Ui, theme: &Theme, layout: &Layout) -> Option<Layout> {
     let mut changed: Option<Layout> = None;
     let touch = widgets::touch::min(ui);
-    ui.label(egui::RichText::new(t("play.arrange_intro")).size(theme.font_size_small).color(theme.text_secondary()));
+    ui.label(egui::RichText::new(t("avatar.arrange_intro")).size(theme.font_size_small).color(theme.text_secondary()));
     ui.add_space(theme.spacing_xs);
-    egui::Grid::new("play_arrange").num_columns(4).spacing([theme.spacing_sm, theme.spacing_xs]).show(ui, |ui| {
+    egui::Grid::new("avatar_arrange").num_columns(4).spacing([theme.spacing_sm, theme.spacing_xs]).show(ui, |ui| {
         for id in SECTIONS {
             let at = place(layout, id);
             ui.label(egui::RichText::new(name(id)).color(theme.text_primary()));
-            let shown_as = at.map(|(c, _)| t_dyn(&layout.columns[c].title)).unwrap_or(t("play.arrange_hidden"));
+            let shown_as = at.map(|(c, _)| t_dyn(&layout.columns[c].title)).unwrap_or(t("avatar.arrange_hidden"));
             let mut pick: Option<Option<usize>> = None;
-            egui::ComboBox::from_id_salt(("play_arrange_column", *id))
+            egui::ComboBox::from_id_salt(("avatar_arrange_column", *id))
                 .selected_text(shown_as)
                 .show_ui(ui, |ui| {
                     for (c, col) in layout.columns.iter().enumerate() {
-                        if ui.selectable_label(at.map(|a| a.0) == Some(c), t_dyn(&col.title)).hint("play.arrange_to_column_hint").clicked() {
+                        if ui.selectable_label(at.map(|a| a.0) == Some(c), t_dyn(&col.title)).hint("avatar.arrange_to_column_hint").clicked() {
                             pick = Some(Some(c));
                         }
                     }
-                    if ui.selectable_label(at.is_none(), t("play.arrange_hidden")).hint("play.arrange_to_hidden_hint").clicked() {
+                    if ui.selectable_label(at.is_none(), t("avatar.arrange_hidden")).hint("avatar.arrange_to_hidden_hint").clicked() {
                         pick = Some(None);
                     }
                 })
                 .response
-                .hint("play.arrange_column_hint");
+                .hint("avatar.arrange_column_hint");
             if let Some(to) = pick.filter(|to| *to != at.map(|a| a.0)) {
                 changed = Some(moved(layout, id, to));
             }
@@ -284,8 +284,8 @@ pub fn arrange(ui: &mut Ui, theme: &Theme, layout: &Layout) -> Option<Layout> {
                 Some((c, k)) => (k > 0, k + 1 < layout.columns[c].sections.len()),
                 None => (false, false),
             };
-            let up = ui.add_enabled(can_up, egui::Button::new(t("play.arrange_up")).min_size(touch)).hint("play.arrange_up_hint");
-            let down = ui.add_enabled(can_down, egui::Button::new(t("play.arrange_down")).min_size(touch)).hint("play.arrange_down_hint");
+            let up = ui.add_enabled(can_up, egui::Button::new(t("avatar.arrange_up")).min_size(touch)).hint("avatar.arrange_up_hint");
+            let down = ui.add_enabled(can_down, egui::Button::new(t("avatar.arrange_down")).min_size(touch)).hint("avatar.arrange_down_hint");
             if let (Some((c, k)), true) = (at, up.clicked() || down.clicked()) {
                 let mut next = layout.clone();
                 let other = if up.clicked() { k - 1 } else { k + 1 };
@@ -323,7 +323,7 @@ mod tests {
     /// The exe's built-in copy is the shipped file, so a data folder without it still lays out.
     #[test]
     fn the_built_in_copy_reads() {
-        parse(humanity_core::embedded_data::PLAY_RON).expect("the built-in layout reads");
+        parse(humanity_core::embedded_data::AVATAR_RON).expect("the built-in layout reads");
     }
 
     /// A section the page does not know, one listed twice, a heading that is no key of en.json or a
@@ -334,7 +334,7 @@ mod tests {
         for (bad, why) in [
             (good.replace("\"mining\"", "\"mines\""), "an unknown section"),
             (good.replace("\"mining\"", "\"garden\""), "a section twice"),
-            (good.replace("play.col_quests\"", "play.col_questz\""), "a heading with no words"),
+            (good.replace("avatar.col_quests\"", "avatar.col_questz\""), "a heading with no words"),
             (good.replace("column_width: 420.0", "column_width: 20.0"), "a sliver of a column"),
         ] {
             assert_ne!(bad, good, "the test changed the words for {why}");
@@ -362,13 +362,13 @@ mod tests {
     /// data folder (tests never touch the real one).
     #[test]
     fn saving_keeps_the_explanation_and_reads_back() {
-        let dir = std::env::temp_dir().join(format!("hos_play_layout_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("hos_avatar_layout_{}", std::process::id()));
         std::fs::create_dir_all(dir.join("gui")).unwrap();
         std::fs::write(dir.join(FILE), shipped()).unwrap();
         let layout = moved(&parse(&shipped()).unwrap(), "garden", Some(0));
         save(&dir, &layout).expect("saves");
         let text = std::fs::read_to_string(dir.join(FILE)).unwrap();
-        assert!(text.starts_with("// PLAY'S COLUMNS"), "the explanation stays at the top");
+        assert!(text.starts_with("// AVATAR'S COLUMNS"), "the explanation stays at the top");
         assert_eq!(parse(&text).unwrap(), layout);
         let _ = std::fs::remove_dir_all(&dir);
     }

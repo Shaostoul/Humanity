@@ -354,7 +354,7 @@ in `web/chat/chat-ui.js`); native says nothing.
    docs/design/organisations.md section 8c.6. The list above is the one read
    on 2026-10-09. 2026-12-19: `hos_inventory_v1` and `hos_equipment_v1` are gone
    too, with the website's editable game lists; the website's Play is a
-   read-only example now, web/pages/play-app.js.)
+   read-only example now, web/pages/avatar-app.js.)
 2. **Native answers anyone's direct-connection offer** (`cmd_signal` to
    `on_offer` in src/net/webrtc.rs; `frame_ws_poll.rs` passes every `dc_*`
    signal through). It carries no data on its own, but it hands over the

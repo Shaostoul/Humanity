@@ -1,7 +1,7 @@
 //! CARRYING WEIGHT (BUG-136, 2026-10-04): how much the player can carry where
 //! they stand, and what carrying more than that does to them.
 //!
-//! Until this file the Play page showed a fixed 50 kg limit and being
+//! Until this file the Avatar page showed a fixed 50 kg limit and being
 //! over it did nothing at all: the inventory system set an `encumbered` flag
 //! that nothing read. The operator's decision, 2026-10-04, verbatim: "slower
 //! walking in realistic mode and no jumping in nonzero G based on

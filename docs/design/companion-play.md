@@ -82,7 +82,7 @@ His answer, 2026-11-27: "Let's go ahead plan it."
 | Host a node | `src/gui/pages/host_node.rs`: the relay in this app's own process on its own thread; Who can connect (this computer, or devices on my network); a Public address; Tailscale (`ON_TAILNET`); the owner's door on 127.0.0.1 for this app's key alone (`src/relay/audience.rs`) | Single player as your own server, mostly built |
 | Your identity on the phone | Settings > Account, under Identity: a QR another device scans to bring this identity onto it (`src/gui/pages/settings.rs`) | The phone signs in as you |
 | Your own mailbox, sealed | `src/net/self_mail.rs`, key cards ([key-cards.md](key-cards.md)) | A way for notices to reach your phone without opening your PC (question 5) |
-| The Play hub | `src/gui/pages/play.rs`: a card per game page with its `hub_summary` ([top-menu-and-game-pages.md](top-menu-and-game-pages.md) section 7) | Where the panel's card goes |
+| The Play hub | `src/gui/pages/avatar.rs`: a card per game page with its `hub_summary` ([top-menu-and-game-pages.md](top-menu-and-game-pages.md) section 7) | Where the panel's card goes |
 | The home's widgets | `src/gui/pages/home_loops.rs`, `herd.rs` (`animal_care::HerdRow`), `household.rs` on the Homes page | Reused, not rebuilt |
 
 **What a server holds today, and how often it speaks.** The relay is the authority for: who owns

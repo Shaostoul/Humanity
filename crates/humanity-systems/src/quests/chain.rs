@@ -1,4 +1,4 @@
-//! A quest's CHAIN, as the Play page's Quests section's chain window shows it (operator, 2026-10-30: "when we
+//! A quest's CHAIN, as the Avatar page's Quests section's chain window shows it (operator, 2026-10-30: "when we
 //! click on that quest, I want it to like popup all the quests in the chain. We'd want two
 //! modes. One mode where we see all of the quest steps for dev. Then normal play shows only
 //! what's been learned. Like we shouldn't know what step 8 is at step 1").

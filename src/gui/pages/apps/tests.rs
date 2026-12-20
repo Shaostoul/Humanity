@@ -366,7 +366,7 @@ fn humanityos_tools_open_their_pages() {
     state.prefs.settings.apps_view.section = Some(Section::Tools);
     read_in(&ctx, &theme, &mut state);
     let out = settled(&ctx, &theme, &mut state);
-    for t in ["Maps", "Tasks", "Library", "Studio", "Watch", "Files", "Play"] {
+    for t in ["Maps", "Tasks", "Library", "Studio", "Watch", "Files", "Avatar"] {
         assert!(exact(&out, t), "{t} is listed");
     }
     let open = on_tile(&out, "Maps", own_tools::OPEN).expect("Open on Maps' tile");

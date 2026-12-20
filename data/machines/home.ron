@@ -75,7 +75,7 @@
             offset: (51.57, 1.2, 6.92),
             rotation: 0.0,
             zone: "home",
-            screen_source: Some("page:play"),
+            screen_source: Some("page:avatar"),
         ),
         (
             id: "rug_1",
@@ -140,7 +140,7 @@
             offset: (48.4, 1.2, 2.08),
             rotation: 180.0,
             zone: "home",
-            screen_source: Some("page:play"),
+            screen_source: Some("page:avatar"),
         ),
         (
             id: "desk_1",
@@ -1879,7 +1879,7 @@
             size_m: Some((1.92, 1.08)),
             gap_m: 0.1,
             rows: 2,
-            pages: ["play", "maps", "your_home", "homes"],
+            pages: ["avatar", "maps", "your_home", "homes"],
         ),
         (
             id_prefix: "bedroom",

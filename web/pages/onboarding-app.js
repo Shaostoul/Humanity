@@ -2,7 +2,7 @@
 // inline script (docs/PRIORITIES.md item 6b). It runs at the same place in the page as before.
     // ── Quest chain renderer ──
     // Loads data/onboarding/quests.json, tracks progress in localStorage. Each chain is a card
-    // shaped like the native Play page's quest card (src/gui/pages/quests.rs, 2026-10-30): its
+    // shaped like the native Avatar page's quest card (src/gui/pages/quests.rs, 2026-10-30): its
     // name and one-line purpose, "Step 2 of 4" over a meter with a segment per step, the next step
     // as the card's focus. (On the desktop these chains are the Tasks page's suggested cards, the
     // website's Tasks page shows them the same way, and this page is their second home on the

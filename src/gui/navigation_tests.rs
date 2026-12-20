@@ -23,7 +23,7 @@ fn shipped() -> Menu {
 /// i18n-add.js had not added): "data/gui/navigation.json reads: the entry `own_life`: its hint
 /// `nav.own_life_hint` is not a key in data/i18n/en.json". Rung 2 (2026-11-03): seen red with the
 /// data file's Play category put back on the world (`page: "none"`, the `world` entry taken out of
-/// `outside`), rung 1's Play: "Play's button opens Play's page; left: None, right: Play".
+/// `outside`), rung 1's Play: "Play's button opens the Avatar page; left: None, right: Play".
 #[test]
 fn the_shipped_navigation_file_parses() {
     let disk = shipped();
@@ -41,8 +41,8 @@ fn the_shipped_navigation_file_parses() {
     let own = &disk.file.categories[0];
     assert_eq!((own.id.as_str(), own.label.as_str()), ("own_life", "nav.own_life"));
     assert_eq!(humanity_core::i18n::t("nav.own_life"), "Life", "the working name (section 16.1)");
-    // A tap on Play opens Play's own page (16.1, question 2).
-    assert_eq!(disk.desktop[6].button.page, GuiPage::Play, "Play's button opens Play's page");
+    // A tap on Play opens its page, Avatar (16.1, question 2; Avatar since 2026-12-20).
+    assert_eq!(disk.desktop[6].button.page, GuiPage::Avatar, "Play's button opens the Avatar page");
     // Cheats opens its own page, desktop only, with no row of its own (2026-12-11).
     let cheats = &disk.desktop[8];
     assert_eq!((cheats.id.as_str(), cheats.button.page, cheats.items.len()), ("cheats", GuiPage::Cheats, 0));
@@ -60,8 +60,8 @@ fn the_shipped_navigation_file_parses() {
 /// switched off and Crafting written into Apps' row as well: "GuiPage::Crafting (`crafting`) is in
 /// 2 places of data/gui/navigation.json: [\"crafting\", \"crafting2\"]" (with the rules on, that
 /// file is refused when read: "the entry `crafting2`: the desktop page `crafting` is another
-/// entry's already"). Rung 2: seen red with Play's page in the app and the file's Play put back on
-/// `none` (the `world` entry out of `outside`): "GuiPage::Play (`play`) is in 0 places of
+/// entry's already"). Rung 2: seen red with the Avatar page in the app and the file's Play put back on
+/// `none` (the `world` entry out of `outside`): "GuiPage::Avatar (`play`) is in 0 places of
 /// data/gui/navigation.json: []".
 #[test]
 fn every_desktop_page_is_in_the_menu_file_once() {
@@ -110,7 +110,7 @@ fn every_page_in_the_rows_exists() {
         ("apps", vec!["notes", "calendar", "calculator", "music", "websites"]),
         ("library", vec!["how_to"]),
         // Crafting folded into Inventory on 2026-12-19 (its Crafting column), then Characters, Quests
-        // and Inventory into Play the same day (Play's page holds them; Worlds and Servers are planned).
+        // and Inventory into Play the same day (the Avatar page holds them; Worlds and Servers are planned).
         ("play", vec!["your_home"]),
         ("dev", vec!["bugs", "testing", "performance", "planet_tuner", "claude", "journal", "ai"]),
         // Cheats (2026-12-11): its page holds every cheat, so it has no row.
@@ -254,7 +254,7 @@ fn place_of_finds_each_page_in_its_row() {
     let cat = |id: &str| menu.desktop.iter().position(|c| c.id == id).unwrap();
     let item = |c: usize, id: &str| menu.desktop[c].items.iter().position(|b| b.id == id).unwrap();
     let (dev, play, humanity) = (cat("dev"), cat("play"), cat("humanity"));
-    assert_eq!(menu.place_of(GuiPage::Play, ""), Some((play, None)));
+    assert_eq!(menu.place_of(GuiPage::Avatar, ""), Some((play, None)));
     assert_eq!(menu.place_of(GuiPage::YourHome, ""), Some((play, Some(item(play, "your_home")))));
     assert_eq!(menu.place_of(GuiPage::People, ""), Some((humanity, Some(item(humanity, "people")))));
     assert_eq!(menu.place_of(GuiPage::Dev, "claude"), Some((dev, Some(item(dev, "claude")))));

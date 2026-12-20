@@ -157,7 +157,7 @@ fn a_mute_hides_the_bar_and_frees_its_room() {
 fn a_mute_ends_at_its_time() {
     let theme = crate::gui::theme::load_theme();
     for (id, secs) in [("day", 86_400), ("week", 604_800)] {
-        let mut state = on_page(GuiPage::Play);
+        let mut state = on_page(GuiPage::Avatar);
         state.calls.wip_mute = Some(mute_for(choice(id), V, NOW));
         assert_eq!(room(&theme, &mut state, V, NOW + secs - 1).1, 0.0, "{id}: still muted the second before its end");
         assert!(room(&theme, &mut state, V, NOW + secs).1 > 10.0, "{id}: back at the {id}'s end");

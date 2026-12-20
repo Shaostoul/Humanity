@@ -237,7 +237,7 @@ test('the bar is a named nav holding an ol, the current page marked, the separat
 
 // The words the path gives a page are the website's (web_label), except where they are the path's
 // own Home: the own-life category keeps its own word, Life, as on the phone app, so the path never
-// says Home for two places. Play is Play on the website too since 2026-12-19 (/play: the website's
+// says Home for two places. Play is Play on the website too since 2026-12-19 (/avatar: the website's
 // items, equipment and recipe book, beside the download), no longer Download.
 test('the path never says Home for two places, and Play is Play on the website', () => {
   const web = GEN.webNav(NAV_TEXT, fs.readFileSync(GEN.EN_PATH, 'utf8'));
@@ -245,13 +245,13 @@ test('the path never says Home for two places, and Play is Play on the website',
   assert.strictEqual(cat('own_life').label, words('nav.own_life'), 'own_life keeps its own word');
   assert.notStrictEqual(cat('own_life').label, words('nav.breadcrumb_home'));
   assert.strictEqual(cat('play').label, words('nav.play'));
-  assert.strictEqual(cat('play').href, '/play');
+  assert.strictEqual(cat('play').href, '/avatar');
 });
 
 // A DESKTOP-ONLY CATEGORY (Cheats, 2026-12-11; the operator: "Let's add a dedicated cheats button
 // between dev and settings"): the game runs on the desktop, so the website's Menu page lists it
 // dimmed with "In the desktop app", opening /download, and no breadcrumb path ever names it (its
-// /download is the Download page here, outside the rows, since the website's Play opened /play
+// /download is the Download page here, outside the rows, since the website's Play opened /avatar
 // on 2026-12-19).
 // Seen red 2026-12-11 with gen-navigation.js still dropping categories without a website address:
 // "Cheats is in the website's tree", undefined.

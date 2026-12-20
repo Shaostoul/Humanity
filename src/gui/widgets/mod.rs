@@ -126,7 +126,7 @@ pub mod glossary_text;
 pub use glossary_text::{definition_card, glossary_line, glossary_note, glossary_text, glossary_words};
 /// Lay out only what is on screen (2026-10-31): a block of a long list that lies wholly outside
 /// its scroll area's view takes the space it took last time instead of being laid out, keyed by
-/// what decides its size and off with the Dev page's "Turn off all reuse". The Play page's
+/// what decides its size and off with the Dev page's "Turn off all reuse". The Avatar page's
 /// Garden section is the first user. See `widgets/offscreen.rs`.
 pub mod offscreen;
 /// The chat button (2026-12-18, the notice bell before it): a chat button with the count of notices
@@ -1705,7 +1705,7 @@ pub fn expandable_row(
 }
 
 /// [`expandable_row`] with its id already made (2026-10-31). A caller that reads the row's open
-/// state before drawing it (the Play page's Garden groups, to skip a group while it is off
+/// state before drawing it (the Avatar page's Garden groups, to skip a group while it is off
 /// screen: `widgets/offscreen.rs`) makes the id once, with `ui.make_persistent_id` in the Ui the
 /// row belongs to, and passes it here, so both always name the same row.
 pub fn expandable_row_id(

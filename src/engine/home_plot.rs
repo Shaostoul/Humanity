@@ -217,7 +217,7 @@ pub(crate) fn guest_arrival(welcome: &serde_json::Value, starts: &Starts) -> Str
         };
         let mut chars = list.chars();
         let list = chars.next().map(|c| c.to_uppercase().collect::<String>() + chars.as_str()).unwrap_or_default();
-        said.push_str(&format!(" {list} are free: choose one on this server's card in Characters (Play)."));
+        said.push_str(&format!(" {list} are free: choose one on this server's card under Choose who and where, on the Avatar page."));
     }
     said
 }
@@ -3115,7 +3115,7 @@ mod tests {
         });
         let said = guest_arrival(&w, &starts);
         assert!(said.starts_with(GUEST_ARRIVAL_START), "{said}");
-        assert!(said.contains("Homesteads are free: choose one on this server's card in Characters (Play)."), "the guest is not told a homestead is free: {said}");
+        assert!(said.contains("Homesteads are free: choose one on this server's card under Choose who and where, on the Avatar page."), "the guest is not told a homestead is free: {said}");
         assert!(said.contains("no cottage is free on its ship"), "{said}");
         assert!(said.contains("cannot build"), "{said}");
         assert!(!said.contains("Cottages are free") && !said.contains("no such start"), "{said}");

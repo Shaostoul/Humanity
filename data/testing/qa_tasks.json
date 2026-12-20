@@ -14,7 +14,7 @@
       "id": "v0323-inventory-item-names",
       "version": "0.323.0",
       "feature": "Inventory shows real item names / stacks / weight (item registry wired)",
-      "what_to_test": "Open the Play page and look at any items you hold.",
+      "what_to_test": "Open the Avatar page and look at any items you hold.",
       "expected": "Items show their proper display name and correct max-stack / weight (from items.csv), not raw ids or a default 99 stack. (Before v0.323 the item registry was never inserted into the runtime DataStore, so name/stack/mass lookups fell back to ids/defaults.)",
       "category": "inventory"
     },

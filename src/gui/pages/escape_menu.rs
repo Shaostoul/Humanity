@@ -15,7 +15,7 @@
 //! MORE at its end (the "priority plus" pattern), never a third row.
 //!
 //! PLAY (2026-11-11, the operator: "Let's remove clicking play immediately starting the game"):
-//! a press on Play, of any length, opens Play's page, the game's hub (pages/play.rs), and its row.
+//! a press on Play, of any length, opens the Avatar page, the game's hub (pages/avatar.rs), and its row.
 //! Nothing in the menu goes into the world by itself: the hub's Enter the world does, and the
 //! Characters item opens the character picker. (Rung 2's press and hold, 800 ms straight into
 //! the world, was taken out that day.)
@@ -310,11 +310,11 @@ pub(crate) fn colour(theme: &Theme, cat: &NavCategory) -> Color32 {
 
 /// Open an entry's page: a menu click is a step BESIDE the page you were on (gui/history.rs), so
 /// Back returns to that page while Escape on the new one goes into the world, never through the
-/// pages before it (v0.195). The world's entries go in through Play's one way in (pages/play.rs);
+/// pages before it (v0.195). The world's entries go in through Play's one way in (pages/avatar.rs);
 /// a Dev row item opens its part of the Dev page, and the Dev button the developer's tools.
 pub(crate) fn open(state: &mut GuiState, b: &NavButton) {
     if b.page == GuiPage::None {
-        crate::gui::pages::play::enter_world(state, b.picker());
+        crate::gui::pages::avatar::enter_world(state, b.picker());
         return;
     }
     if b.page == GuiPage::Dev {
@@ -547,7 +547,7 @@ fn category_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rect:
     let words = t_dyn(&b.label);
     // Play's senses a drag too, so a press held past a click's length still reads as a press on
     // it when let go (`drag_stopped` below): hands used to rung 2's hold land on the hub.
-    let drag = if b.page == GuiPage::Play { Sense::DRAG } else { Sense::empty() };
+    let drag = if b.page == GuiPage::Avatar { Sense::DRAG } else { Sense::empty() };
     let resp = named(ui.interact(rect, id, Sense::click() | drag), true, Some(look == Look::Active), words);
     let col = colour(theme, cat);
     let look = if look == Look::Idle && resp.hovered() { Look::Hovered } else { look };
@@ -591,7 +591,7 @@ fn category_button(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rect:
     let resp = resp.hint_dyn_below(rows_height(ui.ctx(), theme), &b.hint);
     // egui counts a press up to `max_click_duration` (0.8 s) as a click; a longer press on Play is
     // still a press on Play, so it opens the hub too rather than doing nothing.
-    let long_press = b.page == GuiPage::Play && resp.drag_stopped();
+    let long_press = b.page == GuiPage::Avatar && resp.drag_stopped();
     if resp.clicked() || long_press {
         open(state, b);
         clicked = true;

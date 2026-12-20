@@ -119,7 +119,7 @@ fn the_reuse_switch_builds_the_rows_on_every_reading_frame() {
 /// `sheet_drawn` reading only `main`: "a wall screen's Profile page on the Skills part".
 #[test]
 fn the_readers_are_the_skill_sheet_and_the_recipe_book() {
-    use GuiPage::{Maps, Play, Profile, YourHome};
+    use GuiPage::{Avatar, Maps, Profile, YourHome};
     let none = GuiPage::None;
     // The main screen.
     assert!(sheet_drawn(Profile, &[], "skills"), "the main screen's Profile page on its Skills part");
@@ -127,10 +127,10 @@ fn the_readers_are_the_skill_sheet_and_the_recipe_book() {
     // A wall screen.
     assert!(sheet_drawn(none, &[Maps, Profile], "skills"), "a wall screen's Profile page on the Skills part");
     assert!(!sheet_drawn(none, &[Profile], "body"), "a wall screen's Profile page on another part");
-    assert!(!sheet_drawn(Play, &[Maps], "skills"), "neither page drawn");
-    // The recipe book (Play's Crafting column), and nothing else.
-    assert!(read_this_frame(Play, &[], "body"), "the main screen's Play page");
-    assert!(read_this_frame(none, &[Play], "body"), "a wall screen's Play page");
+    assert!(!sheet_drawn(Avatar, &[Maps], "skills"), "neither page drawn");
+    // The recipe book (Avatar's Crafting column), and nothing else.
+    assert!(read_this_frame(Avatar, &[], "body"), "the main screen's Avatar page");
+    assert!(read_this_frame(none, &[Avatar], "body"), "a wall screen's Avatar page");
     assert!(read_this_frame(Profile, &[], "skills"), "the sheet reads them too");
     assert!(!read_this_frame(none, &[], "skills"), "in the world with no page open, nothing reads them");
     assert!(!read_this_frame(YourHome, &[Maps], "body"), "nor on pages that do not show them");

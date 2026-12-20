@@ -23,7 +23,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         && !humanity_core::platform::device::has(humanity_core::platform::device::Capability::World3d)
     {
         state.gui_state.player.launcher_open_select = false;
-        state.gui_state.go(GuiPage::Play, crate::gui::How::Beside);
+        state.gui_state.go(GuiPage::Avatar, crate::gui::How::Beside);
     }
 
     // The world's preparation beside the pages (engine/world_prep.rs): the finished renderer

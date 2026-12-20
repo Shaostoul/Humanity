@@ -32,7 +32,7 @@ pub const ACCORD: &str = "humanity-accord";
 enum Press {
     /// Open a page, as a step from here (Escape comes back).
     Go(GuiPage),
-    /// Open the Play page at its Quests section, as a step from here (the Quests page folded into
+    /// Open the Avatar page at its Quests section, as a step from here (the Quests page folded into
     /// Play on 2026-12-19).
     Quests,
     /// Open a Library page.
@@ -55,7 +55,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     });
     match press {
         Some(Press::Go(page)) => state.go(page, How::From),
-        Some(Press::Quests) => state.go_play_at("quests", How::From),
+        Some(Press::Quests) => state.go_avatar_at("quests", How::From),
         Some(Press::Read(slug)) => {
             if !super::library::show_doc(state, slug) {
                 log::warn!("Mission: the Library has no {slug:?} document; opening the Library as it is");

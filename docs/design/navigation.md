@@ -37,7 +37,7 @@ bottom left, Society bottom right. Each realm has groups (navigation-redesign.md
 realm's table of contents on the Menu page. Beside the corners sit four bands: the clock on Life's
 slanted end, which opens the Calendar on today (`menu/clock.rs`); System's WIP badge
 (`menu/wip_badge.rs`); a door on Play's that goes straight into the world (`menu/door.rs`, through
-`pages/play.rs` `enter_world`); and the chat button on Society's, which opens the chat box (13.17).
+`pages/avatar.rs` `enter_world`); and the chat button on Society's, which opens the chat box (13.17).
 Tab reads the two bars left to right, the top one first, and on a narrow window the clock gives way.
 A realm holding few pages shows them as buttons beside its corner instead (13.18).
 The website mirrors the corners from the same file (`web/shared/shell.js`, rung 8, 13.15), its door
@@ -936,7 +936,7 @@ of cards), People (since 2026-12-19, where the Directory stood: it took in the I
 Governance, Laws, Rules, Donate, Roadmap and Devlog; Worlds and Servers wait for rung 7 (the Relay Control page, Servers' future Yours
 part, opens from the chat's sidebar as before and is in `outside`). The own-life category's word is
 "Life", a working name the operator may change (16.1). Play is a page of its own
-(`GuiPage::Play`, `src/gui/pages/play.rs`): who and where was played last and Enter the world; a
+(`GuiPage::Avatar`, `src/gui/pages/avatar.rs`): who and where was played last and Enter the world; a
 tap on Play opened it and a press and hold of 800 ms went in. **Since 2026-11-11 a press of any
 length only opens it, as the game's hub** (top-menu-and-game-pages.md section 7: the operator, "Let's
 remove clicking play immediately starting the game"); the hold and `timings.play_hold_ms` are gone. The sizes are the section 7 tokens and

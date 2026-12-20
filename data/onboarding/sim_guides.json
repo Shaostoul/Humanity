@@ -150,7 +150,7 @@
         },
         {
           "name": "Inventory Management",
-          "url": "/play",
+          "url": "/avatar",
           "description": "Item stacking, storage optimization, and transfer systems."
         }
       ]

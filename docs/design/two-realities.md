@@ -9,10 +9,11 @@ anywhere in the app. Its top row is Humanity, Play, Chat, Life, Stuff, Apps, Lib
 Settings. Your real life is under **Life**: your Profile (its private body, notes and
 interests sections stay on your device, sealed on the desktop), Tasks and Maps. What you have
 is under **Stuff** (2026-12-10, docs/design/stuff.md): your real possessions, how many and
-where each is kept, encrypted on your device (the Inventory page under Play is the game's),
-with your Files, Wallet and Market in its row. The game is under **Play**: your game home,
-characters, worlds, quests, inventory, crafting and the ship. On a phone the Play page says the
-3D world is not on phones yet. Not built yet: the family backup slots described below (today's
+where each is kept, encrypted on your device (the backpack on Avatar, under Play, is the game's),
+with your Files, Wallet and Market in its row. The game is under **Play** (2026-12-20,
+[top-menu-and-game-pages.md](top-menu-and-game-pages.md) section 10): Avatar (your characters,
+what you wear and carry, quests and crafting), your game home, worlds and the ship. On a phone
+Avatar says the 3D world is not on phones yet. Not built yet: the family backup slots described below (today's
 settings sync keeps one person's own sealed copy).
 
 ## The axiom

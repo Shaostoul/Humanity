@@ -659,7 +659,7 @@ His answers to question 36:
 
 - **The Captain is called Captain** until a name is chosen. He is the first person anyone can
   follow, the intro's one voice ([crowd-simulation.md](crowd-simulation.md#following-someone-the-captains-day-the-whole-ship-donor-names-and-a-busy-hangar-2026-12-19)).
-- **The website's Play page shows the Captain's live home,** in the example's own shape, its
+- **The website's Avatar page shows the Captain's live home,** in the example's own shape, its
   generated file kept as his day 1 (that subsection, section 1).
 - **His routine is a few day shapes, and the year has events added and removed while the world
   runs,** as data a modder edits and in an admin's editor beside the world clock (that subsection,

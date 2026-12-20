@@ -1,8 +1,17 @@
-//! PLAY: THE GAME IN ONE PAGE (2026-12-19, docs/design/top-menu-and-game-pages.md section 9).
+//! AVATAR: YOU IN THE GAME (2026-12-20, docs/design/top-menu-and-game-pages.md section 10; it was
+//! Play's one page from 2026-12-19, section 9).
 //!
-//! WHY. The operator, looking at the Play corner's page that day: "How about instead of just a menu
+//! WHY THE NAME. The operator, 2026-12-20: "What if we do play, avatar, and home at the play area? I
+//! want a few buttons, maybe 1 or 2 more but, I feel like we could do better. ... Kinda like how we
+//! separate areas of concern." So Play names the realm and its button (the bottom-left corner, which
+//! says the game is not real life), and this page, the first of Play's pages, is Avatar: you, what
+//! you wear and carry, your quests and crafting. Your home, the colony and Play's Market are pages
+//! of their own (the names rule: GuiPage::Play, pages/play.rs, data/gui/play.ron and the website's
+//! /play went with no alias).
+//!
+//! WHY IT HOLDS WORKING SECTIONS. The operator, looking at the Play corner's page on 2026-12-19: "How about instead of just a menu
 //! we actually move all of the data onto the play page? I'm sure it'd all fit quite nicely with how
-//! much optimizing we're doing. I have such a big TV that I use." So Play holds what the game's
+//! much optimizing we're doing. I have such a big TV that I use." So the page holds what the game's
 //! pages held, as working panels rather than links to them: the Inventory, Crafting, Quests and
 //! Characters pages folded in here and are gone (CLAUDE.md's no-duplicate-pages rule). It was the
 //! game's hub before that (2026-11-11): the world you would enter, and a card for each game page.
@@ -10,8 +19,8 @@
 //! - THE BANNER across the top: the world Enter the world goes into and who goes in, the characters
 //!   saved on this computer to choose from (Characters' job), the full character picker (a new
 //!   character, a server, a home, how the character looks: the world's showroom), and Enter the
-//!   world (a click, or Enter while it has the keyboard). Play never goes into the world by itself.
-//! - THE COLUMNS under it, as data/gui/play.ron lays them out ([`layout`]; the Arrange button edits
+//!   world (a click, or Enter while it has the keyboard). Avatar never goes into the world by itself.
+//! - THE COLUMNS under it, as data/gui/avatar.ron lays them out ([`layout`]; the Arrange button edits
 //!   the same file): You (status, equipment, the pack), Your home (how it stands, its storage, the
 //!   garden, the mining drones, the vehicles), Quests and the fleet, and Crafting. Each column
 //!   scrolls on its own; a window too narrow for all of them shows one at a time, with a button for
@@ -24,19 +33,19 @@
 //! whole width of the operator's 2560-point screen: in one of four columns the crops alone stack
 //! several screens deep.
 //!
-//! OPENING AT A SECTION. What opened one of the folded pages opens Play at its section instead
-//! (`GuiState::go_play_at`): I and a stored chest at Status, the HUD's quest line and the Mission
+//! OPENING AT A SECTION. What opened one of the folded pages opens Avatar at its section instead
+//! (`GuiState::go_avatar_at`): I and a stored chest at Status, the HUD's quest line and the Mission
 //! page's Get oriented at Quests, an asteroid on the map at Mining. With the columns one at a time,
 //! that section's column is the one shown; side by side, its column scrolls to it.
 //!
 //! COST: the sections read what GuiState holds. The banner's characters come from the saves folder,
-//! read once (the first time Play draws, and again after the character picker has opened, which
+//! read once (the first time Avatar draws, and again after the character picker has opened, which
 //! reads it itself), never every frame.
 //!
-//! THE WEBSITE: no game runs in a browser. The website's Play page (web/pages/play.html,
-//! play-app.js) is an example of this one, read only (2026-12-19): the same columns from play.ron and
+//! THE WEBSITE: no game runs in a browser. The website's Avatar page (web/pages/avatar.html,
+//! avatar-app.js) is an example of this one, read only (2026-12-19): the same columns from avatar.ron and
 //! the same sections, filled with what a new character of the default start sees, from
-//! data/play_example.json (scripts/gen-play-example.js writes it from the game's data), and its
+//! data/game_example.json (scripts/gen-game-example.js writes it from the game's data), and its
 //! columns stand side by side the way `across` stands these. Its banner's button is the download.
 //! docs/design/top-menu-and-game-pages.md section 9.
 
@@ -55,7 +64,7 @@ pub mod layout;
 pub const WORLD_TINT: Tint = Tint::Magenta;
 
 /// The one-pane picker's memory, for a window too narrow for the columns.
-const PANES_PAGE: &str = "play";
+const PANES_PAGE: &str = "avatar";
 
 /// What the page was asked to do this frame, done once its panel is drawn.
 #[derive(Debug, Clone, PartialEq)]
@@ -77,7 +86,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     inventory::before(state);
     let lay = layout::layout();
     let shown = lay.shown();
-    let focus = state.shell.play_focus.take();
+    let focus = state.shell.avatar_focus.take();
     // As many columns side by side as the window has room for at the file's least width; those
     // that do not fit stand under the first ones, in order (`across`). So his TV at 2560 shows all
     // four, and a window or wall screen 1280 wide shows three, Crafting under You. Where not even
@@ -138,25 +147,25 @@ fn title_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> inventor
     let mut force: Option<bool> = None;
     // Wrapped: the buttons are wider than a phone held upright.
     ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(t("nav.play")).size(theme.font_size_title).color(theme.text_primary()));
+        ui.label(RichText::new(t("nav.avatar")).size(theme.font_size_title).color(theme.text_primary())).hint("nav.avatar_hint");
         ui.add_space(theme.spacing_md);
-        if widgets::Button::secondary(t("play.collapse_all")).hint("play.collapse_all_hint").show(ui, theme) {
+        if widgets::Button::secondary(t("avatar.collapse_all")).hint("avatar.collapse_all_hint").show(ui, theme) {
             force = Some(false);
         }
-        if widgets::Button::secondary(t("play.expand_all")).hint("play.expand_all_hint").show(ui, theme) {
+        if widgets::Button::secondary(t("avatar.expand_all")).hint("avatar.expand_all_hint").show(ui, theme) {
             force = Some(true);
         }
         // Start collapsed as a bordered button: the whole area is clickable, and .active() draws
         // the ON state like a pressed button.
-        if widgets::Button::new(t("play.start_collapsed")).hint("play.start_collapsed_hint").active(state.homes.trees_start_collapsed).show(ui, theme) {
+        if widgets::Button::new(t("avatar.start_collapsed")).hint("avatar.start_collapsed_hint").active(state.homes.trees_start_collapsed).show(ui, theme) {
             state.homes.trees_start_collapsed = !state.homes.trees_start_collapsed;
             force = Some(!state.homes.trees_start_collapsed);
         }
         // Arrange: which column each section stands in (layout.rs), the same choices as
-        // data/gui/play.ron in Notepad.
+        // data/gui/avatar.ron in Notepad.
         let open = ui.data(|d| d.get_temp::<bool>(arrange_id())).unwrap_or(false);
-        let words = if open { t("play.arrange_done") } else { t("play.arrange") };
-        if widgets::Button::secondary(words).hint("play.arrange_hint").show(ui, theme) {
+        let words = if open { t("avatar.arrange_done") } else { t("avatar.arrange") };
+        if widgets::Button::secondary(words).hint("avatar.arrange_hint").show(ui, theme) {
             ui.data_mut(|d| d.insert_temp(arrange_id(), !open));
         }
         // Creative or survival. The PLAY MODE owns this flag (task #50): Normal pins it off (the
@@ -164,15 +173,15 @@ fn title_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> inventor
         // it on but keep the switch live, so using things up can be tested without leaving the mode.
         if state.prefs.settings.play_mode.allows(crate::config::Capability::FreeResources) {
             ui.add_space(theme.spacing_md);
-            widgets::with_hint(ui, "play.creative_hint", |ui| widgets::toggle(ui, theme, t("play.creative"), &mut state.player.creative_mode));
+            widgets::with_hint(ui, "avatar.creative_hint", |ui| widgets::toggle(ui, theme, t("avatar.creative"), &mut state.player.creative_mode));
         }
     });
     let words = if !state.prefs.settings.play_mode.allows(crate::config::Capability::FreeResources) {
-        t("play.survival_normal")
+        t("avatar.survival_normal")
     } else if state.player.creative_mode {
-        t("play.creative_on")
+        t("avatar.creative_on")
     } else {
-        t("play.creative_off")
+        t("avatar.creative_off")
     };
     ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_muted()));
     inventory::Trees { force, default_open: !state.homes.trees_start_collapsed }
@@ -182,7 +191,7 @@ fn title_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> inventor
 /// computer, the full character picker, and Enter the world.
 fn banner(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, press: &mut Option<Press>) {
     use humanity_core::platform::device::{self, Capability};
-    tint_section::show(ui, theme, WORLD_TINT, t("play.world"), |ui| {
+    tint_section::show(ui, theme, WORLD_TINT, t("avatar.world"), |ui| {
         ui.label(RichText::new(next_pairing(state)).size(theme.font_size_body).color(theme.text_primary()));
         ui.add_space(theme.spacing_xs);
         // A phone has no 3D world yet (Android rung A1): the buttons' place says why, what it needs
@@ -192,24 +201,24 @@ fn banner(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, press: &mut Option
             return;
         }
         ui.horizontal_wrapped(|ui| {
-            if widgets::Button::primary(t("play.enter")).hint("play.enter_hint").show(ui, theme) {
+            if widgets::Button::primary(t("avatar.enter")).hint("avatar.enter_hint").show(ui, theme) {
                 *press = Some(Press::Enter { picker: false });
             }
             ui.add_space(theme.spacing_md);
-            ui.label(RichText::new(t("play.characters")).size(theme.font_size_body).color(theme.text_secondary()));
+            ui.label(RichText::new(t("avatar.characters")).size(theme.font_size_body).color(theme.text_secondary()));
             let chosen = state.player.launcher_last_world.strip_prefix("home:");
             for h in &state.player.launcher_homes {
                 // The character's name, and the home they live in when it is called something else.
                 let name = h.character.trim();
-                let words = if name.is_empty() || name == h.world { h.world.clone() } else { tf("play.character_in", &[("character", &name), ("home", &h.world)]) };
-                if ui.selectable_label(chosen == Some(h.world.as_str()), words).hint("play.character_hint").clicked() {
+                let words = if name.is_empty() || name == h.world { h.world.clone() } else { tf("avatar.character_in", &[("character", &name), ("home", &h.world)]) };
+                if ui.selectable_label(chosen == Some(h.world.as_str()), words).hint("avatar.character_hint").clicked() {
                     *press = Some(Press::Choose(h.world.clone()));
                 }
             }
             if state.player.launcher_homes_loaded && state.player.launcher_homes.is_empty() {
-                ui.label(RichText::new(t("play.characters_none")).size(theme.font_size_small).color(theme.text_muted()));
+                ui.label(RichText::new(t("avatar.characters_none")).size(theme.font_size_small).color(theme.text_muted()));
             }
-            if widgets::Button::secondary(t("play.choose")).hint("play.choose_hint").show(ui, theme) {
+            if widgets::Button::secondary(t("avatar.choose")).hint("avatar.choose_hint").show(ui, theme) {
                 *press = Some(Press::Enter { picker: true });
             }
         });
@@ -218,15 +227,15 @@ fn banner(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, press: &mut Option
 
 /// Whether the Arrange panel is open: kept in egui's memory while the app runs, not saved.
 fn arrange_id() -> egui::Id {
-    egui::Id::unique("play_arrange_open")
+    egui::Id::unique("avatar_arrange_open")
 }
 
 /// The Arrange panel in a card: the sections and their columns ([`layout::arrange`]); a change is
 /// saved to the layout file at once, and a save that fails says why.
 fn arrange_panel(ui: &mut egui::Ui, theme: &Theme, lay: &layout::Layout) {
-    let err_id = egui::Id::unique("play_arrange_error");
+    let err_id = egui::Id::unique("avatar_arrange_error");
     widgets::card(ui, theme, |ui| {
-        ui.label(RichText::new(t("play.arrange_title")).size(theme.font_size_heading).strong().color(theme.text_primary()));
+        ui.label(RichText::new(t("avatar.arrange_title")).size(theme.font_size_heading).strong().color(theme.text_primary()));
         if let Some(next) = layout::arrange(ui, theme, lay) {
             let result = layout::save(&humanity_core::storage::data_dir(), &next);
             ui.data_mut(|d| match result {
@@ -237,7 +246,7 @@ fn arrange_panel(ui: &mut egui::Ui, theme: &Theme, lay: &layout::Layout) {
             });
         }
         if let Some(e) = ui.data(|d| d.get_temp::<String>(err_id)) {
-            widgets::alert(ui, theme, widgets::AlertKind::Error, &tf("play.arrange_failed", &[("why", &e)]));
+            widgets::alert(ui, theme, widgets::AlertKind::Error, &tf("avatar.arrange_failed", &[("why", &e)]));
         }
     });
 }
@@ -253,7 +262,7 @@ pub fn across(room: f32, least: f32, count: usize) -> usize {
 
 /// One place across the page, scrolling on its own: each of its columns' headings (where the columns
 /// stand side by side) over that column's sections, the first column's under the second's where
-/// the window has no room for both side by side; scrolled to the section Play was opened at, when
+/// the window has no room for both side by side; scrolled to the section Avatar was opened at, when
 /// it holds that one.
 #[allow(clippy::too_many_arguments)]
 fn column(
@@ -268,7 +277,7 @@ fn column(
     acts: &mut inventory::Acts,
     press: &mut Option<Press>,
 ) {
-    egui::ScrollArea::vertical().id_salt(("play_column", i)).auto_shrink([false, false]).show(ui, |ui| {
+    egui::ScrollArea::vertical().id_salt(("avatar_column", i)).auto_shrink([false, false]).show(ui, |ui| {
         for (n, col) in cols.iter().enumerate() {
             if heading {
                 if n > 0 {
@@ -315,17 +324,17 @@ pub fn next_pairing(state: &GuiState) -> String {
     let last = state.player.launcher_last_world.as_str();
     let world = if let Some(home) = last.strip_prefix("home:") {
         // "home:" with no name is the fresh homestead, a real pairing (GuiState::record_pairing).
-        if home.is_empty() { t("play.world_home").to_string() } else { home.to_string() }
+        if home.is_empty() { t("avatar.world_home").to_string() } else { home.to_string() }
     } else if let Some(id) = last.strip_prefix("server:").filter(|id| !id.is_empty()) {
-        if id == crate::gui::pages::showroom::CONNECTED_SERVER_ID { t("play.world_server").to_string() } else { id.to_string() }
+        if id == crate::gui::pages::showroom::CONNECTED_SERVER_ID { t("avatar.world_server").to_string() } else { id.to_string() }
     } else {
-        return t("play.none").to_string();
+        return t("avatar.none").to_string();
     };
     let who = character_of(state, &state.player.launcher_last_character);
     if who.is_empty() {
-        tf("play.next_no_character", &[("world", &world)])
+        tf("avatar.next_no_character", &[("world", &world)])
     } else {
-        tf("play.next", &[("character", &who), ("world", &world)])
+        tf("avatar.next", &[("character", &who), ("world", &world)])
     }
 }
 
@@ -367,5 +376,5 @@ pub fn enter_world(state: &mut GuiState, picker: bool) {
 }
 
 #[cfg(test)]
-#[path = "play_tests.rs"]
+#[path = "avatar_tests.rs"]
 mod tests;

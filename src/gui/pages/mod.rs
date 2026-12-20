@@ -55,7 +55,7 @@ pub mod profile_page;
 pub mod profile_skills;
 /// Play's own page (navigation rung 2, 2026-11-03): who and where you played last, and Enter the
 /// world. (An older play module, the v0.360 Crafting/Studio fold, went in v0.415.0.)
-pub mod play;
+pub mod avatar;
 // The Platform tab (v0.360) was retired on 2026-10-20: its developer tools are
 // the Dev tab (dev_tab.rs), its Calculator, Notes, Calendar and Websites are on
 // Apps, its Recovery is in Settings > Account.
@@ -98,7 +98,7 @@ pub mod crafting;
 pub mod cooking_panel;
 /// The preserving card on the Crafting page: drying and canning procedures (preserving rung 1, 2026-11-21).
 pub mod preserving_panel;
-/// The medbay's "Get treated" in the Play page's Status section (2026-11-21, botulism).
+/// The medbay's "Get treated" in the Avatar page's Status section (2026-11-21, botulism).
 pub mod medbay;
 // Guilds retired into Organisations (orgs) on 2026-11-15: docs/design/organisations.md, "Decided".
 pub mod orgs;
@@ -135,7 +135,7 @@ pub mod gameplay_rules_admin;
 // The Donate page's "This month" card and its editor, Server Settings > ADMIN > Funding figures (2026-11-22).
 pub mod donate_figures;
 pub mod funding_admin;
-// The fleet ledger (2026-10-04): Play > The fleet, and Server Settings > ADMIN > Fleet supply.
+// The fleet ledger (2026-10-04): Avatar > The fleet, and Server Settings > ADMIN > Fleet supply.
 pub mod fleet_ledger;
 /// People (2026-12-19, docs/design/navigation.md section 8, "Who"): the counts on this server, who looks
 /// after it, its member directory, Look someone up and who builds HumanityOS. Took in the Identity page.

@@ -131,7 +131,7 @@ fn the_picker_open_over_a_home_whose_garden_would_announce_raises_no_toast_until
     assert!(f.flowering_days() > 0.0, "the garden's time runs once the world is entered");
 
     // A page over the world after entering does not stop it (as it never has): Play.
-    gui.shell.active_page = GuiPage::Play;
+    gui.shell.active_page = GuiPage::Avatar;
     let before = f.flowering_days();
     f.run(&mut gui, true, 5);
     assert!(f.flowering_days() > before, "a page over an entered world leaves it running");

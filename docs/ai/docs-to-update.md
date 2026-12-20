@@ -27,6 +27,20 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-20, "Play's page is Avatar" (top-menu-and-game-pages.md section 10, the first of Play's four pages)
+
+What a person sees: the page the Play button opens is called Avatar now, in both apps: you in the
+game, with the world you go into, your characters, what you wear and carry, your quests and crafting.
+Play names the realm (the bottom-left corner) and its button. On the website the page moved from
+`/play` to `/avatar` with no redirect. The design doc, PAGES.md, FEATURES.md, two-realities.md, the
+help topic (now `avatar`) and the generated every-page list were updated in the commit. Out of date:
+
+- Player guides and Library pages that say "the Play page" for this page (`docs/user/`, `data/help/`
+  beyond the topics already done, `data/library/` sources): it is the Avatar page now. "Play" alone
+  is still right for the realm, its corner and its pages as a group.
+- Anything that links to `united-humanity.us/play` (guides, outreach notes): it is `/avatar` now.
+- Your home, Colony and Play's Market follow as pages of their own; each gets its own entry here.
+
 ### 2026-12-20, "The one-person homestead heats its water and breathes its resident" (BUG-568)
 
 What a person sees: the one-person homestead's wet corner has a water heater in the corner beside
@@ -451,7 +465,7 @@ and Crafting (the recipe book). The Inventory, Quests and Characters items are g
 and corner (Crafting went earlier the same day); Play's row keeps Your home, plus Worlds and
 Servers (planned). I, a chest's Store, the Map's asteroid and the Mission page's Get oriented open
 Play at that part. Your home keeps its own page for the full dashboard; its band on Play opens it.
-Arrange's file is now `data/gui/play.ron` (was `data/gui/inventory.ron` (renamed)). On the website,
+Arrange's file is now `data/gui/play.ron` (renamed `data/gui/avatar.ron` on 2026-12-20; was `data/gui/inventory.ron` (renamed)). On the website,
 `/inventory` became `/play`: the desktop app's download beside the items, equipment and recipe
 book; the website's Play tab opens it (it opened /download).
 
@@ -462,7 +476,7 @@ your-home; the inventory topic merged into play), the quests' and HUD's "Play > 
 
 Docs it leaves out of date (each says "the Inventory page", "the Quests page", "Inventory >",
 `/inventory` or `data/gui/inventory.ron` (renamed), or describes Play as a hub of cards; it is now the Play
-page's sections, `/play` and `data/gui/play.ron`):
+page's sections, `/play` and `data/gui/play.ron` (renamed: `/avatar` and `data/gui/avatar.ron` since 2026-12-20)):
 - `docs/user/skills/*.md` and `docs/user/creating/` (items.md, quest.md, furniture.md,
   status-effects.md and others: grep "Inventory" and "Quests page"), then
   `node scripts/build-library.js`;
@@ -516,7 +530,7 @@ person on the corners; none found in `docs/user/` or `data/help/`.
 What a person sees: Inventory stands in four columns, You (status, what you wear, your pack), Your
 home (Home storage, the garden, mining, vehicles), The fleet and Crafting, each scrolling on its own;
 Arrange moves a part to another column or hides it, and `data/gui/inventory.ron` (renamed) holds the same
-choice for Notepad (renamed `data/gui/play.ron` later the same day). The fleet column opens on a table: each kind the fleet counts, what the fleet
+choice for Notepad (renamed `data/gui/play.ron` (renamed) later the same day, `data/gui/avatar.ron` since 2026-12-20). The fleet column opens on a table: each kind the fleet counts, what the fleet
 has of it (the infinity sign while the server's supply is unlimited) and what you used of it or
 gave. The Crafting page is gone from the menu: its recipe book is Inventory's Crafting column (I
 opens it), and the quests say "I > Crafting > ...". On the website, /crafting is gone and the

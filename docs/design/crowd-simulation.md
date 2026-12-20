@@ -515,23 +515,23 @@ camera at a hangar's way out shows the crew's craft coming and going on their re
     traffic;
   - where he is: his dot on the web's ship plan, worked out the same way, once that plan is of the
     steel ship;
-  - his home: the Play page's columns (below), refreshed when a slot's outcome changes them;
+  - his home: the Avatar page's columns (below), refreshed when a slot's outcome changes them;
   - one small request a minute asking whether anything changed, answered "not modified" almost
     every time, for the deviations: a player talked to him, a slot was cut short, an event.
-- **The web Play page's example home becomes his live home** (decided 2026-12-20: "Yes, let's have
+- **The web Avatar page's example home becomes his live home** (decided 2026-12-20: "Yes, let's have
   it be the Captain."). It is right for two reasons
   and on one condition:
   - the example exists to show what Play holds ("We can do an example version on the web since
-    people can't really play through the web", in `scripts/gen-play-example.js`'s header, and
+    people can't really play through the web", in `scripts/gen-game-example.js`'s header, and
     [top-menu-and-game-pages.md](top-menu-and-game-pages.md));
     a home somebody lives in shows that better, and it changes, which is what he asked to see;
   - the Captain lives on the default start, so his first day is today's example.
-    `data/play_example.json` stays, as his day 1 and as the test fixture (a test that the relay's
-    day-1 state equals what `scripts/gen-play-example.js` writes), and it is what the page shows
+    `data/game_example.json` stays, as his day 1 and as the test fixture (a test that the relay's
+    day-1 state equals what `scripts/gen-game-example.js` writes), and it is what the page shows
     from a server that runs no Captain;
   - the condition is **one shape.** The relay serves his state in the example's JSON shape
     (`layout`, `start`, `vitals`, `pack`, `home`, `storage`, `garden` and the rest), so
-    `web/pages/play-app.js` keeps one code path, and the Quests column shows his day's slots where
+    `web/pages/avatar-app.js` keeps one code path, and the Quests column shows his day's slots where
     the opening quest stands. The banner says whose home it is and which day, and keeps "Get the
     desktop app".
 - **Budgets** (the compute and bandwidth rule):
@@ -686,7 +686,7 @@ as crew come to exist:
    their presence. It does not wait for the crew.
 4. **Follow** in the app, with the "watched by N" mark; Find lists the Captain, Follow beside Guide
    me.
-5. **The website's live Captain:** the Play page's example becomes his home, with his line and his
+5. **The website's live Captain:** the Avatar page's example becomes his home, with his line and his
    dot.
 6. **The officers** (section 3, step 2), in Find.
 7. **One neighbourhood** (step 3, bill 1 fixed first), in Find.

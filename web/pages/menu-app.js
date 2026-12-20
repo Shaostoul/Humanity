@@ -69,7 +69,7 @@
     // A desktop-only page (Cheats, 2026-12-11): dimmed, saying where it is, and opening /download.
     var a = el('a', e.desktop ? 'menu-row menu-row-desktop' : 'menu-row');
     a.href = e.href;
-    // (Never the desktop-only row: its /download is Play's page here.)
+    // (Never the desktop-only row: it opens /download here.)
     if (fromHref && e.href === fromHref && !e.desktop) a.setAttribute('aria-current', 'location');
     var icon = el('span', 'menu-row-icon');
     icon.setAttribute('aria-hidden', 'true');

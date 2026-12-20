@@ -102,12 +102,12 @@ jobs:
       - name: The page list and every page's help match the menu
         run: node scripts/gen-every-page.js --check && node --test scripts/tests/help-topics.test.js
 
-      # 2026-12-19: the website's example Play page reads data/play_example.json, which
-      # scripts/gen-play-example.js writes from the game's data (the default start, its home's storage
+      # 2026-12-19: the website's example of the game (Play's pages, Avatar first) reads data/game_example.json, which
+      # scripts/gen-game-example.js writes from the game's data (the default start, its home's storage
       # and machines, the opening quest). A data change that does not regenerate it shows the website
       # an older home than the game's.
-      - name: The website's example Play page matches the game's data
-        run: node scripts/gen-play-example.js --check && node --test scripts/tests/play-example.test.js
+      - name: The website's example of the game matches the game's data
+        run: node scripts/gen-game-example.js --check && node --test scripts/tests/game-example.test.js
 
       # 2026-12-15: every i18n key a Rust literal names is in data/i18n/en.json, also the ones held
       # in label_key() fns and data arrays, which the native words ratchet does not see. A typo

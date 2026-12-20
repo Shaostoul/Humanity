@@ -36,8 +36,8 @@
     { "id": "sfx.inventory_pickup", "path": "audio/ui/inventory_pickup.ogg", "label": "notifications.sound_pop" }
   ],
   "game_events": [
-    { "id": "crop_ripe", "built": true, "on": true, "every_secs": 600, "opens": "play", "label": "notifications.event_crop_ripe", "hint": "notifications.event_crop_ripe_hint", "title": "notifications.event_crop_ripe_title", "body": "notifications.event_crop_ripe_body" },
-    { "id": "water_low", "built": true, "on": true, "every_secs": 1800, "opens": "play", "label": "notifications.event_water_low", "hint": "notifications.event_water_low_hint", "title": "notifications.event_water_low_title", "body": "notifications.event_water_low_body" },
+    { "id": "crop_ripe", "built": true, "on": true, "every_secs": 600, "opens": "avatar", "label": "notifications.event_crop_ripe", "hint": "notifications.event_crop_ripe_hint", "title": "notifications.event_crop_ripe_title", "body": "notifications.event_crop_ripe_body" },
+    { "id": "water_low", "built": true, "on": true, "every_secs": 1800, "opens": "avatar", "label": "notifications.event_water_low", "hint": "notifications.event_water_low_hint", "title": "notifications.event_water_low_title", "body": "notifications.event_water_low_body" },
     { "id": "short_of_air", "built": true, "on": true, "every_secs": 60, "opens": "", "label": "notifications.event_short_of_air", "hint": "notifications.event_short_of_air_hint", "title": "notifications.event_short_of_air_title", "body": "notifications.event_short_of_air_body" },
     { "id": "hungry", "built": true, "on": false, "every_secs": 1800, "opens": "", "label": "notifications.event_hungry", "hint": "notifications.event_hungry_hint", "title": "notifications.event_hungry_title", "body": "notifications.event_hungry_body" },
     { "id": "thirsty", "built": true, "on": false, "every_secs": 1800, "opens": "", "label": "notifications.event_thirsty", "hint": "notifications.event_thirsty_hint", "title": "notifications.event_thirsty_title", "body": "notifications.event_thirsty_body" }

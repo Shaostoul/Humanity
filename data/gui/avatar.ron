@@ -1,5 +1,5 @@
-// PLAY'S COLUMNS: which sections stand in which column, left to right, top to bottom
-// (src/gui/pages/play/layout.rs; docs/design/top-menu-and-game-pages.md section 9).
+// AVATAR'S COLUMNS: which sections stand in which column, left to right, top to bottom
+// (src/gui/pages/avatar/layout.rs; docs/design/top-menu-and-game-pages.md sections 9 and 10).
 //
 // Edit this file in Notepad, or with the page's Arrange button: the page reads it again the moment
 // it is saved. A copy the game cannot read is refused (the log says why) and the page keeps what it
@@ -31,10 +31,10 @@
 //                  they ran past their column into the next.
 (
     columns: [
-        (title: "play.col_you", hint: "play.col_you_hint", sections: ["status", "equipment", "pack"]),
-        (title: "play.col_home", hint: "play.col_home_hint", sections: ["home", "storage", "garden", "mining", "vehicles"]),
-        (title: "play.col_quests", hint: "play.col_quests_hint", sections: ["quests", "fleet"]),
-        (title: "play.col_crafting", hint: "play.col_crafting_hint", sections: ["crafting"]),
+        (title: "avatar.col_you", hint: "avatar.col_you_hint", sections: ["status", "equipment", "pack"]),
+        (title: "avatar.col_home", hint: "avatar.col_home_hint", sections: ["home", "storage", "garden", "mining", "vehicles"]),
+        (title: "avatar.col_quests", hint: "avatar.col_quests_hint", sections: ["quests", "fleet"]),
+        (title: "avatar.col_crafting", hint: "avatar.col_crafting_hint", sections: ["crafting"]),
     ],
     column_width: 420.0,
 )

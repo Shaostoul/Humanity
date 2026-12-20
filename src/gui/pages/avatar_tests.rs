@@ -1,4 +1,4 @@
-//! The Play page holding all of Play (2026-12-19, the operator: "How about instead of just a menu
+//! The Avatar page holding all of Play (2026-12-19, the operator: "How about instead of just a menu
 //! we actually move all of the data onto the play page?"), drawn headless: the banner and every
 //! column's sections at his TV, a section opened from elsewhere showing its column where only one
 //! fits, a character chosen in the banner becoming what Enter the world goes in as, and the home
@@ -95,41 +95,41 @@ fn the_banner_and_every_section_draw_at_his_tv() {
     frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
     let out = frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
     for key in [
-        "play.world", "play.enter", "play.choose", "play.characters_none",
-        "play.col_you", "play.col_home", "play.col_quests",
-        "inventory.status", "inventory.equipment", "play.sec_home", "inventory.storage", "inventory.garden",
-        "inventory.mining", "quests.title", "inventory.fleet", "play.home_open",
+        "avatar.world", "avatar.enter", "avatar.choose", "avatar.characters_none",
+        "avatar.col_you", "avatar.col_home", "avatar.col_quests",
+        "inventory.status", "inventory.equipment", "avatar.sec_home", "inventory.storage", "inventory.garden",
+        "inventory.mining", "quests.title", "inventory.fleet", "avatar.home_open",
     ] {
         assert!(drawn(&out, t(key)).is_some(), "{key} is drawn: {:?}", texts(&out).iter().map(|(s, _)| s.as_str()).collect::<Vec<_>>());
     }
     // Crafting's column heading and its section's title are the same words: both drawn.
-    assert_eq!(texts(&out).iter().filter(|(s, _)| s == t("play.col_crafting")).count(), 2, "Crafting's heading and its section");
+    assert_eq!(texts(&out).iter().filter(|(s, _)| s == t("avatar.col_crafting")).count(), 2, "Crafting's heading and its section");
     // Four columns side by side: You's heading left of Crafting's.
-    let (you, crafting) = (drawn(&out, t("play.col_you")).unwrap(), drawn(&out, t("play.col_crafting")).unwrap());
+    let (you, crafting) = (drawn(&out, t("avatar.col_you")).unwrap(), drawn(&out, t("avatar.col_crafting")).unwrap());
     assert!(you.left() < crafting.left() && (you.top() - crafting.top()).abs() < 1.0, "the columns stand side by side: {you:?}, {crafting:?}");
     assert_eq!(state.shell.active_page, page, "drawing the page goes nowhere");
 }
 
-/// OPENING PLAY AT A SECTION: where one column fits at a time (a phone held upright), Play opened
-/// at the quests (the Mission page's Get oriented, `go_play_at`) shows the column holding them,
+/// OPENING AVATAR AT A SECTION: where one column fits at a time (a phone held upright), Avatar opened
+/// at the quests (the Mission page's Get oriented, `go_avatar_at`) shows the column holding them,
 /// not the first.
 ///
 /// Seen red 2026-12-19 with the focus taken but not passed to `one_pane::show_pane`: "the quests'
 /// column shows" failed on the You column's Status.
 #[test]
-fn opening_play_at_a_section_shows_its_column_where_one_fits() {
+fn opening_avatar_at_a_section_shows_its_column_where_one_fits() {
     let (ctx, theme) = ctx();
     let mut state = state();
     frame(&ctx, &theme, &mut state, PHONE, Vec::new());
     let out = frame(&ctx, &theme, &mut state, PHONE, Vec::new());
-    assert!(drawn(&out, t("inventory.status")).is_some(), "Play opens at the first column: You, Status on top");
-    state.go_play_at("quests", crate::gui::How::From);
-    assert_eq!(state.shell.active_page, GuiPage::Play, "go_play_at opens Play");
+    assert!(drawn(&out, t("inventory.status")).is_some(), "Avatar opens at the first column: You, Status on top");
+    state.go_avatar_at("quests", crate::gui::How::From);
+    assert_eq!(state.shell.active_page, GuiPage::Avatar, "go_avatar_at opens Avatar");
     frame(&ctx, &theme, &mut state, PHONE, Vec::new());
     let out = frame(&ctx, &theme, &mut state, PHONE, Vec::new());
     assert!(drawn(&out, t("quests.title")).is_some(), "the quests' column shows");
     assert!(drawn(&out, t("inventory.status")).is_none(), "and not the You column");
-    assert_eq!(state.shell.play_focus, None, "the focus is used once");
+    assert_eq!(state.shell.avatar_focus, None, "the focus is used once");
 }
 
 /// A CHARACTER CHOSEN IN THE BANNER is who Enter the world goes in as, in their home: the banner's
@@ -144,18 +144,18 @@ fn a_character_chosen_in_the_banner_is_who_goes_in() {
         crate::gui::LauncherHome { world: "Ridge".into(), character: "Ada".into(), design: "homestead".into(), timestamp: 1 },
         crate::gui::LauncherHome { world: "Coast".into(), character: "Coast".into(), design: "cabin".into(), timestamp: 2 },
     ];
-    assert_eq!(next_pairing(&state), t("play.none"), "nothing chosen yet");
+    assert_eq!(next_pairing(&state), t("avatar.none"), "nothing chosen yet");
     let page = state.shell.active_page;
     frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
     let out = frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
-    let ada = tf("play.character_in", &[("character", &"Ada"), ("home", &"Ridge")]);
+    let ada = tf("avatar.character_in", &[("character", &"Ada"), ("home", &"Ridge")]);
     let chip = drawn(&out, &ada).expect("a chip for Ada in Ridge");
     assert!(drawn(&out, "Coast").is_some(), "a character named as their home shows the name once");
     frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, vec![egui::Event::PointerMoved(chip.center())]);
     frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, vec![egui::Event::PointerButton { pos: chip.center(), button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() }]);
     frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, vec![egui::Event::PointerButton { pos: chip.center(), button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() }]);
     assert_eq!((state.player.launcher_last_world.as_str(), state.player.launcher_last_character.as_str()), ("home:Ridge", "Ridge"));
-    assert_eq!(next_pairing(&state), tf("play.next", &[("character", &"Ada"), ("world", &"Ridge")]), "the line names the character");
+    assert_eq!(next_pairing(&state), tf("avatar.next", &[("character", &"Ada"), ("world", &"Ridge")]), "the line names the character");
     assert_eq!(state.shell.active_page, page, "choosing goes nowhere: Enter the world does");
 }
 
@@ -170,7 +170,7 @@ fn the_home_sections_button_opens_your_home() {
     let mut state = state();
     frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
     let out = frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
-    let button = drawn(&out, t("play.home_open")).expect("the button is drawn").center();
+    let button = drawn(&out, t("avatar.home_open")).expect("the button is drawn").center();
     frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, vec![egui::Event::PointerMoved(button)]);
     frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, vec![egui::Event::PointerButton { pos: button, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() }]);
     frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, vec![egui::Event::PointerButton { pos: button, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() }]);
@@ -188,7 +188,7 @@ fn the_home_sections_button_opens_your_home() {
 /// The faults it holds:
 /// - the quest card called egui's `set_max_width(760)`, which GROWS a narrower ui, so in a column
 ///   about 620 points wide the card ran on under Crafting and the fleet's words after it wrapped at
-///   the card's width (seen in tests/snapshots/play.png, 2026-12-19). Seen red the same day with
+///   the card's width (seen in tests/snapshots/avatar.png, 2026-12-19). Seen red the same day with
 ///   that line back: "The ship's fleet supplies everyone aboard: ..." in column 2 ends at 2050,
 ///   past 1922".
 /// - once a narrower window showed three columns (2026-12-19), the Garden section's frame in the
@@ -219,11 +219,11 @@ fn nothing_in_a_column_runs_into_the_next() {
         assert!(shown >= 2, "{width} points show two or more columns");
         frame(&ctx, &theme, &mut state, screen, Vec::new());
         let out = frame(&ctx, &theme, &mut state, screen, Vec::new());
-        let mut edges: Vec<f32> = ["play.col_you", "play.col_home", "play.col_quests", "play.col_crafting"][..shown]
+        let mut edges: Vec<f32> = ["avatar.col_you", "avatar.col_home", "avatar.col_quests", "avatar.col_crafting"][..shown]
             .iter()
             .map(|k| drawn(&out, t(k)).unwrap_or_else(|| panic!("{k}'s heading is drawn at {width}")).left())
             .collect();
-        let below = drawn(&out, t("play.col_you")).unwrap().bottom();
+        let below = drawn(&out, t("avatar.col_you")).unwrap().bottom();
         assert!(edges.windows(2).all(|w| w[0] < w[1]), "at {width} the columns stand left to right: {edges:?}");
         edges.push(width);
         assert!(drawn(&out, &tf("quests.step_count", &[("n", &2), ("total", &8)])).is_some(), "the quest's card is drawn at {width}");
@@ -288,10 +288,10 @@ fn a_window_with_room_for_three_columns_shows_three() {
     let tall = egui::vec2(1280.0, 6000.0);
     frame(&ctx, &theme, &mut state, tall, Vec::new());
     let out = frame(&ctx, &theme, &mut state, tall, Vec::new());
-    let you = drawn(&out, t("play.col_you")).expect("You's heading");
-    let home = drawn(&out, t("play.col_home")).expect("Your home's heading");
-    let quests = drawn(&out, t("play.col_quests")).expect("the quests' heading");
+    let you = drawn(&out, t("avatar.col_you")).expect("You's heading");
+    let home = drawn(&out, t("avatar.col_home")).expect("Your home's heading");
+    let quests = drawn(&out, t("avatar.col_quests")).expect("the quests' heading");
     assert!(you.left() < home.left() && home.left() < quests.left(), "three side by side: {you:?} {home:?} {quests:?}");
-    let crafting = texts(&out).into_iter().filter(|(s, _)| s == t("play.col_crafting")).map(|(_, r)| r).min_by(|a, b| a.top().total_cmp(&b.top())).expect("Crafting's heading");
+    let crafting = texts(&out).into_iter().filter(|(s, _)| s == t("avatar.col_crafting")).map(|(_, r)| r).min_by(|a, b| a.top().total_cmp(&b.top())).expect("Crafting's heading");
     assert!((crafting.left() - you.left()).abs() < 1.0 && crafting.top() > you.bottom(), "Crafting under You: {crafting:?} {you:?}");
 }

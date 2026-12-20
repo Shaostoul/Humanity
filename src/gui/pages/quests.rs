@@ -1,5 +1,5 @@
-//! Quests: the SIM quest surface, gameplay only, a section of the Play page since 2026-12-19
-//! (pages/play.rs; it was a page of its own until Play took in every game page). Live quests from
+//! Quests: the SIM quest surface, gameplay only, a section of the Avatar page since 2026-12-19
+//! (pages/avatar.rs; it was a page of its own until Play took in every game page). Live quests from
 //! the in-game QuestSystem (auto-tracked, XP rewards): active with step progress, available to
 //! accept, then completed.
 //!
@@ -46,8 +46,8 @@ const METER_HEIGHT: f32 = 8.0;
 /// The accent stripe down the left of a card under way and of its current step.
 const STRIPE: f32 = 3.0;
 
-/// The Quests section on the Play page: its heading, which folds it shut like the inventory's
-/// sections (Play's Collapse all and Expand all reach it), then the quests.
+/// The Quests section on the Avatar page: its heading, which folds it shut like the inventory's
+/// sections (Avatar's Collapse all and Expand all reach it), then the quests.
 pub(crate) fn section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_force: Option<bool>) {
     widgets::tint_section::frame(ui, theme, widgets::tint_section::Tint::Green, |ui| {
         if widgets::section_disclosure(ui, theme, ("inv_sec", "quests"), t("quests.title"), tree_force) { // i18n-exempt: an id (the layout's section id), not words
@@ -157,7 +157,7 @@ fn draw_active(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, open: &mut Op
         for q in active {
             ui.scope(|ui| {
                 // Never wider than the room there is: egui's set_max_width GROWS a narrower ui, and
-                // in a column of the Play page (2026-12-19) the card ran on under the next column,
+                // in a column of the Avatar page (2026-12-19) the card ran on under the next column,
                 // widening everything drawn after it in its own.
                 ui.set_max_width(CARD_MAX_WIDTH.min(ui.available_width()));
                 active_card(ui, theme, q, open, track);

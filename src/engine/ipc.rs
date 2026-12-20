@@ -293,7 +293,7 @@ pub(crate) use humanity_systems::grow_machines::ShowcaseCfg;
 /// Whether the showcase may plant the garden now, or why not (`auto_seed_showcase`'s first
 /// check, kept pure so it is tested without a window). A free, ripe garden is a free resource,
 /// so it is planted only while free resources are on: a play mode that gives them (Creative and
-/// Dev) with the Play page's Creative toggle on, which Normal pins off (first-hour audit
+/// Dev) with the Avatar page's Creative toggle on, which Normal pins off (first-hour audit
 /// 2026-10-04, Missing stakes 2: it replanted the whole garden whenever it was empty, in every
 /// mode, so a Normal player never had to plant or wait for anything). The probe rigs keep their
 /// garden vantages: a rig is a Dev-mode sandbox. A garden that grows is never replanted.
@@ -3426,7 +3426,7 @@ pub(crate) fn poll_cloud_profile_dump_request(state: &mut EngineState) {
 /// `debug/screen_done.json`:
 ///
 /// ```json
-/// {"ok": true, "source": "page:play", "kind": "page", "wants_keyboard": false,
+/// {"ok": true, "source": "page:avatar", "kind": "page", "wants_keyboard": false,
 ///  "hover_widget": true, "cursor_icon": "Default", "png": "debug/screen_wall_screen_1_3.png"}
 /// ```
 ///
@@ -6401,7 +6401,7 @@ mod showcase_gate_tests {
     /// 2026-10-04, Missing stakes 2). It replanted the whole garden, ripe crops
     /// and all, every time it was empty, in every play mode: a Normal player
     /// never had to plant or wait for anything. Now it plants only while free
-    /// resources are on (Creative and Dev, with the Play page's Creative
+    /// resources are on (Creative and Dev, with the Avatar page's Creative
     /// toggle on), which keeps the probe rigs' garden vantages: the rig is a
     /// Dev-mode sandbox. A garden that already grows is never replanted.
     ///
@@ -6671,8 +6671,9 @@ mod household_ipc_tests {
     #[test]
     fn the_page_and_accept_request_verbs_parse() {
         assert_eq!(parse_page("homes"), Some(GuiPage::Homes));
-        assert_eq!(parse_page(" play "), Some(GuiPage::Play));
-        for bad in ["Homes", "home", "page:homes", ""] {
+        assert_eq!(parse_page(" avatar "), Some(GuiPage::Avatar));
+        // "play" is the realm's word since 2026-12-20, no page's id (the names rule: no alias).
+        for bad in ["Homes", "home", "page:homes", "play", ""] {
             assert_eq!(parse_page(bad), None, "{bad:?}");
         }
         let key = "a1".repeat(1952);

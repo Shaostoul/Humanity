@@ -58,7 +58,7 @@ pub fn chosen(ctx: &egui::Context, theme: &Theme, page: &str, panes: &[Pane], wi
 }
 
 /// [`chosen`] for panes whose words and hints are keys read at run time, as (word, hint): a page
-/// whose columns come from a data file (Play's, data/gui/play.ron, 2026-12-19).
+/// whose columns come from a data file (Play's, data/gui/avatar.ron, 2026-12-19).
 pub fn chosen_keys(ctx: &egui::Context, theme: &Theme, page: &str, panes: &[(&str, &str)], widths: &[f32], first: usize) -> Option<usize> {
     if fits(ctx, widths) || panes.is_empty() {
         return None;

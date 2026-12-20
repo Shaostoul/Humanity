@@ -93,7 +93,7 @@
         { "icon": "⚔️", "label": "Quests",   "desc": "Go to /quests",     "nav_url": "/quests" },
         { "icon": "📅", "label": "Calendar",  "desc": "Go to /calendar",  "nav_url": "/calendar" },
         { "icon": "🗺️", "label": "Maps",     "desc": "Go to /maps",       "nav_url": "/maps" },
-        { "icon": "📦", "label": "Play", "desc": "Go to /play", "nav_url": "/play" },
+        { "icon": "📦", "label": "Play", "desc": "Go to /avatar", "nav_url": "/avatar" },
         { "icon": "📝", "label": "Notes",     "desc": "Go to /notes",     "nav_url": "/notes" }
       ]
     }

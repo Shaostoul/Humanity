@@ -71,7 +71,7 @@ fn the_mission_shows_and_every_control_does_what_it_says() {
     kit.click(&mut state, t("mission.see_laws"));
     assert_eq!(state.shell.active_page, GuiPage::Laws, "See the laws opens Laws");
     kit.click(&mut state, t("mission.get_oriented"));
-    assert_eq!((state.shell.active_page, state.shell.play_focus), (GuiPage::Play, Some("quests")), "Get oriented opens Play at its Quests");
+    assert_eq!((state.shell.active_page, state.shell.avatar_focus), (GuiPage::Avatar, Some("quests")), "Get oriented opens Avatar at its Quests");
 
     // The Accord's button is inside the What it protects fold, closed until opened.
     assert!(!kit.drawn(&mut state, t("mission.read_accord")), "the fold starts closed");

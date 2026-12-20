@@ -323,7 +323,7 @@ async function main() {
       await sleep(600);
     }
     log(`phone: pages visited: ${opened.join(" | ")}`);
-    // The idle stretch on the Play page, where a phone lands (the Dev, Maps and Watch pages draw on
+    // The idle stretch on the Avatar page, where a phone lands (the Dev, Maps and Watch pages draw on
     // purpose while open: their live numbers, the orrery, a video).
     WR.writeRequest(path.join(DEBUG, "showcase_request.json"), { page: "play" });
     await sleep(1500);

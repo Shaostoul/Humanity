@@ -1,9 +1,9 @@
-// The website's example Play page (scripts/gen-play-example.js writes data/play_example.json, which
-// web/pages/play-app.js shows): that the file is what the game's data gives now, that it mirrors the
+// The website's example of the game (scripts/gen-game-example.js writes data/game_example.json, which
+// web/pages/avatar-app.js shows): that the file is what the game's data gives now, that it mirrors the
 // desktop's columns, and that the home it shows is filled out (the operator, 2026-12-19: "Let's fill
 // things out. Furniture, cutlery, machines, etc.").
 //
-// Run: node --test scripts/tests/play-example.test.js   (CI: .github/workflows/verify.yml)
+// Run: node --test scripts/tests/game-example.test.js   (CI: .github/workflows/verify.yml)
 
 const { test } = require("node:test");
 const assert = require("node:assert");
@@ -11,7 +11,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const { parseRon } = require("../lib/ron-read.js");
-const G = require("../gen-play-example.js");
+const G = require("../gen-game-example.js");
 
 const ROOT = path.join(__dirname, "..", "..");
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), "utf8");
@@ -25,13 +25,13 @@ function idsIn(node, out = {}) {
   return out;
 }
 
-test("data/play_example.json is what the game's data gives now (run node scripts/gen-play-example.js)", () => {
-  const have = read("data", "play_example.json").replace(/\r\n/g, "\n");
-  assert.strictEqual(have, G.text(), "data/play_example.json is stale: run node scripts/gen-play-example.js and commit it");
+test("data/game_example.json is what the game's data gives now (run node scripts/gen-game-example.js)", () => {
+  const have = read("data", "game_example.json").replace(/\r\n/g, "\n");
+  assert.strictEqual(have, G.text(), "data/game_example.json is stale: run node scripts/gen-game-example.js and commit it");
 });
 
-test("the example's columns are the desktop's (data/gui/play.ron)", () => {
-  const ron = parseRon(read("data", "gui", "play.ron"));
+test("the example's columns are the desktop's (data/gui/avatar.ron)", () => {
+  const ron = parseRon(read("data", "gui", "avatar.ron"));
   assert.deepStrictEqual(
     built.layout.columns.map((c) => [c.title, c.sections]),
     ron.columns.map((c) => [c.title, c.sections]),
@@ -39,9 +39,9 @@ test("the example's columns are the desktop's (data/gui/play.ron)", () => {
   assert.strictEqual(built.layout.column_width, ron.column_width);
   // Every section the desktop shows has something the web page draws it from.
   const drawn = ["status", "equipment", "pack", "home", "storage", "garden", "mining", "vehicles", "quests", "fleet", "crafting"];
-  for (const c of ron.columns) for (const s of c.sections) assert.ok(drawn.includes(s), `play.ron's section '${s}' has no part of the example page`);
-  const app = read("web", "pages", "play-app.js");
-  for (const s of drawn) assert.match(app, new RegExp(`\\b${s}: \\[`), `web/pages/play-app.js draws no '${s}' section`);
+  for (const c of ron.columns) for (const s of c.sections) assert.ok(drawn.includes(s), `avatar.ron's section '${s}' has no part of the example page`);
+  const app = read("web", "pages", "avatar-app.js");
+  for (const s of drawn) assert.match(app, new RegExp(`\\b${s}: \\[`), `web/pages/avatar-app.js draws no '${s}' section`);
 });
 
 test("the backpack is the default start's kit, each item in data/items.csv, weighed from it", () => {

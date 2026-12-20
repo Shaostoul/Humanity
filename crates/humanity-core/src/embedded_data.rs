@@ -130,8 +130,8 @@ pub const NAVIGATION_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"
 /// without the file still lays the page out. Ungated though only the desktop app reads it, as
 /// NAVIGATION_JSON is.
 pub const YOUR_HOME_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/your_home.ron"));
-/// Play's columns: which section stands in which column (src/gui/pages/play/layout.rs).
-pub const PLAY_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/play.ron"));
+/// Avatar's columns: which section stands in which column (src/gui/pages/avatar/layout.rs).
+pub const AVATAR_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/avatar.ron"));
 /// The sites the Profile page's Social links recognise (2026-11-29; src/gui/pages/profile_links.rs),
 /// so a data folder without the file still names them. Ungated though only the desktop app reads
 /// it, as NAVIGATION_JSON is.
@@ -463,7 +463,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "gui/wip_mute.json" => Some(WIP_MUTE_JSON),
         "gui/navigation.json" => Some(NAVIGATION_JSON),
         "gui/your_home.ron" => Some(YOUR_HOME_RON),
-        "gui/play.ron" => Some(PLAY_RON),
+        "gui/avatar.ron" => Some(AVATAR_RON),
         "social/sites.json" => Some(SOCIAL_SITES_JSON),
         "gameplay/levels.json" => Some(GAMEPLAY_LEVELS_JSON),
         "gui/dm_preview.json" => Some(DM_PREVIEW_JSON),
@@ -1078,7 +1078,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "gui/wip_mute.json",
     "gui/navigation.json",
     "gui/your_home.ron",
-    "gui/play.ron",
+    "gui/avatar.ron",
     "social/sites.json",
     "gui/dm_preview.json",
     "calendar/event_form.json",

@@ -160,7 +160,7 @@ pub use state_types::*;
 /// The P2P trade types (`gui/trade_types.rs`, 2026-09-29).
 mod trade_types;
 pub use trade_types::*;
-/// The Play page's Quests section's types (`gui/quest_types.rs`, 2026-10-30).
+/// The Avatar page's Quests section's types (`gui/quest_types.rs`, 2026-10-30).
 mod quest_types;
 pub use quest_types::*;
 
@@ -365,7 +365,7 @@ pub enum GuiPage {
     Title,
     // ── Tool pages ──
     Settings,
-    // Inventory and Quests folded into Play on 2026-12-19 (pages/play.rs): their sections are Play's.
+    // Inventory and Quests folded into Play on 2026-12-19: their sections are Avatar's (pages/avatar.rs).
     Tasks,
     Maps,
     /// The Market (one page since 2026-11-27, when the Trade page and its `Trade` variant joined it,
@@ -465,12 +465,11 @@ pub enum GuiPage {
     /// JavaScript (docs/design/readable-web.md). Opt-in off = cards open
     /// the OS browser.
     Websites,
-    /// Play, the game in one page (navigation rung 2, 2026-11-03; the hub, 2026-11-11; every game
-    /// page folded in, 2026-12-19): the world you will enter, the characters to choose from and Enter
-    /// the world, then the columns of You, Your home, Quests and the fleet, and Crafting. A press on
-    /// Play opens it and never goes into the world. pages/play.rs. (A Play variant of v0.360, a tab
-    /// folding Crafting and Studio, went in v0.415.0: an unrelated page of the same name.)
-    Play,
+    /// Avatar, you in the game, the page the Play button opens (2026-12-20; it was Play's one page
+    /// from 2026-12-19, the game's hub from 2026-11-11): the world you will enter, the characters to
+    /// choose from and Enter the world, then the columns of You, Your home, Quests and the fleet, and
+    /// Crafting. It never goes into the world by itself. pages/avatar.rs.
+    Avatar,
     YourHome, // Your home (companion play rung 1, 2026-11-28): the whole home, read only, under Play. pages/your_home.rs.
     Menu, // The Menu page, every page in one list (docs/design/navigation-redesign.md section 4, 2026-11-30): pages/menu/.
     /// Dev, the developer tools tab (2026-10-20): a section_nav over Bugs,

@@ -199,12 +199,12 @@ fn hold_entry(state: &mut EngineState, page_before: GuiPage) {
         // The page Play was pressed on: the frame before's, or the step the history is on (Play
         // sets the page to the world in the frame it is pressed, before this one began).
         let history = state.gui_state.shell.history.current().map(|p| p.page).filter(|p| *p != GuiPage::None);
-        wp.back_page = Some(if page_before == GuiPage::None { history.unwrap_or(GuiPage::Play) } else { page_before });
+        wp.back_page = Some(if page_before == GuiPage::None { history.unwrap_or(GuiPage::Avatar) } else { page_before });
         log::info!("[WorldPrep] Play pressed before the world was ready: finishing it now, the page shows how far along it is");
     }
     // Back on that page through the history (Replace: the step it is already on), so Back and
     // Escape still know where they are (docs/design/navigation.md 10.2).
-    let back = wp.back_page.unwrap_or(GuiPage::Play);
+    let back = wp.back_page.unwrap_or(GuiPage::Avatar);
     state.gui_state.go(back, crate::gui::How::Replace);
 }
 

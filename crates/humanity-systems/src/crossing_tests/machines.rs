@@ -14,7 +14,7 @@
 /// branches. For each shipped home: a Craft step's recipe has its station placed, a Make
 /// step's item comes from a recipe whose station is placed, and every material a Build step
 /// uses is in the home's stores (data/places/seed.json) or sold at a trading post the home
-/// places (data/trade_goods.ron). Ore is not checked here: the drone on the Play page
+/// places (data/trade_goods.ron). Ore is not checked here: the drone on the Avatar page
 /// mines it in every home, and tests/recipe_sources_lint.rs checks every quest item has a
 /// source.
 ///

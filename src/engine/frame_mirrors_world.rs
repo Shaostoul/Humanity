@@ -10,8 +10,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     let showroom = f.showroom;
     let hide_machines = f.hide_machines;
     humanity_core::frame_costs::span("cpu.span.mirror_towers");
-    // The Garden data the Play page shows (crops, pests, weeds, the air) is built only on a
-    // frame that draws the Play page: engine/garden_mirror.rs (2026-10-30). Here, every frame,
+    // The Garden data the Avatar page shows (crops, pests, weeds, the air) is built only on a
+    // frame that draws the Avatar page: engine/garden_mirror.rs (2026-10-30). Here, every frame,
     // only the one-time tower table.
     {
         let plant_reg = state

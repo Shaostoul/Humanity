@@ -713,7 +713,7 @@ pub fn stage_word(dead: bool, ready: bool, stage: &str, row: &PickRow, long: boo
 }
 
 /// [`stage_word`], written into any `fmt::Write` instead of a new String (2026-10-31). The
-/// Play page's Garden section hashes every slot tile's word every frame, to know whether a
+/// Avatar page's Garden section hashes every slot tile's word every frame, to know whether a
 /// tile changed size while it was off screen (gui/widgets/offscreen.rs), and a String per crop per
 /// frame is the cost that exists to avoid. One function, so a tile and its hash never disagree.
 pub fn write_stage_word(

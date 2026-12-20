@@ -10,7 +10,7 @@
 //!   leaves you `fatigued` below 25. A night in a bed refills it, and the
 //!   world runs through the night while you sleep (the sleep pass in
 //!   `systems::food`).
-//! - `storage`: the structure is a container in the Play page's places
+//! - `storage`: the structure is a container in the Avatar page's places
 //!   tree, addressed by `storage_path(uid)`, so every existing way of moving
 //!   items (drag onto its header, Stash to, Take to backpack, Move to) works
 //!   on it, and its contents are saved with the rest of home storage.

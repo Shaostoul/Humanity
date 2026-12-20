@@ -16,7 +16,7 @@ struct Rows {
     state: GuiState,
     t: f64,
     size: Vec2,
-    /// The page under the menu is drawn too (Play's page and its button).
+    /// The page under the menu is drawn too (the Avatar page and its button).
     with_page: bool,
     /// Hints on, and the help button drawn in the corner beside the bell as the app does (only the
     /// hints' own test: everywhere else a resting pointer would bring one up over the rows read).
@@ -169,7 +169,7 @@ fn the_two_rows_are_drawn_from_the_file() {
 }
 
 /// A CLICK ON EACH PRIMARY BUTTON OPENS ITS PAGE, and its row docks under it: Humanity the
-/// Humanity page, Play Play's page (not the world: a tap), Dev the developer's tools, and so on
+/// Humanity page, Play the Avatar page (not the world: a tap), Dev the developer's tools, and so on
 /// for all eight; the next frame's second row is that category's.
 ///
 /// Seen red 2026-11-03 with `open` setting the Dev page's part only when the entry names one (the
@@ -276,14 +276,14 @@ fn the_preview_switch_off_means_no_preview() {
 }
 
 /// PLAY ONLY OPENS ITS HUB; THE HUB'S BUTTON GOES IN (the operator, 2026-11-11: "Let's remove
-/// clicking play immediately starting the game"). A tap on Play opens Play's page and does not go
+/// clicking play immediately starting the game"). A tap on Play opens the Avatar page and does not go
 /// in; a press held two seconds, far past rung 2's 800 ms hold, still never goes into the world,
-/// and its release opens Play's page as a tap does; on the hub, Enter the world goes in on a click,
+/// and its release opens the Avatar page as a tap does; on the hub, Enter the world goes in on a click,
 /// and on Enter while the keyboard is on it; and the page holds the game itself, its columns (You,
 /// Your home, Quests and the fleet, Crafting; 2026-12-19) rather than a card for each game page.
 ///
 /// Seen red 2026-11-11 with the rung 2 hold put back in `category_button` (a press held 0.8 s
-/// calling `play::enter_world`): "a press held 2 s on Play never goes into the world; left: None,
+/// calling `avatar::enter_world`): "a press held 2 s on Play never goes into the world; left: None,
 /// right: Chat"; and with the hub's Enter the world doing nothing: "Enter the world goes in (a
 /// click); left: Play, right: None".
 #[test]
@@ -295,7 +295,7 @@ fn play_only_opens_its_hub_and_the_hubs_button_enters() {
     let out = r.frame(Vec::new());
     let play = at(&out, &play_words);
     r.click(play);
-    assert_eq!(r.state.shell.active_page, GuiPage::Play, "a tap on Play opens Play's page");
+    assert_eq!(r.state.shell.active_page, GuiPage::Avatar, "a tap on Play opens the Avatar page");
     assert!(!r.state.player.launcher_open_select, "a tap does not go in");
     // A long press: held still for two seconds, then let go.
     let mut r = Rows::new(TV);
@@ -308,21 +308,21 @@ fn play_only_opens_its_hub_and_the_hubs_button_enters() {
     assert!(!r.state.player.launcher_open_select, "nor opens the character picker");
     r.press(play, false);
     r.frame(Vec::new());
-    assert_eq!(r.state.shell.active_page, GuiPage::Play, "letting go of a long press opens Play's page, as a tap does");
+    assert_eq!(r.state.shell.active_page, GuiPage::Avatar, "letting go of a long press opens the Avatar page, as a tap does");
     // The hub's Enter the world, a click and Enter.
     for keyboard in [false, true] {
         let mut r = Rows::new(TV);
         r.with_page = true;
-        r.state.shell.active_page = GuiPage::Play;
+        r.state.shell.active_page = GuiPage::Avatar;
         r.frame(Vec::new());
         let out = r.frame(Vec::new());
-        let enter = at(&out, t("play.enter"));
+        let enter = at(&out, t("avatar.enter"));
         if keyboard {
             // Tab until the keyboard is on Enter the world, then Enter.
             let mut on_it = false;
             for _ in 0..40 {
                 let out = r.key(egui::Key::Tab);
-                let focused = out.platform_output.events.iter().any(|e| matches!(e, egui::output::OutputEvent::FocusGained(i) if i.label.as_deref() == Some(t("play.enter"))));
+                let focused = out.platform_output.events.iter().any(|e| matches!(e, egui::output::OutputEvent::FocusGained(i) if i.label.as_deref() == Some(t("avatar.enter"))));
                 if focused {
                     on_it = true;
                     break;
@@ -339,13 +339,13 @@ fn play_only_opens_its_hub_and_the_hubs_button_enters() {
     // column's Status section, with nothing entered.
     let mut r = Rows::new(TV);
     r.with_page = true;
-    r.state.shell.active_page = GuiPage::Play;
+    r.state.shell.active_page = GuiPage::Avatar;
     r.frame(Vec::new());
     let out = r.frame(Vec::new());
-    for want in ["play.col_you", "play.col_home", "play.col_quests", "play.col_crafting", "inventory.status"] {
+    for want in ["avatar.col_you", "avatar.col_home", "avatar.col_quests", "avatar.col_crafting", "inventory.status"] {
         at(&out, t(want));
     }
-    assert_eq!(r.state.shell.active_page, GuiPage::Play, "and nothing goes into the world");
+    assert_eq!(r.state.shell.active_page, GuiPage::Avatar, "and nothing goes into the world");
     assert!(!r.state.player.launcher_open_select, "nor opens the character picker");
 }
 

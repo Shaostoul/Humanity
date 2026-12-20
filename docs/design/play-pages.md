@@ -4,6 +4,9 @@ Status: PLAN (2026-12-15). Nothing here is built yet but the door on Play's band
 ([navigation-redesign.md](navigation-redesign.md) 13.14), which goes straight into the world. Each
 rung below is one increment, checked and committed on its own.
 
+**Checked against the code 2026-12-20:** Play's page is Avatar, the first of Play's four pages
+([top-menu-and-game-pages.md](top-menu-and-game-pages.md) section 10); Your home, Colony and
+Play's Market follow as pages of their own. Rung P4's Characters section is Avatar's banner.
 **Checked against the code 2026-12-19:** Play's page now holds all of Play
 ([top-menu-and-game-pages.md](top-menu-and-game-pages.md) section 9): the Characters, Quests,
 Inventory and Crafting pages folded into it, and its banner has a button per saved character, the
@@ -15,12 +18,12 @@ hold on main. Play's groups in `data/gui/navigation.json` were Doing (Crafting, 
 Start (Play, Characters, Servers, Worlds) and Your place (Your home; Ship status folded into it on
 2026-12-18). Worlds and Servers
 are marked `"new": true` with no desktop page, and Characters opens the picker in the world
-(`section: picker`). The door calls `pages/play.rs` `enter_world`. `cheats.rs`, `gameplay_levels.rs`,
+(`section: picker`). The door calls `pages/avatar.rs` `enter_world`. `cheats.rs`, `gameplay_levels.rs`,
 `showroom.rs`, `frame_look_env.rs`, `PlayMode` and `Capability` (`src/config.rs`), `WorldSave`
 (`persistence.rs`), `player_swing` (`combat/mod.rs`) and `saves/offline_home.json`
 (`src/save_load.rs`) are all where this page says. None of rungs P1 to P6 is built.
 
-**Code it builds on:** `src/gui/pages/play.rs` (the Play hub, `enter_world`),
+**Code it builds on:** `src/gui/pages/avatar.rs` (the Play hub, `enter_world`),
 `src/gui/pages/showroom.rs` (the character picker in the world: WHO, WHERE, the look editor),
 `src/gui/pages/cheats.rs` (the Cheats page and its gate), `src/gui/gameplay_levels.rs` and
 Settings > Gameplay (the gameplay settings' levels), `src/config.rs` (`PlayMode`, `Capability`),

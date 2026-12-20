@@ -373,7 +373,7 @@
             label: "Desk monitor",
             category: "Displays",
             stats: [(kind: "display", value: "1024 x 600 touchscreen", status: "ok")],
-            screen: Some((source: "page:play", px: (1024, 600), face: "front", bezel_m: 0.015, brightness: 1.2)),
+            screen: Some((source: "page:avatar", px: (1024, 600), face: "front", bezel_m: 0.015, brightness: 1.2)),
         ),
         "air_handler": (
             shape: "box", size: (1.831, 0.242, 0.56), color: (0.78, 0.8, 0.82),
@@ -570,7 +570,7 @@
             id_prefix: "command", machine: "wall_screen", zone: "home", room: "room-command",
             origin: (-0.183, 1.33, 2.395), along: (-1.0, 0.0, 0.0), rotation: 0.0,
             size_m: Some((0.80, 0.45)), gap_m: 0.05, rows: 2,
-            pages: ["play", "homes"],
+            pages: ["avatar", "homes"],
         ),
         // On the north wall (z 25.925), behind the seat, past the home server: the people and the
         // days, and your own page.

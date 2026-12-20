@@ -1065,7 +1065,7 @@ mod tests {
         g.prefs.keybinds.force_bind(GameAction::ToggleRoof, false, "KeyT");
         assert_eq!(press(&g, "KeyT"), Some(PlaceKey::Turn));
         assert_eq!(press(&g, "KeyR"), None);
-        g.shell.active_page = GuiPage::Play;
+        g.shell.active_page = GuiPage::Avatar;
         assert_eq!(press(&g, "KeyE"), None, "a page open: keys are the page's");
         let mut empty = holding();
         empty.build.build_placing = None;

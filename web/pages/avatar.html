@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="page_titles.avatar">Avatar, HumanityOS</title>
+  <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
+  <meta name="description" data-i18n-content="page_meta.avatar" content="A new character in the game: what they wear and carry, their home, quests and recipes, shown as an example (the game runs in the desktop app).">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HumanityOS">
+  <meta property="og:title" data-i18n-content="page_titles.avatar" content="Avatar, HumanityOS">
+  <meta property="og:description" data-i18n-content="page_meta.avatar" content="A new character in the game: what they wear and carry, their home, quests and recipes, shown as an example (the game runs in the desktop app).">
+  <meta property="og:url" content="https://united-humanity.us/avatar">
+  <meta property="og:image" content="https://united-humanity.us/shared/social/og-banner.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" data-i18n-content="page_meta.image_alt" content="HumanityOS: software to unite humanity in peaceful harmony.">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /page-meta -->
+  <link rel="stylesheet" href="/shared/theme.css">
+  <style>
+    /* THE WEBSITE'S AVATAR PAGE: an example of the desktop app's Avatar page (2026-12-19 as Play's,
+       Avatar since 2026-12-20; docs/design/top-menu-and-game-pages.md sections 9 and 10). The same banner, the same columns and the
+       same sections as src/gui/pages/avatar.rs, filled from data/game_example.json, which
+       scripts/gen-game-example.js writes from the game's own data. Nothing here is saved: the game
+       runs in the desktop app, and a person's real things are the Stuff page's. */
+    #game-page { padding: var(--space-md) var(--space-lg) 0; box-sizing: border-box; }
+    .game-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); margin-bottom: var(--space-sm); }
+    .game-title h1 { margin: 0; font-size: var(--text-3xl); color: var(--text); }
+    .game-badge { font-size: var(--text-sm); font-weight: 700; color: var(--text-on-accent); background: var(--accent); border-radius: var(--pill-radius); padding: 2px var(--space-md); }
+    .game-btn { background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-xs) var(--space-md); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+    .game-btn[aria-pressed="true"] { background: var(--accent); color: var(--text-on-accent); border-color: var(--accent); }
+
+    /* A tinted section, as the desktop's tint_section draws one: a dark fill of the section's
+       colour and its bright edge down the left. */
+    .game-tint { background: var(--tint-bg); border: 1px solid var(--border); border-left: 3px solid var(--tint-edge); border-radius: var(--radius); padding: var(--space-sm) var(--space-md); margin-bottom: var(--space-sm); box-sizing: border-box; min-width: 0; }
+    .tint-red { --tint-bg: var(--dm-bg); --tint-edge: var(--nav-red); }
+    .tint-green { --tint-bg: var(--group-bg); --tint-edge: var(--nav-green); }
+    .tint-blue { --tint-bg: var(--server-bg); --tint-edge: var(--nav-blue); }
+    .tint-cyan { --tint-bg: var(--section-cyan-bg); --tint-edge: var(--section-cyan); }
+    .tint-magenta { --tint-bg: var(--section-magenta-bg); --tint-edge: var(--section-magenta); }
+    .tint-yellow { --tint-bg: var(--section-yellow-bg); --tint-edge: var(--section-yellow); }
+
+    /* The banner across the top. */
+    #game-banner .game-tint-title { font-size: var(--text-sm); font-weight: 700; color: var(--text-secondary); margin-bottom: var(--space-xs); }
+    #game-banner p { margin: 0 0 var(--space-sm); color: var(--text); max-width: 90ch; line-height: 1.45; }
+    .game-banner-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); }
+    .game-get { display: inline-block; padding: var(--space-xs) var(--space-md); border-radius: var(--radius); background: var(--accent); color: var(--text-on-accent); text-decoration: none; font-weight: 600; }
+    .game-get:hover, .game-get:focus-visible { background: var(--accent-hover); }
+    .game-stuff { color: var(--text-secondary); font-size: var(--text-sm); }
+    .game-stuff a { color: var(--accent); }
+
+    /* The columns: as many side by side as fit at the layout's least width (avatar.ron's
+       column_width, the desktop's `across`), each scrolling on its own; under two, one at a time
+       with a button for each (the desktop's one_pane). */
+    #game-panes { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: var(--space-xs) 0 var(--space-sm); }
+    #game-panes[hidden] { display: none; }
+    #game-columns { display: grid; gap: var(--space-md); grid-template-columns: repeat(var(--across, 1), minmax(0, 1fr)); }
+    .game-col { min-width: 0; }
+    #game-columns.side .game-col { overflow-y: auto; height: calc(100vh - var(--game-cols-top, 0px) - var(--hos-bottom-h, 0px) - var(--space-sm)); padding-right: var(--space-xs); box-sizing: border-box; }
+    .game-col-title { font-size: var(--text-2xl); font-weight: 700; color: var(--text); margin: var(--space-xs) 0 var(--space-sm); }
+    .game-col-title + .game-sec, .game-sec + .game-col-title { margin-top: 0; }
+    .game-col .game-col-title:not(:first-child) { margin-top: var(--space-md); }
+
+    /* A section: its heading opens and closes it. */
+    .game-sec { scroll-margin-top: var(--space-sm); }
+    .game-sec > summary { list-style: none; cursor: pointer; font-size: var(--text-xl); font-weight: 600; color: var(--text); padding: var(--space-xs) 0; display: flex; align-items: center; gap: var(--space-sm); }
+    .game-sec > summary::-webkit-details-marker { display: none; }
+    .game-sec > summary::before { content: ''; border: 6px solid transparent; border-top-color: var(--text); border-bottom: 0; transition: transform 0.15s; }
+    .game-sec:not([open]) > summary::before { transform: rotate(-90deg); }
+    .game-sec-body { padding: var(--space-xs) 0 var(--space-xs); }
+    .game-note { color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.45; margin: 0 0 var(--space-sm); }
+    .game-sub { font-size: var(--text-sm); font-weight: 700; color: var(--text-secondary); margin: var(--space-sm) 0 var(--space-xs); }
+
+    /* Status: a tile for each, its value and a bar. */
+    .game-meter { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-xs) var(--space-sm); margin-bottom: var(--space-xs); }
+    .game-meter-row { display: flex; justify-content: space-between; gap: var(--space-sm); font-size: var(--text-sm); color: var(--text-secondary); }
+    .game-meter-row b { color: var(--accent); font-weight: 600; font-size: var(--text-base); }
+    .game-bar { height: 4px; background: var(--bg-input); border-radius: 2px; margin-top: var(--space-xs); overflow: hidden; }
+    .game-bar > span { display: block; height: 100%; background: var(--accent); }
+
+    /* Tiles: the equipment's slots, the pack's and the storage's items, the garden and the ores. */
+    .game-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: var(--space-xs); }
+    .game-tile { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: var(--space-xs) var(--space-sm); min-width: 0; }
+    .game-tile-name { font-size: var(--text-sm); color: var(--text); overflow-wrap: anywhere; }
+    .game-tile-meta { font-size: var(--text-xs); color: var(--text-muted); margin-top: 2px; }
+    .game-tile.empty { border-style: dashed; }
+    .game-tile.empty .game-tile-meta { font-style: italic; }
+
+    /* A place in the storage tree: a card holding its items and its own places. */
+    .game-place { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-xs) var(--space-sm); margin: var(--space-xs) 0; background: var(--bg); }
+    .game-place > summary { cursor: pointer; font-weight: 600; color: var(--text); padding: 2px 0; }
+    .game-place > summary .game-count { font-weight: 400; color: var(--text-muted); font-size: var(--text-xs); margin-left: var(--space-xs); }
+    .game-place > summary .game-count::before { content: '\00B7  '; }
+
+    /* The home's rooms and what stands in each. */
+    .game-room { margin-bottom: var(--space-xs); }
+    .game-room-name { font-size: var(--text-sm); color: var(--text-secondary); margin-bottom: 2px; }
+    .game-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+    .game-chip { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--badge-radius); padding: 1px var(--space-sm); font-size: var(--text-xs); color: var(--text); }
+    .game-chip.furniture { border-style: dashed; }
+    .game-start-name { font-size: var(--text-lg); font-weight: 700; color: var(--text); margin: 0 0 2px; }
+
+    /* Quests: the card the desktop draws for the quest you are on. */
+    .game-quest { background: var(--bg-card); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius); padding: var(--space-sm) var(--space-md); }
+    .game-quest-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-sm); flex-wrap: wrap; }
+    .game-quest-name { font-size: var(--text-xl); font-weight: 700; color: var(--text); }
+    .game-quest-step { color: var(--accent); font-size: var(--text-sm); }
+    .game-pips { display: flex; gap: 4px; margin: var(--space-xs) 0 var(--space-sm); }
+    .game-pips > span { flex: 1; height: 5px; border-radius: 3px; background: var(--bg-input); }
+    .game-pips > span.now { background: var(--accent); }
+    .game-now { background: var(--bg); border-left: 2px solid var(--accent); padding: var(--space-xs) var(--space-sm); margin-bottom: var(--space-sm); }
+    .game-now-label { font-size: var(--text-xs); color: var(--accent); }
+    .game-steps { margin: 0 0 var(--space-sm); padding-left: 1.4em; color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.5; }
+    .game-steps li:first-child { color: var(--text); }
+
+    /* The fleet's table. */
+    .game-fleet { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+    .game-fleet th { text-align: left; color: var(--text-secondary); font-weight: 700; padding: 2px var(--space-xs); }
+    .game-fleet td { color: var(--text); padding: 2px var(--space-xs); border-top: 1px solid var(--border); }
+    .game-fleet td.inf { font-size: var(--text-lg); }
+
+    /* Crafting: the game's recipe book (crafting-app.js), in its column. */
+    .craft-note{font-size:var(--text-sm);color:var(--text-muted);margin:0 0 var(--space-sm)}
+    .craft-note a{color:var(--accent)}
+    .craft-controls{display:flex;flex-direction:column;gap:var(--space-sm);margin-bottom:var(--space-sm)}
+    .craft-search{width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-sm) var(--space-md);color:var(--text);font-size:var(--text-base);box-sizing:border-box}
+    .craft-search:focus{outline:none;border-color:var(--border-focus)}
+    .cat-filters{display:flex;flex-wrap:wrap;gap:var(--space-xs)}
+    .cat-chip{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--pill-radius);padding:2px var(--space-md);font-size:var(--text-sm);color:var(--text-secondary);cursor:pointer;text-transform:capitalize}
+    .cat-chip:hover{border-color:var(--accent)}
+    .cat-chip[aria-pressed="true"]{background:var(--accent);color:var(--text-on-accent);border-color:var(--accent)}
+    .craft-count{font-size:var(--text-sm);color:var(--text-muted);margin-bottom:var(--space-sm)}
+    .recipe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--space-sm)}
+    .recipe-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-sm) var(--space-md);display:flex;flex-direction:column;gap:var(--space-xs);min-width:0}
+    .recipe-card h3{margin:0;font-size:var(--text-base);display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm)}
+    .recipe-cat{font-size:var(--text-xs);color:var(--text-muted);background:var(--bg-tertiary);border-radius:var(--badge-radius);padding:2px var(--space-sm);text-transform:capitalize;font-weight:600;white-space:nowrap}
+    .recipe-dish p{margin:0;font-size:var(--text-sm);line-height:1.4}
+    .recipe-method{color:var(--text-secondary)}
+    .recipe-hazard{color:var(--warning)}
+    .recipe-danger{color:var(--danger)}
+    .recipe-desc{font-size:var(--text-sm);color:var(--text-muted);line-height:1.4;margin:0}
+    .recipe-io{font-size:var(--text-sm);display:flex;align-items:center;gap:var(--space-sm);flex-wrap:wrap}
+    .io-items{display:flex;flex-wrap:wrap;gap:4px}
+    .io-item{background:var(--bg-tertiary);border-radius:var(--radius-sm);padding:2px var(--space-sm);color:var(--text-secondary);font-size:var(--text-xs)}
+    .io-out .io-item{color:var(--success)}
+    .io-arrow{color:var(--accent);font-weight:700}
+    .recipe-meta{display:flex;flex-wrap:wrap;gap:var(--space-sm);font-size:var(--text-xs);color:var(--text-muted);border-top:1px solid var(--border);padding-top:var(--space-xs)}
+    .craft-empty{text-align:center;padding:var(--space-xl);color:var(--text-muted)}
+  </style>
+<script src="/shared/safe-markup.js"></script>
+</head>
+<body>
+<script src="/shared/events.js?v=1"></script>
+<script src="/shared/icons.js"></script>
+<script src="/shared/i18n-en.js"></script>
+<script src="/shared/i18n.js"></script>
+<script src="/shared/shell.js" data-active="play"></script>
+<script src="/shared/defaults.js"></script>
+<script src="/shared/settings.js"></script>
+<script src="/shared/eli5.js"></script>
+<div class="eli5-block">
+  <div class="eli5-simple" data-i18n="avatar.eli5_simple">An example of the game's Avatar page, filled in from the game's own files. The game itself runs in the desktop app.</div>
+  <div class="eli5-expert" data-i18n="avatar.eli5_expert">A read-only mirror of the desktop's Avatar page: the same columns and sections, filled from data/game_example.json, which scripts/gen-game-example.js writes from the default start, its home's storage and machines, the asteroid belt, the opening quest and the fleet's ledger. Nothing is saved.</div>
+</div>
+
+<main id="game-page">
+  <div class="game-title">
+    <h1 data-i18n="nav.avatar">Avatar</h1>
+    <span class="game-badge" data-i18n="avatar.example_badge">Example</span>
+    <button type="button" class="game-btn" id="game-collapse" data-i18n="avatar.collapse_all" data-i18n-tip="avatar.collapse_all_hint" data-tip-desc="Folds every section and every container on this page shut.">Collapse all</button>
+    <button type="button" class="game-btn" id="game-expand" data-i18n="avatar.expand_all" data-i18n-tip="avatar.expand_all_hint" data-tip-desc="Opens every section and every container on this page.">Expand all</button>
+  </div>
+
+  <!-- The banner, as the desktop's: where its Enter the world button stands, the download. -->
+  <section id="game-banner" class="game-tint tint-magenta">
+    <div class="game-tint-title" data-i18n="avatar.example_title">An example of Avatar</div>
+    <p id="game-lead"></p>
+    <div class="game-banner-row">
+      <a class="game-get" href="/download" data-i18n="avatar.web_download" data-i18n-tip="avatar.web_download_hint" data-tip-desc="Opens the download page for the free desktop app, where the game runs.">Get the desktop app</a>
+      <span class="game-stuff"><span data-i18n="avatar.example_stuff_lead">Listing the things you really own, where they are kept and when they need care, is the Stuff page's job.</span> <a href="/stuff" data-i18n="avatar.example_stuff_link" data-i18n-tip="avatar.example_stuff_link_hint" data-tip-desc="Opens Stuff, the page for the things you own in real life: where each one is kept and when it needs care.">Open Stuff</a></span>
+    </div>
+  </section>
+
+  <nav id="game-panes" hidden></nav>
+  <div id="game-columns" aria-live="polite"></div>
+</main>
+
+<!-- The recipe book (crafting-app.js), moved into the Crafting section once the columns stand. -->
+<div id="crafting-content" hidden>
+  <p class="craft-note"><span data-i18n="crafting.note_lead">These recipes are here for looking up. To actually make them, open the</span> <a href="/download" data-i18n="crafting.note_link" data-i18n-tip="crafting.download_hint" data-tip-desc="Opens the page where you can get the desktop app, which is where recipes are made.">desktop app</a>.</p>
+  <div class="craft-controls">
+    <input id="recipe-search" class="craft-search" type="search" data-i18n-placeholder="crafting.search_placeholder" placeholder="Search recipes, ingredients, or stations..." data-i18n-aria-label="crafting.search_label" aria-label="Search recipes" data-i18n-tip="crafting.search_hint" data-tip-desc="Type part of a name, an ingredient or a station to show only the recipes that match.">
+    <div id="cat-filters" class="cat-filters" role="group" data-i18n-aria-label="crafting.filter_label" aria-label="Filter recipes by category"></div>
+  </div>
+  <div id="recipe-count" class="craft-count" aria-live="polite"></div>
+  <div id="recipe-grid" class="recipe-grid"></div>
+  <div id="recipe-empty" class="craft-empty" hidden data-i18n="crafting.no_search_match">No recipes match your search.</div>
+</div>
+
+<script src="/pages/avatar-app.js?v=2026122001"></script>
+<script src="/pages/crafting-app.js"></script>
+</body>
+</html>

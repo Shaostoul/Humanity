@@ -12,10 +12,12 @@ options below are no longer open choices but its inputs. **The findings stand:**
 Worlds and Servers pages build on, and section 5 (the Characters relayout, built). The questions in
 section 6 are replaced by navigation.md's section 16, except question 6 (text size on the TV),
 which is BUG-225. **Section 7 (2026-11-11)** is the operator's newer answer for Play: it opens the
-game's hub and never goes into the world by itself. **Section 9 (2026-12-19)** is the newest: Play's
-page holds all of Play, and the Characters, Quests, Inventory and Crafting pages folded into it.
+game's hub and never goes into the world by itself. **Section 9 (2026-12-19)**: Play's page holds all
+of Play, and the Characters, Quests, Inventory and Crafting pages folded into it. **Section 10
+(2026-12-20)** is the newest: Play names the realm and its button, and its pages are Avatar (the page
+section 9 built, renamed), Your home, Colony and Play's Market.
 
-Checked against the code 2026-12-19 (src/gui/pages/play.rs, play/layout.rs, data/gui/play.ron).
+Checked against the code 2026-12-20 (src/gui/pages/avatar.rs, avatar/layout.rs, data/gui/avatar.ron).
 
 **Status (2026-11-02):** a plan with options. Sections 4a to 4d are taste decisions for the
 operator: nothing in them is built or decided. Section 5, the Characters page relayout, is decided
@@ -379,7 +381,7 @@ immediately starting the game. We need to make more use of the play."
 
 This settles section 3's two doors differently from C1: Play no longer goes in at all. A press on
 Play in the top menu, of any length, opens Play's page, and the page is the game's master control
-panel (`src/gui/pages/play.rs`):
+panel (`src/gui/pages/avatar.rs`):
 
 - **The world you will enter**, a magenta tint section (the Play category's purple): who and where
   was played last, in words, and **Enter the world** (a click, or Enter on it). It and the
@@ -434,7 +436,7 @@ its own rungs), Your home (the home from outside the game; Ship status folded in
 4. **Crafting**: the recipe book (the kinds, the recipes, the chosen recipe opened in place, the
    queue), which today is its own page.
 
-Which section stands in which column, and in what order, is a data file (`data/gui/inventory.ron` (renamed `data/gui/play.ron`, section 9),
+Which section stands in which column, and in what order, is a data file (`data/gui/inventory.ron` (renamed `data/gui/avatar.ron`, section 9),
 editable in Notepad and from the page, like `data/gui/your_home.ron`). A window too narrow for the
 columns side by side (a phone held upright) shows one at a time with the column picker
 (`widgets/one_pane.rs`), as Crafting does with its own columns today.
@@ -460,7 +462,7 @@ columns side by side (a phone held upright) shows one at a time with the column 
    something to bring in. Planned in [ship-homes-and-logistics.md](ship-homes-and-logistics.md),
    the fleet ledger's "Left for later".
 
-## 9. Play holds all of Play (built 2026-12-19)
+## 9. Play holds all of Play (built 2026-12-19; the page is Avatar since section 10)
 
 The operator, 2026-12-19, looking at the Play corner's page (relayed by the orchestrator, verbatim):
 "How about instead of just a menu we actually move all of the data onto the play page? I'm sure
@@ -468,7 +470,7 @@ it'd all fit quite nicely with how much optimizing we're doing. I have such a bi
 (65 inches at 2560x1440, about four feet away.) It supersedes section 7's cards and section 8's
 "Play keeps three pages": the page holds what every Play page held, as working sections, not links.
 
-**The page** (`src/gui/pages/play.rs`):
+**The page** (`src/gui/pages/avatar.rs`):
 
 - **The title row**: the page's name, Collapse all, Expand all, Start collapsed, Arrange, and
   Creative mode where the play mode allows it, with a line saying whether planting and crafting use
@@ -478,7 +480,7 @@ it'd all fit quite nicely with how much optimizing we're doing. I have such a bi
   name differs), which chooses them for Enter the world; Choose who and where (the full character
   picker, the Characters page's job); and Enter the world. On a phone it says why there is no world
   (the hardware-notice rule). The saves are read once a run, not per frame.
-- **The columns**, from `data/gui/play.ron` (Notepad, or Arrange; `play/layout.rs`, which was
+- **The columns**, from `data/gui/avatar.ron` (Notepad, or Arrange; `avatar/layout.rs`, which was
   Inventory's): **You** (status, equipment, pack), **Your home** (`home`: how it stands and what
   needs you, drawn by `your_home.rs` with the same functions as its page; then storage, the
   garden, mining, vehicles), **Quests and the fleet** (`quests`: the quest cards, Available,
@@ -486,11 +488,11 @@ it'd all fit quite nicely with how much optimizing we're doing. I have such a bi
   A column needs at least 420 points (`column_width` in the file): the fleet's table and a quest
   card need about that much, and at Inventory's old 320 they ran into the next column. As many
   columns stand side by side as fit at that width, and those that do not stand under the first
-  ones, in order (`play.rs` `across`): his TV at 2560 shows all four, a window or wall screen
+  ones, in order (`avatar.rs` `across`): his TV at 2560 shows all four, a window or wall screen
   1280 wide shows three with Crafting under You. Only where not even two fit (a phone held
   upright) does it show one at a time with a button for each (`widgets/one_pane.rs`). Nothing
   drawn in a column, words or frames, may reach the next at 2560, 1280 or 900 points
-  (`play_tests.rs`, `nothing_in_a_column_runs_into_the_next`, on the snapshots' demo state; the
+  (`avatar_tests.rs`, `nothing_in_a_column_runs_into_the_next`, on the snapshots' demo state; the
   reflow: `a_window_with_room_for_three_columns_shows_three`). So a section fits whatever column it
   is in: the garden's grow-area tiles and the asteroid cards stand as many across as fit
   (`inventory.rs` `AREA_TILE_LEAST`, `ASTEROID_CARD_LEAST`), a tower's title row and a picked
@@ -498,7 +500,7 @@ it'd all fit quite nicely with how much optimizing we're doing. I have such a bi
   2026-12-19.
 
 **Opening at a section.** Whatever opened a folded page opens Play at the section it showed
-(`GuiState::go_play_at`, `shell.play_focus`): the I key at Status (the vitals step still finishes
+(`GuiState::go_avatar_at`, `shell.avatar_focus`): the I key at Status (the vitals step still finishes
 there), a chest's Store at storage, the Map's asteroid at mining, the Mission page's Get oriented
 at the quests. The column scrolls to the section, and where one column shows, that column is chosen.
 Wall screens, notifications and room actions that showed a folded page show `page:play`.
@@ -512,13 +514,13 @@ deep. If the dashboard comes down to what a column holds, it folds in too.
 
 **Gone, with no aliases** (the no-duplicate-pages rule and the names rule): `GuiPage::Inventory`
 and `GuiPage::Quests`, the Characters, Quests and Inventory items of Play's row and realm (the realm's
-Doing group with them), `data/gui/inventory.ron` (renamed: now `data/gui/play.ron`, with the sections
+Doing group with them), `data/gui/inventory.ron` (renamed: now `data/gui/avatar.ron`, with the sections
 `home` and `quests` added), the hub's cards (`play::cards`, each page's `hub_summary`), and the
 help topic `inventory` (its words are the `play` topic's). Worlds and Servers stay in Play's row,
 planned (section 4d).
 
-**The website** mirrors it as far as a browser can: `/inventory` became `/play` (`play.html`,
-`play-app.js`), and the website's Play tab opens it (it opened /download before; /download is now an
+**The website** mirrors it as far as a browser can: `/inventory` became `/play` (`/avatar` since section 10; `avatar.html`,
+`avatar-app.js`), and the website's Play tab opens it (it opened /download before; /download is now an
 entry of its own outside the rows, so its path still names it).
 
 **The website's Play is an example of the desktop's (2026-12-19).** The operator, looking at it on
@@ -534,25 +536,25 @@ job, and the banner says so with a link to it.
 - **The page** shows what a new character of the default start sees on the desktop's Play, read
   only: an Example badge by the title, Collapse all and Expand all; the magenta banner, where Enter
   the world becomes Get the desktop app, saying this is an example and that in the desktop app it
-  is your own; then the same columns and sections from `data/gui/play.ron`, in the same tints.
+  is your own; then the same columns and sections from `data/gui/avatar.ron`, in the same tints.
   Status shows a new body's needs and the pack's weight and volume; Equipment its empty slots, with
   a line saying the everyday clothes worn under them are not listed (body heat counts them,
   `BASE_OUTFIT_CLO`); the backpack the start's kit; How your home stands the start's home, its
   furniture and machines room by room; Home storage the home's rooms and what each keeps; then the
   garden's grow areas, the asteroids, the vehicles, the opening quest with its steps, the fleet's
   ledger and the recipe book (`crafting-app.js`, searchable).
-- **The data** is `data/play_example.json`, written by `scripts/gen-play-example.js` from the
+- **The data** is `data/game_example.json`, written by `scripts/gen-game-example.js` from the
   files the game reads (its header names each): the default start in `data/homes/starts.ron`,
   its kit weighed in `data/items.csv`, its household's `data/machines/home_cell.ron` over the
   catalog, its storage `data/places/seed.json`, `data/asteroids/belt.ron`, the opening quest and
   `data/ship/fleet_ledger.ron`; a new body's needs and the pack's capacity are Rust defaults, read
-  out of the source and refused loudly if they move. CI runs `gen-play-example.js --check` and
-  `scripts/tests/play-example.test.js` (fresh, the desktop's columns, a filled-out storage, and
+  out of the source and refused loudly if they move. CI runs `gen-game-example.js --check` and
+  `scripts/tests/game-example.test.js` (fresh, the desktop's columns, a filled-out storage, and
   nothing in storage a quest asks the player to gather). The desktop's snapshots fill their backpack
   from the same kit (`ui_snapshots.rs` `demo_state`).
 - **The layout** follows the desktop's: as many columns of at least 420 pixels as the window holds,
-  the rest under the first ones in the same order (`play-app.js` `across`, the window's width as
-  `play.rs` takes the panel's): four at 2560, three at 1280 with Crafting under You, one at a time
+  the rest under the first ones in the same order (`avatar-app.js` `across`, the window's width as
+  `avatar.rs` takes the panel's): four at 2560, three at 1280 with Crafting under You, one at a time
   with a button per column on a phone. Each column scrolls on its own. Checked against the code
   2026-12-19.
 - **The home it shows is the game's.** The storage was filled out for it the same day, in the
@@ -563,3 +565,34 @@ job, and the banner says so with a link to it.
   `docs/reference/research/2026-12-19-home-items/README.md`. The old rooms and their containers
   keep their places in the tree (a save's storage names a container by its place), the new ones
   follow them.
+
+## 10. Play's pages: Avatar, Your home, Colony and Play's Market (2026-12-20)
+
+The operator, 2026-12-20 (relayed by the orchestrator, verbatim, in order):
+
+- "What if we do play, avatar, and home at the play area? I want a few buttons, maybe 1 or 2 more but,
+  I feel like we could do better. Thoughts? Kinda like how we separate areas of concern. Play seems
+  kind of redundant or extra at that point but, I feel like it is important too to signify that the
+  bottom left isn't real-life."
+- "Play should probably still be a button, like life, system, and society. I feel like we're getting
+  closer. I like that it goes home then ship. How do you think we'd add Earth to it? Would it stay
+  under ship or should we change it to colony? Then any planet, asteroid, station, etc. could be
+  considered a home."
+- On the Market: "I feel like we should incorporate the market already. That way we can start testing
+  trading between players."
+
+The shape: **Play** (the corner's word, a button like Life's, opening Play's pages), **Avatar**,
+**Home**, **Colony**, **Market**, then the door into the world. The corner and its buttons are the four
+corners' ([navigation-redesign.md](navigation-redesign.md)); the pages are this section's, each a page
+of its own, built in that order, one working before the next.
+
+**Avatar (built 2026-12-20).** Section 9's page, renamed, since "Play" now names the realm rather than
+a page: `GuiPage::Avatar`, page id `avatar`, `src/gui/pages/avatar.rs` (+ `avatar/layout.rs`,
+`avatar_tests.rs`), `data/gui/avatar.ron`, the words' keys `avatar.*` and the help topic `avatar`; on the
+website `/avatar` (`avatar.html`, `avatar-app.js`, its classes `game-*`, and `data/game_example.json`
+from `scripts/gen-game-example.js`). `GuiPage::Play`, page id `play`, `pages/play.rs`,
+`data/gui/play.ron` (renamed), the keys `play.*` and `/play` went with no alias (the names rule); the deploy
+removes the website's old files (`scripts/sync-web-root.sh`). The Play category's page in the two rows
+is Avatar, so pressing Play opens it there as well; the wall screens that showed `page:play` show
+`page:avatar`. Everything section 9 says of the page holds under its new name. What leaves it for the
+pages after it is said with each of them. Checked against the code 2026-12-20.

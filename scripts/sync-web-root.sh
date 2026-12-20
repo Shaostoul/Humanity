@@ -78,6 +78,9 @@ rm -f "$DST/identity.html" "$DST/pages/identity-app.js"
 # Retired 2026-12-20: Settings' list of sections carries no icons (the app's has none), and the
 # script that drew them went with them.
 rm -f "$DST/pages/settings-icons.js"
+# Retired 2026-12-20: Play names the realm now, and the page it opens is Avatar (avatar.html,
+# pages/avatar-app.js; the desktop's pages/avatar.rs); /play went with no redirect (CLAUDE.md 2026-10-19).
+rm -f "$DST/play.html" "$DST/pages/play-app.js" "$DST/data/play_example.json"
 # Retired 2026-07-30: three catalogs merged into data/external/catalog.json.
 rm -f "$DST/data/resources.json" "$DST/data/resources/catalog.json" "$DST/data/tools/catalog.json"
 

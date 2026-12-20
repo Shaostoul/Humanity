@@ -1792,7 +1792,7 @@ impl FarmingSystem {
         // rung 2): every other run leaves them waiting, so a command acts on what it touches only
         // after the tick brought that up to now (tick, touched).
         if scope.commands {
-            // ── GUI / dev gardening commands (the Play page writes these via the
+            // ── GUI / dev gardening commands (the Avatar page writes these via the
             //    main-loop bridge): plant a seed, water a crop, dev-grow all, harvest. ──
             // PLANT: a seed from the backpack goes into the nearest free place of
             // a grow machine within reach, or nothing is planted and the notice

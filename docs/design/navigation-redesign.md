@@ -1120,7 +1120,7 @@ What was built:
   lighter partner of Play's green) along the slanted end of Play's section, as wide as the bell's
   (`corners::icon_band_width`). The door (`icons::paint_door`: a doorway, its door swung open, an
   arrow going in) is drawn dark on it. One press goes straight into the world as the character
-  played last and where (pages/play.rs `enter_world`, the way in Play's own Enter the world button
+  played last and where (pages/avatar.rs `enter_world`, the way in Play's own Enter the world button
   takes); with nothing played yet the character picker opens first, as it does there. Play's corner
   keeps its job: it opens Play's pages.
 - Both colours have their rows in Settings > Appearance under The four corners (the clock's under

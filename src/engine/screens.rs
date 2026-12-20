@@ -1131,7 +1131,7 @@ pub(crate) fn frame_surfaces(state: &mut EngineState, lists: &SceneDrawLists) {
 
     // Disjoint borrows of EngineState: the surfaces, the renderer's device
     // and queue, the theme and the shared GuiState.
-    // The pages the screens framed this tick show. A screen showing the Play page needs the
+    // The pages the screens framed this tick show. A screen showing the Avatar page needs the
     // Garden data, built only on a frame that draws that page (engine/garden_mirror.rs); the
     // Quests chain window stays open while one shows Quests (lib.rs, the quest mirror, next frame).
     let framed = pages_of(chosen.iter().filter_map(|&si| state.screens.surfaces.get(si)).map(|s| &s.core.source));
@@ -1156,10 +1156,10 @@ pub(crate) fn frame_surfaces(state: &mut EngineState, lists: &SceneDrawLists) {
     for &si in &drawn {
         state.screens.page_drawn_at[si] = Some(tick);
     }
-    // A screen showing the Play page needs the Garden data, built only on a frame that draws that
+    // A screen showing the Avatar page needs the Garden data, built only on a frame that draws that
     // page (its Garden section); from a wall screen it rotates through its rows rather than
     // rebuilding all of them at once when the screen comes back into view (engine/garden_mirror.rs).
-    if pages_of(drawn.iter().filter_map(|&si| state.screens.surfaces.get(si)).map(|s| &s.core.source)).contains(&GuiPage::Play) {
+    if pages_of(drawn.iter().filter_map(|&si| state.screens.surfaces.get(si)).map(|s| &s.core.source)).contains(&GuiPage::Avatar) {
         crate::engine::garden_mirror::build_for_wall_screen(state);
     }
     // A page screen's first sight is spread over its first turns (stutter survey 2, 2026-10-31,
@@ -1243,11 +1243,11 @@ mod sound_tests;
 mod control_room_tests;
 
 /// Whether a screen showing `source` has data of its own built on a frame that draws it: the
-/// Play page's Garden rows (engine/garden_mirror.rs, built in `frame_surfaces` before the
+/// Avatar page's Garden rows (engine/garden_mirror.rs, built in `frame_surfaces` before the
 /// screens draw), whose first build, every grow area at once, is a turn of its own on the screen's
 /// first sight (`screen_surface::Turn::ReadyData`).
 pub(crate) fn page_has_frame_data(source: &ScreenSource) -> bool {
-    matches!(source, ScreenSource::Page(GuiPage::Play))
+    matches!(source, ScreenSource::Page(GuiPage::Avatar))
 }
 
 /// The pages that `sources` show, in order, each once.
@@ -1288,13 +1288,13 @@ mod tests {
     #[test]
     fn a_page_on_a_framed_wall_screen_is_drawn() {
         let framed = pages_of(
-            [ScreenSource::Page(GuiPage::Maps), ScreenSource::Video("v".into()), ScreenSource::Page(GuiPage::Maps), ScreenSource::Page(GuiPage::Play)].iter(),
+            [ScreenSource::Page(GuiPage::Maps), ScreenSource::Video("v".into()), ScreenSource::Page(GuiPage::Maps), ScreenSource::Page(GuiPage::Avatar)].iter(),
         );
-        assert_eq!(framed, vec![GuiPage::Maps, GuiPage::Play], "each page once, and only pages");
-        assert!(page_drawn(GuiPage::Play, &[], GuiPage::Play), "the main screen's page");
-        assert!(page_drawn(GuiPage::None, &framed, GuiPage::Play), "a wall screen framed this tick shows Play");
-        assert!(!page_drawn(GuiPage::None, &[GuiPage::Maps], GuiPage::Play), "another page's screen");
-        assert!(!page_drawn(GuiPage::Chat, &[], GuiPage::Play), "nowhere");
+        assert_eq!(framed, vec![GuiPage::Maps, GuiPage::Avatar], "each page once, and only pages");
+        assert!(page_drawn(GuiPage::Avatar, &[], GuiPage::Avatar), "the main screen's page");
+        assert!(page_drawn(GuiPage::None, &framed, GuiPage::Avatar), "a wall screen framed this tick shows Play");
+        assert!(!page_drawn(GuiPage::None, &[GuiPage::Maps], GuiPage::Avatar), "another page's screen");
+        assert!(!page_drawn(GuiPage::Chat, &[], GuiPage::Avatar), "nowhere");
     }
 
     /// Page screens in view take turns (2026-10-31, the stutter survey: four page screens in view

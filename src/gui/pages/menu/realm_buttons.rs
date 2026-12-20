@@ -17,7 +17,7 @@
 //!   built yet is not one).
 //! - **One page opens at once**: a corner with nothing to choose between goes straight there, whatever
 //!   `buttons_up_to` says (2026-12-19, the orchestrator for the operator, who wants everything on the
-//!   Play page: a realm holding exactly one page opens it, with no list and no single button).
+//!   Avatar page: a realm holding exactly one page opens it, with no list and no single button).
 //! - **The buttons** read A to Z in the language shown (ui-system.md principle 7), with no group
 //!   headings (two to four need none): each its icon and its name (in the list, as "How buttons
 //!   show" says; in the section, both, the names given up for the icons alone on a window too narrow
@@ -293,7 +293,7 @@ fn up_to_here() -> Option<usize> {
 /// The shipped menu with the bottom-left corner's realm (Play) holding exactly `n` pages, for a test
 /// or a snapshot of a corner holding several (navigation.rs `set_menu_here` puts it on the thread):
 /// its own pages first, A to Z, then Life's to make up the number, moved out of Life. Play's lane
-/// folds its pages into the Play page (one page, which opens at once), and Life keeps many real
+/// folds its pages into the Avatar page (one page, which opens at once), and Life keeps many real
 /// pages, so a test written against this does not hang on how many Play holds today.
 #[cfg(test)]
 pub(crate) fn play_holding(n: usize) -> Menu {

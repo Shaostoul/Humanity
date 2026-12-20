@@ -776,7 +776,7 @@ mod item_registry_csv_tests {
     ///
     /// It is worse than "one definition wins", because the two readers of
     /// items.csv disagree about WHICH one wins: the registry keeps the LAST
-    /// row, while the Play page's `lookup_item_details`
+    /// row, while the Avatar page's `lookup_item_details`
     /// (src/gui/pages/inventory.rs) returns the FIRST match. A duplicated item
     /// therefore SHOWS the player one weight and volume and does its storage
     /// math with another.

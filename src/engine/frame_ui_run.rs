@@ -1,6 +1,6 @@
 //! Running the GUI (the file-size split, step 1, 2026-11-14), moved out of
 //! `window_event` in src/lib.rs as it was: the debug log drained into the GUI, the Garden data built
-//! for the Play page, the font size applied, and one egui pass over every page and overlay.
+//! for the Avatar page, the font size applied, and one egui pass over every page and overlay.
 
 use crate::engine::frame_prelude::*;
 
@@ -17,9 +17,9 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     }
 
     humanity_core::frame_costs::span("cpu.span.ui_run");
-    // The Garden data, built only on a frame that draws the Play page, whose Garden section shows
+    // The Garden data, built only on a frame that draws the Avatar page, whose Garden section shows
     // it (engine/garden_mirror.rs); an in-world screen showing it asked already.
-    if state.gui_state.shell.active_page == GuiPage::Play {
+    if state.gui_state.shell.active_page == GuiPage::Avatar {
         crate::engine::garden_mirror::build_for_this_frame(state);
     }
     // The home's view, built only on a frame that draws Your home or the Play hub, at most once a

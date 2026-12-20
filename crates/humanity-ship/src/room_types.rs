@@ -147,7 +147,7 @@ impl RoomTypeRegistry {
         self.actions.get(action_id).map(|d| d.label.clone()).unwrap_or_else(|| action_id.to_string())
     }
 
-    /// The PAGE each of a room's actions opens ("appearance", "wardrobe", "play", ...),
+    /// The PAGE each of a room's actions opens ("appearance", "wardrobe", "avatar", ...),
     /// in the order the room lists them, skipping actions the catalog gives no page.
     ///
     /// `function_for` returns human LABELS, and a label is written to be read, not matched:

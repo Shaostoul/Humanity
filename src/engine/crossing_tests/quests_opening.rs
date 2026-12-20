@@ -6,12 +6,12 @@
 //! 2026-10-04.md).
 //!
 //! Each new objective kind has its test against the system that reports it
-//! (the food system for Eat, the farming system for Plant, the Play page
+//! (the food system for Eat, the farming system for Plant, the Avatar page
 //! and the frame glue for View, the ship for the own front door), then the
 //! walk through the whole opening, the HUD's 64 characters for every step of
 //! every shipped quest, and a returning player who finished the old two-step
 //! First Steps. Native only: it reads the starting kit and the tower designs
-//! through the app's own loaders, and draws the Play page.
+//! through the app's own loaders, and draws the Avatar page.
 //!
 //! Since the seed ship and its homes were deleted on 2026-12-18 (the operator's
 //! "Yes, delete them"), the whole opening is walked in the frozen two-storey
@@ -573,7 +573,7 @@ fn a_plant_button_that_plants_nothing_says_why() {
 // ── View ───────────────────────────────────────────────────────────────
 
 /// A VIEW STEP IS DONE BY OPENING THE VIEW (2026-10-04). "Check your
-/// vitals": the Play page, drawn with the vitals synced, marks them on
+/// vitals": the Avatar page, drawn with the vitals synced, marks them on
 /// screen in its Status section (I opens it at the You column, Status on top); the frame glue (engine::quest_hooks) turns
 /// that into one quest event; the step is done. Before the world syncs the
 /// vitals (the menus) the page shows none, and nothing counts.
@@ -583,7 +583,7 @@ fn a_plant_button_that_plants_nothing_says_why() {
 /// so a timer keyed to them would never fire, or would have to force the rows
 /// on and then finish on its own whether or not anyone looked.
 ///
-/// Red, run with the page's mark taken out: "opening Play > Status
+/// Red, run with the page's mark taken out: "opening Avatar > Status
 /// finishes the View step" (left: 0, right: 1).
 #[test]
 fn opening_play_status_finishes_the_vitals_step() {
@@ -594,7 +594,7 @@ fn opening_play_status_finishes_the_vitals_step() {
     let player = world.spawn((Controllable, tracker, Inventory::new(8)));
     let mut quests = QuestSystem::new();
     let mut gui = crate::gui::GuiState::default();
-    gui.shell.active_page = crate::gui::GuiPage::Play;
+    gui.shell.active_page = crate::gui::GuiPage::Avatar;
     let draw = |gui: &mut crate::gui::GuiState| {
         let ctx = crate::gui::headless::context();
         let theme = crate::gui::theme::load_theme();
@@ -604,7 +604,7 @@ fn opening_play_status_finishes_the_vitals_step() {
                 screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1200.0, 3000.0))),
                 ..Default::default()
             };
-            let _ = ctx.run_pass(input, |ctx| crate::gui::pages::play::draw(ctx, &theme, gui));
+            let _ = ctx.run_pass(input, |ctx| crate::gui::pages::avatar::draw(ctx, &theme, gui));
         }
     };
     let frame = |gui: &mut crate::gui::GuiState, data: &mut DataStore| {
@@ -626,7 +626,7 @@ fn opening_play_status_finishes_the_vitals_step() {
     draw(&mut gui);
     frame(&mut gui, &mut data);
     quests.tick(&mut world, 1.0, &data);
-    assert_eq!(world.get::<&QuestTracker>(player).unwrap().active_quests[0].current_step, 1, "opening Play > Status finishes the View step");
+    assert_eq!(world.get::<&QuestTracker>(player).unwrap().active_quests[0].current_step, 1, "opening Avatar > Status finishes the View step");
 }
 
 // ── The own front door ─────────────────────────────────────────────────
@@ -817,7 +817,7 @@ fn walk_the_opening(mut game: Game, walk: &str, chest_at: (f32, f32)) {
         assert!(said.contains(&want), "{walk}: step {done} posts its notice {want:?}, got {said:?}");
     };
 
-    // 1. Check your vitals: press I, see Play > Status. The page marks
+    // 1. Check your vitals: press I, see Avatar > Status. The page marks
     //    the view and the frame glue reports it (both tested above).
     push_quest_event(&game.data, view_event_key("vitals"));
     let said = game.until_past(0, 2, &format!("{walk}: the vitals"));
@@ -852,7 +852,7 @@ fn walk_the_opening(mut game: Game, walk: &str, chest_at: (f32, f32)) {
     expect_step_notice(&game, &said, 4);
     assert_eq!(game.world.get::<&Inventory>(game.player).unwrap().count_item("fishing_rod_0"), 1, "{walk}: the rod is in the backpack");
 
-    // 5. Get 3 iron ore: Play > Mining. The drone's 15-second trip
+    // 5. Get 3 iron ore: Avatar > Mining. The drone's 15-second trip
     //    lands the ore in home storage.
     *game.data.get::<Mutex<Option<(String, Vec<(String, u32)>)>>>("commission_drone").unwrap().lock().unwrap() =
         Some(("m12".into(), vec![("iron_ore_0".into(), 3)]));
@@ -945,7 +945,7 @@ fn a_trip_to_the_mess_hall_walks_on_this_data() {
             name: "A Trip to the Mess Hall",
             description: "Check on yourself, find the mess hall and eat, see where people meet, then head home.",
             steps: [
-                (description: "Check your vitals: press I, see Play > Status", objective: View(view: "vitals")),
+                (description: "Check your vitals: press I, see Avatar > Status", objective: View(view: "vitals")),
                 (description: "Walk to the mess hall, in the Commons", objective: Travel(destination: "mess_hall")),
                 (description: "Take a meal: E at the serving counter, then Take a meal", objective: Eat(quantity: 1)),
                 (description: "Visit the recreation room in the Commons", objective: Travel(destination: "recreation")),
@@ -985,7 +985,7 @@ fn a_trip_to_the_mess_hall_walks_on_this_data() {
         assert!(said.contains(&want), "{walk}: step {done} posts its notice {want:?}, got {said:?}");
     };
 
-    // 1. Check your vitals: press I, see Play > Status.
+    // 1. Check your vitals: press I, see Avatar > Status.
     push_quest_event(&game.data, view_event_key("vitals"));
     let said = game.until_past(0, 2, &format!("{walk}: the vitals"));
     expect_step_notice(&game, &said, 1);
@@ -1213,14 +1213,14 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
         .expect("data/keybinds.toml reads");
     let kb = Keybinds::from_defaults(std::sync::Arc::new(defaults));
     assert!(keys.contains("(action: \"Inventory\", keys: \"{inventory}\")"), "the F1 list shows the Inventory key");
-    assert_eq!(kb.key_words(GameAction::Inventory), "I", "I opens Play at what you carry");
+    assert_eq!(kb.key_words(GameAction::Inventory), "I", "I opens Avatar at what you carry");
     assert!(keys.contains("(action: \"Menu / back\", keys: \"{menu_back}\")"), "the F1 list shows the menu key");
     assert_eq!(kb.key_words(GameAction::MenuBack), "Esc", "Esc opens the menu");
     assert!(keys.contains("keys: \"{interact} (look at a target)\""), "the F1 list shows the interact key");
     assert_eq!(kb.key_words(GameAction::Interact), "E", "E opens what the player looks at");
-    // Crafting is the Play page's Crafting column since 2026-12-19 (a page of its own before, then
-    // the Play page's column the same day), placed by data/gui/play.ron: I opens Play.
-    let lay = crate::gui::pages::play::layout::parse(&String::from_utf8(read("gui/play.ron")).unwrap()).expect("play.ron reads");
+    // Crafting is the Avatar page's Crafting column since 2026-12-19 (a page of its own before, then
+    // the Avatar page's column the same day), placed by data/gui/avatar.ron: I opens Play.
+    let lay = crate::gui::pages::avatar::layout::parse(&String::from_utf8(read("gui/avatar.ron")).unwrap()).expect("avatar.ron reads");
     let col = lay.column_of("crafting").expect("Play has a Crafting column");
     assert_eq!(humanity_core::i18n::t_dyn(&lay.shown()[col].title), "Crafting", "and it reads Crafting, the word the steps name");
     let starts = Starts::load(&data_dir());
@@ -1261,9 +1261,9 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
                 QuestObjective::View { view } => {
                     assert_eq!(view, "vitals");
                     has(t, "press I", "the key");
-                    has(t, "Play > Status", "the section");
+                    has(t, "Avatar > Status", "the section");
                     // Its words by key since 2026-11-11 (`inventory.status` in data/i18n/en.json).
-                    assert!(inventory.contains("(\"inv_sec\", \"status\"), t(\"inventory.status\")"), "the Play page has the inventory's Status section");
+                    assert!(inventory.contains("(\"inv_sec\", \"status\"), t(\"inventory.status\")"), "the Avatar page has the inventory's Status section");
                     assert_eq!(humanity_core::i18n::t("inventory.status"), "Status", "and it reads Status, the word the step names");
                 }
                 QuestObjective::Eat { .. } if food.is_some() => {
@@ -1288,7 +1288,7 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
                 QuestObjective::Plant { .. } => {
                     has(t, "press I", "the key");
                     has(t, "Garden", "the section");
-                    assert!(inventory.contains("(\"inv_sec\", \"garden\"), t(\"inventory.garden\")"), "the Play page has the inventory's Garden section");
+                    assert!(inventory.contains("(\"inv_sec\", \"garden\"), t(\"inventory.garden\")"), "the Avatar page has the inventory's Garden section");
                     assert!(inventory.contains("\"Plant this tower\""), "a tower design's button plants it");
                     let tower = towers.iter().find(|tw| t.contains(&tw.name)).unwrap_or_else(|| panic!("the opening's line {t:?} names a tower design"));
                     assert!(
@@ -1298,14 +1298,14 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
                     );
                 }
                 QuestObjective::Make { item_id, .. } => {
-                    has(t, "Crafting > ", "Play's Crafting column");
+                    has(t, "Crafting > ", "Avatar's Crafting column");
                     let named: Vec<&str> = recipes.recipes_producing(item_id).iter().map(|r| r.name.as_str()).filter(|n| t.contains(n)).collect();
                     assert!(!named.is_empty(), "the opening's line {t:?} names none of the recipes that make {item_id}");
                 }
                 QuestObjective::Gather { .. } => {
-                    has(t, "Play > Mining", "the drone");
+                    has(t, "Avatar > Mining", "the drone");
                     has(t, "trading post (E)", "the vendor, and the key that opens it");
-                    assert!(inventory.contains("(\"inv_sec\", \"mining\"), t(\"inventory.mining\")"), "the Play page has the inventory's Mining section");
+                    assert!(inventory.contains("(\"inv_sec\", \"mining\"), t(\"inventory.mining\")"), "the Avatar page has the inventory's Mining section");
                 }
                 QuestObjective::Build { blueprint_id } => {
                     has(t, "Crafting > Structures", "the section");

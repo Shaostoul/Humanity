@@ -172,7 +172,7 @@ function readCatalog(text) {
  * named in `blocks` at a RON file's top level (`[["machines", false], ["furniture", true]]` for the
  * catalog, `[["overrides", false]]` for a home's own rows). `category` is the row's (Power, Water,
  * Food, ...; "" when it names none, as the catalog's furniture rows do), `furniture` whether it came
- * from a furniture block. Read by the website's example home (scripts/gen-play-example.js).
+ * from a furniture block. Read by the website's example home (scripts/gen-game-example.js).
  */
 function readKinds(text, blocks) {
   const root = rootOf(text);

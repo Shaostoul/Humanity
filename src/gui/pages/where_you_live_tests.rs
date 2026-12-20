@@ -253,7 +253,7 @@ fn where_you_live_in_words() {
     let flat = starts.get("flat").unwrap().clone();
     let homestead = starts.get("homestead").unwrap().clone();
     let elsewhere = "Your own home on this computer stays the one you have. To live somewhere else, choose a home \
-         on a server's card in Characters (Play). Moving house comes in a later update.";
+         on a server's card under Choose who and where, on the Avatar page. Moving house comes in a later update.";
 
     // ── Your own homestead, on the shipped starts ──
     set_active_home(offline_homestead());

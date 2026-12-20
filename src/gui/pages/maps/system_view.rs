@@ -446,7 +446,7 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     let clicked_label = click_at.and_then(|p| label_rects.iter().find(|(_, r)| r.contains(p)).map(|(id, _)| id.clone()));
     if let Some((ast_id, _)) = clicked_asteroid {
         state.acting.pending_open_mining_modal = Some(ast_id);
-        state.go_play_at("mining", crate::gui::How::From);
+        state.go_avatar_at("mining", crate::gui::How::From);
     } else if let Some(id) = clicked_pill.or(clicked_label) {
         if state.tools.maps.expanded_body.as_deref() == Some(id.as_str()) {
             state.tools.maps.expanded_body = None;

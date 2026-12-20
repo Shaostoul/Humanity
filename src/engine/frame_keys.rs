@@ -463,12 +463,12 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                 return; // consume in-game (Tab was inventory pre-v0.429)
             }
         }
-        // I opens Play at the You column, your status on top (took over from Tab when Tab became
-        // the reveal peek; the Play page it opened folded into Play on 2026-12-19).
+        // I opens Avatar at the You column, your status on top (took over from Tab when Tab became
+        // the reveal peek; the Inventory page it opened folded into Play on 2026-12-19).
         if does(GA::Inventory) && pressed
             && state.gui_state.shell.active_page == GuiPage::None
         {
-            state.gui_state.go_play_at("status", crate::gui::How::Beside);
+            state.gui_state.go_avatar_at("status", crate::gui::How::Beside);
             // Cursor freed by the per-frame reconciliation (active_page != None).
             return;
         }

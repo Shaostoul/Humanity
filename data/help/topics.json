@@ -182,7 +182,7 @@
       "body": [
         "Stuff is a list of the things you own in real life: what each one is, how many you have and where it is kept. Type a name in the box at the top and press Add; then fill in the rest.",
         "Your things are grouped by where they are kept. The filters show what lasts, what runs out, and what you have lent out. Tap a thing to change it; every change is kept as you make it.",
-        "The list is encrypted with your key and kept on this device only. No server ever sees it. Your character's backpack in the game is a different list, on the Play page."
+        "The list is encrypted with your key and kept on this device only. No server ever sees it. Your character's backpack in the game is a different list, on the Avatar page."
       ]
     },
     "files": {
@@ -291,30 +291,30 @@
     "crafting": {
       "title": "Crafting",
       "body": [
-        "Every recipe in the game, in Play's Crafting column (on the website: Play's Crafting tab): what it takes, what it makes and where to make it. Pick a kind, then a recipe to see its details.",
+        "Every recipe in the game, in Avatar's Crafting column (on the website too): what it takes, what it makes and where to make it. Pick a kind, then a recipe to see its details.",
         "In the desktop app, you can make what you have the parts for: it joins the queue, which shows how far along each item is."
       ]
     },
     "quests": {
       "title": "Quests",
       "body": [
-        "Your quests in the game, step by step, in Play's Quests and the fleet column: the ones you are on with how far you have got, the ones you can take up, and the ones you finished. Completing a quest earns experience. A click on a quest shows its whole chain.",
+        "Your quests in the game, step by step, in Avatar's Quests and the fleet column: the ones you are on with how far you have got, the ones you can take up, and the ones you finished. Completing a quest earns experience. A click on a quest shows its whole chain.",
         "Quests are for the game. Real-life to-dos and the learn-by-doing chains are on the Tasks page."
       ]
     },
-    "play": {
-      "title": "Play",
+    "avatar": {
+      "title": "Avatar",
       "body": [
-        "Play is the game, all on one page. Across the top: the world you will go into and who goes in, the characters saved on this computer (pick one for <strong>Enter the world</strong>), <strong>Choose who and where</strong> for the full character picker, and <strong>Enter the world</strong>. Pressing Play in the menu only opens this page: it never starts the game by itself.",
+        "Avatar is you in the game, the first of Play's pages. Across the top: the world you will go into and who goes in, the characters saved on this computer (pick one for <strong>Enter the world</strong>), <strong>Choose who and where</strong> for the full character picker, and <strong>Enter the world</strong>. Pressing Play in the menu opens this page: it never starts the game by itself.",
         "Below, in columns: <strong>You</strong> (how you are, what you wear and what you carry, and how much it weighs), <strong>Your home</strong> (how it stands and what needs you, then its storage, the garden, mining and vehicles), <strong>Quests and the fleet</strong> (your quests step by step, then what the fleet has and what you used of it and gave it) and <strong>Crafting</strong>. Pick an item to see its details and what you can do with it.",
-        "Arrange moves a section to another column or hides it; the same choice is written in data/gui/play.ron, which Notepad can change. Collapse all, Expand all and Start collapsed open and close every section at once. A narrower window shows as many columns as fit, the rest under the first ones; a phone held upright shows one at a time, with a button per column.",
-        "This is the game. The things you own in real life go on the Stuff page. The game runs in the desktop app only; on the website this page is an example of it, a new character's Play page filled in from the game's own files, with the recipe book to look things up in."
+        "Arrange moves a section to another column or hides it; the same choice is written in data/gui/avatar.ron, which Notepad can change. Collapse all, Expand all and Start collapsed open and close every section at once. A narrower window shows as many columns as fit, the rest under the first ones; a phone held upright shows one at a time, with a button per column.",
+        "This is the game. The things you own in real life go on the Stuff page. The game runs in the desktop app only; on the website this page is an example of it, a new character's Avatar page filled in from the game's own files, with the recipe book to look things up in."
       ]
     },
     "your-home": {
       "title": "Your home",
       "body": [
-        "Your home in the game, all of it on one page: crops, animals, water, power and its tie to the ship, air, storage and machines, and what needs you in the world. It is also the ship's status: what the ship gives your home and what your home gives back. The Play page shows how it stands and what needs you; a press there opens this page at that part.",
+        "Your home in the game, all of it on one page: crops, animals, water, power and its tie to the ship, air, storage and machines, and what needs you in the world. It is also the ship's status: what the ship gives your home and what your home gives back. The Avatar page shows how it stands and what needs you; a press there opens this page at that part.",
         "<strong>Power</strong> starts with what your home makes, what it uses and the difference, in large figures. One chart below shows where the power comes from (your own generators, the ship, the battery) and where it goes (your machines, the battery, back to the ship), each band as wide as its share. <strong>Water</strong> shows what comes in, what is used and the tanks, and <strong>Air</strong> shows each reading against the range where it is good.",
         "Each of the three has a graph over time. One choice picks how far back every graph goes, in game time. The graphs fill in while the world runs and start empty each time the app starts.",
         "The <strong>Machines</strong> widget has the controls your home's machines have: what each automatic machine makes and keeps, the switches and the thermostats. Jobs that need hands, such as harvesting, collecting, moving goods or refuelling, need your character in the world.",
@@ -539,8 +539,8 @@
       "people",
       "identity"
     ],
-    "/play": [
-      "play",
+    "/avatar": [
+      "avatar",
       "crafting",
       "quests"
     ],

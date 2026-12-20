@@ -21,7 +21,7 @@
 
 use super::pages::{
     apps, bugs, calculator, calendar, chat, cheats, devlog, donate, governance,
-    dev_tab, homes, how_to, humanity, laws, library, maps, market, mission, music, notes, orgs, people, play, profile_page,
+    avatar, dev_tab, homes, how_to, humanity, laws, library, maps, market, mission, music, notes, orgs, people, profile_page,
     files, relay_control, roadmap, rules, server_settings, settings, studio, stuff, tasks, testing,
     wallet, watch, websites, your_home,
 };
@@ -85,7 +85,7 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
         GuiPage::Maps => maps::draw(ctx, theme, state),
         GuiPage::Testing => testing::draw(ctx, theme, state),
         GuiPage::Websites => websites::draw(ctx, theme, state),
-        GuiPage::Play => play::draw(ctx, theme, state),
+        GuiPage::Avatar => avatar::draw(ctx, theme, state),
         GuiPage::YourHome => your_home::draw(ctx, theme, state),
         GuiPage::Menu => super::pages::menu::draw(ctx, theme, state),
     }
@@ -144,7 +144,7 @@ pub fn page_id(page: GuiPage) -> &'static str {
         GuiPage::Maps => "maps",
         GuiPage::Testing => "testing",
         GuiPage::Websites => "websites",
-        GuiPage::Play => "play",
+        GuiPage::Avatar => "avatar",
         GuiPage::YourHome => "your_home",
         GuiPage::Menu => "menu",
     }
@@ -202,7 +202,7 @@ pub const ALL_PAGES: &[GuiPage] = &[
     GuiPage::Maps,
     GuiPage::Testing,
     GuiPage::Websites,
-    GuiPage::Play,
+    GuiPage::Avatar,
     GuiPage::YourHome,
     GuiPage::Menu,
 ];

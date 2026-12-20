@@ -102,7 +102,7 @@ impl HudVitals {
 /// them:
 ///   - `GuiState.creative_mode` (free resources): Normal forces it off every
 ///     frame (lib.rs bridge); picking Creative/Dev presets it on, and inside
-///     those modes the Play page's toggle stays a fine-tune (testing
+///     those modes the Avatar page's toggle stays a fine-tune (testing
 ///     real consumption while in Dev is legitimate).
 ///   - `Theme.cheats_enabled` (the cheats switch, on the Cheats page since
 ///     2026-12-11): still honored as a kill-switch, but every cheat ALSO

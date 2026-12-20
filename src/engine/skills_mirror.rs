@@ -12,7 +12,7 @@
 //!   through pages/profile_skills.rs), the page open on its "skills" part, on the main screen or
 //!   on a wall screen (the bedroom's Profile screen beside the mirror; the standing mirror itself
 //!   until it became a real mirror on 2026-11-21);
-//! - the recipe book, the Play page's Crafting column (a page of its own until 2026-12-19): a
+//! - the recipe book, the Avatar page's Crafting column (a page of its own until 2026-12-19): a
 //!   recipe's skill level, the skill's name and the expected grade (gui/pages/crafting.rs
 //!   `player_skill_level`, `skill_display_name`).
 //!
@@ -73,10 +73,10 @@ pub(crate) fn sheet_drawn(main: GuiPage, framed: &[GuiPage], profile_part: &str)
     profile_part == "skills" && crate::engine::screens::page_drawn(main, framed, GuiPage::Profile)
 }
 
-/// A page that reads the skill rows is drawn this frame: the skill sheet or the Play page (its
+/// A page that reads the skill rows is drawn this frame: the skill sheet or the Avatar page (its
 /// Crafting column, the recipe book).
 pub(crate) fn read_this_frame(main: GuiPage, framed: &[GuiPage], profile_part: &str) -> bool {
-    sheet_drawn(main, framed, profile_part) || crate::engine::screens::page_drawn(main, framed, GuiPage::Play)
+    sheet_drawn(main, framed, profile_part) || crate::engine::screens::page_drawn(main, framed, GuiPage::Avatar)
 }
 
 /// The key of everything the rows are made from (the module notes).

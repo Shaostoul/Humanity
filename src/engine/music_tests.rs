@@ -197,7 +197,7 @@ fn escape_keeps_the_world_heard_until_the_person_moves_on() {
     assert_eq!(h, Hearing::OverWorld, "Escape onto the Chat page keeps the world");
     let (h, kept) = hearing(false, kept, true, GuiPage::Chat);
     assert_eq!(h, Hearing::OverWorld, "and it stays while that page is open");
-    let (h, kept) = hearing(false, kept, true, GuiPage::Play);
+    let (h, kept) = hearing(false, kept, true, GuiPage::Avatar);
     assert_eq!((h, kept), (Hearing::Page, None), "moving on to another page: the app's pages' rule");
     let (h, _) = hearing(false, kept, true, GuiPage::Chat);
     assert_eq!(h, Hearing::Page, "and coming back to the first page does not bring it back");

@@ -2723,7 +2723,7 @@ mod tests {
                 uid: 3,
             },
         ));
-        // The player stashes planks in it (the Play page files them
+        // The player stashes planks in it (the Avatar page files them
         // under the chest's path), then the home is saved as on exit.
         let path = uses::built_stores(&world, Some(&reg))[0].0.clone();
         let mut save = extract_world_save(&world);

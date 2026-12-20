@@ -489,7 +489,7 @@ pub(crate) fn run(state: &mut EngineState) {
         // Patch the pinned machine's "progress" row with its LIVE
         // production status ("42%", "waiting for Coal x1", "pad
         // full") — the v0.681 status lines only showed on the
-        // Play page, so a stalled smelter looked idle at the
+        // Avatar page, so a stalled smelter looked idle at the
         // machine itself (operator field report 2026-07-06).
         if let (Some(sel), Some(cur)) =
             (state.gui_state.build.selected_machine, current.as_ref())

@@ -30,9 +30,9 @@
 //! WHAT IT DRAWS FROM: the home's view, `GuiState.homes.home_view`, and its grow areas' tiles,
 //! `GuiState.homes.home_tiles` (humanity_systems::home_view and its `tiles`, built by
 //! engine/home_view.rs from the world on this computer, at most once a second while this page or the
-//! Play page shows).
+//! Avatar page shows).
 //!
-//! ON THE PLAY PAGE (2026-12-19): Play's "home" section is this page's top line, status band and
+//! ON THE AVATAR PAGE (2026-12-19; Avatar since 2026-12-20): Avatar's "home" section is this page's top line, status band and
 //! Needs you ([`section`], drawn by the same functions); a click on a tile or a job there opens this
 //! page at that part. The rest stays here because it needs the whole width: the crops machine by
 //! machine, the power chart and the graphs over time, the machines' controls.
@@ -49,7 +49,7 @@
 //! world does not run on a phone yet (platforms.md A1), and this rung reads the home from the world
 //! running on this device, so a phone has no home to show. The page says so, what works instead
 //! (the desktop app) and what is coming (a server's home, rung 6; your own computer's, rung 9),
-//! the way the Play page's banner shows the `Capability::World3d` notice. Laid out narrow (a desktop window
+//! the way the Avatar page's banner shows the `Capability::World3d` notice. Laid out narrow (a desktop window
 //! made small), the grid is one column and the status band two.
 //!
 //! THE WEBSITE: not yet. It mirrors this page in rung 12 (section 7), from the same words, theme
@@ -1054,17 +1054,17 @@ fn readable(id: &str) -> String {
     c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
 }
 
-// ── On the Play page ────────────────────────────────────────────────────────────────────────
+// ── On the Avatar page ────────────────────────────────────────────────────────────────────────
 
-/// Play's "home" section (pages/play.rs, 2026-12-19): how the home stands, under a heading that
-/// folds it shut like Play's other sections. The top line, the status band and Needs you, drawn by
+/// Avatar's "home" section (pages/avatar.rs, 2026-12-19): how the home stands, under a heading that
+/// folds it shut like Avatar's other sections. The top line, the status band and Needs you, drawn by
 /// this page's own functions, then a button to this page for the rest. True when a tile, a job or
 /// the button asked for this page: a tile's or a job's jump is kept (`jump_to`), so the page opens
 /// scrolled to that part and outlines it.
 pub fn section(ui: &mut Ui, theme: &Theme, state: &GuiState, tree_force: Option<bool>) -> bool {
     let mut asked = false;
     tint_section::frame(ui, theme, Tint::Green, |ui| {
-        if !widgets::section_disclosure(ui, theme, ("inv_sec", "home"), t("play.sec_home"), tree_force) { // i18n-exempt: an id (the layout's section id), not words
+        if !widgets::section_disclosure(ui, theme, ("inv_sec", "home"), t("avatar.sec_home"), tree_force) { // i18n-exempt: an id (the layout's section id), not words
             return;
         }
         if !device::has(Capability::World3d) {
@@ -1081,7 +1081,7 @@ pub fn section(ui: &mut Ui, theme: &Theme, state: &GuiState, tree_force: Option<
             ui.label(RichText::new(t("your_home.empty")).size(theme.font_size_body).color(theme.text_secondary()));
             ui.add_space(theme.spacing_sm);
         }
-        asked |= widgets::Button::secondary(t("play.home_open")).hint("play.home_open_hint").show(ui, theme);
+        asked |= widgets::Button::secondary(t("avatar.home_open")).hint("avatar.home_open_hint").show(ui, theme);
     });
     asked
 }

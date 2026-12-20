@@ -11,7 +11,7 @@
 //! page's Plant buttons fill: a tower cup, a bed, tray or field plot, a
 //! mushroom rack's shelf. From there it is the same crop as theirs: drawn in
 //! that cup or plot, kept watered by the home's irrigation, lit, fed and
-//! harvested the same way, and listed in Play > Garden under its machine.
+//! harvested the same way, and listed in Avatar > Garden under its machine.
 //!
 //! WHY a machine and not the ground the player stands on: every place a crop
 //! grows in this game is a grow machine. The drawing, the water, the light,
@@ -354,7 +354,7 @@ pub(super) fn sow_from_backpack(
 /// The notice for a seed sown: where, when it ripens, and its water.
 pub fn planted_words(def: &PlantDef, spot: &Spot, said: &outlook::CropOutlook) -> String {
     format!(
-        "Planted {} in the {}{}, {} {} of {}. It ripens in {}. {} Look after it in Play > Garden.",
+        "Planted {} in the {}{}, {} {} of {}. It ripens in {}. {} Look after it in Avatar > Garden.",
         def.name.to_lowercase(),
         spot.name,
         near_words(spot.distance_m),

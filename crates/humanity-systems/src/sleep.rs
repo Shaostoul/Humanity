@@ -70,7 +70,7 @@ fn set_clock_hold(data: &DataStore, hold: Option<f32>) {
     crate::time::request_speed_hold(data, hold);
 }
 
-// -- The short rest (the Play page's Rest button, 2026-09-27) --------------------
+// -- The short rest (the Avatar page's Rest button, 2026-09-27) --------------------
 //
 // Until the built bed existed the Rest button refilled energy completely,
 // anywhere, for free, which the bed would have been pointless beside. It is

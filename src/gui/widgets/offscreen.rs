@@ -2,7 +2,7 @@
 //! fixes").
 //!
 //! A long list inside a scroll area used to lay out every one of its rows on every draw, though a
-//! person only ever sees a screenful of them. The Play page's Garden section laid out all of
+//! person only ever sees a screenful of them. The Avatar page's Garden section laid out all of
 //! the showcase's ~2,000 crop tiles each time it was drawn (`cpu.garden.page`, 5.4 to 6.5 ms a
 //! draw on a busy machine, on the main screen and on the Inventory wall screen's turn), and a farm
 //! five times the size would have cost five times as much just to look at (infinite-of-x).
@@ -61,7 +61,7 @@ pub fn set_test_override(on: Option<bool>) {
 
 /// May this module skip blocks at all? Off with the Dev page's "Turn off all reuse".
 /// reuse: site: with the switch off a page lays out every block of a long list, on screen or not
-/// (the Play page's Garden groups and rows of slot tiles).
+/// (the Avatar page's Garden groups and rows of slot tiles).
 pub fn enabled() -> bool {
     #[cfg(test)]
     if let Some(on) = TEST_OVERRIDE.with(|c| c.get()) {

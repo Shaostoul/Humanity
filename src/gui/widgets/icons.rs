@@ -1016,7 +1016,7 @@ pub fn nav_icon(page: crate::gui::GuiPage) -> Option<fn(&egui::Painter, Rect, Co
         // are pub and stay for the named icons below).
         P::Maps        => paint_pin,
         P::Market      => paint_bag,
-        // 2026-12-19: the Crafting page became Play's Crafting column; paint_hammer stays for
+        // 2026-12-19: the Crafting page became Avatar's Crafting column; paint_hammer stays for
         // the website's "crafting" icon name below.
         // v0.1147: Civilization variant merged into Humanity (paint_building
         // stays for future use).
@@ -1049,8 +1049,9 @@ pub fn nav_icon(page: crate::gui::GuiPage) -> Option<fn(&egui::Painter, Rect, Co
         // None = FPS game mode; the "Play" nav button carries this page and gets
         // the play-triangle glyph.
         P::None     => paint_play,
-        // Play's own page (navigation rung 2): the same triangle as going in.
-        P::Play     => paint_play,
+        // Avatar, the page the Play button opens (navigation rung 2; Avatar since 2026-12-20): the same
+        // triangle as going in, since the Play button carries it.
+        P::Avatar   => paint_play,
         P::Homes    => paint_house,
         // The Humanity row's pages built on 2026-12-17, with the pictures the menu file names.
         P::Devlog   => paint_refresh,

@@ -1,8 +1,8 @@
-//! The inventory's sections on the Play page (2026-12-19, docs/design/top-menu-and-game-pages.md
+//! The inventory's sections on the Avatar page (2026-12-19, docs/design/top-menu-and-game-pages.md
 //! sections 7 and 8): what you carry and wear, your home's storage, the garden, the mining drones,
-//! the vehicles and the fleet. They were the Play page's columns until that page, Crafting and
-//! Quests folded into Play the same day; which column each stands in is Play's layout file
-//! (`data/gui/play.ron`, pages/play/layout.rs). Each section is a function below [`section`]
+//! the vehicles and the fleet. They were the Avatar page's columns until that page, Crafting and
+//! Quests folded into Play the same day; which column each stands in is Avatar's layout file
+//! (`data/gui/avatar.ron`, pages/avatar/layout.rs). Each section is a function below [`section`]
 //! (`status_section`, `places_section` drawn once for You and once for Your home, and the rest);
 //! Play calls [`before`] ahead of its panel and [`after`] once it is drawn.
 
@@ -1576,7 +1576,7 @@ pub(crate) fn draw_garden_section(
             ui.label(RichText::new(line).size(theme.font_size_small).color(col));
         }
         ui.add_space(theme.spacing_xs);
-        // As many tiles across as fit at AREA_TILE_LEAST points each, four at most: Play's Your home
+        // As many tiles across as fit at AREA_TILE_LEAST points each, four at most: Avatar's Your home
         // column on a 1280 window holds two, his TV's four. A fixed four in a column about 400
         // points wide made 90-point tiles whose names ran into the next column (2026-12-19).
         let gcols = cards_per_row(ui, AREA_TILE_LEAST, 1).min(4);
@@ -2619,7 +2619,7 @@ pub(crate) fn machine_types_of(home: &humanity_ship::machines::MachineHome, ids:
     out
 }
 
-/// What Play does before it draws the inventory's sections (pages/play.rs): the equipment slots
+/// What Play does before it draws the inventory's sections (pages/avatar.rs): the equipment slots
 /// filled from `data/inventory/equipment_slots.json`, and the asteroid's mining window the Maps
 /// page asked for.
 pub(crate) fn before(state: &mut GuiState) {
@@ -2929,7 +2929,7 @@ pub(crate) struct Acts {
     compost: bool,
 }
 
-/// Play's Collapse all, Expand all and Start collapsed, for every section and tree.
+/// Avatar's Collapse all, Expand all and Start collapsed, for every section and tree.
 #[derive(Clone, Copy)]
 pub(crate) struct Trees {
     /// Every section and tree shut (false) or open (true) this frame, when a button asked.
@@ -2984,8 +2984,8 @@ impl Side {
     }
 }
 
-/// One of the inventory's sections by its id in Play's layout file (pages/play/layout.rs
-/// `SECTIONS`), with the space under it. False for an id that is not one of these (Play draws
+/// One of the inventory's sections by its id in Avatar's layout file (pages/avatar/layout.rs
+/// `SECTIONS`), with the space under it. False for an id that is not one of these (Avatar draws
 /// its own: how the home stands, the quests).
 pub(crate) fn section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, id: &str, trees: Trees, acts: &mut Acts) -> bool {
     let drawn = match id {

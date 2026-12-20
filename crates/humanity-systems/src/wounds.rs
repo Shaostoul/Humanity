@@ -592,7 +592,7 @@ impl Wounds {
             .reduce(f64::max)
     }
 
-    /// Each wound on a body, for the HUD and the Play page: what it is, how long it still
+    /// Each wound on a body, for the HUD and the Avatar page: what it is, how long it still
     /// has, what helps, and for one that can go bad whether it is cared for.
     pub fn lines(&self, effects: &StatusEffects, registry: Option<&StatusEffectRegistry>) -> Vec<CareLine> {
         let cared = effects.has(&self.care.effect);
@@ -617,7 +617,7 @@ impl Wounds {
     }
 }
 
-/// A wound or an illness on the player, for the HUD and the Play page.
+/// A wound or an illness on the player, for the HUD and the Avatar page.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct CareLine {
     /// The HUD row's label: "Wound" or "Ill".
@@ -626,13 +626,13 @@ pub struct CareLine {
     pub name: String,
     /// A few words for the HUD after the name ("a Bandage stops it").
     pub short: String,
-    /// The Play page's line after the name: how it passes, what helps.
+    /// The Avatar page's line after the name: how it passes, what helps.
     pub line: String,
     /// 0 fine, 1 attention, 2 danger.
     pub severity: u8,
 }
 
-/// Every wound and illness on the player, for the HUD and the Play page (the lib.rs vitals
+/// Every wound and illness on the player, for the HUD and the Avatar page (the lib.rs vitals
 /// bridge copies them into `GuiVitals::care`), read with the data as shipped (disk first).
 pub fn care_lines(effects: &StatusEffects, registry: Option<&StatusEffectRegistry>) -> Vec<CareLine> {
     care_lines_in(effects, registry, Mode::Realistic)
@@ -649,7 +649,7 @@ pub fn care_lines_in(effects: &StatusEffects, registry: Option<&StatusEffectRegi
 }
 
 /// Whether anything on the player is an illness a medbay treats, with the data as shipped (the
-/// vitals bridge, for the Play page's "Get treated", systems::medbay).
+/// vitals bridge, for the Avatar page's "Get treated", systems::medbay).
 pub fn medbay_treats_any(effects: &StatusEffects) -> bool {
     crate::medbay::treatable(&shipped().1, effects)
 }

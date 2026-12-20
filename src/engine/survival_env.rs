@@ -313,7 +313,7 @@ pub(crate) fn publish(world: &hecs::World, data: &mut DataStore, gui: &mut crate
         }
     };
     data.insert("environment_context", env);
-    // The HUD's Shelter line and the Play page's readout.
+    // The HUD's Shelter line and the Avatar page's readout.
     gui.world.vitals.sheltered = shelter.out_of_the_wind(sheltered_air.upwind);
     gui.world.vitals.shelter_note = shelter.note(sheltered_air.upwind);
 }

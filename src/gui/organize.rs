@@ -8,7 +8,7 @@ use humanity_systems::inventory::placed::PlacedItem;
 
 /// The container path of a TOP-LEVEL place: its index in the list, or its
 /// `id` when it is `keyed` (a built chest, 2026-09-27). Everything that walks
-/// the tree from the top (the Play page, `flatten_placed_items`,
+/// the tree from the top (the Avatar page, `flatten_placed_items`,
 /// `collect_containers`) goes through this, so all of them agree on where a
 /// chest's items live.
 pub fn place_path(i: usize, place: &Place) -> String {

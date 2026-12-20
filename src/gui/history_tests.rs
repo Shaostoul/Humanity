@@ -303,7 +303,7 @@ fn escape_backs_out_of_a_page_opened_from_another() {
 #[test]
 fn the_world_is_never_a_step() {
     let mut s = on(&[GuiPage::Chat, GuiPage::Files]);
-    crate::gui::pages::play::enter_world(&mut s, false);
+    crate::gui::pages::avatar::enter_world(&mut s, false);
     assert_eq!(s.shell.active_page, GuiPage::None);
     assert_eq!(s.shell.history.len(), 2, "entering the world adds no step");
     s.leave_world();
@@ -321,10 +321,10 @@ fn on_a_phone_entering_the_world_opens_play_and_a_desktop_enters() {
     let mut s = on(&[GuiPage::Chat]);
     s.player.launcher_open_select = true;
     s.enter_world_if(false);
-    assert_eq!(s.shell.active_page, GuiPage::Play, "a phone stays on the pages");
+    assert_eq!(s.shell.active_page, GuiPage::Avatar, "a phone stays on the pages");
     assert!(!s.player.launcher_open_select, "and no character picker is asked for");
     s.enter_world_if(false);
-    assert_eq!(s.shell.active_page, GuiPage::Play, "asking again on Play stays there");
+    assert_eq!(s.shell.active_page, GuiPage::Avatar, "asking again on Play stays there");
     let mut d = on(&[GuiPage::Chat]);
     d.enter_world_if(true);
     assert_eq!(d.shell.active_page, GuiPage::None, "a desktop enters the world");

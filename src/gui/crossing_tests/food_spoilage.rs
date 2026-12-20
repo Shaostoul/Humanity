@@ -15,7 +15,7 @@ use humanity_systems::inventory::placed::PlacedItem;
 use std::sync::Mutex;
 
 /// MOVING FOOD KEEPS ITS AGE (first-hour audit S6): out of the Barn into the backpack (the
-/// Play page's "Take to backpack", a transfer carrying the item's age), back into a
+/// Avatar page's "Take to backpack", a transfer carrying the item's age), back into a
 /// vessel and out again (the machine card's Store and Take), and a fresh loaf joining old ones
 /// gives the stack their count-weighted average, so no age is made or lost. The spoilage clock
 /// used to live in a side table keyed by backpack slot, so any move started it again.

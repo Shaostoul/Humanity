@@ -9,7 +9,7 @@ enters it (BUG-253, 2026-11-06). The world is loaded once per run: there is no u
 **Code:** `src/engine/engine_boot.rs`, `sim_boot.rs`, `world_prep.rs`, `frame_load_screens.rs`,
 `world_load.rs`, `world_sim.rs`, `home_plot.rs`, `save_slot.rs`, `own_home.rs`, `home_spawn.rs`,
 `home_meshes.rs`, `frame_station.rs`; `src/engine/renderer_slot.rs`, `src/renderer/world_build.rs`;
-`src/gui/pages/play.rs`, `src/gui/history.rs`, `src/gui/world_entry.rs`.
+`src/gui/pages/avatar.rs`, `src/gui/history.rs`, `src/gui/world_entry.rs`.
 **Data:** `data/homes/starts.ron`, `data/ship/` (the generated ship), `data/homes/<kind>.ron`,
 `data/machines/<household>.ron`, `data/stations/home.ron`, `data/planets/<id>.ron`, the star catalog.
 **Related:** [home-and-ship-structure.md](home-and-ship-structure.md),
@@ -78,7 +78,7 @@ is in [platforms.md](platforms.md) ("The desktop starts pages-first too").
 
 ### 2.3 Pressing Play
 
-1. **Play** opens the Play hub; it never enters by itself (2026-11-11, `src/gui/pages/play.rs`).
+1. **Play** opens the Play hub; it never enters by itself (2026-11-11, `src/gui/pages/avatar.rs`).
 2. **Enter the world** (or the Characters card) calls `play::enter_world`: it restores the last
    character and world (`apply_last_pairing`, which asks for that character's save to be loaded) or,
    with none recorded, asks for the character picker (`launcher_open_select`), then
@@ -283,7 +283,7 @@ worker when it dies, and show the progress card during `load_world` on a slow ma
   `engine_boot.rs`: the app's start.
 - `src/engine/home_plot.rs` (`assemble_for_boot`, the join gate, the welcome), `save_slot.rs`
   (`home_for`, `build_home`, `apply_pending_load`), `own_home.rs`, `home_spawn.rs`.
-- `src/gui/pages/play.rs`, `src/gui/history.rs` (`enter_world`), `src/gui/world_entry.rs` (the hold).
+- `src/gui/pages/avatar.rs`, `src/gui/history.rs` (`enter_world`), `src/gui/world_entry.rs` (the hold).
 - Tests: `src/engine/world_load_tests.rs`, `world_sim_tests.rs`, `world_hold_tests.rs`,
   `save_slot_tests.rs`, `save_slot_home_tests.rs`, the tests in `world_prep.rs`, and
   `src/engine/crossing_tests/title_first_session.rs`; in a booted game `just verify-runtime` and

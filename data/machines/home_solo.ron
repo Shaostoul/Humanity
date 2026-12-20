@@ -373,7 +373,7 @@
             label: "Desk monitor",
             category: "Displays",
             stats: [(kind: "display", value: "1024 x 600 touchscreen", status: "ok")],
-            screen: Some((source: "page:play", px: (1024, 600), face: "front", bezel_m: 0.015, brightness: 1.2)),
+            screen: Some((source: "page:avatar", px: (1024, 600), face: "front", bezel_m: 0.015, brightness: 1.2)),
         ),
         "air_handler": (
             shape: "box", size: (1.831, 0.242, 0.56), color: (0.78, 0.8, 0.82),
@@ -871,7 +871,7 @@
             offset: (51.87, 1.2, 6.85),
             rotation: 0.0,
             zone: "home",
-            screen_source: Some("page:play"),
+            screen_source: Some("page:avatar"),
         ),
         (
             id: "desk_1",
@@ -1211,7 +1211,7 @@
             id_prefix: "bedroom", machine: "wall_screen", zone: "home", room: "room-bedroom",
             origin: (36.8, 4.74, 1.92), along: (-1.0, 0.0, 0.0), rotation: 0.0,
             size_m: Some((1.92, 1.08)), gap_m: 0.1, rows: 2,
-            pages: ["play", "maps", "your_home", "homes"],
+            pages: ["avatar", "maps", "your_home", "homes"],
         ),
         (
             id_prefix: "bedroom", machine: "wall_screen", zone: "home", room: "room-bedroom",

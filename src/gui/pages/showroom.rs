@@ -44,7 +44,7 @@ use crate::gui::{GuiState, LauncherWhere};
 
 // Wardrobe slots come from data/inventory/equipment_slots.json (v0.942
 // infinite-of-x: was a hardcoded array duplicating that registry). The
-// Play page and this wardrobe now share the one slot list via
+// Avatar page and this wardrobe now share the one slot list via
 // gui_state.equipment_slots (id, label), loaded at startup.
 
 /// Sentinel id for the VIRTUAL "server you are connected to right now" row in

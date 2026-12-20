@@ -3,7 +3,7 @@
   "tools": [
     { "name": "Maps", "page": "maps", "line": "Every map in one place, from the solar system down to the ground." },
     { "name": "Tasks", "page": "tasks", "line": "Your own tasks on a board: to do, in progress, done." },
-    { "name": "Play", "page": "play", "line": "The game in one place: what you carry and wear, your home, your quests, the fleet's stores, and every recipe to make things." },
+    { "name": "Avatar", "page": "avatar", "line": "You in the game: what you carry and wear, your home, your quests, the fleet's stores, and every recipe to make things." },
     { "name": "Home", "page": "homes", "line": "Your homestead: its rooms, what it needs and what it makes." },
     { "name": "Library", "page": "library", "line": "The Humanity Accord, guides and the dictionary, to read." },
     { "name": "How-to", "page": "how_to", "line": "Step-by-step how-tos to follow and tick off, for real life and for this app." },

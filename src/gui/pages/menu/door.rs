@@ -4,7 +4,7 @@
 //! of the door for immediate entry on the sliver. Then play can bring up the pages/widgets for
 //! characters, worlds, and what not."
 //!
-//! - **One press, straight in**: as the character played last and where (pages/play.rs
+//! - **One press, straight in**: as the character played last and where (pages/avatar.rs
 //!   `enter_world`, the one way in that Play's own Enter the world button takes); with nothing played
 //!   yet the character picker opens first, as it does there.
 //! - **Play's corner keeps its own job**: it opens Play's pages (characters, your home, quests and the
@@ -43,7 +43,7 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, band: &[Pos2
     let resp = em::named(ui.interact(rect, Id::unique(DOOR_ID), Sense::click()), true, None, t("realm.door_label")).hint("realm.door_hint");
     paint(ui.painter(), theme, band, rect, resp.hovered() || resp.has_focus(), resp.has_focus());
     if resp.clicked() {
-        crate::gui::pages::play::enter_world(state, false);
+        crate::gui::pages::avatar::enter_world(state, false);
     }
 }
 
