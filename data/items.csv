@@ -1815,3 +1815,21 @@ riot_shield_arm_strap_0,Riot Shield Forearm Strap,weapon,accessory,nylon,0.1,1,1
 viewport_ballistic_0,Ballistic Shield Viewport,weapon,accessory,polycarbonate,1.5,1,200,Thick laminated window in a ballistic shield so the holder can see ahead,solid,0.8
 shield_cover_plains_0,Painted Shield Cover,weapon,accessory,leather,0.3,1,120,Buckskin cover painted with sacred designs and drawn over a Plains rawhide shield,solid,0.3
 mgobo_0,Mgobo,weapon,accessory,ash_wood,0.6,1,200,Stout removable staff lashed through thong loops down the middle of a Nguni hide shield; its top is wound with strips of fur,solid,1.5
+# --- The home's linens, bathroom and cleaning things (2026-12-19) ---
+# What a one-person home keeps beside its kitchen things above (data/places/seed.json, the operator: "Let's fill
+# things out. Furniture, cutlery, machines, etc."). Sources: docs/reference/research/2026-12-19-home-items/README.md.
+# weight_kg: the bedding's and the toilet paper's from retailer and maker listings, the rest worked out from what each holds
+# or a common size (the note says which); volume_l is the space it fills, folded for cloth.
+bed_sheet_set_0,Twin Sheet Set,furniture,bedding,cotton,1.5,5,150,A flat sheet and a fitted sheet and one pillowcase in cotton percale for a single bed; wash them every week or two,solid,6.0
+pillow_0,Bed Pillow,furniture,bedding,polyester,0.7,5,200,Standard 51 x 66 cm pillow with about 570 g of polyester fill in a cotton cover,solid,40.0
+wool_blanket_0,Wool Blanket,furniture,bedding,wool,1.76,5,400,Twin-size 168 x 229 cm blanket of woven wool that stays warm even when damp,solid,12.0
+hand_towel_0,Hand Towel,tool,hygiene,cotton,0.15,10,80,Small 41 x 76 cm cotton towel for drying hands and face at the basin,solid,0.3
+washcloth_0,Washcloth,tool,hygiene,cotton,0.06,20,60,Square 33 cm cotton cloth for washing the face and body; hang it up to dry so it does not sour,solid,0.12
+toothpaste_0,Toothpaste,tool,hygiene,plastic,0.14,10,0,A 100 ml tube of fluoride toothpaste: a pea-sized amount on the brush twice a day,solid,0.15
+toilet_paper_0,Toilet Paper,tool,hygiene,plant_fiber,0.13,24,0,One roll of two-ply toilet tissue about 30 m long,solid,0.95
+bucket_0,Bucket,tool,cleaning,hdpe,0.45,5,200,Plastic 10 L pail with a wire handle for mopping and carrying water,solid,12.0
+broom_0,Broom,tool,cleaning,plant_fiber,0.9,1,150,Corn-straw broom on a 1.2 m wooden handle for sweeping floors,solid,20.0
+mop_0,Mop,tool,cleaning,cotton,1.2,1,100,Cotton string mop on a 1.3 m handle; rinse it and wring it out and dry it head up,solid,10.0
+watering_can_0,Watering Can,tool,gardening,steel,1.5,1,300,Galvanized 7.5 L (2 gallon) can with a long spout and a rose for gentle watering,solid,16.0
+laundry_detergent_0,Laundry Detergent,tool,cleaning,hdpe,1.6,5,0,A 1.5 L bottle of liquid detergent for the washing machine: about 30 loads,liquid,1.7
+dish_soap_0,Dish Soap,tool,cleaning,hdpe,0.55,10,0,A 500 ml squeeze bottle of washing-up liquid for washing dishes by hand,liquid,0.6

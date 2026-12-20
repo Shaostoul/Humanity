@@ -163,39 +163,51 @@ pub(crate) fn demo_state() -> GuiState {
             severity: 1,
         }],
     };
-    let mut items = vec![
-        Some(GuiItemSlot { item_id: "water_bottle_0".into(), name: "Water Bottle".into(), quantity: 2, ..Default::default() }),
-        Some(GuiItemSlot { item_id: "bread_0".into(), name: "Bread".into(), quantity: 5, ..Default::default() }),
-        Some(GuiItemSlot { item_id: "iron_ore_0".into(), name: "Iron Ore".into(), quantity: 6, ..Default::default() }),
-    ];
-    // A big flat seed list, to exercise the multi-column leaf layout.
-    for s_name in [
-        "Lettuce", "Spinach", "Kale", "Cabbage", "Broccoli", "Cauliflower", "Beet", "Turnip",
-        "Radish", "Carrot", "Parsnip", "Celery", "Leek", "Onion", "Garlic", "Chive", "Cucumber",
-        "Zucchini", "Tomato", "Bell Pepper", "Eggplant", "Okra", "Strawberry", "Bean",
-    ] {
-        items.push(Some(GuiItemSlot {
-            item_id: format!("seed_{}_0", s_name.to_lowercase().replace(' ', "_")),
-            name: format!("{} Seeds", s_name),
-            quantity: 1,
-            ..Default::default()
-        }));
+    // ── Inventory: the backpack a new character carries (2026-12-19) ──
+    // The default start's kit in data/homes/starts.ron, stacked the way the game stacks it
+    // (save_load.rs spawn_player_of_start: add_item, 99 to a stack), named from data/items.csv the
+    // way the live bridge names it (engine/frame_mirrors.rs) and weighed from that file's weight_kg
+    // and volume_l the way the inventory system weighs it on its tick (humanity-systems
+    // inventory/mod.rs). The website's example Play page reads the same kit through
+    // scripts/gen-play-example.js, so the two show one backpack. Its twenty-odd stacks still fill
+    // the pack's multi-column leaf layout, which the snapshot exists to exercise.
+    let registry = humanity_systems::inventory::ItemRegistry::from_csv(
+        &std::fs::read(data.join("items.csv")).expect("data/items.csv"),
+    )
+    .expect("data/items.csv parses");
+    let kit = humanity_ship::starts::Starts::load(data).default_start().kit.clone();
+    let mut backpack = humanity_systems::inventory::Inventory::new(36);
+    for (id, qty) in &kit {
+        backpack.add_item(id, *qty, 99);
     }
-    s.world.inventory_items = items;
-    // The Weight and Volume tiles read the inventory system's numbers
-    // (`GuiState.world.carry`, BUG-136), which the game publishes each frame; the
-    // fixture publishes what the items above add up to in data/items.csv's
-    // weight_kg and volume_l columns (30.7 kg, 11.85 L; the bell pepper
-    // seeds have no row there, so they count as nothing) against the 50 kg,
-    // 65 L pack at 1 g. Without it the snapshot read "0.0 / 50.0 kg" beside
-    // a full list.
+    let (mut carried_kg, mut volume_l) = (0.0_f32, 0.0_f32);
+    s.world.inventory_items = backpack
+        .slots
+        .iter()
+        .map(|slot| {
+            slot.as_ref().map(|stack| {
+                carried_kg += registry.mass_for(&stack.item_id) * stack.quantity as f32;
+                volume_l += registry.volume_for(&stack.item_id) * stack.quantity as f32;
+                GuiItemSlot {
+                    item_id: stack.item_id.clone(),
+                    name: registry.items.get(&stack.item_id).map_or_else(|| stack.item_id.clone(), |def| def.name.clone()),
+                    quantity: stack.quantity,
+                    ..Default::default()
+                }
+            })
+        })
+        .collect();
+    // The Weight and Volume tiles read the inventory system's numbers (`GuiState.world.carry`,
+    // BUG-136), which the game publishes each frame; the fixture publishes what the kit adds up to,
+    // against the pack's own capacity at 1 g. Without it the snapshot read "0.0 / 50.0 kg" beside a
+    // full list.
     s.world.carry = humanity_systems::encumbrance::evaluate(
         humanity_systems::encumbrance::CarryInput {
-            carried_kg: 30.7,
-            capacity_kg: 50.0,
+            carried_kg,
+            capacity_kg: backpack.weight_capacity,
             bonus_kg: 0.0,
-            volume_l: 11.85,
-            volume_capacity_l: 65.0,
+            volume_l,
+            volume_capacity_l: backpack.volume_capacity_l,
         },
         humanity_systems::encumbrance::ONE_G_M_S2,
         humanity_systems::encumbrance::CarryMode::Forgiving,
@@ -6755,6 +6767,13 @@ fn cooking_card_state(state: &mut GuiState, level: &str, thermometer: bool) {
     let idx = state.acting.craft_recipes.iter().position(|r| r.id == "cook_roast_chicken").expect("the roast recipe ships");
     state.acting.craft_selected = Some(idx);
     state.prefs.settings.set_level("cooking", level);
+    // The backpack holds a thermometer exactly when asked: the demo backpack is a new character's
+    // kit (2026-12-19), which packs one, so "without" empties its slot rather than trusting the kit.
+    for slot in state.world.inventory_items.iter_mut() {
+        if slot.as_ref().is_some_and(|s| s.item_id == "food_thermometer_0") {
+            *slot = None;
+        }
+    }
     if thermometer {
         state.world.inventory_items.push(Some(GuiItemSlot { item_id: "food_thermometer_0".into(), name: "Food Thermometer".into(), quantity: 1, ..Default::default() }));
     }
@@ -6983,6 +7002,13 @@ fn crafting_names_tools_like_parts() {
     state.world.stations_where = humanity_systems::construction::StationsWhere::Home;
     for (id, need) in &recipe.inputs {
         state.homes.home_stock.insert(id.clone(), *need);
+    }
+    // None of the tools in the backpack, so the button is greyed for a tool: the demo backpack is a
+    // new character's kit (2026-12-19), which packs hand tools.
+    for slot in state.world.inventory_items.iter_mut() {
+        if slot.as_ref().is_some_and(|s| recipe.tools.contains(&s.item_id)) {
+            *slot = None;
+        }
     }
     let ctx = snapshot_ctx();
     let theme = load_theme();

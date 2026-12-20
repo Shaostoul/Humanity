@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title data-i18n="page_titles.play">Play, HumanityOS</title>
   <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
-  <meta name="description" data-i18n-content="page_meta.play" content="The game runs in the free HumanityOS desktop app. Here: your own list of what you carry, keep and wear, and the recipe book, saved in this browser.">
+  <meta name="description" data-i18n-content="page_meta.play" content="An example of the game's Play page: a new character, their homestead with its storage and machines, the garden, quests and the recipe book. The game itself runs in the free HumanityOS desktop app.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="HumanityOS">
   <meta property="og:title" data-i18n-content="page_titles.play" content="Play, HumanityOS">
-  <meta property="og:description" data-i18n-content="page_meta.play" content="The game runs in the free HumanityOS desktop app. Here: your own list of what you carry, keep and wear, and the recipe book, saved in this browser.">
+  <meta property="og:description" data-i18n-content="page_meta.play" content="An example of the game's Play page: a new character, their homestead with its storage and machines, the garden, quests and the recipe book. The game itself runs in the free HumanityOS desktop app.">
   <meta property="og:url" content="https://united-humanity.us/play">
   <meta property="og:image" content="https://united-humanity.us/shared/social/og-banner.png">
   <meta property="og:image:width" content="1200">
@@ -19,121 +19,121 @@
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
   <style>
-    /* Colours this page uses that have no theme token. The dark values are
-       exactly the page's look before the light theme worked (2026-10-19);
-       the light ones serve the light theme. */
-    :root {
-      --pg-bright-ink: #eee;
-      --pg-green-ink: #4caf50;
-      --pg-slot-bg: #131313;
-      --pg-green-bg: #1a3a1a;
-      --pg-green-line: #2a5a2a;
-      --pg-green-hover: #1e481e;
-      --pg-red-bg: #2a1010;
-      --pg-red-line: #5a2a2a;
-      --pg-red-hover: #381010;
-      --pg-hover-ink: #bbb;
-      --pg-soft-ink: #ddd;
-      --pg-cond-excellent: #4d9;
-      --pg-cond-good: #4cf;
-      --pg-cond-fair: #fa4;
-      --pg-cond-poor: #f64;
-      --pg-tab-ink: #777;
-    }
-    :root[data-theme="light"] {
-      --pg-bright-ink: var(--text);
-      --pg-green-ink: #1a6e2e;
-      --pg-slot-bg: var(--bg-card);
-      --pg-green-bg: #e2f2e4;
-      --pg-green-line: #a9d4b1;
-      --pg-green-hover: #d2ead6;
-      --pg-red-bg: #f8e4e2;
-      --pg-red-line: #e2b0ac;
-      --pg-red-hover: #f0d2ce;
-      --pg-hover-ink: var(--text-secondary);
-      --pg-soft-ink: var(--text);
-      --pg-cond-excellent: #17734a;
-      --pg-cond-good: #0b6e99;
-      --pg-cond-fair: #8f5200;
-      --pg-cond-poor: #b0321a;
-      --pg-tab-ink: var(--text-muted);
-    }
+    /* THE WEBSITE'S PLAY PAGE: an example of the desktop app's Play page (2026-12-19,
+       docs/design/top-menu-and-game-pages.md section 9). The same banner, the same columns and the
+       same sections as src/gui/pages/play.rs, filled from data/play_example.json, which
+       scripts/gen-play-example.js writes from the game's own data. Nothing here is saved: the game
+       runs in the desktop app, and a person's real things are the Stuff page's. */
+    #play-page { padding: var(--space-md) var(--space-lg) 0; box-sizing: border-box; }
+    .play-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); margin-bottom: var(--space-sm); }
+    .play-title h1 { margin: 0; font-size: var(--text-3xl); color: var(--text); }
+    .play-badge { font-size: var(--text-sm); font-weight: 700; color: var(--text-on-accent); background: var(--accent); border-radius: var(--pill-radius); padding: 2px var(--space-md); }
+    .play-btn { background: var(--bg-card); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-xs) var(--space-md); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+    .play-btn[aria-pressed="true"] { background: var(--accent); color: var(--text-on-accent); border-color: var(--accent); }
 
-    body {
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
+    /* A tinted section, as the desktop's tint_section draws one: a dark fill of the section's
+       colour and its bright edge down the left. */
+    .play-tint { background: var(--tint-bg); border: 1px solid var(--border); border-left: 3px solid var(--tint-edge); border-radius: var(--radius); padding: var(--space-sm) var(--space-md); margin-bottom: var(--space-sm); box-sizing: border-box; min-width: 0; }
+    .tint-red { --tint-bg: var(--dm-bg); --tint-edge: var(--nav-red); }
+    .tint-green { --tint-bg: var(--group-bg); --tint-edge: var(--nav-green); }
+    .tint-blue { --tint-bg: var(--server-bg); --tint-edge: var(--nav-blue); }
+    .tint-cyan { --tint-bg: var(--section-cyan-bg); --tint-edge: var(--section-cyan); }
+    .tint-magenta { --tint-bg: var(--section-magenta-bg); --tint-edge: var(--section-magenta); }
+    .tint-yellow { --tint-bg: var(--section-yellow-bg); --tint-edge: var(--section-yellow); }
 
-    /* ── Top-level tab bar ── */
-    /* The banner over the tabs: the game runs in the desktop app (its Play page holds the world,
-       the characters, your home and your quests); the download is one press away. */
-    #play-banner { padding: var(--space-md) var(--space-lg); background: var(--bg-secondary); border-bottom: 1px solid var(--bg-input); }
-    #play-banner h1 { margin: 0 0 var(--space-xs); font-size: 1.4rem; color: var(--text); }
-    #play-banner p { margin: 0 0 var(--space-sm); color: var(--text-secondary); max-width: 70ch; }
-    #play-banner .play-get { display: inline-block; padding: var(--space-xs) var(--space-md); border-radius: var(--radius); background: var(--accent); color: var(--text-on-accent); text-decoration: none; font-weight: 600; }
-    #play-banner .play-get:hover, #play-banner .play-get:focus-visible { background: var(--accent-hover); }
-    /* The three parts' holder: one at a time under the tabs, or side by side on a wide screen. */
-    #play-columns { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-    @media (min-width: 1800px) {
-      /* His TV (2560 wide): Items, Equipment and Crafting side by side, as the desktop's Play page
-         stands in columns; the tabs go. !important beats the tabs' inline display:none. */
-      #gear-tabs { display: none; }
-      #play-columns { flex-direction: row; }
-      #inventory-content, #equipment-content, #crafting-content { display: block !important; min-width: 0; border-right: 1px solid var(--bg-input); }
-      #inventory-content { flex: 2; order: 1; }
-      #equipment-content { flex: 1; order: 2; }
-      #crafting-content { flex: 1; order: 3; max-width: none; height: calc(100vh - 42px - var(--hos-wip-h, 0px) - var(--play-banner-h, 0px)); }
-      #inv-app, #equip-app { height: calc(100vh - 42px - var(--hos-wip-h, 0px) - var(--play-banner-h, 0px)); }
-    }
-    #gear-tabs {
-      display: flex;
-      gap: 0;
-      background: var(--bg);
-      border-bottom: 1px solid var(--bg-input);
-      flex-shrink: 0;
-    }
-    /* Real buttons (keyboard and screen readers reach them), so the browser's button look is reset. */
-    .gear-tab {
-      background: none;
-      border: none;
-      font-family: inherit;
-      padding: var(--space-md) 1.4rem;
-      font-size: 0.88rem;
-      font-weight: 600;
-      color: var(--pg-tab-ink);
-      cursor: pointer;
-      border-bottom: 2px solid transparent;
-      transition: color 0.15s, border-color 0.15s;
-      user-select: none;
-    }
-    .gear-tab:hover { color: var(--pg-hover-ink); }
-    .gear-tab.active { color: var(--text); border-bottom-color: var(--success); }
+    /* The banner across the top. */
+    #play-banner .play-tint-title { font-size: var(--text-sm); font-weight: 700; color: var(--text-secondary); margin-bottom: var(--space-xs); }
+    #play-banner p { margin: 0 0 var(--space-sm); color: var(--text); max-width: 90ch; line-height: 1.45; }
+    .play-banner-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); }
+    .play-get { display: inline-block; padding: var(--space-xs) var(--space-md); border-radius: var(--radius); background: var(--accent); color: var(--text-on-accent); text-decoration: none; font-weight: 600; }
+    .play-get:hover, .play-get:focus-visible { background: var(--accent-hover); }
+    .play-stuff { color: var(--text-secondary); font-size: var(--text-sm); }
+    .play-stuff a { color: var(--accent); }
 
-    /* ═══════════════════════════════════════════
-       CRAFTING TAB: the game's recipe book (2026-12-19, its own page /crafting until the desktop's
-       Crafting page folded into Inventory as a column, docs/design/top-menu-and-game-pages.md
-       section 8)
-       ═══════════════════════════════════════════ */
-    #crafting-content{flex:1;overflow-y:auto;padding:var(--space-xl) var(--space-2xl);max-width:1000px;width:100%;margin:0 auto;box-sizing:border-box}
-    .craft-hero{text-align:center;margin:var(--space-2xl) 0 var(--space-sm)}
-    .craft-hero h1{font-size:var(--text-3xl);margin:0 0 var(--space-sm)}
-    .craft-hero p{color:var(--text-muted);font-size:var(--text-base);max-width:600px;margin:0 auto;line-height:1.5}
-    .craft-note{text-align:center;font-size:var(--text-sm);color:var(--text-muted);margin-bottom:var(--space-xl)}
+    /* The columns: as many side by side as fit at the layout's least width (play.ron's
+       column_width, the desktop's `across`), each scrolling on its own; under two, one at a time
+       with a button for each (the desktop's one_pane). */
+    #play-panes { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: var(--space-xs) 0 var(--space-sm); }
+    #play-panes[hidden] { display: none; }
+    #play-columns { display: grid; gap: var(--space-md); grid-template-columns: repeat(var(--across, 1), minmax(0, 1fr)); }
+    .play-col { min-width: 0; }
+    #play-columns.side .play-col { overflow-y: auto; height: calc(100vh - var(--play-cols-top, 0px) - var(--hos-wip-h, 0px) - var(--space-sm)); padding-right: var(--space-xs); box-sizing: border-box; }
+    .play-col-title { font-size: var(--text-2xl); font-weight: 700; color: var(--text); margin: var(--space-xs) 0 var(--space-sm); }
+    .play-col-title + .play-sec, .play-sec + .play-col-title { margin-top: 0; }
+    .play-col .play-col-title:not(:first-child) { margin-top: var(--space-md); }
+
+    /* A section: its heading opens and closes it. */
+    .play-sec { scroll-margin-top: var(--space-sm); }
+    .play-sec > summary { list-style: none; cursor: pointer; font-size: var(--text-xl); font-weight: 600; color: var(--text); padding: var(--space-xs) 0; display: flex; align-items: center; gap: var(--space-sm); }
+    .play-sec > summary::-webkit-details-marker { display: none; }
+    .play-sec > summary::before { content: ''; border: 6px solid transparent; border-top-color: var(--text); border-bottom: 0; transition: transform 0.15s; }
+    .play-sec:not([open]) > summary::before { transform: rotate(-90deg); }
+    .play-sec-body { padding: var(--space-xs) 0 var(--space-xs); }
+    .play-note { color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.45; margin: 0 0 var(--space-sm); }
+    .play-sub { font-size: var(--text-sm); font-weight: 700; color: var(--text-secondary); margin: var(--space-sm) 0 var(--space-xs); }
+
+    /* Status: a tile for each, its value and a bar. */
+    .play-meter { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-xs) var(--space-sm); margin-bottom: var(--space-xs); }
+    .play-meter-row { display: flex; justify-content: space-between; gap: var(--space-sm); font-size: var(--text-sm); color: var(--text-secondary); }
+    .play-meter-row b { color: var(--accent); font-weight: 600; font-size: var(--text-base); }
+    .play-bar { height: 4px; background: var(--bg-input); border-radius: 2px; margin-top: var(--space-xs); overflow: hidden; }
+    .play-bar > span { display: block; height: 100%; background: var(--accent); }
+
+    /* Tiles: the equipment's slots, the pack's and the storage's items, the garden and the ores. */
+    .play-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: var(--space-xs); }
+    .play-tile { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: var(--space-xs) var(--space-sm); min-width: 0; }
+    .play-tile-name { font-size: var(--text-sm); color: var(--text); overflow-wrap: anywhere; }
+    .play-tile-meta { font-size: var(--text-xs); color: var(--text-muted); margin-top: 2px; }
+    .play-tile.empty { border-style: dashed; }
+    .play-tile.empty .play-tile-meta { font-style: italic; }
+
+    /* A place in the storage tree: a card holding its items and its own places. */
+    .play-place { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-xs) var(--space-sm); margin: var(--space-xs) 0; background: var(--bg); }
+    .play-place > summary { cursor: pointer; font-weight: 600; color: var(--text); padding: 2px 0; }
+    .play-place > summary .play-count { font-weight: 400; color: var(--text-muted); font-size: var(--text-xs); margin-left: var(--space-xs); }
+    .play-place > summary .play-count::before { content: '\00B7  '; }
+
+    /* The home's rooms and what stands in each. */
+    .play-room { margin-bottom: var(--space-xs); }
+    .play-room-name { font-size: var(--text-sm); color: var(--text-secondary); margin-bottom: 2px; }
+    .play-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+    .play-chip { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--badge-radius); padding: 1px var(--space-sm); font-size: var(--text-xs); color: var(--text); }
+    .play-chip.furniture { border-style: dashed; }
+    .play-start-name { font-size: var(--text-lg); font-weight: 700; color: var(--text); margin: 0 0 2px; }
+
+    /* Quests: the card the desktop draws for the quest you are on. */
+    .play-quest { background: var(--bg-card); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius); padding: var(--space-sm) var(--space-md); }
+    .play-quest-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-sm); flex-wrap: wrap; }
+    .play-quest-name { font-size: var(--text-xl); font-weight: 700; color: var(--text); }
+    .play-quest-step { color: var(--accent); font-size: var(--text-sm); }
+    .play-pips { display: flex; gap: 4px; margin: var(--space-xs) 0 var(--space-sm); }
+    .play-pips > span { flex: 1; height: 5px; border-radius: 3px; background: var(--bg-input); }
+    .play-pips > span.now { background: var(--accent); }
+    .play-now { background: var(--bg); border-left: 2px solid var(--accent); padding: var(--space-xs) var(--space-sm); margin-bottom: var(--space-sm); }
+    .play-now-label { font-size: var(--text-xs); color: var(--accent); }
+    .play-steps { margin: 0 0 var(--space-sm); padding-left: 1.4em; color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.5; }
+    .play-steps li:first-child { color: var(--text); }
+
+    /* The fleet's table. */
+    .play-fleet { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+    .play-fleet th { text-align: left; color: var(--text-secondary); font-weight: 700; padding: 2px var(--space-xs); }
+    .play-fleet td { color: var(--text); padding: 2px var(--space-xs); border-top: 1px solid var(--border); }
+    .play-fleet td.inf { font-size: var(--text-lg); }
+
+    /* Crafting: the game's recipe book (crafting-app.js), in its column. */
+    .craft-note{font-size:var(--text-sm);color:var(--text-muted);margin:0 0 var(--space-sm)}
     .craft-note a{color:var(--accent)}
-    .craft-controls{display:flex;flex-direction:column;gap:var(--space-md);margin-bottom:var(--space-lg)}
-    .craft-search{width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);color:var(--text);font-size:var(--text-base);box-sizing:border-box}
+    .craft-controls{display:flex;flex-direction:column;gap:var(--space-sm);margin-bottom:var(--space-sm)}
+    .craft-search{width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-sm) var(--space-md);color:var(--text);font-size:var(--text-base);box-sizing:border-box}
     .craft-search:focus{outline:none;border-color:var(--border-focus)}
-    .cat-filters{display:flex;flex-wrap:wrap;gap:var(--space-sm)}
-    .cat-chip{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--pill-radius);padding:var(--space-xs) var(--space-md);font-size:var(--text-sm);color:var(--text-secondary);cursor:pointer;text-transform:capitalize;transition:border-color .15s,background .15s,color .15s}
+    .cat-filters{display:flex;flex-wrap:wrap;gap:var(--space-xs)}
+    .cat-chip{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--pill-radius);padding:2px var(--space-md);font-size:var(--text-sm);color:var(--text-secondary);cursor:pointer;text-transform:capitalize}
     .cat-chip:hover{border-color:var(--accent)}
-    .cat-chip:focus-visible{outline:2px solid var(--border-focus);outline-offset:2px}
     .cat-chip[aria-pressed="true"]{background:var(--accent);color:var(--text-on-accent);border-color:var(--accent)}
-    .craft-count{font-size:var(--text-sm);color:var(--text-muted);margin-bottom:var(--space-md)}
-    .recipe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--space-lg)}
-    .recipe-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-lg);display:flex;flex-direction:column;gap:var(--space-sm);cursor:default}
-    .craft-reminder{text-align:center;font-size:var(--text-sm);color:var(--text-muted);margin:var(--space-md) 0 var(--space-lg)}
-    .recipe-card h3{margin:0;font-size:var(--text-lg);display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm)}
+    .craft-count{font-size:var(--text-sm);color:var(--text-muted);margin-bottom:var(--space-sm)}
+    .recipe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--space-sm)}
+    .recipe-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-sm) var(--space-md);display:flex;flex-direction:column;gap:var(--space-xs);min-width:0}
+    .recipe-card h3{margin:0;font-size:var(--text-base);display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm)}
     .recipe-cat{font-size:var(--text-xs);color:var(--text-muted);background:var(--bg-tertiary);border-radius:var(--badge-radius);padding:2px var(--space-sm);text-transform:capitalize;font-weight:600;white-space:nowrap}
     .recipe-dish p{margin:0;font-size:var(--text-sm);line-height:1.4}
     .recipe-method{color:var(--text-secondary)}
@@ -145,563 +145,8 @@
     .io-item{background:var(--bg-tertiary);border-radius:var(--radius-sm);padding:2px var(--space-sm);color:var(--text-secondary);font-size:var(--text-xs)}
     .io-out .io-item{color:var(--success)}
     .io-arrow{color:var(--accent);font-weight:700}
-    .recipe-meta{display:flex;flex-wrap:wrap;gap:var(--space-md);font-size:var(--text-xs);color:var(--text-muted);border-top:1px solid var(--border);padding-top:var(--space-sm);margin-top:var(--space-xs)}
-    .craft-empty{text-align:center;padding:var(--space-3xl);color:var(--text-muted)}
-
-    /* ═══════════════════════════════════════════
-       INVENTORY TAB STYLES
-       ═══════════════════════════════════════════ */
-
-    #inv-app {
-      display: flex;
-      flex: 1;
-      overflow: hidden;
-      height: calc(100vh - 42px - 38px - var(--hos-wip-h, 0px) - var(--play-banner-h, 0px));
-    }
-
-    /* ── Left Sidebar ── */
-    #inv-sidebar {
-      width: 220px;
-      min-width: 180px;
-      background: var(--bg);
-      border-right: 1px solid var(--bg-secondary);
-      overflow-y: auto;
-      flex-shrink: 0;
-      padding-bottom: var(--space-3xl);
-    }
-
-    .inv-section {
-      border-bottom: 1px solid var(--bg-secondary);
-    }
-
-    .inv-section-header {
-      display: flex;
-      align-items: center;
-      gap: var(--space-md);
-      padding: var(--space-lg) 0.85rem var(--space-md);
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .inv-section-header .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-
-    .inv-section-header .label {
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.07em;
-      flex: 1;
-    }
-
-    .inv-section-header .chevron {
-      font-size: 0.65rem;
-      color: var(--text-muted);
-      transition: transform 0.2s;
-    }
-    .inv-section.collapsed .chevron { transform: rotate(-90deg); }
-    .inv-section.collapsed .inv-section-items { display: none; }
-
-    .inv-section-items {}
-
-    .inv-cat {
-      display: flex;
-      align-items: center;
-      gap: var(--space-md);
-      padding: var(--space-sm) 0.85rem var(--space-sm) 1.4rem;
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      cursor: pointer;
-      border-left: 2px solid transparent;
-      transition: background 0.12s, border-color 0.12s, color 0.12s;
-    }
-    .inv-cat:hover { background: var(--bg-card); color: var(--pg-soft-ink); }
-    .inv-cat.active { border-left-color: var(--section-color); color: var(--text); background: var(--bg-card); }
-
-    .inv-cat .cat-icon { font-size: 0.9rem; width: 18px; text-align: center; }
-    .inv-cat .cat-count { margin-left: auto; font-size: 0.65rem; color: var(--text-muted); }
-
-    /* ── Top bar ── */
-    #inv-topbar {
-      display: flex;
-      flex-wrap: wrap; /* a 375 px phone cut off search, the view toggle and + Add Item (2026-11-16) */
-      align-items: center;
-      gap: var(--space-lg);
-      padding: var(--space-lg) var(--space-xl);
-      background: var(--bg);
-      border-bottom: 1px solid var(--bg-secondary);
-    }
-
-    #inv-topbar h1 {
-      font-size: 1rem;
-      font-weight: 700;
-      flex: 1;
-    }
-
-    #inv-search {
-      background: var(--bg-secondary);
-      border: 1px solid var(--bg-hover);
-      border-radius: var(--radius-sm);
-      color: var(--text);
-      font-size: 0.8rem;
-      padding: var(--space-sm) var(--space-lg);
-      width: 200px;
-      outline: none;
-    }
-    #inv-search:focus { border-color: var(--text-muted); }
-
-    #inv-view-toggle { display: flex; gap: var(--space-sm); }
-    .view-btn {
-      background: var(--bg-secondary);
-      border: 1px solid var(--bg-hover);
-      color: var(--text-muted);
-      border-radius: var(--radius-sm);
-      padding: 0.28rem var(--space-md);
-      font-size: 0.8rem;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .view-btn.active, .view-btn:hover { background: var(--bg-hover); color: var(--pg-bright-ink); border-color: var(--text-muted); }
-
-    #add-item-btn {
-      background: var(--pg-green-bg);
-      border: 1px solid var(--pg-green-line);
-      color: var(--pg-green-ink);
-      border-radius: var(--radius-sm);
-      padding: var(--space-sm) var(--space-xl);
-      font-size: 0.8rem;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    #add-item-btn:hover { background: #1e481e; }
-
-    /* ── Main panel ── */
-    #inv-main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    #inv-content {
-      flex: 1;
-      overflow-y: auto;
-      padding: var(--space-xl);
-    }
-
-    /* Grid view */
-    .item-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-      gap: var(--space-lg);
-    }
-
-    .item-card {
-      background: var(--bg-secondary);
-      border: 1px solid var(--bg-input);
-      border-radius: var(--radius);
-      padding: var(--space-lg);
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
-      position: relative;
-    }
-    .item-card:hover { border-color: var(--border); background: var(--bg-card); }
-
-    .item-card .item-img {
-      width: 100%;
-      aspect-ratio: 1;
-      object-fit: cover;
-      border-radius: var(--radius-sm);
-      background: var(--bg-secondary);
-      margin-bottom: var(--space-md);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 2.2rem;
-      color: var(--text-muted);
-    }
-
-    .item-card .item-name {
-      font-size: 0.78rem;
-      font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .item-card .item-meta {
-      font-size: 0.65rem;
-      color: var(--text-muted);
-      margin-top: var(--space-xs);
-    }
-
-    .item-card .item-qty-badge {
-      position: absolute;
-      top: 6px;
-      right: 6px;
-      background: rgba(0,0,0,0.7);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 1px 5px;
-      font-size: 0.65rem;
-      color: var(--text-muted);
-    }
-
-    /* List view */
-    .item-list { display: flex; flex-direction: column; gap: var(--space-sm); }
-    .item-row {
-      display: flex;
-      align-items: center;
-      gap: var(--space-lg);
-      background: var(--bg-secondary);
-      border: 1px solid var(--bg-secondary);
-      border-radius: var(--radius);
-      padding: var(--space-md) var(--space-lg);
-      cursor: pointer;
-      transition: background 0.12s, border-color 0.12s;
-    }
-    .item-row:hover { background: var(--bg-card); border-color: var(--bg-hover); }
-    .item-row .row-icon { font-size: 1.3rem; width: 28px; text-align: center; }
-    .item-row .row-name { font-size: 0.85rem; font-weight: 500; flex: 1; }
-    .item-row .row-category { font-size: 0.7rem; color: var(--text-muted); min-width: 80px; }
-    .item-row .row-location { font-size: 0.7rem; color: var(--text-muted); min-width: 100px; }
-    .item-row .row-qty { font-size: 0.75rem; color: var(--text-muted); min-width: 40px; text-align: right; }
-    .item-row .row-actions { display: flex; gap: var(--space-sm); }
-    .row-act-btn {
-      background: var(--bg-secondary);
-      border: 1px solid var(--bg-hover);
-      border-radius: var(--radius-sm);
-      color: var(--text-muted);
-      font-size: 0.65rem;
-      padding: var(--space-xs) var(--space-md);
-      cursor: pointer;
-      transition: all 0.12s;
-    }
-    .row-act-btn:hover { background: var(--bg-hover); color: var(--border); }
-
-    /* Inventory empty state */
-    .inv-empty-state {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 60%;
-      color: var(--text-muted);
-      gap: var(--space-md);
-    }
-    .inv-empty-state .big { font-size: 3rem; }
-    .inv-empty-state p { font-size: 0.85rem; }
-    .inv-empty-state button {
-      margin-top: var(--space-md);
-      background: var(--bg-secondary);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      color: var(--text-muted);
-      padding: var(--space-md) var(--space-xl);
-      font-size: 0.8rem;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .inv-empty-state button:hover { background: var(--bg-input); color: var(--text); }
-
-    /* ── Inventory Modal ── */
-    #item-modal-backdrop {
-      display: none;
-      position: fixed; inset: 0;
-      background: rgba(0,0,0,0.7);
-      z-index: var(--z-shade);
-      align-items: center;
-      justify-content: center;
-    }
-    #item-modal-backdrop.open { display: flex; }
-
-    #item-modal {
-      background: var(--bg-secondary);
-      border: 1px solid var(--bg-hover);
-      border-radius: var(--radius-lg);
-      width: 460px;
-      max-width: 95vw;
-      padding: var(--space-2xl);
-    }
-
-    #item-modal h2 { font-size: 1rem; margin-bottom: var(--space-xl); }
-
-    .modal-field { margin-bottom: var(--space-lg); }
-    .modal-field label { display: block; font-size: 0.72rem; color: var(--text-muted); margin-bottom: var(--space-sm); }
-    .modal-field input, .modal-field select, .modal-field textarea {
-      width: 100%;
-      background: var(--bg-secondary);
-      border: 1px solid var(--bg-hover);
-      border-radius: var(--radius-sm);
-      color: var(--text);
-      font-size: 0.82rem;
-      padding: var(--space-md) var(--space-lg);
-      outline: none;
-      font-family: inherit;
-    }
-    .modal-field input:focus, .modal-field select:focus, .modal-field textarea:focus { border-color: var(--text-muted); }
-    .modal-field textarea { resize: vertical; min-height: 60px; }
-
-    .modal-row { display: flex; gap: var(--space-lg); }
-    .modal-row .modal-field { flex: 1; }
-
-    .modal-actions { display: flex; gap: var(--space-md); justify-content: flex-end; margin-top: var(--space-xl); }
-    .modal-btn {
-      background: var(--bg-secondary);
-      border: 1px solid var(--bg-hover);
-      border-radius: var(--radius-sm);
-      color: var(--text-muted);
-      padding: var(--space-md) var(--space-xl);
-      font-size: 0.82rem;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .modal-btn:hover { background: var(--bg-hover); color: var(--text); }
-    .modal-btn.primary {
-      background: var(--pg-green-bg);
-      border-color: var(--pg-green-line);
-      color: var(--pg-green-ink);
-    }
-    .modal-btn.primary:hover { background: var(--pg-green-hover); }
-    .modal-btn.danger { background: var(--pg-red-bg); border-color: var(--pg-red-line); color: var(--danger); }
-    .modal-btn.danger:hover { background: var(--pg-red-hover); }
-
-    /* ═══════════════════════════════════════════
-       EQUIPMENT TAB STYLES
-       ═══════════════════════════════════════════ */
-
-    #equip-app {
-      display: flex;
-      flex: 1;
-      height: calc(100vh - 42px - 38px - var(--hos-wip-h, 0px) - var(--play-banner-h, 0px));
-      overflow: hidden;
-    }
-
-    /* ── Sidebar: categories ── */
-    #equip-sidebar {
-      width: 200px;
-      min-width: 170px;
-      background: var(--bg);
-      border-right: 1px solid var(--bg-input);
-      overflow-y: auto;
-      padding: var(--space-md) var(--space-md);
-      flex-shrink: 0;
-      display: flex;
-      flex-direction: column;
-    }
-    .equip-group-label {
-      font-size: 0.68rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      padding: var(--space-md) var(--space-md) var(--space-sm);
-      margin-top: var(--space-md);
-    }
-    .equip-cat {
-      display: flex;
-      align-items: center;
-      gap: var(--space-md);
-      padding: var(--space-md) var(--space-lg);
-      cursor: pointer;
-      border-radius: var(--radius);
-      font-size: 0.86rem;
-      color: var(--text-muted);
-      transition: background 0.1s, color 0.1s;
-      border: 1px solid transparent;
-      margin-bottom: var(--space-xs);
-    }
-    .equip-cat:hover { background: var(--bg-secondary); color: var(--pg-bright-ink); }
-    .equip-cat.active { background: var(--bg-secondary); color: var(--text); border-color: var(--success); }
-    .equip-cat .eq-count {
-      margin-left: auto;
-      font-size: 0.7rem;
-      background: var(--bg-secondary);
-      color: var(--text-muted);
-      padding: 1px 5px;
-      border-radius: var(--radius);
-    }
-
-    /* ── Equipment main content ── */
-    #equip-main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    #equip-header {
-      display: flex;
-      align-items: center;
-      gap: var(--space-lg);
-      padding: var(--space-lg) var(--space-xl);
-      border-bottom: 1px solid var(--bg-secondary);
-      background: var(--bg);
-      flex-shrink: 0;
-    }
-    #equip-header h1 { font-size: 1rem; font-weight: 700; color: var(--text); flex: 1; }
-    #equip-search {
-      background: var(--bg-secondary);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--text);
-      padding: 0.28rem var(--space-lg);
-      font-size: 0.84rem;
-      width: 170px;
-      outline: none;
-    }
-    #equip-search:focus { border-color: var(--success); }
-    #add-equip-btn {
-      background: #1a4a2a;
-      border: 1px solid var(--success);
-      color: var(--success);
-      padding: 0.28rem var(--space-lg);
-      border-radius: var(--radius);
-      cursor: pointer;
-      font-size: 0.84rem;
-      font-weight: 600;
-      transition: background 0.12s;
-    }
-    #add-equip-btn:hover { background: #1f5a32; }
-
-    #equip-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: var(--space-lg);
-    }
-
-    /* Loadout grid (for worn/equipped) */
-    .loadout-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-      gap: var(--space-lg);
-    }
-    .loadout-slot {
-      background: var(--pg-slot-bg);
-      border: 1px solid var(--bg-input);
-      border-radius: var(--radius);
-      padding: var(--space-lg);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: var(--space-md);
-      min-height: 90px;
-      cursor: pointer;
-      transition: border-color 0.12s;
-      position: relative;
-    }
-    .loadout-slot:hover { border-color: var(--border); }
-    .loadout-slot .slot-icon { font-size: 1.6rem; }
-    .loadout-slot .slot-label {
-      font-size: 0.7rem;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
-    .loadout-slot .slot-item {
-      font-size: 0.8rem;
-      color: var(--pg-soft-ink);
-      font-weight: 600;
-      text-align: center;
-    }
-    .loadout-slot.empty { border-style: dashed; }
-    .loadout-slot.empty .slot-item { color: var(--text-muted); font-weight: 400; font-style: italic; }
-
-    /* Equipment list view */
-    .equip-item-list { display: flex; flex-direction: column; gap: var(--space-md); }
-    .equip-item {
-      background: var(--bg-secondary);
-      border: 1px solid var(--bg-input);
-      border-radius: var(--radius);
-      padding: var(--space-lg) 0.85rem;
-      display: flex;
-      align-items: center;
-      gap: var(--space-lg);
-      cursor: pointer;
-      transition: border-color 0.12s, background 0.12s;
-    }
-    .equip-item:hover { border-color: var(--border); background: var(--bg-card); }
-    .equip-item .item-icon { font-size: 1.3rem; width: 28px; text-align: center; flex-shrink: 0; }
-    .equip-item .item-body { flex: 1; min-width: 0; }
-    .equip-item .item-name { font-size: 0.88rem; font-weight: 600; color: var(--pg-bright-ink); }
-    .equip-item .item-sub  { font-size: 0.76rem; color: var(--text-muted); margin-top: 2px; }
-    .equip-item .item-cond {
-      font-size: 0.72rem;
-      font-weight: 600;
-      padding: 2px 6px;
-      border-radius: var(--radius-sm);
-      flex-shrink: 0;
-    }
-    .cond-excellent { color: var(--pg-cond-excellent); background: rgba(68,204,136,0.1); border: 1px solid rgba(68,204,136,0.25); }
-    .cond-good      { color: var(--pg-cond-good); background: rgba(68,204,255,0.1); border: 1px solid rgba(68,204,255,0.25); }
-    .cond-fair      { color: var(--pg-cond-fair); background: rgba(255,170,68,0.1); border: 1px solid rgba(255,170,68,0.25); }
-    .cond-poor      { color: var(--pg-cond-poor); background: rgba(255,102,68,0.1); border: 1px solid rgba(255,102,68,0.25); }
-    .equip-item-delete {
-      background: none; border: none; color: var(--border); cursor: pointer;
-      font-size: 0.85rem; padding: var(--space-xs); border-radius: var(--radius-sm);
-      transition: color 0.12s;
-    }
-    .equip-item-delete:hover { color: var(--danger); }
-
-    /* Equipment empty state */
-    .equip-empty-state {
-      display: flex; flex-direction: column; align-items: center;
-      justify-content: center; padding: 3rem; gap: var(--space-lg);
-      color: var(--text-muted); text-align: center;
-    }
-    .equip-empty-state .ei { font-size: 2.5rem; }
-
-    /* Section header */
-    .list-section-header {
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      padding: var(--space-md) 0 var(--space-sm);
-      margin-bottom: var(--space-sm);
-    }
-
-    /* ── Equipment Modal ── */
-    .equip-modal-backdrop {
-      display: none; position: fixed; inset: 0;
-      background: rgba(0,0,0,0.72); z-index: var(--z-shade);
-      align-items: center; justify-content: center;
-    }
-    .equip-modal-backdrop.open { display: flex; }
-    .equip-modal {
-      background: var(--bg-secondary); border: 1px solid var(--bg-hover);
-      border-radius: var(--radius-lg); padding: 1.4rem;
-      width: min(440px, 95vw); display: flex; flex-direction: column; gap: 0.85rem;
-    }
-    .equip-modal h2 { font-size: 1.05rem; color: var(--text); }
-    .equip-modal label { font-size: 0.79rem; color: var(--text-muted); display: block; margin-bottom: var(--space-xs); }
-    .equip-modal input, .equip-modal select, .equip-modal textarea {
-      width: 100%; background: var(--bg-secondary); border: 1px solid var(--border);
-      border-radius: var(--radius); color: var(--pg-soft-ink); padding: var(--space-md) var(--space-lg);
-      font-size: 0.86rem; font-family: inherit; outline: none;
-    }
-    .equip-modal input:focus, .equip-modal select:focus, .equip-modal textarea:focus { border-color: var(--success); }
-    .equip-modal textarea { resize: vertical; min-height: 60px; }
-    .equip-modal-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-lg); }
-    .equip-modal-actions { display: flex; gap: var(--space-md); justify-content: flex-end; padding-top: var(--space-sm); }
-    .equip-btn-cancel { background: transparent; border: 1px solid var(--border); color: var(--text-muted); padding: 0.38rem var(--space-xl); border-radius: var(--radius); cursor: pointer; font-size: 0.86rem; }
-    .equip-btn-save   { background: #1a4a2a; border: 1px solid var(--success); color: var(--success); padding: 0.38rem 1.var(--space-xl); border-radius: var(--radius); cursor: pointer; font-size: 0.86rem; font-weight: 600; }
-    .equip-btn-cancel:hover { border-color: var(--text-muted); color: var(--border); }
-    .equip-btn-save:hover   { background: #1f5a32; }
-
-    /* ── Shared ── */
-    ::-webkit-scrollbar { width: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: var(--bg-hover); border-radius: var(--radius-sm); }
-
-    @media (max-width: 600px) {
-      #inv-sidebar { width: 160px; min-width: 130px; }
-      .item-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
-    }
+    .recipe-meta{display:flex;flex-wrap:wrap;gap:var(--space-sm);font-size:var(--text-xs);color:var(--text-muted);border-top:1px solid var(--border);padding-top:var(--space-xs)}
+    .craft-empty{text-align:center;padding:var(--space-xl);color:var(--text-muted)}
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -713,311 +158,47 @@
 <script src="/shared/shell.js" data-active="play"></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/settings.js"></script>
-<script src="/shared/hold-confirm.js?v=1"></script>
 <script src="/shared/eli5.js"></script>
 <div class="eli5-block">
-  <div class="eli5-simple">Your own list of what you own, saved on this device, sorted by where it is: on you, in your bag, or at home.</div>
-  <div class="eli5-expert">Dual-tab inventory system. Inventory tracks items by location (player carried, worn, home storage, fleet). Equipment manages loadout slots mapped to body positions. All data persists in localStorage with category filtering and search.</div>
+  <div class="eli5-simple" data-i18n="play.eli5_simple">An example of the game's Play page, filled in from the game's own files. The game itself runs in the desktop app.</div>
+  <div class="eli5-expert" data-i18n="play.eli5_expert">A read-only mirror of the desktop's Play page: the same columns and sections, filled from data/play_example.json, which scripts/gen-play-example.js writes from the default start, its home's storage and machines, the asteroid belt, the opening quest and the fleet's ledger. Nothing is saved.</div>
 </div>
 
-<!-- ── The banner: the game itself runs in the desktop app (pages/play.rs is its Play page) ── -->
-<div id="play-banner">
-  <h1 data-i18n="nav.play">Play</h1>
-  <p data-i18n="play.web_lead">The game runs in the HumanityOS desktop app: the world, your characters, your home and your quests. Here on the website: your own list of what you carry and keep, what you wear, and the recipe book.</p>
-  <a class="play-get" href="/download" data-i18n="play.web_download" data-i18n-tip="play.web_download_hint" data-tip-desc="Opens the download page for the free desktop app, where the game runs.">Get the desktop app</a>
-</div>
-
-<!-- ── Top-level tab bar ── -->
-<div id="gear-tabs">
-  <button type="button" class="gear-tab active" data-tab="inventory" data-on-click="switchGearTab('inventory')" data-i18n="inventory.tab_items" data-i18n-tip="inventory.tab_items_hint" data-tip-desc="Shows what you carry and what is stored at your home, place by place.">Inventory</button>
-  <button type="button" class="gear-tab" data-tab="equipment" data-on-click="switchGearTab('equipment')" data-i18n="inventory.equipment" data-i18n-tip="inventory.tab_equipment_hint" data-tip-desc="Shows what you are wearing and holding, one slot for each part of the body.">Equipment</button>
-  <button type="button" class="gear-tab" data-tab="crafting" data-on-click="switchGearTab('crafting')" data-i18n="crafting.title" data-i18n-tip="inventory.tab_crafting_hint" data-tip-desc="Opens the recipe book: what you can make, what each recipe needs, and a button to make it.">Crafting</button>
-</div>
-
-<!-- The three parts: tabs on a narrow window; side by side on a wide one (his TV), as the
-     desktop's Play page stands in columns (the @media rule above). -->
-<div id="play-columns">
-<!-- ═══════════════════════════════════════════
-     INVENTORY TAB
-     ═══════════════════════════════════════════ -->
-<div id="inventory-content">
-<p class="page-hint">Everything you own, in one place. Add items, sort them into categories, and always know what you have and where it is.</p>
-<div id="inv-app">
-  <!-- Sidebar -->
-  <nav id="inv-sidebar">
-    <!-- PLAYER -->
-    <div class="inv-section" id="sec-player" style="--section-color:var(--nav-red)">
-      <div class="inv-section-header" data-on-click="toggleSection('player')">
-        <div class="dot" style="background:var(--nav-red)"></div>
-        <span class="label" style="color:var(--nav-red)"><span data-icon="dot-red" data-size="12"></span> Player</span>
-        <span class="chevron">▾</span>
-      </div>
-      <div class="inv-section-items">
-        <div class="inv-cat active" data-filter="player:worn" data-on-click="setFilter('player:worn', this)">
-          <span class="cat-icon">🧥</span> Worn / Equipped
-          <span class="cat-count" id="cnt-player:worn">0</span>
-        </div>
-        <div class="inv-cat" data-filter="player:backpack" data-on-click="setFilter('player:backpack', this)">
-          <span class="cat-icon">🎒</span> Backpack
-          <span class="cat-count" id="cnt-player:backpack">0</span>
-        </div>
-        <div class="inv-cat" data-filter="player:hotbar" data-on-click="setFilter('player:hotbar', this)">
-          <span class="cat-icon">⚡</span> Hotbar
-          <span class="cat-count" id="cnt-player:hotbar">0</span>
-        </div>
-        <div class="inv-cat" data-filter="player:vehicle" data-on-click="setFilter('player:vehicle', this)">
-          <span class="cat-icon">🚗</span> Vehicles
-          <span class="cat-count" id="cnt-player:vehicle">0</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- HOME -->
-    <div class="inv-section" id="sec-home" style="--section-color:var(--nav-green)">
-      <div class="inv-section-header" data-on-click="toggleSection('home')">
-        <div class="dot" style="background:var(--nav-green)"></div>
-        <span class="label" style="color:var(--nav-green)"><span data-icon="dot-green" data-size="12"></span> Home</span>
-        <span class="chevron">▾</span>
-      </div>
-      <div class="inv-section-items">
-        <div class="inv-cat" data-filter="home:rooms" data-on-click="setFilter('home:rooms', this)">
-          <span class="cat-icon" data-icon="home" data-size="16"></span> Rooms / Areas
-          <span class="cat-count" id="cnt-home:rooms">0</span>
-        </div>
-        <div class="inv-cat" data-filter="home:storage" data-on-click="setFilter('home:storage', this)">
-          <span class="cat-icon" data-icon="box" data-size="16"></span> Storage
-          <span class="cat-count" id="cnt-home:storage">0</span>
-        </div>
-        <div class="inv-cat" data-filter="home:workshop" data-on-click="setFilter('home:workshop', this)">
-          <span class="cat-icon">🔧</span> Workshop
-          <span class="cat-count" id="cnt-home:workshop">0</span>
-        </div>
-        <div class="inv-cat" data-filter="home:vehicle" data-on-click="setFilter('home:vehicle', this)">
-          <span class="cat-icon">🚙</span> Vehicles
-          <span class="cat-count" id="cnt-home:vehicle">0</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- FLEET -->
-    <div class="inv-section" id="sec-fleet" style="--section-color:var(--nav-blue)">
-      <div class="inv-section-header" data-on-click="toggleSection('fleet')">
-        <div class="dot" style="background:var(--nav-blue)"></div>
-        <span class="label" style="color:var(--nav-blue)"><span data-icon="dot-blue" data-size="12"></span> Fleet</span>
-        <span class="chevron">▾</span>
-      </div>
-      <div class="inv-section-items">
-        <div class="inv-cat" data-filter="fleet:all" data-on-click="setFilter('fleet:all', this)">
-          <span class="cat-icon">📋</span> All Items
-          <span class="cat-count" id="cnt-fleet:all">0</span>
-        </div>
-        <div class="inv-cat" data-filter="fleet:blueprints" data-on-click="setFilter('fleet:blueprints', this)">
-          <span class="cat-icon" data-icon="blueprint" data-size="16"></span> Blueprints
-          <span class="cat-count" id="cnt-fleet:blueprints">0</span>
-        </div>
-        <div class="inv-cat" data-filter="fleet:resources" data-on-click="setFilter('fleet:resources', this)">
-          <span class="cat-icon">⛏️</span> Resources
-          <span class="cat-count" id="cnt-fleet:resources">0</span>
-        </div>
-      </div>
-    </div>
-  </nav>
-
-  <!-- Main -->
-  <div id="inv-main">
-    <div id="inv-topbar">
-      <h1 id="topbar-title">Worn / Equipped</h1>
-      <input id="inv-search" type="search" placeholder="Search items…" data-on-input="renderItems()">
-      <div id="inv-view-toggle">
-        <button class="view-btn active" id="vbtn-grid" data-on-click="setView('grid')">⊞</button>
-        <button class="view-btn" id="vbtn-list" data-on-click="setView('list')"><span data-icon="menu" data-size="16"></span></button>
-      </div>
-      <button id="add-item-btn" data-on-click="openAddModal()">+ Add Item</button>
-    </div>
-    <div id="inv-content"></div>
+<main id="play-page">
+  <div class="play-title">
+    <h1 data-i18n="nav.play">Play</h1>
+    <span class="play-badge" data-i18n="play.example_badge">Example</span>
+    <button type="button" class="play-btn" id="play-collapse" data-i18n="play.collapse_all" data-i18n-tip="play.collapse_all_hint" data-tip-desc="Folds every section and every container on this page shut.">Collapse all</button>
+    <button type="button" class="play-btn" id="play-expand" data-i18n="play.expand_all" data-i18n-tip="play.expand_all_hint" data-tip-desc="Opens every section and every container on this page.">Expand all</button>
   </div>
-</div>
-</div>
 
-<!-- ═══════════════════════════════════════════
-     EQUIPMENT TAB
-     ═══════════════════════════════════════════ -->
-<!-- ═══════════════════════════════════════════
-     CRAFTING TAB: the game's recipe book (crafting-app.js)
-     ═══════════════════════════════════════════ -->
-<div id="crafting-content" style="display:none">
-    <div class="craft-hero">
-      <h1 data-i18n="crafting.title">Crafting</h1>
-      <p data-i18n="crafting.intro">Every recipe in HumanityOS: what it takes, what it makes, and where to make it. Search and browse the full reference below.</p>
+  <!-- The banner, as the desktop's: where its Enter the world button stands, the download. -->
+  <section id="play-banner" class="play-tint tint-magenta">
+    <div class="play-tint-title" data-i18n="play.example_title">An example of Play</div>
+    <p id="play-lead"></p>
+    <div class="play-banner-row">
+      <a class="play-get" href="/download" data-i18n="play.web_download" data-i18n-tip="play.web_download_hint" data-tip-desc="Opens the download page for the free desktop app, where the game runs.">Get the desktop app</a>
+      <span class="play-stuff"><span data-i18n="play.example_stuff_lead">Listing the things you really own, where they are kept and when they need care, is the Stuff page's job.</span> <a href="/stuff" data-i18n="play.example_stuff_link" data-i18n-tip="play.example_stuff_link_hint" data-tip-desc="Opens Stuff, the page for the things you own in real life: where each one is kept and when it needs care.">Open Stuff</a></span>
     </div>
-    <p class="craft-note"><span data-i18n="crafting.note_lead">These recipes are here for looking up. To actually make them, open the</span> <a href="/download" data-i18n="crafting.note_link" data-i18n-tip="crafting.download_hint" data-tip-desc="Opens the page where you can get the desktop app, which is where recipes are made.">desktop app</a>.</p>
+  </section>
 
-    <div class="craft-controls">
-      <input id="recipe-search" class="craft-search" type="search" data-i18n-placeholder="crafting.search_placeholder" placeholder="Search recipes, ingredients, or stations..." data-i18n-aria-label="crafting.search_label" aria-label="Search recipes" data-i18n-tip="crafting.search_hint" data-tip-desc="Type part of a name, an ingredient or a station to show only the recipes that match.">
-      <div id="cat-filters" class="cat-filters" role="group" data-i18n-aria-label="crafting.filter_label" aria-label="Filter recipes by category"></div>
-    </div>
-    <div id="recipe-count" class="craft-count" aria-live="polite"></div>
-    <p class="craft-reminder" data-i18n="crafting.reminder">Reference only. Make these in the desktop app.</p>
-    <div id="recipe-grid" class="recipe-grid"></div>
-    <div id="recipe-empty" class="craft-empty" hidden data-i18n="crafting.no_search_match">No recipes match your search.</div>
-</div>
+  <nav id="play-panes" hidden></nav>
+  <div id="play-columns" aria-live="polite"></div>
+</main>
 
-<div id="equipment-content" style="display:none">
-<p class="page-hint">Your equipment and loadout. Keep track of the tools, gear, and items you use every day. Organize them into sets so you're always ready.</p>
-<div id="equip-app">
-
-  <!-- Sidebar -->
-  <nav id="equip-sidebar">
-    <div class="equip-group-label">Worn / Active</div>
-    <div class="equip-cat active" data-cat="loadout" data-on-click="equip_setCategory('loadout')">🧍 Loadout <span class="eq-count" id="cnt-loadout">0</span></div>
-
-    <div class="equip-group-label">Carried</div>
-    <div class="equip-cat" data-cat="daily"     data-on-click="equip_setCategory('daily')">🎒 Daily Carry <span class="eq-count" id="cnt-daily">0</span></div>
-    <div class="equip-cat" data-cat="tools"   data-on-click="equip_setCategory('tools')">🔧 Tools <span class="eq-count" id="cnt-tools">0</span></div>
-    <div class="equip-cat" data-cat="tech"    data-on-click="equip_setCategory('tech')">💻 Tech / Devices <span class="eq-count" id="cnt-tech">0</span></div>
-
-    <div class="equip-group-label">Workshop</div>
-    <div class="equip-cat" data-cat="power"   data-on-click="equip_setCategory('power')">⚡ Power Tools <span class="eq-count" id="cnt-power">0</span></div>
-    <div class="equip-cat" data-cat="hand"    data-on-click="equip_setCategory('hand')">🪛 Hand Tools <span class="eq-count" id="cnt-hand">0</span></div>
-    <div class="equip-cat" data-cat="safety"  data-on-click="equip_setCategory('safety')">🦺 Safety Gear <span class="eq-count" id="cnt-safety">0</span></div>
-
-    <div class="equip-group-label">Vehicles</div>
-    <div class="equip-cat" data-cat="vehicles" data-on-click="equip_setCategory('vehicles')">🚗 Vehicles <span class="eq-count" id="cnt-vehicles">0</span></div>
-  </nav>
-
-  <!-- Main panel -->
-  <div id="equip-main">
-    <div id="equip-header">
-      <h1 id="equip-heading">Loadout</h1>
-      <input id="equip-search" type="text" placeholder="Search equipment…" data-on-input="equip_renderList()">
-      <button id="add-equip-btn" data-on-click="equip_openModal()">+ Add Item</button>
-    </div>
-    <div id="equip-list"></div>
+<!-- The recipe book (crafting-app.js), moved into the Crafting section once the columns stand. -->
+<div id="crafting-content" hidden>
+  <p class="craft-note"><span data-i18n="crafting.note_lead">These recipes are here for looking up. To actually make them, open the</span> <a href="/download" data-i18n="crafting.note_link" data-i18n-tip="crafting.download_hint" data-tip-desc="Opens the page where you can get the desktop app, which is where recipes are made.">desktop app</a>.</p>
+  <div class="craft-controls">
+    <input id="recipe-search" class="craft-search" type="search" data-i18n-placeholder="crafting.search_placeholder" placeholder="Search recipes, ingredients, or stations..." data-i18n-aria-label="crafting.search_label" aria-label="Search recipes" data-i18n-tip="crafting.search_hint" data-tip-desc="Type part of a name, an ingredient or a station to show only the recipes that match.">
+    <div id="cat-filters" class="cat-filters" role="group" data-i18n-aria-label="crafting.filter_label" aria-label="Filter recipes by category"></div>
   </div>
-</div>
-</div>
-</div><!-- /play-columns -->
-
-<!-- ── Inventory Add / Edit Modal ── -->
-<div id="item-modal-backdrop" data-on-click="closeModalOnBackdrop(event)">
-  <div id="item-modal">
-    <h2 id="inv-modal-title">Add Item</h2>
-    <div class="modal-row">
-      <div class="modal-field">
-        <label>Name *</label>
-        <input type="text" id="f-name" placeholder="Item name">
-      </div>
-      <div class="modal-field" style="max-width:80px">
-        <label>Qty</label>
-        <input type="number" id="f-qty" value="1" min="1">
-      </div>
-    </div>
-    <div class="modal-row">
-      <div class="modal-field">
-        <label>Category</label>
-        <select id="f-category">
-          <option value="player:worn">● Worn / Equipped</option>
-          <option value="player:backpack">● Backpack</option>
-          <option value="player:hotbar">● Hotbar</option>
-          <option value="player:vehicle">● Player Vehicle</option>
-          <option value="home:rooms">● Home Room/Area</option>
-          <option value="home:storage">● Home Storage</option>
-          <option value="home:workshop">● Workshop</option>
-          <option value="home:vehicle">● Home Vehicle</option>
-          <option value="fleet:all">● Fleet General</option>
-          <option value="fleet:blueprints">● Blueprint</option>
-          <option value="fleet:resources">● Resource</option>
-        </select>
-      </div>
-      <div class="modal-field">
-        <label>Emoji Icon</label>
-        <input type="text" id="f-icon" placeholder="📦" maxlength="4">
-      </div>
-    </div>
-    <div class="modal-field">
-      <label>Location / Storage</label>
-      <input type="text" id="f-location" placeholder="e.g. Kitchen shelf, Garage, Backpack">
-    </div>
-    <div class="modal-field">
-      <label>Notes</label>
-      <textarea id="f-notes" placeholder="Condition, serial number, link, etc."></textarea>
-    </div>
-    <div class="modal-actions">
-      <button class="modal-btn danger" id="modal-delete-btn" style="display:none;margin-right:auto" data-on-click="deleteItem()">Delete</button>
-      <button class="modal-btn" data-on-click="closeModal()">Cancel</button>
-      <button class="modal-btn primary" data-on-click="saveItem()">Save</button>
-    </div>
-  </div>
+  <div id="recipe-count" class="craft-count" aria-live="polite"></div>
+  <div id="recipe-grid" class="recipe-grid"></div>
+  <div id="recipe-empty" class="craft-empty" hidden data-i18n="crafting.no_search_match">No recipes match your search.</div>
 </div>
 
-<!-- ── Equipment Modal ── -->
-<div class="equip-modal-backdrop" id="equip-modal">
-  <div class="equip-modal">
-    <h2 id="equip-modal-title">Add Equipment</h2>
-    <div>
-      <label>Name *</label>
-      <input id="eq-name" type="text" placeholder="Item name">
-    </div>
-    <div class="equip-modal-row">
-      <div>
-        <label>Category</label>
-        <select id="eq-cat">
-          <option value="loadout">Loadout</option>
-          <option value="daily">Daily Carry</option>
-          <option value="tools">Tools</option>
-          <option value="tech">Tech / Devices</option>
-          <option value="power">Power Tools</option>
-          <option value="hand">Hand Tools</option>
-          <option value="safety">Safety Gear</option>
-          <option value="vehicles">Vehicles</option>
-        </select>
-      </div>
-      <div>
-        <label>Condition</label>
-        <select id="eq-cond">
-          <option value="excellent">Excellent</option>
-          <option value="good" selected>Good</option>
-          <option value="fair">Fair</option>
-          <option value="poor">Poor / Needs Repair</option>
-        </select>
-      </div>
-    </div>
-    <div class="equip-modal-row">
-      <div>
-        <label>Icon / Emoji</label>
-        <input id="eq-icon" type="text" placeholder="e.g. 🔧" maxlength="4">
-      </div>
-      <div>
-        <label>Slot (for Loadout)</label>
-        <select id="eq-slot">
-          <option value="">- none -</option>
-          <option value="head">Head</option>
-          <option value="neck">Neck</option>
-          <option value="chest">Chest</option>
-          <option value="back">Back</option>
-          <option value="hands">Hands</option>
-          <option value="waist">Waist</option>
-          <option value="legs">Legs</option>
-          <option value="feet">Feet</option>
-          <option value="ring-l">Ring (L)</option>
-          <option value="ring-r">Ring (R)</option>
-          <option value="main-hand">Main Hand</option>
-          <option value="off-hand">Off Hand</option>
-        </select>
-      </div>
-    </div>
-    <div>
-      <label>Notes</label>
-      <textarea id="eq-notes" placeholder="Brand, model, serial, purchase info…"></textarea>
-    </div>
-    <div class="equip-modal-actions">
-      <button class="equip-btn-cancel" data-on-click="equip_closeModal()">Cancel</button>
-      <button class="equip-btn-save" data-on-click="equip_saveItem()">Save</button>
-    </div>
-  </div>
-</div>
-
-<script src="/pages/play-app.js?v=2026121901"></script>
+<script src="/pages/play-app.js?v=2026121902"></script>
 <script src="/pages/crafting-app.js"></script>
 </body>
 </html>

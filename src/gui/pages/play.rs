@@ -33,8 +33,12 @@
 //! read once (the first time Play draws, and again after the character picker has opened, which
 //! reads it itself), never every frame.
 //!
-//! THE WEBSITE: no game runs in a browser. The website's Play page (web/pages/play.html) says so
-//! with the download, and holds the website's own items, equipment and recipe book.
+//! THE WEBSITE: no game runs in a browser. The website's Play page (web/pages/play.html,
+//! play-app.js) is an example of this one, read only (2026-12-19): the same columns from play.ron and
+//! the same sections, filled with what a new character of the default start sees, from
+//! data/play_example.json (scripts/gen-play-example.js writes it from the game's data), and its
+//! columns stand side by side the way `across` stands these. Its banner's button is the download.
+//! docs/design/top-menu-and-game-pages.md section 9.
 
 use egui::{Frame, RichText};
 use humanity_core::i18n::{t, t_dyn, tf};

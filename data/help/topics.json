@@ -308,7 +308,7 @@
         "Play is the game, all on one page. Across the top: the world you will go into and who goes in, the characters saved on this computer (pick one for <strong>Enter the world</strong>), <strong>Choose who and where</strong> for the full character picker, and <strong>Enter the world</strong>. Pressing Play in the menu only opens this page: it never starts the game by itself.",
         "Below, in columns: <strong>You</strong> (how you are, what you wear and what you carry, and how much it weighs), <strong>Your home</strong> (how it stands and what needs you, then its storage, the garden, mining and vehicles), <strong>Quests and the fleet</strong> (your quests step by step, then what the fleet has and what you used of it and gave it) and <strong>Crafting</strong>. Pick an item to see its details and what you can do with it.",
         "Arrange moves a section to another column or hides it; the same choice is written in data/gui/play.ron, which Notepad can change. Collapse all, Expand all and Start collapsed open and close every section at once. A narrower window shows as many columns as fit, the rest under the first ones; a phone held upright shows one at a time, with a button per column.",
-        "This is the game. The things you own in real life go on the Stuff page. The 3D world is in the desktop app only; on the website this page keeps your own list of what you carry, keep and wear, and the recipe book."
+        "This is the game. The things you own in real life go on the Stuff page. The game runs in the desktop app only; on the website this page is an example of it, a new character's Play page filled in from the game's own files, with the recipe book to look things up in."
       ]
     },
     "your-home": {

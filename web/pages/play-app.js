@@ -1,437 +1,332 @@
-// The website's Play page (web/pages/play.html, named Inventory until 2026-12-19, when the desktop's
-// Inventory, Crafting and Quests pages folded into its Play page). Moved out of the page's HTML
-// (2026-11-20) so the site's Content-Security-Policy can refuse inline script (docs/PRIORITIES.md
-// item 6b). It runs at the same place in the page as before.
-// ═════════════════════════════════════════════
-// TAB SWITCHING
-// ═════════════════════════════════════════════
-let activeGearTab = 'inventory';
+// THE WEBSITE'S PLAY PAGE: an example of the desktop app's Play page (2026-12-19).
+//
+// The operator, looking at this page on his TV that day: "The play page on the web looks, weird. I
+// see the four columns but, we don't really have any gear or inventory for the home. Let's fill
+// things out. Furniture, cutlery, machines, etc. We can do an example version on the web since
+// people can't really play through the web."
+//
+// No game runs in a browser, so this page shows what the desktop's Play page (src/gui/pages/play.rs)
+// shows a new character: the banner (its Enter the world button is the download here), then the
+// columns of data/gui/play.ron with their sections, filled from data/play_example.json, which
+// scripts/gen-play-example.js writes from the game's own data (the default start, its kit, its
+// home's storage and machines, the asteroid belt, the opening quest, the fleet's ledger). It saves
+// nothing: the editable lists this page kept in the browser until that day (an inventory and a
+// loadout) were retired, since a person's real things are the Stuff page's (two realities,
+// docs/design/two-realities.md).
+//
+// THE COLUMNS stand as the desktop's do (play.rs `across`): as many side by side as fit at the
+// layout's least width, each scrolling on its own, a column that has no place of its own under the
+// first ones; under two, one at a time with a button for each (widgets/one_pane.rs). /play#<section>
+// opens at that section, as the desktop's go_play_at does.
+//
+// docs/design/top-menu-and-game-pages.md section 9.
+(function () {
+  'use strict';
 
-// The banner's height (the desktop app and its download, play.html's #play-banner), so the parts
-// under it fill the rest of the window (play.html's --play-banner-h), however its words wrap.
-function sizePlayBanner() {
-  const b = document.getElementById('play-banner');
-  if (b) document.documentElement.style.setProperty('--play-banner-h', b.offsetHeight + 'px');
-}
-window.addEventListener('resize', sizePlayBanner);
-sizePlayBanner();
+  var colsEl = document.getElementById('play-columns');
+  var panesEl = document.getElementById('play-panes');
+  var PANE_KEY = 'hos_play_pane';
+  var data = null;
+  var sections = {}; // section id -> its <details>, built once and moved between columns
+  var lastAcross = -1;
 
-// The tabs: Inventory, Equipment and Crafting (the game's recipe book, crafting-app.js; its own page
-// /crafting until 2026-12-19, when the desktop's Crafting page became a column of Inventory).
-function switchGearTab(tab) {
-  activeGearTab = tab;
-  document.querySelectorAll('.gear-tab').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
-  document.getElementById('inventory-content').style.display = tab === 'inventory' ? '' : 'none';
-  document.getElementById('equipment-content').style.display = tab === 'equipment' ? '' : 'none';
-  document.getElementById('crafting-content').style.display = tab === 'crafting' ? '' : 'none';
-  localStorage.setItem('hos_gear_active_tab', tab);
-}
+  function t(key, vars) { return i18n.t(key, vars); }
 
-// ═════════════════════════════════════════════
-// INVENTORY
-// ═════════════════════════════════════════════
-const INV_STORAGE_KEY = 'hos_inventory_v1';
-let invItems = [];
-let invEditingId = null;
-
-function load() {
-  try { invItems = JSON.parse(localStorage.getItem(INV_STORAGE_KEY)) || []; } catch (e) { invItems = []; }
-}
-function save() { localStorage.setItem(INV_STORAGE_KEY, JSON.stringify(invItems)); }
-function nextId() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
-
-// ── State ──
-let currentFilter = 'player:worn';
-let currentView = 'grid';
-
-function getFilteredItems() {
-  const q = document.getElementById('inv-search').value.toLowerCase().trim();
-  let result;
-  if (currentFilter === 'fleet:all') {
-    result = invItems.filter(i => i.category.startsWith('fleet:'));
-  } else {
-    result = invItems.filter(i => i.category === currentFilter);
+  /** An element with a class and, when given, its words (set as text, never as markup). */
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
   }
-  if (q) result = result.filter(i => i.name.toLowerCase().includes(q) || (i.location||'').toLowerCase().includes(q) || (i.notes||'').toLowerCase().includes(q));
-  return result;
-}
 
-// ── Sidebar ──
-function toggleSection(id) {
-  document.getElementById('sec-' + id).classList.toggle('collapsed');
-}
+  // Kilograms to a tenth, or to a hundredth under 0.1 kg, so a spoon never reads 0.0 kg.
+  function kg(n) { return n > 0 && n < 0.1 ? n.toFixed(2) : (Math.round(n * 10) / 10).toFixed(1); }
+  function count(label, n) { return n > 1 ? t('crafting.item_count', { item: label, n: n }) : label; }
 
-function setFilter(filter, el) {
-  currentFilter = filter;
-  document.querySelectorAll('.inv-cat').forEach(c => c.classList.remove('active'));
-  el.classList.add('active');
+  /** A tinted section with a heading that opens and closes it. */
+  function section(id, titleKey, tint, fill) {
+    var d = el('details', 'play-sec play-tint tint-' + tint);
+    d.open = true;
+    d.id = 'sec-' + id;
+    var s = el('summary', null, t(titleKey));
+    i18n.hint(s, 'chat.page.section_arrow_hint');
+    d.appendChild(s);
+    var body = el('div', 'play-sec-body');
+    fill(body);
+    d.appendChild(body);
+    return d;
+  }
 
-  const labels = {
-    'player:worn':     '🧥 Worn / Equipped',
-    'player:backpack': '🎒 Backpack',
-    'player:hotbar':   '⚡ Hotbar',
-    'player:vehicle':  '🚗 Player Vehicles',
-    'home:rooms':      hosIcon('home', 16) + ' Rooms / Areas',
-    'home:storage':    hosIcon('box', 16) + ' Home Storage',
-    'home:workshop':   '🔧 Workshop',
-    'home:vehicle':    '🚙 Home Vehicles',
-    'fleet:all':       '📋 All Fleet Items',
-    'fleet:blueprints':hosIcon('blueprint', 16) + ' Blueprints',
-    'fleet:resources': '⛏️ Resources',
-  };
-  document.getElementById('topbar-title').innerHTML = labels[filter] || filter;
-  renderItems();
-}
+  function meter(parent, label, value, max, words) {
+    var m = el('div', 'play-meter');
+    var row = el('div', 'play-meter-row');
+    row.appendChild(el('span', null, label));
+    row.appendChild(el('b', null, words));
+    m.appendChild(row);
+    var bar = el('div', 'play-bar');
+    var fillEl = el('span');
+    fillEl.style.width = Math.max(0, Math.min(100, max > 0 ? (value / max) * 100 : 0)) + '%';
+    bar.appendChild(fillEl);
+    m.appendChild(bar);
+    parent.appendChild(m);
+  }
 
-function updateCounts() {
-  const cats = ['player:worn','player:backpack','player:hotbar','player:vehicle',
-                 'home:rooms','home:storage','home:workshop','home:vehicle',
-                 'fleet:all','fleet:blueprints','fleet:resources'];
-  cats.forEach(cat => {
-    const el = document.getElementById('cnt-' + cat);
-    if (!el) return;
-    if (cat === 'fleet:all') {
-      el.textContent = invItems.filter(i => i.category.startsWith('fleet:')).length || '';
-    } else {
-      const n = invItems.filter(i => i.category === cat).length;
-      el.textContent = n || '';
+  function tile(parent, name, meta, cls) {
+    var tl = el('div', 'play-tile' + (cls ? ' ' + cls : ''));
+    tl.appendChild(el('div', 'play-tile-name', name));
+    if (meta) tl.appendChild(el('div', 'play-tile-meta', meta));
+    parent.appendChild(tl);
+    return tl;
+  }
+
+  function itemMeta(it) {
+    return it.kg != null ? t('play.example_qty_kg', { n: it.qty, kg: kg(it.kg) }) : t('play.example_qty', { n: it.qty });
+  }
+
+  function chips(parent, list) {
+    var c = el('div', 'play-chips');
+    list.forEach(function (words) { c.appendChild(el('span', 'play-chip', words)); });
+    parent.appendChild(c);
+  }
+
+  /** One place of the storage tree (or a vehicle): a card with its items and its own places. */
+  function placeCard(p) {
+    var d = el('details', 'play-place');
+    d.open = true;
+    var s = el('summary', null, p.label);
+    i18n.hint(s, 'chat.page.section_arrow_hint');
+    var n = (p.items || []).length + (p.children || []).length;
+    if (p.location) s.appendChild(el('span', 'play-count', p.location));
+    if (n) s.appendChild(el('span', 'play-count', t('play.example_place_count', { n: n })));
+    d.appendChild(s);
+    if (p.items && p.items.length) {
+      var tiles = el('div', 'play-tiles');
+      p.items.forEach(function (it) { tile(tiles, it.name, itemMeta(it)); });
+      d.appendChild(tiles);
     }
-  });
-}
-
-// ── Render ──
-function setView(v) {
-  currentView = v;
-  document.getElementById('vbtn-grid').classList.toggle('active', v === 'grid');
-  document.getElementById('vbtn-list').classList.toggle('active', v === 'list');
-  renderItems();
-}
-
-function renderItems() {
-  const content = document.getElementById('inv-content');
-  const filtered = getFilteredItems();
-
-  if (filtered.length === 0) {
-    content.innerHTML = `<div class="inv-empty-state">
-      <div class="big">📭</div>
-      <p>Nothing here yet. This is your own inventory, saved on this device.</p>
-      <button ${hosOn.attr('click', `openAddModal()`)}>+ Add your first item</button>
-    </div>`;
-    return;
+    (p.children || []).forEach(function (c) { d.appendChild(placeCard(c)); });
+    return d;
   }
 
-  if (currentView === 'grid') {
-    content.innerHTML = `<div class="item-grid">${filtered.map(buildItemCard).join('')}</div>`;
-  } else {
-    content.innerHTML = `<div class="item-list">${filtered.map(buildItemRow).join('')}</div>`;
-  }
-}
-
-function buildItemCard(item) {
-  const icon = item.icon || hosIcon('box', 24);
-  return `<div role="button" tabindex="0" class="item-card" ${hosOn.attr('click', `openEditModal(${hosArg(item.id)})`)}>
-    <div class="item-img">${icon}</div>
-    <div class="item-name">${esc(item.name)}</div>
-    <div class="item-meta">${esc(item.location || '')}</div>
-    ${item.qty > 1 ? `<div class="item-qty-badge">×${item.qty}</div>` : ''}
-  </div>`;
-}
-
-function buildItemRow(item) {
-  const icon = item.icon || hosIcon('box', 16);
-  return `<div role="button" tabindex="0" class="item-row" ${hosOn.attr('click', `openEditModal(${hosArg(item.id)})`)}>
-    <span class="row-icon">${icon}</span>
-    <span class="row-name">${esc(item.name)}</span>
-    <span class="row-location">${esc(item.location || '-')}</span>
-    <span class="row-qty">×${item.qty}</span>
-    <div class="row-actions">
-      <button class="row-act-btn" ${hosOn.attr('click', `event.stopPropagation();openEditModal(${hosArg(item.id)})`)}>Edit</button>
-    </div>
-  </div>`;
-}
-
-function esc(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-
-// ── Modal ──
-function openAddModal() {
-  invEditingId = null;
-  document.getElementById('inv-modal-title').textContent = 'Add Item';
-  document.getElementById('f-name').value = '';
-  document.getElementById('f-qty').value = '1';
-  document.getElementById('f-category').value = currentFilter.startsWith('fleet:all') ? 'fleet:all' : currentFilter;
-  document.getElementById('f-icon').value = '';
-  document.getElementById('f-location').value = '';
-  document.getElementById('f-notes').value = '';
-  document.getElementById('modal-delete-btn').style.display = 'none';
-  document.getElementById('item-modal-backdrop').classList.add('open');
-  document.getElementById('f-name').focus();
-}
-
-function openEditModal(id) {
-  const item = invItems.find(i => i.id === id);
-  if (!item) return;
-  invEditingId = id;
-  document.getElementById('inv-modal-title').textContent = 'Edit Item';
-  document.getElementById('f-name').value = item.name;
-  document.getElementById('f-qty').value = item.qty;
-  document.getElementById('f-category').value = item.category;
-  document.getElementById('f-icon').value = item.icon || '';
-  document.getElementById('f-location').value = item.location || '';
-  document.getElementById('f-notes').value = item.notes || '';
-  document.getElementById('modal-delete-btn').style.display = '';
-  document.getElementById('item-modal-backdrop').classList.add('open');
-  document.getElementById('f-name').focus();
-}
-
-function closeModal() {
-  document.getElementById('item-modal-backdrop').classList.remove('open');
-  invEditingId = null;
-}
-
-function closeModalOnBackdrop(e) {
-  if (e.target === document.getElementById('item-modal-backdrop')) closeModal();
-}
-
-function saveItem() {
-  const name = document.getElementById('f-name').value.trim();
-  if (!name) { document.getElementById('f-name').focus(); return; }
-  const data = {
-    name,
-    qty: Math.max(1, parseInt(document.getElementById('f-qty').value) || 1),
-    category: document.getElementById('f-category').value,
-    icon: document.getElementById('f-icon').value.trim() || hosIcon('box', 20),
-    location: document.getElementById('f-location').value.trim(),
-    notes: document.getElementById('f-notes').value.trim(),
+  // Each section the layout names, as the desktop draws it (play.rs `section`, inventory.rs).
+  var DRAW = {
+    status: ['inventory.status', 'red', function (b) {
+      var c = data.carry, v = data.vitals;
+      meter(b, t('inventory.weight'), c.kg, c.kg_max, t('play.example_kg_of', { n: kg(c.kg), max: kg(c.kg_max) }));
+      meter(b, t('inventory.volume'), c.l, c.l_max, t('play.example_l_of', { n: kg(c.l), max: c.l_max }));
+      ['health', 'satiation', 'hydration', 'energy', 'oxygen'].forEach(function (k) {
+        meter(b, t('inventory.' + k), v[k].value, v[k].max, t('play.example_need_of', { n: v[k].value, max: v[k].max }));
+      });
+    }],
+    equipment: ['inventory.equipment', 'yellow', function (b) {
+      b.appendChild(el('p', 'play-note', t('play.example_equipment_note')));
+      var tiles = el('div', 'play-tiles');
+      data.slots.forEach(function (s) {
+        i18n.hint(tile(tiles, s.label, t('inventory.slot_empty'), 'empty'), 'inventory.slot_empty_hint');
+      });
+      b.appendChild(tiles);
+    }],
+    pack: ['inventory.backpack', 'green', function (b) {
+      var tiles = el('div', 'play-tiles');
+      data.pack.forEach(function (it) { tile(tiles, it.name, itemMeta(it)); });
+      b.appendChild(tiles);
+    }],
+    home: ['play.sec_home', 'green', function (b) {
+      var st = data.start;
+      b.appendChild(el('p', 'play-start-name', st.name));
+      b.appendChild(el('p', 'play-note', st.sentence));
+      b.appendChild(el('p', 'play-note', t('play.example_household', { household: st.household })));
+      b.appendChild(el('div', 'play-sub', t('play.example_home_has')));
+      var zone = null;
+      data.home.forEach(function (r) {
+        if (r.zone !== zone) {
+          zone = r.zone;
+          b.appendChild(el('div', 'play-sub', t(zone === 'home' ? 'play.example_zone_house' : 'play.example_zone_below')));
+        }
+        var room = el('div', 'play-room');
+        room.appendChild(el('div', 'play-room-name', r.room));
+        chips(room, r.things.map(function (x) { return count(x.label, x.count); }));
+        b.appendChild(room);
+      });
+      b.appendChild(el('p', 'play-note', t('play.example_home_more')));
+    }],
+    storage: ['inventory.storage', 'green', function (b) {
+      b.appendChild(placeCard(data.storage));
+    }],
+    garden: ['inventory.garden', 'cyan', function (b) {
+      data.garden.forEach(function (g) {
+        var room = el('div', 'play-room');
+        room.appendChild(el('div', 'play-room-name', g.room));
+        chips(room, [count(g.label, g.count)]);
+        b.appendChild(room);
+      });
+    }],
+    mining: ['inventory.mining', 'magenta', function (b) {
+      data.asteroids.forEach(function (a) {
+        var room = el('div', 'play-room');
+        room.appendChild(el('div', 'play-room-name', a.name));
+        chips(room, a.ores.map(function (o) { return count(o.name, o.qty); }));
+        b.appendChild(room);
+      });
+    }],
+    vehicles: ['inventory.vehicles', 'red', function (b) {
+      data.vehicles.forEach(function (v) { b.appendChild(placeCard(v)); });
+    }],
+    quests: ['quests.title', 'green', function (b) {
+      var q = data.quest;
+      b.appendChild(el('p', 'play-note', t('quests.subtitle')));
+      if (!q) return;
+      b.appendChild(el('div', 'play-sub', t('quests.active')));
+      var card = el('div', 'play-quest');
+      var top = el('div', 'play-quest-top');
+      top.appendChild(el('span', 'play-quest-name', q.name));
+      top.appendChild(el('span', 'play-quest-step', t('quests.step_count', { n: 1, total: q.steps.length })));
+      card.appendChild(top);
+      card.appendChild(el('p', 'play-note', q.description));
+      var pips = el('div', 'play-pips');
+      q.steps.forEach(function (_, i) { pips.appendChild(el('span', i === 0 ? 'now' : null)); });
+      card.appendChild(pips);
+      var words = function (s) { return s.split('{front_door_opens_on}').join(t('play.example_front_door')); };
+      var now = el('div', 'play-now');
+      now.appendChild(el('div', 'play-now-label', t('quests.now')));
+      now.appendChild(el('div', null, words(q.steps[0])));
+      card.appendChild(now);
+      var ol = el('ol', 'play-steps');
+      q.steps.forEach(function (s) { ol.appendChild(el('li', null, words(s))); });
+      card.appendChild(ol);
+      var gets = q.rewards.map(function (r) { return t('quests.reward_item', { n: r.qty, item: r.name }); })
+        .concat(q.xp.map(function (x) { return t('quests.reward_xp', { n: x.amount, skill: x.skill }); }));
+      if (gets.length) card.appendChild(el('p', 'play-note', t('quests.reward_line', { list: gets.join(', ') })));
+      b.appendChild(card);
+    }],
+    fleet: ['inventory.fleet', 'blue', function (b) {
+      b.appendChild(el('p', 'play-note', t('play.example_fleet')));
+      var table = el('table', 'play-fleet');
+      var head = el('tr');
+      ['inventory.stock_what', 'inventory.stock_fleet_has', 'inventory.stock_yours'].forEach(function (k) { head.appendChild(el('th', null, t(k))); });
+      table.appendChild(head);
+      data.fleet.forEach(function (k) {
+        var tr = el('tr');
+        tr.appendChild(el('td', null, k.label));
+        tr.appendChild(i18n.hint(el('td', 'inf', t('inventory.stock_unlimited')), 'inventory.stock_unlimited_hint'));
+        tr.appendChild(el('td', null, t('inventory.stock_none')));
+        table.appendChild(tr);
+      });
+      b.appendChild(table);
+    }],
+    crafting: ['crafting.title', 'cyan', function (b) {
+      var book = document.getElementById('crafting-content');
+      book.hidden = false;
+      b.appendChild(book);
+    }],
   };
-  if (invEditingId) {
-    const idx = invItems.findIndex(i => i.id === invEditingId);
-    if (idx >= 0) invItems[idx] = { ...invItems[idx], ...data };
-  } else {
-    invItems.push({ id: nextId(), ...data });
-  }
-  save();
-  closeModal();
-  updateCounts();
-  renderItems();
-}
 
-async function deleteItem() {
-  if (!invEditingId) return;
-  if (!await holdConfirm('Delete this item?', { seconds: 3 })) return;
-  invItems = invItems.filter(i => i.id !== invEditingId);
-  save();
-  closeModal();
-  updateCounts();
-  renderItems();
-}
-
-// ═════════════════════════════════════════════
-// EQUIPMENT (all functions namespaced with equip_)
-// ═════════════════════════════════════════════
-const EQUIP_STORAGE_KEY = 'hos_equipment_v1';
-let equip_items = [];
-let equip_activeCat = 'loadout';
-let equip_editingId = null;
-
-const EQUIP_LOADOUT_SLOTS = [
-  {id:'head',     icon:'🪖', label:'Head'},
-  {id:'neck',     icon:'📿', label:'Neck'},
-  {id:'chest',    icon:'👕', label:'Chest'},
-  {id:'back',     icon:'🎒', label:'Back'},
-  {id:'hands',    icon:'🧤', label:'Hands'},
-  {id:'waist',    icon:'🔗', label:'Waist'},
-  {id:'legs',     icon:'👖', label:'Legs'},
-  {id:'feet',     icon:'👟', label:'Feet'},
-  {id:'ring-l',   icon:'💍', label:'Ring (L)'},
-  {id:'ring-r',   icon:'💍', label:'Ring (R)'},
-  {id:'main-hand',icon:'⚔️', label:'Main Hand'},
-  {id:'off-hand', icon:'🛡️', label:'Off Hand'},
-];
-
-const EQUIP_CAT_LABELS = {
-  loadout:'Loadout', daily:'Daily Carry', tools:'Tools', tech:'Tech / Devices',
-  power:'Power Tools', hand:'Hand Tools', safety:'Safety Gear', vehicles:'Vehicles'
-};
-
-function equip_load() {
-  try { equip_items = JSON.parse(localStorage.getItem(EQUIP_STORAGE_KEY)) || []; }
-  catch(e) { equip_items = []; }
-}
-function equip_save() { localStorage.setItem(EQUIP_STORAGE_KEY, JSON.stringify(equip_items)); }
-function equip_uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
-function equip_esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
-
-function equip_setCategory(cat) {
-  equip_activeCat = cat;
-  document.querySelectorAll('.equip-cat').forEach(el => el.classList.toggle('active', el.dataset.cat === cat));
-  document.getElementById('equip-heading').textContent = EQUIP_CAT_LABELS[cat] || cat;
-  equip_renderList();
-}
-
-function equip_updateCounts() {
-  const cats = Object.keys(EQUIP_CAT_LABELS);
-  cats.forEach(c => {
-    const el = document.getElementById('cnt-' + c);
-    if (el) el.textContent = equip_items.filter(i => i.cat === c).length;
-  });
-}
-
-function equip_renderList() {
-  const search = (document.getElementById('equip-search').value || '').toLowerCase();
-  const list = document.getElementById('equip-list');
-  equip_updateCounts();
-
-  let visible = equip_items.filter(i => i.cat === equip_activeCat);
-  if (search) visible = visible.filter(i =>
-    (i.name||'').toLowerCase().includes(search) ||
-    (i.notes||'').toLowerCase().includes(search)
-  );
-
-  if (equip_activeCat === 'loadout') {
-    // Show body-slot grid
-    const slotMap = {};
-    visible.forEach(i => { if (i.slot) slotMap[i.slot] = i; });
-    list.innerHTML = '<div class="loadout-grid">' +
-      EQUIP_LOADOUT_SLOTS.map(slot => {
-        const item = slotMap[slot.id];
-        return `<div class="loadout-slot${item ? '' : ' empty'}" ${item ? `${hosOn.attr('click', `equip_openModal(${hosArg(item.id)})`)}` : `${hosOn.attr('click', `equip_openModalSlot(${hosArg(slot.id)})`)}`}>
-          <div class="slot-icon">${item ? equip_esc(item.icon || slot.icon) : slot.icon}</div>
-          <div class="slot-label">${slot.label}</div>
-          <div class="slot-item">${item ? equip_esc(item.name) : 'Empty'}</div>
-          ${item ? `<div class="item-cond cond-${item.cond}">${item.cond}</div>` : ''}
-        </div>`;
-      }).join('') +
-    '</div>' +
-    (visible.filter(i => !i.slot).length ? `
-      <div class="list-section-header" style="margin-top:var(--space-xl);">Unslotted Items</div>
-      <div class="equip-item-list">` + visible.filter(i=>!i.slot).map(i => equip_renderItem(i)).join('') + '</div>' : '');
-    return;
+  /** How many columns stand side by side (play.rs `across`): as many as fit, at most `count`. */
+  function across(room, least, n) {
+    if (least <= 0) return n;
+    return Math.min(Math.max(Math.floor(room / least), 0), n);
   }
 
-  if (!visible.length) {
-    list.innerHTML = `<div class="equip-empty-state"><div class="ei">${equip_getCatIcon(equip_activeCat)}</div>
-      <p>No ${EQUIP_CAT_LABELS[equip_activeCat]} items yet.</p>
-      <button class="equip-btn-save" ${hosOn.attr('click', `equip_openModal()`)} style="margin-top:var(--space-md);">+ Add First Item</button></div>`;
-    return;
+  function storedPane(n) {
+    var v = parseInt(localStorage.getItem(PANE_KEY) || '0', 10);
+    return v >= 0 && v < n ? v : 0;
   }
 
-  list.innerHTML = '<div class="equip-item-list">' + visible.map(i => equip_renderItem(i)).join('') + '</div>';
-}
-
-function equip_renderItem(i) {
-  const condClass = 'cond-' + (i.cond || 'good');
-  return `<div role="button" tabindex="0" class="equip-item" ${hosOn.attr('click', `equip_openModal(${hosArg(i.id)})`)}>
-    <div class="item-icon">${i.icon || hosIcon('box', 20)}</div>
-    <div class="item-body">
-      <div class="item-name">${equip_esc(i.name)}</div>
-      ${i.notes ? `<div class="item-sub">${equip_esc(i.notes.slice(0,80))}</div>` : ''}
-    </div>
-    <span class="item-cond ${condClass}">${i.cond || 'good'}</span>
-    <button class="equip-item-delete" ${hosOn.attr('click', `event.stopPropagation();equip_deleteItem(${hosArg(i.id)})`)} title="Remove">✕</button>
-  </div>`;
-}
-
-function equip_getCatIcon(cat) {
-  return {loadout:'🧍',daily:'🎒',tools:'🔧',tech:'💻',power:'⚡',hand:'🪛',safety:'🦺',vehicles:'🚗'}[cat] || hosIcon('box', 16);
-}
-
-function equip_openModal(id) {
-  equip_editingId = id || null;
-  const item = id ? equip_items.find(x => x.id === id) : null;
-  document.getElementById('equip-modal-title').textContent = item ? 'Edit Item' : 'Add Equipment';
-  document.getElementById('eq-name').value  = item ? item.name : '';
-  document.getElementById('eq-cat').value   = item ? item.cat  : equip_activeCat;
-  document.getElementById('eq-cond').value  = item ? item.cond : 'good';
-  document.getElementById('eq-icon').value  = item ? (item.icon || '') : '';
-  document.getElementById('eq-slot').value  = item ? (item.slot || '') : '';
-  document.getElementById('eq-notes').value = item ? (item.notes || '') : '';
-  document.getElementById('equip-modal').classList.add('open');
-  setTimeout(() => document.getElementById('eq-name').focus(), 50);
-}
-
-function equip_openModalSlot(slotId) {
-  equip_openModal();
-  document.getElementById('eq-slot').value = slotId;
-  document.getElementById('eq-cat').value = 'loadout';
-}
-
-function equip_closeModal() {
-  document.getElementById('equip-modal').classList.remove('open');
-  equip_editingId = null;
-}
-
-function equip_saveItem() {
-  const name = document.getElementById('eq-name').value.trim();
-  if (!name) { document.getElementById('eq-name').focus(); return; }
-  if (equip_editingId) {
-    const i = equip_items.find(x => x.id === equip_editingId);
-    if (i) {
-      i.name = name;
-      i.cat  = document.getElementById('eq-cat').value;
-      i.cond = document.getElementById('eq-cond').value;
-      i.icon = document.getElementById('eq-icon').value.trim();
-      i.slot = document.getElementById('eq-slot').value || null;
-      i.notes = document.getElementById('eq-notes').value.trim();
+  /** Put the sections in their columns for the page's width now. */
+  function arrange(force) {
+    var cols = data.layout.columns;
+    // The window's width, as the desktop measures its own (play.rs takes the panel's whole room):
+    // a 1280 window holds three columns there, so it holds three here, each a little under 420.
+    var room = document.documentElement.clientWidth || colsEl.clientWidth;
+    var n = across(room, data.layout.column_width, cols.length);
+    if (!force && n === lastAcross) return;
+    lastAcross = n;
+    // Take the sections out first so emptying the columns never drops them.
+    Object.keys(sections).forEach(function (id) { if (sections[id].parentNode) sections[id].parentNode.removeChild(sections[id]); });
+    colsEl.textContent = '';
+    panesEl.textContent = '';
+    var side = n >= 2;
+    var slots = side ? n : 1;
+    colsEl.style.setProperty('--across', String(slots));
+    colsEl.classList.toggle('side', side);
+    panesEl.hidden = side;
+    var shown = side ? cols.map(function (_, i) { return i; }) : [storedPane(cols.length)];
+    if (!side) {
+      cols.forEach(function (c, i) {
+        var btn = el('button', 'play-btn', t(c.title));
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', String(i === shown[0]));
+        i18n.hint(btn, c.hint);
+        btn.addEventListener('click', function () { localStorage.setItem(PANE_KEY, String(i)); arrange(true); });
+        panesEl.appendChild(btn);
+      });
     }
-  } else {
-    equip_items.push({
-      id: equip_uid(), name, icon: document.getElementById('eq-icon').value.trim(),
-      cat:  document.getElementById('eq-cat').value,
-      cond: document.getElementById('eq-cond').value,
-      slot: document.getElementById('eq-slot').value || null,
-      notes: document.getElementById('eq-notes').value.trim()
+    for (var s = 0; s < slots; s++) {
+      var col = el('div', 'play-col');
+      // Column s holds layout columns s, s + n, s + 2n ... (play.rs: skip(slot).step_by(across)).
+      shown.filter(function (_, k) { return k % slots === s; }).forEach(function (ci) {
+        var c = cols[ci];
+        if (side) {
+          var h = el('h2', 'play-col-title', t(c.title));
+          i18n.hint(h, c.hint);
+          col.appendChild(h);
+        }
+        c.sections.forEach(function (id) { if (sections[id]) col.appendChild(sections[id]); });
+      });
+      colsEl.appendChild(col);
+    }
+    var top = colsEl.getBoundingClientRect().top + window.scrollY;
+    colsEl.style.setProperty('--play-cols-top', Math.round(top) + 'px');
+  }
+
+  /** /play#<section>: show its column and bring it into view. */
+  function goToHash() {
+    var id = (location.hash || '').slice(1);
+    if (!id || !sections[id]) return;
+    var cols = data.layout.columns;
+    var ci = cols.findIndex(function (c) { return c.sections.indexOf(id) >= 0; });
+    if (ci >= 0 && lastAcross < 2) {
+      localStorage.setItem(PANE_KEY, String(ci));
+      arrange(true);
+    }
+    sections[id].open = true;
+    sections[id].scrollIntoView({ block: 'start' });
+  }
+
+  function lead() {
+    document.getElementById('play-lead').textContent = t('play.example_lead', { start: data.start.name });
+  }
+
+  function setAll(open) {
+    colsEl.querySelectorAll('details').forEach(function (d) { d.open = open; });
+  }
+
+  document.getElementById('play-collapse').addEventListener('click', function () { setAll(false); });
+  document.getElementById('play-expand').addEventListener('click', function () { setAll(true); });
+
+  fetch('/data/play_example.json', { cache: 'no-cache' })
+    .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+    .then(function (d) {
+      data = d;
+      lead();
+      data.layout.columns.forEach(function (c) {
+        c.sections.forEach(function (id) {
+          var spec = DRAW[id];
+          if (spec) sections[id] = section(id, spec[0], spec[1], spec[2]);
+        });
+      });
+      arrange(true);
+      goToHash();
+      var queued = false;
+      window.addEventListener('resize', function () {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(function () { queued = false; arrange(false); });
+      });
+      window.addEventListener('hashchange', goToHash);
+    })
+    .catch(function () {
+      colsEl.appendChild(el('p', 'play-note', t('play.example_failed')));
     });
-  }
-  equip_save(); equip_closeModal(); equip_renderList();
-}
-
-function equip_deleteItem(id) {
-  equip_items = equip_items.filter(x => x.id !== id);
-  equip_save(); equip_renderList();
-}
-
-document.getElementById('equip-modal').addEventListener('click', function(e) { if (e.target === this) equip_closeModal(); });
-
-// ═════════════════════════════════════════════
-// SHARED KEYBOARD SHORTCUTS
-// ═════════════════════════════════════════════
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') {
-    closeModal();
-    equip_closeModal();
-  }
-  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-    if (activeGearTab === 'inventory') saveItem();
-    else equip_saveItem();
-  }
-  if ((e.ctrlKey || e.metaKey) && e.key === 'n' &&
-      !document.getElementById('item-modal-backdrop').classList.contains('open') &&
-      !document.getElementById('equip-modal').classList.contains('open')) {
-    e.preventDefault();
-    if (activeGearTab === 'inventory') openAddModal();
-    else equip_openModal();
-  }
-});
-
-// ═════════════════════════════════════════════
-// INIT
-// ═════════════════════════════════════════════
-load();
-updateCounts();
-renderItems();
-
-equip_load();
-equip_renderList();
-
-// Restore last inventory filter
-const lastFilter = localStorage.getItem('hos_inv_filter');
-if (lastFilter) {
-  const el = document.querySelector(`[data-filter="${lastFilter}"]`);
-  if (el) setFilter(lastFilter, el);
-}
-
-// The tab a link names (/inventory#crafting opens the recipe book), else the last one used.
-const savedGearTab = location.hash === '#crafting' ? 'crafting' : localStorage.getItem('hos_gear_active_tab');
-if (savedGearTab === 'equipment' || savedGearTab === 'crafting') switchGearTab(savedGearTab);
+})();

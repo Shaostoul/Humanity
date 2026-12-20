@@ -419,8 +419,8 @@ function beginPttRebind() {
 }
 
 async function clearAllData() {
-  if (!await holdConfirm('This will permanently delete all local HumanityOS data (skills, inventory, notes and log, quests). Your chat identity is preserved.\n\nThis cannot be undone. Continue?', { seconds: 5 })) return;
-  const keys = ['hos_skills_v1','hos_inventory_v1','hos_quests_v1'];
+  if (!await holdConfirm('This will permanently delete all local HumanityOS data (skills, notes and log, quests). Your chat identity is preserved.\n\nThis cannot be undone. Continue?', { seconds: 5 })) return;
+  const keys = ['hos_skills_v1','hos_quests_v1'];
   keys.forEach(k => localStorage.removeItem(k));
   // The Notes page's notes and log, sealed in their own database since BUG-534 (/shared/notes-store.js).
   try { indexedDB.deleteDatabase('humanity_notes'); } catch (e) { /* no IndexedDB here: nothing kept */ }
@@ -436,9 +436,9 @@ function resetSettings() {
 
 async function exportData() {
   const keys = [
-    'hos_skills_v1','hos_inventory_v1','hos_quests_v1',
+    'hos_skills_v1','hos_quests_v1',
     'hos_homes_v2','hos_home_todos','hos_home_notes',
-    'hos_equipment_v1','humanity_settings','hos_identity','hos_profile_v1',
+    'humanity_settings','hos_identity','hos_profile_v1',
     'map_pins_v1','map_polygons_v1','map_home_location',
     'humanity_name','hos_dm_recent',
   ];
@@ -733,10 +733,8 @@ function calculateStorage() {
     { key: 'humanity_settings', label: 'Settings' },
     { key: 'hos_identity', label: 'Identity' },
     { key: 'hos_profile_v1', label: 'Profile' },
-    { key: 'hos_inventory_v1', label: 'Inventory' },
     { key: 'hos_skills_v1', label: 'Skills' },
     { key: 'hos_quests_v1', label: 'Quests' },
-    { key: 'hos_equipment_v1', label: 'Equipment' },
     { key: 'hos_homes_v2', label: 'Homes' },
     { key: 'hos_keybinds_v1', label: 'Keybinds' },
     { key: 'hos_system_profile', label: 'System Profile' },
@@ -777,12 +775,6 @@ function mountKeptFiles() {
     document, storage, indexedDB: idb,
     confirm: (words) => (typeof holdConfirm === 'function' ? holdConfirm(words, { seconds: 2 }) : Promise.resolve(confirm(words))),
   });
-}
-
-async function clearModule(key, name) {
-  if (!await holdConfirm('Clear all ' + name + ' data? This cannot be undone.', { seconds: 3 })) return;
-  localStorage.removeItem(key);
-  calculateStorage();
 }
 
 // ── Gain/volume label updates ──

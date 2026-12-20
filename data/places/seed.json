@@ -135,20 +135,21 @@
           "id": "kitchen",
           "label": "Kitchen",
           "kind": "room",
-          "_comment": "Minimum-home rung 1 (2026-12-12, docs/design/minimum-home.md section 7): items live in storage, not on the floor. These stood on the kitchen counters as placed machines until then (the mug, bowl, jug, kettle, pan, toaster, board, knife and first-aid kit, data/machines/home.ron); the ladle was in the catalog and never placed. Checked by crates/humanity-ship/src/machines/catalog_tests.rs the_starting_storage_holds_the_hand_items.",
+          "_comment": "Minimum-home rung 1 (2026-12-12, docs/design/minimum-home.md section 7): items live in storage, not on the floor. The mug, bowl, jug, kettle, pan, toaster, board, knife and first-aid kit stood on the kitchen counters as placed machines until then (data/machines/home.ron); the ladle was in the catalog and never placed. Checked by crates/humanity-ship/src/machines/catalog_tests.rs the_shipped_starting_storage_holds_the_hand_items. Filled out 2026-12-19 (the operator: \"Let's fill things out. Furniture, cutlery, machines, etc.\"): a one-person kitchen's dishes for four, its cutlery and utensils, pots and pans, linens, what goes under the sink, and a pantry of shelf-stable food (nothing a quest asks the player to Gather, which storage would count: data/quests/).",
           "children": [
             {
               "id": "kitchen_cupboard",
               "label": "Kitchen cupboard",
               "kind": "container",
               "children": [
-                { "label": "Enamel Camp Mug", "kind": "item", "item": "enamel_camp_mug_0", "qty": 1 },
-                { "label": "Bowl", "kind": "item", "item": "bowl_0", "qty": 1 },
+                { "label": "Dinner Plate", "kind": "item", "item": "dinner_plate_0", "qty": 4 },
+                { "label": "Side Plate", "kind": "item", "item": "side_plate_0", "qty": 4 },
+                { "label": "Bowl", "kind": "item", "item": "bowl_0", "qty": 4 },
+                { "label": "Enamel Camp Mug", "kind": "item", "item": "enamel_camp_mug_0", "qty": 2 },
+                { "label": "Drinking Glass", "kind": "item", "item": "drinking_glass_0", "qty": 4 },
+                { "label": "Serving Bowl", "kind": "item", "item": "serving_bowl_0", "qty": 1 },
                 { "label": "Pitcher", "kind": "item", "item": "pitcher_0", "qty": 1 },
-                { "label": "Stovetop Kettle", "kind": "item", "item": "stovetop_kettle_0", "qty": 1 },
-                { "label": "Stainless Frying Pan", "kind": "item", "item": "frying_pan_0", "qty": 1 },
-                { "label": "Toaster", "kind": "item", "item": "toaster_0", "qty": 1 },
-                { "label": "Maple Cutting Board", "kind": "item", "item": "cutting_board_wood_0", "qty": 1 }
+                { "label": "Teapot", "kind": "item", "item": "teapot_0", "qty": 1 }
               ]
             },
             {
@@ -156,8 +157,21 @@
               "label": "Kitchen drawer",
               "kind": "container",
               "children": [
+                { "label": "Dinner Fork", "kind": "item", "item": "dinner_fork_0", "qty": 4 },
+                { "label": "Table Knife", "kind": "item", "item": "table_knife_0", "qty": 4 },
+                { "label": "Soup Spoon", "kind": "item", "item": "soup_spoon_0", "qty": 4 },
+                { "label": "Teaspoon", "kind": "item", "item": "spoon_0", "qty": 4 },
                 { "label": "Chef's Knife", "kind": "item", "item": "chef_knife_0", "qty": 1 },
-                { "label": "Ladle", "kind": "item", "item": "ladle_0", "qty": 1 }
+                { "label": "Paring Knife", "kind": "item", "item": "paring_knife_0", "qty": 1 },
+                { "label": "Bread Knife", "kind": "item", "item": "bread_knife_0", "qty": 1 },
+                { "label": "Ladle", "kind": "item", "item": "ladle_0", "qty": 1 },
+                { "label": "Wooden Spoon", "kind": "item", "item": "wooden_spoon_0", "qty": 1 },
+                { "label": "Turner", "kind": "item", "item": "turner_0", "qty": 1 },
+                { "label": "Kitchen Tongs", "kind": "item", "item": "tongs_0", "qty": 1 },
+                { "label": "Vegetable Peeler", "kind": "item", "item": "vegetable_peeler_0", "qty": 1 },
+                { "label": "Can Opener", "kind": "item", "item": "can_opener_0", "qty": 1 },
+                { "label": "Measuring Cups", "kind": "item", "item": "measuring_cups_0", "qty": 1 },
+                { "label": "Measuring Spoons", "kind": "item", "item": "measuring_spoons_0", "qty": 1 }
               ]
             },
             {
@@ -165,7 +179,62 @@
               "label": "Kitchen shelf",
               "kind": "container",
               "children": [
-                { "label": "Medkit", "kind": "item", "item": "medkit_0", "qty": 1 }
+                { "label": "Medkit", "kind": "item", "item": "medkit_0", "qty": 1 },
+                { "label": "Fire Extinguisher", "kind": "item", "item": "fire_extinguisher_0", "qty": 1 },
+                { "label": "Recipe Book", "kind": "item", "item": "book_recipes_0", "qty": 1 },
+                { "label": "Medical Manual", "kind": "item", "item": "book_medical_0", "qty": 1 }
+              ]
+            },
+            {
+              "id": "pot_cupboard",
+              "label": "Pots and pans",
+              "kind": "container",
+              "children": [
+                { "label": "Stovetop Kettle", "kind": "item", "item": "stovetop_kettle_0", "qty": 1 },
+                { "label": "Stainless Frying Pan", "kind": "item", "item": "frying_pan_0", "qty": 1 },
+                { "label": "Cast-Iron Skillet", "kind": "item", "item": "skillet_cast_iron_0", "qty": 1 },
+                { "label": "Saucepan", "kind": "item", "item": "saucepan_0", "qty": 1 },
+                { "label": "Stockpot", "kind": "item", "item": "stockpot_0", "qty": 1 },
+                { "label": "Colander", "kind": "item", "item": "colander_0", "qty": 1 },
+                { "label": "Mixing Bowl", "kind": "item", "item": "mixing_bowl_0", "qty": 1 },
+                { "label": "Half Sheet Pan", "kind": "item", "item": "sheet_pan_0", "qty": 1 },
+                { "label": "Glass Baking Dish", "kind": "item", "item": "baking_dish_0", "qty": 1 },
+                { "label": "Toaster", "kind": "item", "item": "toaster_0", "qty": 1 },
+                { "label": "Maple Cutting Board", "kind": "item", "item": "cutting_board_wood_0", "qty": 1 }
+              ]
+            },
+            {
+              "id": "linen_drawer",
+              "label": "Linen drawer",
+              "kind": "container",
+              "children": [
+                { "label": "Dish Towel", "kind": "item", "item": "dish_towel_0", "qty": 4 },
+                { "label": "Oven Mitt", "kind": "item", "item": "oven_mitt_0", "qty": 2 },
+                { "label": "Apron", "kind": "item", "item": "apron_0", "qty": 1 }
+              ]
+            },
+            {
+              "id": "under_sink",
+              "label": "Under the sink",
+              "kind": "container",
+              "children": [
+                { "label": "Dish Soap", "kind": "item", "item": "dish_soap_0", "qty": 1 },
+                { "label": "Dish Brush", "kind": "item", "item": "dish_brush_0", "qty": 1 },
+                { "label": "Bucket", "kind": "item", "item": "bucket_0", "qty": 1 }
+              ]
+            },
+            {
+              "id": "pantry",
+              "label": "Pantry cabinet",
+              "kind": "container",
+              "children": [
+                { "label": "Canned Food", "kind": "item", "item": "canned_food_0", "qty": 12 },
+                { "label": "Cooking Oil", "kind": "item", "item": "cooking_oil_0", "qty": 2 },
+                { "label": "Honey", "kind": "item", "item": "honey_0", "qty": 2 },
+                { "label": "Coffee", "kind": "item", "item": "coffee_0", "qty": 2 },
+                { "label": "Tea", "kind": "item", "item": "tea_0", "qty": 2 },
+                { "label": "Spice Mix", "kind": "item", "item": "spice_mix_0", "qty": 4 },
+                { "label": "Dried Fruit", "kind": "item", "item": "dried_fruit_0", "qty": 6 }
               ]
             }
           ]
@@ -174,7 +243,7 @@
           "id": "workshop",
           "label": "Workshop",
           "kind": "room",
-          "_comment": "Minimum-home rung 1 (2026-12-12, docs/design/minimum-home.md section 7): items live in storage, not on the floor. The hand tools lay on the workbench as placed machines until then (data/machines/home.ron), the ladder stood by the wall and the lamp on the bench.",
+          "_comment": "Minimum-home rung 1 (2026-12-12, docs/design/minimum-home.md section 7): items live in storage, not on the floor. The hand tools lay on the workbench as placed machines until then (data/machines/home.ron), the ladder stood by the wall and the lamp on the bench. Filled out 2026-12-19: a tape measure and a hand drill in the toolbox, the garden's tools and the cleaning things.",
           "children": [
             {
               "id": "toolbox",
@@ -188,18 +257,41 @@
                 { "label": "Pliers", "kind": "item", "item": "pliers_0", "qty": 1 },
                 { "label": "Utility Knife", "kind": "item", "item": "knife_utility_0", "qty": 1 },
                 { "label": "Safety Goggles", "kind": "item", "item": "goggles_safety_0", "qty": 1 },
-                { "label": "Multimeter", "kind": "item", "item": "multimeter_0", "qty": 1 }
+                { "label": "Multimeter", "kind": "item", "item": "multimeter_0", "qty": 1 },
+                { "label": "Tape Measure", "kind": "item", "item": "tape_measure_0", "qty": 1 },
+                { "label": "Hand Drill", "kind": "item", "item": "drill_manual_0", "qty": 1 }
               ]
             },
             { "label": "Desk Lamp", "kind": "item", "item": "lamp_desk_0", "qty": 1 },
-            { "label": "Ladder", "kind": "item", "item": "ladder_0", "qty": 1 }
+            { "label": "Ladder", "kind": "item", "item": "ladder_0", "qty": 1 },
+            {
+              "id": "garden_tools",
+              "label": "Garden tools",
+              "kind": "container",
+              "children": [
+                { "label": "Shovel", "kind": "item", "item": "shovel_0", "qty": 1 },
+                { "label": "Rake", "kind": "item", "item": "rake_0", "qty": 1 },
+                { "label": "Pruning Shears", "kind": "item", "item": "pruning_shears_0", "qty": 1 },
+                { "label": "Watering Can", "kind": "item", "item": "watering_can_0", "qty": 1 },
+                { "label": "Wheelbarrow", "kind": "item", "item": "wheelbarrow_0", "qty": 1 }
+              ]
+            },
+            {
+              "id": "cleaning_cupboard",
+              "label": "Cleaning cupboard",
+              "kind": "container",
+              "children": [
+                { "label": "Broom", "kind": "item", "item": "broom_0", "qty": 1 },
+                { "label": "Mop", "kind": "item", "item": "mop_0", "qty": 1 }
+              ]
+            }
           ]
         },
         {
           "id": "bathroom",
           "label": "Bathroom",
           "kind": "room",
-          "_comment": "Minimum-home rung 1 (2026-12-12, docs/design/minimum-home.md section 7): items live in storage, not on the floor. The towel hung in the bathroom as a placed machine until then; the soap was in the catalog and never placed.",
+          "_comment": "Minimum-home rung 1 (2026-12-12, docs/design/minimum-home.md section 7): items live in storage, not on the floor. The towel hung in the bathroom as a placed machine until then; the soap was in the catalog and never placed. Filled out 2026-12-19: the rest of a bathroom's things, and the washing machine's detergent.",
           "children": [
             {
               "id": "bathroom_cabinet",
@@ -207,7 +299,81 @@
               "kind": "container",
               "children": [
                 { "label": "Towel", "kind": "item", "item": "towel_0", "qty": 2 },
-                { "label": "Soap Bar", "kind": "item", "item": "soap_bar_0", "qty": 2 }
+                { "label": "Hand Towel", "kind": "item", "item": "hand_towel_0", "qty": 2 },
+                { "label": "Washcloth", "kind": "item", "item": "washcloth_0", "qty": 4 },
+                { "label": "Soap Bar", "kind": "item", "item": "soap_bar_0", "qty": 2 },
+                { "label": "Shampoo", "kind": "item", "item": "shampoo_bottle_0", "qty": 1 },
+                { "label": "Toothbrush", "kind": "item", "item": "toothbrush_0", "qty": 2 },
+                { "label": "Toothpaste", "kind": "item", "item": "toothpaste_0", "qty": 1 },
+                { "label": "Toilet Paper", "kind": "item", "item": "toilet_paper_0", "qty": 12 }
+              ]
+            },
+            {
+              "id": "laundry_shelf",
+              "label": "Laundry shelf",
+              "kind": "container",
+              "children": [
+                { "label": "Laundry Detergent", "kind": "item", "item": "laundry_detergent_0", "qty": 1 }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bedroom",
+          "label": "Bedroom",
+          "kind": "room",
+          "_comment": "The bed's corner of the house (2026-12-19): what is on the bed, the spare linens, the clothes in the wardrobe and the nightstand's drawer. The bed, the wardrobe and the nightstand themselves are furniture placed in the house (data/machines/home_cell.ron). The clothes are spares: the everyday clothes a character always has on are counted in the body's warmth without being listed (crates/humanity-systems/src/body_heat.rs BASE_OUTFIT_CLO).",
+          "children": [
+            {
+              "id": "on_the_bed",
+              "label": "On the bed",
+              "kind": "container",
+              "children": [
+                { "label": "Twin Sheet Set", "kind": "item", "item": "bed_sheet_set_0", "qty": 1 },
+                { "label": "Bed Pillow", "kind": "item", "item": "pillow_0", "qty": 1 },
+                { "label": "Wool Blanket", "kind": "item", "item": "wool_blanket_0", "qty": 1 }
+              ]
+            },
+            {
+              "id": "linen_shelf",
+              "label": "Linen shelf",
+              "kind": "container",
+              "children": [
+                { "label": "Twin Sheet Set", "kind": "item", "item": "bed_sheet_set_0", "qty": 1 },
+                { "label": "Wool Blanket", "kind": "item", "item": "wool_blanket_0", "qty": 1 }
+              ]
+            },
+            {
+              "id": "wardrobe",
+              "label": "Wardrobe",
+              "kind": "container",
+              "children": [
+                { "label": "T-Shirt", "kind": "item", "item": "t_shirt_0", "qty": 4 },
+                { "label": "Long Sleeve Shirt", "kind": "item", "item": "long_sleeve_0", "qty": 3 },
+                { "label": "Hoodie", "kind": "item", "item": "hoodie_0", "qty": 1 },
+                { "label": "Pants", "kind": "item", "item": "pants_0", "qty": 3 },
+                { "label": "Shorts", "kind": "item", "item": "shorts_0", "qty": 2 },
+                { "label": "Underwear", "kind": "item", "item": "underwear_0", "qty": 7 },
+                { "label": "Socks", "kind": "item", "item": "socks_0", "qty": 7 },
+                { "label": "Light Jacket", "kind": "item", "item": "jacket_light_0", "qty": 1 },
+                { "label": "Winter Coat", "kind": "item", "item": "coat_winter_0", "qty": 1 },
+                { "label": "Work Boots", "kind": "item", "item": "boots_work_0", "qty": 1 },
+                { "label": "Casual Shoes", "kind": "item", "item": "shoes_casual_0", "qty": 1 },
+                { "label": "Work Gloves", "kind": "item", "item": "gloves_work_0", "qty": 1 },
+                { "label": "Winter Gloves", "kind": "item", "item": "gloves_winter_0", "qty": 1 },
+                { "label": "Beanie", "kind": "item", "item": "hat_beanie_0", "qty": 1 },
+                { "label": "Baseball Cap", "kind": "item", "item": "hat_baseball_0", "qty": 1 }
+              ]
+            },
+            {
+              "id": "nightstand_drawer",
+              "label": "Nightstand drawer",
+              "kind": "container",
+              "children": [
+                { "label": "Flashlight", "kind": "item", "item": "flashlight_0", "qty": 1 },
+                { "label": "Notebook", "kind": "item", "item": "notebook_0", "qty": 1 },
+                { "label": "Pencil", "kind": "item", "item": "pencil_0", "qty": 2 },
+                { "label": "Field Guide", "kind": "item", "item": "book_field_guide_0", "qty": 1 }
               ]
             }
           ]

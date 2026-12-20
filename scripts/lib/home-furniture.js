@@ -167,6 +167,32 @@ function readCatalog(text) {
   return { ...readDefs(bracketed(root, "machines")), ...readDefs(bracketed(root, "furniture")) };
 }
 
+/**
+ * What each type is, in words: { id: { label, category, furniture } } for the `{ "id": (...) }` blocks
+ * named in `blocks` at a RON file's top level (`[["machines", false], ["furniture", true]]` for the
+ * catalog, `[["overrides", false]]` for a home's own rows). `category` is the row's (Power, Water,
+ * Food, ...; "" when it names none, as the catalog's furniture rows do), `furniture` whether it came
+ * from a furniture block. Read by the website's example home (scripts/gen-play-example.js).
+ */
+function readKinds(text, blocks) {
+  const root = rootOf(text);
+  const out = {};
+  for (const [block, furniture] of blocks) {
+    const cat = bracketed(root, block) || "";
+    const entry = /"([^"]+)"\s*:\s*\(/g;
+    let m;
+    while ((m = entry.exec(cat))) {
+      const open = m.index + m[0].length - 1;
+      const end = closer(cat, open);
+      if (end < 0) break;
+      const def = cat.slice(open + 1, end);
+      out[m[1]] = { label: scalar(def, "label") || "", category: scalar(def, "category") || "", furniture };
+      entry.lastIndex = end + 1;
+    }
+  }
+  return out;
+}
+
 /** A home design's trunk (data/homes/<kind>.ron `trunk: (x, z)`), [x, z]; [0, 0] when it has none. */
 function readTrunk(designText) {
   const m = /\btrunk:\s*\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)/.exec(stripComments(designText));
@@ -350,4 +376,4 @@ function clearance(fp, p, q = p) {
   return best;
 }
 
-module.exports = { stripComments, readCatalog, readTrunk, readDefaultStart, readMachineHome, readShippedHome, footprints, corners, distance, stopsBody, clearance };
+module.exports = { stripComments, readCatalog, readKinds, readTrunk, readDefaultStart, readMachineHome, readShippedHome, footprints, corners, distance, stopsBody, clearance };

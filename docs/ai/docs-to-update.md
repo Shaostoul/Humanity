@@ -80,6 +80,28 @@ make sure you inform the duet to update docs as you develop them."
   straight into the living room, or draws it as 21 by 34 metres with the house on the street: grep
   `docs/user/`, `data/help/` and `data/library/` for "front door", "homestead" and "21 by 34".
 
+### 2026-12-19, the website's Play is an example of the desktop's; the home's storage filled out
+
+- **What changed:** united-humanity.us/play no longer keeps an editable list of items and equipment
+  in the browser. It shows the desktop app's Play page as an example, read only: a new character of
+  the Homestead start, their needs, the backpack, the home's furniture and machines room by room, the
+  home's storage, the garden, the asteroids, the car, the first quest, the fleet's ledger and the
+  recipe book, in the same four columns (one at a time on a phone), with Get the desktop app in the
+  banner and a link to Stuff for a person's real things. The home's storage in the game itself was
+  filled out too, so every new character has it: dishes, cutlery, pots and pans, linens and a pantry
+  in the kitchen, a new Bedroom (the bed's linens, a wardrobe of spare clothes, the nightstand), the
+  workshop's garden tools and cleaning cupboard, and the bathroom's towels and toiletries. The
+  website's Settings lost its Clear Inventory row, and Settings' export and device sync no longer
+  carry the website's inventory and equipment lists. Updated in the same change: the in-app help's
+  Play topic, docs/design/top-menu-and-game-pages.md section 9, docs/PAGES.md, docs/FEATURES.md,
+  docs/design/blocking-and-safe-mode.md (3.7) and the research note
+  docs/reference/research/2026-12-19-home-items/README.md.
+- **Out of date:** none found in `docs/user/`, `docs/admin/` or `docs/OVERVIEW.md` (grepped for
+  the website's Play, its inventory and the home's storage). If a guide or outreach note says the
+  website keeps "your own list of what you carry", it now shows an example instead; a guide that
+  walks a new player through the home could name what the kitchen, Bedroom, workshop and bathroom
+  keep (data/places/seed.json).
+
 ### 2026-12-19, no shield water anywhere; a storm refuge under each floor (master plan 1.16; design only)
 
 - **What changed:** a design decision, nothing built. The operator, on the end discs' and collars'

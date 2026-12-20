@@ -518,8 +518,48 @@ help topic `inventory` (its words are the `play` topic's). Worlds and Servers st
 planned (section 4d).
 
 **The website** mirrors it as far as a browser can: `/inventory` became `/play` (`play.html`,
-`play-app.js`), which says the game runs in the desktop app beside a button to the download, over
-the website's own items, equipment and recipe book: tabs on a narrow window, side by side on a wide
-one (1800 pixels or more, his TV), as the desktop's columns stand. The website's Play tab opens it
-(it opened /download before; /download is now an entry of its own outside the rows, so its path
-still names it).
+`play-app.js`), and the website's Play tab opens it (it opened /download before; /download is now an
+entry of its own outside the rows, so its path still names it).
+
+**The website's Play is an example of the desktop's (2026-12-19).** The operator, looking at it on
+his TV that day (relayed by the orchestrator, verbatim): "The play page on the web looks, weird. I
+see the four columns but, we don't really have any gear or inventory for the home. Let's fill things
+out. Furniture, cutlery, machines, etc. We can do an example version on the web since people can't
+really play through the web." Until then it showed the website's own editable lists of items and
+equipment, kept in the browser (`hos_inventory_v1`, `hos_equipment_v1`), mostly empty. Those are
+gone, with their Clear button and export and sync entries on Settings and chat's device sync (the
+names rule and the no-duplicate-pages rule): the things a person really owns are the Stuff page's
+job, and the banner says so with a link to it.
+
+- **The page** shows what a new character of the default start sees on the desktop's Play, read
+  only: an Example badge by the title, Collapse all and Expand all; the magenta banner, where Enter
+  the world becomes Get the desktop app, saying this is an example and that in the desktop app it
+  is your own; then the same columns and sections from `data/gui/play.ron`, in the same tints.
+  Status shows a new body's needs and the pack's weight and volume; Equipment its empty slots, with
+  a line saying the everyday clothes worn under them are not listed (body heat counts them,
+  `BASE_OUTFIT_CLO`); the backpack the start's kit; How your home stands the start's home, its
+  furniture and machines room by room; Home storage the home's rooms and what each keeps; then the
+  garden's grow areas, the asteroids, the vehicles, the opening quest with its steps, the fleet's
+  ledger and the recipe book (`crafting-app.js`, searchable).
+- **The data** is `data/play_example.json`, written by `scripts/gen-play-example.js` from the
+  files the game reads (its header names each): the default start in `data/homes/starts.ron`,
+  its kit weighed in `data/items.csv`, its household's `data/machines/home_cell.ron` over the
+  catalog, its storage `data/places/seed.json`, `data/asteroids/belt.ron`, the opening quest and
+  `data/ship/fleet_ledger.ron`; a new body's needs and the pack's capacity are Rust defaults, read
+  out of the source and refused loudly if they move. CI runs `gen-play-example.js --check` and
+  `scripts/tests/play-example.test.js` (fresh, the desktop's columns, a filled-out storage, and
+  nothing in storage a quest asks the player to gather). The desktop's snapshots fill their backpack
+  from the same kit (`ui_snapshots.rs` `demo_state`).
+- **The layout** follows the desktop's: as many columns of at least 420 pixels as the window holds,
+  the rest under the first ones in the same order (`play-app.js` `across`, the window's width as
+  `play.rs` takes the panel's): four at 2560, three at 1280 with Crafting under You, one at a time
+  with a button per column on a phone. Each column scrolls on its own. Checked against the code
+  2026-12-19.
+- **The home it shows is the game's.** The storage was filled out for it the same day, in the
+  game's own data so every new character's home has it: the kitchen's dishes, cutlery, pots and
+  pans, linens and pantry; a Bedroom with the bed's linens, a wardrobe of spare clothes and the
+  nightstand drawer; the workshop's garden tools and cleaning cupboard; the bathroom's towels and
+  toiletries and the laundry's detergent. New items' masses:
+  `docs/reference/research/2026-12-19-home-items/README.md`. The old rooms and their containers
+  keep their places in the tree (a save's storage names a container by its place), the new ones
+  follow them.

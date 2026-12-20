@@ -1,0 +1,266 @@
+#!/usr/bin/env node
+// THE WEBSITE'S EXAMPLE PLAY PAGE, from the game's own data (2026-12-19).
+//
+// The operator, looking at united-humanity.us/play on his TV that day: "The play page on the web
+// looks, weird. I see the four columns but, we don't really have any gear or inventory for the home.
+// Let's fill things out. Furniture, cutlery, machines, etc. We can do an example version on the web
+// since people can't really play through the web."
+//
+// So the website's Play page (web/pages/play.html, play-app.js) shows the desktop's Play page as an
+// example: a new character of the default start, read here from the files the game reads, never a
+// list copied by hand. This writes data/play_example.json (the deploy sends every *.json under
+// data/ to the website's /data/):
+//
+//   layout     data/gui/play.ron: the columns, their sections and the least width of a column, as
+//              the desktop lays out its Play page (src/gui/pages/play.rs)
+//   start      data/homes/starts.ron, the default start: its name, its sentence, its household
+//   vitals     a new body's needs (crates/humanity-core/src/ecs/components.rs, `Health` and
+//              `Vitals` defaults: Rust, so read out of the source and refused loudly if not found)
+//   carry      the start's kit weighed in data/items.csv against the backpack's 50 kg and 65 L
+//              (crates/humanity-systems/src/inventory/mod.rs, the same way)
+//   slots      data/inventory/equipment_slots.json
+//   pack       the start's kit, each item named and weighed from data/items.csv
+//   home       the start's household (data/machines/<file>, home_cell.ron for the homestead) over
+//              the one catalog (data/machines/catalog.ron): every placed piece of furniture and
+//              every machine, counted by the room it stands in (room names from the design,
+//              data/homes/shipped/<design>.ron, and the pod, data/ship/home_pod.ron)
+//   storage    the start's storage (data/places/seed.json): the home's rooms and what each keeps
+//   garden     the household's growing machines (category Food) in its greenhouses
+//   asteroids  data/asteroids/belt.ron, what a new world starts with to mine
+//   vehicles   the storage file's vehicles
+//   quest      the start's opening quest (data/quests/*.ron)
+//   fleet      what the fleet's ledger counts (data/ship/fleet_ledger.ron)
+//
+//   node scripts/gen-play-example.js           write data/play_example.json
+//   node scripts/gen-play-example.js --check   exit 1 when it differs from what the data gives (CI)
+//
+// Tested in scripts/tests/play-example.test.js.
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const { parseRon } = require('./lib/ron-read.js');
+const HF = require('./lib/home-furniture.js');
+
+const ROOT = path.join(__dirname, '..');
+const OUT = path.join('data', 'play_example.json');
+
+const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8');
+
+/** data/items.csv: { id: { name, category, subcategory, kg, l } }. */
+function readItems(text) {
+  const rows = text.split(/\r?\n/).filter((l) => l.trim() && !l.startsWith('#'));
+  const header = rows.shift().split(',');
+  const at = (k) => header.indexOf(k);
+  const [iId, iName, iCat, iSub, iKg, iL] = ['id', 'name', 'category', 'subcategory', 'weight_kg', 'volume_l'].map(at);
+  const out = {};
+  for (const line of rows) {
+    const p = line.split(',');
+    // The description may hold commas; volume_l is the last column.
+    out[p[iId]] = { name: p[iName], category: p[iCat], subcategory: p[iSub], kg: Number(p[iKg]) || 0, l: Number(p[p.length - 1]) || 0 };
+    if (iL !== header.length - 1) throw new Error('data/items.csv: volume_l is no longer the last column; read it by its place');
+  }
+  return out;
+}
+
+/** A number out of a Rust source by a pattern, or a loud refusal naming the file and the pattern. */
+function rustNumber(file, re) {
+  const m = re.exec(read(file));
+  if (!m) throw new Error(`${file}: ${re} found nothing; the source moved, so update scripts/gen-play-example.js`);
+  return Number(m[1]);
+}
+
+/** A field of a Rust `impl Default for <name>` block, as a number. */
+function rustDefault(file, name, field) {
+  const text = read(file);
+  const at = text.indexOf(`impl Default for ${name} {`);
+  if (at < 0) throw new Error(`${file}: no \`impl Default for ${name}\`; update scripts/gen-play-example.js`);
+  const block = text.slice(at, text.indexOf('\n}', at));
+  const m = new RegExp(`\\b${field}:\\s*([\\d.]+)`).exec(block);
+  if (!m) throw new Error(`${file}: ${name}'s default has no ${field}; update scripts/gen-play-example.js`);
+  return Number(m[1]);
+}
+
+const round = (v, places = 2) => Math.round(v * 10 ** places) / 10 ** places;
+
+/** The room labels of a design or pod file: { id: { label, type } }. */
+function roomsOf(text) {
+  const out = {};
+  const re = /\(id:\s*"([^"]+)",[^\n]*?label:\s*"([^"]+)"(?:,\s*room_type:\s*Some\("([^"]+)"\))?/g;
+  let m;
+  while ((m = re.exec(text))) out[m[1]] = { label: m[2], type: m[3] || '' };
+  return out;
+}
+
+/** One storage place as the page shows it: its label, its items (named and weighed), its places. */
+function place(node, items) {
+  const out = { label: node.label, kind: node.kind };
+  if (node.location) out.location = node.location;
+  const things = [];
+  const kids = [];
+  for (const c of node.children || []) {
+    if (c.kind === 'item') {
+      const def = c.item ? items[c.item] : null;
+      if (c.item && !def) throw new Error(`the storage holds '${c.item}', which data/items.csv does not define`);
+      const qty = c.qty || 1;
+      const t = { name: def ? def.name : c.label, qty };
+      if (def) {
+        t.id = c.item;
+        t.kg = round(def.kg * qty);
+      }
+      things.push(t);
+    } else {
+      kids.push(place(c, items));
+    }
+  }
+  if (things.length) out.items = things;
+  if (kids.length) out.children = kids;
+  return out;
+}
+
+function build() {
+  const items = readItems(read('data', 'items.csv'));
+
+  // The desktop's Play columns.
+  const lay = parseRon(read('data', 'gui', 'play.ron'));
+  const layout = { column_width: lay.column_width, columns: lay.columns.map((c) => ({ title: c.title, hint: c.hint, sections: c.sections })) };
+
+  // The default start.
+  const starts = parseRon(read('data', 'homes', 'starts.ron'));
+  const start = starts.starts.find((s) => s.id === starts.default);
+  if (!start) throw new Error('data/homes/starts.ron names no default start among its starts');
+  const household = start.households[0];
+
+  // A new body's needs, and the backpack it carries.
+  const comps = 'crates/humanity-core/src/ecs/components.rs';
+  const need = (field) => ({ value: rustDefault(comps, 'Vitals', field), max: rustDefault(comps, 'Vitals', `${field}_max`) });
+  const vitals = {
+    health: { value: rustDefault(comps, 'Health', 'current'), max: rustDefault(comps, 'Health', 'max') },
+    satiation: need('satiation'),
+    hydration: need('hydration'),
+    energy: need('energy'),
+    oxygen: need('oxygen'),
+  };
+  const inv = 'crates/humanity-systems/src/inventory/mod.rs';
+  const kgMax = rustNumber(inv, /\bweight_capacity:\s*([\d.]+)/);
+  const lMax = rustNumber(inv, /fn default_volume_capacity\(\)\s*->\s*f32\s*\{\s*([\d.]+)/);
+  const pack = start.kit.map(([id, qty]) => {
+    const def = items[id];
+    if (!def) throw new Error(`the ${start.id} start's kit holds '${id}', which data/items.csv does not define`);
+    return { id, name: def.name, qty, kg: round(def.kg * qty) };
+  });
+  const carry = {
+    kg: round(start.kit.reduce((a, [id, q]) => a + items[id].kg * q, 0), 1),
+    kg_max: kgMax,
+    l: round(start.kit.reduce((a, [id, q]) => a + items[id].l * q, 0), 1),
+    l_max: lMax,
+  };
+
+  const slots = JSON.parse(read('data', 'inventory', 'equipment_slots.json')).slots.map((s) => ({ id: s.id, label: s.label }));
+
+  // The household's furniture and machines, by room.
+  const homeFile = path.join('data', 'machines', household.machines);
+  const homeText = read(homeFile);
+  const shipped = HF.readMachineHome(homeText, { catalog: HF.readCatalog(read('data', 'machines', 'catalog.ron')) });
+  const kinds = { ...HF.readKinds(read('data', 'machines', 'catalog.ron'), [['machines', false], ['furniture', true]]), ...HF.readKinds(homeText, [['overrides', false]]) };
+  const rooms = { ...roomsOf(read('data', 'homes', 'shipped', `${start.design}.ron`)), ...roomsOf(read('data', 'ship', 'home_pod.ron')) };
+  const home = [];
+  const garden = [];
+  for (const p of shipped.placements) {
+    const k = kinds[p.machine];
+    if (!k) continue; // The game leaves out a row whose type the catalog lacks (MachineHome::placements).
+    const room = rooms[p.room] || { label: p.room, type: '' };
+    // The greenhouses' growing machines are the Garden's; everything else is the home's.
+    if (room.type === 'hydroponics' && k.category === 'Food') {
+      let g = garden.find((x) => x.room === room.label && x.label === k.label);
+      if (!g) garden.push((g = { room: room.label, label: k.label, count: 0 }));
+      g.count++;
+      continue;
+    }
+    let r = home.find((x) => x.zone === p.zone && x.room === room.label);
+    if (!r) home.push((r = { zone: p.zone, room: room.label, things: [] }));
+    let t = r.things.find((x) => x.label === k.label);
+    if (!t) r.things.push((t = { label: k.label, kind: k.furniture ? 'furniture' : 'machine', category: k.category, count: 0 }));
+    t.count++;
+  }
+  // The house's rooms first, then the pod's and any other zone's, each in the file's order.
+  home.sort((a, b) => (a.zone === 'home' ? 0 : 1) - (b.zone === 'home' ? 0 : 1));
+
+  // The storage the start's home holds, and its vehicles.
+  const seed = JSON.parse(read('data', start.storage));
+  const homeEntity = seed.entities.find((e) => e.kind === 'building');
+  if (!homeEntity) throw new Error(`${start.storage} has no building (the home) among its entities`);
+  const storage = place(homeEntity, items);
+  const vehicles = seed.entities.filter((e) => e.kind === 'vehicle').map((v) => place(v, items));
+
+  // What a new world starts with to mine.
+  const belt = parseRon(read('data', 'asteroids', 'belt.ron'));
+  const asteroids = belt.asteroids.map((a) => ({
+    name: a.name,
+    class: a.classification,
+    ores: a.ores.map(([id, qty]) => ({ name: (items[id] || { name: id }).name, qty })),
+  }));
+
+  // The opening quest.
+  let quest = null;
+  if (start.opening) {
+    for (const f of fs.readdirSync(path.join(ROOT, 'data', 'quests')).filter((n) => n.endsWith('.ron')).sort()) {
+      const q = parseRon(read('data', 'quests', f)).find((x) => x.id === start.opening);
+      if (q) {
+        const title = (id) => id.split('_').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+        quest = {
+          name: q.name,
+          description: q.description,
+          steps: q.steps.map((s) => s.description),
+          rewards: (q.rewards || []).map(([id, n]) => ({ name: (items[id] || { name: id }).name, qty: n })),
+          xp: (q.xp_rewards || []).map(([skill, n]) => ({ skill: title(skill), amount: n })),
+        };
+        break;
+      }
+    }
+    if (!quest) throw new Error(`the ${start.id} start's opening '${start.opening}' is in no data/quests/*.ron`);
+  }
+
+  // What the fleet's ledger counts.
+  const ledger = parseRon(read('data', 'ship', 'fleet_ledger.ron'));
+  const fleet = ledger.kinds.map((k) => ({ label: k.label, used: k.direction === 'Used' }));
+
+  return {
+    _comment: 'GENERATED by scripts/gen-play-example.js from the game\'s data (the header there names each source). Do not edit: change the data and run it again. The website\'s Play page shows it as an example (web/pages/play-app.js).',
+    layout,
+    start: { id: start.id, name: start.name, sentence: start.sentence, household: household.name },
+    vitals,
+    carry,
+    slots,
+    pack,
+    home,
+    storage,
+    garden,
+    asteroids,
+    vehicles,
+    quest,
+    fleet,
+  };
+}
+
+function text() {
+  return JSON.stringify(build(), null, 2) + '\n';
+}
+
+module.exports = { build, text, readItems, roomsOf };
+
+if (require.main === module) {
+  const want = text();
+  const file = path.join(ROOT, OUT);
+  if (process.argv.includes('--check')) {
+    const have = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') : '';
+    if (have !== want) {
+      console.error(`${OUT} is stale: run node scripts/gen-play-example.js and commit it with the data it reads`);
+      process.exit(1);
+    }
+    console.log(`${OUT} matches the data`);
+  } else {
+    fs.writeFileSync(file, want);
+    console.log(`wrote ${OUT}`);
+  }
+}
