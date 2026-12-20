@@ -27,6 +27,20 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-20, "The website looks like the app, rung 3, second part: the shared widgets" (web-native-parity.md, rung 3)
+
+What a person sees: the website's Widget Playground (/widgets) now shows the app's own widgets (a
+card, badges, tabs, a check box and its toggle row, radio rows, a slider, a text box, list rows,
+a section heading), and its buttons and toggle are the app's (the sliding switch is gone: the app
+never had one). A few chat and profile words that should have been in the main text colour now
+are. The design docs (web-native-parity.md, ui-system.md's widget registry) were fixed in the
+commit. Out of date:
+
+- Any guide for people making website pages (docs/contributor/) that tells them to style their own
+  card, badge, tab, check box, slider or text box: the shared classes in web/shared/theme.css
+  (`.hos-card`, `.hos-badge`, `.hos-tabs`, `.hos-check`, `.hos-toggle`, `.hos-radio`, `.hos-slider`,
+  `.hos-text`, `.hos-rows`) are what to use, with web/shared/widgets.js for sliders and tabs.
+
 ### 2026-12-19, "The website looks like the app, rung 3, first part: the theme's own defaults" (web-native-parity.md, rung 3)
 
 What a person sees: every website page's corners are the app's 4 px (they were 8), and headings are

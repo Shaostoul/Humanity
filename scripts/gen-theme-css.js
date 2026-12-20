@@ -136,6 +136,8 @@ function buildCss(tokens) {
   // The chat's alternate sender groups (native: bg_primary, then row_stripe, toggled on each
   // new sender; src/gui/pages/chat.rs), so the web message list stripes the same way.
   lines.push(`  --row-stripe: ${c('row_stripe')};`);
+  // A slider's track, the part past its knob (.hos-slider; settings.rs styled_slider).
+  lines.push(`  --slider-track: ${c('slider_track')};`);
   lines.push('');
   lines.push('  /* Text */');
   lines.push(`  --text: ${c('text_primary')};`);
@@ -216,6 +218,10 @@ function buildCss(tokens) {
   lines.push(`  --popup-radius: 6px;`);
   lines.push(`  --popup-shadow: 6px 10px 8px rgba(0, 0, 0, 0.376);`);
   lines.push(`  --badge-radius: ${n(t.badge_radius, 3)}px;`);
+  // A control's corner where egui draws its own (a text box, a radio's ring is round anyway): egui
+  // 0.38's Widgets::dark corner for a control at rest, under the pointer and held, which theme.ron
+  // leaves as it is (style/widget_visuals.rs). The universal button and cards take --radius.
+  lines.push(`  --widget-radius: 6px;`);
   lines.push('');
   lines.push('  /* Spacing (derived from native tokens via x/16 rem conversion) */');
   lines.push(`  --space-xs: ${pxToRem(spacing_xs)};`);
@@ -252,6 +258,15 @@ function buildCss(tokens) {
   lines.push(`  --button-pad-x: ${n(t.button_padding_h, 8)}px;`);
   lines.push(`  --button-pad-y: ${n(t.button_pad_y, 3)}px;`);
   lines.push(`  --input-height: ${n(t.input_height, 24)}px;`);
+  // The shared widgets' own sizes (theme.css .hos-card, .hos-badge, .hos-check, .hos-slider,
+  // .hos-toggle; their desktop twins in src/gui/widgets/mod.rs and settings.rs styled_slider).
+  lines.push(`  --card-padding: ${n(t.card_padding, 6)}px;`);
+  lines.push(`  --badge-pad-x: ${n(t.badge_padding_h, 5)}px;`);
+  lines.push(`  --badge-pad-y: ${n(t.badge_padding_v, 1)}px;`);
+  lines.push(`  --checkbox-size: ${n(t.checkbox_size, 16)}px;`);
+  lines.push(`  --slider-track-h: ${n(t.slider_track_height, 3)}px;`);
+  lines.push(`  --slider-thumb-r: ${n(t.slider_thumb_radius, 6)}px;`);
+  lines.push(`  --settings-label-width: ${n(t.settings_label_width, 200)}px;`);
   // The least a finger can hit (Settings > Widgets > Touch target): on a touch screen every control
   // is at least this tall and wide (theme.css, "pointer: coarse"; docs/design/phone-tester-path.md).
   lines.push(`  --touch-target: ${n(t.touch_target, 44)}px;`);
@@ -262,6 +277,9 @@ function buildCss(tokens) {
   // The space before a row's words (native item_padding; the chat's side panel starts its rows' words
   // this plus 2 px in, as left_panel.rs does).
   lines.push(`  --item-padding: ${n(t.item_padding, 4.4475)}px;`);
+  // A section header's gap above and below (widgets::section_header; theme.css .hos-section-header).
+  lines.push(`  --section-gap: ${n(t.section_gap, 1)}px;`);
+  lines.push(`  --row-gap: ${n(t.row_gap, 0.5)}px;`);
   // A person's presence dot across (the chat's member rows, right_panel.rs).
   lines.push(`  --status-dot-size: ${n(t.status_dot_size, 7.6860423)}px;`);
   lines.push(`  --header-height: ${n(t.header_height, 24)}px;`);
@@ -398,6 +416,9 @@ const LIGHT = {
   // The chat's alternate sender groups: a step darker than the page (#f4f4f4), as the dark
   // theme's stripe is a step lighter than its black. Muted text on it is 6.2:1, the accent 4.7:1.
   '--row-stripe': '#ebebeb',
+  // A slider's track past the knob, a grey that stands 3:1 or more on every light surface (WCAG's
+  // least for a control's edge; scripts/tests/contrast.test.js checks it).
+  '--slider-track': '#7c7c86',
   // Text
   '--text': '#1a1a1a',
   '--text-secondary': '#3d3d45',

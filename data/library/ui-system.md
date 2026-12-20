@@ -310,29 +310,32 @@ not full-screen popups (in the world, the HUD and its panels); 41 and up the pag
 
 ## Component registry
 
-Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS class or shared JS component), with the same visual signature and the same theme tokens consumed. **That is the rule, not yet the state (checked 2026-12-11):** a "Web class" cell marked *none* names no class anywhere in `web/` (the native widget has no web twin yet), and *page-local* means the class is styled inside one or a few pages rather than in `web/shared/`. The shared button class is `.hos-button` (2026-12-19, `web/shared/theme.css`: `primary`, `secondary`, `ghost`), first used by the chat page; `.btn` and its variants are still styled per page until their pages move onto it (rung 4 of "The website looks like the app", [web-native-parity.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/web-native-parity.md)).
+Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS class or shared JS component), with the same visual signature and the same theme tokens consumed. **That is the rule, not yet the state (checked 2026-12-11):** a "Web class" cell marked *none* names no class anywhere in `web/` (the native widget has no web twin yet), and *page-local* means the class is styled inside one or a few pages rather than in `web/shared/`. The shared button class is `.hos-button` (2026-12-19, `web/shared/theme.css`: `primary`, `secondary`, `ghost`, `danger`, `success`, and `active` for the current one), first used by the chat page; the other shared widgets (`.hos-card`, `.hos-badge`, `.hos-tabs`, `.hos-check`, `.hos-radio`, `.hos-toggle`, `.hos-slider`, `.hos-text`, `.hos-rows`, `.hos-section-header`) came the same day, shown together on the website's Widget Playground (`/widgets`); `.btn` and its variants are still styled per page until their pages move onto it (rung 4 of "The website looks like the app", [web-native-parity.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/web-native-parity.md)).
 
 ### Native widgets in `src/gui/widgets/`
 
 | Widget | Native fn | Web class | Tokens consumed |
 |--------|-----------|-----------|-----------------|
-| **Universal button** (preferred) | `widgets::Button::new(...)` builder | `.hos-button` with `.primary`, `.secondary`, `.ghost` (`web/shared/theme.css`, 2026-12-19; the chat page); page-local still: `.btn` / `.btn-primary` in `download.html`, `onboarding.html`, `ops.html`; `.btn-clickable` in the Market and Ops pages; danger and success *none* | `accent`, `text_on_accent`, `text_primary`, `text_secondary`, `border`, `border_radius`, `button_height`, `font_size_*`, `danger`, `success` |
+| **Universal button** (preferred) | `widgets::Button::new(...)` builder | `.hos-button` with `.primary`, `.secondary`, `.ghost`, `.danger`, `.success`, `.active` (`web/shared/theme.css`, 2026-12-19; the chat page, `/widgets`); page-local still: `.btn` / `.btn-primary` in `download.html`, `onboarding.html`, `ops.html`; `.btn-clickable` in the Market and Ops pages | `accent`, `text_on_accent`, `text_primary`, `text_secondary`, `border`, `border_radius`, `button_height`, `font_size_*`, `danger`, `success` |
 | Primary button (legacy fn) | `primary_button` → wraps `Button::primary` | page-local `.btn-primary` (as above) | tokens above |
 | Secondary button (legacy fn) | `secondary_button` → wraps `Button::secondary` | page-local `.btn-secondary` (`download.html`) | tokens above |
 | Danger button (legacy fn) | `danger_button` → wraps `Button::danger` | page-local `.btn-danger` (`settings.html`) | tokens above |
-| Card | `card` | `.card` (inline in most pages) | `bg_card`, `border`, `border_radius`, `card_padding` |
-| Card with header | `card_with_header` | *none* (`.card-header` exists nowhere; the chat has its own `.profile-card-header`) | as above + `heading_size` |
+| Card | `card`, `card_clickable` | `.hos-card`, `.hos-card.clickable` (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`); page-local `.card` still in several pages | `bg_card`, `border`, `border_radius`, `card_padding`, `accent` |
+| Card with header | `card_with_header` | `.hos-card` with `.hos-card-title` (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`) | as above + `font_size_heading` |
 | Collapsible section | `collapsible_section` | `<details>` styled via `.details` | `text_primary`, `section_gap` |
 | Settings row | `settings_row` | *none* | `settings_label_width`, `text_secondary` |
-| Custom slider | `custom_slider` | `<input type="range">` styled | `slider_track`, `slider_track_height`, `slider_thumb_radius` |
+| Custom slider | `custom_slider`, Settings' `styled_slider` | `.hos-slider` on an `<input type="range">` (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`), its accent part kept by `web/shared/widgets.js` | `slider_track`, `slider_track_height`, `slider_thumb_radius`, `accent`, `accent_hover` |
 | Labeled slider | `labeled_slider` | wraps slider + label | tokens above + `text_muted`, `font_size_small` |
-| Custom checkbox | `custom_checkbox` | `<input type="checkbox">` styled | `checkbox_size`, `accent`, `text_on_accent`, `border` |
-| Toggle row | `toggle` (its words flip it, as a `<label>` flips its box: 2026-12-18) | *none* | settings_row tokens + checkbox |
+| Custom checkbox | `custom_checkbox` | `.hos-check` on an `<input type="checkbox">` (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`) | `checkbox_size`, `accent`, `text_on_accent`, `bg_tertiary`, `text_muted` |
+| Radio button | egui's `radio_value` as the theme colours it | `.hos-radio`, a row of one and its words `.hos-radio-row` (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`) | `bg_card`, `text_muted`, `text_secondary`, `text_primary`; egui's icon width (14) |
+| Text box | egui's `TextEdit` with the app's margin (`text_box_style.rs`) | `.hos-text` (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`) | `bg_tertiary`, `text_muted`, `text_primary`, `font_size_body`; egui's control corner (`--widget-radius`) |
+| List row | `shelf::list_row` | `.hos-rows > .hos-row` (`.selected`) (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`) | `row_stripe`, `accent`, `border_radius`, `item_padding` |
+| Toggle row | `toggle` (its words flip it, as a `<label>` flips its box: 2026-12-18) | `.hos-toggle` (a `<label>`: words, then a `.hos-check`) (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`) | settings_row tokens + checkbox |
 | Progress bar | `progress_bar` | `<progress>` styled | `accent` |
-| Tab bar | `tab_bar` | page-local `.tab-bar` (`dev.html`) | `accent`, `border_radius`, `font_size_body` |
+| Tab bar | `tab_bar` | `.hos-tabs` of `.hos-button.ghost` tabs, the current one `aria-selected="true"`, kept by `web/shared/widgets.js` (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`); page-local `.tab-bar` still in `dev.html` | `accent`, `text_on_accent`, `border_radius`, `font_size_body`, `spacing_sm` |
 | Role badge | `role_badge` | `.role-badge.role-admin\|role-mod\|role-verified\|role-donor` (`web/chat/sidebar.css`, built by `web/chat/chat-ui.js`) | `badge_admin|mod|verified|donor`, `badge_radius`, `small_size` |
-| Badge | `badge` | `.badge` | passed color + `badge_padding`, `small_size` |
-| Badge small | `badge_sm` | *none* (`.badge-sm` exists nowhere) | tighter padding |
+| Badge | `badge` | `.hos-badge` (the accent; `.success`, `.danger`, `.warning`, `.info`) (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`); page-local `.badge` still in four pages | passed color + `badge_padding`, `badge_radius`, `small_size`, the ink on it |
+| Badge small | `badge_sm` | `.hos-badge.sm` (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`) | tighter padding |
 | Detail row | `detail_row` | page-local `.detail-row` (`dev.html`) | `text_secondary`, `text_primary`, `small_size` |
 | Detail row bold | `detail_row_bold` | page-local `.detail-row` (`dev.html`) | above + `.strong` |
 | Search bar | `search_bar` | *none* as a shared class (the chat's message search is the element `#search-bar`, `web/chat/modals.css`) | `text_secondary`, `body_size` |
@@ -342,7 +345,7 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 | Stat card | `stat_card` | page-local `.stat-card` (`settings.html`) | card tokens + `success`, `danger`, `small_size`, `heading_size` |
 | Page frame | `page_frame` | page-local `.container` (several pages) | `bg_panel`, `card_padding` |
 | Sidebar frame | `sidebar_frame` | `.sidebar` | `bg_sidebar`, `panel_margin` |
-| Section header | `section_header` | page-local `.section-heading` (`donate.html`) | `heading_size`, `text_primary`, `section_gap`, `row_gap` |
+| Section header | `section_header` | `.hos-section-header` (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`) (a page's `h2` looks the same since 2026-12-19); page-local `.section-heading` still in `donate.html` | `heading_size`, `text_primary`, `section_gap`, `row_gap` |
 | Themed separator | `themed_separator` | `<hr>` | `section_gap` |
 | Modal | `widgets::dialog::dialog` / `dialog_anchored` | `.hos-help-backdrop` + `.hos-help-modal` | `bg_modal`, `bg_card`, `border`, `border_radius_lg`, `card_padding`, `modal_width` |
 | Popup (2026-12-19) | `egui::Frame::popup` on a `layers::area` (the chat's DMs cog menu, `left_panel.rs`) | `.hos-popup`, `.hos-popup-title`, an `<hr>` in it (`web/shared/theme.css`; placed by its caller) | `bg_secondary`, `border`, `font_size_body`, `text_primary`, egui's own menu margin, corner and popup shadow (`--popup-*`) |

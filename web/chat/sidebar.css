@@ -313,7 +313,7 @@
   background: rgb(from var(--section-bg, var(--bg-secondary)) calc(r + 15) calc(g + 15) calc(b + 15));
   font-size: var(--text-sm);
   font-weight: 400;
-  color: var(--text-primary);
+  color: var(--text);
 }
 .sidebar-unified-left .unified-header .uh-toggle {
   display: flex;
@@ -331,7 +331,7 @@
 }
 .sidebar-unified-left .unified-section.collapsed .uh-toggle::before { clip-path: polygon(32.5% 15%, 85% 50%, 32.5% 85%); }
 .sidebar-unified-left .unified-header .uh-act-btn { width: 22px; height: 22px; opacity: 1; color: var(--text-muted); }
-.sidebar-unified-left .unified-header .uh-act-btn:hover { color: var(--text-primary); background: none; }
+.sidebar-unified-left .unified-header .uh-act-btn:hover { color: var(--text); background: none; }
 .sidebar-unified-left .unified-header .uh-act-btn svg { width: 14px; height: 14px; }
 /* The body: the section's colour, a point above and below its rows, the rows edge to edge. */
 .sidebar-unified-left .unified-body { padding: 1px 0; }
@@ -355,7 +355,7 @@
   color: var(--text-secondary);
 }
 .sidebar-unified-left .channel-item.active,
-.sidebar-unified-left .dm-item.active { color: var(--text-primary); font-weight: 400; }
+.sidebar-unified-left .dm-item.active { color: var(--text); font-weight: 400; }
 .sidebar-unified-left #tab-servers .channel-item { background: var(--server-row-bg); }
 .sidebar-unified-left #tab-servers .channel-item:hover { background: var(--server-row-hover); }
 .sidebar-unified-left #tab-servers .channel-item.active {
@@ -369,7 +369,7 @@
 /* A DM's name: the regular weight, the secondary text colour, the primary while open or unread. */
 .sidebar-unified-left .dm-item .dm-name { font-weight: 400; color: var(--text-secondary); }
 .sidebar-unified-left .dm-item.active .dm-name,
-.sidebar-unified-left .dm-item[data-unread="1"] .dm-name { color: var(--text-primary); }
+.sidebar-unified-left .dm-item[data-unread="1"] .dm-name { color: var(--text); }
 .sidebar-unified-left #tab-groups .channel-item { background: var(--group-bg); }
 .sidebar-unified-left #tab-groups .channel-item:hover { background: rgb(from var(--group-bg) calc(r + 28) calc(g + 28) calc(b + 28)); }
 .sidebar-unified-left #tab-groups .channel-item.active { background: rgb(from var(--group-bg) calc(r + 40) calc(g + 40) calc(b + 40)); color: var(--accent); }
@@ -394,7 +394,7 @@ body.notices-open .sidebar-unified-left .unified-scratch-row.active { background
   background: rgb(from var(--server-bg) calc(r + 20) calc(g + 20) calc(b + 20));
   font-size: var(--text-base);
   font-weight: 400;
-  color: var(--text-primary);
+  color: var(--text);
 }
 .sidebar-unified-left .server-group-header:hover { background: rgb(from var(--server-bg) calc(r + 20) calc(g + 20) calc(b + 20)); }
 .sidebar-unified-left .server-group-header .collapse-arrow {
@@ -450,7 +450,7 @@ body.notices-open .sidebar-unified-left .unified-scratch-row.active { background
 .sidebar-unified-left .unified-scratch-row.active {
   background: color-mix(in srgb, var(--scratchpad-accent) 56%, transparent);
   box-shadow: inset var(--row-accent-width) 0 0 var(--scratchpad-accent);
-  color: var(--text-primary);
+  color: var(--text);
 }
 /* ── The right rail, as the desktop's right_panel.rs (2026-12-19, rung 2) ──
    My code and Scan at the top, 4 px from the edge and from each other; then Friends and this
@@ -468,7 +468,7 @@ body.notices-open .sidebar-unified-left .unified-scratch-row.active { background
   background: var(--bg-tertiary);
   font-size: var(--text-sm);
   font-weight: 400;
-  color: var(--text-primary);
+  color: var(--text);
   text-align: left;
   cursor: pointer;
 }
@@ -518,7 +518,7 @@ body.notices-open .sidebar-unified-left .unified-scratch-row.active { background
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--text-primary);
+  color: var(--text);
 }
 .unified-row.offline .peer-name,
 .unified-row.blocked .peer-name { color: var(--text-muted); }

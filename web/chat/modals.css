@@ -667,9 +667,9 @@
   border-radius: var(--radius);
   margin-bottom: var(--space-lg);
 }
-.gameadmin-disclaimer h3 { color: var(--text); font-size: var(--text-md); margin: 0 0 var(--space-sm); }
+.gameadmin-disclaimer h3 { color: var(--text); font-size: var(--text-base); margin: 0 0 var(--space-sm); }
 .gameadmin-disclaimer p { color: var(--text-secondary); font-size: var(--text-sm); margin: 0; line-height: 1.4; }
-.gameadmin-section { color: var(--text); font-size: var(--text-md); margin: var(--space-lg) 0 var(--space-xs); }
+.gameadmin-section { color: var(--text); font-size: var(--text-base); margin: var(--space-lg) 0 var(--space-xs); }
 .gameadmin-hint { color: var(--text-muted); font-size: var(--text-sm); margin: 0 0 var(--space-sm); line-height: 1.4; }
 .profile-modal #gameadmin-key,
 .profile-modal #gameadmin-reason,
@@ -713,7 +713,7 @@
 .gameadmin-refresh-btn:disabled { opacity: 0.5; cursor: default; }
 /* Your fleet ledger (2026-10-04, chat-fleet.js): the headline in the black or the red, and two
    plain tables. Theme tokens only. */
-.fleet-headline { color: var(--text); font-size: var(--text-md); margin: var(--space-md) 0 var(--space-xs); }
+.fleet-headline { color: var(--text); font-size: var(--text-base); margin: var(--space-md) 0 var(--space-xs); }
 .fleet-headline.black { color: var(--success); }
 .fleet-headline.red { color: var(--danger); }
 .fleet-totals { color: var(--text); font-size: var(--text-sm); margin: 0 0 var(--space-xs); white-space: pre-wrap; }

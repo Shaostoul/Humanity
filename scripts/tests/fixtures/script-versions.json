@@ -1210,5 +1210,8 @@
     "1": "git:c7c844b96c89",
     "2": "git:342cbe17029a",
     "3": "d73f7dce349d456a44eb5d989a050e4036f27661fe4163177d954616742a4ff7"
+  },
+  "shared/widgets.js": {
+    "1": "69cd2755ba64fbe96401e8694702de7a8144e376b9e374af1432bb6a3ba1f2ed"
   }
 }

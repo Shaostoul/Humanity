@@ -292,6 +292,30 @@ here and built in rungs, each checked side by side before the next: the app's sn
      galaxy is the operator's own choice (2026-07-16, its size ladder 2026-12-08), so turning it off
      by default is his to say.
    Tests: `scripts/tests/web-theme-light.test.js`, section 7 (three tests, each seen red on main).
+
+   **Rung 3, second part: the shared widgets (built 2026-12-19).** In `web/shared/theme.css`, each
+   rule naming the desktop widget it copies, every size and colour a theme variable (new from
+   `theme.ron` through `gen-theme-css.js`: the card padding, the badge padding, the check box size,
+   the slider's track height, knob and track colour, the settings label width, the section and row
+   gaps, and egui's own 6 px control corner as `--widget-radius`):
+   - `.hos-card` (`.clickable`, `.hos-card-title`): widgets::card, card_clickable, card_with_header.
+     `.card-suggested` takes the card padding too.
+   - `.hos-badge` (`.success`, `.danger`, `.warning`, `.info`, `.sm`): badge and badge_sm, the ink
+     on each colour the accent's (Theme::ink_on gives the same in both themes).
+   - `.hos-tabs`: tab_bar, ghost buttons with the current one primary; `.hos-button` gains
+     `.danger`, `.success` and `.active` (Button::active).
+   - `.hos-check`, `.hos-toggle`: custom_checkbox and toggle, the words in the label column flipping
+     the box. `.hos-radio`, `.hos-radio-row`: egui's radio as the theme colours it.
+   - `.hos-slider`: styled_slider, the accent before the knob (`web/shared/widgets.js` keeps it where
+     Firefox does not draw it itself).
+   - `.hos-text`: the app's text box (`text_box_style.rs`). The website keeps its focus ring: the app
+     outlines a focused box in the ink colour, which does not show on its black.
+   - `.hos-rows > .hos-row`: shelf.rs list_row, striped, the chosen row the accent at 16 percent.
+   - `.hos-section-header`: section_header.
+   All are on the website's Widget Playground (`/widgets`), whose buttons and toggle are now the shared
+   ones (its own slide switch, which the app never had, is gone), beside the app's Settings > Widgets.
+   The pages move onto them in rung 4.
+   Tests: `scripts/tests/shared-widgets-web.test.js`.
 4. **The pages, in order of use**, each moved onto the widgets of rung 3 and checked side by side: the
    Menu and Settings (the shell's own pages), Play and Your home, then Life's (Notes, Tasks, Calendar,
    Files, Profile, Maps, Library), Society's (People, Governance, Watch), System's, each realm's rest A
