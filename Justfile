@@ -669,7 +669,8 @@ music-quiet-budgets *args:
 # always the doc checks, CI's quick node checks, `just lints` and both warnings ratchets; the lib
 # tests of the workspace members that changed, or whose sources name a changed data/ file or read
 # its folder whole, and every member depending on them (from cargo metadata); validate-data for
-# data/, rig-tests for web/ or scripts/, the KATs when a file they read changed, the Library check
+# data/, rig-tests for web/ or scripts/ or a data/ file a script reads, the KATs when a file they
+# read changed, the Library check
 # when a Library document changed. GitHub's Verify runs the full
 # suite on every push, so watch it (`just ci`); `just verify` below stays the whole battery, for a
 # release. `--plan` prints the plan and runs nothing; `--paths <p>...` plans for given paths.

@@ -47,8 +47,8 @@ the commit. Out of date:
 
 What a developer sees: a change to a file under `data/` (except `data/library/`) now also runs the
 lib tests of every workspace member whose source names that file, or reads its folder whole, and of
-the members depending on them; the plan prints one member a line with the source file that named
-it. The website's example-of-the-game check runs again (the step named a script that had been
+the members depending on them, and the rig tests when a script under scripts/ names it or reads its
+folder; the plan prints one member a line with the source file that named it. The website's example-of-the-game check runs again (the step named a script that had been
 renamed, so every run failed it). docs/ai/builds.md was updated in the commit. Out of date:
 
 - docs/FEATURES.md still has no line for `just verify-changed` (the entry below says so); when it

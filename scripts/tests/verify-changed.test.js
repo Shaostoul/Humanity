@@ -27,7 +27,11 @@
 // crate that scans it; names matched as substrings brought in plumbing for data/machines/cell.ron
 // (it names home_cell.ron); folder words counted in a file that scans nothing brought in pages for
 // data/attic/old.ron and data/music/genres/swing.ron; a parent folder's read counted for
-// data/music/genres/old/swing.ron.
+// data/music/genres/old/swing.ron. The rig-tests case (data a script reads), against the plan
+// before it: "the rig tests run: scripts/tests/help.test.js reads data/help/topics.json"; with
+// every data file running them, "data/attic/old.ron: no script names it or reads its folder";
+// with path.join(ROOT, 'data', '<folder>') unread, "a script that readdirs data/i18n reads a new
+// word file".
 
 "use strict";
 
@@ -173,15 +177,16 @@ test("a Library source document runs the freshness check; another doc does not",
 });
 
 test("node steps come before cargo steps, and the plan block names what triggered each", () => {
-  // A data file no source names (one some source named would bring its member in too).
-  const p = V.plan(["crates/humanity-ship/src/a.rs", "data/named-by-no-source.json"], CTX);
+  // The data rule left out (its own cases are below; this file names the path it plans, so its
+  // search would find it): the order and the block's words are the point here.
+  const p = V.plan(["crates/humanity-ship/src/a.rs", "data/named-by-no-source.json"], { ...CTX, dataReaders: () => new Map() });
   const firstCargo = p.steps.findIndex((s) => s.cargo);
   assert.ok(p.steps.slice(firstCargo).every((s) => s.cargo), "every cargo step is after every node step");
   const text = V.describe(p, { changed: ["crates/humanity-ship/src/a.rs", "data/named-by-no-source.json"], header: "h" });
   // The lib tests: one member a line, with what brought it in.
   assert.match(text, /lib tests:\n {4}humanity-engine \(depends on humanity-ship\)\n {4}humanity-ship <- crates\/humanity-ship\/src\/a\.rs\n {4}humanity-systems \(depends on humanity-ship\)\n/);
   assert.match(text, /just validate-data\s+<- data\/named-by-no-source\.json/);
-  assert.match(text, /not run: just rig-tests \(nothing under web\/ or scripts\/\)/);
+  assert.match(text, /not run: just rig-tests \(nothing under web\/ or scripts\/, and no script names a changed data file or reads its folder\)/);
 });
 
 // ── a data file is code for every test that reads it ─────────────────────────────
@@ -220,6 +225,9 @@ put(
 // folder; and a Library reader.
 put("crates/pages/src/lib.rs", 'pub fn index(data: &Path) -> [PathBuf; 2] { [data.join("genres").join("index.ron"), data.join("attic").join("map.ron")] }\n');
 put("crates/pages/src/library_index.rs", 'pub fn docs() { let _ = std::fs::read_dir("data/library"); let _ = "library/guide.md"; }\n');
+// The node rig tests read data too: one file by its pieces, one folder whole.
+put("scripts/tests/help.test.js", "const HELP = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'help', 'topics.json'), 'utf8'));\n");
+put("scripts/tests/words.test.js", "for (const f of fs.readdirSync(path.join(ROOT, 'data', 'i18n'))) check(f);\n");
 
 function fixtureMetadata(root) {
   const m = (name, dir, deps = []) => ({
@@ -264,6 +272,22 @@ test("a new file in a folder a member reads whole brings in that member, though 
   assert.ok(libStep(p).why.includes("music <- data/music/genres/swing.ron (its folder, read whole, named in crates/music/src/library.rs)"), libStep(p).why.join("; "));
   // Only the file's own folder: read_dir lists data/music/genres/, not what is inside its folders.
   assert.deepStrictEqual(tested(V.plan(["data/music/genres/old/swing.ron"], FCTX)), [], "a folder inside the folder read is not read");
+});
+
+test("a data file a script names, or a folder a script reads whole, runs the rig tests; others do not", () => {
+  const p = V.plan(["data/help/topics.json"], FCTX);
+  const rig = p.steps.find((s) => s.id === "rig-tests");
+  assert.ok(rig, "the rig tests run: scripts/tests/help.test.js reads data/help/topics.json");
+  assert.deepStrictEqual(rig.why, ["data/help/topics.json (named in scripts/tests/help.test.js)"]);
+  assert.deepStrictEqual(tested(p), [], "and no member's lib tests: no member's source names it");
+  assert.ok(ids(V.plan(["data/i18n/fr.json"], FCTX)).includes("rig-tests"), "a script that readdirs data/i18n reads a new word file");
+  for (const f of ["data/attic/old.ron", "data/homes/kitchen.ron", "data/help/old/topics.md"]) {
+    const q = V.plan([f], FCTX);
+    assert.ok(!ids(q).includes("rig-tests"), `${f}: no script names it or reads its folder`);
+    assert.match(q.skipped.find((s) => s.id === "rig-tests").why, /no script names a changed data file/);
+  }
+  // CI's check + lints job runs help-topics.test.js over the real data/help/topics.json.
+  assert.ok(ids(V.plan(["data/help/topics.json"], CTX)).includes("rig-tests"), "the real help topics run the rig tests");
 });
 
 test("data/library/ stays out of the lib tests: the Library check has it", () => {

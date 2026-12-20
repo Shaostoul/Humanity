@@ -39,7 +39,7 @@ changed paths triggered each, then runs it:
 | `scripts/lib-tests.js --crate <m>...` | a `data/` file changed (not `data/library/`) that a member's source names, or whose folder it reads whole: that member and its dependents, as above | a data file is code for every test that reads it (below) |
 | `scripts/lib-tests.js` (a full run) | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `vendor/`, `crates/repo_root.rs`, or anything that reaches every member | refused on a tree that already passed, recorded when it passes |
 | `just validate-data` | `data/` | the loaders and the shipped-data tests |
-| `just rig-tests` | `web/` or `scripts/` | the website's checks and the scripts' own tests |
+| `just rig-tests` | `web/` or `scripts/`, or a `data/` file a script under `scripts/` names or whose folder it reads whole (the same search, below) | the website's checks and the scripts' own tests; GitHub's Verify runs them on every push |
 | `vote-kat`, `mod-kat`, `pq-kat` | a file one KAT reads | each KAT script's `join(REPO, ...)` paths and the Rust goldens its text cites, followed through relative imports, so a new input needs no edit here |
 | `check-library-fresh` | a document `data/library/catalog.json` lists, `data/library/`, or the build script | a stale shipped copy turns CI red |
 
@@ -47,6 +47,7 @@ The node steps run first, all of them; the cargo steps after, and once one fails
 skipped with a line saying so (the same compile error again would only cost another wait in the
 slot). Exit 1 when anything failed. `--plan` prints the plan and runs nothing; `--paths <p>...` plans
 for given paths ("what would a change to X run?"); `--base <ref>` measures against another ref.
+
 **A data file is code for every test that reads it (2026-12-20).** On 2026-12-20 06c75e6b4 gave
 `data/machines/home_cell.ron` a Food loop, and the engine's `where_you_live_in_words`, which loads
 that file and asserted it had none, went red on GitHub's Verify; the plan for a `data/` path had
@@ -69,10 +70,22 @@ root's `tests/`, whose std-only lints `just lints` runs on every change), and th
   scanning files were mostly JSON keys, role names and page ids (`"server"`, `"items"`, `"admin"`),
   and a folder word in a file that scans nothing (`"wallet"`, `"site"`) was a page name.
 
+The node rig tests read data too, and GitHub's Verify runs them on every push (its tooling job runs
+`just rig-tests`; its check job runs `help-topics.test.js` and `game-example.test.js` over
+`data/help/topics.json` and `data/game_example.json`). So the same search runs over every
+`.js`, `.mjs` and `.cjs` file under `scripts/` (not `node_modules`, and not
+`verify-changed.js` itself, whose comments cite data paths as examples and which reads none of
+them), with `path.join(ROOT, 'data', '<folder>')` counting as `data/<folder>` in a file that calls
+`readdir`; a hit runs `just rig-tests`. All of `scripts/`, not only what a test loads: a test
+that spawns a script by its path is no import to follow, and a script too many costs one rig-tests
+run where a script too few costs a red Verify. Measured that day: 648 of the 1,373 data files run
+the rig tests (189 of them fonts, which `scripts/fonts-script-table.js` reads whole), and only 17
+of those run no lib tests.
+
 The plan prints why, one member a line: `humanity-engine <- data/machines/home_cell.ron (named in
 src/engine/crossing_tests/farming_life_support.rs and 10 more files)`, or `(its folder, read whole,
-named in ...)`. The search is one plain read of the members' sources in node, only when a `data/`
-path changed: a data-only plan took 0.7 to 1.2 s against 0.2 s before. What it means in practice,
+named in ...)`. The search is one plain read of the members' sources and the scripts in node, only
+when a `data/` path changed: a data-only plan took 0.7 to 1.2 s against 0.2 s before. What it means in practice,
 measured over the 1,373 shipped data files outside `data/library/` and the workspace's 10 members:
 468 bring in no lib tests (most are music samples nothing names; the rest data nothing reads), 382
 the engine's alone, 240 the engine's and one crate's, 46 three or four members', and 237 eight or
@@ -91,7 +104,8 @@ that step until this check).
 
 What it does not cover: a `data/` file a lib test reaches without its source naming the file or its
 folder (through another data file that names it, such as a sample an instrument file lists, or a
-folder-scan helper called from a source file that does not scan), the boot (`just verify-runtime` for
+folder-scan helper called from a source file that does not scan), a `data/` file only `web/` code
+names that a rig test loads (`web/` is not searched), the boot (`just verify-runtime` for
 renderer, shader or startup work), the relay battery (`just verify-relay` after `src/relay/` work).
 So after the push watch the commit's Verify (`just ci`) and fix a red one at once. `just verify` is
 unchanged: the whole battery, which the release runs.

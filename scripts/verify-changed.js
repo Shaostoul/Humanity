@@ -31,7 +31,8 @@
 //     A changed data/ file brings in the members whose sources name it, or name its folder where
 //     they read the folder whole (section "the members whose lib tests read a data file" below).
 //   - `just validate-data` when data/ changed.
-//   - `just rig-tests` when web/ or scripts/ changed.
+//   - `just rig-tests` when web/ or scripts/ changed, or a data/ file a script names (or whose
+//     folder a script reads whole).
 //   - The cross-language KATs (vote, mod, pq) when a file one of them reads changed: the files each
 //     KAT script names (its join(REPO, ...) paths and the Rust goldens its comments cite), followed
 //     through their relative imports, so a new input is picked up without editing this file.
@@ -43,9 +44,10 @@
 //
 // What it does NOT cover, on purpose: a data/ file a lib test reaches without its source naming
 // the file or its folder (through another data file that names it, or a folder scan helper called
-// from another source file: CI's full run catches it), the boot (`just verify-runtime` for
-// renderer, shader or startup work), the relay battery (`just verify-relay` after src/relay/
-// work). `just verify` stays the whole battery, for a release.
+// from another source file: CI's full run catches it), a data/ file only web/ code names that a
+// rig test loads (web/ is not searched), the boot (`just verify-runtime` for renderer, shader or
+// startup work), the relay battery (`just verify-relay` after src/relay/ work). `just verify`
+// stays the whole battery, for a release.
 //
 // Tests: scripts/tests/verify-changed.test.js (the plan from fixed path lists; no cargo).
 
@@ -139,12 +141,13 @@ function membersOfPath(p, members) {
 function affectedMembers(paths, members, readers = () => new Map()) {
   const why = new Map();
   const byData = readers(paths);
+  const isMember = new Set(members.map((m) => m.name));
   for (const p of paths) {
     for (const n of membersOfPath(p, members)) if (!why.has(n)) why.set(n, p);
     for (const r of byData.get(p) || []) {
-      if (why.has(r.member)) continue;
-      const more = r.more ? ` and ${r.more} more file${r.more === 1 ? "" : "s"}` : "";
-      why.set(r.member, r.how === "named" ? `${p} (named in ${r.file}${more})` : `${p} (its folder, read whole, named in ${r.file}${more})`);
+      // RIG_TESTS reads data too, but it is no member: plan() runs it as its own step.
+      if (why.has(r.member) || !isMember.has(r.member)) continue;
+      why.set(r.member, readerNote(p, r));
     }
   }
   let grew = true;
@@ -239,10 +242,21 @@ function librarySources(root) {
 // folder word anywhere else does not count either: measured 2026-12-20, one-word strings in
 // scanning files were mostly JSON keys, role names and page ids ("server", "items", "admin"), and
 // a folder word in a file that scans nothing ("wallet", "site") was a page name.
-// One plain recursive read of the members' sources in node, only when a data/ path changed (under
-// a second for their 50 MB; a change with no data/ path pays nothing).
+// The node rig tests read data too, and GitHub's Verify runs them on every push (its tooling job
+// runs `just rig-tests`; its check job help-topics.test.js and game-example.test.js over
+// data/help/topics.json and data/game_example.json). So the same search runs over scripts/ (its
+// .js, .mjs and .cjs, not node_modules), as one more reader named "rig-tests": a changed data file
+// a script names, or whose folder a script reads whole (data/<folder> or path.join(.., 'data',
+// '<folder>') in a file that calls readdir), runs `just rig-tests`.
+// One plain recursive read of the members' sources and the scripts in node, only when a data/ path
+// changed (under a second for their 60 MB; a change with no data/ path pays nothing).
 
-const SCANS_FOLDERS = /read_dir|WalkDir|walkdir|\bglob\(/;
+const SCANS_FOLDERS = /read_dir|readdir|WalkDir|walkdir|\bglob\(/;
+// The reader that stands for `just rig-tests` (scripts/**/*.js): not a workspace member.
+const RIG_TESTS = "rig-tests";
+// A folder as a script joins it: path.join(ROOT, 'data', 'music', 'styles') is data/music/styles.
+// Only a join that ends with its strings: path.join(ROOT, 'data', 'music', d) reads below it.
+const JS_DATA_PIECES = /['"]data['"]\s*,\s*((?:['"][A-Za-z0-9_\-.]+['"]\s*,\s*)*['"][A-Za-z0-9_\-.]+['"])\s*\)/g;
 const PATH_CHARS = "A-Za-z0-9_\\-.\\\\/";
 const DATA_MENTION = /(?<![A-Za-z0-9_\-])data[\\/]+([A-Za-z0-9_\-.\\/]*[A-Za-z0-9_\-])/g;
 // Folders a computed name is read in (any source file).
@@ -298,6 +312,32 @@ function memberSourceFiles(root, member) {
   return out.sort();
 }
 
+/** The scripts the rig tests run and load: scripts/**\/*.{js,mjs,cjs}, not node_modules,
+ *  repo-relative and sorted. All of them, not only the ones a test loads: one a test spawns by its
+ *  path is not an import to follow, and a script too many costs one rig-tests run, a script too few
+ *  a red Verify. Except this file: its comments cite data paths and folders as examples of the
+ *  rule, and it reads none of them (it reads only data/library/catalog.json, which the Library
+ *  check has). */
+function scriptSourceFiles(root) {
+  const out = [];
+  const walk = (rel) => {
+    let entries;
+    try {
+      entries = fs.readdirSync(path.join(root, rel), { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      const r = `${rel}/${e.name}`;
+      if (e.isDirectory()) {
+        if (e.name !== "node_modules") walk(r);
+      } else if (/\.(m?js|cjs)$/.test(e.name) && r !== "scripts/verify-changed.js") out.push(r);
+    }
+  };
+  walk("scripts");
+  return out.sort();
+}
+
 /** A changed data path's parts: { name: "home_cell.ron", dirs: ["machines"] }, under
  *  data/. */
 function dataParts(p) {
@@ -305,8 +345,9 @@ function dataParts(p) {
   return { name: parts[parts.length - 1], dirs: parts.slice(0, -1) };
 }
 
-/** One pass over every member's sources for the changed data paths `asked`: { names, folders,
- *  tails }, each Map key -> Map member -> [files]. names: the asked files' names, each found at its
+/** One pass over every reader's sources for the changed data paths `asked`: { names, folders,
+ *  tails }, each Map key -> Map reader -> [files]. A reader is a member ({ name, dir }: its
+ *  memberSourceFiles) or { name, files }. names: the asked files' names, each found at its
  *  extension and read back to where the name starts (so "my_home_cell.ron" is not "home_cell.ron");
  *  folders: data/<path> mentions; tails: whole path strings, each a possible end of an asked
  *  folder. Only keys an asked path can match are kept. */
@@ -343,7 +384,7 @@ function dataIndex(root, members, asked) {
     if (wantedFolders.has(key)) add(map, key, member, file);
   };
   for (const m of members) {
-    for (const file of memberSourceFiles(root, m)) {
+    for (const file of m.files || memberSourceFiles(root, m)) {
       let text;
       try {
         text = fs.readFileSync(path.join(root, file), "utf8");
@@ -366,6 +407,7 @@ function dataIndex(root, members, asked) {
       for (const x of text.matchAll(DATA_MENTION)) addFolder(folders, x[1], m.name, file);
       for (const re of NAMED_IN_SCAN) for (const x of text.matchAll(re)) addFolder(tails, x[1], m.name, file);
       for (const list of text.matchAll(LIST_WALKED)) for (const x of list[1].matchAll(LIST_STRING)) addFolder(tails, x[1], m.name, file);
+      for (const x of text.matchAll(JS_DATA_PIECES)) addFolder(folders, [...x[1].matchAll(/['"]([^'"]+)['"]/g)].map((y) => y[1]).join("/"), m.name, file);
     }
   }
   return { names, folders, tails };
@@ -396,14 +438,23 @@ function dataReadersOf(p, index, members) {
   return out;
 }
 
-/** dataReaders(paths) for this workspace: Map changed data path -> its readers (dataReadersOf).
- *  The sources are read only when a data path is among `paths`. */
+/** How a reader came to read data path p, as the plan prints it: "data/x.ron (named in src/a.rs and
+ *  2 more files)" or "data/q/x.ron (its folder, read whole, named in src/b.rs)". */
+function readerNote(p, r) {
+  const more = r.more ? ` and ${r.more} more file${r.more === 1 ? "" : "s"}` : "";
+  return `${p} (${r.how === "named" ? "named" : "its folder, read whole, named"} in ${r.file}${more})`;
+}
+
+/** dataReaders(paths) for this workspace: Map changed data path -> its readers (dataReadersOf):
+ *  the members, then RIG_TESTS for scripts/. The sources are read only when a data path is among
+ *  `paths`. */
 function dataReaders(root, members) {
   return (paths) => {
     const asked = [...new Set(paths.map(norm).filter(isDataPath))];
     if (!asked.length) return new Map();
-    const index = dataIndex(root, members, asked);
-    return new Map(asked.map((p) => [p, dataReadersOf(p, index, members)]));
+    const readers = [...members, { name: RIG_TESTS, files: scriptSourceFiles(root) }];
+    const index = dataIndex(root, readers, asked);
+    return new Map(asked.map((p) => [p, dataReadersOf(p, index, readers)]));
   };
 }
 
@@ -427,6 +478,8 @@ const just = (...a) => ["just", ...a];
  *  [{ id, title, why }] }; why is "always" or the paths (or member reasons) that triggered it. */
 function plan(paths, ctx) {
   paths = paths.map(norm);
+  // Who reads each changed data file (the members and the rig tests), read once.
+  const byData = ctx.dataReaders ? ctx.dataReaders(paths) : new Map();
   const steps = [];
   const skipped = [];
   const always = (id, title, cmd, cargo = false) => steps.push({ id, title, cmd, cargo, why: "always" });
@@ -445,7 +498,12 @@ function plan(paths, ctx) {
   always("sim-walk-route", "the headless walk's route from the home data (CI)", node("scripts/sim-walk-route.js", "--out", "target/sim-walk-route.json"));
   always("lints", "just lints", just("lints"));
 
-  when("rig-tests", "just rig-tests", just("rig-tests"), paths.filter((p) => /^(web|scripts)\//.test(p)), "nothing under web/ or scripts/");
+  const rigData = [];
+  for (const [p, readers] of byData) {
+    const r = readers.find((x) => x.member === RIG_TESTS);
+    if (r) rigData.push(readerNote(p, r));
+  }
+  when("rig-tests", "just rig-tests", just("rig-tests"), [...paths.filter((p) => /^(web|scripts)\//.test(p)), ...rigData], "nothing under web/ or scripts/, and no script names a changed data file or reads its folder");
 
   const katHits = new Map();
   for (const k of ctx.kats) {
@@ -470,7 +528,7 @@ function plan(paths, ctx) {
   // compile error costs one wait in the slot, not two.
   when("validate-data", "just validate-data", just("validate-data"), paths.filter((p) => /^data\//.test(p)), "nothing under data/", true);
 
-  const affected = affectedMembers(paths, ctx.members, ctx.dataReaders);
+  const affected = affectedMembers(paths, ctx.members, () => byData);
   const all = ctx.members.length > 0 && affected.size === ctx.members.length;
   if (affected.size) {
     const cmd = all ? node("scripts/lib-tests.js") : node("scripts/lib-tests.js", ...[...affected.keys()].flatMap((m) => ["--crate", m]));
