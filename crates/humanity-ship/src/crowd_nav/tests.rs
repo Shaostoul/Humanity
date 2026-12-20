@@ -18,7 +18,7 @@ fn body(w: f32, d: f32, walls: Vec<InteriorWall>) -> HomeStructure {
         depth: d,
         height: 3.0,
         shell_material: 1,
-        roof_material: 4,
+        roof_material: 4, open_roof: false,
         walls,
         shell_thickness: None,
         open_shell: Vec::new(),

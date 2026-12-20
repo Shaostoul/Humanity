@@ -391,7 +391,7 @@ mod tests {
             depth: 20.0,
             height: 3.0,
             shell_material: 1,
-            roof_material: 4,
+            roof_material: 4, open_roof: false,
             walls: vec![InteriorWall { finish: Default::default(),
                 a: (0.0, 0.0),
                 b: (10.0, 0.0), // along +X
@@ -559,7 +559,7 @@ mod tests {
 
     #[test]
     fn no_walls_no_panels() {
-        let home = HomeStructure { width: 10.0, depth: 10.0, height: 3.0, shell_material: 1, roof_material: 4, walls: vec![], shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default() };
+        let home = HomeStructure { width: 10.0, depth: 10.0, height: 3.0, shell_material: 1, roof_material: 4, open_roof: false, walls: vec![], shell_thickness: None, open_shell: Vec::new(), floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default() };
         assert!(panel_placements(&home).is_empty());
     }
 

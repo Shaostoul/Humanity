@@ -28,6 +28,9 @@
         width: 8.0,
         depth: 8.0,
         height: 3.0,
+        // No roof of its own (2026-12-19): its ceiling is the slabs below, round the lift's shaft.
+        // A body's default glass roof lay flush on them and across the shaft, a pane under the floor.
+        open_roof: true,
         walls: [
             // ---- THE POD (concrete, 3 m) ----
             // The fore wall, along the axis.

@@ -125,9 +125,11 @@ a still disc at each end of the steel ship, 30 m off its rings, its rim 55 m pas
 (4,682 m across). Since 1.16 the same day, no ship of the fleet carries shield water (the operator:
 "Let's go ahead and get rid of it. Since we got rid of the main shields."), so each disc is its steel frame alone (`disc_frame`, 1.5 t a square metre: 0.19 m of S690QL
 drawn as a plate, the size it had for 10 t/m2 of water, kept until the discs' own pass), and there
-are no skirts and no collar: the ends and the 80 m gap between the rings are open. A disc holds the
-machinery, the still homes, the hub and the docks; it is no air closure, since each ring's own edge
-walls hold its air. The ship is 5,480 m long (1.16: 5.5 km), the frames 52 Mt and the whole ship
+are no skirts and no collar: the ends and the 80 m gap between the rings are open. The discs are
+not gone with their water: a disc is where the machinery, the still end homes, the hub, the docks at
+its rim and the disc locomotive (the operator's ideas of 2026-12-18) are to stand, and none of that
+is designed in the generator yet, so the frame is a plain plate until the discs' own pass (section 9,
+rung 5). It is no air closure, since each ring's own edge walls hold its air. The ship is 5,480 m long (1.16: 5.5 km), the frames 52 Mt and the whole ship
 0.77 Gt (1.16: 0.05 and 0.75 Gt; its rings 0.70 Gt to the generator's 0.72, which counts the band's
 end walls in the hull, and the air). Every size is a value in `gen_rules.ron`'s `discs`. Raising
 `water_m` to 3.22.5's 10 m gives the discs their water back, as the generator built them before
@@ -644,6 +646,12 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      gutters and columns follow the vaults.
 5. **Hubs, the locomotive, hangars, reactors, radiators and the stern;** cars that couple and
    uncouple (3.17.5).
+   - **Built 2026-12-19:** the hangars under the homes (section 3) and the end discs as dry plates
+     (`head: EndDiscs`, the paragraph in section 3).
+   - **Still to build: the discs' own design.** A disc carries no water (master plan 1.16, the
+     operator's question 31 finished), but it stays: the still end homes, the machinery, the hub,
+     the docking at its rim and the disc locomotive stand on it, and the frame is sized from what
+     it carries then, in place of 1.16's kept 1.5 t/m2.
 
 ## 10. Risks
 

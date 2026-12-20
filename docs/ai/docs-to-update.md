@@ -92,6 +92,19 @@ notification switch; the mailbox delete is no longer a row at the foot of the DM
   and `docs/user/creating/top-menu.md` where they describe the website's bar or a phone's Menu;
   `docs/FEATURES.md` (the four corners' entry: the website's own, a phone's realms).
 
+### 2026-12-19, "One roof overhead: the homes, streets and halls stand open under the band roof" (BUG-566)
+
+- **What changed:** on the world ship only the ring's own roof of glass vaults is overhead. The
+  flat glass ceilings the homestead, the streets, Main Street, the shared halls and each home pod
+  drew under it are gone, and the front walks have no glass lids. Each greenhouse keeps a glass lid
+  of its own at 5 m. A home file can say `open_roof: true` (a new body field) for a home with no
+  roof of its own. Updated in the same change: `docs/user/creating/ship-and-home.md` (the body's
+  fields, `floors` as lids), `docs/FEATURES.md` and the end discs' wording in
+  `docs/design/ship-generator.md` (the discs' design is rung 5, not built).
+- **Out of date:** any guide, help page or Library text that says the home has a glass roof you
+  see the stars through, or that the plot is under glass: grep `docs/user/`, `data/help/` and
+  `data/library/` for "glass roof", "see the stars" and "roof_material".
+
 ### 2026-12-19, "The colony orders go: the steel ship is the only big ship" (master plan 1.14)
 
 - **What changed:** the 10,000, 100,000 and 1,000,000 colony modules are no longer ships in the

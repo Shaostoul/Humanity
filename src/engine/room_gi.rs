@@ -221,7 +221,9 @@ pub fn room_box_in(body: &HomeStructure, o: Vec3, r: &RoomInfo) -> RoomBox {
     out.refl[FACE_FLOOR] = shell;
     let roof = HomeStructure::material_color(body.roof_material);
     // What the roof passes: 1 - alpha for glass (what the renderer's blend
-    // lets through a pane), nothing for an opaque roof.
+    // lets through a pane), nothing for an opaque roof. A body with no roof of
+    // its own (`open_roof`, 2026-12-19) stands under the ring's band roof, one
+    // layer of glass, which `roof_material` (glass) stands for here.
     let roof_t = if body.roof_is_glass() { (1.0 - roof[3]).clamp(0.0, 1.0) } else { 0.0 };
     if body.roof_is_glass() {
         out.lid_transmittance = roof_t;

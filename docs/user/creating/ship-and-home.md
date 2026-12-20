@@ -113,6 +113,7 @@ with a character who has never changed their home, to see the result.
            height: 5.0,
            shell_material: 1,
            roof_material: 4,
+           open_roof: true,
    ```
 
 4. **Leave `kind`, `door`, `trunk`, `width`, `depth` and `height` as they are.** The ship's plots are made
@@ -276,8 +277,15 @@ Every number is in metres unless it says otherwise. Fields marked optional can b
 - `width`, `depth`, `height`: the outer box (east-west, north-south, floor to ceiling). Do not change.
 - `shell_material`, `roof_material`: what the outer walls and the ceiling are made of, a material
   number (below). A glass roof (4) lets you see the stars.
+- `open_roof` (optional): `true` when the home has no roof of its own, because it stands under the
+  ring's roof of glass vaults. The homestead is open like this, and so are the streets and the shared
+  halls, so only one roof of glass is ever overhead. A room that needs its own lid gets it as a
+  floor slab: the homestead's greenhouses have glass ones at 5 m. Leave it out (or `false`) and the
+  home draws its own ceiling at its `height`, in `roof_material`.
 - `walls`: the interior walls (below).
-- `floors` (optional): the floors of upper storeys, for a home with more than one level.
+- `floors` (optional): the floors of upper storeys, for a home with more than one level, and lids
+  over single rooms: a slab whose `top` is the home's `height` starts no storey, and
+  `material: Glass` lets the light through.
 - `lights`: the lights the home carries, each with a type, a position and a direction.
 - `spawn` (optional): where you stand on entering, `Some((x, z))`.
 - `structures`: stairs, ramps, ladders and similar pieces placed in the home.

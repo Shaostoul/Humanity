@@ -295,7 +295,9 @@ fn layout(plan: &ShipPlan, at: glam::DVec3, rules: &GenRules, door: (f32, f32), 
             width: crate::ship_structure::default_corridor_width(),
             door_width: crate::ship_structure::default_corridor_door_width(),
             door_height: crate::ship_structure::default_corridor_door_height(),
-            glass_top: true,
+            // No glass lid: the ring's band roof is the walk's roof (2026-12-19). Its lid is the
+            // solid one the show-roof switch alone draws.
+            glass_top: false,
         });
         zones.push(st);
         zones.push(zone);
@@ -321,7 +323,8 @@ fn layout(plan: &ShipPlan, at: glam::DVec3, rules: &GenRules, door: (f32, f32), 
                 width: crate::ship_structure::default_corridor_width(),
                 door_width: crate::ship_structure::default_corridor_door_width(),
                 door_height: crate::ship_structure::default_corridor_door_height(),
-                glass_top: true,
+                // No glass lid, as the shared places' walks (above).
+                glass_top: false,
             },
             neighbourhood: String::new(),
         });
@@ -381,7 +384,6 @@ pub fn copy_world_ship_files(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// A floor `width` along the axis by `depth` round, `height` tall, its edges open.
 /// The number a person reads for a street of the ring, from its id: `street-{pair}` is Street
 /// pair + 1, counted from the ring's fore end like a house number (`room_types::zone_words`). None
 /// for every other zone.
@@ -389,10 +391,12 @@ pub fn street_number(id: &str) -> Option<u64> {
     id.strip_prefix("street-")?.parse::<u64>().ok().map(|pair| pair + 1)
 }
 
+/// A floor `width` along the axis by `depth` round, `height` tall, its edges open and no roof of
+/// its own: the ring's band roof is the only one over a way (`open_roof`, 2026-12-19).
 fn open_body(width: f32, depth: f32, height: f32) -> Result<HomeStructure, String> {
     let (w, d) = (width, depth);
     let text = format!(
-        "(width: {w}, depth: {d}, height: {height}, open_shell: [\
+        "(width: {w}, depth: {d}, height: {height}, open_roof: true, open_shell: [\
          (a: (0.0, 0.0), b: ({w}, 0.0)), (a: ({w}, 0.0), b: ({w}, {d})), \
          (a: ({w}, {d}), b: (0.0, {d})), (a: (0.0, {d}), b: (0.0, 0.0))])"
     );
@@ -405,6 +409,51 @@ mod tests {
 
     fn data_dir() -> std::path::PathBuf {
         Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
+    }
+
+    /// ONE ROOF OVERHEAD (2026-12-19). The ring's band roof of glass vaults is the only roof over
+    /// its floor. The operator saw a second layer of glass under it in v0.1594.0 ("we're spawning
+    /// two layers of glass ceilings, is that intentional?"): the homestead's own glass roof over its
+    /// whole plot at 5 m, the streets' at 3 m and the shared halls', each a flat pane with glazing
+    /// bars, a body's default roof from when a home was a box in space. It was not intentional. So
+    /// every zone on the floor and the homestead stand open (`open_roof`) and draw no ceiling, the
+    /// walks have no glass lid, and the greenhouses keep their warmth under glass lids of their own
+    /// at the plot's full height, which start no storey. A home pod under the floor had the same
+    /// default glass pane, flush on its ceiling slabs and across its lift's shaft: open too.
+    #[test]
+    fn the_ring_floor_has_one_roof_overhead() {
+        use crate::home_structure::SlabMaterial;
+        let ship = world_ship(&data_dir()).expect("the world ship's places");
+        for z in &ship.zones {
+            assert!(z.body.open_roof, "{} has no roof of its own: the band roof over the floor, a pod's slabs under it", z.id);
+        }
+        assert!(ship.corridors.iter().all(|c| !c.glass_top), "a walk has no glass lid under the band roof");
+        assert!(ship.plots.iter().all(|p| !p.door.glass_top), "a front walk has no glass lid under the band roof");
+
+        let design = HomeDesign::built_in(PLOT_KIND).expect("the homestead is built in");
+        let body = &design.body;
+        assert!(body.open_roof, "the homestead stands open under the band roof");
+        let lids: Vec<_> = body.floors.iter().filter(|s| s.material == SlabMaterial::Glass).collect();
+        assert_eq!(lids.len(), 4, "a glass lid over each of the four greenhouses");
+        for s in &lids {
+            assert!((s.top - body.height).abs() < 1e-4, "{:?} lies at the plot's full height", s.label);
+        }
+        let mut unlidded = body.clone();
+        unlidded.floors.retain(|s| s.material != SlabMaterial::Glass);
+        assert_eq!(body.storeys().len(), unlidded.storeys().len(), "a lid at the plot's height starts no storey");
+        // The game draws the player's OWN home, data/homes/homestead.ron, which a fresh install
+        // starts as the shipped copy without its note; the first fix changed only the shipped copy,
+        // and the rig still drew the pane over the plot. Not pinned byte for byte: the editor's
+        // Save rewrites that file, the operator's own home in his checkout. A save keeps the field.
+        let own = std::fs::read_to_string(data_dir().join("homes").join("homestead.ron")).expect("data/homes/homestead.ron reads");
+        let own = HomeDesign::parse(&own, PLOT_KIND).expect("data/homes/homestead.ron parses");
+        assert!(own.body.open_roof, "data/homes/homestead.ron, the home the game draws, stands open under the band roof");
+
+        // What is drawn: the home on its plot among the ways and the halls, no ceiling anywhere.
+        let home = ship.clone().assemble(design, "p1").expect("the homestead goes on p1");
+        let m = home.generate_meshes();
+        assert!(m.ceilings.0.is_empty(), "no glass ceiling under the band roof: {} vertices", m.ceilings.0.len());
+        assert!(m.roof_frame.0.is_empty(), "no glazing bars under the band roof: {} vertices", m.roof_frame.0.len());
     }
 
     /// The world ship has its places: PLOTS plots, each one cell, level with each other, p1 the

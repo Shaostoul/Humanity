@@ -3698,7 +3698,10 @@ ribs and columns sized for it.
   hull and the air's own weight, as the generator does.
 - **The homestead fills its plot** (2026-12-19): the house and its lift at the plot's back, the
   greenhouses, the hens' run and the grass beside them, and a 34 x 34 m garden from the street,
-  its gate where the front walk comes in; the home pod turned under the house. A machine grid in a
+  its gate where the front walk comes in; the home pod turned under the house. The plot has no roof
+  of its own (`open_roof`, BUG-566): the ring's band roof of glass vaults is the only one
+  overhead, each greenhouse has a glass lid at 5 m, and the streets, the shared halls and the home
+  pod draw no ceiling either. A machine grid in a
   machine file can turn (`rotation` on an `arrays` row), and a home's narrow stores stand against
   its outer wall whichever way they run (`ZoneFiller::cells_within`).
 - **The underside** (2026-12-19): a 55 m hangar under each pair of facing homes, round the ring

@@ -3779,9 +3779,11 @@ mod storey_fields_tests {
             // home pod's landing, 2026-12-18; they were 9f13e77401d62d90 and aacfc3326f60caa8).
             // Then it turned a quarter onto the 34 x 55 m plot with a garden, its spawn inside the
             // front door at the plot's back (master plan 1.12, 2026-12-19; they were 07f80c685b5581ce
-            // and 79bcbaa64f4dd7d6).
-            "32add6e83c65a62c",
-            "ea3c786c00fef9b8",
+            // and 79bcbaa64f4dd7d6). Then it stood open under the ring's band roof, its own glass
+            // roof gone and a glass lid over each greenhouse (the operator's two layers of glass,
+            // 2026-12-19; they were 32add6e83c65a62c and ea3c786c00fef9b8).
+            "2b57fd0667470945",
+            "222baeb8b83352c5",
         ];
         let moved: Vec<String> = now
             .iter()

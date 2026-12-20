@@ -68,10 +68,13 @@
 //         section 5: water, drain, vent, urine, air, oxygen and nitrogen, coolant, power, data). The
 //         machine positions in data/machines/home_cell.ron are measured from it.
 //   body  the whole plot, 34 x 55 m, 5 m tall: the greenhouses' height (the tomato's 3.05 m
-//         unpruned, the banana's 4 m). The house inside it is 5 x 8 m and 3 m tall, under its own
-//         ceiling slab. The glass roof over the plot is hidden unless the roof is shown; a roof
-//         that leaves the grass and the garden open to the ring's sky is a later rung, and so are
-//         the cool greenhouse's own 3 m roof and the opening the lift's shaft needs in the deck.
+//         unpruned, the banana's 4 m). It has no roof of its own (`open_roof`, 2026-12-19): the
+//         ring's band roof of glass vaults is the only one over the plot, so the grass, the garden
+//         and the hens' run are open to the ring's sky. The house inside it is 5 x 8 m and 3 m tall
+//         under its own ceiling slab, and each greenhouse has a lid of glass at 5 m, 10 mm thick
+//         (horticultural glass is 4 mm; toughened panes 4 to 10), so its warmth and its damp stay
+//         in: the slabs after the house's in `floors`. Later rungs: the cool greenhouse's own 3 m
+//         roof, glazing bars under the lids, and the opening the lift's shaft needs in the deck.
 //
 // Why these numbers. The house's 40 m2 passes England's Nationally Described Space Standard for
 // one person ("39 (37)" m2, a 2.3 m ceiling) and holds the furniture with its use space in 33.0 m2
@@ -97,6 +100,7 @@
         height: 5.0,
         shell_material: 1,
         roof_material: 4,
+        open_roof: true,
         open_shell: [
             // The street side: the garden's fence with its gate, 2 m wide where the front walk comes
             // in (the plot's door, the corridor's 2 m mouth), and the grass's fence.
@@ -397,13 +401,47 @@
             ),
         ],
         floors: [
-            // The house's ceiling: 3 m over its floor, its own roof under the plot's glass.
+            // The house's ceiling: 3 m over its floor, its own roof.
             (
                 a: (29.0, 34.0),
                 b: (34.0, 42.0),
                 top: 3.0,
                 thickness: 0.25,
                 label: Some("The house's roof"),
+            ),
+            // The greenhouses' glass lids at the plot's full 5 m (a slab at the body's height starts
+            // no storey), one over each, edge to edge along the walls between them.
+            (
+                a: (21.0, 34.0),
+                b: (29.0, 42.0),
+                top: 5.0,
+                thickness: 0.01,
+                material: Glass,
+                label: Some("The cool greenhouse's glass"),
+            ),
+            (
+                a: (13.0, 39.0),
+                b: (21.0, 47.0),
+                top: 5.0,
+                thickness: 0.01,
+                material: Glass,
+                label: Some("The temperate greenhouse's glass"),
+            ),
+            (
+                a: (13.0, 47.0),
+                b: (21.0, 55.0),
+                top: 5.0,
+                thickness: 0.01,
+                material: Glass,
+                label: Some("The tropical greenhouse's glass"),
+            ),
+            (
+                a: (21.0, 42.0),
+                b: (34.0, 55.0),
+                top: 5.0,
+                thickness: 0.01,
+                material: Glass,
+                label: Some("The warm greenhouse's glass"),
             ),
         ],
         shell_thickness: None,

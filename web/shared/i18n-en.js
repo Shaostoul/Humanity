@@ -12292,7 +12292,7 @@ window.HOS_I18N_EN = {
       },
       "head": "Head",
       "head_end_discs": "End discs",
-      "head_end_discs_hint": "A still disc at each end of the rings: its steel frame holds the machinery, the still homes, the hub and the docks. No ship of the fleet carries shield water, so the discs are dry. Raise the water's depth in data/ship/gen_rules.ron and they get a face of clear water, with a skirt of it over each end ring and a collar of it over each gap between two rings.",
+      "head_end_discs_hint": "A still disc at each end of the rings, a plain steel frame for now: the machinery, the still homes, the hub, the docks and the disc locomotive will stand on it once the discs get their own design. No ship of the fleet carries shield water, so the discs are dry. Raise the water's depth in data/ship/gen_rules.ron and they get a face of clear water, with a skirt of it over each end ring and a collar of it over each gap between two rings.",
       "head_locomotive": "Locomotive",
       "head_locomotive_hint": "A still cylinder ahead of the rings holding everything that does not spin: the docks, the works and the craft's parking. It starts 800 m across; the order's file takes any other size.",
       "head_none": "None",
