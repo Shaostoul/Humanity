@@ -506,8 +506,8 @@ and every file is in exactly one list (checked file by file that day).
   `drone`, `editor`, `editor_storeys`, `feet_ground`, `footing`, `fruiting_tent`, `fungus_mesh`,
   `furniture_detail`, `garden_levels`, `garden_mirror`, `geom`, `household`, `household_world`, `interact`,
   `ipc_parse`, `look_textures`, `low_impact`, `medbay`, `mess_hall`, `mine_tasks`, `mirrors`, `move_check`,
-  `movie`, `near_tree_models`, `neighbour_gardens`, `neighbour_rooms`, `own_home`, `pipe_markers`,
-  `planet_build`, `plant_layout`, `plant_pass`, `play_journal_frame`, `practice_view`, `quest_hooks`,
+  `movie`, `near_tree_models`, `neighbour_rooms`, `own_home`, `pipe_markers`,
+  `planet_build`, `plant_layout`, `plant_pass`, `play_journal_frame`, `plot_gardens`, `practice_view`, `quest_hooks`,
   `rig_walk`, `rig_window`, `room_gi`, `save_slot`, `sfx`, `stock_piles`, `survival_env`, `talk`,
   `tree_card_stage`, `tree_ground`, `verbs`, `wake`, `walk_pace`, `world_hold`, `world_load`, `world_prep`,
   `world_sim`. (`frame_lock` is the camera's lock to a planet, not unlocking: game.)

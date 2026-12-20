@@ -893,6 +893,27 @@
       "settle_s": 10
     },
     {
+      "id": "home-garden-noon",
+      "desc": "The one-person homestead's garden from 7 m over its corner by the street, looking across it at 12:00 station time: its orchard and kitchen beds planted from its garden plan (data/homes/gardens/kitchen_garden.ron), and the neighbours' gardens round it (src/engine/plot_gardens.rs).",
+      "expect": "From over the garden's corner, looking diagonally across the 34 x 34 m garden toward the house: two rows of small fruit trees along its far fence (figs, oranges and lemons, bananas with big leaves together), raspberry bushes along the street fence, then a block of 2 x 1 m beds in columns of one crop each (potatoes, beans, tomatoes, lettuce, carrots, tall corn, pumpkins, beets) and a row of strawberries, garlic, sunflowers and salad; the house and the glass beyond; the neighbouring plots' gardens planted the same, the nearer in full and the farther thinner; nowhere bare soil where the plan plants.",
+      "_why": "The operator, 2026-12-20: \"I'm most interested in the homestead design and getting the drum populated with all of the stuff so it's more visually interesting. We could also get orchards planted so it's not just glass. Might as well make the greenery area actually have plants.\" Before docs/design/home-grid.md rung 9 every plot's garden was bare ground.",
+      "regressions": [
+        "the garden reads planted",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "-1,7,-1,2.356,-0.33",
+        "time": 20.15
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear"
+      },
+      "settle_s": 10
+    },
+    {
       "id": "home-clock-dawn",
       "desc": "The homestead at 06:00 local. One of three frames that differ ONLY by the clock.",
       "expect": "Low sun grazing the deck, long shadows across the hull.",

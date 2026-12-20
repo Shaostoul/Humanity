@@ -256,6 +256,11 @@ pub const MACHINES_SHIP_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROO
 /// the embedded copy was the editable file itself, so a Save in a repo checkout changed what
 /// every neighbour looked like at the next build and made every rig refuse the exe as stale.
 pub const HOME_HOMESTEAD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/shipped/homestead.ron"));
+/// The park cell's and the commons cell's SHIPPED designs (2026-12-20, docs/design/home-grid.md
+/// sections 10.1 and 11.1): every plot of kind "park" or "commons" on the generated ring is drawn
+/// as one, and nobody claims those cells, so neither has an own-home copy.
+pub const HOME_PARK_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/shipped/park.ron"));
+pub const HOME_COMMONS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/shipped/commons.ron"));
 /// The starts (ship homes increment 6, crates/humanity-ship/src/starts.rs): the kinds of home a new player can
 /// start in. Built in so a fresh install or a throwaway relay still offers them.
 pub const STARTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/starts.ron"));
@@ -353,6 +358,8 @@ pub fn shipped_home_design(kind: &str) -> Option<&'static str> {
 /// Every shipped home design: (kind, its RON). `HomeDesign::built_in_ref` parses each once.
 pub const SHIPPED_HOMES: &[(&str, &str)] = &[
     ("homestead", HOME_HOMESTEAD_RON),
+    ("park", HOME_PARK_RON),
+    ("commons", HOME_COMMONS_RON),
 ];
 
 /// Where a home kind's shipped design lives under data/, for the test that the game never

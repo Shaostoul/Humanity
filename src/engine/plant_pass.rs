@@ -69,8 +69,8 @@ pub(crate) struct GroupJob {
     /// Sorted by slot, then species, as the frame always drew them.
     pub crops: Vec<CropDraw>,
     /// The share of a plot's clumps drawn (2026-11-14): 1 for every machine of your own; a
-    /// neighbour's far garden draws a quarter, each clump widened to cover the same ground
-    /// (`engine::neighbour_gardens::FAR_SHARE`).
+    /// plot's planned far garden draws a quarter, each clump widened to cover the same ground
+    /// (`engine::plot_gardens::FAR_SHARE`).
     pub cap_share: f32,
 }
 

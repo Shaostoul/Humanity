@@ -1,0 +1,68 @@
+// HumanityOS GARDEN PLAN: the kitchen garden and orchard, the start garden of every homestead
+// (docs/design/home-grid.md section 13 and its rung 9; read by crates/humanity-ship/src/gardens.rs
+// and drawn by src/engine/plot_gardens.rs on every plot nobody gardens).
+//
+// The operator, 2026-12-20: "We could also get orchards planted so it's not just glass. Might as
+// well make the greenery area actually have plants." And minimum-home.md: "The garden square is 5 m
+// tall and holds dwarf fig, citrus and banana. These set fruit with no bees and need no winter."
+//
+// Edit it in Notepad: a tree is one line, a block of beds is one line. Positions are the design's
+// metres, as data/homes/homestead.ron measures them: x along the ship's axis (0 is the street),
+// z round the floor (0 is the fence to the next plot round). The garden is x 0 to 34, z 0 to 34;
+// the walk from the gate on the street (0, 31) to the house's front door (31.5, 34) stays clear
+// (crates/humanity-ship/src/gardens.rs, `the_homestead_s_garden_is_planted`). Every plant is a row
+// of data/plants.csv.
+//
+// WHY THIS LAYOUT.
+// - The orchard: two rows along the far fence, 4 m apart in the row and 4.5 m between rows. In the
+//   ground a dwarf fig grows to about 1.8 m tall and 1.5 m across, a Dwarf Cavendish banana to
+//   3 m and 2 m (data/plants_visual.ron cites both), and citrus on dwarfing Flying Dragon rootstock
+//   under 1.8 m (UC Ventura County's citrus answers; the orange's stage model draws 2.8 m). A
+//   dense citrus row stands 1.5 to 2.1 m apart (UF/IFAS HS1308); 4 m leaves room to walk round
+//   each tree and pick it from every side. The bananas stand together, as a banana mat is
+//   planted, so they shelter each other's big leaves.
+// - Raspberries along the street fence, a cane row 3 m apart.
+// - The kitchen beds: grow beds 2 x 1 m (data/machines/catalog.ron `grow_bed`), reachable from
+//   both sides, with 0.6 to 0.8 m paths between them: wide enough to kneel in and push a barrow.
+//   Each column of beds holds one crop, as a gardener rotates a crop round the beds year by year.
+// - The rest is open ground for now: the next plans (home-grid.md 13.1: meadow and pond, lawn and
+//   beds, market garden, wild) fill it differently.
+(
+    name: "Kitchen garden and orchard",
+    default_for: ["homestead"],
+    zone: "room-garden",
+    beds: [
+        // The main block: eight columns, five rows, a crop a column.
+        (machine: "grow_bed", crops: ["potato", "bean", "tomato", "lettuce", "carrot", "corn", "pumpkin", "beet"],
+            origin: (6.0, 12.0), rows: 5, cols: 8, spacing: (2.8, 1.7)),
+        // Beside the walk: strawberries, garlic, sunflowers and salad, twice along.
+        (machine: "grow_bed", crops: ["strawberry", "garlic", "sunflower", "lettuce"],
+            origin: (6.0, 22.5), rows: 2, cols: 8, spacing: (2.8, 1.7)),
+    ],
+    plants: [
+        // The orchard's first row, along the far fence.
+        (plant: "fig", at: (3.0, 2.5), growth: Some(0.9)),
+        (plant: "fig", at: (7.0, 2.5), growth: Some(0.85)),
+        (plant: "fig", at: (11.0, 2.5), growth: Some(0.9)),
+        (plant: "orange", at: (15.0, 2.5), growth: Some(0.9)),
+        (plant: "orange", at: (19.0, 2.5), growth: Some(0.85)),
+        (plant: "orange", at: (23.0, 2.5), growth: Some(0.9)),
+        (plant: "lemon", at: (27.0, 2.5), growth: Some(0.9)),
+        (plant: "lemon", at: (31.0, 2.5), growth: Some(0.85)),
+        // The second row, set between the first row's trees.
+        (plant: "banana", at: (5.0, 7.0), growth: Some(0.85)),
+        (plant: "banana", at: (9.0, 7.0), growth: Some(0.9)),
+        (plant: "banana", at: (13.0, 7.0), growth: Some(0.8)),
+        (plant: "orange", at: (17.0, 7.0), growth: Some(0.8)),
+        (plant: "orange", at: (21.0, 7.0), growth: Some(0.9)),
+        (plant: "fig", at: (25.0, 7.0), growth: Some(0.85)),
+        (plant: "fig", at: (29.0, 7.0), growth: Some(0.9)),
+        // Raspberries along the street fence.
+        (plant: "raspberry", at: (1.2, 11.0)),
+        (plant: "raspberry", at: (1.2, 14.0)),
+        (plant: "raspberry", at: (1.2, 17.0)),
+        (plant: "raspberry", at: (1.2, 20.0)),
+        (plant: "raspberry", at: (1.2, 23.0)),
+        (plant: "raspberry", at: (1.2, 26.0)),
+    ],
+)

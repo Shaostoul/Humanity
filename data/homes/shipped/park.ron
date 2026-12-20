@@ -1,0 +1,77 @@
+// THE SHIPPED DEFAULT of the park cell (docs/design/home-grid.md section 10.1, 2026-12-20). Compiled
+// into the exe (crates/humanity-core/src/embedded_data.rs `shipped_home_design`) and never written by
+// the game: every plot of kind "park" on the generated ring (crates/humanity-ship/src/ring_plots.rs)
+// is drawn as it, the way a neighbour's home is drawn as the homestead. Nobody claims a park cell.
+// To change every park, edit this file and rebuild (it is in build.rs FINGERPRINT_INPUTS).
+//
+// HumanityOS cell design: the PARK, one cell of the ring's floor given to everyone. The ring's
+// grid makes about 436 of them, spread evenly, about one for every 39 homes (home-grid.md 10.1:
+// "one plot: lawn, trees, a pond, play"). The operator, 2026-12-20: "We could also get orchards
+// planted so it's not just glass. Might as well make the greenery area actually have plants."
+//
+// Same metres as the homestead (data/homes/shipped/homestead.ron): x runs ALONG the ship's axis (the
+// cell's 34 m), z runs ROUND the floor (its 55 m). A park's front is its z = 55 side, on Main Street:
+// the generator puts the park cells beside the drawn homes in the last column round, across Main
+// Street, where a cell's x = 0 side backs onto a home (ring_plots places each park's front walk
+// across a 1 m verge onto Main Street, to the door at (17, 55)).
+//
+// WHAT IS IN IT. The whole cell is one green (`park-green`), planted by its garden plan,
+// data/homes/gardens/park_orchard.ron: a community orchard along its two sides and its back
+// (apples, figs, citrus, bananas), two blocks of allotment beds anyone may work by the street, and
+// the open lawn in the middle to play on. A path leads in from Main Street to the lawn's far half,
+// kept clear.
+//
+//                         MAIN STREET
+//   z=55 +----------------- door (17, 55) ------------------+
+//        |   [allotments 3 x 4]    |    [allotments 3 x 4]   |
+//        | T                       |                       T |
+//        | T                       | the path in           T |
+//        | T          OPEN LAWN, to play on                T |
+//        | T                       v                       T |
+//        | T                   (17, 20)                    T |
+//        |        T        T        T        T               |
+//    z=0 +------------------------------------------------- -+
+//       x=0 (backs onto a home)                           x=34
+//
+// Its edges (home-grid.md 12.2: "a park's or a commons' low wall, never a wall across a path"): open
+// to Main Street, and a low wall 0.45 m tall, a seat's height, along its other three sides, where it
+// meets the homes' plots. Lamps along the path. What it does not have yet: the pond (a home's body has
+// no water surface; when one exists it goes in the lawn's far half), play equipment (no machine of
+// the catalog is a swing or a climbing frame), and benches (the low wall is the seat for now).
+(
+    kind: "park",
+    door: (17.0, 55.0),
+    body: (
+        width: 34.0,
+        depth: 55.0,
+        height: 5.0,
+        shell_material: 1,
+        roof_material: 4,
+        open_roof: true,
+        open_shell: [
+            // The Main Street side: open its whole length.
+            (a: (0.0, 55.0), b: (34.0, 55.0), height: 0.0, material: 2),
+            // The other three sides: the low wall, of concrete.
+            (a: (34.0, 55.0), b: (34.0, 0.0), height: 0.45, material: 2, thickness: Some(0.3)),
+            (a: (34.0, 0.0), b: (0.0, 0.0), height: 0.45, material: 2, thickness: Some(0.3)),
+            (a: (0.0, 0.0), b: (0.0, 55.0), height: 0.45, material: 2, thickness: Some(0.3)),
+        ],
+        walls: [],
+        shell_thickness: None,
+        lights: [
+            // Lamps along the path in.
+            (type_id: "warm_lamp", pos: (15.5, 2.4, 50.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "warm_lamp", pos: (18.5, 2.4, 37.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "warm_lamp", pos: (15.5, 2.4, 24.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+        ],
+        spawn: None,
+        structures: [],
+        road_nodes: [],
+        road_edges: [],
+        zones: [
+            (id: "park-green", type_id: "room_garden", origin: (0.0, 0.0, 0.0), size: (34.0, 3.0, 55.0), label: "Park", room_type: Some("garden")),
+        ],
+        rail_nodes: [],
+        rail_edges: [],
+    ),
+)

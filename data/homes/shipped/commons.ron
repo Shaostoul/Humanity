@@ -1,0 +1,208 @@
+// THE SHIPPED DEFAULT of the commons cell (docs/design/home-grid.md sections 10.1 and 11.1,
+// 2026-12-20). Compiled into the exe (crates/humanity-core/src/embedded_data.rs
+// `shipped_home_design`) and never written by the game: every plot of kind "commons" on the
+// generated ring (crates/humanity-ship/src/ring_plots.rs) is drawn as it. Nobody claims a commons
+// cell. To change every commons, edit this file and rebuild (it is in build.rs FINGERPRINT_INPUTS).
+//
+// HumanityOS cell design: the NEIGHBOURHOOD COMMONS, one cell of the ring's floor shared by the
+// homes round it. The ring's grid makes about 218 of them, spread evenly, one for every 78 homes or
+// so, so no home is more than about 420 m by the paths, 5 minutes' walk, from its commons
+// (home-grid.md 11.1: "the mess hall, a laundry, parcel lockers, a first-aid room, a tool shed and
+// the notice board"). The Commons and the South Commons (data/ship/shared_places.ron) stay as the
+// two larger ones.
+//
+// Same metres as the homestead (data/homes/shipped/homestead.ron): x runs ALONG the ship's axis (the
+// cell's 34 m), z runs ROUND the floor (its 55 m). A commons' front is its z = 55 side, on Main
+// Street, as a park's is (data/homes/shipped/park.ron): the door at (17, 55).
+//
+//                         MAIN STREET
+//   z=55 +----------------- door (17, 55) ------------------+
+//        |  T      T                          T      T      |
+//        |                                                  |
+//        |  T   T        THE GREEN, fruit trees         T   |
+//        |  T   T                                       T   |
+//        |  T   T                                           |
+//        |  [kitchen beds]                                  |
+//   z=16 |     +-----------------+-------+-------+          |
+//        |     |                 |LOCKERS| TOOL  |          |
+//        |     |    MESS HALL    |NOTICES| SHED  |          |
+//        |     |     13 x 12     +-------+-------+ first-aid|
+//        |     |                 |LAUNDRY|FIRST- |< door    |
+//        |     |                 |       |AID    |          |
+//    z=4 |     +-----------------+-------+-------+          |
+//    z=0 +--------------------------------------------------+
+//       x=0  x=5.5            x=18.5  x=23.5  x=28.5      x=34
+//
+// THE HALL, a wooden building 23 x 12 m and 3.5 m tall at the cell's back (x 5.5 to 28.5, z 4 to
+// 16), its own roof under the band roof, its doors facing the green and the street:
+// - The mess hall, 13 x 12 m (156 m2), for the 78 or so people round it. Seated at tables, a person
+//   takes 15 net sq ft, 1.39 m2 (IBC 2012, Table 1004.1.2, "Unconcentrated (tables and chairs)";
+//   docs/reference/research/2026-12-20-town-centre-sizing/README.md section 4), so 78 seated take
+//   108 m2 (derived); the rest is the serving line and the dish return along its back wall
+//   (judgement). Its double door faces the green, past the kitchen beds that feed it.
+// - The lockers and notice board, 5 x 6 m: the parcel lockers the carriers fill (home-grid.md
+//   12.11) and the neighbourhood's notice board, the hall's lobby, with doors into the mess hall
+//   and the laundry.
+// - The laundry, 5 x 6 m, off the lobby.
+// - The tool shed, 5 x 6 m, with a wide sliding door to the green: the neighbourhood's tools.
+// - The first-aid room, 5 x 6 m, with its own outside door on the hall's end, wide enough for a
+//   stretcher. It is no medbay (General Services has the ship's): it gives first aid only, so it
+//   carries no room type yet.
+// Each small room is 5 x 6 m (judgement) until each is sized from its own source.
+//
+// THE GREEN, planted by data/homes/gardens/commons_green.ron: fruit trees along the street and in
+// two small orchards either side of the walks, and kitchen beds before the mess hall. The walks from
+// the door to the mess hall's door, the lobby's door and round the hall's end to the first-aid door
+// stay clear. Its edges are the park's (home-grid.md 12.2): open to Main Street, a low wall 0.45 m
+// tall on the other three sides.
+(
+    kind: "commons",
+    door: (17.0, 55.0),
+    body: (
+        width: 34.0,
+        depth: 55.0,
+        height: 5.0,
+        shell_material: 1,
+        roof_material: 4,
+        open_roof: true,
+        open_shell: [
+            // The Main Street side: open its whole length.
+            (a: (0.0, 55.0), b: (34.0, 55.0), height: 0.0, material: 2),
+            // The other three sides: the low wall, of concrete.
+            (a: (34.0, 55.0), b: (34.0, 0.0), height: 0.45, material: 2, thickness: Some(0.3)),
+            (a: (34.0, 0.0), b: (0.0, 0.0), height: 0.45, material: 2, thickness: Some(0.3)),
+            (a: (0.0, 0.0), b: (0.0, 55.0), height: 0.45, material: 2, thickness: Some(0.3)),
+        ],
+        walls: [
+            // ---- THE HALL (wood, 3.5 m) ----
+            // The front, facing the green and the street: the mess hall's windows and double door, the
+            // lobby's door and the tool shed's sliding door.
+            (
+                a: (5.5, 15.925),
+                b: (28.5, 15.925),
+                height: 3.5,
+                material: 3,
+                openings: [
+                    (kind: Window, at: 1.5, width: 1.5, sill: 0.9, height: 1.5, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                    (kind: Door, at: 5.6, width: 1.8, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                    (kind: Window, at: 9.0, width: 1.5, sill: 0.9, height: 1.5, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                    (kind: Door, at: 15.4, width: 1.2, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                    (kind: Door, at: 19.6, width: 1.8, sill: 0.0, height: 2.4, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                ],
+                thickness: Some(0.15),
+                layers: [],
+            ),
+            // The back, 4 m from the low wall: the mess hall's, the laundry's and the first-aid room's
+            // windows.
+            (
+                a: (5.5, 4.075),
+                b: (28.5, 4.075),
+                height: 3.5,
+                material: 3,
+                openings: [
+                    (kind: Window, at: 2.0, width: 1.5, sill: 0.9, height: 1.5, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                    (kind: Window, at: 7.5, width: 1.5, sill: 0.9, height: 1.5, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                    (kind: Window, at: 15.0, width: 1.0, sill: 0.9, height: 1.3, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                    (kind: Window, at: 20.0, width: 1.0, sill: 0.9, height: 1.3, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                ],
+                thickness: Some(0.15),
+                layers: [],
+            ),
+            // The mess hall's end: two windows.
+            (
+                a: (5.575, 4.0),
+                b: (5.575, 16.0),
+                height: 3.5,
+                material: 3,
+                openings: [
+                    (kind: Window, at: 3.0, width: 1.5, sill: 0.9, height: 1.5, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                    (kind: Window, at: 7.5, width: 1.5, sill: 0.9, height: 1.5, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                ],
+                thickness: Some(0.15),
+                layers: [],
+            ),
+            // The other end: the first-aid room's door (1.2 m, a stretcher's way) and window, and the
+            // tool shed's window.
+            (
+                a: (28.425, 4.0),
+                b: (28.425, 16.0),
+                height: 3.5,
+                material: 3,
+                openings: [
+                    (kind: Door, at: 2.0, width: 1.2, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                    (kind: Window, at: 4.5, width: 1.0, sill: 0.9, height: 1.3, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                    (kind: Window, at: 8.5, width: 1.0, sill: 0.9, height: 1.3, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                ],
+                thickness: Some(0.15),
+                layers: [],
+            ),
+            // Inside: the mess hall's wall to the lobby (a door) and the laundry.
+            (
+                a: (18.5, 4.15),
+                b: (18.5, 15.85),
+                height: 3.5,
+                material: 3,
+                openings: [
+                    (kind: Door, at: 8.0, width: 1.2, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                ],
+                thickness: Some(0.1),
+                layers: [],
+            ),
+            // The lobby and the laundry's wall to the tool shed and the first-aid room.
+            (a: (23.5, 4.15), b: (23.5, 15.85), height: 3.5, material: 3, openings: [], thickness: Some(0.1), layers: []),
+            // The lobby's wall to the laundry (a door), and the tool shed's to the first-aid room.
+            (
+                a: (18.55, 10.0),
+                b: (23.45, 10.0),
+                height: 3.5,
+                material: 3,
+                openings: [
+                    (kind: Door, at: 1.5, width: 0.9, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                ],
+                thickness: Some(0.1),
+                layers: [],
+            ),
+            (a: (23.55, 10.0), b: (28.35, 10.0), height: 3.5, material: 3, openings: [], thickness: Some(0.1), layers: []),
+        ],
+        floors: [
+            // The hall's roof, 3.5 m over its floor.
+            (
+                a: (5.5, 4.0),
+                b: (28.5, 16.0),
+                top: 3.5,
+                thickness: 0.25,
+                label: Some("The hall's roof"),
+            ),
+        ],
+        shell_thickness: None,
+        lights: [
+            // The mess hall: three panels.
+            (type_id: "ceiling_panel", pos: (8.5, 3.2, 10.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (15.5, 3.2, 10.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (12.0, 3.2, 6.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            // A panel in each small room.
+            (type_id: "ceiling_panel", pos: (21.0, 3.2, 13.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (21.0, 3.2, 7.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (26.0, 3.2, 13.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "ceiling_panel", pos: (26.0, 3.2, 7.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            // Lamps by the mess hall's door, the lobby's door and the first-aid door.
+            (type_id: "warm_lamp", pos: (12.0, 2.4, 17.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "warm_lamp", pos: (21.5, 2.4, 17.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+            (type_id: "warm_lamp", pos: (29.5, 2.4, 6.6), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+        ],
+        spawn: None,
+        structures: [],
+        road_nodes: [],
+        road_edges: [],
+        zones: [
+            (id: "commons-mess", type_id: "mess_hall", origin: (5.5, 0.0, 4.0), size: (13.0, 3.5, 12.0), label: "Mess hall", room_type: Some("commons")),
+            (id: "commons-lobby", type_id: "room_entry", origin: (18.5, 0.0, 10.0), size: (5.0, 3.5, 6.0), label: "Lockers and notice board", room_type: Some("entry")),
+            (id: "commons-laundry", type_id: "room_utility", origin: (18.5, 0.0, 4.0), size: (5.0, 3.5, 6.0), label: "Laundry", room_type: None),
+            (id: "commons-shed", type_id: "room_workshop", origin: (23.5, 0.0, 10.0), size: (5.0, 3.5, 6.0), label: "Tool shed", room_type: Some("workshop")),
+            (id: "commons-first-aid", type_id: "medical", origin: (23.5, 0.0, 4.0), size: (5.0, 3.5, 6.0), label: "First-aid room", room_type: None),
+            (id: "commons-green", type_id: "room_garden", origin: (0.0, 0.0, 16.0), size: (34.0, 3.0, 39.0), label: "Green", room_type: Some("garden")),
+        ],
+        rail_nodes: [],
+        rail_edges: [],
+    ),
+)

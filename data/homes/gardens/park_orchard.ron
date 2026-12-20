@@ -1,0 +1,57 @@
+// HumanityOS GARDEN PLAN: the park's community orchard and allotments, the garden of every park cell
+// (docs/design/home-grid.md section 10.1 and its rung 9; read by crates/humanity-ship/src/gardens.rs
+// and drawn by src/engine/plot_gardens.rs on every park).
+//
+// The operator, 2026-12-20: "We could also get orchards planted so it's not just glass. Might as well
+// make the greenery area actually have plants."
+//
+// Edit it in Notepad: a tree is one line, a block of beds is one line. Positions are the park's
+// metres (data/homes/shipped/park.ron): x along the ship's axis, z round the floor, Main Street
+// along the z = 55 side. The park is x 0 to 34, z 0 to 55; the path in from Main Street (the door,
+// (17, 55)) to the lawn's far half (17, 20) stays clear (crates/humanity-ship/src/gardens.rs,
+// `every_garden_plan_fits_its_designs`). Every plant is a row of data/plants.csv.
+//
+// WHY THIS LAYOUT. Trees round the edges, as a park's are, so the lawn in the middle stays open to
+// play on: apples and figs, citrus and bananas, the trees that set fruit under the ring's roof with no
+// bees and no winter (minimum-home.md, the garden square). Anyone may pick them. Two blocks of
+// allotment beds by the street, either side of the path, 3 x 4 grow beds each (2 x 1 m,
+// data/machines/catalog.ron `grow_bed`, with 0.8 and 0.7 m paths between), for the neighbours with no
+// room for one more crop, and raspberries along the near block's back.
+(
+    name: "Community orchard and allotments",
+    default_for: ["park"],
+    zone: "park-green",
+    beds: [
+        // The allotments left of the path.
+        (machine: "grow_bed", crops: ["bean", "tomato", "lettuce"],
+            origin: (5.0, 44.0), rows: 4, cols: 3, spacing: (2.8, 1.7)),
+        // And right of it.
+        (machine: "grow_bed", crops: ["potato", "beet", "strawberry"],
+            origin: (23.4, 44.0), rows: 4, cols: 3, spacing: (2.8, 1.7)),
+    ],
+    plants: [
+        // Along the side that backs onto a home.
+        (plant: "apple", at: (2.5, 5.0), growth: Some(0.9)),
+        (plant: "apple", at: (2.5, 11.0), growth: Some(0.85)),
+        (plant: "fig", at: (2.5, 17.0), growth: Some(0.9)),
+        (plant: "fig", at: (2.5, 23.0), growth: Some(0.85)),
+        (plant: "banana", at: (2.5, 29.0), growth: Some(0.9)),
+        (plant: "banana", at: (2.5, 35.0), growth: Some(0.85)),
+        // Along the far side.
+        (plant: "orange", at: (31.5, 5.0), growth: Some(0.9)),
+        (plant: "lemon", at: (31.5, 11.0), growth: Some(0.85)),
+        (plant: "orange", at: (31.5, 17.0), growth: Some(0.9)),
+        (plant: "lemon", at: (31.5, 23.0), growth: Some(0.85)),
+        (plant: "fig", at: (31.5, 29.0), growth: Some(0.9)),
+        (plant: "apple", at: (31.5, 35.0), growth: Some(0.85)),
+        // Along the back.
+        (plant: "apple", at: (9.0, 2.5), growth: Some(0.85)),
+        (plant: "fig", at: (15.0, 2.5), growth: Some(0.9)),
+        (plant: "orange", at: (21.0, 2.5), growth: Some(0.85)),
+        (plant: "apple", at: (27.0, 2.5), growth: Some(0.9)),
+        // Raspberries behind the near allotments.
+        (plant: "raspberry", at: (5.0, 41.0)),
+        (plant: "raspberry", at: (8.0, 41.0)),
+        (plant: "raspberry", at: (11.0, 41.0)),
+    ],
+)

@@ -1,6 +1,6 @@
 # The home grid: one person, one plot, one lift, and the ring round them
 
-<!-- planned files: data/homes/gardens/ data/homes/variety/homestead.ron crates/humanity-ship/src/home_variety.rs -->
+<!-- planned files: data/homes/variety/homestead.ron crates/humanity-ship/src/home_variety.rs -->
 
 Status: **direction from the operator, 2026-12-15 (the home and its lift), 2026-12-19 (the 34 x 55 m
 plot) and 2026-12-20 (topside and underside, the gathering zone, the ways round the ship, homes
@@ -46,8 +46,9 @@ not change when the plot grew.
 
 It builds on [minimum-home.md](minimum-home.md) (the one-person homestead and its loops),
 [ship-geometry.md](ship-geometry.md) (real structure) and the
-[master plan](mothership-master-plan.md) (the steel ship, 1.14). The research behind it is five
-dated scans:
+[master plan](mothership-master-plan.md) (the steel ship, 1.14), which carries this page's
+proposal as [1.20](mothership-master-plan.md#120-proposed-2026-12-20-topside-and-underside-a-town-centre-a-ring-the-trams-and-the-way-to-the-other-ring-open).
+The research behind it is five dated scans:
 
 - [2026-12-15-one-person-needs](../reference/research/2026-12-15-one-person-needs/README.md):
   everything one person needs, with its size (and `needs.csv`, one row per item)
@@ -534,8 +535,8 @@ never a lorry or a craft (section 8's "paths, not streets for lorries"); everyth
 | What | Share of a ring | Each | Where |
 |---|---|---|---|
 | Homes | 17,055 plots, 94% of cells | 34 x 55 m (1,870 m2): the house, its lift, four glass houses, the coop and grass, the 34 x 34 m garden | every row, in pairs back to back |
-| Parks | about 436 cells (weight 4 of the 6% shared) | one plot: lawn, trees, a pond, play | spread evenly, about one per 39 homes |
-| Neighbourhood commons | about 218 cells (weight 2) | one plot: the mess hall, laundry, parcel lockers, a first-aid room, a tool shed, the notice board | spread evenly, about one per 78 homes, each within 420 m (5 minutes) of every home it serves (section 11.2) |
+| Parks | about 436 cells (weight 4 of the 6% shared) | one plot: lawn, trees, a pond, play; designed 2026-12-20 as `data/homes/shipped/park.ron` (a community orchard round an open lawn, two blocks of allotment beds, low walls; the pond and play equipment wait for a water surface and a play machine) | spread evenly, about one per 39 homes |
+| Neighbourhood commons | about 218 cells (weight 2) | one plot: the mess hall, laundry, parcel lockers, a first-aid room, a tool shed, the notice board; designed 2026-12-20 as `data/homes/shipped/commons.ron` (a 23 x 12 m hall facing Main Street, its mess hall 156 m2 for 78 seated at the IBC's 1.39 m2 a person, on a green of fruit trees and kitchen beds) | spread evenly, about one per 78 homes, each within 420 m (5 minutes) of every home it serves (section 11.2) |
 | Stair cells | about 218 cells (weight 2) | one plot: a protected public stair and two lifts down to the underside (section 12.3) | 210 of them over the tram stops (section 12.6), the rest spread evenly |
 | Ramp cells | about 109 cells (weight 1) | one plot: a helix ramp 33 m across to the underside, for carts, small vehicles and animals (section 12.3) | spread evenly |
 | Shaft cells | about 109 cells (weight 1) | one plot: the ring's air intakes and returns, a small park over them | spread evenly |
@@ -1148,11 +1149,26 @@ working before many"):
    Might as well make the greenery area actually have plants."). Section 13.6's third rung, the
    garden plans, comes first: the start garden as a plan in `data/homes/gardens/` (minimum-home.md's
    dwarf fig, citrus and banana, with kitchen beds), drawn on every plot from that plan, the near
-   plots in full and the farther ones at the far level, through the neighbours' garden drawing that
-   exists (`src/engine/neighbour_gardens.rs`). Then the parks and verges planted (a request to the
+   plots in full and the farther ones at the far level, through the plots' garden drawing
+   (`src/engine/plot_gardens.rs`, the neighbours' garden drawing renamed 2026-12-20). Then the parks and verges planted (a request to the
    generator). Then the trees drawn as the forest's procedural trees, as cards far away
    ([procedural-trees.md](procedural-trees.md)). The proof is a rig picture of a planted plot and
    street at noon.
+   **The garden plans: built 2026-12-20.** `data/homes/gardens/` holds a plan a design
+   (`crates/humanity-ship/src/gardens.rs`): blocks of catalog beds sown in turn and trees and bushes
+   standing alone, one line each. The homestead's kitchen garden and orchard plants 56 grow beds, 15
+   trees (dwarf figs, oranges, lemons, bananas) and six raspberries along the street; the park's
+   (`data/homes/shipped/park.ron`, a community orchard round an open lawn with two blocks of
+   allotments) and the commons' (`data/homes/shipped/commons.ron`, a green of fruit trees and kitchen
+   beds before its hall) wait for the generator to place their cells, their doors on Main Street.
+   Every plot nobody gardens draws its plan, the player's own until they place a soil bed in its
+   garden, one merged mesh a design and a level, two draws a plot. The fig and the banana got
+   recipes in `data/plants_visual.ron`. Proof: the `home-garden-noon` vantage (rig picture
+   2026-12-20). Its frame costs were taken while other lanes compiled, so they are no reading: the
+   scene pass 21.1 ms looking across the planted garden against 18.3 ms at `home-overview-noon` in
+   the same boot; a clean measure waits for a quiet machine. Still to do: the parks planted on the
+   ring (the generator's placement), the far plots past 72 m (rung 3b), and the trees as procedural
+   trees, a real banana form among them.
 
 ## 16. Open questions for the operator
 
@@ -1397,7 +1413,7 @@ What they built and still runs is documented beside its code:
 - **His performance note, the same day** (no quote; the room program gave it in its own words):
   an open view shows every neighbour's garden, so gardens past the near range draw through the
   instanced, levelled vegetation path, never one draw per plant. **Still holds**, built 2026-11-14
-  (`src/engine/neighbour_gardens.rs`: a design's yard baked once a level and drawn at every plot of
+  (`src/engine/plot_gardens.rs`, then `neighbour_gardens.rs`: a design's yard baked once a level and drawn at every plot of
   that design near the eye, a draw a mesh a plot whatever the plant count); section 15's rung 9
   plants every plot through it.
 

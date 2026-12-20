@@ -1,0 +1,43 @@
+// HumanityOS GARDEN PLAN: the commons' green, the garden of every neighbourhood commons cell
+// (docs/design/home-grid.md sections 10.1 and 11.1, and its rung 9; read by
+// crates/humanity-ship/src/gardens.rs and drawn by src/engine/plot_gardens.rs on every commons).
+//
+// Edit it in Notepad: a tree is one line, a block of beds is one line. Positions are the commons'
+// metres (data/homes/shipped/commons.ron): x along the ship's axis, z round the floor, Main Street
+// along the z = 55 side. The green is x 0 to 34, z 16 to 55, between the hall and the street. The
+// walks from the door (17, 55) to the mess hall's door (12, 16), the lobby's door (21.5, 16) and the
+// hall's far corner on the way to the first-aid door (31, 17) stay clear
+// (crates/humanity-ship/src/gardens.rs, `every_garden_plan_fits_its_designs`). Every plant is a row
+// of data/plants.csv.
+//
+// WHY THIS LAYOUT. Kitchen beds in the corner before the mess hall, nine grow beds of salad, roots,
+// beans and herbs its cooks pick from; fruit trees along the street for shade and fruit, and two
+// small orchards either side of the walks.
+(
+    name: "The commons' green",
+    default_for: ["commons"],
+    zone: "commons-green",
+    beds: [
+        // The mess hall's kitchen beds, one crop a bed.
+        (machine: "grow_bed", crops: ["lettuce", "garlic", "bean", "tomato", "beet", "carrot", "potato", "strawberry", "sunflower"],
+            origin: (2.5, 18.5), rows: 3, cols: 3, spacing: (2.8, 1.7)),
+    ],
+    plants: [
+        // Along Main Street, either side of the door.
+        (plant: "orange", at: (3.0, 52.0), growth: Some(0.9)),
+        (plant: "lemon", at: (9.0, 52.0), growth: Some(0.85)),
+        (plant: "fig", at: (25.0, 52.0), growth: Some(0.9)),
+        (plant: "orange", at: (31.0, 52.0), growth: Some(0.85)),
+        // The orchard left of the walks, two rows of three.
+        (plant: "apple", at: (3.0, 30.0), growth: Some(0.9)),
+        (plant: "fig", at: (8.0, 30.0), growth: Some(0.85)),
+        (plant: "banana", at: (3.0, 38.0), growth: Some(0.9)),
+        (plant: "orange", at: (8.0, 38.0), growth: Some(0.85)),
+        (plant: "lemon", at: (3.0, 46.0), growth: Some(0.9)),
+        (plant: "apple", at: (8.0, 46.0), growth: Some(0.85)),
+        // And right of them.
+        (plant: "apple", at: (31.0, 30.0), growth: Some(0.9)),
+        (plant: "banana", at: (31.0, 38.0), growth: Some(0.85)),
+        (plant: "fig", at: (31.0, 46.0), growth: Some(0.9)),
+    ],
+)

@@ -100,6 +100,87 @@
             fruit_color_unripe: (0.4, 0.58, 0.25), fruit_color_ripe: (0.95, 0.85, 0.15),
             show_roots: false,
         ),
+        // Fig: a dwarf fig grown in the ground, 'Petite Negri', the garden
+        // square's fig (docs/design/minimum-home.md, section 11). It "grows to
+        // 4-6 ft. in height" (1.2 to 1.8 m, UMD), so 1.8 m; the spread is the
+        // RHS's for 'Little Miss Figgy', a dwarf fig "to around 1.8m in
+        // height" with a maximum spread of "1-1.5 metres", so 1.5 m. Leaves "up to 1
+        // foot long", "bright dark green" and "deeply lobed with usually three
+        // to five sinuses" (UF/IFAS): the tree form draws its leaves spread x
+        // 0.2 long, 0.3 m here, a fig leaf's length. The flowers are inside the
+        // fruit, so none show (petal_count 0). Trunk radius, fruit size and
+        // the colours are judgement (a dark-skinned fig, as 'Negri' says).
+        // What the likeness gets wrong: the tree form draws ONE trunk, where a
+        // fig grown as a bush has "3 to 8 main stems" (UMD); its leaves are
+        // plain blades half as wide as long, where a fig leaf is lobed and
+        // nearly as wide as long; the figs hang from the branch tips, where
+        // real ones sit "in the leaf axils" (UMD); and the form tops out at
+        // about 0.8 x height_m (trunk to 0.45, branch tips 0.35 above), so it
+        // draws about 1.4 m tall.
+        // Sources, read 2026-12-20:
+        //   UMD Extension, J. Traunfeld, "Growing Figs in Maryland", updated
+        //     20 January 2026, https://extension.umd.edu/resource/growing-figs-maryland
+        //   RHS, Ficus carica 'Little Miss Figgy' (= 'LMF01'),
+        //     https://www.rhs.org.uk/plants/387720/ficus-carica-little-miss-figgy-lmf01-f/details
+        //   UF/IFAS HS27, A. Sarkhosh and P. C. Andersen, "The Fig", revised
+        //     October 2019, https://ask.ifas.ufl.edu/publication/MG214/pdf
+        // leaf_count: a bush fig carries hundreds of leaves; the tree form draws leaf_count / 2 on
+        // each of its five branches (crates/humanity-terrain/src/plant_mesh.rs), so 30 draws 75, a
+        // full crown seen from a path. A likeness, not a count (10 drew 25 and read as a sapling in
+        // the home-garden-noon vantage, 2026-12-20).
+        "fig": (
+            form: "tree", height_m: 1.8, spread_m: 1.5, stem_radius: 0.04,
+            stem_color: (0.48, 0.46, 0.42),
+            leaf_count: 30, leaf_color: (0.12, 0.36, 0.12), leaf_droop_deg: 15.0,
+            petal_count: 0, flower_color: (0.5, 0.6, 0.3), flower_center_color: (0.5, 0.6, 0.3),
+            flower_at: 0.65, fruit_at: 0.8,
+            fruit_kind: "sphere", fruit_size: 0.05, fruit_count: 5,
+            fruit_color_unripe: (0.42, 0.55, 0.28), fruit_color_ripe: (0.28, 0.12, 0.16),
+            show_roots: false,
+        ),
+        // Banana: a Dwarf Cavendish grown in the ground, the garden square's
+        // banana (docs/design/minimum-home.md, section 11). The RHS: "An
+        // evergreen perennial to 3m tall, with oblong leaves to 1.2m long",
+        // a maximum spread of "1.5-2.5 metres", "very large, paddle-shaped leaves whose
+        // stalk-bases form a false stem". So 3.0 m tall (NParks: "about 1-3 m
+        // tall") and 2.0 m across, the middle of the RHS's spread. The false
+        // stem (pseudostem): a 'Williams', a taller Cavendish, measured 61.0
+        // cm round at 30 cm above the ground when it bunched (Langdon 2008,
+        // Table 2), a radius of 0.097 m; the dwarf takes 0.09 (judgement).
+        // The colours are judgement.
+        // Form: "tree", for the silhouette, a bare false stem under a crown
+        // of leaves. "herb" sets its leaves all the way up the stem from the
+        // ground (a corn stalk) and "bromeliad" fans them out of the ground.
+        // What the likeness gets wrong: the crown is the tree form's five
+        // branches standing in for the leaf stalks and midribs, each carrying
+        // small blades (spread x 0.2, 0.4 m long, a third of a real 1.2 m
+        // leaf), so it reads as wind-torn leaves rather than whole paddles;
+        // the false stem is drawn to 0.45 of the height, where a real one
+        // carries the crown at its top; and the form tops out at about 0.8 x
+        // height_m, about 2.3 m. The bunch is NOT drawn (fruit_kind "none"):
+        // the tree form hangs fruit from its branch tips, which would put a
+        // bunch at the end of a leaf, where a real one hangs on its stalk from
+        // the top of the false stem. A true banana needs a form of its own in
+        // crates/humanity-terrain/src/plant_mesh.rs.
+        // Sources, read 2026-12-20:
+        //   RHS, Musa acuminata 'Dwarf Cavendish' (AAA Group),
+        //     https://www.rhs.org.uk/plants/56394/musa-acuminata-dwarf-cavendish-aaa-group-f/details
+        //   NParks Flora & Fauna Web, Musa 'Dwarf Cavendish',
+        //     https://www.nparks.gov.sg/florafaunaweb/flora/8/0/8036
+        //   Langdon, Whiley, Mayer, Pegg and Smith, "The influence of planting
+        //     density on the production of 'Goldfinger' (Musa spp., AAAB) in
+        //     the subtropics", Scientia Horticulturae 115 (2008),
+        //     https://era.dpi.qld.gov.au/id/eprint/932/1/1-s2.0-S0304423807003366-main.pdf
+        "banana": (
+            form: "tree", height_m: 3.0, spread_m: 2.0, stem_radius: 0.09,
+            stem_color: (0.36, 0.44, 0.22),
+            leaf_count: 6, leaf_color: (0.2, 0.48, 0.18), leaf_droop_deg: 25.0,
+            petal_count: 0, flower_color: (0.45, 0.15, 0.25), flower_center_color: (0.9, 0.85, 0.6),
+            flower_at: 0.65, fruit_at: 0.8,
+            fruit_kind: "none", fruit_size: 0.2, fruit_count: 0,
+            fruit_color_unripe: (0.35, 0.55, 0.2), fruit_color_ripe: (0.92, 0.82, 0.25),
+            show_roots: false,
+        ),
         // Garlic: strap leaves from a pale bulb.
         "garlic": (
             form: "bulb", height_m: 0.5, spread_m: 0.25, stem_radius: 0.005,

@@ -42,6 +42,7 @@ pub mod pipe_marking;
 pub mod door_panels;
 pub mod door_points;
 pub mod fibonacci;
+pub mod gardens;
 pub mod home_structure;
 /// The ship's levels (its distinct storey floors), and the ship cut away at one (Maps increment 3:
 /// the Maps page's level picker, cutaway, room plan and plan tiles read one list).
