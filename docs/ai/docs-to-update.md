@@ -81,19 +81,6 @@ checks-and-lints) were updated in the commits. Out of date:
 - docs/contributor/checks-and-lints.md says "Checked against the code 2026-12-11" above a table
   that now has a "Before a push" row.
 
-### 2026-12-20, "The attack alert: the screen's edges and every line" (BUG-569)
-
-What a person sees: on Settings > Animations, "Test attack pulse for 3s" now works, and so does
-being hit while any page is open: for 3 seconds the screen's edges glow and every outline, line and
-border turns the alert's colour (red pulsing by default; yellow, flashing white, or a steady colour
-that does not move; or nothing, sound only). Two new sliders under the style set the glow's
-strength and depth. The design doc (docs/design/ui-system.md, "The attack alert") and FEATURES.md
-were updated in the commit. Out of date:
-
-- No player guide mentions the attack indicator yet. A line in the guide that covers Settings or
-  accessibility (`docs/user/`) could say what it does and that Solid (no motion), or the
-  Animations switch Off, keeps it still for anyone bothered by flashing.
-
 ### 2026-12-20, "Gardens planted from garden plans" (home-grid.md, rung 9)
 
 What a person sees: every homestead's garden on the ring is planted instead of bare: an orchard of
