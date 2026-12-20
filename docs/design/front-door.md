@@ -104,9 +104,10 @@ Laws, Market, Trade, Wallet and Watch all use it), with a 16 px gutter.
  +------------------------- top menu (shell.js) ---------------------------+
  |                  END POVERTY. UNITE HUMANITY.     the mission, one line |
  |                          HumanityOS                                     |
- |  Free guides and tools for growing food, keeping water safe, making     |
- |  power and helping each other, and a space game that teaches the same   |
- |  skills.                                       what it IS, both halves  |
+ |  One free app with two halves: everyday tools for real life (private    |
+ |  chat, tasks, notes, a marketplace, votes, and a library of practical   |
+ |  guides on food, water, power and first aid), and a 3D space game that  |
+ |  teaches the same skills.                      what it IS, both halves  |
  |        No sign-up, no ads, nothing to buy. Open source, since 2019.     |
  |                                                                         |
  |   What do you need?                                                     |
@@ -126,7 +127,23 @@ Laws, Market, Trade, Wallet and Watch all use it), with a 16 px gutter.
 - **The title screen** is the top: the mission as a small line over the name (the same words as
   the Humanity page, key `humanity.mission`), then one sentence saying what HumanityOS IS, with
   both halves in it (the tools AND the game: the memory names that duality as the thing people
-  fail to assemble), then the plain facts. Then the search, then "New here? Start here", then the
+  fail to assemble), then the plain facts. **The sentence changed on 2026-12-20** (GitHub issue
+  76, BUG-575): the first one, "Free guides and tools for growing food, keeping water safe, making
+  power and helping each other, and a space game that teaches the same skills.", named the game
+  but left out the everyday tools `docs/OVERVIEW.md` names first (chat, tasks, notes, a
+  marketplace, votes), so it read as survival guides plus a game; Grok's newcomer test
+  (`docs/ai/grok.md`) caught it. The operator had adopted the design as a whole ("Let's do it."),
+  not those exact words. The new sentence is Grok's, checked against OVERVIEW and the game's skills
+  (first aid is a live game skill, `docs/design/activities.md`), and it keeps food, water and power,
+  the words of the one card a cold reader praised (the share banner, `scripts/gen-og-banner.js`,
+  unchanged). The title is "HumanityOS: free tools for real life, and a 3D space game" and the
+  page's description a shorter form of the sentence whose game half ends by character 159, so a
+  search result cut at about 160 still shows both halves. On his phone (412 x 915) it is five
+  lines and the search and Start here stay on the first screen; on his screen the page is still
+  one screen. The search's survival hints and Start here's answers stay: the search reads only the
+  guides and the Library, which its hints match, and Start here reaches both halves (four guide
+  answers, the game, Meet people for chat and trade, Just looking). Then the search, then "New
+  here? Start here", then the
   buttons. Like a game's title screen, everything a person can do is on the first screen; unlike
   the current page, the useful thing (the search) comes before any persuasion.
 - **The eight buttons**, all to pages that exist, each with its line and its hint (words

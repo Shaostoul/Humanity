@@ -21,7 +21,10 @@
   <link rel="canonical" href="https://public.guide/">
 
   <!-- Structured data: this page is the technical front door, so it describes
-       the software and its source repository rather than the organization. -->
+       the software and its source repository rather than the organization. The
+       licences follow LICENSING.md: the code is AGPL-3.0-or-later, the Library and
+       the documentation CC BY-SA 4.0, the game data and the Humanity Accord CC0
+       (since 2026-11-14; it said CC0 for everything until 2026-12-20, issue 77). -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -33,7 +36,21 @@
         "description": "One open source Rust crate builds a desktop app and a headless federated server. Post-quantum identity from a 24-word recovery phrase, sealed-sender direct messages, its own call relay. No sign-up, no passwords stored on any server.",
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Windows, macOS, Linux, Web",
-        "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "license": "https://spdx.org/licenses/AGPL-3.0-or-later.html",
+        "hasPart": [
+          {
+            "@type": "CreativeWork",
+            "name": "The HumanityOS Library and documentation",
+            "url": "https://public.guide/library",
+            "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+          },
+          {
+            "@type": "CreativeWork",
+            "name": "The HumanityOS game data and the Humanity Accord",
+            "url": "https://github.com/Shaostoul/Humanity/blob/main/LICENSING.md",
+            "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+          }
+        ],
         "isAccessibleForFree": true,
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
       },
@@ -43,7 +60,7 @@
         "description": "A single Rust crate: the desktop app (egui, wgpu) and the headless relay (axum, SQLite), selected by Cargo features.",
         "codeRepository": "https://github.com/Shaostoul/Humanity",
         "programmingLanguage": "Rust",
-        "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+        "license": "https://spdx.org/licenses/AGPL-3.0-or-later.html"
       }
     ]
   }
