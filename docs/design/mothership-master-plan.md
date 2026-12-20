@@ -566,6 +566,9 @@ each has five personality traits, memories and relationships; and a fixed perman
 between ships to be near the people it is tied to. A home's 85 kg drone cannot feed a ring (one
 steel ring would be about 4.1 billion trips), so the crew's share of the build is crewing and
 maintaining the yard's industrial haulers and machines. Question 35 asks what is his to choose.
+The same evening he asked for a demo character to follow, the captain first, donor-named crew and
+a busy hangar feed: the plan is crowd-simulation.md's next subsection, and question 36 asks what
+is his.
 
 ### 1.16 Decided 2026-12-19: no shield water anywhere; a storm refuge under each floor
 
@@ -3713,6 +3716,19 @@ settled, one marked OPEN keeps its recommendation until he answers.
       household and, once grown, takes a free home on their ship, or moves to a ship that has one,
       so families spread through the fleet as he describes.
     - **Respawn:** crew come back in a new body at home as players do (the one mind, one body rule of [game-setting-and-intro.md](game-setting-and-intro.md#21-the-rule-one-mind-on-two-supports-never-copied); question 31), so a death is a memory, not a hole in the crew.
+36. **The Captain, and the hangar's way out** (new, 2026-12-19 evening, after his ideas of a demo
+    character to follow, the captain's duties, donor-named crew and a busy hangar feed). OPEN. The
+    plan is in [crowd-simulation.md](crowd-simulation.md#following-someone-the-captains-day-the-whole-ship-donor-names-and-a-busy-hangar-2026-12-19)
+    (Proposal): the Captain is the first person anyone can follow, in the app with a camera and
+    on the website as his day, his whereabouts and his live home.
+    - **The Captain's name.** The intro's address calls him only "your Captain"; the plan works with
+      any name.
+    - **How a craft leaves the hangar deck** (1.12 set the hangar's size, not its door).
+      *Recommendation:* a few locks in the deck's floor shared along each hangar hall, not one for
+      every home: fewer holes in the hull, a place where neighbours meet, and the busy hangar feed
+      (a hall's 470 or so homes pass its locks about every 90 seconds at a trip a home a day).
+    - **The website's example home** becoming the Captain's live home. *Recommendation:* yes, in
+      the example's own shape, its generated file kept as his day 1.
 
 ## 8. Sources
 

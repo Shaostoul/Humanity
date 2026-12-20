@@ -27,7 +27,9 @@ elsewhere in this document predate the frame split.
 **Operator direction, 2026-12-19:** the crew do the player's work and have lives (personality,
 memories, relationships), a fixed permanent crew moving between ships to be near the people they
 are tied to. His words and the plan: [Crew who do the work and have lives](#crew-who-do-the-work-and-have-lives-2026-12-19),
-below; it answers two of the open questions.
+below; it answers two of the open questions. The same evening: the Captain as the first person
+anyone can follow, the whole ship populated in steps, donor names by the donor's choice and a busy
+hangar feed, in [its own subsection](#following-someone-the-captains-day-the-whole-ship-donor-names-and-a-busy-hangar-2026-12-19).
 
 ## The trap to avoid
 
@@ -458,6 +460,248 @@ needs the steel ship the generator is building, the master plan's 1.14):
 
 **For the operator:** how many permanent crew the steel ship holds, how children square with a
 fixed number, and whether crew respawn as players do are the master plan's question 35.
+
+### Following someone: the Captain's day, the whole ship, donor names and a busy hangar (2026-12-19)
+
+The operator, the same evening:
+
+> "Could we have an NPC living out its life in the game world be the demo character that people can follow and see how things change. Then we could work on the map for looking for people/places/things on the mother ship. Like a GPS or whatever we'd call it. We could have NPCs named after donors? Have them populate the whole ship? Like we could have the captain of the ship be followed around doing his captainly duties. For a CCTV feed we could showcase a busy hangar with ships coming and going all the time. I feel like we're close to having hangars in procedural ship gen. Wish the motherships were fully generating already! Maybe in a few days."
+
+(Proposal, this document's; nothing below is built. Each figure says whether it is derived here,
+measured or estimated.)
+
+**In short.** The first person anyone can follow is the Captain: one crew member living a whole day
+on the steel ship, at home, on his plot, at work, at the mess hall, then asleep. In the app you
+follow him with a camera. On the website, where nobody plays, you see where he is, what he is doing
+and his home changing, from his day sent once and his changes sent at a low rate. The crew then grow
+from him to the whole ship in steps; a donor may choose to give a crew member their name; and a
+camera at a hangar's way out shows the crew's craft coming and going on their real timetable.
+
+#### 1. The demo character: the Captain's day, followed
+
+- **Who.** The Captain (section 2 says why him first). He is the Captain who speaks once over the
+  gantry in the intro ([game-setting-and-intro.md](game-setting-and-intro.md) 10.3,
+  [intro-departure.md](intro-departure.md) 3.4), so the voice a new volunteer hears is a person
+  they can later find aboard. He is a crew member like any other: one person, one plot, one lift
+  ([home-grid.md](home-grid.md)), on the default start, the homestead, so his home is a player's
+  home.
+- **His day** is a timetable, a list of slots in his crew row (planned): each slot a start, an end,
+  a place and an activity, from waking to sleep (crew rung B's shape, above). His work slots are
+  section 2's duties; the rest are the player's own day: wash, eat, tend the plot, eat with the
+  crew, rest.
+- **Watching things change.** What his day changes is real and stays: his garden grows and he
+  harvests it into his stores, his pantry empties at meals and fills from the harvest, the ship's
+  numbers he reads move with everyone's work. Each change is the outcome of one of his slots,
+  written when the slot ends into the same stores a player's work goes to (derive, do not stream,
+  above).
+- **In the app: Follow** (planned). A Follow button on a person, in Find's results and on the talk
+  card, turns the camera to a third-person view behind them; Back to me returns it. The followed
+  person's walk is derived on your computer from his timetable over the same navigation mesh the
+  relay uses, so following him sends nothing for his walking. What the relay adds: it sends you the
+  players near the person you follow (its interest round the followed position, `in_view_m` in
+  `data/ship/shared_world.ron`, 250 m, instead of round your body), at the rate it sends players
+  today.
+- **Safe by default.** Following shows nothing that standing there would not, and nobody is watched
+  unknowingly: a followed person carries a small "watched by N" mark that the players near them
+  see, and a player who hides their presence (Settings > Privacy, the hide-presence choice) is drawn
+  as an unnamed figure in a follow view. The website never names a player: a meeting with a
+  player's character reads "met a volunteer".
+- **On the website.** The web has no renderer of the ship
+  ([maps-zoom-to-anything.md](maps-zoom-to-anything.md), increment 3), so it shows his state, not
+  his picture:
+  - his day: today's timetable, fetched once a game day. The page works out "now" from the clock,
+    so its line ("The Captain is holding the morning meeting in the Commons") changes with no
+    traffic;
+  - where he is: his dot on the web's ship plan, worked out the same way, once that plan is of the
+    steel ship;
+  - his home: the Play page's columns (below), refreshed when a slot's outcome changes them;
+  - one small request a minute asking whether anything changed, answered "not modified" almost
+    every time, for the deviations: a player talked to him, a slot was cut short, an event.
+- **The web Play page's example home becomes his live home: yes, that is right,** for two reasons
+  and on one condition:
+  - the example exists to show what Play holds ("We can do an example version on the web since
+    people can't really play through the web", in `scripts/gen-play-example.js`'s header, and
+    [top-menu-and-game-pages.md](top-menu-and-game-pages.md));
+    a home somebody lives in shows that better, and it changes, which is what he asked to see;
+  - the Captain lives on the default start, so his first day is today's example.
+    `data/play_example.json` stays, as his day 1 and as the test fixture (a test that the relay's
+    day-1 state equals what `scripts/gen-play-example.js` writes), and it is what the page shows
+    from a server that runs no Captain;
+  - the condition is **one shape.** The relay serves his state in the example's JSON shape
+    (`layout`, `start`, `vitals`, `pack`, `home`, `storage`, `garden` and the rest), so
+    `web/pages/play-app.js` keeps one code path, and the Quests column shows his day's slots where
+    the opening quest stands. The banner says whose home it is and which day, and keeps "Get the
+    desktop app".
+- **Budgets** (the compute and bandwidth rule):
+  - per frame in the app: one more tier-3 person, and the people near him while he is followed.
+    The follow camera is the third-person camera aimed at someone else, no extra pass;
+  - on the relay, per tick: nothing for his routine. Each slot's outcome is written when it ends,
+    from a queue of slot ends ordered by time: about 16 a day for him, a few microseconds each
+    (estimated), against the relay's 20 Hz tick (`src/relay/handlers/game_state.rs`);
+  - network in the app: his day once, about 1.3 KB of JSON for 16 slots (estimated), then only
+    deviations, each about the size of today's crew update (225 bytes, measured on a sample
+    `game_npc_update`). Today a walking crew member sends every player in view one of those every
+    0.5 s (`NPC_POSITION_BROADCAST_INTERVAL`), about 450 bytes a second; derived, nothing;
+  - network on the website: his day once (about 0.5 KB compressed, estimated); his home once (the
+    example measures 18.6 KB as compact JSON and 5.3 KB compressed, 3.1 KB of it the storage); then
+    about 200 bytes a minute while the page is open, and a changed section when a slot changes
+    one. A thousand open pages cost the relay about 3 KB a second (derived);
+  - reuse: the home the relay serves is rebuilt when one of his slots ends, and obeys the one off
+    switch (`HUMANITY_NO_REUSE=1`), under which it is built for every request.
+
+#### 2. The Captain first, and his duties
+
+- **Why him first:** one working before many. His day is mostly walking and talking, the cheapest
+  actions to make work; he meets every officer, so each officer joins as someone the Captain
+  already meets; and he is the person the operator named.
+- **A captain on a long cruise** fights nothing and steers little: the helm "mostly flies itself"
+  (Helm Officer Vex's line in `data/npc/crew.ron`). His duties are keeping the ship and its people
+  well, and each is made of actions a player has (the crew rule above: no action exists only for
+  crew):
+
+| Duty | Where | Whom he meets | The player's actions it uses |
+|---|---|---|---|
+| His own home first | his plot | his neighbours | wash, eat, tend and harvest the garden |
+| The morning meeting | the Commons | the officers: Helm Officer Vex (the helm and the notices), Dr. Kel (the clinic), Chief Tan (the engineering), Botanist Yara (the farms) | walk; talk, the talk card's action (between crew it resolves as an outcome, and shows as a conversation when watched) |
+| The ship's numbers | a screen in the Commons | | look at a screen showing the Fleet ledger and Your home's ship section, the pages a player opens ([in-world-screens.md](in-world-screens.md)) |
+| Rounds | the streets, the underside, the air plant, the hangar deck | the crew on duty there, CB-7 among them | walk, ride the lift, inspect a machine (its card), service it (maintenance and repair, partial in [activities.md](activities.md): until wear exists a service changes no number) |
+| Meals with the crew | the mess hall | whoever sits with him, Crewmate Nia among them | eat at the mess hall |
+| Welcoming arrivals | the hangar deck now; Arrivals on the stern disc once the discs are built (the master plan's 3.22.5) | new volunteers | talk |
+| The build | the yard on the bow disc, once built | the yard's hauler crews | walk, look, read the yard's ledger |
+| Evening and sleep | his home | | eat, rest (`provides: "rest"`) |
+
+- **What waits for the player:** setting the ship's course, giving others orders or their duty rota,
+  and calling a ship-wide vote in the game are actions no player has yet (player roles such as
+  captain are deferred, [the-mothership.md](the-mothership.md)). The Captain takes them up only
+  once a player can, so his day never shows a power the game keeps from the player.
+- His five personality numbers and his persona are written by hand, as a named character's are
+  (crew rung C).
+
+#### 3. From one to the whole ship
+
+Each step is checked working before the next. The steel ship's floor gives 2,248 m2 a home, so a
+250 m view takes in about 87 homes' plots (derived), most of their people indoors or at work: the
+people in view stay under the 500 the scaling ladder above calls comfortable at every step.
+
+| Step | People | What it adds | Per frame (app) | Relay: slot ends (16 a person a day, estimated) | Network |
+|---|---|---|---|---|---|
+| 1. The Captain | 1 | his day, Follow, the website's live home | 1 tier-3 person | 16 a day | his day once; deviations |
+| 2. The officers | 7 | today's six crew move to the steel ship with homes and days; his meetings have partners | up to 7 | 112 a day | days once; deviations |
+| 3. One hall's neighbourhood | about 470 | the homes over one hangar hall (17,055 homes a ring over 36 row pairs), a roster from the seed, each doing crew rung A's work at home; the hangar feed's traffic | the people in view | about 7,500 a day | the seed and the rules once; deviations |
+| 4. One ring | about 15,350 | the ring's roster (its homes less a tenth kept free) | the people in view | about 250,000 a day, 3 a second | the same |
+| 5. The whole ship | about 30,700 | question 35's recommendation (one adult a home less a tenth), crew rung F | the people in view | about 490,000 a day, under 6 a second, about 0.3 a tick: microseconds a tick (estimated) | the same |
+
+- **What must come first** (the build order above): the timetable refactor (build order rung 3),
+  which every step needs; the crew on the navigation mesh (crowd navigation rung 4), before step 1,
+  since he walks; bill 1 (the join message sends every crew member and breaks near 200), fixed by
+  sending the seed and the timetable rules instead, before step 3.
+- **Storage** at the caps (4.6 KB a person, above) is about 140 MB at step 5 if everyone reached
+  them, which almost nobody does.
+- At every step the people of other ships are tier 1: numbers, never people.
+
+#### 4. Donor names: the donor's choice, and only a name
+
+Today a donor is a member an admin of a server marks with `/donor`
+(`src/relay/handlers/role_commands.rs`), a role with the Verified powers
+([chat-access.md](chat-access.md)). [funding.md](funding.md) already says no donor's name is shown
+unless they opt in.
+
+- **Opt-in, by the donor, never the default.** A member holding the donor role on a server sees one
+  choice, "Name a crew member after me", off until they turn it on. Nobody else can turn it on, an
+  admin included, and the app never asks twice.
+- **Where it lives:** in both apps, under Settings > Privacy (`src/gui/pages/privacy.rs`,
+  `web/pages/settings-privacy.js`), for that server, since the crew belong to that server's world.
+  The Donate page links to it in one line, so there is one control. It is kept with the member's
+  other choices on that server (planned) and erased with the account.
+- **Revocable at once.** Turning it off renames the crew member that day to a name from the seed.
+  Their life goes on under their own id, so no one's memories keep the donor's name. Losing the
+  donor role or erasing the account does the same.
+- **A name is the only thing used:** the name they already use on that server, which its name rules
+  have checked. The crew member's face, body, personality, voice, job and life come from the seed
+  like anyone's: no likeness, no real face, no photo, nothing from the donor's profile. The choice
+  says so in plain words, and says that the crew member can be found with Find and that things
+  happen to them as to anyone.
+- **Which crew member:** a free adult roster slot, given at random. The Captain and the officers keep
+  the names written for them.
+- **Needs** a roster: step 3.
+
+#### 5. The busy hangar feed
+
+- **What exists.** In-world screens rung 3 shows the world from a placed camera post on any screen
+  (`camera:<post>`, [in-world-screens.md](in-world-screens.md)), rendered at 640 x 360 for about a
+  quarter of a full view's cost: the screens den measured 17 ms at 1280 x 720 (2026-09-18), so
+  about 4 ms of GPU while the feed's screen is in view (estimated). Ship-gen's hangars landed today
+  (`642f281e2`): a 55 m hall under each round path, 37 a ring on the steel ship.
+- **What a camera inside one hall sees.** The hall curves up ahead with the floor, and its 13 m
+  ceiling cuts the view at about 490 m (derived: the chord of the hall's outer circle that grazes
+  its ceiling, 2 x the square root of 2 x 2,286 m x 13 m). That is about 9 pairs of homes, 18
+  homes' bays. At one trip out and back a home a day, about 36 movements a day in view, one every
+  40 minutes (derived): not busy.
+- **Where it is busy: the hall's way out.** Every craft of a hall's 470 or so homes passes it: at
+  one round trip a home a day, about 950 movements a day, one every 90 seconds on average and more
+  at the shift change (derived). So the feed's camera stands at a hall's lock. How a craft leaves
+  the hangar deck of a spinning ring is not designed yet: the master plan's 1.12 set the hangar's
+  size, not its door. The plan here takes the simplest real answer, a lock in the deck's floor, the
+  outer hull. A craft drops out at the rim's 151 m/s, as a load leaves a bomb bay, and coming back
+  climbs up into the lock against the ring's 1 g, as a jet that lands vertically rises into a
+  hangar above it (the steel ship's rim: 151 m/s at 1.0 g, the master plan's 1.14). Whether each
+  home has its own lock or a hall shares a few is the operator's choice below; the feed is busy
+  only with shared ones.
+- **The traffic is the crew's real day.** Each departure and arrival is a crew member's slot
+  (crewing a hauler, a supply run, a flight to the yard), derived like everything else: no traffic
+  generator and no invented ships. A quiet hour is a quiet feed; a showcase picks the busy hour, or
+  a server runs its world faster (`world_time_scale`).
+- **The rungs** (planned here, built in ship-gen's lane):
+  1. A camera post and a world screen in one hall, the screen in the Commons: the empty hall renders
+     within the budget above (needs the hall's walls and lights).
+  2. Each home's craft parked in its hangar bay, placed from the household's vehicles.
+  3. The hall's lock and its cradle, drawn, once the operator has chosen.
+  4. The traffic: the neighbourhood's slots (section 3, step 3) move craft between their bays and
+     the lock along the hall, derived on each computer; the craft in the camera's view are promoted
+     with the camera post as a viewpoint, as Follow's are.
+  5. The board: the hall's departures and arrivals from the same slots, on a screen beside the feed
+     and on both apps as a page. The website shows the board and not the picture, since it has no
+     renderer (web mirrors native: the board is on both, the picture is the app's).
+- **Budgets:** about 4 ms of GPU while the feed's screen is in view (estimated, above), nothing when
+  it is not; the craft are tier 3 only in the camera's view; nothing per tick on the relay beyond
+  the slots it already ends; nothing on the network, since the slots are derived. Not chosen:
+  rendering the feed on the server and streaming it to the website as video. The relay's computer
+  has no GPU, and a 640 x 360 picture at five frames a second costs each viewer about 150 KB a
+  second (estimated), where the board costs a few hundred bytes a minute.
+
+#### 6. The order, and where Find fits
+
+Find is [maps-zoom-to-anything.md](maps-zoom-to-anything.md)'s increment 4, "finding your way
+aboard": search for rooms, places, services and the people who share their presence, a route, and
+its directions ("Guide me"). The desktop-pages lane plans and builds it now. People appear in Find
+as crew come to exist:
+
+1. **First:** the steel ship generated (ship-gen, under way), the crew on the navigation mesh
+   (crowd navigation rung 4), the timetable refactor (build order rung 3).
+2. **The Captain's day:** crew rungs A and B for one person: his row, his timetable, his home, his
+   slots' outcomes written as they end.
+3. **Find** (maps increment 4, the desktop-pages lane): rooms, places, services, people who share
+   their presence. It does not wait for the crew.
+4. **Follow** in the app, with the "watched by N" mark; Find lists the Captain, Follow beside Guide
+   me.
+5. **The website's live Captain:** the Play page's example becomes his home, with his line and his
+   dot.
+6. **The officers** (section 3, step 2), in Find.
+7. **One neighbourhood** (step 3, bill 1 fixed first), in Find.
+8. **The busy hangar feed** (section 5's rungs, after the operator's choice of lock).
+9. **Donor names** (section 4), once the neighbourhood's roster exists.
+10. **One ring, then the whole ship** (steps 4 and 5; crew rung F). Personality, memories and
+    relationships (crew rungs C, D and E) come in beside these, the Captain first.
+
+**For the operator** (choices only he can make, each with its one question):
+- **What is the Captain's name?** The intro's address calls him only "your Captain". He is the first
+  person people will follow, so his name is a taste call; the plan works with any.
+- **Does a home's craft leave the hangar deck by its own lock, or by a few locks shared along a
+  hall?** *Recommendation:* shared locks: fewer holes in the hull, a place where neighbours meet,
+  and the busy hangar he asked for. With a lock for each home, a camera sees two homes' craft, and
+  the busy feed would have to wait for the discs' docks.
+- The website's example home becoming the Captain's live home (section 1) changes what the public
+  page shows, so it is his to overrule; the recommendation is yes.
 
 ## Open questions
 
