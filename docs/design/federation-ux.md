@@ -13,6 +13,11 @@
 **Checked against the code 2026-12-19:** a Commons room is made of my servers whose channel lists
 bridge it, signed in at the moment or not (build order 7, BUG-553), in `src/gui/pages/chat/commons.rs`
 `commons_carriers` (the build order below names chat.rs, where it lived before 2026-10-24).
+**Checked against the code 2026-12-20 (BUG-570):** a Commons room's merged view is the active
+carrier's lines and each parked carrier's from the active carrier's oldest line on, while the
+active carrier has older posts to read (`commons_horizon` in `src/gui/pages/chat/commons.rs`,
+applied in `src/gui/pages/chat/rows.rs` `in_conversation`), and it is read back through the active
+carrier (`src/gui/pages/chat/room_history.rs`, READING BACK).
 
 ## The mental model (canonical wording, reuse everywhere)
 
@@ -99,6 +104,22 @@ Rules:
   the next message routes through another. The room outlives any single
   server, which is the entire point of federation expressed at the level
   where users live.
+- **One list in time order, read back through the active carrier** (BUG-570,
+  2026-12-20). Each carrier holds a different depth of the room: the server
+  the app is on holds its newest page and whatever was read back (scrolling
+  to the top reads the page before, BUG-552), a parked carrier its newest
+  fifty lines (`engine/bg_connections.rs`). The merged view shows the active
+  carrier's lines and each parked carrier's from the active carrier's oldest
+  line on, while the active carrier has older posts to read; a parked line
+  older than that waits until reading back reaches its time, and then comes
+  in at its place, above the reader, whose place is kept. When the active
+  carrier has nothing older (its first post is shown), never says what is
+  older, or is no carrier of the room, every parked line shows. Before, a
+  parked carrier's older lines stood at the top above a gap of everything
+  not read yet: the operator's #announcements showed public.guide's fifty
+  Watchdog posts of 2026-11-04/05 at its top, united-humanity.us's changelog
+  below them out of sight when the list was drawn at its top, and each page
+  read back went in below that block, not above ("it keeps clearing").
 - Dedup by (origin_server, sender, timestamp), the existing federated
   dedup key.
 - KNOWN LIMIT (accepted for the operator-curated era): rooms are matched

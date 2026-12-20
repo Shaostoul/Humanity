@@ -180,6 +180,32 @@ pub(crate) fn commons_description(state: &GuiState, room: &str) -> String {
     active.into_iter().chain(parked).find(|d| !d.is_empty()).unwrap_or_default()
 }
 
+/// How far back a Commons room's merged view reaches (BUG-570, 2026-12-20): the time of the active
+/// carrier's oldest line in the room while its server holds older posts the app has not read yet
+/// (the room's read back, room_history.rs, says `older` above 0); None, every line of every carrier,
+/// when it has none to read (its first post is shown), when its server never says what is older,
+/// or when the active server is not a carrier. A parked carrier's lines older than the horizon wait
+/// until reading back reaches their time (rows.rs `in_conversation`).
+///
+/// WHY. A parked carrier keeps its newest lines of the room (engine/bg_connections.rs, fifty a read),
+/// the active carrier its newest page and what was read back. Merged by time without a horizon, a
+/// parked carrier's older lines stood at the top of the list above a gap of everything the active
+/// carrier had not read: the operator's #announcements (2026-12-20) showed public.guide's fifty
+/// Watchdog posts of 2026-11-04/05 at the top and united-humanity.us's changelog below, out of
+/// sight when the list was drawn at its top ("it keeps clearing"), and reading back put each older
+/// page below that block, not above. With the horizon every line shown stands in time order with
+/// nothing missing between, and a page read back goes in above the top, the reader's place kept.
+pub(crate) fn commons_horizon(state: &GuiState, room: &str, linked: &CommonsCarriers) -> Option<u64> {
+    if !linked.active {
+        return None;
+    }
+    let r = state.chat.read_back.as_ref()?;
+    if r.channel != room || r.server != super::norm_server_url(&state.servers.server_url) || !r.older.is_some_and(|o| o > 0) {
+        return None;
+    }
+    state.chat.chat_messages.iter().filter(|m| m.channel == room).map(|m| m.timestamp_ms).min()
+}
+
 /// Is `room` on `server` (normalised, `norm_server_url`) one Commons room with another of my
 /// servers: grouped by [`commons_carriers`], this server among its carriers? Then every carrier
 /// delivers its own copy of a line said there, and a notice about it is one notice, whichever
@@ -657,3 +683,8 @@ mod tests {
         assert_eq!(state.chat.chat_active_channel, "lost", "a plain room is land_if_room_gone's");
     }
 }
+
+// The Commons view drawn as the operator's desktop has it (BUG-570).
+#[cfg(test)]
+#[path = "commons_view_tests.rs"]
+mod commons_view_tests;

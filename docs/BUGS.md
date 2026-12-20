@@ -9875,3 +9875,25 @@ he noticed the "2+ hour task".
   - The style hints say what the screen now does.
 - **Held by**: `src/gui/attack_alert_tests.rs` (the test button drawn headless and clicked, the lines given back, the glow's mesh, each style) and `src/engine/frame_settles_tests.rs` (a health drop raises it). Each seen red on purpose. The button stamping egui's clock again failed with "the test alert ended on the frame after the press"; the drop's test turned round failed with "a fall of 10 points raised no alert". Snapshots: `just snapshot settings_attack_pulse_red` and `settings_attack_solid`.
 - **The website**: its Settings has no attack indicator (no world to be hit in), so neither app shows a control the other lacks; nothing to mirror.
+
+## BUG-570: a Commons room's list stood one server's older lines above a gap, so the desktop's #announcements showed public.guide's Watchdog posts and hid united-humanity.us's changelog (FIXED 2026-12-20, found 2026-12-20)
+
+- **Found by**: the operator, with a screenshot of the desktop chat on Commons #announcements (header "Commons: united-humanity.us + public.guide", composer "sends via united-humanity.us") showing nothing but "[Watchdog] Relay recovered and is responding again." posts of 2026-11-04/05 (forwarded by the orchestrator): "we're geting watchdog spam" and "The announcement channel was also supposed to have the full changelong but, it keeps clearing." On the servers, united-humanity.us held 2,503 Deploy Bot posts since 2026-03-16 and public.guide 50 Watchdog posts and 3 tests.
+- **What was checked**:
+  - (a) With the view on "commons:announcements", the active server's read asks for the bare room, `announcements` (`room_history::history_channel`), when its own list marks it bridged. The game's log showed that read arriving (50 lines).
+  - (b) The merge (`rows::in_conversation`) takes the active server's lines and each parked carrier's, deduplicated across carriers and sorted by time. A probe of the plain case, both carriers drawn on the Chat page, held all 100 lines and drew the newest Deploy Bot post.
+  - (c) Reading back (BUG-552) reads only the active carrier.
+- **Cause**: each carrier holds a different depth of the room. The active one holds its newest page and what was read back; a parked one holds its newest 50 lines (engine/bg_connections.rs).
+  - Merged by time with nothing more, a parked carrier's older lines stood at the top of the list, above a gap of every post the active carrier had not read. For him that was public.guide's 50 Watchdog posts over united-humanity.us's newest page.
+  - Every room shares one scroll position, so a room opened after he had read #announcements back to its top (BUG-552, his own request) was drawn at its top: the Watchdog block, with the changelog below it out of sight.
+  - Reading back from there put each older page of united-humanity.us below the Watchdog block, not above it, so the list jumped instead of growing upward ("it keeps clearing").
+- **Fix (2026-12-20)**: `commons_horizon` (src/gui/pages/chat/commons.rs) sets a horizon. While the active carrier has older posts to read (its read back's `older` above 0), the merged view shows the active carrier's lines, and each parked carrier's lines only from the active carrier's oldest line on.
+  - A parked line older than that waits until reading back reaches its time, then comes in at its place above the reader, whose place is kept. Every line shown is in time order with nothing missing between.
+  - When the active carrier has nothing older (its first post is shown), never says what is older (older than BUG-552), or is not a carrier of the room, every parked line shows, as before.
+  - Search in the open conversation reads the same list (local_search.rs).
+- **Held by**: `src/gui/pages/chat/commons_view_tests.rs`, four tests:
+  - The first goes through the real Chat page with the read back on a loopback server. Opened, the view holds united-humanity.us's newest page and none of public.guide's older lines. Scrolled to the top, the page before goes in above with the reader's place kept, and the Watchdog lines come in at their time. It was seen red against the old merge: "opened, the view holds united-humanity.us's newest page and no older line of public.guide's" (left: W0 to W9, then D50 to D99).
+  - Three more hold the cases where every parked line shows. They were seen red all at once with the horizon's two conditions dropped.
+  - The BUG-552 tests' harness (chat/read_back_tests.rs) is shared with them.
+- **Not changed**: the servers' data. Public.guide's #announcements was emptied by the orchestrator with the operator's approval. Its full update list is part B (a bot's post forwarded to linked servers, stored federated posts in a room's history, and a backfill), tracked as its own fix.
+- **Follow-up**: a room opens at whatever scroll position the last room left (one scroll area for all), so after reading one room back to its top the next opens at its top, not its newest line.

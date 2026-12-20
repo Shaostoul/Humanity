@@ -51,7 +51,7 @@ fn room_state(base: &str) -> GuiState {
     gs
 }
 
-fn ctx_theme() -> (egui::Context, Theme) {
+pub(crate) fn ctx_theme() -> (egui::Context, Theme) {
     let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     (ctx, crate::gui::theme::load_theme())
@@ -59,14 +59,14 @@ fn ctx_theme() -> (egui::Context, Theme) {
 
 /// One frame of the Chat page, with egui's extra pass when a pass asks for one (`ctx.run_pass`, as the
 /// app's frame does), then the room's pump, as the app runs it each frame.
-fn frame(ctx: &egui::Context, theme: &Theme, gs: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
+pub(crate) fn frame(ctx: &egui::Context, theme: &Theme, gs: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 800.0))), events, ..Default::default() };
     let out = ctx.run_pass(input, |ctx| crate::gui::pages::chat::draw(ctx, theme, gs));
     pump(gs);
     out
 }
 
-fn settled(ctx: &egui::Context, theme: &Theme, gs: &mut GuiState) -> egui::FullOutput {
+pub(crate) fn settled(ctx: &egui::Context, theme: &Theme, gs: &mut GuiState) -> egui::FullOutput {
     for _ in 0..5 {
         frame(ctx, theme, gs, Vec::new());
     }
@@ -76,7 +76,7 @@ fn settled(ctx: &egui::Context, theme: &Theme, gs: &mut GuiState) -> egui::FullO
 /// Turn the mouse wheel up over the message list, a notch a frame, until the list is at its top or
 /// a read back is asked for (a person stops turning there), then draw on with the mouse still until
 /// the list stops moving (egui eases a wheel's scroll over several frames).
-fn scroll_to_top(ctx: &egui::Context, theme: &Theme, gs: &mut GuiState) -> egui::FullOutput {
+pub(crate) fn scroll_to_top(ctx: &egui::Context, theme: &Theme, gs: &mut GuiState) -> egui::FullOutput {
     let over = egui::pos2(700.0, 400.0);
     frame(ctx, theme, gs, vec![egui::Event::PointerMoved(over)]);
     for _ in 0..120 {
@@ -92,7 +92,7 @@ fn scroll_to_top(ctx: &egui::Context, theme: &Theme, gs: &mut GuiState) -> egui:
 
 /// Draw with nothing happening until the list stops moving (two frames at the same offset), at
 /// most two hundred frames.
-fn still(ctx: &egui::Context, theme: &Theme, gs: &mut GuiState) -> egui::FullOutput {
+pub(crate) fn still(ctx: &egui::Context, theme: &Theme, gs: &mut GuiState) -> egui::FullOutput {
     let mut last = None;
     for _ in 0..200 {
         let out = frame(ctx, theme, gs, Vec::new());
@@ -109,7 +109,7 @@ fn still(ctx: &egui::Context, theme: &Theme, gs: &mut GuiState) -> egui::FullOut
 /// "METHOD /path BODY", answered by the first route its path starts with), but holding each
 /// `/api/messages` answer until the test lets one go (`release`), so a read back can be watched
 /// while it is on its way.
-fn serve_held(routes: Vec<(&'static str, &'static str)>) -> (String, Arc<Mutex<Vec<String>>>, mpsc::Sender<()>) {
+pub(crate) fn serve_held(routes: Vec<(&'static str, &'static str)>) -> (String, Arc<Mutex<Vec<String>>>, mpsc::Sender<()>) {
     let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind loopback");
     let base = format!("http://127.0.0.1:{}", listener.local_addr().unwrap().port());
     let seen = Arc::new(Mutex::new(Vec::new()));
@@ -141,7 +141,7 @@ fn serve_held(routes: Vec<(&'static str, &'static str)>) -> (String, Arc<Mutex<V
 }
 
 /// Wait (ten seconds at most) until no read back is on its way: the pump has taken its answer.
-fn read_back_done(gs: &mut GuiState) {
+pub(crate) fn read_back_done(gs: &mut GuiState) {
     let deadline = Instant::now() + Duration::from_secs(10);
     while gs.chat.read_back.as_ref().is_some_and(|r| r.rx.is_some()) {
         assert!(Instant::now() < deadline, "the read back never came");

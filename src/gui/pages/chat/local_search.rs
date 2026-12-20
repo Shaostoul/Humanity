@@ -328,8 +328,10 @@ fn start(state: &GuiState, tag: Tag, again: bool) -> Option<Job> {
 /// The open conversation's messages as its list draws them (a room's carriers merged, the app's own
 /// lines left out), read once when a search starts: already-unlocked words, a few hundred at most.
 fn open_lines(state: &GuiState, channel: &str) -> Vec<Line> {
-    let linked = super::commons_room_of(channel).map(|room| super::commons_carriers(state, room));
-    super::rows::in_conversation(&state.chat.chat_messages, &state.chat.connections, linked.as_ref(), channel)
+    let room = super::commons_room_of(channel);
+    let linked = room.map(|room| super::commons_carriers(state, room));
+    let horizon = room.zip(linked.as_ref()).and_then(|(room, l)| super::commons::commons_horizon(state, room, l));
+    super::rows::in_conversation(&state.chat.chat_messages, &state.chat.connections, linked.as_ref(), horizon, channel)
         .into_iter()
         .filter(|m| m.origin.voice().is_none())
         .map(|m| Line { sender_key: m.sender_key.clone(), sender_name: m.sender_name.clone(), text: m.content.clone(), ts_ms: m.timestamp_ms })

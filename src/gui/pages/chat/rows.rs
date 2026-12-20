@@ -7,12 +7,15 @@ use super::*;
 
 /// The messages `active_channel` shows, oldest first, before the blocked are taken out: the
 /// active server's lines in it, or for a Commons room every linked carrier's copy merged.
-/// `linked` is `commons_carriers` for a Commons room. Borrowing only the two message lists (not
-/// the whole state), so the rows can draw with the rest of the state while they hold these.
+/// `linked` is `commons_carriers` for a Commons room, `horizon` its `commons_horizon`: a parked
+/// carrier's lines older than it wait until the active carrier is read back to their time
+/// (BUG-570). Borrowing only the two message lists (not the whole state), so the rows can draw
+/// with the rest of the state while they hold these.
 pub(crate) fn in_conversation<'a>(
     messages: &'a [ChatMessage],
     connections: &'a [crate::gui::ServerConnection],
     linked: Option<&super::commons::CommonsCarriers>,
+    horizon: Option<u64>,
     active_channel: &str,
 ) -> Vec<&'a ChatMessage> {
     // Commons merge (federation-ux.md): a Commons view merges the
@@ -36,7 +39,7 @@ pub(crate) fn in_conversation<'a>(
             }
             for &i in &linked.parked {
                 merged.extend(
-                    connections[i].messages.iter().filter(|m| m.channel == room),
+                    connections[i].messages.iter().filter(|m| m.channel == room && horizon.map_or(true, |h| m.timestamp_ms >= h)),
                 );
             }
             let natives: std::collections::HashSet<(u64, &str)> = merged
@@ -89,8 +92,10 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
     // Is the connection metered, for "Pictures on mobile data" (asked every few seconds).
     attach_mobile_data::refresh(state, std::time::Instant::now());
 
-    let linked = commons_room_of(active_channel).map(|room| commons_carriers(state, room));
-    let filtered = in_conversation(&state.chat.chat_messages, &state.chat.connections, linked.as_ref(), active_channel);
+    let room = commons_room_of(active_channel);
+    let linked = room.map(|room| commons_carriers(state, room));
+    let horizon = room.zip(linked.as_ref()).and_then(|(room, l)| super::commons::commons_horizon(state, room, l));
+    let filtered = in_conversation(&state.chat.chat_messages, &state.chat.connections, linked.as_ref(), horizon, active_channel);
     // Step C: a post by someone we blocked is not drawn, in any channel, group or DM.
     let filtered: Vec<&ChatMessage> = filtered.into_iter().filter(|m| !crate::engine::block::hides_message(state, m)).collect();
     let filtered = match last {

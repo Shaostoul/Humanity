@@ -36,7 +36,10 @@
 //! ([`trim`]); while the room is open they are kept, however many (the reader asked for them). The
 //! top of the list says when a page is on its way, when one could not be read (with Try again), and
 //! when the first post is reached ([`draw_top`]). A server older than this (no `older`) is read as
-//! before, with nothing said at the top. Only the active server's copy of a room is read back.
+//! before, with nothing said at the top. Only the active server's copy of a room is read back: in
+//! a Commons room (chat/commons.rs), the server the app is on, and the other carriers' lines older
+//! than its oldest line wait until reading back reaches their time (`commons_horizon`, BUG-570), so
+//! each page goes in above the top like any room's.
 //!
 //! The website does the same (web/chat/chat-room-history.js `catchUpRoom` and `roomReadBack`; the
 //! visitor's read view, web/chat/read.js `loadOlder`).
@@ -711,4 +714,4 @@ pub(crate) fn take_pins(gs: &mut GuiState, channel: &str, list: &[Value]) {
 // its tests are here.
 #[cfg(test)]
 #[path = "read_back_tests.rs"]
-mod read_back_tests;
+pub(crate) mod read_back_tests; // its harness serves the Commons view's tests too (chat/commons_view_tests.rs)
