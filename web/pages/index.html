@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title data-i18n="front_door.page_title">HumanityOS: free guides and tools for food, water and power</title>
+  <title data-i18n="front_door.page_title">HumanityOS: free tools for real life, and a 3D space game</title>
   <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
-  <meta name="description" data-i18n-content="front_door.description" content="Free guides and tools for growing food, keeping water safe, making power and helping each other, and a space game that teaches the same skills. No sign-up, no ads, nothing to buy.">
+  <meta name="description" data-i18n-content="front_door.description" content="One free app, two halves: everyday tools for real life, from private chat to guides on food, water and power, and a 3D space game that teaches the same skills. No sign-up, no ads, nothing to buy.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="HumanityOS">
-  <meta property="og:title" data-i18n-content="front_door.page_title" content="HumanityOS: free guides and tools for food, water and power">
-  <meta property="og:description" data-i18n-content="front_door.description" content="Free guides and tools for growing food, keeping water safe, making power and helping each other, and a space game that teaches the same skills. No sign-up, no ads, nothing to buy.">
+  <meta property="og:title" data-i18n-content="front_door.page_title" content="HumanityOS: free tools for real life, and a 3D space game">
+  <meta property="og:description" data-i18n-content="front_door.description" content="One free app, two halves: everyday tools for real life, from private chat to guides on food, water and power, and a 3D space game that teaches the same skills. No sign-up, no ads, nothing to buy.">
   <meta property="og:url" content="https://united-humanity.us/">
   <meta property="og:image" content="https://united-humanity.us/shared/social/og-banner.png">
   <meta property="og:image:width" content="1200">
@@ -21,7 +21,11 @@
   <link rel="canonical" href="https://united-humanity.us/">
 
   <!-- Structured data: lets search engines show this as free software with a
-       price of 0 rather than guessing. Kept in sync with the <title>/description. -->
+       price of 0 rather than guessing. Kept in sync with the <title>/description
+       (front_door.page_title, front_door.description) and with LICENSING.md: the
+       code is AGPL-3.0-or-later, the Library and the documentation CC BY-SA 4.0,
+       the game data and the Humanity Accord CC0 (since 2026-11-14; it said CC0
+       for everything until 2026-12-20, issue 77). -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -32,7 +36,7 @@
         "name": "HumanityOS",
         "url": "https://united-humanity.us",
         "logo": "https://united-humanity.us/shared/icons/icon-192.png",
-        "description": "Open-source guides and tools for growing your own food, keeping water safe, making your own power and helping each other.",
+        "description": "One free, open-source app with two halves: everyday tools for real life, from private chat to guides on food, water and power, and a 3D space game that teaches the same skills.",
         "sameAs": [
           "https://github.com/Shaostoul/Humanity",
           "https://git.united-humanity.us/shaostoul/Humanity",
@@ -47,7 +51,21 @@
         "url": "https://united-humanity.us",
         "applicationCategory": "UtilitiesApplication",
         "operatingSystem": "Windows, macOS, Linux, Web",
-        "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "license": "https://spdx.org/licenses/AGPL-3.0-or-later.html",
+        "hasPart": [
+          {
+            "@type": "CreativeWork",
+            "name": "The HumanityOS Library and documentation",
+            "url": "https://united-humanity.us/library",
+            "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+          },
+          {
+            "@type": "CreativeWork",
+            "name": "The HumanityOS game data and the Humanity Accord",
+            "url": "https://github.com/Shaostoul/Humanity/blob/main/LICENSING.md",
+            "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+          }
+        ],
         "isAccessibleForFree": true,
         "publisher": { "@id": "https://united-humanity.us/#org" },
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
@@ -270,7 +288,7 @@
   <header class="fd-title">
     <div class="fd-mission" data-i18n="humanity.mission">End poverty. Unite humanity.</div>
     <h1 class="fd-brand" data-i18n="front_door.brand">HumanityOS</h1>
-    <p class="fd-what" data-i18n="front_door.what">Free guides and tools for growing food, keeping water safe, making power and helping each other, and a space game that teaches the same skills.</p>
+    <p class="fd-what" data-i18n="front_door.what">One free app with two halves: everyday tools for real life (private chat, tasks, notes, a marketplace, votes, and a library of practical guides on food, water, power and first aid), and a 3D space game that teaches the same skills.</p>
     <p class="fd-facts" data-i18n="front_door.facts">No sign-up, no ads, nothing to buy. <span data-term="open_source">Open source</span>, built in the open since 2019.</p>
 
     <div class="fd-search" role="search">

@@ -1,6 +1,7 @@
 # Grok's brief: fresh eyes on HumanityOS
 
-For Grok (xAI), working for the operator through his GitHub connection. Set up 2026-12-20, after
+For Grok (xAI), working for the operator in its chat, through his GitHub connection when that chat
+has it. Set up 2026-12-20, after
 Grok's first QA pass of the website found six real bugs that every test had missed (GitHub issues
 52 to 57). The operator's words: "I'm trying to think of how we can work Grok Bot into our dev
 pipeline. It technically has access to the Github and could even form PRs. So, it's really just up
@@ -33,6 +34,12 @@ one more writer.
 
 ## How to file an issue
 
+- **When GitHub is not connected in your chat, write the issue out in full** (title, labels, and
+  the body in the shape below) and the operator passes it on. A Claude session, the Grok lane,
+  checks each claim on the live page and in the repository, files it with `gh issue create`, and
+  tells you the issue number in his next message. So write it ready to file: one issue per
+  problem, the exact words quoted, and the file you read if you read one. This is how most of your
+  reports arrive so far (the second review, 2026-12-20, came this way).
 - **Search first**, open AND closed issues, and [docs/BUGS.md](../BUGS.md) (grep for the page or
   the symptom). If it is already known, add what is new as a comment instead of a second issue.
 - **One problem per issue**, with a plain title that names the page and the problem.
@@ -68,10 +75,32 @@ one more writer.
 
 ## What happens to an issue
 
-The orchestrator, the Claude session that coordinates the work on the operator's PC, reads new
-issues within the hour. It hands each one to the session that owns that part of the code. That
-session fixes it, records it in [docs/BUGS.md](../BUGS.md), and its fixing commit closes the issue.
-If an issue turns out to be something else, it gets a comment saying what was found.
+Since 2026-12-20 one Claude session, **the Grok lane**, takes everything you send: the reviews the
+operator pastes in and the issues labelled `grok`. It checks every claim before acting, because
+you are a second model and can be wrong: it opens the page, reads the file you quote and confirms
+the exact text. What does not hold gets a comment saying what was found. What holds:
+
+- **The words, the homepage, page metadata and the docs** it fixes itself: what a person reads on
+  either app (`data/i18n/en.json`), `web/pages/index.html` and its data, the search-engine data
+  and share tags, and the documents.
+- **Code bugs** it sends to the orchestrator, the Claude session that coordinates the work on the
+  operator's PC, which hands each one to the session that owns that part of the code.
+
+Whoever fixes it records it in [docs/BUGS.md](../BUGS.md), and the fixing commit closes the issue
+(`Fixes #NN`) once the fix is checked on the live page.
+
+## What has worked (kept by the Grok lane)
+
+- **The first QA pass** (2026-12-20) found six real bugs every test had missed (issues 52 to 57).
+- **The newcomer test** (2026-12-20) found two, both confirmed and fixed the same day: the
+  homepage's lead named the guides and the game but not the everyday tools (issue 76: it now reads
+  "One free app with two halves: ...", your wording), and the search-engine data in both
+  homepages' source still said the licence was CC0 five weeks after it changed (issue 77). The
+  second came from reading the page SOURCE, not the screen: the structured data, the share tags
+  and the description are words crawlers read and no person sees, so no test of ours looked.
+  Read them on every page you test.
+- **Proposed wording helps.** A finding that comes with the words you would use, checked against
+  `docs/OVERVIEW.md`, is fixed faster than one that only names the problem.
 
 Your allowance is small, so spend it where fresh eyes matter most: pages that changed recently
 (the [devlog](https://united-humanity.us/devlog) and the GitHub commit list show what moved), the

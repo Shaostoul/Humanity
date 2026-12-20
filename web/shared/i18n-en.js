@@ -8423,9 +8423,9 @@ window.HOS_I18N_EN = {
     "made": "Your friend code: {{code}}. It works once, for 24 hours, and is copied for you. Whoever redeems it (typing /redeem {{code}}) follows you, and you are friends once you follow them back."
   },
   "front_door": {
-    "page_title": "HumanityOS: free guides and tools for food, water and power",
+    "page_title": "HumanityOS: free tools for real life, and a 3D space game",
     "brand": "HumanityOS",
-    "what": "Free guides and tools for growing food, keeping water safe, making power and helping each other, and a space game that teaches the same skills.",
+    "what": "One free app with two halves: everyday tools for real life (private chat, tasks, notes, a marketplace, votes, and a library of practical guides on food, water, power and first aid), and a 3D space game that teaches the same skills.",
     "facts": "No sign-up, no ads, nothing to buy. [[Open source|open_source]], built in the open since 2019.",
     "search_label": "What do you need?",
     "search_placeholder": "Try: cloudy water, a bulging jar lid, grow tomatoes",
@@ -8515,7 +8515,7 @@ window.HOS_I18N_EN = {
     "goal_curious_first": "Getting started",
     "signed": "Signed",
     "signed_hint": "The project signed this version with its release keys. The desktop app offers only signed versions as updates, and checks the signature before it installs one.",
-    "description": "Free guides and tools for growing food, keeping water safe, making power and helping each other, and a space game that teaches the same skills. No sign-up, no ads, nothing to buy.",
+    "description": "One free app, two halves: everyday tools for real life, from private chat to guides on food, water and power, and a 3D space game that teaches the same skills. No sign-up, no ads, nothing to buy.",
     "updates_offline": "The updates could not be loaded just now. The devlog lists every one.",
     "updates_none": "No updates to show yet.",
     "welcome_kicker": "First time here?",

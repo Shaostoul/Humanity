@@ -27,6 +27,22 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-20, "The homepage says both halves, and its search-engine data names the real licences" (BUG-575, BUG-576)
+
+What a person sees: the homepage's line under the name now reads "One free app with two halves:
+everyday tools for real life (private chat, tasks, notes, a marketplace, votes, and a library of
+practical guides on food, water, power and first aid), and a 3D space game that teaches the same
+skills." The tab title is "HumanityOS: free tools for real life, and a 3D space game", and search
+results and link previews show a shorter form (`front_door.description`). Both homepages'
+structured data now names AGPL-3.0-or-later for the code, CC BY-SA 4.0 for the Library and CC0 for
+the data. The design doc (docs/design/front-door.md section 2) and docs/ai/grok.md were updated in
+the commit. Out of date:
+
+- `docs/outreach/2026-11-06-account-name-check.md`, "What every word rests on", cites the old
+  `front_door.what` as the source of the profile bios it drafted. The bios are the operator's own
+  accounts, so the doc needs a dated line saying the homepage's sentence changed and what it is
+  now, not a rewrite of his bios.
+
 ### 2026-12-20, "The Library opens on its Overview" (markdown-reader.md section 2.3)
 
 What a person sees: with nothing named in the address, both apps open the Library on its Overview
