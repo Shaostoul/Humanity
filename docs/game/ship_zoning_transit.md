@@ -45,8 +45,8 @@ This spec complements `design/feature_web.md` and should be represented in the F
 - Bedroom
 - Living room (the great room), with the screens den at one end: the
   household's fixed workstation; the mothership bridge is the "command
-  deck", a different room (see docs/design/homestead.md, The screens den,
-  in the great room)
+  deck", a different room (see docs/design/home-grid.md section 17.4 and
+  17.9 item 2)
 - Network
 - Garden
 - Workshop

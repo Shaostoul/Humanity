@@ -24,8 +24,8 @@
 // planet legs (below). scripts/lib/falls-judge.js judges it all against falls.ron, read by its own
 // code.
 //
-// THE UPPER FLOOR (ship homes increment 7, 2026-10-21; docs/design/homestead-upper-floor.md, its
-// "As built" section, and docs/design/ship-homes-increment-7-plan.md, decision 10). Until then the
+// THE UPPER FLOOR (ship homes increment 7, 2026-10-21; tests/fixtures/homes/two_storey_homestead.ron
+// as built, and docs/design/ship-homes-increment-7-plan.md, decision 10). Until then the
 // homestead had nothing at 3 m but the top step of stairs-1 and the top of ladder-1, so the walks
 // went up the stairs and off their top (a 3 m drop, 7.67 m/s) and the ladder leg let go at the top
 // and stepped back off it (3.2 m, 7.92 m/s). Increment 7 gave the homestead an upper floor: the

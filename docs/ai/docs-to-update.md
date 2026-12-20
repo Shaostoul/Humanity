@@ -510,8 +510,10 @@ Not a code landing: a cleanup the operator asked for. When the home pod landing 
 touch 34 docs, he asked: "Can we condense this? Why so many docs?" Most of those edits were one or
 two lines, because each design doc names the files it reads at its top. But the home is described
 in four overlapping design docs, and the ship in more:
-- `docs/design/homestead.md` (23 KB), `docs/design/minimum-home.md` (81 KB),
-  `docs/design/home-grid.md` (36 KB) and `docs/design/home-and-ship-structure.md` (27 KB);
+- `docs/design/minimum-home.md` (81 KB), `docs/design/home-grid.md` (36 KB) and
+  `docs/design/home-and-ship-structure.md` (27 KB); **the fourth this list named, and five more
+  superseded home docs: done 2026-12-20** (folded into `home-grid.md` section 17 and deleted,
+  every operator quote and live decision moved with its date, every link redirected);
 - `docs/design/habitat-generation.md` (20 KB), which `docs/design/ship-generator.md` looks to
   have overtaken;
 - `docs/design/mothership-master-plan.md`, now over 250 KB with 3.22 (the fleet as a train).

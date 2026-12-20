@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // draw-homes.js: draw home designs as floor plans, FROM THE DATA THE GAME BUILDS (2026-11-13,
-// docs/design/home-room-program.md section 7: "The drafts should then be drawn from those files, so
+// the room program's section 7, docs/design/home-grid.md section 17: "The drafts should then be drawn from those files, so
 // the drawings and the game can never disagree").
 //
 // Usage:

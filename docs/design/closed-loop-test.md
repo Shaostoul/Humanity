@@ -49,8 +49,8 @@ with it: the whole-hull shield from 780 billion t (95 t a person) to 1.73 trilli
 person).
 
 Read with: [ship-life-support.md](ship-life-support.md) (the homes' measured air and water),
-[homestead-solo-design.md](homestead-solo-design.md) and `data/home_outline.json` (one person, done
-properly), [headless-sim-runner.md](headless-sim-runner.md) (the runner this test runs on),
+[home-grid.md](home-grid.md) section 17 (the one-person design's decisions) and
+`data/home_outline.json` (one person, done properly), [headless-sim-runner.md](headless-sim-runner.md) (the runner this test runs on),
 [offline-progression.md](offline-progression.md) (the jump through time), and
 `data/self_sufficiency/cannot_close.ron` (the five loops one home never closes).
 

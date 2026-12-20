@@ -557,7 +557,7 @@ fn the_stairs_carry_handrails_at_the_findings_height() {
 }
 
 /// A GLASS ROOF IS CARRIED ON GLAZING BARS (2026-11-14, BUG-310). The homestead's upper rooms rise to the
-/// shell's glass roof (docs/design/homestead-upper-floor.md), and seen from inside it read as no
+/// shell's glass roof (the acre's upper floor of 2026-10-20), and seen from inside it read as no
 /// roof at all: the storeys rig's upper_hall and bedroom shots (2026-10-22 and 2026-11-14) showed
 /// the stars straight overhead, with nothing to show a pane was there. Now a glass roof draws the
 /// bars its panes sit on (wall_materials.ron, the glass row's `glazing`), whole panes each way,

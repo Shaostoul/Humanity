@@ -1,7 +1,7 @@
 //! Self-sufficiency data layer (v0.663) -- the per-crop nutrition bridge + the editable
 //! component-output / location tables that turn the homestead design from prose into a
-//! computable score. Closes gaps #3 and #4 in `docs/design/homestead-solo-design.md`
-//! section 7, implementing the "What data we'd add" section of
+//! computable score. Closed gaps #3 and #4 of the one-person design of 2026-07-01 (its
+//! decisions are in `docs/design/home-grid.md` section 17), implementing the "What data we'd add" section of
 //! `docs/design/self-sufficiency.md`.
 //!
 //! This slice is **data + loaders + pure math** -- deliberately NOT UI. It is

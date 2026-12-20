@@ -18,7 +18,7 @@
     (
         id: "stairs_house", label: "House stairs", category: "Structure",
         kind: Stairs, shape: Steps, size: (1.0, 3.0, 4.064), color: (0.55, 0.55, 0.58), steps: 16,
-        note: "A house staircase climbing one 3.0 m storey in a 1.0 m wide stairwell: 16 risers of 187.5 mm on 254 mm goings (the last tread level with the floor above), 36.4 degrees, inside the 2021 IRC (riser at most 196 mm, going at least 254 mm) and England's Approved Document K (docs/reference/findings/2026-10-20-stairs-guards-and-headroom.md). The homestead for a household climbs it (docs/design/home-room-program.md). Handrails on both sides at 1.0 m wide.",
+        note: "A house staircase climbing one 3.0 m storey in a 1.0 m wide stairwell: 16 risers of 187.5 mm on 254 mm goings (the last tread level with the floor above), 36.4 degrees, inside the 2021 IRC (riser at most 196 mm, going at least 254 mm) and England's Approved Document K (docs/reference/findings/2026-10-20-stairs-guards-and-headroom.md). The homestead for a household climbs it (docs/design/home-grid.md section 17). Handrails on both sides at 1.0 m wide.",
     ),
     (
         id: "ramp", label: "Ramp", category: "Structure",

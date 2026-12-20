@@ -12,8 +12,8 @@
 // whose own description is the wrong form are listed under ITEM FORM below; the items
 // themselves were not changed here.
 //
-// Per-crop nutrition bridge (v0.663) -- closes gap #3 in docs/design/homestead-solo-design.md
-// section 7. One entry per FOOD crop id in data/plants.csv (vegetables, fruits, grains,
+// Per-crop nutrition bridge (v0.663) -- closed gap #3 of the one-person design of 2026-07-01
+// (docs/design/home-grid.md section 17). One entry per FOOD crop id in data/plants.csv (vegetables, fruits, grains,
 // legumes, edible herbs, and the three edible mushrooms). Skips alien / decorative / fiber /
 // tree-only / medicinal-remedy types -- those are not dietary food. This is the data
 // self-sufficiency.md's "What data we'd add" section calls for: a per-crop calorie/yield->kcal

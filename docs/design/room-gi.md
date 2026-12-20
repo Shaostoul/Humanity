@@ -526,7 +526,7 @@ closed shell hid: a neighbour is drawn
 without rooms, so its yard and house back took no indirect light at all. Since
 2026-11-14 the neighbours within 72 m of the eye hand the table their designs'
 rooms and lamps (`engine::neighbour_rooms`, `Renderer::set_room_gi_neighbours`;
-docs/design/home-room-program.md section 10, "The follow-up"). They come AFTER
+the room program's follow-up, docs/design/home-grid.md section 17.6). They come AFTER
 the own rooms (`RoomGi::own_count`), are laid out with them, and never hold
 probes (their probe count is 0, so `Residency::step` never wants one): each
 shows its ambient colour. Their lamps are UNLIT: assigned to the room they stand

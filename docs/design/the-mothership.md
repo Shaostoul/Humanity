@@ -154,7 +154,8 @@ first redesign is single floor. What a second storey needs is small and known,
 and it is the same set of fixes the construction editor needs, which is another
 reason the tool is upstream of everything here.
 
-**That redesign is done.** [player-home.md](player-home.md), 2026-09-19: the
+**That redesign is done.** The player home plan, 2026-09-19 (its decisions are in
+[home-grid.md](home-grid.md) section 17): the
 whole 55 by 89 m acre is partitioned into twenty-three rooms instead of one
 corner plus an open hall, every screen sits in the room where a person would use
 it. Since ship homes increment 2 (2026-10-04) every plot that is not the

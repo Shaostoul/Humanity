@@ -1,5 +1,5 @@
 // The home drawings come from the data (scripts/draw-homes.js, 2026-11-13,
-// docs/design/home-room-program.md section 7): the RON reader reads every shipped home design the
+// docs/design/home-grid.md section 17): the RON reader reads every shipped home design the
 // way the game does (zones, walls, slabs), the street is at the top of every drawing whichever wall
 // the door is in, and every room's label and size in a drawing is the file's. Pure node, no game:
 // runs in `just rig-tests`. The layout CHECKS are Rust tests over the same files

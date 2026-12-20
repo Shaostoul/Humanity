@@ -19,7 +19,7 @@
 > current-state columns are two months stale),
 > [first-playable.md](first-playable.md) (says `NetSyncSystem` is instantiated
 > nowhere; it is, `src/lib.rs:1902`),
-> [home-design.md](home-design.md) (says there is no in-app way to place a
+> the home design plan (says there is no in-app way to place a
 > machine; there is, `src/gui/pages/construction.rs:404-440`).
 
 ## The headline
@@ -522,7 +522,7 @@ the tools, and the evidence is stronger than the preference.**
 - The alternative fails twice. Hand-authoring produces a ship the player's own
   tool cannot open, which contradicts the operator's own stated goal and the
   repo's standing rule that an AI design must be a player design by construction
-  ([home-design.md](home-design.md)).
+  (the home design plan, [home-grid.md](home-grid.md) section 17.7).
 
 The one honest caveat: tool work shows the operator nothing for a while. That is
 why it is Tier B and not Tier A. Tier A is what makes the game playable tonight;

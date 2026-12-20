@@ -233,7 +233,7 @@ fn the_cut_away_toggled_again_and_again_keeps_the_shells_slots() {
 }
 
 /// AN ELEVATOR'S LANDING DOOR OPENS ONLY WITH THE CAR THERE (ship homes increment 7 review,
-/// 2026-10-21; docs/design/homestead-upper-floor.md section 5). On the two-storey homestead, the
+/// 2026-10-21; docs/design/ship-homes-increment-7-plan.md section 8). On the two-storey homestead, the
 /// upper lift lobby's slide door onto the shaft (U11, x 30.1 to 31.9 at z 26.9, on the floor at
 /// 3.0) is elevator-1's landing door. With the car at the bottom, a body at the door does not open
 /// it (it slid open onto the empty shaft, and the gate behind it stopped the body); with the car at

@@ -1,5 +1,5 @@
 //! NEIGHBOURS' ROOMS LIT IN YOUR GAME (2026-11-14, the Row Street follow-up,
-//! docs/design/home-room-program.md section 10; Row Street and its draft homes were deleted on
+//! docs/design/home-grid.md section 17.6; Row Street and its draft homes were deleted on
 //! 2026-12-11, and this lights the neighbours of any plot).
 //!
 //! WHAT WAS WRONG. A neighbour's home is drawn without rooms (crates/humanity-ship/src/
@@ -28,7 +28,7 @@
 //! budget decides which), and its rooms holding probes (the probes then need the unlit lamps' first
 //! arrival as the ambient colour has it).
 //!
-//! THE BUDGET (stated before it was built, docs/design/home-room-program.md section 10): at most
+//! THE BUDGET (stated before it was built, 2026-11-14; docs/design/room-gi.md): at most
 //! `MAX_NEIGHBOUR_ROOMS` rooms, whole plots nearest first. Each room costs one 64-thread workgroup
 //! of `cs_ambient` a frame (about 1.5 us measured for the home's rooms, 2026-10-21: 0.073 ms for 48),
 //! a 160-byte row of the room table and one texel of the ambient row; a far fragment's room pick

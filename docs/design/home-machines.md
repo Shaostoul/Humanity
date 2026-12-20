@@ -22,10 +22,10 @@ design's trunk on 2026-12-12 ([minimum-home.md](minimum-home.md) rung 1). Checke
 **Related:** [utility-wiring.md](utility-wiring.md) (ports and cables),
 [ship-life-support.md](ship-life-support.md) (air, water, the reactor),
 [closed-loop-test.md](closed-loop-test.md), [conduits-node-graph.md](conduits-node-graph.md),
-[home-design.md](home-design.md), [homestead-solo-design.md](homestead-solo-design.md),
+[home-grid.md](home-grid.md) (section 17, the earlier home docs' decisions),
 [self-sufficiency.md](self-sufficiency.md), [grid-hierarchy.md](grid-hierarchy.md),
 [in-world-screens.md](in-world-screens.md), [companion-play.md](companion-play.md),
-[ship-homes-and-logistics.md](ship-homes-and-logistics.md), [home-room-program.md](home-room-program.md).
+[ship-homes-and-logistics.md](ship-homes-and-logistics.md).
 
 ## 1. What it is for
 
@@ -491,8 +491,8 @@ Written plans:
   systems, from one person to the fleet.
 - [ship-life-support.md](ship-life-support.md) and [grid-hierarchy.md](grid-hierarchy.md): the
   fleet ledger as per-home rows summed, and the higher grid tiers.
-- [home-room-program.md](home-room-program.md): the remaining furniture, kitchens and fixtures of
-  the newer homes.
+- [minimum-home.md](minimum-home.md): the remaining furniture, kitchens and fixtures of the
+  newer homes (section 15).
 
 Suggestions (mine, not planned anywhere): a hot-reload gate for `data/machines/` in
 `hot_reload_gates.rs`, and a test that compares the counts in a loop's note with the placed

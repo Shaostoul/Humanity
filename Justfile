@@ -1112,7 +1112,7 @@ verify-falls *ARGS:
 
 # Proves in the REAL game that the homestead's upper floor works (ship homes increment 7,
 # 2026-10-21; docs/design/ship-homes-increment-7-plan.md "Rig (V)", the layout in
-# docs/design/homestead-upper-floor.md). BOOTS ONE game in its own portable sandbox
+# tests/fixtures/homes/two_storey_homestead.ron). BOOTS ONE game in its own portable sandbox
 # (.probe-rig/storeys: background, never focused, silent, no server), enters the world by the dev
 # autopilot (the rig's own home, the homestead) and walks it on the held movement keys: in at the
 # front door, down the hall and up stairs-1 (the floor stood on reaches 3.0, the HUD names the upper

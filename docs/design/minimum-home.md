@@ -60,7 +60,9 @@ The operator, 2026-12-11, in order:
 - [closed-loop-test.md](closed-loop-test.md)
 - [survival-garden.md](survival-garden.md)
 - [ship-life-support.md](ship-life-support.md)
-- [home-room-program.md](home-room-program.md)
+- [the 2026-11-13 sizes research](../reference/research/2026-11-13-mothership-sizes/README.md),
+  which sized the earlier room program's rooms and animals (that program's decisions are in
+  [home-grid.md](home-grid.md) section 17)
 - `data/closed_loop/`
 
 Asteroids, cattle, trees and pipe sizing were researched on 2026-12-11. Every one of those figures

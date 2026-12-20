@@ -1019,7 +1019,7 @@ The questions as they were asked:
 - [ship-homes-and-logistics.md](ship-homes-and-logistics.md): plots, goods, holdings, what the
   server holds.
 - [notifications.md](notifications.md), [platforms.md](platforms.md): notices, and the phone.
-- [player-home.md](player-home.md): the home the panel shows.
+- [home-grid.md](home-grid.md) and [minimum-home.md](minimum-home.md): the home the panel shows.
 - [decision-briefs.md](decision-briefs.md) Brief 5 recommended client-run crew for the home "for
   now"; this plan moves the home's authority to the host, so crew chores later run on the host
   against the layout it holds (the brief's option A, "Relay learns the client's home layout",

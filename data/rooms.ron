@@ -127,7 +127,7 @@
         tags: ["rest", "personal"],
     ),
     // The two rooms the homestead's upper floor frees downstairs (ship homes increment 7,
-    // docs/design/homestead-upper-floor.md section 4). The second bedroom is not a "bedroom":
+    // docs/design/ship-homes-increment-7-plan.md). The second bedroom is not a "bedroom":
     // that type carries the standing mirror's `customize_appearance`, and the home has exactly
     // one appearance room (crates/humanity-ship/src/room_types.rs).
     "dining": (
@@ -202,7 +202,7 @@
     ),
     // The living room. In the homestead it is the great room (zone room-common), and its east end
     // is the SCREENS DEN, the household's fixed workstation: since 2026-11-13 the den and the living
-    // room are one room (docs/design/home-room-program.md, section 3), so the den's screens, its
+    // room are one room (the room program, docs/design/home-grid.md section 17), so the den's screens, its
     // draw (the 450 W it had as a room of its own) and its everyday actions (the terminal, chat and
     // tasks) are the living room's too. Six actions, not all eight: the HUD's "Here: ..." line
     // stays on a 640-point screen (src/gui/pages/hud_corner_tests.rs); the den's other two, the

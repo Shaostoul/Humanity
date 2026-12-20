@@ -1156,7 +1156,7 @@ pub struct BuildabilityCheck {
 
 /// The buildability report over a home design: "could you actually build + run this on Earth?"
 /// Pure + world-free (computed from the placed machines), so it runs in the editor AND an AI can
-/// call it before committing a design. (v0.524, home-design Stage 3 -- docs/design/home-design.md)
+/// call it before committing a design. (v0.524, home-design Stage 3 -- docs/design/home-grid.md 17.7)
 #[derive(Debug, Clone)]
 pub struct BuildabilityReport {
     pub checks: Vec<BuildabilityCheck>,
@@ -1423,7 +1423,7 @@ pub enum GrowLightVerdict {
     ExceedsGeneration,
 }
 
-/// The grow-light power meter (v0.664, homestead-solo-design.md gap #5): total LED grow-light
+/// The grow-light power meter (v0.664, the one-person design's gap #5): total LED grow-light
 /// draw vs the home's free energy headroom, with a green/amber/red verdict. Only produced when
 /// at least one grow light is placed (see `MachineHome::grow_light_report`).
 #[derive(Debug, Clone)]
@@ -2036,7 +2036,7 @@ impl MachineHome {
         let header = preserved.unwrap_or_else(|| {
             "// HumanityOS home machine layout. Editable in the construction editor or by\n\
              // hand. Real-world energy/water/food model: docs/design/self-sufficiency.md.\n\
-             // Design architecture: docs/design/home-design.md.\n\n"
+             // Design architecture: docs/design/home-machines.md.\n\n"
                 .to_string()
         });
         std::fs::write(path, format!("{header}{body}")).map_err(|e| e.to_string())
@@ -2562,8 +2562,8 @@ impl MachineHome {
 
     /// The GROW-LIGHT POWER METER (v0.664): the honest teaching artifact from
     /// docs/design/self-sufficiency.md ("a live grow-light draw vs power budget meter that turns
-    /// red the instant any LED is added past the free pump headroom") and homestead-solo-design.md
-    /// gap #5. Pure + world-free, computed from the placed machines' catalog defs, so it runs in
+    /// red the instant any LED is added past the free pump headroom") and the one-person design's
+    /// gap #5 (2026-07-01). Pure + world-free, computed from the placed machines' catalog defs, so it runs in
     /// the construction editor and an AI can read it before committing a design.
     ///
     /// Returns `None` when no grow light is placed (the meter row only appears once one exists).
@@ -2658,7 +2658,7 @@ impl MachineHome {
     /// AND is callable by an AI before it commits a design. `sun_hours` = representative daily peak-
     /// equivalent sun (the self-sufficiency model uses ~4.5; a panel with a sourced `average_watts`
     /// ignores it). Real kWh/day, not nameplate -- this is the home-design real-world-validity
-    /// guarantee. (v0.524, Stage 3 -- docs/design/home-design.md.) Since 2026-09-27 the energy
+    /// guarantee. (v0.524, Stage 3 -- docs/design/home-grid.md section 17.7.) Since 2026-09-27 the energy
     /// balance counts only what the home makes on its own (`MachineDef::average_supply_watts`); a
     /// home that balances only by running its backstop genset every day WARNS, naming the hours and
     /// the fuel, and one that cannot balance even with the genset running all day FAILS.
@@ -4547,7 +4547,7 @@ mod tests {
         assert!((power.self_sufficiency - 1.0).abs() < 1e-6, "the home stays self-sufficient");
     }
 
-    /// v0.664, homestead-solo-design.md gap #5: the grow-light power meter. No grow lights -> no
+    /// v0.664, the one-person design's gap #5: the grow-light power meter. No grow lights -> no
     /// report; a light inside the free solar headroom is GREEN; past the headroom is AMBER (the
     /// home eats battery reserves daily); enough lights that the draw ALONE exceeds the whole
     /// home's generation is RED. Exact thresholds asserted: a 1000 W panel at 4.5 sun-hours makes
@@ -6068,7 +6068,7 @@ mod tests {
         }
     }
 
-    /// The one-person `home_solo.ron` variant (docs/design/homestead-solo-design.md) parses,
+    /// The one-person `home_solo.ron` variant (2026-07-01; docs/design/home-grid.md section 17) parses,
     /// and every instance's `machine` id resolves against its own catalog -- guards against a
     /// typo'd machine id silently rendering nothing.
     #[test]

@@ -10,7 +10,7 @@
     "OCCUPANT: one adult, moderately active (FAO/WHO/UNU 2004 Human Energy Requirements, physical activity level 1.75), which is what homestead labour actually is.",
     "CLIMATE: 2,610 heating degree days base 18.3 C (68 F) and 44 cooling degree days, both in Celsius days. Note that location.ron records 4,700 HDD against a stated 18.3 C base; 4,700 is the Fahrenheit day figure base 65 F, so the file mixes conventions. 4,700 F days divided by 1.8 is the 2,610 C days used here.",
     "DEGREE DAY METHOD (corrected 2026-07-31): heating degree days at base 18.3 C ALREADY credit about 1.7 K of free internal and solar gains, which is why the base sits below a 20 C setpoint. Multiplying a heat loss coefficient by HDD(18.3) and THEN subtracting the full internal gains counts those gains twice, which is what the 2026-07-30 pass did. Every heating figure below uses the balance point method instead: net heat = heat loss coefficient x HDD(base = 20 C minus gains divided by the heat loss coefficient).",
-    "SHELL: the ten room house of docs/design/homestead.md section 3, 16 x 20 m (52 x 66 ft) on one storey with 3 m (10 ft) ceilings, high performance envelope: walls U 0.15, roof U 0.10, floor U 0.15, triple glazing U 0.80 W/m2K, heat recovery ventilation at 85%.",
+    "SHELL: the ten room house of the homestead plan's section 3 (2026-07-25; docs/design/home-grid.md section 17), 16 x 20 m (52 x 66 ft) on one storey with 3 m (10 ft) ceilings, high performance envelope: walls U 0.15, roof U 0.10, floor U 0.15, triple glazing U 0.80 W/m2K, heat recovery ventilation at 85%.",
     "CROPPING: sun lit greenhouse, no supplemental lighting, so November to February is a light famine that storage covers rather than production. Outdoor field is dry farmed, which is standard practice here because the growing season IS the dry season.",
     "DIET SPLIT, stated because every area below is derived from it: 2,600 kcal/day eaten as grain 1,200, pulse 700, greenhouse vegetables and roots and oilseed and mushroom 550, fish 150. Harvest must exceed intake by about 15% for seed and storage losses, so the harvest target is about 3,000 kcal/day.",
     "The five open loops in data/self_sufficiency/cannot_close.ron stay open. Nothing in this audit closed any of them, and the corrected nutrients numbers make the raw chemistry entry stronger, not weaker."
@@ -215,7 +215,7 @@
         "Sealed case: 100 W occupant + 667 W equipment = 767 W to reject; a 300 K radiator at emissivity 0.9 and a 50% view factor emits about 200 W/m2 net, so about 4 m2. CORRECTED: the sunlit growing bay is this design's 200 m2 greenhouse, about 200 kW absorbed and about 1,000 m2 of radiator, 250x the house. The previous pass used a 4,895 m2 area that appears nowhere in this design."
       ],
       "assumptions": [
-        "House geometry from docs/design/homestead.md section 3: 16 x 20 m, 3 m ceilings, ten rooms.",
+        "House geometry from the homestead plan's section 3 (docs/design/home-grid.md section 17): 16 x 20 m, 3 m ceilings, ten rooms.",
         "2,610 C heating degree days base 18.3 C, converted from the 4,700 F day figure in location.ron; the base shift to 17.1 C and 8.9 C uses a monthly mean recomputation of the Bremerton temperature normals.",
         "Balance point method throughout, so internal and solar gains are credited exactly once. See the top level assumptions for why the previous pass's method double counted them.",
         "Air source heat pump COP 2.5 at 5 C outdoor, 3.0 seasonal heating average, 4.0 in shoulder conditions.",
@@ -285,7 +285,7 @@
       "balance": [
         "Bare minimum dwelling: 40 m2 x 2.5 m = 100 m3. UK Nationally Described Space Standard sets 39 m2 for a one bed one person dwelling.",
         "Sealed floor: NASA net habitable volume guidance puts the long duration lower limit near 25 m3 per person; the ISS provides about 65 m3 of HABITABLE volume per crew at a crew of 6 (916 m3 pressurised, about 388 m3 habitable); BIOS-3 was 315 m3 for 1 to 3 crew.",
-        "Luxury dwelling: 16 x 20 m = 320 m2 x 3 m = 960 m3 across ten rooms (docs/design/homestead.md section 3).",
+        "Luxury dwelling: 16 x 20 m = 320 m2 x 3 m = 960 m3 across ten rooms (the homestead plan's section 3, docs/design/home-grid.md section 17).",
         "Climate consequence, CORRECTED: 40 m2 gives about 30 W/K and 650 kWh/year of net heat; 320 m2 gives 182 W/K and 9,800 kWh/year. Wood goes from 0.4 m3 (0.2 cords) to 5.9 m3 (2.4 cords) a year, a 15x swing on an 8x floor area.",
         "Land: greenhouse 200 m2 + arable 1,700 to 2,100 m2 + woodlot 5,900 to 11,800 m2 + house and yard 500 m2 = 8,300 to 14,600 m2, about 0.83 to 1.46 ha (2.1 to 3.6 acres).",
         "Land at the bare minimum tier: the same greenhouse, arable and house and yard but a 400 to 800 m2 woodlot, 200 + 1,700 to 2,100 + 400 to 800 + 500 = 2,800 to 3,600 m2, so about 0.28 to 0.36 ha (0.7 to 0.9 acre). CORRECTED 2026-10-23 (docs/design/closed-loop-test.md): it read 0.28 to 0.34 ha, but the parts sum to 0.36 at the top. Heated by anything but a woodlot it is 0.24 to 0.28 ha. The house size, not the diet, is what decides whether a homestead needs one acre or three.",
@@ -294,7 +294,7 @@
       "assumptions": [
         "Minimum dwelling area from the UK Nationally Described Space Standard (39 m2, one bedroom, one person).",
         "Sealed habitable volume from NASA long duration net habitable volume guidance, floor about 25 m3 per person.",
-        "House geometry from docs/design/homestead.md section 3, which is the shell the machine files already place instances inside.",
+        "House geometry from the homestead plan's section 3 (docs/design/home-grid.md section 17), which is the shell the machine files already place instances inside.",
         "Land totals assume wood heating at the tier stated; drop the woodlot entirely and the total falls to about 0.24 to 0.28 ha."
       ],
       "requirements": [

@@ -372,7 +372,7 @@ mod tests {
 
     /// Three walls of the two-storey homestead on p1 (`crate::test_homes::two_storey_ship`), whose
     /// home stands at the ship's origin (so its home metres are ship metres), as [ax, az, bx, bz]:
-    /// docs/design/homestead-upper-floor.md.
+    /// the acre's upper floor of 2026-10-20 (docs/design/ship-homes-increment-7-plan.md).
     /// U3, the upper hall's south wall (base 3.0): along z 40.5, over the ground hall's middle.
     const UPPER_HALL_SOUTH: [f32; 4] = [32.0, 40.5, 55.0, 40.5];
     /// Wall A, the stair's enclosure on the ground (base 0).

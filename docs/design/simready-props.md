@@ -50,7 +50,7 @@ real gaps. **Nine catalogue rows that are plain boxes today, or draw the wrong o
 | | `cleaning_barSoap_a01`, `cleaning_towel_a01` | props by the basin |
 | Workshop | `furniture_workbench_modular_a01` | `workbench` and `electronics_bench` (boxes) |
 | | `equipment_rolling_tool_chest_cabinet_combo_d01` | `tool_rack`, drawn today with a coat-rack model |
-| | `equipment_bench_vise_a01`, `lighting_taskLight_adjustableArmBench_a01`, `testingTool_multimeter_digital_b01`, `ppe_eyeProtection_safetyGlasses_a01`, `ladder_step_folding_a01` | the bench vise, the bench lamp (homestead.md's "spotlight aimed at the workbench"), the electronics bench's meter, safety glasses, a step ladder |
+| | `equipment_bench_vise_a01`, `lighting_taskLight_adjustableArmBench_a01`, `testingTool_multimeter_digital_b01`, `ppe_eyeProtection_safetyGlasses_a01`, `ladder_step_folding_a01` | the bench vise, the bench lamp (the homestead plan's "spotlight aimed at the workbench", 2026-07-25), the electronics bench's meter, safety glasses, a step ladder |
 | | `tool_hammer_a01`, `handTool_wrench_adjustable_a01`, `handTool_screwdriver_phillips_ph2_a01`, `handTool_pliers_combination_a01`, `handTool_knife_retractableBlade_a01` | world models for `items.csv` rows `hammer_0`, `wrench_adjustable_0`, `screwdriver_phillips_0`, `pliers_0`, `knife_utility_0` |
 | Life support | `humidifier_a01` | `humidifier` in the mushroom room (a cylinder) |
 | | `ibcTank_a02`, `drum_plastic_blue_a01` | a 1,000 L rain tote for the water loop; a 55-gallon drum for stored water or grain |

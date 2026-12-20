@@ -783,7 +783,7 @@
       "package_id": "simready.hf.nvidia.simready-assets.lighting_taskLight_adjustableArmBench_a01.2026.10.09_064136227681",
       "room": "workshop",
       "row": "new",
-      "fills": "the bench lamp (homestead.md: a spotlight aimed at the workbench)",
+      "fills": "the bench lamp (the homestead plan of 2026-07-25: a spotlight aimed at the workbench)",
       "brand_check": {"date":"2026-11-08","by":"Claude (AI agent), from review sheets made by scripts/simready/review-sheet.js","verdict":"clear","notes":"shared tiling textures only"},
       "files": [
         {"path":".metadata/LICENSE.txt","size":18657,"kind":"meta","git_sha1":"da6ab6cc8f333d7e89a99812866df8f24374d47c","same_as":"fixture_sink_basin_a01/.metadata/LICENSE.txt"},

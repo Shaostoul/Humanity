@@ -453,8 +453,8 @@ mod plant_registry_csv_tests {
     }
 
     /// The shipped `data/plants.csv` carries real edible mushroom crops (added 2026-07-01 so
-    /// the `mushroom_rack` machine grows a real crop -- see docs/design/homestead-solo-design.md
-    /// gap #1; its food figure is now computed from them, crates/humanity-systems/src/grow_machines.rs).
+    /// the `mushroom_rack` machine grows a real crop -- the one-person design's gap #1, 2026-07-01;
+    /// its food figure is now computed from them, crates/humanity-systems/src/grow_machines.rs).
     /// Guards the mushroom_rack's food-loop story against a silent regression to the old
     /// alien-only fungi.
     #[test]

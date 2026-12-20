@@ -1,8 +1,10 @@
 //! THE HOMESTEAD'S UPPER FLOOR, CHECKED (ship homes increment 7, lane C1), AND THE SHIPPED HOME'S
 //! LAYOUT.
 //!
-//! docs/design/homestead-upper-floor.md placed every slab, wall, door, room and machine of the
-//! homestead's second storey and checked them with a throwaway script. These are those checks as
+//! The upper floor's layout draft (2026-10-20, docs/design/ship-homes-increment-7-plan.md section
+//! 7; its decisions are in docs/design/home-grid.md section 17) placed every slab, wall, door,
+//! room and machine of the homestead's second storey and checked them with a throwaway script.
+//! These are those checks as
 //! tests. Since 2026-12-18 (the ship generator's goal 3) that two-storey homestead is the frozen
 //! test fixture `crate::test_homes::two_storey_homestead`, with the acre's two machine files laid
 //! out in it, and the shipped homestead is the one-storey home on a cell of the ring
@@ -107,7 +109,7 @@ fn footprint(s: &PlacedStructure) -> Rect {
     (s.pos.0 - hw, s.pos.2 - hd, s.pos.0 + hw, s.pos.2 + hd)
 }
 
-/// The four places the slab layer at 3.0 m leaves open (homestead-upper-floor.md section 1). The
+/// The four places the slab layer at 3.0 m leaves open (the upper floor's layout draft). The
 /// shaft and the greenhouse are read from the elevator and the greenhouse zone, so the shaft is
 /// exactly the car's footprint, with no gap between the car and the floor for a body to fall
 /// through.
@@ -152,8 +154,8 @@ fn the_shipped_homestead_on_disk_is_what_the_exe_embeds() {
 /// room, and every other zone spans its storey); upstairs are the plan's eight rooms; and the flood
 /// fill finds exactly one room per zone and no room without one. Until 2026-10-21 the greenhouse's
 /// zone stayed a storey tall, as a stand-in for its air box in the life-support tests, which read
-/// the zones then; they read the rooms the game publishes now (homestead-upper-floor.md section
-/// 12). Seen red that day with the greenhouse's zone at 3.0: "room-greenhouse's room rises to 6,
+/// the zones then; they read the rooms the game publishes now (the upper floor as built,
+/// 2026-10-20). Seen red that day with the greenhouse's zone at 3.0: "room-greenhouse's room rises to 6,
 /// its zone to 3".
 ///
 /// Seen red 2026-10-20 on the single-storey homestead: "the homestead's storeys are [Storey {
@@ -522,7 +524,7 @@ fn the_stair_meets_the_finding_and_its_headroom_is_clear() {
 /// the landing) and the ladder's 0.8 m access gap between G4 and G5, which a gate across the
 /// ladder's top closes (engine/footing.rs `ladder_gates`; the gap was the ladder's own 0.6 m until
 /// the increment's review, too narrow for a 0.6 m body between the balustrades' ends,
-/// docs/design/homestead-upper-floor.md section 12).
+/// docs/design/ship-homes-increment-7-plan.md section 8).
 ///
 /// Prints the guards (`--nocapture`) so they can be swapped for lane G's guard piece.
 ///

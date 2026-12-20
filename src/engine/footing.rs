@@ -511,7 +511,7 @@ pub fn lift_landing_open(ship: &ShipStructure, cars: &ElevatorCars, at: Vec3) ->
     None
 }
 
-/// THE LADDER HATCH GATES (plan decision 9, docs/design/homestead-upper-floor.md section 5): a
+/// THE LADDER HATCH GATES (plan decision 9, docs/design/ship-homes-increment-7-plan.md section 4): a
 /// ladder whose top is a floor (a slab of its body stands at that height) climbs through a hatch,
 /// and the gap a climber steps off through is shut by a gate across the ladder's top, its width
 /// long, standing on that floor. The sweep (lib.rs) leaves it out for a body ON the ladder
@@ -1133,7 +1133,7 @@ pub(crate) mod test_aboard {
     /// (2, 0, 2) on the hatch's south edge, guarded upstairs by 1.0 m walls (base 3.0) on three
     /// sides and on the fourth either side of a 0.8 m gap over the 0.6 m ladder (the ladder's
     /// width and `HATCH_SIDE_CLEAR_M` each side, where the gate ends). The hatch, as the homestead's
-    /// (docs/design/homestead-upper-floor.md section 5), is climbed facing south and stepped off
+    /// (the acre's upper floor, 2026-10-20), is climbed facing south and stepped off
     /// south over the ladder's top. Teleporter-1 on the ground at (4, 0, 9) is paired with
     /// teleporter-2 upstairs at (6, 3, 4). Not the homestead: another lane is writing its layout.
     pub(crate) const TWO_STOREYS: &str = r#"(id: "home", purpose: "residence", body: (width: 12.0, depth: 12.0, height: 6.0,

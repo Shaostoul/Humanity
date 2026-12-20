@@ -11,7 +11,8 @@ overrule any).
 ## 0. In short
 
 A home can have more than one storey. The homestead gets the first floor its own plan already
-asked for (docs/design/player-home.md, "What a second storey needs"): the quiet wing (bedroom,
+asked for (the player home plan's "What a second storey needs", 2026-09-19; its decisions are in
+docs/design/home-grid.md section 17): the quiet wing (bedroom,
 dressing room, bathroom, wet room, study) goes up over the house's north half, reached by a stair
 off the hall's north side and by the elevator in the service way at (31, 26), "the shaft a second
 storey would land in"; the ground floor it frees becomes a dining room and a second bedroom. Walls
@@ -117,7 +118,7 @@ that walks up the stairs into the upstairs bedroom.
 - **Content (C1).** A dated finding first: stair rise and going, pitch, headroom, width, handrails,
   guards (height and where required), and ceiling heights, from the primary sources (the US IRC,
   England's Approved Document K, and OSHA where it applies), quoted and dated. Then the homestead's
-  upper floor as data (both copies, homestead.ron and shipped/homestead.ron), per player-home.md:
+  upper floor as data (both copies, homestead.ron and shipped/homestead.ron), per the player home plan:
   slabs at 3.0 m over the north half with the stairwell and elevator shaft open, the quiet wing's
   zones moved up (machines and furniture with them), walls with `base: 3.0`, a stair off the hall's
   north side, guards wherever a floor edge drops more than the finding says, the dining room and
@@ -148,7 +149,7 @@ that walks up the stairs into the upstairs bedroom.
    and the IRC's 7 ft; the finding confirms or corrects).
 3. The homestead's body becomes 6.0 m and its plots 6.0 m: the greenhouse gets its 6 m back, and
    the ship hash changes (older games are refused until updated; nobody is using it yet).
-4. The upper floor's layout is player-home.md's target plan; the greenhouse mezzanine and the
+4. The upper floor's layout is the player home plan's target plan; the greenhouse mezzanine and the
    vehicle-bay gantry come after this increment.
 5. In the elevator, Space and Shift choose the floor while riding.
 6. Every ground-floor room except the greenhouse keeps a 3 m room under a slab at 3.0 (a slab
@@ -240,8 +241,9 @@ it.
 `docs/reference/findings/2026-10-20-stairs-guards-and-headroom.md` (the IRC 2021 through
 Washington's adoption and the Stairway Manufacturers' Association's licensed copy; Approved
 Document K 2013; ICC's own reader refused the script with a captcha, and the 2024 IRC's R318 text
-was not readable) and `docs/design/homestead-upper-floor.md` (every coordinate checked by a
-script). The present stairs break the IRC's 196 mm riser (214.3 mm), have no nosing, handrails or
+was not readable) and the upper floor plan (every coordinate checked by a
+script; its decisions are in [home-grid.md](home-grid.md) section 17, its layout in
+`tests/fixtures/homes/two_storey_homestead.ron`). The present stairs break the IRC's 196 mm riser (214.3 mm), have no nosing, handrails or
 guards and no top landing; a 3.0 m storey takes 16 risers of 187.5 mm on 281.25 mm treads
 (33.7 degrees). The layout: 19 slabs at 3.0 leaving the stairwell, the elevator shaft, a ladder
 hatch and the greenhouse open; the quiet wing's five rooms keep their ids and rectangles and rise

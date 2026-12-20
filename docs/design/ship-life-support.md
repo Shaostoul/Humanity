@@ -683,7 +683,7 @@ said 2,970. Every other room is also a little smaller inside its walls than its 
 mushroom room 256.5 m3, not 300; the court 430.5). The home's own air, the sealed home less
 its grow rooms, is 11,160 m3. Run on those rooms with the old leak, the greenhouse traded half
 its whole box an hour with the house and the house's four air handlers held 52.6%, not 50%:
-the state homestead-upper-floor.md section 12 had recorded as red was the one the game ran.
+the state the upper floor plan had recorded as red was the one the game ran.
 
 What changed, and why:
 

@@ -439,7 +439,7 @@
       "engagement_modes": ["direct", "trade", "automation", "cooperative"],
       "consumes": ["broken items", "scrap", "wrecks"], "produces": ["materials back"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
-      "note": "No recipe takes a finished item apart. closed-loop-test.md and homestead-solo-design.md recycle water and air, not goods."
+      "note": "No recipe takes a finished item apart. closed-loop-test.md and the one-person home (home_solo.ron) recycle water and air, not goods."
     },
     {
       "id": "fabrication_printing", "family": "materials", "name": "Fabrication and 3D printing", "skills": ["machining", "drafting"], "status": "idea",
@@ -481,7 +481,7 @@
       "id": "home_layout", "family": "building", "name": "Home layout and interior design", "skills": ["drafting"], "status": "live",
       "evidence": ["crates/humanity-ship/src/home_structure.rs", "src/engine/editor.rs", "src/gui/pages/construction.rs"],
       "features_heading": "HomeStructure Model + the Ship Superstructure (v0.766 - v0.769)",
-      "design_doc": "docs/design/home-design.md", "levels_setting": null, "tier": "T1",
+      "design_doc": "docs/design/home-grid.md", "levels_setting": null, "tier": "T1",
       "real_life_twin": "Library guide on choosing where to build; real possessions with their storage places are planned by two-realities.md",
       "real_life_twin_path": "data/library/choosing_where_to_build.md",
       "engagement_modes": ["direct", "cooperative"],

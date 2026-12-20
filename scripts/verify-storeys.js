@@ -7,7 +7,7 @@
 //
 // verify-storeys: proves in the RUNNING game that the homestead's upper floor works (ship homes
 // increment 7, 2026-10-21, `just verify-storeys`): docs/design/ship-homes-increment-7-plan.md
-// section 3 "Rig (V)"; the layout as built: docs/design/homestead-upper-floor.md.
+// section 3 "Rig (V)"; the layout as built: tests/fixtures/homes/two_storey_homestead.ron.
 //
 // Increment 7 landed in five lanes (geometry, movement, rules, content, editor), each with unit
 // tests over a small synthetic two-storey home, and nothing that walked the real homestead in the
@@ -258,7 +258,7 @@ try {
     refuse([
       "verify-storeys: REFUSED - the homestead no longer has what the route walks (scripts/lib/storeys-judge.js ROUTE):",
       ...built.problems.map((p) => `  - ${p}`),
-      "Move the route's points to the new layout (docs/design/homestead-upper-floor.md), then run again. Nothing was booted.",
+      "Move the route's points to the new layout (tests/fixtures/homes/two_storey_homestead.ron), then run again. Nothing was booted.",
     ]);
   }
   PLAN = built.plan;

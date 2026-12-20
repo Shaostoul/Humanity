@@ -213,7 +213,7 @@
             stats: [(kind: "water", value: "-5 L/d (drinking)", status: "ok")],
             ports: [(utility: Water, dir: In, label: "taps", flow_lpm: 0.0035)],
         ),
-        // ── Homestead plumbing fixtures (v0.1027, homestead.md section 5.2;
+        // ── Homestead plumbing fixtures (v0.1027, home-grid.md section 17.7;
         // per-day flows sized for ONE person, expressed as L/min averages).
         // water_heater is the FIRST HotWater producer - Utility::HotWater
         // existed end-to-end with zero producers until this entry. ──

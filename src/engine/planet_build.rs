@@ -412,7 +412,7 @@ pub(crate) fn aboard_pose(state: &EngineState, bp: &humanity_systems::constructi
 }
 
 /// A WALL laid along the builder's own plot line lands ON it (2026-11-13, the row houses' open
-/// green, docs/design/home-room-program.md section 10; the operator: "players that want a
+/// green, docs/design/home-grid.md section 17.6; the operator: "players that want a
 /// wall/fence can add one"). Placement keeps x and z on the ship's metre grid, and a terrace's plot
 /// lines fall between its points (Row Street's 5.5 and 6.5 m frontages put every other line on a
 /// half metre, its front and back lines at x 93.25 and 111.25, until the draft homes and their

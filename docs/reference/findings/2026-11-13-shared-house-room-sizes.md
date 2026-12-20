@@ -1,7 +1,8 @@
 # Room sizes for shared houses and wider homes (England)
 
 **Research date: 2026-11-13.** Not legal advice; the writer is not a lawyer. Read for the row houses
-of [the home room program](../../design/home-room-program.md), section 10.
+of the home room program, section 10 (its decisions are in
+[home-grid.md](../../design/home-grid.md) section 17).
 
 ## The question
 

@@ -107,7 +107,7 @@ pub struct HomesArea {
     /// the construction editor (v0.519: machine placement -- the #1 home-design parity gap).
     /// The AI edits the same file by hand, so an AI-placed machine is player-editable and
     /// vice versa. Saved by `home_machines_save` alongside the room layout. See
-    /// docs/design/home-design.md. None if home.ron is absent.
+    /// docs/design/home-machines.md. None if home.ron is absent.
     pub home_machines: Option<humanity_ship::machines::MachineHome>,
     /// The editor's Add-Machine picker selection (a catalog type id). (v0.519)
     pub home_machine_add_type: String,

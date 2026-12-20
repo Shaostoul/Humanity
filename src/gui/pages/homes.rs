@@ -102,7 +102,7 @@ fn humanize(id: &str) -> String {
 /// One civilizational gap the homestead cannot close alone (electronics, ore-scale
 /// metal, medicine synthesis, equipment renewal, raw chemistry inputs). Data-driven
 /// from data/self_sufficiency/cannot_close.ron (infinite-of-X: the list IS the data),
-/// distilled from docs/design/homestead-solo-design.md section 8.
+/// distilled from the one-person design of 2026-07-01 (docs/design/home-grid.md section 17.7).
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct CannotCloseEntry {
     pub id: String,
@@ -200,7 +200,7 @@ pub struct OutlineLoop {
 /// self-sustaining homestead"). Doubles as the game's requirements list for
 /// the Home feature. Data: data/home_outline.json (top-level so the web deploy
 /// publishes it; web/pages/home.html renders the SAME file -- web mirrors
-/// native). Numbers distilled from docs/design/homestead-solo-design.md.
+/// native). Numbers distilled from the one-person design of 2026-07-01 (docs/design/home-grid.md section 17).
 #[derive(Debug, Clone, Default, serde::Deserialize)]
 pub struct HomeOutline {
     #[serde(default)]
@@ -559,8 +559,8 @@ fn draw_design(ui: &mut egui::Ui, theme: &Theme, design: &HomesteadDesign, tower
     // own recipes (manufacture_cpu, smelt_steel, ...) abstract away industrial infrastructure no
     // single homestead can carry, and for medicine there is no recipe at all (the trading post
     // sells antibiotics since 2026-10-05). Edged in the warning colour so they read apart from the
-    // loops that close. Data: data/self_sufficiency/cannot_close.ron (homestead-solo-design.md
-    // section 8).
+    // loops that close. Data: data/self_sufficiency/cannot_close.ron (home-grid.md section
+    // 17.7).
     super::home_loops::draw_cannot_close(ui, theme, cannot_close());
 
     // ── Bill of materials ──
@@ -958,7 +958,7 @@ fn ship_power_rows(ui: &mut egui::Ui, theme: &Theme, ship: humanity_systems::ele
 mod tests {
     /// The shipped cannot-close data parses and is complete: every entry carries a
     /// non-empty title/body/provided_by, ids are unique, all five design-doc
-    /// categories (homestead-solo-design.md section 8) are present, and the copy is
+    /// categories (home-grid.md section 17.7) are present, and the copy is
     /// em-dash free (operator rule: no em dashes in user-facing copy).
     #[test]
     fn cannot_close_data_parses_and_is_complete() {

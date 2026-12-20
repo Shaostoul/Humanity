@@ -704,7 +704,7 @@ mod tests {
 
     /// The two-storey homestead's body (test_homes.rs; the shipped design until 2026-12-18, when the
     /// shipped homestead became the one-storey home on the ring) with the upper floor's 19
-    /// slabs at top 3.0 (docs/design/homestead-upper-floor.md section 1,
+    /// slabs at top 3.0 (the acre's upper floor of 2026-10-20,
     /// slabs 1, 8 and 18 glass) and its height 6.0, alone in a ship, with its
     /// rooms and their boxes. No upstairs zones: the layout lane writes those;
     /// this is the slab layer the light work has to handle.

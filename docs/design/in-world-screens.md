@@ -200,7 +200,8 @@ Shipped: `wall_screen` and `desk_monitor` (and `standing_mirror` until
 `home.ron` and `home_solo.ron`, under the "Displays" and "Furniture" palette
 categories. The 2026-09-19 home redesign spread the placed screens across the
 rooms that use them rather than hanging a wall of them in one booth; the table
-of what is where and why is in [player-home.md](player-home.md). Placing a screen
+of what is where and why is below, and the operator's screen decisions are in
+[home-grid.md](home-grid.md) section 17.4. Placing a screen
 in the construction editor works like any other machine; the page comes from
 the def until the instance's `screen_source` is set in the file.
 
@@ -1419,7 +1420,7 @@ named first: a room whose concern is one player's own command of the game. The s
 its screens as they were (the television, the garden camera, the reading screen with the web, the
 den desk's chat monitor), because they are the household's shared screens, and the home's other
 page screens stay where a person already stands when they want that page (the Entry's inventory,
-the forge's crafting, the hall's quests: [player-home.md](player-home.md), "The screens"). The
+the forge's crafting, the hall's quests: [home-grid.md](home-grid.md) section 17.4). The
 bedroom's walls are the one place that has all the game's pages at once.
 
 **Since 2026-12-18 the battlestation is the one-person home's command center** (checked against the

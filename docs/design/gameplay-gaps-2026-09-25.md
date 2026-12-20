@@ -769,7 +769,7 @@ date; re-check before trusting one. The container data basis is
   light needed". (4) A harvest returns two spawn items as seed (FIXED
   2026-09-27: a fungus returns none, and its spawn is bought). (5) A perennial
   like cacao counts one harvest per `growth_days` (five years), not one a year.
-  (6) data/home_outline.json and homestead-solo-design.md still plan 50 kcal
+  (6) data/home_outline.json and the one-person design still plan 50 kcal
   a rack.
 - **The ship's air and the garden's water are closed loops: DONE
   2026-09-26** (ship life support; the operator chose the spaceship first,

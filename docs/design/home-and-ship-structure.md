@@ -5,9 +5,10 @@
 (increment D), the ship and the home split into two files (ship homes increment 1a, 2026-10-03,
 [ship-homes-and-logistics.md](ship-homes-and-logistics.md)), neighbours drawn on every other plot
 (increment 2), storeys made from floor slabs (increment 7, 2026-10-20,
-[homestead-upper-floor.md](homestead-upper-floor.md)) and open shell spans (Row Street, 2026-11-13,
-[home-room-program.md](home-room-program.md); no shipped zone or design uses one since the draft homes
-and Row Street were deleted on 2026-12-11). Dormant: `crates/humanity-ship/src/assembly.rs` (a wall
+[ship-homes-increment-7-plan.md](ship-homes-increment-7-plan.md)) and open shell spans (Row Street,
+2026-11-13, [home-grid.md](home-grid.md) section 17; no shipped zone or design used one from the
+deletion of the draft homes and Row Street on 2026-12-11 until the homestead's `open_shell` round
+its whole edge, 2026-12-18). Dormant: `crates/humanity-ship/src/assembly.rs` (a wall
 expanded from `data/assemblies/*.ron` into members and fasteners; only its own tests call it) and the
 road and rail graphs' cars. Planned work is in section 7.
 **Code:** `crates/humanity-ship/src/ship_structure.rs`, `home_structure.rs`, `wall_collision.rs`,
@@ -15,7 +16,7 @@ road and rail graphs' cars. Planned work is in section 7.
 `room_types.rs`, `starts.rs`, `storey_edits.rs`, `hull.rs`; the engine's `src/engine/home_meshes.rs`,
 `world_sim.rs`, `home_plot.rs`, `save_slot.rs`, `own_home.rs`, `frame_save_editor.rs`.
 
-**Checked against the code 2026-12-20:** section 2.1's shipped kinds (`data/homes/shipped/homestead.ron`, `data/homes/starts.ron`, `ring_plots.rs`).
+**Checked against the code 2026-12-20:** section 2.1's shipped kinds (`data/homes/shipped/homestead.ron`, `data/homes/starts.ron`, `ring_plots.rs`); section 2.5's character-select avatar (`src/engine/world_load.rs`, `data/rooms.ron`).
 **Checked against the code 2026-12-19:** the world ship is the steel ship on the 34 x 55 m plot.
 **Checked against the code 2026-12-18:** the ship's files. The hand-made seed ship (`data/blueprints/ship_structure.ron` (removed)) and its hull wrap are gone; the ship is generated from `data/ship/` at every load ([ship-generator.md](ship-generator.md)).
 
@@ -23,8 +24,8 @@ road and rail graphs' cars. Planned work is in section 7.
 `data/homes/starts.ron`, `data/rooms.ron`, `data/rooms/room_actions.ron`, and the catalogs in
 `data/blueprints/` (section 3). **Related:** [the crate card](../crates/humanity-ship.md),
 [world-load-sequence.md](world-load-sequence.md), [world-frames-and-coordinates.md](world-frames-and-coordinates.md),
-[hot-reload.md](hot-reload.md), [structure-pieces.md](structure-pieces.md), [player-home.md](player-home.md),
-[homestead.md](homestead.md), [the-mothership.md](the-mothership.md).
+[hot-reload.md](hot-reload.md), [structure-pieces.md](structure-pieces.md), [home-grid.md](home-grid.md),
+[minimum-home.md](minimum-home.md), [the-mothership.md](the-mothership.md).
 
 ## 1. What it is for
 
@@ -152,6 +153,16 @@ access, colour) and `data/rooms/room_actions.ron` (what each walk-up action open
 A room no zone covers is named `room_N` and has no function; in the homestead every room is covered,
 so a `room_N` reappearing means a wall stopped short and two rooms merged (its header says so). In the
 whole ship the home's rooms keep their raw ids and every other zone's are prefixed `<zone id>:`.
+
+**Where the character-select avatar stands** (2026-09-19, `src/engine/world_load.rs`). The avatar is
+drawn in the world, on a podium, not only in the Characters showroom, and a figure on a podium is a
+dress form, so it stands where clothes are changed: in a room named `respawner` if the home has one,
+else the room whose type offers `change_outfit` (the action that opens the "wardrobe" page), else
+the one offering the look editor ("appearance"), else the spawn room. The room's actions decide,
+never a room id, so any home puts it in the right place by naming its room types; in the homestead
+it is the studio, whose wardrobe stands in it (`data/rooms.ron`'s "studio"). The walk-up reads the
+same actions: a room offering `customize_appearance` is a mirror, one offering `change_outfit` a
+wardrobe ([home-grid.md](home-grid.md) section 17.4).
 
 ### 2.6 Corridors, plot doors and the shell
 

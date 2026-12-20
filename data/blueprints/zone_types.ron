@@ -183,7 +183,8 @@
         purpose: "Benchwork, tools, 3D printer; the maker floor.",
         default_size: (4.0, 3.0, 4.0),
     ),
-    // Room-grade zones (the room-identity increment of docs/design/homestead.md). A zone that
+    // Room-grade zones (the room-identity increment, docs/design/home-and-ship-structure.md
+    // section 2.5). A zone that
     // also sets `room_type` (a data/rooms.ron key) gives the room it covers its FUNCTION.
     // Vocabulary: the "command deck" is the mothership bridge (docs/game/humanity_one.md), never
     // the home.
@@ -202,7 +203,7 @@
         default_size: (5.0, 3.0, 5.0),
     ),
     // The two rooms the homestead's upper floor frees downstairs (ship homes increment 7,
-    // docs/design/homestead-upper-floor.md section 4); their functions are data/rooms.ron's
+    // docs/design/ship-homes-increment-7-plan.md); their functions are data/rooms.ron's
     // "dining" and "guest_bedroom".
     (
         id: "room_dining",

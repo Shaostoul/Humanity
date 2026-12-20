@@ -136,7 +136,7 @@ mod tests {
     }
 
     /// THE HUD NAMES THE ROOM OF THE STOREY THE EYE IS ON. A dining room under a bedroom of the
-    /// same x/z rectangle (the homestead's quiet wing, docs/design/homestead-upper-floor.md): an
+    /// same x/z rectangle (the acre homestead's quiet wing, 2026-10-20): an
     /// eye downstairs is in the dining room, one upstairs in the bedroom, whichever is listed
     /// first; an eye outside both is in no room. The probe reports the pick by id, name and floor.
     ///

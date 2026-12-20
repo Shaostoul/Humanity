@@ -75,8 +75,8 @@ pub fn aboard_at(bounds: Option<Aabb>, rel: glam::DVec3) -> bool {
 /// - A storey above holds air where a room of it is, a slab under the place and a zone of that
 ///   storey over it (the rooms `detect_rooms` floods there), and where the air below rises into it
 ///   through no floor at all (the greenhouse's upper half, a stairwell, an elevator shaft). The
-///   space over a lid nobody uses is no one's air (docs/design/homestead-upper-floor.md section 9
-///   item 3(b): about 11,000 m3 of it over the homestead's lids).
+///   space over a lid nobody uses is no one's air (home-and-ship-structure.md section 2.5; about
+///   11,000 m3 of it over the acre homestead's lids).
 ///
 /// With no slab it is the body's box, floor to roof, exactly as before storeys: the homestead's
 /// 55 by 89 by 3 m, 14,685 m3, where one 14,000 m3 space used to stand for every home. Measured on
@@ -331,8 +331,8 @@ mod tests {
         assert_eq!(air.at(over), AirAt::Outside, "far over the roof");
         // The home's air is its own design's rooms, storey by storey (`home_air_volume_m3`): the
         // plot's box, 34 x 55 x 5 m (9,350 m3), less the house's ceiling slab over its 40 m2 and the
-        // 2 m over that lid, which no room stands on (docs/design/homestead-upper-floor.md section
-        // 9 item 3(b)): 9,260 m3 as measured on its 0.5 m grid (2026-12-19). The 21 x 34 m cell's
+        // 2 m over that lid, which no room stands on (docs/design/home-and-ship-structure.md
+        // section 2.5): 9,260 m3 as measured on its 0.5 m grid (2026-12-19). The 21 x 34 m cell's
         // was 3,480 m3 (2026-12-18), the two-storey acre's 17,454 m3.
         let body = &ship.zones[ship.home_zone_index()].body;
         let v = home_air_volume_m3(body);
@@ -439,7 +439,7 @@ mod tests {
     }
 
     /// A HOME'S AIR IS ITS ROOMS, STOREY BY STOREY (plan section 3: "the home's air volume is the
-    /// sum of its rooms per storey"; docs/design/homestead-upper-floor.md section 9 item 3(b): the
+    /// sum of its rooms per storey"; docs/design/home-and-ship-structure.md section 2.5: the
     /// space over a lid nobody uses is no one's air). A 10 x 10 x 6 m body with a 0.25 m slab at 3.0
     /// over its north half and an upstairs room on half of that slab holds: the ground storey's
     /// 300 m3 less the slab's 12.5, the upstairs room's 25 m2 by 3 m, and the south half's upper

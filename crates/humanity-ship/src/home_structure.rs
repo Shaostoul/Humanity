@@ -84,8 +84,8 @@ pub struct ShellCut {
 pub const OPEN_SPAN_THICKNESS_M: f32 = 0.2;
 
 /// A stretch of a body's PERIMETER where the shell does not stand (2026-11-13, the row houses'
-/// open green, docs/design/home-room-program.md section 10). The operator: "I kinda prefer the
-/// open green area and then players that want a wall/fence can add one". So a terrace's yards are
+/// open green; docs/design/home-grid.md section 17.6). The operator: "I kinda prefer the open
+/// green area and then players that want a wall/fence can add one?" So a terrace's yards are
 /// one green to the eye, each plot's line marked on the ground, not walled.
 ///
 /// `a` and `b` are body-local (x, z) points on ONE edge of the box, as a wall's are; `height` is
@@ -383,7 +383,7 @@ fn spans_overlap(a: (f32, f32), b: (f32, f32)) -> bool {
 }
 
 /// How far above its walking surface a slab's top is DRAWN, metres: 1 cm. The ground walls rise
-/// to the slab's top (through its thickness: docs/design/homestead-upper-floor.md section 1), so
+/// to the slab's top (through its thickness, as the acre's upper floor laid them, 2026-10-20), so
 /// their tops would lie in the floor's plane and flicker through it upstairs (coplanar faces
 /// z-fight); a centimetre up, the floor covers them. The corridor floors use the same lift against
 /// a zone's floor (`ship_structure::CORRIDOR_SURFACE_EPS`). Walking reads the slab's `top`, never
@@ -493,7 +493,7 @@ impl FloorSlab {
 }
 
 /// What a floor slab is made of, as far as light is concerned (ship homes increment 7,
-/// docs/design/homestead-upper-floor.md section 9 item 1: the power terrace, the orchard court and
+/// docs/design/ship-homes-increment-7-plan.md: on the acre, the power terrace, the orchard court and
 /// the fields live on sunlight through the glass roof, and their lids must not shade them).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SlabMaterial {
@@ -551,7 +551,7 @@ pub fn wall_in_storey(storeys: &[Storey], wall: &InteriorWall, k: usize) -> bool
 /// How much of a storey a wall must stand through to part it into rooms, metres: 2.0. A lower wall
 /// is a guard, a half wall, a counter or a screen. The tallest guard the dated finding records is
 /// 1100 mm (England, at a roof edge; docs/reference/findings/2026-10-20-stairs-guards-and-headroom.md),
-/// and the upper floor's guards are 1.0 m walls (docs/design/homestead-upper-floor.md, "Guards"),
+/// and the acre's upper floor had 1.0 m walls as guards (docs/design/home-and-ship-structure.md 2.4),
 /// while 2 m is the headroom England asks over a stair, the height a person stands up in. Air,
 /// light and voices go over a wall lower than that, so it is one room on both sides of it, and a
 /// guard round a stairwell must not cut the hall it stands in into pieces. Every shipped wall is
@@ -611,7 +611,7 @@ pub struct HomeStructure {
     #[serde(default)]
     pub shell_thickness: Option<f32>,
     /// Where the perimeter shell does NOT stand (2026-11-13, the row houses' open green,
-    /// docs/design/home-room-program.md section 10): the stretches of the plot's edge along its
+    /// docs/design/home-grid.md section 17.6): the stretches of the plot's edge along its
     /// gardens, open to the eye so a terrace's yards read as one green, each with what marks the
     /// line instead ([`OpenSpan`]). Empty for every body written before it, and left out of the file
     /// while it is, so those files (and the ship's hash) are exactly as before.
@@ -1094,7 +1094,7 @@ impl HomeStructure {
         let header = preserved.unwrap_or_else(|| {
             "// HumanityOS home structure: a FIXED outer box + freely-placed interior walls. Add a\n\
              // wall by adding an InteriorWall(a: (x, z), b: (x, z)) to `walls`. The construction\n\
-             // editor edits the same segments. Design doc: docs/design/home-design.md.\n\n"
+             // editor edits the same segments. Design doc: docs/design/home-and-ship-structure.md.\n\n"
                 .to_string()
         });
         std::fs::write(path, format!("{header}{body}")).map_err(|e| e.to_string())
@@ -1944,7 +1944,7 @@ impl HomeStructure {
     /// arbitrary, non-rectangular, L-shaped regions (grid flood-fill, not planar-graph faces).
     ///
     /// STOREY BY STOREY (ship homes increment 7, docs/design/ship-homes-increment-7-plan.md section
-    /// 2, and docs/design/homestead-upper-floor.md section 9 item 3). Each storey (`storeys`) is
+    /// 2, and docs/design/home-and-ship-structure.md section 2.4). Each storey (`storeys`) is
     /// flooded on its own:
     /// - Only the walls that DIVIDE it block (`wall_divides_storey`): the walls standing in it
     ///   (`wall_in_storey`: those whose base is on it, and the taller walls rising through it) that
@@ -2141,7 +2141,7 @@ impl HomeStructure {
         rooms
     }
 
-    /// The ROOM IDENTITY join (room-identity increment, closes homestead.md's "room_N" gap): a
+    /// The ROOM IDENTITY join (room-identity increment, closed the acre plan's "room_N" gap): a
     /// flood-filled room whose centre (home-local x/z) lies inside a zone's footprint takes that
     /// zone's id, label and `room_type`. Rules that keep it predictable:
     /// - Containment is by the room's CENTRE, not by overlap, so a district-sized zone that merely
@@ -2149,7 +2149,7 @@ impl HomeStructure {
     /// - A zone names only a room on ITS OWN STOREY (ship homes increment 7): the storey its floor,
     ///   its origin's y, is on (`storey_index`), matched against the storey the room was flooded on
     ///   (`room_storeys`, beside `rooms`). So the upstairs bedroom's zone does not name the dining
-    ///   room under it, though both are 8 x 8 m on the same x/z (homestead-upper-floor.md), which
+    ///   room under it, though both are 8 x 8 m on the same x/z (the acre's upper floor), which
     ///   the smallest-footprint rule below would tie. With one storey every zone and room is on
     ///   it, as before.
     /// - When several zones contain a centre (a district zone around a house full of room zones),
@@ -3615,7 +3615,8 @@ mod tests {
 
         // The great room of the two-storey homestead (the test fixture since 2026-12-18) sits in
         // the home body with its function wired, and overlaps nothing. Since 2026-11-13 the screens
-        // den is its east end (docs/design/home-room-program.md, section 3): its zone runs to the
+        // den is its east end (the 2026-11-13 room program; docs/design/home-grid.md section 17):
+        // its zone runs to the
         // house's east wall, the shell at x 55, and the living room's actions carry the den's
         // workstation ones beside its own.
         let two_storey = crate::test_homes::two_storey_homestead().body;
@@ -3932,7 +3933,7 @@ mod storey_tests {
     }
 
     /// A ZONE NAMES ONLY A ROOM ON ITS OWN STOREY (`name_rooms_from_zones`), the homestead's own
-    /// case (docs/design/homestead-upper-floor.md, sections 2 and 4): the dining room and the
+    /// case (the acre's upper floor, docs/design/ship-homes-increment-7-plan.md): the dining room and the
     /// bedroom above it are both 8 x 8 m on the same x/z, so the smallest-footprint rule ties, and
     /// without the storey rule the first of the two in the list would name the ground room and the
     /// other would name nothing. Each names the room on its own storey.
@@ -3950,7 +3951,7 @@ mod storey_tests {
     }
 
     /// A GUARD DOES NOT DIVIDE A ROOM (`wall_divides_storey`, `ROOM_DIVIDER_MIN_M`). The upper
-    /// floor's guards are 1.0 m walls standing on the slab (homestead-upper-floor.md, "Guards"): one
+    /// floor's guards are 1.0 m walls standing on the slab (home-and-ship-structure.md 2.4): one
     /// across the middle of an upstairs room leaves it one room, where a 3 m wall on the same line
     /// makes two. A ground wall rising a metre past the slab parts the ground floor and is only a
     /// parapet upstairs; and a wall the whole height of a space lower than 2 m still divides it.
@@ -3978,8 +3979,8 @@ mod storey_tests {
         assert_eq!(low.len(), 2, "a wall the whole height of a 1.5 m space divides it");
     }
 
-    /// AN UPSTAIRS ZONE MAKES A ROOM THERE, AND ONLY THERE (homestead-upper-floor.md section 9
-    /// item 3): over a lid that covers the whole body, a zone of the upper storey 4 m wide makes
+    /// AN UPSTAIRS ZONE MAKES A ROOM THERE, AND ONLY THERE (home-and-ship-structure.md section
+    /// 2.5): over a lid that covers the whole body, a zone of the upper storey 4 m wide makes
     /// one upstairs room exactly its footprint, named after it, and the ground zone under the lid
     /// names the 3 m room below.
     ///
@@ -4001,7 +4002,7 @@ mod storey_tests {
         assert!(ground.len() == 1 && ground[0].id == "hall" && ground[0].dimensions.y == 3.0, "the ground room under the lid is the hall, 3 m tall");
     }
 
-    /// THE EMPTY SPACE OVER A LID IS NOT A ROOM (homestead-upper-floor.md section 9 item 3). Over
+    /// THE EMPTY SPACE OVER A LID IS NOT A ROOM (home-and-ship-structure.md section 2.5). Over
     /// the ground rooms' lids, where no zone of the upper storey is, there is no room, not even
     /// where a ground zone rises 6 m through the lid (a zone belongs to the storey its floor is
     /// on). In the homestead that space is about 3,650 m2, which as a room would carry
@@ -4023,8 +4024,8 @@ mod storey_tests {
         assert!(rooms.iter().all(|r| r.dimensions.y == 3.0), "the rooms under the lid are 3 m tall: {summary:?}");
     }
 
-    /// A GLASS SLAB LETS LIGHT THROUGH AND IS STILL A LID (`SlabMaterial`, homestead-upper-floor.md
-    /// section 9 item 1): a slab is solid unless it says glass, a solid one is written without a
+    /// A GLASS SLAB LETS LIGHT THROUGH AND IS STILL A LID (`SlabMaterial`, home-and-ship-structure.md
+    /// section 2.4): a slab is solid unless it says glass, a solid one is written without a
     /// material, a glass one survives a save, only glass passes light, and a glass lid caps the
     /// room under it at 3 m just as a solid one does.
     ///

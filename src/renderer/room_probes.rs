@@ -3406,8 +3406,8 @@ mod tests {
         assert_eq!(sun_walk(&run, rooms_box, Vec3::new(25.0, 0.5, 5.0), sun).0, true, "the sun onto a slab");
     }
 
-    /// The homestead upper floor's 16 solid slabs (homestead-upper-floor.md
-    /// section 1), merged.
+    /// The acre homestead's upper floor's 16 solid slabs (its layout of
+    /// 2026-10-20), merged.
     fn homestead_floor() -> Vec<OccluderSlab> {
         let solid = [
             (20.0, 0.0, 55.0, 22.0),

@@ -25,8 +25,9 @@ Prepared for:
 - [`self-sufficiency.md`](../../design/self-sufficiency.md) line 82, which says
   "~700-1000 m2 of intensive growing feeds **one** person a complete diet for a
   year" with no source;
-- [`homestead-solo-design.md`](../../design/homestead-solo-design.md) lines
-  167 to 175, which uses that figure to size the 1,156 m2 garden room as a
+- the one-person design of 2026-07-01 (folded into
+  [`home-grid.md`](../../design/home-grid.md) section 17 on 2026-12-20), its lines
+  167 to 175, which used that figure to size the 1,156 m2 garden room as a
   one-person food engine (the "canopy cap");
 - `data/home_outline.json` line 107, which compares the home greenhouse against
   "Biointensive at 700 to 1,000 m2 per person";
@@ -891,7 +892,7 @@ are outside the two questions asked.
 ### Certain (from the sources)
 
 - The 700 to 1,000 m2 per person in `self-sufficiency.md:82`,
-  `homestead-solo-design.md:170` and `data/home_outline.json:107` has no
+  the one-person design (line 170) and `data/home_outline.json:107` has no
   source that this research could find, and it is about two to four times
   each Ecology Action figure used (232 to 372 m2, F1 to F3; F2 and F3 state
   intermediate yields, F1 states none; the beginning-yield figures were not
@@ -949,7 +950,7 @@ are outside the two questions asked.
   mixed diet needs 4 to 30 times more land (F2, F5); a beginner needs more
   than "intermediate" (not yet sourced). The game's food loop teaches more if
   the area follows the diet the player chooses.
-- **Re-check the "one person" conclusion in `homestead-solo-design.md`** with
+- **Re-check the "one person" conclusion in the one-person design** with
   these figures before it drives more data. Whether the garden room is lit by
   the sun or by lamps decides which figure applies, and on a mothership it is
   presumably lamps (or piped light), which makes the area small and the power

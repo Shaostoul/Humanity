@@ -306,7 +306,7 @@ and a full rock bin about 1.1 t.
    (S27); 1.1 to 1.4 hens would cover the eggs (S28, S29, S30; derived). Coop about 1 m2 with one
    nest box and 0.9 m of perch; range 30 m2 at 10 m2 a hen (R5) or 15 m2 at RSPCA's figure (S26).
    Add the feed, 105 to 164 kg a year (derived), which no area in the plan carries yet: 36 to 90 m2
-   of grain, or a delivery. The older one-person plan in home-room-program.md (R6) has "six hens on
+   of grain, or a delivery. The older one-person plan in the room program (R6) has "six hens on
    62 m2 with a 2 x 2 m hen house"; three hens halve that.
 2. **The printer-mill (section 7, line 544, with line 219's "1 x 1, 1 x 2, 2 x 3 or 3 x 5 m").**
    Now: "Metal printer-mill | F | prints metal parts from powder and mills them true". The one real
@@ -391,7 +391,7 @@ Repo (read 2026-12-15):
 - **R3** `data/closed_loop/person.ron` (BVAD and NASA HIDH figures inside)
 - **R4** `data/machines/catalog.ron`
 - **R5** `docs/reference/research/2026-11-13-mothership-sizes/README.md` (Certified Humane, Alabama Extension)
-- **R6** `docs/design/home-room-program.md`
+- **R6** the room program of 2026-11-13, its decisions now in `docs/design/home-grid.md` section 17
 - **R7** `docs/design/closed-loop-test.md` (section 6.3)
 - **R8** `data/livestock/care.ron` (chicken: `dry_matter_kg_day: 0.096`, `water_l_day: 0.25`)
 - **J** judgement in this scan

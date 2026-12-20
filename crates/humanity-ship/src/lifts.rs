@@ -31,7 +31,7 @@ pub struct Lift {
     /// Metres over the base, bottom up, the first 0: the storey floors its shaft spans, the
     /// base and every storey floor of its body over it up to the shaft's top (the type's height,
     /// `StructureType::size.1`), and of every other zone the shaft rises into (`stops_through`). The shaft's own top is not a stop unless a storey floor is there
-    /// (docs/design/homestead-upper-floor.md section 5). In a body of one storey an elevator has
+    /// (the acre's upper floor, docs/design/ship-homes-increment-7-plan.md). In a body of one storey an elevator has
     /// the one stop and stays where it is: there is nowhere for it to go.
     pub stops: Vec<f32>,
 }

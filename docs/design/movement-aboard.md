@@ -21,7 +21,7 @@ planet `src/engine/frame_planet_walk.rs`, `crates/humanity-systems/src/surface_m
 **Related:** [gravity-and-movement.md](gravity-and-movement.md),
 [home-and-ship-structure.md](home-and-ship-structure.md) (where the walls, slabs and pieces come
 from), [structure-pieces.md](structure-pieces.md),
-[homestead-upper-floor.md](homestead-upper-floor.md) (section 12, as built),
+[ship-homes-increment-7-plan.md](ship-homes-increment-7-plan.md) (the upper floor as built),
 [ship-homes-and-logistics.md](ship-homes-and-logistics.md) (increment 4, the relay's speed check),
 [world-interactions.md](world-interactions.md), [build-editor.md](build-editor.md),
 [artificial-planet.md](artificial-planet.md).

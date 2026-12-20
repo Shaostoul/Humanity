@@ -783,5 +783,5 @@ as their abstracts through Europe PMC unless marked):
   harvest_windows.ron, lighting.ron, grow_media.ron, data/food/crop_nutrition.ron,
   data/machines/home_solo.ron, data/homes/homestead.ron; design documents
   [closed-loop-test.md](closed-loop-test.md), [ship-life-support.md](ship-life-support.md),
-  [homestead-solo-design.md](homestead-solo-design.md), [homestead.md](homestead.md),
+  [home-grid.md](home-grid.md) (section 17, the earlier home docs' decisions),
   [farm-clock.md](farm-clock.md), [two-realities.md](two-realities.md).

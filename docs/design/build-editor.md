@@ -31,10 +31,10 @@ assemble.
 `data/keybinds.toml`.
 **Related:** [home-and-ship-structure.md](home-and-ship-structure.md) (what the editor edits: the
 data and how it becomes walls), [home-machines.md](home-machines.md) (the machine half),
-[structure-pieces.md](structure-pieces.md), [homestead-upper-floor.md](homestead-upper-floor.md),
+[structure-pieces.md](structure-pieces.md), [home-grid.md](home-grid.md) (section 17),
 [ship-homes-increment-7-plan.md](ship-homes-increment-7-plan.md) ("Editor (C2)"),
 [shared-building.md](shared-building.md), [ship-homes-increment-5-plan.md](ship-homes-increment-5-plan.md),
-[home-design.md](home-design.md), [world-interactions.md](world-interactions.md),
+[world-interactions.md](world-interactions.md),
 [movement-aboard.md](movement-aboard.md).
 
 ## 1. What it is for

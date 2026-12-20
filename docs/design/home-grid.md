@@ -1159,8 +1159,8 @@ working before many"):
 Each has a recommendation; the work goes ahead on the recommendation until he says otherwise.
 
 1. **How tall is the underside?** 8, 13 or 21 m clear. *Recommended: 13 m* (section 7).
-2. **How big is a cell?** **Decided 2026-12-19: 34 x 55 m, with a 55 x 55 m hangar on the deck
-   below** (the note at the top).
+2. **How big is a cell?** **Decided 2026-12-19: 34 x 55 m, with a 55 x 55 m hangar on the
+   underside** (the note at the top).
 3. **Where is 1 g?** **Closed on the steel ship** (section 7): the underside is 0.8% heavier than
    topside, so 1 g is where people live.
 4. **How are walkers built?** Stocky (a 100 t walker about 12.6 m tall walks the 13 m underside
@@ -1192,6 +1192,328 @@ Each has a recommendation; the work goes ahead on the recommendation until he sa
     25 km/h (the spin's limit round the ring), and no mech topside, since its homes, gardens and
     6 m streets are not built for an 8 t walker. Anyone who wants to drive takes a ramp cell's
     helix down to the hall roads.
+14. **Open green along the streets, with no street fence?** On 2026-11-13, for the row houses'
+    shared green (deleted 2026-12-11), he chose no fences by default: "I kinda prefer the open green
+    area and then players that want a wall/fence can add one?" (section 17.6). The homestead stands
+    behind a 0.9 m street fence today (section 12.2), and 13.1 picks a fence per plot with "none" as
+    one option. *Recommended: open green, as he chose then*: the garden's street side open, its line
+    marked on the ground, and a street fence only as the owner's own pick (13.2). The garden's 2 m
+    fence to the grass and the run's 2 m fence stay for the hens, and the grass keeps a fence where
+    it meets the street while hens forage it. **This one waits for his answer**, unlike the rest:
+    it takes down a fence the homestead has today, so the 0.9 m street fence stays until he says.
+
+## 17. Decisions carried over from the earlier home docs (folded 2026-12-20)
+
+On 2026-12-20 six earlier home design docs were folded into this page and deleted. Below they go by
+these names: the homestead plan (`homestead.md`, the acre's house, drafted 2026-07-25), the player
+home plan (`player-home.md`, the acre partitioned into rooms, 2026-09-19), the upper floor plan
+(`homestead-upper-floor.md`, the acre's upper floor, 2026-10-20), the home design plan
+(`home-design.md`, one home, one surface, 2026-06-23), the room program (`home-room-program.md`,
+which rooms a home needs, and the row houses, 2026-11-13) and the one-person design
+(`homestead-solo-design.md`, one person's closed loop, 2026-07-01). Code comments and other docs
+name them the same way and point here. Every quote of the operator in them is below, word for word, with its date, what it decided and whether
+it still holds for the one-person homestead on the steel ship (this page and
+[minimum-home.md](minimum-home.md)) or what overtook it. Two stand elsewhere, with a pointer here:
+the music budget (17.8) and where the character-select avatar stands (17.4). Each of the six can
+still be read from git at aed38bf02 (main, 2026-12-20), for example
+`git show aed38bf02:docs/design/homestead.md`.
+
+What they built and still runs is documented beside its code:
+
+| Built | Documented in |
+|---|---|
+| Rooms named by the zone over their centre, a zone's `room_type` joining `data/rooms.ron` (the homestead plan's room identity) | [home-and-ship-structure.md](home-and-ship-structure.md) section 2.5 |
+| Storeys made from floor slabs, a guard that does not split a room, the space over a lid that is no room, a glass lid nobody stands on (the upper floor plan) | home-and-ship-structure.md section 2.4; the [stairs and guards finding](../reference/findings/2026-10-20-stairs-guards-and-headroom.md) |
+| World entry at the home's authored `spawn`; the character-select avatar in the room that changes clothes (the player home plan) | home-and-ship-structure.md sections 2.3 and 2.5 |
+| A fixture's daily water as the household's use of its kind (`household_use`); one heater warming the air it stands in (BUG-155) | [home-machines.md](home-machines.md) |
+| The bedroom's mirror as a real mirror, the Profile screen beside it (2026-11-21) | [mirrors.md](mirrors.md), [in-world-screens.md](in-world-screens.md) section 6 |
+| A machine's model drawn at its declared height (v0.1324) | [model-inspector.md](model-inspector.md) |
+| Open shell spans, and fences that snap to your own plot line | home-and-ship-structure.md sections 2.3 and 2.6 |
+| Neighbours' rooms lit and gardens planted in the open view (2026-11-14) | [room-gi.md](room-gi.md); 17.6 |
+| The layout checks (`a_draft_passes_every_check`) and the drawings (`scripts/draw-homes.js`) | minimum-home.md section 15, rung 2 |
+
+### 17.1 What the home is for
+
+- **Recorded 2026-07-25** (the homestead plan, the request it was drafted from): "We need to get walls
+  properly placed, plumbing, electrical, decorations, furniture, etc. for all the different rooms of
+  the house... a fully fledged homestead with walls, doors, windows, rooms, lighting, rugs, chairs,
+  tables, desks, tools, machines, etc." It decided the acre's house as data: walls and openings,
+  plumbing fixtures, circuits, lights and furniture (built v0.1023 to v0.1028). **Still holds** as
+  the aim for the one-person house: everything it needs is listed with its size and placed
+  (section 2; minimum-home.md sections 5.1 and 7). The acre it was built in was deleted on
+  2026-12-18.
+- **2026-07-01** (the one-person design): "designing a fully fledged self-sustaining homestead
+  including all the machines, furniture, walls, etc... People need to see the bare minimum for 100%
+  self-sufficiency so they understand the importance of all supporting civilizational
+  infrastructure" It decided the one-person closed-loop home (`data/machines/home_solo.ron`, the
+  acre's) and the Home page's "What one home cannot close" panel (17.7). **Still holds**:
+  minimum-home.md is that bare minimum on the ship, loop by loop (sections 3 and 7), and the panel
+  ships.
+- **2026-09-19** (the player home plan, his brief): "feel free to redesign the whole initial player home
+  to better utilize the full space we have. You can base it on the fibonacci sequence or you can
+  figure out something better. When we make a great player home then we can mirror that to all the
+  NPC homes so they're aesthetically pleasing should the player enter one for whatever reason." It
+  decided the acre's partition into 23 rooms, and the reuse. **The reuse still holds**, in its
+  2026-12-20 form: one homestead design copied to every plot, then variety (section 13). The acre
+  went on 2026-12-18.
+- **2026-09-19** (the player home plan, his verdict on the home before): "we have a kinda crappy player
+  home that's poorly designed arranged as we've just been using the giant empty room as a tech demo
+  area." It retired the open hall used as a demo floor. **Closed**; its lesson is minimum-home.md
+  section 2's (variants multiplied before one home worked).
+- **2026-06-23, probably his words** (the home design plan quotes them without a name; the arc they
+  began was operator-directed): "fully enclosed homestead in a steel spaceship". It decided the
+  ship as the home's wrapper: an Earth homestead's systems, the ship only a sealed envelope and a
+  hull to anchor to. **Overtaken** by minimum-home.md section 2 (an Earth homestead inside a
+  spaceship is what was wrong) and section 14 (what the ship provides): the home is built for the
+  ship, its power, water and coolant coming up the trunk (section 5). The steel ship is still the
+  enclosure (master plan 1.14).
+
+### 17.2 The plot, the proportions, and the old homes deleted
+
+- **2026-09-19** (the player home plan): "1 acre or whatever it is for that specific ship design". It
+  decided that the home's size follows the ship's design: the 55 x 89 m acre. **Overtaken**
+  2026-12-19 by the 34 x 55 m plot on the steel ship (the note at the top); the acre comes back only
+  as a spiral grown to it (minimum-home.md section 8).
+- **2026-09-19** (the player home plan, on his earlier Fibonacci work): "mostly just me trying to figure
+  out how to lay things out and scale things. Not like a fixed all players or ships follow this
+  rule." It decided that Fibonacci is a tool, not a rule. **Still holds**: minimum-home.md lays the
+  studio on the spiral at his 2026-12-11 asking, and this page sizes the plot and its rows from the
+  needs (sections 2 and 8).
+- **2026-11-13** (the room program, redirecting the Fibonacci-square homestead): "What if we
+  instead go the route of figuring out which rooms we actually need. Like they're unique enough to
+  justify their own room. Like the kitchen or bedroom." It decided that a room earns its walls by a
+  function its neighbours cannot share (services, separation or a threshold). **Overtaken**
+  2026-12-11 by "Let's not focus on different rooms. Let's just have a single studio"
+  (minimum-home.md, his quote 2): the house is one studio of squares A to E (section 3).
+- **2026-12-11** (the room program): "Let's go through and delete the old stuff. Since the
+  design is just placeholder." It decided that the six draft homes and Row Street go. **Done**
+  2026-12-12 (minimum-home.md section 15, rung 0).
+- **2026-12-18** (the player home plan, the ship generator's goal 3): "Yes, delete them" It decided that
+  the 55 x 89 m acre and its starts go. **Done** the same day
+  ([ship-generator.md](ship-generator.md) section 9).
+
+### 17.3 Rooms and the household
+
+- **2026-11-13** (the room program, his answer 1, the household a homestead is drawn for): "Let's
+  do 5 people with four bedrooms. That's akin the household I grew up with 2 parents and 3 kids (one
+  being me)." It decided the household homestead's draft: a double and three singles.
+  **Overtaken**: the draft went on 2026-12-12; a plot is one person's, and a family joins plots,
+  each keeping its own lift (sections 9 and 13.4).
+- **2026-11-13** (his answer 3, one person's living room, kitchen and dining): "Make them one room."
+  **Still holds**, merged further: living, kitchen and bed are square E, one room (section 3;
+  minimum-home.md section 5.1).
+- **2026-11-13** (the row house's bedrooms, left open): "For my real home I've had 1 master bedroom
+  for my parents and 1 bedroom per kid with 3 kids. I'm not really sure what to pick."
+  **Overtaken** with the row houses (deleted 2026-12-11).
+- **2026-11-13** (many designs for many kinds of household, decided): "Makes sense to include
+  multiple designs. Not everyone is a family of 5. Maybe there's a group of couples living in one
+  house. Could be just a bunch of single people. Like maybe a group of friends pick a house to
+  share." It decided houses in several layouts: for four, for five, for couples sharing (several
+  double bedrooms, each with its own washroom, one shared kitchen and living room) and for friends
+  sharing (several single bedrooms round a shared kitchen and living room). **Still holds** in
+  direction: more designs (13.3) and families (13.4) come after one homestead works
+  (minimum-home.md section 15, rung 5). On the grid a shared house spans joined plots, each plot
+  keeping its own lift and lines (section 9).
+- **2026-11-06** (the room program, from his answer to the master plan's question 4, 1.1): "we
+  still want to allow multiple stories so that we can get multiple floors working" It kept an upper
+  floor in the household homestead. **Holds for the engine** (storeys from floor slabs,
+  home-and-ship-structure.md section 2.4); the house itself is one storey (decided 2026-12-15,
+  section 1), and the tower house of 13.3 is the first design to use a second storey again.
+- **2026-11-13** (his answer 2, where the upstairs goes): "Plumbing in one stack makes sense. Let's
+  do it over the quiet wing." **The quiet wing is overtaken** (one storey). **The one stack carries
+  over** to any design of two storeys, the tower house first: its wet rooms stand one over the
+  other on one drain stack, since the core brings each home one 3 in stack (section 5).
+
+### 17.4 Screens, the mirror and the wardrobe
+
+- **2026-09-19** (the player home plan, the brief's words): "corridor of identical monitors" It decided
+  that a screen goes where a person would already be standing when they want that thing, and a room
+  that needs none gets none. **Still holds**: [the-mothership.md](the-mothership.md) ("Every page
+  wants a place") and in-world-screens.md; the command center is the one deliberate exception
+  (next).
+- **2026-11-21** (the player home plan): "We can treat the bedroom as the battlestation/command center for
+  one player. So, we can setup multiple TVs to cover all the game menu pages." It put every game page
+  on one room's walls (built in the acre's bedroom on 2026-11-27). **Still holds, moved**: the
+  command center wraps the trunk, squares B and C, with every page on ten 36-inch screens
+  (minimum-home.md's status; in-world-screens.md section 6).
+- **2026-09-19** (the player home plan, his standard for screens): "the player bedroom could have like a
+  standing mirror like display that also doubles as a touchscreen for changing character
+  appearance." It decided the walk-up look editor, read from the room's actions: a room offering
+  `customize_appearance` is a mirror, one offering `change_outfit` a wardrobe. **Still holds**: since
+  2026-11-21 the mirror is a real one with the Profile screen beside it (mirrors.md); in the
+  homestead the look editor is the wet corner's mirror and the wardrobe is the studio's
+  (`data/rooms.ron`'s "wetroom" and "studio"). The character-select avatar stands in the room
+  offering `change_outfit`: home-and-ship-structure.md section 2.5.
+- **2026-09-19** (the player home plan, looking at the study): "Can we make the TVs larger? The one in the
+  library is tiny and kinda on the floor. It's hard to read and access." It decided larger screens
+  at the same pixel size, so the page reads bigger (v0.1324: a wall screen 1.8 x 1.05 m, a desk
+  monitor 0.9 x 0.54 m). **Still holds** as data: a screen's size is its catalog row
+  (in-world-screens.md section 6), the command center's 36 inches among them.
+- **2026-09-19** (the player home plan, walking into his own bedroom): "Seems like either all the
+  furniture is small or I'm just really big." It decided that a model is drawn at the height its
+  data declares, scaled uniformly (v0.1324). **Still holds**, held by
+  `every_modelled_machine_in_the_home_is_drawn_at_its_declared_height` (`src/assets/mod.rs`;
+  model-inspector.md).
+
+### 17.5 The garden, the animals and the vehicles
+
+- **2026-11-13** (the room program, his answer 4, bees on every homestead): "Each homestead gets
+  its own hive." **Still holds**: the hive stands with the temperate orchard (minimum-home.md
+  section 11; section 15, rung 4).
+- **2026-11-13** (his answer 5, the vehicle bay: two vehicles for a household, one for one person,
+  bigger craft in the hangar): "Works for me." **Overtaken** 2026-12-19 by the 55 x 55 m hangar under
+  each pair of facing homes (sections 7 and 12.10): no vehicle bay stands on the plot.
+- **2026-11-13** (his answer 6, the lit greenhouse for the staple diet, soil beds in the orchard for
+  variety and fodder): "Agreed." **Still holds, in the ship's shape**: the staples grow in the lit
+  greenhouses, one per climate (minimum-home.md section 6); variety comes from the garden square's
+  plan, an orchard or a kitchen garden among them (13.1; section 15's rung 9 plants orchards
+  first); the fodder is the hens' grain in the open grass, or a delivery (sections 2 and 3).
+
+### 17.6 Neighbours, streets and fences
+
+- **2026-11-13** (the room program, his answer 7, the denser homes next): "Let's start with row
+  house." It made the row house the next design (four layouts on Row Street, built that day).
+  **Overtaken**: deleted 2026-12-11 with the draft homes; row houses come later as designs grown
+  from the homestead (minimum-home.md section 15, rung 5).
+- **2026-11-13** (the row house's frontage, 5.5 m): "Sounds reasonable. Let's go with your rec."
+  **Overtaken** with the row houses.
+- **2026-11-13** (where the terraces go): "Let's go with a street of their own for now."
+  **Overtaken**: on the grid every row pair has its own street (section 8), and a row house would be
+  a design on plots (13.3).
+- **2026-11-13** (the yard fence, left open): "I'm mixed. Is the fence mostly just to keep the area
+  looking more open instead of just a steel box?" Answered then: yes, for light, openness and
+  neighbours who can talk over it. Settled by his next answer.
+- **2026-11-13** (no fences by default, decided): "What about the option for shorter fences? ... A
+  short fence that shows the boundary but, doesn't really obstruct view. There could even be people
+  that don't want a fence separating them." and "I kinda prefer the open green area and then players
+  that want a wall/fence can add one?" It decided the row houses' yards as one open green, each
+  plot's line marked on the ground, and a fence or wall of the height they choose on a resident's
+  own line (built: the 1 m and 1.8 m fences of `data/blueprints/basic.ron`, a wall that snaps onto
+  your plot line). **Decided for the row houses**, deleted 2026-12-11. The homestead today has a
+  0.9 m fence on the street and 2 m fences for the hens (section 12.2; `data/homes/homestead.ron`'s
+  header: the run's fence keeps them in, and the garden's fence to the grass keeps them off the
+  seedbeds), and 13.1 picks a street fence per plot with "none" among the options. Whether the
+  streets go open green is open question 14.
+- **His performance note, the same day** (no quote; the room program gave it in its own words):
+  an open view shows every neighbour's garden, so gardens past the near range draw through the
+  instanced, levelled vegetation path, never one draw per plant. **Still holds**, built 2026-11-14
+  (`src/engine/neighbour_gardens.rs`: a design's yard baked once a level and drawn at every plot of
+  that design near the eye, a draw a mesh a plot whatever the plant count); section 15's rung 9
+  plants every plot through it.
+
+### 17.7 Building and checking a home
+
+No quote of the operator; each kept with its source:
+
+- **The test for done** (the home design plan, 2026-06-23, the doc's words): "an AI-authored home opens in
+  the construction editor, a player can move a room / add a tank / reroute a pipe, hit Save, and it
+  round-trips losslessly." **Still holds**, the test of the studio editor (minimum-home.md section
+  15, rung 3). Built so far: machines placed in the editor (v0.519), positions measured from the
+  trunk (rung 1), and a home built in the editor kept in the player's save (section 13).
+- **The AI designs through the player's surface** (the home design plan): the home-design actions
+  `place_room`, `place_machine`, `connect`, `place_opening` and `set_material` join the in-app action
+  registry ([in-app-ops.md](in-app-ops.md)), so the AI does only what a player's buttons do and no
+  path is the AI's alone. **Still holds** (CLAUDE.md's GUI-first rule); not built: the studio
+  editor's work (rung 3).
+- **The buildability check** (the home design plan): a design passes when its power balances over a day,
+  its water closes, its structure holds, its materials are accounted for and its atmosphere seals.
+  **Still holds** as the target. Built: the power half, `MachineHome::buildability_report`'s power
+  source, energy balance, wiring, conduits, data links and power circuit; water and air are the
+  closed-loop test's ([closed-loop-test.md](closed-loop-test.md)) and rung 3's loop panel; the
+  structure is the structural solver's ([construction-architecture.md](construction-architecture.md));
+  the materials check is not built.
+- **A fixture for each use, and the house's own hot water** (the homestead plan's section 5.2, v0.1027).
+  **Still holds**: `data/machines/home_cell.ron` places the kitchen sink, the basin, the shower, the
+  urine-diverting toilet and the washer, each drawing the household's use of its kind. The water
+  heater, the house's one source of hot water (section 5: "heated in the house"), is defined there
+  but not placed yet. The septic tank went with the Earth-only machines (minimum-home.md section
+  15, rung 2).
+- **What one home cannot close** (the one-person design's section 8, 2026-07-01), the lesson of his
+  words in 17.1: one person can close energy, water, air, nutrients and nearly all food, but not
+  electronics, metal from ore at scale, medicine, the renewal of equipment or the raw chemistry the
+  loops assume; those are what community and trade are for. **Still holds**: the Home page's panel,
+  from `data/self_sufficiency/cannot_close.ron`, which holds the categories. On the steel ship two
+  read differently: chips come from the ship's fab or stores, and the home's refinery and printers
+  make metal parts from rock at home scale (minimum-home.md section 8), so what one home cannot do
+  is mine and smelt at scale. The panel's metal entry should be checked against that.
+
+### 17.8 The music budget
+
+- **2026-11-13** (the room program, on the full-length instrument packs, estimated at 3 to
+  6 GB): "That's plenty small. I'd be willing to put 20GB to procedural music instruments." A music
+  decision, not a home one: it stands in [music.md](music.md), "The operator on electro swing
+  (2026-11-13, after v0.1558.0)".
+
+### 17.9 Decisions whose standing was unsure, settled here
+
+Each from the current docs and code:
+
+1. **No fences by default** (17.6): decided for the row houses; open question 14 asks whether the
+   grid's streets follow it.
+2. **The words "command deck" and "battlestation"** (the homestead plan): "command deck" is the ship's
+   bridge (`docs/game/humanity_one.md`) and never the home, which **still holds**. "Battlestation"
+   was kept for a device role, the operator's PC ([device-mesh.md](device-mesh.md)); his own words
+   of 2026-11-21 (17.4) call the command center that too, so the rule that it names no room is
+   **overtaken**. The home's place is the command center, the word this page, minimum-home.md and
+   in-world-screens.md use.
+3. **One rule for every door** (the player home plan: up to 1.2 m a hinged leaf, wider a pocket door
+   2.4 m tall): **not carried**. No code enforces it, and the homestead chooses each door for its
+   place: 1.2 m sliding doors in the greenhouses' glass, a 0.8 m slider at the wet corner, hinged
+   doors of 0.9 to 1.0 m elsewhere (`data/homes/homestead.ron`).
+4. **Equal wall thickness at every shared corner** (the homestead plan, to sidestep the corner seam):
+   **not carried**. The homestead's walls take their material's thickness, 0.05 to 0.15 m; the seam
+   is [wall-corners.md](wall-corners.md)'s, still deferred (checked 2026-12-16).
+5. **Steel first, wood where it earns it** (the home design plan, his framing of 2026-06-23 as the arc
+   records it): **holds for the ship's structure**, the hull, the deck and its columns in steel
+   (master plan 1.14; [ship-geometry.md](ship-geometry.md)). The house's cladding is a per-plot
+   choice (13.1): timber, lime render, brick slips, steel or cob.
+6. **A dated finding of room minimums and fire rules per country before any design is called "to
+   code"** (the room program's section 6): **still holds**, not written yet. The house is checked
+   against England's space standard alone (section 3), and the underside's exits against the US
+   building code (section 12.5).
+7. **A roof nobody walks on** (the upper floor plan, for the acre's lids): **holds by default**.
+   Nothing leads onto the house's roof (the core's stair goes down, not up) and no roof terrace is
+   planned; a design that adds one takes the 2026-10-20 finding's guard wherever a walkable edge
+   drops more than 600 mm.
+8. **Plumbing in one stack** (his answer 2, 17.3): **carried** to designs of two storeys.
+9. **A WC on the entrance storey** (the upper floor plan, England's Approved Document M,
+   1.17(a)): **carried** to designs of two storeys, the tower house first: its wet corner stays on
+   the storey with the front door.
+10. **A label on an opening, and a door-aware room graph** (the player home plan's proposals): **kept as
+    proposals**, not needed by the homestead. `Opening` has no label yet (`home_structure.rs`); the
+    walk through doors exists as the layout checks' reach check (`reach_problems`,
+    `home_program_tests.rs`).
+11. **The eight-material walls as a teaching exhibit** (the homestead plan; decided again in the master
+    plan's 1.1, question 7, "Let's try it.", 2026-11-06): **still decided, not built on the
+    generated ship**. The walls went with the hand-made ship on 2026-12-18; the exhibit room belongs
+    in a neighbourhood commons (section 11) when the commons are built (section 15, rung 5).
+
+### 17.10 Overtaken, and not carried
+
+The rest of the six docs planned the acre (deleted 2026-12-18) or the draft homes (deleted
+2026-12-12), and went with them:
+
+- **The homestead plan**: the house in a corner of the 55 x 89 m glass bay, its twelve rooms, the screens
+  den, its circuits (`cu_awg14` to `cu_awg10`; the trunk's 100 A feed now, section 5), furniture as
+  machines of category "Furniture" (one catalog with separate machine and furniture kinds since
+  2026-12-12, minimum-home.md section 15, rung 1), the furnishing and lighting plans.
+- **The player home plan**: the 23 rooms in bands, the two storeys, the room tables and the walkthrough,
+  the screen placements, a material chosen per wall, and the neighbours' furniture by category
+  (overtaken by 13.2: an NPC household dresses the house for its work).
+- **The upper floor plan**: the lid rule (a slab at 3.0 m over every ground room but the
+  greenhouse), the eight rooms upstairs, its stair, the lift lobby and the ladder. The house is one
+  storey, its spiral stair beside the lift (section 4).
+- **The home design plan**: the three files a home was (rooms, machines, a blueprint), now a structure
+  file and a machine file measured from its trunk, with one catalog (minimum-home.md section 15,
+  rung 1); its open questions (a material on machines, a model of losses) wait for the studio
+  editor's loop panel.
+- **The room program**: the rooms that earn walls and their sizes, the two drafts (34 x 55 m for
+  five, 21 x 34 m for one; every home's plot is 34 x 55 m since 2026-12-19), "no lift" (each home
+  has its own, section 4), Fibonacci only in the plots.
+- **The one-person design**: one person's needs (2,200 kcal and 80 L a day; section 2's figures
+  now), the solar, wind and cistern sizing (the ship's power and water up the trunk, section 5),
+  the food towers and fields (the decided start garden, minimum-home.md section 3), the air
+  recycler and composters (the bioreactor and the diverting toilet, minimum-home.md section 7).
 
 ## Sources
 

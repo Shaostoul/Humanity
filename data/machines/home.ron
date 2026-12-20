@@ -38,7 +38,8 @@
 //     stood on counters and benches (the mug, the kettle, the hammer and the rest) are items now,
 //     in the kitchen, workshop and bathroom storage the start seeds (data/places/seed.json).
 //
-// Where each screen is and why: docs/design/player-home.md.
+// Where each screen is and why: docs/design/in-world-screens.md section 6 and
+// docs/design/home-grid.md section 17.4.
 
 (
     ship_machines: Some("ship.ron"),

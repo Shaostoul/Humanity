@@ -1,5 +1,5 @@
-// Editable component-output table (v0.663) -- closes gap #4 in
-// docs/design/homestead-solo-design.md section 7 and implements the "editable
+// Editable component-output table (v0.663) -- closed gap #4 of the one-person design
+// (2026-07-01; docs/design/home-grid.md section 17) and implements the "editable
 // component-output table (infinite-of-X data)" that docs/design/self-sufficiency.md's
 // "What data we'd add" section calls for. One entry per generation / collection / recycling
 // machine type of the one catalog, data/machines/catalog.ron: an output figure + its assumptions, so

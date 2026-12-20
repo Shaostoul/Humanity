@@ -1181,7 +1181,7 @@ Left for later:
 **As built (2026-10-20 and 21, v0.1534.0 and v0.1537.0).** Built to its own plan,
 [ship-homes-increment-7-plan.md](ship-homes-increment-7-plan.md) (a dated record), in lanes on
 2026-10-20 and follow-ups on 2026-10-21; the homestead's upper floor is the first stacked home, as
-built in [homestead-upper-floor.md](homestead-upper-floor.md) section 12. Where each item below
+built in [ship-homes-increment-7-plan.md](ship-homes-increment-7-plan.md). Where each item below
 lives now: collision by height (`crates/humanity-ship/src/wall_collision.rs`, "BY HEIGHT"); the
 floor found by height across storeys (`src/engine/footing.rs`, "STOREYS"; the `src/lib.rs` lines
 cited below predate the frame split); elevators by their stops, keyed by zone id and piece id

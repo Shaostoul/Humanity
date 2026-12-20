@@ -580,7 +580,7 @@ mod tests {
     /// the eye at [31, 4.7, 26], breathes Outside".
     ///
     /// The places moved with the upper floor (ship homes increment 7, 2026-10-20,
-    /// docs/design/homestead-upper-floor.md): stairs-1 left the vehicle bay for the hall, its top
+    /// docs/design/ship-homes-increment-7-plan.md): stairs-1 left the vehicle bay for the hall, its top
     /// tread at x 36.5 to 36.8, z 38.65; ladder-1 left the plant room for the service way beside
     /// the elevator, its climber 0.5 m north of it under the hatch into the lift lobby.
     ///

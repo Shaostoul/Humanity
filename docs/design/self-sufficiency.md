@@ -116,7 +116,7 @@ worked out for the in-game 34x34x6 m garden (v0.433) and the numbers generalize:
   honest teaching artifact) -- `MachineHome::grow_light_report` + a construction-editor
   Buildability row that appears when a grow light is placed and turns red the instant the
   lights alone outdraw the home's whole generation. Duty assumption: 14 h/day
-  (`GROW_LIGHT_DUTY_HOURS`). See homestead-solo-design.md gap #5 (closed).
+  (`GROW_LIGHT_DUTY_HOURS`). The one-person design's gap #5 (closed).
 
 ### 4. Waste / nutrient cycling (the loop-closer)
 - Organic waste + manure -> **compost** or **biogas** (energy + digestate fertilizer)

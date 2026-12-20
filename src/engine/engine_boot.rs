@@ -122,7 +122,7 @@ impl EngineState {
         gui_state.homes.homestead_design = crate::gui::load_homestead_design(&data_dir);
         // Load the home's machine layout ONCE: both the Home-page self-sufficiency
         // loops AND the construction editor's editable machine layout come from it
-        // (v0.519: machine placement). See docs/design/home-design.md.
+        // (v0.519: machine placement). See docs/design/home-machines.md.
         gui_state.homes.home_machines = humanity_systems::grow_machines::load_home(&humanity_systems::persistence::live_save::active_home_machines_path(&data_dir));
         gui_state.homes.homestead_loops = gui_state
             .homes.home_machines

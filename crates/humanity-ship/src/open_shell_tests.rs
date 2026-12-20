@@ -1,5 +1,5 @@
 //! OPEN SPANS IN A SHELL, CHECKED (2026-11-13, the row houses' open green,
-//! docs/design/home-room-program.md section 10; `home_structure::OpenSpan`).
+//! docs/design/home-grid.md section 17.6; `home_structure::OpenSpan`).
 //!
 //! An open span is open to the EYE and not to the WALK: the mesh draws only what marks the line
 //! (a mowing strip, a kerb, a low wall), the sight blockers stand only to that height, and the

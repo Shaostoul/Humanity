@@ -2,7 +2,7 @@
 //! homestead's upper floor, 2026-10-21).
 //!
 //! The homestead has 23 floor slabs at 3.0 m: SOLID ones exactly under the upstairs rooms, GLASS
-//! lids over every other ground room (docs/design/homestead-upper-floor.md section 12). Nobody may
+//! lids over every other ground room (the acre's upper floor, 2026-10-20). Nobody may
 //! stand on a glass lid: a reachable lid makes every lid a roof, and then every opening in them
 //! needs a guard (section 6). Walking never reaches one (the stairs, the elevator and the ladder
 //! all land inside the upstairs rooms, which walls and guards close), but a PLACEMENT can: the

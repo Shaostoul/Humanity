@@ -3723,7 +3723,8 @@ mod storey_fields_tests {
     /// pins did not move. effbdfbec3360115 is now an older game's ship
     /// (`an_older_game_is_refused_as_another_ship`).
     ///
-    /// MOVED ON PURPOSE 2026-11-13 (docs/design/home-room-program.md, approved that day): the ship
+    /// MOVED ON PURPOSE 2026-11-13 (the room program, approved that day; docs/design/home-grid.md
+    /// section 17): the ship
     /// file gained the room program's two homestead plots, h1 and o1, and the residential district
     /// grew to hold them, so its three pins changed: "ship_hash, ...ship_structure.ron: pinned
     /// 507bc93bce4f4dbf, now fbdcd7525835df6b", the same for the built-in ship, and "ship file,
@@ -3766,7 +3767,7 @@ mod storey_fields_tests {
             // became the train platform's 1:17 boarding ramp (2026-10-21; it was 069cc7d553362752
             // and 6d0d37b140c4343b). Then the ladder hatch's guards G4 and G5 moved apart to leave
             // a 0.8 m gap over the ladder, and the greenhouse's zone rose to the 6 m roof with its
-            // room (the increment's review, 2026-10-21, homestead-upper-floor.md section 12; it was
+            // room (the increment's review, 2026-10-21, ship-homes-increment-7-plan.md section 8; it was
             // 3c5231aeb7eda208 and 747cdf9e8cf1d567). Then the shower room's high window moved
             // 0.1 m east so its casing and stool clear the shower under it (room finishes rung 2,
             // 2026-11-15; it was 395ca90c0b7aea56 and e8477b1870a5c5ca). Then each design named

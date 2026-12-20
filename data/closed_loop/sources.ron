@@ -741,7 +741,7 @@
         (
             id: "game-homes",
             title: "The game's homes and their measured balances",
-            by: "HumanityOS: data/machines/home_solo.ron and home.ron, data/home_outline.json, data/life_support.ron, docs/design/ship-life-support.md, docs/design/player-home.md",
+            by: "HumanityOS: data/machines/home_solo.ron and home.ron, data/home_outline.json, data/life_support.ron, docs/design/ship-life-support.md, docs/design/home-grid.md",
             url: "data/machines/home_solo.ron",
             published: "2026-10-21 (the last re-measure in ship-life-support.md section 9)",
             read: "2026-10-23",

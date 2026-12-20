@@ -22,7 +22,7 @@
         hull_diameter_m: 100000.0,
         hull_why: "game-lore-humanity-one: 'Length: ~500 km', and mothership-superstructure.md's reading of it as a 500 km x 100 km cylinder with rotating habitat rings. Vision, not a spec.",
         home_plot_m2: 4895.0,
-        home_plot_why: "The player's acre, 55 x 89 m (docs/design/player-home.md), drawn for every plot (game-homes). Not every resident need have one; the test runs both.",
+        home_plot_why: "The player's acre, 55 x 89 m (2026-09-19, docs/design/home-grid.md section 17), drawn for every plot (game-homes). Not every resident need have one; the test runs both.",
     ),
 
     figures: [

@@ -429,7 +429,8 @@ from its foot (0.844 m under AD K's 2.0 m).
 - **The game's existing ramp (1.2 m over 4.5 m, 1:3.75) is about four times as
   steep as AD K allows at that going (1:14.5)**, so its note's "wheelchair friendly"
   is not true. That is arithmetic; what to do about it is in
-  [the upper floor layout](../../design/homestead-upper-floor.md).
+  the upper floor layout (its decisions are in
+  [home-grid.md](../../design/home-grid.md) section 17).
 - **OSHA is a guide for the work platforms the plan defers** (the greenhouse
   walkway, a vehicle bay gantry): it would ask a 42 in (1.07 m) rail where an edge
   is 4 ft (1.2 m) or more above the floor below. A home is not a workplace, so it is

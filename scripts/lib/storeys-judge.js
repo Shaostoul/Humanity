@@ -17,7 +17,7 @@
 // at the stairwell's edge.
 //
 // WHY. Increment 7 (docs/design/ship-homes-increment-7-plan.md; the layout as built:
-// docs/design/homestead-upper-floor.md) landed in five lanes with unit tests over a small
+// tests/fixtures/homes/two_storey_homestead.ron) landed in five lanes with unit tests over a small
 // synthetic two-storey home (engine/footing.rs `test_aboard`), and nothing that walked the real
 // homestead in the running game. A stair that ends in air, slabs that never reach the walk, a HUD
 // that names the room downstairs, a landing door that opens onto an empty shaft: every one of
@@ -133,8 +133,8 @@ const LIMITS = {
   FURNITURE_SLACK_M: 0.1,
 };
 
-/// The route's choices, in the homestead's own metres (docs/design/homestead-upper-floor.md
-/// sections 2 to 5). Everything else is read from the data.
+/// The route's choices, in the homestead's own metres (the acre's upper floor of 2026-10-20,
+/// tests/fixtures/homes/two_storey_homestead.ron). Everything else is read from the data.
 const ROUTE = {
   /// The pieces walked: the house stair, the lift and the ladder into the hatch.
   stairs: "stairs-1",

@@ -3972,7 +3972,7 @@ fn draw_buildability(
             }
         }
     }
-    // GROW-LIGHT POWER METER (v0.664, homestead-solo-design.md gap #5; self-sufficiency.md calls it
+    // GROW-LIGHT POWER METER (v0.664, the one-person design's gap #5; self-sufficiency.md calls it
     // "the single most honest teaching artifact"). Only appears once at least one grow light is
     // placed: green = the lights fit inside the free solar headroom; amber = the home now eats its
     // battery reserves every day to keep them on; red = the lights ALONE outdraw everything the

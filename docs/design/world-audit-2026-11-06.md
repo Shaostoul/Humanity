@@ -131,8 +131,8 @@ radius and 2 km length for homes and gardens and a spine with thrust gravity (ha
 | Thing | Commons-local | Placed by | What is wrong |
 |---|---|---|---|
 | Four market-stall dividers | x 30..34 at z 8, 19, 33, 47 | ship_structure.ron:121-155 | None (the stalls should be in a market; see the Concourse) |
-| The curved eight-material showroom ring (8 walls, one per material 1..8, each a different door) | x 8..20, z 30.5..42.75 | :157-325 | A teaching exhibit kept on purpose (homestead.md:146-148, the forever-development rule) but standing loose in the hall with one side open; it was the old home's materials and doors showroom |
-| The walled "room block" (15 walls, unlabelled rooms) | x 4..20, z 9..29, no east wall | :327-720 | The superseded 12-room dwelling block of homestead.md section 3, moved in on 2026-07-28 (v0.1023.1: "all 23 old wall segments translate into the commons"); open on its east side, rooms with no purpose, walls built through the garden |
+| The curved eight-material showroom ring (8 walls, one per material 1..8, each a different door) | x 8..20, z 30.5..42.75 | :157-325 | A teaching exhibit kept on purpose (the homestead plan, now [home-grid.md](home-grid.md) 17.9 item 11; the forever-development rule) but standing loose in the hall with one side open; it was the old home's materials and doors showroom |
+| The walled "room block" (15 walls, unlabelled rooms) | x 4..20, z 9..29, no east wall | :327-720 | The superseded 12-room dwelling block of the homestead plan's section 3, moved in on 2026-07-28 (v0.1023.1: "all 23 old wall segments translate into the commons"); open on its east side, rooms with no purpose, walls built through the garden |
 | Garden: `mushhum_c1`, `mushfan_c1`, `mush_c1` | (11.5, 29) | data/machines/ship.ron:494-535 | Stand exactly on the block's south wall (0.00 m) |
 | Garden: `aqua_c1` (fish tank), `composter_c1` | (11.5, 24), (11.5, 26.5) | ship.ron:512-527 | Inside the walled block |
 | Garden: the 3 x 3 tower array `ctower_0..8` | origin (14, 24), 2.4 m apart | ship.ron:937-948 | Inside the block, straddling its x 16 partition (0.4 m from it), the south row 0.2 m from its south wall |
@@ -170,7 +170,7 @@ The home is a design file, data/homes/homestead.ron (2,440 lines), copied at
 data/homes/shipped/homestead.ron, placed by the loader at the player's plot (p1 by default,
 `default_plot` at ship_structure.ron:1567). Machines are data/machines/home.ron (family) and
 home_solo.ron (solo), home-local metres. It is the operator-directed redesign of 2026-09-19
-(player-home.md) plus the upper floor of 2026-10-20 (homestead-upper-floor.md): 55 x 89 x 6 m,
+(the player home plan) plus the upper floor of 2026-10-20 (the upper floor plan): 55 x 89 x 6 m,
 30 room zones, 55 lights, 7 structures, spawn at the front door (53.5, 40.5).
 
 Checked and fine: lights (0 of 55 outside the box), machines (a test), doors, the stair. What is
@@ -181,8 +181,8 @@ still wrong inside it:
 | `train-1`, a train platform, with `ramp-1` its boarding ramp | (48, 0, 10), (48, 0, 17.4), the vehicle bay | homestead.ron:2158-2164 | A platform inside a private home with no rail link (`pair: None`, every rail graph empty): a tech-demo piece from the materials showroom era |
 | `teleporter-1` / `teleporter-2`, a pair 60.6 m apart inside one home | (22.5, 0, 20), (31, 0, 80) | homestead.ron:2165-2192 | Tech-demo pieces; whether teleporters exist at all is open question 10 of ship-homes-and-logistics.md |
 | The hologram (the solar-system orrery) | home corner + (-0.5, 1, 2.5): outside the west wall | code: src/engine/world_load.rs:208, :1312-1314 | In space (finding 6); a start's content (`Hologram`, data/homes/starts.ron:139) with no place in the design |
-| Greenhouse cool panels | 2.7 m up under the 6 m glass roof | homestead.ron lights | Left open in homestead-upper-floor.md:455-456 |
-| Service runs | drawn as ceiling cylinders across living rooms | home.ron connections | The conduit node graph is empty (player-home.md:358-366) |
+| Greenhouse cool panels | 2.7 m up under the 6 m glass roof | homestead.ron lights | Left open in the upper floor plan |
+| Service runs | drawn as ceiling cylinders across living rooms | home.ron connections | The conduit node graph is empty (the player home plan) |
 | home.ron's `loops` prose | "8 solar panels", "26 towers", "2 aquaponic fish tanks" (home.ron:16-19) | home.ron | Disagrees with the machine set (10 panels, home.ron:5107); the fish tank count includes the Commons' |
 | Metering | the family home's meter carries the Commons' garden and every zone's lights | home.ron `ship_machines: Some("ship.ron")` | The ship's machines are on a household's meter (a later increment, never built) |
 | No respawner | the shipped homes have no respawner room; respawn stands you at the front door | homestead.ron `spawn` | game-setting-and-intro.md:751-755 wants a pod beside the bedroom |

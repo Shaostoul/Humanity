@@ -1,12 +1,12 @@
 // The ONE-PERSON self-sufficient homestead (v0.653). Re-derivation of `home.ron` (the
 // 3-person design) down to a single occupant, per the dedicated design pass in
-// docs/design/homestead-solo-design.md (2026-07-01). Every quantity below traces to that
-// doc's sizing math (Wh/day not nameplate watts, kcal/day per catalog stat, storage days =
+// the one-person design (2026-07-01; docs/design/home-grid.md section 17). Every quantity
+// below traces to that design's sizing math (Wh/day not nameplate watts, kcal/day per catalog stat, storage days =
 // capacity / demand). The point of this file is pedagogical: establish the honest baseline
 // for what ONE human needs to close energy/water/air/nutrients/~94% of food -- and by
 // implication, what is left over (manufacturing, metallurgy, medicine, equipment renewal)
-// that only a larger, trading civilization can supply. See homestead-solo-design.md section
-// 8, "What this homestead cannot close the loop on," for that half of the lesson.
+// that only a larger, trading civilization can supply. See docs/design/home-grid.md section
+// 17.7, "What one home cannot close", for that half of the lesson.
 //
 // Selected via Settings -> Data -> Home Design -> "Solo"; loaded by
 // `crate::machines::home_ron_path()` in place of the default `home.ron`. Same instance/
@@ -218,7 +218,7 @@
             stats: [(kind: "water", value: "-5 L/d (drinking)", status: "ok")],
             ports: [(utility: Water, dir: In, label: "taps", flow_lpm: 0.0035)],
         ),
-        // ── Homestead plumbing fixtures (v0.1027, homestead.md section 5.2;
+        // ── Homestead plumbing fixtures (v0.1027, home-grid.md section 17.7;
         // per-day flows sized for ONE person, expressed as L/min averages).
         // water_heater is the FIRST HotWater producer - Utility::HotWater
         // existed end-to-end with zero producers until this entry. ──
@@ -437,7 +437,7 @@
         ),
     },
 
-    // Placed instances, one-person BOM from homestead-solo-design.md sections 1-5:
+    // Placed instances, one-person BOM from the one-person design's sections 1-5:
     // Power: 4 solar / 2 battery / 1 wind / 1 generator (vs 8/8/1/0 for 3 people).
     // Water: 1 cistern / 1 pump / 1 purifier / 1 household tap.
     // Air: 1 recycler. Waste: 2 composters (maturation-lag insurance).
@@ -1121,7 +1121,7 @@
 
     // Dense garden fill, infinite-of-X grids (one line per block instead of many hand-typed
     // instances): 8 potato beds, 9 variety towers, 3 oilseed beds, 2 grain trays and 2
-    // mushroom racks. The counts were first sized from homestead-solo-design.md section 3's
+    // mushroom racks. The counts were first sized from the one-person design's section 3
     // per-crop kcal table. What each machine grows a day is no longer typed here: it is
     // computed from its crops (crates/humanity-systems/src/grow_machines.rs; the ignored test
     // print_grown_food_per_machine prints the table), and the Food loop's note below gives
@@ -1221,7 +1221,7 @@
         ),
     ],
 
-    // Connections mirror home.ron's topology exactly (homestead-solo-design.md: "copy the
+    // Connections mirror home.ron's topology exactly (the one-person design: "copy the
     // connections topology from home.ron -- it's already correct, just fewer instances"),
     // scaled to 2 batteries instead of 8 and no fuel-refinery link (dropped for solo scope).
     connections: [
@@ -1302,7 +1302,7 @@
         // end ship life support wiring
     ],
 
-    // The coupled loops for ONE person -- see homestead-solo-design.md for the full
+    // The coupled loops for ONE person -- see the one-person design (2026-07-01) for the full
     // sizing derivation behind the first figures here, and ship-life-support.md for
     // the air and the garden's water aboard (2026-09-26).
     loops: [

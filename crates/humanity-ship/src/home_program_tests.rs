@@ -1,4 +1,5 @@
-//! THE ROOM PROGRAM'S LAYOUT CHECKS (2026-11-13, docs/design/home-room-program.md).
+//! THE ROOM PROGRAM'S LAYOUT CHECKS (2026-11-13; the room program's decisions are in
+//! docs/design/home-grid.md section 17).
 //!
 //! The room program's draft homes (two homesteads and four row houses, approved and drafted on
 //! 2026-11-13) were drawn by a throwaway script that checked its own layout file; these are those
@@ -545,7 +546,7 @@ fn open_shell_problems(h: &HomeDesign) -> Vec<String> {
     out
 }
 
-/// A DRAFT, before it is data (the row house of docs/design/home-room-program.md section 9, and
+/// A DRAFT, before it is data (the row house of the 2026-11-13 room program, and
 /// since 2026-12-11 the minimum home of docs/design/minimum-home.md): run every check above on a
 /// home-design file anywhere on disk, so a draft is held to the same rules before the operator sees
 /// it. Not part of the suite (it reads a path from the environment):

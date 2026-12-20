@@ -39,7 +39,7 @@
 // are dropped, floats are re-printed (0.70 -> 0.7), and any field the running build does not
 // know is dropped too (a build older than `room_type` strips every room_type on save;
 // `just validate-data` then fails loudly, so run it after a save from an older build).
-// Durable notes belong here or in docs/design/homestead.md, not beside the records. The home
+// Durable notes belong here or in docs/design/home-grid.md, not beside the records. The home
 // file is saved by every play mode; the ship file only by the Dev mode.
 //
 // Zones: `room_type: Some("<data/rooms.ron key>")` on a room-grade zone gives the room the
@@ -65,15 +65,15 @@
 // in the service way and by the ladder beside it (ship homes increment 7). The body is 6 m:
 // every ground room but the greenhouse has a floor slab over it at 3.0 m, solid under the
 // upstairs rooms and glass everywhere else, so those rooms keep their daylight; the
-// greenhouse rises to the roof. Every coordinate and why: docs/design/homestead-upper-floor.md. The SCREENS
+// greenhouse rises to the roof. Every coordinate and why: the upper floor plan (docs/design/home-grid.md section 17). The SCREENS
 // DEN is the east end of the GREAT ROOM, zone "room-common" (the living room, x 42..55,
 // z 43..51): since 2026-11-13 the den and the great room are one room, with no wall between
-// them (docs/design/home-room-program.md, section 3). Its south end is glazed, so the garden
+// them (the room program, docs/design/home-grid.md section 17). Its south end is glazed, so the garden
 // is behind the screens. `scripts/verify-screens.js` parks there.
 //
 // Why these numbers: 55 and 89 are consecutive Fibonacci, so the shell is already a golden
 // rectangle, and 34/21/22/16 and 13/8/5/3 tile it with no offcuts. The full reasoning, the
-// walkthrough, and what each screen is doing where it is: docs/design/player-home.md.
+// walkthrough, and what each screen is doing where it is: docs/design/home-grid.md section 17.
 //
 // THE TRUNK, (2.5, 36.0) (minimum-home rung 1, 2026-12-12; its lines are
 // docs/design/minimum-home.md section 12): the riser where every line from the ship enters the
