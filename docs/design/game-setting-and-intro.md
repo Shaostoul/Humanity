@@ -59,6 +59,9 @@ and [leaving-the-ship.md](leaving-the-ship.md)):
   and a solo game (section 6).
 - **Nine rungs, each with its gate;** the first seven need no FTL decision (section 9).
 - **Thirteen questions for the operator** (section 10).
+- **His launch story (2026-12-20, open):** players trapped in a star system's Dyson swarm land on a
+  massive desert planet, set up a foothold whose barracks is where they wake, and explore for a
+  way out. How it meets this design, and the questions it raises for him: 10.5.
 
 ## 0.1 The operator's words (quoted exactly)
 
@@ -1214,3 +1217,72 @@ Verbatim: "I guess it's kind of like what responsibilities do we want. If we jus
 - "The appeal of the homestead ships docking with the mothership is the rotational gravity."
 
 **Coordinator's notes (proposals):** gate-building as an open-ended fleet project (bills of materials, power, crews), colonisation sending a gate plus a colony module, and crew NPCs leaving for colonies for good (with new volunteers arriving on transports) so the crowd turns over naturally; the gate opens only while the ship is not thrusting, which matches the decided "the cruise is a jump with no thrust" (mothership-master-plan.md 3.14). Homestead ships docking for gravity: a craft cannot dock at the spinning rim (Drum 1's rim moves at about 50 m/s), so it docks at the hub where nothing is moving and rides a rail down a spoke to a berth at the rim, where it sits under 1 g with its floors facing outward.
+
+## 10.5 His launch story: trapped in a Dyson swarm, a foothold on a desert planet (2026-12-20, open)
+
+Quoted exactly, as the orchestrator relayed them:
+
+> "In the game upon launch players get trapped in a solar system system dyson sphere swarm and have to land on a massive desert planet to setup a foothold and explore to find a way out of the system."
+
+And on waking there:
+
+> "It'd be a place people could respawn but, not the homestead ship. It'd probably be a barracks or something packed tight as to fit all the "humans" inhabiting the base."
+
+Recorded before anyone builds on it. Nothing beyond his words is decided, and this section adds no
+story of its own: only how his words meet what this design already holds, and what that leaves
+for him to answer.
+
+**How it meets this design:**
+
+- **The fleet between the stars** (sections 0 and 1). The setting has the fleet cruising between
+  the stars, and a star system as a place it passes or stops at: the mothership plan's train
+  crosses a system edge-on to its star, and can hold a one-day orbit with its open end facing a
+  planet ([mothership-master-plan.md](mothership-master-plan.md) 1.19 and 3.22.9). A launch spent
+  inside one system makes that system the story's present, which question 2 ("Where is the fleet
+  now?", still open) recommends the other way: between the stars.
+- **Arriving at the mothership** (section 5). The intro leaves Earth
+  ([intro-departure.md](intro-departure.md)), comes out of a jump at the mothership's gateway
+  (beat 1), and goes on to the Arrivals desk and the walk home. His story puts the players' first
+  ground on a desert planet. The two can follow one another (arrive, then the trap) or the
+  arrival can be at the planet; question 3 below.
+- **General Services' barracks** (5.5). His base's barracks, "packed tight", is the same kind of
+  place as the ship's public respawner with its bunks (the "quarters" room type). What is new is
+  where: on the planet, and "not the homestead ship".
+- **Choosing where you wake** (5.6). The allowed places already include "a mission base's pod
+  while you are on that mission" and, later, a planet field's shelter
+  ([leaving-the-ship.md](leaving-the-ship.md), question 8). The foothold's barracks is one more
+  respawner place in data. What his words may change is the choice: whether, on the planet, the
+  barracks is the only place or only the default (question 8 below).
+- **The link and the jump** (section 3). A star system is light-hours across, so all of it lies
+  inside a mothership's 1 light-year link, and a death on the planet is never final by section 4's
+  rules. The jump reaches 1 light-year to start (3.3), far more than it takes to leave a system,
+  and the motherships' cruise is itself a jump (10.1, 2026-11-07). So being trapped needs
+  something that stops the jump there, or a reason it cannot be used (question 4 below).
+- **The homes** stay on the ship (the player's home on the steel ship,
+  [mothership-master-plan.md](mothership-master-plan.md) 1.10 and 1.14), and his "not the homestead
+  ship" keeps them there while play begins on the planet.
+
+**Questions for him** (the story is his, so none carries a recommendation yet):
+
+1. **"Upon launch":** the game's release, as an opening event every player on a server lives
+   through once, or every new character's start, solo included?
+2. **Who is trapped:** the whole fleet, the steel ship with its homes, or a party sent ahead?
+3. **Does the intro still arrive at the mothership first** (the Arrivals desk, a home of your own)
+   with the trap coming after, or does a new player arrive straight at the planet?
+4. **What traps them:** does the swarm stop the jump, or the link, or bar the way out some other
+   way? And is the way out a place to find, a thing to build (a gate, as 10.4's ideas have it), or
+   a passage through the swarm?
+5. **What the swarm is:** what it is made of, who built it, and whether it still works: inert,
+   guarding, or something the crew can use. Is any of it dangerous (3.5: weapons are for things
+   that are not people)?
+6. **Where the planet sits:** a swarm that catches most of its star's light leaves the space
+   outside it dark and cold, so a hot desert planet would orbit inside it, nearer the star. Is the
+   desert hot or cold?
+7. **How massive:** larger than Earth with stronger gravity (heavier bodies, a harder climb back to
+   orbit, and the realistic and simplified modes for both), or large but near Earth's gravity?
+8. **Between the planet and the ship:** while players are on the planet, can they go back up to
+   the ship and their homes? When they die there, do they wake only in the base's barracks, or may
+   they choose the ship?
+9. **The foothold's future:** the start of a colony in that system (with the mothership plan's
+   colony module, 1.9), or a camp to leave once the way out is found?
+10. **Who it is for:** the same story solo and on a private server, or the MMO server's alone?

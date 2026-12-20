@@ -728,9 +728,9 @@ ship of 1.14 with one disc (1.18). Proposal, apart from the one disc and the ope
   the vaults, which run along the axis, at a grazing angle. The ribs, 0.9 m deep every 2 m, hide
   everything below about 31 degrees up, and the glass itself passes only 24% at 20 degrees and 2%
   at 10 (the band roof research's [follow-up of 2026-12-20](../reference/research/2026-12-18-band-roof-forms/README.md#follow-up-the-ribs-larger-panes-and-the-view-toward-the-ends-2026-12-20)).
-  So through the roof the open end shows stars from about 31 degrees up (about 15 with the slim
-  ribs 3.21.3 now proposes), and a planet dead on the axis, the star or anything near them,
-  never.
+  So through the roof the open end shows stars from about 31 degrees up (from about 11 with the
+  slim bars 3.21.3 decided the same day, though four bare panes pass little below 20; 1.21 opens it
+  further), and a planet dead on the axis, the star or anything near them, never.
 - **So the bow ring's front wall is the window** (Proposal). The ring's edge wall facing the open
   end is glazed like the roof, and a promenade runs along it. Looked through straight on, its four
   panes pass 75% (more with coatings), and dead ahead stands whatever the open end faces: from a
@@ -834,6 +834,73 @@ to 16, answering his words of the same day:
   follows until he answers; among them one town centre a ring (9), how short the far side's trip
   must be (12) and no roads topside (13). What the plan asks of the ship generator went to that
   lane through the orchestrator (home-grid.md section 14).
+
+### 1.21 Proposed 2026-12-20: a clearer view toward the open end, cost no object (open)
+
+His words, told that the roof hides the low part of the open end (1.19):
+
+> "Is there any way we could increase visibility in a scientifically accurate way? Let's assume we have unlimited resources for this ship so cost isn't really a problem unless it's like exotic matter that doesn't make sense."
+
+Each technique put to him was worked through with real optics, for the steel ship's band roof as
+decided in question 39; the figures are derived in the band roof research's
+[follow-up of 2026-12-20](../reference/research/2026-12-18-band-roof-forms/README.md#follow-up-opening-the-view-toward-the-open-end-cost-no-object-2026-12-20)
+(`open-view.js`). Elevations are degrees up from the floor, looking toward the open end; a
+percentage is the share of the view that comes through.
+
+- **First, a correction.** The slim bars hide 19% only straight up or along their own way. A line
+  crossing them loses more as it slants, 26% at 45 degrees, 37% at 30 and 54% at 20, and nothing
+  passes below 11 degrees (3.21.3 said 19% at any angle). Through the decided roof the open end
+  shows 2% at 15 degrees, 9% at 20, 28% at 30 and 48% at 45.
+- *Recommended, all four together:*
+  1. **Wide-angle coatings on every glass surface, and the panes bonded.** A graded coating whose
+     index rises smoothly from 1.05 at the air to the glass's 1.46 cuts a surface's reflection at
+     20 degrees from 16% to 2%. Bonding the scratch pane and both pressure panes into one
+     laminated block, as aircraft windscreens are built, leaves four surfaces instead of eight,
+     with the debris pane still apart. Through today's roof the open end then shows 19% at
+     15 degrees, 39% at 20, 59% at 30 and 72% at 45. Cost: about 18 g of coating and 3.3 kg of
+     interlayer a m2 of roof, against the panes' 400 to 800 kg.
+  2. **Turn the vaults to run round the ring,** each arch spanning along the axis between valleys
+     over every third street (222 m). The bars then run toward the open end instead of across
+     it, and each vault turns a flank to the open end, so with the coatings the open end shows
+     55% at 5 degrees, 68% at 10, 73% at 15, 74% at 20 and 79% at 30. The bars stay 37 cm, the
+     columns about as many (8,200 a ring against 8,000), each holding the same load, and the
+     gutters as long, so nothing is added. The price: the view round the ring between about 14
+     and 30 degrees, toward the far side's homes, falls from 66% to 29% at 20 degrees (coated);
+     and the columns stand in every third street, 2 m wide every 21 m in a 6 m street
+     (home-grid.md 12.2), instead of on the cross paths. Vaults one row pair long (74 m) do a
+     little better and take a third of the bars' steel, with three times the columns and
+     gutters, each carrying a third of the load.
+  3. **The bow ring's front wall, glazed, with its promenade** (1.19): 89% straight ahead, coated,
+     and from a ring the only view of the planet, the star or anything else dead on the axis:
+     the whole planet from within about 10 m of the wall, its upper half from farther back, a
+     slit from the ring's middle (the wall spans 33 degrees up from 100 m back and 2.8 from
+     1,335 m). About 0.38 to 0.76 Mt of glass, 0.05 to 0.1% of the ship.
+  4. **An observatory on the mast's tip,** ahead of its turning mirror: a glass dome (25 m in
+     radius, a judgement) showing the whole sky ahead, every line through its glass straight on
+     (81% coated). The mast is still, so the dome is weightless; it is reached by the spine's
+     rail, and storm-shuttered as the ISS's Cupola is. At most about 5 kt and 9 GWh. Not on the
+     spine's end, where the mast and the mirror's annulus would stand in front of it.
+- **What fails, and why:**
+  - **A sawtooth roof facing the bow** works near the angle it is cut for (81% at 15 degrees for
+    faces at 75 and 15) and loses on either side (52% at 30). It costs 22 to 37% more glass and
+    bars, and dims the view straight up and toward the stern. Turned vaults give the same flank
+    toward the open end without the back faces.
+  - **A tension roof** is not a new option: question 39's slim bars already hold the air in pure
+    tension, with no depth beyond their 37 cm. Their crossing the view is what turning the
+    vaults fixes.
+  - **A mirror round the spine** squashes what it shows sideways (Earth from a one-day orbit 1.3
+    to 3.8 degrees wide and 17 tall), shows it only to people within about 300 m of it along the
+    axis, and hangs 1.8 km2 of mirror over the bow end; made of flat facets, its windows change
+    every 12 s, since the floor turns under the still spine. **Small flat periscope mirrors above
+    the roof,** turning with the ring, do work: a steady window 15 degrees across onto what lies
+    dead ahead, straight overhead, 77% coated. Whether to hang them over the streets is a matter
+    of taste.
+- **Nothing here is exotic:** wide-angle coatings, laminated glass, steel vaults, glazed walls, a
+  dome and mirrors are all made today.
+- **What follows** if he agrees: the coatings and the laminate are the glass's data (with
+  ship-gen); turning the vaults is the generator's roof rule and moves columns into the homestead
+  lane's streets; the front wall and the observatory wait for the discs' and the mast's pass.
+  Question 40.
 
 ## 2. Where the pieces disagree, and how this plan settles them
 
@@ -2566,8 +2633,10 @@ have larger windows?" The arithmetic is the band roof research's
   everything below 31 degrees, which is why the roof reads as a white sheet from the floor.
 - **With the air in, every rib is in pure tension** (a round vault under pressure pulls evenly; the
   panes' own 1 to 2 kPa is a sixtieth of the air's push), so it needs no depth: a round bar of the
-  same steel, 37 cm across, hides 19% at any angle and lets the sky show toward the ends from about
-  15 degrees, near where the glass itself stops passing light (24% at 20 degrees). A maraging steel
+  same steel, 37 cm across, hides 19% straight up and, for a line crossing the bars, 26% at 45
+  degrees and 37% at 30, and lets the sky show toward the ends from about 11 degrees, near where
+  the glass itself stops passing light (24% at 20 degrees). (Corrected 2026-12-20: this line said
+  19% at any angle and 15 degrees; that holds only along the bars' own way, 1.21.) A maraging steel
   bar, 23 cm, hides 11%; bars every 4 m, 53 cm, hide 13%.
 - **Without its air** (before a ring is filled, or after a breach) the roof must stand as arches
   under its own weight, and a 37 cm bar buckles at about that load. So a deep arch every 21 m, over
@@ -2597,9 +2666,11 @@ have larger windows?" The arithmetic is the band roof research's
   - **The deep arches every 21 m** carry more without the air: the panes weigh 3.9 to 7.8 kPa
     under 1 g, still a thirteenth or less of the air's push, so with the air in every bar stays in
     tension.
-  - **What the sky looks like:** the bars hide 19% at any angle and nothing else does, against 30%
-    straight up and most of the sky at a slant today; toward the ends the stars show from about
-    15 degrees up, where the glass itself fades.
+  - **What the sky looks like:** the bars hide 19% straight up and along their own way, and nothing
+    else does, against 30% straight up and most of the sky at a slant before; a line crossing them
+    loses 26% at 45 degrees and 37% at 30, and toward the ends the stars show from about 11 degrees
+    up, where the glass itself fades. (Corrected the same day: this line said 19% at any angle
+    and 15 degrees, 1.21.)
   - **What it costs, the steel ship with one disc and the steel spine (1.19):** 0.79 to 0.84 Gt
     instead of 0.72, about 1,185 to 1,294 TWh instead of 1,051, 34.7 to 37.9 GWh a home instead of
     31 (derived: `rib-view.js`'s +7.4 to 14.8% mass and +10.2 to 20.3% energy a home, with the
@@ -4099,6 +4170,15 @@ settled, one marked OPEN keeps its recommendation until he answers.
     and the panes kept at 0.5 m. Panes 1 m wide halve the mullions (10% of the sky to 5%) for 2.5 to
     4.9% more mass and 3.4 to 6.8% more energy a home; 2 m panes drop them for 7 to 15% and 10 to
     20%.
+40. **A clearer view toward the open end** (new, 2026-12-20, after his "Is there any way we could
+    increase visibility in a scientifically accurate way?"). OPEN (1.21). *Recommendation:*
+    wide-angle coatings on every glass surface and the panes bonded into one block, the debris
+    pane apart; the vaults turned to run round the ring, with valleys over every third street; the
+    bow ring's glazed front wall with its promenade; and an observatory on the mast's tip. Through
+    the roof the open end then shows 55% of the view at 5 degrees and 68 to 81% from 10 degrees
+    up, against nothing below 11 today. The price is the view round the ring between 14 and
+    30 degrees and columns in every third street. The sawtooth, a new tension roof and a mirror
+    round the spine are worse (1.21).
 
 ## 8. Sources
 

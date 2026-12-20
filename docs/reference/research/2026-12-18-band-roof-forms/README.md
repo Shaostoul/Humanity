@@ -185,9 +185,13 @@ The design is the master plan's 3.21.3 note of 2026-12-20 and 1.19.
   toward an end, a line crosses a vault that runs along the axis at no more than its elevation.
   - The I section drawn (0.4 m wide, 0.9 m deep): 20% hidden straight through, 65% at 45 degrees,
     and nothing toward the ends below 31 degrees.
-  - A round S690QL bar carrying the same 39 MN at 355 MPa, 37 cm: 19% at any angle; the ends show
-    from 15 degrees. A maraging T-250 bar at 952 MPa, 23 cm: 11%, from 9 degrees. S690QL bars every
-    4 m, 53 cm: 13%, from 10 degrees.
+  - A round S690QL bar carrying the same 39 MN at 355 MPa, 37 cm: 19% straight through, and for a
+    line crossing the bars 26% at 45 degrees and 37% at 30; the ends show from 11 degrees. A
+    maraging T-250 bar at 952 MPa, 23 cm: 11% straight through, from 7 degrees. S690QL bars every
+    4 m, 53 cm: 13%, from 8 degrees. (Corrected 2026-12-20: these lines said 19% at any angle and
+    the ends from 15, 9 and 10 degrees, because `rib-view.js` sized a round bar as a square. A
+    round bar hides only its own share along the bars' way; across them it hides
+    d / (pitch sin a), and none passes below asin(d / pitch). See the next follow-up.)
   - The glass itself, four uncoated panes (Fresnel, n 1.46, as `view.js`): 75% straight on, 69% at
     45 degrees up, 50% at 30, 24% at 20, 11% at 15, 2% at 10. So below about 15 to 20 degrees the
     glass, not the ribs, ends the view.
@@ -209,6 +213,101 @@ The design is the master plan's 3.21.3 note of 2026-12-20 and 1.19.
   proceed with the 2m ones." 2 m panes between slim bars every 2 m, no mullions. The panes then weigh 400 to 800 kg/m2 of roof,
   3.9 to 7.8 kPa under 1 g, which the deep arches carry when the air is out. With the one-day
   orbit's steel spine the steel ship comes to 0.79 to 0.84 Gt and 34.7 to 37.9 GWh a home (D).
+
+## Follow-up: opening the view toward the open end, cost no object (2026-12-20)
+
+The operator, told that the roof hides the low part of the open end (master plan 1.19): "Is there
+any way we could increase visibility in a scientifically accurate way? Let's assume we have
+unlimited resources for this ship so cost isn't really a problem unless it's like exotic matter
+that doesn't make sense." The script is `open-view.js`: lines of sight traced through each roof in
+the plane of the axis, looking toward the bow, for the steel ship's band roof as decided in
+question 39 (2 m panes between round S690QL bars 37 cm across every 2 m, four panes: a debris pane,
+two pressure panes and a scratch pane, as the ISS's windows have). The design is the master plan's
+1.21.
+
+**What limits the view now** (D). Across the bars a line at an angle a to the glass loses
+d / (pitch sin a): 19% straight up, 26% at 45 degrees, 37% at 30, 54% at 20, all of it below
+11. The glass at a grazing angle loses the rest: four uncoated panes pass 24% at 20 degrees and 2%
+at 10. Averaged across a vault's width, the decided roof passes 0% toward the ends at 10 degrees,
+2% at 15, 9% at 20, 28% at 30, 48% at 45 and 57% at 60.
+
+**Toward the open end, the share of the view that passes** (D, by elevation; "coated" is a 2 um
+graded coating on every surface, "laminated" the scratch pane and both pressure panes bonded into
+one block, the debris pane apart):
+
+| Roof | 5 deg | 10 | 15 | 20 | 30 | 45 | 60 |
+|---|---|---|---|---|---|---|---|
+| Today's vaults, four uncoated panes | 0% | 0% | 2% | 9% | 28% | 48% | 57% |
+| Today's vaults, coated and laminated | 0% | 0% | 19% | 39% | 59% | 72% | 78% |
+| Vaults turned, 222 m spans, uncoated | 3% | 24% | 36% | 42% | 48% | 53% | 58% |
+| Vaults turned, 222 m spans, coated and laminated | 55% | 68% | 73% | 74% | 79% | 80% | 81% |
+| Vaults turned, 74 m spans (22 cm bars), coated and laminated | 55% | 72% | 76% | 80% | 83% | 86% | 87% |
+| Sawtooth, faces at 75 and 15 degrees, coated and laminated | 0% | 43% | 81% | 61% | 52% | 67% | 73% |
+| Sawtooth, faces at 60 and 30 degrees, coated and laminated | 2% | 14% | 25% | 44% | 81% | 62% | 70% |
+
+- **Wide-angle coatings** (D, on sourced materials). A graded coating whose index rises from 1.05
+  at the air side to the glass's 1.46 along Southwell's quintic profile (1.05 is the lowest index
+  made in a real film, Xi and others' oblique-deposited silica nanorods), solved layer by layer.
+  One surface at 20 degrees up reflects 16.3% bare and 1.7% coated 2 um thick; at 10 degrees 38%
+  and 9.5%; at 5 degrees 61% and 29%. A 0.5 um coating does nearly as well above 20 degrees. The
+  four panes then pass 87% at 20 degrees (24% bare), 74% at 15 (11%) and 45% at 10 (2%).
+  Laminating to four surfaces: 93%, 86% and 67%. Cost: about 18 g a m2 of roof for the coatings
+  (J: porous silica about half solid) and 3.3 kg for the laminate's two PVB interlayers (1.52 mm),
+  against the panes' 400 to 800 kg. Nanorod films are delicate (J): the faces inside the sealed
+  gaps are protected, while the debris pane's outer face meets dust and the room's face meets
+  hands, where a thinner, tougher coating serves. Coated, the glass stops mattering above about
+  15 degrees, and what is left is the bars.
+- **A tension roof** is what question 39 decided: with the air in every bar is in pure tension, so
+  its depth is its own diameter, 37 cm in S690QL (23 cm in maraging steel). Its bars still cross a
+  view toward the ends, which is what hides the low part once the glass is coated.
+- **The vaults turned** (the 2026-12-18 follow-up's "vaults running round the ring"): each arch
+  spans along the axis between valleys over every third street (222 m) or every street (74 m), and
+  runs round the ring. The bars then run the view's way and hide only their 19% (11% for 74 m
+  spans' 22 cm bars), and each vault's flank facing the open end meets a low line up to 35 degrees
+  nearer straight on. At 222 m the bars stay 37 cm, the columns number about 8,200 a ring against
+  8,000 today, each holding the same 48,000 t-force or so, and the gutters run 172 km against
+  168 (D). At 74 m the bars take a third of the steel (143 kg a m2 of roof against 434) and there
+  are three times the gutters and columns, each with a third of the load. What it costs is the
+  view round the ring between about 14 and 30 degrees, where a line toward the far side now
+  crosses the bars and meets the smooth roof at a graze (passing, uncoated and coated: at 20
+  degrees 17% and 66% today, 1% and 29% turned; at 30 degrees 26% and 76%, 10% and 54%; from 45
+  degrees alike), and the columns stand in the 6 m streets instead of on the cross paths. The deep
+  arches every 21 m are left out of both: across the view today they hide more at low angles,
+  turned they run the view's way.
+- **A sawtooth** (a north-light roof facing the bow) works near the angle it is cut for and loses
+  elsewhere: faces at 75 and 15 degrees pass 81% at 15 degrees but 52% at 30. It costs 22 to 37%
+  more glass and bars, and dims the view straight up (56% against 61%, uncoated) and toward the
+  stern. Turning the vaults gives the same flank toward the open end without the back faces.
+- **The front wall** (as proposed in 1.19): upright bars bowed out 10 m over its 66 m (J), 21 cm,
+  hide 10%; it passes 67% straight ahead uncoated and 89% coated. It spans 81 degrees up from 10 m
+  back, 33 from 100 m, 7.5 from 500 m and 2.8 from the ring's middle. Its glass is 0.95 km2, 0.38
+  to 0.76 Mt and 0.76 to 1.5 TWh (D, before the steel wall it replaces).
+- **A mirror round the spine** (O'Neill's mirrors turned round): a cone at 45 degrees at the bow end
+  sends a line looking straight up along the axis. Its curve round the axis squashes the image to
+  8% of its width 300 m from the axis and 22% at 700 m (a convex mirror of radius r seen from D:
+  about r / 2D), so Earth from a one-day orbit would show 1.3 to 3.8 degrees wide and 17.4 tall,
+  and only to people within about 240 to 300 m of it along the axis. As flat facets it shows true
+  windows 13 degrees wide that change every 12 s, since the floor turns under the still spine. A
+  cone from 700 to 300 m is 1.8 km2 of mirror hanging over the bow end.
+- **Periscope mirrors above the roof**, turning with the ring: a flat mirror at 45 degrees 10 m over
+  the crowns sends a line looking straight up along the axis over the crowns and the end wall. A
+  20 m mirror shows a true, steady window 15 degrees across straight overhead, passing 58% uncoated
+  and 77% coated (J: a mirror of 95%).
+- **An observatory** (J: a dome 25 m in radius): 2.4 to 4.7 kt and 5 to 9 GWh (D); every line from
+  its middle meets the glass straight on, 61% uncoated, 81% coated. Not on the spine's end, where
+  the mast and its turning mirror (an annulus 150 to 300 m round the axis, 80 m out, `open-end.js`
+  in the fleet-train research) stand in front of it, but on the mast's tip ahead of the mirror. It
+  is still, so weightless, and about 75 uSv an hour with the whole sky open (the 2026-12-18
+  follow-up), so it has storm shutters as the Cupola does.
+
+Follow-up sources: Southwell, "Gradient-index antireflection coatings", *Optics Letters* 8, 584
+(1983), [doi:10.1364/OL.8.000584](https://doi.org/10.1364/OL.8.000584), and
+[US patent 4,583,822](https://patents.google.com/patent/US4583822) (the quintic profile); Xi and
+others, "Optical thin-film materials with low refractive index for broadband elimination of
+Fresnel reflection", *Nature Photonics* 1, 176 (2007),
+[doi:10.1038/nphoton.2007.26](https://doi.org/10.1038/nphoton.2007.26) (silica at n 1.05).
+
+Status: put to the operator 2026-12-20 through the orchestrator (master plan question 40).
 
 ## Sources
 

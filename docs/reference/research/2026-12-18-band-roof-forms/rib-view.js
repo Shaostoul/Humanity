@@ -27,16 +27,23 @@ function member(name, width, height, pitch) {
 }
 
 const bar = (s, load) => Math.sqrt(4 * (load / s) / PI);     // a round bar in pure tension
+// A round bar shows the same width from every side, so a line crossing a row of them at an angle a
+// to the glass loses d / (pitch sin a), and none passes below asin(d / pitch). (Corrected
+// 2026-12-20: this script first sized round bars as squares, which put the ends' first light at 15
+// degrees for the 37 cm bar and called its 19% the same at any angle; open-view.js.)
+function roundBar(name, d, pitch) {
+  return { name, width: d, height: d, pitch, round: true, clearAt: deg(Math.asin(d / pitch)), straight: d / pitch, at45: d / (pitch * Math.sin(PI / 4)) };
+}
 const maragingS = 952e6;     // D: maraging T-250 steel's permanent-load working stress (fleet-train material-rings.js)
 const rows = [
   member('the I section as drawn, every 2 m', iWidth, iDepth, 2),
-  member('a round S690QL bar, every 2 m', bar(steelS, ribLoad), bar(steelS, ribLoad), 2),
-  member('a round maraging steel bar, every 2 m', bar(maragingS, ribLoad), bar(maragingS, ribLoad), 2),
-  member('a round S690QL bar, every 4 m', bar(steelS, 2 * ribLoad), bar(steelS, 2 * ribLoad), 4),
+  roundBar('a round S690QL bar, every 2 m', bar(steelS, ribLoad), 2),
+  roundBar('a round maraging steel bar, every 2 m', bar(maragingS, ribLoad), 2),
+  roundBar('a round S690QL bar, every 4 m', bar(steelS, 2 * ribLoad), 4),
 ];
 console.log('=== 1. What the ribs hide ===');
 for (const r of rows) {
-  console.log(`${r.name}: ${(r.width * 100).toFixed(0)} cm across; hides ${(100 * r.straight).toFixed(0)}% looking straight through, ${r.width === r.height ? (100 * r.straight).toFixed(0) : (100 * r.at45).toFixed(0)}% at 45 degrees; toward the ends nothing shows below ${r.clearAt.toFixed(0)} degrees`);
+  console.log(`${r.name}: ${(r.width * 100).toFixed(0)} cm across; hides ${(100 * r.straight).toFixed(0)}% looking straight through, ${(100 * r.at45).toFixed(0)}% at 45 degrees; toward the ends nothing shows below ${r.clearAt.toFixed(0)} degrees`);
 }
 
 // The glass itself at a grazing angle (the band roof research's view.js): Fresnel, unpolarised,
