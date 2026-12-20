@@ -499,7 +499,7 @@ SENSITIVE to DECIDED only with his answer quoted in section 6. When an activity'
 procedure, a scaffold is registered), change its entry in the same commit and regenerate the
 tables in section 3.
 
-Nothing renders the catalog yet, so its names are plain English in the data. When the Play hub, the
+Nothing renders the catalog yet, so its names are plain English in the data. When the Avatar page, the
 skills page, quests or tutorials start showing them, add the words with `node scripts/i18n-add.js`
 and point each entry at its key.
 

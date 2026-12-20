@@ -59,7 +59,7 @@ Build on these; never a second system.
 | What other players see | `PlayerLook` (`crates/humanity-core/src/player_look.rs`): body, shape, colours, and `LookWear` (hair, brows, lashes, the outfit's cosmetics by slot), sent in `game_join`, kept by the relay, every id cleaned | Live |
 | Body heat | `crates/humanity-systems/src/body_heat.rs`: clo from worn items, activity in met from moving or sprinting | Live |
 | Item data | `data/items.csv` (mass, volume, no dimensions); the weapons note has outer dimensions for many rows (`docs/reference/research/2026-12-08-items/weapons.md`, "Volume: stowed sizes") | Live |
-| Real-life nested places | `data/places/seed.json` (person, shirt, pocket, wallet; a Mt. Rainier kit) drawn on the Inventory page | Labels only, the real-life side |
+| Real-life nested places | `data/places/seed.json` (person, shirt, pocket, wallet; a Mt. Rainier kit) drawn on the Avatar page | Labels only, the real-life side |
 | Gameplay levels | `data/gameplay/levels.json` (Off, Forgiving, Realistic per system; a server's levels rule its world) | Live |
 | Gamepad input | none in the engine yet (`docs/design/in-world-screens.md` notes it) | Not built |
 
@@ -587,7 +587,7 @@ receive only the visible list (section 11). Whether a server may force weapons t
 
 | From | How |
 |---|---|
-| The game | A key (rebindable in Settings > Controls, `crates/humanity-core/src/input/bindings.rs`, and listed in `data/keymaps.ron`); the Inventory page's Equipment section ("Open the loadout designer"); a home's wardrobe or armory (walk up and use, as the wardrobe opens the showroom today); the respawn screen (choose the kit you come back with, `respawn-and-revival.md`) |
+| The game | A key (rebindable in Settings > Controls, `crates/humanity-core/src/input/bindings.rs`, and listed in `data/keymaps.ron`); the Avatar page's Equipment section ("Open the loadout designer"); a home's wardrobe or armory (walk up and use, as the wardrobe opens the showroom today); the respawn screen (choose the kit you come back with, `respawn-and-revival.md`) |
 | The app | A **Loadouts** page in the Play row with its Play hub card. It designs from every item the game knows without entering the world; applying a loadout happens in the world. On a phone it works fully as a designer (no 3D needed) and says that applying needs the world |
 | Real life (later) | The same screen over your real possessions and your real body (Life, beside the possessions list that `two-realities.md` plans): a hiking kit's real weight as a share of your real body mass. Same components, different data, separate place |
 
@@ -813,9 +813,9 @@ Each rung is a real piece of the final design, shippable and tested on its own.
 | Rung | What it delivers | Proof | Save change |
 |---|---|---|---|
 | **0** (done) | The body's regions and layers as data; `equipment_slot.toml` true to the real file; this plan | A checker made to fail on 16 planted faults first, then 0 errors on the real files | none |
-| 1 | `BodyPlan` loader; `ItemStack` gains `id` and `place`; `Outfit` and `equipment_slots.json` retire; equipment.csv `slot` becomes `regions` and `layer` (script plus review); the equip bridge places by regions, layer and counts; worn stacks keep wear and quality; worn mass counts toward the carry limit; the Inventory page's Equipment section shows zones and regions | Equip a jacket over a shirt, restart, both still worn in order; a potato refuses the head; an axe keeps its wear through equip and unequip; a worn 3 kg soft armor vest shows in the carried mass | yes (5.8) |
+| 1 | `BodyPlan` loader; `ItemStack` gains `id` and `place`; `Outfit` and `equipment_slots.json` retire; equipment.csv `slot` becomes `regions` and `layer` (script plus review); the equip bridge places by regions, layer and counts; worn stacks keep wear and quality; worn mass counts toward the carry limit; the Avatar page's Equipment section shows zones and regions | Equip a jacket over a shirt, restart, both still worn in order; a potato refuses the head; an axe keeps its wear through equip and unequip; a worn 3 kg soft armor vest shows in the carried mass | yes (5.8) |
 | 2 | The Loadouts page, first cut: the body map, zones and regions, drag and Put on, compatibility with reasons, mass, warmth and whole-body protection totals, Simple and Exact, saved files and presets, Apply with the missing list | Snapshots at desktop and phone widths; an interaction test drags a helmet onto the head; a file edited in Notepad reloads | no (files) |
-| 3 | Item sizes; compartments; the fit test; the starting pack as an item; nested places; the Inventory page's tree from the body down | A knife refuses an 18 cm pocket; a pouch in a pouch on a vest moves as one; an old save's pack contents land in the worn pack | yes |
+| 3 | Item sizes; compartments; the fit test; the starting pack as an item; nested places; the Avatar page's tree from the body down | A knife refuses an 18 cm pocket; a pouch in a pouch on a vest moves as one; an old save's pack contents land in the worn pack | yes |
 | 4 | Mounts wired: attachments.csv read, `HardpointSlot` as parsed points, the fitted rule, positions along belts and webbing, armor of mounted pieces | Plates in a carrier raise its armor; removing an aventail lowers the bascinet to 0.37 | yes |
 | 5 | Power and feed: cell and connector kinds, capacities, draws, cables, run times, rounds as ordered stacks, loaders, vessel contents; the shoulder lamp and night vision end to end | The lamp lights only when powered and dies on time; a magazine loaded 25 ball over 5 tracer fires in that order | yes |
 | 6 | Reach times, the quick bar from what is reachable, concealment and the visible list on the network | A pistol under a coat draws slower than on the belt; a visitor sees the coat, not the holster | network shape |

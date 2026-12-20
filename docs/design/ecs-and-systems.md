@@ -131,7 +131,7 @@ person is in the shared world.
 3. `world_hold::tick` calls `SystemRunner::tick(world, world_dt, data)` inside the
    `cpu.systems` timer. **`world_dt` is the frame's `dt` once the person has entered a world this
    session and is not on the character picker; before that it is 0** (BUG-253): the systems still
-   answer a page's request (a transfer on the Inventory page), but nothing grows, ages or is eaten.
+   answer a page's request (a transfer on the Avatar page), but nothing grows, ages or is eaten.
 4. Step stage 13, `frame_settles`, applies the game rules that follow the tick and bridges the ECS
    into the pages' state.
 

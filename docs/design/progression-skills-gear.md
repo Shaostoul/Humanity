@@ -176,7 +176,7 @@ exo_frame_0,back,0.10,0,0.05,0,0,0,,,carry_capacity:25:add,2
 ONE ECS component owns worn state: extend the existing, persisted Outfit
 component into `Equipped { slots: HashMap<slot_id, item_id> }` covering
 BOTH cosmetic tint and mechanical stats (a cosmetic-only item is simply a
-row with no equipment.csv entry). The Inventory page Equip button and the
+row with no equipment.csv entry). The Avatar page Equip button and the
 Showroom wardrobe write to the SAME component. Rules: slot must match
 equipment_slots.json + the item's declared slot; equipping moves the item
 out of inventory (unequip returns it); persisted in WorldSave where Outfit
@@ -200,7 +200,7 @@ Do NOT build an enchanting system before base gear works.
 ## Part 4: Quests (repair, then grow)
 
 1. Persist QuestTracker in WorldSave (save_load.rs currently resets it).
-2. Accept/browse UI on the Quests page (quests with prerequisite None are
+2. Accept/browse UI in the Avatar page's Quests section (quests with prerequisite None are
    currently unreachable authored content).
 3. Emitters: ConstructionSystem completion pushes build_<blueprint_id>
    (rung 2 of the loop-map ladder), travel_<place> from the map/zone entry,

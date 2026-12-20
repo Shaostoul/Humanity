@@ -349,7 +349,7 @@ character's things), and its systems ticked every frame from then, whatever page
 - **Nothing of a world runs or speaks before the person enters it** (`gui/world_entry.rs`,
   `engine/world_hold.rs`). The world runs once the person has stood in it this session, and not
   while the character picker is open. Held, its systems still take what a page asks of them (a
-  transfer on the Inventory page) but no time passes for them. What it says while held (the
+  transfer on the Avatar page) but no time passes for them. What it says while held (the
   systems' notices, the catch-up's "While you were away") waits and is shown on the frame the
   person enters; a save loaded while held drops what the world before it said, and the farm tells
   the loaded world's beds again.

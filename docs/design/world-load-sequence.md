@@ -78,11 +78,11 @@ is in [platforms.md](platforms.md) ("The desktop starts pages-first too").
 
 ### 2.3 Pressing Play
 
-1. **Play** opens the Play hub; it never enters by itself (2026-11-11, `src/gui/pages/avatar.rs`).
+1. **Play** opens the Avatar page; it never enters by itself (2026-11-11, `src/gui/pages/avatar.rs`).
 2. **Enter the world** (or the Characters card) calls `play::enter_world`: it restores the last
    character and world (`apply_last_pairing`, which asks for that character's save to be loaded) or,
    with none recorded, asks for the character picker (`launcher_open_select`), then
-   `GuiState::enter_world` sets the page to none (on a phone it opens the Play hub instead, which says
+   `GuiState::enter_world` sets the page to none (on a phone it opens the Avatar page instead, which says
    why there is no 3D world).
 3. Next frame, `frame_load_screens::run` (stage 31 of the frame, `lib.rs:1183`; the table in
    [frame-loop.md](frame-loop.md)) sees no page and no world, and asks

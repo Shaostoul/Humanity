@@ -36,7 +36,7 @@ The operator asked, so here it is in one place:
 
 | Word | What it is | Which reality | Where it lives |
 |---|---|---|---|
-| **Quest** | The game's path: a story goal with steps the game checks, rewards (items, skill XP), and the HUD's quest line. | Sim only | Quests page; `data/quests/*.ron`; `crates/humanity-systems/src/quests/` |
+| **Quest** | The game's path: a story goal with steps the game checks, rewards (items, skill XP), and the HUD's quest line. | Sim only | Avatar's Quests section; `data/quests/*.ron`; `crates/humanity-systems/src/quests/` |
 | **Task** | A person's own real to-do. The Tasks page also holds the learn-by-doing guide panel (`data/onboarding/quests.json`), which is platform onboarding, not gameplay. | Real only | Tasks page |
 | **How-to** | A real procedure as data: steps, checks, safety notes, sources. The game can render one too. | Real, and Sim where the game models it | How-to page; `data/how_to/` |
 
@@ -58,7 +58,7 @@ A quest is a `QuestDef` (`crates/humanity-systems/src/quests/mod.rs`): `id`, `na
 
 When a quest completes, `QuestSystem::tick` accepts **every** quest whose `prerequisite` names it
 and that is not already active or done, and posts one notice: "New quests: A, B and C." A quest
-with `prerequisite: None` that is not an opening shows on the Quests page under Available, where
+with `prerequisite: None` that is not an opening shows in the Avatar page's Quests section under Available, where
 the player accepts it (v0.748, `lib.rs`'s quest bridge).
 
 Counting rules that matter for chains:
@@ -87,11 +87,11 @@ player may do every branch, in any order, or none.
 
 ### 1.3 Chain roots are offered, not forced
 
-Each chain's first quest has no prerequisite, so it sits under Available on the Quests page. The
+Each chain's first quest has no prerequisite, so it sits under Available in the Avatar page's Quests section. The
 call made here: the openings (First Steps, and the Cabin's Settling In until it went with the cabin on
 2026-12-18) do not auto-accept seven survival chains
 at once, which would flood the HUD in a new player's first minutes. A quest can only have one
-prerequisite, so a root could not follow both openings anyway. The Quests page's Available list is
+prerequisite, so a root could not follow both openings anyway. The Avatar page's Quests section's Available list is
 where a player meets them; the opening's last notice can point there.
 
 ### 1.4 Joins: "after any of these" (new engine piece P1)
@@ -116,8 +116,8 @@ checks every id in `after` names a quest.
 
 The HUD shows the first active quest (`hud.rs`: `state.quests.iter().find(|q| !q.completed)`),
 which is whichever was accepted first. Once branches run side by side, the player needs to choose:
-`QuestTracker` gains `tracked: Option<String>`, set by a **Track** button on each active quest on
-the Quests page; the HUD shows the tracked one, else the most recently accepted. Saved with the
+`QuestTracker` gains `tracked: Option<String>`, set by a **Track** button on each active quest in
+the Avatar page's Quests section; the HUD shows the tracked one, else the most recently accepted. Saved with the
 tracker (it is already saved).
 
 ### 1.6 What the player sees of a chain
@@ -838,7 +838,7 @@ branch joins it:
 **The readings `Keep` names** are a table in code, `crates/humanity-systems/src/quests/readings.rs`
 (as built 2026-11-20; this design first named a data file, `data/quests/readings.ron` (never made), which the
 quest loader would have read as a quest file), with each reading's label a key in
-`data/i18n/en.json`, so the Quests page can show "Hydration 62, keep it at 60 or more". The
+`data/i18n/en.json`, so the Avatar page's Quests section can show "Hydration 62, keep it at 60 or more". The
 sources are a fixed set in code, one match arm each, and the shipped-quest test refuses a reading
 not in the list:
 
@@ -1689,7 +1689,7 @@ not reset when the reading leaves its band; a `Drink` that counts eating), per
 ### 4.3a Built 2026-11-20: the plumbing and the chains that need only it
 
 What a new player meets now (`data/quests/survival.ron`, Homestead start only until P10): eight
-offered or chained quests beside the opening (a few roots wait on the Quests page under Available), each
+offered or chained quests beside the opening (a few roots wait in the Avatar page's Quests section under Available), each
 with its sourced facts in the data and refuted again before it shipped (2026-11-21: ten
 corrections taken, among them the age bands for sleep, the sanitiser's "when soap and water are
 not at hand", the doctor-first caution on oral rehydration salts, and EFSA's never-read 2.0 L
@@ -1741,7 +1741,7 @@ Left for later rungs, and what each waits for:
 
 ### 4.4 Calls made here (each can be overruled in one line)
 
-1. Chain roots are offered on the Quests page, not chained after the openings (1.3).
+1. Chain roots are offered in the Avatar page's Quests section, not chained after the openings (1.3).
 2. `after` replaces `prerequisite` outright, with `AnyOf` and `AllOf` (1.4).
 3. Keep streaks run on the game clock, reset when the reading leaves its band, and pause while the
    game is not running (2.10).
