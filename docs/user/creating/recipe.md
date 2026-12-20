@@ -48,7 +48,7 @@ You do not need to do anything special to "install" the recipe. The game reads `
 - The crafting system and the Crafting section's recipe browser both read from that catalog, so your recipe shows up in the recipe list automatically.
 - While the game runs, it reads `recipes.csv` again about a third of a second after you save it (with the game's other lists, `src/engine/registry_reload.rs`). A message at the corner of the screen says "Data files read again: recipes.csv.", and your recipe is in the Avatar page's Crafting section with no restart. A craft already under way keeps the time it started with; the next one uses your new time.
 
-The website's crafting page reads a separate file, `data/recipes.json`, which is generated from the CSV. That only matters if you work on the website from a copy of the source code (the script is not part of the game's download): after editing the CSV there, run this command in a terminal from the source folder to regenerate it:
+The website's recipe book (the Crafting section of its Avatar page, `/avatar`) reads a separate file, `data/recipes.json`, which is generated from the CSV. That only matters if you work on the website from a copy of the source code (the script is not part of the game's download): after editing the CSV there, run this command in a terminal from the source folder to regenerate it:
 
 ```
 node scripts/gen-recipes-json.js
@@ -80,7 +80,7 @@ One line per column, in order:
 |---|---|
 | `id` | The recipe's unique internal name. Lowercase, underscores, no spaces. |
 | `name` | The name players see in menus. Spaces allowed. |
-| `category` | What kind of recipe it is: smelting, refining, crafting, cooking, construction, electronics, assembly, textile, or chemistry. Use one of these: the Crafting section's sidebar groups recipes by them (`data/crafting/categories.json`), and a new word shows only under "All". It also decides which hand tools a station asks for. |
+| `category` | What kind of recipe it is: smelting, refining, crafting, cooking, construction, electronics, assembly, textile, or chemistry. Use one of these: the Avatar page's Crafting section lists them in its kind picker (and the website's recipe book as its filters) (`data/crafting/categories.json`), and a new word shows only under "All". It also decides which hand tools a station asks for. |
 | `inputs` | What the recipe consumes: `item_id:quantity` pairs separated by `|`. |
 | `outputs` | What the recipe produces: same `item_id:quantity` format. |
 | `craft_time_sec` | How many seconds the recipe takes. |

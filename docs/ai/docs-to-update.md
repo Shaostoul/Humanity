@@ -441,7 +441,8 @@ Docs it leaves out of date: **done 2026-12-20 by the cloud project** for the pla
 mention), `docs/reference/ui-navigation-map.md`, `docs/design/companion-play.md` and
 `docs/design/crafting.md`; each now says the Avatar page and its sections. **Still left:** the
 design docs that name the Inventory, Quests, Crafting or Characters page, `/inventory`, the Play
-hub or `hub_summary` in passing (grep those in `docs/design/`: about 50 files, mostly history
+hub or `hub_summary` in passing (grep those in `docs/design/`, "Crafting page" included, which the
+entry "Inventory in four columns" also asked for: about 50 files, mostly history
 notes; say the Avatar page where a line describes today, and leave dated history alone).
 
 ### 2026-12-19, "The release seeder is back in the repo, off until the operator turns it on" (BUG-556, GitHub issue 6, rung 1)
@@ -459,28 +460,6 @@ categories. Updated in the commit: `docs/design/navigation-redesign.md` 13.20 (a
 FEATURES.md (Title), `docs/user/creating/top-menu.md` (the `corner` bullet). Out of date: any guide
 or post describing the title screen's chapters as the categories (Life, Stuff, Chat, ...) for a
 person on the corners; none found in `docs/user/` or `data/help/`.
-
-### 2026-12-19, Inventory in four columns, with Crafting folded in and the fleet's stock
-
-What a person sees: Inventory stands in four columns, You (status, what you wear, your pack), Your
-home (Home storage, the garden, mining, vehicles), The fleet and Crafting, each scrolling on its own;
-Arrange moves a part to another column or hides it, and `data/gui/inventory.ron` (renamed) holds the same
-choice for Notepad (renamed `data/gui/play.ron` (renamed) later the same day, `data/gui/avatar.ron` since 2026-12-20). The fleet column opens on a table: each kind the fleet counts, what the fleet
-has of it (the infinity sign while the server's supply is unlimited) and what you used of it or
-gave. The Crafting page is gone from the menu: its recipe book is Inventory's Crafting column (I
-opens it), and the quests say "I > Crafting > ...". On the website, /crafting is gone and the
-recipe book is the Inventory page's Crafting tab (`/inventory#crafting`). The Play hub has no
-Crafting card; its Inventory card says how many recipes you can make now.
-
-Docs it leaves out of date (each says "the Crafting page" or `/crafting`; it is now the Crafting
-column of Inventory, or the website Inventory's Crafting tab):
-- `docs/user/skills/*.md` (about 35 skill guides name "the Crafting page"; grep "Crafting page"),
-  then `node scripts/build-library.js`;
-- `docs/user/creating/items.md`, `recipe.md` (its "sidebar group" is now the kind picker; the
-  website's crafting page is the Inventory page's Crafting tab), `skills.md`, `how-to-procedure.md`;
-- `docs/STATUS.md` and the design docs that mention the Crafting page in passing (grep
-  "Crafting page" in `docs/design/`; crafting.md, PAGES.md, FEATURES.md,
-  ui-navigation-map.md and top-menu-and-game-pages.md section 8 are updated).
 
 ### 2026-12-19, "The Server page stops offering coturn and says when a server lacks the release seeder" (BUG-555, GitHub issue 6)
 
