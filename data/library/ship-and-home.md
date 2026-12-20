@@ -191,8 +191,8 @@ change the ship only for playing on your own, and keep a copy of the original to
 
 ### Part 4: the ship generator's files
 
-Every size of colony ship (the sector car, Drum 1 as a three-car train, and the colony modules of
-10,000, 100,000 and 1,000,000 homes) is made by the generator from these files. Each file's header
+Every ship the game builds (the sector car, Drum 1 as a three-car train, and the steel ship you
+live on, one order file each in `data/ship/orders/`) is made by the generator from these files. Each file's header
 comments say what every field does and where each number comes from; read them first. A saved order
 or rules file redraws the ships within a second, on the Maps page's **Compare ships** view and in the
 world (press **Z** once to stand every size in a row beside your own, again to cut them open; **X**
@@ -302,7 +302,8 @@ Every number is in metres unless it says otherwise. Fields marked optional can b
 
 - `width`, `depth`, `height`: the outer box (east-west, north-south, floor to ceiling). Do not change.
 - `shell_material`, `roof_material`: what the outer walls and the ceiling are made of, a material
-  number (below). A glass roof (4) lets you see the stars.
+  number (below). A glass roof (4) lets you see out, for a home that draws a roof of its own (see
+  `open_roof`).
 - `open_roof` (optional): `true` when the home has no roof of its own, because it stands under the
   ring's roof of glass vaults. The homestead is open like this, and so are the streets and the shared
   halls, so only one roof of glass is ever overhead. A room that needs its own lid gets it as a
