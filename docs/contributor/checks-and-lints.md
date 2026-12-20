@@ -1,7 +1,8 @@
 # Checks and lints: what guards the code, and how to run each one
 
 **Who reads this:** anyone whose change went red, anyone adding a check, and anyone who wants to know
-what a green `just verify` actually proves. **Checked against the code 2026-12-11**: the Justfile,
+what a green `just verify` actually proves. **Checked against the code 2026-12-20** (the counts, the
+"Before a push" row and `scripts/verify-changed.js`; before that 2026-12-11): the Justfile,
 `scripts/run-lints.js`, `scripts/rig-tests.js`, `scripts/test-discovery.json`, each lint's own header
 comment, `scripts/install-git-hooks.js`, `scripts/hooks/tool-guard.js` and `.github/workflows/`.
 
@@ -13,9 +14,9 @@ never ran (see the end of this page). Which check to run for which change, and h
 
 | Family | What it is | Run them all | Run one |
 |---|---|---|---|
-| Std-only lints | 46 small Rust programs in `tests/*.rs` that read the source as text | `just lints` | `node scripts/run-lints.js emdash_lint` |
+| Std-only lints | 49 small Rust programs in `tests/*.rs` (50 files, one left out: below) that read the source as text | `just lints` | `node scripts/run-lints.js emdash_lint` |
 | Node checks inside `just lints` | encoding, how-tos, crate layers, crate cards, run catalogues, unreferenced items, held i18n keys | `just lints` | the script itself, e.g. `node scripts/check-unreferenced.js` |
-| Node tests | 281 `node --test` files in `scripts/tests/`: the website's checks, the rigs' judges, the scripts' own tests | `just rig-tests` | `node --test scripts/tests/tool-guard.test.js` |
+| Node tests | 327 `node --test` files in `scripts/tests/`: the website's checks, the rigs' judges, the scripts' own tests | `just rig-tests` | `node --test scripts/tests/tool-guard.test.js` |
 | Library tests | the Rust unit tests of every workspace member | `just test-lib` | `just test-lib <name piece>` |
 | The data validator | how-tos, the menu, and the library tests that read the shipped data | `just validate-data` | the three lines of the recipe, below |
 | The warnings ratchet | rustc warnings in our crates, budget zero | inside `just verify` | `node scripts/warnings-ratchet.js native` (or `relay`) |
@@ -286,7 +287,7 @@ terminal is not guarded; the same rules apply by hand.
 | `build-dxc.yml` | by hand | the shader compiler DLLs the Windows download carries, built from source |
 | `uptime.yml` | every 15 minutes | an off-server health check of the live site |
 
-What CI does **not** run: 35 of the 46 lints, the lib tests that need a GPU (they stand down
+What CI does **not** run: 38 of the 49 lints (CI's lints step names 11), the lib tests that need a GPU (they stand down
 without one), and anything that boots the game. Those are `just
 verify` and the runtime checks on a developer's machine, which is why a green CI is not the whole bar.
 

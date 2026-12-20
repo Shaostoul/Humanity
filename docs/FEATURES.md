@@ -8152,6 +8152,19 @@ Renders native egui pages to PNGs via an offscreen egui-wgpu + wgpu pipeline (no
 ### Build / Verify Recipes
 Convenience recipes for the pre-push gate. `just verify` runs both feature builds (native + relay) plus lib tests and lints; `just lints` runs the four `src/gui` file-scanner lints via standalone rustc (Windows-PDB-safe, dodges the LNK1318 limit); `just snapshots` renders the UI PNGs; `just preflight` checks untracked source + doc links then runs verify.
 - Recipes: `Justfile` (`verify`, `lints`, `snapshots`, `preflight`)
+- **Before a push, only what the change touches (2026-12-20):** `just verify-changed` measures the
+  change against `origin/main`, prints first what it will run and which paths triggered each (the
+  doc and page checks and `just lints` always, both warnings ratchets, the lib tests of the changed
+  members and every member depending on them, `just validate-data` for `data/`, `just rig-tests`
+  for `web/` or `scripts/`, the KATs a changed file feeds, the Library's freshness), then runs it;
+  `--plan` only prints. `just verify` stays whole for a release. Script: `scripts/verify-changed.js`
+  (test: `scripts/tests/verify-changed.test.js`); docs/ai/builds.md, "Before a push".
+- **sccache behind an off switch (2026-12-20, not on yet):** `just build-slot --sccache` sends the
+  dependency crates' compiles through sccache by a small wrapper (`scripts/build-slot/hos-sccache.rs`),
+  never our own crates; `HUMANITY_NO_SCCACHE=1` or `HUMANITY_NO_REUSE=1` leaves it out of one
+  command. `just sccache-status`, `just sccache-clear` and `just sccache-measure` (a fresh worktree's
+  cold build, about 30 minutes) show, empty and measure it. Measured, it does not pay yet, so the
+  operator's PC runs without it; docs/ai/builds.md, "sccache, measured 2026-12-20".
 - **Co-presence rig (v0.1441.0):** `just verify-copresence` boots one background game
   against a throwaway relay (`scripts/lib/throwaway-relay.js`, shared with
   `just verify-second-player`), has `scripts/second-player.js` cross in front of the
