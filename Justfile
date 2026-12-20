@@ -373,9 +373,39 @@ install-share-guard:
 # worktree under it) through it: a compile waits until free physical memory has room for its
 # expected peak plus 2 GB, and one that dies of memory is retried. Dependencies are not gated.
 # HUMANITY_BUILD_SLOT=off skips it for one command. Built from the MAIN checkout's source.
+# `--sccache` (2026-12-20, the operator's go-ahead to try it) also routes the DEPENDENCY crates'
+# compiles through sccache via .cargo\hos-sccache.exe (our own crates never), so a fresh worktree
+# reads most of its ~700 dependencies back instead of compiling them (measured, not yet any faster:
+# `just sccache-measure`); HUMANITY_NO_SCCACHE=1 or
+# HUMANITY_NO_REUSE=1 leaves it out of one command, `--no-sccache` takes it out for the machine, and
+# a plain `just build-slot` keeps the machine's choice. docs/ai/builds.md, "sccache, measured 2026-12-20".
 # Install the build slot: compiles of our crate take turns for memory, machine-wide
-build-slot:
-    node scripts/build-slot.js install
+build-slot *args:
+    node scripts/build-slot.js install {{args}}
+
+# sccache (when `just build-slot --sccache` turned it on): on or off for this machine, the off
+# switches set in this shell, the cache folder's size against its cap, and sccache's own counts
+# (hits, misses, and why a compile was not cached). Zero the counts: sccache --zero-stats.
+# Whether sccache is on, its cache size, and its hit and miss counts
+sccache-status:
+    node scripts/build-slot.js sccache-status
+
+# Empty sccache's cache: stops its server and deletes the cache folder, so every dependency compiles
+# from its source on the next build. The off switch (HUMANITY_NO_SCCACHE=1) rules sccache out for one
+# command; this rules out anything it kept.
+# Empty sccache's cache (every dependency compiles from source next time)
+sccache-clear:
+    node scripts/build-slot.js sccache-clear
+
+# Measure what sccache does for a fresh worktree's cold build: three builds of a shadow of the
+# workspace (the real manifests and lockfile, our sources stubbed, so nothing waits in the build
+# slot), one after another: no sccache, sccache with an empty cache, sccache warm at a second path.
+# About 30 minutes and 4 cargo jobs; a private sccache server and cache, all deleted at the end
+# (the log stays in target\sccache-measure.log). Run it before turning sccache on, and after any
+# change meant to make it pay. docs/ai/builds.md, "sccache, measured 2026-12-20".
+# Measure sccache on a fresh worktree's cold build (about 30 minutes)
+sccache-measure *args:
+    node scripts/sccache-measure.js {{args}}
 
 # Who is compiling through the slot, who waits, the memory, and the peaks it has learned.
 build-slot-status:

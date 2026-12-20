@@ -12,6 +12,17 @@
 //     the same build FAILS (the red control)
 //   - an out-of-memory death retried, an ordinary error not retried and shown
 //   - the health check: not installed, missing, stale, a config it did not write, current
+//   - sccache (2026-12-20, scripts/build-slot/hos-sccache.rs): REAL cargo and a REAL sccache
+//     server of the test's own build a tiny crate with one registry dependency and one workspace
+//     member behind the build slot: a second fresh target reads the dependency back (a hit), the
+//     member never reaches sccache, and with HUMANITY_NO_SCCACHE=1 or HUMANITY_NO_REUSE=1 sccache
+//     sees nothing at all. Both directions in one test, so a wrapper that ignores the switch and a
+//     wrapper that never calls sccache each fail it. Seen red when written (2026-12-20): with the
+//     wrapper reading HUMANITY_NO_REUSE as never set, "HUMANITY_NO_REUSE=1: sccache saw nothing"
+//     failed; with it running every compile directly, "the dependency went through sccache" failed.
+//     just sccache-clear empties that server's cache (red with its delete taken out: "the cache
+//     folder is empty"). The machine's choice survives a plain install, and the health check
+//     names a missing or stale sccache wrapper.
 // Every test uses a slot folder of its own (HOS_BUILD_SLOT_DIR) and fake memory figures
 // (HOS_BUILD_SLOT_FAKE_MEM_FILE), so none of them waits on, or is waited on by, a real build.
 
@@ -28,6 +39,7 @@ const BS = require("../build-slot.js");
 
 const REPO = path.resolve(__dirname, "..", "..");
 const SRC = path.join(REPO, "scripts", "build-slot", "hos-build-slot.rs");
+const SCC_SRC = path.join(REPO, "scripts", "build-slot", "hos-sccache.rs");
 const FAKE = path.join(__dirname, "fixtures", "build-slot", "fake-rustc.js");
 const CACHE = path.join(REPO, "target", "test-cache");
 const windows = process.platform === "win32";
@@ -48,6 +60,22 @@ function wrapper() {
   });
   const b = RC.buildSync(p);
   assert.ok(b.ok, `the wrapper did not compile:\n${b.stderr}`);
+  return b.exe;
+}
+
+/** The sccache wrapper, built once per content of its source, the source hash compiled in as
+ *  build-slot.js compiles it. */
+function sccWrapper() {
+  const p = RC.plan({
+    src: SCC_SRC,
+    name: "hos-sccache",
+    cacheDir: CACHE,
+    args: ["--edition", "2021", "-O", "-A", "warnings", "-C", "debuginfo=0"],
+    env: { HOS_BUILD_SLOT_SRC_SHA256: BS.sourceHash(SCC_SRC) },
+    cwd: REPO,
+  });
+  const b = RC.buildSync(p);
+  assert.ok(b.ok, `the sccache wrapper did not compile:\n${b.stderr}`);
   return b.exe;
 }
 
@@ -317,5 +345,171 @@ test("the health check names a missing, stale or foreign wrapper and says the fi
     assert.strictEqual(BS.verdict(BS.inspect(root)).state, "ok");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the sccache wrapper's own unit tests pass (rustc --test on its source)", () => {
+  const p = RC.plan({ src: SCC_SRC, name: "hos-sccache-tests", cacheDir: CACHE, args: ["--test", "--edition", "2021", "-A", "warnings"], env: {}, cwd: REPO });
+  const b = RC.buildSync(p);
+  assert.ok(b.ok, b.stderr);
+  const r = spawnSync(b.exe, [], { encoding: "utf8" });
+  assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /test result: ok/);
+});
+
+test("the config names the sccache wrapper only when chosen, under [build], and a plain install keeps the choice", () => {
+  const on = BS.configText({ sccache: true });
+  const off = BS.configText();
+  assert.ok(on.includes(BS.SCCACHE_LINE) && !off.includes(BS.SCCACHE_LINE));
+  assert.ok(on.indexOf(BS.SCCACHE_LINE) > on.indexOf("[build]"), "the line sits in the [build] table");
+  assert.ok(!/^\[(?!build\])/m.test(on), "no other table comes between [build] and the line");
+  // install's choice, with a stand-in for the compile (a copy of the cached builds).
+  const slotExe = wrapper();
+  const sccExe = sccWrapper();
+  const root = tmp("choice");
+  try {
+    const P = BS.paths(root);
+    fs.mkdirSync(path.dirname(P.src), { recursive: true });
+    fs.copyFileSync(SRC, P.src);
+    fs.copyFileSync(SCC_SRC, P.sccacheSrc);
+    const compileFn = (src, out) => {
+      fs.mkdirSync(path.dirname(out), { recursive: true });
+      fs.copyFileSync(src === P.src ? slotExe : sccExe, out);
+      return BS.sourceHash(src);
+    };
+    const cfg = () => fs.readFileSync(P.config, "utf8");
+    const log = console.log;
+    console.log = () => {};
+    try {
+      BS.install(root, { compileFn });
+      assert.ok(!cfg().includes(BS.SCCACHE_LINE), "off unless chosen");
+      BS.install(root, { compileFn, sccache: true });
+      assert.ok(cfg().includes(BS.SCCACHE_LINE));
+      assert.ok(fs.existsSync(P.sccacheExe), "the wrapper exists before the config names it");
+      BS.install(root, { compileFn });
+      assert.ok(cfg().includes(BS.SCCACHE_LINE), "a plain install (and so ensure) keeps the machine's choice");
+      BS.install(root, { compileFn, sccache: false });
+      assert.ok(!cfg().includes(BS.SCCACHE_LINE), "--no-sccache takes it out");
+      assert.strictEqual(JSON.parse(fs.readFileSync(P.info, "utf8")).sccache, false);
+    } finally {
+      console.log = log;
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the health check names a missing or stale sccache wrapper, and says when sccache is off", () => {
+  const exe = wrapper();
+  const scc = sccWrapper();
+  const root = tmp("scchealth");
+  try {
+    const P = BS.paths(root);
+    fs.mkdirSync(path.dirname(P.src), { recursive: true });
+    fs.copyFileSync(SRC, P.src);
+    fs.copyFileSync(SCC_SRC, P.sccacheSrc);
+    fs.mkdirSync(P.dir, { recursive: true });
+    fs.copyFileSync(exe, P.exe);
+    fs.writeFileSync(P.config, BS.configText());
+    let v = BS.verdict(BS.inspect(root));
+    assert.strictEqual(v.state, "ok", v.lines.join("\n"));
+    assert.match(v.lines.join("\n"), /sccache: off for this machine/);
+    fs.writeFileSync(P.config, BS.configText({ sccache: true }));
+    v = BS.verdict(BS.inspect(root));
+    assert.strictEqual(v.state, "missing");
+    assert.match(v.lines.join("\n"), /SCCACHE WRAPPER MISSING[\s\S]*could not execute process[\s\S]*just build-slot[\s\S]*--no-sccache/);
+    fs.copyFileSync(scc, P.sccacheExe);
+    v = BS.verdict(BS.inspect(root));
+    assert.strictEqual(v.state, "ok", v.lines.join("\n"));
+    assert.match(v.lines.join("\n"), /sccache: (on for the dependency crates|wired, but no sccache on PATH)/);
+    fs.appendFileSync(P.sccacheSrc, "\n// a change after the exe was built\n");
+    v = BS.verdict(BS.inspect(root));
+    assert.strictEqual(v.state, "stale");
+    assert.match(v.lines.join("\n"), /SCCACHE WRAPPER STALE[\s\S]*just build-slot/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+const HAS_SCCACHE = spawnSync(process.env.HOS_SCCACHE || "sccache", ["--version"], { encoding: "utf8" }).status === 0;
+test("real cargo, real sccache: a dependency is read back, our crate never reaches it, and either switch turns it off", { skip: !HAS_SCCACHE && "no sccache on PATH (CI has none)" }, (t) => {
+  const slot = wrapper();
+  const scc = sccWrapper();
+  const d = tmp("sccache");
+  const port = String(4300 + Math.floor(Math.random() * 600));
+  const sccEnv = { SCCACHE_DIR: path.join(d, "cache"), SCCACHE_SERVER_PORT: port, SCCACHE_IDLE_TIMEOUT: "60", SCCACHE_CACHE_SIZE: "1G" };
+  const sccache = (args) => spawnSync(process.env.HOS_SCCACHE || "sccache", args, { encoding: "utf8", env: { ...process.env, ...sccEnv } });
+  try {
+    // A workspace of two: the root, and a member it depends on; both use itoa from the registry.
+    const ws = path.join(d, "ws");
+    fs.mkdirSync(path.join(ws, "src"), { recursive: true });
+    fs.mkdirSync(path.join(ws, "member", "src"), { recursive: true });
+    fs.writeFileSync(path.join(ws, "Cargo.toml"), '[package]\nname = "sccroot"\nversion = "0.1.0"\nedition = "2021"\n\n[dependencies]\nitoa = "1"\nsccmember = { path = "member" }\n\n[workspace]\nmembers = [".", "member"]\n');
+    fs.writeFileSync(path.join(ws, "member", "Cargo.toml"), '[package]\nname = "sccmember"\nversion = "0.1.0"\nedition = "2021"\n\n[dependencies]\nitoa = "1"\n');
+    fs.writeFileSync(path.join(ws, "member", "src", "lib.rs"), "pub fn f(n: u32) -> String { itoa::Buffer::new().format(n).to_string() }\n");
+    fs.writeFileSync(path.join(ws, "src", "lib.rs"), "pub fn g() -> String { sccmember::f(7) }\n");
+    assert.strictEqual(sccache(["--start-server"]).status, 0, "the test's own sccache server starts");
+    const counts = () => {
+      const s = JSON.parse(sccache(["--show-stats", "--stats-format", "json"]).stdout).stats;
+      const rust = (c) => (c && c.counts && c.counts.Rust) || 0;
+      return { executed: s.requests_executed, hits: rust(s.cache_hits), misses: rust(s.cache_misses), notCached: Object.values(s.not_cached || {}).reduce((a, b) => a + b, 0) };
+    };
+    // Cargo's own options, never CARGO_* variables: sccache hashes every CARGO_* variable it sees.
+    const build = (target, extra = {}) =>
+      spawnSync(
+        "cargo",
+        ["build", "--offline", "--target-dir", path.join(d, target), "--config", `build.rustc-wrapper='${scc.replace(/\\/g, "/")}'`, "--config", `build.rustc-workspace-wrapper='${slot.replace(/\\/g, "/")}'`],
+        { cwd: ws, encoding: "utf8", env: { ...slotEnv(d), ...sccEnv, HUMANITY_NO_REUSE: "", HUMANITY_NO_SCCACHE: "", ...extra } },
+      );
+    const first = build("t1");
+    if (first.status !== 0 && /offline|no matching package|failed to select|could not find|not found in registry/i.test(first.stderr)) {
+      t.skip("itoa is not in this machine's cargo registry (the build is --offline)");
+      return;
+    }
+    assert.strictEqual(first.status, 0, first.stdout + first.stderr);
+    const a = counts();
+    assert.ok(a.misses + a.hits >= 1, `the dependency went through sccache: ${JSON.stringify(a)}`);
+    const second = build("t2");
+    assert.strictEqual(second.status, 0, second.stderr);
+    const b = counts();
+    assert.strictEqual(b.hits - a.hits, 1, `a fresh target reads itoa back: ${JSON.stringify(a)} -> ${JSON.stringify(b)}`);
+    assert.strictEqual(b.misses, a.misses, "and compiles nothing through sccache");
+    assert.strictEqual(a.notCached + b.notCached, 0, "our two crates never reached sccache (the slot's compiles pass straight on)");
+    const slotLog = fs.readFileSync(path.join(d, "slot", "build-slot.log"), "utf8");
+    assert.match(slotLog, /done sccmember/, "the member still took its turn in the slot");
+    for (const sw of ["HUMANITY_NO_SCCACHE", "HUMANITY_NO_REUSE"]) {
+      const before = counts();
+      const r = build(`t-${sw}`, { [sw]: "1" });
+      assert.strictEqual(r.status, 0, r.stderr);
+      assert.deepStrictEqual(counts(), before, `${sw}=1: sccache saw nothing`);
+    }
+    // just sccache-clear empties the cache this server uses (its SCCACHE_DIR), and the next build
+    // compiles the dependency again.
+    const saved = { dir: process.env.SCCACHE_DIR, port: process.env.SCCACHE_SERVER_PORT };
+    const log = console.log;
+    process.env.SCCACHE_DIR = sccEnv.SCCACHE_DIR;
+    process.env.SCCACHE_SERVER_PORT = port;
+    console.log = () => {};
+    let cleared;
+    try {
+      cleared = BS.sccacheClear();
+    } finally {
+      console.log = log;
+      for (const [k, v] of [["SCCACHE_DIR", saved.dir], ["SCCACHE_SERVER_PORT", saved.port]]) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
+    assert.strictEqual(cleared, 0, "sccache-clear succeeded");
+    const left = fs.existsSync(sccEnv.SCCACHE_DIR) ? fs.readdirSync(sccEnv.SCCACHE_DIR) : [];
+    assert.deepStrictEqual(left, [], "the cache folder is empty");
+    assert.strictEqual(sccache(["--start-server"]).status, 0);
+    const again = build("t-after-clear");
+    assert.strictEqual(again.status, 0, again.stderr);
+    const c = counts();
+    assert.ok(c.misses >= 1 && c.hits === 0, `after the clear itoa is compiled again, not read back: ${JSON.stringify(c)}`);
+  } finally {
+    sccache(["--stop-server"]);
+    fs.rmSync(d, { recursive: true, force: true });
   }
 });

@@ -126,6 +126,16 @@ in `%LOCALAPPDATA%\HumanityOS\build-slot\`, which is what the slot does itself f
 can see is gone. The lasting fix (a process we may not open is not one of our compiles) is open
 work.
 
+**A compile waiting in the slot holds one of its cargo's four jobs (seen 2026-12-20).** Cargo
+counts the wrapper as a running compile, so while our compiles wait, that build's dependency
+compiles stop too. A cold build of the workspace's lib tests compiled 453 dependencies in 4.7
+minutes, then sat 26 minutes and more with nothing compiling: its four jobs were four small compiles
+of ours (three of the crates' shared build script and one of `humanity_core`, 1.5 GB each) waiting
+with 10.7 GB free, behind three other sessions' lib tests that each needed 20.1 GB, which a small
+compile may pass only when both fit. Open work: let the line's head-of-line rule weigh what waiting
+costs the rest of each build, or give the slot's builds more cargo jobs than four while their
+compiles wait.
+
 **Off Windows (2026-11-20).** On Linux the same rule runs from /proc: free physical memory is
 `MemAvailable`; free commit is `CommitLimit - Committed_AS` only when the kernel enforces commit
 (`vm.overcommit_memory` = 2), otherwise `MemAvailable` plus free swap, because under the default
@@ -650,9 +660,159 @@ Measured on a two-crate test the same day: a dependency compiled in one checkout
 in a copy of that checkout at another path (a fresh worktree's case: 2 of 2 hits), but a MISS
 when only `CARGO_TARGET_DIR` differs, because sccache hashes every `CARGO_*` variable. So wiring
 it would turn a fresh worktree's 700 dependency compiles into cache reads, for every feature set,
-without copying anything (scripts/seed-target.js's job, done better). It is NOT wired yet: that
-is one line in the slot's config (`rustc-wrapper = "sccache"` under `[build]`, written by
-scripts/build-slot.js), and it should first be measured on the real crate set with the machine
-quiet (cold first build of a fresh worktree with and without it), and checked with the slot
-nested inside it (cargo then runs `sccache hos-build-slot.exe rustc ...` for our crate, which
-sccache passes through as incremental).
+without copying anything (scripts/seed-target.js's job, done better). This section thought wiring
+it was one line, `rustc-wrapper = "sccache"`; checked on 2026-12-20 that line breaks builds beside
+the slot, so it is wired through a wrapper of our own instead: the next section.
+
+## sccache, measured 2026-12-20
+
+The operator, 2026-12-20: "Yeah, let's try it and see how things go. We'll need to be mindful of
+caching as that's why we added the no caching setting when I couldn't test things properly." So
+sccache is ready behind an off switch and NOT on for the machine. Measured (below), it does not pay
+yet: a fresh worktree's cold build was no faster with a warm cache, and the first build was slower.
+Turn it on after one of the two changes under "What would make it pay", measured again with
+`just sccache-measure`.
+
+**How it is wired.** `node scripts/build-slot.js install --sccache` (`just build-slot --sccache`)
+builds `scripts/build-slot/hos-sccache.rs` (std only, like the slot) into
+`C:\Humanity\.cargo\hos-sccache.exe` and adds `rustc-wrapper = ".cargo/hos-sccache.exe"` to the
+slot's config, keeping the choice in `hos-build-slot.json` so `ensure` and a plain install keep it.
+Cargo then runs `hos-sccache rustc ...` for a dependency and `hos-sccache hos-build-slot.exe rustc ...`
+for our crates, and the wrapper decides:
+
+- `HUMANITY_NO_REUSE=1` (the app's "turn off all reuse" switch) or `HUMANITY_NO_SCCACHE=1`: no
+  sccache, for that command. Neither is in cargo's fingerprint, so switching rebuilds nothing.
+- `CARGO_INCREMENTAL=1`: no sccache (0.18 refuses to run beside it and the build would fail).
+- The first program is not rustc (the build slot): straight on. **Our crates are never cached**, in
+  any profile: their compiles are incremental anyway, and the no-caches rule keeps every byte of
+  HumanityOS compiled from its source.
+- Otherwise `sccache rustc ...` in client-side mode (`SCCACHE_CLIENT_SIDE=1`: the compile runs in
+  the sccache process under cargo, so the share guard's priority and a build's job object still
+  hold it) with `SCCACHE_IGNORE_SERVER_IO_ERROR=1` (a server that dies mid-compile means a local
+  compile). No sccache on PATH: the compile runs without it.
+
+The wrapper's name also keeps sccache out of C and C++ compiles: the cc crate reuses
+`RUSTC_WRAPPER` for C only when the program is named `sccache`.
+
+**The nesting, checked.** With `rustc-wrapper = "sccache"` itself beside the slot, cargo 1.88 (the
+machine's default toolchain, used outside the repo) fails before compiling anything when its probe
+is the first thing a fresh sccache server sees: `sccache hos-build-slot.exe rustc.exe -vV` carries
+no `CARGO` variable, so sccache takes the slot for a C compiler, runs it with `-E`, and stops
+(`Compiler not supported: "hos-build-slot: could not start -E"`). Once a newer cargo has reached the
+same server first, the same 1.88 build passes: the result depends on the cargo version and on what
+the server saw first. Cargo 1.99.1 and 1.100.1 get through, but only by an accident of sccache's
+parsing: it reads `rustc.exe` as a second input file and refuses our crates as "multiple input
+files". Through `hos-sccache` the slot's compiles never reach sccache (0 not-cached requests), and
+a dependency compiled in one target is a hit in the next. Turning it on rebuilds nothing: a target
+built without the wrapper stays Fresh with it, and with the switch set (checked on a test crate).
+
+**Commands.**
+
+```bash
+just build-slot --sccache                        # on for the machine (in C:\Humanity)
+node scripts/build-slot.js install --no-sccache  # off for the machine
+HUMANITY_NO_SCCACHE=1 cargo ...                  # off for one command (or HUMANITY_NO_REUSE=1)
+just sccache-status                              # on or off, the switches, cache size vs cap, the counts
+sccache --zero-stats                             # zero the counts (sccache --show-stats reads them)
+just sccache-clear                               # stop the server, empty the cache folder
+just sccache-measure                             # the three builds below, again (about 30 minutes)
+```
+
+**The numbers** (2026-12-20, sccache 0.18.0, cargo 1.100.1, one run each). **The machine was
+busy**: other sessions' builds ran beside every run (1 to 6 rustc processes machine-wide, 4.7 to
+13 GB physical memory free), so a difference under about 20% is noise. A first try in this
+worktree itself measured only the build slot's queue (the 26 minutes in "A compile waiting in the
+slot" above), so the runs used a shadow of the workspace: the real root `Cargo.toml`,
+`Cargo.lock`, toolchain, `vendor/` and every member's `Cargo.toml`, each member's source an empty
+stub. The same 724 units a fresh worktree compiles for `cargo test --workspace --features native
+--lib --no-run`, less the root build script's small build-dependencies (winres and the host's
+sha2), which that shadow lacked and the rig now includes; our crates take a second and sccache
+never sees them anyway. 4 jobs, a fresh target each, a private sccache server;
+`scripts/sccache-measure.js` does it again.
+
+| Run | Wall | CPU (whole tree) | sccache hits / misses (Rust) |
+|---|---|---|---|
+| A: no sccache | 446 s | 1384 s | |
+| B: sccache, empty cache | 809 s | 1828 s | 0 / 560 |
+| C: sccache, warm, a second shadow at another path (a fresh worktree's case) | 491 s | 1464 s | 445 / 115 (79%) |
+
+Not cacheable in every sccache run: 92 build scripts and proc macros, the 4 patched `vendor/`
+crates (incremental), 6 probes. The cache held 551 MB after B and C, and a hit took 2 ms.
+
+**Why it does not pay yet**, read from cargo's `--timings`:
+
+- **The longest step is C, not Rust.** aws-lc-sys's build script compiles AWS-LC for 202 to 207 s
+  in every run (from about 66 s to 273 s), and rustls and everything after it wait for it. sccache
+  never sees it (the wrapper keeps C out, item 1 below), so it is the floor of every cold build:
+  about 270 of the 446 s.
+- **The misses fall on the path after it.** A proc macro is never cached, and its DLL comes out with
+  different bytes in each target folder (serde_derive, windows-implement, windows-interface and
+  thiserror-impl compared between B and C: all differ). sccache hashes the contents of every
+  `--extern` file (its rust.rs, "Hash the contents of the externs"), so every crate built on a proc
+  macro misses, and so does every crate built on that one when its bytes differ too: serde's did,
+  and str0m, on the critical path, compiled for 107 s in run C. The units that hit saved 306 s of
+  compile time summed, about 75 s across 4 jobs, mostly off the critical path.
+
+**What would make it pay**, each measured again with `just sccache-measure` before turning it on:
+
+1. **A newer sccache**: 0.22's `SCCACHE_CACHE_PROC_MACROS=1` caches proc macros (the same DLL
+   bytes in every target, so the crates built on them can hit) and 0.21's `SCCACHE_BASEDIRS` takes
+   the target folder out of `OUT_DIR` (item 5). An update is a download, so it is asked first.
+   The ceiling, estimated from the timings: with every Rust compile a hit, run C would end soon
+   after aws-lc-sys, near 300 s instead of 446 s.
+2. **The aws-lc-sys C build cached or avoided**, the bigger lever (it runs for 46% of a cold
+   build's wall, on the critical path). Caching it means sccache in C compiles, with item 1's stale-object risk,
+   so it is its own decision; aws-lc-rs itself stays (the hybrid post-quantum key exchange,
+   docs/reference/cryptography.md).
+
+**What can go wrong, and what we do about it** (sccache 0.18.0's own docs, its Rust.md and
+Configuration.md, read from the crate's source, and its issue tracker):
+
+1. **Stale or wrong output.** A hit replays the old compile's messages: stale check-cfg warnings
+   survive a fixed `Cargo.toml` until the cache is deleted
+   ([#2619](https://github.com/mozilla/sccache/issues/2619), open). Proc macros that read files
+   "may not be cached properly" (its Rust.md). Stale C objects:
+   [#3110](https://github.com/mozilla/sccache/issues/3110),
+   [#3121](https://github.com/mozilla/sccache/issues/3121). Ours: only registry crates (fixed by
+   their version) are cached, our crates and their data never; the warnings ratchet counts only our
+   crates; C is kept out by the wrapper's name; `HUMANITY_NO_SCCACHE=1` rules sccache in or out in
+   one build and `just sccache-clear` empties it.
+2. **Incremental compiles are never cached** ("rustc's incremental compilation needs to be
+   disabled", its Rust.md; `cannot_cache!("incremental")` in its rust.rs). Our crates and the
+   patched `vendor/` crates are incremental, so they compile as before; `CARGO_INCREMENTAL=1` makes
+   sccache exit, so the wrapper goes around it.
+3. **Disk.** The cap is 30 GiB in `%APPDATA%\Mozilla\sccache\config\config`; C: had 329 GB free of
+   1.9 TB (83% used) on 2026-12-20, so the full cap is about 9% of it. sccache evicts the least used
+   past the cap. `just sccache-status` shows the size against the cap; `just sccache-clear` frees it.
+4. **A hung or crashed server.** A server that shut down and left a build hanging for 30 minutes
+   ([#2069](https://github.com/mozilla/sccache/issues/2069)); a shared local server, 0.18.0, two
+   checkouts with separate targets (our exact setup), that left compiles pending without starting
+   rustc ([#2887](https://github.com/mozilla/sccache/issues/2887)); Windows "connection forcibly
+   closed" ([#1186](https://github.com/mozilla/sccache/issues/1186)) and "Timed out waiting for
+   server startup", cured by deleting the cache folder
+   ([#739](https://github.com/mozilla/sccache/issues/739)). Ours: client-side mode runs the compile
+   in the client (the server only reads and writes the cache), a server IO error compiles locally,
+   and a stuck one is `sccache --stop-server` or `just sccache-clear`, with `HUMANITY_NO_SCCACHE=1`
+   to go around it at once.
+5. **Absolute paths and `CARGO_*` variables cause misses.** sccache hashes every `CARGO_*` variable
+   it sees ([#2494](https://github.com/mozilla/sccache/issues/2494)), the compile's folder, and
+   env-dep values such as `OUT_DIR` verbatim: serde and serde_core `include!` their build script's
+   output, so they miss in every new target folder and every crate built on them misses behind them
+   ([#2870](https://github.com/mozilla/sccache/issues/2870), fixed in 0.21 with `SCCACHE_BASEDIRS`;
+   we have 0.18.0). Ours: name a target with `--target-dir`, never `CARGO_TARGET_DIR`; the numbers
+   above are with these misses.
+6. **Build scripts and proc macros** are never cached: "Crates that invoke the system linker cannot
+   be cached. Examples are `bin`, `dylib`, `cdylib`, and `proc-macro` crates" (its Rust.md); a build
+   script is a bin. They compile as before, and on Windows a proc macro's DLL differs in every target
+   folder, which makes the crates built on it miss too (the numbers above; 0.22 adds
+   `SCCACHE_CACHE_PROC_MACROS=1`).
+7. **Linker steps** are never cached: every test program and the exe link as before, and those are
+   our biggest single steps.
+8. **LNK1318** (BUG-174, the engine's test program's debug file) is not touched: that link is our
+   crate's, which never goes through sccache, the dependencies are compiled without debug info, so
+   a cached one adds nothing to the PDB, and the MSVC C compiles where sccache's PDB bugs live
+   ([#1012](https://github.com/mozilla/sccache/issues/1012), `/FS` dropped) are kept out. If it ever
+   came back, one build with `HUMANITY_NO_SCCACHE=1` says whether sccache is involved.
+
+A checkout whose `build-slot.js` predates this, rebuilding a stale slot, rewrites the config
+without the line: sccache goes off (the safe way), and `just sccache-status` says so.

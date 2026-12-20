@@ -25,6 +25,8 @@
 # worktree at a wrapper of its own, and Linux CI and the servers have none.
 /.cargo/config.toml
 /.cargo/hos-build-slot*
+# The sccache wrapper beside it (`just build-slot --sccache`, 2026-12-20), built the same way.
+/.cargo/hos-sccache*
 # ── Release signing PRIVATE key vault (NEVER commit) ──
 # The encrypted hybrid Ed25519+Dilithium3 signing seeds (src/release_update.rs
 # --gen-release-key). Only the PUBLIC keys (data/release/signing_pubkeys.json)

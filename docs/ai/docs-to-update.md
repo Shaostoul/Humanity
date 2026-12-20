@@ -27,6 +27,21 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-20, "just verify-changed, and sccache ready behind an off switch" (dev tooling)
+
+What a developer sees: `just verify-changed` runs, before a push, only the checks the change
+touches, measured against origin/main, and prints first what it will run and why. `just build-slot
+--sccache` (not yet switched on for the operator's PC) makes the dependency crates' compiles go
+through sccache, never our own crates; `HUMANITY_NO_SCCACHE=1` or `HUMANITY_NO_REUSE=1` leaves it
+out of one command, `just sccache-status` and `just sccache-clear` show and empty its cache, and
+`just sccache-measure` measures what it saves on a fresh worktree's cold build.
+docs/ai/builds.md and the contributor guides (first-pull-request, dev-loop, README,
+checks-and-lints) were updated in the commits. Out of date:
+
+- docs/FEATURES.md has no line for either, beside its build slot and warnings ratchet lines.
+- docs/contributor/checks-and-lints.md says "Checked against the code 2026-12-11" above a table
+  that now has a "Before a push" row.
+
 ### 2026-12-20, "The attack alert: the screen's edges and every line" (BUG-569)
 
 What a person sees: on Settings > Animations, "Test attack pulse for 3s" now works, and so does
