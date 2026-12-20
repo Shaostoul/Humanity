@@ -4,6 +4,7 @@
 `src/lib.rs` (`GuiPage::Cosmos` was deleted in v0.1145); the lint table now lists the checks a page
 meets today instead of "six"; added the word and hint rule; `app/web/` is a generated bundle nobody
 serves; `just new-page` is not to be used; Settings is `settings.rs` plus a `settings/` folder.
+**2026-12-20:** the Web mirror section names the shared widget classes and `.hos-page`.
 
 Native egui first, the website mirrors it. The canonical design rules live in
 [docs/design/ui-system.md](../design/ui-system.md); read it before touching any widget, page or
@@ -141,6 +142,12 @@ all of these.
   `events.js`, the i18n scripts, `icons.js` and `shell.js` with `data-active="<name>"`): copy the
   order from web-shell.md, 2.1. Never a `<script>` block and never `onclick`: controls use
   `data-on-click` (ui-system.md, "The web's markup: no inline script").
+- **Use the shared widgets, never your own styling** (web-native-parity.md, rung 3, 2026-12-20). The
+  page's frame is `.hos-page`: the whole width with the app's 16-point margin, not a narrow centred
+  column. Its parts are the classes in `web/shared/theme.css` that draw the app's own widgets:
+  `.hos-card`, `.hos-badge`, `.hos-tabs`, `.hos-check`, `.hos-toggle` (a check box row: the app has
+  no sliding switch), `.hos-radio`, `.hos-slider`, `.hos-text`, `.hos-rows` and `.hos-button`, with
+  `web/shared/widgets.js` for sliders and tabs. The Widget Playground (`/widgets`) shows each one.
 - Its share-preview lines come from `data/site/page_meta.json` (`page-meta-web.test.js` fails on a
   page missing from it); the full list is web-shell.md, 2.7.
 - **Edit `web/`, never `app/web/`.** `app/web/` is a copy written by `scripts/bundle-web.js`

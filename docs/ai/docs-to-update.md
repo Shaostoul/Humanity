@@ -81,54 +81,6 @@ checks-and-lints) were updated in the commits. Out of date:
 - docs/contributor/checks-and-lints.md says "Checked against the code 2026-12-11" above a table
   that now has a "Before a push" row.
 
-### 2026-12-20, "The website looks like the app, rung 4: the Settings page" (web-native-parity.md, rung 4)
-
-What a person sees: the website's Settings page looks like the app's: each section in its own
-colour (its name in the list, its tinted band, its title and group titles), plain rows with the
-words in a column and the control beside them, checkboxes where there were sliding switches, and
-the app's sliders, text boxes and buttons. The design docs were fixed in the commit. Out of date:
-
-- Any guide, help topic or Library page with a picture or description of the website's Settings
-  as grey names with icons, sliding on/off switches, or uppercase group titles.
-
-### 2026-12-20, "The website looks like the app, rung 4: the Menu page" (web-native-parity.md, rung 4)
-
-What a person sees: the website's Menu page lists pages as the app does (plain rows, the name large
-and regular, no box round each), each chapter under a line in its colour, and How buttons show (on
-the Menu and in Settings > Appearance) as the app's large radio rows. The design docs were fixed in
-the commit. Out of date:
-
-- Any guide or help topic with a picture or description of the website's Menu page as boxed rows,
-  or of How buttons show as small round buttons in a bordered box.
-
-### 2026-12-20, "The website looks like the app, rung 3, second part: the shared widgets" (web-native-parity.md, rung 3)
-
-What a person sees: the website's Widget Playground (/widgets) now shows the app's own widgets (a
-card, badges, tabs, a check box and its toggle row, radio rows, a slider, a text box, list rows,
-a section heading), and its buttons and toggle are the app's (the sliding switch is gone: the app
-never had one). A few chat and profile words that should have been in the main text colour now
-are. The design docs (web-native-parity.md, ui-system.md's widget registry) were fixed in the
-commit. Out of date:
-
-- Any guide for people making website pages (docs/contributor/) that tells them to style their own
-  card, badge, tab, check box, slider or text box: the shared classes in web/shared/theme.css
-  (`.hos-card`, `.hos-badge`, `.hos-tabs`, `.hos-check`, `.hos-toggle`, `.hos-radio`, `.hos-slider`,
-  `.hos-text`, `.hos-rows`) are what to use, with web/shared/widgets.js for sliders and tabs.
-- The same guides, for a page's frame: `.hos-page` (2026-12-20), the whole width with the app's
-  16-point margin, not a narrow centred column.
-
-### 2026-12-19, "The website looks like the app, rung 3, first part: the theme's own defaults" (web-native-parity.md, rung 3)
-
-What a person sees: every website page's corners are the app's 4 px (they were 8), and headings are
-the app's sizes in the regular weight (a section heading is 24 px, no longer 28 and bold). On the
-Settings page, the Border Radius, Line Height and the three state colours start as the theme's,
-their Reset goes back to the theme's, and moving one slider no longer writes the others. A browser
-that had saved the old page's numbers (8 px corners, the old colours) shows the theme's again. The
-design doc was fixed in the commit. Out of date:
-
-- Any guide or help topic that gives the website's default corner size (8 px) or the old default
-  state colours, or that says the website's headings are bold.
-
 ### 2026-12-19, "The website looks like the app, rung 2: the chat page" (web-native-parity.md, rung 2)
 
 What a person sees: the website's chat page draws its two side panels, the member list, the room
