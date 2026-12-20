@@ -138,10 +138,11 @@ for rigs), so stale data is ruled in or out with one click. Cited as the no-cach
 reuse rule; sites: `crates/humanity-core/src/reuse.rs`; long form: `docs/ai/code-patterns.md`.
 
 **Before a push, run the checks your change touches, not the whole battery (operator, 2026-12-20:
-"Yeah, let's try it and see how things go").** Both warnings ratchets (`native`, `relay`),
-`just test-lib <filter>` for what you changed and what depends on it, `just lints`, the doc checks,
-and `just validate-data` for data. GitHub's Verify runs the full suite on every push and a release
-runs everything, so watch your commit's Verify and fix a red one at once. Detail: `docs/ai/builds.md`.
+"Yeah, let's try it and see how things go"): `just verify-changed`.** Both warnings ratchets, the
+lints, the doc checks, the lib tests of what you changed and what depends on it, and validate-data,
+rig-tests, the KATs or the Library check when their files changed. GitHub's Verify runs the full
+suite on every push and a release runs everything, so watch your commit's Verify and fix a red one
+at once. Detail: `docs/ai/builds.md`.
 
 **Every new tool gets compared before it is adopted (operator, 2026-11-08).** "This, research
 better alternatives, is something we want to consider every time we learn of new tools." Scan its
@@ -295,6 +296,7 @@ and `data/held/` with `relay.db` (`docs/ai/storage.md`).
 ## Quick orientation
 
 ```
+just verify-changed     # before a push: only the checks this change touches (against origin/main), printed first
 just verify             # the whole battery: the release runs it and CI its equivalent; a push needs only what it touches
 just test-lib [filter]  # every member's lib tests (never a bare `cargo test --lib`: LNK1318)
 just verify-relay       # the relay battery (~200 s): after src/relay/, crates/ or shared code

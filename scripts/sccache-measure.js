@@ -30,6 +30,7 @@ const path = require("path");
 const { spawnSync } = require("child_process");
 const { compile } = require("./build-slot.js");
 const { mainCheckoutRoot } = require("./lib/dxc-dlls.js");
+const { listProcesses } = require("./lib/platform.js");
 
 const ROOT = path.resolve(__dirname, "..");
 
@@ -155,8 +156,9 @@ function main(argv) {
   const sccache = (args) => spawnSync("sccache", args, { env: { ...process.env, ...sccEnv }, encoding: "utf8" });
   const load = () => {
     const mem = (spawnSync(slot, ["--mem"], { encoding: "utf8" }).stdout || "").trim().replace(/\s+/g, " ");
-    const tl = (spawnSync("tasklist", [], { encoding: "utf8" }).stdout || "").toLowerCase().split("\n");
-    const count = (n) => tl.filter((l) => l.startsWith(n)).length;
+    // The shared process list (platform.js), never a tasklist of our own: platform-sweep.test.js.
+    const procs = listProcesses();
+    const count = (n) => procs.filter((p) => String(p.name || "").toLowerCase() === n).length;
     return `${mem}; machine-wide rustc ${count("rustc.exe")}, cargo ${count("cargo.exe")}, link ${count("link.exe")}`;
   };
   const stats = () => {

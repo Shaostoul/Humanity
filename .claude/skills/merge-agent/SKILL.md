@@ -54,11 +54,13 @@ their files. A shared file holding both: the hunk-selective recipe in
 
 ## 4. Verify on main, only what the change touches
 
-- Rust: `cargo check --features native` and `node scripts/warnings-ratchet.js relay` (CI's relay check, the crates' tests included; the plain relay `cargo check` missed a test-only E0433 on 2026-12-15).
-- Its tests: `just test-lib <filter>`; relay changes: `just verify-relay`.
-- `just lints`; `just rig-tests` if scripts changed; `just validate-data` if data changed.
-- Any doc changed: `node scripts/check-library-fresh.js` (it is in `just preflight`, NOT in `just
-  lints`). A doc the Library ships (docs/admin, docs/accord and more) needs `node
+- `just verify-changed` (operator, 2026-12-20): it prints what the merge touches against
+  `origin/main` and runs it: both warnings ratchets (CI's relay check, the crates' tests included),
+  `just lints` and the doc checks, the lib tests of the changed members and every member depending
+  on them, and validate-data, rig-tests, the KATs or the Library check when their files changed.
+  In the shared checkout its list includes other sessions' uncommitted files too, as cargo does.
+- Relay changes: also `just verify-relay`.
+- A doc the Library ships (docs/admin, docs/accord and more) needs `node
   scripts/build-library.js` and its regenerated `data/library/` files committed with it; CI's Verify
   failed on exactly this after two merges on 2026-12-06.
 - `Cargo.lock` changed: `node scripts/gen-third-party-notices.js` (after `cargo fetch`) and commit

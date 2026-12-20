@@ -47,7 +47,8 @@ For each wiring request, **one at a time**:
 
 Once all requests are applied:
 
-5. `cargo test --features native --lib` and `just lints`.
+5. `just verify-changed`: the lib tests of what changed and what depends on it, the lints and
+   the rest of what the change touches (never a bare `cargo test --lib`: LNK1318).
 6. Renderer, shader, pipeline or bind-group touched? Hand to `runtime-verifier`.
    `cargo check` passes on code that cannot boot; ten releases shipped that way.
    **Never boot `HumanityOS.exe` directly yourself.** Go through `just probe-sweep`,
