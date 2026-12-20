@@ -27,8 +27,8 @@
 // THE PLOT (master plan 1.12, "34 x 55 house (Recommended)"): the 21 x 34 m layout of the cell before
 // it, turned a quarter, fills the plot's 21 m strip round the floor (z 34 to 55), and the 34 x 34 m
 // square beside it is the garden, new room to grow. The house and its lift stand at the plot's back
-// (x 29 to 34), over the 9.5 m strip each home keeps beside the 55 x 55 m hangar on the deck below,
-// where its lift comes down into its pod (data/ship/home_pod.ron). The greenhouses and the coop are
+// (x 29 to 34), over the 9.5 m of the works strip each home keeps beside the 55 x 55 m hangar on the
+// underside, where its lift comes down into its pod (data/ship/home_pod.ron). The greenhouses and the coop are
 // the cell's, mirrored as they turned; the house and its pillar turned whole.
 //
 //   z=55 +--------------+---------+-------------------------+

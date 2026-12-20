@@ -15,6 +15,7 @@ road and rail graphs' cars. Planned work is in section 7.
 `room_types.rs`, `starts.rs`, `storey_edits.rs`, `hull.rs`; the engine's `src/engine/home_meshes.rs`,
 `world_sim.rs`, `home_plot.rs`, `save_slot.rs`, `own_home.rs`, `frame_save_editor.rs`.
 
+**Checked against the code 2026-12-20:** section 2.1's shipped kinds (`data/homes/shipped/homestead.ron`, `data/homes/starts.ron`, `ring_plots.rs`).
 **Checked against the code 2026-12-19:** the world ship is the steel ship on the 34 x 55 m plot.
 **Checked against the code 2026-12-18:** the ship's files. The hand-made seed ship (`data/blueprints/ship_structure.ron` (removed)) and its hull wrap are gone; the ship is generated from `data/ship/` at every load ([ship-generator.md](ship-generator.md)).
 
@@ -65,14 +66,18 @@ The shipped kinds (body width x depth x height, metres, read from each file's `b
 
 | Kind | Body | Door point | Plots |
 |---|---|---|---|
-| `homestead` | 55 x 89 x 6.0 | (55, 40), east wall | p1..p12 |
-| `cabin` | 3.15 x 2.5 x 2.6 | (0, 1.25) | c1..c16 |
+| `homestead` | 34 x 55 x 5.0 | (0, 31), the street wall (x = 0): the garden's gate | p1..p12 |
 
-The homestead (the default start) is 1.21 acres in two 3.0 m storeys: 51 interior walls, 23 floor
-slabs (every one with `top: 3.0`), 55 lights, 7 placed pieces (stairs, elevator, ladder, ramp, two
-teleporters, a train platform) and 29 zones, with its spawn at (53.5, 40.5) just inside the door
-(counts from `data/homes/shipped/homestead.ron`). Its plot p1 is `size: (55.0, 6.0, 89.0)` at the
-ship origin.
+(Updated 2026-12-20: the cabin and the two-storey homestead of 1.21 acres are gone; the homestead is
+the only kind and the only start.) The homestead is the one-person homestead of
+[minimum-home.md](minimum-home.md) section 5.1 turned onto the 34 x 55 m plot
+([home-grid.md](home-grid.md) section 3): one storey, open to the ring's band roof (`open_roof`),
+its trunk at (30.65, 39.5). It has 24 walls, 5 floor slabs (the house's roof at 3 m and the four
+greenhouses' glass at 5 m), 14 lights and 12 zones (the living room, the wet corner, the trunk, the
+command center, the lift, the four greenhouses, the coop, the garden and the grass), with its spawn
+at (31.675, 35.3) in the living room (counts from `data/homes/shipped/homestead.ron`). Its plots are
+the generated ring's twelve nearest its middle (`ring_plots.rs`'s `PLOTS`), each
+`size: (34.0, 6.0, 55.0)`, p1 the nearest.
 
 ### 2.2 Putting a home on a plot
 

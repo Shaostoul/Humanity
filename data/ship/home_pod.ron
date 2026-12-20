@@ -11,7 +11,7 @@
 //   game's rebuild leaves the ship, and the hash a rejoin is checked by, as they are;
 // - the trunk's shaft: 1.0 x 0.7 m with a full-height access door, straight below the house's trunk;
 // - the roller door onto the freight lane, where rock, feed and parts arrive. It stays shut until the
-//   underside's lanes can be walked (home-grid.md section 11, rung 2).
+//   underside's lanes can be walked (home-grid.md section 15, rung 2).
 // Not here yet: the backup stair's own shaft (a spiral, 75 steps), which comes with the stair.
 //
 // Coordinates: `at` is the pod's corner from its plot's corner (x along the ring's axis, y up, z

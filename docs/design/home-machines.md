@@ -9,7 +9,7 @@ on 2026-09-26, built off the main thread from 2026-09-27; the ship's reactor fee
 screen walls on 2026-11-27; owner-set machine settings (companion play rung 2) on 2026-11-29; one
 machine catalog with furniture apart, hand items moved into storage and home rows measured from the
 design's trunk on 2026-12-12 ([minimum-home.md](minimum-home.md) rung 1). Checked against the code
-2026-12-12 (sections 2.2, 2.3, 2.10, 3.1, 3.3, 3.5 and 5). Planned: runs that replace straight connections and are checked on their routed length
+2026-12-12 (sections 2.2, 2.3, 2.10, 3.1, 3.3, 3.5 and 5). Checked against the code 2026-12-20: section 2.1's table (`data/homes/starts.ron`). Planned: runs that replace straight connections and are checked on their routed length
 ([spline-routing.md](spline-routing.md) rung 1), and the closed-loop test engine
 ([closed-loop-test.md](closed-loop-test.md), phase 2). Nothing here is dormant.
 **Code:** `crates/humanity-ship/src/machines.rs` and `crates/humanity-ship/src/machines/`
@@ -62,9 +62,11 @@ default start (`Starts::household`).
 
 | Start (`starts.ron`) | Household | Machine file |
 |---|---|---|
-| homestead (default) | A family of three / Just you | `home.ron` / `home_solo.ron` |
-| cabin | Just you | `cabin.ron` |
-| apartment (not offered) | two | `apartment.ron`, which does not exist yet; allowed because only offered starts are checked |
+| homestead (default, the only start) | Just you | `home_cell.ron` |
+
+(Updated 2026-12-20: the cabin and apartment starts are gone, and the homestead's family of three
+with them.) `home.ron` and `home_solo.ron` stay beside it as the two-storey test homes the engine's
+tests furnish (`humanity_ship::test_homes::TWO_STOREY_HOUSEHOLDS`); no start offers them.
 
 Every household file sets `ship_machines: Some("ship.ron")`, so `ship.ron` (the Commons' gardens,
 fish tank, humidifiers and market stalls, the mess halls' tables, the respawn pods) is merged into

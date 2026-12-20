@@ -27,6 +27,18 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-20, "The homestead on the steel ship, planned whole" (home-grid.md, sections 0 to 16)
+
+A plan, no code: the top and bottom of the ring got their words (topside for homes and gardens,
+underside for industry; "the deck" is only the 5 m structure between them), and home-grid.md now
+holds the zoning, the town centre, the ways around the ship (stairs, lifts, ramps, ladders, trams,
+fire walls, roads for vehicles and walking mechs, garages, a sold mech's route) and home variety, each with real sizes and sources. Out of date:
+
+- The glossary and in-app help: "topside" and "underside" are the words for the two levels now;
+  nothing a person reads should call the underside "level 0", "the deck below" or "the hangar deck"
+  (none found in `docs/user/`, `docs/admin/` or `data/help/` on 2026-12-20).
+- `docs/FEATURES.md` and `docs/STATUS.md`, if they describe the ring's levels or its town centre.
+
 ### 2026-12-20, "The website looks like the app, rung 4: the Settings page" (web-native-parity.md, rung 4)
 
 What a person sees: the website's Settings page looks like the app's: each section in its own
