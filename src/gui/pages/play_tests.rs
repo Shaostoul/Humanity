@@ -53,6 +53,28 @@ fn drawn(out: &egui::FullOutput, words: &str) -> Option<egui::Rect> {
     texts(out).into_iter().find(|(s, _)| s == words).map(|(_, r)| r)
 }
 
+/// Every filled or outlined rectangle drawn this frame (a section's frame, a card's), as far as it
+/// can be seen: cut to the clip rectangle it was drawn in.
+fn frames(out: &egui::FullOutput) -> Vec<egui::Rect> {
+    fn walk(shape: &egui::Shape, clip: egui::Rect, found: &mut Vec<egui::Rect>) {
+        match shape {
+            egui::Shape::Rect(r) if r.fill.a() > 0 || r.stroke.width > 0.0 => {
+                let seen = r.rect.intersect(clip);
+                if seen.is_positive() {
+                    found.push(seen);
+                }
+            }
+            egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, clip, found)),
+            _ => {}
+        }
+    }
+    let mut found = Vec::new();
+    for cs in &out.shapes {
+        walk(&cs.shape, cs.clip_rect, &mut found);
+    }
+    found
+}
+
 /// A state whose saves are already read (none), so no frame scans the stand-in saves folder.
 fn state() -> GuiState {
     let mut state = GuiState::default();
@@ -155,20 +177,27 @@ fn the_home_sections_button_opens_your_home() {
     assert_eq!(state.shell.active_page, GuiPage::YourHome);
 }
 
-/// NOTHING IN A COLUMN RUNS INTO THE NEXT, AT HIS TV: with a quest under way (its card, its step
-/// count at the card's right edge) and the fleet's ledger under it, every word drawn below the
-/// column headings ends before the next column's heading begins, and the last column's before the
-/// screen's edge.
+/// NOTHING IN A COLUMN RUNS INTO THE NEXT, AT EVERY WIDTH THAT SHOWS TWO OR MORE: his TV (four
+/// columns), a 1280 wall or half a screen (three) and a 900 window (two). On the snapshots' demo
+/// state (the places and their containers, the garden's grow areas and towers), with a quest under way
+/// (its card, its step count at the card's right edge), the fleet's ledger under it and a placed
+/// item picked (its card and Move to row under the storage), every word and every frame drawn below
+/// the column headings, as far as it can be seen, ends before the next column begins, and the last
+/// column's before the screen's edge.
 ///
-/// The fault it holds: the quest card called egui's `set_max_width(760)`, which GROWS a narrower
-/// ui, so in a column about 620 points wide the card ran on under Crafting and the fleet's words
-/// after it wrapped at the card's width (seen in tests/snapshots/play.png, 2026-12-19). Seen red
-/// the same day with that line back: "The ship's fleet supplies everyone aboard: ..." in column 2
-/// ends at 2050, past 1922".
+/// The faults it holds:
+/// - the quest card called egui's `set_max_width(760)`, which GROWS a narrower ui, so in a column
+///   about 620 points wide the card ran on under Crafting and the fleet's words after it wrapped at
+///   the card's width (seen in tests/snapshots/play.png, 2026-12-19). Seen red the same day with
+///   that line back: "The ship's fleet supplies everyone aboard: ..." in column 2 ends at 2050,
+///   past 1922".
+/// - once a narrower window showed three columns (2026-12-19), the Garden section's frame in the
+///   Your home column ran on across the quests' column (tests/snapshots/inventory_transfer.png).
 #[test]
-fn nothing_in_a_column_runs_into_the_next_at_his_tv() {
+fn nothing_in_a_column_runs_into_the_next() {
     let (ctx, theme) = ctx();
-    let mut state = state();
+    let mut state = crate::gui::ui_snapshots::demo_state();
+    state.player.launcher_homes_loaded = true;
     state.player.quests = vec![crate::gui::GuiQuest {
         id: "first_steps".into(),
         name: "First Steps".into(),
@@ -179,20 +208,53 @@ fn nothing_in_a_column_runs_into_the_next_at_his_tv() {
         chain_pos: 1,
         ..Default::default()
     }];
-    frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
-    let out = frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
-    let mut edges: Vec<f32> = ["play.col_you", "play.col_home", "play.col_quests", "play.col_crafting"]
-        .iter()
-        .map(|k| drawn(&out, t(k)).unwrap_or_else(|| panic!("{k}'s heading is drawn")).left())
-        .collect();
-    let below = drawn(&out, t("play.col_you")).unwrap().bottom();
-    assert!(edges.windows(2).all(|w| w[0] < w[1]), "the four columns stand left to right: {edges:?}");
-    edges.push(TV_WHOLE_PAGE.x);
-    assert!(drawn(&out, &tf("quests.step_count", &[("n", &2), ("total", &8)])).is_some(), "the quest's card is drawn");
-    for (words, r) in texts(&out).into_iter().filter(|(_, r)| r.top() >= below) {
-        let col = edges.iter().rposition(|&x| x <= r.left() + 0.5).unwrap_or(0).min(3);
-        assert!(r.right() <= edges[col + 1] + 0.5, "{words:?} in column {col} ends at {:.0}, past {:.0}", r.right(), edges[col + 1]);
+    crate::gui::pages::inventory::test_close_garden_edit();
+    crate::gui::pages::inventory::test_close_mining_edit();
+    crate::gui::pages::inventory::test_select_placed(0);
+    let least = layout::layout().column_width;
+    let mut faults = Vec::new();
+    for width in [2560.0, 1280.0, 900.0] {
+        let screen = egui::vec2(width, 12000.0);
+        let shown = across(width, least, 4);
+        assert!(shown >= 2, "{width} points show two or more columns");
+        frame(&ctx, &theme, &mut state, screen, Vec::new());
+        let out = frame(&ctx, &theme, &mut state, screen, Vec::new());
+        let mut edges: Vec<f32> = ["play.col_you", "play.col_home", "play.col_quests", "play.col_crafting"][..shown]
+            .iter()
+            .map(|k| drawn(&out, t(k)).unwrap_or_else(|| panic!("{k}'s heading is drawn at {width}")).left())
+            .collect();
+        let below = drawn(&out, t("play.col_you")).unwrap().bottom();
+        assert!(edges.windows(2).all(|w| w[0] < w[1]), "at {width} the columns stand left to right: {edges:?}");
+        edges.push(width);
+        assert!(drawn(&out, &tf("quests.step_count", &[("n", &2), ("total", &8)])).is_some(), "the quest's card is drawn at {width}");
+        let words = texts(&out);
+        let mut check = |what: String, r: egui::Rect| {
+            if r.top() < below || r.width() <= 0.0 {
+                return;
+            }
+            let col = edges.iter().rposition(|&x| x <= r.left() + 0.5).unwrap_or(0).min(shown - 1);
+            if r.right() > edges[col + 1] + 0.5 {
+                faults.push(format!("at {width}: {what} in column {col} ends at {:.0}, past {:.0}", r.right(), edges[col + 1]));
+            }
+        };
+        for (w, r) in &words {
+            check(format!("{w:?}"), *r);
+        }
+        for r in frames(&out) {
+            // A frame is named by the first words drawn inside it.
+            let inside = words.iter().find(|(_, w)| r.contains_rect(*w)).map(|(w, _)| w.as_str()).unwrap_or("(no words)");
+            check(format!("the frame at y {:.0} holding {inside:?}", r.top()), r);
+        }
     }
+    crate::gui::pages::inventory::test_clear_placed();
+    // Each different thing once (a row of tiles repeats its words), in the order drawn.
+    let mut once: Vec<String> = Vec::new();
+    for f in &faults {
+        if !once.iter().any(|o| o.split(" ends at ").next() == f.split(" ends at ").next()) {
+            once.push(f.clone());
+        }
+    }
+    assert!(faults.is_empty(), "{} things run into the next column:\n{}", faults.len(), once.iter().take(40).cloned().collect::<Vec<_>>().join("\n"));
 }
 
 /// A WINDOW WITH ROOM FOR THREE COLUMNS SHOWS THREE, the fourth under the first (the brief of

@@ -285,7 +285,7 @@ equals one too; a build with nothing changed builds nothing and a turn builds it
 red with the area's own version left out of the key, and with the farm's bump left out of `run`.
 The page: `inventory_garden_tests.rs` `a_group_changed_off_screen_is_laid_out_again_when_it_returns`
 (tower designs, area lines; seen red with a changed tile's key left as it was). `just snapshot
-inventory_garden` is byte-identical with reuse on and off (955 tiles laid out every frame with it
+play_garden` (then named inventory_garden) is byte-identical with reuse on and off (955 tiles laid out every frame with it
 off; 955, then 76, with it on), and the same as the committed picture.
 
 **Measured in the game** (release build, the showcase's 1,981 crops at `home-overview-noon`, the

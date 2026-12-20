@@ -3574,7 +3574,7 @@ pub(crate) fn advance_screen_request(state: &mut EngineState) {
             match ipc.action.as_str() {
                 "hover" => s.core.pointer_moved(ipc.uv),
                 // A click is hover, press, release on three frames: the
-                // sequence `screen_click_through_uv_toggles_the_inventory_home_header`
+                // sequence `screen_click_through_uv_toggles_the_play_home_header`
                 // proved, because a re-interacted row registers nothing on
                 // a same-frame move + press.
                 "click" => {

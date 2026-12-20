@@ -173,11 +173,16 @@ fn garden_area_tile(ui: &mut egui::Ui, theme: &Theme, a: &GardenArea) -> bool {
             ui.horizontal(|ui| {
                 let (r, _) = ui.allocate_exact_size(Vec2::splat(10.0), egui::Sense::hover());
                 ui.painter().circle_filled(r.center(), 5.0, widgets::swatch_color(&a.machine_id));
-                ui.label(
-                    RichText::new(&a.label)
-                        .strong()
-                        .color(theme.text_primary())
-                        .size(theme.font_size_small),
+                // Wraps in a narrow tile rather than running past it (a label in a row does not
+                // wrap unless told to).
+                ui.add(
+                    egui::Label::new(
+                        RichText::new(&a.label)
+                            .strong()
+                            .color(theme.text_primary())
+                            .size(theme.font_size_small),
+                    )
+                    .wrap(),
                 );
             });
             ui.label(
@@ -439,6 +444,11 @@ fn kind_color(theme: &Theme, kind: &str) -> egui::Color32 {
 const EQUIP_SLOT_W: f32 = 104.0;
 /// An item tile's width (tightened 2026-11-11 from 96: a 40-point picture, its name, its count).
 const ITEM_TILE_W: f32 = 80.0;
+/// The least width of a garden grow-area tile and of a mining asteroid card, points: as many stand
+/// side by side as fit (four tiles and three cards at most). Room for a name like "Mushroom rack"
+/// and its food line without running past the tile.
+const AREA_TILE_LEAST: f32 = 150.0;
+const ASTEROID_CARD_LEAST: f32 = 170.0;
 
 /// How many cards `card_w` wide (its gap included) fit on one row here: an item tile, an
 /// equipment slot, a garden slot. Every row of framed cards on this page is chunked by hand,
@@ -1018,7 +1028,7 @@ fn asteroid_card(ui: &mut egui::Ui, theme: &Theme, ast: &GuiAsteroid) -> bool {
             ui.horizontal(|ui| {
                 let (r, _) = ui.allocate_exact_size(Vec2::splat(10.0), egui::Sense::hover());
                 ui.painter().circle_filled(r.center(), 5.0, widgets::swatch_color(&ast.classification));
-                ui.label(RichText::new(&ast.name).strong().color(theme.text_primary()).size(theme.font_size_small));
+                ui.add(egui::Label::new(RichText::new(&ast.name).strong().color(theme.text_primary()).size(theme.font_size_small)).wrap());
             });
             ui.label(
                 RichText::new(format!("Class {} · {:.0} km", ast.classification, ast.distance))
@@ -1455,7 +1465,9 @@ fn draw_mining_map(ui: &mut egui::Ui, theme: &Theme, asteroids: &[GuiAsteroid], 
     let h = 200.0;
     let w = ui.available_width().min(560.0);
     let (rect, _) = ui.allocate_exact_size(Vec2::new(w, h), egui::Sense::hover());
-    let painter = ui.painter();
+    // Cut to the map: in a narrow column a label near its edge would otherwise run on into the
+    // next column (the column's scroll area does not cut sideways).
+    let painter = ui.painter_at(rect);
     painter.rect_filled(rect, CornerRadius::same(6), theme.bg_card());
     painter.rect_stroke(rect, CornerRadius::same(6), Stroke::new(1.0_f32, theme.border()), egui::StrokeKind::Inside);
     let center = rect.center();
@@ -1472,11 +1484,14 @@ fn draw_mining_map(ui: &mut egui::Ui, theme: &Theme, asteroids: &[GuiAsteroid], 
             painter.line_segment([center, proj(ta.position)], Stroke::new(1.5_f32, theme.accent()));
         }
     }
-    // Asteroids (labels to the right of their dot).
+    // Asteroids (labels to the right of their dot, or to its left where the right has no room).
     for a in asteroids {
         let sp = proj(a.position);
         painter.circle_filled(sp, 4.0, widgets::swatch_color(&a.classification));
-        painter.text(sp + Vec2::new(8.0, 0.0), egui::Align2::LEFT_CENTER, format!("{} · {:.0}km", a.name, a.distance), font.clone(), theme.text_secondary());
+        let label = painter.layout_no_wrap(format!("{} · {:.0}km", a.name, a.distance), font.clone(), theme.text_secondary());
+        let size = label.size();
+        let x = if sp.x + 8.0 + size.x <= rect.right() - 4.0 { sp.x + 8.0 } else { sp.x - 8.0 - size.x };
+        painter.galley(egui::pos2(x, sp.y - size.y / 2.0), label, theme.text_secondary());
     }
     // Home at the centre. Label sits to the LEFT so it never collides with an outbound
     // drone (which heads right toward the asteroids).
@@ -1561,7 +1576,10 @@ pub(crate) fn draw_garden_section(
             ui.label(RichText::new(line).size(theme.font_size_small).color(col));
         }
         ui.add_space(theme.spacing_xs);
-        let gcols = 4usize;
+        // As many tiles across as fit at AREA_TILE_LEAST points each, four at most: Play's Your home
+        // column on a 1280 window holds two, his TV's four. A fixed four in a column about 400
+        // points wide made 90-point tiles whose names ran into the next column (2026-12-19).
+        let gcols = cards_per_row(ui, AREA_TILE_LEAST, 1).min(4);
         ui.columns(gcols, |cols| {
             for (i, a) in areas.iter().enumerate() {
                 let c = &mut cols[i % gcols];
@@ -1681,12 +1699,13 @@ pub(crate) fn draw_garden_section(
         // or closed, a different width, text size or font lays it out again the same frame. With
         // the Dev page's "Turn off all reuse" nothing is skipped and nothing is remembered.
         //
-        // The part of every key the whole section shares: its text sizes and spacing, and the
-        // screen width the tile grid wraps by.
+        // The part of every key the whole section shares: its text sizes and spacing, the screen
+        // width and the section's own width, which the tile grid and the title rows wrap by (in
+        // Play the column's width also follows the layout, not the screen alone).
         let section_key = widgets::offscreen::style_key(
             ui,
             &[theme.font_size_small, theme.font_size_body, theme.font_size_heading],
-            &[theme.spacing_xs, theme.spacing_sm, theme.compact_button_height, ui.ctx().content_rect().width()],
+            &[theme.spacing_xs, theme.spacing_sm, theme.compact_button_height, ui.ctx().content_rect().width(), ui.available_width()],
         );
         // Each slot tile's key, and the crop in each slot of a tower or bed, for the group being
         // drawn (kept between groups so they are allocated once a frame, not once a group).
@@ -1916,9 +1935,10 @@ pub(crate) fn draw_garden_section(
                 grp_id,
                 tree_default_open,
                 tree_force,
-                |ui| {
+                |ui| { ui.horizontal_wrapped(|ui| {
                     // Tower title row: name + make/model/version + ready
-                    // count + the Plant button (widgets in the title row).
+                    // count + the Plant button (widgets in the title row). It wraps: in Play's
+                    // narrower columns the words and buttons are wider than the row (2026-12-19).
                     let (count_txt, subtitle) = (count_txt(), subtitle());
                     ui.label(RichText::new(title).strong().color(theme.accent()));
                     if !subtitle.is_empty() {
@@ -1954,7 +1974,7 @@ pub(crate) fn draw_garden_section(
                                 Some(crops.iter().filter(|c| c.mature && !c.dead).map(|c| c.entity_bits).collect());
                         }
                     }
-                },
+                }); },
                 |ui| {
                     // KEEP IN STEP: every line drawn here above the slot tiles is hashed by
                     // `hash_area_lines` for the group's offscreen key (its words decide its height).
@@ -3415,7 +3435,7 @@ fn places_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
                 // container (the backpack <-> container half of transfer).
                 if !containers.is_empty() {
                     ui.add_space(theme.spacing_xs);
-                    ui.horizontal(|ui| {
+                    ui.horizontal_wrapped(|ui| {
                         ui.label(
                             RichText::new("Stash to")
                                 .size(theme.font_size_small)
@@ -3472,7 +3492,8 @@ fn places_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
             widgets::card(ui, theme, |ui| {
                 draw_item_card(ui, theme, &synth, None, &state.world_dev.quality_levels, &state.prefs.item_registry);
                 ui.add_space(theme.spacing_xs);
-                ui.horizontal(|ui| {
+                // Wraps: the combo and the button are wider than a narrow column (2026-12-19).
+                ui.horizontal_wrapped(|ui| {
                     ui.label(
                         RichText::new("Move to")
                             .size(theme.font_size_small)
@@ -3564,7 +3585,9 @@ fn mining_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
         ui.add_space(theme.spacing_xs);
         // Asteroid CARDS: class swatch + name + distance + ore summary; click
         // one to open its per-asteroid mining modal (matching the garden tiles).
-        let acols = 3usize;
+        // As many across as fit at ASTEROID_CARD_LEAST points each, three at most (a fixed three
+        // ran past a narrow column, 2026-12-19).
+        let acols = cards_per_row(ui, ASTEROID_CARD_LEAST, 1).min(3);
         let asts = state.homes.asteroids.clone();
         ui.columns(acols, |cols| {
             for (i, ast) in asts.iter().enumerate() {

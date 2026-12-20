@@ -599,7 +599,7 @@ gotchas") and in CI:
   press+release works for a plain `Button` but not for a re-`interact()`ed row).
 - Locate a widget by recording its `rect` at layout time behind `#[cfg(test)]` (egui
   has no query-by-content API). See `RECORDED_HEADER_RECTS` + `test_recorded_header_rect`
-  in `inventory.rs`, and the worked example `inventory_container_header_click_toggles_open`.
+  in `inventory.rs`, and the worked example `play_container_header_click_toggles_open`.
 
 Two rules this discipline surfaced, worth following for any new clickable widget:
 

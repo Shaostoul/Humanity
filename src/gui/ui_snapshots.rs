@@ -761,7 +761,7 @@ fn spike_synthetic_click_registers() {
 /// works" check the operator otherwise has to do by hand in `just launch` -- now a
 /// headless lib test. No GPU: pure egui layout + hit-testing.
 #[test]
-fn inventory_container_header_click_toggles_open() {
+fn play_container_header_click_toggles_open() {
     let ctx = snapshot_ctx();
     let theme = load_theme();
     theme.apply_to_egui(&ctx);
@@ -5290,8 +5290,8 @@ fn snapshot_inventory_transfer() {
 /// must match the same snapshot taken with `HUMANITY_NO_REUSE=1`, which lays out every group.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_inventory_garden() {
-    render_page_png("inventory_garden", 1280, 900, |ctx, theme, state| {
+fn snapshot_play_garden() {
+    render_page_png("play_garden", 1280, 900, |ctx, theme, state| {
         if !state.homes.crops.iter().any(|c| c.tower_id.as_deref() == Some("ntower_0")) {
             let stages = ["seedling", "vegetative", "flowering", "fruiting", "ripe"];
             let names = ["Lettuce", "Basil", "Tomato", "Wheat", "Kale", "Pepper", "Bean"];
@@ -5330,7 +5330,7 @@ fn snapshot_inventory_garden() {
         // The evidence the picture was taken with rows skipped: every tile the first frame, a
         // screenful after (and every tile every frame with HUMANITY_NO_REUSE=1).
         eprintln!(
-            "inventory_garden: {} slot tiles laid out this frame ({} crops in the garden)",
+            "play_garden: {} slot tiles laid out this frame ({} crops in the garden)",
             crate::gui::pages::inventory::test_take_tiles_laid_out(),
             state.homes.crops.len()
         );
@@ -5352,10 +5352,10 @@ fn snapshot_garden_modal_soil() {
 /// is refused when the basket line is not drawn.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_inventory_garden_card() {
+fn snapshot_play_garden_card() {
     const LINE: &str = "112 g of 300 g kept toward the next radish";
     render_page_png_checked(
-        "inventory_garden_card",
+        "play_garden_card",
         1280,
         900,
         crate::gui::font_size::DEFAULT_PERCENT,

@@ -81,11 +81,15 @@ the Directory page for their key; Settings > Account has it, with Copy) and the 
 What a person sees: a Play page narrower than his TV no longer drops to one column at a time. It
 shows as many columns as fit (each at least 420 points), and the rest stand under the first ones:
 a window or wall screen 1280 wide shows You, Your home and the quests side by side, with Crafting
-under You. Only a phone held upright shows one column at a time, with a button for each.
+under You. Only a phone held upright shows one column at a time, with a button for each. Since a
+later commit the same day, every section fits its narrower column: the garden's grow areas and the
+asteroids stand two across there (four and three on his TV), and a tower's title row and a picked
+item's Move to row wrap.
 
 - **Updated here:** top-menu-and-game-pages.md section 9, PAGES (Play's row), FEATURES (Play), the
   play help topic, play.ron's comment.
-- **Left for the duet:** any player guide that says a narrow window shows one column at a time.
+- **Left for the duet:** any player guide that says a narrow window shows one column at a time, or
+  that the garden always shows four grow areas across.
 
 ### 2026-12-19, Your home's power chart after the ship's power was counted once
 

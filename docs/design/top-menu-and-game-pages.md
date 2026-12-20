@@ -489,9 +489,13 @@ it'd all fit quite nicely with how much optimizing we're doing. I have such a bi
   ones, in order (`play.rs` `across`): his TV at 2560 shows all four, a window or wall screen
   1280 wide shows three with Crafting under You. Only where not even two fit (a phone held
   upright) does it show one at a time with a button for each (`widgets/one_pane.rs`). Nothing
-  drawn in a column may reach the next (`play_tests.rs`,
-  `nothing_in_a_column_runs_into_the_next_at_his_tv`; the reflow:
-  `a_window_with_room_for_three_columns_shows_three`).
+  drawn in a column, words or frames, may reach the next at 2560, 1280 or 900 points
+  (`play_tests.rs`, `nothing_in_a_column_runs_into_the_next`, on the snapshots' demo state; the
+  reflow: `a_window_with_room_for_three_columns_shows_three`). So a section fits whatever column it
+  is in: the garden's grow-area tiles and the asteroid cards stand as many across as fit
+  (`inventory.rs` `AREA_TILE_LEAST`, `ASTEROID_CARD_LEAST`), a tower's title row and a picked
+  item's Move to row wrap, and the mining map keeps its labels inside it. Checked against the code
+  2026-12-19.
 
 **Opening at a section.** Whatever opened a folded page opens Play at the section it showed
 (`GuiState::go_play_at`, `shell.play_focus`): the I key at Status (the vitals step still finishes

@@ -1476,14 +1476,14 @@ mod tests {
     }
 
     /// (c) THE SURFACE EVENT API DRIVES A REAL PAGE. The same "shows != works"
-    /// check `ui_snapshots::inventory_container_header_click_toggles_open`
+    /// check `ui_snapshots::play_container_header_click_toggles_open`
     /// makes for the main UI, but every event goes through
     /// `ScreenCore::pointer_moved` / `button` with a UV-to-pixel mapping, the
     /// way the look ray feeds a wall screen. The Home container header must
     /// toggle its open state. Proven able to fail: with the v axis flipped
     /// (`1.0 - v`) the click lands on nothing and the assertion fires.
     #[test]
-    fn screen_click_through_uv_toggles_the_inventory_home_header() {
+    fn screen_click_through_uv_toggles_the_play_home_header() {
         let mut theme = load_theme();
         let mut state = inventory_state();
         let (w, h) = (1280u32, 1700u32);
