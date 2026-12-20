@@ -39,7 +39,7 @@
 //! page state (`pages/inventory.rs` has one, others do too). That state is
 //! per THREAD, not per context, so the main UI and a screen showing the same
 //! page share it: opening the inventory's garden editor on a wall screen
-//! opens it on the full-screen Avatar page as well. Acceptable for rung 1; the
+//! opens it on the full-screen Your home page as well. Acceptable for rung 1; the
 //! fix is moving that state into egui memory (`ctx.data`), page by page.
 
 use super::dispatch::{draw_tool_page, page_from_id};
@@ -141,7 +141,7 @@ impl Drop for TextureSwap<'_> {
 ///
 /// | string                        | variant                      |
 /// |-------------------------------|------------------------------|
-/// | `play` or `page:play`         | `Page(GuiPage::Avatar)`        |
+/// | `avatar` or `page:avatar`     | `Page(GuiPage::Avatar)`        |
 /// | `watch:<stream id>`           | `Live` (an MJPEG live stream)  |
 /// | `camera:<machine instance id>`| `Camera` (an in-game camera)   |
 /// | `video:<path>`                | `Video` (a WebM clip)          |
@@ -388,7 +388,7 @@ pub struct FoundText {
 /// tiers, best first: an EXACT match (the galley's whole text equals
 /// `query`), then a text that STARTS WITH it, then one that merely
 /// CONTAINS it; within a tier the first in drawing order wins. So asking
-/// for "Home" on the Avatar page finds the container header "Home  (Silverdale,
+/// for "Home" on the Your home page finds the container header "Home  (Silverdale,
 /// WA ...)" before the person row "You  (Home)" that only mentions it.
 /// Texts clipped entirely away (a label scrolled out of its scroll area)
 /// are skipped. This is the only per-widget text lookup egui affords:
@@ -1476,19 +1476,19 @@ mod tests {
     }
 
     /// (c) THE SURFACE EVENT API DRIVES A REAL PAGE. The same "shows != works"
-    /// check `ui_snapshots::play_container_header_click_toggles_open`
+    /// check `ui_snapshots::your_home_container_header_click_toggles_open`
     /// makes for the main UI, but every event goes through
     /// `ScreenCore::pointer_moved` / `button` with a UV-to-pixel mapping, the
     /// way the look ray feeds a wall screen. The Home container header must
     /// toggle its open state. Proven able to fail: with the v axis flipped
     /// (`1.0 - v`) the click lands on nothing and the assertion fires.
     #[test]
-    fn screen_click_through_uv_toggles_the_play_home_header() {
+    fn screen_click_through_uv_toggles_your_homes_home_header() {
         let mut theme = load_theme();
         let mut state = inventory_state();
         let (w, h) = (1280u32, 1700u32);
-        let mut core = ScreenCore::new_headless("test_screen", "avatar", w, h, &theme);
-        assert_eq!(core.source, ScreenSource::Page(GuiPage::Avatar));
+        let mut core = ScreenCore::new_headless("test_screen", "your_home", w, h, &theme);
+        assert_eq!(core.source, ScreenSource::Page(GuiPage::YourHome));
 
         crate::gui::pages::inventory::test_clear_recorded_rects();
         crate::gui::pages::inventory::test_close_garden_edit();
@@ -1536,7 +1536,7 @@ mod tests {
         let mut theme = load_theme();
         let mut state = inventory_state();
         let (w, h) = (1280u32, 1700u32);
-        let mut core = ScreenCore::new_headless("test_screen", "avatar", w, h, &theme);
+        let mut core = ScreenCore::new_headless("test_screen", "your_home", w, h, &theme);
         crate::gui::pages::inventory::test_clear_recorded_rects();
         crate::gui::pages::inventory::test_close_garden_edit();
         crate::gui::pages::inventory::test_close_mining_edit();
@@ -1550,14 +1550,13 @@ mod tests {
         let found = core
             .take_found_text()
             .expect("a run happened after the lookup")
-            .expect("the Avatar page draws a container named Home");
+            .expect("Your home's Your things draws a container named Home");
         // The prefix tier must beat "You  (Home)", which is drawn first (in the You column) and
         // only contains the word.
         assert!(found.text.starts_with("Home"), "prefix match must win over a substring match: {:?}", found.text);
         assert!(found.matches >= 2, "both the Home header and the You row mention Home: {}", found.matches);
-        // The header reads "Home  (Silverdale, WA ...)". Since the page stands in columns
-        // (2026-12-19) the Your home column's heading "Home storage" also starts with the word and
-        // is drawn first, so the header is found by its own words up to its place, as the rig finds
+        // The header reads "Home  (Silverdale, WA ...)". Other words that start with "Home" can be
+        // drawn before it, so the header is found by its own words up to its place, as the rig finds
         // it (scripts/verify-screens.js INVENTORY_TARGET).
         core.find_text("Home  (");
         core.run(&mut theme, &mut state);
@@ -1618,17 +1617,18 @@ mod tests {
     /// without scrolling, or `scripts/verify-screens.js` has nothing to
     /// click. If the inventory layout ever pushes the places tree below a
     /// 720 px fold, this fails first and says why, instead of the rig
-    /// failing with "found: false" at 2am.
+    /// failing with "found: false" at 2am. And a section's TITLE collapses
+    /// it when clicked on a wall, as on the main screen.
     #[test]
-    fn a_section_title_click_collapses_it_and_brings_home_into_view_on_a_wall() {
-        // The rig's reveal step, headless: on a 1280 x 720 wall the Status
-        // cards can push the Home container header below the fold (the live
-        // run of 2026-09-18 found no "Home" text at all), so the rig clicks
-        // the "Status" TITLE to collapse it. That only works because the
-        // section widget's title is a non-selectable label: a selectable one
-        // takes the press for a text-selection drag and the section stays
-        // open (the widget fix in `widgets::section_disclosure`; with it
-        // reverted, "Weight" is still drawn after the click and this fails).
+    fn a_section_title_click_collapses_it_and_home_is_on_the_wall() {
+        // A section's title on a wall: on the Avatar page, a click on the
+        // "Status" TITLE collapses it (the rig clicked it until 2026-12-20 to
+        // bring the Home header up, the live run of 2026-09-18 having found
+        // no "Home" text at all). That only works because the section
+        // widget's title is a non-selectable label: a selectable one takes
+        // the press for a text-selection drag and the section stays open
+        // (the widget fix in `widgets::section_disclosure`; with it reverted,
+        // "Weight" is still drawn after the click and this fails).
         let mut theme = load_theme();
         let mut state = inventory_state();
         let (w, h) = (1280u32, 720u32);
@@ -1659,11 +1659,13 @@ mod tests {
             find(&mut core, &mut theme, &mut state, "Weight").is_none(),
             "clicking the Status TITLE must collapse the section (its Weight card must no longer be drawn)"
         );
-        // With Status collapsed the Home container header is on the wall (since the page stood in
-        // columns, 2026-12-19, it is there with Status open too: Status is in the You column, Home in
-        // the Your home column). Found by its own words up to its place, not the column's heading
-        // "Home storage" (scripts/verify-screens.js INVENTORY_TARGET).
-        let home = find(&mut core, &mut theme, &mut state, "Home  (").expect("Home is drawn once Status is collapsed");
+        // The Home container header is on Your home's wall (wall_screen_1 shows Your home since
+        // 2026-12-20, its Your things the home's storage), with nothing clicked first. Found by its
+        // own words up to its place (scripts/verify-screens.js INVENTORY_TARGET).
+        let mut core = ScreenCore::new_headless("wall_screen_1", "your_home", w, h, &theme);
+        core.run(&mut theme, &mut state);
+        core.run(&mut theme, &mut state);
+        let home = find(&mut core, &mut theme, &mut state, "Home  (").expect("Home is drawn on Your home's wall");
         assert!(home.text.starts_with("Home  ("), "{:?}", home.text);
         let hc = home.rect.center();
         assert!(
@@ -1702,19 +1704,17 @@ mod tests {
         state.world.inventory_items = (0..23)
             .map(|i| Some(crate::gui::GuiItemSlot { item_id: format!("probe_{i}"), name: format!("Probe {i}"), quantity: 1, ..Default::default() }))
             .collect();
-        // The header itself, never the person row "You  (Home)" that only mentions it, nor the
-        // column's heading "Home storage".
+        // The header itself, never the person row "You  (Home)" that only mentions it.
         const HOME: &str = "Home  (";
         let header = |f: Option<FoundText>| f.filter(|f| f.text.starts_with(HOME));
-        // Until the page stood in columns (2026-12-19) the carried list pushed Home low on the rig's
-        // 1280 x 720 wall; now the backpack is in the You column and Home is near the top of the
-        // Your home column, in the upper half of that wall. So the wall here is a short one, as tall
-        // as starts Home's header 10 points under its middle: measured on a tall wall first (the page
-        // lays out from the top, so the header stands at the same height on both), so whatever
-        // the page draws above it, the scroll path runs and one nudge settles it.
+        // Home's header stands in the upper half of the rig's 1280 x 720 wall (on Your home since
+        // 2026-12-20, near the top of its Your things). So the wall here is a short one, as tall as
+        // starts Home's header 10 points under its middle: measured on a 720 wall first (the page
+        // lays out from the top, so the header stands at the same height on both), so whatever the
+        // page draws above it, the scroll path runs and one nudge settles it.
         let w = 1280u32;
         let probe_y = {
-            let mut probe = ScreenCore::new_headless("wall_screen_1", "avatar", w, 720, &theme);
+            let mut probe = ScreenCore::new_headless("wall_screen_1", "your_home", w, 720, &theme);
             probe.run(&mut theme, &mut state);
             probe.run(&mut theme, &mut state);
             probe.find_text(HOME);
@@ -1722,7 +1722,7 @@ mod tests {
             header(probe.take_found_text().flatten()).expect("precondition: the Home header is drawn on a 1280 x 720 wall").rect.center().y
         };
         let h = (2.0 * (probe_y - 10.0)).round() as u32;
-        let mut core = ScreenCore::new_headless("wall_screen_1", "avatar", w, h, &theme);
+        let mut core = ScreenCore::new_headless("wall_screen_1", "your_home", w, h, &theme);
         inv::test_clear_recorded_rects();
         inv::test_close_garden_edit();
         inv::test_close_mining_edit();
@@ -1740,7 +1740,7 @@ mod tests {
         // `input_settled`, the condition `engine::screens::scroll_outcome` answers on (its time
         // bound is unit-tested beside it; here a frame count stands in for the wall clock, and
         // the engine is not reached from this crate's tests: scripts/check-crate-layers.js).
-        // Each column scrolls on its own, so the wheel turns over Home's column (`u`), as the rig's does.
+        // The wheel turns over Home's header where it is drawn (`u`), as the rig's does.
         fn scroll(core: &mut ScreenCore, theme: &mut Theme, state: &mut GuiState, u: f32, dy: f32) -> usize {
             core.scroll((u, 0.5), dy);
             for frames in 1..=600 {
@@ -1758,14 +1758,14 @@ mod tests {
             if at.as_ref().is_some_and(|f| f.rect.center().y <= h as f32 * 0.5) {
                 break;
             }
-            // Over the header's column when it is drawn, else over the Your home column (the second
-            // of four). A drawn header is nudged to 10 points above the middle (egui moves 40 points a
-            // line): it sits a row under its column's top, and a whole turn of three lines (about 120
-            // points) carried it past that edge, out of sight, where the loop never found it again
-            // (2026-12-19). One not drawn yet gets the whole turn.
+            // Over the header when it is drawn, else over the middle of the page (Your home scrolls
+            // as one page). A drawn header is nudged to 10 points above the middle (egui moves 40
+            // points a line): a whole turn of three lines (about 120 points) carried it past the
+            // top, out of sight, where the loop never found it again (2026-12-19). One not drawn yet
+            // gets the whole turn.
             let (u, dy) = match &at {
                 Some(f) => (f.rect.center().x / w as f32, -(f.rect.center().y - (h as f32 * 0.5 - 10.0)) / 40.0),
-                None => (0.375, -3.0),
+                None => (0.5, -3.0),
             };
             scroll(&mut core, &mut theme, &mut state, u, dy);
             scrolls += 1;

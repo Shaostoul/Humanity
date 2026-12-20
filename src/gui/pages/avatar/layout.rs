@@ -30,7 +30,9 @@ pub const FILE: &str = "gui/avatar.ron";
 /// The sections the page knows how to draw, by the id the file names them with: the code's own list
 /// of kinds (an enum spelled as words), not a list of things in the world. The items, places,
 /// recipes and the fleet's kinds all come from their own data.
-pub const SECTIONS: &[&str] = &["status", "equipment", "pack", "home", "storage", "garden", "mining", "vehicles", "quests", "fleet", "crafting"];
+/// (The home's things, "storage", "garden", "mining" and "vehicles", and its "home" section went to
+/// Your home on 2026-12-20: pages/your_home/layout.rs `THINGS`.)
+pub const SECTIONS: &[&str] = &["status", "equipment", "pack", "quests", "fleet", "crafting"];
 
 /// The page's columns, as the file says.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -219,11 +221,6 @@ pub fn name(id: &str) -> &'static str {
         "status" => t("inventory.status"),
         "equipment" => t("inventory.equipment"),
         "pack" => t("inventory.backpack"),
-        "home" => t("avatar.sec_home"),
-        "storage" => t("inventory.storage"),
-        "garden" => t("inventory.garden"),
-        "mining" => t("inventory.mining"),
-        "vehicles" => t("inventory.vehicles"),
         "quests" => t("quests.title"),
         "fleet" => t("inventory.fleet"),
         "crafting" => t("avatar.col_crafting"),
@@ -332,8 +329,9 @@ mod tests {
     fn a_layout_the_page_cannot_draw_is_refused() {
         let good = to_text(&parse(&shipped()).unwrap());
         for (bad, why) in [
-            (good.replace("\"mining\"", "\"mines\""), "an unknown section"),
-            (good.replace("\"mining\"", "\"garden\""), "a section twice"),
+            (good.replace("\"fleet\"", "\"fleets\""), "an unknown section"),
+            (good.replace("\"fleet\"", "\"quests\""), "a section twice"),
+            (good.replace("\"fleet\"", "\"garden\""), "a section Your home draws, not this page"),
             (good.replace("avatar.col_quests\"", "avatar.col_questz\""), "a heading with no words"),
             (good.replace("column_width: 420.0", "column_width: 20.0"), "a sliver of a column"),
         ] {
@@ -353,8 +351,8 @@ mod tests {
         assert_eq!(next.columns[0].sections.last().map(String::as_str), Some("crafting"));
         assert!(!next.columns[crafting].sections.iter().any(|s| s == "crafting"));
         assert!(next.shown().len() < layout.shown().len(), "Crafting's column, emptied, is left out");
-        let hidden = moved(&layout, "mining", None);
-        assert_eq!(hidden.column_of("mining"), None);
+        let hidden = moved(&layout, "fleet", None);
+        assert_eq!(hidden.column_of("fleet"), None);
         assert!(parse(&to_text(&hidden)).is_ok(), "a hidden section still reads");
     }
 
@@ -365,7 +363,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("hos_avatar_layout_{}", std::process::id()));
         std::fs::create_dir_all(dir.join("gui")).unwrap();
         std::fs::write(dir.join(FILE), shipped()).unwrap();
-        let layout = moved(&parse(&shipped()).unwrap(), "garden", Some(0));
+        let layout = moved(&parse(&shipped()).unwrap(), "fleet", Some(0));
         save(&dir, &layout).expect("saves");
         let text = std::fs::read_to_string(dir.join(FILE)).unwrap();
         assert!(text.starts_with("// AVATAR'S COLUMNS"), "the explanation stays at the top");

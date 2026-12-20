@@ -29,13 +29,21 @@
 //!
 //! WHAT IT DRAWS FROM: the home's view, `GuiState.homes.home_view`, and its grow areas' tiles,
 //! `GuiState.homes.home_tiles` (humanity_systems::home_view and its `tiles`, built by
-//! engine/home_view.rs from the world on this computer, at most once a second while this page or the
-//! Avatar page shows).
+//! engine/home_view.rs from the world on this computer, at most once a second while this page
+//! shows).
 //!
-//! ON THE AVATAR PAGE (2026-12-19; Avatar since 2026-12-20): Avatar's "home" section is this page's top line, status band and
-//! Needs you ([`section`], drawn by the same functions); a click on a tile or a job there opens this
-//! page at that part. The rest stays here because it needs the whole width: the crops machine by
-//! machine, the power chart and the graphs over time, the machines' controls.
+//! YOUR THINGS (2026-12-20, docs/design/top-menu-and-game-pages.md section 10, Play's second page:
+//! "Home is where you wake and keep your things", the brief). The home's storage, garden, mining and
+//! vehicles stood in the Avatar page's Your home column until that day; Avatar is you, and these are
+//! your home's, so they came here as one widget, `things` ([`things`]): the inventory's own sections
+//! (pages/inventory.rs `section`, with its `before` and `after`), side by side as many as fit at the
+//! layout's card width, in the order the layout's `things` lists them. Avatar's "home" section, which
+//! repeated this page's top line, status band and Needs you, went the same day. What opened Avatar at
+//! one of them opens this page there (`GuiState::go_your_home_at`: a chest's Open storage, an asteroid
+//! on the Maps page), scrolled to it and outlined. The Garden section's own buttons (plant, harvest,
+//! hoe) came with it, so this page now holds hand jobs that the dashboard only lists (companion-play.md
+//! section 3); one crops view with the hand jobs only where the character can do them is the end
+//! point, left for the operator to choose (top-menu-and-game-pages.md section 10).
 //!
 //! ITS CONTROLS (rung 2, 2026-11-29): in the Machines widget, what each automated machine makes and
 //! keeps, every switch and every thermostat, drawn by the same functions as the walk-up card's
@@ -52,9 +60,11 @@
 //! the way the Avatar page's banner shows the `Capability::World3d` notice. Laid out narrow (a desktop window
 //! made small), the grid is one column and the status band two.
 //!
-//! THE WEBSITE: not yet. It mirrors this page in rung 12 (section 7), from the same words, theme
-//! tokens and layout file, once the native page is proven and a server sends the view (docs/PAGES.md
-//! says so); until then no web page has these widgets.
+//! THE WEBSITE (2026-12-20): an example of this page, read only, at /your-home (web/pages/your-home.html,
+//! your-home-app.js, drawn by web/shared/game-example.js from data/game_example.json): in the layout
+//! file's order, the home as the default start gives it where the status band stands, and Your
+//! things. The live widgets wait for rung 12 (companion-play.md section 7), once a server sends the
+//! view.
 //!
 //! THE SHIP STATUS PAGE folded into this page's power, water and air on 2026-12-19 (the operator,
 //! 2026-11-28: "Sure."): the ship's power, water and air are those widgets' own figures, and the
@@ -70,6 +80,7 @@ use humanity_systems::home_actions::Act;
 use humanity_systems::home_view::{AutoMachine, GrowArea, HomeView, Need, Rules};
 
 use crate::gui::home_acts::{self, Surface};
+use crate::gui::pages::inventory;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::stat_tile::{self, Stat};
 use crate::gui::widgets::tint_section::{self, Tint};
@@ -164,25 +175,34 @@ impl Domain {
 }
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    // Opened at a part (`GuiState::go_your_home_at`): the page scrolls there and outlines it.
+    if let Some(part) = state.shell.your_home_focus.take() {
+        jump_to(ctx, part);
+    }
+    // Your things' sections are the inventory's: what they need before the page draws (the Maps
+    // page's asteroid opening its mining window) and what they asked for, applied after it.
+    inventory::before(state);
+    let mut acts = inventory::Acts::default();
     ctx.root_ui(|root| egui::CentralPanel::default().frame(widgets::page_frame(theme)).show(root, |ui| {
         egui::ScrollArea::vertical().id_salt("your_home_page").auto_shrink([false, false]).show(ui, |ui| {
-            draw_and_send(ui, theme, state);
+            draw_and_send(ui, theme, state, &mut acts);
         });
     }));
+    inventory::after(ctx, theme, state, acts);
 }
 
 /// Draw the page and send what its controls set, each with the version of the view it was pressed
 /// on, to the one judge (rung 2).
-pub fn draw_and_send(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
+fn draw_and_send(ui: &mut Ui, theme: &Theme, state: &mut GuiState, acts: &mut inventory::Acts) {
     let mut sends: Vec<Act> = Vec::new();
-    draw_page(ui, theme, state, &mut sends);
+    draw_page(ui, theme, state, &mut sends, acts);
     let seen_v = state.homes.home_view.as_ref().map(|v| v.version);
     for act in sends {
         state.homes.home_acts.send(Surface::Page, act, seen_v);
     }
 }
 
-fn draw_page(ui: &mut Ui, theme: &Theme, state: &GuiState, sends: &mut Vec<Act>) {
+fn draw_page(ui: &mut Ui, theme: &Theme, state: &mut GuiState, sends: &mut Vec<Act>, acts: &mut inventory::Acts) {
     let layout = layout::layout();
     let arranging = title_row(ui, theme);
     widgets::glossary_note(ui, theme, "your_home.lead");
@@ -194,29 +214,49 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &GuiState, sends: &mut Vec<Act>)
         widgets::alert(ui, theme, widgets::AlertKind::Info, t("your_home.phone"));
         return;
     }
-    let Some(view) = state.homes.home_view.as_ref() else {
-        ui.label(RichText::new(t("your_home.empty")).size(theme.font_size_body).color(theme.text_secondary()));
-        return;
-    };
-    top_line(ui, theme, state, view);
-    home_acts::draw_refusal(ui, theme, state, Surface::Page);
-    ui.add_space(theme.spacing_sm);
-    // The widgets in the layout file's order: the full-width ones where they stand, the others
-    // gathered into columns of cards until the next full-width one.
+    match state.homes.home_view.as_ref() {
+        Some(view) => {
+            top_line(ui, theme, state, view);
+            home_acts::draw_refusal(ui, theme, state, Surface::Page);
+            ui.add_space(theme.spacing_sm);
+        }
+        None => {
+            ui.label(RichText::new(t("your_home.empty")).size(theme.font_size_body).color(theme.text_secondary()));
+            ui.add_space(theme.spacing_sm);
+        }
+    }
+    // The widgets in the layout file's order. The dashboard's read the home's view; Your things
+    // changes what GuiState holds (its sections' buttons), so it is drawn between the runs of the
+    // others, and shows even before the view is built (the places come from the save, not the view).
+    let shown: Vec<&layout::Slot> = layout.widgets.iter().filter(|s| s.show).collect();
+    let mut runs = shown.split(|s| s.id == "things").peekable();
+    while let Some(run) = runs.next() {
+        if let Some(view) = state.homes.home_view.as_ref() {
+            dashboard(ui, theme, state, view, &layout, run, sends);
+        }
+        if runs.peek().is_some() {
+            things(ui, theme, state, &layout, acts);
+        }
+    }
+}
+
+/// A run of the dashboard's widgets, in the layout file's order: the full-width ones where they
+/// stand, the others gathered into columns of cards until the next full-width one.
+fn dashboard(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeView, layout: &Layout, run: &[&layout::Slot], sends: &mut Vec<Act>) {
     let mut grid: Vec<Domain> = Vec::new();
-    for slot in layout.widgets.iter().filter(|s| s.show) {
+    for slot in run {
         match slot.id.as_str() {
             "status" => {
-                flush(ui, theme, state, view, &layout, &mut grid, sends);
-                status_band(ui, theme, state, view, &layout);
+                flush(ui, theme, state, view, layout, &mut grid, sends);
+                status_band(ui, theme, state, view, layout);
             }
             "needs" => {
-                flush(ui, theme, state, view, &layout, &mut grid, sends);
-                needs(ui, theme, state, view, &layout);
+                flush(ui, theme, state, view, layout, &mut grid, sends);
+                needs(ui, theme, state, view, layout);
             }
             "crops" => {
-                flush(ui, theme, state, view, &layout, &mut grid, sends);
-                full_card(ui, theme, Domain::Crops.id(), Some(Domain::Crops.tint()), |ui| card(ui, theme, state, view, &layout, Domain::Crops, sends));
+                flush(ui, theme, state, view, layout, &mut grid, sends);
+                full_card(ui, theme, Domain::Crops.id(), Some(Domain::Crops.tint()), |ui| card(ui, theme, state, view, layout, Domain::Crops, sends));
             }
             id => {
                 if let Some(d) = Domain::from_id(id).filter(|d| present(*d, view, state)) {
@@ -225,7 +265,45 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &GuiState, sends: &mut Vec<Act>)
             }
         }
     }
-    flush(ui, theme, state, view, &layout, &mut grid, sends);
+    flush(ui, theme, state, view, layout, &mut grid, sends);
+}
+
+/// Your things: what the home keeps, the inventory's own sections (pages/inventory.rs `section`) in
+/// the order the layout's `things` lists them, side by side as many as fit at the layout's card
+/// width (a 2560-point screen shows all four, a 1280 window two), each section's frame its own
+/// tint. Under a heading with the widget's picture and name, which says in a hint what it holds.
+/// Each section is a jump's target as "things/" and its id (`GuiState::go_your_home_at`).
+fn things(ui: &mut Ui, theme: &Theme, state: &mut GuiState, layout: &Layout, acts: &mut inventory::Acts) {
+    let ids: Vec<&str> = layout.things.iter().map(String::as_str).collect();
+    if ids.is_empty() {
+        return;
+    }
+    let top = ui.cursor().min;
+    widgets::with_hint(ui, "your_home.things_hint", |ui| {
+        ui.horizontal(|ui| {
+            let icon = layout.icon("things");
+            if !icon.is_empty() {
+                let size = theme.font_size_heading * 1.3;
+                let (r, _) = ui.allocate_exact_size(Vec2::splat(size), Sense::hover());
+                widgets::emoji::text(ui.painter(), r.center(), Align2::CENTER_CENTER, icon, FontId::proportional(size * 0.86), theme.text_primary());
+            }
+            ui.add(egui::Label::new(RichText::new(layout::name("things")).size(theme.font_size_heading).strong().color(theme.text_primary())).selectable(false));
+        })
+    });
+    ui.add_space(theme.spacing_xs);
+    let trees = inventory::Trees { force: None, default_open: !state.homes.trees_start_collapsed };
+    let gap = theme.spacing_md;
+    let across = cards::columns_for(ui.available_width().max(1.0), layout.card_width, gap, ids.len()).clamp(1, ids.len());
+    ui.columns(across, |cols| {
+        for (i, id) in ids.iter().enumerate() {
+            let ui = &mut cols[i % across];
+            let r = ui.scope(|ui| inventory::section(ui, theme, state, id, trees, acts)).response.rect;
+            // "things/" and its id, apart from the dashboard's own Storage widget ("storage").
+            mark_target(ui, theme, &format!("things/{id}"), r);
+        }
+    });
+    mark_target(ui, theme, "things", Rect::from_min_max(top, egui::pos2(top.x + ui.available_width(), ui.cursor().min.y)));
+    ui.add_space(theme.spacing_md);
 }
 
 /// The page's title, with the Arrange button at its right. Returns whether the Arrange panel is open.
@@ -1052,38 +1130,6 @@ fn readable(id: &str) -> String {
     let words = id.replace('_', " ");
     let mut c = words.chars();
     c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
-}
-
-// ── On the Avatar page ────────────────────────────────────────────────────────────────────────
-
-/// Avatar's "home" section (pages/avatar.rs, 2026-12-19): how the home stands, under a heading that
-/// folds it shut like Avatar's other sections. The top line, the status band and Needs you, drawn by
-/// this page's own functions, then a button to this page for the rest. True when a tile, a job or
-/// the button asked for this page: a tile's or a job's jump is kept (`jump_to`), so the page opens
-/// scrolled to that part and outlines it.
-pub fn section(ui: &mut Ui, theme: &Theme, state: &GuiState, tree_force: Option<bool>) -> bool {
-    let mut asked = false;
-    tint_section::frame(ui, theme, Tint::Green, |ui| {
-        if !widgets::section_disclosure(ui, theme, ("inv_sec", "home"), t("avatar.sec_home"), tree_force) { // i18n-exempt: an id (the layout's section id), not words
-            return;
-        }
-        if !device::has(Capability::World3d) {
-            widgets::alert(ui, theme, widgets::AlertKind::Info, t("your_home.phone"));
-            return;
-        }
-        if let Some(view) = state.homes.home_view.as_ref() {
-            let layout = layout::layout();
-            top_line(ui, theme, state, view);
-            ui.add_space(theme.spacing_sm);
-            asked |= status_band(ui, theme, state, view, &layout);
-            asked |= needs(ui, theme, state, view, &layout);
-        } else {
-            ui.label(RichText::new(t("your_home.empty")).size(theme.font_size_body).color(theme.text_secondary()));
-            ui.add_space(theme.spacing_sm);
-        }
-        asked |= widgets::Button::secondary(t("avatar.home_open")).hint("avatar.home_open_hint").show(ui, theme);
-    });
-    asked
 }
 
 // pub(crate): the engine's fit test draws the page with its helpers (engine/home_view_tests.rs).

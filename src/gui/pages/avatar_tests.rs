@@ -6,6 +6,7 @@
 
 use super::*;
 use crate::gui::theme::load_theme;
+use crate::gui::GuiPage;
 
 /// His TV, 2560x1440 (docs/design/top-menu-and-game-pages.md), made tall enough that every
 /// section of every column is in sight at once: egui paints only what is, so on 1440 points a
@@ -96,15 +97,14 @@ fn the_banner_and_every_section_draw_at_his_tv() {
     let out = frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
     for key in [
         "avatar.world", "avatar.enter", "avatar.choose", "avatar.characters_none",
-        "avatar.col_you", "avatar.col_home", "avatar.col_quests",
-        "inventory.status", "inventory.equipment", "avatar.sec_home", "inventory.storage", "inventory.garden",
-        "inventory.mining", "quests.title", "inventory.fleet", "avatar.home_open",
+        "avatar.col_you", "avatar.col_quests",
+        "inventory.status", "inventory.equipment", "inventory.backpack", "quests.title", "inventory.fleet",
     ] {
         assert!(drawn(&out, t(key)).is_some(), "{key} is drawn: {:?}", texts(&out).iter().map(|(s, _)| s.as_str()).collect::<Vec<_>>());
     }
     // Crafting's column heading and its section's title are the same words: both drawn.
     assert_eq!(texts(&out).iter().filter(|(s, _)| s == t("avatar.col_crafting")).count(), 2, "Crafting's heading and its section");
-    // Four columns side by side: You's heading left of Crafting's.
+    // Three columns side by side: You's heading left of Crafting's.
     let (you, crafting) = (drawn(&out, t("avatar.col_you")).unwrap(), drawn(&out, t("avatar.col_crafting")).unwrap());
     assert!(you.left() < crafting.left() && (you.top() - crafting.top()).abs() < 1.0, "the columns stand side by side: {you:?}, {crafting:?}");
     assert_eq!(state.shell.active_page, page, "drawing the page goes nowhere");
@@ -159,30 +159,31 @@ fn a_character_chosen_in_the_banner_is_who_goes_in() {
     assert_eq!(state.shell.active_page, page, "choosing goes nowhere: Enter the world does");
 }
 
-/// THE HOME SECTION'S BUTTON opens Your home, the full dashboard (the crops machine by machine,
-/// the graphs, the machines' controls), kept as its own page because they need the whole width.
+/// THE HOME'S THINGS ARE YOUR HOME'S, NOT AVATAR'S (2026-12-20, top-menu-and-game-pages.md section
+/// 10): Avatar draws no home storage, garden, mining or vehicles, and what opened Avatar at one of
+/// them opens Your home there.
 ///
-/// Seen red 2026-12-19 with `your_home::section` dropping the button's press: "left: None, right:
-/// YourHome".
+/// Seen red 2026-12-20 with the Your home column left in data/gui/avatar.ron: "Home storage is
+/// drawn on Avatar".
 #[test]
-fn the_home_sections_button_opens_your_home() {
+fn the_homes_things_are_on_your_home_not_avatar() {
     let (ctx, theme) = ctx();
-    let mut state = state();
+    let mut state = crate::gui::ui_snapshots::demo_state();
+    state.player.launcher_homes_loaded = true;
     frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
     let out = frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, Vec::new());
-    let button = drawn(&out, t("avatar.home_open")).expect("the button is drawn").center();
-    frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, vec![egui::Event::PointerMoved(button)]);
-    frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, vec![egui::Event::PointerButton { pos: button, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() }]);
-    frame(&ctx, &theme, &mut state, TV_WHOLE_PAGE, vec![egui::Event::PointerButton { pos: button, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() }]);
-    assert_eq!(state.shell.active_page, GuiPage::YourHome);
+    for key in ["inventory.storage", "inventory.garden", "inventory.mining"] {
+        assert!(drawn(&out, t(key)).is_none(), "{} is drawn on Avatar", t(key));
+    }
+    state.go_your_home_at("things/storage", crate::gui::How::From);
+    assert_eq!((state.shell.active_page, state.shell.your_home_focus), (GuiPage::YourHome, Some("things/storage")));
 }
 
-/// NOTHING IN A COLUMN RUNS INTO THE NEXT, AT EVERY WIDTH THAT SHOWS TWO OR MORE: his TV (four
-/// columns), a 1280 wall or half a screen (three) and a 900 window (two). On the snapshots' demo
-/// state (the places and their containers, the garden's grow areas and towers), with a quest under way
-/// (its card, its step count at the card's right edge), the fleet's ledger under it and a placed
-/// item picked (its card and Move to row under the storage), every word and every frame drawn below
-/// the column headings, as far as it can be seen, ends before the next column begins, and the last
+/// NOTHING IN A COLUMN RUNS INTO THE NEXT, AT EVERY WIDTH THAT SHOWS TWO OR MORE: his TV and a 1280
+/// wall or half a screen (all three columns) and a 900 window (two). On the snapshots' demo state
+/// (the places and their containers), with a quest under way (its card, its step count at the
+/// card's right edge) and the fleet's ledger under it, every word and every frame drawn below the
+/// column headings, as far as it can be seen, ends before the next column begins, and the last
 /// column's before the screen's edge.
 ///
 /// The faults it holds:
@@ -192,7 +193,8 @@ fn the_home_sections_button_opens_your_home() {
 ///   that line back: "The ship's fleet supplies everyone aboard: ..." in column 2 ends at 2050,
 ///   past 1922".
 /// - once a narrower window showed three columns (2026-12-19), the Garden section's frame in the
-///   Your home column ran on across the quests' column (tests/snapshots/inventory_transfer.png).
+///   Your home column ran on across the quests' column (tests/snapshots/inventory_transfer.png; the
+///   column went to Your home on 2026-12-20).
 #[test]
 fn nothing_in_a_column_runs_into_the_next() {
     let (ctx, theme) = ctx();
@@ -208,18 +210,15 @@ fn nothing_in_a_column_runs_into_the_next() {
         chain_pos: 1,
         ..Default::default()
     }];
-    crate::gui::pages::inventory::test_close_garden_edit();
-    crate::gui::pages::inventory::test_close_mining_edit();
-    crate::gui::pages::inventory::test_select_placed(0);
     let least = layout::layout().column_width;
     let mut faults = Vec::new();
     for width in [2560.0, 1280.0, 900.0] {
         let screen = egui::vec2(width, 12000.0);
-        let shown = across(width, least, 4);
+        let shown = across(width, least, 3);
         assert!(shown >= 2, "{width} points show two or more columns");
         frame(&ctx, &theme, &mut state, screen, Vec::new());
         let out = frame(&ctx, &theme, &mut state, screen, Vec::new());
-        let mut edges: Vec<f32> = ["avatar.col_you", "avatar.col_home", "avatar.col_quests", "avatar.col_crafting"][..shown]
+        let mut edges: Vec<f32> = ["avatar.col_you", "avatar.col_quests", "avatar.col_crafting"][..shown]
             .iter()
             .map(|k| drawn(&out, t(k)).unwrap_or_else(|| panic!("{k}'s heading is drawn at {width}")).left())
             .collect();
@@ -246,7 +245,6 @@ fn nothing_in_a_column_runs_into_the_next() {
             check(format!("the frame at y {:.0} holding {inside:?}", r.top()), r);
         }
     }
-    crate::gui::pages::inventory::test_clear_placed();
     // Each different thing once (a row of tiles repeats its words), in the order drawn.
     let mut once: Vec<String> = Vec::new();
     for f in &faults {
@@ -257,41 +255,38 @@ fn nothing_in_a_column_runs_into_the_next() {
     assert!(faults.is_empty(), "{} things run into the next column:\n{}", faults.len(), once.iter().take(40).cloned().collect::<Vec<_>>().join("\n"));
 }
 
-/// A WINDOW WITH ROOM FOR THREE COLUMNS SHOWS THREE, the fourth under the first (the brief of
-/// 2026-12-19: "Narrower windows reflow to fewer columns"): on a wall screen 1280 x 720 (the
-/// `wall_screen` def's px) You, Your home and the quests stand side by side, Crafting's heading
-/// under You's, and Your home's storage (where scripts/verify-screens.js clicks the Home header) is
-/// drawn without a column button pressed. As many as fit at the file's least width, one at a time only
-/// where not even two fit.
+/// A WINDOW SHOWS AS MANY COLUMNS AS FIT, the rest under the first ones (the brief of 2026-12-19:
+/// "Narrower windows reflow to fewer columns"): his TV and a wall screen 1280 x 720 (the
+/// `wall_screen` def's px) all three, You, the quests and Crafting side by side; a 900 window two,
+/// Crafting's heading under You's. One at a time only where not even two fit.
 ///
 /// The fault it holds: with a column's least width raised to 420, the page showed one column at a
-/// time below 1680 points, so a 1280 wall showed only You and the screens rig's Home header was
-/// behind the Your home button (screen_surface's
-/// `a_section_title_click_collapses_it_and_brings_home_into_view_on_a_wall` failed at "Home is drawn
-/// once Status is collapsed", seen by the four corners lane on main, 2026-12-19).
+/// time below 1680 points, so a 1280 wall showed only You (seen by the four corners lane on main,
+/// 2026-12-19, through the screens rig's Home header, which is on Your home since 2026-12-20).
 #[test]
-fn a_window_with_room_for_three_columns_shows_three() {
-    assert_eq!(across(2560.0, 420.0, 4), 4, "his TV: all four");
-    assert_eq!(across(1280.0, 420.0, 4), 3, "a 1280 wall or half a screen: three");
-    assert_eq!(across(900.0, 420.0, 4), 2);
-    assert_eq!(across(412.0, 420.0, 4), 0, "a phone held upright: one at a time");
+fn a_window_shows_as_many_columns_as_fit() {
+    assert_eq!(across(2560.0, 420.0, 3), 3, "his TV: all three");
+    assert_eq!(across(1280.0, 420.0, 3), 3, "a 1280 wall or half a screen: all three");
+    assert_eq!(across(900.0, 420.0, 3), 2);
+    assert_eq!(across(412.0, 420.0, 3), 0, "a phone held upright: one at a time");
     let (ctx, theme) = ctx();
     let mut state = state();
-    // On the wall itself, the Your home column's storage is in sight with nothing pressed.
+    // On the wall, all three side by side.
     let wall = egui::vec2(1280.0, 720.0);
     frame(&ctx, &theme, &mut state, wall, Vec::new());
     let out = frame(&ctx, &theme, &mut state, wall, Vec::new());
-    let storage = drawn(&out, t("inventory.storage")).expect("Home storage is drawn on the wall");
-    assert!(storage.bottom() <= wall.y, "and on it: {storage:?}");
-    // Made tall enough to see the whole of each place (egui paints only what is in sight), the
-    // three and the fourth under the first.
-    let tall = egui::vec2(1280.0, 6000.0);
+    let you = drawn(&out, t("avatar.col_you")).expect("You's heading");
+    let quests = drawn(&out, t("avatar.col_quests")).expect("the quests' heading");
+    let crafting = texts(&out).into_iter().filter(|(s, _)| s == t("avatar.col_crafting")).map(|(_, r)| r).min_by(|a, b| a.top().total_cmp(&b.top())).expect("Crafting's heading");
+    assert!(you.left() < quests.left() && quests.left() < crafting.left(), "three side by side: {you:?} {quests:?} {crafting:?}");
+    // In a 900 window made tall enough to see the whole of each column (egui paints only what is
+    // in sight), two side by side and Crafting under You.
+    let tall = egui::vec2(900.0, 6000.0);
     frame(&ctx, &theme, &mut state, tall, Vec::new());
     let out = frame(&ctx, &theme, &mut state, tall, Vec::new());
     let you = drawn(&out, t("avatar.col_you")).expect("You's heading");
-    let home = drawn(&out, t("avatar.col_home")).expect("Your home's heading");
     let quests = drawn(&out, t("avatar.col_quests")).expect("the quests' heading");
-    assert!(you.left() < home.left() && home.left() < quests.left(), "three side by side: {you:?} {home:?} {quests:?}");
+    assert!(you.left() < quests.left(), "two side by side: {you:?} {quests:?}");
     let crafting = texts(&out).into_iter().filter(|(s, _)| s == t("avatar.col_crafting")).map(|(_, r)| r).min_by(|a, b| a.top().total_cmp(&b.top())).expect("Crafting's heading");
     assert!((crafting.left() - you.left()).abs() < 1.0 && crafting.top() > you.bottom(), "Crafting under You: {crafting:?} {you:?}");
 }

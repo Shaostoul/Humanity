@@ -1,10 +1,10 @@
-//! The inventory's sections on the Avatar page (2026-12-19, docs/design/top-menu-and-game-pages.md
-//! sections 7 and 8): what you carry and wear, your home's storage, the garden, the mining drones,
-//! the vehicles and the fleet. They were the Avatar page's columns until that page, Crafting and
-//! Quests folded into Play the same day; which column each stands in is Avatar's layout file
-//! (`data/gui/avatar.ron`, pages/avatar/layout.rs). Each section is a function below [`section`]
+//! The inventory's sections (2026-12-19, docs/design/top-menu-and-game-pages.md sections 7, 8 and
+//! 10): what you carry and wear and the fleet on the Avatar page (its layout file,
+//! `data/gui/avatar.ron`, pages/avatar/layout.rs, says which column each stands in), and your
+//! home's storage, the garden, the mining drones and the vehicles in Your home's Your things (since
+//! 2026-12-20; `data/gui/your_home.ron`'s `things`). Each section is a function below [`section`]
 //! (`status_section`, `places_section` drawn once for You and once for Your home, and the rest);
-//! Play calls [`before`] ahead of its panel and [`after`] once it is drawn.
+//! the page that draws them calls [`before`] ahead of its panel and [`after`] once it is drawn.
 
 use egui::{Color32, Frame, RichText, CornerRadius, Stroke, Vec2};
 use crate::gui::{GardenArea, GuiAsteroid, GuiDrone, GuiState};
@@ -1576,8 +1576,8 @@ pub(crate) fn draw_garden_section(
             ui.label(RichText::new(line).size(theme.font_size_small).color(col));
         }
         ui.add_space(theme.spacing_xs);
-        // As many tiles across as fit at AREA_TILE_LEAST points each, four at most: Avatar's Your home
-        // column on a 1280 window holds two, his TV's four. A fixed four in a column about 400
+        // As many tiles across as fit at AREA_TILE_LEAST points each, four at most: a card of Your
+        // home's Your things on a 1280 window holds two, his TV's four. A fixed four in a column about 400
         // points wide made 90-point tiles whose names ran into the next column (2026-12-19).
         let gcols = cards_per_row(ui, AREA_TILE_LEAST, 1).min(4);
         ui.columns(gcols, |cols| {
@@ -2929,7 +2929,7 @@ pub(crate) struct Acts {
     compost: bool,
 }
 
-/// Avatar's Collapse all, Expand all and Start collapsed, for every section and tree.
+/// The page's Collapse all, Expand all and Start collapsed, for every section and tree.
 #[derive(Clone, Copy)]
 pub(crate) struct Trees {
     /// Every section and tree shut (false) or open (true) this frame, when a button asked.
@@ -2985,8 +2985,8 @@ impl Side {
 }
 
 /// One of the inventory's sections by its id in Avatar's layout file (pages/avatar/layout.rs
-/// `SECTIONS`), with the space under it. False for an id that is not one of these (Avatar draws
-/// its own: how the home stands, the quests).
+/// `SECTIONS`) or Your home's `things` (pages/your_home/layout.rs `THINGS`), with the space under
+/// it. False for an id that is not one of these (Avatar draws its own quests).
 pub(crate) fn section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, id: &str, trees: Trees, acts: &mut Acts) -> bool {
     let drawn = match id {
         "status" => {

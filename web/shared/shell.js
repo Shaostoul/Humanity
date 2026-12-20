@@ -1445,6 +1445,7 @@
       { id: "how_to", href: "/how-to", icon: "steps", label: "How-to", key: "nav.how_to", hint: "Step-by-step how-tos to follow and tick off, for real life and for this app.", hintKey: "nav.how_to_hint" } // i18n-exempt: en.json's words for its key
     ] },
     { id: "play", href: "/avatar", icon: "games", label: "Play", key: "nav.play", hint: "Play: the game. Opens Avatar, your character, with the world you go into and its Enter the world button. It never starts the game by itself.", hintKey: "nav.play_hint", colour: "--nav-cat-play", items: [ // i18n-exempt: en.json's words for its key
+      { id: "your_home", href: "/your-home", icon: "home", label: "Your home", key: "nav.your_home", hint: "Your home in the game, all of it on one page: crops, animals, water, power and its tie to the ship, air, the machines, what needs you in the world, and Your things: the storage, the garden, mining and your vehicles.", hintKey: "nav.your_home_hint" } // i18n-exempt: en.json's words for its key
     ] },
     { id: "dev", href: "/dev", icon: "tool", label: "Dev", key: "nav.dev", hint: "The developer's tools: bugs, testing, performance, and what Claude is doing.", hintKey: "nav.dev_hint", colour: "--nav-cat-dev", items: [ // i18n-exempt: en.json's words for its key
       { id: "bugs", href: "/bugs", icon: "bug", label: "Bugs", key: "nav.bugs", hint: "Report a problem, and see the problems already reported.", hintKey: "nav.bugs_hint" }, // i18n-exempt: en.json's words for its key
@@ -1579,10 +1580,10 @@
     ] },
     { id: "play", label: "Play", key: "realm.play", hint: "The game: Avatar (you, what you wear and carry, your quests and crafting) and your home. Opens everything in Play.", hintKey: "realm.play_hint", icon: "games", corner: "bottom_left", colour: "--realm-play", groups: [ // i18n-exempt: en.json's words for its key
       { id: "start", label: "Start", key: "realm.group_start", items: [ // i18n-exempt: en.json's words for its key
-        { id: "play", href: "/avatar", icon: "games", label: "Avatar", key: "nav.avatar", hint: "Avatar: you in the game. The world you go into and Enter the world, your characters, what you wear and carry, your home, quests, the fleet and crafting. It never starts the game by itself.", hintKey: "nav.avatar_hint" } // i18n-exempt: en.json's words for its key
+        { id: "play", href: "/avatar", icon: "games", label: "Avatar", key: "nav.avatar", hint: "Avatar: you in the game. The world you go into and Enter the world, your characters, what you wear and carry, your quests, the fleet and crafting. It never starts the game by itself.", hintKey: "nav.avatar_hint" } // i18n-exempt: en.json's words for its key
       ] },
       { id: "your_place", label: "Your place", key: "realm.group_your_place", items: [ // i18n-exempt: en.json's words for its key
-        { id: "your_home", href: "/download", icon: "home", label: "Your home", key: "nav.your_home", hint: "Your home in the game, all of it on one page: crops, animals, water, power and its tie to the ship, air, storage and machines, and what needs you in the world.", hintKey: "nav.your_home_hint", desktop: true } // i18n-exempt: en.json's words for its key
+        { id: "your_home", href: "/your-home", icon: "home", label: "Your home", key: "nav.your_home", hint: "Your home in the game, all of it on one page: crops, animals, water, power and its tie to the ship, air, the machines, what needs you in the world, and Your things: the storage, the garden, mining and your vehicles.", hintKey: "nav.your_home_hint" } // i18n-exempt: en.json's words for its key
       ] }
     ] },
     { id: "society", label: "Society", key: "realm.society", hint: "You and other people: chat, groups and organisations, rules and votes, and HumanityOS itself. Opens everything in Society.", hintKey: "realm.society_hint", icon: "users", corner: "bottom_right", colour: "--realm-society", groups: [ // i18n-exempt: en.json's words for its key

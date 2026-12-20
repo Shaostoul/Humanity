@@ -30,18 +30,34 @@ test("data/game_example.json is what the game's data gives now (run node scripts
   assert.strictEqual(have, G.text(), "data/game_example.json is stale: run node scripts/gen-game-example.js and commit it");
 });
 
+// The sections web/shared/game-example.js draws, by their ids in the desktop's layout files.
+const DRAWN = ["status", "equipment", "pack", "home", "storage", "garden", "mining", "vehicles", "quests", "fleet", "crafting"];
+
 test("the example's columns are the desktop's (data/gui/avatar.ron)", () => {
   const ron = parseRon(read("data", "gui", "avatar.ron"));
   assert.deepStrictEqual(
-    built.layout.columns.map((c) => [c.title, c.sections]),
+    built.avatar_layout.columns.map((c) => [c.title, c.sections]),
     ron.columns.map((c) => [c.title, c.sections]),
   );
-  assert.strictEqual(built.layout.column_width, ron.column_width);
+  assert.strictEqual(built.avatar_layout.column_width, ron.column_width);
   // Every section the desktop shows has something the web page draws it from.
-  const drawn = ["status", "equipment", "pack", "home", "storage", "garden", "mining", "vehicles", "quests", "fleet", "crafting"];
-  for (const c of ron.columns) for (const s of c.sections) assert.ok(drawn.includes(s), `avatar.ron's section '${s}' has no part of the example page`);
-  const app = read("web", "pages", "avatar-app.js");
-  for (const s of drawn) assert.match(app, new RegExp(`\\b${s}: \\[`), `web/pages/avatar-app.js draws no '${s}' section`);
+  for (const c of ron.columns) for (const s of c.sections) assert.ok(DRAWN.includes(s), `avatar.ron's section '${s}' has no part of the example page`);
+  const shared = read("web", "shared", "game-example.js");
+  for (const s of DRAWN) assert.match(shared, new RegExp(`\\b${s}: \\[`), `web/shared/game-example.js draws no '${s}' section`);
+});
+
+test("the example's Your home is the desktop's widgets (data/gui/your_home.ron)", () => {
+  const ron = parseRon(read("data", "gui", "your_home.ron"));
+  assert.deepStrictEqual(built.your_home_layout.widgets, ron.widgets.filter((w) => w.show).map((w) => w.id));
+  assert.strictEqual(built.your_home_layout.card_width, ron.card_width);
+  // Each shown widget's picture, for its heading on the website (Your things' above its sections).
+  for (const w of ron.widgets.filter((w) => w.show && w.icon)) assert.strictEqual(built.your_home_layout.icons[w.id], w.icon, `${w.id}'s picture`);
+  // Your things' sections, as the file names them, each one the shared file draws; the widgets
+  // that read a running world have none (game_example.home_more says so).
+  assert.deepStrictEqual(built.your_home_layout.things, ron.things);
+  for (const s of ron.things) assert.ok(DRAWN.includes(s), `your_home.ron's things names '${s}', which web/shared/game-example.js does not draw`);
+  const app = read("web", "pages", "your-home-app.js");
+  assert.match(app, /id === 'things'\) return lay\.things/, "web/pages/your-home-app.js draws Your things from the layout's own list");
 });
 
 test("the backpack is the default start's kit, each item in data/items.csv, weighed from it", () => {

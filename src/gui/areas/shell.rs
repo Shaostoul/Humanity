@@ -117,6 +117,10 @@ pub struct ShellArea {
     /// `GuiState::go_avatar_at` and taken by the page's next frame: its column is the one shown when
     /// the columns go one at a time, and its column scrolls to it when they stand side by side.
     pub avatar_focus: Option<&'static str>,
+    /// The Your home page's part to open at (a widget's id, or one of Your things' sections as
+    /// "things/" and one of pages/your_home/layout.rs `THINGS`), set by `GuiState::go_your_home_at` and taken by the
+    /// page's next frame, which scrolls there and outlines it a moment.
+    pub your_home_focus: Option<&'static str>,
 }
 
 impl Default for ShellArea {
@@ -153,6 +157,7 @@ impl Default for ShellArea {
             active_help_topic: None,
             onboarding_quest_progress: std::collections::HashMap::new(),
             avatar_focus: None,
+            your_home_focus: None,
         }
     }
 }

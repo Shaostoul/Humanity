@@ -467,10 +467,11 @@ pub enum GuiPage {
     Websites,
     /// Avatar, you in the game, the page the Play button opens (2026-12-20; it was Play's one page
     /// from 2026-12-19, the game's hub from 2026-11-11): the world you will enter, the characters to
-    /// choose from and Enter the world, then the columns of You, Your home, Quests and the fleet, and
-    /// Crafting. It never goes into the world by itself. pages/avatar.rs.
+    /// choose from and Enter the world, then the columns of You, Quests and the fleet, and Crafting
+    /// (the home's things are Your home's since 2026-12-20). It never goes into the world by
+    /// itself. pages/avatar.rs.
     Avatar,
-    YourHome, // Your home (companion play rung 1, 2026-11-28): the whole home, read only, under Play. pages/your_home.rs.
+    YourHome, // Your home (companion play rung 1, 2026-11-28): the whole home under Play, with Your things (its storage, garden, mining and vehicles) since 2026-12-20. pages/your_home.rs.
     Menu, // The Menu page, every page in one list (docs/design/navigation-redesign.md section 4, 2026-11-30): pages/menu/.
     /// Dev, the developer tools tab (2026-10-20): a section_nav over Bugs,
     /// Testing, Performance, Dev and Planet Tuner (pages/dev_tab.rs). It

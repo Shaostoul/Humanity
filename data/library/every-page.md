@@ -98,7 +98,7 @@ so it always matches the app. (Contributors: `node scripts/gen-every-page.js` af
 | Page | What it is for | Where | Website address |
 |---|---|---|---|
 | **Play** (the category's own page) | Play: the game. Opens Avatar, your character, with the world you go into and its Enter the world button. It never starts the game by itself. | Desktop and website | `/avatar` |
-| Your home | Your home in the game, all of it on one page: crops, animals, water, power and its tie to the ship, air, storage and machines, and what needs you in the world. | Desktop only |  |
+| Your home | Your home in the game, all of it on one page: crops, animals, water, power and its tie to the ship, air, the machines, what needs you in the world, and Your things: the storage, the garden, mining and your vehicles. | Desktop and website | `/your-home` |
 
 Planned, not built yet: Worlds, Servers.
 

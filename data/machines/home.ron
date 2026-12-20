@@ -75,7 +75,7 @@
             offset: (51.57, 1.2, 6.92),
             rotation: 0.0,
             zone: "home",
-            screen_source: Some("page:avatar"),
+            screen_source: Some("page:your_home"),
         ),
         (
             id: "rug_1",

@@ -4,11 +4,11 @@
 // screens den (its east end, data/homes/shipped/homestead.ron room-common), and
 // PROVES with nobody at the keyboard that the wall screens are interactive:
 //
-//   inventory   collapse the sections above it (Status, Equipment) by
-//               clicking their titles until "Home" is drawn (a 1280 x 720
-//               wall shows the Status cards first), then scroll until the
-//               "Home" header sits in the upper half (the carried list can
-//               push it to the bottom edge, its open body below the fold),
+//   inventory   wall_screen_1 shows the Your home page (since 2026-12-20,
+//               when the home's storage left Avatar for Your home's Your
+//               things, under its dashboard: top-menu-and-game-pages.md
+//               section 10), so scroll down until the "Home" header is
+//               drawn and sits in the upper half, its open body below it,
 //               then
 //   inventory   find the "Home" container header on wall_screen_1 by its
 //               drawn text, HOVER it, find the child row "Garage" (drawn
@@ -135,9 +135,10 @@ const WEB_HOST = "united-humanity.us";
 // header, so on a wall where the header is still below the fold a bare
 // `found` named the wrong row (the 2026-11-28 runs' first probes found
 // "You  (Home)" and skipped the section collapse on its say-so). Since
-// Inventory stands in columns (2026-12-19) the heading "Home storage" of the
-// Your home column also starts with "Home" and is drawn first, so the target
-// is the header's own words up to its place: "Home  (".
+// Inventory stood in columns (2026-12-19) the section's heading "Home storage"
+// (in Your home's Your things since 2026-12-20) also starts with "Home" and is
+// drawn first, so the target is the header's own words up to its place:
+// "Home  (".
 const INVENTORY_TARGET = "Home  (";
 function isHeader(find) {
   return !!(find && find.ok === true && find.found === true && Array.isArray(find.uv) &&
@@ -766,49 +767,34 @@ async function main() {
     // the web wall, so the look ray never touches this surface and never
     // takes the pointer away), so the only difference left between the two
     // snapshots is what the click did.
-    // (a0) Bring the Home header INTO VIEW first. At 1280 x 720 the Status
-    // cards push "You & your places" below the fold (the first live run,
-    // 2026-09-18, found no "Home" text at all), so collapse the sections
-    // above it by clicking their TITLES until "Home" is drawn. A section
-    // title toggles its section because widgets::section_disclosure draws
-    // it as a non-selectable label (a selectable one takes the press for a
-    // text-selection drag and nothing collapses). Evidence in the manifest.
+    // (a0) Bring the Home header INTO VIEW first. On Your home it stands in
+    // Your things, under the dashboard (the status band, Needs you, the crops
+    // and the cards), far below a 1280 x 720 wall's fold. (Until 2026-12-20 the
+    // wall showed Avatar, where the rig collapsed Status and Equipment by
+    // their titles first; Your home has no such sections, and its status
+    // band's tiles jump the page when clicked, so it only scrolls now.)
+    // Scroll the page down (a negative wheel delta, egui's "content moves
+    // up") until the Home header is drawn and sits in the upper half of the
+    // screen, leaving room for its open body below it, so its child row
+    // "Garage" can be seen on both sides of the click. Stops when the header
+    // stops moving (the end of the page) or after a bounded number of steps,
+    // and records every step in the manifest.
     manifest.inventory.reveal = [];
-    for (const section of ["Status", "Equipment"]) {
-      const probe = await screen({ screen: SCREENS.inventory, find: { text: INVENTORY_TARGET } });
-      if (isHeader(probe)) break;
-      const sec = await screen({ screen: SCREENS.inventory, find: { text: section } });
-      const rec = { section, find: sec };
-      if (sec.ok && sec.found) {
-        rec.click = await screen({ screen: SCREENS.inventory, action: "click", uv: sec.uv });
-        await sleep(300);
-      }
-      manifest.inventory.reveal.push(rec);
-      log(`reveal: "${section}" ${sec.ok && sec.found ? `collapsed at uv ${JSON.stringify(sec.uv)}` : "not drawn"}`);
-    }
-    // (a0b) Collapsing is not always enough. Since the starter kit's backpack
-    // grew to 17 items (2026-10-02) the carried list pushes "Home" to the very
-    // bottom edge (the 2026-10-03 run found it at uv y 0.987), so its child
-    // row "Garage" sat below the fold on BOTH sides of the click and the
-    // toggle could not be seen. Scroll the page down (a negative wheel delta,
-    // egui's "content moves up") until the Home header sits in the upper half
-    // of the screen, leaving room for its open body below it. Stops when the
-    // header stops moving (the end of the page) or after a bounded number of
-    // steps, and records every step in the manifest.
     // A scroll's done file comes once the page has stopped moving (BUG-412:
     // egui lands a wheel notch over about 14 of the screen's runs, and this
     // wall, out of the camera's view, runs only while a request works it; the
     // engine's `scroll` now holds the request until the page is at rest, its
     // `settled_ms` saying how long that took), so every find after it reads
     // where the page will stay.
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 40; i++) {
       const at = await screen({ screen: SCREENS.inventory, find: { text: INVENTORY_TARGET } });
       const atHeader = isHeader(at);
       if (atHeader && at.uv[1] <= 0.5) break;
-      // Not drawn yet, or drawn in the lower half: scroll and look again. Each
-      // of Inventory's columns scrolls on its own (2026-12-19), so the wheel
-      // turns over the header's own column when it is drawn, else over the
-      // Your home column (the second of four). A drawn header is nudged to 10
+      // Not drawn yet, or drawn in the lower half: scroll and look again. Your
+      // home is one page that scrolls as a whole, so the wheel turns over the
+      // header when it is drawn, else over the middle of the wall (40 turns of
+      // three lines, about 4,800 points, reach Your things under a home's
+      // whole dashboard). A drawn header is nudged to 10
       // points above the middle (egui moves 40 points a line; the wall's height
       // is its centre in points over its uv): it sits a row under its column's
       // top, and a whole turn of three lines (about 120 points) carries it past
@@ -821,7 +807,7 @@ async function main() {
         const wallH = cy / at.uv[1];
         dy = -(cy - (wallH * 0.5 - 10)) / 40;
       }
-      const sc = await screen({ screen: SCREENS.inventory, action: "scroll", uv: [atHeader ? at.uv[0] : 0.375, 0.5], dy });
+      const sc = await screen({ screen: SCREENS.inventory, action: "scroll", uv: [atHeader ? at.uv[0] : 0.5, 0.5], dy });
       const after = await screen({ screen: SCREENS.inventory, find: { text: INVENTORY_TARGET } });
       const afterHeader = isHeader(after);
       const rec = { scroll: sc, before_uv: atHeader ? at.uv : null, after_uv: afterHeader ? after.uv : null };

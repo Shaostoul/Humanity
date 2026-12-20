@@ -30,13 +30,22 @@ pub const FILE: &str = "gui/your_home.ron";
 /// The widgets the page knows how to draw, by the id the file names them with. The page's code
 /// draws each one, so this is the code's own list of kinds (an enum spelled as words), not a list
 /// of things in the world: the home's machines, crops and rooms all come from its data.
-pub const KINDS: &[&str] = &["status", "needs", "crops", "water", "power", "air", "animals", "storage", "machines", "drone", "loops"];
+pub const KINDS: &[&str] = &["status", "needs", "crops", "water", "power", "air", "animals", "storage", "machines", "drone", "loops", "things"];
+
+/// The sections Your things can hold (the "things" widget, 2026-12-20, top-menu-and-game-pages.md
+/// section 10), by the id the file's `things` names them with: the inventory's own sections for
+/// what the home keeps (pages/inventory.rs `section`), which stood on the Avatar page until then.
+/// The code's own list of what it can draw, like [`KINDS`]; which of them show, in what order, is
+/// the file's.
+pub const THINGS: &[&str] = &["storage", "garden", "mining", "vehicles"];
 
 /// The page's layout, as the file says.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct Layout {
     /// The widgets, top to bottom.
     pub widgets: Vec<Slot>,
+    /// The sections Your things holds, left to right ([`THINGS`]).
+    pub things: Vec<String>,
     /// One place's tile in a grow machine's widget, points (never smaller than a finger on a
     /// phone: the page raises it to the touch target there).
     pub tile_size: f32,
@@ -120,6 +129,16 @@ pub fn parse(text: &str) -> Result<Layout, String> {
         }
         seen.push(&s.id);
     }
+    let mut seen: Vec<&str> = Vec::new();
+    for s in &layout.things {
+        if !THINGS.contains(&s.as_str()) {
+            return Err(format!("things names \"{s}\", which is none of {}", THINGS.join(", ")));
+        }
+        if seen.contains(&s.as_str()) {
+            return Err(format!("things lists \"{s}\" twice"));
+        }
+        seen.push(s);
+    }
     // The least sizes: a tile under 12 points cannot show its picture; a card under 240 points
     // cannot fit a line of words beside its numbers.
     if !(12.0..=200.0).contains(&layout.tile_size) {
@@ -158,6 +177,8 @@ pub fn to_text(layout: &Layout) -> String {
         out.push_str(&format!("        (id: {}, show: {}, icon: {}),\n", quote(&s.id), s.show, quote(&s.icon)));
     }
     out.push_str("    ],\n");
+    let things: Vec<String> = layout.things.iter().map(|s| quote(s)).collect();
+    out.push_str(&format!("    things: [{}],\n", things.join(", ")));
     out.push_str(&format!("    tile_size: {:?},\n    card_width: {:?},\n    stat_width: {:?},\n", layout.tile_size, layout.card_width, layout.stat_width));
     let a = &layout.air;
     out.push_str(&format!(
@@ -237,6 +258,7 @@ fn fallback() -> Layout {
     let band = |scale, good| Band { scale, good };
     Layout {
         widgets: KINDS.iter().map(|k| Slot { id: (*k).to_string(), show: true, icon: String::new() }).collect(),
+        things: THINGS.iter().map(|s| (*s).to_string()).collect(),
         tile_size: 30.0,
         card_width: 540.0,
         stat_width: 230.0,
@@ -293,6 +315,7 @@ pub fn name(id: &str) -> &'static str {
         "machines" => t("your_home.machines"),
         "drone" => t("your_home.drone"),
         "loops" => t("your_home.loops"),
+        "things" => t("your_home.things"),
         _ => "",
     }
 }
@@ -372,6 +395,9 @@ mod tests {
         for (bad, why) in [
             (good.replace("\"drone\"", "\"drones\""), "an unknown widget"),
             (good.replace("\"drone\"", "\"water\""), "a widget twice"),
+            (good.replace("things: [\"storage\"", "things: [\"stores\""), "an unknown section of Your things"),
+            (good.replace("things: [\"storage\", \"garden\"", "things: [\"storage\", \"storage\""), "a section of Your things twice"),
+            (good.replace("things: [\"storage\"", "things: [\"pack\""), "Avatar's pack in Your things"),
             (good.replace("tile_size: 30.0", "tile_size: 2.0"), "a tiny tile"),
             (good.replace("good: (19.5, 23.5)", "good: (23.5, 19.5)"), "a backwards band"),
         ] {

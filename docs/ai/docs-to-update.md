@@ -27,6 +27,23 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-20, "Your home keeps your things" (top-menu-and-game-pages.md section 10, the second of Play's four pages)
+
+What a person sees: the home's storage, garden, mining and vehicles moved from the Avatar page to
+the Your home page, under a new heading, Your things. Avatar is now you: your character, what you
+wear and carry, quests, the fleet and crafting, in three columns. Opening a stored chest or an
+asteroid on the Maps page opens Your home there. The website has a new page, `/your-home`, an
+example of the desktop page like `/avatar`. The design doc, PAGES.md, FEATURES.md, two-realities.md,
+the Avatar and Your home help topics and the generated every-page list were updated in the commit.
+Out of date:
+
+- Player guides that send people to the Avatar (or Play, or Inventory) page for the home's storage,
+  the garden, mining or vehicles (`docs/user/`, `data/library/` sources, how-tos): they are on Your
+  home now, under Your things.
+- `docs/user/getting-started.md` (line 125: "Your characters, the worlds, quests, inventory and
+  crafting") and `docs/user/ONBOARDING.md` (lines 30 to 31) list Play's contents; Play is now
+  Avatar, Your home, and Colony and Play's Market still to come.
+
 ### 2026-12-20, "A shared room's history holds every linked server's posts" (BUG-580)
 
 What a person sees: a room two servers share holds both servers' posts in its history, the ones

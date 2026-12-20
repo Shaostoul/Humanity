@@ -12,27 +12,21 @@
 //                    "status"     your health, food, water, energy, and what you carry;
 //                    "equipment"  what you wear;
 //                    "pack"       your pack (the place list's You);
-//                    "home"       how your home stands: a tile for each of its parts and the jobs
-//                                 that need you in the world (the Your home page has the rest);
-//                    "storage"    your home's rooms, containers and built chests (the rest of
-//                                 the place list);
-//                    "garden"     the grow machines and their crops;
-//                    "mining"     the asteroids and the mining drone;
-//                    "vehicles"   your vehicles in the world;
 //                    "quests"     the quests you are on, their steps, and the ones waiting;
 //                    "fleet"      what the fleet holds, and what you used from it and gave it;
 //                    "crafting"   the recipe book: what you can make, and the queue.
 //                  A section in no column is not shown. A column with no sections is left out.
+//                  Your home's things (its storage, garden, mining and vehicles) are on the Your
+//                  home page since 2026-12-20, under Your things (data/gui/your_home.ron).
 //   column_width   the least width of a column, points. As many columns stand side by side as
 //                  fit at this width, and those that do not stand under the first ones, in order
-//                  (a window 1280 wide shows three); where not even two fit (a phone held
+//                  (a window 1280 wide shows all three); where not even two fit (a phone held
 //                  upright), one column at a time, with a button for each along the top. 420 since
 //                  2026-12-19: the fleet's table and a quest card need about that much, and at 320
 //                  they ran past their column into the next.
 (
     columns: [
         (title: "avatar.col_you", hint: "avatar.col_you_hint", sections: ["status", "equipment", "pack"]),
-        (title: "avatar.col_home", hint: "avatar.col_home_hint", sections: ["home", "storage", "garden", "mining", "vehicles"]),
         (title: "avatar.col_quests", hint: "avatar.col_quests_hint", sections: ["quests", "fleet"]),
         (title: "avatar.col_crafting", hint: "avatar.col_crafting_hint", sections: ["crafting"]),
     ],

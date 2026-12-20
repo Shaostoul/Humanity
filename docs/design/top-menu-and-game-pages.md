@@ -596,3 +596,39 @@ removes the website's old files (`scripts/sync-web-root.sh`). The Play category'
 is Avatar, so pressing Play opens it there as well; the wall screens that showed `page:play` show
 `page:avatar`. Everything section 9 says of the page holds under its new name. What leaves it for the
 pages after it is said with each of them. Checked against the code 2026-12-20.
+
+**Your home (built 2026-12-20).** The brief: Home is "Your home as it is", where you wake and keep your
+things (the barracks bunk of the launch's desert outpost will be one more home to wake in, later, not
+built). So the page keeps its name and its dashboard: `GuiPage::YourHome`, page id `your_home`,
+`src/gui/pages/your_home.rs` (+ `your_home/`), `data/gui/your_home.ron`; the corner's Home button opens
+it. What changed is where the home's things are kept. Avatar's Your home column (its home section,
+drawn by `your_home::section`, then storage, the garden, mining and the vehicles) left Avatar, since
+Avatar is you and these are your home's: the home section went (it repeated this page's own top line,
+status band and Needs you), and the other four are one new widget here, **Your things** (`things` in
+`your_home.ron`, shown, hidden and moved by Arrange like the rest; last by default, under the
+dashboard), under its own heading (the widget's picture, "Your things", and a hint saying what it
+holds), the sections side by side, as many as fit at the layout's card width, in the order the
+file's `things` lists them, drawn by inventory.rs's own `section` with its own `before` and `after`
+(the item card, the garden and the mining windows). It shows even before the home's view is built,
+since the places come from the save. Avatar keeps You, Quests and the fleet, and Crafting. What opened Avatar at
+one of them opens this page there (`GuiState::go_your_home_at`: a stored chest's Open storage at
+`things/storage`, an asteroid on the Maps page at `things/mining`, the prefix keeping them apart
+from the dashboard's own Storage widget), scrolled to that section and outlined a moment. The
+data they read moved with them: the Garden data (`engine/garden_mirror.rs`) and the home's view are
+built while Your home is drawn, on the main screen or a wall screen, no longer for Avatar.
+
+Two things left as they were, for the operator to decide. The Garden section's buttons (plant, harvest,
+hoe, mulch, pollinate) came with it, so this page now holds hand jobs that its dashboard, by
+[companion-play.md](companion-play.md) section 3, only lists ("Each is a line, never a button"); and
+the Garden section's tiles per slot sit on the same page as the crops widget's tiles per place, two
+views of the same crops. The end point is one: the crops widget's tiles, with the hand jobs as buttons
+only where the character can do them (in the world, beside the plot). Until he chooses, both stand as
+they were on Avatar, moved, not changed.
+
+**The website's Your home** (`/your-home`: `web/pages/your-home.html`, `your-home-app.js`) is an
+example like Avatar's: in `your_home.ron`'s order, where the status band stands the home as the default
+start gives it (who lives there and what stands in each room) across the whole width, and where Your
+things stands, its heading and the home's storage, garden, mining and vehicles as cards; the widgets
+that read a running world say they are the desktop app's. The sections both pages draw are one file, `web/shared/game-example.js` (and
+`game-example.css`), and `data/game_example.json` carries both layouts (`avatar_layout`,
+`your_home_layout`). Checked against the code 2026-12-20.

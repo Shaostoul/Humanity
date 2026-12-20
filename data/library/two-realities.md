@@ -12,7 +12,8 @@ is under **Stuff** (2026-12-10, docs/design/stuff.md): your real possessions, ho
 where each is kept, encrypted on your device (the backpack on Avatar, under Play, is the game's),
 with your Files, Wallet and Market in its row. The game is under **Play** (2026-12-20,
 [top-menu-and-game-pages.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/top-menu-and-game-pages.md) section 10): Avatar (your characters,
-what you wear and carry, quests and crafting), your game home, worlds and the ship. On a phone
+what you wear and carry, quests and crafting), Your home (your game home and the things it keeps),
+worlds and the ship. On a phone
 Avatar says the 3D world is not on phones yet. Not built yet: the family backup slots described below (today's
 settings sync keeps one person's own sealed copy).
 

@@ -1156,10 +1156,11 @@ pub(crate) fn frame_surfaces(state: &mut EngineState, lists: &SceneDrawLists) {
     for &si in &drawn {
         state.screens.page_drawn_at[si] = Some(tick);
     }
-    // A screen showing the Avatar page needs the Garden data, built only on a frame that draws that
-    // page (its Garden section); from a wall screen it rotates through its rows rather than
-    // rebuilding all of them at once when the screen comes back into view (engine/garden_mirror.rs).
-    if pages_of(drawn.iter().filter_map(|&si| state.screens.surfaces.get(si)).map(|s| &s.core.source)).contains(&GuiPage::Avatar) {
+    // A screen showing the Your home page needs the Garden data, built only on a frame that draws
+    // that page (the Garden section of its Your things); from a wall screen it rotates through its
+    // rows rather than rebuilding all of them at once when the screen comes back into view
+    // (engine/garden_mirror.rs).
+    if pages_of(drawn.iter().filter_map(|&si| state.screens.surfaces.get(si)).map(|s| &s.core.source)).contains(&GuiPage::YourHome) {
         crate::engine::garden_mirror::build_for_wall_screen(state);
     }
     // A page screen's first sight is spread over its first turns (stutter survey 2, 2026-10-31,
@@ -1243,11 +1244,11 @@ mod sound_tests;
 mod control_room_tests;
 
 /// Whether a screen showing `source` has data of its own built on a frame that draws it: the
-/// Avatar page's Garden rows (engine/garden_mirror.rs, built in `frame_surfaces` before the
+/// Your home page's Garden rows (engine/garden_mirror.rs, built in `frame_surfaces` before the
 /// screens draw), whose first build, every grow area at once, is a turn of its own on the screen's
 /// first sight (`screen_surface::Turn::ReadyData`).
 pub(crate) fn page_has_frame_data(source: &ScreenSource) -> bool {
-    matches!(source, ScreenSource::Page(GuiPage::Avatar))
+    matches!(source, ScreenSource::Page(GuiPage::YourHome))
 }
 
 /// The pages that `sources` show, in order, each once.

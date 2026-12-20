@@ -30,7 +30,7 @@
         22
       ],
       "screen": "wall_screen_1",
-      "source": "page:avatar",
+      "source": "page:your_home",
       "text": "Home  (Silverdale, WA · 47.645, -122.695)",
       "uv": [
         0.16165772080421448,
@@ -46,7 +46,7 @@
       "kind": "page",
       "ok": true,
       "screen": "wall_screen_1",
-      "source": "page:avatar",
+      "source": "page:your_home",
       "uv": [
         0.16165772080421448,
         0.32565104961395264
@@ -69,7 +69,7 @@
         22
       ],
       "screen": "wall_screen_1",
-      "source": "page:avatar",
+      "source": "page:your_home",
       "text": "Garage",
       "uv": [
         0.07114257663488388,
@@ -93,7 +93,7 @@
         22
       ],
       "screen": "wall_screen_1",
-      "source": "page:avatar",
+      "source": "page:your_home",
       "text": "Home  (Silverdale, WA · 47.645, -122.695)",
       "uv": [
         0.16165772080421448,
@@ -110,7 +110,7 @@
       "kind": "page",
       "ok": true,
       "screen": "wall_screen_1",
-      "source": "page:avatar",
+      "source": "page:your_home",
       "uv": [
         0.16165772080421448,
         0.32565104961395264
@@ -133,7 +133,7 @@
         22
       ],
       "screen": "wall_screen_1",
-      "source": "page:avatar",
+      "source": "page:your_home",
       "text": "Garage",
       "uv": [
         0.07114257663488388,

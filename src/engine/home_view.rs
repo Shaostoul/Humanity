@@ -50,10 +50,11 @@ thread_local! {
     static KEPT: RefCell<Kept> = RefCell::new(Kept::default());
 }
 
-/// A page that reads the view is drawn this frame: Your home or the Play hub (its card), on the
-/// main screen (`main`) or on a wall screen framed last tick (`framed`).
+/// The page that reads the view, Your home, is drawn this frame, on the main screen (`main`) or on
+/// a wall screen framed last tick (`framed`). (Avatar read it too, for its home section, until
+/// 2026-12-20, when that section went: top-menu-and-game-pages.md section 10.)
 pub(crate) fn read_this_frame(main: GuiPage, framed: &[GuiPage]) -> bool {
-    crate::engine::screens::page_drawn(main, framed, GuiPage::YourHome) || crate::engine::screens::page_drawn(main, framed, GuiPage::Avatar)
+    crate::engine::screens::page_drawn(main, framed, GuiPage::YourHome)
 }
 
 /// Is the view built this frame? Only while a reader shows, and then with reuse on once

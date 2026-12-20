@@ -7,7 +7,8 @@
 //! says the game is not real life), and this page, the first of Play's pages, is Avatar: you, what
 //! you wear and carry, your quests and crafting. Your home, the colony and Play's Market are pages
 //! of their own (the names rule: GuiPage::Play, pages/play.rs, data/gui/play.ron and the website's
-//! /play went with no alias).
+//! /play went with no alias). The home's things (its storage, garden, mining and vehicles) left
+//! this page for Your home's Your things the same day (section 10), with its home section.
 //!
 //! WHY IT HOLDS WORKING SECTIONS. The operator, looking at the Play corner's page on 2026-12-19: "How about instead of just a menu
 //! we actually move all of the data onto the play page? I'm sure it'd all fit quite nicely with how
@@ -21,22 +22,15 @@
 //!   character, a server, a home, how the character looks: the world's showroom), and Enter the
 //!   world (a click, or Enter while it has the keyboard). Avatar never goes into the world by itself.
 //! - THE COLUMNS under it, as data/gui/avatar.ron lays them out ([`layout`]; the Arrange button edits
-//!   the same file): You (status, equipment, the pack), Your home (how it stands, its storage, the
-//!   garden, the mining drones, the vehicles), Quests and the fleet, and Crafting. Each column
-//!   scrolls on its own; a window too narrow for all of them shows one at a time, with a button for
-//!   each along the top (widgets/one_pane.rs).
-//!
-//! YOUR HOME KEEPS ITS OWN PAGE. Its section here is the home's top line, its status band and the
-//! jobs that need you in the world, drawn by Your home's own functions (`your_home::section`); a
-//! click on a tile or a job opens Your home at that part. The rest of that dashboard (the crops
-//! machine by machine, the power chart and the graphs over time, the machines' controls) needs the
-//! whole width of the operator's 2560-point screen: in one of four columns the crops alone stack
-//! several screens deep.
+//!   the same file): You (status, equipment, the pack), Quests and the fleet, and Crafting. Each
+//!   column scrolls on its own; a window too narrow for all of them shows one at a time, with a
+//!   button for each along the top (widgets/one_pane.rs).
 //!
 //! OPENING AT A SECTION. What opened one of the folded pages opens Avatar at its section instead
-//! (`GuiState::go_avatar_at`): I and a stored chest at Status, the HUD's quest line and the Mission
-//! page's Get oriented at Quests, an asteroid on the map at Mining. With the columns one at a time,
-//! that section's column is the one shown; side by side, its column scrolls to it.
+//! (`GuiState::go_avatar_at`): I at Status, the HUD's quest line and the Mission page's Get oriented
+//! at Quests. (A stored chest and an asteroid on the map open Your home at its Your things since
+//! 2026-12-20: `GuiState::go_your_home_at`.) With the columns one at a time, that section's column
+//! is the one shown; side by side, its column scrolls to it.
 //!
 //! COST: the sections read what GuiState holds. The banner's characters come from the saves folder,
 //! read once (the first time Avatar draws, and again after the character picker has opened, which
@@ -45,18 +39,19 @@
 //! THE WEBSITE: no game runs in a browser. The website's Avatar page (web/pages/avatar.html,
 //! avatar-app.js) is an example of this one, read only (2026-12-19): the same columns from avatar.ron and
 //! the same sections, filled with what a new character of the default start sees, from
-//! data/game_example.json (scripts/gen-game-example.js writes it from the game's data), and its
-//! columns stand side by side the way `across` stands these. Its banner's button is the download.
-//! docs/design/top-menu-and-game-pages.md section 9.
+//! data/game_example.json (scripts/gen-game-example.js writes it from the game's data; the sections
+//! are drawn by web/shared/game-example.js, which the website's Your home shares), and its columns
+//! stand side by side the way `across` stands these. Its banner's button is the download.
+//! docs/design/top-menu-and-game-pages.md sections 9 and 10.
 
 use egui::{Frame, RichText};
 use humanity_core::i18n::{t, t_dyn, tf};
 
-use crate::gui::pages::{inventory, quests, your_home};
+use crate::gui::pages::{inventory, quests};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::tint_section::{self, Tint};
 use crate::gui::widgets::{self, Hint};
-use crate::gui::{GuiPage, GuiState};
+use crate::gui::GuiState;
 
 pub mod layout;
 
@@ -73,8 +68,6 @@ enum Press {
     Enter { picker: bool },
     /// Choose the character saved in this home (`LauncherHome::world`) for Enter the world.
     Choose(String),
-    /// Open the Your home page (a tile, a job or its button in the home section).
-    YourHome,
 }
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
@@ -88,10 +81,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let shown = lay.shown();
     let focus = state.shell.avatar_focus.take();
     // As many columns side by side as the window has room for at the file's least width; those
-    // that do not fit stand under the first ones, in order (`across`). So his TV at 2560 shows all
-    // four, and a window or wall screen 1280 wide shows three, Crafting under You. Where not even
-    // two fit (a phone held upright), one at a time across the whole width, with a button for each
-    // column along the top.
+    // that do not fit stand under the first ones, in order (`across`). So his TV at 2560 and a
+    // window or wall screen 1280 wide show all three, and a 900 window two, Crafting under You.
+    // Where not even two fit (a phone held upright), one at a time across the whole width, with a
+    // button for each column along the top.
     let across = across(ctx.content_rect().width(), lay.column_width, shown.len());
     let one = if across >= 2 {
         None
@@ -117,14 +110,14 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 ui.add_space(theme.spacing_sm);
             }
             match one {
-                Some(i) => column(ui, theme, state, i, &[shown[i]], false, trees, focus, &mut acts, &mut press),
+                Some(i) => column(ui, theme, state, i, &[shown[i]], false, trees, focus, &mut acts),
                 None => {
                     let across = across.clamp(1, shown.len().max(1));
                     ui.columns(across, |cols| {
                         for (slot, ui) in cols.iter_mut().enumerate() {
                             // This slot's columns: the slot's own, then each one `across` further on.
                             let mine: Vec<&layout::Column> = shown.iter().skip(slot).step_by(across).copied().collect();
-                            column(ui, theme, state, slot, &mine, true, trees, focus, &mut acts, &mut press);
+                            column(ui, theme, state, slot, &mine, true, trees, focus, &mut acts);
                         }
                     });
                 }
@@ -135,7 +128,6 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     match press {
         Some(Press::Enter { picker }) => enter_world(state, picker),
         Some(Press::Choose(world)) => choose(state, &world),
-        Some(Press::YourHome) => state.go(GuiPage::YourHome, crate::gui::How::From),
         None => {}
     }
 }
@@ -275,7 +267,6 @@ fn column(
     trees: inventory::Trees,
     focus: Option<&str>,
     acts: &mut inventory::Acts,
-    press: &mut Option<Press>,
 ) {
     egui::ScrollArea::vertical().id_salt(("avatar_column", i)).auto_shrink([false, false]).show(ui, |ui| {
         for (n, col) in cols.iter().enumerate() {
@@ -291,22 +282,16 @@ fn column(
                     let at = egui::Rect::from_min_size(ui.cursor().min, egui::vec2(ui.available_width(), 1.0));
                     ui.scroll_to_rect(at, Some(egui::Align::Min));
                 }
-                section(ui, theme, state, s, trees, acts, press);
+                section(ui, theme, state, s, trees, acts);
             }
         }
     });
 }
 
-/// One section by its id in the layout file (layout.rs `SECTIONS`): Your home's and the quests here,
-/// the inventory's in pages/inventory.rs.
-fn section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, id: &str, trees: inventory::Trees, acts: &mut inventory::Acts, press: &mut Option<Press>) {
+/// One section by its id in the layout file (layout.rs `SECTIONS`): the quests here, the
+/// inventory's in pages/inventory.rs.
+fn section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, id: &str, trees: inventory::Trees, acts: &mut inventory::Acts) {
     match id {
-        "home" => {
-            if your_home::section(ui, theme, state, trees.force) {
-                *press = Some(Press::YourHome);
-            }
-            ui.add_space(theme.spacing_sm);
-        }
         "quests" => {
             quests::section(ui, theme, state, trees.force);
             ui.add_space(theme.spacing_sm);

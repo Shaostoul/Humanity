@@ -214,11 +214,21 @@ impl GuiState {
     }
 
     /// Open the Avatar page at one of its sections (pages/avatar/layout.rs `SECTIONS`, 2026-12-19): what
-    /// opened one of the pages folded into Play opens it here instead (I and a stored chest at
-    /// "status", the HUD's quest line at "quests", an asteroid on the map at "mining").
+    /// opened one of the pages folded into Play opens it here instead (I at "status", the HUD's quest
+    /// line and the Mission page's Get oriented at "quests").
     pub fn go_avatar_at(&mut self, section: &'static str, how: How) {
         self.shell.avatar_focus = Some(section);
         self.go(GuiPage::Avatar, how);
+    }
+
+    /// Open the Your home page at one of its parts (2026-12-20, top-menu-and-game-pages.md section
+    /// 10): a widget by its layout id, or a section of Your things, which left Avatar that day, as
+    /// "things/" and its id (a stored chest's Open storage at "things/storage", an asteroid on the
+    /// Maps page at "things/mining"; the prefix keeps Your things' storage apart from the
+    /// dashboard's own Storage widget, "storage").
+    pub fn go_your_home_at(&mut self, part: &'static str, how: How) {
+        self.shell.your_home_focus = Some(part);
+        self.go(GuiPage::YourHome, how);
     }
 
     /// Go to a place inside a page (a Settings section from its sidebar or a link to it).

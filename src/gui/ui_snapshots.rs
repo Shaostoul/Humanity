@@ -771,9 +771,10 @@ fn spike_synthetic_click_registers() {
 /// REAL interaction test on app code: clicking the "Home" container header in the
 /// nested-container inventory toggles its open state. This is exactly the "shows !=
 /// works" check the operator otherwise has to do by hand in `just launch` -- now a
-/// headless lib test. No GPU: pure egui layout + hit-testing.
+/// headless lib test. No GPU: pure egui layout + hit-testing. On the Your home page, whose
+/// Your things holds the home's storage since 2026-12-20 (on Avatar before that).
 #[test]
-fn play_container_header_click_toggles_open() {
+fn your_home_container_header_click_toggles_open() {
     let ctx = snapshot_ctx();
     let theme = load_theme();
     theme.apply_to_egui(&ctx);
@@ -782,7 +783,7 @@ fn play_container_header_click_toggles_open() {
     let run = |ctx: &egui::Context, events: Vec<egui::Event>, state: &mut GuiState, theme: &Theme| {
         let input = egui::RawInput { screen_rect: Some(screen), events, ..Default::default() };
         // The frame's shapes are not what this test reads (its state and egui's memory are).
-        let _ = ctx.run_pass(input, |ctx| crate::gui::pages::avatar::draw(ctx, theme, state));
+        let _ = ctx.run_pass(input, |ctx| crate::gui::pages::your_home::draw(ctx, theme, state));
     };
 
     // Settle: lay the page out twice so the places section expands + records the
@@ -5316,26 +5317,29 @@ fn snapshot_inventory_transfer() {
     // 2600 tall (2026-09-27): the inspect + "Move to" card this snapshot exists
     // to show sits BELOW every place tree, and the Home place grew a Barn, which
     // pushed the card past the old 1700 px canvas. The capture then came out
-    // byte-identical to the page's own snapshot (snapshot_play now) and guarded nothing.
-    render_page_png("inventory_transfer", 1280, 2600, |ctx, theme, state| {
+    // byte-identical to the page's own snapshot (snapshot_avatar later) and guarded nothing.
+    // On Your home since 2026-12-20, whose Your things holds the home's storage: 3600 tall, since
+    // the card sits at the foot of the Home storage section, under the page's header and the
+    // section's whole place tree.
+    render_page_png("inventory_transfer", 1280, 3600, |ctx, theme, state| {
         crate::gui::pages::inventory::test_close_garden_edit();
         crate::gui::pages::inventory::test_close_mining_edit();
         // Select the first placed item so the inspect + "Move to" transfer card shows.
         crate::gui::pages::inventory::test_select_placed(0);
-        crate::gui::pages::avatar::draw(ctx, theme, state);
+        crate::gui::pages::your_home::draw(ctx, theme, state);
         crate::gui::pages::inventory::test_clear_placed();
     });
 }
 
-/// The Avatar page's Garden groups themselves (2026-10-31): the snapshots above end before the
+/// The Garden section's groups themselves (2026-10-31; on Your home's Your things since 2026-12-20): the snapshots above end before the
 /// first group. A normal window scrolled into the middle of a big garden (the demo's towers plus
 /// 800 crops in 40 machine groups), so groups and rows of tiles lie above and below the view and
 /// are SKIPPED (gui/widgets/offscreen.rs) on the captured frame, the harness's third. The picture
 /// must match the same snapshot taken with `HUMANITY_NO_REUSE=1`, which lays out every group.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_avatar_garden() {
-    render_page_png("avatar_garden", 1280, 900, |ctx, theme, state| {
+fn snapshot_your_home_garden() {
+    render_page_png("your_home_garden", 1280, 900, |ctx, theme, state| {
         if !state.homes.crops.iter().any(|c| c.tower_id.as_deref() == Some("ntower_0")) {
             let stages = ["seedling", "vegetative", "flowering", "fruiting", "ripe"];
             let names = ["Lettuce", "Basil", "Tomato", "Wheat", "Kale", "Pepper", "Bean"];
@@ -5374,7 +5378,7 @@ fn snapshot_avatar_garden() {
         // The evidence the picture was taken with rows skipped: every tile the first frame, a
         // screenful after (and every tile every frame with HUMANITY_NO_REUSE=1).
         eprintln!(
-            "avatar_garden: {} slot tiles laid out this frame ({} crops in the garden)",
+            "your_home_garden: {} slot tiles laid out this frame ({} crops in the garden)",
             crate::gui::pages::inventory::test_take_tiles_laid_out(),
             state.homes.crops.len()
         );
@@ -5386,7 +5390,7 @@ fn snapshot_avatar_garden() {
 fn snapshot_garden_modal_soil() {
     render_page_png("garden_modal_soil", 900, 980, |ctx, theme, state| {
         crate::gui::pages::inventory::test_open_garden_edit("grow_bed");
-        crate::gui::pages::avatar::draw(ctx, theme, state);
+        crate::gui::pages::your_home::draw(ctx, theme, state);
     });
 }
 
@@ -5396,10 +5400,10 @@ fn snapshot_garden_modal_soil() {
 /// is refused when the basket line is not drawn.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_avatar_garden_card() {
+fn snapshot_your_home_garden_card() {
     const LINE: &str = "112 g of 300 g kept toward the next radish";
     render_page_png_checked(
-        "avatar_garden_card",
+        "your_home_garden_card",
         1280,
         900,
         crate::gui::font_size::DEFAULT_PERCENT,
@@ -5498,7 +5502,7 @@ fn snapshot_mining_map() {
 fn snapshot_garden_modal_tower() {
     render_page_png("garden_modal_tower", 900, 980, |ctx, theme, state| {
         crate::gui::pages::inventory::test_open_garden_edit("aeroponic_tower_nutrition");
-        crate::gui::pages::avatar::draw(ctx, theme, state);
+        crate::gui::pages::your_home::draw(ctx, theme, state);
     });
 }
 

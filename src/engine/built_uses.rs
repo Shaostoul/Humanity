@@ -476,14 +476,15 @@ pub(crate) fn activate(state: &mut EngineState) -> bool {
             state.gui_state.shell.pending_notices.push(msg);
         }
         uses::StructureUse::Store => {
-            // Avatar's Storage section: the home's rooms, containers and built chests.
-            state.gui_state.go_avatar_at("storage", crate::gui::How::Beside);
+            // Your home's Storage, in Your things: the home's rooms, containers and built chests
+            // (on Avatar until 2026-12-20, top-menu-and-game-pages.md section 10).
+            state.gui_state.go_your_home_at("things/storage", crate::gui::How::Beside);
             // Opening a page mid-walk swallows the key releases: clear held
             // movement in both movers, as the NPC talk card does.
             state.controller.stop_movement();
             state.data_store.insert("input_state", humanity_core::input::InputState::default());
             state.gui_state.shell.pending_toasts.push((
-                format!("The {name} is under You & your places: drag items onto it to store them."),
+                humanity_core::i18n::tf("your_home.store_opened", &[("name", &name)]),
                 crate::gui::ToastKind::Info,
             ));
         }

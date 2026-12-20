@@ -312,7 +312,7 @@ fn the_view_is_built_while_a_reader_shows_and_every_frame_with_reuse_off() {
     assert!(due(false, true, Some(0.5)), "reuse off, half a second since: not built");
     assert!(!due(false, false, None), "never while no reader shows");
     assert!(read_this_frame(GuiPage::YourHome, &[]), "the page");
-    assert!(read_this_frame(GuiPage::Avatar, &[]), "Avatar's home section");
+    assert!(!read_this_frame(GuiPage::Avatar, &[]), "Avatar, whose home section went on 2026-12-20");
     assert!(read_this_frame(GuiPage::None, &[GuiPage::YourHome]), "a wall screen showing the page");
     assert!(!read_this_frame(GuiPage::Maps, &[]), "another page");
 }
