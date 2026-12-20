@@ -27,19 +27,6 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
-### 2026-12-20, "A Commons room is one list in time order, read back through the server you are on" (BUG-570)
-
-What a person sees: in a room two of their servers share (the Commons), the list no longer opens
-on one server's old posts above a gap. It shows the posts of the server they are on, newest at the
-bottom, with the other servers' posts mixed in by time from there on; scrolling to the top reads
-older posts and puts them above, and the other servers' older posts come in at their time as it
-goes. The design doc (docs/design/federation-ux.md, "The Commons") was updated in the commit. Out
-of date:
-
-- No player guide explains the Commons view's reading back. The guide that covers chat across
-  several servers (`docs/user/`) could say that the room's history is read from the server you are
-  on, and scrolling up reads further back, to the room's first post.
-
 ### 2026-12-20, "Play's page is Avatar" (top-menu-and-game-pages.md section 10, the first of Play's four pages)
 
 What a person sees: the page the Play button opens is called Avatar now, in both apps: you in the
