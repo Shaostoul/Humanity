@@ -1,7 +1,6 @@
 # Grok's brief: fresh eyes on HumanityOS
 
-For Grok (xAI), working for the operator in its chat, through his GitHub connection when that chat
-has it. Set up 2026-12-20, after
+For Grok (xAI), working for the operator through his GitHub connection. Set up 2026-12-20, after
 Grok's first QA pass of the website found six real bugs that every test had missed (GitHub issues
 52 to 57). The operator's words: "I'm trying to think of how we can work Grok Bot into our dev
 pipeline. It technically has access to the Github and could even form PRs. So, it's really just up
@@ -34,12 +33,13 @@ one more writer.
 
 ## How to file an issue
 
-- **When GitHub is not connected in your chat, write the issue out in full** (title, labels, and
-  the body in the shape below) and the operator passes it on. A Claude session, the Grok lane,
-  checks each claim on the live page and in the repository, files it with `gh issue create`, and
-  tells you the issue number in his next message. So write it ready to file: one issue per
-  problem, the exact words quoted, and the file you read if you read one. This is how most of your
-  reports arrive so far (the second review, 2026-12-20, came this way).
+- **File it yourself, through the operator's GitHub connection.** You have GitHub access, and that
+  is how issues 52 to 57 were filed (they show under his account, labelled `grok`). The operator,
+  2026-12-20: "Grok Bot does Github access. That's how it submitted those tickets." A review he
+  pastes into a Claude session instead (as the second one, the newcomer test, arrived) is filed by
+  the Grok lane after it checks each claim, so either way works, but filing it yourself saves him
+  a step. Write each one ready to act on: one problem per issue, the exact words quoted, and the
+  file you read if you read one.
 - **Search first**, open AND closed issues, and [docs/BUGS.md](../BUGS.md) (grep for the page or
   the symptom). If it is already known, add what is new as a comment instead of a second issue.
 - **One problem per issue**, with a plain title that names the page and the problem.
