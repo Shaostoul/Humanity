@@ -266,6 +266,7 @@ Every person who joins and every contribution moves the needle.
 
 - HumanityOS Chat: https://united-humanity.us/chat
 - Discord: https://discord.gg/9XxmmeQnWC
+- X: https://x.com/FOSSHumanityOS
 - GitHub: https://github.com/Shaostoul/Humanity
 
 Follow Michael (project lead): https://youtube.com/@Shaostoul,

@@ -133,6 +133,7 @@ That's what I'm here to do.
 - 📖 **Docs:** [shaostoul.github.io/Humanity](https://shaostoul.github.io/Humanity)
 - 📦 **GitHub:** [github.com/Shaostoul/Humanity](https://github.com/Shaostoul/Humanity)
 - 💜 **Discord:** [Join the community](https://discord.gg/9XxmmeQnWC)
+- 𝕏 **X:** [@FOSSHumanityOS](https://x.com/FOSSHumanityOS)
 
 ### Video
 - 🎥 **YouTube:** [@Shaostoul](https://youtube.com/@Shaostoul)

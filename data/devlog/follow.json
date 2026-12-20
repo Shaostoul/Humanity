@@ -3,7 +3,7 @@
   "links": [
     { "id": "rss", "label": "devlog.rss", "hint": "devlog.rss_hint", "url": "https://github.com/Shaostoul/Humanity/releases.atom" },
     { "id": "github", "label": "devlog.github", "hint": "devlog.github_hint", "url": "https://github.com/Shaostoul/Humanity/releases" },
-    { "id": "x", "label": "devlog.x", "hint": "devlog.x_hint", "url": "https://x.com/Shaostoul" },
+    { "id": "x", "label": "devlog.x", "hint": "devlog.x_hint", "url": "https://x.com/FOSSHumanityOS" },
     { "id": "discord", "label": "devlog.discord", "hint": "devlog.discord_hint", "url": "https://discord.gg/9XxmmeQnWC" }
   ]
 }

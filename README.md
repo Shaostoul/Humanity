@@ -305,6 +305,7 @@ Anything less is a path toward pain, suffering, despair, and eventually extincti
 |---|---|
 | 💬 **Show up** | [united-humanity.us/chat](https://united-humanity.us/chat) - no sign-up needed |
 | 💜 **Discord** | [discord.gg/9XxmmeQnWC](https://discord.gg/9XxmmeQnWC) |
+| 𝕏 **HumanityOS on X** | [@FOSSHumanityOS](https://x.com/FOSSHumanityOS) |
 | 🐛 **Report bugs** | [united-humanity.us/bugs](https://united-humanity.us/bugs) or open a GitHub issue |
 | 📖 **Contributing** | [CONTRIBUTING.md](CONTRIBUTING.md) - start here if you want to write code |
 | 💸 **Donate** | To the nonprofit [Sponsor-a-Can](https://www.sponsor-a-can.org/donate/): your donation goes to Sponsor-a-Can, a 501(c)(3), so it is tax-deductible as the law allows. Or to the maintainer directly on [Patreon](https://www.patreon.com/Shaostoul): he receives it personally, so it is not tax-deductible. More ways: [united-humanity.us/donate](https://united-humanity.us/donate) |

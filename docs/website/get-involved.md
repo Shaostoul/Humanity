@@ -75,6 +75,8 @@ If you believe in the mission and want to help, there are two ways to give:
 
 Find us everywhere, follow, share, and help spread the word.
 
+**HumanityOS on X:** 𝕏 [@FOSSHumanityOS](https://x.com/FOSSHumanityOS)
+
 **Video:**
 - 🎥 [YouTube](https://youtube.com/@Shaostoul) · 📺 [Twitch](https://twitch.tv/Shaostoul) · 🟢 [Rumble](https://rumble.com/user/Shaostoul)
 
