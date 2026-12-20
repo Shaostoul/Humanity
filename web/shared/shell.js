@@ -1188,27 +1188,27 @@
     .hos-corner:focus-visible .hos-corner-tri { box-shadow: inset 0 0 0 2px var(--border-focus); }
     .hos-corner-tri .hos-i { position: absolute; width: 18px; height: 18px; }
     .hos-corner-tri .hos-i svg { width: 18px; height: 18px; }
-    :is(.hos-corner, .hos-corner-pages)[data-corner="top_left"] > .hos-corner-tri { left: 0; top: 0; clip-path: polygon(0 0, 100% 0, 0 100%); }
-    :is(.hos-corner, .hos-corner-pages)[data-corner="top_left"] > .hos-corner-tri .hos-i { left: 7%; top: 7%; }
-    :is(.hos-corner, .hos-corner-pages)[data-corner="top_right"] > .hos-corner-tri { right: 0; top: 0; clip-path: polygon(0 0, 100% 0, 100% 100%); }
-    :is(.hos-corner, .hos-corner-pages)[data-corner="top_right"] > .hos-corner-tri .hos-i { right: 7%; top: 7%; }
-    :is(.hos-corner, .hos-corner-pages)[data-corner="bottom_left"] > .hos-corner-tri { left: 0; bottom: 0; clip-path: polygon(0 0, 100% 100%, 0 100%); }
-    :is(.hos-corner, .hos-corner-pages)[data-corner="bottom_left"] > .hos-corner-tri .hos-i { left: 7%; bottom: 7%; }
-    :is(.hos-corner, .hos-corner-pages)[data-corner="bottom_right"] > .hos-corner-tri { right: 0; bottom: 0; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
-    :is(.hos-corner, .hos-corner-pages)[data-corner="bottom_right"] > .hos-corner-tri .hos-i { right: 7%; bottom: 7%; }
+    .hos-corner[data-corner="top_left"] > .hos-corner-tri { left: 0; top: 0; clip-path: polygon(0 0, 100% 0, 0 100%); }
+    .hos-corner[data-corner="top_left"] > .hos-corner-tri .hos-i { left: 7%; top: 7%; }
+    .hos-corner[data-corner="top_right"] > .hos-corner-tri { right: 0; top: 0; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+    .hos-corner[data-corner="top_right"] > .hos-corner-tri .hos-i { right: 7%; top: 7%; }
+    .hos-corner[data-corner="bottom_left"] > .hos-corner-tri { left: 0; bottom: 0; clip-path: polygon(0 0, 100% 100%, 0 100%); }
+    .hos-corner[data-corner="bottom_left"] > .hos-corner-tri .hos-i { left: 7%; bottom: 7%; }
+    .hos-corner[data-corner="bottom_right"] > .hos-corner-tri { right: 0; bottom: 0; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+    .hos-corner[data-corner="bottom_right"] > .hos-corner-tri .hos-i { right: 7%; bottom: 7%; }
     /* A realm holding few pages, with the words level (realm_buttons.rs in_section and row,
        2026-12-20, the operator on Play's corner: "Let's have that green section just have all the
-       buttons to pages there"): its triangle the realm's mark (its hint, nothing to press), then a
-       button for each page, the bar's height, A to Z; the page on screen's marked in the realm's
-       colour, a tint and a bar at its start (realm_buttons.rs paint_button); a page the desktop has
-       and the website does not, its name muted. On a window too narrow for the names, the icons alone
-       (navFitRows). */
+       buttons to pages there", then "Play should probably still be a button, like life, system, and
+       society"): its corner, the same link as every corner's, then a button for each page, the bar's
+       height, in the file's order, and the gap before the section's end (corners.rs WORD_GAP); a
+       right-hand corner's row before it. The page on screen's marked in the realm's colour, a tint
+       and a bar at its start (realm_buttons.rs paint_button); a page the desktop has and the website
+       does not, its name muted. On a window too narrow for the names, the icons alone (navFitRows). */
     .hos-corner-pages {
       position: relative; flex: none; align-self: stretch; display: flex; align-items: stretch; box-sizing: border-box;
-      padding: 0 6px 0 calc(var(--hos-cb-h) + 6px); white-space: nowrap;
+      padding: 0 6px 0 0; white-space: nowrap;
     }
-    .hos-corner-pages[data-corner$="right"] { padding: 0 calc(var(--hos-cb-h) + 6px) 0 6px; }
-    .hos-corner-pages.hos-lit > .hos-corner-tri { background: var(--realm); }
+    .hos-corner-pages[data-corner$="right"] { flex-direction: row-reverse; padding: 0 0 0 6px; }
     .hos-corner-row { display: flex; align-items: stretch; }
     .hos-corner-page {
       display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: 5px;
@@ -1264,23 +1264,6 @@
       border-radius: var(--radius); box-shadow: 0 4px 14px rgba(0,0,0,0.35); font-size: 0.9rem;
     }
     .hos-wip-pop[hidden] { display: none; }
-    /* A corner's pages as buttons (realm_buttons.rs, 13.18): beside the corner, edged in its realm's
-       colour, each page a finger tall, the page on screen marked in that colour. */
-    .hos-realm-pop {
-      position: fixed; z-index: var(--z-menu-1-drop); display: flex; flex-direction: column; gap: 2px; box-sizing: border-box;
-      padding: 4px; background: var(--bg-card); border: var(--border-width, 1px) solid var(--realm, var(--border));
-      border-radius: var(--radius); box-shadow: 0 4px 14px rgba(0,0,0,0.35); font-size: 0.9rem;
-    }
-    .hos-realm-pop[hidden] { display: none; }
-    .hos-realm-pop-item {
-      display: flex; align-items: center; gap: 10px; min-height: var(--touch-target, 44px); padding: 0 10px; border-radius: 5px;
-      color: var(--text-secondary); text-decoration: none; white-space: nowrap;
-    }
-    .hos-realm-pop-item:hover { background: var(--hover-fill); color: var(--text-strong); outline: var(--hover-outline-width, 1px) solid var(--hover-outline); outline-offset: -1px; }
-    .hos-realm-pop-item:focus-visible { background: var(--hover-fill); color: var(--text-strong); outline: 2px solid var(--border-focus); outline-offset: -2px; }
-    .hos-realm-pop-item[aria-current] { background: color-mix(in srgb, var(--realm) 16%, transparent); box-shadow: inset 4px 0 0 var(--realm); color: var(--text-strong); }
-    .hos-realm-pop-item .hos-i, .hos-realm-pop-item .hos-i svg { width: 18px; height: 18px; }
-    .hos-realm-pop-where { color: var(--text-muted); font-size: 0.8em; }
     .hos-wip-pop-title { display: block; color: var(--warning); margin-bottom: 6px; }
     .hos-wip-pop-line { margin: 0 0 8px; }
     .hos-wip-pop-foot { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
@@ -1594,9 +1577,9 @@
         { id: "settings", href: "/settings", icon: "settings", label: "Settings", key: "nav.settings", hint: "Everything you can change about this app, and the settings of a server you are on.", hintKey: "nav.settings_hint" } // i18n-exempt: en.json's words for its key
       ] }
     ] },
-    { id: "play", label: "Play", key: "realm.play", hint: "The game: Avatar (you, what you wear and carry, your quests and crafting) and your home.", hintKey: "realm.play_hint", icon: "games", corner: "bottom_left", colour: "--realm-play", groups: [ // i18n-exempt: en.json's words for its key
+    { id: "play", label: "Play", key: "realm.play", hint: "The game: Avatar (you, what you wear and carry, your quests and crafting) and your home. Opens everything in Play.", hintKey: "realm.play_hint", icon: "games", corner: "bottom_left", colour: "--realm-play", groups: [ // i18n-exempt: en.json's words for its key
       { id: "start", label: "Start", key: "realm.group_start", items: [ // i18n-exempt: en.json's words for its key
-        { id: "play", href: "/avatar", icon: "games", label: "Play", key: "nav.play", hint: "Play: the game. Opens Avatar, your character, with the world you go into and its Enter the world button. It never starts the game by itself.", hintKey: "nav.play_hint" } // i18n-exempt: en.json's words for its key
+        { id: "play", href: "/avatar", icon: "games", label: "Avatar", key: "nav.avatar", hint: "Avatar: you in the game. The world you go into and Enter the world, your characters, what you wear and carry, your home, quests, the fleet and crafting. It never starts the game by itself.", hintKey: "nav.avatar_hint" } // i18n-exempt: en.json's words for its key
       ] },
       { id: "your_place", label: "Your place", key: "realm.group_your_place", items: [ // i18n-exempt: en.json's words for its key
         { id: "your_home", href: "/download", icon: "home", label: "Your home", key: "nav.your_home", hint: "Your home in the game, all of it on one page: crops, animals, water, power and its tie to the ship, air, storage and machines, and what needs you in the world.", hintKey: "nav.your_home_hint", desktop: true } // i18n-exempt: en.json's words for its key
@@ -1989,7 +1972,8 @@
     if (r) sec.style.setProperty('--realm', 'var(' + r.colour + ')');
     return sec;
   }
-  // A corner: its triangle with the icon in the very corner, its word beside it; opens the realm.
+  // A corner: its triangle with the icon in the very corner, its word beside it; opens the realm's
+  // table of contents, or its one page (navRealmOpens).
   function navCornerEl(r, lit) {
     var word = navEntryWord(r);
     var a = navEl('a', 'hos-corner' + (lit ? ' hos-lit' : ''), {
@@ -1997,13 +1981,6 @@
       'aria-current': lit ? 'true' : '',
     });
     a.style.setProperty('--realm', 'var(' + r.colour + ')');
-    // A realm holding few pages shows them as buttons beside its corner (navRealmPop): said to a
-    // screen reader as a button that opens a list.
-    if (navRealmOpens(r).kind === 'buttons') {
-      a.setAttribute('aria-haspopup', 'true');
-      a.setAttribute('aria-expanded', navRealmPopOpen(r.id) ? 'true' : 'false');
-      a.setAttribute('aria-controls', 'hos-realm-pop');
-    }
     var tri = navEl('span', 'hos-corner-tri', { 'aria-hidden': 'true' });
     tri.appendChild(navIcon(r.icon, 18));
     a.appendChild(tri);
@@ -2013,45 +1990,37 @@
     a.addEventListener('click', function (ev) {
       if (ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
       ev.preventDefault();
-      // Few pages: their buttons beside the corner, or the one page at once (realm_buttons.rs opens).
+      // One page: at once (realm_buttons.rs opens).
       var opens = navRealmOpens(r);
       if (opens.kind === 'page') { location.href = opens.pages[0].href; return; }
-      if (opens.kind === 'buttons') {
-        ev.stopPropagation();
-        // From the keyboard (a click with no pointer position: Enter on the link), the keyboard goes
-        // on into the list.
-        navRealmPop(a, r, opens.pages, !navRealmPopOpen(r.id), ev.detail === 0);
-        return;
-      }
       if (navNormPath(location.pathname) === '/menu') { location.replace('/menu#' + r.id); return; }
       try { sessionStorage.setItem('hos_menu_from', location.pathname + location.search + location.hash); } catch (e) { /* the referrer then */ }
       location.href = '/menu#' + r.id;
     });
     return a;
   }
-  // A REALM'S PAGES IN ITS SECTION (realm_buttons.rs in_section and row, corners.rs
-  // corner_with_pages; 2026-12-20, the operator on Play's corner: "The play button is weird. Let's
-  // have that green section just have all the buttons to pages there"). With the words level, a realm
-  // that shows its pages as buttons (navRealmOpens) has them in its section beside its triangle, in
-  // place of its word, and the triangle is the realm's mark: its hint, nothing to press. With the
-  // words slanted its corner opens them as a list beside it (navRealmPop).
+  // A REALM'S PAGES IN ITS SECTION (realm_buttons.rs in_section and row, corners.rs corner;
+  // 2026-12-20, the operator on Play's corner: "Let's have that green section just have all the
+  // buttons to pages there", then that evening: "Play should probably still be a button, like life,
+  // system, and society"). With the words level, a realm holding two up to NAV_REALM_BUTTONS_UP_TO
+  // pages has them in its section after its corner, which stays a link to its table of contents as
+  // every corner is. With the words slanted (no room in the bar), none.
   function navInSection(r) {
-    if (NAV_REALM_STYLE !== 'level') return null;
-    var opens = navRealmOpens(r);
-    return opens.kind === 'buttons' ? opens.pages : null;
+    if (NAV_REALM_STYLE !== 'level' || navHoldsChapters(r)) return null;
+    var pages = navRealmPages(r);
+    return pages.length >= 2 && pages.length <= NAV_REALM_BUTTONS_UP_TO ? pages : null;
   }
-  // Realm `r`'s corner: its pages in its section where they stand there (navInSection), else its
-  // corner and word (navCornerEl). `lit`: its realm is the one you are in.
+  // Realm `r`'s corner (navCornerEl), and where it holds few pages (navInSection) a link for each
+  // after it, in the file's order: Tab goes from the corner along them. `lit`: its realm is the one
+  // you are in.
   function navCornerOrPages(r, lit) {
     var pages = navInSection(r);
     if (!pages) return navCornerEl(r, lit);
     var word = navEntryWord(r);
-    var box = navEl('div', 'hos-corner-pages' + (lit ? ' hos-lit' : ''), { 'data-corner': r.corner, role: 'group', 'aria-label': word });
+    var box = navEl('div', 'hos-corner-pages', { 'data-corner': r.corner });
     box.style.setProperty('--realm', 'var(' + r.colour + ')');
-    var tri = navEl('span', 'hos-corner-tri', { 'data-tip': word, 'data-tip-desc': navEntryHint(r) });
-    tri.appendChild(navIcon(r.icon, 18));
-    box.appendChild(tri);
-    var row = navEl('span', 'hos-corner-row');
+    box.appendChild(navCornerEl(r, lit));
+    var row = navEl('span', 'hos-corner-row', { role: 'group', 'aria-label': word });
     var path = navNormPath(location.pathname), full = path + String(location.hash || '');
     pages.forEach(function (e) {
       var name = navEntryWord(e);
@@ -2069,86 +2038,40 @@
     return box;
   }
   // The names give way to the icons where a row with them would take more than half the window, less
-  // its triangle and the band on its section's end (corners.rs row_room, realm_buttons.rs row_look).
+  // its corner (the triangle and the word) and the band on its section's end (corners.rs row_room,
+  // realm_buttons.rs row_look).
   function navFitRows() {
     document.querySelectorAll('.hos-corner-pages').forEach(function (box) {
       var row = box.querySelector('.hos-corner-row');
       if (!row) return;
+      var corner = box.querySelector('.hos-corner');
       var h = box.offsetHeight || 0;
       box.classList.remove('hos-icons');
-      if (row.scrollWidth > window.innerWidth * 0.5 - h - (h + 64)) box.classList.add('hos-icons');
+      if (row.scrollWidth > window.innerWidth * 0.5 - (corner ? corner.offsetWidth : h) - (h + 64)) box.classList.add('hos-icons');
     });
   }
   // A CORNER'S PAGES AS BUTTONS (the desktop's src/gui/pages/menu/realm_buttons.rs, 13.18; the
   // operator, 2026-12-18: "just have two to four buttons on the play button"). A realm holding
   // NAV_REALM_BUTTONS_UP_TO pages or fewer (data/gui/navigation.json `realms.buttons_up_to`, counted
-  // from the pages this website lists for it) shows them as buttons beside its corner instead of
-  // opening its table of contents; one page opens at once; more keep the table of contents.
+  // from the pages this website lists for it) has them after its corner in its section
+  // (navInSection); its corner opens its table of contents as every corner does, or its one page at
+  // once. The pages in the file's order (2026-12-20: the operator's order for Play's, "Avatar · Home
+  // · Colony · Market", is no alphabet's).
   function navRealmPages(r) {
     var all = [];
     r.groups.forEach(function (g) { g.items.forEach(function (i) { all.push(i); }); });
-    return all.sort(function (x, y) { return navEntryWord(x).localeCompare(navEntryWord(y)); });
+    return all;
+  }
+  // A realm whose table of contents ends in the Menu's chapters (Help, How buttons show: 13.19): it
+  // keeps it however few pages it holds, with no row.
+  function navHoldsChapters(r) {
+    return NAV_CHAPTERS.some(function (c) { return c.realm === r.id; });
   }
   function navRealmOpens(r) {
     var pages = navRealmPages(r);
-    // A realm whose table of contents ends in the Menu's chapters (Help, How buttons show: 13.19) keeps it.
-    var holds = NAV_CHAPTERS.some(function (c) { return c.realm === r.id; });
-    if (holds || !pages.length) return { kind: 'contents', pages: pages };
     // One page opens at once whatever the number (as the app's realm_buttons.rs `opens`, 2026-12-19).
-    if (pages.length === 1) return { kind: 'page', pages: pages };
-    return { kind: pages.length > NAV_REALM_BUTTONS_UP_TO ? 'contents' : 'buttons', pages: pages };
-  }
-  function navRealmPopOpen(id) {
-    var p = document.getElementById('hos-realm-pop');
-    return !!(p && !p.hidden && (!id || p.getAttribute('data-realm') === id));
-  }
-  // Open (or close) realm `r`'s pages as buttons beside its corner `anchor`: over the bottom bar for
-  // the bottom corners, under the top bar for the top ones, along the window's edge the corner stands
-  // on. Escape, a click outside, a choice or the corner again closes it. `keys`: opened from the
-  // keyboard, so the first button takes it.
-  function navRealmPop(anchor, r, pages, open, keys) {
-    var pop = document.getElementById('hos-realm-pop');
-    if (!pop) {
-      pop = navEl('div', 'hos-realm-pop', { id: 'hos-realm-pop', role: 'dialog' });
-      pop.hidden = true;
-      document.body.appendChild(pop);
-      document.addEventListener('keydown', function (e) {
-        if (e.key !== 'Escape' || !navRealmPopOpen()) return;
-        var back = document.querySelector('.hos-corner[aria-expanded="true"]');
-        navRealmPop(null, null, null, false);
-        if (back) back.focus();
-      });
-      document.addEventListener('click', function (e) { if (navRealmPopOpen() && !pop.contains(e.target)) navRealmPop(null, null, null, false); });
-    }
-    document.querySelectorAll('.hos-corner[aria-haspopup]').forEach(function (c) { c.setAttribute('aria-expanded', 'false'); });
-    if (!open || !anchor || !r) { pop.hidden = true; pop.removeAttribute('data-realm'); return; }
-    pop.textContent = '';
-    pop.setAttribute('data-realm', r.id);
-    pop.setAttribute('aria-label', navEntryWord(r));
-    pop.style.setProperty('--realm', 'var(' + r.colour + ')');
-    var path = navNormPath(location.pathname), full = path + String(location.hash || ''), first = null;
-    pages.forEach(function (e) {
-      var word = navEntryWord(e);
-      var item = navEl('a', 'hos-realm-pop-item', { href: e.href, 'data-tip': word, 'data-tip-desc': e.desktop ? navWord('nav.in_desktop_app_hint') : navEntryHint(e) });
-      if (!e.desktop && (e.href === full || e.href === path)) item.setAttribute('aria-current', 'page');
-      var mark = navEl('span', '', { 'aria-hidden': 'true' });
-      if (e.icon) mark.appendChild(navIcon(e.icon, 18));
-      item.appendChild(mark);
-      item.appendChild(navWords(word));
-      if (e.desktop) item.appendChild(navWords(navWord('nav.in_desktop_app'), 'hos-realm-pop-where'));
-      pop.appendChild(item);
-      first = first || item;
-    });
-    pop.hidden = false;
-    var a = anchor.getBoundingClientRect();
-    pop.style.left = pop.style.right = pop.style.top = pop.style.bottom = '';
-    if (r.corner.indexOf('left') >= 0) pop.style.left = Math.max(4, Math.round(a.left)) + 'px';
-    else pop.style.right = Math.max(4, Math.round(window.innerWidth - a.right)) + 'px';
-    if (r.corner.indexOf('top') === 0) pop.style.top = Math.round(a.bottom + 4) + 'px';
-    else pop.style.bottom = Math.round(window.innerHeight - a.top + 4) + 'px';
-    pop.style.minWidth = Math.round(a.width) + 'px';
-    anchor.setAttribute('aria-expanded', 'true');
-    if (keys && first) first.focus();
+    if (pages.length === 1 && !navHoldsChapters(r)) return { kind: 'page', pages: pages };
+    return { kind: 'contents', pages: pages };
   }
   // A band on a slanted end: `kind` is clock, wip or door (.hos-band rules below).
   function navBand(tag, kind, attrs) { return navEl(tag, 'hos-band hos-band-' + kind, attrs); }

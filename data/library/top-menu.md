@@ -93,17 +93,20 @@ Each of the four parts looks like this (shortened):
 - `items`: the `id`s of entries elsewhere in the file. To move a page to another group, or to
   another part, cut its id from one `items` list and paste it into another. **Every category and
   every item must be in exactly one group**: the file is refused if one is missing or listed twice.
-  The order you write them in does not matter, because the app shows groups and pages A to Z.
+  A corner's list page shows groups and pages A to Z, so there the order you write them in does not
+  matter; the buttons in a corner's part of the bar (`buttons_up_to`, below) keep the order you
+  write.
 - `label_style`, at the top of `realms`: `level` (the picture in the corner and the word beside
   it) or `diagonal` (the word at 45 degrees on a bigger triangle, whose size is **Corner triangle**
   in **Settings**, **Appearance**). Save, and the corners change at once.
 - `buttons_up_to`, at the top of `realms` (4 as it comes): a realm holding this many pages or fewer
-  has them as buttons in its part of the bar, next to its corner's picture, instead of its word and
-  a page that lists them (with `label_style` set to `diagonal`, the buttons open beside the corner
-  when you press it). If the window is too narrow for the buttons' names, they show their pictures
-  alone. A realm with only one page opens it straight away, whatever the number. Set it to `0` to
-  keep the list page for every corner holding two pages or more, or higher to see more corners turn
-  into buttons. Save, and the corners change at once.
+  (two or more) has a button for each in its part of the bar, after its corner's word, in the order
+  its groups list them (Play's: Avatar, then Your home). The corner itself still opens the page that
+  lists them all, as every corner does. With `label_style` set to `diagonal` there is no room in the
+  bar, so no buttons. If the window is too narrow for the buttons' names, they show their pictures
+  alone. A realm with only one page opens it straight away, whatever the number. Set it to `0` for
+  no buttons in any corner, or higher to see buttons after more corners. Save, and the corners
+  change at once.
 
 ## Step by step: put Browser first under Apps
 

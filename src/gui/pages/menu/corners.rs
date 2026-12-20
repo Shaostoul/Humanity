@@ -17,17 +17,17 @@
 //! - **A corner opens its realm's table of contents**: the Menu page holding that realm alone, its
 //!   groups and their pages A to Z in the language shown ([`sorted`]). The Menu button still opens
 //!   every page, grouped by realm while the corners are chosen (mod.rs). **A realm holding few
-//!   pages** (the file's `realms.buttons_up_to`) has them as buttons in its section instead, its
-//!   triangle the realm's mark and its word left out ([`corner_with_pages`], realm_buttons.rs `row`;
-//!   2026-12-20, the operator on Play's: "Let's have that green section just have all the buttons to
-//!   pages there"), and one page opens at once (13.18: "just have two to four buttons on the play
-//!   button"). With the slanted words its corner opens them as a list beside it.
+//!   pages** (the file's `realms.buttons_up_to`) has them as buttons in its section too, after its
+//!   word, in the file's order ([`corner`], realm_buttons.rs `row`; 13.18, 2026-12-20, the operator
+//!   on Play's: "Let's have that green section just have all the buttons to pages there", and that
+//!   evening: "Play should probably still be a button, like life, system, and society"), and one
+//!   page opens at once ("just have two to four buttons on the play button").
 //! - **Each corner holds its part of a bar, its section** ([`section`], 13.11, the operator's words of
 //!   2026-12-14: "What if we got rid of the full line and instead added slanted end caps to the
 //!   life/play/etc. sections"): edged in its realm's colour along the bar's inner side, then up (or
 //!   down) to the window's edge at 45 degrees. The top-left one holds the top bar's buttons and its
 //!   breadcrumb and ends just after the breadcrumb's last word, so it grows and shrinks with the path;
-//!   the other three end at their corner's word, or at its pages' last button. The bars between the sections are the page's own
+//!   the other three end at their corner's word, or at the last of its pages' buttons after it. The bars between the sections are the page's own
 //!   colour, with no line across them.
 //! - **A band on each corner's slanted end** ([`sliver`]): the unfinished-software warning as a
 //!   yellow WIP band on the top-right one (wip_badge.rs) instead of the strip along the bottom; the
@@ -192,30 +192,34 @@ fn word_size(ctx: &egui::Context, theme: &Theme, words: &str) -> WordSize {
     WordSize { w: g.size().x, h: g.size().y }
 }
 
-/// A corner whose pages stand as buttons in its section ([`corner_with_pages`]): the rect it takes, a
-/// pure function of the window, the corner, the triangle's side and the row's width `row_w`: the
-/// triangle's square, [`WORD_GAP`], the row, and [`WORD_GAP`] before the section's slanted end; the
-/// bar's height. As [`cell`], the room the bars keep free and the section's reach.
-pub fn row_cell(screen: Rect, c: Corner, side: f32, row_w: f32) -> Rect {
-    let p = corner_point(screen, c);
-    let d = inward(c);
-    Rect::from_two_pos(p, p + Vec2::new(d.x * (side + WORD_GAP + row_w + WORD_GAP), d.y * side))
+/// A corner whose pages stand as buttons in its section after it ([`corner`]): the rect it takes, a
+/// pure function of its own cell `own` (its triangle and word, [`cell`]) and the row's width
+/// `row_w`: the cell, the row, and [`WORD_GAP`] before the section's slanted end; the bar's height.
+/// As [`cell`], the room the bars keep free and the section's reach.
+pub fn row_cell(own: Rect, c: Corner, row_w: f32) -> Rect {
+    let more = row_w + WORD_GAP;
+    if c.left() {
+        Rect::from_x_y_ranges(own.left()..=own.right() + more, own.y_range())
+    } else {
+        Rect::from_x_y_ranges(own.left() - more..=own.right(), own.y_range())
+    }
 }
 
-/// Where the row of pages stands in a [`row_cell`]: after the triangle's square and [`WORD_GAP`],
-/// up to [`WORD_GAP`] before the cell's far end; the cell's height.
-pub fn row_rect(cell: Rect, c: Corner, side: f32) -> Rect {
+/// Where the row of pages stands in a [`row_cell`] `cell`: from the end of the corner's own cell
+/// `own` to [`WORD_GAP`] before the cell's far end; the cell's height.
+pub fn row_rect(cell: Rect, own: Rect, c: Corner) -> Rect {
     if c.left() {
-        Rect::from_x_y_ranges(cell.left() + side + WORD_GAP..=cell.right() - WORD_GAP, cell.y_range())
+        Rect::from_x_y_ranges(own.right()..=cell.right() - WORD_GAP, cell.y_range())
     } else {
-        Rect::from_x_y_ranges(cell.left() + WORD_GAP..=cell.right() - side - WORD_GAP, cell.y_range())
+        Rect::from_x_y_ranges(cell.left() + WORD_GAP..=own.left(), cell.y_range())
     }
 }
 
 /// The most a row of pages may take in its bar (realm_buttons.rs `row_look`): half the window, less
-/// the triangle and the band on the section's slanted end. Wider, the names give way to the icons.
-fn row_room(ctx: &egui::Context, theme: &Theme, side: f32) -> f32 {
-    ctx.content_rect().width() * 0.5 - side - icon_band_width(ctx, theme)
+/// the corner's own cell (`own_w` wide) and the band on the section's slanted end. Wider, the names
+/// give way to the icons.
+fn row_room(ctx: &egui::Context, theme: &Theme, own_w: f32) -> f32 {
+    ctx.content_rect().width() * 0.5 - own_w - icon_band_width(ctx, theme)
 }
 
 /// The rect a corner takes in the window, a pure function of the window, the corner, the style, the
@@ -256,16 +260,29 @@ fn cells(ctx: &egui::Context, theme: &Theme, menu: &Menu) -> Vec<Rect> {
     menu.realms.iter().map(|r| cell_of(ctx, theme, menu, r)).collect()
 }
 
-/// One realm's cell ([`cell`]), its word measured alone; a realm whose pages stand in its section,
-/// the triangle and its row of pages ([`row_cell`]).
-fn cell_of(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm) -> Rect {
+/// One realm's corner alone ([`cell`], its word measured): its click area with the words level.
+fn own_cell(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm) -> Rect {
     let style = menu.file.realms.label_style;
-    let s = side(ctx, theme, style);
-    if let Some(pages) = super::realm_buttons::in_section(menu, r) {
-        let look = super::realm_buttons::row_look(ctx, theme, &pages, row_room(ctx, theme, s));
-        return row_cell(ctx.content_rect(), r.corner, s, super::realm_buttons::row_width(ctx, theme, &pages, look));
+    cell(ctx.content_rect(), r.corner, style, side(ctx, theme, style), word_size(ctx, theme, t_dyn(&r.label)))
+}
+
+/// A realm's pages in its section after its corner (realm_buttons.rs `in_section`), with what each
+/// button shows in the room there is (`row_look`) and the row's width; `own`: its corner's own cell.
+fn row_of<'a>(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &'a NavRealm, own: Rect) -> Option<(Vec<&'a NavButton>, super::realm_buttons::RowLook, f32)> {
+    let pages = super::realm_buttons::in_section(menu, r)?;
+    let look = super::realm_buttons::row_look(ctx, theme, &pages, row_room(ctx, theme, own.width()));
+    let w = super::realm_buttons::row_width(ctx, theme, &pages, look);
+    Some((pages, look, w))
+}
+
+/// One realm's cell: its corner's own ([`own_cell`]), and for a realm whose pages stand in its
+/// section, the row of them after it too ([`row_cell`]).
+fn cell_of(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm) -> Rect {
+    let own = own_cell(ctx, theme, menu, r);
+    match row_of(ctx, theme, menu, r, own) {
+        Some((_, _, w)) => row_cell(own, r.corner, w),
+        None => own,
     }
-    cell(ctx.content_rect(), r.corner, style, s, word_size(ctx, theme, t_dyn(&r.label)))
 }
 
 /// How far the top bar's contents keep from the window's left and right edges: the widths of the
@@ -796,38 +813,26 @@ fn phone_vignette(ctx: &egui::Context, theme: &Theme, state: &GuiState) {
 }
 
 /// Draw the corners `which` picks, and do what the one pressed does (realm_buttons.rs `opens`): open
-/// its realm's table of contents, open its one page, or open and close its pages as buttons beside it
-/// (drawn right after it, so Tab goes from the corner into them). Only those are measured, and the
-/// lit word's colour worked out only when the lit corner is among them: the frame's corners cost what
-/// they did when one call drew all four.
+/// its realm's table of contents, or its one page; and the page pressed in a realm's row of pages
+/// after its corner (drawn right after it, so Tab goes from the corner along them). Only those are
+/// measured, and the lit word's colour worked out only when the lit corner is among them: the frame's
+/// corners cost what they did when one call drew all four.
 fn draw_corners(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, which: impl Fn(Corner) -> bool) {
     let menu = navigation::menu();
     let lit = lit(&menu, state);
     let rows = em::rows_height(ctx, theme);
     let here = menu.realm_button(state.shell.active_page, &state.shell.active_dev_section).map(|(_, b)| b.id.clone());
-    let mode = state.shell.nav.display;
     let mut chosen: Option<String> = None;
     let mut page: Option<NavButton> = None;
     for (i, r) in menu.realms.iter().enumerate().filter(|(_, r)| which(r.corner)) {
-        let cell = cell_of(ctx, theme, &menu, r);
-        if let Some(pages) = super::realm_buttons::in_section(&menu, r) {
-            // Its pages in its section, the triangle its mark: no corner to press.
-            let look = super::realm_buttons::row_look(ctx, theme, &pages, row_room(ctx, theme, side(ctx, theme, menu.file.realms.label_style)));
-            let first = pages.first().map(|b| super::realm_buttons::button_id(&b.id));
-            if let Some(b) = corner_with_pages(ctx, theme, &menu, r, cell, &pages, look, lit == Some(i), here.as_deref(), rows) {
-                page = Some(b);
-            }
-            // Its table of contents (still reached from the Menu page) closed while the keyboard was in
-            // it: its first page takes the keyboard, as a corner would.
-            if state.shell.active_page != GuiPage::Menu && state.shell.nav.realm.as_deref() == Some(r.id.as_str()) && super::take_return_focus(ctx) {
-                if let Some(id) = first {
-                    ctx.memory_mut(|m| m.request_focus(id));
-                }
-            }
-            continue;
-        }
+        let own = own_cell(ctx, theme, &menu, r);
+        // Its pages after it in its section, where it holds few (realm_buttons.rs `in_section`).
+        let row = row_of(ctx, theme, &menu, r, own).map(|(pages, look, w)| Row { rect: row_rect(row_cell(own, r.corner, w), own, r.corner), pages, look, here: here.as_deref() });
         let word = (lit == Some(i)).then(|| lit_word(ctx, theme, state.acting.attack_pulse_active));
-        let (pressed, stop) = corner(ctx, theme, &menu, r, cell, word, rows);
+        let (pressed, stop, picked) = corner(ctx, theme, &menu, r, own, row, word, rows);
+        if picked.is_some() {
+            page = picked;
+        }
         // The realm's table of contents closed while the keyboard was in it: its corner takes the
         // keyboard back (the Menu button did before the corners lost it, 13.19). Not while the Menu
         // still shows: it sets the flag on every frame the keyboard is in it.
@@ -835,11 +840,6 @@ fn draw_corners(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, which:
             stop.request_focus();
         }
         match super::realm_buttons::opens(&menu, r) {
-            super::realm_buttons::Opens::Buttons(pages) => {
-                if let Some(b) = super::realm_buttons::show(&stop, cell, theme, r, &pages, here.as_deref(), mode, pressed) {
-                    page = Some(b);
-                }
-            }
             super::realm_buttons::Opens::Page(b) if pressed => page = Some(b.clone()),
             super::realm_buttons::Opens::Contents if pressed => chosen = Some(r.id.clone()),
             _ => {}
@@ -879,21 +879,36 @@ fn bottom_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     });
 }
 
-/// One corner: its triangle, icon and word, its click area, its hint and its screen-reader name.
-/// Whether it was clicked, and its keyboard stop (its pages' buttons open from it, realm_buttons.rs).
-/// `lit`: the lit word's colour ([`lit_word`]) when this corner's realm is the one you are in.
-fn corner(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm, cell: Rect, lit: Option<Color32>, rows: f32) -> (bool, egui::Response) {
+/// A realm's pages as a row of buttons after its corner (realm_buttons.rs `row`): where it stands,
+/// the pages in the file's order, what each button shows, and the page on screen's id (marked).
+struct Row<'a> {
+    rect: Rect,
+    pages: Vec<&'a NavButton>,
+    look: super::realm_buttons::RowLook,
+    here: Option<&'a str>,
+}
+
+/// One corner: its triangle, icon and word, its click area (`cell`, its own with the words level),
+/// its hint and its screen-reader name, then its pages' `row` after it where it holds few (made
+/// right after the corner, so Tab goes from it along them; 2026-12-20, the operator: "Play should
+/// probably still be a button, like life, system, and society"). Whether it was clicked, its
+/// keyboard stop, and the page pressed in its row. `lit`: the lit word's colour ([`lit_word`])
+/// when this corner's realm is the one you are in.
+#[allow(clippy::too_many_arguments)]
+fn corner(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm, cell: Rect, row: Option<Row>, lit: Option<Color32>, rows: f32) -> (bool, egui::Response, Option<NavButton>) {
     let style = menu.file.realms.label_style;
     let screen = ctx.content_rect();
     let s = side(ctx, theme, style);
     let words = t_dyn(&r.label);
+    // The Area holds the corner and its row (a right-hand corner's row stands before it).
+    let whole = row.as_ref().map_or(cell, |w| cell.union(w.rect));
     let area = layers::area(ctx, Id::unique(("nav_corner", r.id.as_str())), Layer::Primary)
-        .fixed_pos(cell.min)
+        .fixed_pos(whole.min)
         // The Area's own response senses hover only (an Area's default, a click, would be a nameless
         // Tab stop of its own, as the notices bell's was: escape_menu's a11y walk).
         .sense(Sense::hover())
         .show(ctx, |ui| {
-            ui.set_min_size(cell.size());
+            ui.set_min_size(whole.size());
             let parts: Vec<Rect> = match style {
                 LabelStyle::Level => vec![cell],
                 LabelStyle::Diagonal => steps(screen, r.corner, s),
@@ -910,51 +925,11 @@ fn corner(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm, cell: R
                 hovered |= resp.hovered();
                 clicked |= resp.clicked();
             }
-            // Full colour while its pages' buttons are open beside it, as under the pointer.
-            let open = super::realm_buttons::is_open(ctx, r);
-            paint(ui.painter(), theme, r, screen, style, s, cell, lit, hovered || focused || open, focused);
-            (clicked, stop)
+            paint(ui.painter(), theme, r, screen, style, s, cell, lit, hovered || focused, focused);
+            let picked = row.and_then(|w| super::realm_buttons::row(ui, theme, r, &w.pages, w.rect, w.here, w.look));
+            (clicked, stop, picked)
         });
     area.inner
-}
-
-/// One corner whose pages stand as buttons in its section (realm_buttons.rs `in_section`): its
-/// triangle and icon, the realm's mark (its hint where the pointer rests, no keyboard stop and
-/// nothing to press), then `pages` as a row of buttons ([`row_rect`], realm_buttons.rs `row`), the
-/// page on screen's (`here`) marked. The page pressed, if one was. `lit`: its realm is the one you
-/// are in (the triangle in full colour).
-#[allow(clippy::too_many_arguments)]
-fn corner_with_pages(
-    ctx: &egui::Context,
-    theme: &Theme,
-    menu: &Menu,
-    r: &NavRealm,
-    cell: Rect,
-    pages: &[&NavButton],
-    look: super::realm_buttons::RowLook,
-    lit: bool,
-    here: Option<&str>,
-    rows: f32,
-) -> Option<NavButton> {
-    let style = menu.file.realms.label_style;
-    let screen = ctx.content_rect();
-    let s = side(ctx, theme, style);
-    layers::area(ctx, Id::unique(("nav_corner", r.id.as_str())), Layer::Primary)
-        .fixed_pos(cell.min)
-        .sense(Sense::hover())
-        .show(ctx, |ui| {
-            ui.set_min_size(cell.size());
-            let tri = triangle(screen, r.corner, s);
-            let mark = ui.interact(Rect::from_points(&tri), Id::unique(("nav_corner_mark", r.id.as_str())), Sense::hover());
-            if r.corner.top() {
-                mark.hint_dyn_below(rows, &r.hint);
-            } else {
-                mark.hint_dyn(&r.hint);
-            }
-            paint_triangle(ui.painter(), theme, r, screen, style, s, lit, false, false);
-            super::realm_buttons::row(ui, theme, r, pages, row_rect(cell, r.corner, s), here, look)
-        })
-        .inner
 }
 
 /// Paint one corner. `lit`: the lit word's colour while its realm is the one you are in; `hover`:

@@ -8824,11 +8824,15 @@ fn snapshot_corners_wip() {
     });
 }
 
-/// Play's pages as buttons in its section (navigation-redesign.md 13.18; in a list beside its corner
-/// until 2026-12-20, now only with the words slanted), over the first of them on the TV: A to Z after
-/// its triangle, the page on screen marked in Play's green. Play holds four on the snapshot's thread
-/// (`play_holding`), and its number takes them in whatever the file says (realm_buttons.rs
-/// `set_up_to_here`).
+/// Play's corner and its pages as buttons in its section (navigation-redesign.md 13.18), over the
+/// first of them on the TV: Play's corner the same button as Life's, its triangle and word (the
+/// operator, 2026-12-20: "Play should probably still be a button, like life, system, and society"),
+/// then its pages in the file's order, the page on screen marked in Play's green, then the door.
+/// (In a list beside its corner until the morning of 2026-12-20, then in place of its word until
+/// that evening.) Play holds four on the snapshot's thread (`play_holding`), and its number takes
+/// them in whatever the file says (realm_buttons.rs `set_up_to_here`); at 16 it takes in Life's
+/// and Society's too, their icons alone for want of room, so the picture shows a right-hand
+/// corner's row standing before its corner as well.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners_play_buttons() {

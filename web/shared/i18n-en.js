@@ -10874,7 +10874,7 @@ window.HOS_I18N_EN = {
     "life": "Life",
     "life_hint": "Your real life: your things and money, your home plans, notes, calendar and what you are learning. Opens everything in Life.",
     "play": "Play",
-    "play_hint": "The game: Avatar (you, what you wear and carry, your quests and crafting) and your home.",
+    "play_hint": "The game: Avatar (you, what you wear and carry, your quests and crafting) and your home. Opens everything in Play.",
     "society": "Society",
     "society_hint": "You and other people: chat, groups and organisations, rules and votes, and HumanityOS itself. Opens everything in Society.",
     "system": "System",

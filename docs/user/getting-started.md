@@ -137,9 +137,10 @@ is no Menu button: press System's corner, top right, and it is at the end of the
 - **Four corners** (what the website starts with on a computer): Life top left, System top right, Play bottom left and
   Society bottom right, each in its own colour, with Back and Forward beside Life. Just after
   Forward sit the date and time (press them to open the Calendar on the day they show; with
-  Settings > Appearance > Time zone set to UTC, the clock writes UTC after the time). Play's corner
-  holds a button for each of Play's pages (on a narrow window, their pictures alone), and at its end
-  a door takes you straight into the world, as the character you played last.
+  Settings > Appearance > Time zone set to UTC, the clock writes UTC after the time). Play's corner,
+  like Life's, opens a list of everything in Play; after its word stands a button for each of
+  Play's pages (on a narrow window, their pictures alone), and at its end a door takes you straight
+  into the world, as the character you played last.
   Beside Society, the chat button opens the chat in a box at the bottom right of whatever page you
   are on (Alt+C does the same): its red number counts the notices you have not opened, and a small
   dot means a conversation is unread. Buttons light up with an outline under the pointer, and Tab

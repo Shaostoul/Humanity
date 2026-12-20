@@ -62,6 +62,18 @@ impl PlayHolding {
         navigation::set_menu_here(Some(std::sync::Arc::new(super::super::realm_buttons::play_holding(n))));
         PlayHolding
     }
+    /// As [`PlayHolding::at`], its pages in the other order (Z to A: no alphabet's, as the
+    /// operator's "Avatar · Home · Colony · Market" is none).
+    fn reversed(n: usize) -> Self {
+        let mut m = super::super::realm_buttons::play_holding(n);
+        let play = m.realms.iter_mut().find(|r| r.corner == Corner::BottomLeft).expect("a realm in the bottom left");
+        for g in &mut play.groups {
+            g.items.reverse();
+        }
+        play.groups.reverse();
+        navigation::set_menu_here(Some(std::sync::Arc::new(m)));
+        PlayHolding
+    }
     /// As [`PlayHolding::at`], with the words slanted (the file's `realms.label_style` "diagonal").
     fn slanted(n: usize) -> Self {
         let mut m = super::super::realm_buttons::play_holding(n);
@@ -218,10 +230,30 @@ fn groups_and_pages_read_a_to_z_in_the_words_shown() {
             assert_eq!(shown, want, "{} / {words}: {shown:?} is A to Z", r.id);
         }
     }
-    // The own-life category goes by its page's name here (13.8's one exception).
+    // The own-life category goes by its page's name here (13.8's exception), and so does Play's, whose
+    // page is Avatar (2026-12-20).
     let life = &menu.realms[menu.realm_index("life").expect("Life")];
     let homes = life.groups.iter().flat_map(|g| g.items.iter()).find(|b| b.id == "own_life").expect("the home planner is in Life");
     assert_eq!(t_dyn(&homes.label), "Home plans", "named for its page, not its category");
+    let play = &menu.realms[menu.realm_index("play").expect("Play")];
+    let avatar = play.groups.iter().flat_map(|g| g.items.iter()).find(|b| b.id == "play").expect("the Avatar page is in Play");
+    assert_eq!(t_dyn(&avatar.label), "Avatar", "named for its page, not its category");
+    // So no button after a corner says its corner's word again (13.18), and the check sees it when
+    // one does: the shipped file with Play's page named by its category, as it was before this
+    // (Avatar's commit, 16d892012), says "Play" after "Play".
+    assert_eq!(repeats_its_corner(&menu), Vec::<String>::new(), "no button after a corner says its corner's word again");
+    let by_category = shipped_text().replacen(r#"{ "id": "play", "label": "nav.avatar", "hint": "nav.avatar_hint" }"#, r#""play""#, 1);
+    assert_ne!(by_category, shipped_text(), "the shipped file gives Play's page its own words");
+    assert_eq!(parse(&by_category).map(|m| repeats_its_corner(&m)), Ok(vec!["play: play".to_string()]), "named by its category, Play's page repeats the corner's word");
+}
+
+/// Each page of a realm whose words are its realm's own (`"<realm>: <page>"`): a button after a corner
+/// that would say the corner's word a second time (13.18).
+fn repeats_its_corner(menu: &crate::gui::navigation::Menu) -> Vec<String> {
+    menu.realms
+        .iter()
+        .flat_map(|r| r.groups.iter().flat_map(|g| g.items.iter()).filter(|b| t_dyn(&b.label) == t_dyn(&r.label)).map(move |b| format!("{}: {}", r.id, b.id)))
+        .collect()
 }
 
 /// THE CORNERS STAND IN THE WINDOW'S FOUR CORNERS, THE BAR RUNS BETWEEN THE TOP TWO, AND A CORNER
@@ -230,8 +262,8 @@ fn groups_and_pages_read_a_to_z_in_the_words_shown() {
 /// Back [[8.0 6.0] - [44.0 42.0]], Life [[0.0 0.0] - [80.9 48.0]]".
 #[test]
 fn the_corners_stand_in_the_corners_and_open_their_realm() {
-    // Every realm's table of contents (a realm holding few pages shows buttons instead: the next test),
-    // Play holding three pages so it has one to open.
+    // No row of pages in any section (they stand after a corner holding few: the tests after the
+    // next), Play holding three pages so it has a table of contents to open.
     let _contents = UpTo::at(0);
     let _play = PlayHolding::at(3);
     let (held, other) = {
@@ -288,121 +320,100 @@ fn the_corners_stand_in_the_corners_and_open_their_realm() {
     assert_eq!(state.shell.active_page, GuiPage::Notes, "Back returns to the page the corner was pressed over");
 }
 
-/// A REALM HOLDING FEW PAGES SHOWS THEM AS BUTTONS BESIDE ITS CORNER (13.18, the operator,
-/// 2026-12-18: "just have two to four buttons on the play button. ... The Play directory feels
-/// excessive if we can get this down to 1-3 pages"), WITH THE WORDS SLANTED (with them level, the
-/// shipped style, they stand in its section: the next test). With Play holding three pages
-/// (`PlayHolding`) and a number that takes them in, a press on Play's corner leaves
-/// the page where it is and shows Play's pages over the bottom bar, from the window's left edge, A
-/// to Z, each a finger tall, the corner lit while they show; a press on one opens it and closes the
-/// list; a press outside closes it, and so does Escape (the frame's nearest-popup close); from the
-/// keyboard the first takes it. One page opens at once, whatever the number; none, or more than the
-/// number, the table of contents.
-/// Seen red 2026-12-18 with `opens` giving the table of contents for two pages or more: "the press
-/// leaves the page where it is", left: (Menu, Some("play")), right: (Inventory, None); 2026-12-19
-/// with one page opening at once only while the number was 1 or more: "one page: at once, the number
-/// 0".
+/// A CORNER OPENS ITS TABLE OF CONTENTS, OR ITS ONE PAGE, AS LIFE'S DOES (13.18; 2026-12-20, the
+/// operator: "Life is still a button that takes me to a list of other buttons. Play should probably
+/// still be a button, like life, system, and society"). With the words slanted (no room in the bar
+/// for a row) and Play holding three pages (`PlayHolding`) and a number that takes them in, a press
+/// on Play's corner opens Play's table of contents, as a press on Life's opens Life's; nothing opens
+/// beside it. One page opens at once, whatever the number; none, two or more the table of contents.
+/// Seen red 2026-12-20 on the corners as they stood (a press showed Play's pages in a list beside the
+/// corner): "the press opens Play's table of contents, as Life's", left: (Settings, None), right:
+/// (Menu, Some("play")).
 #[test]
-fn a_realm_holding_few_pages_shows_them_as_buttons() {
+fn a_corner_opens_its_table_of_contents_or_its_one_page() {
     use super::super::realm_buttons::{self as rb, Opens};
     let (ctx, mut theme, _p) = app();
     let _play = PlayHolding::slanted(3);
     let menu = navigation::menu();
     let play = menu.realms.iter().find(|r| r.corner == Corner::BottomLeft).expect("a realm in the bottom left");
-    let id = play.id.as_str();
     let pages = rb::pages(play);
     assert_eq!(pages.len(), 3, "Play holds the three it was given");
     let _few = UpTo::at(pages.len());
-    assert_eq!(rb::in_section(&menu, play), None, "with the words slanted, a list beside the corner");
+    assert_eq!(rb::in_section(&menu, play), None, "with the words slanted, no row in the bar");
     let mut state = on(GuiPage::Settings);
     settle(&ctx, &mut theme, &mut state);
-    let corner = drawn(&ctx, corner_id(id)).expect("Play's corner");
+    let corner = drawn(&ctx, corner_id("play")).expect("Play's corner");
     click(&ctx, &mut theme, &mut state, corner.center());
-    assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (GuiPage::Settings, None), "the press leaves the page where it is: no table of contents");
-    assert!(egui::Popup::is_id_open(&ctx, rb::popup_id(id)), "Play's pages show beside its corner");
+    assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (GuiPage::Menu, Some("play")), "the press opens Play's table of contents, as Life's");
     settle(&ctx, &mut theme, &mut state);
-    let mut rows: Vec<(String, Rect)> = Vec::new();
     for b in &pages {
-        let r = drawn(&ctx, rb::button_id(&b.id)).unwrap_or_else(|| panic!("{} has its button", b.id));
-        assert!(r.bottom() <= corner.top() + 0.5, "{} stands over the bottom bar: {r:?}, the corner {corner:?}", b.id);
-        assert!(r.left() < 16.0, "{} stands from the window's left edge: {r:?}", b.id);
-        assert!(r.height() >= theme.touch_target - 0.5, "{} is a finger tall: {r:?}", b.id);
-        rows.push((humanity_core::i18n::t_dyn(&b.label).to_lowercase(), r));
+        assert!(drawn(&ctx, rb::button_id(&b.id)).is_none(), "{}: no button beside the corner", b.id);
+        assert!(drawn(&ctx, Id::unique(("menu_page_row", b.id.as_str()))).is_some(), "{} is listed in Play's table of contents", b.id);
     }
-    rows.sort_by(|a, b| a.1.top().total_cmp(&b.1.top()));
-    let words: Vec<&str> = rows.iter().map(|(w, _)| w.as_str()).collect();
-    let mut sorted = words.clone();
-    sorted.sort();
-    assert_eq!(words, sorted, "A to Z, top to bottom");
-    // A press outside closes it.
-    click(&ctx, &mut theme, &mut state, Pos2::new(TV.x / 2.0, TV.y / 2.0));
-    assert!(!egui::Popup::is_id_open(&ctx, rb::popup_id(id)), "a press outside closes it");
-    // Escape: the frame closes the nearest popup first (engine/frame_keys.rs).
-    click(&ctx, &mut theme, &mut state, corner.center());
-    assert!(egui::Popup::is_id_open(&ctx, rb::popup_id(id)), "open again");
-    assert!(crate::gui::history::close_popup(&ctx), "Escape finds it open");
+    // From the keyboard: Enter on the corner does the same.
+    let mut state = on(GuiPage::Settings);
     settle(&ctx, &mut theme, &mut state);
-    assert!(!egui::Popup::is_id_open(&ctx, rb::popup_id(id)), "and closes it");
-    // A press on a page opens it and closes the list.
-    click(&ctx, &mut theme, &mut state, corner.center());
-    settle(&ctx, &mut theme, &mut state);
-    let pick = pages[0];
-    let at = drawn(&ctx, rb::button_id(&pick.id)).unwrap_or_else(|| panic!("{}'s button", pick.id));
-    click(&ctx, &mut theme, &mut state, at.center());
-    assert_eq!(state.shell.active_page, pick.page, "a press on {} opens it", pick.id);
-    settle(&ctx, &mut theme, &mut state);
-    assert!(!egui::Popup::is_id_open(&ctx, rb::popup_id(id)), "and the list closes");
-    // From the keyboard: Enter on the corner, and the keyboard goes on to the first page.
-    ctx.memory_mut(|m| m.request_focus(corner_id(id)));
+    ctx.memory_mut(|m| m.request_focus(corner_id("play")));
     settle(&ctx, &mut theme, &mut state);
     let enter = |pressed| egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
     frame(&ctx, &mut theme, &mut state, vec![enter(true), enter(false)]);
-    assert!(egui::Popup::is_id_open(&ctx, rb::popup_id(id)), "Enter opens the list");
-    settle(&ctx, &mut theme, &mut state);
-    let first = pages.iter().min_by_key(|b| humanity_core::i18n::t_dyn(&b.label).to_lowercase()).expect("pages");
-    assert_eq!(ctx.memory(|m| m.focused()), Some(rb::button_id(&first.id)), "the keyboard is on the first page, {}", first.id);
-    // One page opens at once; none, or more than the number, the table of contents.
+    assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (GuiPage::Menu, Some("play")), "Enter on the corner opens Play's table of contents");
+    // One page opens at once, whatever the number; none, or more than one, the table of contents.
     let one = NavRealm { groups: vec![navigation::NavGroup { id: "one".into(), label: String::new(), items: vec![pages[0].clone()] }], ..play.clone() };
     assert_eq!(rb::opens(&menu, &one), Opens::Page(pages[0]), "one page: at once");
+    assert_eq!(rb::in_section(&menu, &one), None, "one page: no row (its corner opens it)");
     {
-        // Whatever the number says (2026-12-19): a list of one, or a table of contents of one, would be
-        // a step for nothing.
+        // Whatever the number says (2026-12-19): a table of contents of one would be a step for nothing.
         let _off = UpTo::at(0);
         assert_eq!(rb::opens(&menu, &one), Opens::Page(pages[0]), "one page: at once, the number 0");
-        assert_eq!(rb::opens(&menu, play), Opens::Contents, "the number 0: more than one page keeps the table of contents");
     }
     let none = NavRealm { groups: Vec::new(), ..play.clone() };
     assert_eq!(rb::opens(&menu, &none), Opens::Contents, "none: the table of contents");
+    assert_eq!(rb::opens(&menu, play), Opens::Contents, "three, within the number: the table of contents, as Life's");
     let _less = UpTo::at(pages.len() - 1);
     assert_eq!(rb::opens(&menu, play), Opens::Contents, "more than the number: the table of contents");
 }
 
-/// A REALM HOLDING FEW PAGES HAS THEM AS BUTTONS IN ITS SECTION (2026-12-20, the operator on Play's
-/// corner: "The play button is weird. Let's have that green section just have all the buttons to
-/// pages there"). With the words level (the shipped style), Play holding three pages and a number
-/// that takes them in: its section holds a button for each, A to Z from left to right, just after
-/// its triangle, the bar's height, each clear of the next, the last ending before the door's band
-/// (which stands on the section's slanted end); no corner to press or Tab to, the triangle the
-/// realm's mark, its hint where the pointer rests. A press on a page opens it, and its button is
-/// then marked (selected for a screen reader); Tab goes from System's corner along the row to the
-/// door. On a narrow window the names give way to the icons, and the row stays within half of it.
-/// Seen red 2026-12-20 with the corner drawing its word and a list beside it: "play: no corner to
-/// press, the triangle is its mark" (its corner was drawn).
+/// A REALM HOLDING FEW PAGES HAS ITS CORNER, THEN ITS PAGES AS BUTTONS IN ITS SECTION (2026-12-20,
+/// the operator on Play's corner: "Let's have that green section just have all the buttons to pages
+/// there", then that evening: "Play should probably still be a button, like life, system, and
+/// society"). With the words level (the shipped style) and Play holding three pages in an order no
+/// alphabet gives (`PlayHolding::reversed`) and a number that takes them in: Play's corner is the
+/// same button as Life's, its triangle, icon and word, the bar's height, its hint where the pointer
+/// rests, and a press opens Play's table of contents; after its word its section holds a button for
+/// each page in the file's order, the bar's height, each clear of the next, the last ending before
+/// the door's band (on the section's slanted end). A press on a page opens it, and its button is then
+/// marked (selected for a screen reader); Tab goes from System's corner to Play's, along the row in
+/// the file's order, then to the door. On a narrow window the names give way to the icons, and the
+/// corner and the row stay within half of it.
+/// Seen red 2026-12-20 on the corners as they stood (the triangle Play's mark, its word left out, its
+/// pages A to Z): "Play's corner is drawn, a button as Life's".
 #[test]
-fn a_realm_holding_few_pages_has_them_in_its_section() {
+fn a_realm_holding_few_pages_has_its_corner_then_its_pages_in_its_section() {
     use super::super::realm_buttons as rb;
     let (ctx, mut theme, _p) = app();
-    let _play = PlayHolding::at(3);
+    let _play = PlayHolding::reversed(3);
     let _few = UpTo::at(3);
     let menu = navigation::menu();
     let play = menu.realms.iter().find(|r| r.corner == Corner::BottomLeft).expect("a realm in the bottom left");
     let pages = rb::pages(play);
+    let file_order: Vec<String> = play.groups.iter().flat_map(|g| g.items.iter().map(|b| humanity_core::i18n::t_dyn(&b.label).to_lowercase())).collect();
+    let mut a_to_z = file_order.clone();
+    a_to_z.sort();
+    assert_ne!(file_order, a_to_z, "the test's Play holds its pages in an order no alphabet gives");
     assert_eq!(rb::in_section(&menu, play).map(|p| p.len()), Some(3), "with the words level, Play's three pages stand in its section");
     let mut state = on(GuiPage::Settings);
-    settle(&ctx, &mut theme, &mut state);
-    assert!(drawn(&ctx, corner_id("play")).is_none(), "play: no corner to press, the triangle is its mark");
+    let out = settle(&ctx, &mut theme, &mut state);
     let s = side(&ctx, &theme, LabelStyle::Level);
     let bar = bottom_height(&ctx, &theme);
+    // Play's corner: the same button as Life's.
+    let corner = drawn(&ctx, corner_id("play")).expect("Play's corner is drawn, a button as Life's");
+    let life = drawn(&ctx, corner_id("life")).expect("Life's corner");
+    assert_eq!((corner.left(), corner.bottom()), (0.0, TV.y), "Play's corner stands in the bottom left: {corner:?}");
+    assert!((corner.height() - life.height()).abs() < 0.5 && (corner.height() - bar).abs() < 0.5, "the bar's height, as Life's: {corner:?}, Life {life:?}");
+    let word = humanity_core::i18n::t_dyn(&play.label).to_string();
+    let said = texts(&out).into_iter().find(|(w, r)| *w == word && corner.contains(r.center()));
+    assert!(said.is_some(), "Play's corner says its word, \"{word}\", as Life's says Life");
     let door = drawn(&ctx, Id::unique("nav_door")).expect("the door is drawn");
     let row = |ctx: &egui::Context| -> Vec<(String, Rect)> {
         let mut row: Vec<(String, Rect)> = pages
@@ -413,12 +424,10 @@ fn a_realm_holding_few_pages_has_them_in_its_section() {
         row
     };
     let buttons = row(&ctx);
-    let words: Vec<&str> = buttons.iter().map(|(w, _)| w.as_str()).collect();
-    let mut sorted = words.clone();
-    sorted.sort();
-    assert_eq!(words, sorted, "A to Z, left to right");
+    let words: Vec<String> = buttons.iter().map(|(w, _)| w.clone()).collect();
+    assert_eq!(words, file_order, "the file's order, left to right");
     let first = buttons[0].1;
-    assert!(first.left() >= s && first.left() <= s + 2.0 * WORD_GAP, "the row starts just after the triangle ({s}): {first:?}");
+    assert!(first.left() >= corner.right() - 0.5 && first.left() <= corner.right() + 2.0 * WORD_GAP, "the row starts just after Play's word: {first:?}, the corner {corner:?}");
     for (w, r) in &buttons {
         assert!((r.bottom() - TV.y).abs() < 0.5 && (r.height() - bar).abs() < 0.5, "{w}: the bar's height, in the bottom bar: {r:?}");
     }
@@ -427,7 +436,7 @@ fn a_realm_holding_few_pages_has_them_in_its_section() {
     }
     let last = buttons[buttons.len() - 1].1;
     assert!(last.right() <= door.left() + 0.5, "the last button ends before the door's band: {last:?}, the door {door:?}");
-    // The triangle: its hint where the pointer rests.
+    // The corner: its hint where the pointer rests.
     ctx.global_style_mut(|st| {
         st.interaction.tooltip_delay = 0.0;
         st.interaction.show_tooltips_only_when_still = false;
@@ -436,7 +445,7 @@ fn a_realm_holding_few_pages_has_them_in_its_section() {
         frame(&ctx, &mut theme, &mut state, vec![egui::Event::PointerMoved(Pos2::new(s * 0.25, TV.y - s * 0.25))]);
     }
     let hinted = ctx.memory(|m| m.areas().visible_layer_ids().iter().any(|l| l.order == egui::Order::Tooltip));
-    assert!(hinted, "the triangle shows Play's hint where the pointer rests");
+    assert!(hinted, "Play's corner shows its hint where the pointer rests");
     // A press on a page opens it; its button is marked then.
     let pick = pages[1];
     let at = drawn(&ctx, rb::button_id(&pick.id)).expect("the page's button");
@@ -445,7 +454,8 @@ fn a_realm_holding_few_pages_has_them_in_its_section() {
     let out = settle(&ctx, &mut theme, &mut state);
     let tinted = shapes(&out).into_iter().any(|sh| matches!(sh, Shape::Rect(r) if r.rect == at && r.fill == em::tint(colour(&theme, play), 40)));
     assert!(tinted, "{}'s button is marked in Play's colour while its page shows", pick.id);
-    // Tab: from System's corner along the row, A to Z, to the door; each said selected only while its page shows.
+    // Tab: from System's corner to Play's, along the row in the file's order, to the door; each page
+    // said selected only while its page shows.
     ctx.enable_accesskit();
     ctx.memory_mut(|m| m.request_focus(corner_id("system")));
     settle(&ctx, &mut theme, &mut state);
@@ -455,9 +465,9 @@ fn a_realm_holding_few_pages_has_them_in_its_section() {
             egui::Event::Key { key: egui::Key::Tab, physical_key: None, pressed: false, repeat: false, modifiers: egui::Modifiers::NONE },
         ]
     };
-    let mut by_word: Vec<&NavButton> = pages.clone();
-    by_word.sort_by_key(|b| humanity_core::i18n::t_dyn(&b.label).to_lowercase());
-    for b in &by_word {
+    frame(&ctx, &mut theme, &mut state, tab());
+    assert_eq!(ctx.memory(|m| m.focused()), Some(corner_id("play")), "Tab reaches Play's corner after System's");
+    for b in &pages {
         let out = frame(&ctx, &mut theme, &mut state, tab());
         assert_eq!(ctx.memory(|m| m.focused()), Some(rb::button_id(&b.id)), "Tab reaches {} next", b.id);
         let info = out.platform_output.events.iter().find_map(|e| match e {
@@ -468,7 +478,11 @@ fn a_realm_holding_few_pages_has_them_in_its_section() {
     }
     frame(&ctx, &mut theme, &mut state, tab());
     assert_eq!(ctx.memory(|m| m.focused()), Some(Id::unique("nav_door")), "then the door");
-    // A narrow window: the icons alone, the row within half of it.
+    // The corner's press: Play's table of contents, as Life's.
+    let corner = drawn(&ctx, corner_id("play")).expect("Play's corner");
+    click(&ctx, &mut theme, &mut state, corner.center());
+    assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (GuiPage::Menu, Some("play")), "Play's corner opens Play's table of contents");
+    // A narrow window: the icons alone, the corner and the row within half of it.
     let narrow = egui::vec2(640.0, 480.0);
     for _ in 0..3 {
         frame_at(&ctx, &mut theme, &mut state, narrow, Vec::new());
@@ -534,7 +548,8 @@ fn the_top_left_says_each_thing_once() {
     {
         let _many = UpTo::at(1000);
         assert_eq!(rb::opens(&menu, system), Opens::Contents, "System holds them: it keeps its table of contents");
-        assert!(matches!(rb::opens(&menu, life), Opens::Buttons(_)), "Life holds none: with room for its pages, buttons");
+        assert!(rb::in_section(&menu, life).is_some(), "Life holds none: with room for its pages, they stand in its section");
+        assert_eq!(rb::in_section(&menu, system), None, "and System none");
     }
     // The keyboard: in System's table of contents, it stays there; Back gives it to System's corner.
     let row = Id::unique(("menu_page_row", "settings"));
@@ -1372,8 +1387,8 @@ fn the_door_goes_straight_into_the_world() {
     click(&ctx, &mut theme, &mut state, at.center());
     assert_eq!(state.shell.active_page, GuiPage::None, "a press goes into the world");
     assert!(state.player.launcher_open_select, "with nothing played yet, through the character picker");
-    // Play's corner still opens Play's pages (its table of contents here, holding three; its buttons
-    // where it holds few, a_realm_holding_few_pages_shows_them_as_buttons).
+    // Play's corner still opens Play's pages: its table of contents, as Life's, whether its pages
+    // stand in its section or not (a_corner_opens_its_table_of_contents_or_its_one_page).
     let _contents = UpTo::at(0);
     let _play = PlayHolding::at(3);
     let mut state = on(GuiPage::Notes);
@@ -1403,13 +1418,14 @@ fn frame_at(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, size: 
 fn bar_controls() -> Vec<(String, Id)> {
     use super::super::realm_buttons as rb;
     let menu = navigation::menu();
-    // A realm whose pages stand in its section (realm_buttons.rs `in_section`): each page's button,
-    // "<realm>:<page>", A to Z, in place of its corner.
+    // A realm whose pages stand in its section (realm_buttons.rs `in_section`): its corner, then each
+    // page's button, "<realm>:<page>", in the file's order.
     let corner = |id: &str| -> Vec<(String, Id)> {
-        match menu.realms.iter().find(|r| r.id == id).and_then(|r| rb::in_section(&menu, r)) {
-            Some(pages) => pages.iter().map(|b| (format!("{id}:{}", b.id), rb::button_id(&b.id))).collect(),
-            None => vec![(id.to_string(), corner_id(id))],
+        let mut out = vec![(id.to_string(), corner_id(id))];
+        if let Some(pages) = menu.realms.iter().find(|r| r.id == id).and_then(|r| rb::in_section(&menu, r)) {
+            out.extend(pages.iter().map(|b| (format!("{id}:{}", b.id), rb::button_id(&b.id))));
         }
+        out
     };
     let named = |n: &str, id: &str| (n.to_string(), Id::unique(id));
     let mut out = corner("life");
@@ -1447,7 +1463,8 @@ fn on_notes_from_apps() -> GuiState {
 /// when lit, and each showing its hint while it holds the keyboard. Seen red 2026-12-17 (the audit
 /// before corners.rs `draw_first`): the four corners after the door, "back, menu, crumb_home,
 /// crumb_parent, clock, wip, door, life, system, play, society, bell". Since 2026-12-20 a realm whose
-/// pages stand in its section has them in place of its corner (the shipped Play: its pages, A to Z).
+/// pages stand in its section has them after its corner (the shipped Play: its corner, then its pages
+/// in the file's order; in place of its corner, A to Z, for the morning of 2026-12-20).
 #[test]
 fn tab_reads_the_bars_left_to_right() {
     let _pin = Pinned::at(PINNED);

@@ -39,7 +39,7 @@ slanted end, which opens the Calendar on today (`menu/clock.rs`); System's WIP b
 (`menu/wip_badge.rs`); a door on Play's that goes straight into the world (`menu/door.rs`, through
 `pages/avatar.rs` `enter_world`); and the chat button on Society's, which opens the chat box (13.17).
 Tab reads the two bars left to right, the top one first, and on a narrow window the clock gives way.
-A realm holding few pages shows them as buttons beside its corner instead (13.18).
+A realm holding few pages also has them as buttons after its corner, in the file's order (13.18).
 The website mirrors the corners from the same file (`web/shared/shell.js`, rung 8, 13.15), its door
 opening the download page. The corners' own design,
 cost and tests are navigation-redesign.md section 13. This document stays the design of the two rows,

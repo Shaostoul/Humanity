@@ -491,7 +491,8 @@ pub struct NavRealm {
     pub colour: String,
     pub corner: Corner,
     /// Its groups in the file's order, each with the pages the desktop has (a group with none is
-    /// left out); drawn A to Z in the language shown (pages/menu/corners.rs `sorted`).
+    /// left out); drawn A to Z in the language shown in its table of contents (pages/menu/corners.rs
+    /// `sorted`), and in the file's order as buttons after its corner (realm_buttons.rs `pages`).
     pub groups: Vec<NavGroup>,
 }
 

@@ -1489,86 +1489,108 @@ The operator, looking at Play's table of contents (Doing, Start, Your place): "I
 how we could possibly remove this directory page and instead maybe just have two to four buttons on
 the play button. ... The Play directory feels excessive if we can get this down to 1-3 pages."
 
-Play's pages are being cut down to three in their own lane (Play, the hub, taking in Characters,
-Quests and the Worlds and Servers picker; Your home, taking in Ship status; Inventory, with columns
-for gear, home storage, the fleet and crafting). This part is the corner's: what a press on a corner
-does once its realm holds few pages.
+Play's pages are being cut down in their own lane (the plan of 2026-12-18: Play, the hub, taking in
+Characters, Quests and the Worlds and Servers picker; Your home, taking in Ship status; Inventory;
+since the evening of 2026-12-20, the operator's four: Avatar, Home, Colony and Play's Market, item
+6). This part is the corner's: what a press on a corner does once its realm holds few pages, and
+where those pages stand.
 
 1. **A number in the data, not code**: `realms.buttons_up_to` in `data/gui/navigation.json`, 4 as
-   shipped. A realm holding that many pages or fewer shows them as buttons; more keep the table of
-   contents, so Life, Society and System keep theirs until they shrink too. Each app counts the
+   shipped. A realm holding two up to that many pages shows them as buttons after its corner (item
+   2); more show none, so Life, Society and System show none until they shrink too. Each app counts the
    desktop's pages (a page not built yet is not one; since 2026-12-20 the website counts a page the
    desktop has and it does not as one, dimmed and opening the Download page, and leaves out a page
    neither app has built, so both apps hold the same pages: the website's Play had shown Worlds,
    which the desktop has not built, in place of the desktop's Your home), so a realm turns into
-   buttons by itself when pages leave it. Today Play holds more than four pages on
-   each app (seven when this was built; six on the desktop since Ship status folded into Your home,
-   2026-12-18), so its corner still opens its table of contents; once its lane cuts it to three, the same press
-   shows three buttons, with nothing more to change here.
-2. **In its section** (2026-12-20, the operator on Play's corner: "The play button is weird. Let's
-   have that green section just have all the buttons to pages there. Then the go into world being
-   download is good but, it's flipped wrong."): with the words level (the shipped style), the pages
-   stand as buttons in the realm's section itself, after its triangle, in place of its word, so no
-   press opens them: the triangle is the realm's mark (its hint where the pointer rests, no keyboard
-   stop), the section reaches to the last button, and the band on its slanted end (Play's door)
-   follows it. On a window too narrow for the names (a row with them wider than half the window, less
-   the triangle and the band) the icons stand alone, each still named for a screen reader and in its
-   hint. The website's door had leaned the clock's way ("/") against Play's end ("\\"); it leans as
-   the end does, as the desktop's always had (its band takes its section's slant, `corners.rs`
-   `sliver`). Items 3, 6 and 7 below are the list's, which a press on the corner still opens with
-   the words slanted (their triangle reaches over the page, with no room in the bar for a row).
-3. **With the words slanted, a press on the corner shows the pages beside it**: over the bottom bar for Play's and
-   Society's, under the top bar for Life's and System's, along the window's edge the corner stands
-   on, edged in the realm's colour, the corner lit while they show. The page stays where it is (no
-   step in the history); the realm's table of contents is still one press away on the Menu page.
-4. **The buttons**: A to Z in the language shown, without group headings (two to four need none),
-   each its icon (as "How buttons show" says; in the section, both, or the icons alone where the
-   names do not fit) and its name, a finger tall (in the section, the bar's height), its hint where the pointer
-   rests or the keyboard lands; the page on screen marked in the realm's colour and said "selected"
-   to a screen reader. On the website a desktop-only page says "In the desktop app" and opens the
-   Download page, as on the Menu page.
+   buttons by itself when pages leave it. Play held seven when this was built; it holds two on each
+   app today (Avatar and Your home, 2026-12-20; its list names Servers and Worlds too, built on
+   neither app and so not counted), so they stand in its section. Avatar is the Play category's
+   page (`GuiPage::Avatar`, /avatar, since 2026-12-20): Play's realm gives it its own words
+   (`{ "id": "play", "label": "nav.avatar", "hint": "nav.avatar_hint" }`, as Life's does for Home
+   plans), so the button after the word Play says Avatar, not Play a second time.
+2. **In its section, after its corner** (2026-12-20, the operator on Play's corner in the morning:
+   "The play button is weird. Let's have that green section just have all the buttons to pages
+   there. Then the go into world being download is good but, it's flipped wrong."; and that evening:
+   "The play button is a little bit different already so, we need to fix it anyways. Life is still a
+   button that takes me to a list of other buttons. Play should probably still be a button, like
+   life, system, and society. I feel like we're getting closer. I like that it goes home then
+   ship."): with the words level (the shipped style), the realm's corner stays the same button as
+   every corner, its triangle, icon and word, a press opening its table of contents as Life's does,
+   and its pages stand as buttons after its word in the realm's section itself; the section reaches
+   to the last button, and the band on its slanted end (Play's door) follows it. On a window too
+   narrow for the names (a row with them wider than half the window, less the corner and the band)
+   the icons stand alone, each still named for a screen reader and in its hint. A right-hand
+   corner's row stands before it, the corner at the window's edge. The website's door had leaned the
+   clock's way ("/") against Play's end ("\\"); it leans as the end does, as the desktop's always had
+   (its band takes its section's slant, `corners.rs` `sliver`). For the morning of 2026-12-20 the
+   pages stood in place of the word, the triangle only the realm's mark; that look is the one the
+   evening's words fixed.
+3. **With the words slanted, no row**: their triangle reaches over the page with no room in the bar
+   for one, so the corner opens the table of contents alone, as every corner does. (From 2026-12-18
+   to the evening of 2026-12-20 a press on a slanted corner holding few pages showed them in a list
+   beside it, over the bottom bar for Play's and Society's, under the top bar for Life's and
+   System's; it went with "Play should probably still be a button, like life".)
+4. **The buttons**: in the file's order, the realm's own (the operator's for Play's, given the same
+   evening: "Avatar · Home · Colony · Market", you, your home, your colony, then the market; until
+   then A to Z), without group headings (two to four need none), each its icon (as "How buttons show"
+   says; both, or the icons alone where the names do not fit) and its name, the bar's height, its
+   hint where the pointer rests or the keyboard lands; the page on screen marked in the realm's
+   colour and said "selected" to a screen reader. The table of contents keeps A to Z. On the
+   website a desktop-only page says "In the desktop app" and opens the Download page, as on the Menu
+   page.
 5. **One page opens at once**: a corner with nothing to choose between goes straight to it, whatever
-   `buttons_up_to` says (2026-12-19, for the operator's wish to have everything on the Play page, the
-   Your home lane folding Play's other pages into it: a realm holding exactly one page opens it, with
-   no list and no single button; `realm_buttons.rs` `opens`, `shell.js` `navRealmOpens`, the tests
-   with the number at 0).
-6. **Closing the list**: a press on a page opens it and closes the list; so do Escape (the frame's
-   nearest-popup close, engine/frame_keys.rs), a press outside it, and the corner again.
-7. **The keyboard**: in the section, Tab goes along the pages, A to Z, from the corner before them
-   to the band after (Play's: from System's corner to the door). In the list, the corner pressed with
-   Enter or Space puts the keyboard on the first page; Tab goes on through the rest (they are made
-   right after their corner); Escape on the website gives the keyboard back to the corner.
+   `buttons_up_to` says, and shows no row (2026-12-19, for the operator's wish to have everything on
+   the Play page, the Your home lane folding Play's other pages into it: a realm holding exactly one
+   page opens it, with no table of contents and no single button; `realm_buttons.rs` `opens`,
+   `shell.js` `navRealmOpens`, the tests with the number at 0).
+6. **Each button comes with its page**: the row is the realm's group list in
+   `data/gui/navigation.json`, so a page joins the row by being listed in the realm, and a page not
+   built yet is not counted (item 1): there is never a button to a page that is not there. Play's
+   four of the evening of 2026-12-20 (Avatar, today's Play page renamed; Home, Your home; Colony;
+   Play's Market, the game's trades split from Life's Market) join it as the Your home lane lands
+   each page. The row shows only while the realm holds `buttons_up_to` pages or fewer (4 as
+   shipped): the four fit; Play's list also names Servers and Worlds, built on neither app and so
+   not counted, and if either is built while Play holds the four, it leaves Play's list (or the
+   number rises), or the row gives way to the table of contents alone.
+7. **The keyboard**: Tab goes from the corner along its pages in the file's order to the band after
+   (Play's: from System's corner to Play's, its pages, then the door).
 8. **The website** (`web/shared/shell.js`, "A realm's pages in its section" and "A corner's pages as
    buttons"): the same number, written in as `NAV_REALM_BUTTONS_UP_TO` by `scripts/gen-navigation.js`;
-   in the section each page a link, the row a group named for the realm, the names hidden by
-   `navFitRows` where they do not fit; with the words slanted the corner stays a link to the realm's
-   table of contents (a middle click or a new tab still opens it there) and says `aria-haspopup` and
-   `aria-expanded` while it holds few pages.
+   the corner the same link to the realm's table of contents as every corner (a middle click or a
+   new tab still opens it there), then each page a link in a group named for the realm, the names
+   hidden by `navFitRows` where they do not fit.
 
 **Decisions made while building (each his to overrule)**: four as the number (his "two to four");
-the pages in one A to Z list, not grouped; the buttons beside the corner rather than across the bottom
-bar's free middle, which 13.1 keeps for the game's hotkeys in the world.
+the pages in one list, not grouped, in the file's order; the buttons after the corner rather than
+across the bottom bar's free middle, which 13.1 keeps for the game's hotkeys in the world; Play's
+hint ending "Opens everything in Play.", as Life's, System's and Society's end; the slanted words'
+list beside the corner removed rather than kept beside a corner that now opens its table of
+contents.
 
-Checked against the code 2026-12-20: `src/gui/pages/menu/realm_buttons.rs` (`Opens`, `opens`,
-`pages`, `in_section`, `RowLook`, `row_look`, `row_width`, `row`, `show`, `popup_id`,
-`button_id`, `paint_button`), `src/gui/pages/menu/corners.rs` (`draw_corners`, `cell_of`,
-`row_cell`, `row_rect`, `row_room`, `corner_with_pages`, `corner`, `paint_triangle`),
-`src/gui/navigation.rs` (`Realms::buttons_up_to`, `desktop_realms`), `data/gui/navigation.json`;
-`web/shared/shell.js` (`navRealmPages`, `navRealmOpens`, `navInSection`, `navCornerOrPages`,
-`navFitRows`, `navRealmPop`, `navCornerEl`, the `.hos-band-door` rule), `scripts/gen-navigation.js`
-(`webRealms`, `block`).
+Checked against the code 2026-12-20 (evening): `src/gui/pages/menu/realm_buttons.rs` (`Opens`,
+`opens`, `pages`, `holds_chapters`, `in_section`, `RowLook`, `row_look`, `row_width`, `row`,
+`button_id`, `paint_button`), `src/gui/pages/menu/corners.rs` (`draw_corners`, `own_cell`, `row_of`,
+`cell_of`, `row_cell`, `row_rect`, `row_room`, `Row`, `corner`, `paint_triangle`),
+`src/gui/navigation.rs` (`Realms::buttons_up_to`, `desktop_realms`), `data/gui/navigation.json`
+(Play's realm giving its first page Avatar's words);
+`web/shared/shell.js` (`navRealmPages`, `navHoldsChapters`, `navRealmOpens`, `navInSection`,
+`navCornerOrPages`, `navFitRows`, `navCornerEl`, the `.hos-corner-pages` and `.hos-band-door`
+rules), `scripts/gen-navigation.js` (`webRealms`, `block`).
 
-Tests: `corners_tests.rs` `a_realm_holding_few_pages_has_them_in_its_section` (2026-12-20) and
-`a_realm_holding_few_pages_shows_them_as_buttons` (the list, with the words slanted since then; the
-two tests that press Play's corner for its table of contents hold the number at 0; the bars' Tab,
-pointer and overlap tests take a realm's page buttons in place of its corner where they stand in its
-section); `scripts/tests/corners-web.test.js` 7 and 10, and its realms test (the website's pages
-are the desktop's). Snapshots: `corners`, `corners_small`, `corners_narrow` and `corners_play_buttons`. All of them, and the `corners_play_buttons` snapshot, give Play its own number of pages on the
-test's thread (2026-12-19: realm_buttons.rs `play_holding` through navigation.rs `set_menu_here`;
-the website test's `playHolding`): Play's own pages first, then Life's. Once Play holds only the Play
-page, the shipped file's Play opens at once and these still test a corner holding several. Checked
-with Play cut to its one page in a scratch copy of the file (the native menu tests) and of the
-website's shell (the old website test failed there, the new one passes).
+Tests: `corners_tests.rs` `a_realm_holding_few_pages_has_its_corner_then_its_pages_in_its_section`
+and `a_corner_opens_its_table_of_contents_or_its_one_page` (both 2026-12-20, evening; the two tests
+that press Play's corner for its table of contents hold the number at 0; the bars' Tab, pointer and
+overlap tests take a realm's corner and then its page buttons where they stand in its section);
+`scripts/tests/corners-web.test.js` 7 and 10, and its realms test (the website's pages are the
+desktop's). No button after a corner says its corner's word again: `corners_tests.rs`
+`groups_and_pages_read_a_to_z_in_the_words_shown` (which also parses the shipped file with Play's
+first page named by its category and sees the repeat) and test 10's shipped part (seen red with
+that file: "Play" after "Play"). Snapshots: `corners`, `corners_small`, `corners_narrow` and `corners_play_buttons`. All
+of them, and the `corners_play_buttons` snapshot, give Play its own number of pages on the test's
+thread (2026-12-19: realm_buttons.rs `play_holding` through navigation.rs `set_menu_here`; the
+website test's `playHolding`, its second argument turning them round so no alphabet gives the
+order): Play's own pages first, then Life's, so they still test a corner holding several whatever
+Play's lane leaves in Play.
 
 ### 13.19 The top left says each thing once: Back and Forward beside Life (operator, 2026-12-18; built the same day)
 

@@ -27,6 +27,19 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-20, "Play's corner is a button like Life's, its pages after it" (navigation-redesign.md 13.18)
+
+What a person sees, on both apps with the four corners: Play's corner is the same button as Life's
+again, its triangle, its word "Play" and its hint, and a press opens the list of everything in
+Play, as Life's does. After its word, Play's pages stand as buttons in its green section in the
+order the file lists them (today Avatar, then Your home, the operator's order "Avatar · Home ·
+Colony · Market"; Colony and Market join as their pages land), then the door. The first button says
+Avatar, not Play a second time: Play's realm gives the Play category's page Avatar's words. With the
+words slanted there are no buttons, and no list opens beside a corner any more. Play's hint now ends
+"Opens everything in Play.", as the other corners' do. The design doc, the modder guide (`docs/user/creating/top-menu.md`),
+`docs/user/getting-started.md`, `docs/design/navigation.md` and FEATURES.md were updated in the
+commit, and the Library's copies rebuilt. Out of date: none found.
+
 ### 2026-12-20, "The ship holds still under a still camera" (BUG-579)
 
 - **What changed:** the generated ship no longer flickers coarse and back when you stop and look

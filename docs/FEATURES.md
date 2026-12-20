@@ -3259,20 +3259,23 @@ The operator's four realms, each in a corner of a computer's window in its own c
 
 ### A corner's pages as buttons, for a realm holding few (2026-12-18, both apps; navigation-redesign.md 13.18)
 The operator, 2026-12-18, on Play's table of contents: "just have two to four buttons on the play
-button. ... The Play directory feels excessive if we can get this down to 1-3 pages." A realm holding
-`realms.buttons_up_to` pages or fewer (`data/gui/navigation.json`, 4 as shipped) shows them as buttons
-beside its corner when the corner is pressed, instead of opening its table of contents: over the
-bottom bar for Play and Society, under the top bar for Life and System, A to Z, each its icon and
-name a finger tall with its hint, the page on screen marked in the realm's colour; a press on one
-opens it, and Escape, a press outside or the corner again closes the list; from the keyboard the
-first takes it. One page opens at once, whatever the number (2026-12-19: a realm holding exactly one
-page opens it, with no list and no single button); more than the number keep the table of contents.
-Each app counts the pages it has, so a realm turns into buttons by itself as pages leave it, and
-opens its page straight away once it holds one: Play is folding its other pages into the Play page.
-- Data: `data/gui/navigation.json` `realms.buttons_up_to`
-- Native: `src/gui/pages/menu/realm_buttons.rs` (`opens`, `pages`, `show`), `src/gui/pages/menu/corners.rs` (`draw_corners`), `src/gui/navigation.rs` (`Realms::buttons_up_to`)
-- Web: `web/shared/shell.js` (`navRealmOpens`, `navRealmPop`, `NAV_REALM_BUTTONS_UP_TO` from `scripts/gen-navigation.js`)
-- Tests: `src/gui/pages/menu/corners_tests.rs` `a_realm_holding_few_pages_shows_them_as_buttons`; `scripts/tests/corners-web.test.js` 7
+button. ... The Play directory feels excessive if we can get this down to 1-3 pages." Since the
+evening of 2026-12-20 ("Play should probably still be a button, like life, system, and society"):
+every corner is the same button, its triangle, icon and word, opening its realm's table of contents;
+a realm holding two up to `realms.buttons_up_to` pages (`data/gui/navigation.json`, 4 as shipped)
+also has a button for each after its word in its section, with the words level, in the file's order
+(the operator's for Play's: "Avatar · Home · Colony · Market"), each its icon and name, the bar's
+height, with its hint, the page on screen marked in the realm's colour, the names giving way to the
+icons on a narrow window; Tab goes from the corner along them to the band on the section's end. One
+page opens at once, whatever the number (2026-12-19: a realm holding exactly one page opens it, with
+no table of contents and no single button). Each app counts the pages it has, so a page's button
+comes with the page. (2026-12-18 to the morning of 2026-12-20 the press showed the pages in a list
+beside the corner; that morning to the evening they stood in place of the word.)
+- Data: `data/gui/navigation.json` `realms.buttons_up_to` and each realm's group order; words `realm.play_hint`
+- Native: `src/gui/pages/menu/realm_buttons.rs` (`opens`, `pages`, `in_section`, `row`), `src/gui/pages/menu/corners.rs` (`draw_corners`, `corner`, `row_of`, `row_cell`, `row_rect`), `src/gui/navigation.rs` (`Realms::buttons_up_to`)
+- Web: `web/shared/shell.js` (`navRealmOpens`, `navInSection`, `navCornerOrPages`, `navFitRows`, `NAV_REALM_BUTTONS_UP_TO` from `scripts/gen-navigation.js`)
+- Tests: `src/gui/pages/menu/corners_tests.rs` `a_realm_holding_few_pages_has_its_corner_then_its_pages_in_its_section`, `a_corner_opens_its_table_of_contents_or_its_one_page`; `scripts/tests/corners-web.test.js` 7 and 10
+- Snapshot: `tests/snapshots/corners_play_buttons.png` (Play's corner and its pages, on the TV)
 
 ### Back and Forward on the desktop (navigation rung 4, 2026-11-04)
 The app's history, the way a web browser has one (operator, 2026-11-02: "We need to make it so the
