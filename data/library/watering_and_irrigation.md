@@ -576,9 +576,10 @@ the sources in this guide.
   gives the crops, they breathe out into the grow room's air, just as FAO
   says. The air handlers' cooling coils condense that vapour out of the air
   and pipe it back to the cistern; the crops keep a few percent in their
-  tissue. In the three-person home, on a measured day at full planting, the
-  irrigation drew 780 litres, the coils returned everything that had gone
-  into the air, and the garden's net draw on the tanks was only 91 litres.
+  tissue. In the one-person homestead, on a measured day at full planting,
+  the irrigation drew 381.8 litres, the coils returned 363.7 of the 363.8
+  litres that had gone into the air (the person living there breathed 1.8
+  of them), and the crops kept only 19.9 litres.
   The whole balance, and how it is tested, is in
   [Ship Life Support](https://github.com/Shaostoul/Humanity/blob/main/docs/design/ship-life-support.md).
 
