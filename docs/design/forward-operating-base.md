@@ -2,8 +2,9 @@
 
 <!-- planned files: data/colonies/fob.ron data/colonies/attacks.ron -->
 
-Status: **proposal, 2026-12-20, from the operator's direction of the same day.** Nothing here is
-built or decided beyond his words. This page lays out the base the fleet founds on the planet at
+Status: **proposal, 2026-12-20, from the operator's direction of the same day; its four questions
+(section 7) decided the same day** ("Let's go with your recs for the open questions."). Nothing
+here is built. This page lays out the base the fleet founds on the planet at
 the heart of its main story arc: the storm-bound desert world his canon calls Agartha
 ([game-setting-and-intro.md](game-setting-and-intro.md) 10.5,
 [artificial-planet.md](artificial-planet.md)). The fleet design lane wrote it; the plan for the
@@ -47,7 +48,7 @@ arc is in 10.5.
   Most tubes are "up to several dozen feet wide"
   ([US National Park Service](https://www.nps.gov/havo/learn/nature/lava-tubes.htm)).
 - **The base's tube** (J): 20 m wide, 15 m high and several kilometres long, at the large end of
-  Earth's tubes. That is a plausible tube on a 1 g world. The planet is proposed at 1.5 g
+  Earth's tubes. That is a plausible tube on a 1 g world. The planet is decided at 1.5 g
   (10.5.6), and how wide a natural roof can span falls as gravity rises (J), so 20 m is generous
   for a natural tube there. On a made world a wider tube needs no excuse, but the realistic one
   comes first.
@@ -60,10 +61,10 @@ arc is in 10.5.
   people landing anywhere. The base's pad on the volcano's flank, by the tube's mouth, is where
   craft land (J): guided down on instruments, which is what makes the descent an ordeal. Jumps
   end only in empty space, where no body pulls harder than 1 m/s2 (both decided 2026-12-20,
-  10.5.8.1). At the proposed 4 widths that is no nearer the planet than 97,800 km from its centre,
+  10.5.8.1). At the decided 4 widths that is no nearer the planet than 97,800 km from its centre,
   72,300 km up, so every descent is flown. The
   descent is also when the client moves to the planet's server (10.5.4). The climb back is the
-  harder half: at the proposed 4 widths and 1.5 g a low orbit needs 19.4 km/s, beyond any chemical
+  harder half: at the decided 4 widths and 1.5 g a low orbit needs 19.4 km/s, beyond any chemical
   rocket, so only the fleet's high-thrust craft leave from the pad, and a launch track up the
   volcano's flank is a late goal for the colony (10.5.6).
 
@@ -100,10 +101,10 @@ can be changed in a text editor.
 
 ## 4. What players may build, and where
 
-His words: "I'm not sure what we'd restrict people to building." *Recommendation:* zones, each
-with its own rule, in data. It is the same model the ship uses (your own plot, a permit for
-someone else's, the shared spaces by rank; building-in-the-world.md, "Building in a shared
-world").
+His words: "I'm not sure what we'd restrict people to building." *Decided 2026-12-20, as
+recommended* (section 7): zones, each with its own rule, in data. It is the same model the ship
+uses (your own plot, a permit for someone else's, the shared spaces by rank;
+building-in-the-world.md, "Building in a shared world").
 
 - **The lane:** nothing, ever.
 - **The gate zone:** defences only (walls, towers, turrets, sensors, lights), by anyone. They
@@ -153,15 +154,17 @@ world").
 6. **The commons and the plant.** The colony feeds, powers and heals itself.
 7. **The planet's own server** (10.5.4): players from every mothership meet at the one base.
 
-## 7. Questions for him
+## 7. His questions, decided 2026-12-20
 
-1. **What may people build?** *Recommendation:* section 4's zones: nothing in the lane, defences
+His words: "Let's go with your recs for the open questions." Each recommendation stands as decided.
+
+1. **What may people build?** *Decided:* section 4's zones: nothing in the lane, defences
    in the gate zone, the core by colony rank, anything in a lot, anything outside the walls.
-2. **How many should the barracks hold?** *Recommendation:* as many as the planet's server lets
+2. **How many should the barracks hold?** *Decided:* as many as the planet's server lets
    play there at once, in racks the colony adds as it grows, starting from 1,000 (J).
-3. **Bunks only, or rooms later?** *Recommendation:* bunks first, packed tight as he said, with a
+3. **Bunks only, or rooms later?** *Decided:* bunks first, packed tight as he said, with a
    small room of one's own as something players build in a lot.
-4. **Where do attacks come from?** *Recommendation:* the storm side first, and later the dark
+4. **Where do attacks come from?** *Decided:* the storm side first, and later the dark
    tube as a second front, once there is a reason to go deeper.
 
 ## 8. Sources

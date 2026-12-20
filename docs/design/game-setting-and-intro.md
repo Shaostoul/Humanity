@@ -59,11 +59,11 @@ and [leaving-the-ship.md](leaving-the-ship.md)):
   and a solo game (section 6).
 - **Nine rungs, each with its gate;** the first seven need no FTL decision (section 9).
 - **Thirteen questions for the operator** (section 10).
-- **His main story arc (years old; restated 2026-12-20, open):** at v1.0 the fleet is caught by
-  the cloaked barrier round Agartha's manufactured system and sealed in; players land on the
-  storm-bound desert planet and build a colony in a lava tube, the base whose barracks is where
-  they wake, and look for the way out. Its canon, his answers, the planet as a server of its own,
-  and what is still open: 10.5. The base: [forward-operating-base.md](forward-operating-base.md).
+- **His main story arc (years old; restated and its questions decided 2026-12-20):** at v1.0 the
+  fleet is caught by the cloaked barrier round Agartha's manufactured system and sealed in; players
+  land on the storm-bound desert planet, four times Earth's width at 1.5 g and hollow, and build a
+  colony in a lava tube, the base whose barracks is where they wake, and look for the way out. Its
+  canon, his answers, the planet as a server of its own, and the jump's gravity limit: 10.5. The base: [forward-operating-base.md](forward-operating-base.md).
 
 ## 0.1 The operator's words (quoted exactly)
 
@@ -679,7 +679,8 @@ The departure from Earth that plays before these beats, ending in beat 1, is in
 - **Never for a returning character.** They wake where their save left them, as today.
 - **The prologue** (proposed 2026-12-20, 10.5.8.2): on the big servers this arrival is the
   ordinary day before the tragedy. A character who starts after the tragedy begins aboard as one
-  of the fleet's people instead (10.5.6).
+  of the fleet's people instead (10.5.6), after playing the prologue's day once as their own
+  memory of coming aboard, skippable (decided 2026-12-20, 10.5.9).
 - **Characters (Play) stays** as the place to pick who and where
   ([play-characters.md](play-characters.md)); the ride begins after its Enter, for a new pairing.
 
@@ -1497,7 +1498,7 @@ The orchestrator's answer to his question. Checked here against
      - 3 widths only keeps the canon's density. 5 widths makes the climb out harder still (a
        rocket of 240 times its payload against 140) for half again the surface.
      - Recorded in [artificial-planet.md](artificial-planet.md) as a proposal, not decided, since
-       he said "I'm not sure on the exact values".
+       he said "I'm not sure on the exact values". *Decided the same day* (10.5.9): 4 widths.
 2. **The barrier.** "Only merciful on entry. No one can leave without like a tech upgrade that
    grants a ship the ability to pass through. Kind of like the system was intentionally made a
    trap." Closed. Read with his "some are able to leave since they found the secret", the secret is
@@ -1633,7 +1634,7 @@ the proposal he accepted. `data/jump.ron` (planned) stays unwritten until the ju
   )
   ```
 
-#### 10.5.8.2 The prologue: an ordinary day before the tragedy (proposal, 2026-12-20, open)
+#### 10.5.8.2 The prologue: an ordinary day before the tragedy (proposal, 2026-12-20; its open question decided the same day)
 
 - **The prologue is section 5.** His "a standard day of someone immigrating to the new colony
   ship" is the intro as already designed: the transport, stepping off, the Arrivals desk, the walk
@@ -1649,17 +1650,26 @@ the proposal he accepted. `data/jump.ron` (planned) stays unwritten until the ju
   in the fleet after it (J).
 - **Late starters** begin as one of the fleet's unnamed people already aboard (10.5.6,
   question 4), so the immigrant's arrival belongs to the prologue alone. Section 5 is also where a
-  new player first learns the ship (5.8), so a late starter needs the same lessons another way
-  (question 2 below).
+  new player first learns the ship (5.8), so a late starter needs the same lessons another way:
+  the prologue's day as their own memory of coming aboard (decided, 10.5.9).
 - **Offline,** the single-player story made from the MMO's record starts with the prologue too.
 - **Before release** the fleet is between the stars (10.5.6), and the intro that exists then is
   the same prologue day, with no tragedy after it yet.
 
-### 10.5.9 Still open
+### 10.5.9 Open on 2026-12-20, all decided the same day
 
-1. **The planet's exact values** (10.5.6): 3, 4 or 5 times Earth's width at 1.5 g. Recommended:
-   4.
-2. **A late starter's first hour.** *Recommendation:* offer the prologue's day as the late
+His words, to the two left open: "Let's go with your recs for the open questions."
+
+1. **The planet's exact values** (10.5.6). *Decided:* 4 times Earth's width at 1.5 g, a hollow
+   shell: 25,484 km in radius, 24 Earth masses, a third of Earth's density, 16 Earths of
+   surface. Now the spec in [artificial-planet.md](artificial-planet.md); the planet's data file
+   still carries the 2026-08-13 values until its data pass.
+2. **A late starter's first hour.** *Decided:* the prologue's day is offered as the late
    starter's own memory of coming aboard, played once and skippable, before they wake in the
    fleet after the tragedy. It teaches the ship as section 5 does for everyone else.
-3. **The gravity limit's value** (10.5.8.1). *Decided the same day:* "Yes, 1 m/s²". Closed.
+3. **The gravity limit's value** (10.5.8.1). *Decided the same day:* "Yes, 1 m/s²".
+
+Nothing in the main story arc's list is open now. Still proposals, not put to him as questions:
+the planet as a server of its own (10.5.4) and the base's layout
+([forward-operating-base.md](forward-operating-base.md), whose four questions he decided the
+same way).

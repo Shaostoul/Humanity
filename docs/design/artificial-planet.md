@@ -23,71 +23,61 @@ Earth-like surface gravity, possibly varying dynamically as you wander).
 Values should be adjustable quickly, ideally live in-game; hot reload is the
 preferred path over restarts.
 
+**Revised 2026-12-20:** "I meant like 1.5x gravity with 3-5x size. Since it's manufactured we
+could have it be kind of hollow. I'm not sure, I want it to be unique, not just a standard
+planet." The world is now four times Earth's width at 1.5 g (the spec below).
+
 ## Agartha: the physical spec
 
-Numbers derived 2026-08-12; these are the first written spec, treat them as
-canon until the story arc revises them.
+**Decided 2026-12-20.** The operator asked for "1.5x gravity with 3-5x size", hollow and "unique,
+not just a standard planet", then took the recommended middle of that range: "Let's go with your
+recs for the open questions." The three widths side by side, and the reasoning, are in
+[game-setting-and-intro.md](game-setting-and-intro.md) 10.5.6 and 10.5.9. The first spec, of
+2026-08-12, was 2.0 times Earth's radius at 1.00 g and 4 Earth masses. This replaces it.
 
 | Property | Value | Why |
 |---|---|---|
-| Radius | 12,742 km (2.0x Earth) | operator direction |
-| Surface gravity | 9.81 m/s2 (1.00 g) | operator direction |
-| Implied mass | 2.39e25 kg (4.0x Earth) | g = GM/R^2; doubling R at fixed g needs exactly 4x M |
-| Mean density | ~2,760 kg/m3 (0.50x Earth) | 4x mass in 8x volume |
-| Escape velocity | ~15.8 km/s (1.41x Earth) | sqrt(2GM/R) |
-| Surface area | 4x Earth (about 2.04 billion km2) | area scales with R^2 |
+| Radius | 25,484 km (4.0x Earth) | his "3-5x size", the middle |
+| Surface gravity | 14.71 m/s2 (1.50 g) | his "1.5x gravity" |
+| Implied mass | 1.43e26 kg (24x Earth) | g = GM/R^2: 1.5 times 4 squared |
+| Mean density | about 2,070 kg/m3 (0.37x Earth) | 24x mass in 64x volume: his "lighter" |
+| Speed for a low orbit | 19.4 km/s (2.45x Earth) | sqrt(gR) |
+| Escape velocity | 27.4 km/s (2.45x Earth) | sqrt(2GM/R) |
+| Surface area | 16x Earth (about 8.2 billion km2) | area scales with R^2 |
 
-The density line is the tell, and it is story gold: no rocky planet forms at
-half Earth's density at that size (self-compression pushes big rocky worlds
-DENSER, not lighter). Any spacefaring observer with a telescope and a moon to
-watch can compute Agartha's density and know something is wrong with it
-before ever landing. The planet publicly advertises its own artificiality to
-anyone doing physics homework, which fits "the artificial planet IS the
-fleet's destination mystery" (terrain-detail.md).
+**The tell, and it is story gold.** Neptune is 3.9 times Earth's width and 17 times its mass, and
+it is gas and ice with no ground to stand on
+([NASA's Neptune fact sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/neptunefact.html)).
+A world as wide as Neptune with a solid desert under foot, 1.5 g at the surface and a third of
+Earth's density is one nature does not make. Any spacefaring observer with a telescope and a moon
+to watch can compute its mass and size and know something is wrong with it before ever landing.
+The planet advertises its own artificiality to anyone doing physics homework, which fits "the
+artificial planet IS the fleet's destination mystery" (terrain-detail.md).
 
-### Proposed 2026-12-20: Neptune's width at 1.5 g, a hollow shell (open)
-
-The operator's words of 2026-12-20, in full in
-[game-setting-and-intro.md](game-setting-and-intro.md) 10.5.6: "I meant like 1.5x gravity with
-3-5x size. Since it's manufactured we could have it be kind of hollow. I'm not sure, I want it to
-be unique, not just a standard planet." And: "Larger but, some how lighter. I'm not sure on the
-exact values. What do you think?" The table above stays canon until he settles the values. The
-proposal, worked through in 10.5.6, with 3 and 5 widths beside it there:
-
-| Property | Proposed (4x Earth's width) | Canon (above) | Why |
-|---|---|---|---|
-| Radius | 25,484 km (4.0x Earth) | 12,742 km (2.0x) | his "3-5x size", the middle |
-| Surface gravity | 14.7 m/s2 (1.50 g) | 9.81 m/s2 (1.00 g) | his "1.5x gravity" |
-| Implied mass | 1.43e26 kg (24x Earth) | 4x | g = GM/R^2: 1.5 times 4 squared |
-| Mean density | about 2,070 kg/m3 (0.37x Earth) | 0.50x | 24x mass in 64x volume: his "lighter" |
-| Speed for a low orbit | 19.4 km/s (Earth 7.9) | 11.2 km/s | sqrt(gR) |
-| Escape velocity | 27.4 km/s (2.45x Earth) | 15.8 km/s | sqrt(2GM/R) |
-| Surface area | 16x Earth (about 8.2 billion km2) | 4x | area scales with R^2 |
-
-What changes for this document if it is chosen:
-
-- **The tell grows.** A world of Neptune's width (Neptune: 3.9 Earth widths, 17 Earth masses,
-  gas and ice with no surface) with a solid desert under foot is one nature does not make.
-- **The hollow is real physics.** It is weightless inside by the shell theorem, below, and the
-  machine gravity is unchanged. If the shell were as dense as steel it would be about 2,470 km
-  thick and 74% of the world hollow.
+- **The hollow is real physics.** It is weightless inside by the shell theorem (next section). If
+  the shell were as dense as steel it would be about 2,470 km thick, and 74% of the world hollow.
 - **What holds it up is made up, said plainly.** A self-gravitating shell this size is squeezed
-  at about a quarter of density times gravity times radius, hundreds of gigapascals, against
-  under about 1 GPa for the strongest steels. The canon's 2-width world already needs about
-  94 GPa. The makers' materials do it.
-- **`data/planets/agartha.ron` stays as it is** until he decides. Then its radius, gravity and
-  `gravity_curve` (the falloff with height scales from 14.7 m/s2) change through the Planet
-  Tuner, which writes the file.
+  at about a quarter of density times gravity times radius: hundreds of gigapascals, against
+  under about 1 GPa for the strongest steels. The makers' materials do it, what the crew call
+  magic ([respawn-and-revival.md](respawn-and-revival.md) M2).
+- **Leaving is the ordeal.** A low orbit needs 19.4 km/s, beyond any chemical rocket, and no jump
+  ends nearer than 97,800 km from its centre (game-setting-and-intro.md 10.5.8.1). The landers
+  are the fleet's own high-thrust craft.
+- **The data lags the decision.** `data/planets/agartha.ron` still carries the 2026-08-13 values
+  (2.0x, 1 g). Its radius, its gravity and its `gravity_curve` change with the lane that owns the
+  planets' data, through the Planet Tuner or by hand. The curve's falloff above the surface goes
+  14.71 m/s2 at the surface, 14.60 at 100 km, 14.48 at 200 km and 13.62 at 1,000 km (computed,
+  1/r^2). Increment 6 below says what else in the file meets his storm desert.
 
 ### Gravity inside a hollow world is manufactured, by physics
 
 The shell theorem says a uniform hollow shell exerts ZERO net gravity
-anywhere inside it. So the moment Agartha is hollow (and at half Earth
+anywhere inside it. So the moment Agartha is hollow (and at a third of Earth's
 density it must be), the inner surface CANNOT have natural gravity pointing
 outward at your feet. Rotation cannot fake it either: spin gravity on a
 sphere varies with latitude and would leave the poles weightless. Therefore:
 
-- Outer surface: natural gravity, a true 1 g from the 4-Earth-mass shell.
+- Outer surface: natural gravity, a true 1.5 g from the 24-Earth-mass shell.
 - Interior: whatever the builders' machinery supplies. Canonically this is
   manufactured gravity, which justifies the operator's "dynamically variable
   as the user wanders" as a FEATURE of the machine: gradients in transit
@@ -100,12 +90,12 @@ Shipped 2026-08-12 in `PlanetDef` (`crates/humanity-terrain/src/planet.rs`):
 
 ```ron
 // data/planets/agartha.ron (illustrative)
-gravity: 9.81,                       // outer-surface baseline
+gravity: 14.71,                      // outer-surface baseline: 1.5 g
 gravity_curve: Some([
     (-400000.0, 9.81),   // inner surface: machine-supplied 1 g
     (-250000.0, 0.0),    // mid-shell transit band: weightless
-    (0.0,       9.81),   // outer surface: natural 1 g
-    (100000.0,  8.2),    // falls off with altitude above the surface
+    (0.0,       14.71),  // outer surface: natural 1.5 g
+    (100000.0,  14.60),  // falls off with altitude above the surface
 ]),
 ```
 
@@ -243,3 +233,9 @@ while walking a surface (v0.1121.0, `src/gui/pages/diagnostics.rs`).
    is live-tunable in the Planet Tuner. REMAINING: the destination star
    system file, the arrival story content, and the interior spaces (ride
    the voxel-terrain arc, docs/design/voxel-terrain.md).
+   *Since 2026-12-20* the spec above is four Earth widths at 1.5 g, and the
+   operator's world is a war-torn desert under a perpetual heavy storm,
+   "highly hostile" (game-setting-and-intro.md 10.5). So the file's
+   radius, gravity and curve change in the data pass this rung still owes,
+   and its breathable air and gentle surface are checked against his storm
+   desert then.
