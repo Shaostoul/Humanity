@@ -20,7 +20,7 @@
 //! No GPU and no game here: the engine builds the chosen patches' meshes and draws them.
 
 use std::cmp::Ordering;
-use std::collections::{BinaryHeap, HashSet};
+use std::collections::{BinaryHeap, HashMap, HashSet};
 
 use glam::DVec3;
 
@@ -241,6 +241,137 @@ pub fn select(
     sel
 }
 
+/// One built patch a `PatchCache` keeps: what was built for it (the engine's mesh), the frame it was
+/// built and the last frame it was in use.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Kept<T> {
+    pub item: T,
+    pub built_frame: u64,
+    pub used_frame: u64,
+}
+
+/// How a `PatchCache` keeps its patches.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CacheParams {
+    /// False with the reuse switch off (`humanity_core::reuse`): the drawn patches built longest
+    /// ago are built again after this frame's requests, a frame's build budget at a time.
+    pub reuse: bool,
+    /// Past this many kept patches, the ones longest unused are let go.
+    pub cap: usize,
+    /// A patch is let go only once it has gone unused for more than this many frames.
+    pub idle_frames: u64,
+}
+
+/// What one frame of a `PatchCache` did.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct CacheFrame {
+    pub sel: Selection,
+    /// Patches built this frame.
+    pub builds: usize,
+    /// Patches let go this frame.
+    pub let_go: usize,
+}
+
+/// The patches of a surface kept built from frame to frame, and the steps of one frame on them:
+/// choose (`select`), build what the choice asks for while the frame's budget lasts, mark what the
+/// frame uses, and past a cap let go of what has gone unused longest. The engine's zone view runs
+/// it each frame (src/engine/zone_view.rs) with its meshes as `T`; a test runs it with nothing,
+/// frame after frame from a still camera, to prove the drawn set holds still (BUG-579).
+#[derive(Debug, Clone)]
+pub struct PatchCache<T> {
+    pub built: HashMap<PatchKey, Kept<T>>,
+    /// The patches split last frame: `select`'s hysteresis.
+    pub split: HashSet<PatchKey>,
+    /// The frames run so far.
+    pub frame: u64,
+}
+
+impl<T> Default for PatchCache<T> {
+    fn default() -> Self {
+        Self { built: HashMap::new(), split: HashSet::new(), frame: 0 }
+    }
+}
+
+impl<T> PatchCache<T> {
+    /// Let every patch go (`let_go` frees what was built for each).
+    pub fn clear(&mut self, let_go: &mut dyn FnMut(T)) {
+        for (_, k) in self.built.drain() {
+            let_go(k.item);
+        }
+        self.split.clear();
+    }
+
+    /// One frame for a camera at `cam` (the surface's frame), `visible` and `p` as `select`'s.
+    /// `more(builds)` says whether the frame has time for another build after `builds` (the first
+    /// is always made, so builds never stall); `build(key, old)` builds a patch, given what was
+    /// built for it before (to reuse or free), and returns None when the patch has nothing to
+    /// build (it is then not kept); `let_go` frees what was built for a patch let go.
+    #[allow(clippy::too_many_arguments)]
+    pub fn step(
+        &mut self,
+        s: &dyn PatchSurface,
+        cam: DVec3,
+        visible: &dyn Fn(DVec3, f64) -> bool,
+        p: &SelectParams,
+        c: &CacheParams,
+        more: &mut dyn FnMut(usize) -> bool,
+        build: &mut dyn FnMut(&PatchKey, Option<T>) -> Option<T>,
+        let_go: &mut dyn FnMut(T),
+    ) -> CacheFrame {
+        self.frame += 1;
+        let frame = self.frame;
+        let sel = select(s, cam, visible, &self.split, &|k| self.built.contains_key(k), p);
+        // Builds, the most wanted first; with reuse off, then the drawn patches built longest ago,
+        // again.
+        let mut queue: Vec<PatchKey> = sel.requests.clone();
+        if !c.reuse {
+            let mut stale: Vec<(u64, PatchKey)> =
+                sel.draws.iter().filter_map(|k| self.built.get(k).map(|b| (b.built_frame, *k))).filter(|(f, _)| *f < frame).collect();
+            stale.sort();
+            queue.extend(stale.into_iter().map(|(_, k)| k));
+        }
+        let mut builds = 0;
+        for key in queue {
+            if builds > 0 && !more(builds) {
+                break;
+            }
+            let old = self.built.remove(&key).map(|k| k.item);
+            if let Some(item) = build(&key, old) {
+                self.built.insert(key, Kept { item, built_frame: frame, used_frame: frame });
+            }
+            builds += 1;
+        }
+        // In use this frame: what it draws, and every patch it split on the way down to them. A
+        // split patch is drawn by none, but its children stand on it: `select` splits a patch only
+        // while it is built, so letting one go folds its whole square back to its parent for the
+        // frames its rebuild takes, and a root's to nothing at all. Counting only the draws as used
+        // let the cache, once past its cap, go after exactly those (built first, so unused longest)
+        // under a camera holding still: the ship's patches flickered coarse and back all over the
+        // view (BUG-579).
+        for key in sel.draws.iter().chain(&sel.split) {
+            if let Some(k) = self.built.get_mut(key) {
+                k.used_frame = frame;
+            }
+        }
+        self.split = sel.split.clone();
+        // Past the cap, let go of the patches longest unused.
+        let mut gone = 0;
+        if self.built.len() > c.cap {
+            let mut idle: Vec<(u64, PatchKey)> =
+                self.built.iter().filter(|(_, k)| frame - k.used_frame > c.idle_frames).map(|(key, k)| (k.used_frame, *key)).collect();
+            idle.sort();
+            let excess = self.built.len() - c.cap;
+            for (_, key) in idle.into_iter().take(excess) {
+                if let Some(k) = self.built.remove(&key) {
+                    let_go(k.item);
+                    gone += 1;
+                }
+            }
+        }
+        CacheFrame { sel, builds, let_go: gone }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -381,5 +512,31 @@ mod tests {
         let sel = select(&Flat, DVec3::new(10.0, 2.0, 10.0), &nothing, &HashSet::new(), &all, &params());
         assert!(sel.draws.is_empty());
         assert_eq!(sel.culled, 1);
+    }
+    /// THE PATCHES A FRAME SPLITS ARE IN USE (BUG-579). A cache past its cap under a still camera:
+    /// first a camera over the far corner fills it, then one over the near corner holds still.
+    /// Every patch the near view split stays built (its children stand on it), so from the first
+    /// frame that builds nothing every frame draws the same patches and builds none; only what the
+    /// far view alone used is let go. Seen red 2026-12-20 with only the draws counted as used: the
+    /// view was never whole in 120 frames, the cache letting go of the root and the patches split
+    /// under the eye and building them again, frame after frame.
+    #[test]
+    fn surface_patch_cache_keeps_what_a_still_view_stands_on() {
+        let p = params();
+        let keep = CacheParams { reuse: true, cap: 40, idle_frames: 3 };
+        let mut cache: PatchCache<()> = PatchCache::default();
+        let run = |cache: &mut PatchCache<()>, cam: DVec3| cache.step(&Flat, cam, &|_, _| true, &p, &keep, &mut |_| true, &mut |_, _| Some(()), &mut |_| {});
+        for _ in 0..30 {
+            run(&mut cache, DVec3::new(990.0, 2.0, 990.0));
+        }
+        let frames: Vec<CacheFrame> = (0..120).map(|_| run(&mut cache, DVec3::new(10.0, 2.0, 10.0))).collect();
+        let whole = frames.iter().position(|f| f.builds == 0).expect("the near view is built");
+        assert!(frames.iter().any(|f| f.let_go > 0), "the far view's patches were let go past the cap");
+        assert!(whole < 60, "the near view was whole in {whole} frames");
+        for (n, f) in frames.iter().enumerate().skip(whole) {
+            assert_eq!((f.builds, &f.sel.draws), (0, &frames[whole].sel.draws), "frame {n} of the still camera");
+        }
+        let root = PatchKey::root(0);
+        assert!(cache.built.contains_key(&root) && cache.split.contains(&root), "the root is split and kept");
     }
 }

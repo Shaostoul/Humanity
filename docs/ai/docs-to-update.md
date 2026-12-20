@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-20, "The ship holds still under a still camera" (BUG-579)
+
+- **What changed:** the generated ship no longer flickers coarse and back when you stop and look
+  at it after flying round. The bug list, the design doc (ship-geometry.md, rung 1) and the code
+  were fixed in the commit.
+- **Out of date:** none found.
+
 ### 2026-12-18, the home and ship design docs: fold the overlaps (the operator's ask)
 
 Not a code landing: a cleanup the operator asked for. When the home pod landing (3ee6b2c90) had to

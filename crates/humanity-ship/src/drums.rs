@@ -6,14 +6,19 @@
 use std::path::Path;
 
 use glam::DVec3;
-use humanity_core::surface_patches::SelectParams;
+use humanity_core::surface_patches::{CacheParams, SelectParams};
 use serde::{Deserialize, Serialize};
 
-use crate::ship_gen::shell::Face;
+use crate::ship_gen::shell::{Cutaway, Face, Shell};
 use crate::ship_gen::ShipPlan;
+use crate::ship_looks::{Pattern, ShipLooks};
 
 /// Where the file lives under the data folder.
 pub const DRUMS_FILE: &str = "ship/drums.ron";
+
+/// A kept patch is let go only after this many frames unused (about four seconds at 60 frames a
+/// second), so turning round and back rebuilds nothing.
+pub const PATCH_IDLE_FRAMES: u64 = 240;
 
 /// The patch tree's settings (the file's `patches`).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -43,6 +48,13 @@ impl PatchSettings {
             max_leaves: self.max_leaves,
             max_requests: self.max_requests,
         }
+    }
+
+    /// How the zone view keeps its built patches: up to three budgets' worth (`max_leaves` drawn,
+    /// and the patches they were split from and the ones just turned away from), each kept until
+    /// it has gone unused for `PATCH_IDLE_FRAMES`. `reuse` is the reuse switch's.
+    pub fn cache_params(&self, reuse: bool) -> CacheParams {
+        CacheParams { reuse, cap: self.max_leaves * 3, idle_frames: PATCH_IDLE_FRAMES }
     }
 }
 
@@ -170,6 +182,18 @@ impl Drums {
             Some(rp) => DVec3::new(-(rp.x0 + rp.x1) / 2.0, rp.radius_m, 0.0),
             None => DVec3::ZERO,
         }
+    }
+
+    /// A ship's shell as the zone view draws it (src/engine/zone_view.rs), standing at `at` in the
+    /// ship frame: the roles `members` lists as members (the roof's ribs, gutters and columns) and,
+    /// in the materials look, no part made of a Void material (air) at all. `hull` is the order's
+    /// own hull material.
+    pub fn shell_of(&self, plan: &ShipPlan, cut: Cutaway, hull: &str, looks: &ShipLooks, materials_look: bool, at: DVec3) -> Shell {
+        let void = |role: &str| materials_look && looks.of(&self.material_of(role, 1.0, hull).0).pattern == Pattern::Void;
+        let members = |role: &str| self.members.iter().any(|m| m == role);
+        let mut one = Shell::of_drawn(plan, cut, self.patches.grid, &void, &members, self.patches.member_side_per_width);
+        one.place(at);
+        one
     }
 }
 
@@ -341,5 +365,70 @@ mod tests {
         let text = std::fs::read_to_string(data_dir().join(DRUMS_FILE)).expect("the file reads");
         let bad = text.replace("grid: 16,", "grid: 1,");
         assert!(Drums::from_ron(&bad).is_err());
+    }
+    /// THE SHIP HOLDS STILL UNDER A STILL CAMERA (BUG-579, 2026-12-20). The operator, sitting still
+    /// high over his home at night after flying round at x100: "the ship LOD keeps flickering all over
+    /// the place." The world ship's shell as the zone view draws it (`shell_of`, materials look),
+    /// kept by the zone view's own cache (`PatchCache::step` with `cache_params`): fly the ring as he
+    /// did, building past the cache's cap, then hold one camera still. From the first frame that
+    /// builds nothing (its view is whole), every frame must draw the same patches, build none and
+    /// let none go, through and well past the cache's idle time.
+    #[test]
+    fn drums_a_still_camera_draws_the_same_patches_every_frame() {
+        use crate::ship_gen::shell::Cutaway;
+        use crate::ship_looks::ShipLooks;
+        use humanity_core::det_math::{acos, asin, atan, sin_cos, tan};
+        use humanity_core::surface_patches::PatchCache;
+        let drums = Drums::load(&data_dir()).expect("data/ship/drums.ron parses");
+        let d = GenData::load(&data_dir()).expect("the generator's data loads");
+        let looks = ShipLooks::load(&data_dir()).expect("looks.ron");
+        let shared = crate::ring_plots::SharedPlaces::load(&data_dir()).expect("shared_places.ron");
+        let order = &d.orders.iter().find(|(id, _)| *id == drums.world_ship).expect("the world ship's order").1;
+        let plan = generate(&drums.world_ship, order, &d.rules, &d.bow);
+        let at = crate::ring_plots::frame(&plan, &drums, &d.rules, &shared).expect("the world ship stands at home_at");
+        let shell = drums.shell_of(&plan, Cutaway::Whole, &order.hull_material, &looks, true, at);
+        // His screen: 1440 pixels high under a 70 degree view, 16:9.
+        let fov = 70f64.to_radians();
+        let params = drums.patches.select_params(1440.0 / fov);
+        let keep = drums.patches.cache_params(true);
+        let half = atan(tan(fov / 2.0).hypot(tan(fov / 2.0) * 16.0 / 9.0));
+        let mut cache: PatchCache<()> = PatchCache::default();
+        let run = |cache: &mut PatchCache<()>, cam: DVec3, look: DVec3| {
+            let look = look.normalize();
+            // The view as a cone round the look, as wide as the screen's corners.
+            let visible = |c: DVec3, r: f64| {
+                let to = c - cam;
+                let dist = to.length();
+                dist <= r || acos((to.dot(look) / dist).clamp(-1.0, 1.0)) <= half + asin((r / dist).min(1.0))
+            };
+            // A frame's builds: as many as the selection asks for (the engine's 2 ms build anything
+            // from a few to its 48 requests).
+            cache.step(&shell, cam, &visible, &params, &keep, &mut |_| true, &mut |_, _| Some(()), &mut |_| {})
+        };
+        // The ring's axis runs along x through (at.y, at.z); his home is at the bottom, so up is +y.
+        let rp = &plan.rings[0];
+        let home = DVec3::new(drums.home_at.0, drums.home_at.1, drums.home_at.2);
+        // Flying round: along the ring and up toward the axis, a few frames at each place.
+        for k in 0..12 {
+            let turn = k as f64 * 0.5;
+            let (s, c) = sin_cos(turn);
+            let lift = 0.15 + 0.06 * k as f64;
+            let cam = DVec3::new(home.x + (k as f64 - 6.0) * (rp.x1 - rp.x0) / 14.0, at.y - rp.radius_m * (1.0 - lift) * c, at.z + rp.radius_m * (1.0 - lift) * s);
+            for _ in 0..20 {
+                run(&mut cache, cam, DVec3::new(0.3, c, -s) + DVec3::new(0.0, s, c));
+            }
+        }
+        assert!(cache.built.len() > keep.cap, "the flight built past the cache's cap ({} kept, cap {})", cache.built.len(), keep.cap);
+        // Sitting still 60 m over his home, looking along the ring and a little up at the far side.
+        let cam = home + DVec3::new(17.0, 60.0, 27.0);
+        let look = DVec3::new(0.0, 0.35, 1.0);
+        let frames: Vec<_> = (0..(3 * keep.idle_frames as usize)).map(|_| run(&mut cache, cam, look)).collect();
+        let whole = frames.iter().position(|f| f.builds == 0).expect("the still camera's view is built");
+        assert!(whole < keep.idle_frames as usize / 2, "the view was whole in {whole} frames");
+        let first = &frames[whole];
+        assert!(first.sel.draws.len() > 100, "the ship is drawn ({} patches)", first.sel.draws.len());
+        for (n, f) in frames.iter().enumerate().skip(whole) {
+            assert_eq!((f.builds, f.sel.draws == first.sel.draws), (0, true), "frame {n} of the still camera built {} patches and drew {} against {} (let {} go)", f.builds, f.sel.draws.len(), first.sel.draws.len(), f.let_go);
+        }
     }
 }

@@ -239,6 +239,10 @@ edit on screen in under 250 ms.
    - **Positions:** f64 everywhere on the CPU, with f32 offsets from each patch's anchor.
    - **Live on save:** the files are checked once a second. A changed file rebuilds only the
      surfaces whose keys changed; with `HUMANITY_NO_REUSE=1`, everything is rebuilt.
+   - **Kept patches:** built patches are kept between frames (`PatchCache` in
+     `surface_patches.rs`). Past three budgets' worth, the ones no frame has used for 240 frames
+     are let go. A frame uses what it draws and every patch it split on the way down, so nothing
+     a view stands on is let go (BUG-579, 2026-12-20: a still camera's patches flickered).
    - **Not yet:** the 60 m spine as a solid. The hub's frame stands in its place, as the plan's
      `hub_frame`. The spine comes with the hubs, ship-generator.md rung 5.
 2. **Levels and bent bodies.** Homes and buildings placed by along, angle and level; designs bent
