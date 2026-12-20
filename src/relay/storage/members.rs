@@ -40,7 +40,9 @@ const MEMBER_DIR_VISIBLE: &str = "(json_extract(p.privacy, '$.directory') = 'lis
 /// `role` only for a key the role table has nothing for. The member row's `role` is written once,
 /// as 'member', when someone joins, and nothing updates it, so until this the directory called every
 /// admin and moderator a member. A subquery, not a join: `user_roles` has one row per key at most.
-const MEMBER_DIR_ROLE: &str = "COALESCE(NULLIF((SELECT ur.role FROM user_roles ur WHERE ur.public_key = m.public_key), ''), m.role)";
+/// The population's role counts (`civilization.rs`, `/api/civilization`) group by it too, so the
+/// directory and the counts name the same roles (BUG-564).
+pub(super) const MEMBER_DIR_ROLE: &str = "COALESCE(NULLIF((SELECT ur.role FROM user_roles ur WHERE ur.public_key = m.public_key), ''), m.role)";
 
 impl Storage {
     // ── Server Membership methods ──

@@ -2093,6 +2093,7 @@ Aggregated population, infrastructure, economy, resources, social, activity metr
 page's Where we stand on both apps (see Mission, under Web Tools and Utilities); the website's own
 /civilization page was folded into /mission on 2026-12-17, as the desktop's was in v0.1147.
 - Server: `src/relay/storage/civilization.rs`, `src/relay/api.rs` (`GET /api/civilization`)
+- The population's role counts are the roles the relay enforces (`user_roles`, read as the member directory reads it; BUG-564, 2026-12-19); neither app draws them yet.
 
 ---
 

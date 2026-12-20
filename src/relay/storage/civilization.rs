@@ -83,10 +83,16 @@ impl Storage {
             )
             .unwrap_or(0);
 
+        // Each member's role as the relay enforces it (BUG-564, 2026-12-19): read as the member
+        // directory reads it (`members::MEMBER_DIR_ROLE`: the role table, `user_roles`, first), and
+        // 'member' for a key with neither. Until then this grouped the member row's own `role`,
+        // written once as 'member' at joining, so every admin and moderator was counted a member.
+        let roles_sql = format!(
+            "SELECT COALESCE({}, 'member') AS r, COUNT(*) FROM server_members m GROUP BY r",
+            super::members::MEMBER_DIR_ROLE
+        );
         let mut roles = HashMap::new();
-        if let Ok(mut stmt) = db.prepare(
-            "SELECT COALESCE(role, 'member'), COUNT(*) FROM server_members GROUP BY COALESCE(role, 'member')",
-        ) {
+        if let Ok(mut stmt) = db.prepare(&roles_sql) {
             if let Ok(rows) = stmt.query_map([], |r| {
                 Ok((r.get::<_, String>(0)?, r.get::<_, u32>(1)?))
             }) {
@@ -254,6 +260,31 @@ mod civilization_counter_tests {
 
     fn test_storage() -> Storage {
         Storage::open_temp("civ")
+    }
+
+    /// The population's roles are the ones the server enforces (BUG-564, 2026-12-19): `user_roles`,
+    /// which `/admin`, `/mod` and the rest write (`Storage::set_role`), read through the member
+    /// directory's own expression (`members::MEMBER_DIR_ROLE`), not the member row's `role`, which is
+    /// written once, as 'member', when someone joins and never changed (BUG-557's fault, in the
+    /// directory). Every member is counted once, so the roles add up to the members; a role held by a
+    /// key that never joined is no member's.
+    ///
+    /// Seen red 2026-12-19 before the fix: "the population's roles are the ones set_role gave" with
+    /// left {"member": 4} and right {"mod": 1, "admin": 1, "member": 2}: all four counted members.
+    #[test]
+    fn the_population_counts_the_roles_the_server_enforces() {
+        let db = test_storage();
+        for (key, name) in [("KEY_ANN", "ann"), ("KEY_BEN", "ben"), ("KEY_CAT", "cat"), ("KEY_DAN", "dan")] {
+            db.register_name(name, key).unwrap();
+            db.join_server(key, name).unwrap();
+        }
+        db.set_role("KEY_ANN", "admin").unwrap();
+        db.set_role("KEY_BEN", "mod").unwrap();
+        db.set_role("KEY_EVE", "mod").unwrap(); // a moderator's key that never joined this server
+        let population = db.get_civilization_stats(0).population;
+        let want: HashMap<String, u32> = [("admin", 1), ("mod", 1), ("member", 2)].into_iter().map(|(r, n)| (r.to_string(), n)).collect();
+        assert_eq!(population.roles, want, "the population's roles are the ones set_role gave");
+        assert_eq!(population.roles.values().sum::<u32>(), population.total_members, "every member counted once");
     }
 
     /// THE DASHBOARD MUST COUNT TASKS THAT EXIST.
