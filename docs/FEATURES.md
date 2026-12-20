@@ -3561,7 +3561,7 @@ orbits, v0.647.0).
   (`crates/humanity-ship/src/finds.rs`). Choosing one flies the map to it
   (`MapAnchor::Aboard`) and shows its level. Directions are drawn on the decks from where you
   stand, with the distance, the minutes on foot at 1.4 m/s and each place walked through; where
-  no walk reaches yet (your pod and the hangars, on the deck below) the card says why. The walk
+  no walk reaches yet (your pod and the hangars, on the underside) the card says why. The walk
   is the shortest over the ship's doors (`door_points`): straight across open places like the
   streets, round the walls and furniture of walled ones over the crowd's navigation mesh
   (`crates/humanity-ship/src/route.rs`). Page code: `src/gui/pages/maps/search.rs`; words

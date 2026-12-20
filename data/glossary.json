@@ -2906,6 +2906,21 @@
       "term": "Sync",
       "category": "platform",
       "definition": "Keeping two or more copies of the same thing alike: when you change it on one device, the change is copied to your others. HumanityOS syncs your own tasks, your block list and the folders you choose, as sealed mail to yourself, so the server carrying it cannot read it."
+    },
+    "topside": {
+      "term": "Topside",
+      "category": "space",
+      "definition": "The level of a ship's ring where people live: the ring's floor under the glass band roof, with the homes, their gardens, the streets and the shared places."
+    },
+    "underside": {
+      "term": "Underside",
+      "category": "space",
+      "definition": "The level of a ship's ring where the work is: 13 m tall, under the 5 m deck that carries topside, with each home's home pod, the hangars and the ship's industry. Its floor is 18 m below topside."
+    },
+    "deck": {
+      "term": "Deck",
+      "category": "space",
+      "definition": "The 5 m structure between a ring's two levels, topside above and the underside below. It carries the floor you walk on and the ship's big mains."
     }
   }
 }
