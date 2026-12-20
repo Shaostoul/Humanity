@@ -186,20 +186,34 @@ mod tests {
     /// One thread's preview answers for that thread and no other, and `None` hands the answer back.
     /// Seen red 2026-11-27 with `set_phone_preview_here` storing nothing: "this thread asked for
     /// the phone's view".
+    ///
+    /// It never reads the PROCESS-WIDE preview (BUG-560, 2026-12-19): the test above turns that on
+    /// and off on a thread of its own, so this one, which once compared two reads of it taken
+    /// moments apart, failed now and then in a full run ("another thread's answer moved with this
+    /// thread's preview", the flaky-test log, 2026-12-18). Each thread here sets and reads only its
+    /// own preview, which is the whole of what this test is about.
     #[test]
     fn a_thread_preview_answers_for_its_own_thread_only() {
         if ANDROID {
             return;
         }
-        let before = phone();
         set_phone_preview_here(Some(true));
         assert!(phone(), "this thread asked for the phone's view");
-        let other = std::thread::spawn(phone).join().expect("the other thread ran");
-        assert_eq!(other, before, "another thread's answer moved with this thread's preview");
+        // Another thread starts with no preview of its own, and the one it sets stays with it.
+        let (started_unset, its_own) = std::thread::spawn(|| {
+            let started_unset = HERE.with(|h| h.get()).is_none();
+            set_phone_preview_here(Some(false));
+            (started_unset, phone())
+        })
+        .join()
+        .expect("the other thread ran");
+        assert!(started_unset, "another thread started with this thread's preview");
+        assert!(!its_own, "another thread asked for the desktop's view");
+        assert!(phone(), "this thread's answer moved with another thread's preview");
         set_phone_preview_here(Some(false));
         assert!(!phone(), "this thread asked for the desktop's view");
         set_phone_preview_here(None);
-        assert_eq!(phone(), before, "None hands the answer back");
+        assert_eq!(HERE.with(|h| h.get()), None, "None hands the answer back");
     }
 
     /// Every capability's notice names a key under `device.`, distinct from the others.
