@@ -130,11 +130,11 @@ The bar at the top of the window can show these three ways. Pick one in Settings
 under **Top bar**, or under **How buttons show** at the end of the Menu (with the four corners there
 is no Menu button: press System's corner, top right, and it is at the end of the list that opens):
 
-- **Two rows** (what a computer starts with): every group along the top, and the pages of the
+- **Two rows** (what the desktop app starts with on a computer): every group along the top, and the pages of the
   one you are in under it. It needs a wide screen.
 - **Menu and path** (what a phone shows): one row with Back, Forward, the Menu button and
   where you are.
-- **Four corners** (computers only): Life top left, System top right, Play bottom left and
+- **Four corners** (what the website starts with on a computer): Life top left, System top right, Play bottom left and
   Society bottom right, each in its own colour, with Back and Forward beside Life. Just after
   Forward sit the date and time (press them to open the Calendar on the day they show; with
   Settings > Appearance > Time zone set to UTC, the clock writes UTC after the time). Play's corner
@@ -146,7 +146,7 @@ is no Menu button: press System's corner, top right, and it is at the end of the
   goes round the bars from left to right, the top bar first. The small yellow **WIP** band beside
   System is the unfinished-software warning: press it to read what that means. System's corner
   also holds **Help** for the page you were on and **How buttons show**, where you can choose
-  another top bar.
+  another top bar. On a phone (the app or the website) the bar stays one row, but each part keeps its colour: the Menu opens on four big buttons, Life, System, Play and Society, placed as the corners stand on a computer, and each page shows its part's colour at the screen's edges.
 
 ## The icon beside the clock (computers)
 

@@ -26,7 +26,9 @@ Forward, the **Menu** button and the path of where you are) in **Settings**, **A
 **Top bar**; the Menu page has the same choice under **How buttons show**. Both bars, and the Menu
 page's list of every page, come from the same file.
 
-**The four corners** are a third choice under **Top bar**, on a computer: Life, System, Play and
+**The four corners** are a third choice under **Top bar**, on a computer (the website starts with
+them; a phone keeps the one-row bar, with each realm's colour and a Menu that opens on four big
+buttons, one for each realm): Life, System, Play and
 Society, each in a corner of the window in its own colour, with Back and Forward beside Life (no
 Menu button and no path there: the lit corner already says where you are, and System's list ends
 with Help and How buttons show). A corner opens everything in its part, sorted into groups (Life holds Belongings, Learning,

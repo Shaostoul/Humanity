@@ -12,7 +12,7 @@ button and the second row shows its pages instead, so you can look before you go
 The **Menu** button opens one list of every page. After the pages it has **Help**, the guidance for
 the page you were on (the same words as the sections below this guide links to), and **How buttons
 show**, where you choose pictures, names or both on the buttons and which top bar you use. With the
-four corners (a computer's top bar) there is no Menu button: each corner opens its own pages, and
+four corners (on a computer; the website starts with them) there is no Menu button: each corner opens its own pages, and
 Help and How buttons show are at the end of System's corner, top right.
 
 Rest the pointer on any button or box and a short hint says what it does. A word underlined in

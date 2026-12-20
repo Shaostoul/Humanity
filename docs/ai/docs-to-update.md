@@ -81,22 +81,6 @@ checks-and-lints) were updated in the commits. Out of date:
 - docs/contributor/checks-and-lints.md says "Checked against the code 2026-12-11" above a table
   that now has a "Before a push" row.
 
-### 2026-12-19, "The website looks like the app, rung 1: the corners its own, a phone partly" (navigation-redesign.md 13.21)
-
-- **What changed:** with nothing chosen, the website now shows the four corners on a computer (it
-  showed the two rows). On a phone, the website keeps the one-row bar, and so does the app with the
-  corners chosen, but the realms keep their colours: the Menu opens on four big buttons (Life,
-  System, Play, Society, placed as the corners stand on a computer, the one you are in lit), each
-  page shows its realm's colour at the screen's edges, and the line under the bar is in that colour.
-  The website's Settings > Appearance has the How buttons show choices too (the top bar among them),
-  and the Four corners choice is offered on a phone.
-- **Docs left out of date:** `docs/user/getting-started.md` (its Top bar list says "Four corners
-  (computers only)" and that the two rows are what a new install shows; the website now starts in the
-  corners and a phone shows them partly); `data/help/topics.json` (the Menu topic: "With the four
-  corners (a computer's top bar)"; a phone's Menu now opens on the four realms); `docs/user/every-page.md`
-  and `docs/user/creating/top-menu.md` where they describe the website's bar or a phone's Menu;
-  `docs/FEATURES.md` (the four corners' entry: the website's own, a phone's realms).
-
 ### 2026-12-19, "One roof overhead: the homes, streets and halls stand open under the band roof" (BUG-566)
 
 - **What changed:** on the world ship only the ring's own roof of glass vaults is overhead. The
