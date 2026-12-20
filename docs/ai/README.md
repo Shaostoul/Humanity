@@ -59,6 +59,8 @@ folder:
   - [cloud-project.md](cloud-project.md): the HumanityOS cloud project on claude.ai/code: its
     scope (everything except code, since 2026-12-17), what a cloud thread cannot do, and how
     its pull requests land.
+  - [grok.md](grok.md): Grok's brief: the QA pass of the live site, the newcomer test, listening
+    on X and second opinions, how it files issues (the `grok` label) and what it never does.
   - [docs-to-update.md](docs-to-update.md): the hand-off from code to the cloud project: each
     code change that landed and the docs it left out of date.
   - The algorithms themselves: [../reference/cryptography.md](../reference/cryptography.md),

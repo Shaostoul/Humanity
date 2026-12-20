@@ -23,6 +23,7 @@ steps, and the ones that only a top-level session does:
   as background, not as live claims.
 - **Version sync check:** `docs/ai/release.md`, "Version SOP" (session start).
 - **"Check #feedback" (the operator, 2026-11-02):** `just feedback [count]` prints the newest lines of #feedback on united-humanity.us (linked servers' included), read as a visitor reads them, no key (`scripts/feedback.js`, `docs/design/chat-channels.md` section 3).
+- **Open GitHub issues (operator, 2026-12-20: "Yeah, let's make sure we fix em properly and close the issues."):** `gh issue list` each session and at each hourly check. Hand each to the lane that owns its files. A lane's commit says `Fixes #NN` only once the fix is proven by its test and in the app; an issue fixed earlier is closed with a comment naming its BUG entry or commit; one that is something else gets a comment saying what was found. Grok's carry the `grok` label ([grok.md](grok.md)).
 - **Before claiming a multi-AI scope**, check `data/coordination/agent_registry.ron` for ownership rules and the `agent_sessions` SQLite table for active claims.
 - If agents report editing files under `native/src/`, `server/src/`, or `crates/`, those paths don't exist anymore. Run `just clean-worktrees` and redo against the real `src/` tree.
   *Superseded in part:* "Run `just clean-worktrees`" in that step applies to the operator or an
