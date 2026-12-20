@@ -10,7 +10,7 @@ their real sizes. The rest of rung 2 (walking the curved floor, the underside, t
 1.12's plot, 34 m along the axis and 55 m round the ring, and a ring is as long as its whole row
 pairs (1.13); the steel ship (1.14, `data/ship/orders/steel_ship.ron`, its rings bare) is the world
 ship, and the player's home stands on its first ring, turned onto the plot with a garden from the
-street, over a hangar deck, its front open and one dry disc at its stern (master plan 1.18). The three colony modules' orders left the
+street, over the hangars on the underside, its front open and one dry disc at its stern (master plan 1.18). The three colony modules' orders left the
 data the same day (the sector car, Drum 1 train and the steel ship remain; the tests build the
 three colony sizes in code to hold the generator to the master plan's tables).
 **Code:** the `ship_gen` module in `crates/humanity-ship/src/ship_gen/` (`mod.rs` the order, the
@@ -220,7 +220,7 @@ the structural solver or the operator to correct).
    - **Shared cells:** about 6% of cells are shared, each with a kind: commons, park, stair, ramp,
      shaft. A cell's kind decides its zone colour.
 4. **Ways** (paths, roads and rail).
-   - **On level 0:** round paths of 6 m or more and cross paths of 6.8 m, for people, bicycles,
+   - **Topside:** round paths of 6 m or more and cross paths of 6.8 m, for people, bicycles,
      carts and an emergency vehicle (home-grid.md section 8).
    - **In the underside:** since master plan 1.12 (2026-12-19) a hangar under each pair of facing
      homes and, between the hangars, 19 m strips under the homes' backs for their lifts, pods and

@@ -155,7 +155,7 @@ fn ship_gen_the_plot_and_the_steel_ring_match_master_plan_1_12_and_1_14() {
     assert!(ring_length(r, 2286.0) <= 1.2 * 2286.0);
 }
 
-/// THE HANGARS ON THE DECK BELOW (master plan 1.12, decided 2026-12-19). On the steel ship's first
+/// THE HANGARS ON THE UNDERSIDE (master plan 1.12, decided 2026-12-19). On the steel ship's first
 /// ring: a 55 m hangar centred under every round path, where two rows of homes face each other
 /// across it, 37 of them; the two at the ends cut off at the ring's ends, 30.5 m; the 36 strips
 /// between them each 19 m (a row pair, 74 m, less 55), centred under a pair's middle where its two

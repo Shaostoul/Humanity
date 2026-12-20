@@ -16,7 +16,7 @@
 // (mothership-master-plan.md 3.17 to 3.21) to the rules below, so a changed rule that moves a ship
 // fails a test until the design doc and the scripts move with it.
 (
-    // Standard gravity, m/s2. The rings spin so the floor (level 0) feels the order's gravity_g of it.
+    // Standard gravity, m/s2. The rings spin so the floor (topside) feels the order's gravity_g of it.
     gravity_m_s2: 9.80665,
 
     // THE GRID (home-grid.md section 8; master plan 1.12, decided 2026-12-19): one home's plot 55 m
@@ -58,7 +58,7 @@
     //   underside_m  13 m clear is home-grid.md section 7's PROPOSAL, not a decision: the sprinkler
     //                standard's ceiling-only limit, and it takes a C-130J towed (11.8 m tall). The
     //                hangars below are this tall.
-    //   hangar_m     the hangars on the deck below (master plan 1.12, decided 2026-12-19): one
+    //   hangar_m     the hangars on the underside (master plan 1.12, decided 2026-12-19): one
     //                hangar this long along the axis under each pair of facing homes, centred under
     //                the round path between them, and round the ring under the homes. The strip left
     //                between two hangars (a row pair, 74 m, less this) is under the two homes' backs,
