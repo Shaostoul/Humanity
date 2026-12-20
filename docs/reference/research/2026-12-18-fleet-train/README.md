@@ -23,7 +23,9 @@ skirts, collars and closures go, and each home sits out solar storms in a refuge
 its floor. A 10-ring train is then 5.0 Gt and the steel ship 0.75 Gt, and a floor near a star takes
 about 115 to 240 mSv a year in the train and 85 to 150 on the steel ship (section 12, where the dose
 model was corrected the same day). Where sections 2 to 11 count the discs' water, they are the
-record of design B.
+record of design B. The discs stay, as dry structures for the locomotive, the still homes and the
+docks. They never held a ring's air (each ring's own edge walls do), so a disc can undock and fly
+off while its rings keep their air and their people.
 
 **Since 2026-12-19 a home is 34 x 55 m** (master plan 1.12), with a 55 x 55 m hangar on the deck
 below. A ring D then holds 40,420 homes instead of the 100,595 used below, on 2,267 m2 of floor a
@@ -959,8 +961,10 @@ Until 1.16 the discs, collars and skirts also held 4,464 t a home of shield wate
 - The disc's frame and machinery, kept since master plan 1.16 at 15% of the water it no longer
   holds, and its solid centre's 1,500 m radius, are judgements. The disc needs its own structural
   pass, sizing a dry frame from what it carries (the yard, the docks, the drive, the jump core, the
-  hub and the still homes), the still homes' storm refuge, and the tanks that take the water's
-  other jobs (the heat buffer, the reserve, the fire mains, an aborted jump's charge).
+  hub and the still homes), never as a share of the water, the still homes' storm refuge, and the
+  tanks that take the water's other jobs (the heat buffer, the reserve, the fire mains, an aborted
+  jump's charge). Since a disc can undock (master plan 1.16), the same pass sizes how long a pair
+  of rings lives on its own plants with a disc away, and how the disc couples to the spine.
 - Design B's collars and skirts stood 25 m outside the spinning bare hulls, a small version of the
   failure mode Kalpana One warns of (a still shield passing a spinning hull). Since master plan 1.16
   there are none, so the only still parts beside a spinning ring are the hub stations and the discs'

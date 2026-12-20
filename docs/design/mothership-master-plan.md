@@ -105,7 +105,9 @@ the entire homestead and start fresh to make sure we get all the weird artifacts
   train, and hold the docks, the still homes, the main hub and the jump. Nothing on the train
   carries a water shield, rings, discs or collars (decided 2026-12-19, 1.11 and 1.16): every roof is
   clear glass, a floor is its own shield, and each home sits out solar storms in a refuge on the deck
-  below its floor. One ring is built each leg between stars. Near a star,
+  below its floor. The discs stay, dry, for their other jobs; each ring is sealed by its own edge
+  walls, so a disc can undock and fly off while its rings keep their air and their people. One ring
+  is built each leg between stars. Near a star,
   sunlight is piped down the axis for the crops; lamps take over between the stars.
 
 ## 1. What is decided (the operator's words, dated)
@@ -576,6 +578,31 @@ His words, after the discs' and collars' water was shown to be 47% of a home's s
   closures held nothing else, so they go, and the gaps between rings and the train's ends are open.
   A disc is its frame and machinery: the yard, the docks, the drive, the jump core, the hub and the
   still homes (3.22.5).
+- **The discs stay, as dry steel structures.** With no water a disc carries no shield, but it keeps
+  its other jobs, and its dry structure is designed for them in the discs' own pass:
+  - the locomotive: the drive, the yard, the jump core, and the reactors and radiators that feed
+    them (3.22.5, 3.22.7);
+  - the still end homes and the main hub (3.22.6);
+  - the docks: craft dock on its faces, and the disc couples to the train on the spine, which it
+    jacks itself along as the yard (3.22.5).
+
+  Until that pass its frame keeps the size it had for the water, an upper bound. A disc is not an
+  air closure: under the band roof each ring is sealed by its own edge walls (3.21.1). So the rings
+  are sealed and habitable without a disc.
+- **So a disc can undock and fly off, and its rings keep their air and their people.** The operator
+  asked the same day whether a disc could detach entirely and leave the ring habitable. It can,
+  because nothing a ring needs to stay alive depends on the disc:
+  - each ring holds its own air inside its own edge walls;
+  - a counter-turning pair cancels its spin through the spine (3.22.4);
+  - each ring's air and water plants and batteries stand on its own underside, and its core reactor
+    near its own axis (3.18.8).
+
+  What leaves with the disc is what it carries: its drive, its pole of the jump field, its yard and
+  docks, its still homes and hub, its reactors and radiators, and on the bow disc the collector that
+  feeds the sunline (3.22.9). While a disc is away, its rings live on their own plants and on the
+  other disc, if they keep one. A train cannot jump with a yard disc away, since the two are the
+  field's poles (3.22.7). Without the bow's collector the crops grow under lamps, as far as the
+  power the rings keep allows. How long a pair can live on its own is for the discs' pass.
 - **What it saves** (derived: the fleet-train research's section 12, `shield-depth.js` and
   `material-rings.js`): the steel ship falls from 1.14 to 0.75 Gt and from 35 to 32 GWh a home
   (1.14); a ten-ring train of ring D's size from 9.5 to 5.0 Gt, which nearly doubles its push on the
@@ -2662,7 +2689,9 @@ never moves a ring at all.)
 **"Self-sufficient and have a permanent ring"** reads as: a disc never travels without a pair of
 rings, its own, which make it a habitat. A single ring would have to cancel its spin against
 something; its twin is the cheapest thing. When a train splits, each disc keeps the pair nearest
-it. A yard disc is also how trains multiply: a yard can build a disc as well as a ring.
+it. A yard disc is also how trains multiply: a yard can build a disc as well as a ring. *Since
+2026-12-19* (1.16) a disc can also leave on its own, undocking and flying off, and its rings keep
+their air and their people: each ring is sealed by its own edge walls, not by the disc.
 
 **Facing the star.** The train's axis points at the star (3.22.9), so the bow disc faces it. A still
 collector ahead of the bow, a thin film 11 km in radius for ten rings at 1 AU, shades the bow disc
@@ -2703,7 +2732,9 @@ a ring a year, 3.22.8), borrowed while it idles. At 30 km/s, with 60% of the pow
 face you look away from the star: the planets are full, lit from behind you. Craft come and go
 from the docks around you, the trains of the fleet hang in line, the far yard builds its next
 ring, and when the fleet jumps the sky changes at once. The rings show only a blue-tinted
-starfield through the discs; the stern is where space is seen as it is.
+starfield through the discs; the stern is where space is seen as it is. (*Since 2026-12-19* (1.16)
+the discs hold no water, so the rings too see the sky in true colour past the discs' frames; the
+stern's draw is the open view all round.)
 
 **The dose behind a window.** The open sky gives about 38 uSv an hour behind a window onto half of
 it, 0.67 Sv a year from the whole sky (MSL's measurement). A home may add 1 mSv a year, the public
@@ -3560,10 +3591,12 @@ settled, one marked OPEN keeps its recommendation until he answers.
     - **The yard** builds each ring round its own rim, a bay at a time, like a tunnel-boring
       machine, then walks forward along the spine. Rings are added in pairs, spun up together.
     - **"A permanent ring"** read as: a disc never travels without a pair of rings of its own; when
-      a train splits, each disc keeps the pair nearest it.
+      a train splits, each disc keeps the pair nearest it. Since 1.16 a disc may also undock and fly
+      off alone, and its rings keep their air and their people.
     - **The ends:** each disc's face reaches past its rim to a skirt over the end ring, and collars
       120 m wide cover the gaps; with bare rings what slips past them is about 0.5 mSv a year.
-      *Since 2026-12-19* (1.16) none of them holds water: the skirts, collars and closures are gone.
+      *Since 2026-12-19* (1.16) none of them holds water: the skirts, collars and closures are gone,
+      and the discs stay as dry structures for the locomotive, the still homes and the docks.
 25. **Still homes and the hub** (new, 2026-12-18). OPEN. *Recommendation* (3.22.6): mirror-relay
     windows (true colour, no radiation), bare glass only in the hub's shuttered dome; weightless
     living with a health rule, tracked in the realistic mode and a daily exercise in the simplified
@@ -3627,7 +3660,9 @@ settled, one marked OPEN keeps its recommendation until he answers.
       main shields." The steel ship falls to 0.75 Gt and a ten-ring train to 5.0 Gt; a floor near a
       star takes about 85 to 150 mSv a year on the steel ship and 115 to 240 in that train; storms
       are sat out in a refuge on the deck below each home, and the water's other jobs move into
-      tanks.
+      tanks. The discs stay, dry, for the locomotive, the still homes and the docks; each ring is
+      sealed by its own edge walls, so a disc can undock and fly off and its rings keep their air
+      and their people.
     - **Not chosen: storm-proof only** (the discs and collars keep 20 cm of water): 5.1 Gt, at about
       110 to 225 mSv a year in the ten-ring train. The refuges stop storms with no water at all.
 32. **One mothership per material** (new, 2026-12-19). His words:

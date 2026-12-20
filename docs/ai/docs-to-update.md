@@ -35,10 +35,12 @@ make sure you inform the duet to update docs as you develop them."
   collars hold none either. People sit out a solar storm in a refuge on the deck below their home.
   The steel ship falls from 1.14 to 0.75 Gt (32 GWh a home), and a floor near a star takes about
   85 to 150 mSv a year on it. The same change corrected the dose model, which had weighed the open
-  ends twice: question 31's earlier "30 to 110 mSv" is now 35 to 125. Updated in the same change: the
-  master plan (1.16, question 31 and notes through 3.18 to 3.22), the fleet-train research (sections
-  12 to 15 and its scripts), and the Library page How Big a Ring Can Be (the energy column and "The
-  cap"), with its copy in `data/library/`.
+  ends twice: question 31's earlier "30 to 110 mSv" is now 35 to 125. The discs stay, dry, for the
+  locomotive, the still homes and the docks; each ring is sealed by its own edge walls, so a disc
+  can undock and fly off while its rings keep their air and their people. Updated in the same
+  change: the master plan (1.16, question 31 and notes through 3.18 to 3.22), the fleet-train
+  research (sections 12 to 15 and its scripts), and the Library page How Big a Ring Can Be (the
+  energy column and "The cap"), with its copy in `data/library/`.
 - **Out of date:** nothing in the player guides yet, since none describes radiation doses or
   storms. When the storm event is built, the in-app help and the glossary need "storm refuge" and
   the flare alarm's help. For the generator's lane (code, not the cloud project): the comment on
