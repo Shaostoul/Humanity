@@ -79,6 +79,10 @@ struct CameraUniforms {
     // 7), y = 1 while hashed alpha replaces the hard cutouts and the hair's blended fringe (the
     // main view's colour passes under Temporal; 0 in the shadow passes and the off-screen views).
     taa_hash: vec4<f32>,
+    // THE SUNLINE (ship generator rung 3, 2026-12-19; renderer/camera.rs `ring_light`): row 0 = the
+    // point of a ring's axis nearest the camera (render frame), w = 1 while the camera is inside a
+    // ring of the world ship; row 1 = the axis's direction. 80-fragment-shared.wgsl `key_light_dir`.
+    ring_light: array<vec4<f32>, 2>,
 };
 
 struct ObjectUniforms {

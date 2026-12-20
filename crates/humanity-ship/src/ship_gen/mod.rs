@@ -102,7 +102,7 @@ pub enum Shield {
     StillShell,
     /// None on the rings: their floors, soil and what stands on them shield the homes (master plan
     /// 1.11, question 31: "Yes, bare rings"). The hull carries no water, and since 1.16 nothing else
-    /// on the train does either: the end discs are dry frames (`Head::EndDiscs`).
+    /// on the train does either: the disc at the stern is a dry frame (`Tail::Disc`).
     Bare,
 }
 
@@ -120,11 +120,20 @@ pub enum Head {
     None,
     /// The colony locomotive: everything that does not spin, on decks in a cylinder this wide.
     Locomotive { diameter_m: f64, parking: Parking },
-    /// A still disc at each end of the rings, its steel frame (master plan 3.22.5; the rules'
-    /// `discs`). Dry since 1.16, as the rules ship; given water by the rules, the disc's face is
-    /// that water, with a skirt of it from each disc over its end ring and a collar of it over each
-    /// gap between two rings.
-    EndDiscs,
+}
+
+/// What ends the train at its stern. One disc a train (master plan 1.18 and question 37, the
+/// operator, 2026-12-20: "Also, let's only have one disc. That way one side of the ship is always
+/// open with a place to see stars or the planet."): the bow stays open, the head `None`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Tail {
+    None,
+    /// A still disc past the last ring, its steel frame (master plan 3.22.5 and 1.18; the rules'
+    /// `discs`): where the train's yard, docks, drive, jump core, hub and still homes go, drawn as
+    /// its frame alone until the disc's own design (docs/design/ship-generator.md, rung 5). Dry since
+    /// 1.16, as the rules ship; given water by the rules, its outer face is that water, with a skirt
+    /// of it from the disc over the last ring and a collar of it over each gap between two rings.
+    Disc,
 }
 
 /// One ORDER: a size of ship, as `data/ship/orders/<id>.ron` writes it (each file's header says what
@@ -141,6 +150,7 @@ pub struct Order {
     pub shield: Shield,
     pub hull_material: String,
     pub head: Head,
+    pub tail: Tail,
 }
 
 impl Order {
@@ -155,7 +165,7 @@ impl Order {
     /// not found on a line of its own (a file laid out by hand some other way): the panel then
     /// says so instead of rewriting the file without its comments.
     pub fn written_into(&self, text: &str) -> Result<String, String> {
-        let fields: [(&str, String); 9] = [
+        let fields: [(&str, String); 10] = [
             ("name_key", one_line(&self.name_key)?),
             ("size", one_line(&self.size)?),
             ("rings_per_car", one_line(&self.rings_per_car)?),
@@ -165,6 +175,7 @@ impl Order {
             ("shield", one_line(&self.shield)?),
             ("hull_material", one_line(&self.hull_material)?),
             ("head", one_line(&self.head)?),
+            ("tail", one_line(&self.tail)?),
         ];
         let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
         for (field, v) in fields {
@@ -190,16 +201,28 @@ impl Order {
 /// `Band(roof: Vaults(blocks_per_vault: 1, rise_m: 36.0, spring_m: 30.0))`.
 fn one_line<T: Serialize>(v: &T) -> Result<String, String> {
     let s = ron::to_string(v).map_err(|e| e.to_string())?;
-    // ron's compact form writes `a:1,b:2`; space it the way the files are written.
+    // ron's compact form writes `a:1,b:2`; space it the way the files are written. It also writes
+    // a variant named like Option's (`None`, `Some`) as a raw identifier, `r#None`; the files
+    // write it plain, which ron reads as the variant all the same (`written_into` reads back what
+    // it writes, and refuses to save otherwise).
+    let chars: Vec<char> = s.chars().collect();
     let mut out = String::with_capacity(s.len() + 8);
     let mut in_string = false;
-    for c in s.chars() {
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        let starts_word = i == 0 || !(chars[i - 1].is_alphanumeric() || chars[i - 1] == '_');
+        if !in_string && c == 'r' && chars.get(i + 1) == Some(&'#') && starts_word {
+            i += 2;
+            continue;
+        }
         out.push(c);
         match c {
             '"' => in_string = !in_string,
             ':' | ',' if !in_string => out.push(' '),
             _ => {}
         }
+        i += 1;
     }
     Ok(out)
 }
@@ -330,8 +353,8 @@ pub struct AirRules {
     pub slices: u32,
 }
 
-/// The end discs, and any water the rules give them with its skirts and collars (master plan 3.22.5
-/// and 1.16; gen_rules.ron's header).
+/// A still disc (an order's `Tail::Disc`, at the stern), and any water the rules give it with its
+/// skirt and the collars (master plan 3.22.5, 1.16 and 1.18; gen_rules.ron's header).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DiscRules {

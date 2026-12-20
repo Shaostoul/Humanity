@@ -45,6 +45,7 @@ use humanity_ship::drums::Drums;
 use humanity_ship::ship_gen::shell::{Cutaway, Shell};
 use humanity_ship::ship_gen::{self, GenData, ZoneKinds};
 use humanity_ship::ship_looks::{Pattern, ShipLooks};
+use humanity_ship::sunline::Sunline;
 
 use crate::engine::state::EngineState;
 use crate::gui::areas::world::{ZoneLook, ZoneView};
@@ -117,6 +118,10 @@ pub(crate) fn probe_json(state: &EngineState) -> serde_json::Value {
         "vram_bytes": r.vram_bytes,
         "error": r.error,
         "ships": r.ships.iter().map(|(id, axis, radius)| serde_json::json!({ "order": id, "axis_middle": [axis.x, axis.y, axis.z], "radius_m": radius })).collect::<Vec<_>>(),
+        // The sunline this frame (rung 3a): null outside the world ship's rings, where the Sun lights;
+        // "error" says why data/ship/sunline.ron did not read.
+        "sunline": state.zone_view.sunline_now.map(|l| serde_json::json!({ "strength": l.strength, "colour": l.colour })),
+        "sunline_error": state.zone_view.loaded.as_ref().and_then(|l| l.result.as_ref().ok()).and_then(|w| w.sunline.as_ref().err()),
     })
 }
 
@@ -145,6 +150,9 @@ pub struct ZoneViewState {
     /// The drawn ship's box in the ship's frame, padded as the ship's own is, while the view is on:
     /// where "aboard" reaches (frame_station.rs, through `aboard_bounds`).
     aboard_box: Option<humanity_ship::ship_space::Aabb>,
+    /// The sunline's light this frame while the camera is inside a ring (set by
+    /// engine/frame_sky_light.rs from `ring_light`), for the probe report; None under the Sun.
+    pub(crate) sunline_now: Option<humanity_ship::sunline::Light>,
 }
 
 /// What the last frame of the zone view did.
@@ -188,6 +196,75 @@ struct World {
     /// Every drawn ship's box in the ship's frame, together (cut or not: the ships are all there).
     aboard_box: humanity_ship::ship_space::Aabb,
     ships: Vec<(String, DVec3, f64)>,
+    /// The world ship's rings in the ship's frame, where its sunline lights (`ring_light`).
+    rings: Vec<RingSpace>,
+    /// data/ship/sunline.ron, or why it did not read (the light is then the Sun's, as before the
+    /// sunline, and the log says why once a read).
+    sunline: Result<Sunline, String>,
+}
+
+/// A ring of the world ship in the ship's frame: its axis runs along x through (`axis_y`,
+/// `axis_z`), from `x0` to `x1`; its hull is `hull_radius_m` from the axis.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct RingSpace {
+    pub x0: f64,
+    pub x1: f64,
+    pub axis_y: f64,
+    pub axis_z: f64,
+    pub hull_radius_m: f64,
+}
+
+impl RingSpace {
+    /// Whether `p` (the ship's frame) is inside the ring: between its ends and inside its hull, the
+    /// floor's homes and the underside under them both, which the sunline (or, under the deck, the
+    /// rooms' own lamps) lights and the Sun never reaches.
+    pub fn holds(&self, p: DVec3) -> bool {
+        p.x >= self.x0 && p.x <= self.x1 && (p.y - self.axis_y).hypot(p.z - self.axis_z) < self.hull_radius_m
+    }
+
+    /// The ring's up at `p`: from `p` straight toward the axis (zero on the axis itself).
+    pub fn up_at(&self, p: DVec3) -> DVec3 {
+        DVec3::new(0.0, self.axis_y - p.y, self.axis_z - p.z).normalize_or_zero()
+    }
+}
+
+/// The ship's own light this frame, while the camera is inside a ring of the world ship: the
+/// sunline at this hour, its direction at the camera (the ring's up there, for the shadows and
+/// everything that takes one direction), and the ring's axis in the render frame, for the shader
+/// to point the light at each fragment's own up (80-fragment-shared.wgsl `key_light_dir`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct RingLight {
+    pub light: humanity_ship::sunline::Light,
+    /// Toward the axis from the camera, the render frame.
+    pub up_at_camera: Vec3,
+    /// The camera uniform's two `ring_light` rows: the axis point nearest the camera (render
+    /// frame, w = 1: on) and the axis's direction.
+    pub rows: [[f32; 4]; 2],
+}
+
+/// The sunline's light at `hour` (a 24-hour dial) when the camera is inside one of the world
+/// ship's rings; None outside them, and while the zone view has no ship or no sunline, when the Sun
+/// lights everything as before.
+pub(crate) fn ring_light(state: &EngineState, hour: f32) -> Option<RingLight> {
+    let world = state.zone_view.loaded.as_ref()?.result.as_ref().ok()?;
+    let sunline = world.sunline.as_ref().ok()?;
+    let home = state.home_frame();
+    let to_ship = home.off.as_dvec3();
+    let turn = home.rot.as_dquat();
+    let cam_ship = turn.inverse() * (state.camera.position.as_dvec3() - to_ship);
+    let ring = world.rings.iter().find(|r| r.holds(cam_ship))?;
+    let up = ring.up_at(cam_ship);
+    if up == DVec3::ZERO {
+        return None;
+    }
+    let point = turn * DVec3::new(cam_ship.x, ring.axis_y, ring.axis_z) + to_ship;
+    let along = turn * DVec3::X;
+    let up_r = (turn * up).as_vec3();
+    Some(RingLight {
+        light: sunline.light_at(hour),
+        up_at_camera: up_r,
+        rows: [[point.x as f32, point.y as f32, point.z as f32, 1.0], [along.x as f32, along.y as f32, along.z as f32, 0.0]],
+    })
 }
 
 struct Built {
@@ -215,7 +292,7 @@ fn files_stamp(data_dir: &std::path::Path) -> u64 {
             }
         }
     };
-    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE, humanity_ship::ring_plots::SHARED_PLACES_FILE] {
+    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE, humanity_ship::ring_plots::SHARED_PLACES_FILE, humanity_ship::sunline::SUNLINE_FILE] {
         note(&data_dir.join(rel));
     }
     if let Ok(entries) = std::fs::read_dir(data_dir.join(ship_gen::ORDERS_DIR)) {
@@ -248,6 +325,17 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
         Err(_) if want_ship.is_some() => Drums::ring_at_origin(&plan) + DVec3::new(drums.home_at.0, drums.home_at.1, drums.home_at.2),
         Err(e) => return Err(e),
     };
+    // The world ship's rings, where its sunline lights (only the ship standing where the home does:
+    // the lineup's ships beside it are seen from outside, in the Sun's light).
+    let rings = plan
+        .rings
+        .iter()
+        .map(|r| RingSpace { x0: at.x + r.x0, x1: at.x + r.x1, axis_y: at.y, axis_z: at.z, hull_radius_m: r.hull_radius_m })
+        .collect();
+    let sunline = Sunline::load(data_dir);
+    if let Err(why) = &sunline {
+        log::warn!("zone view: the sunline did not read, so the Sun lights the ship: {why}");
+    }
     let mut placed = vec![(plan, at)];
     if want_ship.is_none() && cut != ZoneView::Ship {
         placed.extend(drums.lineup(data.orders.iter().map(|(id, o)| ship_gen::generate(id, o, &data.rules, &data.bow)).collect()));
@@ -284,7 +372,7 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
         ships.push((plan.order_id.clone(), DVec3::new(at.x + (x0 + x1) / 2.0, at.y, at.z), r));
     }
     let aboard_box = aboard.unwrap_or((glam::Vec3::ZERO, glam::Vec3::ZERO));
-    Ok(World { shell, drums, kinds: data.kinds, looks, surface_material, aboard_box, ships })
+    Ok(World { shell, drums, kinds: data.kinds, looks, surface_material, aboard_box, ships, rings, sunline })
 }
 
 impl ZoneViewState {

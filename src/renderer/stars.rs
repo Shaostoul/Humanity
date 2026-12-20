@@ -783,6 +783,7 @@ impl StarRenderer {
             prev_view_proj: star_vp.to_cols_array_2d(),
             taa: [0.0; 4],
             taa_hash: [0.0; 4],
+            ring_light: [[0.0; 4]; 2],
         };
         queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&uniforms));
     }

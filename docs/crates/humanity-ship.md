@@ -13,7 +13,8 @@ benders that runs (pipes, hoses, cables) are checked and built by (`run_rules`, 
 `run_anchors`, `run_benders`, data/piping/; spline routing rung 0), the homestead station's orbit
 (`station`), and the ship generator, which turns an order in data/ship/orders/ into a plan of named
 parts with zone kinds and the master plan's figures (`ship_gen`; docs/design/ship-generator.md, rung
-0 built 2026-12-17). It is plain data and geometry with no GPU in it, and the server compiles it too, so the
+0 built 2026-12-17), and the light inside its rings on the ship's shared day (`sunline`, data/ship/sunline.ron; rung
+3a, 2026-12-19). It is plain data and geometry with no GPU in it, and the server compiles it too, so the
 shared ship's rules are the same on both sides.
 
 ## At a glance (generated)

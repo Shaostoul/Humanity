@@ -15,12 +15,13 @@
 //   gravity_g      what the floor feels, in g.
 //   shield         OnRing (the water rides each spinning ring), StillShell (a still shell round
 //                  each pair): question 18 of the master plan; or Bare (no water on the rings:
-//                  their floors shield the homes and still discs beside them keep the water;
-//                  master plan 1.11, question 31).
+//                  their floors shield the homes; master plan 1.11, question 31).
 //   hull_material  an id of gen_rules.ron's hull_materials.
-//   head           None, Locomotive(diameter_m, parking: InLocomotive or InEndCaps), or EndDiscs (a
-//                  still disc of clear water at each end and a collar over each gap between rings,
-//                  sized by gen_rules.ron's discs: master plan 3.22.5).
+//   head           what leads the rings: None (the front left open) or Locomotive(diameter_m,
+//                  parking: InLocomotive or InEndCaps).
+//   tail           what ends the train: None, or Disc (a still disc past the last ring, its steel
+//                  frame, sized by gen_rules.ron's discs: master plan 3.22.5 and 1.18). One disc a
+//                  train, at its back, so its front is always open (decided 2026-12-20).
 (
     name_key: "ship_gen.orders.sector_car",
     size: Radius(250.0),
@@ -32,4 +33,5 @@
     // The sizes research chose S690QL for Drum 1 (ship-geometry.md section 5).
     hull_material: "steel_s690ql",
     head: None,
+    tail: None,
 )

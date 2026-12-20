@@ -92,8 +92,8 @@
         (role: "still_shield", material: "water", skin: Some("painted_tank_wall")),
         (role: "still_shield_fore", material: "water", skin: Some("painted_tank_wall")),
         (role: "still_shield_aft", material: "water", skin: Some("painted_tank_wall")),
-        // The end discs' clear water, their skirts and the collars (master plan 3.22.5; none while
-        // gen_rules.ron's discs.water_m is 0, as since 1.16), and the discs' steel frames.
+        // The disc's clear water, its skirt and the collars (master plan 3.22.5; none while
+        // gen_rules.ron's discs.water_m is 0, as since 1.16), and the disc's steel frame.
         (role: "disc_water", material: "water", skin: Some("painted_tank_wall")),
         (role: "skirt", material: "water", skin: Some("painted_tank_wall")),
         (role: "collar", material: "water", skin: Some("painted_tank_wall")),
@@ -110,11 +110,12 @@
         (role: "floor_zone", material: "water_and_tanks"),
         // Radiators: white heat-rejection panels (data/ship/looks.ron draws them).
         (role: "radiators", material: "radiator_panel"),
-        // The roof's steel: ribs and gutters out in the sun and vacuum, and the columns under them,
-        // painted white.
-        (role: "roof_ribs", material: "white_painted_steel"),
-        (role: "gutters", material: "white_painted_steel"),
-        (role: "roof_columns", material: "white_painted_steel"),
+        // The roof's steel: ribs and gutters out in the vacuum over the glass, and the columns
+        // under them, finished dark bronze so the frame never whitens the view out (looks.ron says
+        // why).
+        (role: "roof_ribs", material: "dark_bronze_steel"),
+        (role: "gutters", material: "dark_bronze_steel"),
+        (role: "roof_columns", material: "dark_bronze_steel"),
     ],
     other_material: "steel_panel",
 )

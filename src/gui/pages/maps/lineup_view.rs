@@ -25,7 +25,7 @@ use std::time::{Duration, Instant};
 
 use egui::{Align2, Color32, FontId, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 use humanity_core::i18n::{t, t_dyn, tf};
-use humanity_ship::ship_gen::{self, GenData, Head, Order, Parking, Refusal, RingShape, RingSize, Roof, Shape, Shield, ShipPlan, ZoneKinds};
+use humanity_ship::ship_gen::{self, GenData, Head, Order, Parking, Refusal, RingShape, RingSize, Roof, Shape, Shield, ShipPlan, Tail, ZoneKinds};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
@@ -677,9 +677,9 @@ fn order_panel(ctx: &egui::Context, theme: &Theme, lineup: &mut LineupState, mat
                 }
             }
         });
-        // What leads the rings: nothing, a locomotive, or a still disc at each end (master plan
-        // 3.19.3 and 3.22.5). A locomotive chosen here starts at 800 m across, parked aboard; its
-        // file's line takes any other size.
+        // What leads the rings: nothing (the bow open) or a locomotive (master plan 3.19.3). A
+        // locomotive chosen here starts at 800 m across, parked aboard; its file's line takes any
+        // other size.
         ui.horizontal(|ui| {
             ui.label(t("ship_gen.lineup.head"));
             let is_loco = matches!(edit.order.head, Head::Locomotive { .. });
@@ -689,8 +689,18 @@ fn order_panel(ctx: &egui::Context, theme: &Theme, lineup: &mut LineupState, mat
             if widgets::Button::secondary(t("ship_gen.lineup.head_locomotive")).active(is_loco).hint("ship_gen.lineup.head_locomotive_hint").show(ui, theme) && !is_loco {
                 edit.order.head = Head::Locomotive { diameter_m: 800.0, parking: Parking::InLocomotive };
             }
-            if widgets::Button::secondary(t("ship_gen.lineup.head_end_discs")).active(edit.order.head == Head::EndDiscs).hint("ship_gen.lineup.head_end_discs_hint").show(ui, theme) {
-                edit.order.head = Head::EndDiscs;
+        });
+        // What ends the train: nothing, or a still disc at the stern (master plan 1.18 and 3.22.5:
+        // one disc a train, the bow left open).
+        ui.horizontal(|ui| {
+            ui.label(t("ship_gen.lineup.tail"));
+            for (tail, word, hint) in [
+                (Tail::None, "ship_gen.lineup.tail_none", "ship_gen.lineup.tail_none_hint"),
+                (Tail::Disc, "ship_gen.lineup.tail_disc", "ship_gen.lineup.tail_disc_hint"),
+            ] {
+                if widgets::Button::secondary(t(word)).active(edit.order.tail == tail).hint(hint).show(ui, theme) {
+                    edit.order.tail = tail;
+                }
             }
         });
         ui.horizontal(|ui| {

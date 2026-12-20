@@ -205,24 +205,25 @@
         slices: 2000,
     ),
 
-    // THE END DISCS (master plan 3.22.5, 1.14 and 1.16; the fleet research's material-rings.js, its
-    // CAPS): an order whose head is EndDiscs has a still disc at each end of its rings, its steel
-    // frame, its rim this far past the rings' floor. The disc holds the locomotive's machinery, the
-    // still homes, the hub and the docks (3.22.5); it is no air closure, since each ring's own edge
-    // walls hold its air. Since 1.16 (2026-12-19) nothing on the train carries shield water, the
+    // THE DISC (master plan 3.22.5, 1.14, 1.16 and 1.18; the fleet research's material-rings.js, its
+    // CAPS): an order whose tail is Disc has a still disc past its last ring, its steel frame, its
+    // rim this far past the rings' floor. One disc a train, at the stern, the bow left open (1.18,
+    // decided 2026-12-20). The disc holds the yard, the docks, the drive, the jump core, the hub and
+    // the still homes (3.22.5, 1.18); it is no air closure, since each ring's own edge walls hold
+    // its air. Since 1.16 (2026-12-19) nothing on the train carries shield water, the
     // operator: "Let's go ahead and get rid of it. Since we got rid of the main shields." With
-    // water_m above 0 the discs get 3.22.5's water back: over each disc's face, a skirt of it
-    // reaching back from each disc over its end ring, and a collar of it over each gap between two
-    // rings, closing the lines of sight the bare rings' floors leave open.
-    //   gap_m                from a ring's end to its disc's inner face (train.js's D_GAP)
+    // water_m above 0 the disc gets 3.22.5's water back: over its face, a skirt of it reaching
+    // back from the disc over the last ring, and a collar of it over each gap between two rings,
+    // closing the lines of sight the bare rings' floors leave open.
+    //   gap_m                from the last ring's end to the disc's inner face (train.js's D_GAP)
     //   past_floor_m         the disc's rim past the rings' floor radius (CAP_PAST)
-    //   water_m              the clear water of the discs, skirts and collars, metres; at the
+    //   water_m              the clear water of the disc, its skirt and the collars, metres; at the
     //                        shield's density, 10 m is 10 t a square metre (master plan 1.5). 0 since
     //                        1.16; 10 puts 3.22.5's water back
-    //   frame_t_m2           each disc's frame, tonnes a square metre of its face, in frame_material,
+    //   frame_t_m2           the disc's frame, tonnes a square metre of its face, in frame_material,
     //                        drawn as a plate that heavy: 1.5, the size it had for 10 t/m2 of water
-    //                        (train.js's 15%, a judgement), kept until the discs' own pass (1.16)
-    //   skirt_m, collar_m    how far each skirt reaches back from its disc, and each collar's width
+    //                        (train.js's 15%, a judgement), kept until the disc's own pass (1.16)
+    //   skirt_m, collar_m    how far the skirt reaches back from the disc, and each collar's width
     //                        along the axis (3.22.5: 120 m collars; 200 m would cut the dose under a
     //                        collar from 0.5 to under 0.1 mSv a year for 39 Mt more water each)
     //   collar_past_floor_m  the skirts' and the collars' inner radius past the floor (COLLAR_PAST)

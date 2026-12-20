@@ -106,6 +106,9 @@ pub mod drums;
 /// data/ship/looks.ron: how each material of the generated ships is drawn in the zone view's
 /// materials look (goal 2, 2026-12-18: welded plates, glass panes, grass and soil, water).
 pub mod ship_looks;
+/// data/ship/sunline.ron: the generated ship's own light, one shared day from each ring's axis
+/// (master plan 3.2 and 3.13; ship generator rung 3).
+pub mod sunline;
 /// The world ship's places: its homes' plots, its streets and spine, and the shared places of
 /// data/ship/shared_places.ron, on its generated ring's cells (the ship generator's goal 3).
 pub mod ring_plots;

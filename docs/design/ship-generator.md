@@ -10,7 +10,7 @@ their real sizes. The rest of rung 2 (walking the curved floor, the underside, t
 1.12's plot, 34 m along the axis and 55 m round the ring, and a ring is as long as its whole row
 pairs (1.13); the steel ship (1.14, `data/ship/orders/steel_ship.ron`, its rings bare) is the world
 ship, and the player's home stands on its first ring, turned onto the plot with a garden from the
-street, over a hangar deck, a dry end disc at each end of the ship. The three colony modules' orders left the
+street, over a hangar deck, its front open and one dry disc at its stern (master plan 1.18). The three colony modules' orders left the
 data the same day (the sector car, Drum 1 train and the steel ship remain; the tests build the
 three colony sizes in code to hold the generator to the master plan's tables).
 **Code:** the `ship_gen` module in `crates/humanity-ship/src/ship_gen/` (`mod.rs` the order, the
@@ -53,9 +53,10 @@ whose scripts this generator ports to Rust.
   it looks as grand as possible"; master plan 1.10). So the 3D rungs build that ring first (section 9).
   *Since 2026-12-19* (master plan 1.14, "Let's start with just the steel ship"): the player's home
   moves to the steel ship, two counter-turning S690QL steel rings 2,286 m in radius and 2,670 m long
-  (17,055 homes each on 1.12's 34 x 55 m plots) between two discs 4.7 km across, and the other
+  (17,055 homes each on 1.12's 34 x 55 m plots), a disc 4.7 km across at its stern, and the other
   material ships follow once it works. Built the same day: the steel ship, its homes on the plot,
-  the hangars under them and its end discs (dry, master plan 1.16); the colony orders removed.
+  the hangars under them and a dry disc at each end (master plan 1.16); the colony orders removed.
+  *Since 2026-12-20* (master plan 1.18): one disc a train, at the stern, the bow open.
 - **Rung 0 needs no renderer and no game boot:** the generator plus a 2-D side-view lineup drawn
   by the Maps page. Rung 0 can be dispatched now. The 3D rungs follow ship-geometry's rungs.
 
@@ -99,7 +100,8 @@ An order is a few lines. The steel ship, the world ship (comments shortened):
     gravity_g: 1.0,
     shield: Bare,                    // or OnRing, or StillShell (master plan questions 18 and 31)
     hull_material: "steel_s690ql",   // an id in gen_rules.ron's hull_materials
-    head: EndDiscs,                  // or None, or Locomotive(diameter_m, parking)
+    head: None,                      // or Locomotive(diameter_m, parking)
+    tail: Disc,                      // or None: one still disc past the last ring (master plan 1.18)
 )
 ```
 
@@ -120,23 +122,27 @@ walls, 30.5 m long. They are 13 m tall, `stack.underside_m`, which is still home
 7's proposal, not a decision. Not yet: walls between a hangar and its strips, and crossings under
 the cross paths.
 
-**The end discs** (master plan 3.22.5, 1.14 and 1.16, 2026-12-19; the order's `head: EndDiscs`):
-a still disc at each end of the steel ship, 30 m off its rings, its rim 55 m past their floor
-(4,682 m across). Since 1.16 the same day, no ship of the fleet carries shield water (the operator:
-"Let's go ahead and get rid of it. Since we got rid of the main shields."), so each disc is its steel frame alone (`disc_frame`, 1.5 t a square metre: 0.19 m of S690QL
-drawn as a plate, the size it had for 10 t/m2 of water, kept until the discs' own pass), and there
-are no skirts and no collar: the ends and the 80 m gap between the rings are open. The discs are
-not gone with their water: a disc is where the machinery, the still end homes, the hub, the docks at
-its rim and the disc locomotive (the operator's ideas of 2026-12-18) are to stand, and none of that
-is designed in the generator yet, so the frame is a plain plate until the discs' own pass (section 9,
-rung 5). It is no air closure, since each ring's own edge walls hold its air. The ship is 5,480 m long (1.16: 5.5 km), the frames 52 Mt and the whole ship
-0.77 Gt (1.16: 0.05 and 0.75 Gt; its rings 0.70 Gt to the generator's 0.72, which counts the band's
-end walls in the hull, and the air). Every size is a value in `gen_rules.ron`'s `discs`. Raising
-`water_m` to 3.22.5's 10 m gives the discs their water back, as the generator built them before
-1.16: a water face outward on each disc (`disc_water`), a skirt of water 120 m back from each disc
-over its end ring and a 120 m collar over the gap between the rings, both 45 to 55 m past the floor;
-then the ship is 5,500 m long, the discs, skirts and collar 449 Mt and the whole ship 1.16 Gt. The
-Compare ships form's "Head" row picks none, a locomotive or end discs.
+**The disc at the stern** (master plan 3.22.5, 1.14, 1.16 and 1.18; the order's `tail: Disc`): one
+still disc past the steel ship's last ring, 30 m off it, its rim 55 m past the rings' floor (4,682 m
+across), and the bow open. One disc a train since 2026-12-20 (master plan 1.18, question 37, the
+operator: "Also, let's only have one disc. That way one side of the ship is always open with a place
+to see stars or the planet."); a dry disc stood at each end from 2026-12-19 until then. Since 1.16
+no ship of the fleet carries shield water (the operator: "Let's go ahead and get rid of it. Since we
+got rid of the main shields."), so the disc is its steel frame alone (`stern_disc.disc_frame`, 1.5 t
+a square metre: 0.19 m of S690QL drawn as a plate, the size it had for 10 t/m2 of water, kept until
+the disc's own pass), and there is no skirt and no collar: the bow and the 80 m gap between the
+rings are open. The disc is where the yard, the docks, the drive, the jump core, the hub and the
+still homes are to stand (1.18), and none of that is designed in the generator yet, so the frame is
+a plain plate until the disc's own pass (section 9, rung 5). It is no air closure, since each ring's
+own edge walls hold its air. The ship is 5,450 m long, the frame 26 Mt and the whole ship 0.74 Gt
+(1.18: 0.72; its rings 0.70 Gt to the generator's 0.72, which counts the band's end walls in the hull,
+and the air). Every size is a value in `gen_rules.ron`'s `discs`. Raising `water_m` to 3.22.5's
+10 m gives the disc its water back: a water face outward (`disc_water`), a skirt of water 120 m back
+from the disc over the last ring and a 120 m collar over the gap between the rings, both 45 to 55 m
+past the floor; then the ship is 5,460 m long, the disc, skirt and collar 233 Mt and the whole ship
+0.95 Gt. The Compare ships form's "Head" row picks none or a locomotive, its "Tail" row none or the
+disc. Planned with the disc's design (1.19, the fleet design's): a light still mast on the spine's
+bow end for the collector's turning mirror and the jump field's second pole.
 
 **The five orders the generator began with** (derived by the sizing scripts; the 100,000 and
 1,000,000 sizes by `colony-any-size.js`, which steps the radius by 5 m). Their figures were worked
@@ -604,13 +610,83 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      floor in f64 frames (the floor is flat under each zone today, fine near the lowest point;
      CLAUDE.md's planet-scale rule); the odd rows and the cells further round; coloured cells and
      other homes beyond the camera.
-3. **The far side overhead:** the 15 km ring's far side as cluster levels of detail and impostors
+3. **The far side overhead:** the ring's far side as cluster levels of detail and impostors
    (ship-geometry.md rung 6). This is what makes the default home look grand, so it comes straight
-   after the floor.
+   after the floor. **Planned 2026-12-19** (the operator: "Start rung 3 here"; the fidelity check
+   the same day, with the `roof-floor-up` and `looks-steel-ship-floor` captures):
+   - **What a real eye sees** on the steel ship, the far side 4.6 km overhead at 75 degrees of view
+     (4.9 m a pixel): a plot is 7 x 11 pixels, a house 1 x 1.6, a street under a pixel, as from a
+     small plane over a suburb at 15,000 ft. The cues, strongest first:
+     - the plot grid, each plot a little different (identical plots read as wallpaper);
+     - lights at night;
+     - the greenhouses' glints;
+     - the shade where things meet the ground;
+     - the far roof's gutters as faint lines (its ribs and mullions average into a veil of about 20%).
+     There is no haze: the 4.5 km between the two roofs is vacuum, so only 60 to 130 m of the path
+     is air (it passes more than 98%). The contrast is lost in the glass: four uncoated panes, 8
+     surfaces at 4% each, pass 72% a roof and 52% through both.
+   - **The technique for each distance**, as Epic's City Sample (2021) splits a city: geometry
+     near, merged proxies in the middle, texture space far. Cluster geometry does not merge separate
+     homes, and at a pixel a house it shimmers and wastes shading; octahedral impostors suit tall
+     shapes, not plots ten times wider than they are tall. So:
+     - under about 350 m: the meshes and the neighbours' baked shells, as today;
+     - 350 m to 1.4 km (a plot 24 to 100 pixels): proxies;
+     - beyond, the whole far side: a baked plot atlas read by the floor's own shader.
+   - **3a, the sunline. Built 2026-12-19.** Lit by the real Sun's one direction, through the hull, the far
+     floor faced away from it and drew black, and the floor under the home was lit by wherever the
+     Sun stood round the station's orbit. Now the ship has its own light, `data/ship/sunline.ron`
+     (`humanity_ship::sunline`), the shared day of master plan 3.13:
+     - **The day:** 06:00 to 19:00 at the gardens' 28 mol a square metre a day: 598 umol a second,
+       30% of full sun; about 32,000 lux at 6,500 K.
+     - **The evening:** to 22:00, the 3 hours before bedtime, at 10 lux and 2,700 K.
+     - **The night:** 8 hours at a quarter of a lux and 2,200 K.
+     - **How bright it is drawn:** the renderer has one fixed exposure and no eye adaptation yet
+       (renderer-roadmap.md section 6), so each level is drawn as an eye adapted to it sees it, on
+       the scale the planet's lights use: the day at 1.8 (the Sun's 2.5 through one roof of glass,
+       0.72 of it through), the evening at 0.5, the night at 0.15, a little over the planet's
+       moonless night (0.12). The first build drew the day at its physical share, 0.75, and the
+       rig showed a dusk at noon (`.probe-rig/sweeps/20261220-090530`). Each level's lux stays in
+       the file: the health rules are checked against it, and the renderer takes it with eye
+       adaptation.
+     - **Where it lights:** while the camera is inside a ring of the world ship (inside its hull,
+       between its ends: `zone_view::RingSpace`), at the hour a person reads aboard. Its direction
+       at the camera is the ring's up there, which the shadows and every user of one direction take.
+       The near sun view reaches only 60 m toward the light, so the far side never shadows the floor.
+       The camera uniform's two `ring_light` rows carry the ring's axis, and `frag_tail` points the
+       light at each fragment's own up (80-fragment-shared.wgsl `key_light_dir`), so the far side
+       is lit like the floor underfoot. Inside a ring there is no Moon fill, and the construction
+       editor's own sun still wins. Vantage `far-side-up`.
+     - **Not yet:** the source drawn (a light strip on the axis, or lamps on the ribs: the discs' and
+       hubs' pass, rung 5); the ring's own bounce as its ambient (a lit ring lights itself, the far
+       side its sky); the crop light over the gardens brighter than over the paths (master plan
+       3.18.1, case A).
+   - **3b, the far floor:** every plot past the drawn neighbours drawn from a top-down bake of its
+     design, read by the cells' floor in the ship look's shader through a lookup a plot (its
+     design, mirrored or not, a variation seed, a version). The bake is one array texture a design,
+     512 x 512 a layer: colour with cover, normal with height, roughness with shade, and light. It
+     is mipmapped with the roughness widened as it averages (Toksvig), so the glints add up, and
+     baked in memory each run by `billboard_bake.rs`'s rig over a few frames, obeying the reuse
+     switch. Texture-space far detail is how virtual texturing draws distant ground (Chen, "Adaptive
+     Virtual Texture Rendering in Far Cry 4", GDC 2015). It needs the binding the megashader has left
+     (15 of 16 sampled textures) and one storage buffer (6 of 8); about 0.15 ms and 6 MB a design.
+   - **3c, the middle band:** one proxy a design, about 60 triangles a plot (the master plan's
+     roof-and-canopy mesh), instanced through `shadow_gpu.rs`'s compute cull and one
+     `multi_draw_indexed_indirect_count`, coloured from 3b's bake: about 0.25 ms for the 3,000 or
+     so plots in that band.
+   - **3d, lights and variety:** windows, greenhouse and street lights in the bake's light layer at
+     night; each plot's own tone; the mirrored design for the odd rows.
+   - **3e, the glass and the lines:** the near roof's panes reflecting the lit town (28% of it), a
+     mirror at night; the ship look's lines faded to their average cover once closer together than
+     about 2 pixels (`|dx| + |dy|`, not each axis alone), so the near mullions and the far plot grid
+     stop beating against each other (the moiré seen in `roof-floor-up`).
+   - **Acceptance:** `far-side-up` shows every plot round the ring, about 7 x 11 pixels each, a
+     green garden with a pale strip of house and greenhouses, thin streets, neighbouring plots
+     differing in tone, faint gutter lines; crisp, never black, no moiré, no visible tiling; window
+     points at night.
 4. **The support structure as members:** ribs, stringers, columns and spokes with real sections,
    sized by the structural solver (ship-geometry.md rung 3).
    - **Built 2026-12-18: the band roof's members.** The ribs, gutters and columns are drawn at their
-     real sizes, as box sections in white painted steel (`ship_gen::shell`'s MEMBERS,
+     real sizes, as box sections in dark bronze steel (`ship_gen::shell`'s MEMBERS,
      `SurfaceShape::Members`). Which parts are drawn as members is `drums.ron`'s `members` list.
      Each run is one surface of the patch tree, and a patch draws its members only once it is fine,
      each side at most `patches.member_side_per_width` (256) times their width; a coarse patch draws
@@ -622,6 +698,13 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      about 1.1 km, a gutter within about 1.5 km. Past that the glass's own lines carry the roof's
      frame: its panes are 0.5 m round by 2 m along (master plan 3.21.3's mullions and ribs), and the
      ribs are centred on its lines every 2 m, so the drawn rib covers the painted one.
+     - **Why dark (2026-12-20):** drawn white, the ribs 2 m apart merged into one bright sheet
+       over each 194 m vault and hid the view out (the operator, with a night picture under the
+       band roof: "Can we make the railings dark or something? While they're bright they make it
+       almost impossible to see outside the roofs."). The frames of glasshouses and glass walls
+       are dark wherever people look out through them, so the ribs, gutters, columns and the
+       glass's own frame lines are dark bronze (`looks.ron`'s `dark_bronze_steel` and
+       `glass_laminated`'s `second`); the 2 m pitch is structural and stays.
      - **Why the patch tree and not instancing:** the tree already chooses what is near the eye,
        culls it and reuses each built patch across a save, and a member patch is one more draw like
        any other; a fine rib patch holds at most about 13,000 vertices.
@@ -646,12 +729,12 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      gutters and columns follow the vaults.
 5. **Hubs, the locomotive, hangars, reactors, radiators and the stern;** cars that couple and
    uncouple (3.17.5).
-   - **Built 2026-12-19:** the hangars under the homes (section 3) and the end discs as dry plates
-     (`head: EndDiscs`, the paragraph in section 3).
-   - **Still to build: the discs' own design.** A disc carries no water (master plan 1.16, the
-     operator's question 31 finished), but it stays: the still end homes, the machinery, the hub,
-     the docking at its rim and the disc locomotive stand on it, and the frame is sized from what
-     it carries then, in place of 1.16's kept 1.5 t/m2.
+   - **Built 2026-12-19:** the hangars under the homes (section 3) and the discs as dry plates.
+     **2026-12-20:** one disc a train, at the stern (`tail: Disc`, the paragraph in section 3).
+   - **Still to build: the disc's own design.** A disc carries no water (master plan 1.16, the
+     operator's question 31 finished), but it stays: the yard, the docks, the drive, the jump core,
+     the hub and the still homes stand on it (1.18), and the frame is sized from what it carries
+     then, in place of 1.16's kept 1.5 t/m2. With it, the light mast on the bow end (1.19).
 
 ## 10. Risks
 

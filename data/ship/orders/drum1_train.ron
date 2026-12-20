@@ -1,6 +1,6 @@
 // HumanityOS SHIP ORDER: Drum 1 as a train of three sector cars (master plan 3.17.2 and 3.17.5):
 // six sector rings, three hubs, 1,980 m. The bow and the stern join the generator in its rung 5
-// (docs/design/ship-generator.md, section 9); until then this order has no head. The fields are
+// (docs/design/ship-generator.md, section 9); until then this order has no head or tail. The fields are
 // explained in sector_car.ron.
 (
     name_key: "ship_gen.orders.drum1_train",
@@ -12,4 +12,5 @@
     shield: OnRing,
     hull_material: "steel_s690ql",
     head: None,
+    tail: None,
 )

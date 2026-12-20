@@ -3,7 +3,10 @@
 // reasonably make a ring (1.13: half the length a rope of it could hang, the hull at 2,306 m and the
 // floor at 2,286 m) and as long as the whole row pairs that spin steadily (2,670 m, 36 row pairs of
 // 1.12's 34 x 55 m plots). The rings are bare (1.11, question 31). The player's home stands on its
-// first ring (drums.ron's world_ship). The fields are explained in sector_car.ron.
+// first ring (drums.ron's world_ship). Its front is open and one still disc ends it past its second
+// ring (master plan 1.18, decided 2026-12-20: "Also, let's only have one disc. That way one side of
+// the ship is always open with a place to see stars or the planet."). The fields are explained in
+// sector_car.ron.
 (
     name_key: "ship_gen.orders.steel_ship",
     size: Radius(2286.0),
@@ -16,5 +19,6 @@
     shield: Bare,
     // Master plan 1.13 and 1.14: S690QL at its widest ring, the hull as heavy as what it carries.
     hull_material: "steel_s690ql",
-    head: EndDiscs,
+    head: None,
+    tail: Disc,
 )

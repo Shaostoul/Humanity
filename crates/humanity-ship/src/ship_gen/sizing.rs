@@ -7,7 +7,7 @@
 
 use serde::Serialize;
 
-use super::{BowPer, BowProgram, GenRules, Head, Order, Parking, Refusal, Shield, Vaults};
+use super::{BowPer, BowProgram, GenRules, Head, Order, Parking, Refusal, Shield, Tail, Vaults};
 use crate::det_math;
 
 const PI: f64 = std::f64::consts::PI;
@@ -323,8 +323,8 @@ pub struct MassFigures {
     pub air_t: f64,
     /// A band's roof: its glass, ribs and mullions (none for a drum).
     pub roof_t: f64,
-    /// The end discs' clear water with their skirts' and the collars' (none since master plan 1.16),
-    /// and the discs' steel frames (3.22.5; none without end discs).
+    /// The stern disc's clear water with its skirt's and the collars' (none since master plan 1.16),
+    /// and the disc's steel frame (3.22.5 and 1.18; none without a disc, `Tail::None`).
     pub discs_water_t: f64,
     pub discs_frame_t: f64,
 }
@@ -521,16 +521,16 @@ pub fn figures(order: &Order, rules: &GenRules, bow: &BowProgram, radius_m: f64,
         0.0
     };
 
-    // The end discs (master plan 3.22.5; material-rings.js's caps): each disc's frame over its
-    // whole face, and any clear water the rules give them over each face and over each skirt and
-    // collar, at their inner radius (none since 1.16).
-    let (discs_water_kg, discs_frame_kg) = if order.head == Head::EndDiscs {
+    // The disc at the stern (master plan 3.22.5 and 1.18; material-rings.js's caps): its frame over
+    // its whole face, and any clear water the rules give it over its face, its skirt and the
+    // collars, at their inner radius (none since 1.16).
+    let (discs_water_kg, discs_frame_kg) = if order.tail == Tail::Disc {
         let d = &rules.discs;
         let t = d.water_t_m2(&rules.loads) * 1e3;
         let disc_r = radius_m + d.past_floor_m;
         let collar_r = radius_m + d.collar_past_floor_m;
-        let faces_m2 = 2.0 * PI * disc_r * disc_r;
-        let skirts_m2 = 2.0 * 2.0 * PI * collar_r * d.skirt_m;
+        let faces_m2 = PI * disc_r * disc_r;
+        let skirts_m2 = 2.0 * PI * collar_r * d.skirt_m;
         let collars_m2 = rings.saturating_sub(1) as f64 * 2.0 * PI * collar_r * d.collar_m;
         ((faces_m2 + skirts_m2 + collars_m2) * t, d.frame_t_m2.max(0.0) * 1e3 * faces_m2)
     } else {
@@ -538,7 +538,7 @@ pub fn figures(order: &Order, rules: &GenRules, bow: &BowProgram, radius_m: f64,
     };
 
     let locomotive = match order.head {
-        Head::None | Head::EndDiscs => None,
+        Head::None => None,
         Head::Locomotive { diameter_m, parking } => {
             if parking == Parking::InEndCaps && vaults.is_some() {
                 refusals.push(Refusal::NoEndCapsToBerthIn);

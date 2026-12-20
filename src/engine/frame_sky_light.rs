@@ -225,11 +225,33 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
         // the dome takes its disc from here (30-atmosphere.wgsl).
         gpu!(state).renderer.sky_disc = crate::renderer::key_lights::sky_disc(&disc_cands);
     }
+    // ── THE SUNLINE (ship generator rung 3, 2026-12-19) ──
+    // Inside a ring of the world ship the floor faces the axis all the way round, so lit by the
+    // Sun's one direction the far side overhead faced away and drew black. So there the key light is the ship's own: data/ship/sunline.ron at the hour
+    // a person reads aboard (on a 24-hour dial, as the HUD's day and night are), from the ring's
+    // axis. Its direction at the camera (the ring's up there) is the one the shadows and every
+    // single-direction user take; the shader points it at each fragment's own up from the axis
+    // rows (zone_view::ring_light). The construction editor's own sun still wins while it is on.
+    let construction_sun = state.gui_state.build.construction_active && state.gui_state.build.construction_sun_override;
+    let hour = state
+        .gui_state
+        .world
+        .game_time
+        .as_ref()
+        .map(|t| t.local_hour.unwrap_or(t.hour) * 24.0 / t.hours_per_day.max(1) as f32)
+        .unwrap_or(12.0);
+    let ring = if construction_sun { None } else { crate::engine::zone_view::ring_light(state, hour) };
+    gpu!(state).renderer.ring_light = ring.map(|r| r.rows).unwrap_or([[0.0; 4]; 2]);
+    state.zone_view.sunline_now = ring.map(|r| r.light);
+    let (light_dir, light_color, strength) = match ring {
+        Some(r) => (r.up_at_camera, r.light.colour, r.light.strength),
+        None => (light_dir, light_color, 2.5),
+    };
     if light_dir != Vec3::ZERO {
         gpu!(state).renderer.set_sun_light(
             light_dir,
             light_color,
-            if gi { 2.5 } else { 0.0 },
+            if gi { strength } else { 0.0 },
         );
     }
     // Aerial perspective params (v0.916, research item
@@ -500,9 +522,11 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
         (moon_rel_earth_m - state.ship_world_pos).normalize_or_zero(),
         glam::DVec3::new(sun_dir.x as f64, sun_dir.y as f64, sun_dir.z as f64),
     );
+    // Inside a ring no Moon is seen: the sunline's night is the night (its own lifted level).
+    let moonlit = gi && ring.is_none();
     gpu!(state).renderer.set_fill_light(
         fill.dir,
         fill.rgb,
-        if gi { fill.intensity } else { 0.0 },
+        if moonlit { fill.intensity } else { 0.0 },
     );
 }

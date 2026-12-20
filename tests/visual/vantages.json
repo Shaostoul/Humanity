@@ -1672,6 +1672,27 @@
       "settle_s": 15
     },
     {
+      "id": "far-side-up",
+      "desc": "Standing on the grass of the steel ship's first ring under the crown of the vault over the first block (the roof-floor-up spot), looking straight up through the vault at the ring's far side 4.6 km overhead, at 12:00 station time, in the materials look (ship generator rung 3, the far side overhead).",
+      "expect": "Through the near vault's ribs and panes, the far side of the ring 4.6 km overhead lit by the ship's own light, the sunline, like the floor underfoot: its grass and soil, the far roof's gutters as faint lines along the ring, crisp with no haze. Since rung 3a (2026-12-19) it is lit; the homes on it, every plot round the ring as a small green garden with a pale house-and-greenhouse strip, come with rung 3b. Not yet (rung 3e): the near roof's frame lines still alias into bands across the view (moire).",
+      "_why": "The operator, 2026-12-19: \"Start rung 3 here\" (docs/design/ship-generator.md section 9, rung 3: the far side overhead). The fidelity check that day found the far side drawn black: the deck was lit by the real Sun's one direction, through the hull, and the far floor faces away from it. Rung 3a lights every ring's floor from its axis (data/ship/sunline.ron, engine/zone_view.rs ring_light, 80-fragment-shared.wgsl key_light_dir).",
+      "regressions": [
+        "the far side is lit, never black",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "-40,3.9,110,1.5708,1.5",
+        "time": 20.15
+      },
+      "showcase": {
+        "zone_view": "ship",
+        "zone_look": "materials",
+        "fov": "75"
+      },
+      "settle_s": 15
+    },
+    {
       "id": "roof-above-night",
       "desc": "The operator's angle of 2026-12-18: flying 54 m over the roof's crown above the home's row, 60 m fore of the home, looking along the axis (+x) and down at 20 degrees, at 00:00 station time, in the materials look.",
       "expect": "The roof seen from above at night: the gutters as long lines running along the axis every 228 m round, the vaults' glass between them, the ribs crossing each vault every 2 m near the eye and the glass's lines beyond; the homes' row below through the panes; the ring curving up on both sides and space past the band's far end.",

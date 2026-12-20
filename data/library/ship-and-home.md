@@ -181,8 +181,10 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   radius in metres), `rings_per_car`, `cars`, `shape` (a `Drum` with flat end caps, or a `Band`
   with a ribbed glass roof), `gravity_g`, `shield` (the water riding each ring, a still shell, or
   `Bare`: no water on the rings, which the steel ship has),
-  `hull_material` and `head` (a locomotive at the front, `EndDiscs`: a still disc at each end,
-  which the steel ship has, or none). `sector_car.ron` explains every
+  `hull_material`, `head` (a locomotive at the front, or `None`: the front left open, which the
+  steel ship has) and `tail` (`Disc`: a still disc past the last ring, which the steel ship has, or
+  `None`). A train has one disc, at its back, so its front is always open to the stars, a planet or
+  the Sun (decided 2026-12-20). `sector_car.ron` explains every
   field. A new file is a new size: it joins Compare ships and the row in the world by itself.
 - **`data/ship/gen_rules.ron`**: the rules every order is built by: the cell grid of the floor and
   its path widths (`grid`), the `shared_cells`, the `hull_materials`, the ribs and stringers and
@@ -197,7 +199,7 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   `shows` for a material that cannot stand bare, such as the water shield inside its painted tanks).
 - **`data/ship/looks.ron`**: how each material is drawn in the materials look: its `pattern`
   (plates, a grid of panes, mottled patches, smooth, or not drawn), its colours, the plate or panel
-  size, the seam width, roughness and metallic. The roof's steel is `white_painted_steel`. The
+  size, the seam width, roughness and metallic. The roof's steel is `dark_bronze_steel`. The
   running game reads it again when you save.
 
 The world ship's order, `gen_rules.ron`, and `world_ship` and `home_at` in `drums.ron` make the ship
@@ -398,14 +400,14 @@ on the Maps page's **Compare ships** view. Its sections:
 - `hull_materials`: what a hull can be made of, each with the stress it is allowed to take
   (`working_mpa`) and its weight (`density_kg_m3`). An order picks one by its `id`.
 - `structure`: the steel that holds the ship together, the glass roof's included (below).
-- `discs`: the end discs of a ship whose order says `head: EndDiscs`. `gap_m` (30 m) is how far
-  each disc stands off its ring's end; `past_floor_m` (55 m) is how far the disc's rim reaches past
+- `discs`: the still disc of a ship whose order says `tail: Disc`. `gap_m` (30 m) is how far
+  the disc stands off the last ring's end; `past_floor_m` (55 m) is how far the disc's rim reaches past
   the rings' floor; `water_m` (0) is how deep the clear water is in the discs, their skirts and the
-  collars: 0 because no ship of the fleet carries shield water (decided 2026-12-19), so the discs
-  are dry and have no skirts or collars, and 10 gives them all back; `frame_t_m2` (1.5) is how
-  heavy each disc's steel frame is, in tonnes a square metre, in `frame_material` (one of the
-  `hull_materials`); `skirt_m` (120 m) is how far each disc's skirt of water reaches back over its
-  end ring; `collar_m` (120 m) is how wide the collar of water over each gap between two rings is;
+  collars: 0 because no ship of the fleet carries shield water (decided 2026-12-19), so the disc
+  is dry and has no skirt or collars, and 10 gives them all back; `frame_t_m2` (1.5) is how
+  heavy the disc's steel frame is, in tonnes a square metre, in `frame_material` (one of the
+  `hull_materials`); `skirt_m` (120 m) is how far the disc's skirt of water reaches back over the
+  last ring; `collar_m` (120 m) is how wide the collar of water over each gap between two rings is;
   `collar_past_floor_m` (45 m) is how far out from the floor the skirts and collars sit.
 - `hubs`, `loads`, `rail`, `power`, `air` and `locomotive`: the still hub at the middle, the weights
   the hull carries, the rail lines along the big rings, the power and heat, the air, and the engine
@@ -425,7 +427,7 @@ have a glass roof of long arched vaults side by side, one over each block of plo
   standing on the floor under each gutter, and how wide each is.
 - `roof_t_m2_of_floor` is the roof's weight for the ship's sums, not part of its look.
 
-What you will see: from your plot, look up. Through the glass the white ribs cross the roof every 2
+What you will see: from your plot, look up. Through the glass the dark ribs cross the roof every 2
 metres, the gutters run along the valleys, and the columns stand on the floor under them. Make
 `roof_rib_width_m` 1.2 and the ribs are three times as thick; make `roof_column_every_m`
 42 and about half the columns are gone. If you change `roof_rib_every_m`, change the glass's panel
@@ -455,7 +457,7 @@ glass's frame lines no longer sit under the ribs.
 - `materials`: what each part is made of, by its `role` (the app's words name each role, under
   `ship_gen.parts` in `data/i18n/en.json`). `material` is a row of `looks.ron`, or `"hull"` for the
   order's own hull material; `thickness_m`, `skin` and `shows` can be left out (the file's header
-  says what each does). The roof's steel is `(role: "roof_ribs", material: "white_painted_steel")`,
+  says what each does). The roof's steel is `(role: "roof_ribs", material: "dark_bronze_steel")`,
   and the same for `gutters` and `roof_columns`: point one at another material, such as
   `"steel_panel"`, and it is drawn as that.
 - `other_material`: what every part not listed in `materials` is made of.
@@ -482,8 +484,10 @@ materials look draws; the zone colours come from `zone_kinds.ron` instead. The f
 - `alpha`: 0 to 1, how much light a pane stops; below 1 it is see-through (the roof's glass is
   0.2). Left out, 1: solid.
 
-The roof's steel is the row `white_painted_steel` (`pattern: Smooth`, `colour: (226, 228, 226)`,
-`roughness: 0.5`). To paint the ribs, gutters and columns red, change its colour to
+The roof's steel is the row `dark_bronze_steel` (`pattern: Smooth`, `colour: (46, 42, 38)`,
+`roughness: 0.5`): dark, as the frames of glasshouses are, so the roof never turns into a bright
+sheet that hides the view out. To paint the ribs, gutters and columns red, change its colour to
 `(180, 40, 30)` and save: about a second later the roof's steel is red. The glass is
-`glass_laminated`: panes 0.5 m round by 2 m along, `size_m: (0.5, 2.0)`, in 60 mm frames. Two rows
+`glass_laminated`: panes 0.5 m round by 2 m along, `size_m: (0.5, 2.0)`, in 60 mm frames of the
+same dark bronze (its `second` colour). Two rows
 for one material are refused like any other mistake.

@@ -345,6 +345,29 @@ fn sun_corona(rd: vec3<f32>) -> vec3<f32> {
     return disc.rgb * (1.0e-6 * i);
 }
 
+// ── THE SUNLINE: THE KEY LIGHT FROM A RING'S AXIS (ship generator rung 3, 2026-12-19) ──
+// Inside a ring of the world ship the key light is the ship's own, lighting every point from the
+// ring's axis straight down its own up (data/ship/sunline.ron), so the far side overhead is lit like
+// the floor underfoot. camera.ring_light row 0 = the axis point nearest the camera (w = 1: on), row
+// 1 = the axis's direction (engine/zone_view.rs `ring_light`). Elsewhere (w = 0) the one direction
+// camera.sun_direction carries, as always. Within a few hundred metres of the camera the two agree
+// to a few degrees, which is why the shadows (one direction a view) and the classes that light
+// themselves take camera.sun_direction; this is what the far side needs.
+fn key_light_dir(p: vec3<f32>) -> vec3<f32> {
+    let axis = camera.ring_light[0];
+    if (axis.w < 0.5) {
+        return camera.sun_direction.xyz;
+    }
+    let along = normalize(camera.ring_light[1].xyz);
+    let to_axis = axis.xyz - p;
+    let up = to_axis - along * dot(to_axis, along);
+    let len = length(up);
+    if (len < 1.0e-3) {
+        return camera.sun_direction.xyz;
+    }
+    return up / len;
+}
+
 // The shared PBR lighting tail every surface class ends with. Reads the
 // setup as the class entry left it and returns the final tone-mapped colour
 // with the output alpha. The locals below carry the fs_main names so the
@@ -392,12 +415,15 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // tail so genuine alpenglow and mountain-top light survive - a fragment
     // above the local sphere really does see the sun a little past geometric
     // sunset - while ruling out light from a sun a degree or more under.
-    let sun_ndl = dot(normal, normalize(camera.sun_direction.xyz));
+    // The key light's direction HERE: the Sun's one direction, or inside a ring of the world ship
+    // this fragment's own up from the ring's axis (key_light_dir above).
+    let key_dir = key_light_dir(in.world_position);
+    let sun_ndl = dot(normal, normalize(key_dir));
     // A body in the sky takes its own sun (body_sun above), never the
     // camera's, which is shut at night.
     let bsun = body_sun();
     var lo = evaluate_light(
-        camera.sun_direction.xyz, bsun.rgb, bsun.w,
+        key_dir, bsun.rgb, bsun.w,
         normal, view_dir, albedo, metallic, roughness, f0)
         * sun_shadow_offset(in.world_position, sun_ndl, normal)
         * sun_gate;
@@ -411,7 +437,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // shadow is looked up from the far side (the film itself casts no shadow).
     let film_t = film_transmission(material_type);
     if (film_t > 0.0) {
-        lo = lo + thin_transmit(camera.sun_direction.xyz, bsun.rgb, bsun.w, normal, albedo, film_t)
+        lo = lo + thin_transmit(key_dir, bsun.rgb, bsun.w, normal, albedo, film_t)
             * sun_shadow_offset(in.world_position, -sun_ndl, -normal)
             * sun_gate;
     }

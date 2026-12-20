@@ -3732,15 +3732,19 @@ ribs and columns sized for it.
   reached 100% in about 25 days and mildew and gray mold took the garden. The air machines'
   controller lands each air on its setpoint over a slice (BUG-567). Measured in
   docs/design/ship-life-support.md section 11.
+- **A dark roof frame** (2026-12-20): the band roof's ribs, gutters, columns and the glass's frame
+  lines are dark bronze (`looks.ron`'s `dark_bronze_steel`), as glasshouse frames are, so the
+  view out through the roof is no longer hidden behind a bright sheet of ribs.
 - **The underside** (2026-12-19): a 55 m hangar under each pair of facing homes, round the ring
   (`gen_rules.ron`'s `stack.hangar_m`), 13 m tall (still a proposal), and between the hangars
   19 m strips under the homes' backs for their lifts, pods and freight lanes.
-- **The end discs** (2026-12-19): a still disc at each end, 4,682 m across and 30 m off the
-  rings, dry by master plan 1.16 (no shield water anywhere on the train): each its steel frame
-  alone, with no skirts and no collar (`head: EndDiscs`; sizes in `gen_rules.ron`'s `discs`). The
-  ship is 5,480 m long and 0.77 Gt. Raising `water_m` to 10 m gives the discs 3.22.5's water face,
-  skirts and collar back (5,500 m, 1.16 Gt). Compare ships gains a "Head" row: none, a locomotive
-  or end discs.
+- **The disc at the stern** (2026-12-19, one disc since 2026-12-20): one still disc past the last
+  ring, 4,682 m across and 30 m off it, the bow open (master plan 1.18: one disc a train, so one side
+  of the ship always looks out at the stars, a planet or the Sun). Dry by master plan 1.16 (no
+  shield water anywhere on the train): its steel frame alone, with no skirt and no collar
+  (`tail: Disc` in the order; sizes in `gen_rules.ron`'s `discs`). The ship is 5,450 m long and
+  0.74 Gt. Raising `water_m` to 10 m gives the disc 3.22.5's water face, skirt and collar back
+  (5,460 m, 0.95 Gt). Compare ships has a "Tail" row: open or the disc.
 - **The colony orders removed** (2026-12-19): the 10,000, 100,000 and 1,000,000 colony modules'
   order files are gone; the row of every size (Z, F9) shows the sector car, Drum 1 train and the
   steel ship. The generator's tests build the three colony sizes in code, so the master plan's
@@ -3816,6 +3820,23 @@ data/ship/gen_rules.ron's `structure`, each beside the load it carries.
 - Plan: crates/humanity-ship/src/ship_gen/parts.rs and mod.rs (`Shape::Arches`)
 - Patch tree: crates/humanity-core/src/surface_patches.rs (`PatchSurface::splits_by_angle`, `draws`)
 - Design: docs/design/ship-generator.md section 9, rung 4
+
+### The Sunline: the Ship's Own Day, Ship Generator Rung 3a (2026-12-19)
+Inside a ring of the steel ship the light is the ship's own: the sunline lights every point of the
+floor from the ring's axis, straight down its own up, so the far side 4.6 km overhead is lit like
+the ground underfoot instead of drawn black, and every home on the ring has the same hour. It
+follows one shared day on the clock you read aboard: daylight-white from 06:00 to 19:00, bright
+enough for the gardens (28 mol of light a square metre a day), a dim warm evening for the 3 hours
+before bedtime, and an 8-hour night (the crew health rules of master plan 3.13). Each level is
+drawn as an eye adapted to it sees it (the renderer has no eye adaptation yet): the day like
+daylight under glass, the night as dark as the planet's moonless night. The hours, the
+change times, each level's strength, colour and lux are data/ship/sunline.ron, so a different day
+is a Notepad edit, seen within a second. Outside the rings (flying round the ship, the other sizes
+in the lineup) the Sun lights as before, and the construction editor's own sun still wins.
+- Data: data/ship/sunline.ron, crates/humanity-ship/src/sunline.rs
+- Native: src/engine/zone_view.rs (`RingSpace`, `ring_light`), src/engine/frame_sky_light.rs; the camera's `ring_light` rows (src/renderer/camera.rs) and `key_light_dir` in assets/shaders/pbr/80-fragment-shared.wgsl
+- Vantage: `far-side-up` (tests/visual/vantages.json)
+- Design: docs/design/ship-generator.md section 9, rung 3
 
 ### Map Label Placement (2026-09-27)
 Star and street names on the Maps views never print over each other: one greedy

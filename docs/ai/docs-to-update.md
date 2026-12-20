@@ -27,6 +27,23 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-20, "The ship's own day, one disc at the stern and a dark roof frame" (ship generator rung 3a, master plan 1.18)
+
+- **What changed:**
+  - **The sunline:** inside a ring of the steel ship the light comes from the ring's axis, straight
+    down onto every point of the floor, on one shared day by the clock you read aboard: daylight
+    from 06:00 to 19:00, a dim warm evening to 22:00, an 8-hour night. The far side overhead is lit
+    instead of black. The hours and the levels are `data/ship/sunline.ron`, a Notepad edit; there
+    is no in-app control yet (logged in `docs/design/in-app-ops.md`).
+  - **One disc:** the steel ship has one still disc, at its stern, and its front is open (the order's
+    new `tail` field: `tail: Disc`; `head: EndDiscs` is gone). Compare ships has a "Tail" row.
+  - **A dark roof frame:** the band roof's ribs, gutters, columns and the glass's frame lines are dark
+    bronze (the material `dark_bronze_steel`, which replaces `white_painted_steel`).
+  - Updated in the same change: `docs/user/creating/ship-and-home.md` (the order's `tail`, the
+    discs rules, the roof's steel), `docs/FEATURES.md`, `docs/design/ship-generator.md`.
+- **Out of date:** anything that says the ship has a disc at each end, end discs, or white ribs:
+  grep `docs/user/`, `data/help/`, `data/library/` and `docs/OVERVIEW.md` for "end disc", "each
+  end", "EndDiscs", "white rib" and "white_painted_steel". The glossary may want "sunline".
 ### 2026-12-20, "Find and Directions aboard: the map's GPS for the mothership, rung 1" (maps-zoom-to-anything.md, increment 4)
 
 What a person sees: aboard, the Map page has a Find box at its top left. Typing lists what matches

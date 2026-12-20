@@ -11,7 +11,7 @@
 //! shield; houses, a band's roof, the spokes and the hub inward.
 
 use super::sizing::{car_length, Figures, RingGrid};
-use super::{GenRules, Head, Order, Parking, Part, RingPlan, Shape, Shield};
+use super::{GenRules, Head, Order, Parking, Part, RingPlan, Shape, Shield, Tail};
 
 const PI: f64 = std::f64::consts::PI;
 
@@ -48,27 +48,16 @@ pub(super) fn build(order: &Order, rules: &GenRules, fig: &Figures, radius_m: f6
     let still = order.shield == Shield::StillShell;
     let still_r = hull_r + rules.loads.still_shell_gap_m;
     let mut x = 0.0;
-    // The end discs (master plan 3.22.5): each its steel frame, and, where the rules give them
-    // water (none since 1.16), the water face outward with a skirt and the collars of it.
-    let discs = order.head == Head::EndDiscs;
+    // The disc at the stern (master plan 3.22.5 and 1.18, one disc a train): its steel frame, and,
+    // where the rules give it water (none since 1.16), the water face outward with a skirt over the
+    // last ring and the collars of it. The bow stays open.
+    let discs = order.tail == Tail::Disc;
     let d = &rules.discs;
     let disc_water = d.water_m.max(0.0);
     let wet = disc_water > 0.0;
     let disc_frame = d.frame_m(rules.material(&d.frame_material));
     let disc_r = radius_m + d.past_floor_m;
     let collar_r = radius_m + d.collar_past_floor_m;
-    if discs {
-        if wet {
-            parts.add("fore_disc", "disc_water", "hull", Shape::Ring { x0: 0.0, x1: disc_water, r_in: 0.0, r_out: disc_r });
-        }
-        parts.add("fore_disc", "disc_frame", "still", Shape::Ring { x0: disc_water, x1: disc_water + disc_frame, r_in: 0.0, r_out: disc_r });
-        let face = disc_water + disc_frame;
-        if wet {
-            parts.add("fore_disc", "skirt", "hull", Shape::Ring { x0: face, x1: face + d.skirt_m, r_in: collar_r, r_out: collar_r + disc_water });
-        }
-        x = face + d.gap_m;
-    }
-
     // The head: the locomotive, everything that does not spin (master plan 3.19.3).
     if let (Head::Locomotive { diameter_m, .. }, Some(loco)) = (order.head, fig.locomotive.as_ref()) {
         let r = diameter_m / 2.0;
@@ -152,11 +141,11 @@ pub(super) fn build(order: &Order, rules: &GenRules, fig: &Figures, radius_m: f6
     if discs {
         let face = x + d.gap_m;
         if wet {
-            parts.add("aft_disc", "skirt", "hull", Shape::Ring { x0: face - d.skirt_m, x1: face, r_in: collar_r, r_out: collar_r + disc_water });
+            parts.add("stern_disc", "skirt", "hull", Shape::Ring { x0: face - d.skirt_m, x1: face, r_in: collar_r, r_out: collar_r + disc_water });
         }
-        parts.add("aft_disc", "disc_frame", "still", Shape::Ring { x0: face, x1: face + disc_frame, r_in: 0.0, r_out: disc_r });
+        parts.add("stern_disc", "disc_frame", "still", Shape::Ring { x0: face, x1: face + disc_frame, r_in: 0.0, r_out: disc_r });
         if wet {
-            parts.add("aft_disc", "disc_water", "hull", Shape::Ring { x0: face + disc_frame, x1: face + disc_frame + disc_water, r_in: 0.0, r_out: disc_r });
+            parts.add("stern_disc", "disc_water", "hull", Shape::Ring { x0: face + disc_frame, x1: face + disc_frame + disc_water, r_in: 0.0, r_out: disc_r });
         }
     }
     (rings, out)

@@ -1,0 +1,219 @@
+//! `data/ship/sunline.ron`: THE SUNLINE, the generated ship's own light (master plan 3.2 and 3.13;
+//! docs/design/ship-generator.md section 9, rung 3). Every point of a ring's floor is lit from the
+//! ring's axis, straight down its own up, on one shared day: bright by day, dim and warm in the
+//! evening, dark at night.
+//!
+//! WHY. A ring's floor faces its axis all the way round, so no one direction can light it: lit by
+//! the Sun's one direction, the far side overhead faced away from it and drew black
+//! (the fidelity check of 2026-12-19, `roof-floor-up`). This file says what the light is at each
+//! hour; the engine (engine/frame_sky_light.rs) turns it on while the camera is inside a ring, and
+//! the shader (80-fragment-shared.wgsl `key_light_dir`) points it at each fragment's own up.
+//!
+//! The levels' `lux` is what each stands for, and what the health rules are checked against;
+//! `strength` is what is drawn: what an eye adapted to the level sees, on the renderer's one fixed
+//! exposure, until light in real units and eye adaptation arrive (docs/design/renderer-roadmap.md
+//! section 6). The file's header says where every number comes
+//! from.
+
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+
+/// Where the file lives under the data folder.
+pub const SUNLINE_FILE: &str = "ship/sunline.ron";
+
+/// One level of the light: the day, the evening or the night.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Level {
+    /// The key light's strength, in the units the Sun's has (2.5 at full day).
+    pub strength: f32,
+    /// Linear RGB, the brightest channel 1.
+    pub colour: (f32, f32, f32),
+    /// The illuminance it stands for at the floor, lux.
+    pub lux: f32,
+}
+
+/// The sunline's day.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Sunline {
+    /// Night turns to day, hours on a 24-hour dial.
+    pub dawn_h: f32,
+    /// Day turns to evening.
+    pub dusk_h: f32,
+    /// Evening turns to night.
+    pub night_h: f32,
+    /// How long each change takes, hours, centred on its hour.
+    pub ramp_h: f32,
+    pub day: Level,
+    pub evening: Level,
+    pub night: Level,
+}
+
+/// The light at one moment: what the key light is set to.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Light {
+    pub strength: f32,
+    pub colour: [f32; 3],
+}
+
+impl Sunline {
+    pub fn load(data_dir: &Path) -> Result<Self, String> {
+        let path = data_dir.join(SUNLINE_FILE);
+        let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        Self::from_ron(&text)
+    }
+
+    pub fn from_ron(text: &str) -> Result<Self, String> {
+        let s: Sunline = ron::from_str(text).map_err(|e| format!("{SUNLINE_FILE}: {e}"))?;
+        s.check()?;
+        Ok(s)
+    }
+
+    /// What a file must hold to make one day a person can live by: its hours in order round the
+    /// dial with room for each change, and the light falling from day to evening to night.
+    fn check(&self) -> Result<(), String> {
+        let hours = [("dawn_h", self.dawn_h), ("dusk_h", self.dusk_h), ("night_h", self.night_h)];
+        for (name, h) in hours {
+            if !(0.0..24.0).contains(&h) {
+                return Err(format!("{SUNLINE_FILE}: {name} {h} is not an hour of a 24-hour dial (0 up to 24)"));
+            }
+        }
+        if !(self.ramp_h >= 0.0) {
+            return Err(format!("{SUNLINE_FILE}: ramp_h {} must be 0 or more", self.ramp_h));
+        }
+        // Each span (day, evening, night) as the dial turns from its start to the next.
+        let spans = [
+            ("the day", self.dawn_h, self.dusk_h),
+            ("the evening", self.dusk_h, self.night_h),
+            ("the night", self.night_h, self.dawn_h),
+        ];
+        let mut total = 0.0;
+        for (name, from, to) in spans {
+            let len = (to - from).rem_euclid(24.0);
+            if len < self.ramp_h {
+                return Err(format!("{SUNLINE_FILE}: {name} lasts {len} h, shorter than a change (ramp_h {})", self.ramp_h));
+            }
+            total += len;
+        }
+        if (total - 24.0).abs() > 1e-3 {
+            return Err(format!("{SUNLINE_FILE}: dawn_h, dusk_h and night_h must go round the dial in that order"));
+        }
+        let levels = [("day", self.day), ("evening", self.evening), ("night", self.night)];
+        for (name, l) in levels {
+            let c = [l.colour.0, l.colour.1, l.colour.2];
+            if !(l.strength >= 0.0) || !(l.lux >= 0.0) || c.iter().any(|v| !(0.0..=1.0).contains(v)) {
+                return Err(format!("{SUNLINE_FILE}: the {name}'s strength and lux must be 0 or more and its colour 0 to 1"));
+            }
+        }
+        if !(self.day.strength >= self.evening.strength && self.evening.strength >= self.night.strength) {
+            return Err(format!("{SUNLINE_FILE}: the light must fall from the day to the evening to the night"));
+        }
+        Ok(())
+    }
+
+    /// The light at `hour` (a 24-hour dial): each level, eased into the next over `ramp_h` centred
+    /// on the hour it changes, colour and strength together.
+    pub fn light_at(&self, hour: f32) -> Light {
+        let h = hour.rem_euclid(24.0);
+        // How far through the change at `at` the hour is: 0 before, 1 after, eased between.
+        let through = |at: f32| -> f32 {
+            let half = self.ramp_h * 0.5;
+            // The signed hours from the change, the short way round the dial.
+            let d = (h - at + 36.0).rem_euclid(24.0) - 12.0;
+            if half <= 0.0 {
+                return if d >= 0.0 { 1.0 } else { 0.0 };
+            }
+            let t = ((d + half) / (2.0 * half)).clamp(0.0, 1.0);
+            t * t * (3.0 - 2.0 * t)
+        };
+        let mix = |a: Level, b: Level, t: f32| Light {
+            strength: a.strength + (b.strength - a.strength) * t,
+            colour: [
+                a.colour.0 + (b.colour.0 - a.colour.0) * t,
+                a.colour.1 + (b.colour.1 - a.colour.1) * t,
+                a.colour.2 + (b.colour.2 - a.colour.2) * t,
+            ],
+        };
+        // Which span the hour is in, from the midpoints between the changes (so each change's
+        // ramp belongs to the spans either side of it).
+        let in_span = |from: f32, to: f32| (h - from).rem_euclid(24.0) < (to - from).rem_euclid(24.0);
+        let mid = |a: f32, b: f32| (a + (b - a).rem_euclid(24.0) * 0.5).rem_euclid(24.0);
+        let (day_mid, evening_mid, night_mid) =
+            (mid(self.dawn_h, self.dusk_h), mid(self.dusk_h, self.night_h), mid(self.night_h, self.dawn_h));
+        if in_span(night_mid, day_mid) {
+            mix(self.night, self.day, through(self.dawn_h))
+        } else if in_span(day_mid, evening_mid) {
+            mix(self.day, self.evening, through(self.dusk_h))
+        } else {
+            mix(self.evening, self.night, through(self.night_h))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn data_dir() -> std::path::PathBuf {
+        Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
+    }
+
+    fn shipped() -> Sunline {
+        Sunline::load(&data_dir()).expect("data/ship/sunline.ron parses")
+    }
+
+    /// The shipped file keeps 3.13's day: 3 hours of evening before an 8-hour night, the day bright
+    /// enough for the gardens' 28 mol a day, the evening and the night under their lux limits.
+    #[test]
+    fn the_shipped_day_keeps_the_health_rules() {
+        let s = shipped();
+        assert_eq!((s.night_h - s.dusk_h).rem_euclid(24.0), 3.0, "3 hours of evening before bedtime (3.13)");
+        assert_eq!((s.dawn_h - s.night_h).rem_euclid(24.0), 8.0, "the sunline's 8-hour night (3.13)");
+        assert!(s.evening.lux <= 10.0, "at most 10 lux in the evening (3.13)");
+        assert!(s.night.lux <= 1.0, "at most 1 lux at night (3.13)");
+        // 28 mol a square metre a day at about 54 lux per umol/s of daylight-white light.
+        let day_h = (s.dusk_h - s.dawn_h).rem_euclid(24.0);
+        let mol = s.day.lux / 54.0 * day_h * 3600.0 / 1e6;
+        assert!((27.0..30.0).contains(&mol), "the day gives the gardens 28 mol a day, not {mol:.1}");
+    }
+
+    /// Noon is the day, midnight the night, nine in the evening the evening, and every change is
+    /// smooth: no step anywhere round the dial bigger than the ramp allows.
+    #[test]
+    fn the_light_follows_the_dial_without_a_step() {
+        let s = shipped();
+        let near = |h: f32, l: Level| (s.light_at(h).strength - l.strength).abs() < 1e-5;
+        assert!(near(12.0, s.day), "noon is the day");
+        assert!(near(0.0, s.night), "midnight is the night");
+        assert!(near(20.5, s.evening), "half past eight in the evening is the evening");
+        assert!(near(24.0 + 12.0, s.day), "the dial wraps");
+        // Halfway through dawn's change, halfway between the night and the day.
+        let half = s.light_at(s.dawn_h).strength;
+        assert!((half - (s.night.strength + s.day.strength) / 2.0).abs() < 1e-4, "dawn's middle is halfway: {half}");
+        let mut last = s.light_at(0.0).strength;
+        let steps = 24 * 60;
+        let worst_ramp = (s.day.strength - s.evening.strength).max(s.day.strength - s.night.strength);
+        // An eased ramp is steepest at its middle, 1.5 times the straight line's slope.
+        let allowed = worst_ramp * 1.5 / (s.ramp_h * 60.0) + 1e-4;
+        for m in 1..=steps {
+            let now = s.light_at(m as f32 / 60.0).strength;
+            assert!((now - last).abs() <= allowed, "a step of {} at minute {m}", (now - last).abs());
+            last = now;
+        }
+    }
+
+    /// A file that breaks the day is refused with its reason: hours out of order, a change longer
+    /// than its span, the evening brighter than the day.
+    #[test]
+    fn a_broken_day_is_refused() {
+        let good = std::fs::read_to_string(data_dir().join(SUNLINE_FILE)).unwrap();
+        let out_of_order = good.replace("dusk_h: 19.0", "dusk_h: 23.0").replace("night_h: 22.0", "night_h: 20.0");
+        assert!(Sunline::from_ron(&out_of_order).unwrap_err().contains("in that order"));
+        let long_ramp = good.replace("ramp_h: 0.5", "ramp_h: 4.0");
+        assert!(Sunline::from_ron(&long_ramp).unwrap_err().contains("shorter than a change"));
+        let bright_evening = good.replace("evening: (strength: 0.5", "evening: (strength: 2.0");
+        assert!(Sunline::from_ron(&bright_evening).unwrap_err().contains("must fall"));
+    }
+}

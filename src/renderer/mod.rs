@@ -839,6 +839,10 @@ pub struct Renderer {
     /// frame by lib.rs from the live event pin/lifecycle; poked wholesale
     /// after the full uniform write, like every other pad.
     pub ocean_event_rows: [[f32; 4]; 14],
+    /// The sunline's two camera rows (ship generator rung 3, 2026-12-19; `CameraUniforms::
+    /// ring_light`): set each frame by engine/frame_sky_light.rs from `zone_view::ring_light`, all
+    /// zeros outside a ring of the world ship; stamped by `lit_uniform` into every pass it fills.
+    pub ring_light: [[f32; 4]; 2],
     /// Underwater extinction strength (v0.1054): 0 = unlimited visibility (the
     /// old behaviour), 1 = full physical seawater absorption. Driven by the
     /// Settings "Underwater clarity" slider, and zero unless the camera is
@@ -1327,6 +1331,7 @@ impl Renderer {
                 prev_view_proj: Mat4::IDENTITY.to_cols_array_2d(),
                 taa: [0.0; 4],
                 taa_hash: [0.0; 4],
+                ring_light: [[0.0; 4]; 2],
             }),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
@@ -2080,6 +2085,7 @@ impl Renderer {
             sea_state: 0.35,
             sea_crest_m: humanity_terrain::ocean_waves::MAX_WAVE_HEIGHT_M,
             ocean_event_rows: [[0.0; 4]; 14],
+            ring_light: [[0.0; 4]; 2],
             underwater_ext: 0.0,
             water_caster_mats: Vec::new(),
             cloud_temporal: None,
@@ -2626,6 +2632,7 @@ impl Renderer {
         let (fd, fc, fi) = self.cur_fill;
         u.fill_direction = [fd[0], fd[1], fd[2], fi];
         u.fill_color = [fc[0], fc[1], fc[2], 0.0];
+        u.ring_light = self.ring_light;
         u
     }
 

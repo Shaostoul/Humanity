@@ -163,6 +163,12 @@ pub struct CameraUniforms {
     /// view's colour passes under Temporal), zw = 0. The camera fills zeros; `Renderer::taa_camera`
     /// stamps it.
     pub taa_hash: [f32; 4],
+    /// THE SUNLINE (ship generator rung 3, 2026-12-19): row 0 = the point of a ring's axis nearest
+    /// the camera, the render frame, w = 1 while the camera is inside a ring of the world ship (0:
+    /// the Sun lights as everywhere else); row 1 = the axis's direction. The shader points the key
+    /// light at each fragment's own up from it (80-fragment-shared.wgsl `key_light_dir`). The camera
+    /// fills zeros; `Renderer::lit_uniform` stamps `Renderer::ring_light`.
+    pub ring_light: [[f32; 4]; 2],
 }
 
 // ── Camera mode enum ─────────────────────────────────────────
@@ -638,6 +644,7 @@ impl Camera {
             prev_view_proj: vp,
             taa: [0.0; 4],
             taa_hash: [0.0; 4],
+            ring_light: [[0.0; 4]; 2],
         }
     }
 
@@ -1861,8 +1868,8 @@ mod uniform_layout_tests {
     fn ocean_event_block_sits_at_the_struct_tail() {
         assert_eq!(std::mem::offset_of!(CameraUniforms, ocean_event), 672);
         // + the TAA tail (2026-11-13): the previous view-projection (64), the jitter row (16) and
-        // the hashed-alpha row (16, rung 1b).
-        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16);
+        // the hashed-alpha row (16, rung 1b); + the sunline's two rows (32, 2026-12-19).
+        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32);
     }
 }
 
