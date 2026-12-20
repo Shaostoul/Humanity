@@ -1670,3 +1670,66 @@ without the corners), and `the_title_opens_where_it_settles`: the game's title i
 frame it is painted, painted by the second, on opening and on opening again in a narrower window. Seen
 red before the fix, it reported the first frame at the top and the rest 1035.5 points lower. With the pass
 number left out, it reported a jump of 80 on opening again. Snapshot: `title_tv_corners` (new).
+
+### 13.21 The website looks like the app: the corners its own, phones partly (operator, 2026-12-19; rung 1 built the same day)
+
+The operator, with two screenshots side by side at 2560 x 1440 (the desktop's chat page in the four
+corners, the website's chat page under the old two rows): "Can we bring the website more in line
+with the desktop's appearance? Let's commit to the coloring on pages, even when using the mobile menu
+so the four corners is at least partly on the web. The appearance between web and the app is getting
+to be too much. The app is how the web should look with its widgets, styling, elements, etc."
+
+**Why his website showed the old bar.** The corners are a choice (13.8, the Menu page's Top bar), and
+a choice is kept on each device: the app keeps it in config.json, the website in that browser's
+settings store (`humanity_settings.nav_top_bar`). He chose the corners in the app (the punch list's
+row 8, 2026-12-17) and never in his browser, and with nothing chosen the website drew the two rows.
+
+The whole sweep is planned in [web-native-parity.md](web-native-parity.md), "The website looks like
+the app": rung 1 is the shell below, shared by every page; rung 2 the chat page; then the widgets and
+the pages in order of use.
+
+**Rung 1, the shell (built 2026-12-19):**
+
+1. **The website's own is the four corners.** With nothing chosen, a computer's screen draws the
+   corners (shell.js `navTopBar`). The choice stays: on the Menu page's How buttons show, and now in
+   the website's Settings > Appearance too, where the app already had it (`web/shared/bar-choices.js`,
+   the website's one copy of the app's `bar_choices`). The app's own with nothing chosen is still the
+   two rows: not part of this.
+2. **A phone shows the corners partly** (both apps). A phone keeps the one-row bar and the Menu page
+   (13.6). With the corners (chosen, or the website's own) it now also shows the realms in their
+   colours (`prefs.rs` `realms_on`; shell.js `navRealmsOn`):
+   - **The Menu page** opens on the realm of the page under it, with the four realms above its list as
+     buttons in the corners' order, two by two: Life top left, System top right, Play bottom left,
+     Society bottom right (the data's corners). Each button is in its realm's colour, its icon on the
+     side its corner stands and its word in the corners' white ink. The realm listed is lit: full
+     colour, a white outline, its word underlined. The others are dimmed, as unlit corners are. A
+     press lists that realm in place, as a corner does on a computer (`mod.rs` `realm_grid`;
+     `menu-app.js`, which replaces the address's #part, so Back still returns to the page under the
+     Menu). A phone keeps the Menu's header and its Back.
+   - **The page's realm colour along the screen's edges**, under the bar, as strong and as deep as a
+     computer's tint (`corners.rs` `phone_vignette`; shell.js keeps the tint and drops the
+     corners' ground and bottom bar, `[data-realms]`).
+   - **The line under the bar in the realm's colour**, where the two rows' animated line runs
+     (`corners.rs` `line`, `escape_menu.rs` `separator`; shell.js `[data-realm-lit]`). The
+     attack pulse still takes it over.
+   - The choice is offered on a phone with a hint of its own (`nav.top_bar_corners_phone_hint`).
+   The website shows all this on a phone with nothing chosen; the app on a phone (the Android build)
+   shows it when the corners are chosen.
+3. **The realm colours on every page.** A computer's tint already covered every page in a realm
+   (13.12); a phone's now does too. A page in no realm (the Privacy page) takes none, on both.
+4. **Across the phone's width the website builds its bar again.** It only marked it before, so a
+   window narrowed past 768 px kept the corners' contents inside the phone's bar.
+5. **With the corners on a computer the website's Menu page draws no header of its own** (its Back
+   and its title): the corners' bar stands over it, its Back the Menu's, as in the app.
+
+Checked against the code 2026-12-19: `src/gui/pages/menu/prefs.rs` (`realms_on`),
+`src/gui/pages/menu/corners.rs` (`realms`, `phone_realms`, `line`, `note_drawn`, `tint`,
+`phone_vignette`), `src/gui/pages/menu/mod.rs` (`open`, `list`, `realm_grid`, `bar_choices`),
+`src/gui/pages/menu/bar.rs`, `src/gui/pages/escape_menu.rs` (`draw_nav_bar`, `separator`),
+`web/shared/shell.js` (`navTopBar`, `navRealmsOn`, `navOpenMenu`, `navCornersApply`),
+`web/pages/menu-app.js`, `web/shared/bar-choices.js`, `web/pages/settings.html`.
+
+Tests: `src/gui/pages/menu/menu_tests.rs` `a_phone_with_the_corners_opens_the_menu_on_the_four_realms`
+and `a_phone_with_the_corners_colours_every_page_by_its_realm`; `scripts/tests/corners-web.test.js`
+test 9 and `scripts/tests/menu-chapters-web.test.js` test 4, each seen red before the change.
+Snapshot: `menu_phone_realms` (new).

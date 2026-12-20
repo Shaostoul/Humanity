@@ -215,7 +215,8 @@ test('the breadcrumb\'s path is the app\'s, on every page with a website address
 // Seen red 2026-12-01 with the current level written as a link (no aria-current): "the current
 // page is marked aria-current=page", 0 !== 1.
 test('the bar is a named nav holding an ol, the current page marked, the separators hidden', () => {
-  const { appended } = loadShell({ path: '/notes', active: 'notes', icons: true });
+  // The two rows' bar, chosen: the website's own is the four corners since 2026-12-19 (13.21).
+  const { appended } = loadShell({ path: '/notes', active: 'notes', icons: true, local: { humanity_settings: { nav_top_bar: 'rows' } } });
   const tag = (t) => appended.filter((e) => e && e.tagName === t);
   const navs = tag('NAV').filter((e) => e.attrs['aria-label'] === words('nav.breadcrumb_name'));
   assert.strictEqual(navs.length, 1, 'one nav named ' + words('nav.breadcrumb_name'));

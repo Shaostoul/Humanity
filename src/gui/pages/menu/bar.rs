@@ -131,7 +131,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> Option<
             }
         }));
     if !corners {
-        em::rgb_separator(ctx, theme, "nav_menu_bar_sep", state.acting.attack_pulse_active);
+        // On a phone showing the realms, in the colour of the realm lit (13.21).
+        em::separator(ctx, theme, "nav_menu_bar_sep", state.acting.attack_pulse_active, super::corners::line(theme, state));
     }
     top_left_end
 }

@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2105 Rust files (1,000,929 lines) under `src/` and `crates/*/src/`; 218 JavaScript files (129,915 lines) under `web/`.
+2105 Rust files (1,001,302 lines) under `src/` and `crates/*/src/`; 219 JavaScript files (130,040 lines) under `web/`.
 
 ## Folders
 
@@ -116,7 +116,7 @@
 - `web/chat/` (45 files)
 - `web/chat/view/` (4 files)
 - `web/pages/` (71 files)
-- `web/shared/` (97 files)
+- `web/shared/` (98 files)
 
 ## Files
 
@@ -1057,7 +1057,7 @@
 - `text_input.rs` (568): THE PHONE'S KEYBOARD, TYPED THROUGH A REAL TEXT CONNECTION (2026-12-04, BUG-461; docs/design/platforms.md rung A1 "The keyboard", android/README.md "The Java in the APK"). Main items: KeyboardText, Report, Ask, Bridge, utf16_to_char, char_to_utf16, events_between, key_events (+5 more).
 - `theme.rs` (1537): Theme system loaded from data/gui/theme.ron. Main items: Theme, translucent, unmultiplied, load_theme, default_theme.
 - `trade_types.rs` (81): The P2P trade value types (moved out of `state_types.rs` 2026-09-29, when an offer line gained the item id a finished trade moves, and that file was at its size budget). Main items: GuiTradeItem, GuiTrade.
-- `ui_snapshots.rs` (8925): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+2 more).
+- `ui_snapshots.rs` (8968): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+2 more).
 - `visible_area.rs` (327): The part of the window a person can see (2026-11-22, the phone; android/README.md, "What the code does differently on a phone"). Main items: CoveredPx, Covered, covered_px, in_points, before_frame, apply, covered, keep_in_view (+8 more).
 - `wake_view.rs` (40): What the death screen shows of where you can wake, and what it asked for (docs/design/game-setting-and-intro.md 5.6, rung 2, 2026-11-21). Main items: WakeEntry, WakeView.
 - `world_entry.rs` (94): Whether the person is in a world, and the world held still and quiet until they are (BUG-253, 2026-11-06).
@@ -1156,7 +1156,7 @@
 - `diagnostics.rs` (194): Diagnostics dev-HUD overlays (v0.482). Main items: draw, ID.
 - `donate_figures.rs` (156): The Donate page's "This month" card (2026-11-22; docs/design/live-funding.md). Main items: covered_sentence, draw.
 - `donate.rs` (709): Donations page: the hero, then the ways to give (data/donate/routes.json: the maintainer on Patreon, not tax-deductible, then the nonprofit Sponsor-a-Can, tax-deductible), then more direct links wi... Main items: draw.
-- `escape_menu.rs` (910): The top menu: TWO ROWS since navigation rung 2 (2026-11-03; docs/design/navigation.md, sections 3, 4.1, 7 and 14). Main items: draw_nav_bar, menu_bar, help_button_shown, end_preview, corner_y, rows_height, primary_height, secondary_height (+18 more).
+- `escape_menu.rs` (922): The top menu: TWO ROWS since navigation rung 2 (2026-11-03; docs/design/navigation.md, sections 3, 4.1, 7 and 14). Main items: draw_nav_bar, menu_bar, help_button_shown, end_preview, corner_y, rows_height, primary_height, secondary_height (+19 more).
 - `files.rs` (1224): The Files page (called the Media page until 2026-10-19; increment 2 of docs/design/files-showcase.md, 2026-10-11): the pictures, videos, 3D models, sounds and files people on this server chose to s... Main items: Job, FilesAdmin, Place, FilesState, sync_sound, server_here, base_of, host_here (+40 more).
 - `fleet_ledger.rs` (829): THE FLEET LEDGER in the game (2026-10-04): Play > The fleet, and Server Settings > ADMIN > Fleet supply. Main items: FleetStore, FleetKindLine, FleetLine, FleetLedger, FleetGive, FleetTotals, FleetView, CounterAsk (+26 more).
 - `funding_admin.rs` (181): Server Settings > ADMIN > Funding figures (2026-11-22; docs/design/live-funding.md). Main items: draw, update_frame.
@@ -1424,13 +1424,13 @@
 
 ## src/gui/pages/menu/
 
-- `bar.rs` (421): The one-row top bar (docs/design/navigation-redesign.md sections 2 and 3, rung 3, 2026-11-30), from the operator's words on his phone: "We'll have like the hamburger icon followed by the text "menu... Main items: draw, paint_lines, MENU_BUTTON_ID, ARROW_WIDE.
+- `bar.rs` (422): The one-row top bar (docs/design/navigation-redesign.md sections 2 and 3, rung 3, 2026-11-30), from the operator's words on his phone: "We'll have like the hamburger icon followed by the text "menu... Main items: draw, paint_lines, MENU_BUTTON_ID, ARROW_WIDE.
 - `clock.rs` (169): THE CLOCK (docs/design/navigation-redesign.md 13.14, 2026-12-15): with the four corners, the date and the time stand on a band along the slanted end of the top-left corner's section (Life's), just... Main items: pin, utc, shown, words, width, fits, band, draw.
-- `corners.rs` (903): THE FOUR CORNERS (docs/design/navigation-redesign.md 13.5 to 13.8; rung 1, 2026-12-14): the operator's Life, System, Play and Society, each in a corner of a computer's window in its own colour, fro... Main items: WordSize, on, side, triangle, cell, steps, top_insets, bottom_height (+21 more).
+- `corners.rs` (956): THE FOUR CORNERS (docs/design/navigation-redesign.md 13.5 to 13.8; rung 1, 2026-12-14): the operator's Life, System, Play and Society, each in a corner of a computer's window in its own colour, fro... Main items: WordSize, on, realms, phone_realms, line, side, triangle, cell (+25 more).
 - `crumbs.rs` (69): The breadcrumb's path (docs/design/navigation-redesign.md section 2, rung 1, 2026-11-30): the H (Home), the parent page and the page on screen, worked out from `data/gui/navigation.json` and nothin... Main items: Role, Crumb, crumbs, path_words.
 - `door.rs` (62): THE DOOR INTO THE WORLD (docs/design/navigation-redesign.md 13.14, 2026-12-15): with the four corners, a band along the slanted end of the bottom-left corner's section (Play's) with a door on it; p... Main items: band, draw.
-- `mod.rs` (498): THE MENU PAGE (docs/design/navigation-redesign.md section 4, rung 2, 2026-11-30): every page of the app in one list, from the operator's words on his phone: "Let's turn the main menu into a hamburg... Main items: open, take_return_focus, choose, phone_back, draw, group_heading, bar_choices.
-- `prefs.rs` (155): What a person chose about the top menu, and the room they last had open on each server (2026-11-30; docs/design/navigation-redesign.md sections 2, 4 and 10). Main items: TopBar, NavPrefs, top_bar, menu_bar_on, corners_on, separator_text, separator_id, remember_room (+2 more).
+- `mod.rs` (586): THE MENU PAGE (docs/design/navigation-redesign.md section 4, rung 2, 2026-11-30): every page of the app in one list, from the operator's words on his phone: "Let's turn the main menu into a hamburg... Main items: open, take_return_focus, choose, phone_back, draw, group_heading, bar_choices.
+- `prefs.rs` (165): What a person chose about the top menu, and the room they last had open on each server (2026-11-30; docs/design/navigation-redesign.md sections 2, 4 and 10). Main items: TopBar, NavPrefs, top_bar, menu_bar_on, corners_on, realms_on, separator_text, separator_id (+3 more).
 - `realm_buttons.rs` (237): A CORNER'S PAGES AS BUTTONS (docs/design/navigation-redesign.md 13.18, 2026-12-18). Main items: Opens, pages, opens, popup_id, button_id, is_open, show, set_up_to_here (+1 more).
 - `wip_badge.rs` (185): THE WIP BADGE (docs/design/navigation-redesign.md 13.11, 2026-12-14): with the four corners, the unfinished-software warning (gui/bottom_strip.rs) stands as a yellow band on the slanted end of the... Main items: shown, width, slant, band, is_open, open_for_snapshot, draw.
 - tests: `corners_tests.rs`, `menu_tests.rs`
@@ -2218,7 +2218,7 @@
 - `maps-app.js` (1914): Moved out of web/pages/maps.html (2026-11-20) so the site's Content-Security-Policy can refuse Main items: formatMass, drawGalaxyBackdrop, project3D, setMode, resize, requestRender, render, drawBackgroundStars (+34 more).
 - `market-app.js` (1323): The web Market page's script (pages/market.html): the signed Directory, the classified listings with reviews and ratings, and My Listings. Main items: categoryColor, fillCategorySelect, loadMarketCategories, setListingPrice, closeSellerProfile, escHtml, renderStars, renderStarSelector (+65 more).
 - `market-trades.js` (763): market-trades.js: the Market's trades and sell orders (pages/market.html), the website's twin of Main items: mtEl, mtButton, mtInput, mtSignedIn, mtSend, mtShort, mtPartner, mtInProgress (+42 more).
-- `menu-app.js` (261): The Menu page (docs/design/navigation-redesign.md sections 4 and 11, 2026-12-01): the website's Main items: t, el, sayWhere, row, chapter, chapterIn, byWords, listPages (+4 more).
+- `menu-app.js` (247): The Menu page (docs/design/navigation-redesign.md sections 4 and 11, 2026-12-01): the website's Main items: t, el, sayWhere, row, chapter, chapterIn, byWords, realmGrid (+4 more).
 - `mission-app.js` (148): The Mission page's live numbers (web/pages/mission.html, 2026-12-17): this server's GET Main items: num, read, tiles, activity, createMission, bootInBrowser.
 - `music-app.js` (385): The Music page's web mirror (docs/design/music-page.md section 19), version 2: the desktop page's Main items: b32decode, check16, read, words, tempoWords, catalogue, genreCards, moodCards (+2 more).
 - `notes-app.js` (668): ══════════════════════════════════════════════ Main items: switchTab, aesEncrypt, aesDecrypt, saveNotes, showStoreProblem, uid, getNote, renderList (+31 more).
@@ -2255,6 +2255,7 @@
 - `add-link.js` (133): "My code": the link that lets someone add you (2026-11-30, docs/design/chat-layout.md, "Finding Main items: base58, unbase58, isCode, codeOfKey, didOf, link, parse, codeOfHash (+1 more).
 - `admin-actions.js` (185): ── admin-actions.js ────────────────────────────────────────────────────── Main items: adminRunPurpose, adminChatText, adminNeedsConfirm, adminConfirmOk, adminInputsFromForm, adminMaskedWords, adminTimeAgo, adminSpan (+4 more).
 - `admin-erase.js` (168): ── admin-erase.js ──────────────────────────────────────────────────────── Main items: adminEraseRoleNorm, adminEraseIsAdminRole, adminEraseOffered, adminEraseConfirmText, adminEraseNameMatches, adminEraseFrame, adminEraseReceiptRows, adminEraseShownName (+3 more).
+- `bar-choices.js` (106): How the top menu shows (docs/design/navigation-redesign.md sections 2, 4 and 13.21): the button Main items: t, el, byWords, choice, mount.
 - `blake3.js` (264): ── blake3.js ───────────────────────────────────────────────────────────── Main items: compress, loadBlock, Hasher, create, hash, toHex.
 - `block.js` (92): ── block.js ────────────────────────────────────────────────────────────── Main items: blockKeyNorm, blockNoteText, isBlockNoteText, blockNoteParse, blockNoteFromSelf.
 - `calendar-event.js` (380): ── calendar-event.js ───────────────────────────────────────────────────── Main items: isLeap, daysInMonth, daysFromCivil, civilFromDays, parseDate, dateString, gone, shapeProblem (+13 more).
@@ -2281,7 +2282,7 @@
 - `hold-confirm.js` (168): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (144): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: readOpen, writeOpen, createFold.
 - `how-to-logic.js` (523): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+34 more).
-- `i18n-en.js` (16619): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (16621): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (372): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, segments, plain, fillVars, lookup, fetchLang, matchLanguage, storedLanguage (+6 more).
 - `icons.js` (165): HumanityOS Shared Icon System
 - `kept-files.js` (364): ── kept-files.js ───────────────────────────────────────────────────────── Main items: cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req, openDb (+15 more).
@@ -2331,7 +2332,7 @@
 - `server-operator.js` (239): Who runs this server (2026-11-30), for the website's privacy page and rules page. Main items: t, el, load, operatorOf, isEmpty, isSaid, longLines, contactNode (+8 more).
 - `server-strip.js` (417): ── server-strip.js ─────────────────────────────────────────────────────── Main items: stripLabel, linkedOrigin, samePagePath, switchLinks, protectedHidesServers, mountServerStrip.
 - `settings.js` (545): Humanity Settings Panel Main items: load, save, hexToRgb, darken, applySettings, isOnChat, injectGearButton, togglePanel (+5 more).
-- `shell.js` (4087): HumanityOS Shared Shell, Nav + Footer Main items: showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl, spaceLadderPlan, cls, navTab, navEsc (+73 more).
+- `shell.js` (4118): HumanityOS Shared Shell, Nav + Footer Main items: showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl, spaceLadderPlan, cls, navTab, navEsc (+75 more).
 - `ship-plan.js` (185): The ship's PLAN for the web Maps page (Maps increment 3, "into the ship, deck by deck", Main items: storeyIndex, wallInStorey, bodyOnLevel, levelAt, resolve, wallsAt, roomsOn, roomIsNamed (+4 more).
 - `sol-orbits.js` (235): The Sun's family for the web Maps page (Maps increment 2, "a solar system Main items: secondsSinceJ2000, kepler, perifocal, precessionDegPerSec, bodyOrbit, eccentricAnomalyAt, orbitPoint, positionAU (+8 more).
 - `sound-levels.js` (263): shared/sound-levels.js: the person's own level for each sound the website plays (2026-11-06), Main items: keptDb, load, save, levelDb, setLevel, reset, resetAll, gain (+5 more).

@@ -17,7 +17,8 @@
 // test (scripts/tests/chat-box-web.test.js) loads a page's address with its query (`opts.search`),
 // inside a frame of the site (`opts.framed`: what it posts to the page around it is `posted`),
 // delivers document events (`fireDoc`), and the shell's fetch also answers
-// /data/keybindings/web.json.
+// /data/keybindings/web.json. Since 2026-12-19 (navigation-redesign.md 13.21) `opts.phone` loads it on a
+// screen as narrow as a phone's (matchMedia answers the shell's phone width).
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -146,7 +147,7 @@ function loadShell(opts = {}) {
     document: doc,
     location: { hostname: 'united-humanity.us', host: 'united-humanity.us', origin: 'https://united-humanity.us', pathname: opts.path || '/pages/notes.html', href: 'https://united-humanity.us' + (opts.path || '/pages/notes.html') + (opts.search || '') + (opts.hash || ''), search: opts.search || '', hash: opts.hash || '' },
     localStorage: local, sessionStorage: session,
-    navigator: anything(), matchMedia: () => ({ matches: false, addEventListener() {} }),
+    navigator: anything(), matchMedia: () => ({ matches: !!opts.phone, addEventListener() {} }),
     fetch: fetchFile, XMLHttpRequest: class { open() {} send() {} setRequestHeader() {} },
     setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; }, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, requestAnimationFrame: () => 0,
     ResizeObserver: class { observe() {} }, MutationObserver: class { observe() {} disconnect() {} },

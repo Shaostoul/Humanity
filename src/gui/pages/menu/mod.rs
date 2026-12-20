@@ -31,6 +31,11 @@
 //!   corner that opened it. With every realm (the Menu opened before the corners were chosen), each
 //!   in turn, then every chapter.
 //!
+//! - **On a phone showing the realms** (the corners chosen, prefs.rs `realms_on`, 13.21): the Menu
+//!   keeps its header and opens on the realm of the page under it; above the list the four realms
+//!   stand as buttons in the corners' order, two by two ([`realm_grid`]), and a press lists that
+//!   realm in place, as a corner does on a computer.
+//!
 //! Every word is a key; every row and radio has its hint by key and its screen-reader name; every
 //! colour a theme token. The website mirrors this page next (section 11 of the design says what it
 //! needs).
@@ -66,8 +71,14 @@ const MAX_WIDTH: f32 = 960.0;
 /// was opened from the keyboard, so its first row takes the keyboard.
 pub fn open(ctx: &egui::Context, state: &mut GuiState, keyboard: bool) {
     ctx.data_mut(|d| d.insert_temp(Id::unique(FOCUS_FIRST), keyboard));
-    // Every page, never one realm's (a corner opens one: corners.rs `open_realm`).
-    state.shell.nav.realm = None;
+    // Every page, never one realm's (a corner opens one: corners.rs `open_realm`); on a phone showing
+    // the realms, the realm of the page it opens over (13.21), every page from a page in none.
+    state.shell.nav.realm = if corners::phone_realms(state) {
+        let menu = crate::gui::navigation::menu();
+        menu.realm_of(state.shell.active_page, &state.shell.active_dev_section).and_then(|i| menu.realms.get(i)).map(|r| r.id.clone())
+    } else {
+        None
+    };
     if state.shell.active_page != GuiPage::Menu {
         state.go(GuiPage::Menu, How::From);
     }
@@ -215,7 +226,8 @@ fn header(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             }
             p.text(egui::pos2(r.right() + 14.0, full.center().y), egui::Align2::LEFT_CENTER, t("menu.title"), FontId::proportional(theme.font_size_heading), theme.text_strong());
         }));
-    em::rgb_separator(ctx, theme, "menu_page_header_sep", state.acting.attack_pulse_active);
+    // On a phone showing the realms, in the colour of the realm listed (13.21).
+    em::separator(ctx, theme, "menu_page_header_sep", state.acting.attack_pulse_active, corners::line(theme, state));
 }
 
 /// The list: where you are, the categories' chapters, then the chapters after them. With the corners
@@ -225,14 +237,20 @@ fn header(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 /// third thing, and the wrong one.
 fn list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, menu: &Menu, under: Option<&(GuiPage, String)>, focus_first: bool) {
     ui.add_space(theme.spacing_md);
-    let corners = corners::on(state);
+    // The realms, by the corners on a computer or by the grid on a phone (13.21).
+    let corners = corners::realms(state);
+    let mut first = focus_first;
+    if corners::phone_realms(state) {
+        if let Some(id) = realm_grid(ui, theme, state, menu, std::mem::take(&mut first)) {
+            corners::open_realm(state, &id);
+        }
+    }
     if let (false, Some((page, section))) = (corners, under) {
         let path = crumbs::crumbs(menu, *page, section);
         let sep = prefs::separator_text(menu, &state.shell.nav.separator);
         let words = tf("menu.you_are_here", &[("path", &crumbs::path_words(&path, sep))]);
         ui.label(RichText::new(words).size(theme.font_size_body).color(theme.text_secondary()));
     }
-    let mut first = focus_first;
     let mut chosen: Option<NavButton> = None;
     // One realm's table of contents (a corner opened it), or every page.
     let one_realm = if corners { state.shell.nav.realm.as_deref().and_then(|id| menu.realm_index(id)) } else { None };
@@ -311,6 +329,76 @@ fn realm_chapters(ui: &mut egui::Ui, theme: &Theme, mode: NavDisplayMode, menu: 
             }
         }
     }
+}
+
+/// THE FOUR REALMS ON A PHONE (13.21, the operator, 2026-12-19: "Let's commit to the coloring on pages,
+/// even when using the mobile menu so the four corners is at least partly on the web"). A phone keeps
+/// the Menu page (13.6); with the corners chosen its list opens under the four realms as buttons in the
+/// corners' order, two by two: Life top left, System top right, Play bottom left, Society bottom right
+/// (the data's corners, so a moved corner moves its button). Each is its realm's colour with its icon
+/// and word in the corners' white ink, the icon on the side its corner stands, at the screen's edge;
+/// the realm listed is lit (full colour, its word underlined, a white outline), the others dimmed as
+/// unlit corners are (corners.rs `DIM`); under the pointer or the keyboard, full colour and the hover
+/// outline. A finger and a quarter tall, half the width each. Returns the realm pressed.
+fn realm_grid(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, menu: &Menu, focus: bool) -> Option<String> {
+    use crate::gui::navigation::Corner;
+    let lit = corners::lit(menu, state);
+    let gap = theme.spacing_sm;
+    let w = ((ui.available_width() - gap) / 2.0).max(1.0);
+    let h = theme.touch_target * 1.25;
+    let font = FontId::proportional(theme.font_size_heading);
+    let ink = corners::ink(theme);
+    let mut pressed = None;
+    for row in [[Corner::TopLeft, Corner::TopRight], [Corner::BottomLeft, Corner::BottomRight]] {
+        let (line, _) = ui.allocate_exact_size(Vec2::new(w * 2.0 + gap, h), Sense::hover());
+        for (k, corner) in row.into_iter().enumerate() {
+            let Some((ri, r)) = menu.realms.iter().enumerate().find(|(_, r)| r.corner == corner) else { continue };
+            let rect = Rect::from_min_size(egui::pos2(line.left() + k as f32 * (w + gap), line.top()), Vec2::new(w, h));
+            let words = t_dyn(&r.label);
+            let is_lit = lit == Some(ri);
+            let resp = ui.interact(rect, Id::unique(("menu_realm_button", r.id.as_str())), Sense::click()).hint_dyn(&r.hint);
+            let resp = em::named(resp, true, Some(is_lit), words);
+            if focus && corner == Corner::TopLeft {
+                resp.request_focus();
+            }
+            let (hover, focused) = (resp.hovered(), resp.has_focus());
+            let full = corners::colour(theme, r);
+            let fill = if is_lit || hover || focused { full } else { full.lerp_to_gamma(theme.bg_card(), corners::DIM) };
+            let radius = CornerRadius::same(theme.border_radius as u8);
+            let p = ui.painter();
+            p.rect_filled(rect, radius, fill);
+            if focused {
+                p.rect_stroke(rect, radius, Stroke::new(2.0, theme.border_focus()), egui::StrokeKind::Inside);
+            } else if hover {
+                p.rect_stroke(rect, radius, theme.hover_stroke_on(fill), egui::StrokeKind::Inside);
+            } else if is_lit {
+                p.rect_stroke(rect, radius, Stroke::new(theme.nav_active_border_width, ink), egui::StrokeKind::Inside);
+            }
+            let icon = theme.nav_icon_size * 1.2;
+            let pad = theme.spacing_lg;
+            let g = p.layout_no_wrap(words.to_string(), font.clone(), ink);
+            let gs = g.size();
+            let (icon_x, word_x) = if corner.left() {
+                (rect.left() + pad, rect.left() + pad + icon + theme.spacing_md)
+            } else {
+                (rect.right() - pad - icon, rect.right() - pad - icon - theme.spacing_md - gs.x)
+            };
+            if let Some(paint_icon) = crate::gui::widgets::icons::named(&r.icon) {
+                paint_icon(p, Rect::from_min_size(egui::pos2(icon_x, rect.center().y - icon / 2.0), Vec2::splat(icon)), ink);
+            }
+            let at = egui::pos2(word_x, rect.center().y - gs.y / 2.0);
+            p.galley(at, g, ink);
+            if is_lit {
+                // The realm listed, said without colour too: its word underlined, as the lit corner's.
+                p.hline(at.x..=at.x + gs.x, at.y + gs.y + 1.0, Stroke::new(2.0, ink));
+            }
+            if resp.clicked() {
+                pressed = Some(r.id.clone());
+            }
+        }
+        ui.add_space(gap);
+    }
+    pressed
 }
 
 /// A group's heading inside a realm: its words at the body size, strong, a thin line in the realm's
@@ -438,15 +526,15 @@ pub fn bar_choices(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bo
     }
     sub(ui, "nav.top_bar");
     let phone = humanity_core::platform::device::phone();
-    let current = prefs::top_bar(state.shell.nav.top_bar, phone);
-    // The four corners are a computer's (13.6: a phone keeps the Menu page). A to Z in the words shown.
-    let mut bars = vec![(prefs::TopBar::Menu, "nav.top_bar_menu"), (prefs::TopBar::Rows, "nav.top_bar_rows")];
-    if !phone {
-        bars.push((prefs::TopBar::Corners, "nav.top_bar_corners"));
-    }
+    // On a phone the corners chosen draw the bar with the realms (13.21): the choice is what is marked.
+    let current = if prefs::realms_on(state.shell.nav.top_bar) { prefs::TopBar::Corners } else { prefs::top_bar(state.shell.nav.top_bar, phone) };
+    // A to Z in the words shown. On a phone the corners are the realms on the Menu page and the page's
+    // colour (13.6 keeps the phone's bar; 13.21), and say so.
+    let mut bars = vec![(prefs::TopBar::Menu, "nav.top_bar_menu"), (prefs::TopBar::Rows, "nav.top_bar_rows"), (prefs::TopBar::Corners, "nav.top_bar_corners")];
     bars.sort_by_cached_key(|(_, name)| t_dyn(name).to_lowercase());
     for (bar, name) in bars {
-        if radio(ui, theme, name, current == bar, name, &format!("{name}_hint")) {
+        let hint = if phone && bar == prefs::TopBar::Corners { "nav.top_bar_corners_phone_hint".to_string() } else { format!("{name}_hint") };
+        if radio(ui, theme, name, current == bar, name, &hint) {
             state.shell.nav.top_bar = Some(bar);
             changed = true;
         }

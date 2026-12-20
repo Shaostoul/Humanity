@@ -61,20 +61,35 @@
       border-radius: var(--radius); background: var(--bg-secondary); color: var(--text); text-decoration: none; font-weight: 600;
     }
     .menu-btn:hover { background: var(--bg-tertiary); }
-    .menu-choice { border: 1px solid var(--border); border-radius: var(--radius-lg); margin: 0 0 var(--space-sm); padding: var(--space-sm) var(--space-md); }
-    .menu-choice legend { padding: 0 var(--space-xs); color: var(--text); font-weight: 600; }
-    .menu-choice > p { margin: 0 0 var(--space-xs); color: var(--text-secondary); }
-    .menu-option { display: flex; align-items: flex-start; gap: var(--space-sm); min-height: var(--touch-target); padding: var(--space-xs) 0; cursor: pointer; }
-    .menu-option input { margin-top: 4px; width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--accent); }
-    .menu-option span { display: flex; flex-direction: column; }
-    .menu-option strong { color: var(--text); font-weight: 600; }
-    .menu-option small { color: var(--text-secondary); font-size: 0.9rem; line-height: 1.35; }
     /* With the four corners: a chapter per realm, its heading under a line in the realm's colour
        (--realm, set by menu-app.js), each group's name over a thin line in it (the app's
        chapter_heading and group_heading). */
     .menu-note { margin: 0 0 var(--space-sm); color: var(--text-muted); }
     .menu-realm > h2 { font-size: 1.4rem; color: var(--text-strong); padding-bottom: 4px; border-bottom: 3px solid var(--realm); margin-bottom: var(--space-sm); }
     .menu-group { margin: var(--space-md) 0 var(--space-sm); padding-bottom: 2px; font-size: 1.05rem; color: var(--text-secondary); border-bottom: 1px solid var(--realm); }
+    /* With the corners on a computer the top bar stays over the Menu, its Back the Menu's: no header
+       of its own (mod.rs draw). A phone keeps it. */
+    :root[data-topbar="corners"] .menu-head { display: none; }
+    /* On a phone showing the realms (navigation-redesign.md 13.21, mod.rs realm_grid): the four realms
+       as buttons in the corners' order, two by two, a finger and a quarter tall; each its realm's
+       colour, dimmed as an unlit corner is (corners.rs DIM: 45% toward the card) but the one listed,
+       which is full, outlined and its word underlined; the icon on the side its corner stands, the
+       word in the corners' white ink at the heading size. */
+    .menu-realm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); margin: 0 0 var(--space-md); }
+    .menu-realm-grid[hidden] { display: none; }
+    .menu-realm-btn {
+      display: flex; align-items: center; gap: var(--space-md); min-height: calc(var(--touch-target) * 1.25); min-width: 0;
+      padding: 0 var(--space-lg); box-sizing: border-box; border-radius: var(--radius);
+      background: color-mix(in srgb, var(--realm) 55%, var(--bg-card)); color: var(--realm-ink); text-decoration: none;
+      font-size: var(--text-xl); line-height: 1.2;
+    }
+    .menu-realm-btn[data-corner="top_right"], .menu-realm-btn[data-corner="bottom_right"] { flex-direction: row-reverse; }
+    .menu-realm-btn:hover, .menu-realm-btn:focus-visible, .menu-realm-lit { background: var(--realm); }
+    .menu-realm-lit { box-shadow: inset 0 0 0 var(--nav-active-border-width) var(--realm-ink); }
+    .menu-realm-btn:hover { outline: var(--hover-outline-width) solid var(--hover-outline); outline-offset: calc(-1 * var(--hover-outline-width)); }
+    .menu-realm-icon { display: inline-flex; flex-shrink: 0; }
+    .menu-realm-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .menu-realm-lit .menu-realm-word { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -95,6 +110,7 @@
   <p id="menu-here" class="menu-here"></p>
   <div id="menu-chapters"></div>
 </main>
+<script src="/shared/bar-choices.js"></script>
 <script src="/pages/menu-app.js"></script>
 </body>
 </html>

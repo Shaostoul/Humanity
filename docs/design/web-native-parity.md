@@ -1,6 +1,6 @@
 # Web ⇄ Native Parity: rebuild plan
 
-> **Status:** steps 1 to 6 done (2026-05-20 to 2026-10-22); what still differs is listed at the end, under "What still differs". Operator directive: the native app is the canonical/parent design; the web chat is the old/broken UI and must be rebuilt to mirror it. This is the systematic divergence map + migration order the rebuild executes against. **Incremental, component-by-component, the web chat stays usable throughout** (no big-bang rewrite).
+> **Status:** steps 1 to 6 done (2026-05-20 to 2026-10-22); what still differs is listed under "What still differs". A second sweep, the look of every page, was planned on 2026-12-19 from the operator's "The app is how the web should look": "The website looks like the app", near the end; its rung 1 (the shell) is built. Operator directive: the native app is the canonical/parent design; the web chat is the old/broken UI and must be rebuilt to mirror it. This is the systematic divergence map + migration order the rebuild executes against. **Incremental, component-by-component, the web chat stays usable throughout** (no big-bang rewrite).
 
 ## Approach
 
@@ -165,6 +165,56 @@ and the contributions log (`data/contributions.json`, which the website serves a
   Look up works on both.
 - The desktop has Licences and attributions (to Settings > Credits); the website does not: those are
   the notices of what is compiled into the desktop app.
+
+## The website looks like the app (operator, 2026-12-19)
+
+The operator, with the desktop's chat page and the website's side by side at 2560 x 1440: "Can we
+bring the website more in line with the desktop's appearance? Let's commit to the coloring on pages,
+even when using the mobile menu so the four corners is at least partly on the web. The appearance
+between web and the app is getting to be too much. The app is how the web should look with its
+widgets, styling, elements, etc."
+
+The app is the reference: where the two differ in look, the website changes. The steps of 2026-10-22
+above matched the chat's structure; this sweep matches the look of every page. It is planned whole
+here and built in rungs, each checked side by side before the next: the app's snapshot
+(`tests/snapshots/`) beside the website at 2560 x 1440 and on a phone 412 wide.
+
+**What differs, seen 2026-12-19** (the live website with the corners chosen, against the snapshots):
+
+| Where | The app | The website |
+|---|---|---|
+| Top bar | The four corners, his choice | The two rows: the corners were a choice nobody had made in that browser |
+| A phone | The one-row bar and the Menu page | The same, with no realm colours |
+| The ground | Black (`bg_primary`), the realm's tint at the edges | The galaxy picture at 34% behind every page, the tint over it |
+| A page's frame | The whole width, about 6 px from the edges, the heading at the left | A column in the middle, about 1050 px wide |
+| Headings | `font_size_heading` (24.3 px), egui's regular weight | Larger, bold |
+| Words | Noto Sans; the body 16.5 px, small 11.9 px, regular weight but where a widget asks for strong | Noto Sans; many sizes of each page's own, bold labels and buttons |
+| Buttons | The body's size, regular weight, a dark fill, a 1 px edge, 4 px corners; the accent ones orange with dark words | Small bold words, each page's own shapes |
+| The chat page | The scratch pad, Notices, DMs (red), Groups (green), Commons (blue), Servers; the member list; a thin header and composer | Notices, DMs, Groups with Create Group and Join Group buttons, Servers holding the rooms, Federation; no Commons; other sizes and edges |
+
+**The rungs:**
+
+1. **The shell, shared by every page (built 2026-12-19).** The website's own is the four corners; a
+   phone shows them partly (the realms on the Menu page, the page's realm colour at the edges and
+   under the bar); the choice in Settings too. In full: [navigation-redesign.md](navigation-redesign.md) 13.21.
+2. **The chat page, the worked example.** The side panel's sections in the app's order and colours,
+   Commons included, each section header, row and count as the app draws them; the member list; the
+   header; the composer. What the website has that the app lacks (voice, threads) stays.
+3. **The widgets.** One shared CSS class (or JS component) per widget of `src/gui/widgets/`, reading
+   theme tokens only: the button and the accent button, text boxes, check boxes, radio rows, toggles,
+   sliders, section headers, list rows, badges, cards, tabs. Compared on the website's `/widgets`
+   page against the app's. With them the page frame (the whole width, the app's margins, the heading
+   at the left), the type (the app's sizes, regular weight) and the ground (black, as the app's).
+   Whether the website keeps its galaxy is settled there, by what the app draws behind a page.
+4. **The pages, in order of use**, each moved onto the widgets of rung 3 and checked side by side: the
+   Menu and Settings (the shell's own pages), Play and Your home, then Life's (Notes, Tasks, Calendar,
+   Files, Profile, Maps, Library), Society's (People, Governance, Watch), System's, each realm's rest A
+   to Z. Every page done is ticked here with its date.
+
+**How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
+lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused
+starting the local preview server on 2026-12-17 and again on 2026-12-19, so a rung's website side is
+looked at on the live site once it lands (a push deploys the website).
 
 ## Earlier documents this replaces
 

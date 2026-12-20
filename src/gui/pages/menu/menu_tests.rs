@@ -488,3 +488,169 @@ fn a_flick_keeps_the_menu_scrolling_then_it_slows_to_a_stop() {
         assert!(held.iter().all(|y| (y - touched).abs() < 0.5), "a new touch stops a fling: {touched} then {held:?}");
     }
 }
+
+// ── 13.21: a phone shows the corners partly (the operator, 2026-12-19) ──────────────────────────
+
+/// One frame as the app draws it on a phone: the bar, then the tint (engine/frame_ui_run.rs's order),
+/// then the page.
+fn frame_tinted(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, size: Vec2, events: Vec<egui::Event>) -> egui::FullOutput {
+    let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, size)), events, ..Default::default() };
+    ctx.run_pass(input, |ctx| {
+        crate::gui::history::frame(ctx, state);
+        em::draw_nav_bar(ctx, theme, state);
+        corners::tint(ctx, theme, state);
+        crate::gui::dispatch::draw_tool_page(ctx, state.shell.active_page, theme, state);
+    })
+}
+
+/// Every shape the frame painted, its nested lists opened.
+fn all_shapes(out: &egui::FullOutput) -> Vec<egui::Shape> {
+    fn open(s: &egui::Shape, into: &mut Vec<egui::Shape>) {
+        match s {
+            egui::Shape::Vec(v) => v.iter().for_each(|s| open(s, into)),
+            other => into.push(other.clone()),
+        }
+    }
+    let mut found = Vec::new();
+    for c in &out.shapes {
+        open(&c.shape, &mut found);
+    }
+    found
+}
+
+/// How strong a mesh is at `p` (its alpha there, 0 to 1), or None where no part of it lies.
+fn strength(m: &egui::Mesh, p: egui::Pos2) -> Option<f32> {
+    let cross = |a: Vec2, b: Vec2| a.x * b.y - a.y * b.x;
+    for tri in m.indices.chunks_exact(3) {
+        let [a, b, c] = [tri[0], tri[1], tri[2]].map(|i| m.vertices[i as usize]);
+        let area = cross(b.pos - a.pos, c.pos - a.pos);
+        if area.abs() < 1e-4 {
+            continue;
+        }
+        let wb = cross(p - a.pos, c.pos - a.pos) / area;
+        let wc = cross(b.pos - a.pos, p - a.pos) / area;
+        let wa = 1.0 - wb - wc;
+        if wa >= -1e-4 && wb >= -1e-4 && wc >= -1e-4 {
+            return Some((wa * a.color.a() as f32 + wb * b.color.a() as f32 + wc * c.color.a() as f32) / 255.0);
+        }
+    }
+    None
+}
+
+/// The realm button for the realm in `corner`, where it was laid out last pass.
+fn realm_button(ctx: &egui::Context, menu: &crate::gui::navigation::Menu, corner: crate::gui::navigation::Corner) -> (String, Rect) {
+    let r = menu.realms.iter().find(|r| r.corner == corner).expect("a realm in every corner");
+    let rect = drawn(ctx, Id::unique(("menu_realm_button", r.id.as_str()))).unwrap_or_else(|| panic!("{}'s button is drawn", r.id));
+    (r.id.clone(), rect)
+}
+
+/// ON A PHONE THE CORNERS CHOSEN OPEN THE MENU ON THE FOUR REALMS, IN THE CORNERS' ORDER (13.21, the
+/// operator, 2026-12-19: "Let's commit to the coloring on pages, even when using the mobile menu so
+/// the four corners is at least partly on the web"). Over Notes the Menu keeps its header and opens on
+/// Life, Notes' realm: four buttons two by two, Life top left, System top right, Play bottom left,
+/// Society bottom right, each a finger tall and about half the width; Life's pages listed under them
+/// and Play's not. A tap on Play's lists Play in place, the Menu still open; a tap on a row opens its
+/// page and Back returns to Notes. With nothing chosen (a phone's own bar) no buttons, every category.
+/// And the top bar's choices on a phone offer the corners, marked once chosen. Seen red 2026-12-19
+/// with `realm_grid` left uncalled: "life's button is drawn".
+#[test]
+fn a_phone_with_the_corners_opens_the_menu_on_the_four_realms() {
+    use crate::gui::navigation::Corner;
+    let (ctx, mut theme, _p) = app(true);
+    let menu = crate::gui::navigation::menu();
+    let finger = theme.touch_target;
+    let mut state = on(GuiPage::Notes);
+    state.shell.nav.top_bar = Some(prefs::TopBar::Corners);
+    frame(&ctx, &mut theme, &mut state, PHONE, Vec::new());
+    open(&ctx, &mut state, false);
+    for _ in 0..3 {
+        frame(&ctx, &mut theme, &mut state, PHONE, Vec::new());
+    }
+    assert_eq!(state.shell.nav.realm.as_deref(), Some("life"), "the Menu opens on the realm of the page under it");
+    assert!(drawn(&ctx, Id::unique("menu_page_back")).is_some(), "a phone's Menu keeps its header and its Back");
+    let (tl, tr, bl, br) = (realm_button(&ctx, &menu, Corner::TopLeft), realm_button(&ctx, &menu, Corner::TopRight), realm_button(&ctx, &menu, Corner::BottomLeft), realm_button(&ctx, &menu, Corner::BottomRight));
+    assert_eq!([tl.0.as_str(), tr.0.as_str(), bl.0.as_str(), br.0.as_str()], ["life", "system", "play", "society"], "the operator's realms in their corners");
+    for (id, r) in [&tl, &tr, &bl, &br] {
+        assert!(r.height() >= finger - 0.5, "{id}'s button is a finger tall: {r:?}");
+        assert!(r.width() >= (PHONE.x - 40.0) / 2.0 - 8.0, "{id}'s button takes about half the width: {r:?}");
+    }
+    let near = |a: f32, b: f32| (a - b).abs() < 0.5;
+    assert!(near(tl.1.top(), tr.1.top()) && tl.1.right() < tr.1.left(), "Life and System side by side on the first row: {:?} {:?}", tl.1, tr.1);
+    assert!(near(bl.1.top(), br.1.top()) && bl.1.right() < br.1.left(), "Play and Society side by side on the second: {:?} {:?}", bl.1, br.1);
+    assert!(bl.1.top() > tl.1.bottom() && near(bl.1.left(), tl.1.left()) && near(br.1.left(), tr.1.left()), "Play under Life, Society under System");
+    let row = |id: &str| drawn(&ctx, Id::unique(("menu_page_row", id)));
+    assert!(row("notes").is_some_and(|r| r.top() > bl.1.bottom()), "Life's pages are listed under the buttons");
+    assert!(row("your_home").is_none(), "Play's pages are not, with Life listed");
+    click(&ctx, &mut theme, &mut state, PHONE, bl.1.center());
+    for _ in 0..2 {
+        frame(&ctx, &mut theme, &mut state, PHONE, Vec::new());
+    }
+    assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (GuiPage::Menu, Some("play")), "a tap on Play lists Play in place");
+    assert!(row("notes").is_none(), "Life's pages are gone with Play listed");
+    let home = row("your_home").expect("Play's pages are listed");
+    click(&ctx, &mut theme, &mut state, PHONE, home.center());
+    assert_eq!(state.shell.active_page, GuiPage::YourHome, "a tap on a row opens its page");
+    assert!(state.back());
+    assert_eq!(state.shell.active_page, GuiPage::Notes, "and Back returns to the page the Menu covered");
+    // The top bar's choices on a phone: the corners offered, and marked.
+    assert!(prefs::realms_on(state.shell.nav.top_bar) && !prefs::corners_on(state.shell.nav.top_bar, true), "a phone draws the bar with the realms");
+    // A phone's own bar: no buttons, every category.
+    let mut plain = on(GuiPage::Notes);
+    frame(&ctx, &mut theme, &mut plain, PHONE, Vec::new());
+    open(&ctx, &mut plain, false);
+    for _ in 0..3 {
+        frame(&ctx, &mut theme, &mut plain, PHONE, Vec::new());
+    }
+    assert!(plain.shell.nav.realm.is_none(), "a phone's own bar opens every page");
+    assert!(drawn(&ctx, Id::unique(("menu_realm_button", "life"))).is_none(), "and no realm buttons");
+}
+
+/// ON A PHONE THE CORNERS CHOSEN COLOUR EVERY PAGE BY ITS REALM (13.21): on Notes one tint in Life's
+/// colour from the bar's foot to the screen's other three edges (none on the bar itself), at the
+/// theme's strength at the left edge and just under the bar, nothing in the middle; the line under the bar in Life's
+/// colour. On Chat, Society's. With a phone's own bar neither. Seen red 2026-12-19 with
+/// `phone_vignette` returning at once: "Notes: one tint, from the bar's foot to the screen's edges", left: 0, right: 1.
+#[test]
+fn a_phone_with_the_corners_colours_every_page_by_its_realm() {
+    let (ctx, mut theme, _p) = app(true);
+    let menu = crate::gui::navigation::menu();
+    let full = theme.realm_area_alpha;
+    for (page, realm) in [(GuiPage::Notes, "life"), (GuiPage::Chat, "society")] {
+        let mut state = on(page);
+        state.shell.nav.top_bar = Some(prefs::TopBar::Corners);
+        let mut out = frame_tinted(&ctx, &mut theme, &mut state, PHONE, Vec::new());
+        for _ in 0..2 {
+            out = frame_tinted(&ctx, &mut theme, &mut state, PHONE, Vec::new());
+        }
+        let colour = corners::colour(&theme, &menu.realms[menu.realm_index(realm).expect("the realm")]);
+        let shapes = all_shapes(&out);
+        // The tint keeps off the bar: it spans the screen's width from the bar's foot to the bottom.
+        let foot = em::rows_height(&ctx, &theme);
+        let tints: Vec<&egui::Mesh> = shapes
+            .iter()
+            .filter_map(|s| match s {
+                egui::Shape::Mesh(m) if !m.vertices.is_empty() && (m.calc_bounds().min - egui::pos2(0.0, foot)).length() < 0.01 && (m.calc_bounds().max - PHONE.to_pos2()).length() < 0.01 => Some(&**m),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(tints.len(), 1, "{page:?}: one tint, from the bar's foot to the screen's edges");
+        let m = tints[0];
+        assert!(m.vertices.iter().any(|v| v.color == colour.gamma_multiply(full)), "{page:?}: {realm}'s colour at full strength at the edges");
+        let at = |p: egui::Pos2| strength(m, p);
+        assert!(at(egui::pos2(1.0, PHONE.y / 2.0)).is_some_and(|g| (g - full).abs() < 0.012), "{page:?}: full at the left edge: {:?}", at(egui::pos2(1.0, PHONE.y / 2.0)));
+        assert!(at(egui::pos2(PHONE.x / 2.0, foot + 0.5)).is_some_and(|g| (g - full).abs() < 0.012), "{page:?}: full just under the bar: {:?}", at(egui::pos2(PHONE.x / 2.0, foot + 0.5)));
+        assert!(at(egui::pos2(PHONE.x / 2.0, foot / 2.0)).is_none(), "{page:?}: nothing on the bar");
+        assert!(at(egui::pos2(PHONE.x / 2.0, PHONE.y / 2.0)).is_none_or(|g| g == 0.0), "{page:?}: clear in the middle");
+        let top = em::primary_height(&ctx, &theme);
+        let line = shapes.iter().any(|s| matches!(s, egui::Shape::Rect(r) if (r.rect.top() - top).abs() < 0.5 && r.rect.width() >= PHONE.x - 1.0 && r.fill == colour));
+        assert!(line, "{page:?}: the line under the bar in {realm}'s colour");
+    }
+    let mut plain = on(GuiPage::Notes);
+    let mut out = frame_tinted(&ctx, &mut theme, &mut plain, PHONE, Vec::new());
+    for _ in 0..2 {
+        out = frame_tinted(&ctx, &mut theme, &mut plain, PHONE, Vec::new());
+    }
+    let life = theme.realm_life();
+    let tinted = all_shapes(&out).iter().any(|s| matches!(s, egui::Shape::Mesh(m) if m.vertices.iter().any(|v| v.color == life.gamma_multiply(full))));
+    assert!(!tinted, "a phone's own bar: no tint");
+}

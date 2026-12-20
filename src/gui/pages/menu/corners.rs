@@ -98,7 +98,7 @@ const SLOPE_GAP: f32 = 4.0;
 /// ([`steps`], diagonal).
 const STEPS: usize = 6;
 /// How far an unlit corner's colour is dimmed toward the bar's (0: none, 1: the bar's own).
-const DIM: f32 = 0.45;
+pub(super) const DIM: f32 = 0.45;
 /// Inside a band, beside what stands on it (the chat button's band; the WIP band has its own, wip_badge.rs).
 const BAND_PAD: f32 = 4.0;
 /// The vignette's paint-only layer, by egui id.
@@ -114,6 +114,29 @@ const SLIVER: f32 = 0.01;
 /// Whether the corners show: a computer whose top bar is the four corners (prefs.rs).
 pub fn on(state: &GuiState) -> bool {
     prefs::corners_on(state.shell.nav.top_bar, humanity_core::platform::device::phone())
+}
+
+/// Whether the realms wear their colours: the corners chosen, on a computer or a phone (prefs.rs
+/// `realms_on`, 13.21).
+pub fn realms(state: &GuiState) -> bool {
+    prefs::realms_on(state.shell.nav.top_bar)
+}
+
+/// A phone showing the corners partly (13.21): the one-row bar with the realms in their colours.
+pub fn phone_realms(state: &GuiState) -> bool {
+    realms(state) && humanity_core::platform::device::phone()
+}
+
+/// The line under a phone's bar (and under the Menu page's header) in the colour of the realm lit
+/// (13.21), where the computer's corners have their sections' edges: None on a computer, with the
+/// realms off, or on a page in no realm (the two rows' animated line then, escape_menu.rs
+/// `rgb_separator`).
+pub fn line(theme: &Theme, state: &GuiState) -> Option<Color32> {
+    if !phone_realms(state) {
+        return None;
+    }
+    let menu = navigation::menu();
+    lit(&menu, state).and_then(|i| menu.realms.get(i)).map(|r| colour(theme, r))
 }
 
 /// The side of a corner's triangle: the bar's height (level), or the theme's `realm_corner_size`
@@ -691,21 +714,51 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, top_left_e
     draw_corners(ctx, theme, state, |c| c == Corner::BottomLeft);
     bottom_bar(ctx, theme, state);
     draw_corners(ctx, theme, state, |c| c == Corner::BottomRight);
+    note_drawn(ctx, top_left_end.unwrap_or(0.0));
+}
+
+/// Note that the bars were drawn this pass, for [`tint`]: with the breadcrumb's end on a computer, 0
+/// on a phone showing the realms (escape_menu.rs `draw_nav_bar`), which has no corners to run round.
+pub fn note_drawn(ctx: &egui::Context, top_left_end: f32) {
     // The pass number first: asking for it inside `data_mut` waits for ever on the lock that holds.
     let pass = ctx.cumulative_pass_nr();
-    ctx.data_mut(|d| d.insert_temp(Id::unique(TINT_KEY), (pass, top_left_end.unwrap_or(0.0))));
+    ctx.data_mut(|d| d.insert_temp(Id::unique(TINT_KEY), (pass, top_left_end)));
 }
 
 /// The tint for this frame (13.12, 13.13, 13.17), drawn once the chat box has its place: the frame
 /// calls it after the box (engine/frame_ui_run.rs), so the tint splits round the box that is drawn,
-/// not round where it stood before the update line moved it. Nothing on a frame the corners were
-/// not drawn ([`draw`] notes the breadcrumb's end for it).
+/// not round where it stood before the update line moved it. Nothing on a frame the bars were not
+/// drawn ([`note_drawn`]); on a phone showing the realms, the phone's own ([`phone_vignette`]).
 pub fn tint(ctx: &egui::Context, theme: &Theme, state: &GuiState) {
     let pass = ctx.cumulative_pass_nr();
     let Some(end) = ctx.data(|d| d.get_temp::<(u64, f32)>(Id::unique(TINT_KEY))).filter(|(at, _)| *at == pass).map(|(_, e)| e) else {
         return;
     };
-    vignette(ctx, theme, state, end);
+    if phone_realms(state) {
+        phone_vignette(ctx, theme, state);
+    } else {
+        vignette(ctx, theme, state, end);
+    }
+}
+
+/// A phone's tint (13.21): the lit realm's colour along the screen's edges, as strong and as deep as
+/// the computer's, kept off the one-row bar (or the Menu page's header, the same height) and running
+/// along its foot. A phone has no corners or bands to keep off, and its chat button opens the Chat
+/// page, never the box. Nothing on a page in no realm.
+fn phone_vignette(ctx: &egui::Context, theme: &Theme, state: &GuiState) {
+    let (alpha, depth) = (theme.realm_area_alpha.clamp(0.0, 1.0), theme.realm_area_depth.clamp(0.0, 0.5));
+    if alpha <= 0.0 || depth <= 0.0 {
+        return;
+    }
+    let menu = navigation::menu();
+    let Some(r) = lit(&menu, state).and_then(|i| menu.realms.get(i)) else {
+        return;
+    };
+    let screen = ctx.content_rect();
+    let foot = (screen.top() + em::rows_height(ctx, theme)).min(screen.bottom());
+    let bar = vec![screen.left_top(), Pos2::new(screen.right(), screen.top()), Pos2::new(screen.right(), foot), Pos2::new(screen.left(), foot)];
+    let painter = layers::painter(ctx, Id::unique(VIGNETTE_ID), Layer::Page);
+    painter.add(Shape::mesh(vignette_mesh(screen, &[bar], colour(theme, r), alpha, screen.width().min(screen.height()) * depth)));
 }
 
 /// Draw the corners `which` picks, and do what the one pressed does (realm_buttons.rs `opens`): open

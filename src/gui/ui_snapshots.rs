@@ -8666,6 +8666,49 @@ fn snapshot_phone_menu() {
     render_page_png_at("phone_menu", 824, 1830, 200.0, |ctx, theme, state| nav_redesign_frame(ctx, theme, state, true));
 }
 
+/// A phone showing the corners partly (docs/design/navigation-redesign.md 13.21): the corners chosen,
+/// over Notes (Life's), with `menu` the Menu opened from its bar (on Life, the four realms above it).
+fn phone_realms_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, menu: bool) {
+    if state.shell.history.is_empty() {
+        // Notes shows the notes only for an unlocked identity (BUG-533): unlock one.
+        state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
+        state.profile.profile_public_key = "ab".repeat(32);
+        state.go(crate::gui::GuiPage::Apps, crate::gui::How::Replace);
+        state.go(crate::gui::GuiPage::Notes, crate::gui::How::Beside);
+        state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Corners);
+        if menu {
+            crate::gui::pages::menu::open(ctx, state, false);
+        }
+    }
+    let page = state.shell.active_page;
+    crate::gui::history::frame(ctx, state);
+    crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
+    strip_box_tint(ctx, theme, state);
+    crate::gui::dispatch::draw_tool_page(ctx, page, theme, state);
+}
+
+/// The Menu on the operator's phone with the corners chosen (412 x 915 points at 200%, 13.21): its
+/// header, then the four realms two by two in the corners' order, Life lit (the Menu was opened over
+/// Notes), then Life's groups and pages; Life's colour at the screen's edges and on the line under
+/// the header.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_menu_phone_realms() {
+    humanity_core::platform::device::set_phone_preview(true);
+    let _off = NavPhonePreviewOff;
+    render_page_png_at("menu_phone_realms", 824, 1830, 200.0, |ctx, theme, state| phone_realms_frame(ctx, theme, state, true));
+}
+
+/// Notes on the operator's phone with the corners chosen (13.21): the one-row bar, the line under it
+/// and the screen's edges in Life's colour.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_corners_phone() {
+    humanity_core::platform::device::set_phone_preview(true);
+    let _off = NavPhonePreviewOff;
+    render_page_png_at("corners_phone", 824, 1830, 200.0, |ctx, theme, state| phone_realms_frame(ctx, theme, state, false));
+}
+
 /// The one-row top bar on the operator's phone over Notes: Back, Forward, Menu, the path, the bell.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]

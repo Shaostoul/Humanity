@@ -196,7 +196,9 @@ function loadShell(version) {
     querySelector: (sel) => (String(sel).includes('hos-wip') ? null : el('div')),
     addEventListener: (t, f) => { (docListeners[t] = docListeners[t] || []).push(f); },
   });
-  const store = new Map();
+  // The two rows chosen, the strip's own place: the website's own is the four corners since
+  // 2026-12-19 (navigation-redesign.md 13.21), whose bottom bar holds the band instead (corners-web.test.js).
+  const store = new Map([['humanity_settings', JSON.stringify({ nav_top_bar: 'rows' })]]);
   const ctx = {
     document: doc,
     location: { hostname: 'united-humanity.us', host: 'united-humanity.us', pathname: '/library', href: 'https://united-humanity.us/library', search: '', hash: '' },

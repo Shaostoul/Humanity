@@ -134,6 +134,9 @@ pub fn draw_nav_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     }
     if corners {
         crate::gui::pages::menu::corners::draw(ctx, theme, state, top_left_end);
+    } else if crate::gui::pages::menu::corners::phone_realms(state) {
+        // A phone showing the realms (13.21): its tint runs along the bar's foot, nothing to go round.
+        crate::gui::pages::menu::corners::note_drawn(ctx, 0.0);
     }
     // The chat button (where the notices bell was), at the corner beside help (or in its place
     // where there is no help button): every page with this header has it (gui/chat_box.rs).
@@ -847,6 +850,13 @@ pub fn channeling_color(
 /// and `animations_enabled` master switch. Returns early without
 /// allocating panel space when style == OFF.
 pub(crate) fn rgb_separator(ctx: &egui::Context, theme: &Theme, panel_id: &'static str, attack_pulse: bool) {
+    separator(ctx, theme, panel_id, attack_pulse, None);
+}
+
+/// [`rgb_separator`], or solid in `realm`'s colour when given: a phone showing the realms draws the
+/// line in the colour of the realm lit (pages/menu/corners.rs `line`, 13.21). The attack pulse
+/// still takes it over, for safety, as it takes over a solid line.
+pub(crate) fn separator(ctx: &egui::Context, theme: &Theme, panel_id: &'static str, attack_pulse: bool, realm: Option<Color32>) {
     use crate::gui::theme::anim;
     if theme.nav_separator_animation == anim::OFF { return; }
 
@@ -858,8 +868,10 @@ pub(crate) fn rgb_separator(ctx: &egui::Context, theme: &Theme, panel_id: &'stat
             let time = menu_time(ui.ctx(), attack_pulse);
             // Separator's "fallback" solid color is the accent — that's the
             // single color used when SOLID is selected or animations off.
-            let fallback = theme.accent();
-            let color = if theme.animations_enabled
+            let fallback = realm.unwrap_or(theme.accent());
+            let color = if realm.is_some() && !(attack_pulse && theme.animations_enabled) {
+                fallback
+            } else if theme.animations_enabled
                 && theme.nav_separator_animation != anim::SOLID
             {
                 separator_color(theme, time, attack_pulse, fallback)

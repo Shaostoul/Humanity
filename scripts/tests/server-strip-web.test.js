@@ -329,7 +329,9 @@ function loadShell(nav) {
     getElementById: (id) => (id === "hos-server-strip" && nav.stripBottom ? stripStub : null),
     addEventListener: (t, f) => { (docListeners[t] = docListeners[t] || []).push(f); },
   });
-  const store = new Map();
+  // The two rows chosen, the nav this strip sticks under: the website's own is the four corners
+  // since 2026-12-19 (navigation-redesign.md 13.21).
+  const store = new Map([["humanity_settings", JSON.stringify({ nav_top_bar: "rows" })]]);
   const ctx = {
     document: doc,
     location: { hostname: HOST, host: HOST, pathname: "/watch", href: "https://" + HOST + "/watch", search: "", hash: "" },

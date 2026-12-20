@@ -714,6 +714,7 @@
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="settings"></script>
 <script src="/shared/eli5.js"></script>
+<script src="/shared/bar-choices.js"></script>
 <div class="eli5-block">
   <div class="eli5-simple">Change how the app looks, sounds, and works, plus your security vault.</div>
   <div class="eli5-expert">Centralized config hub: appearance (theme, font, layout), notifications, privacy, chat behavior, keybinds, accessibility, audio/video, DND mode, storage management. Includes Server Info panel (live stats from /api/stats). Vault section provides AES-256-GCM encrypted credential storage with PBKDF2 key derivation (600k iterations), cloud sync via /api/vault/sync, and auto-lock timer.</div>
@@ -944,6 +945,14 @@
             <span id="spacing-scale-val" style="font-weight:700;min-width:40px;color:var(--accent)">100%</span>
           </div>
         </div>
+      </div>
+
+      <!-- How the top menu shows: the button style, the separator and which top bar, the same choices
+           as the Menu page's last chapter (web/shared/bar-choices.js; the app's Settings > Appearance
+           draws its mod.rs bar_choices the same way). -->
+      <div class="settings-group">
+        <div class="settings-group-title" data-i18n="menu.how_buttons_show">How buttons show</div>
+        <div id="settings-bar-choices" data-hos-bar-choices style="padding:var(--space-sm) var(--space-lg)"></div>
       </div>
 
       <div class="settings-group">

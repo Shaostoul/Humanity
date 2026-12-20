@@ -632,6 +632,18 @@ input[type="range"]:focus-visible {
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: var(--radius-sm); }
 ::-webkit-scrollbar-thumb:hover { background: #555; }
 
+/* How the top menu shows (web/shared/bar-choices.js, the app's mod.rs bar_choices): each choice a
+   group of large radio rows, a finger tall, its words over its hint. On the Menu page and in
+   Settings > Appearance, as the app shows them in both. */
+.hos-choice { border: 1px solid var(--border); border-radius: var(--radius-lg); margin: 0 0 var(--space-sm); padding: var(--space-sm) var(--space-md); }
+.hos-choice legend { padding: 0 var(--space-xs); color: var(--text); font-weight: 600; }
+.hos-choice > p { margin: 0 0 var(--space-xs); color: var(--text-secondary); }
+.hos-option { display: flex; align-items: flex-start; gap: var(--space-sm); min-height: var(--touch-target); padding: var(--space-xs) 0; cursor: pointer; }
+.hos-option input { margin-top: 4px; width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--accent); }
+.hos-option span { display: flex; flex-direction: column; }
+.hos-option strong { color: var(--text); font-weight: 600; }
+.hos-option small { color: var(--text-secondary); font-size: 0.9rem; line-height: 1.35; }
+
 /* A SUGGESTED card, the twin of the native widgets::card_suggested: hollow (the
    column shows through, where a person's own card is filled) inside the same
    border, with a small muted "Suggested" label at its top, so a suggestion never

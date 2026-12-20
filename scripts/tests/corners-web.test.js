@@ -25,6 +25,11 @@
 //     keeps both), the arrows half as wide again as they are tall; the Menu's chapters close System's
 //     table of contents, and a realm holding them keeps it however few pages it holds
 //     (menu-chapters-web.test.js runs the Menu page itself).
+//  9. Nothing chosen, the website's own is the four corners (13.21, the operator, 2026-12-19: "The app
+//     is how the web should look"), and a phone's screen keeps the one-row bar with the realms in their
+//     colours: the page's realm colour along the screen's edges (the tint, under the bar) and on the
+//     line under the bar, and the Menu button opening the Menu on the page's realm (/menu#life). With
+//     the rows or the one-row bar chosen, neither.
 //  6. The folded footer leaves the window whole (2026-12-18, seen live in a browser: folded, it
 //     showed through the bottom bar between Play and Society, its links cut by the window's edge),
 //     its fold tab staying on the bar's top edge. The harness lays nothing out, so this reads the
@@ -38,6 +43,8 @@
 // before its fix ("no rule for :root[data-topbar=\"corners\"] .site-footer.collapsed"). 8 seen red
 // 2026-12-18 on main's shell before 13.19: "no Menu button with the corners", 1 !== 0.
 // 7's one page at the number 0 seen red 2026-12-19 on main's shell: "one page: at once, the number 0".
+// 9 seen red 2026-12-19 on main's shell (the rows were the website's own): "nothing chosen, a
+// computer: the four corners", 'rows' !== 'corners'.
 
 const { test } = require('node:test');
 const assert = require('node:assert');
@@ -274,4 +281,36 @@ test('the folded footer leaves the window whole, its fold tab on the bottom bar'
     'folded: its top at the window\'s bottom edge, nothing of it in the bar\'s gap');
   const tab = rule(':root[data-topbar="corners"] .site-footer.collapsed .footer-toggle');
   assert.match(tab, /bottom:\s*calc\(100% \+ var\(--hos-wip-h(, 0px)?\)\)/, 'its fold tab stays on the bar\'s top edge, to unfold it');
+});
+
+test('nothing chosen: the corners on a computer, the realms in their colours on a phone', () => {
+  const own = loadShell({ icons: true, path: '/notes' });
+  assert.strictEqual(own.ctx.hosNav.topBar(), 'corners', 'nothing chosen, a computer: the four corners');
+  assert.strictEqual(own.html.attrs['data-topbar'], 'corners', 'and drawn');
+  assert.strictEqual(made(own, 'hos-corner').length, 4, 'all four');
+  const phone = loadShell({ icons: true, path: '/notes', phone: true });
+  assert.strictEqual(phone.ctx.hosNav.topBar(), 'menu', 'nothing chosen, a phone: the one-row bar (13.6)');
+  assert.ok(phone.ctx.hosNav.realmsOn(), 'with the realms');
+  assert.strictEqual(phone.html.attrs['data-realms'], 'on', 'marked for the stylesheet');
+  assert.strictEqual(made(phone, 'hos-corner').length, 0, 'no corners on a phone');
+  assert.strictEqual(made(phone, 'hos-corners-ground').length + made(phone, 'hos-corners-bottom').length, 0, 'nor their ground or bottom bar');
+  const tints = made(phone, 'hos-corners-tint');
+  assert.ok(tints.length && tints.every((x) => !x.hidden), 'the page\'s tint, shown');
+  assert.strictEqual(phone.rootStyle['--hos-lit'], 'var(--realm-life)', 'in Life\'s colour on Notes');
+  assert.strictEqual(phone.html.attrs['data-realm-lit'], 'life', 'the line under the bar too');
+  // The Menu button opens the Menu on the page's realm.
+  phone.ctx.hosNav.openMenu();
+  assert.strictEqual(phone.ctx.location.href, '/menu#life', 'the Menu opens on Life');
+  // The rules that place the tint under the bar and colour the line.
+  const css = require('node:fs').readFileSync(path.join(WEB, 'shared', 'shell.js'), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(css, /:root\[data-topbar="menu"\]\[data-realms\] \.hos-corners-tint \{ top: var\(--hos-nav-h/, 'the tint starts under the bar');
+  assert.match(css, /:root\[data-topbar="menu"\]\[data-realm-lit\] \.nav-separator \{ animation: none; background: var\(--hos-lit\)/, 'the line in the realm\'s colour');
+  for (const bar of ['rows', 'menu']) {
+    const chosen = loadShell({ icons: true, path: '/notes', phone: true, local: { [SETTINGS]: { nav_top_bar: bar } } });
+    assert.ok(!chosen.ctx.hosNav.realmsOn(), bar + ' chosen: no realms');
+    assert.strictEqual(chosen.html.attrs['data-realms'], undefined, bar + ' chosen: not marked');
+    assert.strictEqual(made(chosen, 'hos-corners-tint').length, 0, bar + ' chosen: no tint');
+    chosen.ctx.hosNav.openMenu();
+    assert.strictEqual(chosen.ctx.location.href, '/menu', bar + ' chosen: the Menu with every page');
+  }
 });

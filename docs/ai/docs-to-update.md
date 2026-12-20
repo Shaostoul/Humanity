@@ -27,6 +27,22 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-19, "The website looks like the app, rung 1: the corners its own, a phone partly" (navigation-redesign.md 13.21)
+
+- **What changed:** with nothing chosen, the website now shows the four corners on a computer (it
+  showed the two rows). On a phone, the website keeps the one-row bar, and so does the app with the
+  corners chosen, but the realms keep their colours: the Menu opens on four big buttons (Life,
+  System, Play, Society, placed as the corners stand on a computer, the one you are in lit), each
+  page shows its realm's colour at the screen's edges, and the line under the bar is in that colour.
+  The website's Settings > Appearance has the How buttons show choices too (the top bar among them),
+  and the Four corners choice is offered on a phone.
+- **Docs left out of date:** `docs/user/getting-started.md` (its Top bar list says "Four corners
+  (computers only)" and that the two rows are what a new install shows; the website now starts in the
+  corners and a phone shows them partly); `data/help/topics.json` (the Menu topic: "With the four
+  corners (a computer's top bar)"; a phone's Menu now opens on the four realms); `docs/user/every-page.md`
+  and `docs/user/creating/top-menu.md` where they describe the website's bar or a phone's Menu;
+  `docs/FEATURES.md` (the four corners' entry: the website's own, a phone's realms).
+
 ### 2026-12-19, "The colony orders go: the steel ship is the only big ship" (master plan 1.14)
 
 - **What changed:** the 10,000, 100,000 and 1,000,000 colony modules are no longer ships in the

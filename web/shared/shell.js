@@ -1130,6 +1130,10 @@
                   linear-gradient(to left, var(--hos-tint), transparent var(--hos-tint-d));
     }
     .hos-corners-tint[hidden] { display: none; }
+    /* A phone showing the realms (13.21, corners.rs phone_vignette): the tint kept off the one-row bar,
+       running along its foot, and the line under the bar in the lit realm's colour (corners.rs line). */
+    :root[data-topbar="menu"][data-realms] .hos-corners-tint { top: var(--hos-nav-h, 0px); }
+    :root[data-topbar="menu"][data-realm-lit] .nav-separator { animation: none; background: var(--hos-lit); }
     .hos-corners-bottom {
       position: fixed; left: 0; right: 0; bottom: 0; height: var(--hos-cb-h); z-index: var(--z-menu-1);
       display: flex; align-items: stretch; font-size: 15px; pointer-events: none;
@@ -1707,25 +1711,36 @@
     return levels.map(function (l) { return l.role === 'home' || l.role === 'current-home' ? navWord('nav.breadcrumb_home') : navEntryWord(l.e); })
       .join(' ' + (sep || navSeparator()) + ' ');
   }
-  // Which top bar is in force: the person's choice, else this screen's own (the bar under the phone width).
-  // The four corners are a computer's (navigation-redesign.md 13.6: a phone keeps the Menu page), so
-  // under the phone width a saved corners choice draws the one-row bar, as the desktop app's prefs.rs
-  // `top_bar` does on a phone. The desktop app saves the choice capitalised ("Corners"); either reads.
+  // Which top bar is in force: the person's choice, else the website's own, the four corners
+  // (navigation-redesign.md 13.21, the operator, 2026-12-19: "The app is how the web should look with
+  // its widgets, styling, elements, etc."). A phone keeps the one-row bar (13.6), so under the phone
+  // width the corners draw the bar with the realms in their colours (navRealmsOn), as the desktop
+  // app's prefs.rs `top_bar` and `realms_on` do on a phone. The desktop app saves the choice
+  // capitalised ("Corners"); either reads.
   function navTopBar() {
     // Inside the chat box the page has no top menu of its own (CSS above); the rows' choice keeps the
     // corners' bars and tint from being made there.
     if (HOS_IN_CHAT_BOX) return 'rows';
     var c = String(navPrefs().nav_top_bar || '').toLowerCase();
-    var phone = !!(window.matchMedia && window.matchMedia('(max-width: ' + NAV_PHONE_WIDTH + 'px)').matches);
-    if (c === 'corners') return phone ? 'menu' : 'corners';
     if (c === 'menu' || c === 'rows') return c;
-    return phone ? 'menu' : 'rows';
+    return navIsPhone() ? 'menu' : 'corners';
+  }
+  // A screen as narrow as a phone's.
+  function navIsPhone() { return !!(window.matchMedia && window.matchMedia('(max-width: ' + NAV_PHONE_WIDTH + 'px)').matches); }
+  // Whether the four realms wear their colours: the corners, chosen or the website's own, on any
+  // screen (prefs.rs `realms_on`). On a phone: the Menu page opens on the four realms as buttons in
+  // the corners' order (menu-app.js), the page's realm colour runs along the screen's edges and under
+  // the bar (navCornersApply, the CSS above).
+  function navRealmsOn() {
+    if (HOS_IN_CHAT_BOX) return false;
+    var c = String(navPrefs().nav_top_bar || '').toLowerCase();
+    return c !== 'menu' && c !== 'rows';
   }
   // What the Menu page reads (web/pages/menu-app.js): the same data and rules, never a second copy.
   window.hosNav = {
     tree: NAV_TREE, outside: NAV_OUTSIDE, separators: NAV_SEPARATORS, crumb: NAV_CRUMB, chapters: NAV_CHAPTERS,
     crumbs: navCrumbs, pathWords: navPathWords, separator: navSeparator, normPath: navNormPath,
-    prefs: navPrefs, setPref: navSetPref, topBar: navTopBar, word: navEntryWord, hint: navEntryHint,
+    prefs: navPrefs, setPref: navSetPref, topBar: navTopBar, realmsOn: navRealmsOn, isPhone: navIsPhone, word: navEntryWord, hint: navEntryHint,
     phoneWidth: NAV_PHONE_WIDTH, realms: NAV_REALMS, realmStyle: NAV_REALM_STYLE, realmButtonsUpTo: NAV_REALM_BUTTONS_UP_TO,
   };
 
@@ -1748,7 +1763,9 @@
   function navOpenMenu() {
     if (navNormPath(location.pathname) === '/menu') { navMenuBack(); return; }
     try { sessionStorage.setItem('hos_menu_from', location.pathname + location.search + location.hash); } catch (e) { /* the referrer then */ }
-    location.href = '/menu';
+    // Showing the realms, the Menu opens on the realm of the page under it (13.21; mod.rs `open`).
+    var realm = navRealmsOn() ? navRealmOfPath(navNormPath(location.pathname), String(location.hash || '')) : '';
+    location.href = '/menu' + (realm ? '#' + realm : '');
   }
   // Leave the Menu page: back where it was opened from (history), else to that page, else Home.
   function navMenuBack() {
@@ -1768,7 +1785,7 @@
     bar.textContent = '';
     var outer = bar;
     var corners = navTopBar() === 'corners';
-    var lit = corners ? navLitRealm() : '';
+    var lit = navRealmsOn() ? navLitRealm() : '';
     var host = bar;
     if (corners) {
       host = navSection('top_left');
@@ -1871,6 +1888,8 @@
   // Which bar shows: `data-topbar` on <html> ("menu", "rows" or "corners"); the CSS below does the rest.
   function navApplyTopBar() {
     document.documentElement.setAttribute('data-topbar', navTopBar());
+    if (navRealmsOn()) document.documentElement.setAttribute('data-realms', 'on');
+    else document.documentElement.removeAttribute('data-realms');
     var bar = document.querySelector('.hub-nav .hos-bar');
     if (bar) navBarFit(bar);
   }
@@ -2147,24 +2166,34 @@
   window.hosNav.clockWords = navClockWords;
   function navCornersApply(lit) {
     var on = navTopBar() === 'corners';
-    var ids = ['hos-corners-bottom', 'hos-corners-tint', 'hos-corners-ground'];
+    var realms = navRealmsOn();
+    // A phone showing the realms (13.21) keeps the tint alone: no corners, so no ground and no bottom bar.
+    var ids = realms && !on ? ['hos-corners-bottom', 'hos-corners-ground'] : ['hos-corners-bottom', 'hos-corners-tint', 'hos-corners-ground'];
+    var realm = realms ? NAV_REALMS.filter(function (r) { return r.id === lit; })[0] : null;
+    // The realm lit, for the line under a phone's bar (the CSS above) and the tint.
+    if (realm) {
+      document.documentElement.style.setProperty('--hos-lit', 'var(' + realm.colour + ')');
+      document.documentElement.setAttribute('data-realm-lit', realm.id);
+    } else {
+      document.documentElement.removeAttribute('data-realm-lit');
+    }
     if (!on) {
       ids.forEach(function (id) { var el = document.getElementById(id); if (el) el.remove(); });
-      return;
     }
+    if (on || realms) {
+      var tint = document.getElementById('hos-corners-tint');
+      if (!tint) {
+        tint = navEl('div', 'hos-corners-tint', { id: 'hos-corners-tint', 'aria-hidden': 'true' });
+        document.body.appendChild(tint);
+      }
+      tint.hidden = !realm;
+    }
+    if (!on) return;
     var ground = document.getElementById('hos-corners-ground');
     if (!ground) {
       ground = navEl('div', 'hos-corners-ground', { id: 'hos-corners-ground', 'aria-hidden': 'true' });
       document.body.appendChild(ground);
     }
-    var tint = document.getElementById('hos-corners-tint');
-    if (!tint) {
-      tint = navEl('div', 'hos-corners-tint', { id: 'hos-corners-tint', 'aria-hidden': 'true' });
-      document.body.appendChild(tint);
-    }
-    var realm = NAV_REALMS.filter(function (r) { return r.id === lit; })[0];
-    tint.hidden = !realm;
-    if (realm) document.documentElement.style.setProperty('--hos-lit', 'var(' + realm.colour + ')');
     // The chat's own realm colour (Society's blue): the chat box's edge and its inward tint
     // (corners.rs chat_colour).
     var chatRealm = NAV_REALMS.filter(function (r) { return r.id === navRealmOfPath('/chat', ''); })[0];
@@ -2517,8 +2546,10 @@
     navBarFill(bar);
     window.hosNav.refreshBar = function () { navApplyTopBar(); navBarFill(bar); chatPlaceRows(); chatBoxShow(); };
     if (window.matchMedia) {
+      // Across the phone's width the bar itself changes (the corners on a computer, the one-row bar
+      // with the realms on a phone): built again, not only marked.
       var mq = window.matchMedia('(max-width: ' + NAV_PHONE_WIDTH + 'px)');
-      if (mq.addEventListener) mq.addEventListener('change', navApplyTopBar);
+      if (mq.addEventListener) mq.addEventListener('change', function () { window.hosNav.refreshBar(); });
     }
     window.addEventListener('resize', function () { navBarFit(bar); });
     window.addEventListener('hashchange', function () { navBarFill(bar); });

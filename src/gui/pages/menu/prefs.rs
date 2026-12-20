@@ -10,8 +10,8 @@
 //! - **Which top bar** (`top_bar`): `None` is this device's own: the Menu and breadcrumb on a phone,
 //!   the two rows on a computer (question 2, decided the same day the same way). Choosing one keeps
 //!   it on this device. The third, the four corners (docs/design/navigation-redesign.md 13.8, rung 1,
-//!   2026-12-14), is offered on a computer only; a phone keeps the Menu page (13.6), so a saved
-//!   corners choice draws the one-row bar there ([`top_bar`]).
+//!   2026-12-14): a phone keeps the one-row bar and the Menu page (13.6), so there a corners choice
+//!   draws the bar ([`top_bar`]) with the realms in their colours ([`realms_on`], 13.21).
 //! - **The last room on each server** (`last_rooms`): what Chat opens after a restart (question 6,
 //!   decided the same day: "a small per-server saved field"). Only a room the server listed is kept,
 //!   never a conversation, a group or the scratchpad (those are never in the server's room list), so
@@ -77,6 +77,16 @@ pub fn menu_bar_on(choice: Option<TopBar>, phone: bool) -> bool {
 /// Whether the four corners show (a computer that chose them).
 pub fn corners_on(choice: Option<TopBar>, phone: bool) -> bool {
     top_bar(choice, phone) == TopBar::Corners
+}
+
+/// Whether the four realms wear their colours: the corners chosen, on any device. On a computer that is
+/// the corners themselves; a phone keeps the one-row bar and the Menu page (13.6) and shows the corners
+/// partly (13.21, the operator, 2026-12-19: "Let's commit to the coloring on pages, even when using the
+/// mobile menu so the four corners is at least partly on the web"): the Menu page opens on the four
+/// realms as buttons in the corners' order (mod.rs `realm_grid`), the page's realm colour runs along
+/// the screen's edges and under the bar (corners.rs `tint`, `line`).
+pub fn realms_on(choice: Option<TopBar>) -> bool {
+    choice == Some(TopBar::Corners)
 }
 
 /// The separator's character: the chosen one when the file has it, else the file's default (a
