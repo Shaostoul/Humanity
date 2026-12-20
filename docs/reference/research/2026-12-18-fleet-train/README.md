@@ -1015,6 +1015,16 @@ planet. Or the sun." The design is [the master plan's 1.18 and 1.19](../../../de
   where the couple runs, and each bearing takes about 336,000 t-force if the couple leaves at the
   ring's two ends (J); the rim feels 0.22% g sideways. A 92.7-minute low orbit needs 19 m (155 Mt)
   and leans "down" 2.0 degrees each 95 s turn.
+- **Decided the same day: the one-day orbit** ("Yes, one-day orbit"), and its spine corrected
+  (`open-end.js`, part 4). The 1.2 m wall above was carbon at the 102 MPa the spin-up sizing works
+  it to, given by mass alone; carbon composite takes 163.7 kWh a kg with its precursor
+  (`material-rings.js`), so it would cost 1,637 TWh, 156% of the steel ship's 1,051. Each material
+  at its own working stress for a load that never lets up: T700S carbon composite at 1,275 MPa,
+  a 98 mm wall, 0.8 Mt and 127 TWh (12.1%); S690QL steel at 355 MPa, a 351 mm wall, 14.1 Mt (2.0%)
+  and 28 TWh (2.7%). Steel carries it. (A low orbit in steel: 5.4 m, about 218 Mt and 436 TWh.)
+- **The view, corrected the same day:** the open end's low part is hidden from the floor by the
+  roof's ribs and the glass's grazing loss (the band roof research's follow-up of 2026-12-20), so a
+  planet on the axis is seen through the bow ring's glazed front wall (master plan 1.19).
 - **Not settled:** the mast's own structure, the collector's tether and how it swings round the mast,
   and the spokes and hub bearings under the one-day orbit's couple, for the structural pass.
 

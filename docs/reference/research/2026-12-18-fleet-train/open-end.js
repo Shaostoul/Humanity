@@ -116,3 +116,26 @@ for (const [name, T, t] of cases) {
   console.log(`   spine wall ${t < 1 ? (t * 1000).toFixed(0) + ' mm' : t.toFixed(1) + ' m'}, ${(extra / 1e9).toFixed(1)} Mt more carbon (${(100 * extra / shipMass).toFixed(1)}% of the ship); each bearing ${(bearing / g / 1000).toFixed(0)} t-force`);
   console.log(`   the floors feel a sideways push of ${(100 * sway / g).toPrecision(2)}% g, "down" leaning ${tilt.toPrecision(2)} degrees one way and back each ${spinPeriod.toFixed(0)} s turn`);
 }
+
+// ---- 4. The one-day orbit, decided 2026-12-20 ("Yes, one-day orbit"): which spine ----
+// Corrected the same day: section 3 thickens the carbon wall at the low stress the spin-up sizing
+// works it to (102 MPa), and quotes only its mass. Carbon composite costs 163.7 kWh a kg with its
+// precursor (material-rings.js, from build-pace.js), so that 1.2 m wall would cost more energy than
+// the whole steel ship. Each material at its own working stress for a load that never lets up
+// (material-rings.js's table): S690QL steel 355 MPa, 7,850 kg/m3, 2.0 kWh/kg; T700S carbon
+// composite 1,275 MPa, 1,560 kg/m3, 163.7 kWh/kg. While the ship holds its open end on the planet
+// the couple is steady, so the permanent-load figures apply.
+console.log('\n=== 4. The one-day orbit: the spine where the couple runs ===');
+const shipTWh = 1051;                       // D: the steel ship with one disc (1.18)
+const Mday = L * 2 * Math.PI / 86164;
+const C_KWH = 0.692 * (148 + 70.7) + 0.308 * 40;
+for (const [name, s, rho, kwh] of [
+  ['carbon at 102 MPa (section 3, withdrawn)', designStress, rhoCarbon, C_KWH],
+  ['carbon composite T700S at 1,275 MPa', 1275e6, 1560, C_KWH],
+  ['S690QL steel at 355 MPa', 355e6, 7850, 2.0],
+]) {
+  const t = Mday / (s * Math.PI * spineR ** 2);
+  const kg = 2 * Math.PI * spineR * t * spineLenLoaded * rho;
+  const twh = kg * kwh / 1e9;
+  console.log(`${name}: wall ${(t * 1000).toFixed(0)} mm, ${(kg / 1e9).toFixed(1)} Mt (${(100 * kg / shipMass).toFixed(1)}% of the ship), ${twh.toFixed(0)} TWh (${(100 * twh / shipTWh).toFixed(1)}% of its energy)`);
+}

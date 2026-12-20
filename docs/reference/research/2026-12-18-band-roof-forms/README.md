@@ -172,6 +172,39 @@ Follow-up sources: [Pope and Fry 1997](https://omlc.org/spectra/water/abs/pope97
 
 Status: put to the operator 2026-12-18; his answer goes here and into 3.21.
 
+## Follow-up: the ribs, larger panes and the view toward the ends (2026-12-20)
+
+The operator, under the band roof at night: "Can we make the railings dark or something? While
+they're bright they make it almost impossible to see outside the roofs." Then: "Do they have to be
+2m spacing or is there a way to have larger windows?" The script is `rib-view.js`, for the steel
+ship's vaults (225 m span, 36 m rise, 194 m radius, 39 MN a rib every 2 m, data/ship/gen_rules.ron).
+The design is the master plan's 3.21.3 note of 2026-12-20 and 1.19.
+
+- **What the ribs hide** (D). A line of sight leaving the glass at an angle a clears the next member
+  only if tan(a) exceeds the member's height (plus the 6 cm stand-off) over the clear gap; looking
+  toward an end, a line crosses a vault that runs along the axis at no more than its elevation.
+  - The I section drawn (0.4 m wide, 0.9 m deep): 20% hidden straight through, 65% at 45 degrees,
+    and nothing toward the ends below 31 degrees.
+  - A round S690QL bar carrying the same 39 MN at 355 MPa, 37 cm: 19% at any angle; the ends show
+    from 15 degrees. A maraging T-250 bar at 952 MPa, 23 cm: 11%, from 9 degrees. S690QL bars every
+    4 m, 53 cm: 13%, from 10 degrees.
+  - The glass itself, four uncoated panes (Fresnel, n 1.46, as `view.js`): 75% straight on, 69% at
+    45 degrees up, 50% at 30, 24% at 20, 11% at 15, 2% at 10. So below about 15 to 20 degrees the
+    glass, not the ribs, ends the view.
+- **Why a bar can be slim** (D): with the air in, the panes' 100 to 180 kg/m2 weigh 1 to 2 kPa under
+  1 g against the air's 101.3 kPa, so every rib is in tension. With the air out the roof stands as
+  arches: the panes push each 2 m strip of arch with 0.38 to 0.68 MN, and a 37 cm bar as a 240 m
+  arch buckles near 0.55 MN (Euler, a quarter of the arc as its length, J). Hence a deep arch every
+  21 m over the columns (J).
+- **Larger panes** (D): two pressure panes, each 4 to 8% as thick as its span (master plan 3.21.3,
+  F16), glass 2,500 kg/m3 at 2.0 kWh/kg, the roof 1.16 m2 a m2 of floor, a home's share 2,249 m2 of
+  floor, 21,108 t and 30.8 GWh (the steel ship with one disc), and the hull adding a tonne for each
+  tonne on the rim (1.14). Panes 1 m: +522 to 1,043 t a home (+2.5 to 4.9%), +1.0 to 2.1 GWh (+3.4
+  to 6.8%). 2 m: +1,565 to 3,130 t (+7.4 to 14.8%), +3.1 to 6.3 GWh (+10.2 to 20.3%). 4 m: +17 to
+  35% and +24 to 47%. Mullions (J: about 5 cm showing) hide about 10% every 0.5 m and 5% every 1 m.
+- **The front wall** (D): a clear end wall looked through straight on passes 75% through four
+  uncoated panes, the open end's only view of what lies dead on the axis.
+
 ## Sources
 
 - [NASA SP-413, chapter 5](https://nss.org/settlement/nasa/75SummerStudy/Chapt5.html) and

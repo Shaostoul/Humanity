@@ -718,17 +718,26 @@ ship of 1.14 with one disc (1.18). Proposal, apart from the one disc and the ope
 
 - **One disc, at the stern; the bow end stays open.** Nothing stands over it but a light still mast
   on the spine's end, for the crops' light and the jump field's second pole (below).
-- **What the open end shows from a ring's floor:** everything from just over the ring's end wall up
-  to 74 degrees from the middle of the bow ring, 60 from its far end, 48 from the middle of the
-  stern ring. The sky through it turns once a spin, every 95 s, as the floor turns under it.
-  Anything dead on the axis sits on the horizon at the end of the street, just under the 66 m end
-  wall, so a planet on the axis stands over the end of the ring as a half disc, turning slowly.
-  At the other end the disc fills the view, as before (3.22.6).
+- **What the open end shows from a ring's floor:** the open end itself spans from just over the
+  ring's end wall up to 74 degrees from the middle of the bow ring, 60 from its far end, 48 from the
+  middle of the stern ring, and the sky through it turns once a spin, every 95 s, as the floor turns
+  under it. At the other end the disc fills the view, as before (3.22.6).
+- **But the roof hides its low part** (corrected the same day). Looking toward an end, a line meets
+  the vaults, which run along the axis, at a grazing angle. The ribs, 0.9 m deep every 2 m, hide
+  everything below about 31 degrees up, and the glass itself passes only 24% at 20 degrees and 2%
+  at 10 (the band roof research's [follow-up of 2026-12-20](../reference/research/2026-12-18-band-roof-forms/README.md#follow-up-the-ribs-larger-panes-and-the-view-toward-the-ends-2026-12-20)).
+  So through the roof the open end shows stars from about 31 degrees up (about 15 with the slim
+  ribs 3.21.3 now proposes), and a planet dead on the axis, the star or anything near them,
+  never.
+- **So the bow ring's front wall is the window** (Proposal). The ring's edge wall facing the open
+  end is glazed like the roof, and a promenade runs along it. Looked through straight on, its four
+  panes pass 75% (more with coatings), and dead ahead stands whatever the open end faces: from a
+  one-day orbit a planet 17 degrees across, 33 full Moons, turning like a globe once every 95 s as
+  the ring turns. When the open end faces the star, the wall's panes darken, as a welder's glass does.
 - **Facing the star,** as the train does while it crosses a system (3.22.9: the hulls edge-on to the
   star and shaded), costs nothing new: turning once a year puts 13% of the spine's capacity into
-  each ring's gyroscopic couple. The star itself sits just under the end wall, so no direct sun
-  falls on a floor; from a tower, a lift's top or the mast it is in sight, and any window that can
-  frame it filters it, as a welder's glass does.
+  each ring's gyroscopic couple. The star itself is dead on the axis, so no direct sun falls on a
+  floor; the front wall and the mast frame it, and filter it.
 - **The crops' collector moves beside the bow** (changing 3.22.9). On the axis ahead of the bow,
   the steel ship's collector (78 km2, 5 km in radius) would fill the middle of the view from the
   end wall up to 19 degrees at 20 km out, hiding the star and anything near it. Beside the bow,
@@ -747,14 +756,21 @@ ship of 1.14 with one disc (1.18). Proposal, apart from the one disc and the ope
 |---|---|---|---|
 | From Earth's centre | 564,000 km, beyond the Moon | 42,000 km, today's geostationary height | 6,800 km |
 | Earth looks | 1.3 degrees across, 2.5 full Moons | 17 degrees across, 33 full Moons | 140 degrees across: most of the open end |
-| The spine's wall | as built | 1.2 m: about 10 Mt more carbon, 1.4% of the ship | 19 m: about 155 Mt more, 21% |
+| The spine where the couple runs | as built | a steel tube, 0.35 m wall: about 14 Mt, 2.0% of the ship, and 28 TWh, 2.7% of its energy | 5.4 m of steel: about 220 Mt, 30%, and 440 TWh, 42% |
 | What the floors feel | nothing | a sideways push of 0.2% of a g, too small to feel | "down" leaning 2 degrees one way and back each 95 s turn, like a ship's roll |
 
-  *Recommended:* the one-day orbit, with the spine's wall at 1.2 m where the pair's couple runs
-  and the hubs and spokes sized to match (each bearing takes about 340,000 t-force), for a ship
-  that watches a planet; the spine as sized for a ship that only passes through. Low orbit is out.
-  The Moon's pull disturbs an orbit beyond it, so the first column also means station-keeping.
-  Question 38 asks.
+  **Decided 2026-12-20: the one-day orbit** (question 38): "Yes, one-day orbit". The spine where
+  the pair's couple runs, 5,420 m from one ring's far bearing to the other's, is a steel tube
+  150 m in radius with a 0.35 m wall, and the hubs and spokes are sized to match: each bearing
+  takes about 340,000 t-force, and the rim's sideways push, 0.2% of its weight, reaches them
+  through the spokes. Low orbit is out.
+
+  *Corrected the same day:* the recommendation first put to him thickened the carbon wall to 1.2 m
+  and gave only its mass, 10 Mt. Carbon composite takes 164 kWh a kg with its precursor, so that
+  wall would have cost about 1,640 TWh, more than the whole ship's 1,051. Each material at its own
+  working stress for a load that never lets up gives steel at 28 TWh and the stronger carbon
+  composite (T700S, 0.1 m wall) at 127 TWh, so steel, the steel ship's own material, carries it
+  (the fleet-train research's `open-end.js`, part 4).
 - **Off the star, the hulls take sunlight on their sides:** about 3 to 7 GW on the steel ship for a
   hull that absorbs 10 to 20% of it (derived: 24.8 km2 side-on at 1,361 W/m2), which the skin's
   louvres shed (3.22.9's thermostat). A planet's shadow, 72 minutes a day at most in a one-day
@@ -2463,6 +2479,40 @@ gutters) carried on columns.
   - a failed pane is first covered with a pressure cover, as on the Cupola, then its frame lifted
     out and a spare set in (F, F1, F36).
 
+**The ribs, larger panes and the view (2026-12-20, Proposal).** The operator, under the band roof at
+night: "Can we make the railings dark or something? While they're bright they make it almost
+impossible to see outside the roofs." Then: "Do they have to be 2m spacing or is there a way to
+have larger windows?" The arithmetic is the band roof research's
+[follow-up of 2026-12-20](../reference/research/2026-12-18-band-roof-forms/README.md#follow-up-the-ribs-larger-panes-and-the-view-toward-the-ends-2026-12-20)
+(`rib-view.js`), for the steel ship's 225 m vaults (39 MN a rib).
+- **Dark, as asked:** black or dark bronze, the finish real glass walls use where people look out
+  (with ship-gen).
+- **Depth hides the sky, not spacing.** The rib drawn today, an I section 0.4 m wide and 0.9 m deep,
+  hides 20% of the sky straight through it but 65% at 45 degrees, and toward the ring's ends
+  everything below 31 degrees, which is why the roof reads as a white sheet from the floor.
+- **With the air in, every rib is in pure tension** (a round vault under pressure pulls evenly; the
+  panes' own 1 to 2 kPa is a sixtieth of the air's push), so it needs no depth: a round bar of the
+  same steel, 37 cm across, hides 19% at any angle and lets the sky show toward the ends from about
+  15 degrees, near where the glass itself stops passing light (24% at 20 degrees). A maraging steel
+  bar, 23 cm, hides 11%; bars every 4 m, 53 cm, hide 13%.
+- **Without its air** (before a ring is filled, or after a breach) the roof must stand as arches
+  under its own weight, and a 37 cm bar buckles at about that load. So a deep arch every 21 m, over
+  each pair of columns, carries the roof then (a judgement, sized in the generator's structural
+  rung).
+- **Larger panes cost glass.** A pressure pane is 4 to 8% as thick as its span, and the hull follows
+  the load (1.14):
+
+| Panes | Each pressure pane | Mullions hide | A home's mass | A home's energy |
+|---|---|---|---|---|
+| 0.5 m (as planned) | 2 to 4 cm | about 10% | as now, 21,100 t | as now, 30.8 GWh |
+| 1 m | 4 to 8 cm | about 5% | +2.5 to 4.9% | +3.4 to 6.8% |
+| 2 m (between the bars, no mullions) | 8 to 16 cm | none | +7 to 15% | +10 to 20% |
+| 4 m (bars every 4 m) | 16 to 32 cm | none | +17 to 35% | +24 to 47% |
+
+- *Recommended:* slim bars every 2 m, dark, with the deep arches, and the panes kept at 0.5 m:
+  most of the view for nothing, where larger panes buy the last 5 to 10% of the sky dearly.
+  Question 39 asks.
+
 #### 3.21.4 The shield and the light
 
 **The roof must carry the shield itself.** With no end caps, a person on the floor sees space
@@ -3943,11 +3993,17 @@ settled, one marked OPEN keeps its recommendation until he answers.
     at the stern holding the yard, the docks, the drive, the jump core, the hub and the still homes,
     with a light mast at the bow for the crops' collector and the jump field's second pole.
 38. **How close a ship watches a planet** (new, 2026-12-20, after his "Like Earth orbit it'd be cool
-    to have the open side facing the planet. Or the sun."). OPEN. To keep the open end on a planet
-    the train turns once an orbit, and the spine carries the rings' gyroscopic couple (1.19).
-    *Recommendation:* a one-day orbit, where Earth looks 17 degrees across, for a spine wall of
-    1.2 m (about 10 Mt more, 1.4% of the steel ship). The spine as built watches from beyond the
-    Moon, where Earth looks 1.3 degrees across; a low orbit would make the floors seem to roll.
+    to have the open side facing the planet. Or the sun."). **DECIDED 2026-12-20** (1.19): "Yes,
+    one-day orbit". Earth looks 17 degrees across; the spine where the pair's couple runs is a
+    steel tube with a 0.35 m wall (14 Mt, 2.0% of the steel ship; 28 TWh, 2.7%). The first figure
+    put to him, a 1.2 m carbon wall, hid its energy (1,640 TWh) and is withdrawn.
+39. **Larger windows in the roof** (new, 2026-12-20, after his "Do they have to be 2m spacing or is
+    there a way to have larger windows?"). OPEN. What hides the sky is the ribs' depth, not their
+    spacing (3.21.3's note of 2026-12-20). *Recommendation:* slim round tension bars in place of
+    the deep ribs, still every 2 m, with a deep arch every 21 m to hold the roof up without its air,
+    and the panes kept at 0.5 m. Panes 1 m wide halve the mullions (10% of the sky to 5%) for 2.5 to
+    4.9% more mass and 3.4 to 6.8% more energy a home; 2 m panes drop them for 7 to 15% and 10 to
+    20%.
 
 ## 8. Sources
 
