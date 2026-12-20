@@ -49,7 +49,6 @@
 
 use std::env;
 use std::ffi::{OsStr, OsString};
-use std::path::Path;
 use std::process::Command;
 
 const SRC_SHA256: &str = match option_env!("HOS_BUILD_SLOT_SRC_SHA256") {
@@ -89,8 +88,12 @@ impl Switches {
 /// Is this program rustc (or clippy's driver, which takes rustc's command line)? By file name, the
 /// way sccache itself tells (`is_rustc_like` in its compiler.rs).
 fn is_rustc(program: &OsStr) -> bool {
-    let stem = Path::new(program).file_stem().map(|s| s.to_string_lossy().to_lowercase());
-    matches!(stem.as_deref(), Some("rustc") | Some("clippy-driver"))
+    // Split on both separators by hand: Path::file_stem knows only the host's, so a Windows path
+    // checked on Linux (CI's run of these tests) kept its folders and never matched.
+    let s = program.to_string_lossy().to_lowercase();
+    let name = s.rsplit(|c| c == '/' || c == '\\').next().unwrap_or("");
+    let stem = name.strip_suffix(".exe").unwrap_or(name);
+    matches!(stem, "rustc" | "clippy-driver")
 }
 
 /// The decision. Pure: the command line after this program's own name, and the switches.

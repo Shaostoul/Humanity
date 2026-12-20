@@ -69,9 +69,23 @@ paragraphs and list items. Body text is `font_size_small` in `text_secondary`.
 
 The Library resolves a clicked target itself (`pages/library.rs`, "Follow a cross-reference"):
 `/library#<slug>` opens a document, `/library#<slug>/<heading-slug>` opens it at a section, the
-reserved `/library#curriculum` and `/library#dictionary` open those views, and the catalog's
+reserved `/library#overview` and `/library#dictionary` open those views, and the catalog's
 places (`things`, `things/<list>`, `thing/<list>/<id>`) open the catalog. The website uses the same
 grammar, so one link form works in both. An external `http` link is not opened from the reader.
+
+**Where the Library opens (2026-12-20).** The operator: "Can we have the library default to the
+overview instead of https://united-humanity.us/library#silverdale-wa". With nothing named (a plain
+`/library`, or a name no longer in the catalog) both apps open the Overview, the syllabus's "What
+there is to learn" (`library.rs` `default_view`, `library-app.js` `openDefault`), and the
+catalog's first document only when the syllabus is empty. The website's address then reads
+`/library#overview`, replacing the visit's entry, so one Back still leaves the Library; the app's
+history names the same place `overview`. The Overview and the Dictionary are steps of the history
+like a document (on the website the Overview used to replace the entry you were on, and the
+Dictionary left the address alone, so Back skipped what you had been reading). The view's name was
+`curriculum` until then, which hid the Accord's own document of that name ("Curriculum: How Humans
+Learn", `curriculum.md`): `/library#curriculum` now opens that document, as the links to it meant.
+Proof: `src/gui/pages/library_tests.rs`, `scripts/tests/library-overview-web.test.js`.
+Checked against the code 2026-12-20 (both apps' default view, their addresses, Back and Forward).
 
 ### 2.4 The web twin
 

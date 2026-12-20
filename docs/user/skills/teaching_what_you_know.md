@@ -426,7 +426,7 @@ and outfit carry between launches, and your skill levels start over each
 time you launch.
 
 **HumanityOS's own Library is built the way this guide recommends.**
-Its Curriculum view lists everything the Library intends to teach,
+Its Overview lists everything the Library intends to teach,
 subject by subject, and marks each topic honestly: not yet written,
 written, sourced, or checked by a second, independent pass. It says at
 the top how many topics have been checked by a second pass, and it names
@@ -583,7 +583,7 @@ where each piece lives now.*
   `src/config.rs`, `src/lib.rs` and `src/save_load.rs`
   (`apply_identity` keeps only the name, look and outfit; skills are
   not restored).
-- The Library's Curriculum view: `src/gui/pages/library.rs`, reading
+- The Library's Overview: `src/gui/pages/library.rs`, reading
   `data/curriculum/syllabus.json`.
 - [Curriculum: How Humans Learn](../../accord/curriculum.md),
   [Organising Shared Work](organising_shared_work.md), [Keeping
