@@ -336,7 +336,7 @@
 /* The body: the section's colour, a point above and below its rows, the rows edge to edge. */
 .sidebar-unified-left .unified-body { padding: 1px 0; }
 /* A section with nothing in it says so as the desktop does: small, muted, 16 px in, 4 px under. */
-.sidebar-unified-left .groups-placeholder { padding: 0 0 4px 16px; font-size: var(--text-sm); color: var(--text-muted); }
+.sidebar-unified-left .section-empty { padding: 0 0 4px 16px; font-size: var(--text-sm); color: var(--text-muted); }
 /* The rows under the headings, as the desktop paints them (channel_row.rs, left_panel.rs): a line of
    the body text tall (Noto Sans's own line height, egui's text row height), the body size and
    weight, item_padding + 2 px in, square, edge to edge, the words in the secondary text colour and
@@ -667,43 +667,6 @@ body.notices-open .sidebar-unified-left .unified-scratch-row.active { background
   white-space: nowrap;
 }
 
-/* ── Press-and-hold mailbox scrub (destructive; hold, don't click) ── */
-.purge-mailbox-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
-  touch-action: none; /* so a hold-drag doesn't scroll the sidebar on touch */
-  opacity: 0.7;
-}
-.purge-mailbox-row:hover { opacity: 1; }
-.purge-mailbox-row .hold-ring {
-  flex: 0 0 auto;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  /* Progress wheel: danger arc fills to (--hold-p * 1turn), the rest is the
-     track colour. The radial mask punches the centre so it reads as a ring. */
-  background: conic-gradient(var(--danger) calc(var(--hold-p, 0) * 1turn), var(--border) 0);
-  -webkit-mask: radial-gradient(circle, transparent 5px, #000 5.5px);
-          mask: radial-gradient(circle, transparent 5px, #000 5.5px);
-}
-/* While holding, the arc cycles RGB fast so the wheel is maximally visible.
-   hos-hold-rgb is defined in /shared/hold-confirm.js's injected CSS. */
-.purge-mailbox-row.holding .hold-ring { animation: hos-hold-rgb 0.8s linear infinite; }
-.purge-mailbox-row .hold-hint {
-  margin-left: auto;
-  font-size: 0.55rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-.purge-mailbox-row.holding { opacity: 1; }
-.purge-mailbox-row.holding .dm-name,
-.purge-mailbox-row.holding .hold-hint { color: var(--danger); }
-
 /* ── Sidebar Tab Bar ── */
 .sidebar-tabs {
   display: flex;
@@ -811,14 +774,6 @@ body.notices-open .sidebar-unified-left .unified-scratch-row.active { background
 }
 .srv-mute-menu button:hover,
 .srv-mute-menu button:focus-visible { background: var(--bg-hover); }
-
-/* ── Groups Placeholder ── */
-.groups-placeholder {
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-  padding: var(--space-sm) var(--space-md);
-  font-style: italic;
-}
 
 /* ── @Mentions ── */
 .mention {

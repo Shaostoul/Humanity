@@ -888,16 +888,7 @@ function dmSafePreview(raw) {
 /** Render the DM conversation list in the sidebar. */
 function renderDmList() {
   const list = document.getElementById('dm-list');
-  // Sealed-sender scrub control, always available at the foot of the list.
-  // PRESS-AND-HOLD, not a click: this scrubs the server mailbox for every
-  // device you haven't synced yet, so a single fat-fingered tap must not fire
-  // it (operator 2026-08-24). The .hold-ring fills over the hold; see
-  // holdToConfirm below. Mirrors native widgets::hold_to_confirm.
-  const purgeRow = '<div class="dm-item purge-mailbox-row" id="purge-mailbox-btn" '
-    + 'title="Press and HOLD to delete the encrypted envelopes queued for you on the server. Local history on your devices stays. Holding prevents an accidental misclick.">'
-    + '<span class="hold-ring" aria-hidden="true"></span>'
-    + '<span class="dm-name">Delete my server mailbox</span>'
-    + '<span class="hold-hint">hold</span></div>';
+  // Delete my server mailbox is in the DMs cog's menu, as the desktop's (toggleDmSettingsMenu).
   // Contact requests ("who can reach me", step B): name only, Accept and
   // Ignore, above the conversations (chat-privacy.js draws and wires them).
   // Above them, while the protected setup is on, its always-visible line
@@ -905,9 +896,11 @@ function renderDmList() {
   const statusHtml = (typeof protectedStatusLineHtml === 'function') ? protectedStatusLineHtml('dm') : '';
   const requestsHtml = statusHtml + ((typeof contactRequestsSidebarHtml === 'function') ? contactRequestsSidebarHtml() : '');
   if (dmConversations.length === 0) {
-    list.innerHTML = requestsHtml + '<div style="font-size:0.7rem;color:var(--text-muted);padding:var(--space-sm) var(--space-md);">No conversations yet</div>' + purgeRow;
+    // The desktop's one line (left_panel.rs: small, muted, 16 px in).
+    const none = (window.i18n && i18n.t) ? i18n.t('chat.left_panel.no_dms') : 'No conversations yet';
+    list.innerHTML = requestsHtml + '<div class="section-empty">' + esc(none) + '</div>';
     if (typeof wireContactRequestButtons === 'function') wireContactRequestButtons(list);
-    wirePurgeMailboxHold();
+    if (typeof window.refreshUnifiedLeftHeaderCounts === 'function') window.refreshUnifiedLeftHeaderCounts();
     return;
   }
 
@@ -932,19 +925,116 @@ function renderDmList() {
       <span class="dm-name">${esc(c.partner_name)} ${unread}</span>
       <span class="dm-time">${timeStr}</span>${dmBell}
     </div>`;
-  }).join('') + purgeRow;
+  }).join('');
   if (window.hosEmoji) hosEmoji.parse(list);
   if (typeof wireContactRequestButtons === 'function') wireContactRequestButtons(list);
-  wirePurgeMailboxHold();
   if (typeof window.refreshUnifiedLeftHeaderCounts === 'function') window.refreshUnifiedLeftHeaderCounts();
   // The chat button's dot counts unread DMs too (chat-notify.js unreadChats, 2026-12-18).
   if (window.HosChatNotify && window.HosChatNotify.refreshCounts) window.HosChatNotify.refreshCounts();
 }
 
-/** Attach the press-and-hold gate to the mailbox-scrub row after each render.
- *  5s hold (operator 2026-08-25: max protection on the catastrophic scrub).
- *  holdToConfirm is the shared gate from /shared/hold-confirm.js. */
-function wirePurgeMailboxHold() {
-  const el = document.getElementById('purge-mailbox-btn');
-  if (el && window.holdToConfirm) holdToConfirm(el, { seconds: 5, onConfirm: purgeServerMailbox });
+// ── The DMs cog's menu (2026-12-19, the website looks like the app) ──
+// As the desktop's DM settings popup (left_panel.rs): its title, a line, Clear all DMs and Delete
+// my server mailbox (each held 5 s, never a click: operator 2026-08-24 and 2026-08-25;
+// hold-confirm.js, the twin of chat.rs hold_to_confirm_button), and the DM notification switch,
+// which waits for the server's answer (chat-notify.js toggleDm). The desktop's "How much of each
+// message" choice is left out: this list shows names only (renderDmList says why). It sits where the
+// desktop's does: 100 px left of the cog, 4 px below it; a press outside it or Esc closes it.
+
+/** Open the menu under the cog `anchor`, or close it when it is open. */
+function toggleDmSettingsMenu(anchor) {
+  if (document.getElementById('dm-settings-menu')) { closeDmSettingsMenu(); return; }
+  const T = (k) => ((window.i18n && i18n.t) ? i18n.t(k) : k);
+  const menu = document.createElement('div');
+  menu.id = 'dm-settings-menu';
+  menu.className = 'hos-popup';
+  menu.setAttribute('role', 'menu');
+  const title = document.createElement('div');
+  title.className = 'hos-popup-title';
+  title.textContent = T('chat.left_panel.dm_settings');
+  menu.appendChild(title);
+  menu.appendChild(document.createElement('hr'));
+  const hold = (id, idle, holding, tip, onConfirm) => {
+    const row = document.createElement('div');
+    row.id = id;
+    row.className = 'hos-hold';
+    row.setAttribute('role', 'button');
+    row.setAttribute('data-tip-desc', T(tip));
+    const ring = document.createElement('span');
+    ring.className = 'hold-ring';
+    ring.setAttribute('aria-hidden', 'true');
+    const before = document.createElement('span');
+    before.className = 'hold-idle';
+    before.textContent = T(idle);
+    const during = document.createElement('span');
+    during.className = 'hold-held';
+    during.textContent = T(holding);
+    row.appendChild(ring);
+    row.appendChild(before);
+    row.appendChild(during);
+    if (window.holdToConfirm) holdToConfirm(row, { seconds: 5, onConfirm: () => { closeDmSettingsMenu(); onConfirm(); } });
+    menu.appendChild(row);
+  };
+  hold('dm-clear-hold', 'chat.left_panel.clear_dms', 'chat.left_panel.clear_dms_holding', 'chat.left_panel.clear_dms_tip', clearAllDms);
+  hold('purge-mailbox-btn', 'chat.left_panel.purge_mailbox', 'chat.left_panel.purge_mailbox_holding', 'chat.left_panel.purge_mailbox_tip', purgeServerMailbox);
+  const sw = document.createElement('button');
+  sw.type = 'button';
+  sw.id = 'dm-notify-switch';
+  sw.className = 'hos-button secondary';
+  sw.addEventListener('click', () => {
+    if (sw.getAttribute('aria-disabled') === 'true') return;
+    closeDmSettingsMenu();
+    if (window.HosChatNotify) HosChatNotify.toggleDm();
+  });
+  menu.appendChild(sw);
+  document.body.appendChild(menu);
+  refreshDmSettingsMenu();
+  // The desktop asks for the stored switches the first time the menu opens.
+  if (window.HosChatNotify && !HosChatNotify.prefsLoaded() && HosChatNotify.askPrefs) HosChatNotify.askPrefs();
+  const r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: 104, bottom: 0 };
+  menu.style.left = Math.max(4, Math.round(r.left - 100)) + 'px';
+  menu.style.top = Math.round(r.bottom + 4) + 'px';
+  dmMenuAnchor = anchor || null;
+  document.addEventListener('pointerdown', dmMenuOutside, true);
+  document.addEventListener('keydown', dmMenuKey, true);
+}
+
+/** The switch's words as the server holds it; it waits, greyed, until the server has answered. */
+function refreshDmSettingsMenu() {
+  const sw = document.getElementById('dm-notify-switch');
+  if (!sw) return;
+  const T = (k) => ((window.i18n && i18n.t) ? i18n.t(k) : k);
+  const n = window.HosChatNotify;
+  const loaded = !!(n && n.prefsLoaded());
+  sw.textContent = T(!loaded ? 'notifications.dm_wait' : (n.dmOn() ? 'notifications.dm_on' : 'notifications.dm_off'));
+  sw.setAttribute('aria-disabled', loaded ? 'false' : 'true');
+  sw.setAttribute('data-tip-desc', T(loaded ? 'notifications.kind_dm_hint' : 'notifications.dm_wait_hint'));
+}
+window.refreshDmSettingsMenu = refreshDmSettingsMenu;
+
+let dmMenuAnchor = null;
+function closeDmSettingsMenu() {
+  const menu = document.getElementById('dm-settings-menu');
+  if (menu) menu.remove();
+  dmMenuAnchor = null;
+  document.removeEventListener('pointerdown', dmMenuOutside, true);
+  document.removeEventListener('keydown', dmMenuKey, true);
+}
+/** A press outside the menu closes it; the cog's own press is left to the cog (it toggles). */
+function dmMenuOutside(e) {
+  const menu = document.getElementById('dm-settings-menu');
+  if (!menu || menu.contains(e.target) || (dmMenuAnchor && dmMenuAnchor.contains(e.target))) return;
+  closeDmSettingsMenu();
+}
+function dmMenuKey(e) { if (e.key === 'Escape') closeDmSettingsMenu(); }
+
+/** Clear all DMs, held in the cog's menu as the desktop's: this browser's copy of every
+ *  conversation is erased (the tip says so: only another device's copy remains). */
+async function clearAllDms() {
+  if (window.hosDmStore && hosDmStore.ready && !hosDmStore.readOnly) {
+    for (const peer of [...hosDmStore.conversations.keys()]) await hosDmStore.deleteConversation(peer);
+  }
+  if (activeDmPartner && typeof closeDmView === 'function') closeDmView();
+  dmConversations = [];
+  renderDmList();
 }

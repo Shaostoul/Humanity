@@ -209,6 +209,12 @@ function buildCss(tokens) {
   lines.push(`  --radius-sm: ${n(t.border_radius_widget, 3)}px;`);
   lines.push(`  --radius: ${n(t.border_radius, 4)}px;`);
   lines.push(`  --radius-lg: ${n(t.border_radius_lg, 8)}px;`);
+  // A popup's frame (.hos-popup), egui 0.38's own Frame::popup values, which theme.ron leaves as
+  // they are (style/spacing.rs menu_margin, style/visuals.rs menu_corner_radius and popup_shadow:
+  // offset 6,10, blur 8, black at alpha 96 of 255).
+  lines.push(`  --popup-margin: 6px;`);
+  lines.push(`  --popup-radius: 6px;`);
+  lines.push(`  --popup-shadow: 6px 10px 8px rgba(0, 0, 0, 0.376);`);
   lines.push(`  --badge-radius: ${n(t.badge_radius, 3)}px;`);
   lines.push('');
   lines.push('  /* Spacing (derived from native tokens via x/16 rem conversion) */');

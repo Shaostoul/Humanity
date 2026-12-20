@@ -36,13 +36,17 @@ counts servers, Groups counts groups). An empty Groups says only "No groups yet"
 the heading's + and arrow. Linked servers are server rows, not a "Federation" list. The member list
 starts with My code and Scan (gone from the account menu), then "Friends (n)" and this server's
 members, online first, with the follow arrows, a muted name for someone offline or blocked. The
-website now has one shared button (`.hos-button`). The design docs were fixed in the commit
+website now has one shared button (`.hos-button`). Then (same day, a second commit) the DMs cog
+opens the desktop's menu: Clear all DMs and Delete my server mailbox (each held 5 s) and the DM
+notification switch; the mailbox delete is no longer a row at the foot of the DM list. The design docs were fixed in the commit
 (web-native-parity.md, chat-layout.md, ui-system.md). Out of date:
 
 - `docs/FEATURES.md`: the website's chat entries (the member list's look and order, My code and Scan
   above the people, the shared button), where they describe the old look.
 - `docs/user/getting-started.md`: only if it says My code is in the website's account menu (it says
   "Chat's People has My code", still true).
+- Any guide or help topic that tells a website user where "Delete my server mailbox" is (now the DMs
+  cog's menu, as on the desktop) or that the DMs cog turns DM notices on and off directly.
 
 ### 2026-12-19, "The website looks like the app, rung 1: the corners its own, a phone partly" (navigation-redesign.md 13.21)
 

@@ -18,7 +18,9 @@
 //    sets into localStorage that the chat then sent on.
 //
 // What it proves, with the real notify-rules.js, events.js and chat-notify.js run in node:vm over
-// a stand-in page, socket and localStorage, and chat-ui.js's own openDmSettings:
+// a stand-in page, socket and localStorage. The DM switch is the button in the DMs cog's menu
+// (chat-dms.js toggleDmSettingsMenu, since 2026-12-19; until then the cog itself), which calls
+// chat-notify.js toggleDm, run here directly:
 //  1. Before the server answered, nothing notifies (not_loaded) and the cog sends no change, only
 //     a request for the stored switches, and says it is still asking.
 //  2. Once accepted on a socket the chat asks for the stored switches; their answer is what the
@@ -99,8 +101,6 @@ function chatPage(stored) {
   vm.runInContext(read('shared/notify-rules.js'), ctx, { filename: 'notify-rules.js' });
   ctx.HosNotifyRules.use(notificationsFile);
   vm.runInContext(read('chat/chat-notify.js'), ctx, { filename: 'chat-notify.js' });
-  const ui = read('chat/chat-ui.js');
-  vm.runInContext(slice(ui, 'window.openDmSettings = function', '\n};\n'), ctx, { filename: 'chat-ui.js#openDmSettings' });
   return { ctx, sent, notices, listeners };
 }
 
@@ -112,7 +112,7 @@ test('1. before the server answered, nothing notifies and the cog writes nothing
   // A browser that never opened Settings: nothing stored, so every default says "on".
   const page = chatPage({});
   assert.strictEqual(page.ctx.HosChatNotify.decide(MENTION, AWAY).why, 'not_loaded', 'nothing notifies before the server answered');
-  page.ctx.openDmSettings();
+  page.ctx.HosChatNotify.toggleDm();
   assert.deepStrictEqual(page.sent.filter((m) => m.type === 'update_notification_prefs'), [], 'no change is written before the server answered');
   assert.ok(page.sent.some((m) => m.type === 'get_notification_prefs'), 'it asks for the stored switches instead');
   assert.strictEqual(page.notices.length, 1);
@@ -136,11 +136,11 @@ test('3. the cog changes only the DM switch, from what the server holds', () => 
   // This browser remembers DMs as off; the server says on. The click turns them OFF.
   const page = chatPage({ hos_notify_dms: 'false' });
   page.ctx.HosChatNotify.prefsData(Object.assign({ type: 'notification_prefs_data' }, STORED));
-  page.ctx.openDmSettings();
+  page.ctx.HosChatNotify.toggleDm();
   const writes = page.sent.filter((m) => m.type === 'update_notification_prefs');
   assert.deepStrictEqual(writes, [{ type: 'update_notification_prefs', dm: false }], 'the cog\'s frame names only the DM switch');
   assert.strictEqual(page.notices[page.notices.length - 1].text, 'notifications.dm_off');
-  page.ctx.openDmSettings();
+  page.ctx.HosChatNotify.toggleDm();
   assert.deepStrictEqual(page.sent[page.sent.length - 1], { type: 'update_notification_prefs', dm: true }, 'and a second click turns them back on');
 });
 

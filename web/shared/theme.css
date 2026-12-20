@@ -179,6 +179,9 @@
   --radius-sm: 3.9643755px;
   --radius: 4px;
   --radius-lg: 8px;
+  --popup-margin: 6px;
+  --popup-radius: 6px;
+  --popup-shadow: 6px 10px 8px rgba(0, 0, 0, 0.376);
   --badge-radius: 3px;
 
   /* Spacing (derived from native tokens via x/16 rem conversion) */
@@ -662,9 +665,65 @@ input[type="range"]:focus-visible {
 .hos-button.secondary { background-color: var(--bg-tertiary); color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--text-muted); }
 .hos-button.ghost { background-color: transparent; color: var(--text-secondary); }
 .hos-button.full { width: 100%; }
-.hos-button:not(:disabled):hover { background-image: linear-gradient(var(--bg-hover), var(--bg-hover)); }
-.hos-button:disabled { opacity: 0.5; cursor: default; }
+.hos-button:not(:disabled):not([aria-disabled="true"]):hover { background-image: linear-gradient(var(--bg-hover), var(--bg-hover)); }
+.hos-button:disabled, .hos-button[aria-disabled="true"] { opacity: 0.5; cursor: default; }
 @media (pointer: coarse) { .hos-button { min-height: var(--touch-target); min-width: var(--touch-target); } }
+
+
+/* ── The popup and the press-and-hold row (2026-12-19), twins of the desktop's ──
+   .hos-popup is egui's Frame::popup as the theme leaves it: the window colour (bg_secondary), a
+   1 px border, egui's own menu margin, corner and popup shadow (--popup-*, gen-theme-css.js). Its
+   title is the body size, regular; an <hr> in it is egui's separator. Placed by its caller. */
+.hos-popup {
+  position: fixed;
+  z-index: var(--z-page-float);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-sm);
+  min-width: 140px;
+  padding: var(--popup-margin);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--popup-radius);
+  box-shadow: var(--popup-shadow);
+}
+.hos-popup-title { font-size: var(--text-base); font-weight: 400; color: var(--text-primary); }
+.hos-popup hr { width: 100%; margin: 0; border: 0; border-top: 1px solid var(--border); }
+/* .hos-hold is chat.rs hold_to_confirm_button: a row 30 px tall and at least 180 wide, a ring 20 px
+   across (3 px of track) 6 px in that fills as it is held, the words 10 px after it in the small
+   size; the card colour under the pointer and while held, the words in the danger colour while
+   held (their held form: .hold-held). hold-confirm.js holdToConfirm drives --hold-p and .holding;
+   its own stylesheet holds hos-hold-rgb, the arc's colour cycle. */
+.hos-hold {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 30px;
+  min-width: 180px;
+  padding: 0 var(--space-sm) 0 6px;
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.hos-hold:hover, .hos-hold.holding { background: var(--bg-card); }
+.hos-hold .hold-ring {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: conic-gradient(var(--danger) calc(var(--hold-p, 0) * 1turn), var(--border) 0);
+  -webkit-mask: radial-gradient(circle, transparent 7px, #000 7.5px);
+          mask: radial-gradient(circle, transparent 7px, #000 7.5px);
+}
+.hos-hold.holding .hold-ring { animation: hos-hold-rgb 0.8s linear infinite; }
+.hos-hold .hold-held, .hos-hold.holding .hold-idle { display: none; }
+.hos-hold.holding .hold-held { display: inline; color: var(--danger); }
+@media (pointer: coarse) { .hos-hold { height: var(--touch-target); } }
 
 /* How the top menu shows (web/shared/bar-choices.js, the app's mod.rs bar_choices): each choice a
    group of large radio rows, a finger tall, its words over its hint. On the Menu page and in

@@ -27,10 +27,10 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/shared/theme.css?v=7">
+  <link rel="stylesheet" href="/shared/theme.css?v=8">
   <link rel="stylesheet" href="/chat/base.css?v=5">
   <link rel="stylesheet" href="/chat/layout.css?v=13">
-  <link rel="stylesheet" href="/chat/sidebar.css?v=9">
+  <link rel="stylesheet" href="/chat/sidebar.css?v=10">
   <link rel="stylesheet" href="/chat/messages.css?v=2026121801">
   <!-- A file's type, always shown just before its name (2026-10-17): the badge /shared/file-risk.js draws. -->
   <link rel="stylesheet" href="/shared/file-badge.css?v=1">
@@ -232,7 +232,7 @@
           <div id="server-list"></div>
         </div>
         <div id="tab-groups" class="sidebar-tab-content">
-          <div class="groups-placeholder" data-i18n="chat.left_panel.no_groups">No groups yet</div>
+          <div class="section-empty" data-i18n="chat.left_panel.no_groups">No groups yet</div>
         </div>
         <div id="tab-dms" class="sidebar-tab-content">
           <div id="dm-list"></div>
@@ -912,8 +912,8 @@
   <!-- The open room read again when the relay says this socket fell behind, or on a new socket
        (BUG-466, 2026-12-08). After app.js and chat-messages.js, whose functions it calls. -->
   <script src="/chat/chat-room-history.js?v=2026121801"></script>
-  <script src="/chat/chat-dms.js?v=2026121902"></script>
-  <script src="/chat/chat-social.js?v=2026121901"></script>
+  <script src="/chat/chat-dms.js?v=2026121903"></script>
+  <script src="/chat/chat-social.js?v=2026121902"></script>
   <script src="/chat/chat-groups-p2p.js?v=2026121901"></script>
   <!-- Organisations rung 3g: each organisation's chat and announcements in this Chat. The engine
        (/shared/org-engine.js, on its own relay session, as on the Organisations and Calendar pages)
@@ -932,7 +932,7 @@
   <!-- sound-levels.js (2026-11-06): each notification sound at the person's level for it, set in
        Settings > Audio & Video > Sound levels; chat-notify.js plays through it. -->
   <script src="/shared/sound-levels.js?v=1"></script>
-  <script src="/chat/chat-notify.js?v=2026121802"></script>
+  <script src="/chat/chat-notify.js?v=2026121901"></script>
   <!-- The Calendar's reminders (organisations rung 3f, 2026-12-14): this tab rings them, one Chat tab
        at a time (chat-reminders.js). My events' sealed record (calendar-event.js, calendar-remind.js,
        calendar-mine.js); the identity's keys as the Calendar page reads them (pq-relay-auth.js) and the
@@ -947,7 +947,7 @@
        calls them. -->
   <script src="/shared/text-find.js?v=1"></script>
   <script src="/chat/chat-local-search.js?v=1"></script>
-  <script src="/chat/chat-ui.js?v=2026121904"></script>
+  <script src="/chat/chat-ui.js?v=2026121905"></script>
   <script src="/chat/chat-voice-rooms.js?v=2026121901"></script>
   <script src="/chat/chat-voice-calls.js?v=2026120844"></script>
   <script src="/chat/chat-voice-webrtc.js?v=2"></script>

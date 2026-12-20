@@ -40,12 +40,12 @@ function toggleChannelVoice(channel) {
   if (typeof renderServerList === 'function') renderServerList();
 }
 
-// DM settings (the DMs-section cog): the person's synced DM switch, the same one as Settings >
-// Notifications and the desktop's DM cog. It flips the switch AS THE SERVER HOLDS IT and sends
-// only that switch (chat-notify.js toggleDm); before the server has answered it writes nothing
-// (2026-10-30: it sent a whole set from this browser's memory, which wiped quiet hours).
+// DM settings (the DMs-section cog): its menu, as the desktop's (chat-dms.js toggleDmSettingsMenu).
+// The DM switch in it flips the switch AS THE SERVER HOLDS IT and sends only that switch
+// (chat-notify.js toggleDm); before the server has answered it writes nothing (2026-10-30: it sent
+// a whole set from this browser's memory, which wiped quiet hours).
 window.openDmSettings = function() {
-  if (window.HosChatNotify) HosChatNotify.toggleDm();
+  toggleDmSettingsMenu(document.querySelector('[data-sid="dms"] .uh-act-btn'));
 };
 
 // ── Key Bindings ──

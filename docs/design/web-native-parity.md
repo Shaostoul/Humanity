@@ -217,7 +217,15 @@ here and built in rungs, each checked side by side before the next: the app's sn
      colour washed over it while open (the sRGB form of the app's alpha 70, as `gen-theme-css.js`
      overlay), its hint the website's own, since here a file in the pad is kept sealed on the server.
      An empty Groups says only "No groups yet": new and join are the heading's + and arrow, as in the
-     app, so the list's own Create and Join buttons went.
+     app, so the list's own Create and Join buttons went. An empty DMs says "No conversations yet" the
+     same way (`.section-empty`, both).
+   - **The DMs cog** opens the app's menu (`left_panel.rs`, the DM settings popup): its title, a line,
+     Clear all DMs and Delete my server mailbox, each a press-and-hold row (`.hos-hold`, 5 s), and the
+     DM notification switch, greyed with the app's words until the server has answered, then saying
+     how it stands. Until then the website's cog flipped the switch at once, and Delete my server
+     mailbox was a big red row at the foot of the conversation list. Clear all DMs erases this
+     browser's copy of every conversation, as its words say. The app's "How much of each message"
+     choice is left out: the website's list shows names only (below).
    - **The servers** as `draw_server_row`: 24 px, the server colour 20 brighter, the triangle, the link
      dot, the name in the body size. The linked servers are server rows under this one (their
      triangle's place blank, their rooms being on their own website), not a web-only "Federation"
@@ -250,8 +258,13 @@ here and built in rungs, each checked side by side before the next: the app's sn
    move it to yet); the Voice button (the app paints its own, not a Button: rung 3); a DM row's
    second line, the last words, which the website cannot read when it draws the list (the note in
    `web/chat/chat-dms.js` renderDmList); a DM's name is the app's otherwise (regular, the primary
-   colour while open or unread).
-   Tests: `scripts/tests/chat-page-look-web.test.js`, all seven seen red on main's website first.
+   colour while open or unread). The strip across the top of the website's chat (its name, the
+   message count, Sound, People, Account and the connection), which the app does not draw once
+   connected: it holds the website's account and sound menus, whose places in the app are other pages,
+   so it moves with them in rung 4 (the chat page's own pass). The corners of every control: the
+   website's Settings default them to 8 px (`web/shared/defaults.js` borderRadius), where
+   `theme.ron` says 4: rung 3 makes the theme the default.
+   Tests: `scripts/tests/chat-page-look-web.test.js`, eight, each seen red on main's website first.
 3. **The widgets.** One shared CSS class (or JS component) per widget of `src/gui/widgets/`, reading
    theme tokens only: the button and the accent button, text boxes, check boxes, radio rows, toggles,
    sliders, section headers, list rows, badges, cards, tabs. Compared on the website's `/widgets`

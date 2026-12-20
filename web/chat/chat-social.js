@@ -268,7 +268,7 @@ function renderGroupList() {
   // With none, the desktop's one line (left_panel.rs draw_groups_section, 2026-12-19 rung 2): new
   // and join are the section heading's + and arrow, as there, so the list holds no buttons of its own.
   if (p2pGroups.length === 0 && !orgRows) {
-    html += '<div class="groups-placeholder">' + esc(window.i18n ? i18n.t('chat.left_panel.no_groups') : 'No groups yet') + '</div>';
+    html += '<div class="section-empty">' + esc(window.i18n ? i18n.t('chat.left_panel.no_groups') : 'No groups yet') + '</div>';
   }
   container.innerHTML = html;
   if (orgRows && typeof window.wireOrgChatRows === 'function') window.wireOrgChatRows(container);

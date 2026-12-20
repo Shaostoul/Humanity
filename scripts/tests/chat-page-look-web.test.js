@@ -12,7 +12,8 @@
 //     desktop's names and hints. The scratch pad's row has the desktop's words.
 //  2. The linked servers are server rows under this one, as the desktop lists every server in one
 //     Servers section: no web-only "Federation" subheading, each row with its link dot and a hint.
-//  3. An empty Groups section says the desktop's one line, with no buttons of its own in the list.
+//  3. An empty Groups section says the desktop's one line, with no buttons of its own in the list;
+//     an empty DMs section its own line, the same look (.section-empty).
 //  4. The member list is the desktop's: "Friends (n)", even at none, with its words when there is
 //     nobody; this server's members under its address with the count; online people first and then
 //     by name; a role's letter only among the members; which way the following goes, as arrows;
@@ -21,11 +22,18 @@
 //  6. The stylesheets draw what the desktop draws: the rails' ground and width, the headings'
 //     heights and colours, the rows' size, and one universal button (.hos-button) that Copy link,
 //     Back and the composer's buttons use.
+//  7. The DMs cog opens the desktop's menu (left_panel.rs, the DM settings popup): its title, Clear
+//     all DMs and Delete my server mailbox as press-and-hold rows with their words and hints, and the
+//     DM switch, waiting greyed until the server has answered and then saying how it stands; the
+//     switch closes the menu. The mailbox delete is no longer a row in the conversation list.
 //
 // Seen red 2026-12-19 on main's web/ at 0f15d8f78 (HOS_WEB_DIR), all seven: 1 "the DMs heading has
 // the desktop's words", 2 "no Federation subheading", 3 "the page's Groups placeholder is one
 // element", 4 "Friends, with its count", 4b "the count shows at none too", 5 "My code and Scan above
-// the people", 6 "#sidebar: the rails are the desktop's: 220 px, 150 to 400".
+// the people", 6 "#sidebar: the rails are the desktop's: 220 px, 150 to 400". Test 7 and test 3's DMs
+// line, added the same day after the live look, red on main at 91eff145f: 7 "the cog opens a menu",
+// 3 "the page's Groups placeholder is one element" (there the class was still .groups-placeholder,
+// and the DMs line an inline style).
 
 const test = require("node:test");
 const assert = require("node:assert");
@@ -149,7 +157,10 @@ function makeElement(tag, registry) {
       return out;
     },
     querySelector(sel) { return el.querySelectorAll(sel)[0] || null; },
-    addEventListener() {},
+    remove() { if (el.parentNode) el.parentNode.removeChild(el); if (registry.get(attrs.id) === el) registry.delete(attrs.id); },
+    _on: {},
+    addEventListener(type, fn) { (el._on[type] = el._on[type] || []).push(fn); },
+    dispatch(type) { (el._on[type] || []).forEach((fn) => fn({ type, target: el })); },
   };
   return el;
 }
@@ -163,9 +174,10 @@ function loadChat(federated) {
   for (const id of ["sidebar-tabs", "tab-dms", "tab-groups", "tab-servers"]) sidebar.appendChild(kept(id));
   const serverList = kept("server-list");
   const peerList = kept("peer-list");
+  kept("dm-list");
   const document = new Proxy({}, {
     get(_t, p) {
-      if (p === "getElementById") return (id) => registry.get(id) || (["sidebar-unified-left", "unified-scratch-row"].includes(id) ? null : anything());
+      if (p === "getElementById") return (id) => registry.get(id) || (["sidebar-unified-left", "unified-scratch-row", "dm-settings-menu", "dm-notify-switch"].includes(id) ? null : anything());
       if (p === "createElement") return (tag) => (String(tag).toLowerCase() === "canvas" ? anything() : makeElement(tag, registry));
       if (p === "querySelector") return () => null;
       if (p === "querySelectorAll") return () => [];
@@ -271,7 +283,7 @@ test("2. the linked servers are server rows under this one: no Federation subhea
 test("3. an empty Groups section says the desktop's one line, with no buttons of its own", () => {
   const { ctx, registry } = loadChat([]);
   const html = read("chat/index.html");
-  const placeholder = /<div class="groups-placeholder"[^>]*>([^<]*)<\/div>/.exec(html);
+  const placeholder = /<div class="section-empty"[^>]*>([^<]*)<\/div>/.exec(html);
   assert.ok(placeholder, "the page's Groups placeholder is one element");
   assert.strictEqual(placeholder[1].trim(), word("chat.left_panel.no_groups"), "No groups yet, alone");
   assert.ok(placeholder[0].includes('data-i18n="chat.left_panel.no_groups"'), "by key");
@@ -280,7 +292,11 @@ test("3. an empty Groups section says the desktop's one line, with no buttons of
   vm.runInContext("window._p2pGroups = []; window._p2pGroupsFetched = true;", ctx);
   vm.runInContext("renderGroupList", ctx)();
   const drawn = registry.get("tab-groups").innerHTML;
-  assert.strictEqual(drawn, `<div class="groups-placeholder">${word("chat.left_panel.no_groups")}</div>`, "drawn, the same one line and nothing else: " + drawn);
+  assert.strictEqual(drawn, `<div class="section-empty">${word("chat.left_panel.no_groups")}</div>`, "drawn, the same one line and nothing else: " + drawn);
+  // An empty DMs section: its own line, the same look, and no mailbox row under it.
+  vm.runInContext("renderDmList", ctx)();
+  const dms = registry.get("dm-list").innerHTML;
+  assert.strictEqual(dms, `<div class="section-empty">${word("chat.left_panel.no_dms")}</div>`, "the empty DMs line: " + dms);
 });
 
 function members(users, setup) {
@@ -374,4 +390,39 @@ test("6. the stylesheets draw what the desktop draws", () => {
   assert.ok(/id="send-btn" class="hos-button primary"/.test(html) && /id="attach-btn" class="hos-button secondary"/.test(html), "Send primary, Attach secondary");
   for (const id of ["composer-search-btn", "composer-pins-btn", "help-btn"]) assert.ok(new RegExp(`id="${id}" class="hos-button ghost`).test(html), `${id}: the ghost look`);
   assert.ok(read("chat/app.js").includes('class="hos-button ghost ch-copy-link"'), "Copy link: the ghost look");
+});
+
+test("7. the DMs cog opens the desktop's menu: Clear all DMs, the mailbox, the DM switch", () => {
+  const { ctx, registry } = loadChat([]);
+  vm.runInContext("openDmSettings", ctx)();
+  const menu = registry.get("dm-settings-menu");
+  assert.ok(menu, "the cog opens a menu");
+  assert.ok(menu.classList.contains("hos-popup"), "the shared popup's look");
+  assert.strictEqual(menu.children[0].textContent, word("chat.left_panel.dm_settings"), "its title");
+  assert.strictEqual(menu.children[1].tagName, "HR", "then a line");
+  const holdRow = (id, idle, held, tip) => {
+    const row = registry.get(id);
+    assert.ok(row && row.classList.contains("hos-hold"), id + ": a press-and-hold row");
+    assert.deepStrictEqual(row.children.map((c) => [c.className, c.textContent]),
+      [["hold-ring", ""], ["hold-idle", word(idle)], ["hold-held", word(held)]], id + ": its ring and words");
+    assert.strictEqual(row.getAttribute("data-tip-desc"), word(tip), id + ": its hint");
+  };
+  holdRow("dm-clear-hold", "chat.left_panel.clear_dms", "chat.left_panel.clear_dms_holding", "chat.left_panel.clear_dms_tip");
+  holdRow("purge-mailbox-btn", "chat.left_panel.purge_mailbox", "chat.left_panel.purge_mailbox_holding", "chat.left_panel.purge_mailbox_tip");
+  const sw = registry.get("dm-notify-switch");
+  assert.strictEqual(sw.textContent, word("notifications.dm_wait"), "before the server answered, the switch waits");
+  assert.strictEqual(sw.getAttribute("aria-disabled"), "true", "greyed");
+  assert.strictEqual(sw.getAttribute("data-tip-desc"), word("notifications.dm_wait_hint"), "and says why");
+  sw.dispatch("click");
+  assert.ok(registry.get("dm-settings-menu"), "a press while it waits does nothing");
+  vm.runInContext("HosChatNotify", ctx).prefsData({ type: "notification_prefs_data", dm: false });
+  assert.strictEqual(sw.textContent, word("notifications.dm_off"), "the server's answer: the switch says how it stands");
+  assert.strictEqual(sw.getAttribute("aria-disabled"), "false", "and can be pressed");
+  assert.strictEqual(sw.getAttribute("data-tip-desc"), word("notifications.kind_dm_hint"), "with its hint");
+  sw.dispatch("click");
+  assert.ok(!registry.get("dm-settings-menu"), "pressing it closes the menu");
+  vm.runInContext("openDmSettings", ctx)();
+  assert.ok(registry.get("dm-settings-menu"), "the cog opens it again");
+  vm.runInContext("openDmSettings", ctx)();
+  assert.ok(!registry.get("dm-settings-menu"), "and closes it when it is open");
 });
