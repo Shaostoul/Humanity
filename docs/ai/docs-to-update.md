@@ -81,21 +81,6 @@ checks-and-lints) were updated in the commits. Out of date:
 - docs/contributor/checks-and-lints.md says "Checked against the code 2026-12-11" above a table
   that now has a "Before a push" row.
 
-### 2026-12-20, "Find and Directions aboard: the map's GPS for the mothership, rung 1" (maps-zoom-to-anything.md, increment 4)
-
-What a person sees: aboard, the Map page has a Find box at its top left. Typing lists what matches
-on the ship, the nearest first: the shared places, the streets, every home by its address ("Home 3,
-Street 16"), rooms, lifts, your home pod, the hangars and the ship's machines and stores. Choosing
-one flies the map to it and draws Directions on the decks from where you stand: the distance, the
-minutes on foot and each place walked through. Where no walk reaches yet (your pod and the hangars
-are on the deck below, which the lifts join next) it says why. The website's Maps page has the same
-in its Ship plan, with a "From" choice. The design doc and FEATURES.md were updated in the commit.
-Out of date:
-
-- `data/help/topics.json`, the `maps` topic: it describes the views but not Find and Directions
-  aboard (desktop: the Find box on the Map page while aboard; website: the Ship button's plan).
-- `docs/user/getting-started.md` or another guide, only if it tells a new player how to find the
-  Commons or another place aboard: the Map page's Find now does it.
 ### 2026-12-20, "The homestead's air handlers" (BUG-549, BUG-567)
 
 What a person sees: in the one-person homestead, an air handler hangs under the ceiling of each
