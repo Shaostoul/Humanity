@@ -2916,6 +2916,21 @@
       "term": "Sunline",
       "category": "space",
       "definition": "The ship's own light. Inside a ring it shines from the ring's axis straight down onto every point of the floor, so every home has the same hour at once: daylight from 06:00 to 19:00, a dim warm evening to 22:00, then an 8-hour night. The hours and the light levels are in data/ship/sunline.ron, which you can edit in Notepad."
+    },
+    "topside": {
+      "term": "Topside",
+      "category": "space",
+      "definition": "The level of a ship's ring where people live: the ring's floor under the glass band roof, with the homes, their gardens, the streets and the shared places."
+    },
+    "underside": {
+      "term": "Underside",
+      "category": "space",
+      "definition": "The level of a ship's ring where the work is: 13 m tall, under the 5 m deck that carries topside, with each home's home pod, the hangars and the ship's industry. Its floor is 18 m below topside."
+    },
+    "deck": {
+      "term": "Deck",
+      "category": "space",
+      "definition": "The 5 m structure between a ring's two levels, topside above and the underside below. It carries the floor you walk on and the ship's big mains."
     }
   }
 }
