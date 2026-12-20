@@ -463,8 +463,8 @@ saying why.
   frontier pull the link out over it. Reach, then hold: the film's expansion loop at the scale of a
   mission.
 - **Only to empty space** (decided 2026-12-20, 10.5.8): a jump starts and ends only in empty space,
-  never on or near a planet. The proposed limit is a body's pull: no jump where it exceeds
-  1 m/s2 (10.5.8.1).
+  never on or near a planet. The limit is a body's pull: no jump where it exceeds 1 m/s2
+  (decided the same day, 10.5.8.1).
 
 **Why not his coupling exactly (jumps end only inside the link):** then nobody can ever be beyond the
 link except when a beacon fails while people are past it, or in a story place. Flying the last
@@ -1557,8 +1557,8 @@ The orchestrator's answer to his question. Checked here against
 1. **The planet's exact values.** Still open: he has not chosen from 10.5.6's three widths.
 2. **Jumps.** "Agreed, the jump is only allowed to empty space. Maybe we add like a limit to
    gravity wells. Only allowed within X distance of a gravity field that's at X strength?"
-   Decided: a jump starts and ends only in empty space. His limit is worked out below as a
-   proposal (10.5.8.1).
+   Decided: a jump starts and ends only in empty space. His limit is worked out below
+   (10.5.8.1), and he chose its value the same day: "Yes, 1 m/s²".
 3. **Our network.** "Agreed. They may just be our servers but, I'm open to other servers if I can
    trust the owners." Decided: the closed-net servers whose operators both opt in to trust each
    other's transfers. Ours come first, and others join when he trusts their owners.
@@ -1569,7 +1569,10 @@ And a new thought of his, on how the story opens:
 
 The prologue is worked out below as a proposal (10.5.8.2).
 
-#### 10.5.8.1 The gravity limit on jumps (proposal, 2026-12-20, open)
+#### 10.5.8.1 The gravity limit on jumps (decided 2026-12-20: 1 m/s2)
+
+**Decided the same day.** His words, to the recommendation below: "Yes, 1 m/s²". What follows is
+the proposal he accepted. `data/jump.ron` stays planned until the jump is built.
 
 - **The rule:** no jump may start or end where any one body's pull is stronger than a set value.
   The pull is the local gravitational acceleration, GM/r2: what a body's gravity does at that
@@ -1600,7 +1603,7 @@ The prologue is worked out below as a proposal (10.5.8.2).
   he picks: 3.8 times its radius at 1 m/s2. A mothership holding a one-day orbit feels Earth's
   pull at 0.22 m/s2 and Agartha's at 0.64 (4 widths; 0.53 to 0.75 at 3 to 5 widths). Computed from
   GM/r2; Ceres's figures are approximate.
-- **Recommended: 1 m/s2, about a tenth of Earth's gravity.**
+- **Decided: 1 m/s2, about a tenth of Earth's gravity.** Why it was recommended:
   - Every planet's and every large moon's surface and low orbit lie inside a no-jump sphere, so
     every landing is flown. On Agartha the descent then starts at least 72,300 km up, and takes
     about an hour and a half for a craft burning at 1 g and turning over halfway (ignoring the
@@ -1659,4 +1662,4 @@ The prologue is worked out below as a proposal (10.5.8.2).
 2. **A late starter's first hour.** *Recommendation:* offer the prologue's day as the late
    starter's own memory of coming aboard, played once and skippable, before they wake in the
    fleet after the tragedy. It teaches the ship as section 5 does for everyone else.
-3. **The gravity limit's value** (10.5.8.1). Recommended: 1 m/s2.
+3. **The gravity limit's value** (10.5.8.1). *Decided the same day:* "Yes, 1 m/s²". Closed.
