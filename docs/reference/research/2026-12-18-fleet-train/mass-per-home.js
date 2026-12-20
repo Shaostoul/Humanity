@@ -5,7 +5,11 @@
 // The 1/3 is mobile stuff like spaceships, tanks, mechs, gear, power armor, etc. Unless there's a better way
 // to calculate that allotment?"
 //
-// The 10-ring train of train.js (bare rings, 120 m collars, the discs with their closures). The floor's
+// The 10-ring train of train.js with no shield water anywhere (master plan 1.16, 2026-12-19: "Let's go
+// ahead and get rid of it. Since we got rid of the main shields."): bare rings, no collars or skirts, and
+// the discs their frames and machinery, kept at the size they had for 10 t/m2 of water (an upper bound
+// until the discs' own pass). Until then the discs, collars and skirts held that water: 4,464 t of a home's
+// 9,433 (47%), the train 9.5 Gt. The floor's
 // 3.974 t/m2 is 17.5 cm of steel deck (1.374 t) and 2.6 t of contents, which the sizes research took as
 // 1 m of soil at 1.6 t/m3 plus 1 t/m2 of buildings and water (a judgement, 2026-11-13-mothership-sizes,
 // section 6). Every mass is derived (D) from those scripts.
@@ -23,22 +27,24 @@ const parts = [
   ['roof and edge walls (glass, ribs)', N * RING.roof, 'structure'],
   ['steel deck', N * RING.deck, 'structure'],
   ['the discs\' frames and machinery (reactors, yard, docks, jump core)', 2 * DISC_FRAME, 'structure and static'],
-  ['shield water: discs, collars, skirts', 2 * DISC_WATER + (N - 1) * COLLAR + 2 * SKIRT, 'shield'],
   ['soil, 1 m deep', N * RING.soil, 'soil'],
   ['buildings, water and everything in them, 1 t/m2', N * RING.contents, 'static and mobile, on the floor'],
   ['air', N * RING.air, 'air'],
 ];
 const total = parts.reduce((a, p) => a + p[1], 0);
+const T = name => parts.find(p => p[0].startsWith(name))[1];   // a part's tonnes in the train, by its name
+const WAS = 2 * DISC_WATER + (N - 1) * COLLAR + 2 * SKIRT;     // the shield water before 1.16
 console.log(`--- 1. the mass a home today: a 10-ring train of ${f0(HOMES)} homes, ${f1(total / 1e9)} Gt, ${f0(total / HOMES)} t a home (${f0(M2_HOME)} m2 of floor a home) ---`);
 for (const [n, t, c] of parts) console.log(`${n}: ${f0(t / HOMES)} t a home, ${pc(t / total)} (${c})`);
+console.log(`(before 1.16 the discs, collars and skirts held ${f0(WAS / HOMES)} t a home of water, and the train was ${f1((total + WAS) / 1e9)} Gt, ${f0((total + WAS) / HOMES)} t a home)`);
 
 // 2. The thirds, by mass
 // Kept whole, today's train is the other two thirds, so the mobile third weighs half of it, on top.
 const thirdT = total / 2, third = thirdT / HOMES;
 const KWH = { steel: 2.0, carbon: 163.7 };   // kWh a kg: steel (J), carbon composite with its feedstock (C_KWH, material-rings.js)
 console.log(`\n--- 2. the rule of thirds by mass ---`);
-console.log(`what the train is made of, in his three: structure (hull, roof, deck, the discs' frames) ${pc((parts[0][1] + parts[1][1] + parts[2][1] + parts[3][1]) / total)}, ` +
-  `what sits on the floor ${pc(parts[6][1] / total)}, and neither: shield water, soil and air ${pc((parts[4][1] + parts[5][1] + parts[7][1]) / total)}`);
+console.log(`what the train is made of, in his three: structure (hull, roof, deck, the discs' frames) ${pc((T('hull') + T('roof') + T('steel deck') + T('the discs')) / total)}, ` +
+  `what sits on the floor ${pc(T('buildings') / total)}, and neither: soil and air ${pc((T('soil') + T('air')) / total)}`);
 console.log(`a mobile third on top of today's train is ${f0(third)} t a home, ${f1(thirdT / 1e9)} Gt. As mobile things that is ${f0(third / 60)} main battle tanks of about 60 t a home (J); ` +
   `all the cars and trucks on Earth are about 2 Gt (D: 1.32 billion at the end of 2016, WardsAuto, at the EU's 1.4 t average of 2015, ITF), about 0.25 t a person`);
 console.log(`making that third: ${f0(thirdT * 1000 * KWH.steel / 1e9)} TWh in steel, ${f0(thirdT * 1000 * KWH.carbon / 1e9)} TWh in carbon composite; a bare ring D is 6,960 TWh`);
@@ -70,9 +76,9 @@ console.log(`a third of the output on mobile things is about what the United Sta
 
 // 6. The allotment, by where a thing sits (decided 2026-12-19, master plan question 33: "Yes, adopt it")
 const FLOOR_T = 1.0, BERTH_T = 100;   // t/m2 above the soil (the sizes research, J); t a home in the still bays (J)
-const shipShare = (total - parts[6][1]) / HOMES;
+const shipShare = (total - T('buildings')) / HOMES;
 console.log(`\n--- 6. the allotment by where a thing sits (decided 2026-12-19) ---`);
-console.log(`the ship's share, set by physics from what the homes carry: ${f0(shipShare)} t a home (hull, roof, deck, the discs, the shield water, soil, air)`);
+console.log(`the ship's share, set by physics from what the homes carry: ${f0(shipShare)} t a home (hull, roof, deck, the discs, soil, air)`);
 console.log(`on the floor, spinning: ${FLOOR_T} t/m2 above the soil, ${f0(FLOOR_T * M2_HOME)} t a home's share of the floor, for whatever is built and kept there; the hull is sized to it`);
 console.log(`in the still bays: ${BERTH_T} t a home, ${f1(BERTH_T * HOMES / 1e6)} Mt for the train, ${pc(BERTH_T * HOMES / total)} more jump charge; making it ${f0(BERTH_T * 1000 * KWH.steel / 1e3)} MWh in steel, ` +
   `${f1(BERTH_T * 1000 * KWH.carbon / 1e6)} GWh in carbon (a home's share of ring D is 69 GWh)`);

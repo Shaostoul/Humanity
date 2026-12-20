@@ -40,6 +40,9 @@
 // about 81 mSv a year at the end rings' first homes; 200 m collars would stop about 0.5 mSv a year, so the
 // collars go back to 120 m. The first version's shielded rings
 // are kept as the first three runs, the record of the correction.
+// And since 2026-12-19 the discs, skirts and collars hold no water either (master plan 1.16), so the
+// ends are open and nothing here closes them: these runs are the record of design B, and
+// shield-depth.js gives the doses with the ends open.
 const PI = Math.PI;
 const R = 7765, W = 1878, G = 80, N = 10, STACK = 20, CROWN = 66;
 const Rh = R + STACK, SH = 10, D_GAP = 30, Rd = R - CROWN - 49;

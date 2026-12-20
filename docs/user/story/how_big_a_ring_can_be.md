@@ -108,11 +108,11 @@ and the rings come in pairs that turn opposite ways, so that together they do no
 
 | Material | The ring, across | The ring, long | Homes in one ring | Homes in the pair | Energy to build, a home |
 |---|---|---|---|---|---|
-| High-strength steel | 4.6 km | 2.7 km | 17,055 | 34,110 | 35 GWh |
-| Aluminium | 7.6 km | 4.5 km | 48,166 | 96,331 | 180 to 210 GWh |
-| Basalt fibre | 8.4 km | 5.0 km | 58,445 | 116,890 | 150 GWh |
-| Titanium | 10.2 km | 6.1 km | 86,946 | 173,892 | 200 to 380 GWh |
-| Maraging steel | 12.1 km | 7.2 km | 121,816 | 243,632 | 33 GWh |
+| High-strength steel | 4.6 km | 2.7 km | 17,055 | 34,110 | 32 GWh |
+| Aluminium | 7.6 km | 4.5 km | 48,166 | 96,331 | 170 to 210 GWh |
+| Basalt fibre | 8.4 km | 5.0 km | 58,445 | 116,890 | 140 to 150 GWh |
+| Titanium | 10.2 km | 6.1 km | 86,946 | 173,892 | 200 to 370 GWh |
+| Maraging steel | 12.1 km | 7.2 km | 121,816 | 243,632 | 31 GWh |
 | Aramid fibre | 37.7 km | 22.6 km | 1.2 million | 2.4 million | 610 to 790 GWh |
 | Carbon fibre, today's common kind | 83 km | 50 km | 5.9 million | 11.7 million | 1,670 GWh |
 | Carbon fibre, a stronger kind made now | 114 km | 68 km | 10.9 million | 21.8 million | 1,660 GWh |
@@ -124,16 +124,19 @@ not counted, and under load it can crack in damp air, so its wall would need dry
 
 ## The cap
 
-In the fleet's designs a pair of rings is closed at each end by a still cap: a huge disc of clear water that does not
-spin. Because it does not spin, it carries almost no load and could be made of anything. Its frame
-just has to be stiff. A plate twice as thick is eight times as stiff, so a light material used
-thick is stiffer for its weight, but carbon fibre still costs far more energy to make than steel.
+In the fleet's designs a pair of rings is closed at each end by a still cap: a huge disc that does
+not spin, holding the ship's docks, its drive and its machinery. Because it does not spin, it
+carries almost no load and could be made of anything. Its frame just has to be stiff. A plate twice
+as thick is eight times as stiff, so a light material used thick is stiffer for its weight, but
+carbon fibre still costs far more energy to make than steel.
 
-The catch is the water. It grows with the square of the cap's width: a cap twice as wide holds four
-times the water. A carbon fibre ring 83 km across needs caps 83 km across, about 55 billion tonnes
-of water each. With only a narrow ring behind them, nearly the whole ship would be cap; with the
-rings as long as they can spin, the caps are about a third of the ship. (Our arithmetic, with the
-cap's water 10 m deep, as the fleet's design has it.)
+Until December 2026 each cap also held clear water 10 m deep against radiation, and the water was
+the catch. It grows with the square of the cap's width: a cap twice as wide holds four times the
+water. A carbon fibre ring 83 km across needed caps 83 km across, about 55 billion tonnes of water
+each, and the caps were about a third of the ship. Then the fleet's design took the water out:
+people now sit out a solar storm in a shelter under their floor, where the floor above them stops
+it. A cap is now its frame alone, from 2% of a carbon fibre ship to 7% of a steel one. (Our
+arithmetic.)
 
 The lesson engineers take from all this: **put strong, light material where the spin pulls, and
 cheap material where nothing does.**

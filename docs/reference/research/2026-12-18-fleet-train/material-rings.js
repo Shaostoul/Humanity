@@ -32,15 +32,19 @@
 //    ring (226 m with a 6 m lane), row pairs of 74 m along the axis (two plots and a lane), 94% of the
 //    plots homes.
 //
-// THE CAPS are the still discs of master plan 3.22.5: clear water 10 t/m2 over the ring's whole end, out to
-// 55 m past its floor (train.js's face with its closure), with a skirt 120 m back over each end ring. A
-// still cap does not spin, so it carries almost no load and any material can make it as big as its ring;
-// its size follows the ring, and its water grows with the radius squared. Its frame is 15% of its water by
-// mass in steel (train.js, a judgement); built in another material for the same stiffness it scales by
-// rho / E^(1/3) (a plate's stiffness grows with the cube of its thickness, so a light material used
-// thicker is stiffer for its weight; Ashby's index for a stiff panel, J as applied here).
+// THE CAPS are the still discs of master plan 3.22.5. Since 2026-12-19 they hold no water (master plan
+// 1.16: "Let's go ahead and get rid of it. Since we got rid of the main shields."), so a cap is its frame
+// and machinery, and the skirts and collars that held water over the ends and the gap are gone. Until then
+// a cap was clear water 10 t/m2 over the ring's whole end, out to 55 m past its floor (train.js's face with
+// its closure), with a skirt 120 m back over each end ring and a collar over the gap. Its frame was 15% of
+// that water by mass in steel (train.js, a judgement), 1.5 t a square metre of its face, and that frame is
+// kept here as it was until the discs' own structural pass: an upper bound for a frame that holds no water.
+// A still cap does not spin, so it carries almost no load and any material can make it as big as its ring.
+// Built in another material for the same stiffness its frame scales by rho / E^(1/3) (a plate's stiffness
+// grows with the cube of its thickness, so a light material used thicker is stiffer for its weight;
+// Ashby's index for a stiff panel, J as applied here).
 //
-// The rings are bare (master plan question 31). Non-hull parts as build-pace.js's ring D, a square metre of
+// The rings are bare (master plan question 31), and since 1.16 so is the rest of the ship. Non-hull parts as build-pace.js's ring D, a square metre of
 // floor: soil and homes 2.6 t, steel deck 1.374 t, roof and edge walls 0.33 t on the hull's area, air 84 kg.
 //
 // THE LOAD on the hull, a square metre (glass-roof.js case 10, as the generator's hull_load_pa counts it):
@@ -80,7 +84,8 @@ const Q = R => (MC + airKg(R)) * g + P_AIR * TIE_GAP / R;          // Pa at floo
 const W_MAX = 1.2;                         // the widest ring, in radii
 const HULL_RATIO = 1.0;                    // the hull's weight over what it carries, at "the reasonably largest"
 const GAP = 80, D_GAP = 30, COLLAR_W = 120, SKIRT_W = 120, CAP_PAST = 55, COLLAR_PAST = 45; // m (train.js)
-const WATER_T = 10, FRAME_SHARE = 0.15;    // the caps' water (t/m2) and their frame in steel (share of the water)
+const WATER_T = 0;                         // the shield water on caps, skirts and collars (t/m2): none since 1.16; 10 before
+const FRAME_T = 0.15 * 10;                 // a cap's frame in steel, t a m2 of its face: 15% of the 10 t/m2 it was sized to hold (J)
 const KWH = { water: 0.2, steel: 2.0, soil: 0.05, glass: 2.0, oxygen: 6.0 };   // build-pace.js
 const C_KWH = 0.692 * (148 + 70.7) + 0.308 * 40;   // carbon composite with its precursor (build-pace.js)
 const NONHULL_KWH_M2 = 2600 * KWH.soil + 1374 * KWH.steel + 0.23 * 83.6 * KWH.oxygen;   // a m2 of floor (roof below)
@@ -140,12 +145,12 @@ function ship(m, n, rp) {
   const W = rp * RP_W + LANE, floor = 2 * PI * m.R * W * n, hullA = 2 * PI * m.Rh * W * n, homes = Math.floor(n * rp * m.homesRP);
   const hull = m.hullKg * hullA / 1000, rest = (3974 + 83.6) * floor / 1000 + ROOF_KG_M2 * hullA / 1000;    // t
   const capWater = 2 * WATER_T * PI * m.Rcap ** 2, skirts = 2 * WATER_T * 2 * PI * m.Rcol * SKIRT_W;
-  const collars = (n - 1) * WATER_T * 2 * PI * m.Rcol * COLLAR_W, frame = FRAME_SHARE * capWater * FRAME_FACTOR(m);
+  const collars = (n - 1) * WATER_T * 2 * PI * m.Rcol * COLLAR_W, frameSteel = 2 * FRAME_T * PI * m.Rcap ** 2, frame = frameSteel * FRAME_FACTOR(m);
   const water = capWater + skirts + collars, mass = hull + rest + water + frame;                            // t
   // kWh: tonnes x 1,000 x kWh/kg, the floor's parts a square metre, the roof a square metre of hull; then TWh
   const kwhOf = (hullK, frameT, frameK) => hull * 1000 * hullK + frameT * 1000 * frameK + water * 1000 * KWH.water + NONHULL_KWH_M2 * floor + ROOF_KG_M2 * hullA * KWH.glass;
   const e = k => kwhOf(m.kwh[k], frame, m.kwh[k]) / 1e9;
-  const eSteelFrame = kwhOf(m.kwh[0], FRAME_SHARE * capWater, KWH.steel) / 1e9;
+  const eSteelFrame = kwhOf(m.kwh[0], frameSteel, KWH.steel) / 1e9;
   const len = n * W + (n - 1) * GAP + 2 * D_GAP;
   return { n, rp, W, homes, hull, rest, water, frame, mass, twh: [e(0), e(1)], eSteelFrame, len, ringsMass: hull + rest, capsMass: capWater + skirts + frame };
 }
@@ -153,7 +158,7 @@ const range = (a, b, f) => Math.abs(a - b) / b < 0.005 ? f(a) : `${f(a)} to ${f(
 const line = (m, s) => {
   const per = range(s.twh[0] * 1000 / s.homes, s.twh[1] * 1000 / s.homes, fe);
   return `${m.n}: ${s.n} rings ${f0(s.W)} m wide (${s.rp} row pairs each), ${f1(s.len / 1000)} km long, ${f0(s.homes / s.n)} homes a ring, ${f0(s.homes)} the pair; ` +
-    `${f3(s.mass / 1e9)} Gt (rings ${f3(s.ringsMass / 1e9)}, caps and collars ${f3((s.water + s.frame) / 1e9)}); ` +
+    `${f3(s.mass / 1e9)} Gt (rings ${f3(s.ringsMass / 1e9)}, caps ${f3((s.water + s.frame) / 1e9)}, ${(100 * (s.water + s.frame) / s.mass).toFixed(0)}%); ` +
     `${range(s.twh[0], s.twh[1], f0)} TWh, ${per} GWh a home` +
     (m.kwh[0] > KWH.steel * 1.5 ? `; with the caps' frames in steel ${f0(s.eSteelFrame)} TWh` : '');
 };
@@ -162,10 +167,10 @@ for (const m of MATS.filter(m => m.made)) console.log(line(m, ship(m, 2, m.rpMax
 
 console.log('\n--- 3. the caps: what a still cap of each takes ---');
 for (const m of MATS.filter(m => m.made)) {
-  const water = WATER_T * PI * m.Rcap ** 2, frame = FRAME_SHARE * water * FRAME_FACTOR(m);
-  console.log(`${m.n}: ${f1(2 * m.Rcap / 1000)} km across, ${f3(water / 1e9)} Gt of water; a frame of ${f3(frame / 1e9)} Gt in its own material ` +
+  const steel = FRAME_T * PI * m.Rcap ** 2, frame = steel * FRAME_FACTOR(m), was = 10 * PI * m.Rcap ** 2;
+  console.log(`${m.n}: ${f1(2 * m.Rcap / 1000)} km across; a frame of ${f3(frame / 1e9)} Gt in its own material ` +
     `(${f2(FRAME_FACTOR(m))} times steel's for the same stiffness), ${range(frame * m.kwh[0] / 1e6, frame * m.kwh[1] / 1e6, f0)} TWh; ` +
-    `in steel ${f0(FRAME_SHARE * water * KWH.steel / 1e6)} TWh; the water ${f0(water * KWH.water / 1e6)} TWh`);
+    `in steel ${f0(steel * KWH.steel / 1e6)} TWh; the water it no longer holds was ${f3(was / 1e9)} Gt, ${f0(was * KWH.water / 1e6)} TWh`);
 }
 
 console.log('\n--- checks ---');

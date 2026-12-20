@@ -4,6 +4,8 @@
 // The ring is standard-ring.js's D: R 7,765 m, W 1,878 m (39 row pairs), 100,595 homes, 0.442 Gt, BARE
 // since 2026-12-19 (no water shield on its hull: master plan question 31; the first version's shielded
 // ring was 1.456 Gt). The discs, skirts and collars keep their 10 t/m2 of water.
+// Since 2026-12-19 they hold none either (master plan 1.16), and the collars and skirts are gone: this
+// script keeps design B's water as its record; shield-depth.js has the trains with no water (5.0 Gt for ten).
 // Between rings an 80 m gap (a 60 m hub station and two 10 m bearing gaps, as colony-module.js);
 // a still COLLAR of 10 t/m2 water over every gap; a still DISC at each end, 30 m off the end ring.
 //

@@ -27,6 +27,24 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-19, no shield water anywhere; a storm refuge under each floor (master plan 1.16; design only)
+
+- **What changed:** a design decision, nothing built. The operator, on the end discs' and collars'
+  water: "Let's go ahead and get rid of it. Since we got rid of the main shields." Nothing on the
+  fleet carries a water shield now: the rings were already bare (1.11), and the discs, skirts and
+  collars hold none either. People sit out a solar storm in a refuge on the deck below their home.
+  The steel ship falls from 1.14 to 0.75 Gt (32 GWh a home), and a floor near a star takes about
+  85 to 150 mSv a year on it. The same change corrected the dose model, which had weighed the open
+  ends twice: question 31's earlier "30 to 110 mSv" is now 35 to 125. Updated in the same change: the
+  master plan (1.16, question 31 and notes through 3.18 to 3.22), the fleet-train research (sections
+  12 to 15 and its scripts), and the Library page How Big a Ring Can Be (the energy column and "The
+  cap"), with its copy in `data/library/`.
+- **Out of date:** nothing in the player guides yet, since none describes radiation doses or
+  storms. When the storm event is built, the in-app help and the glossary need "storm refuge" and
+  the flare alarm's help. For the generator's lane (code, not the cloud project): the comment on
+  `Shield::Bare` in `crates/humanity-ship/src/ship_gen/mod.rs` still says the discs and collars keep
+  the water.
+
 ### 2026-12-19, People on both apps (navigation.md section 8, rung 7)
 
 The Humanity row's Directory became **People**, on the desktop and the website (`/people`): this
@@ -318,9 +336,10 @@ smallest first, keeps each reviewable.
   doc that names those pages alone.
 - **The fleet as a train** (2026-12-18, the mothership master plan's section 3.22): a design
   proposal, with nothing built, waiting for the operator's answers to its questions 23 to 30.
-  Question 31 was decided on 2026-12-19: the rings are bare, the discs, skirts and collars (back
-  to 120 m) keep the water, and the player-facing word stays "mind"; the research's section 12
-  and game-setting-and-intro.md 2.1 carry it, and no player guide describes radiation doses yet.
+  Question 31 was decided on 2026-12-19 in two steps: the rings are bare (1.11), then no shield
+  water anywhere, the discs, skirts and collars included, with a storm refuge on the deck below
+  each home (1.16); the player-facing word stays "mind". The research's section 12 and
+  game-setting-and-intro.md 2.1 carry it, and no player guide describes radiation doses yet.
   It proposes one standard ring of about 100,000 homes, rings riding a still spine between two
   still discs that build them, still homes and a hub on the discs, the jump field between the
   discs, one ring a leg, and food by sunlight piped down the axis. Corrected the same day after
@@ -328,7 +347,7 @@ smallest first, keeps each reviewable.
   the hull materials, the sunline, the drive sized by power); nothing outside 3.22 and its research
   quoted the old figures. When he decides and the generator builds it, these go out of date:
   - `docs/user/creating/ship-and-home.md`: the order's new fields (`width`, the round-the-ring
-    vaults, the train shield, `head` and `tail` discs) and the disc files;
+    vaults, `head` and `tail` discs) and the disc files (with no water since 1.16);
   - `docs/user/story/what_is_made_up_in_this_game.md`, item 3: the jump carries everything
     between a train's two yard discs;
   - the in-app help and the glossary: "sunline", "yard disc", "end disc", "mirror-relay
