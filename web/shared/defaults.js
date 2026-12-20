@@ -14,14 +14,16 @@
     // Theme customizer
     iconWeight: 3,
     iconSize: 20,
-    borderRadius: 8,
+    // The corners and the line spacing have no default here: they are the theme's (theme.css,
+    // generated from theme.ron), which Settings change only when a person moves their slider.
     contentWidth: 0,
-    lineHeight: 1.6,
     spacingScale: 100,
-    // Color overrides
-    successColor: '',
-    dangerColor: '',
-    warningColor: '',
+    // A person's own state colours over the theme's (empty: the theme's). The stored names changed on
+    // 2026-12-19 with their meaning (kept only while they differ from the theme), as did the corners'
+    // and the line spacing's, because the old page saved its own numbers whether or not anyone chose.
+    successColour: '',
+    dangerColour: '',
+    warningColour: '',
     // Space background (faint galactic-core image behind every page)
     'space-bg': true,
     // Audio/chat

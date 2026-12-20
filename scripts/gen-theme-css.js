@@ -235,6 +235,10 @@ function buildCss(tokens) {
   lines.push(`  --text-2xl: ${pxToRem(font_title - 4)};`);
   lines.push(`  --text-3xl: ${pxToRem(font_title)};`);
   lines.push(`  --font-size-base: ${pxToRem(font_body)};`);
+  // Body text's line spacing: 1.6, past the readable minimum of 1.5 that the typeface research found
+  // (docs/design/typography.md: the British Dyslexia Association, WCAG 1.4.8 and 1.4.12). The app's
+  // egui lays Noto Sans at the font's own 1.362 of the size (its hhea ascender 1069, descender 293
+  // and line gap 0 per 1000 units): there the app is the one to change (web-native-parity.md, rung 3).
   lines.push(`  --line-height: 1.6;`);
   lines.push('');
   lines.push('  /* Icons */');

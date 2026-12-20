@@ -31,6 +31,9 @@
 //     same line: `theme-exempt: <reason>`.
 //  6. Every colour variable a page defines with a dark value has a light value too, in a
 //     :root[data-theme="light"] rule of the same file (or theme.css's light block covers it).
+//  7. The corners, the line spacing and the state colours are the theme's unless a
+//     person chose their own, and the Settings page keeps a choice only while it differs
+//     (2026-12-19; its own section below says what it replaced and how it was seen red).
 //
 // HOS_WEB_DIR points the web checks at another copy of web/ (used to see each one red).
 //
@@ -576,4 +579,71 @@ test('no page stylesheet colours text with a literal that is unreadable in the l
     'var(--info), var(--success), ...) or a page variable with a light value in a ' +
     ':root[data-theme="light"] rule; or, for text on a surface dark in BOTH themes, say why on ' +
     'the line with `theme-exempt: <reason>`.\n' + problems.join('\n'));
+});
+
+// ── 7: the corners, the line spacing and the state colours are the theme's (2026-12-19) ──
+// "The website looks like the app" (docs/design/web-native-parity.md, rung 3): the Settings page
+// wrote its own numbers over the theme (8 px corners where theme.ron says 4, #44aa99 and two more
+// colours where the theme has its own, its own 1.6 line spacing) whether or not anyone chose them,
+// and saved them under borderRadius, lineHeight and successColor, dangerColor,
+// warningColor. Those names are gone with that meaning: a person's own choice is kept as
+// cornerRadius, lineSpacing and successColour, dangerColour, warningColour, and only while it
+// differs from the theme (settings-app.js keepIfChanged).
+// The line spacing stays 1.6 (past the readable 1.5 of docs/design/typography.md), now theme.css's
+// one value that the page body takes. Red first on main at 93626a86d (HOS_WEB_DIR): "--radius: the
+// old stored values are not applied", "the page body takes it", "the theme's own value of --radius".
+
+const STATE_KEYS = ['--radius', '--radius-sm', '--radius-lg', '--line-height', 'line-height', '--success', '--danger', '--warning'];
+
+test("the corners, the line spacing and the state colours are the theme's unless a person chose their own", () => {
+  const old = runPage([shellThemeBlock(), DEFAULTS_JS, SETTINGS_JS], { stored: settingsBlob({ borderRadius: 8, lineHeight: 1.6, successColor: '#44aa99', dangerColor: '#cc4444', warningColor: '#ccaa33' }) });
+  for (const k of STATE_KEYS) assert.strictEqual(old.root.style.getPropertyValue(k), '', k + ': the old stored values are not applied');
+  const none = runPage([shellThemeBlock(), DEFAULTS_JS, SETTINGS_JS], {});
+  for (const k of STATE_KEYS) assert.strictEqual(none.root.style.getPropertyValue(k), '', k + ': nothing stored, nothing over the theme');
+  const own = runPage([shellThemeBlock(), DEFAULTS_JS, SETTINGS_JS], { stored: settingsBlob({ cornerRadius: 10, lineSpacing: 1.5, successColour: '#112233' }) });
+  assert.strictEqual(own.root.style.getPropertyValue('--radius'), '10px', 'a chosen corner applies');
+  assert.strictEqual(own.root.style.getPropertyValue('--line-height'), '1.5', 'a chosen spacing applies');
+  assert.strictEqual(own.root.style.getPropertyValue('--success'), '#112233', 'a chosen colour applies');
+});
+
+test("theme.css holds the line spacing the body takes, and the Settings page carries no colour of its own", () => {
+  const css = read(path.join(WEB, 'shared', 'theme.css')).replace(/\r\n/g, '\n');
+  assert.match(css, /:root \{[\s\S]*?--line-height: 1\.6;/, 'theme.css holds the line spacing (1.6: typography.md)');
+  assert.match(css, /\nbody \{[^}]*line-height: var\(--line-height\);/, 'the page body takes it');
+  assert.doesNotMatch(DEFAULTS_JS, /\b(borderRadius|lineHeight|cornerRadius|lineSpacing)\s*:/, 'defaults.js gives no corners or spacing of its own');
+  const page = read(path.join(WEB, 'pages', 'settings.html'));
+  for (const id of ['success', 'danger', 'warning']) {
+    const input = new RegExp('<input[^>]*id="pref-' + id + '-color"[^>]*>').exec(page)[0];
+    assert.ok(!/value="#/.test(input), 'pref-' + id + '-color: no colour of its own');
+    assert.ok(page.includes("resetColor('" + id + "-color')"), id + ": its Reset goes back to the theme's");
+  }
+});
+
+test("the Settings page reads the theme's own values, and keeps a choice only while it differs", () => {
+  const app = read(path.join(WEB, 'pages', 'settings-app.js'));
+  const fn = (name) => {
+    const at = app.indexOf('function ' + name + '(');
+    assert.ok(at >= 0, 'the theme\'s own value of --radius: settings-app.js has ' + name);
+    return app.slice(at, app.indexOf('\n}\n', at) + 3);
+  };
+  const rule = (selectorText, vars) => ({ selectorText, style: { getPropertyValue: (k) => vars[k] || '' } });
+  const sheet = { href: 'https://example.test/shared/theme.css', cssRules: [
+    rule(':root', { '--radius': '4px', '--success': '#33bf4d', '--line-height': '1.6' }),
+    rule(':root[data-theme="light"]', { '--success': '#1a6e2e' }),
+  ] };
+  let theme = null;
+  const ctx = { prefs: { cornerRadius: 9 }, document: { styleSheets: [{ href: 'https://example.test/other.css', cssRules: [rule(':root', { '--radius': '99px' })] }, sheet], documentElement: { getAttribute: () => theme } } };
+  vm.createContext(ctx);
+  vm.runInContext(['themeValue', 'themeNumber', 'sameColour', 'keepIfChanged'].map(fn).join('\n'), ctx);
+  assert.strictEqual(ctx.themeValue('--radius'), '4px', "the theme's own value of --radius, not another sheet's");
+  assert.strictEqual(ctx.themeNumber('--line-height'), 1.6);
+  assert.strictEqual(ctx.themeValue('--success'), '#33bf4d', 'the dark theme');
+  theme = 'light';
+  assert.strictEqual(ctx.themeValue('--success'), '#1a6e2e', 'the light theme while it is on');
+  assert.strictEqual(ctx.themeValue('--radius'), '4px', 'and :root for what the light block leaves');
+  ctx.keepIfChanged('cornerRadius', 4, 4);
+  assert.ok(!('cornerRadius' in ctx.prefs), "the theme's value is not kept as a choice");
+  ctx.keepIfChanged('cornerRadius', 6, 4);
+  assert.strictEqual(ctx.prefs.cornerRadius, 6, 'a different one is');
+  assert.ok(ctx.sameColour('#33BF4D', '#33bf4d'), 'colours compare without letter case');
 });

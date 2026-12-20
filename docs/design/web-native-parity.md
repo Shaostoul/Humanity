@@ -261,9 +261,8 @@ here and built in rungs, each checked side by side before the next: the app's sn
    colour while open or unread). The strip across the top of the website's chat (its name, the
    message count, Sound, People, Account and the connection), which the app does not draw once
    connected: it holds the website's account and sound menus, whose places in the app are other pages,
-   so it moves with them in rung 4 (the chat page's own pass). The corners of every control: the
-   website's Settings default them to 8 px (`web/shared/defaults.js` borderRadius), where
-   `theme.ron` says 4: rung 3 makes the theme the default.
+   so it moves with them in rung 4 (the chat page's own pass). The corners of every control (the
+   website's Settings defaulted them to 8 px where `theme.ron` says 4): made the theme's in rung 3.
    Tests: `scripts/tests/chat-page-look-web.test.js`, eight, each seen red on main's website first.
 3. **The widgets.** One shared CSS class (or JS component) per widget of `src/gui/widgets/`, reading
    theme tokens only: the button and the accent button, text boxes, check boxes, radio rows, toggles,
@@ -271,6 +270,28 @@ here and built in rungs, each checked side by side before the next: the app's sn
    page against the app's. With them the page frame (the whole width, the app's margins, the heading
    at the left), the type (the app's sizes, regular weight) and the ground (black, as the app's).
    Whether the website keeps its galaxy is settled there, by what the app draws behind a page.
+
+   **Rung 3, first part: the theme's own defaults (built 2026-12-19).**
+   - **The corners** are `theme.ron`'s 4 px on every page. The website's Settings customizer had its
+     own default of 8 (`web/shared/defaults.js`) and wrote it, its 1.6 line spacing and its own three
+     state colours (#44aa99, #cc4444, #ccaa33, where the theme has #33bf4d, #e64033 and #f2bf1a) over
+     the theme whenever any of its sliders moved, and saved them. Now every one of those starts as the
+     theme's (`settings-app.js` themeValue reads theme.css itself), Reset goes back to the theme's, and
+     a person's choice is kept only while it differs. The stored names changed with that meaning
+     (`cornerRadius`, `lineSpacing`, `successColour`, `dangerColour`, `warningColour`), so what
+     the old page saved by itself is not read.
+   - **The headings**: a page's title at the title size (32.5 px), a section's at the heading size
+     (24.3 px), both in the regular weight, as the app draws them (egui has no bold face). A page's own
+     heading rules still win until its rung 4 pass.
+   - **Where the website stays apart, and why.** The line spacing stays 1.6, now theme.css's one value:
+     the typeface research (typography.md) found 1.5 the readable minimum (the British Dyslexia
+     Association; WCAG 1.4.8, 1.4.12), and the app's egui lays Noto Sans at the font's own 1.362, so
+     there the app is the one to change. Bold in running text (`<strong>`) stays: the app drops a
+     Library document's bold outright (`widgets/markdown.rs`), which loses emphasis rather than
+     showing it. The galaxy behind the website's pages stays on: the app draws plain black, but the
+     galaxy is the operator's own choice (2026-07-16, its size ladder 2026-12-08), so turning it off
+     by default is his to say.
+   Tests: `scripts/tests/web-theme-light.test.js`, section 7 (three tests, each seen red on main).
 4. **The pages, in order of use**, each moved onto the widgets of rung 3 and checked side by side: the
    Menu and Settings (the shell's own pages), Play and Your home, then Life's (Notes, Tasks, Calendar,
    Files, Profile, Maps, Library), Society's (People, Governance, Watch), System's, each realm's rest A

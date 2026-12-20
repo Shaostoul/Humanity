@@ -100,7 +100,7 @@ function applyPrefs() {
     }
     var brSlider = document.getElementById('pref-border-radius');
     if (brSlider) {
-      var br = prefs.borderRadius != null ? prefs.borderRadius : 8;
+      var br = prefs.cornerRadius != null ? prefs.cornerRadius : themeNumber('--radius');
       brSlider.value = br;
       document.getElementById('border-radius-val').textContent = br + 'px';
     }
@@ -112,7 +112,7 @@ function applyPrefs() {
     }
     var lhSlider = document.getElementById('pref-line-height');
     if (lhSlider) {
-      var lh = prefs.lineHeight != null ? prefs.lineHeight : 1.6;
+      var lh = prefs.lineSpacing != null ? prefs.lineSpacing : themeNumber('--line-height');
       lhSlider.value = lh;
       document.getElementById('line-height-val').textContent = parseFloat(lh).toFixed(1);
     }
@@ -124,9 +124,9 @@ function applyPrefs() {
       ssSlider.value = ss;
       document.getElementById('spacing-scale-val').textContent = ss + '%';
     }
-    if (prefs.successColor) document.getElementById('pref-success-color').value = prefs.successColor;
-    if (prefs.dangerColor) document.getElementById('pref-danger-color').value = prefs.dangerColor;
-    if (prefs.warningColor) document.getElementById('pref-warning-color').value = prefs.warningColor;
+    document.getElementById('pref-success-color').value = prefs.successColour || themeValue('--success');
+    document.getElementById('pref-danger-color').value = prefs.dangerColour || themeValue('--danger');
+    document.getElementById('pref-warning-color').value = prefs.warningColour || themeValue('--warning');
   } catch(e) {}
   // Update accent hex display
   var accentEl = document.getElementById('pref-accent');
@@ -253,9 +253,13 @@ function applyCustomizerLive() {
   // Border radius, update all scale levels proportionally
   var br = parseInt(document.getElementById('pref-border-radius').value);
   document.getElementById('border-radius-val').textContent = br + 'px';
-  doc.style.setProperty('--radius', br + 'px');
-  doc.style.setProperty('--radius-sm', Math.max(1, Math.round(br * 0.5)) + 'px');
-  doc.style.setProperty('--radius-lg', Math.round(br * 1.5) + 'px');
+  if (br === themeNumber('--radius')) {
+    ['--radius', '--radius-sm', '--radius-lg'].forEach(function (v) { doc.style.removeProperty(v); });
+  } else {
+    doc.style.setProperty('--radius', br + 'px');
+    doc.style.setProperty('--radius-sm', Math.max(1, Math.round(br * 0.5)) + 'px');
+    doc.style.setProperty('--radius-lg', Math.round(br * 1.5) + 'px');
+  }
   // Content width
   var cw = parseInt(document.getElementById('pref-content-width').value);
   document.getElementById('content-width-val').textContent = cw === 0 ? 'Full' : cw + 'px';
@@ -263,8 +267,13 @@ function applyCustomizerLive() {
   // Line height
   var lh = parseFloat(document.getElementById('pref-line-height').value);
   document.getElementById('line-height-val').textContent = lh.toFixed(1);
-  doc.style.setProperty('--line-height', lh);
-  doc.style.setProperty('line-height', lh);
+  if (lh === themeNumber('--line-height')) {
+    doc.style.removeProperty('--line-height');
+    doc.style.removeProperty('line-height');
+  } else {
+    doc.style.setProperty('--line-height', lh);
+    doc.style.setProperty('line-height', lh);
+  }
   // UI Spacing scale
   var ss = parseInt(document.getElementById('pref-spacing-scale').value);
   document.getElementById('spacing-scale-val').textContent = ss + '%';
@@ -284,9 +293,10 @@ function applyCustomizerLive() {
   var sc = document.getElementById('pref-success-color').value;
   var dc = document.getElementById('pref-danger-color').value;
   var wc = document.getElementById('pref-warning-color').value;
-  doc.style.setProperty('--success', sc);
-  doc.style.setProperty('--danger', dc);
-  doc.style.setProperty('--warning', wc);
+  [['--success', sc], ['--danger', dc], ['--warning', wc]].forEach(function (p) {
+    if (sameColour(p[1], themeValue(p[0]))) doc.style.removeProperty(p[0]);
+    else doc.style.setProperty(p[0], p[1]);
+  });
   renderIconPreview();
   saveCustomizer();
 }
@@ -296,34 +306,69 @@ function saveCustomizer() {
   prefs.iconWeight = parseFloat(document.getElementById('pref-icon-weight').value);
   prefs.iconSize = parseInt(document.getElementById('pref-icon-size').value);
   prefs.fontSizePx = parseInt(document.getElementById('pref-font-size-slider').value);
-  prefs.borderRadius = parseInt(document.getElementById('pref-border-radius').value);
+  keepIfChanged('cornerRadius', parseInt(document.getElementById('pref-border-radius').value), themeNumber('--radius'));
   prefs.contentWidth = parseInt(document.getElementById('pref-content-width').value);
-  prefs.lineHeight = parseFloat(document.getElementById('pref-line-height').value);
+  keepIfChanged('lineSpacing', parseFloat(document.getElementById('pref-line-height').value), themeNumber('--line-height'));
   prefs.compact = document.getElementById('pref-compact').checked;
   prefs.spacingScale = parseInt(document.getElementById('pref-spacing-scale').value);
-  prefs.successColor = document.getElementById('pref-success-color').value;
-  prefs.dangerColor = document.getElementById('pref-danger-color').value;
-  prefs.warningColor = document.getElementById('pref-warning-color').value;
+  [['successColour', 'pref-success-color', '--success'], ['dangerColour', 'pref-danger-color', '--danger'], ['warningColour', 'pref-warning-color', '--warning']].forEach(function (c) {
+    var v = document.getElementById(c[1]).value;
+    if (sameColour(v, themeValue(c[2]))) delete prefs[c[0]]; else prefs[c[0]] = v;
+  });
   localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
 }
 
-function resetColor(id, defaultVal) {
+// ── The theme's own values (2026-12-19, the website looks like the app) ──
+// The corners, the line spacing and the three state colours start as the theme's (theme.css, made
+// from theme.ron by gen-theme-css.js), the same as the app's; a person's choice is kept only while
+// it differs from the theme. Until then this page wrote its own numbers (8 px corners, 1.6 lines,
+// #44aa99 and two more colours) over the theme whenever any slider here moved.
+
+/** A variable as theme.css itself sets it (the light theme's block first while it is on), whatever
+ *  a person's choices put over it. */
+function themeValue(name) {
+  var light = document.documentElement.getAttribute('data-theme') === 'light';
+  var found = '';
+  for (var i = 0; i < document.styleSheets.length; i++) {
+    var sheet = document.styleSheets[i];
+    if (!sheet.href || !/\/shared\/theme\.css/.test(sheet.href)) continue;
+    var rules;
+    try { rules = sheet.cssRules; } catch (e) { continue; }
+    for (var j = 0; j < rules.length; j++) {
+      var sel = rules[j].selectorText;
+      if (sel !== ':root' && sel !== ':root[data-theme="light"]') continue;
+      if (sel !== ':root' && !light) continue;
+      var v = rules[j].style.getPropertyValue(name).trim();
+      if (v && (sel !== ':root' || !found)) found = v;
+    }
+  }
+  return found;
+}
+function themeNumber(name) { return parseFloat(themeValue(name)); }
+function sameColour(a, b) { return String(a || '').toLowerCase() === String(b || '').toLowerCase(); }
+/** Keep a choice only while it differs from the theme's. */
+function keepIfChanged(key, value, theme) {
+  if (value === theme || isNaN(value)) delete prefs[key]; else prefs[key] = value;
+}
+
+/** A state colour's Reset: back to the theme's (`success-color` is --success). */
+function resetColor(id) {
   var el = document.getElementById('pref-' + id);
-  if (el) { el.value = defaultVal; applyCustomizerLive(); }
+  if (el) { el.value = themeValue('--' + id.replace(/-color$/, '')); applyCustomizerLive(); }
 }
 
 function resetThemeDefaults() {
   document.getElementById('pref-icon-weight').value = 3;
   document.getElementById('pref-icon-size').value = 20;
   document.getElementById('pref-font-size-slider').value = 16;
-  document.getElementById('pref-border-radius').value = 8;
+  document.getElementById('pref-border-radius').value = themeNumber('--radius');
   document.getElementById('pref-content-width').value = 0;
-  document.getElementById('pref-line-height').value = 1.6;
+  document.getElementById('pref-line-height').value = themeNumber('--line-height');
   document.getElementById('pref-spacing-scale').value = 100;
-  document.getElementById('pref-success-color').value = '#44aa99';
-  document.getElementById('pref-danger-color').value = '#cc4444';
-  document.getElementById('pref-warning-color').value = '#ccaa33';
-  document.getElementById('pref-accent').value = '#ed8c24';
+  document.getElementById('pref-success-color').value = themeValue('--success');
+  document.getElementById('pref-danger-color').value = themeValue('--danger');
+  document.getElementById('pref-warning-color').value = themeValue('--warning');
+  document.getElementById('pref-accent').value = themeValue('--accent');
   applyCustomizerLive();
   savePref();
 }

@@ -27,6 +27,18 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-19, "The website looks like the app, rung 3, first part: the theme's own defaults" (web-native-parity.md, rung 3)
+
+What a person sees: every website page's corners are the app's 4 px (they were 8), and headings are
+the app's sizes in the regular weight (a section heading is 24 px, no longer 28 and bold). On the
+Settings page, the Border Radius, Line Height and the three state colours start as the theme's,
+their Reset goes back to the theme's, and moving one slider no longer writes the others. A browser
+that had saved the old page's numbers (8 px corners, the old colours) shows the theme's again. The
+design doc was fixed in the commit. Out of date:
+
+- Any guide or help topic that gives the website's default corner size (8 px) or the old default
+  state colours, or that says the website's headings are bold.
+
 ### 2026-12-19, "The website looks like the app, rung 2: the chat page" (web-native-parity.md, rung 2)
 
 What a person sees: the website's chat page draws its two side panels, the member list, the room

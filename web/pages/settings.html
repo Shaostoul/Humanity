@@ -811,8 +811,8 @@
             <span>Confirmations, online status, positive actions</span>
           </div>
           <div style="display:flex;align-items:center;gap:8px">
-            <input type="color" class="setting-color" id="pref-success-color" value="#44aa99" data-on-input="applyCustomizerLive()">
-            <button class="tc-reset" data-on-click="resetColor('success-color','#44aa99')" title="Reset to default">Reset</button>
+            <input type="color" class="setting-color" id="pref-success-color" data-on-input="applyCustomizerLive()">
+            <button class="tc-reset" data-on-click="resetColor('success-color')" title="Reset to default">Reset</button>
           </div>
         </div>
         <div class="setting-row">
@@ -821,8 +821,8 @@
             <span>Errors, destructive actions, offline status</span>
           </div>
           <div style="display:flex;align-items:center;gap:8px">
-            <input type="color" class="setting-color" id="pref-danger-color" value="#cc4444" data-on-input="applyCustomizerLive()">
-            <button class="tc-reset" data-on-click="resetColor('danger-color','#cc4444')" title="Reset to default">Reset</button>
+            <input type="color" class="setting-color" id="pref-danger-color" data-on-input="applyCustomizerLive()">
+            <button class="tc-reset" data-on-click="resetColor('danger-color')" title="Reset to default">Reset</button>
           </div>
         </div>
         <div class="setting-row">
@@ -831,8 +831,8 @@
             <span>Cautions, pending states, attention needed</span>
           </div>
           <div style="display:flex;align-items:center;gap:8px">
-            <input type="color" class="setting-color" id="pref-warning-color" value="#ccaa33" data-on-input="applyCustomizerLive()">
-            <button class="tc-reset" data-on-click="resetColor('warning-color','#ccaa33')" title="Reset to default">Reset</button>
+            <input type="color" class="setting-color" id="pref-warning-color" data-on-input="applyCustomizerLive()">
+            <button class="tc-reset" data-on-click="resetColor('warning-color')" title="Reset to default">Reset</button>
           </div>
         </div>
       </div>
@@ -903,10 +903,10 @@
             <span>Roundness of cards, buttons, and panels (0 = sharp corners)</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
-            <input type="range" id="pref-border-radius" min="0" max="20" step="1" value="8"
+            <input type="range" id="pref-border-radius" min="0" max="20" step="1" value="4"
               style="width:140px;accent-color:var(--accent)"
               data-on-input="applyCustomizerLive()">
-            <span id="border-radius-val" style="font-weight:700;min-width:30px;color:var(--accent)">8px</span>
+            <span id="border-radius-val" style="font-weight:700;min-width:30px;color:var(--accent)">4px</span>
           </div>
         </div>
         <div class="setting-row">
@@ -2444,6 +2444,6 @@
 <script src="/shared/notify-rules.js"></script>
 <!-- Audio & Video > Sound levels (2026-11-06): each notification sound's level, kept in this browser. -->
 <script src="/shared/sound-levels.js?v=1"></script>
-<script src="/pages/settings-app.js?v=2026121902"></script>
+<script src="/pages/settings-app.js?v=2026121903"></script>
 </body>
 </html>

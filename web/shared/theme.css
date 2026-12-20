@@ -385,15 +385,20 @@ body {
   font-family: 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
   background: var(--bg);
   color: var(--text);
-  line-height: 1.6;
+  line-height: var(--line-height);
 }
 
 a { color: var(--accent); text-decoration: none; }
 a:hover { color: var(--accent-hover); }
 
+/* Headings as the app draws them (2026-12-19, web-native-parity.md rung 3): a page's title at the
+   title size (font_size_title, as each page's own title label), a section's at the heading size
+   (widgets::section_header), in the regular weight: egui has no bold face, and its strong text is a
+   colour, never a weight. A page's own heading rules still win until its rung 4 pass. */
+h1, h2, h3, h4 { font-weight: 400; }
 h1 { font-size: var(--text-3xl); }
-h2 { font-size: var(--text-2xl); }
-h3 { font-size: var(--text-xl); }
+h2 { font-size: var(--text-xl); }
+h3 { font-size: var(--text-lg); }
 h4 { font-size: var(--text-base); }
 
 /* ── Content Width — constrains main page content ── */
