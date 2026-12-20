@@ -1476,8 +1476,9 @@ mod tests {
     fn shell_of(id: &str, cut: Cutaway) -> (ShipPlan, Shell) {
         let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let d = GenData::load(&dir).expect("the ship generator's data loads");
-        let order = &d.orders.iter().find(|(i, _)| i == id).expect("the order is in the repo").1;
-        let plan = generate(id, order, &d.rules, &d.bow);
+        // The master plan's colony modules are the generator tests' fixtures since they left the data.
+        let order = crate::ship_gen::tests::colony(id).unwrap_or_else(|| d.orders.iter().find(|(i, _)| i == id).expect("the order is in the repo").1.clone());
+        let plan = generate(id, &order, &d.rules, &d.bow);
         let shell = Shell::of(&plan, cut, 16);
         (plan, shell)
     }
@@ -1494,7 +1495,7 @@ mod tests {
             SurfaceShape::Revolved { x0, r0, x1, r1, .. } if (r1 - r0).abs() < 1e-9 => Some((false, r0, x0.min(x1), x0.max(x1))),
             _ => None,
         };
-        for id in ["sector_car", "drum1_train", "colony_10k", "colony_100k", "colony_1m"] {
+        for id in ["sector_car", "drum1_train", "steel_ship", "colony_10k", "colony_100k", "colony_1m"] {
             for cut in [Cutaway::Whole, Cutaway::Half] {
                 let (plan, shell) = shell_of(id, cut);
                 let n = shell.surfaces.len();

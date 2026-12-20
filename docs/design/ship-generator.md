@@ -9,7 +9,10 @@ their real sizes. The rest of rung 2 (walking the curved floor, the underside, t
 3, the rest of rung 4 and rung 5 are planned. **2026-12-19:** the floor's grid is master plan
 1.12's plot, 34 m along the axis and 55 m round the ring, and a ring is as long as its whole row
 pairs (1.13); the steel ship (1.14, `data/ship/orders/steel_ship.ron`, its rings bare) is the world
-ship, and the player's home stands on its first ring.
+ship, and the player's home stands on its first ring, turned onto the plot with a garden from the
+street, over a hangar deck, the ship closed by end discs. The three colony modules' orders left the
+data the same day (the sector car, Drum 1 train and the steel ship remain; the tests build the
+three colony sizes in code to hold the generator to the master plan's tables).
 **Code:** the `ship_gen` module in `crates/humanity-ship/src/ship_gen/` (`mod.rs` the order, the
 rules and the plan; `sizing.rs` the master plan's arithmetic; `parts.rs` the layout; `tests.rs`
 the master plan's numbers pinned; no GPU, no game); `src/gui/pages/maps/lineup_view.rs` (the
@@ -51,7 +54,8 @@ whose scripts this generator ports to Rust.
   *Since 2026-12-19* (master plan 1.14, "Let's start with just the steel ship"): the player's home
   moves to the steel ship, two counter-turning S690QL steel rings 2,286 m in radius and 2,670 m long
   (17,055 homes each on 1.12's 34 x 55 m plots) between two discs 4.7 km across, and the other
-  material ships follow once it works. The rebuild is this lane's next work.
+  material ships follow once it works. Built the same day: the steel ship, its homes on the plot,
+  the hangars under them and its end discs; the colony orders removed.
 - **Rung 0 needs no renderer and no game boot:** the generator plus a 2-D side-view lineup drawn
   by the Maps page. Rung 0 can be dispatched now. The 3D rungs follow ship-geometry's rungs.
 
@@ -82,24 +86,25 @@ colours, at true scale or each fitted. Section 7 is the real version of that ske
 
 ## 3. The order: what a size is made from
 
-An order is a few lines. A colony module of 100,000 homes:
+An order is a few lines. The steel ship, the world ship (comments shortened):
 
 ```ron
-// data/ship/orders/colony_100k.ron
+// data/ship/orders/steel_ship.ron
 (
-    name: "Colony module, 100,000",
-    homes_per_ring: 50000,           // the generator finds the smallest radius that holds them
-    rings: 2,                        // rings come in pairs that spin opposite ways (3.17.2)
+    name_key: "ship_gen.orders.steel_ship",
+    size: Radius(2286.0),            // or HomesPerRing(n): the generator finds the smallest radius
+    rings_per_car: 2,                // rings come in pairs that spin opposite ways (3.17.2)
     cars: 1,                         // pairs in a train (Drum 1 is 3)
-    shape: Band(roof: Vaults(span_m: 142.8, rise_m: 36, spring_m: 30)),  // master plan 3.21
-    // or Drum(length_over_radius: 1.2), or Deck (a spine)
+    shape: Band(roof: Vaults(blocks_per_vault: 1, rise_m: 36.0, spring_m: 30.0)),  // or Drum
     gravity_g: 1.0,
-    shield: OnRing,                  // or StillShell (question 18 of the master plan)
-    hull_material: "carbon_t700s_composite",   // an id in the materials data
-    head: Locomotive(parking: InLocomotive),   // or InEndCaps; or Bow for the mothership
-    tail: None,                      // or Stern (the jump reactors and the main radiators)
+    shield: Bare,                    // or OnRing, or StillShell (master plan questions 18 and 31)
+    hull_material: "steel_s690ql",   // an id in gen_rules.ron's hull_materials
+    head: EndDiscs,                  // or None, or Locomotive(diameter_m, parking)
 )
 ```
+
+A bow (the mothership's) and a stern (the jump reactors and the main radiators) are planned heads
+and tails, not yet in the order.
 
 **The steel ship** (master plan 1.14, 2026-12-19), on 1.12's plot (34 m along the axis, 55 m round
 the ring), the world ship: two bare rings of S690QL steel, 2,286 m in radius at the floor, each
@@ -128,12 +133,14 @@ end walls in the hull, and the air). Every size is a value in
 their water (0 takes it away, and the frames with it). The Compare ships form's "Head" row picks
 none, a locomotive or end discs.
 
-**The five orders to begin with** (derived by the sizing scripts; the 100,000 and 1,000,000 sizes
-by `colony-any-size.js`, which steps the radius by 5 m). Their figures were worked for the
-21 x 34 m cell and rings 1.2 radii long; the tests hold the generator to them on that cell. On
-1.12's plot the same orders hold about 2.5 times fewer homes a ring at a radius (the colony sizes
-that name homes grow instead: the 1,000,000 module's rings to 12,160 m), and the colony orders are
-to go once the steel ship works (1.14):
+**The five orders the generator began with** (derived by the sizing scripts; the 100,000 and
+1,000,000 sizes by `colony-any-size.js`, which steps the radius by 5 m). Their figures were worked
+for the 21 x 34 m cell and rings 1.2 radii long; the tests hold the generator to them on that cell.
+On 1.12's plot the same orders hold about 2.5 times fewer homes a ring at a radius (the colony sizes
+that name homes grow instead: the 1,000,000 module's rings to 12,160 m). The three colony orders
+left `data/ship/orders/` on 2026-12-19, once the steel ship worked (1.14; the orchestrator's
+approved plan, step 6): `tests.rs`'s `colony` builds them for the tests, and the shell's tests draw
+them, so the master plan's tables stay pinned. The sector car and Drum 1 train remain as data:
 
 | Order | Rings | Homes | Ring, radius x length | Spin | Length without its head | From |
 |---|---|---|---|---|---|---|

@@ -1794,7 +1794,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // {"zone_view":"half"} sets the ship generator's zone view (2026-12-18, engine/zone_view.rs):
     // "ship" (the world ship alone, whole: the default), "whole" (every size beside it), "half" (cut
     // along the spin axis) or "across" (cut where the first ring's floor is lowest), what the Z key
-    // steps through. {"zone_view_ship":"colony_10k"} draws that order's
+    // steps through. {"zone_view_ship":"steel_ship"} draws that order's
     // ship in place of drums.ron's world ship, "auto" hands it back: a vantage per size. Both are
     // sticky until released (scripts/lib/showcase-pins.js).
     if let Some(t) = grab("zone_view") {

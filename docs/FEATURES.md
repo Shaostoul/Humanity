@@ -3708,13 +3708,19 @@ ribs and columns sized for it.
   each end ring and a 120 m collar over the gap between the rings (`head: EndDiscs`; sizes in
   `gen_rules.ron`'s `discs`). The ship is 5,500 m long and 1.16 Gt. Compare ships gains a "Head"
   row: none, a locomotive or end discs.
+- **The colony orders removed** (2026-12-19): the 10,000, 100,000 and 1,000,000 colony modules'
+  order files are gone; the row of every size (Z, F9) shows the sector car, Drum 1 train and the
+  steel ship. The generator's tests build the three colony sizes in code, so the master plan's
+  tables stay pinned.
 - **Not yet:** the plot's ground is level (up to 76 cm over the grass at its spine edge on this
   ring).
 - Code: crates/humanity-ship/src/ship_gen/ (`Shield::Bare`, `sizing::ring_length`), crates/humanity-ship/src/ring_plots.rs
 - Design: docs/design/ship-generator.md, docs/design/home-grid.md, docs/design/mothership-master-plan.md 1.11 to 1.14
 
 ### Your Home on the Generated Colony Ship: Ship Generator Goal 3 (2026-12-18)
-You now live on the generated 1,000,000-home colony module (colony_1m), on one cell of its first
+*Since 2026-12-19 the home ship is the steel ship (the entry above), and the colony orders, this
+one included, have left the data.*
+You lived on the generated 1,000,000-home colony module (colony_1m), on one cell of its first
 ring's floor, in a homestead built round its lift. The hand-made seed ship (mothership-1, First
 Street, the 55 x 89 m homesteads, the cabins and the hull wrap) is gone, on the operator's yes. The
 ship is drawn round you in its materials, always: the floor's soil running away up the curve of the

@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-19, "The colony orders go: the steel ship is the only big ship" (master plan 1.14)
+
+- **What changed:** the 10,000, 100,000 and 1,000,000 colony modules are no longer ships in the
+  game: their order files (`data/ship/orders/colony_10k.ron` (removed), `colony_100k.ron` and
+  `colony_1m.ron`) and their names are gone. The row of every size (Z, F9) and Compare ships show three ships: the
+  sector car, Drum 1 train and the steel ship you live on. Updated in the same change:
+  `docs/design/ship-generator.md` (its example order is the steel ship's) and `docs/FEATURES.md`.
+- **Out of date:** any guide, help page or Library text that lists the colony modules as ships to
+  look at, or tells a modder to copy `colony_100k.ron`: grep `docs/user/`, `data/help/` and
+  `data/library/` for "colony_", "Colony 10,000", "100,000" and "1,000,000 module".
+
 ### 2026-12-19, "The steel ship is closed by end discs" (master plan 3.22.5 and 1.14)
 
 - **What changed:** each end of the steel ship is closed by a still disc 4.7 km across, its clear

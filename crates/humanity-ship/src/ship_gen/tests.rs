@@ -33,15 +33,44 @@ fn old_cell() -> GenData {
 }
 
 fn plan(d: &GenData, id: &str) -> ShipPlan {
+    if let Some(order) = colony(id) {
+        return generate(id, &order, &d.rules, &d.bow);
+    }
     let order = &d.orders.iter().find(|(i, _)| i == id).unwrap_or_else(|| panic!("data/ship/orders/{id}.ron is in the repo")).1;
     generate(id, order, &d.rules, &d.bow)
+}
+
+/// THE MASTER PLAN'S THREE COLONY MODULES (3.19 to 3.21: 10,000, 100,000 and 1,000,000 people), as
+/// the orders the generator shipped as data/ship/orders/colony_*.ron until the steel ship became the
+/// world ship (2026-12-19, the orchestrator's approved plan, step 6). The tables under 3.17 to 3.21
+/// were worked for these three, so the tests holding the generator's sums to those tables build them
+/// here; the shell's tests draw them too (shell.rs `shell_of`). Any other id is None.
+pub(super) fn colony(id: &str) -> Option<Order> {
+    let vaults = RingShape::Band { roof: Roof::Vaults { blocks_per_vault: 1, rise_m: 36.0, spring_m: 30.0 } };
+    let (size, shape, material, head_d) = match id {
+        "colony_10k" => (RingSize::Radius(1000.0), RingShape::Drum, "steel_s690ql", 200.0),
+        "colony_100k" => (RingSize::HomesPerRing(50000), vaults, "carbon_t700s_composite", 300.0),
+        "colony_1m" => (RingSize::HomesPerRing(500000), vaults, "carbon_t700s_composite", 1000.0),
+        _ => return None,
+    };
+    Some(Order {
+        name_key: "ship_gen.orders.steel_ship".into(),
+        size,
+        rings_per_car: 2,
+        cars: 1,
+        shape,
+        gravity_g: 1.0,
+        shield: Shield::OnRing,
+        hull_material: material.into(),
+        head: Head::Locomotive { diameter_m: head_d, parking: Parking::InLocomotive },
+    })
 }
 
 /// An order of the given ring size as a drum with its shield on the ring, for the master plan's
 /// drum tables (3.20.1 compares all three colony sizes as drums).
 fn drum(d: &GenData, size: RingSize, material: &str) -> ShipPlan {
     let order = Order {
-        name_key: "ship_gen.orders.colony_1m".into(),
+        name_key: "ship_gen.orders.steel_ship".into(),
         size,
         rings_per_car: 2,
         cars: 1,
@@ -62,11 +91,12 @@ fn round(x: f64, places: i32) -> f64 {
 #[test]
 fn ship_gen_data_parses() {
     // In `just validate-data` (its name holds "parses"): the rules, the zone kinds, the space
-    // program's bow and every order load, and the five orders of the design's section 3 and the
-    // steel ship (master plan 1.14) are there.
+    // program's bow and every order load, and the design's sector car and Drum 1 train and the steel
+    // ship (master plan 1.14), the world ship, are there. The three colony modules left the data on
+    // 2026-12-19 (`colony` above builds them for the tests).
     let d = data();
     let ids: Vec<&str> = d.orders.iter().map(|(i, _)| i.as_str()).collect();
-    for id in ["sector_car", "drum1_train", "colony_10k", "colony_100k", "colony_1m", "steel_ship"] {
+    for id in ["sector_car", "drum1_train", "steel_ship"] {
         assert!(ids.contains(&id), "data/ship/orders/{id}.ron is missing (orders: {ids:?})");
     }
     assert_eq!(d.kinds.kinds.len(), 11, "the zone key has eleven kinds (ship-generator.md section 6)");
@@ -394,7 +424,7 @@ fn ship_gen_band_figures_match_the_glass_roof_section() {
     assert_eq!((f.hull.as_ref().unwrap().load_kpa).round(), 255.0);
     let shield_m2 = f.mass.shield_t / 2.0 / d.rules.loads.shield_t_m2;
     assert_eq!(round(shield_m2 / f.floor_m2, 2), 2.18);
-    let mut still = d.orders.iter().find(|(i, _)| i == "colony_1m").unwrap().1.clone();
+    let mut still = colony("colony_1m").expect("colony_1m");
     still.shield = Shield::StillShell;
     let s = generate("still", &still, &d.rules, &d.bow);
     assert_eq!((s.figures.hull.as_ref().unwrap().load_kpa).round(), 43.0);
@@ -543,7 +573,7 @@ fn ship_gen_every_part_names_a_zone_kind_and_every_word_exists() {
 fn ship_gen_order_panel_rewrites_fields_in_place() {
     // The order panel (GUI-first) writes the fields into the file's own lines, so its comments
     // stay, and what it writes reads back as the order it meant.
-    let text = std::fs::read_to_string(order_path(&data_dir(), "colony_1m")).unwrap();
+    let text = std::fs::read_to_string(order_path(&data_dir(), "steel_ship")).unwrap();
     let mut o = Order::from_ron(&text).unwrap();
     o.shape = RingShape::Drum;
     o.size = RingSize::Radius(5000.0);
@@ -551,7 +581,7 @@ fn ship_gen_order_panel_rewrites_fields_in_place() {
     let out = o.written_into(&text).expect("the shipped order's layout takes the panel's rewrite");
     assert_eq!(Order::from_ron(&out).unwrap(), o);
     assert!(out.contains("// HumanityOS SHIP ORDER"), "the header comment stays");
-    assert!(out.contains("Master plan 3.20.3: no metal at 7.8 km"), "an inline comment stays");
+    assert!(out.contains("Master plan 1.13 and 1.14: S690QL at its widest ring"), "a comment inside the order stays");
     let band = Order::from_ron(&text).unwrap();
     assert_eq!(band.written_into(&text).unwrap(), text.replace("\r\n", "\n"), "an unchanged order rewrites to the same text");
 }
@@ -581,7 +611,7 @@ fn ship_gen_still_shell_and_end_cap_berths_lay_out() {
     // to the length; craft berthing in a drum's end caps leave the locomotive the bays alone; and a
     // band asked to berth craft in end caps it does not have is refused with that reason.
     let d = old_cell();
-    let mut o = d.orders.iter().find(|(i, _)| i == "colony_10k").unwrap().1.clone();
+    let mut o = colony("colony_10k").expect("colony_10k");
     o.shield = Shield::StillShell;
     let p = generate("still", &o, &d.rules, &d.bow);
     let extra = 2.0 * (d.rules.loads.still_shell_gap_m + d.rules.loads.shield_water_m);
@@ -593,7 +623,7 @@ fn ship_gen_still_shell_and_end_cap_berths_lay_out() {
     let l = p.figures.locomotive.as_ref().unwrap();
     assert!(l.berth_depth_m > 0.0);
     assert!(p.parts.iter().any(|q| q.role == "craft_berths"));
-    let mut band = d.orders.iter().find(|(i, _)| i == "colony_1m").unwrap().1.clone();
+    let mut band = colony("colony_1m").expect("colony_1m");
     band.head = Head::Locomotive { diameter_m: 1000.0, parking: Parking::InEndCaps };
     let p = generate("band", &band, &d.rules, &d.bow);
     assert!(p.refusals.contains(&Refusal::NoEndCapsToBerthIn));

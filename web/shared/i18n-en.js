@@ -12284,9 +12284,6 @@ window.HOS_I18N_EN = {
       "ti_6al_4v": "Titanium alloy Ti-6Al-4V"
     },
     "orders": {
-      "colony_100k": "Colony module, 100,000",
-      "colony_10k": "Colony module, 10,000",
-      "colony_1m": "Colony module, 1,000,000",
       "drum1_train": "Drum 1, three cars",
       "sector_car": "Sector car",
       "steel_ship": "Steel ship"
