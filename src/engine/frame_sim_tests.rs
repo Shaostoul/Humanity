@@ -239,6 +239,37 @@ fn the_soaks_body_breathes_the_homes_air() {
     assert!(get(&obs, "vitals.oxygen") > 99.0, "blood oxygen fell to {} in the first ten minutes at home", get(&obs, "vitals.oxygen"));
 }
 
+/// The shipped home holds its own air at the home's setpoint (BUG-549, 2026-12-19): a person living
+/// there by the daily routine for ten days, the opening's tower growing in the home's own air (the
+/// soak sows it by its design, in no grow room), and the air around the body stays at the 50% its air
+/// handlers hold (data/life_support.ron `home_setpoint_rh`, the EPA's mould line; the home's air
+/// handlers, data/machines/, condense the rest back to the tanks). Read where the person stands, the
+/// home's own air (`env.humidity`, the bridges' reading of it), each morning.
+///
+/// Seen red 2026-12-19 on the shipped one-person homestead (data/machines/home_cell.ron), which
+/// placed no air handler: the home's air rose from 42% at the start to 65% on day 10 and 100% by day
+/// 25, so powdery mildew (above 50%) took the opening's tower from day 10 and gray mold (85% and
+/// more) from day 30, and the survival soak's lettuce grew at half speed
+/// (`the_survival_chains_finish_in_the_soak`).
+#[test]
+#[ignore = "2026-12-19 (BUG-549): the one-person homestead places no air handler yet, so its air rises past 50% from day 4"]
+fn the_shipped_home_holds_its_own_air_at_its_setpoint() {
+    let tol = tolerances();
+    let life = humanity_systems::life_support::LifeSupportData::parse(&std::fs::read_to_string(data_dir().join("life_support.ron")).expect("data/life_support.ron")).expect("life_support.ron parses");
+    let span = sim_soak::run_span(&data_dir(), tol.seed, tol.safe_step_s, 10.0 * DAY_S, Some(DAY_S), Some(&daily()));
+    assert!(span.death.is_none(), "the person died at home: {:?}", span.death);
+    let mornings: Vec<(u32, f64)> = span.marks.iter().chain(std::iter::once(&(10.0 * DAY_S, span.end.clone()))).map(|(t, o)| ((t / DAY_S).round() as u32, get(o, "env.humidity"))).collect();
+    let wettest = mornings.iter().copied().fold((0, 0.0_f64), |a, b| if b.1 > a.1 { b } else { a });
+    assert!(
+        wettest.1 <= life.home_setpoint_rh + 0.03,
+        "the home's own air reached {:.0}% humidity on day {}, over the {:.0}% its air handlers hold; each morning (day, humidity) {:?}",
+        wettest.1 * 100.0,
+        wettest.0,
+        life.home_setpoint_rh * 100.0,
+        mornings.iter().map(|(d, h)| (*d, (h * 100.0).round())).collect::<Vec<_>>()
+    );
+}
+
 /// The routine's acts fall due at their hours of the home's day, once each, across midnight.
 #[test]
 fn a_routines_acts_fall_due_once_at_their_hours() {
@@ -492,18 +523,22 @@ fn the_routine_soak_in_a_process_of_its_own() {
 /// 24 L reward filled the backpack, so food from storage no longer fitted).
 ///
 /// Ignored since 2026-12-18 (BUG-549): on the shipped one-person homestead (data/machines/
-/// home_cell.ron) Grow Your Own does not finish in 70 days. Its lettuce is sown from the kit on day 1
-/// (the acre's showcase garden, sown at the start and well on, went with the seed ship), and pests
-/// eat it down from health 100 to 48 by day 70 (traced 2026-12-18: the pest ceiling binds from day
-/// 12; its nutrients stay sufficient and its air at 92 or more), so it grows at half speed and is not
-/// ripe; this routine has no pest control act. The home pod (home-grid.md section 3) brought the
-/// Barn (the Store act works again) and the workbench and smelter. Seen so 2026-12-18 with the pod:
+/// home_cell.ron) Grow Your Own does not finish in 70 days. Seen so 2026-12-18 with the home pod:
 /// "the soak finished [10 quests] of the survival quests; under way [\"gs_first_steps\",
 /// \"food_grow\"]; crops 4 (grown 70.0 days each on average, health 55)". (First Steps is not one
-/// of the survival quests: it has no `starts`.) Before the irrigation went in the crops died of
-/// thirst inside a day (health 0).
+/// of the survival quests: it has no `starts`.) The cause, traced 2026-12-19: the cell home places
+/// no air handler, so its own air, where the soak's tower grows (sown by its design, in no grow
+/// room), rose from 42% humidity at the start to 100% by day 25
+/// (`the_shipped_home_holds_its_own_air_at_its_setpoint`). Powdery mildew (above 50%) took the tower
+/// from day 10 and gray mold (85% and more) from day 30, and with the aphids and whiteflies they
+/// capped the lettuce at health 49 by day 70 (0.85 x 0.75 x 0.87 x 0.88 of the pests' ceilings at
+/// the gentle level), so it grew at half speed and was not ripe. Not the routine: with one air
+/// handler in the home's air (tried 2026-12-19) the soak finished every survival quest with no pest
+/// control act. The home pod (home-grid.md section 3) brought the Barn (the Store act works again)
+/// and the workbench and smelter; before the irrigation went in the crops died of thirst inside a
+/// day (health 0).
 #[test]
-#[ignore = "2026-12-18 (BUG-549): on the one-person homestead pests eat the lettuce sown on day 1 to health 48, so Grow Your Own does not finish in 70 days; the routine has no pest control"]
+#[ignore = "2026-12-18 (BUG-549): the one-person homestead places no air handler, so its air reaches 100% humidity by day 25 and mildew and gray mold slow the lettuce; Grow Your Own does not finish in 70 days"]
 fn the_survival_chains_finish_in_the_soak() {
     let tol = tolerances();
     let routine = sim_routine::Routine::load(&data_dir(), "survival_week").expect("data/sim/routines/survival_week.ron");
@@ -555,3 +590,4 @@ fn the_survival_chains_finish_in_the_soak() {
     );
     assert!(!done.iter().any(|q| q == "tutorial_first_habitat"), "the join's other quest was never done");
 }
+

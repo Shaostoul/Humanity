@@ -12,6 +12,15 @@ its air and water real closed loops around the garden.
 8's "fleet ledger (not built)" now says which half was built on 2026-10-04. How the machines load
 and run: [home-machines.md](home-machines.md).
 
+**Checked against the code 2026-12-19 (BUG-549):** the shipped homes' balance test is
+`the_shipped_homes_hold_their_air_and_return_their_water` in
+`src/engine/crossing_tests/farming_life_support.rs` (it left the systems crate's tests to build the
+home the way the engine does), and it measures the acre's two households, home.ron and
+home_solo.ron, in the frozen two-storey ship. The home that ships, the one-person homestead
+(`data/machines/home_cell.ron`), places no air handler and no exhaust fan yet, so its own air rises
+from 42% humidity to 100% in about 25 days (`the_shipped_home_holds_its_own_air_at_its_setpoint` in
+`src/engine/frame_sim_tests.rs`, ignored until the cell's air handlers go in).
+
 Where things live:
 
 | What | File |
@@ -20,8 +29,9 @@ Where things live:
 | The physics: gases, the exact balance, the machines' controllers, the home's own air | `crates/humanity-systems/src/life_support.rs` |
 | Each grow room's and tent's air, stepped with the home's | `crates/humanity-systems/src/farming/humidity.rs` (`step_rooms`) |
 | The crops' gas exchange and the irrigation's kept water | `crates/humanity-systems/src/farming/mod.rs` (the crop loop) |
-| The boundary test, the shipped homes' balance, the modes | `crates/humanity-systems/src/farming/life_support_tests.rs` |
-| The machines | `air_handler` and `air_recycler` (now the CO2 scrubber) in `data/machines/home.ron` and `home_solo.ron` |
+| The boundary test and the modes | `crates/humanity-systems/src/farming/life_support_tests.rs` |
+| The shipped homes' balance, built as the engine builds a home | `src/engine/crossing_tests/farming_life_support.rs` |
+| The machines | `air_handler` and `air_recycler` (now the CO2 scrubber) in `data/machines/home.ron` and `home_solo.ron`; the one-person homestead (`home_cell.ron`) places the scrubber and no air handler yet (BUG-549) |
 | The mushrooms' air (2026-09-27): what stale air costs them, what each fungus breathes, the CO2 fans' controller | `data/garden/humidity.ron` (STALE AIR, THE FUNGI'S BREATH, THE CO2 FANS); `tent_co2_fan` and `room_co2_fan` in both home files |
 | What the power meter charges a day (2026-09-27; measured since 2026-10-22) | `MachineHome::day_draw` in `crates/humanity-ship/src/machines.rs`: what each machine drew over its last game day (`crates/humanity-ship/src/machines/day_energy.rs`), else its data's estimate (`MachineDef::average_load_watts`, `average_watts` on the air machines in both home files) |
 | What it credits a day, and the backstop apart (2026-09-27) | `MachineDef::average_supply_watts` and `backstop_watts` in `crates/humanity-ship/src/machines.rs`; the solar panel's `average_watts`, the wind turbine's day-average `watts` and the generator in both home files (section 7) |
