@@ -198,7 +198,7 @@ fn web_ship_plan() -> serde_json::Value {
         })
         .collect();
     serde_json::json!({
-        "_generated": "By the app (src/gui/pages/maps/ship_view_tests.rs, `the_web_ship_plan_is_current`) from the ship generated from data/ship/, data/homes/ and data/rooms.ron. Do not edit by hand: run HUMANITY_WRITE_SHIP_PLAN=1 node scripts/lib-tests.js the_web_ship_plan_is_current to write it again after a change to the ship.",
+        "_generated": "By the app (src/gui/pages/maps/ship_view_tests.rs, `the_web_ship_plan_is_current`) from the ship generated from data/ship/, data/homes/ and data/rooms.ron. Do not edit by hand: run HUMANITY_WRITE_SHIP_PLAN=1 node scripts/lib-tests.js the_web_ship_plan to write it and ship_find.json again after a change to the ship.",
         "ship": ship.id,
         "name": humanity_ship::station::home(&humanity_ship::station::load_all(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"))).name,
         "home_plot": ship.home_plot().map(|p| p.id.clone()),

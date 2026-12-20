@@ -146,7 +146,7 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     let mut placer = LabelPlacer::new(rect.shrink(2.0), LABEL_GAP);
     placer.reserve(Rect::from_min_max(rect.min, Pos2::new(rect.right(), rect.top() + 64.0)));
     let hud = Hud::layout(ui, theme, state, rect, &proj, (sim_time, &conjunctions, eclipse.as_ref()));
-    for r in hud.rects().into_iter().chain(super::ship_view::picker_rect(theme, state, rect)) {
+    for r in hud.rects().into_iter().chain(super::ship_view::picker_rect(theme, state, rect)).chain(super::search::panel_rect(theme, &state.tools.maps, rect)) {
         placer.reserve(r);
     }
 
@@ -390,9 +390,18 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     //    no world layer, why the ship is not drawn for real. ──
     let asteroid_markers = you_layer::draw_you(&paint, theme, &proj, &scene, state, world, &mut placer);
     super::ship_view::draw_inside(&paint, theme, &proj, state, &mut placer, world); // the level shown (Maps increment 3)
+    super::search::draw_route(&paint, theme, &proj, &state.tools.maps); // Directions aboard (Maps increment 4)
     if world != WorldDrawn::Everything && you_layer::near_the_ship(&state.tools.maps) {
         if let Some(why) = you_layer::world_layer_want(&state.tools.maps).reason() {
-            paint.text(rect.center_top() + Vec2::new(0.0, 70.0), Align2::CENTER_TOP, why, egui::FontId::proportional(12.0), theme.text_secondary());
+            let font = egui::FontId::proportional(12.0);
+            match super::search::panel_rect(theme, &state.tools.maps, rect) {
+                // Under the Find panel while it shows (Maps increment 4), wrapped to its width: centred
+                // at the top it ran under the panel on a narrow window.
+                Some(p) => paint.galley(p.left_bottom() + Vec2::new(0.0, 8.0), paint.layout(why.to_string(), font, theme.text_secondary(), p.width()), theme.text_secondary()),
+                None => {
+                    paint.text(rect.center_top() + Vec2::new(0.0, 70.0), Align2::CENTER_TOP, why, font, theme.text_secondary());
+                }
+            }
         }
     }
 
@@ -492,6 +501,7 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     }
     overlays::draw_layer_bar(ui, theme, state, rect, band);
     super::ship_view::draw_picker(ui, theme, state, rect);
+    super::search::draw_panel(ui, theme, state, rect);
     controls::draw_follow_row(ui, theme, state, rect);
     stats.ms = started.elapsed().as_secs_f32() * 1000.0;
     state.tools.maps.symbology = stats;
@@ -677,6 +687,7 @@ fn anchor_name(maps: &crate::gui::state_types::MapsState) -> String {
             Some(_) => "you (following)".to_string(),
             None => "the Sun".to_string(),
         },
+        MapAnchor::Aboard(_) => maps.find.chosen.as_ref().map(|f| f.name.clone()).unwrap_or_else(|| humanity_core::i18n::t("maps.find.aboard").to_string()),
         MapAnchor::Body(id) => find_body(id).map(|b| b.name.clone()).unwrap_or_else(|| id.clone()),
         MapAnchor::Point { body, .. } => format!("a point near {}", titlecase(body)),
     }

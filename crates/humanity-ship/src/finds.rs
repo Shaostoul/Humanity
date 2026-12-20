@@ -1,0 +1,441 @@
+//! FIND ABOARD (Maps increment 4, rung 1, 2026-12-20; docs/design/maps-zoom-to-anything.md,
+//! "Increment 4: finding your way aboard"). The operator, 2026-12-19: "Then we could work on the map
+//! for looking for people/places/things on the mother ship. Like a GPS or whatever we'd call it."
+//!
+//! What a person can look for aboard, every entry made from the ship's own data at the time asked
+//! (the infinite-of-x rule: nothing here is a list of places):
+//! - PLACES: every shared zone (the Commons, General Services, ...), every street and Main Street,
+//!   from the generated ring (`ring_plots`); every home by its address ("Home 3, Street 16", from
+//!   its plot and the street its door opens on), yours named as yours.
+//! - ROOMS of the shared places and of your own home (the HUD's rooms, `RoomBounds`, passed in).
+//! - YOUR home pod and YOUR home's lift (a neighbour's are inside their home: private), and every
+//!   lift standing in a shared place.
+//! - THE HANGARS under the homes, from the generator's plan (one under every round path, round the
+//!   ring; master plan 1.12), numbered like the street above them.
+//! - THINGS: the ship's machines in its shared places (data/machines/ship.ron), each by its type's
+//!   name, one find for each type in each place (the Commons' 16 chairs are "Chair (16)"); a type
+//!   that stores things is a STORE.
+//!
+//! Each entry says where it is (`at`, where the map flies to) and, when a walk on the deck reaches
+//! it, where that walk ends (`goal`, the place and point `route::Ways` takes). The home pods and the
+//! hangars stand on the deck below, which no walk reaches until the lifts and stairs join the ways
+//! (rung 2), so they have none, and Directions says why.
+//!
+//! People are not here yet: crew with lives (the fleet-design lane's, the captain first) and players
+//! who share their presence (the design's decision 7) are rung 4.
+//!
+//! Nothing is kept: the list is made again each time it is asked for.
+
+use std::collections::HashMap;
+use std::path::Path;
+
+use glam::Vec3;
+use serde::Serialize;
+
+use crate::crowd_nav::mesh::Footprint;
+use crate::door_points::door_points;
+use crate::machines::MachineHome;
+use crate::drums::Drums;
+use crate::ring_plots::{self, pod_plot};
+use crate::room_types::{zone_words, RoomBounds};
+use crate::ship_gen::{self, GenData, Shape};
+use crate::ship_structure::{ShipStructure, HOME_ZONE_ID};
+
+/// The ship's own machines, relative to the data dir: the file every household names as its
+/// `ship_machines` (data/machines/home*.ron; `every_household_names_the_ships_machines` holds them
+/// to it).
+pub const SHIP_MACHINES_FILE: &str = "machines/ship.ron";
+
+/// The most results a search gives.
+pub const MOST_RESULTS: usize = 8;
+
+/// What an entry is: each has its words by key (`word_key`), shown beside its name and searched.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FindKind {
+    Place,
+    Street,
+    Home,
+    Room,
+    Lift,
+    Pod,
+    Hangar,
+    Thing,
+    Store,
+}
+
+impl FindKind {
+    /// The key of the word a person reads for the kind.
+    pub fn word_key(self) -> &'static str {
+        match self {
+            FindKind::Place => "maps.find.kind_place",
+            FindKind::Street => "maps.find.kind_street",
+            FindKind::Home => "maps.find.kind_home",
+            FindKind::Room => "maps.find.kind_room",
+            FindKind::Lift => "maps.find.kind_lift",
+            FindKind::Pod => "maps.find.kind_pod",
+            FindKind::Hangar => "maps.find.kind_hangar",
+            FindKind::Thing => "maps.find.kind_thing",
+            FindKind::Store => "maps.find.kind_store",
+        }
+    }
+
+    /// The word itself.
+    pub fn word(self) -> String {
+        humanity_core::i18n::t(self.word_key()).to_string()
+    }
+}
+
+impl Find {
+    /// What a result row says beside the name: the kind, and the place it stands in when it has one
+    /// ("Machine, The Commons"). The website's twin: ship-find.js `kindWords`.
+    pub fn kind_words(&self) -> String {
+        if self.place.is_empty() {
+            self.kind.word()
+        } else {
+            humanity_core::i18n::tf("maps.find.kind_in", &[("kind", &self.kind.word()), ("place", &self.place)])
+        }
+    }
+}
+
+/// One thing a person can find aboard (see the module doc).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Find {
+    /// Stable for the ship as it stands: "zone:commons", "home:p3", "room:<room id>", "lift:<zone>/<id>",
+    /// "pod:p1", "hangar:1-17", "thing:<machine id>".
+    pub id: String,
+    pub kind: FindKind,
+    /// What a person reads for it.
+    pub name: String,
+    /// The other words it is found by: its kind's word, the place it stands in, a machine's category.
+    pub also: String,
+    /// The words of the place it stands in, shown beside its name ("Chair (16)" in "The Commons");
+    /// empty for a place itself, a home, a hangar, and a lift (whose name says where it is).
+    pub place: String,
+    /// Where it is, ship metres, on its floor: where the map flies to.
+    #[serde(serialize_with = "vec3_json")]
+    pub at: Vec3,
+    /// Where a walk to it ends: the place (`door_points`'s id) and a point in it; None when no walk
+    /// on the deck reaches it yet.
+    #[serde(serialize_with = "goal_json")]
+    pub goal: Option<(String, Vec3)>,
+    /// A walk ends as soon as it is anywhere in the goal's place (a street, a shared place: arriving
+    /// in it is arriving), not at the goal's point.
+    pub whole_place: bool,
+}
+
+fn r2(v: f32) -> f64 {
+    ((v as f64) * 100.0).round() / 100.0
+}
+
+fn vec3_json<S: serde::Serializer>(v: &Vec3, s: S) -> Result<S::Ok, S::Error> {
+    [r2(v.x), r2(v.y), r2(v.z)].serialize(s)
+}
+
+fn goal_json<S: serde::Serializer>(g: &Option<(String, Vec3)>, s: S) -> Result<S::Ok, S::Error> {
+    g.as_ref().map(|(p, v)| (p.clone(), [r2(v.x), r2(v.y), r2(v.z)])).serialize(s)
+}
+
+/// One of the ship's machines a person can find: its id, its type (the catalog's id) and the type's
+/// name and category, whether it stores things, the zone it stands in and where it stands (ship
+/// metres, its floor).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShipThing {
+    pub id: String,
+    pub machine: String,
+    pub name: String,
+    pub category: String,
+    pub store: bool,
+    pub zone: String,
+    pub at: Vec3,
+}
+
+/// The ship's machines (`SHIP_MACHINES_FILE`) placed where the ship stands them (each in its zone,
+/// `MachineHome::placements`), and every machine's footprint (what a walk goes round, a table as a
+/// counter). Empty when the file does not load.
+pub fn ship_things(data_dir: &Path, ship: &ShipStructure) -> (Vec<ShipThing>, Vec<Footprint>) {
+    let Some(home) = MachineHome::load_file(&data_dir.join(SHIP_MACHINES_FILE)) else { return (Vec::new(), Vec::new()) };
+    let zones = ship.zone_rects();
+    let placed = home.placements(&HashMap::new(), Some(&zones));
+    let instances: HashMap<String, (String, String)> = home.all_instances().into_iter().map(|i| (i.id, (i.machine, i.zone))).collect();
+    let mut things = Vec::new();
+    let mut prints = Vec::new();
+    for p in &placed {
+        prints.push(Footprint::of_placed(p));
+        let Some((ty, zone)) = instances.get(&p.id) else { continue };
+        let Some(def) = home.catalog.get(ty) else { continue };
+        things.push(ShipThing {
+            id: p.id.clone(),
+            machine: ty.clone(),
+            name: def.label.clone(),
+            category: def.category.clone(),
+            store: !def.storage.is_empty() || def.category == "Storage",
+            zone: zone.clone(),
+            at: Vec3::new(p.pos.0, p.floor_y, p.pos.2),
+        });
+    }
+    (things, prints)
+}
+
+/// One hangar under the homes: which ring (from 1, fore first), its number (the street above it:
+/// hangar k is under round path k, which is "Street k + 1"), and where its floor is under the homes
+/// of column 0 (ship metres).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Hangar {
+    pub ring: usize,
+    pub number: u64,
+    pub at: Vec3,
+}
+
+/// The world ship's hangars, from its plan (the generator's `hangars` part on every ring,
+/// `RingGrid::underside_bands`), placed in the ship's frame the way the world's places are
+/// (`ring_plots::frame`). A plan with no hangars (a `hangar_m` of 0) has none.
+pub fn hangars(data_dir: &Path) -> Result<Vec<Hangar>, String> {
+    let drums = Drums::load(data_dir)?;
+    let data = GenData::load(data_dir)?;
+    let order = &data.orders.iter().find(|(id, _)| *id == drums.world_ship).ok_or_else(|| format!("no order for the world ship '{}'", drums.world_ship))?.1;
+    let plan = ship_gen::generate(&drums.world_ship, order, &data.rules, &data.bow);
+    let shared = ring_plots::SharedPlaces::load(data_dir)?;
+    let frame = ring_plots::frame(&plan, &drums, &data.rules, &shared)?;
+    let around = data.rules.grid.cell_around_m;
+    let mut out = Vec::new();
+    for part in &plan.parts {
+        let Shape::Underside { ring, hangar_m, hangars: true, r_out, .. } = part.shape else { continue };
+        let Some(rp) = plan.rings.get(ring) else { continue };
+        // Round the floor to the middle of column 0, the homes' column, at the hangar's floor.
+        let s = rp.grid.cell_s(0) + around / 2.0;
+        let theta = s / rp.radius_m;
+        let (y, z) = (-r_out * crate::det_math::cos(theta), r_out * crate::det_math::sin(theta));
+        for (k, (a, b)) in rp.grid.underside_bands(hangar_m, true).into_iter().enumerate() {
+            let x = rp.x0 + (a + b) / 2.0;
+            let p = frame + glam::DVec3::new(x, y, z);
+            out.push(Hangar { ring: ring + 1, number: k as u64 + 1, at: Vec3::new(p.x as f32, p.y as f32, p.z as f32) });
+        }
+    }
+    Ok(out)
+}
+
+/// What the list is made from: the ship as it stands, the HUD's rooms (named ones only), the ship's
+/// machines and the hangars.
+pub struct FindInputs<'a> {
+    pub ship: &'a ShipStructure,
+    pub rooms: &'a [RoomBounds],
+    pub things: &'a [ShipThing],
+    pub hangars: &'a [Hangar],
+}
+
+/// Whether a room is NAMED: the data gives it a name, and it is a room rather than a corridor tube
+/// (`corridor_0`). A room with no name would show its id, which on a map and in a list is noise. One
+/// rule for the map's names (gui/pages/maps/room_names.rs re-exports it, where it was written for Maps
+/// increment 3 on 2026-11-21) and for Find; the web mirrors it (web/shared/ship-plan.js `roomIsNamed`).
+pub fn room_is_named(r: &RoomBounds) -> bool {
+    r.display_name != r.id && !r.id.starts_with("corridor_")
+}
+
+/// Whether a room is a shared zone's own floor, the part of it none of its own rooms names
+/// (`<zone>:room_N`, or `<zone>:home` for a zone with no inner walls): it reads as the zone, and a
+/// zone whose walls cut its floor into pockets is still one place (the Commons has ten), so the map
+/// names the biggest pocket and Find lists the zone itself instead (web: `zoneFloor`).
+pub fn zone_floor(r: &RoomBounds) -> bool {
+    r.id.split_once(':').is_some_and(|(_, rest)| rest.starts_with("room_") || rest == "home")
+}
+
+/// The number in a plot's id ("p3" is 3), or 0.
+fn plot_number(id: &str) -> u64 {
+    id.trim_start_matches(|c: char| !c.is_ascii_digit()).parse().unwrap_or(0)
+}
+
+/// A home's address: its number and the words of the street its door opens on ("Home 3, Street 16").
+pub fn address(ship: &ShipStructure, plot: &crate::ship_structure::Plot) -> String {
+    let street = ship.zones.iter().find(|z| z.id == plot.door.zone).map(|z| zone_words(&z.id, &z.label)).unwrap_or_default();
+    humanity_core::i18n::tf("maps.find.home_n", &[("n", &plot_number(&plot.id)), ("street", &street)])
+}
+
+/// The words a person reads for a place of the ways (`door_points`'s id): a shared zone's or a
+/// street's own, "Your home" for your plot, a neighbour's home by its address.
+pub fn place_words(ship: &ShipStructure, place: &str) -> String {
+    match place.split_once(':') {
+        Some(("plot", id)) if ship.home_plot().is_some_and(|p| p.id == id) => humanity_core::i18n::t("maps.find.your_home").to_string(),
+        Some(("plot", id)) => ship.plots.iter().find(|p| p.id == id).map(|p| address(ship, p)).unwrap_or_default(),
+        Some(("zone", id)) => ship.zones.iter().find(|z| z.id == id).map(|z| zone_words(&z.id, &z.label)).unwrap_or_default(),
+        _ => String::new(),
+    }
+}
+
+/// Everything a person can find aboard (see the module doc), places first.
+pub fn finds(i: &FindInputs) -> Vec<Find> {
+    let ship = i.ship;
+    let report = door_points(ship);
+    let own_plot = ship.home_plot().map(|p| p.id.clone());
+    let t = |key: &'static str| humanity_core::i18n::t(key).to_string();
+    let mut out = Vec::new();
+    // The place (door_points's id) a point on the deck stands in: the smallest box holding it.
+    let place_of = |p: Vec3| -> Option<String> {
+        report
+            .places
+            .iter()
+            .filter(|pl| (0..3).all(|k| p[k] >= pl.min[k] - 0.5 && p[k] <= pl.max[k] + 1e-3))
+            .min_by(|a, b| ((a.max[0] - a.min[0]) * (a.max[2] - a.min[2])).total_cmp(&((b.max[0] - b.min[0]) * (b.max[2] - b.min[2]))))
+            .map(|pl| pl.id.clone())
+    };
+    // Whose place a find in it may be: a shared zone's, or your own plot's and pod's (never a
+    // neighbour's home).
+    let public_or_yours = |place: &str| -> bool {
+        match place.split_once(':') {
+            Some(("plot", id)) => own_plot.as_deref() == Some(id),
+            Some(("zone", id)) => pod_plot(id).is_none_or(|p| own_plot.as_deref() == Some(p)),
+            _ => false,
+        }
+    };
+    let words_of = |place: &str| place_words(ship, place);
+
+    // The shared places, the streets and Main Street, and your home pod.
+    for z in ship.zones.iter().filter(|z| z.id != HOME_ZONE_ID) {
+        let o = z.origin_vec();
+        let centre = o + Vec3::new(z.body.width / 2.0, 0.0, z.body.depth / 2.0);
+        let place = format!("zone:{}", z.id);
+        let name = zone_words(&z.id, &z.label);
+        if let Some(plot) = pod_plot(&z.id) {
+            if own_plot.as_deref() == Some(plot) {
+                out.push(Find { id: format!("pod:{plot}"), kind: FindKind::Pod, name: t("maps.find.your_pod"), also: format!("{} {}", FindKind::Pod.word(), name), place: String::new(), at: centre, goal: None, whole_place: false });
+            }
+            continue;
+        }
+        let kind = if ring_plots::street_number(&z.id).is_some() || z.id == ring_plots::SPINE_ID { FindKind::Street } else { FindKind::Place };
+        out.push(Find { id: place.clone(), kind, also: kind.word(), place: String::new(), name, at: centre, goal: Some((place, centre)), whole_place: true });
+    }
+
+    // Every home by its address: its number and the street its door opens on. A walk to a
+    // neighbour's home ends at its gate, on the street; to yours, at your front door.
+    for p in &ship.plots {
+        let (lo, hi) = p.aabb();
+        let centre = Vec3::new((lo.x + hi.x) / 2.0, lo.y, (lo.z + hi.z) / 2.0);
+        let address = address(ship, p);
+        let place = format!("plot:{}", p.id);
+        let own = own_plot.as_deref() == Some(p.id.as_str());
+        let goal = if own {
+            report.places.iter().find(|pl| pl.id == place).and_then(|pl| pl.door).map(|d| (place.clone(), Vec3::new(d[0], lo.y, d[2])))
+        } else {
+            report.doors.iter().find(|d| d.from == place).map(|d| (d.to.clone(), Vec3::new(d.steps[1][0], lo.y, d.steps[1][2])))
+        };
+        let (name, also) = if own { (t("maps.find.your_home"), format!("{} {address}", FindKind::Home.word())) } else { (address, FindKind::Home.word()) };
+        out.push(Find { id: format!("home:{}", p.id), kind: FindKind::Home, name, also, place: String::new(), at: centre, goal, whole_place: false });
+    }
+
+    // The rooms of the shared places and of your home, the named ones (a zone's own floor is the zone).
+    // One find for each name in each place: your home's four climate bays are all "Hydroponics
+    // Bay", so they are "Hydroponics Bay (4)", standing at the one nearest the middle of them.
+    let mut rooms: Vec<(String, String, Vec<(&RoomBounds, Vec3)>)> = Vec::new();
+    for r in i.rooms.iter().filter(|r| room_is_named(r) && !zone_floor(r)) {
+        let at = Vec3::new((r.min.x + r.max.x) / 2.0, r.min.y, (r.min.z + r.max.z) / 2.0);
+        let Some(place) = place_of(at) else { continue };
+        if !public_or_yours(&place) {
+            continue;
+        }
+        match rooms.iter_mut().find(|g| g.0 == r.display_name && g.1 == place) {
+            Some(g) => g.2.push((r, at)),
+            None => rooms.push((r.display_name.clone(), place, vec![(r, at)])),
+        }
+    }
+    for (name, place, all) in rooms {
+        let middle = all.iter().map(|(_, at)| *at).sum::<Vec3>() / all.len() as f32;
+        let (r, at) = all.iter().min_by(|a, b| a.1.distance(middle).total_cmp(&b.1.distance(middle))).copied().unwrap_or(all[0]);
+        // On the deck below (your pod) no walk reaches it yet.
+        let on_deck = !place.starts_with("zone:") || pod_plot(place.trim_start_matches("zone:")).is_none();
+        let goal = on_deck.then(|| (place.clone(), at));
+        let name = if all.len() > 1 { humanity_core::i18n::tf("maps.find.many", &[("name", &name), ("n", &all.len())]) } else { name };
+        let words = words_of(&place);
+        out.push(Find { id: format!("room:{}", r.id), kind: FindKind::Room, name, also: format!("{} {words}", FindKind::Room.word()), place: words, at, goal, whole_place: false });
+    }
+
+    // The lifts of the shared places, and your home's (in your pod, its top landing in your home).
+    for l in crate::lifts::lifts(ship) {
+        let zone = format!("zone:{}", l.key.0);
+        if !public_or_yours(&zone) {
+            continue;
+        }
+        // Its landings; the one on the deck, if any, is where a walk reaches it.
+        let landings: Vec<Vec3> = l.stops.iter().map(|s| l.base + Vec3::Y * *s).collect();
+        let deck = landings.iter().find_map(|p| place_of(*p).filter(|pl| !pl.starts_with("zone:pod-")).map(|pl| (pl, *p)));
+        let at = deck.as_ref().map(|(_, p)| *p).unwrap_or(l.base);
+        let where_ = deck.as_ref().map(|(pl, _)| words_of(pl)).unwrap_or_else(|| words_of(&zone));
+        out.push(Find {
+            id: format!("lift:{}/{}", l.key.0, l.key.1),
+            kind: FindKind::Lift,
+            name: humanity_core::i18n::tf("maps.find.lift_in", &[("place", &where_)]),
+            also: FindKind::Lift.word(),
+            place: String::new(),
+            at,
+            goal: deck,
+            whole_place: false,
+        });
+    }
+
+    // The hangars, numbered like the street above them (and by ring when the ship has more than one).
+    let rings = i.hangars.iter().map(|h| h.ring).max().unwrap_or(0);
+    for h in i.hangars {
+        let name = if rings > 1 {
+            humanity_core::i18n::tf("maps.find.hangar_ring", &[("n", &h.number), ("ring", &h.ring)])
+        } else {
+            humanity_core::i18n::tf("maps.find.hangar_n", &[("n", &h.number)])
+        };
+        out.push(Find { id: format!("hangar:{}-{}", h.ring, h.number), kind: FindKind::Hangar, name, also: FindKind::Hangar.word(), place: String::new(), at: h.at, goal: None, whole_place: false });
+    }
+
+    // The ship's machines: one find for each type in each place ("Chair (16)" in the Commons, not
+    // 28 chairs), standing at the one nearest the middle of them all, where its walk goes.
+    let mut groups: Vec<(&str, &str, Vec<&ShipThing>)> = Vec::new();
+    for th in i.things {
+        match groups.iter_mut().find(|g| g.0 == th.machine && g.1 == th.zone) {
+            Some(g) => g.2.push(th),
+            None => groups.push((&th.machine, &th.zone, vec![th])),
+        }
+    }
+    for (_, _, all) in groups {
+        let middle = all.iter().map(|t| t.at).sum::<Vec3>() / all.len() as f32;
+        let th = all.iter().min_by(|a, b| a.at.distance(middle).total_cmp(&b.at.distance(middle))).copied().unwrap_or(all[0]);
+        let place = format!("zone:{}", th.zone);
+        let kind = if th.store { FindKind::Store } else { FindKind::Thing };
+        let goal = place_of(th.at).filter(|p| *p == place).map(|p| (p, th.at));
+        let name = if all.len() > 1 { humanity_core::i18n::tf("maps.find.many", &[("name", &th.name), ("n", &all.len())]) } else { th.name.clone() };
+        let words = words_of(&place);
+        out.push(Find { id: format!("thing:{}", th.id), kind, name, also: format!("{} {} {words}", kind.word(), th.category), place: words, at: th.at, goal, whole_place: false });
+    }
+    out
+}
+
+/// The entries `query` finds, best first, at most `most`: every word of the query (case aside) is
+/// in the entry's name or its other words. A name that starts with the query comes first, then a
+/// name holding it, then the rest; among equals the nearer to `near` (where you stand, ship metres)
+/// first, else by name. An empty query finds nothing.
+pub fn search<'a>(list: &'a [Find], query: &str, near: Option<Vec3>, most: usize) -> Vec<&'a Find> {
+    let q = query.trim().to_lowercase();
+    if q.is_empty() {
+        return Vec::new();
+    }
+    let words: Vec<&str> = q.split_whitespace().collect();
+    let mut hits: Vec<(u8, f32, &Find)> = list
+        .iter()
+        .filter_map(|f| {
+            let name = f.name.to_lowercase();
+            let all = format!("{name} {}", f.also.to_lowercase());
+            if !words.iter().all(|w| all.contains(w)) {
+                return None;
+            }
+            let rank = if name.starts_with(&q) {
+                0
+            } else if name.contains(&q) {
+                1
+            } else {
+                2
+            };
+            Some((rank, near.map(|n| n.distance(f.at)).unwrap_or(0.0), f))
+        })
+        .collect();
+    hits.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)).then_with(|| a.2.name.cmp(&b.2.name)));
+    hits.into_iter().take(most).map(|h| h.2).collect()
+}
+
+#[cfg(test)]
+#[path = "finds_tests.rs"]
+mod tests;

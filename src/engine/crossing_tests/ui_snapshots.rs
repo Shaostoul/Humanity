@@ -177,6 +177,50 @@ fn snapshot_maps_ship_plan() {
     crate::gui::pages::maps::set_clock_for_snapshot(None);
 }
 
+/// Maps increment 4, rung 1: FIND AND DIRECTIONS ABOARD. You stand at your front door on the
+/// ground, "commons" is typed and The Commons chosen: the map straight down over the walk from
+/// 260 m, the bow up the screen, the walk drawn in the accent colour from your front door out
+/// through your gate, along Street 17, Main Street and Street 14 into the Commons, the pin at the
+/// Commons, and at the top left the Find box with the card: "Directions", the distance and the
+/// minutes on foot, and each place walked through.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_maps_find() {
+    use crate::gui::pages::maps::camera::{MapAnchor, PITCH_LIMIT_RAD};
+    use crate::gui::pages::maps::search;
+    crate::gui::pages::maps::set_clock_for_snapshot(Some(843_782_400.0));
+    render_page_png("maps_find", 1280, 900, |ctx, theme, state| {
+        if state.build.ship_structure.is_none() {
+            ship_view_state(state, true);
+            let ship = state.build.ship_structure.as_ref().unwrap();
+            let plot = ship.home_plot().unwrap();
+            let door = humanity_ship::ship_structure::ShipStructure::plot_spawn(plot, &humanity_ship::ship_structure::HomeDesign::built_in(&plot.kind).unwrap());
+            let me = state.tools.maps.me.as_mut().unwrap();
+            me.you_ship_m = glam::DVec3::new(door.x as f64, plot.origin.1 as f64 + 1.7, door.z as f64);
+            me.you_world_m = me.ship_to_world(me.you_ship_m);
+            me.level = Some(0);
+            me.you_room = None;
+            state.tools.maps.find.query = "commons".into();
+            search::search(state);
+            let commons = state.tools.maps.find.results.first().cloned().expect("'commons' finds the Commons");
+            search::choose(state, commons);
+            // Settled over the middle of the walk, straight down.
+            let mid = match &state.tools.maps.find.directions {
+                Some(crate::gui::MapDirections::Walk { line, .. }) => line.iter().fold(glam::Vec3::ZERO, |a, p| a + *p) / line.len() as f32,
+                _ => glam::Vec3::ZERO,
+            };
+            let cam = &mut state.tools.maps.camera;
+            cam.anchor = MapAnchor::Aboard(mid.as_dvec3());
+            cam.fly = None;
+            cam.set_distance(260.0);
+            cam.yaw = 0.0;
+            cam.pitch = -PITCH_LIMIT_RAD;
+        }
+        crate::gui::pages::maps::draw(ctx, theme, state);
+    });
+    crate::gui::pages::maps::set_clock_for_snapshot(None);
+}
+
 /// Settings > Music since ONE PLACE CHOOSES THE MUSIC (2026-11-14, docs/design/music-page.md
 /// section 4; the operator: "We should have one place ideally"): What plays says, in the Music page's
 /// own words, what is playing now (an electro swing piece the game chose, seed 4242), with the Choose

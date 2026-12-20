@@ -87,6 +87,9 @@ pub enum MapAnchor {
     /// You yourself, where you stand aboard (your eye), followed as you walk: the level view's
     /// anchor (Maps increment 3), turning with the ship like `Me`.
     You,
+    /// A point aboard your ship, in its own frame (metres), turning with it: what Find flies to
+    /// (Maps increment 4, gui/pages/maps/search.rs).
+    Aboard(DVec3),
     /// A body of the Sun's family, by its `sol.json` id.
     Body(String),
     /// A fixed point: `offset_m` from a body's centre, in world axes. What a
@@ -233,7 +236,7 @@ impl MapCamera {
         match self.frame {
             MapFrame::Held(q) => q,
             MapFrame::Auto => match (anchor, scene.me) {
-                (MapAnchor::Me | MapAnchor::You, Some(me)) if me.aboard => {
+                (MapAnchor::Me | MapAnchor::You | MapAnchor::Aboard(_), Some(me)) if me.aboard => {
                     DQuat::IDENTITY.slerp(me.ship_rot, ship_frame_weight(distance)).normalize()
                 }
                 _ => DQuat::IDENTITY,

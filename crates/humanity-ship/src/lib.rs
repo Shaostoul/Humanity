@@ -79,6 +79,15 @@ pub mod neighbours;
 pub mod ship_space;
 /// Transit links: a teleporter and its partner, by stable ids (increment 4).
 pub mod transit;
+/// Directions aboard (Maps increment 4, rung 1): the ways through the ship's doors, across its
+/// open places in straight lines and inside its walled ones over the crowd's navigation mesh, and
+/// the shortest walk over them.
+pub mod route;
+/// Find aboard (Maps increment 4, rung 1): what a person can look for on the ship (its places,
+/// homes, rooms, lifts, hangars and machines), from its own data, and the search. Native only: it
+/// reads a room's words (`RoomBounds`) and the words of the kinds.
+#[cfg(feature = "native")]
+pub mod finds;
 pub mod rooms;
 /// Room finishes (docs/design/room-finishes.md): the trim catalog, a room's or a wall face's choice,
 /// and how a face's finish resolves.

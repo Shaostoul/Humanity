@@ -1,0 +1,197 @@
+//! Find aboard on the shipped ship (Maps increment 4, rung 1; finds.rs).
+
+use super::*;
+use crate::route::{Goal, Ways};
+
+fn data() -> std::path::PathBuf {
+    std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
+}
+
+/// The shipped ship at p1, its rooms as the HUD has them, its machines and footprints, its hangars.
+struct Shipped {
+    ship: ShipStructure,
+    rooms: Vec<RoomBounds>,
+    things: Vec<ShipThing>,
+    prints: Vec<Footprint>,
+    hangars: Vec<Hangar>,
+}
+
+fn shipped() -> Shipped {
+    let ship = ShipStructure::load_and_assemble_shipped(&data(), Some("p1")).expect("the shipped ship assembles at p1");
+    let rooms = crate::room_types::RoomTypeRegistry::load(&data()).room_bounds(&ship.generate_meshes().room_info);
+    let (things, prints) = ship_things(&data(), &ship);
+    let hangars = hangars(&data()).expect("the world ship's plan has hangars");
+    Shipped { ship, rooms, things, prints, hangars }
+}
+
+fn list(s: &Shipped) -> Vec<Find> {
+    finds(&FindInputs { ship: &s.ship, rooms: &s.rooms, things: &s.things, hangars: &s.hangars })
+}
+
+fn find<'a>(l: &'a [Find], id: &str) -> &'a Find {
+    l.iter().find(|f| f.id == id).unwrap_or_else(|| panic!("no find {id}: {:?}", l.iter().map(|f| &f.id).collect::<Vec<_>>()))
+}
+
+/// EVERY FIND COMES FROM THE SHIP'S DATA: each shared place and each street of the generated ring
+/// (and Main Street) is found by its own words; every plot is a home, by its number and the street
+/// its door opens on, and only p1 is yours; your home pod is found and nobody else's; every hangar
+/// of the plan is found, numbered like the street above it (hangar 17 under Street 17, 18 m and more
+/// under the deck); the ship's machines are found by their types' names, a type standing many times
+/// in one place found once with its count, and so are rooms of one name in one place (your home's
+/// climate bays); a result says what it is and the place it stands in.
+///
+/// Seen red 2026-12-20 three ways: with every plot's pod listed, "your pod alone: left: ["pod:p1",
+/// "pod:p2", ...]"; with a result's place left out of its row, "left: "Machine", right: "Machine,
+/// The Commons""; and with rooms of one name never grouped, "your home's bays are one find with
+/// their count: left: ["Hydroponics Bay", "Hydroponics Bay", "Hydroponics Bay", "Hydroponics
+/// Bay"], right: ["Hydroponics Bay (4)"]".
+#[test]
+fn every_find_comes_from_the_ships_data() {
+    let s = shipped();
+    let l = list(&s);
+    for z in s.ship.zones.iter().filter(|z| z.id != crate::ship_structure::HOME_ZONE_ID && pod_plot(&z.id).is_none()) {
+        let f = find(&l, &format!("zone:{}", z.id));
+        assert_eq!(f.name, zone_words(&z.id, &z.label), "{} by its words", z.id);
+    }
+    assert_eq!(find(&l, "zone:commons").kind, FindKind::Place);
+    assert_eq!(find(&l, "zone:spine").kind, FindKind::Street);
+    let homes: Vec<&Find> = l.iter().filter(|f| f.kind == FindKind::Home).collect();
+    assert_eq!(homes.len(), s.ship.plots.len(), "one home a plot");
+    assert_eq!(find(&l, "home:p1").name, humanity_core::i18n::t("maps.find.your_home"));
+    let p3 = s.ship.plots.iter().find(|p| p.id == "p3").unwrap();
+    let street = s.ship.zones.iter().find(|z| z.id == p3.door.zone).unwrap();
+    assert_eq!(find(&l, "home:p3").name, humanity_core::i18n::tf("maps.find.home_n", &[("n", &3), ("street", &zone_words(&street.id, &street.label))]));
+    let pods: Vec<&str> = l.iter().filter(|f| f.kind == FindKind::Pod).map(|f| f.id.as_str()).collect();
+    assert_eq!(pods, ["pod:p1"], "your pod alone");
+    assert!(!s.hangars.is_empty());
+    assert_eq!(l.iter().filter(|f| f.kind == FindKind::Hangar).count(), s.hangars.len());
+    let h17 = s.hangars.iter().find(|h| h.ring == 1 && h.number == 17).expect("ring 1 has a hangar 17");
+    let st17 = s.ship.zones.iter().find(|z| z.id == "street-16").expect("Street 17 is street-16");
+    let (x0, x1) = (st17.origin.0, st17.origin.0 + st17.body.width);
+    assert!(h17.at.x >= x0 - 28.0 && h17.at.x <= x1 + 28.0, "hangar 17 at x {} is under Street 17 ({x0}..{x1})", h17.at.x);
+    assert!(h17.at.y < st17.origin.1 - 17.0, "hangar 17's floor ({}) is on the deck below", h17.at.y);
+    assert!(l.iter().any(|f| f.kind == FindKind::Thing && f.name == "Mushroom rack"), "the Commons' mushroom rack is found");
+    let chairs = s.things.iter().filter(|t| t.machine == "chair" && t.zone == "commons").count();
+    assert!(chairs > 1, "the Commons has its chairs");
+    let found: Vec<&str> = l.iter().filter(|f| f.name.starts_with("Chair") && f.also.contains(&zone_words("commons", ""))).map(|f| f.name.as_str()).collect();
+    assert_eq!(found, [humanity_core::i18n::tf("maps.find.many", &[("name", &"Chair"), ("n", &chairs)])], "the Commons' chairs are one find with their count");
+    let mine = words_of_place(&s, "plot:p1");
+    let bays = s.rooms.iter().filter(|r| r.display_name == "Hydroponics Bay" && r.min.y.abs() < 0.5).count();
+    assert!(bays > 1, "your home has its climate bays");
+    let found: Vec<&str> = l.iter().filter(|f| f.kind == FindKind::Room && f.name.starts_with("Hydroponics Bay")).map(|f| f.name.as_str()).collect();
+    assert_eq!(found, [humanity_core::i18n::tf("maps.find.many", &[("name", &"Hydroponics Bay"), ("n", &bays)])], "your home's bays are one find with their count");
+    let rack = l.iter().find(|f| f.name == "Mushroom rack").unwrap();
+    assert_eq!(rack.kind_words(), humanity_core::i18n::tf("maps.find.kind_in", &[("kind", &FindKind::Thing.word()), ("place", &zone_words("commons", ""))]));
+    assert_eq!(find(&l, "home:p1").kind_words(), FindKind::Home.word(), "a home's row says only what it is");
+    assert!(l.iter().filter(|f| f.kind == FindKind::Room && f.place == mine).count() > 3, "your rooms say they are in your home");
+}
+
+/// The words a find in this place shows beside its name.
+fn words_of_place(s: &Shipped, place: &str) -> String {
+    crate::finds::place_words(&s.ship, place)
+}
+
+/// A NEIGHBOUR'S HOME IS FOUND BY ITS ADDRESS, AND A WALK TO IT ENDS AT ITS GATE: its goal is on the
+/// street its door opens on, a walk from your front door reaches it and never enters that home's
+/// plot; your own home's walk ends at your front door, inside your plot.
+///
+/// Seen red 2026-12-20 with every home walked to inside its plot: "its walk ends on its street:
+/// left: "plot:p3", right: "zone:street-15"".
+#[test]
+fn a_neighbours_home_is_walked_to_its_gate_and_yours_to_your_front_door() {
+    let s = shipped();
+    let l = list(&s);
+    let p3 = find(&l, "home:p3");
+    let (place, at) = p3.goal.clone().expect("a walk reaches home 3");
+    let street = s.ship.plots.iter().find(|p| p.id == "p3").unwrap().door.zone.clone();
+    assert_eq!(place, format!("zone:{street}"), "its walk ends on its street");
+    let mine = find(&l, "home:p1");
+    let (my_place, my_door) = mine.goal.clone().unwrap();
+    assert_eq!(my_place, "plot:p1");
+    let (ways, nodes) = Ways::build(&s.ship, &s.prints, &[(my_place, my_door), (place, at)]);
+    let r = ways.route(nodes[0].unwrap(), Goal::Node(nodes[1].unwrap())).expect("a walk reaches home 3's gate");
+    let plot3 = ways.place_index("plot:p3").unwrap();
+    assert!(r.legs.iter().all(|(p, _)| *p != plot3), "the walk never enters home 3");
+}
+
+/// EVERY THING AND ROOM IN A SHARED PLACE IS WALKED TO FROM YOUR FRONT DOOR: each find with a goal
+/// in a shared zone is reached, round the machines standing there, and ends within reach of it
+/// (its walkable floor nearest it is at most `route::SNAP_M` away).
+///
+/// Seen red 2026-12-20 with the ship's machines read from a file that is not there: "the shared
+/// places hold things to find: 2".
+#[test]
+fn every_thing_and_room_in_a_shared_place_is_walked_to() {
+    let s = shipped();
+    let l = list(&s);
+    let goals: Vec<&Find> = l.iter().filter(|f| matches!(f.kind, FindKind::Thing | FindKind::Store | FindKind::Room) && f.goal.as_ref().is_some_and(|(p, _)| p.starts_with("zone:"))).collect();
+    assert!(goals.len() > 5, "the shared places hold things to find: {}", goals.len());
+    let door = find(&l, "home:p1").goal.clone().unwrap();
+    let mut points = vec![door];
+    points.extend(goals.iter().map(|f| f.goal.clone().unwrap()));
+    let (ways, nodes) = Ways::build(&s.ship, &s.prints, &points);
+    let start = nodes[0].unwrap();
+    for (f, n) in goals.iter().zip(&nodes[1..]) {
+        let r = ways.route(start, Goal::Node(n.expect("its place is a place of the ship")));
+        assert!(r.is_some(), "{} ({}) is walked to", f.name, f.id);
+    }
+}
+
+/// THE DECK BELOW IS FOUND BUT NOT YET WALKED TO: your pod and every hangar have a place on the map
+/// and no goal, so Directions says why instead of drawing a walk (rung 2 adds the lifts).
+///
+/// Seen red 2026-12-20 with your pod given a walk: "pod:p1 has no walk yet".
+#[test]
+fn the_deck_below_is_found_but_not_walked_to() {
+    let s = shipped();
+    let l = list(&s);
+    for f in l.iter().filter(|f| matches!(f.kind, FindKind::Pod | FindKind::Hangar)) {
+        assert!(f.goal.is_none(), "{} has no walk yet", f.id);
+    }
+}
+
+/// THE SEARCH FINDS BY NAME, KIND AND PLACE, BEST FIRST: "commons" puts the Commons first; "street
+/// 17" puts Street 17 first; "hangar" finds only hangars, the nearest to where you stand first;
+/// "store" finds only stores; a query of two words needs both; an empty query finds nothing; and no
+/// search gives more than it is asked for.
+///
+/// Seen red 2026-12-20 with the distance left out of the order: "the nearest hangar first: left:
+/// "hangar:1-1", right: "hangar:1-17"".
+#[test]
+fn the_search_finds_by_name_kind_and_place_best_first() {
+    let s = shipped();
+    let l = list(&s);
+    assert_eq!(search(&l, "commons", None, MOST_RESULTS)[0].id, "zone:commons");
+    let st17 = zone_words("street-16", "");
+    assert_eq!(search(&l, &st17.to_lowercase(), None, MOST_RESULTS)[0].name, st17);
+    let here = Vec3::new(10.0, 0.0, 30.0);
+    let h = search(&l, "hangar", Some(here), MOST_RESULTS);
+    assert!(!h.is_empty() && h.iter().all(|f| f.kind == FindKind::Hangar), "hangars only");
+    let nearest = l.iter().filter(|f| f.kind == FindKind::Hangar).min_by(|a, b| a.at.distance(here).total_cmp(&b.at.distance(here))).unwrap();
+    assert_eq!(h[0].id, nearest.id, "the nearest hangar first");
+    let word = FindKind::Store.word().to_lowercase();
+    assert!(search(&l, &word, None, 50).iter().all(|f| f.kind == FindKind::Store), "'{word}' finds stores only");
+    assert!(search(&l, "mushroom commons", None, MOST_RESULTS).iter().all(|f| f.name.to_lowercase().contains("mushroom")), "both words are needed");
+    assert!(search(&l, "  ", None, MOST_RESULTS).is_empty());
+    assert!(search(&l, "e", None, 3).len() <= 3);
+}
+
+/// EVERY HOUSEHOLD NAMES THE SHIP'S MACHINES FILE: Find reads the ship's machines from
+/// `SHIP_MACHINES_FILE`, the file every household merges in as its `ship_machines`.
+///
+/// Seen red 2026-12-20 with `SHIP_MACHINES_FILE` naming another file: "home.ron merges in the
+/// ship's machines: left: Some("ship.ron"), right: Some("ship_shared.ron")".
+#[test]
+fn every_household_names_the_ships_machines() {
+    let dir = data().join("machines");
+    let file = std::path::Path::new(SHIP_MACHINES_FILE).file_name().unwrap().to_string_lossy().to_string();
+    for entry in std::fs::read_dir(&dir).unwrap() {
+        let path = entry.unwrap().path();
+        let name = path.file_name().unwrap().to_string_lossy().to_string();
+        if !name.starts_with("home") || !name.ends_with(".ron") {
+            continue;
+        }
+        let home = MachineHome::load_file(&path).unwrap_or_else(|| panic!("{name} loads"));
+        assert_eq!(home.ship_machines.as_deref(), Some(file.as_str()), "{name} merges in the ship's machines");
+    }
+}

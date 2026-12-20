@@ -94,7 +94,7 @@ pub fn pick_level(maps: &mut MapsState, pick: Option<i32>) {
         maps.plan = false;
         return;
     }
-    let far = maps.camera.distance() > INSIDE_VIEW_M * 3.0 || maps.camera.anchor != MapAnchor::You;
+    let far = maps.camera.distance() > INSIDE_VIEW_M * 3.0 || !matches!(maps.camera.anchor, MapAnchor::You | MapAnchor::Aboard(_));
     if !maps.plan && far {
         fly_to_you(maps, INSIDE_VIEW_M, INSIDE_PITCH_RAD, maps.camera.yaw);
     }

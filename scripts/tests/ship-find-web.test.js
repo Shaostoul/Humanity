@@ -1,0 +1,82 @@
+// The website's Find and Directions aboard (Maps increment 4, rung 1; web/shared/ship-find.js)
+// give the app's answers: the walks, their legs and what a search lists are the ones the app
+// worked out on the same ship and wrote into data/maps/ship_find.json (`checks`, by
+// src/gui/pages/maps/search_tests.rs `web_ship_find`), and the words read as the app's do.
+//
+// Run: node --test scripts/tests/ship-find-web.test.js
+//
+// Seen red 2026-12-20, each test with a break in ship-find.js:
+// - a door's metres counted to the place left: "zone:commons's places", the Commons missing from
+//   the legs;
+// - the distance left out of the search's order: '"commons"', the list in another order;
+// - no "below" check: "pod:p1", { not: 'maps.find.no_way' } where 'maps.find.below' was expected;
+// - kilometres as `(m / 1000).toFixed(1)`: "a half up, though 1.15 is a hair under it in floating
+//   point", '1.1 km' where '1.2 km' was expected; and a result without its place: "a machine says
+//   where it stands", 'Machine' where 'Machine, The Commons' was expected.
+
+const { test } = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.join(__dirname, '..', '..');
+const F = require(path.join(ROOT, 'web', 'shared', 'ship-find.js'));
+const sf = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'maps', 'ship_find.json'), 'utf8'));
+const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'i18n', 'en.json'), 'utf8'));
+
+/** en.json's words for `key`, with {{name}} filled from `vars`: the shape web/shared/i18n.js gives. */
+function t(key, vars) {
+  const words = key.split('.').reduce((o, k) => (o ? o[k] : undefined), en);
+  assert.strictEqual(typeof words, 'string', `en.json has ${key}`);
+  return words.replace(/\{\{(\w+)\}\}/g, (_, k) => String(vars && vars[k] !== undefined ? vars[k] : `{{${k}}}`));
+}
+
+const byId = (id) => {
+  const f = sf.finds.find((x) => x.id === id);
+  assert.ok(f, `ship_find.json has ${id}`);
+  return f;
+};
+
+test('every walk the app worked out is the walk the website finds, leg by leg', () => {
+  assert.ok(sf.checks.routes.length >= 5, 'the app wrote its walks');
+  for (const c of sf.checks.routes) {
+    const way = F.directions(sf, byId(c.from), byId(c.to));
+    assert.ok(!way.not, `${c.from} to ${c.to}: ${way.not}`);
+    assert.ok(Math.abs(way.length_m - c.length_m) < 0.1, `${c.from} to ${c.to}: ${way.length_m} m, the app's ${c.length_m} m`);
+    const legs = way.legs.map(([p, m]) => [sf.places[p].id, Math.round(m * 10) / 10]);
+    const want = c.legs.map(([p, m]) => [p, Math.round(m * 10) / 10]);
+    assert.deepStrictEqual(legs.map((l) => l[0]), want.map((l) => l[0]), `${c.to}'s places`);
+    legs.forEach((l, i) => assert.ok(Math.abs(l[1] - want[i][1]) < 0.15, `${c.to}, ${l[0]}: ${l[1]} m, the app's ${want[i][1]} m`));
+    assert.ok(way.line.length >= 2, 'a line to draw');
+  }
+});
+
+test('every search lists what the app listed, in its order', () => {
+  assert.ok(sf.checks.searches.length >= 4, 'the app wrote its searches');
+  for (const c of sf.checks.searches) {
+    const got = F.search(sf.finds, c.query, byId(c.near).at, sf.most_results).map((f) => f.id);
+    assert.deepStrictEqual(got, c.ids, `"${c.query}"`);
+  }
+  assert.deepStrictEqual(F.search(sf.finds, '   ', null, 8), [], 'an empty query lists nothing');
+});
+
+test('where no walk reaches, the website says why as the app does', () => {
+  const home = byId(sf.home);
+  const below = sf.finds.filter((f) => f.kind === 'pod' || f.kind === 'hangar');
+  assert.ok(below.length > 1, 'your pod and the hangars are found');
+  for (const f of below) assert.deepStrictEqual(F.directions(sf, home, f), { not: 'maps.find.below' }, f.id);
+  const commons = byId('zone:commons');
+  assert.deepStrictEqual(F.directions(sf, commons, commons), { not: 'maps.find.arrived' });
+});
+
+test('distances and minutes read as the app reads them', () => {
+  assert.strictEqual(F.distanceWords(t, 42.4), '42 m');
+  assert.strictEqual(F.distanceWords(t, 1250), '1.3 km');
+  assert.strictEqual(F.distanceWords(t, 1150), '1.2 km', 'a half up, though 1.15 is a hair under it in floating point');
+  assert.strictEqual(F.walkWords(t, sf, 60), '60 m, under a minute on foot');
+  assert.strictEqual(F.walkWords(t, sf, 250), '250 m, about 3 min on foot');
+  assert.strictEqual(F.starts(sf)[0].id, sf.home, 'a walk starts from your home unless you pick another');
+  const rack = sf.finds.find(f => f.name === 'Mushroom rack');
+  assert.strictEqual(F.kindWords(t, rack), 'Machine, ' + rack.place, 'a machine says where it stands');
+  assert.strictEqual(F.kindWords(t, byId(sf.home)), 'Home', 'a home says only what it is');
+});

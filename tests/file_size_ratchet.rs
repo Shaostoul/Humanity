@@ -524,6 +524,8 @@ const BUDGETS: &[(&str, usize)] = &[
     ("src/engine/map_cut.rs", 75),
     ("src/engine/map_rig_ship.rs", 115),
     ("src/gui/pages/maps/ship_view.rs", 410),
+    // Maps increment 4, rung 1 (2026-12-20): Find and Directions aboard, 287 lines at birth, + 3%.
+    ("src/gui/pages/maps/search.rs", 296),
     ("crates/humanity-ship/src/levels.rs", 200),
     ("src/gui/widgets/level_picker.rs", 160),
     ("src/gui/pages/maps/planet_view.rs", 435),

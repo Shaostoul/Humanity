@@ -45,7 +45,8 @@ pub(super) fn handle_input(ui: &egui::Ui, response: &egui::Response, rect: Rect,
     if scroll != 0.0 && ui.rect_contains_pointer(rect) {
         cam.zoom_by(ZOOM_PER_PT.powf(-scroll as f64), &scene);
     }
-    if ui.input(|i| i.key_pressed(egui::Key::Home)) {
+    // Not while a box takes the keys (Find aboard): there Home moves the cursor.
+    if !ui.ctx().egui_wants_keyboard_input() && ui.input(|i| i.key_pressed(egui::Key::Home)) {
         super::ship_view::back_to_me(&mut state.tools.maps); // to you on the level shown, or your ship
     }
 }

@@ -1,6 +1,6 @@
 # Maps: zoom from the solar system to your bunk
 
-<!-- planned files: src/gui/pages/maps/search.rs crates/humanity-ship/src/route.rs scripts/fetch-body-maps.js -->
+<!-- planned files: scripts/fetch-body-maps.js -->
 
 **Line references (checked 2026-12-16):** every `src/lib.rs` line number above 1,233 on this page is from before `lib.rs` was split into the frame stages (`src/engine/frame_<stage>.rs`, [frame-loop.md](frame-loop.md)); it no longer points at the code. Find the function a reference names in `docs/ai/code-map.md`.
 
@@ -8,13 +8,15 @@ Written 2026-10-20 from a read-only survey of the Maps page, the engine pieces i
 reuse, and how other products do a continuous zoom. The
 increments in section 6 are the build order; PRIORITIES.md ranks when.
 
-**Status (2026-12-11):** increments 0 to 3 are built: increment 0 (rename and carve) on
+**Status (2026-12-19):** increments 0 to 3 are built: increment 0 (rename and carve) on
 2026-10-20, increments 1 (the map opens on you, follows you, draws your ship) and 2 (a solar
 system that looks real) on 2026-10-21, increment 3 (into the ship, deck by deck) on 2026-10-22;
 each has its DONE or BUILT line in section 6 (with "as built" notes for 1 to 3), and its code
 is in `src/gui/pages/maps/` (`camera.rs`, `you_layer.rs`, `bodies.rs`, `orbits.rs`, `belts.rs`,
-`ship_view.rs`). Increments 4 to 8 carry no BUILT line, and increment 4's files
-(`src/gui/pages/maps/search.rs`, `crates/humanity-ship/src/route.rs`) do not exist.
+`ship_view.rs`). Increment 4 (finding your way aboard) was re-fenced as six rungs against the
+steel ship on 2026-12-19, and its rung 1 (Find and Directions on the deck, on foot, in both
+apps) is built: `src/gui/pages/maps/search.rs`, `crates/humanity-ship/src/finds.rs`,
+`crates/humanity-ship/src/route.rs`. Increments 5 to 8 carry no BUILT line.
 
 **Checked against the code 2026-12-18:** the ship's files. The hand-made seed ship (`data/blueprints/ship_structure.ron` (removed)) and its hull wrap are gone; the ship is generated from `data/ship/` at every load ([ship-generator.md](ship-generator.md)).
 
@@ -414,7 +416,7 @@ the real orbit distribution, propagated only when the clock moves a visible amou
 | Belts (up to 20,000 points) | under 0.3 ms, propagated only on clock change | under 0.1 ms | 0 |
 | Storey cutaway | 0 | 0 (object cull) or one compare per fragment (switch on) | 0 |
 | Plan tiles | 0 | at most 2 ms while baking one tile; under 0.1 ms showing | 0 |
-| Route through the ship | under 1 ms once per request | 0 | 0 |
+| Route through the ship | under 1 ms once per request; measured 2026-12-20: 0.01 ms, the first request on a ship 16 ms (its home's mesh) | 0 | 0 |
 | Other people on the map | 0 extra | 0 | 0 new: positions already reach peers in the same container |
 
 Every number above is a budget to be proved by measurement, never a reading: each
@@ -920,6 +922,11 @@ captured, no panics.
 
 ### Increment 4: finding your way aboard
 
+The operator, 2026-12-19: "Then we could work on the map for looking for people/places/things on
+the mother ship. Like a GPS or whatever we'd call it."
+
+The plan as written on 2026-10-20:
+
 - Search (rooms, places, services such as a mess hall or clinic, people who share their
   presence), a route along doors, corridors, stairs, lifts and rail, the time on foot at
   1.4 m/s and by rail, and "Guide me", which puts the destination in
@@ -928,6 +935,95 @@ captured, no panics.
   `src/gui/pages/maps/search.rs`, `src/gui/pages/hud.rs`.
 - Proof: route lengths on the shipped ship (front door to the Commons, p2 to street-1);
   a rig walk that follows the marker from the front door arrives at the Commons.
+
+**Re-fenced 2026-12-19 against today's ship (checked against the code 2026-12-19).** The plan
+above was written for the hand-made seed ship. The ship it now finds its way on is the steel ship
+the generator builds from `data/ship/` at every load (`ring_plots::world_ship`; the colony orders
+were removed in e7a0ccbdd):
+
+- the shared places of `data/ship/shared_places.ron` (the Commons, General Services, the South
+  Commons) and twelve homes on 34 x 55 m plots, each opening on a numbered street off Main Street;
+- a home pod 18 m under each plot, reached by that home's own lift (`lifts.rs`);
+- the hangars under the homes, one under every round path of each ring (642f281e2), which are
+  generator parts with no doors or ways yet;
+- dry end discs.
+
+It has no rail, no stairs between shared levels, and no farm as a place. Growing aboard is the
+Commons' Food machines and each home's Garden; the generator's "Farms, parks and greenbelt" cells
+are plan cells, not places of the ship yet. So the increment is built in these rungs, each checked
+working before the next:
+
+1. **Find and Directions on the deck, on foot, in both apps (BUILT 2026-12-19, below).**
+2. **The other levels.** The lifts and stairs become legs of a route: your home's lift down to your
+   pod, upstairs in a two-storey home, the shared places' lifts. Directions then reach your pod's
+   things and stores, and give a lift ride's time.
+3. **Guide me.** The destination goes in `target_markers`, so the HUD points the way in the world,
+   and the route is worked out again as you walk. Proof: the plan's rig walk that follows the
+   marker from the front door and arrives at the Commons.
+4. **People.** Crew with lives, the captain first, once the fleet-design lane has them, and the
+   players who share their presence (section 7, decision 7). Find lists each by name, and
+   Directions walk to where they are now.
+5. **The rest of the ship, as the ship-gen lane gives it places and doors.** The hangars' ways
+   down from the street, the parks and farm cells, stairs, ramps and shafts, freight lanes, the
+   second ring and the end discs. Find already lists the hangars (rung 1). Directions reach a
+   place once the ship gives it a door.
+6. **Rail and ship-scale distances.** The time by rail, once the ship has rail.
+
+**Rung 1, as built (2026-12-20).**
+
+- **What you can find** (`crates/humanity-ship/src/finds.rs`, made from the ship's own data each
+  time it is asked, never a list in code):
+  - every shared place, every street and Main Street, by their own words (`zone_words`);
+  - every home by its address ("Home 3, Street 16": its plot's number and the street its door
+    opens on), with yours as "Your home";
+  - the named rooms of the shared places and of your home (a neighbour's are private), one find
+    for each name in each place ("Hydroponics Bay (4)" for your home's four climate bays);
+  - the lifts of the shared places, and your home's own;
+  - your home pod;
+  - every hangar of the plan, numbered like the street above it (hangar 17 under Street 17;
+    "Hangar 17, ring 2" when the ship has more than one ring);
+  - the ship's machines (`data/machines/ship.ron`) by their types' names, one find for each type
+    in each place ("Chair (16)" in the Commons). A type that stores things is a store.
+- **The search** (`finds::search`): every word typed must be in the find's name or its other
+  words (its kind, its place, a machine's category). A name that starts with what is typed comes
+  first, then a name holding it, then the rest, the nearest to you first among equals, at most
+  eight. Each result says what it is and the place it stands in ("Machine, The Commons").
+- **The ways** (`crates/humanity-ship/src/route.rs`): a node at each door's two steps
+  (`door_points`) and at every point a walk must reach. An edge runs through each door, and between
+  every two nodes of one place: a straight line across an OPEN place (nothing that stops a body
+  inside its box, like a street or Main Street); inside a WALLED place (a home, the Commons) the
+  crowd's own walk over the place's navigation mesh (`crowd_nav`), built from the walls and the
+  furniture, so a route never goes through a wall or a table. An end tucked among furniture is put
+  on the nearest floor the walk can reach. The route is Dijkstra's shortest walk, timed at
+  `WALK_MPS`, 1.4 m/s. The page keeps the ways while the ship's hash holds (unless reuse is off),
+  with the meshes the walks so far have built; each request adds its points after a `mark` and
+  takes them away with `rewind`.
+- **On the Map page** (`src/gui/pages/maps/search.rs`): a Find box at the top left while you are
+  aboard (the Home key leaves the box's cursor alone). Choosing a result flies the map to it (`MapAnchor::Aboard`, a point in the ship's frame
+  that turns with the ship) and shows its level. The route from where you stand is drawn on the
+  decks in the accent colour, with a pin at the find, and a card says "Directions": the distance,
+  the minutes on foot and each place walked through. Where no walk reaches yet, the card says why:
+  your pod and the hangars are on the deck below (rung 2), you are not on the deck, or you are
+  already there. Standing in a doorway, between two places' boxes, you are at the nearer one
+  within 2 m. The list of finds is kept while the ship's hash holds, unless reuse is off.
+- **The website** (`web/shared/ship-find.js`, in the ship plan's dialog on `web/pages/maps.html`)
+  reads the same finds and ways from `data/maps/ship_find.json`, which the app writes
+  (`the_web_ship_plan_finds_are_current`). It cannot know where you stand, so a walk starts from
+  "From", your home unless you pick another. `scripts/tests/ship-find-web.test.js` holds its walks
+  and searches to the app's answers, written in the same file.
+- **Proof:** `route_tests.rs` (the walk from your front door to the Commons goes out through your
+  gate, along Street 17, Main Street and Street 14, and through no wall; a walk goes round a table
+  standing across it; no walk reaches the deck below yet; where you stand joins the ways; every
+  one of the ship's machines in the shared places is walked to, a chair tucked under a table too),
+  `finds_tests.rs`, `search_tests.rs`, the website's test, and the snapshot `maps_find`.
+- **Cost** (`route::tests::what_a_request_costs`, the walk from your front door to the Commons, the
+  median of five, measured 2026-12-20 on the RTX 4070 PC in an optimized build; a test build is
+  about 15 times slower): the first request on a ship, 16 ms, of which 12.4 ms is your home's
+  navigation mesh (34 x 55 m, its walls and furniture), the door report 1.3 ms and the places'
+  floors 1.3 ms; every later request over the kept ways, 0.01 ms. Nothing runs per frame but the
+  drawing of the line. The first request is one hitch of about two frames at 120 fps; building the
+  ways on a worker thread when the Find box opens would take it off the frame, the same move the
+  crowd's mesh makes at its rung 4.
 
 ### Increment 5: every body a real globe
 
