@@ -540,7 +540,8 @@ cells across and along, never one size in code. Rung 2 below waits for the third
    - **Checks:** the shell's tests (patches on their surfaces, the cutaways, faces outward, the
      openings exact holes, keys, placement, the tree's budget), the lineup's, `just
      verify-runtime`, and a vantage per size (`zones-<size>-half`, `zones-steel-ship-floor`,
-     `zones-lineup`).
+     `zones-lineup`), and `zones-steel-ship-across` for the section the home stands in, the hangar
+     deck included (2026-12-19).
    - **Cost:** see section 8's zone view line.
 2. **The floor, and the player's home on the 1,000,000 ring:**
    - **Built 2026-12-18 (the operator's third goal):** the hand-made seed ship is gone on his yes
