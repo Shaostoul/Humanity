@@ -265,13 +265,11 @@ function renderGroupList() {
       <span style="font-size:0.6rem;color:var(--text-muted);margin-left:auto;">${(g.members || []).length}</span>
     </div>`;
   }
+  // With none, the desktop's one line (left_panel.rs draw_groups_section, 2026-12-19 rung 2): new
+  // and join are the section heading's + and arrow, as there, so the list holds no buttons of its own.
   if (p2pGroups.length === 0 && !orgRows) {
-    html += '<div style="padding:var(--space-md);color:var(--text-muted);font-size:0.8rem;">No groups yet. Create one, or paste an invite ticket to join.</div>';
+    html += '<div class="groups-placeholder">' + esc(window.i18n ? i18n.t('chat.left_panel.no_groups') : 'No groups yet') + '</div>';
   }
-  html += '<div style="display:flex;gap:var(--space-sm);padding:var(--space-sm) 0;">'
-       + '<button class="vr-btn" ' + hosOn.attr('click', 'promptCreateGroup()') + ' style="flex:1;font-size:0.7rem;">+ Create Group</button>'
-       + '<button class="vr-btn" ' + hosOn.attr('click', 'promptJoinGroup()') + ' style="flex:1;font-size:0.7rem;">+ Join Group</button>'
-       + '</div>';
   container.innerHTML = html;
   if (orgRows && typeof window.wireOrgChatRows === 'function') window.wireOrgChatRows(container);
   // P2P group rows → switch the main chat to this group (channel-style).

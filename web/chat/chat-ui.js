@@ -1902,7 +1902,11 @@ var federatedRetryMs = 30000;
 
     // Header = a flex row: a [collapse toggle button] + an optional [action
     // icons] span. Buttons are siblings (not nested) so the markup is valid and
-    // each gets its own click. Mirrors native draw_*_section header buttons.
+    // each gets its own click. Mirrors native draw_*_section header buttons:
+    // the words by key with the count (chat.left_panel.dms_section, "DMs ({{count}})"),
+    // the triangle before them drawn by sidebar.css (open or collapsed), each
+    // button named and hinted by key as the desktop's (2026-12-19, rung 2).
+    const T = (k, vars) => (window.i18n ? window.i18n.t(k, vars) : k);
     const mkSection = (id, label, panel, actions) => {
       const wrap = document.createElement('div');
       wrap.className = 'unified-section';
@@ -1912,8 +1916,9 @@ var federatedRetryMs = 30000;
       const toggle = document.createElement('button');
       toggle.className = 'uh-toggle';
       toggle.type = 'button';
-      toggle.dataset.baseLabel = label;
-      toggle.textContent = label + ' ▾';
+      toggle.textContent = label;
+      toggle.setAttribute('aria-expanded', 'true');
+      toggle.setAttribute('data-tip-desc', T('chat.page.section_arrow_hint'));
       toggle.onclick = () => {
         wrap.classList.toggle('collapsed');
         refreshUnifiedLeftHeaderCounts();
@@ -1926,7 +1931,9 @@ var federatedRetryMs = 30000;
           const b = document.createElement('button');
           b.className = 'uh-act-btn';
           b.type = 'button';
-          b.title = a.title;
+          b.setAttribute('aria-label', a.title);
+          b.setAttribute('data-tip-title', a.title);
+          b.setAttribute('data-tip-desc', a.hint);
           b.innerHTML = a.icon;
           b.onclick = (e) => { e.stopPropagation(); try { a.onClick(); } catch (err) { console.error(err); } };
           act.appendChild(b);
@@ -1947,20 +1954,21 @@ var federatedRetryMs = 30000;
     //   Groups → + (create group), → (join by invite)
     //   Servers→ + (add server)
     const dmActions = [
-      { title: 'DM settings', icon: UH_ICON_COG, onClick: () => window.openDmSettings && window.openDmSettings() },
+      { title: T('chat.left_panel.dm_settings'), hint: T('chat.left_panel.dm_settings_hint'), icon: UH_ICON_COG, onClick: () => window.openDmSettings && window.openDmSettings() },
     ];
     const groupActions = [
-      { title: 'Create group', icon: UH_ICON_PLUS, onClick: () => window.promptCreateGroup && window.promptCreateGroup() },
-      { title: 'Join group by invite', icon: UH_ICON_ARROW, onClick: () => window.promptJoinGroup && window.promptJoinGroup() },
+      { title: T('chat.modals.create_group_title'), hint: T('chat.left_panel.create_group_hint'), icon: UH_ICON_PLUS, onClick: () => window.promptCreateGroup && window.promptCreateGroup() },
+      { title: T('chat.modals.join_group_title'), hint: T('chat.left_panel.join_group_hint'), icon: UH_ICON_ARROW, onClick: () => window.promptJoinGroup && window.promptJoinGroup() },
     ];
     const serverActions = [
-      { title: 'Add server', icon: UH_ICON_PLUS, onClick: () => window.promptAddServer && window.promptAddServer() },
+      { title: T('chat.modals.add_server_title'), hint: T('chat.left_panel.add_server_hint'), icon: UH_ICON_PLUS, onClick: () => window.promptAddServer && window.promptAddServer() },
     ];
 
-    // Requested order: DMs (top), Groups (middle), Servers (bottom)
-    if (!unified.querySelector('[data-sid="dms"]')) unified.appendChild(mkSection('dms', 'DMs', tabDms, dmActions));
-    if (!unified.querySelector('[data-sid="groups"]')) unified.appendChild(mkSection('groups', 'Groups', tabGroups, groupActions));
-    if (!unified.querySelector('[data-sid="servers"]')) unified.appendChild(mkSection('servers', 'Servers', tabServers, serverActions));
+    // The desktop's order: DMs, Groups, Servers (left_panel.rs draw_left_panel; the Commons sits
+    // between Groups and Servers there, and needs two of your servers, which a website is not).
+    if (!unified.querySelector('[data-sid="dms"]')) unified.appendChild(mkSection('dms', T('chat.left_panel.dms_section', { count: 0 }), tabDms, dmActions));
+    if (!unified.querySelector('[data-sid="groups"]')) unified.appendChild(mkSection('groups', T('chat.left_panel.groups_section', { count: 0 }), tabGroups, groupActions));
+    if (!unified.querySelector('[data-sid="servers"]')) unified.appendChild(mkSection('servers', T('chat.left_panel.servers_section', { count: 0 }), tabServers, serverActions));
 
     // ── Scratchpad: standalone top row (native parity) ──
     // Native (`draw_left_panel`) renders a "# scratchpad" row at the very TOP
@@ -1975,9 +1983,11 @@ var federatedRetryMs = 30000;
       scratchRow.id = 'unified-scratch-row';
       scratchRow.type = 'button';
       scratchRow.className = 'unified-scratch-row';
-      // What it keeps where (app.js SCRATCH_PAD_NOTE, 10m R10).
-      scratchRow.title = 'Your scratch pad. ' + SCRATCH_PAD_NOTE;
-      scratchRow.textContent = '# scratch-pad';
+      // The desktop's words (left_panel.rs draw_scratchpad_row, by key since rung 2). Its hint is the
+      // website's own: here a file in the scratch pad is stored sealed on the server (app.js
+      // SCRATCH_PAD_NOTE, 10m R10), so the desktop's "never sent to a server" would not be true.
+      scratchRow.textContent = window.i18n ? i18n.t('chat.left_panel.scratchpad') : '# scratchpad';
+      scratchRow.setAttribute('data-tip-desc', 'Your scratch pad. ' + SCRATCH_PAD_NOTE);
       scratchRow.onclick = function() {
         if (typeof switchChannel === 'function') switchChannel('__scratch__');
       };
@@ -2009,22 +2019,26 @@ var federatedRetryMs = 30000;
     refreshScratchActive();
 
     function refreshUnifiedLeftHeaderCounts() {
-      const serverCount = (channelList || []).length;
-      const groupCount = (myGroups || []).length;
+      // As the desktop counts them (left_panel.rs): its servers (this one and each linked one the
+      // list shows; the protected setup hides those), its groups, its conversations.
+      const fedHidden = typeof protectedHidesRooms === 'function' && protectedHidesRooms();
+      const serverCount = 1 + (fedHidden ? 0 : (federatedServers || []).length);
+      const groupCount = (window._p2pGroups || []).length;
       const dmCount = (dmConversations || []).length;
       const mapping = {
-        servers: { label: 'Servers', count: serverCount },
-        groups: { label: 'Groups', count: groupCount },
-        dms: { label: 'DMs', count: dmCount },
+        servers: { key: 'chat.left_panel.servers_section', count: serverCount },
+        groups: { key: 'chat.left_panel.groups_section', count: groupCount },
+        dms: { key: 'chat.left_panel.dms_section', count: dmCount },
       };
       unified.querySelectorAll('.unified-section[data-sid]').forEach(sec => {
         const sid = sec.getAttribute('data-sid');
         // Update only the collapse-toggle's label, the action icons live in a
-        // sibling .uh-actions span and must not be clobbered.
+        // sibling .uh-actions span and must not be clobbered. The triangle is the
+        // stylesheet's (.collapsed turns it), as the desktop paints its own.
         const head = sec.querySelector('.unified-header .uh-toggle') || sec.querySelector('.unified-header');
         if (!head || !mapping[sid]) return;
-        const collapsed = sec.classList.contains('collapsed');
-        head.textContent = `${mapping[sid].label} (${mapping[sid].count}) ${collapsed ? '▸' : '▾'}`;
+        head.textContent = T(mapping[sid].key, { count: mapping[sid].count });
+        head.setAttribute('aria-expanded', sec.classList.contains('collapsed') ? 'false' : 'true');
       });
     }
     window.refreshUnifiedLeftHeaderCounts = refreshUnifiedLeftHeaderCounts;
@@ -2273,39 +2287,40 @@ var federatedRetryMs = 30000;
     // which renders it above DMs/Groups/Servers. No longer nested here.
 
     let html = `<div class="server-group${isCollapsed ? ' collapsed' : ''}" data-server="Humanity">
-      <div class="server-group-header" data-server-toggle="Humanity" data-i18n-tip="chat.server_row_hint" data-tip-desc="${esc(window.i18n ? i18n.t('chat.server_row_hint') : '')}" style="font-weight:bold;">
-        <span class="collapse-arrow">▼</span>
-        <span class="srv-name">🟢 ${esc(location.host || 'united-humanity.us')}</span>
+      <div class="server-group-header" data-server-toggle="Humanity" data-i18n-tip="chat.server_row_hint" data-tip-desc="${esc(window.i18n ? i18n.t('chat.server_row_hint') : '')}">
+        <span class="collapse-arrow" aria-hidden="true"></span>
+        <span class="srv-dot srv-dot-up" aria-hidden="true"></span>
+        <span class="srv-name">${esc(location.host || 'united-humanity.us')}</span>
         ${window.HosChatNotify ? HosChatNotify.bellHtml() : ''}
       </div>
       <div class="server-group-channels">${channelsHtml}${roomsHiddenHtml}${createChannelBtn}</div>
     </div>`;
 
     // Federated servers. Each leads to another server's public rooms, so the
-    // protected setup hides them with this server's (10h).
+    // protected setup hides them with this server's (10h). Each is a server row
+    // under this one, as the desktop lists every server you know in one Servers
+    // section (left_panel.rs draw_server_row, 2026-12-19 rung 2): the triangle's
+    // place left blank (its rooms are on its own website), the link dot green
+    // while it answers, its name; its trust tier and state in its title.
     const fedHidden = typeof protectedHidesRooms === 'function' && protectedHidesRooms();
     if (federatedServers.length > 0 && !fedHidden) {
-      html += '<div style="padding:var(--space-sm) var(--space-md) var(--space-xs);font-size:0.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">Federation</div>';
+      const linkedHint = window.i18n ? i18n.t('chat.linked_server_hint') : '';
       for (const s of federatedServers) {
-        const tierBadge = s.trust_tier === 3 ? '🟢' : s.trust_tier === 2 ? '🟡' : s.trust_tier === 1 ? '🔵' : '⚪';
         const fedLive = (window._federationStatus || {})[s.server_id];
-        const statusDot = (fedLive && fedLive.connected) ? '🟢' : s.status === 'online' ? '🟡' : s.status === 'unreachable' ? '🔴' : '⚫';
-        html += `<div class="server-group" data-server="${esc(s.name)}">
-          <div class="server-group-header" data-federated-url="${esc(s.url)}" title="Tier ${s.trust_tier}, ${esc(s.status)}\n${esc(s.url)}">
-            <span>${statusDot} ${tierBadge} ${esc(s.name)}</span>
+        const up = !!(fedLive && fedLive.connected) || s.status === 'online';
+        html += `<div class="server-group collapsed" data-server="${esc(s.name)}">
+          <div class="server-group-header" data-federated-url="${esc(s.url)}" title="Tier ${s.trust_tier}, ${esc(s.status)}\n${esc(s.url)}" data-tip-desc="${esc(linkedHint)}">
+            <span class="collapse-arrow collapse-blank" aria-hidden="true"></span>
+            <span class="srv-dot${up ? ' srv-dot-up' : ''}" aria-hidden="true"></span>
+            <span class="srv-name">${esc(s.name)}</span>
           </div>
         </div>`;
       }
     }
 
     // Add Server button (only show for admins).
-    const myRole = (window.myPeerRole || '').toLowerCase();
-    if (HosRoles.isAdminRole(myRole)) {
-      html += `<div style="padding:var(--space-md) var(--space-md);">
-        <button ${hosOn.attr('click', `promptAddServer()`)} style="font-size:0.75rem;padding:var(--space-xs) var(--space-md);cursor:pointer;background:var(--bg-hover);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-primary);width:100%;">+ Add Server</button>
-      </div>`;
-    }
-
+    // Adding a server is the Servers heading's +, as on the desktop (initUnifiedLeftSidebar
+    // serverActions); the list holds no second button for it (2026-12-19, rung 2).
     container.innerHTML = html;
     if (window.hosEmoji) hosEmoji.parse(container);
     if (typeof renderUnreadDots === 'function') renderUnreadDots();
@@ -2903,7 +2918,7 @@ handleMessage = function(msg) {
 // Populate the unified right sidebar sections (Friends/Groups/Servers) immediately on load
 // so the colored boxes are visible even before any WebSocket data arrives.
 setTimeout(function() {
-  if (window.__UNIFIED_RIGHT_SIDEBAR__ && typeof renderUnifiedRightSidebar === 'function') {
+  if (typeof renderUnifiedRightSidebar === 'function') {
     renderUnifiedRightSidebar();
   }
   // Also ensure server channel list section is populated if channelList was already received.

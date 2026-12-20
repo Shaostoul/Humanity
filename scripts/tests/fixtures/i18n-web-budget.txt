@@ -2,7 +2,7 @@
 # writes into the page instead of asking data/i18n/en.json by key. Checked by
 # scripts/tests/i18n-web.test.js (its header says how to lower these). The numbers only
 # go DOWN; a file not listed has a budget of zero.
-# Total: 3451
+# Total: 3385
 65 web/chat/app.js
 24 web/chat/chat-dms.js
 8 web/chat/chat-fleet.js
@@ -15,15 +15,15 @@
 47 web/chat/chat-privacy.js
 147 web/chat/chat-profile.js
 35 web/chat/chat-reports.js
-19 web/chat/chat-social.js
-85 web/chat/chat-ui.js
+16 web/chat/chat-social.js
+76 web/chat/chat-ui.js
 4 web/chat/chat-voice-calls.js
 8 web/chat/chat-voice-modal.js
-48 web/chat/chat-voice-rooms.js
+35 web/chat/chat-voice-rooms.js
 24 web/chat/chat-voice-streaming.js
 28 web/chat/chat-voice-webrtc.js
 12 web/chat/crypto.js
-252 web/chat/index.html
+248 web/chat/index.html
 10 web/chat/view/messageMenu.js
 8 web/chat/view/pillPopup.js
 1 web/chat/view/timestampPill.js

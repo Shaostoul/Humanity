@@ -151,7 +151,7 @@ function renderDmHeader() {
   // (chat-phone.js reads the header's buttons).
   const tr = (k) => (window.i18n && typeof i18n.t === 'function' ? i18n.t(k) : k);
   const callHint = tr('chat.phone.call_hint');
-  header.innerHTML = `<button type="button" class="ch-back" ${hosOn.attr('click', `closeDmView()`)} data-tip-desc="Return to the channel.">Back</button><span class="ch-name ch-dm">DM: ${esc(activeDmPartnerName)}</span>`
+  header.innerHTML = `<button type="button" class="hos-button ghost ch-back" ${hosOn.attr('click', `closeDmView()`)} data-tip-desc="Return to the channel.">Back</button><span class="ch-name ch-dm">DM: ${esc(activeDmPartnerName)}</span>`
     + `<button type="button" class="vr-btn dm-call-btn" ${hosOn.attr('click', `callActiveDm()`)} title="${esc(callHint)}" data-tip-desc="${esc(callHint)}" style="float:right;font-size:0.7rem;margin-left:var(--space-xs);">${esc(tr('chat.phone.call'))}</button>`
     + `<button class="vr-btn dm-block-btn" ${hosOn.attr('click', `toggleBlockActiveDm()`)} title="${esc(blockTitle)}" style="float:right;font-size:0.7rem;${blocked ? '' : 'color:var(--danger);'}">${blocked ? 'Unblock' : 'Block'}</button>`
     + `<button class="vr-btn dm-report-btn" ${hosOn.attr('click', `reportActiveDm()`)} title="Report them to this server's admins, with their messages you choose as evidence. They are not told who reported them." style="float:right;font-size:0.7rem;margin-right:var(--space-xs);color:var(--danger);">Report</button>`;
@@ -927,7 +927,8 @@ function renderDmList() {
     // The conversation's bell (notifications rung 2, chat-notify.js): Mute conversation, as the
     // desktop's right-click; a right-click on the row opens the same menu.
     const dmBell = window.HosChatNotify ? HosChatNotify.dmBellHtml(c.partner_key) : '';
-    return `<div class="dm-item${isActive ? ' active' : ''}" data-dm-key="${esc(c.partner_key)}" ${hosOn.attr('click', `openDmConversation(${hosArg(c.partner_key)}, ${hosArg(c.partner_name)})`)}>
+    // Unread, its name in the primary text colour, as the desktop's (sidebar.css; left_panel.rs).
+    return `<div class="dm-item${isActive ? ' active' : ''}" data-unread="${c.unread_count > 0 ? 1 : 0}" data-dm-key="${esc(c.partner_key)}" ${hosOn.attr('click', `openDmConversation(${hosArg(c.partner_key)}, ${hosArg(c.partner_name)})`)}>
       <span class="dm-name">${esc(c.partner_name)} ${unread}</span>
       <span class="dm-time">${timeStr}</span>${dmBell}
     </div>`;

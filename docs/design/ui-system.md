@@ -310,13 +310,13 @@ not full-screen popups (in the world, the HUD and its panels); 41 and up the pag
 
 ## Component registry
 
-Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS class or shared JS component), with the same visual signature and the same theme tokens consumed. **That is the rule, not yet the state (checked 2026-12-11):** a "Web class" cell marked *none* names no class anywhere in `web/` (the native widget has no web twin yet), and *page-local* means the class is styled inside one or a few pages rather than in `web/shared/`. There is no shared button class: `.btn` and its variants are styled per page.
+Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS class or shared JS component), with the same visual signature and the same theme tokens consumed. **That is the rule, not yet the state (checked 2026-12-11):** a "Web class" cell marked *none* names no class anywhere in `web/` (the native widget has no web twin yet), and *page-local* means the class is styled inside one or a few pages rather than in `web/shared/`. The shared button class is `.hos-button` (2026-12-19, `web/shared/theme.css`: `primary`, `secondary`, `ghost`), first used by the chat page; `.btn` and its variants are still styled per page until their pages move onto it (rung 4 of "The website looks like the app", [web-native-parity.md](web-native-parity.md)).
 
 ### Native widgets in `src/gui/widgets/`
 
 | Widget | Native fn | Web class | Tokens consumed |
 |--------|-----------|-----------|-----------------|
-| **Universal button** (preferred) | `widgets::Button::new(...)` builder | page-local: `.btn` / `.btn-primary` in `download.html`, `onboarding.html`, `ops.html`; `.btn-clickable` in the Market and Ops pages; `.btn-success` and `.btn-ghost` *none* | `accent`, `text_on_accent`, `text_primary`, `text_secondary`, `border`, `border_radius`, `button_height`, `font_size_*`, `danger`, `success` |
+| **Universal button** (preferred) | `widgets::Button::new(...)` builder | `.hos-button` with `.primary`, `.secondary`, `.ghost` (`web/shared/theme.css`, 2026-12-19; the chat page); page-local still: `.btn` / `.btn-primary` in `download.html`, `onboarding.html`, `ops.html`; `.btn-clickable` in the Market and Ops pages; danger and success *none* | `accent`, `text_on_accent`, `text_primary`, `text_secondary`, `border`, `border_radius`, `button_height`, `font_size_*`, `danger`, `success` |
 | Primary button (legacy fn) | `primary_button` → wraps `Button::primary` | page-local `.btn-primary` (as above) | tokens above |
 | Secondary button (legacy fn) | `secondary_button` → wraps `Button::secondary` | page-local `.btn-secondary` (`download.html`) | tokens above |
 | Danger button (legacy fn) | `danger_button` → wraps `Button::danger` | page-local `.btn-danger` (`settings.html`) | tokens above |

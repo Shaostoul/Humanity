@@ -3348,7 +3348,7 @@ function updateChannelHeader() {
   // Native's header (chat.rs draw_center_panel): "# name" at the heading size, then
   // "|  description" small and muted (the bar comes from sidebar.css .ch-desc::before).
   if (isScratchPad()) {
-    header.innerHTML = '<span class="ch-name"># scratch-pad</span><span class="ch-desc">' + esc(SCRATCH_PAD_NOTE) + '</span>';
+    header.innerHTML = '<span class="ch-name">' + esc(window.i18n ? i18n.t('chat.left_panel.scratchpad') : '# scratchpad') + '</span><span class="ch-desc">' + esc(SCRATCH_PAD_NOTE) + '</span>';
     header.style.display = 'block';
     return;
   }
@@ -3358,7 +3358,7 @@ function updateChannelHeader() {
     // Copy link at the header's end, as native's (chat.rs, the channel header): the channel's
     // address on this server, to send to someone (copyChannelLink).
     const T = (k) => (window.i18n ? i18n.t(k) : '');
-    const copy = `<button type="button" class="ch-copy-link" data-i18n="chat.copy_link" data-i18n-tip="chat.copy_link_hint" data-tip-desc="${esc(T('chat.copy_link_hint'))}">${esc(T('chat.copy_link'))}</button>`;
+    const copy = `<button type="button" class="hos-button ghost ch-copy-link" data-i18n="chat.copy_link" data-i18n-tip="chat.copy_link_hint" data-tip-desc="${esc(T('chat.copy_link_hint'))}">${esc(T('chat.copy_link'))}</button>`;
     header.innerHTML = `${copy}<span class="ch-name"># ${esc(ch.name)}${lock}</span>${ch.description ? `<span class="ch-desc">${esc(ch.description)}</span>` : ''}`;
     const copyBtn = header.querySelector('.ch-copy-link');
     if (copyBtn) copyBtn.onclick = () => copyChannelLink(ch.id);

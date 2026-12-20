@@ -256,6 +256,7 @@ window.HOS_I18N_EN = {
     "script_unshown": "Some letters here cannot be shown on this computer ({{scripts}}): none of its fonts has them, so they appear as boxes.",
     "search_tip": "Find words in your messages",
     "send": "Send",
+    "linked_server_hint": "A server this one is linked with. Opens its own website in a new tab, where you sign in separately: a browser keeps nothing from one website for another.",
     "loading_image": "Loading image… {{file}}",
     "mention_title": "Mention: @{{partial}}",
     "modals": {

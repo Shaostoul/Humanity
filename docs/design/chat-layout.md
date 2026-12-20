@@ -7,7 +7,10 @@
 > (as [web-native-parity.md](web-native-parity.md) already records). The component map below now
 > gives each native function's real file and line, and points at the web file that draws the same
 > thing today; the planned same-named module is kept only where it exists. The phone layout and
-> finding people (from "The phone layout" on) are current.
+> finding people (from "The phone layout" on) are current. **Checked against the code 2026-12-19:**
+> the website's two rails, their headings, rows, counts, the member list, the header's buttons and
+> the composer's buttons now draw as the desktop's (rung 2 of "The website looks like the app",
+> [web-native-parity.md](web-native-parity.md), which lists each and what still differs).
 >
 > The original directive, as written: rebuild the web chat **view** from scratch to mirror the
 > native app 1:1, **keep the proven JS engine**, and make ongoing sync *mechanical* (one web module

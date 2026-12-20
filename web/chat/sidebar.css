@@ -1,13 +1,16 @@
 /* sidebar.css, Sidebar panels, user/channel/DM lists, tab bar, presence */
 
 /* ── Sidebar ── */
+/* The two rails as the desktop's (chat.rs desktop_columns, 2026-12-19 rung 2): the dark sidebar
+   colour, nothing inside the edge so the sections and rows meet it, 220 px wide at first and 150 to
+   400 when dragged (chat-ui.js initPanelResizers), a hairline between a rail and the room. */
 #sidebar {
-  width: 200px;
+  width: 220px;
   min-width: 150px;
-  max-width: 420px;
-  background: var(--bg-secondary);
+  max-width: 400px;
+  background: var(--bg-sidebar-dark);
   border-right: 1px solid var(--border);
-  padding: var(--space-lg);
+  padding: 0;
   overflow-y: auto;
   overflow-x: hidden;
   flex-shrink: 0;
@@ -114,11 +117,14 @@
 .channel-item.active .ch-mic { color: var(--text); opacity: 0.95; }
 .channel-item .ch-mic.joined { color: var(--accent); opacity: 1; }
 
-/* The channel header, as native's (src/gui/pages/chat.rs, draw_center_panel):
+/* The channel header, as native's (src/gui/pages/chat.rs, draw_channel_header):
    the darkest sidebar ground, 10 x 16 inside, a 1 px border; "# global" at the
-   heading size in the main ink, then "|  description" small and muted. A DM
-   names its person "DM: Ada" in the DM ink, a P2P group its name in the group
-   ink, each after a Back button (chat-dms.js, chat-groups-p2p.js). */
+   heading size and the regular weight in the main ink (egui's strong() gives way
+   to the colour it is given), then "|  description" small and muted. A DM names
+   its person "DM: Ada" in the DM ink, a P2P group its name in the group ink, each
+   after Back; Copy link at the end. Back and Copy link are the universal button's
+   ghost look (theme.css .hos-button), as the desktop's Button::ghost, 6 px from
+   what is beside them (egui's item spacing). Checked 2026-12-19, rung 2. */
 #channel-header {
   background: var(--bg-sidebar-dark);
   border-bottom: 1px solid var(--border);
@@ -129,7 +135,7 @@
 }
 #channel-header .ch-name {
   font-size: var(--text-xl);
-  font-weight: 600;
+  font-weight: 400;
   color: var(--text);
   vertical-align: middle;
 }
@@ -141,36 +147,10 @@
   vertical-align: middle;
 }
 #channel-header .ch-desc::before { content: '|'; margin-right: var(--space-lg); }
-/* Back: native's ghost button before a DM's or a group's name. */
-#channel-header .ch-back {
-  margin-right: var(--space-md);
-  padding: var(--space-xs) var(--space-md);
-  background: none;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: var(--text-sm);
-  cursor: pointer;
-  vertical-align: middle;
-}
-#channel-header .ch-back:hover,
-#channel-header .ch-back:focus-visible { color: var(--accent); border-color: var(--accent); outline: none; }
-/* Copy link (2026-11-03, app.js copyChannelLink): native's ghost button at the header's end. */
-#channel-header .ch-copy-link {
-  float: right;
-  margin-left: var(--space-md);
-  padding: var(--space-xs) var(--space-md);
-  background: none;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-#channel-header .ch-copy-link:hover,
-#channel-header .ch-copy-link:focus-visible { color: var(--accent); border-color: var(--accent); outline: none; }
+/* Back: before a DM's or a group's name. */
+#channel-header .ch-back { margin-right: var(--space-sm); vertical-align: middle; }
+/* Copy link (2026-11-03, app.js copyChannelLink): at the header's end. */
+#channel-header .ch-copy-link { float: right; margin-left: var(--space-sm); }
 
 .peer {
   font-size: var(--text-sm);
@@ -191,12 +171,12 @@
 
 /* ── Right Sidebar ── */
 #right-sidebar {
-  width: 260px;
-  min-width: 180px;
-  max-width: 460px;
-  background: var(--bg-secondary);
+  width: 220px;
+  min-width: 150px;
+  max-width: 400px;
+  background: var(--bg-sidebar-dark);
   border-left: 1px solid var(--border);
-  padding: var(--space-lg);
+  padding: 0;
   overflow-y: auto;
   overflow-x: hidden;
   flex-shrink: 0;
@@ -278,47 +258,6 @@
   background: rgba(255,255,255,0.08);
 }
 .unified-header .uh-act-btn svg { pointer-events: none; }
-/* Nav compaction, applied to BOTH the left rail and the right rail
-   (#right-sidebar Friends/Members) so density matches native's uniformly tight
-   sections instead of the bulkier default padding. */
-.sidebar-unified-left .unified-section,
-#right-sidebar .unified-section {
-  margin-bottom: 0.22rem;
-  border-radius: 0;
-}
-.sidebar-unified-left .unified-header,
-#right-sidebar .unified-header {
-  padding: 0.28rem 0.42rem;
-  font-size: var(--text-xs);
-}
-/* App parity (v0.861): the native chat sidebar tints its three left-rail section
-   headers DMs=red, Groups=green, Servers=blue (see chat.rs). Echo that on the web
-   with a colored left bar + a faint matching tint, keyed off the section data-sid,
-   so the sidebar reads the same across app and web. color-mix degrades gracefully
-   to just the border on browsers that lack it. */
-.unified-section[data-sid="dms"] > .unified-header {
-  border-left: 3px solid var(--danger);
-  background: color-mix(in srgb, var(--danger) 12%, transparent);
-}
-.unified-section[data-sid="groups"] > .unified-header {
-  border-left: 3px solid var(--success);
-  background: color-mix(in srgb, var(--success) 12%, transparent);
-}
-.unified-section[data-sid="servers"] > .unified-header {
-  border-left: 3px solid var(--info);
-  background: color-mix(in srgb, var(--info) 12%, transparent);
-}
-.sidebar-unified-left .unified-body,
-#right-sidebar .unified-body {
-  padding: 0.22rem 0.28rem;
-}
-.sidebar-unified-left .channel-item,
-.sidebar-unified-left .dm-item,
-#right-sidebar .peer {
-  padding-top: var(--space-xs);
-  padding-bottom: var(--space-xs);
-  font-size: 0.73rem;
-}
 .unified-section.collapsed > .unified-body { display: none; }
 .unified-body {
   padding: var(--space-sm) var(--space-md);
@@ -329,14 +268,17 @@
    --dm-*/--group-*/--server-* vars, same source native's draw_*_section reads. */
 .unified-section[data-sid="dms"],
 .unified-section[data-usid="friends"] {
+  --section-bg: var(--dm-bg);
   background: var(--dm-bg);
 }
 .unified-section[data-sid="groups"],
 .unified-section[data-usid^="group-"] {
+  --section-bg: var(--group-bg);
   background: var(--group-bg);
 }
 .unified-section[data-sid="servers"],
 .unified-section[data-usid^="server-"] {
+  --section-bg: var(--server-bg);
   background: var(--server-bg);
 }
 
@@ -353,95 +295,254 @@
   background: var(--server-row-bg);
 }
 
-/* Scratchpad, local-only top row (native parity).
-   Native draws a standalone "# scratchpad" row at the very top of the left
-   rail (above DMs/Groups/Servers) for a workspace not attached to any
-   server/group/DM. Styled as a peer of the section headers, with the amber
-   "local-only" identity the web scratch-pad already used, and native's purple
-   active accent (rgb(160,140,200)). */
+/* ── The left rail's section headings, as the desktop draws them (2026-12-19, web-native-parity.md
+   "The website looks like the app", rung 2; src/gui/pages/chat.rs tinted_section_header_with_buttons):
+   28 px tall (the desktop's own number), flush with the rail's edges, no outline; the section's
+   colour a step lighter (each channel 15 of 255 brighter); a filled triangle 12 px wide, 8 px in,
+   pointing down while the list shows and right while it is hidden, in the secondary text colour;
+   the name 4 px after it in the small size (font_size_small), the regular weight, the primary text
+   colour; the section's buttons at the right, 14 px icons. The sections stand edge to edge. ── */
+.sidebar-unified-left .unified-section { margin: 0; }
+/* Between the scratch pad's row and each section, the desktop's item spacing (spacing_sm) of the
+   rail's own dark ground, as its scroll area lays one widget under the last. */
+.sidebar-unified-left { display: flex; flex-direction: column; gap: var(--space-sm); }
+.sidebar-unified-left .unified-section > .unified-header {
+  height: 28px;
+  padding: 0 4px 0 0;
+  gap: 0;
+  background: rgb(from var(--section-bg, var(--bg-secondary)) calc(r + 15) calc(g + 15) calc(b + 15));
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--text-primary);
+}
+.sidebar-unified-left .unified-header .uh-toggle {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+.sidebar-unified-left .unified-header .uh-toggle::before {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin: 0 4px 0 8px;
+  background: var(--text-secondary);
+  clip-path: polygon(15% 32.5%, 85% 32.5%, 50% 85%);
+}
+.sidebar-unified-left .unified-section.collapsed .uh-toggle::before { clip-path: polygon(32.5% 15%, 85% 50%, 32.5% 85%); }
+.sidebar-unified-left .unified-header .uh-act-btn { width: 22px; height: 22px; opacity: 1; color: var(--text-muted); }
+.sidebar-unified-left .unified-header .uh-act-btn:hover { color: var(--text-primary); background: none; }
+.sidebar-unified-left .unified-header .uh-act-btn svg { width: 14px; height: 14px; }
+/* The body: the section's colour, a point above and below its rows, the rows edge to edge. */
+.sidebar-unified-left .unified-body { padding: 1px 0; }
+/* A section with nothing in it says so as the desktop does: small, muted, 16 px in, 4 px under. */
+.sidebar-unified-left .groups-placeholder { padding: 0 0 4px 16px; font-size: var(--text-sm); color: var(--text-muted); }
+/* The rows under the headings, as the desktop paints them (channel_row.rs, left_panel.rs): a line of
+   the body text tall (Noto Sans's own line height, egui's text row height), the body size and
+   weight, item_padding + 2 px in, square, edge to edge, the words in the secondary text colour and
+   the open row's in the primary. Each section's rows take its own colours:
+   - a room: the server row colour, under the pointer its hover colour, open a dim wash of the
+     accent (each channel a fifth of the accent's, plus 15) with the accent's bar at its left;
+   - a DM: the DM row colour, its hover colour under the pointer and while open, the DM accent's bar;
+   - a group: the group colour, 28 brighter under the pointer and 40 while open. */
+.sidebar-unified-left .channel-item,
+.sidebar-unified-left .dm-item {
+  font-size: var(--text-base);
+  line-height: normal;
+  font-weight: 400;
+  padding: 0 4px 0 calc(var(--item-padding) + 2px);
+  border-radius: 0;
+  color: var(--text-secondary);
+}
+.sidebar-unified-left .channel-item.active,
+.sidebar-unified-left .dm-item.active { color: var(--text-primary); font-weight: 400; }
+.sidebar-unified-left #tab-servers .channel-item { background: var(--server-row-bg); }
+.sidebar-unified-left #tab-servers .channel-item:hover { background: var(--server-row-hover); }
+.sidebar-unified-left #tab-servers .channel-item.active {
+  background: rgb(from var(--accent) calc(r / 5 + 15) calc(g / 5 + 15) calc(b / 5 + 15));
+  box-shadow: inset var(--row-accent-width) 0 0 var(--accent);
+}
+.sidebar-unified-left .dm-item { background: var(--dm-row-bg); }
+.sidebar-unified-left .dm-item:hover,
+.sidebar-unified-left .dm-item.active { background: var(--dm-row-hover); }
+.sidebar-unified-left .dm-item.active { box-shadow: inset var(--row-accent-width) 0 0 var(--dm-accent); }
+/* A DM's name: the regular weight, the secondary text colour, the primary while open or unread. */
+.sidebar-unified-left .dm-item .dm-name { font-weight: 400; color: var(--text-secondary); }
+.sidebar-unified-left .dm-item.active .dm-name,
+.sidebar-unified-left .dm-item[data-unread="1"] .dm-name { color: var(--text-primary); }
+.sidebar-unified-left #tab-groups .channel-item { background: var(--group-bg); }
+.sidebar-unified-left #tab-groups .channel-item:hover { background: rgb(from var(--group-bg) calc(r + 28) calc(g + 28) calc(b + 28)); }
+.sidebar-unified-left #tab-groups .channel-item.active { background: rgb(from var(--group-bg) calc(r + 40) calc(g + 40) calc(b + 40)); color: var(--accent); }
+/* While the Notices show, the open row is drawn at rest, its section's own rest colour and no bar
+   (the Notices' row is the lit one; layout.css, chat-notify.js). */
+body.notices-open .sidebar-unified-left #tab-servers .channel-item.active { background: var(--server-row-bg); box-shadow: none; color: var(--text-secondary); }
+body.notices-open .sidebar-unified-left .dm-item.active { background: var(--dm-row-bg); box-shadow: none; color: var(--text-secondary); }
+body.notices-open .sidebar-unified-left #tab-groups .channel-item.active { background: var(--group-bg); color: var(--text-secondary); }
+body.notices-open .sidebar-unified-left .unified-scratch-row.active { background: var(--bg-card); box-shadow: none; color: var(--text-secondary); }
+/* The server rows, as the desktop's left_panel.rs draw_server_row: 24 px tall (its own number), the
+   server colour 20 brighter, no rounding; a triangle 10 px wide 8 px in, its place left blank for a
+   server whose rooms are not listed here (a linked server's are on its own website); the link dot,
+   8 px across, green while the server answers and muted when not; the name in the body size and
+   weight, the primary text colour; the rooms under it from the rail's edge. */
+.sidebar-unified-left .server-group { margin: 0; }
+.sidebar-unified-left .server-group-header {
+  height: 24px;
+  min-height: 24px;
+  padding: 0 4px 0 8px;
+  gap: 6px;
+  border-radius: 0;
+  background: rgb(from var(--server-bg) calc(r + 20) calc(g + 20) calc(b + 20));
+  font-size: var(--text-base);
+  font-weight: 400;
+  color: var(--text-primary);
+}
+.sidebar-unified-left .server-group-header:hover { background: rgb(from var(--server-bg) calc(r + 20) calc(g + 20) calc(b + 20)); }
+.sidebar-unified-left .server-group-header .collapse-arrow {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  font-size: 0;
+  transition: none;
+  transform: none;
+  background: var(--text-secondary);
+  clip-path: polygon(15% 32.5%, 85% 32.5%, 50% 85%);
+}
+.sidebar-unified-left .server-group.collapsed .collapse-arrow { transform: none; clip-path: polygon(32.5% 15%, 85% 50%, 32.5% 85%); }
+.sidebar-unified-left .server-group-header .collapse-arrow.collapse-blank { background: none; }
+.srv-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
+.srv-dot.srv-dot-up { background: var(--success); }
+.sidebar-unified-left .server-group-header .srv-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-unified-left .server-group-channels { padding-left: 0; }
+/* A finger's size on a touch screen, as every control there (theme.css "pointer: coarse"). */
+@media (pointer: coarse) {
+  .sidebar-unified-left .server-group-header,
+  .sidebar-unified-left .unified-section > .unified-header,
+  .sidebar-unified-left .channel-item,
+  .sidebar-unified-left .dm-item,
+  .sidebar-unified-left .unified-scratch-row { min-height: var(--touch-target); height: auto; display: flex; align-items: center; }
+}
+
+/* The scratch pad's row at the very top of the left rail, as the desktop's left_panel.rs
+   draw_scratchpad_row (2026-12-19, rung 2): a line of the body text tall (Noto Sans's own line
+   height, as egui's), its words the body size and weight, item_padding + 2 px in, in the secondary
+   text colour on the card colour; under the pointer the tertiary colour; open, the scratch pad's
+   own colour washed over it with its bar at the left (row_accent_width) and the words in the
+   primary colour. The desktop's wash is translucent(scratchpad_accent, 70), mixed in linear
+   light: over the dark ground that is the accent at 56% here (the sRGB form of 70/255, as
+   gen-theme-css.js overlay). */
 .sidebar-unified-left .unified-scratch-row {
   display: block;
   width: 100%;
   text-align: left;
-  padding: 0.28rem 0.42rem;
-  margin-bottom: 0.22rem;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  font-style: italic;
-  color: var(--warning, #e0a030);
-  background: rgba(255, 255, 255, 0.03);
+  padding: 0 0 0 calc(var(--item-padding) + 2px);
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: normal;
+  font-weight: 400;
+  font-style: normal;
+  color: var(--text-secondary);
+  background: var(--bg-card);
   border: none;
   border-radius: 0;
   cursor: pointer;
 }
-.sidebar-unified-left .unified-scratch-row:hover {
-  background: rgba(255, 255, 255, 0.06);
-}
+.sidebar-unified-left .unified-scratch-row:hover { background: var(--bg-tertiary); }
 .sidebar-unified-left .unified-scratch-row.active {
-  background: rgba(120, 100, 170, 0.28);
-  border-left: 3px solid rgb(160, 140, 200);
-  padding-left: calc(0.42rem - 2px);
-  color: var(--text);
+  background: color-mix(in srgb, var(--scratchpad-accent) 56%, transparent);
+  box-shadow: inset var(--row-accent-width) 0 0 var(--scratchpad-accent);
+  color: var(--text-primary);
 }
-.unified-subhead {
-  font-size: var(--text-xs);
-  text-transform: uppercase;
-  color: var(--text-muted);
-  letter-spacing: 0.06em;
-  margin: 0.18rem 0;
-}
-.unified-subhead-toggle {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-size: var(--text-xs);
-  padding: 0.12rem 0;
+/* ── The right rail, as the desktop's right_panel.rs (2026-12-19, rung 2) ──
+   My code and Scan at the top, 4 px from the edge and from each other; then Friends and this
+   server's members, each under a heading as chat.rs section_header draws it: 32 px tall in the
+   tertiary colour, 10 px in, a 12 px triangle (down open, right folded) in the secondary text
+   colour, the name 6 px after it in the small size, the regular weight, the primary text colour.
+   No section colour under the rows: the rail's own. */
+.people-codes { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 4px; }
+#right-sidebar .unified-section { margin: 0; background: none; }
+#right-sidebar .unified-section > .unified-header {
+  height: 32px;
+  padding: 0 4px 0 10px;
+  gap: 6px;
+  border-radius: 0;
+  background: var(--bg-tertiary);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--text-primary);
+  text-align: left;
   cursor: pointer;
 }
-.unified-subblock.collapsed .unified-subcontent {
-  display: none;
+#right-sidebar .unified-section > .unified-header::before {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: var(--text-secondary);
+  clip-path: polygon(15% 32.5%, 85% 32.5%, 50% 85%);
 }
-.unified-subsummary {
-  font-size: 0.62rem;
-  color: var(--text-muted);
-  text-transform: none;
-  letter-spacing: normal;
-}
+#right-sidebar .unified-section.collapsed > .unified-header::before { clip-path: polygon(32.5% 15%, 85% 50%, 32.5% 85%); }
+#right-sidebar .unified-section + .unified-section { margin-top: 4px; }
+#right-sidebar .unified-body { padding: 0; }
+/* With nobody in it, the desktop's words: small, muted, 12 px in, 4 px under. */
+.people-empty { padding: 0 0 4px 12px; font-size: var(--text-sm); color: var(--text-muted); }
+/* A person's row (draw_user_row): a line of the body text tall, item_padding in, the rail's colour
+   and the tertiary colour under the pointer; the presence dot, 4 px, the name in the body size and
+   the primary text colour (muted when offline or blocked); then the role's letter in a 14 px
+   square, LIVE, and the follow arrow (both ways green, you follow them muted, they follow you
+   amber), each 4 px after the last; the website's own buttons at the row's end. */
 .unified-row {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  padding: 0.12rem var(--space-xs);
-  font-size: 0.74rem;
-  border-radius: var(--radius-sm);
-  cursor: default;
+  gap: 4px;
+  padding: 0 4px 0 var(--item-padding);
+  font-size: var(--text-base);
+  line-height: normal;
+  border-radius: 0;
+  cursor: pointer;
 }
-.unified-row:hover {
-  background: rgba(255,255,255,0.04);
-}
-/* Online/offline presence dot */
+.unified-row:hover { background: var(--bg-tertiary); }
 .status-dot {
   display: inline-block;
-  width: 7px;
-  height: 7px;
+  width: var(--status-dot-size);
+  height: var(--status-dot-size);
   border-radius: 50%;
   flex-shrink: 0;
+  background: var(--success);
 }
-.status-dot.online  { background: #3c3; }
-.status-dot.offline { background: #444; }
-/* Name takes remaining space */
+.status-dot.away { background: var(--warning); }
+.status-dot.busy { background: var(--danger); }
+.status-dot.offline { background: var(--text-muted); }
 .peer-name {
-  flex: 1;
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--text-primary);
 }
+.unified-row.offline .peer-name,
+.unified-row.blocked .peer-name { color: var(--text-muted); }
+#right-sidebar .unified-row .role-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 14px;
+  height: 14px;
+  margin: 0;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: normal;
+}
+#right-sidebar .unified-row .role-badge:not(.role-streaming) { padding: 0; }
+#right-sidebar .unified-row .role-streaming { background: var(--danger); color: var(--text-on-accent); }
+.follow-way { display: inline-flex; flex: none; }
+.follow-way.follow-both { color: var(--success); }
+.follow-way.follow-right { color: var(--text-muted); }
+.follow-way.follow-left { color: var(--warning); }
+.unified-row .ulist-icon:first-of-type { margin-left: auto; }
 /* Small icon buttons for call/mic/stream, no visible border at rest */
 .ulist-icon {
   background: none;

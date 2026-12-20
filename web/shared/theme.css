@@ -208,12 +208,16 @@
 
   /* Widget sizing */
   --button-height: 16px;
+  --button-pad-x: 8px;
+  --button-pad-y: 3px;
   --input-height: 23.880001px;
   --touch-target: 44px;
   --sidebar-width: 200.3646px;
   --modal-width: 300px;
   --row-height: 15.883123px;
   --row-accent-width: 3px;
+  --item-padding: 4.4475px;
+  --status-dot-size: 7.6860423px;
   --header-height: 16px;
   --content-width: none;
 
@@ -247,6 +251,7 @@
   --server-row-hover: #191946;
   --dm-accent: #dc7878;
   --group-accent: #78dc78;
+  --scratchpad-accent: #a08cc8;
 
   /* Section colours past red, green and blue (the Apps page, 2026-10-19): cyan, magenta,
      yellow, each a dark fill and a bright edge: the native section_* tokens. */
@@ -631,6 +636,35 @@ input[type="range"]:focus-visible {
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: var(--radius-sm); }
 ::-webkit-scrollbar-thumb:hover { background: #555; }
+
+/* The universal button, the website's twin of the desktop's widgets/button.rs (2026-12-19,
+   web-native-parity.md "The website looks like the app"): its words in the body size, wrapped by
+   the button padding (the words set the height, as there), the corner radius, and one look per
+   kind: primary the accent with the ink on it; secondary the raised tertiary colour with a hairline
+   in the muted text colour (drawn inside, so it adds no size, as egui's stroke); ghost no fill and
+   the secondary text colour. Under the pointer the hover fill over its own (Theme::hover_over),
+   the outline from the rule above; a finger's size on a touch screen (widgets/touch.rs). */
+.hos-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em;
+  padding: var(--button-pad-y) var(--button-pad-x);
+  border: 0;
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: var(--text-base);
+  line-height: normal;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.hos-button.primary { background-color: var(--accent); color: var(--text-on-accent); }
+.hos-button.secondary { background-color: var(--bg-tertiary); color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--text-muted); }
+.hos-button.ghost { background-color: transparent; color: var(--text-secondary); }
+.hos-button.full { width: 100%; }
+.hos-button:not(:disabled):hover { background-image: linear-gradient(var(--bg-hover), var(--bg-hover)); }
+.hos-button:disabled { opacity: 0.5; cursor: default; }
+@media (pointer: coarse) { .hos-button { min-height: var(--touch-target); min-width: var(--touch-target); } }
 
 /* How the top menu shows (web/shared/bar-choices.js, the app's mod.rs bar_choices): each choice a
    group of large radio rows, a finger tall, its words over its hint. On the Menu page and in

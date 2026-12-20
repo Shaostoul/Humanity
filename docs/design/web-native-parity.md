@@ -1,6 +1,6 @@
 # Web ⇄ Native Parity: rebuild plan
 
-> **Status:** steps 1 to 6 done (2026-05-20 to 2026-10-22); what still differs is listed under "What still differs". A second sweep, the look of every page, was planned on 2026-12-19 from the operator's "The app is how the web should look": "The website looks like the app", near the end; its rung 1 (the shell) is built. Operator directive: the native app is the canonical/parent design; the web chat is the old/broken UI and must be rebuilt to mirror it. This is the systematic divergence map + migration order the rebuild executes against. **Incremental, component-by-component, the web chat stays usable throughout** (no big-bang rewrite).
+> **Status:** steps 1 to 6 done (2026-05-20 to 2026-10-22); what still differs is listed under "What still differs". A second sweep, the look of every page, was planned on 2026-12-19 from the operator's "The app is how the web should look": "The website looks like the app", near the end; its rung 1 (the shell) and rung 2 (the chat page) are built. Operator directive: the native app is the canonical/parent design; the web chat is the old/broken UI and must be rebuilt to mirror it. This is the systematic divergence map + migration order the rebuild executes against. **Incremental, component-by-component, the web chat stays usable throughout** (no big-bang rewrite).
 
 ## Approach
 
@@ -197,9 +197,61 @@ here and built in rungs, each checked side by side before the next: the app's sn
 1. **The shell, shared by every page (built 2026-12-19).** The website's own is the four corners; a
    phone shows them partly (the realms on the Menu page, the page's realm colour at the edges and
    under the bar); the choice in Settings too. In full: [navigation-redesign.md](navigation-redesign.md) 13.21.
-2. **The chat page, the worked example.** The side panel's sections in the app's order and colours,
-   Commons included, each section header, row and count as the app draws them; the member list; the
-   header; the composer. What the website has that the app lacks (voice, threads) stays.
+2. **The chat page, the worked example (built 2026-12-19).** The side panel's sections in the app's
+   order and colours, each section header, row and count as the app draws them; the member list; the
+   header; the composer. What the website has that the app lacks (voice, threads) stays. In full:
+
+   - **The rails** (`web/chat/sidebar.css`): both the dark sidebar colour (`bg_sidebar_dark`), nothing
+     inside the edge, 220 px wide at first and 150 to 400 when dragged, as `chat.rs` desktop_columns.
+   - **The left rail's headings** as `tinted_section_header_with_buttons`: 28 px, the section's colour
+     15 brighter, a 12 px triangle 8 px in (drawn by the stylesheet, down open and right folded, the
+     heading's `aria-expanded` saying which), the words in the small size and regular weight, the
+     buttons' 14 px icons at the right with the app's names and hints by key. The words and counts are
+     the app's keys (`chat.left_panel.dms_section` and the rest): Servers counts the servers (this one
+     and each linked one), Groups the groups. Between the scratch pad's row and each section, the app's
+     6 px of the rail's ground.
+   - **The rows** as `channel_row.rs` and `left_panel.rs`: a line of the body text tall, the body size
+     and weight, `item_padding` + 2 px in, square; each section's own colours (a room open: a fifth of
+     the accent plus 15, with its bar; a DM: its hover colour and the DM accent's bar; a group: 28 and 40
+     brighter). The scratch pad's row is the app's: `# scratchpad` by key, the card colour, its own
+     colour washed over it while open (the sRGB form of the app's alpha 70, as `gen-theme-css.js`
+     overlay), its hint the website's own, since here a file in the pad is kept sealed on the server.
+     An empty Groups says only "No groups yet": new and join are the heading's + and arrow, as in the
+     app, so the list's own Create and Join buttons went.
+   - **The servers** as `draw_server_row`: 24 px, the server colour 20 brighter, the triangle, the link
+     dot, the name in the body size. The linked servers are server rows under this one (their
+     triangle's place blank, their rooms being on their own website), not a web-only "Federation"
+     subheading with coloured emoji; the list's second, admin-only Add Server went (the heading's +).
+   - **No Commons on the website, and why.** The app shows a Commons section only for a room that two
+     or more of *your* servers carry (`commons.rs` `commons_rooms`, [federation-ux.md](federation-ux.md)):
+     the website is one server's page, so a federated room stays under that server with its bridge
+     badge, exactly as the app shows it to someone on one server.
+   - **The member list** as `right_panel.rs`: My code and Scan at the top (the universal button's
+     primary look; they left the account menu, which had them a second time), then "Friends (n)" and
+     this server's members under its address with the count, each heading as `section_header` (32 px,
+     the tertiary colour, a 12 px triangle 10 px in, small and regular). A person's row: the presence
+     dot (`status_dot_size`, green, amber away, red busy, muted offline), the name (muted offline or
+     blocked, where the website struck it through with a mark), the role's letter in a 14 px square
+     (not among Friends: a role is one server's), LIVE, and the follow arrow (both ways, you follow
+     them, they follow you, with the app's hover words). Online people first, then by name. With
+     nobody, the app's words (`chat.right_panel.no_friends`, `no_users`). The website's own buttons
+     at a row's end (Message a friend, Join their voice room, Watch their stream) stay.
+   - **The header** as `draw_channel_header`: the name at the heading size in the regular weight
+     (egui's `strong()` gives way to the colour it is given); Back and Copy link the ghost button.
+   - **The composer**: Send the primary button, Attach the secondary, Search, Pins, ? and the website's
+     `+` the ghost, all the universal button below; the box was already the app's.
+   - **The universal button on the website**: `.hos-button` in `web/shared/theme.css` with
+     `primary`, `secondary` and `ghost`, the twin of `widgets/button.rs` (the body size, the button
+     padding from `theme.ron`, the corner radius, the hover fill over its own, a finger's size on a
+     touch screen). Rung 3 grows the rest of the family from it.
+
+   **Still differing after rung 2, each for a reason:** the Studio panel at the top of the website's
+   right rail (the app moved going live out of Chat on 2026-11-23; the website has no Studio page to
+   move it to yet); the Voice button (the app paints its own, not a Button: rung 3); a DM row's
+   second line, the last words, which the website cannot read when it draws the list (the note in
+   `web/chat/chat-dms.js` renderDmList); a DM's name is the app's otherwise (regular, the primary
+   colour while open or unread).
+   Tests: `scripts/tests/chat-page-look-web.test.js`, all seven seen red on main's website first.
 3. **The widgets.** One shared CSS class (or JS component) per widget of `src/gui/widgets/`, reading
    theme tokens only: the button and the accent button, text boxes, check boxes, radio rows, toggles,
    sliders, section headers, list rows, badges, cards, tabs. Compared on the website's `/widgets`

@@ -86,6 +86,11 @@
     // The chat's phone row (2026-11-27, chat-phone.js): the Rooms arrow, as the desktop app's
     // widgets/icons.rs paint_arrow_left, and a menu's three dots, as its paint_dots_vertical.
     'arrow-left': '<line x1="40" y1="24" x2="8" y2="24"/><polyline points="22,10 8,24 22,38" fill="none"/>',
+    // The member list's follow marks (2026-12-19, chat-voice-rooms.js userRow), as the desktop's
+    // paint_arrow_right and paint_arrow_both draw them: a shaft across 70% of the box, heads 60%
+    // of the half-shaft high.
+    'arrow-right': '<line x1="7.2" y1="24" x2="40.8" y2="24"/><polyline points="29,13.9 40.8,24 29,34.1" fill="none"/>',
+    'arrow-both': '<line x1="7.2" y1="24" x2="40.8" y2="24"/><polyline points="29,13.9 40.8,24 29,34.1" fill="none"/><polyline points="19,13.9 7.2,24 19,34.1" fill="none"/>',
     'dots-vertical': '<circle cx="24" cy="10" r="3.5" fill="currentColor"/><circle cx="24" cy="24" r="3.5" fill="currentColor"/><circle cx="24" cy="38" r="3.5" fill="currentColor"/>',
     eye: '<path d="M4,24 Q24,6 44,24 Q24,42 4,24 Z" fill="none"/><circle cx="24" cy="24" r="6"/>',
     'eye-off': '<path d="M4,24 Q24,6 44,24 Q24,42 4,24 Z" fill="none"/><circle cx="24" cy="24" r="6"/><line x1="8" y1="40" x2="40" y2="8"/>',

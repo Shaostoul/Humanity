@@ -2095,8 +2095,9 @@ test("10m R10: the scratch pad's header, channel description and row tooltip say
   init.cb();
   const row = page.el("unified-scratch-row");
   assert.ok(row, "the scratch pad's row is drawn");
-  assert.equal(row.title, "Your scratch pad. " + SCRATCH_NOTE, "and its tooltip says it too");
-  for (const said of [header, description, row.title]) {
+  // Its hint, as every control in the rail carries one since 2026-12-19 (rung 2: data-tip-desc).
+  assert.equal(row.getAttribute("data-tip-desc"), "Your scratch pad. " + SCRATCH_NOTE, "and its tooltip says it too");
+  for (const said of [header, description, row.getAttribute("data-tip-desc")]) {
     assert.ok(!/Nothing sent|Local only/i.test(said), "no longer claiming nothing is sent");
     assert.ok(!said.includes("\u2014") && !/\bseed\b/i.test(said), "plain words, no em dash");
   }

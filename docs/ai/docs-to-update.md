@@ -27,6 +27,23 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-19, "The website looks like the app, rung 2: the chat page" (web-native-parity.md, rung 2)
+
+What a person sees: the website's chat page draws its two side panels, the member list, the room
+header's buttons and the composer's buttons as the desktop app does. The rails are the dark sidebar
+colour, 220 px wide. The left rail's headings are the app's (28 px, the triangle, the counts: Servers
+counts servers, Groups counts groups). An empty Groups says only "No groups yet": new and join are
+the heading's + and arrow. Linked servers are server rows, not a "Federation" list. The member list
+starts with My code and Scan (gone from the account menu), then "Friends (n)" and this server's
+members, online first, with the follow arrows, a muted name for someone offline or blocked. The
+website now has one shared button (`.hos-button`). The design docs were fixed in the commit
+(web-native-parity.md, chat-layout.md, ui-system.md). Out of date:
+
+- `docs/FEATURES.md`: the website's chat entries (the member list's look and order, My code and Scan
+  above the people, the shared button), where they describe the old look.
+- `docs/user/getting-started.md`: only if it says My code is in the website's account menu (it says
+  "Chat's People has My code", still true).
+
 ### 2026-12-19, "The website looks like the app, rung 1: the corners its own, a phone partly" (navigation-redesign.md 13.21)
 
 - **What changed:** with nothing chosen, the website now shows the four corners on a computer (it

@@ -27,10 +27,10 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/shared/theme.css?v=6">
+  <link rel="stylesheet" href="/shared/theme.css?v=7">
   <link rel="stylesheet" href="/chat/base.css?v=5">
   <link rel="stylesheet" href="/chat/layout.css?v=13">
-  <link rel="stylesheet" href="/chat/sidebar.css?v=8">
+  <link rel="stylesheet" href="/chat/sidebar.css?v=9">
   <link rel="stylesheet" href="/chat/messages.css?v=2026121801">
   <!-- A file's type, always shown just before its name (2026-10-17): the badge /shared/file-risk.js draws. -->
   <link rel="stylesheet" href="/shared/file-badge.css?v=1">
@@ -75,7 +75,7 @@
   <script src="/chat/index-preflight.js"></script>
 </head>
 <body>
-  <script src="/shared/icons.js?v=5"></script>
+  <script src="/shared/icons.js?v=6"></script>
   <script src="/shared/events.js?v=1"></script>
   <script src="/shared/hold-confirm.js?v=1"></script>
   <script src="/shared/shell.js?v=2026121907" data-active="chat"></script>
@@ -195,13 +195,8 @@
                (The previous note here pointed at a "Settings > Security" panel that does not
                exist in web/shared/settings.js, which is how the seed/backup flows ended up
                reachable only from onboarding step 4.) -->
+          <!-- My code and Scan are above the people (the right rail), as the desktop has them. -->
           <div style="display:flex;gap:0.2rem;margin-top:0.2rem;">
-            <button data-on-click="openMyCode()" data-i18n="chat.people.my_code" data-i18n-tip="chat.people.my_code_hint"
-              data-tip-desc="Shows a QR code and a link that let someone add you: they point their phone's camera at the code, or open the link."
-              style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);padding:0.2rem 0.3rem;border-radius:4px;font-size:0.62rem;cursor:pointer;">My code</button>
-            <button data-on-click="scanCode()" data-i18n="scan.button" data-i18n-tip="scan.button_hint"
-              data-tip-desc="Opens the camera to read someone's My code, from their phone or from paper. Their card opens, where Add sends them a request."
-              style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);padding:0.2rem 0.3rem;border-radius:4px;font-size:0.62rem;cursor:pointer;">Scan</button>
             <button data-on-click="syncAllPeers()" data-i18n="chat.p2p_sync_button" data-i18n-tip="chat.p2p_sync_button_hint"
               data-tip-desc="Copies your homes, notes, skills, quests and map data between this browser and your other devices connected right now. Only your own devices, never anyone else, and you are asked before anything is merged."
               style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);padding:0.2rem 0.3rem;border-radius:4px;font-size:0.62rem;cursor:pointer;">Sync</button>
@@ -237,13 +232,7 @@
           <div id="server-list"></div>
         </div>
         <div id="tab-groups" class="sidebar-tab-content">
-          <div class="groups-placeholder" style="padding:0.5rem;color:var(--text-muted);font-size:0.8rem;">
-            No groups yet.<br>Use the buttons below or commands:<br><code>/group-create &lt;name&gt;</code>, <code>/group-join &lt;invite&gt;</code>
-            <div style="display:flex;gap:0.35rem;margin-top:0.45rem;">
-              <button class="vr-btn" data-on-click="promptCreateGroup()" style="font-size:0.72rem;">+ Create Group</button>
-              <button class="vr-btn" data-on-click="promptJoinGroup()" style="font-size:0.72rem;">Join by Invite</button>
-            </div>
-          </div>
+          <div class="groups-placeholder" data-i18n="chat.left_panel.no_groups">No groups yet</div>
         </div>
         <div id="tab-dms" class="sidebar-tab-content">
           <div id="dm-list"></div>
@@ -252,7 +241,7 @@
         <div id="channel-list" style="display:none;"></div>
         <!-- Studio, stream preview + device controls + voice channel controls -->
         <div id="stream-studio-panel" class="unified-section collapsed" data-usid="server-studio">
-          <button class="unified-header" data-on-click="toggleUnifiedSection('server-studio')">Studio ▸</button>
+          <button class="unified-header" type="button" aria-expanded="false" data-on-click="toggleUnifiedSection('server-studio')">Studio</button>
           <div class="unified-body">
             <div id="stream-studio-preview" class="stream-studio-preview">No active local feed</div>
 
@@ -457,26 +446,26 @@
             <span class="voice-note-line" aria-live="polite" hidden></span>
           </div>
           <div id="composer-box">
-            <button id="cmd-palette-btn" data-on-click="toggleCmdPalette()"
+            <button id="cmd-palette-btn" class="hos-button ghost" data-on-click="toggleCmdPalette()"
               data-tip-title="Command Palette"
               data-tip-hotkey="Ctrl + K"
               data-tip-desc="Opens slash commands and quick actions for this channel."
               data-tip-detail="Type / or ! to filter, try /me, /nick, /clear, /dm">+</button>
             <input type="file" id="file-upload-input" multiple style="display:none;" accept=".png,.jpg,.jpeg,.gif,.webp,.heic,.heif,.avif,.pdf,.txt,.md,.json,.zip,.tar.gz,.mp3,.mp4,.webm,.ogg,.wav,.blend,.stl,.obj,.gltf,.glb" data-on-change="handleFileAttachment(event)">
             <textarea id="msg-input" placeholder="Message #global" rows="1" disabled aria-label="Message"></textarea>
-            <button id="composer-search-btn" class="composer-ghost" data-on-click="toggleSearch()" aria-label="Search messages"
+            <button id="composer-search-btn" class="hos-button ghost composer-ghost" data-on-click="toggleSearch()" aria-label="Search messages"
               data-tip-title="Search Messages"
               data-tip-hotkey="Ctrl + F"
               data-tip-desc="Search messages in this channel by words or sender."><span class="pg-ico" data-icon="search" data-size="16"></span></button>
-            <button id="composer-pins-btn" class="composer-ghost" data-on-click="togglePinList()" aria-label="Pinned messages"
+            <button id="composer-pins-btn" class="hos-button ghost composer-ghost" data-on-click="togglePinList()" aria-label="Pinned messages"
               data-tip-title="Pinned Messages"
               data-tip-desc="The messages pinned in this channel, and your own pins."><span class="pg-ico" data-icon="pin" data-size="16"></span><span id="composer-pin-count"></span></button>
-            <button id="help-btn" class="composer-ghost" data-on-click="toggleHelpModal()"
+            <button id="help-btn" class="hos-button ghost composer-ghost" data-on-click="toggleHelpModal()"
               data-tip-title="Help & Shortcuts"
               data-tip-hotkey="?"
               data-tip-desc="Shows all slash commands and keyboard shortcuts."
               data-tip-detail="Press ? anywhere outside a text field to open this panel">?</button>
-            <button id="attach-btn" data-on-click="hosOn.byId('file-upload-input').click()"
+            <button id="attach-btn" class="hos-button secondary" data-on-click="hosOn.byId('file-upload-input').click()"
               data-tip-title="Attach File"
               data-tip-desc="Upload an image or file to share in this channel."
               data-tip-detail="Images, video, audio, PDF, text, JSON, ZIP and 3D models. The size limit is your role's on this server, and smaller in private conversations."><span class="pg-ico" data-icon="clip" data-size="16"></span><span class="attach-label">Attach</span></button>
@@ -484,14 +473,14 @@
                  hold to record and let go to send, slide away to cancel, or tap once to record
                  without holding. -->
             <button id="voice-btn" type="button" hidden aria-pressed="false" data-i18n="voice_note.button" data-i18n-tip="voice_note.button_hint" data-tip-desc="Record a voice message. Hold it while you speak and let go to send, or slide away to cancel. Or tap it once to record without holding, then press Send.">Voice</button>
-            <button id="send-btn" data-on-click="sendMessage()"
+            <button id="send-btn" class="hos-button primary" data-on-click="sendMessage()"
               data-tip-title="Send Message"
               data-tip-hotkey="Enter"
               data-tip-desc="Sends your message to the current channel."
               data-tip-detail="Shift + Enter inserts a new line instead of sending"
               disabled>Send</button>
             <!-- On a phone (phone.css): the message tools in one menu, between Attach and Send. -->
-            <button id="composer-tools-btn" class="composer-ghost" type="button" aria-label="Message tools" aria-haspopup="menu" aria-expanded="false" aria-controls="composer-tools-list" data-i18n-aria-label="chat.phone.tools" data-i18n-tip="chat.phone.tools_hint" data-tip-desc="Opens the message tools: search the messages, see the pinned ones, and the list of commands you can type."><span class="pg-ico" data-icon="dots-vertical" data-size="18"></span></button>
+            <button id="composer-tools-btn" class="hos-button ghost composer-ghost" type="button" aria-label="Message tools" aria-haspopup="menu" aria-expanded="false" aria-controls="composer-tools-list" data-i18n-aria-label="chat.phone.tools" data-i18n-tip="chat.phone.tools_hint" data-tip-desc="Opens the message tools: search the messages, see the pinned ones, and the list of commands you can type."><span class="pg-ico" data-icon="dots-vertical" data-size="18"></span></button>
             <div id="composer-tools-list" class="phone-menu" role="menu" hidden></div>
           </div>
         </div>
@@ -513,6 +502,14 @@
         <div id="peer-stream-viewer" style="display:none;">
           <div id="peer-stream-name" style="font-size:0.75rem;font-weight:600;color:var(--text);padding:0.3rem 0.4rem 0.2rem;"></div>
           <video id="peer-stream-video" autoplay playsinline style="width:100%;border-radius:4px;background:#000;max-height:160px;object-fit:contain;"></video><!-- theme-exempt: a video surface is black in both themes -->
+        </div>
+        <!-- My code and Scan above the people, as the desktop's right panel (right_panel.rs, 2026-12-19
+             rung 2): the universal button's primary look (theme.css .hos-button), 4 px apart. -->
+        <div class="people-codes">
+          <button type="button" class="hos-button primary" data-on-click="openMyCode()" data-i18n="chat.people.my_code" data-i18n-tip="chat.people.my_code_hint"
+            data-tip-desc="Shows a QR code and a link that let someone add you: they point their phone's camera at the code, or open the link.">My code</button>
+          <button type="button" class="hos-button primary" data-on-click="scanCode()" data-i18n="scan.button" data-i18n-tip="scan.button_hint"
+            data-tip-desc="Opens the camera to read someone's My code, from their phone or from paper. Their card opens, where Add sends them a request.">Scan</button>
         </div>
         <div id="peer-list"></div>
         <div id="stream-sidebar" style="display:none;">
@@ -910,14 +907,14 @@
        row. Before app.js, chat-messages.js, chat-dms.js and chat-privacy.js, which call them. -->
   <script src="/shared/ogg-opus.js?v=1"></script>
   <script src="/chat/chat-voice-notes.js?v=1"></script>
-  <script src="/chat/app.js?v=2026121801"></script>
+  <script src="/chat/app.js?v=2026121902"></script>
   <script src="/chat/chat-messages.js?v=2026121420"></script>
   <!-- The open room read again when the relay says this socket fell behind, or on a new socket
        (BUG-466, 2026-12-08). After app.js and chat-messages.js, whose functions it calls. -->
   <script src="/chat/chat-room-history.js?v=2026121801"></script>
-  <script src="/chat/chat-dms.js?v=2026121802"></script>
-  <script src="/chat/chat-social.js?v=2026121431"></script>
-  <script src="/chat/chat-groups-p2p.js?v=20261208"></script>
+  <script src="/chat/chat-dms.js?v=2026121902"></script>
+  <script src="/chat/chat-social.js?v=2026121901"></script>
+  <script src="/chat/chat-groups-p2p.js?v=2026121901"></script>
   <!-- Organisations rung 3g: each organisation's chat and announcements in this Chat. The engine
        (/shared/org-engine.js, on its own relay session, as on the Organisations and Calendar pages)
        keeps and sends; chat-orgs.js draws the Groups rows and the conversation. After
@@ -925,7 +922,7 @@
        wrapper hands an organisation's line on to this one). -->
   <script src="/shared/relay-session.js?v=2026112951"></script>
   <script src="/shared/org-engine.js?v=2026121421"></script>
-  <script src="/chat/chat-orgs.js?v=2026121420"></script>
+  <script src="/chat/chat-orgs.js?v=2026121901"></script>
   <script src="/shared/over-limit.js?v=1"></script>
   <!-- notify-rules.js: THE notification rule, shared with Node tests and twin of the desktop's
        src/notifications/decide.rs (2026-10-30, docs/design/notifications.md); chat-notify.js: the
@@ -950,8 +947,8 @@
        calls them. -->
   <script src="/shared/text-find.js?v=1"></script>
   <script src="/chat/chat-local-search.js?v=1"></script>
-  <script src="/chat/chat-ui.js?v=2026121902"></script>
-  <script src="/chat/chat-voice-rooms.js?v=2026120844"></script>
+  <script src="/chat/chat-ui.js?v=2026121904"></script>
+  <script src="/chat/chat-voice-rooms.js?v=2026121901"></script>
   <script src="/chat/chat-voice-calls.js?v=2026120844"></script>
   <script src="/chat/chat-voice-webrtc.js?v=2"></script>
   <script src="/chat/chat-voice-streaming.js?v=2"></script>

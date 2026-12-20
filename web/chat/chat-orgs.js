@@ -210,7 +210,7 @@
     const header = document.getElementById('channel-header');
     if (!header) return;
     header.style.display = 'block';
-    header.innerHTML = '<button type="button" class="ch-back" data-org-back data-i18n-tip="chat.org_back_hint" data-tip-desc="' + esc(T('chat.org_back_hint')) + '">' + esc(T('chat.org_back')) + '</button>'
+    header.innerHTML = '<button type="button" class="hos-button ghost ch-back" data-org-back data-i18n-tip="chat.org_back_hint" data-tip-desc="' + esc(T('chat.org_back_hint')) + '">' + esc(T('chat.org_back')) + '</button>'
       + '<span class="ch-name ch-group" data-org-name>' + esc(ag.name) + '</span>'
       + '<span class="ch-desc" data-i18n-tip="chat.org_sealed_hint" data-tip-desc="' + esc(T('chat.org_sealed_hint')) + '">' + esc(T('chat.org_sealed')) + '</span>';
     const newest = st ? [...st.announcements.values()].filter((a) => !a.withdrawn).sort((a, b) => (b.firstAt || 0) - (a.firstAt || 0) || (a.id < b.id ? 1 : -1))[0] : null;

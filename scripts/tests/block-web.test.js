@@ -581,8 +581,14 @@ test("a blocked key's channel post is hidden, and so is the rest of what they do
   fn("updateUserList")([{ public_key: BEN, name: "Ben", role: "", online: true }, { public_key: CY, name: "Cy", role: "", online: true }]);
   const list = el("peer-list").innerHTML;
   const row = (k) => { const at = list.indexOf(`data-pubkey="${k}"`); return at < 0 ? "" : list.slice(at, list.indexOf("</div>", at)); };
-  assert.ok(row(BEN).includes("line-through") && row(BEN).includes("block-indicator"), "the member list marks them");
-  assert.ok(row(CY) && !row(CY).includes("line-through") && !row(CY).includes("block-indicator"), "and no one else");
+  // As the desktop's right_panel.rs marks them since 2026-12-19 (rung 2): the name muted (the row's
+  // "blocked" class) and the hover words saying so and how to undo it.
+  // The page's words for it (the key itself where no word list is loaded here, as the page's T).
+  const blockedTip = vm.runInContext("(typeof window !== 'undefined' && window.i18n) ? window.i18n.t('chat.right_panel.blocked_tip') : 'chat.right_panel.blocked_tip'", ctx);
+  // The class stands before the key, so it is read on the whole list.
+  const mutedRow = (k) => new RegExp(`class="[^"]*\\bblocked\\b[^"]*" data-username="[^"]*" data-pubkey="${k}"`).test(list);
+  assert.ok(mutedRow(BEN) && row(BEN).includes(blockedTip), "the member list marks them");
+  assert.ok(row(CY) && !mutedRow(CY) && !row(CY).includes(blockedTip), "and no one else");
 
   // Unblock: the hidden post shows again.
   await fn("unblockKey")(BEN);

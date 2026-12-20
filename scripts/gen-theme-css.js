@@ -238,6 +238,9 @@ function buildCss(tokens) {
   lines.push('');
   lines.push('  /* Widget sizing */');
   lines.push(`  --button-height: ${n(t.button_height, 24)}px;`);
+  // The universal button's padding round its words (theme.css .hos-button, widgets/button.rs).
+  lines.push(`  --button-pad-x: ${n(t.button_padding_h, 8)}px;`);
+  lines.push(`  --button-pad-y: ${n(t.button_pad_y, 3)}px;`);
   lines.push(`  --input-height: ${n(t.input_height, 24)}px;`);
   // The least a finger can hit (Settings > Widgets > Touch target): on a touch screen every control
   // is at least this tall and wide (theme.css, "pointer: coarse"; docs/design/phone-tester-path.md).
@@ -246,6 +249,11 @@ function buildCss(tokens) {
   lines.push(`  --modal-width: ${n(t.modal_width, 440)}px;`);
   lines.push(`  --row-height: ${n(t.row_height, 18)}px;`);
   lines.push(`  --row-accent-width: ${n(t.row_accent_width, 3)}px;`);
+  // The space before a row's words (native item_padding; the chat's side panel starts its rows' words
+  // this plus 2 px in, as left_panel.rs does).
+  lines.push(`  --item-padding: ${n(t.item_padding, 4.4475)}px;`);
+  // A person's presence dot across (the chat's member rows, right_panel.rs).
+  lines.push(`  --status-dot-size: ${n(t.status_dot_size, 7.6860423)}px;`);
   lines.push(`  --header-height: ${n(t.header_height, 24)}px;`);
   lines.push(`  --content-width: none;`);
   lines.push('');
@@ -281,6 +289,8 @@ function buildCss(tokens) {
   // (a P2P group's name), src/gui/pages/chat.rs, the channel header.
   lines.push(`  --dm-accent: ${c('dm_accent')};`);
   lines.push(`  --group-accent: ${c('group_accent')};`);
+  // The scratch pad's own colour (native scratchpad_accent): its row's wash and bar while it is open.
+  lines.push(`  --scratchpad-accent: ${c('scratchpad_accent')};`);
   lines.push('');
   lines.push('  /* Section colours past red, green and blue (the Apps page, 2026-10-19): cyan, magenta,');
   lines.push('     yellow, each a dark fill and a bright edge: the native section_* tokens. */');
@@ -428,6 +438,7 @@ const LIGHT = {
   // A conversation's name in its header, the same hues darkened to read as text on a light page
   // (on --bg-sidebar-dark #e2e2e2, the header's ground: 5.0 and 4.8 to 1, measured 2026-10-22).
   '--dm-accent': '#a33a3a',
+  '--scratchpad-accent': 'same',
   '--group-accent': '#2a6e2a',
   // The Apps page's cyan, magenta and yellow sections (2026-10-20): pale washes for the grounds,
   // and each hue darkened so its band name reads on a light page (4.5:1 or better on white).

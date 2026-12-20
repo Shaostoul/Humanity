@@ -315,7 +315,7 @@ test("5. Copy link, in the header and on the room's menu, copies https://<this s
   a.set("onIdentityConfirmed()");
   await a.channelList();
   const header = a.els["channel-header"].innerHTML;
-  assert.ok(header.includes('class="ch-copy-link"'), "the header has Copy link: " + header);
+  assert.ok(header.includes('class="hos-button ghost ch-copy-link"'), "the header has Copy link, the desktop's ghost button: " + header);
   assert.ok(header.includes(">" + t("chat.copy_link") + "<") && header.includes('data-i18n-tip="chat.copy_link_hint"'), "its words and its hint by key");
   a.copyBtn.onclick();
   await settle();
