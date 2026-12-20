@@ -58,7 +58,9 @@ arc is in 10.5.
   ([building-in-the-world.md](building-in-the-world.md), "Building on a planet").
 - **The storm and the landing.** His storm "makes seeing anything difficult", and it is what stops
   people landing anywhere. The base's pad on the volcano's flank, by the tube's mouth, is where
-  craft land (J): guided down on instruments, which is what makes the descent an ordeal. The
+  craft land (J): guided down on instruments, which is what makes the descent an ordeal. Jumps
+  end only in empty space (decided 2026-12-20): under the proposed limit, no nearer the planet
+  than 97,800 km from its centre, 72,300 km up (10.5.8.1), so every descent is flown. The
   descent is also when the client moves to the planet's server (10.5.4). The climb back is the
   harder half: at the proposed 4 widths and 1.5 g a low orbit needs 19.4 km/s, beyond any chemical
   rocket, so only the fleet's high-thrust craft leave from the pad, and a launch track up the

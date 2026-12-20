@@ -462,6 +462,9 @@ saying why.
   the frontier**: places a craft can reach but where minds are on their own. Beacons set down in the
   frontier pull the link out over it. Reach, then hold: the film's expansion loop at the scale of a
   mission.
+- **Only to empty space** (decided 2026-12-20, 10.5.8): a jump starts and ends only in empty space,
+  never on or near a planet. The proposed limit is a body's pull: no jump where it exceeds
+  1 m/s2 (10.5.8.1).
 
 **Why not his coupling exactly (jumps end only inside the link):** then nobody can ever be beyond the
 link except when a beacon fails while people are past it, or in a story place. Flying the last
@@ -674,6 +677,9 @@ The departure from Earth that plays before these beats, ending in beat 1, is in
   Characters, "A new home" or a server card's Choose).
 - **Again after a Hardcore character ends**: the next transport (4.3).
 - **Never for a returning character.** They wake where their save left them, as today.
+- **The prologue** (proposed 2026-12-20, 10.5.8.2): on the big servers this arrival is the
+  ordinary day before the tragedy. A character who starts after the tragedy begins aboard as one
+  of the fleet's people instead (10.5.6).
 - **Characters (Play) stays** as the place to pick who and where
   ([play-characters.md](play-characters.md)); the ride begins after its Enter, for a new pairing.
 
@@ -1535,7 +1541,7 @@ The orchestrator's answer to his question. Checked here against
 
      Inventories held by the server are ship homes increment 8.
 
-### 10.5.7 Still open
+### 10.5.7 Open on 2026-12-20 (questions 2 and 3 answered the same day: 10.5.8)
 
 1. **The planet's exact values.** Proposed: 4 widths, 1.5 g, a hollow shell (10.5.6). He said "I'm
    not sure on the exact values".
@@ -1545,3 +1551,112 @@ The orchestrator's answer to his question. Checked here against
 3. **Which servers are "in our network".** *Recommendation:* the closed-net servers whose
    operators both opt in to trust each other's transfers, as both opt in to a federated room today
    ([federation-ux.md](federation-ux.md)), with ours as the first.
+
+### 10.5.8 His answers to 10.5.7 (2026-12-20, quoted exactly)
+
+1. **The planet's exact values.** Still open: he has not chosen from 10.5.6's three widths.
+2. **Jumps.** "Agreed, the jump is only allowed to empty space. Maybe we add like a limit to
+   gravity wells. Only allowed within X distance of a gravity field that's at X strength?"
+   Decided: a jump starts and ends only in empty space. His limit is worked out below as a
+   proposal (10.5.8.1).
+3. **Our network.** "Agreed. They may just be our servers but, I'm open to other servers if I can
+   trust the owners." Decided: the closed-net servers whose operators both opt in to trust each
+   other's transfers. Ours come first, and others join when he trusts their owners.
+
+And a new thought of his, on how the story opens:
+
+> "We could have a prologue period that happens before the tragedy. Like just a standard day of someone immigrating to the new colony ship or whatever."
+
+The prologue is worked out below as a proposal (10.5.8.2).
+
+#### 10.5.8.1 The gravity limit on jumps (proposal, 2026-12-20, open)
+
+- **The rule:** no jump may start or end where any one body's pull is stronger than a set value.
+  The pull is the local gravitational acceleration, GM/r2: what a body's gravity does at that
+  distance, whatever the body's size.
+  - Each body is checked on its own, so each no-jump zone is a sphere round its body, which the
+    Maps page can draw.
+  - Like the jump itself, the limit is made up, and said so (2.5).
+- **Strength, not distance, is the knob.** One number covers every body, real or modded, and each
+  body's no-jump distance follows from its mass: the square root of GM over the limit. A distance
+  knob would need a number for every body, and would give a pebble the same berth as a giant.
+  - So the answer to his "X distance ... X strength" is both: the strength sets the distance.
+  - Distance stays as an override, for a story place that needs a wider berth than the pull
+    gives. An example is the debris shells round Agartha, if they lie farther out than its
+    sphere.
+- **What each value means.** The distance from each body's centre within which no jump may end,
+  with the height above its surface in brackets:
+
+  | Body | Surface pull | Limit 0.1 m/s2 | Limit 1 m/s2 | Limit 3 m/s2 |
+  |---|---|---|---|---|
+  | Earth | 9.8 m/s2 | 63,100 km (56,800 up) | 20,000 km (13,600 up) | 11,500 km (5,200 up) |
+  | The Moon | 1.6 m/s2 | 7,000 km (5,300 up) | 2,200 km (480 up) | none: weaker than the limit at its surface |
+  | Agartha, 4 widths, 1.5 g (10.5.6) | 14.7 m/s2 | 309,000 km (284,000 up) | 97,800 km (72,300 up) | 56,500 km (31,000 up) |
+  | A star like the Sun (Agartha's star is not designed yet) | 274 m/s2 | 36 million km (0.24 AU) | 11.5 million km (0.077 AU) | 6.7 million km (0.044 AU) |
+  | Ceres, the largest asteroid | 0.28 m/s2 | 790 km (320 up) | none | none |
+  | A mothership, 0.82 Gt | 0.00001 m/s2 | none | none | none |
+
+  At 1.5 g, Agartha's sphere is always the same number of its own widths across, whichever width
+  he picks: 3.8 times its radius at 1 m/s2. A mothership holding a one-day orbit feels Earth's
+  pull at 0.22 m/s2 and Agartha's at 0.64 (4 widths; 0.53 to 0.75 at 3 to 5 widths). Computed from
+  GM/r2; Ceres's figures are approximate.
+- **Recommended: 1 m/s2, about a tenth of Earth's gravity.**
+  - Every planet's and every large moon's surface and low orbit lie inside a no-jump sphere, so
+    every landing is flown. On Agartha the descent then starts at least 72,300 km up, and takes
+    about an hour and a half for a craft burning at 1 g and turning over halfway (ignoring the
+    planet's pull). That is honest time, as leaving-the-ship.md's 7 to 8 hour shuttle already is
+    on the real-time server: ride along, or sign off and keep the seat.
+  - A mothership in a one-day orbit, at Earth or at Agartha, stays a place jumps start and end,
+    so transports still come out of a jump at its gateway (5.1).
+  - Asteroids, comets and small moons pull less than 1 m/s2 even at their surfaces, so a jump can
+    end right beside one. That is his "at least jump to discovered nearby asteroids/comets"
+    (10.1, [drone-mining.md](drone-mining.md)).
+  - A star's sphere is small: only its close neighbourhood is shut.
+  - At 0.1 m/s2 no jump could leave a one-day orbit, and the Agartha descent would start
+    284,000 km up. At 3 m/s2 the Moon would have no flown approach at all.
+- **In data, editable in Notepad:** `data/jump.ron` (planned), reloaded live, with a row on the
+  Server Settings page for a server's world and on the Dev page for a solo one, each writing the
+  file (the moddable rule and the GUI-first rule). A sketch:
+
+  ```ron
+  // The jump's limits (game-setting-and-intro.md 3.3 and 10.5.8.1). Made up, said plainly.
+  (
+      // No jump may start or end where one body's pull is stronger than this, in m/s2.
+      // 1.0 is about a tenth of Earth's surface gravity.
+      max_pull_m_s2: 1.0,
+      // Story places that need a wider berth than the pull gives: a body id and the least
+      // distance from its centre, in km. Empty by default.
+      keep_out_km: {},
+  )
+  ```
+
+#### 10.5.8.2 The prologue: an ordinary day before the tragedy (proposal, 2026-12-20, open)
+
+- **The prologue is section 5.** His "a standard day of someone immigrating to the new colony
+  ship" is the intro as already designed: the transport, stepping off, the Arrivals desk, the walk
+  to a home of your own, and General Services for anyone who walks past (5.1 to 5.6). Nothing in
+  it changes. It is simply the time before the tragedy. Building section 5 now builds the
+  prologue.
+- **At v1.0** the big servers open in the prologue. Everyone who joins arrives as an immigrant on
+  an ordinary day, settles in, and learns the ship. He said the tragedy comes "maybe same day or
+  days later" (10.5.6, question 1), so the prologue's length is a date in the server's story
+  schedule (J: one row in its data), set by the server's operator. Then the tragedy plays as the
+  cinematic for everyone aboard.
+- **Players who are away when it strikes** see the cinematic when they next sign in, then wake
+  in the fleet after it (J).
+- **Late starters** begin as one of the fleet's unnamed people already aboard (10.5.6,
+  question 4), so the immigrant's arrival belongs to the prologue alone. Section 5 is also where a
+  new player first learns the ship (5.8), so a late starter needs the same lessons another way
+  (question 2 below).
+- **Offline,** the single-player story made from the MMO's record starts with the prologue too.
+- **Before release** the fleet is between the stars (10.5.6), and the intro that exists then is
+  the same prologue day, with no tragedy after it yet.
+
+### 10.5.9 Still open
+
+1. **The planet's exact values** (10.5.6): 3, 4 or 5 times Earth's width at 1.5 g. Recommended:
+   4.
+2. **A late starter's first hour.** *Recommendation:* offer the prologue's day as the late
+   starter's own memory of coming aboard, played once and skippable, before they wake in the
+   fleet after the tragedy. It teaches the ship as section 5 does for everyone else.
+3. **The gravity limit's value** (10.5.8.1). Recommended: 1 m/s2.
