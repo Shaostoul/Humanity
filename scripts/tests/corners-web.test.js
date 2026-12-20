@@ -7,17 +7,22 @@
 // What it proves, with shell.js run whole as a page loads it (wip-shell-harness.js):
 //  1. The choice: "corners" (or the desktop's "Corners") draws them on a computer's screen; a phone's
 //     screen keeps its Menu bar, as the desktop app does on a phone (prefs.rs `top_bar`).
-//  2. The realms are the file's, in its corners and colours, each group's pages the ones with a
-//     website address, desktop-only pages opening /download marked as such.
+//  2. The realms are the file's, in its corners and colours, each group's pages the desktop's: those
+//     with a website address as they are, those the desktop has and the website does not opening
+//     /download marked as such, those neither app has built left out (as the desktop does).
 //  3. Each corner is a link to its realm's table of contents (/menu#life), named and hinted from
 //     en.json; the realm of the page on screen is lit (aria-current), and on the Menu the one its
 //     #part names.
 //  4. The clock's words are the language's form (realm.clock_format), in this computer's time or UTC
 //     as Settings > Appearance > Time zone says.
 //  5. The door opens /download with the website's own hint (the world is in the desktop app).
-//  7. A realm holding few pages (realms.buttons_up_to, 13.18) shows them as buttons beside its
-//     corner, A to Z, the desktop-only ones saying so, the keyboard going on into them; one page
-//     opens at once; more keep the table of contents. Play holds three for it (`playHolding`: its own
+//  7. A realm holding few pages (realms.buttons_up_to, 13.18), with the words slanted, shows them as
+//     buttons beside its corner, A to Z, the desktop-only ones saying so, the keyboard going on into
+//     them; one page opens at once; more keep the table of contents.
+// 10. With the words level (the shipped style), a realm holding few pages has them as buttons in its
+//     section, its triangle the realm's mark (2026-12-20, the operator on Play's corner: "Let's have
+//     that green section just have all the buttons to pages there"); the door on Play's end leans as
+//     Play's end does ("it's flipped wrong"). Play holds three for it (`playHolding`: its own
 //     pages first, then Life's), as the app's realm_buttons.rs `play_holding`: Play's lane folds its
 //     own pages into one, which opens at once.
 //  8. Life's section holds Back and Forward alone (13.19, the operator, 2026-12-18: "the life menu is
@@ -44,7 +49,8 @@
 // 2026-12-18 on main's shell before 13.19: "no Menu button with the corners", 1 !== 0.
 // 7's one page at the number 0 seen red 2026-12-19 on main's shell: "one page: at once, the number 0".
 // 9 seen red 2026-12-19 on main's shell (the rows were the website's own): "nothing chosen, a
-// computer: the four corners", 'rows' !== 'corners'.
+// computer: the four corners", 'rows' !== 'corners'. 10 seen red 2026-12-20 on main's shell: "Play's
+// pages stand in its section" (no .hos-corner-pages).
 
 const { test } = require('node:test');
 const assert = require('node:assert');
@@ -87,6 +93,12 @@ function playHolding(n) {
   };
 }
 
+/** The shell with the words slanted (the file's `realms.label_style` "diagonal"). */
+const slanted = (src) => src.replace(/var NAV_REALM_STYLE = "level";/, 'var NAV_REALM_STYLE = "diagonal";');
+
+/** Each corner's element: its link (.hos-corner), or the box of a realm whose pages stand in its section. */
+const cornerEls = (shell) => made(shell, 'hos-corner').concat(made(shell, 'hos-corner-pages'));
+
 /** The shell's own number of pages shown as buttons, `n` in place of the file's. */
 const upTo = (n) => (src) => src.replace(/var NAV_REALM_BUTTONS_UP_TO = \d+;/, 'var NAV_REALM_BUTTONS_UP_TO = ' + n + ';');
 
@@ -125,9 +137,15 @@ test('the realms are the file\'s, in its corners and colours', () => {
       for (const i of g.items) {
         const entry = byId.get(i.id);
         assert.ok(entry, r.id + ': `' + i.id + '` is an entry of the file');
-        if (entry.desktop_only) assert.deepStrictEqual([i.href, i.desktop], ['/download', true], i.id + ': a desktop page opens /download, marked');
-        else assert.strictEqual(i.href, entry.web, i.id + ': its website address');
+        if (entry.web) assert.strictEqual(i.href, entry.web, i.id + ': its website address');
+        else assert.deepStrictEqual([i.href, i.desktop], ['/download', true], i.id + ': a page the desktop has and the website does not opens /download, marked');
       }
+      // The desktop's pages (navigation.rs desktop_realms: every entry with a desktop page), and those
+      // with a website address: a page neither app has built is in neither (2026-12-20: the website's
+      // Play showed Worlds, which the desktop has not built, and not the desktop's Your home).
+      const file = NAV.realms.list.find((x) => x.id === r.id).groups.find((x) => x.id === g.id);
+      const want = file.items.map((it) => (typeof it === 'string' ? it : it.id)).filter((id) => byId.get(id).page || byId.get(id).web);
+      assert.deepStrictEqual(g.items.map((i) => i.id), want, r.id + '/' + g.id + ': the desktop\'s pages, and the website\'s');
     }
   }
 });
@@ -135,15 +153,17 @@ test('the realms are the file\'s, in its corners and colours', () => {
 test('each corner opens its realm, named and hinted, the page\'s realm lit', () => {
   // Notes is Life's (13.7).
   const shell = cornersOn({ path: '/notes' });
-  const corners = made(shell, 'hos-corner');
+  const corners = cornerEls(shell);
   assert.deepStrictEqual(corners.map((c) => c.attrs['data-corner']).sort(), ['bottom_left', 'bottom_right', 'top_left', 'top_right'], 'four corners, one in each of the window\'s');
   for (const c of corners) {
     const r = shell.ctx.hosNav.realms.find((x) => x.corner === c.attrs['data-corner']);
-    assert.strictEqual(c.attrs.href, '/menu#' + r.id, r.id + ': opens its table of contents');
     assert.strictEqual(c.attrs['aria-label'], t(r.key), r.id + ': named by its word');
-    assert.strictEqual(c.attrs['data-tip-desc'], t(r.hintKey), r.id + ': its hint');
     const lit = String(c.className).includes('hos-lit');
     assert.strictEqual(lit, r.id === 'life', r.id + ': lit only where the page is (Notes is Life\'s)');
+    // A realm whose pages stand in its section has no corner to press: the next test but four.
+    if (String(c.className).includes('hos-corner-pages')) continue;
+    assert.strictEqual(c.attrs.href, '/menu#' + r.id, r.id + ': opens its table of contents');
+    assert.strictEqual(c.attrs['data-tip-desc'], t(r.hintKey), r.id + ': its hint');
     assert.strictEqual(c.attrs['aria-current'] === 'true', r.id === 'life', r.id + ': said lit to a screen reader only there');
   }
   assert.strictEqual(shell.rootStyle['--hos-lit'], 'var(--realm-life)', 'the window\'s edges take Life\'s colour');
@@ -189,7 +209,8 @@ function press(el, keys) {
 
 /**
  * A REALM HOLDING FEW PAGES SHOWS THEM AS BUTTONS BESIDE ITS CORNER (13.18, the operator, 2026-12-18:
- * "just have two to four buttons on the play button"). The number is the file's, written in by
+ * "just have two to four buttons on the play button"), WITH THE WORDS SLANTED (level, the shipped
+ * style, they stand in its section: the next test). The number is the file's, written in by
  * gen-navigation.js. With Play holding three pages (`playHolding`) and a number that takes them in,
  * a press shows them beside the corner, over the bottom
  * bar, A to Z, desktop-only pages saying so, and from the keyboard the first takes it. One page opens
@@ -200,8 +221,8 @@ test('a realm holding few pages shows them as buttons beside its corner', () => 
   const shipped = cornersOn({ path: '/notes' });
   assert.strictEqual(shipped.ctx.hosNav.realmButtonsUpTo, NAV.realms.buttons_up_to, 'the file\'s number is written in');
   const playCorner = (shell) => made(shell, 'hos-corner').find((c) => c.attrs['data-corner'] === 'bottom_left');
-  // Play holding three, and a number that takes them in.
-  const three = (src) => upTo(3)(playHolding(3)(src));
+  // Play holding three, and a number that takes them in, the words slanted.
+  const three = (src) => slanted(upTo(3)(playHolding(3)(src)));
   const play = cornersOn({ path: '/notes', edit: three }).ctx.hosNav.realms.find((r) => r.corner === 'bottom_left');
   const pages = play.groups.flatMap((g) => g.items);
   assert.strictEqual(pages.length, 3, 'Play holds the three it was given');
@@ -240,6 +261,74 @@ test('a realm holding few pages shows them as buttons beside its corner', () => 
   const off = cornersOn({ path: '/notes', edit: (src) => upTo(0)(playHolding(3)(src)) });
   assert.strictEqual(off.ctx.hosNav.realmOpens(one).kind, 'page', 'one page: at once, the number 0');
   assert.strictEqual(off.ctx.hosNav.realmOpens(off.ctx.hosNav.realms.find((r) => r.corner === 'bottom_left')).kind, 'contents', 'the number 0: more than one page keeps the table of contents');
+});
+
+/**
+ * A REALM HOLDING FEW PAGES HAS THEM AS BUTTONS IN ITS SECTION (2026-12-20, the operator on Play's
+ * corner: "The play button is weird. Let's have that green section just have all the buttons to pages
+ * there. Then the go into world being download is good but, it's flipped wrong."), as the desktop's
+ * corners.rs corner_with_pages. With the words level (the shipped style), Play holding three pages and
+ * a number that takes them in: no corner to press, the triangle the realm's mark (its hint), then a
+ * link for each page, A to Z (so Tab goes along them), each its icon and name, named for a screen
+ * reader whatever the window's width, its hint, the page on screen's marked, a page the desktop has
+ * and the website does not saying so; then the door on the section's end, leaning as that end does.
+ * The shipped Play's pages stand there, the desktop's own. Seen red 2026-12-20 on main's shell: "Play's
+ * pages stand in its section" (no .hos-corner-pages).
+ */
+test('a realm holding few pages has them as buttons in its section', () => {
+  const three = (src) => upTo(3)(playHolding(3)(src));
+  const play = cornersOn({ path: '/notes', edit: three }).ctx.hosNav.realms.find((r) => r.corner === 'bottom_left');
+  const pages = play.groups.flatMap((g) => g.items);
+  assert.strictEqual(pages.length, 3, 'Play holds the three it was given');
+  const onScreen = pages.find((p) => !p.desktop);
+  const here = onScreen ? onScreen.href : '/notes';
+  const shell = cornersOn({ path: here, edit: three });
+  const box = made(shell, 'hos-corner-pages').find((b) => b.attrs['data-corner'] === 'bottom_left');
+  assert.ok(box, 'Play\'s pages stand in its section');
+  assert.strictEqual(made(shell, 'hos-corner').filter((c) => c.attrs['data-corner'] === 'bottom_left').length, 0, 'no corner to press');
+  assert.deepStrictEqual([box.attrs.role, box.attrs['aria-label']], ['group', t(play.key)], 'a group named for the realm');
+  assert.ok(String(box.className).includes('hos-lit') === (play.id === shell.ctx.hosNav.litRealm()), 'lit while its realm is the one you are in');
+  const at = shell.appended.indexOf(box);
+  const tri = shell.appended.slice(0, at).filter((e) => String(e.className).split(/\s+/).includes('hos-corner-tri')).pop();
+  assert.ok(tri && tri.tagName === 'SPAN' && !('href' in tri.attrs), 'the triangle is the realm\'s mark, not a link');
+  assert.deepStrictEqual([tri.attrs['data-tip'], tri.attrs['data-tip-desc']], [t(play.key), t(play.hintKey)], 'its hint where the pointer rests');
+  const links = made(shell, 'hos-corner-page');
+  assert.strictEqual(links.length, pages.length, 'a button for every page of Play, once');
+  const words = links.map((a) => a.attrs['data-tip']);
+  assert.deepStrictEqual(words, words.slice().sort((a, b) => a.localeCompare(b)), 'A to Z, so Tab goes along them: ' + words.join(', '));
+  for (const a of links) {
+    const p = pages.find((x) => x.id === a.attrs['data-page']);
+    assert.ok(p, a.attrs['data-page'] + ' is one of Play\'s pages');
+    assert.strictEqual(a.tagName, 'A', p.id + ': a link');
+    assert.strictEqual(a.attrs.href, p.href, p.id + ' opens its page');
+    assert.strictEqual(a.attrs['data-tip-desc'], p.desktop ? t('nav.in_desktop_app_hint') : t(p.hintKey), p.id + ': its hint');
+    assert.strictEqual(a.attrs['aria-label'], p.desktop ? t(p.key) + ', ' + t('nav.in_desktop_app') : t(p.key), p.id + ': named whatever the width, a desktop page saying where it is');
+    assert.strictEqual(String(a.className).includes('hos-corner-page-desktop'), !!p.desktop, p.id + ': a desktop page\'s name muted');
+    assert.strictEqual(a.attrs['aria-current'] === 'page', !p.desktop && p.href === here, p.id + ': marked only as the page on screen');
+    assert.ok(shell.appended.indexOf(a) < at, p.id + ': in the section');
+  }
+  const door = made(shell, 'hos-band-door')[0];
+  assert.ok(door && shell.appended.indexOf(door) > at, 'then the door, on the section\'s end');
+  // The door leans as Play's end does: the section ends "\\" (its top short of its bottom by the bar's
+  // height), and the door's left edge runs the same way, overlapping it (corners.rs sliver).
+  const css = require('node:fs').readFileSync(path.join(WEB, 'shared', 'shell.js'), 'utf8').replace(/\r\n/g, '\n');
+  const back = 'polygon(0 0, calc(100% - var(--hos-cb-h)) 0, 100% 100%, var(--hos-cb-h) 100%)';
+  assert.ok(css.includes('.hos-sec[data-corner="bottom_left"] { flex: none; padding-right: var(--hos-cb-h); clip-path: polygon(0 0, calc(100% - var(--hos-cb-h)) 0, 100% 100%, 0 100%); }'), 'Play\'s section ends leaning "\\"');
+  assert.ok(css.includes('.hos-band-wip, .hos-band-door { clip-path: ' + back + '; }'), 'the door leans the same way: ' + back);
+  assert.ok(!/\.hos-band-door(::before)?[^{]*\{ clip-path: polygon\(var\(--hos-cb-h\) 0/.test(css) && !/\.hos-band-door::before, \.hos-band-chat::before/.test(css), 'and not the clock\'s way');
+  assert.ok(css.includes('.hos-corner-pages.hos-icons .hos-corner-page-word { display: none; }'), 'on a narrow window the names give way to the icons');
+  // The shipped Play: the desktop's own pages, in its section while they are few.
+  const shipped = cornersOn({ path: '/notes' });
+  const real = shipped.ctx.hosNav.realms.find((r) => r.corner === 'bottom_left');
+  const n = real.groups.flatMap((g) => g.items).length;
+  if (n >= 2 && n <= NAV.realms.buttons_up_to) {
+    assert.ok(made(shipped, 'hos-corner-pages').some((b) => b.attrs['data-corner'] === 'bottom_left'), 'the shipped Play\'s ' + n + ' pages stand in its section');
+    assert.strictEqual(made(shipped, 'hos-corner-page').length, n, 'each a button');
+  }
+  // With the words slanted, its corner again (the list beside it, the test before).
+  const tilted = cornersOn({ path: '/notes', edit: (src) => slanted(three(src)) });
+  assert.strictEqual(made(tilted, 'hos-corner-pages').length, 0, 'slanted: no pages in the section');
+  assert.strictEqual(tilted.ctx.hosNav.inSection(tilted.ctx.hosNav.realms.find((r) => r.corner === 'bottom_left')), null, 'slanted: none in its section');
 });
 
 test('Life\'s section holds Back and Forward alone, and System holds the Menu\'s chapters', () => {
@@ -287,7 +376,7 @@ test('nothing chosen: the corners on a computer, the realms in their colours on 
   const own = loadShell({ icons: true, path: '/notes' });
   assert.strictEqual(own.ctx.hosNav.topBar(), 'corners', 'nothing chosen, a computer: the four corners');
   assert.strictEqual(own.html.attrs['data-topbar'], 'corners', 'and drawn');
-  assert.strictEqual(made(own, 'hos-corner').length, 4, 'all four');
+  assert.strictEqual(cornerEls(own).length, 4, 'all four');
   const phone = loadShell({ icons: true, path: '/notes', phone: true });
   assert.strictEqual(phone.ctx.hosNav.topBar(), 'menu', 'nothing chosen, a phone: the one-row bar (13.6)');
   assert.ok(phone.ctx.hosNav.realmsOn(), 'with the realms');

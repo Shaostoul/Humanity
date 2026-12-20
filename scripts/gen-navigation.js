@@ -252,9 +252,13 @@ const REALM_COLOURS = ['realm_life', 'realm_system', 'realm_play', 'realm_societ
  * The four corners (docs/design/navigation-redesign.md 13.8, rung 8: the website's mirror, 2026-12-17),
  * from the file's `realms`: each realm's words, icon, corner, colour (the CSS custom property
  * gen-theme-css.js writes for its token) and its groups, each group's pages that the website has
- * (`entry`'s shape, as NAV_TREE's): a page with a website address as it is; a desktop-only page
- * dimmed, opening /download with "In the desktop app" (`desktop: true`), as the Cheats category is;
- * a page with neither (not built, or not on the website) left out, and a group left with none too.
+ * (`entry`'s shape, as NAV_TREE's): a page with a website address as it is; a page the desktop has
+ * and the website does not (desktop-only, or not on the website yet) dimmed, opening /download with
+ * "In the desktop app" (`desktop: true`), as the Cheats category is; a page neither app has built
+ * left out, as the desktop leaves it out (navigation.rs `desktop_realms`), and a group left with
+ * none too. So a corner's pages are the desktop's, in the same number (2026-12-20: Play's section
+ * holds its pages as buttons on both apps, and the website showed "Worlds", which the desktop has
+ * not built, in place of the desktop's "Your home").
  * An item written `{ id, label, hint }` (the own-life category named for its page, 13.8) takes
  * those words. The desktop's own rules (every page in one group, the corners and tokens known) are
  * src/gui/navigation.rs's; this refuses only what the website cannot draw.
@@ -284,7 +288,7 @@ function webRealms(nav, en, entry, need) {
         const words = own ? Object.assign({}, p, { label: own.label || p.label, hint: own.hint || p.hint }) : p;
         let e;
         if (p.web) e = entry(words);
-        else if (p.desktop_only) { e = entry(Object.assign({}, words, { web: DOWNLOAD })); e.desktop = true; }
+        else if (p.page) { e = entry(Object.assign({}, words, { web: DOWNLOAD })); e.desktop = true; }
         if (!e) continue;
         if (own) Object.assign(e, { label: need(words.label, who), key: words.label, hint: words.hint ? need(words.hint, who) : '', hintKey: words.hint || '' });
         items.push(e);

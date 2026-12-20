@@ -1176,14 +1176,38 @@
     .hos-corner:focus-visible .hos-corner-tri { box-shadow: inset 0 0 0 2px var(--border-focus); }
     .hos-corner-tri .hos-i { position: absolute; width: 18px; height: 18px; }
     .hos-corner-tri .hos-i svg { width: 18px; height: 18px; }
-    .hos-corner[data-corner="top_left"] .hos-corner-tri { left: 0; top: 0; clip-path: polygon(0 0, 100% 0, 0 100%); }
-    .hos-corner[data-corner="top_left"] .hos-i { left: 7%; top: 7%; }
-    .hos-corner[data-corner="top_right"] .hos-corner-tri { right: 0; top: 0; clip-path: polygon(0 0, 100% 0, 100% 100%); }
-    .hos-corner[data-corner="top_right"] .hos-i { right: 7%; top: 7%; }
-    .hos-corner[data-corner="bottom_left"] .hos-corner-tri { left: 0; bottom: 0; clip-path: polygon(0 0, 100% 100%, 0 100%); }
-    .hos-corner[data-corner="bottom_left"] .hos-i { left: 7%; bottom: 7%; }
-    .hos-corner[data-corner="bottom_right"] .hos-corner-tri { right: 0; bottom: 0; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
-    .hos-corner[data-corner="bottom_right"] .hos-i { right: 7%; bottom: 7%; }
+    :is(.hos-corner, .hos-corner-pages)[data-corner="top_left"] > .hos-corner-tri { left: 0; top: 0; clip-path: polygon(0 0, 100% 0, 0 100%); }
+    :is(.hos-corner, .hos-corner-pages)[data-corner="top_left"] > .hos-corner-tri .hos-i { left: 7%; top: 7%; }
+    :is(.hos-corner, .hos-corner-pages)[data-corner="top_right"] > .hos-corner-tri { right: 0; top: 0; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+    :is(.hos-corner, .hos-corner-pages)[data-corner="top_right"] > .hos-corner-tri .hos-i { right: 7%; top: 7%; }
+    :is(.hos-corner, .hos-corner-pages)[data-corner="bottom_left"] > .hos-corner-tri { left: 0; bottom: 0; clip-path: polygon(0 0, 100% 100%, 0 100%); }
+    :is(.hos-corner, .hos-corner-pages)[data-corner="bottom_left"] > .hos-corner-tri .hos-i { left: 7%; bottom: 7%; }
+    :is(.hos-corner, .hos-corner-pages)[data-corner="bottom_right"] > .hos-corner-tri { right: 0; bottom: 0; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+    :is(.hos-corner, .hos-corner-pages)[data-corner="bottom_right"] > .hos-corner-tri .hos-i { right: 7%; bottom: 7%; }
+    /* A realm holding few pages, with the words level (realm_buttons.rs in_section and row,
+       2026-12-20, the operator on Play's corner: "Let's have that green section just have all the
+       buttons to pages there"): its triangle the realm's mark (its hint, nothing to press), then a
+       button for each page, the bar's height, A to Z; the page on screen's marked in the realm's
+       colour, a tint and a bar at its start (realm_buttons.rs paint_button); a page the desktop has
+       and the website does not, its name muted. On a window too narrow for the names, the icons alone
+       (navFitRows). */
+    .hos-corner-pages {
+      position: relative; flex: none; align-self: stretch; display: flex; align-items: stretch; box-sizing: border-box;
+      padding: 0 6px 0 calc(var(--hos-cb-h) + 6px); white-space: nowrap;
+    }
+    .hos-corner-pages[data-corner$="right"] { padding: 0 calc(var(--hos-cb-h) + 6px) 0 6px; }
+    .hos-corner-pages.hos-lit > .hos-corner-tri { background: var(--realm); }
+    .hos-corner-row { display: flex; align-items: stretch; }
+    .hos-corner-page {
+      display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: 5px;
+      color: var(--text-secondary); text-decoration: none; font: inherit;
+    }
+    .hos-corner-page .hos-i, .hos-corner-page .hos-i svg { width: 18px; height: 18px; flex: none; }
+    .hos-corner-page:hover { background: var(--hover-fill); color: var(--text-strong); outline: var(--hover-outline-width, 1px) solid var(--hover-outline); outline-offset: -1px; }
+    .hos-corner-page:focus-visible { background: var(--hover-fill); color: var(--text-strong); outline: 2px solid var(--border-focus); outline-offset: -2px; }
+    .hos-corner-page[aria-current] { background: color-mix(in srgb-linear, var(--realm) 16%, var(--bg-card)); box-shadow: inset 4px 0 0 var(--realm); color: var(--text-strong); }
+    .hos-corner-page-desktop .hos-corner-page-word { color: var(--text-muted); }
+    .hos-corner-pages.hos-icons .hos-corner-page-word { display: none; }
     /* The realm you are in: its word in the menu's cycling colours (the two rows' active button's),
        underlined in its realm's colour so it is said without colour too; white where motion is off. */
     .hos-corner.hos-lit .hos-corner-word { text-decoration: underline 2px var(--realm); text-underline-offset: 3px; animation: hos-lit-word 6s linear infinite; }
@@ -1208,10 +1232,13 @@
     }
     .hos-band::before { content: ''; position: absolute; inset: 0; z-index: calc(var(--z-page) - 1); background: var(--hos-band); }
     .hos-band:hover, .hos-band:focus-visible, .hos-band[aria-expanded="true"] { background: var(--text-strong); }
-    .hos-band-clock, .hos-band-door, .hos-band-chat { clip-path: polygon(var(--hos-cb-h) 0, 100% 0, calc(100% - var(--hos-cb-h)) 100%, 0 100%); }
-    .hos-band-clock::before, .hos-band-door::before, .hos-band-chat::before { clip-path: polygon(calc(var(--hos-cb-h) + var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e) * 2.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-h) - var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e)), calc(var(--hos-cb-e) * 2.4142) calc(100% - var(--hos-cb-e))); }
-    .hos-band-wip { clip-path: polygon(0 0, calc(100% - var(--hos-cb-h)) 0, 100% 100%, var(--hos-cb-h) 100%); }
-    .hos-band-wip::before { clip-path: polygon(calc(var(--hos-cb-e) * 2.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-h) - var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e) * 2.4142) calc(100% - var(--hos-cb-e)), calc(var(--hos-cb-h) + var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e))); }
+    .hos-band-clock, .hos-band-chat { clip-path: polygon(var(--hos-cb-h) 0, 100% 0, calc(100% - var(--hos-cb-h)) 100%, 0 100%); }
+    .hos-band-clock::before, .hos-band-chat::before { clip-path: polygon(calc(var(--hos-cb-h) + var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e) * 2.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-h) - var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e)), calc(var(--hos-cb-e) * 2.4142) calc(100% - var(--hos-cb-e))); }
+    /* The WIP badge and the door lean the other way ("\\"), each on a section that ends that way:
+       System's start and Play's end (corners.rs sliver takes its section's slant; 2026-12-20, the
+       operator: "the go into world being download is good but, it's flipped wrong"). */
+    .hos-band-wip, .hos-band-door { clip-path: polygon(0 0, calc(100% - var(--hos-cb-h)) 0, 100% 100%, var(--hos-cb-h) 100%); }
+    .hos-band-wip::before, .hos-band-door::before { clip-path: polygon(calc(var(--hos-cb-e) * 2.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-h) - var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e) * 2.4142) calc(100% - var(--hos-cb-e)), calc(var(--hos-cb-h) + var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e))); }
     .hos-band-clock { --hos-band: var(--realm-clock); margin-left: calc(-1 * var(--hos-cb-h)); padding: 0 calc(var(--hos-cb-h) / 2 + 0.6em + 4px); }
     .hos-band-clock time { font-family: var(--font-mono, ui-monospace, Consolas, monospace); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .hos-band-wip { --hos-band: var(--warning); margin-right: calc(-1 * var(--hos-cb-h)); width: calc(var(--hos-cb-h) + 1.4142 * (1.2em + 8px)); padding: 0; }
@@ -1548,6 +1575,7 @@
         { id: "widgets", href: "/widgets", icon: "cube", label: "Widget Playground", key: "nav.widgets", hint: "Every widget the website uses, on one page, to try and compare.", hintKey: "nav.widgets_hint" } // i18n-exempt: en.json's words for its key
       ] },
       { id: "server", label: "Server", key: "realm.group_server", items: [ // i18n-exempt: en.json's words for its key
+        { id: "relay_control", href: "/download", icon: "", label: "Servers you run", key: "nav.relay_control", hint: "The servers running on this computer: start them, stop them and look after them.", hintKey: "nav.relay_control_hint", desktop: true }, // i18n-exempt: en.json's words for its key
         { id: "server_settings", href: "/server-settings", icon: "lock", label: "Server settings", key: "nav.server_settings", hint: "The settings of a server you are on: a member's, a moderator's and an admin's.", hintKey: "nav.server_settings_hint" } // i18n-exempt: en.json's words for its key
       ] },
       { id: "settings", label: "Settings", key: "realm.group_settings", items: [ // i18n-exempt: en.json's words for its key
@@ -1556,8 +1584,10 @@
     ] },
     { id: "play", label: "Play", key: "realm.play", hint: "The game, all on Play: the world you go into and your characters, what you carry, your home, quests, the fleet and crafting.", hintKey: "realm.play_hint", icon: "games", corner: "bottom_left", colour: "--realm-play", groups: [ // i18n-exempt: en.json's words for its key
       { id: "start", label: "Start", key: "realm.group_start", items: [ // i18n-exempt: en.json's words for its key
-        { id: "play", href: "/play", icon: "games", label: "Play", key: "nav.play", hint: "Opens Play, the game in one place: the world you go into and its Enter the world button, your characters, quests, inventory and crafting. It never starts the game by itself.", hintKey: "nav.play_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "worlds", href: "/download", icon: "globe", label: "Worlds", key: "nav.worlds", hint: "The worlds kept on this computer: carry on with one, or start a new one.", hintKey: "nav.worlds_hint", desktop: true } // i18n-exempt: en.json's words for its key
+        { id: "play", href: "/play", icon: "games", label: "Play", key: "nav.play", hint: "Opens Play, the game in one place: the world you go into and its Enter the world button, your characters, quests, inventory and crafting. It never starts the game by itself.", hintKey: "nav.play_hint" } // i18n-exempt: en.json's words for its key
+      ] },
+      { id: "your_place", label: "Your place", key: "realm.group_your_place", items: [ // i18n-exempt: en.json's words for its key
+        { id: "your_home", href: "/download", icon: "home", label: "Your home", key: "nav.your_home", hint: "Your home in the game, all of it on one page: crops, animals, water, power and its tie to the ship, air, storage and machines, and what needs you in the world.", hintKey: "nav.your_home_hint", desktop: true } // i18n-exempt: en.json's words for its key
       ] }
     ] },
     { id: "society", label: "Society", key: "realm.society", hint: "You and other people: chat, groups and organisations, rules and votes, and HumanityOS itself. Opens everything in Society.", hintKey: "realm.society_hint", icon: "users", corner: "bottom_right", colour: "--realm-society", groups: [ // i18n-exempt: en.json's words for its key
@@ -1742,7 +1772,7 @@
     tree: NAV_TREE, outside: NAV_OUTSIDE, separators: NAV_SEPARATORS, crumb: NAV_CRUMB, chapters: NAV_CHAPTERS,
     crumbs: navCrumbs, pathWords: navPathWords, separator: navSeparator, normPath: navNormPath,
     prefs: navPrefs, setPref: navSetPref, topBar: navTopBar, realmsOn: navRealmsOn, isPhone: navIsPhone, word: navEntryWord, hint: navEntryHint,
-    phoneWidth: NAV_PHONE_WIDTH, realms: NAV_REALMS, realmStyle: NAV_REALM_STYLE, realmButtonsUpTo: NAV_REALM_BUTTONS_UP_TO,
+    phoneWidth: NAV_PHONE_WIDTH, realms: NAV_REALMS, realmStyle: NAV_REALM_STYLE, realmButtonsUpTo: NAV_REALM_BUTTONS_UP_TO, inSection: function (r) { return navInSection(r); },
   };
 
   // An element with a class and its words or attributes.
@@ -1792,7 +1822,7 @@
       host = navSection('top_left');
       bar.appendChild(host);
       var life = navRealmAt('top_left');
-      if (life) host.appendChild(navCornerEl(life, lit === life.id));
+      if (life) host.appendChild(navCornerOrPages(life, lit === life.id));
     }
     bar = host;
     var hasNavApi = !!(window.navigation && 'canGoBack' in window.navigation);
@@ -1987,6 +2017,56 @@
     });
     return a;
   }
+  // A REALM'S PAGES IN ITS SECTION (realm_buttons.rs in_section and row, corners.rs
+  // corner_with_pages; 2026-12-20, the operator on Play's corner: "The play button is weird. Let's
+  // have that green section just have all the buttons to pages there"). With the words level, a realm
+  // that shows its pages as buttons (navRealmOpens) has them in its section beside its triangle, in
+  // place of its word, and the triangle is the realm's mark: its hint, nothing to press. With the
+  // words slanted its corner opens them as a list beside it (navRealmPop).
+  function navInSection(r) {
+    if (NAV_REALM_STYLE !== 'level') return null;
+    var opens = navRealmOpens(r);
+    return opens.kind === 'buttons' ? opens.pages : null;
+  }
+  // Realm `r`'s corner: its pages in its section where they stand there (navInSection), else its
+  // corner and word (navCornerEl). `lit`: its realm is the one you are in.
+  function navCornerOrPages(r, lit) {
+    var pages = navInSection(r);
+    if (!pages) return navCornerEl(r, lit);
+    var word = navEntryWord(r);
+    var box = navEl('div', 'hos-corner-pages' + (lit ? ' hos-lit' : ''), { 'data-corner': r.corner, role: 'group', 'aria-label': word });
+    box.style.setProperty('--realm', 'var(' + r.colour + ')');
+    var tri = navEl('span', 'hos-corner-tri', { 'data-tip': word, 'data-tip-desc': navEntryHint(r) });
+    tri.appendChild(navIcon(r.icon, 18));
+    box.appendChild(tri);
+    var row = navEl('span', 'hos-corner-row');
+    var path = navNormPath(location.pathname), full = path + String(location.hash || '');
+    pages.forEach(function (e) {
+      var name = navEntryWord(e);
+      var a = navEl('a', 'hos-corner-page' + (e.desktop ? ' hos-corner-page-desktop' : ''), {
+        href: e.href, 'data-page': e.id, 'data-tip': name, 'data-tip-desc': e.desktop ? navWord('nav.in_desktop_app_hint') : navEntryHint(e),
+        // Its name always, the words being hidden on a narrow window; a page on the desktop only says so.
+        'aria-label': e.desktop ? name + ', ' + navWord('nav.in_desktop_app') : name,
+      });
+      if (!e.desktop && (e.href === full || e.href === path)) a.setAttribute('aria-current', 'page');
+      if (e.icon) a.appendChild(navIcon(e.icon, 18));
+      a.appendChild(navWords(name, 'hos-corner-page-word'));
+      row.appendChild(a);
+    });
+    box.appendChild(row);
+    return box;
+  }
+  // The names give way to the icons where a row with them would take more than half the window, less
+  // its triangle and the band on its section's end (corners.rs row_room, realm_buttons.rs row_look).
+  function navFitRows() {
+    document.querySelectorAll('.hos-corner-pages').forEach(function (box) {
+      var row = box.querySelector('.hos-corner-row');
+      if (!row) return;
+      var h = box.offsetHeight || 0;
+      box.classList.remove('hos-icons');
+      if (row.scrollWidth > window.innerWidth * 0.5 - h - (h + 64)) box.classList.add('hos-icons');
+    });
+  }
   // A CORNER'S PAGES AS BUTTONS (the desktop's src/gui/pages/menu/realm_buttons.rs, 13.18; the
   // operator, 2026-12-18: "just have two to four buttons on the play button"). A realm holding
   // NAV_REALM_BUTTONS_UP_TO pages or fewer (data/gui/navigation.json `realms.buttons_up_to`, counted
@@ -2155,7 +2235,7 @@
     var sys = navRealmAt('top_right');
     if (sys) {
       var sec = navSection('top_right');
-      sec.appendChild(navCornerEl(sys, lit === sys.id));
+      sec.appendChild(navCornerOrPages(sys, lit === sys.id));
       bar.appendChild(sec);
     }
   }
@@ -2209,7 +2289,7 @@
     var play = navRealmAt('bottom_left');
     if (play) {
       var ps = navSection('bottom_left');
-      ps.appendChild(navCornerEl(play, lit === play.id));
+      ps.appendChild(navCornerOrPages(play, lit === play.id));
       bottom.appendChild(ps);
       var door = navBand('a', 'door', { href: '/download', 'aria-label': navWord('realm.door_label'), 'data-tip': navWord('realm.door_label'), 'data-tip-desc': navWord('realm.door_hint_web') });
       door.appendChild(navIcon('door', 20));
@@ -2221,9 +2301,10 @@
       // The chat button's band on the outside of Society's slanted end (13.17).
       bottom.appendChild(chatButtonEl('band'));
       var ss = navSection('bottom_right');
-      ss.appendChild(navCornerEl(soc, lit === soc.id));
+      ss.appendChild(navCornerOrPages(soc, lit === soc.id));
       bottom.appendChild(ss);
     }
+    navFitRows();
     chatRender();
   }
 
@@ -2552,7 +2633,7 @@
       var mq = window.matchMedia('(max-width: ' + NAV_PHONE_WIDTH + 'px)');
       if (mq.addEventListener) mq.addEventListener('change', function () { window.hosNav.refreshBar(); });
     }
-    window.addEventListener('resize', function () { navBarFit(bar); });
+    window.addEventListener('resize', function () { navBarFit(bar); navFitRows(); });
     window.addEventListener('hashchange', function () { navBarFill(bar); });
     window.addEventListener('languagechange', function () { navBarFill(bar); });
     document.addEventListener('languagechange', function () { navBarFill(bar); });

@@ -27,6 +27,18 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-20, "Play's pages in its section, on both apps; the website's door leans the right way" (navigation-redesign.md 13.18)
+
+What a person sees: with the four corners, a realm holding few pages (Play today: Play and Your
+home) has a button for each page in its part of the bottom bar, beside its corner's picture, in
+place of the word "Play" and the list a press used to open; on a narrow window the buttons show
+their pictures alone. On the website the door on Play's end now leans the same way as Play's end,
+and Play's pages are the desktop's (Your home, "In the desktop app", in place of Worlds, which
+neither app has built). The design doc, the modder guide (top-menu.md) and getting-started.md were fixed in the commit.
+Out of date:
+
+- Any help topic or Library page with a picture of the bottom-left corner as a single "Play" word.
+
 ### 2026-12-20, "The homestead on the steel ship, planned whole" (home-grid.md, sections 0 to 16)
 
 A plan, no code: the top and bottom of the ring got their words (topside for homes and gardens,

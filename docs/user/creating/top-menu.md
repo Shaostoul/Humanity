@@ -96,10 +96,12 @@ Each of the four parts looks like this (shortened):
   it) or `diagonal` (the word at 45 degrees on a bigger triangle, whose size is **Corner triangle**
   in **Settings**, **Appearance**). Save, and the corners change at once.
 - `buttons_up_to`, at the top of `realms` (4 as it comes): a realm holding this many pages or fewer
-  shows them as buttons beside its corner when you press the corner, instead of opening a page that
-  lists them; a realm with only one page opens it straight away, whatever the number. Set it to `0`
-  to keep the list page for every corner holding two pages or more, or higher to see more corners
-  turn into buttons. Save, and the corners change at once.
+  has them as buttons in its part of the bar, next to its corner's picture, instead of its word and
+  a page that lists them (with `label_style` set to `diagonal`, the buttons open beside the corner
+  when you press it). If the window is too narrow for the buttons' names, they show their pictures
+  alone. A realm with only one page opens it straight away, whatever the number. Set it to `0` to
+  keep the list page for every corner holding two pages or more, or higher to see more corners turn
+  into buttons. Save, and the corners change at once.
 
 ## Step by step: put Browser first under Apps
 

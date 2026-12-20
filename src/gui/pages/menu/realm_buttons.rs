@@ -3,10 +3,15 @@
 //! directory page and instead maybe just have two to four buttons on the play button. ... The Play
 //! directory feels excessive if we can get this down to 1-3 pages."
 //!
-//! - **A realm holding few pages shows them straight away** (corners.rs): a press on its corner opens
-//!   its pages as buttons beside it, over the bottom bar for Play's and Society's, under the top bar
-//!   for Life's and System's, instead of opening its table of contents (the Menu page holding the
-//!   realm). "Few" is the file's `realms.buttons_up_to` (data/gui/navigation.json, 4 as shipped), so
+//! - **A realm holding few pages shows them straight away, in its section** (2026-12-20, the
+//!   operator on Play's corner: "The play button is weird. Let's have that green section just have
+//!   all the buttons to pages there"): with the words level (the shipped `realms.label_style`), its
+//!   pages stand as buttons in its corner's section beside its triangle, in place of its word
+//!   ([`in_section`], [`row`]; corners.rs `corner_with_pages`), and the triangle is the realm's
+//!   mark, not a button. With the slanted words, whose triangle reaches over the page, a press on
+//!   the corner opens them as a list beside it instead, over the bottom bar for Play's and Society's,
+//!   under the top bar for Life's and System's ([`show`]). Either way the realm's table of contents
+//!   (the Menu page holding the realm) is not a step on the way. "Few" is the file's `realms.buttons_up_to` (data/gui/navigation.json, 4 as shipped), so
 //!   Life, Society and System keep their tables of contents until they shrink too, and a realm turns
 //!   into buttons by itself when pages leave it (the realm counts the pages this app has: a page not
 //!   built yet is not one).
@@ -14,10 +19,12 @@
 //!   `buttons_up_to` says (2026-12-19, the orchestrator for the operator, who wants everything on the
 //!   Play page: a realm holding exactly one page opens it, with no list and no single button).
 //! - **The buttons** read A to Z in the language shown (ui-system.md principle 7), with no group
-//!   headings (two to four need none): each its icon (as "How buttons show" says) and its name, a
-//!   finger tall, its plain-language hint where the pointer rests or the keyboard lands; the page on
-//!   screen marked in the realm's colour, and said "selected" to a screen reader. The list is edged in
-//!   the realm's colour, and its corner stays lit while it is open.
+//!   headings (two to four need none): each its icon and its name (in the list, as "How buttons
+//!   show" says; in the section, both, the names given up for the icons alone on a window too narrow
+//!   for them, [`row_look`]), a finger tall (in the section, the bar's height), its plain-language
+//!   hint where the pointer rests or the keyboard lands; the page on screen marked in the realm's
+//!   colour, and said "selected" to a screen reader. The list is edged in the realm's colour, and its
+//!   corner stays lit while it is open.
 //! - **Closing**: a press on a button opens its page and closes the list; so does Escape (the frame's
 //!   Escape closes the nearest popup first, engine/frame_keys.rs), a press outside it, or the corner
 //!   again.
@@ -35,7 +42,7 @@ use egui::{Align, CornerRadius, FontId, Id, Layout, Popup, PopupCloseBehavior, R
 use humanity_core::i18n::t_dyn;
 
 use super::corners;
-use crate::gui::navigation::{Corner, Menu, NavButton, NavRealm};
+use crate::gui::navigation::{Corner, LabelStyle, Menu, NavButton, NavRealm};
 use crate::gui::pages::escape_menu as em;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::hint::Hint;
@@ -82,6 +89,76 @@ pub fn opens<'a>(menu: &Menu, r: &'a NavRealm) -> Opens<'a> {
         n if n > up_to => Opens::Contents,
         _ => Opens::Buttons(all),
     }
+}
+
+/// `r`'s pages when they stand as buttons in its section beside its corner ([`row`]): a realm that
+/// shows its pages as buttons ([`opens`]) with the words level. None with the slanted words, whose
+/// corner opens them as a list ([`show`]), and for a realm that opens otherwise.
+pub fn in_section<'a>(menu: &Menu, r: &'a NavRealm) -> Option<Vec<&'a NavButton>> {
+    if menu.file.realms.label_style != LabelStyle::Level {
+        return None;
+    }
+    match opens(menu, r) {
+        Opens::Buttons(pages) => Some(pages),
+        _ => None,
+    }
+}
+
+/// What each button in a section's row shows.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RowLook {
+    /// Its page's icon.
+    pub icon: bool,
+    /// Its page's name.
+    pub name: bool,
+}
+
+/// Both, the names given up for the icons alone where a row with them would be wider than `room`
+/// (a narrow window: the names stay in each button's hint and its screen-reader name).
+pub fn row_look(ctx: &egui::Context, theme: &Theme, pages: &[&NavButton], room: f32) -> RowLook {
+    let both = RowLook { icon: true, name: true };
+    if row_width(ctx, theme, pages, both) <= room {
+        both
+    } else {
+        RowLook { icon: true, name: false }
+    }
+}
+
+/// One page's button in a row: [`PAD`] before its icon, between it and its name, and after.
+fn row_button_width(ctx: &egui::Context, theme: &Theme, b: &NavButton, look: RowLook) -> f32 {
+    let icon = if look.icon { theme.nav_icon_size } else { 0.0 };
+    let name = if look.name {
+        ctx.fonts_mut(|f| f.layout_no_wrap(t_dyn(&b.label).to_string(), FontId::proportional(theme.font_size_body), egui::Color32::PLACEHOLDER)).size().x
+    } else {
+        0.0
+    };
+    let gap = if icon > 0.0 && name > 0.0 { PAD } else { 0.0 };
+    PAD + icon + gap + name + PAD
+}
+
+/// The width of `pages` as a row of buttons.
+pub fn row_width(ctx: &egui::Context, theme: &Theme, pages: &[&NavButton], look: RowLook) -> f32 {
+    pages.iter().map(|b| row_button_width(ctx, theme, b, look)).sum()
+}
+
+/// The realm's pages as a row of buttons in `rect` (in its section, the bar's height), A to Z from
+/// left to right, each [`row_button_width`] wide; `here`: the page on screen's button, marked. The
+/// page chosen, if one was. Made in order, so Tab goes along the row.
+pub fn row(ui: &mut egui::Ui, theme: &Theme, r: &NavRealm, pages: &[&NavButton], rect: Rect, here: Option<&str>, look: RowLook) -> Option<NavButton> {
+    let colour = corners::colour(theme, r);
+    let font = FontId::proportional(theme.font_size_body);
+    let icon = if look.icon { theme.nav_icon_size } else { 0.0 };
+    let mut x = rect.left();
+    let mut chosen = None;
+    for b in pages {
+        let w = row_button_width(ui.ctx(), theme, b, look);
+        let at = Rect::from_min_size(egui::pos2(x, rect.top()), Vec2::new(w, rect.height()));
+        if paint_button(ui, theme, b, at, icon, look.name, here == Some(b.id.as_str()), colour, &font).clicked() {
+            chosen = Some((*b).clone());
+        }
+        x += w;
+    }
+    chosen
 }
 
 /// The open list's egui id for the realm `id`.
@@ -152,12 +229,19 @@ pub fn show(stop: &Response, cell: Rect, theme: &Theme, r: &NavRealm, pages: &[&
     chosen
 }
 
-/// One page's button, `width` wide and a finger tall: its icon (`icon` points, none at 0), its name,
-/// its hint; marked in the realm's `colour` when it is the page on screen.
+/// One page's button in the open list, `width` wide and a finger tall ([`paint_button`]).
 #[allow(clippy::too_many_arguments)]
 fn button(ui: &mut egui::Ui, theme: &Theme, b: &NavButton, width: f32, icon: f32, here: bool, colour: egui::Color32, font: &FontId) -> Response {
-    let words = t_dyn(&b.label);
     let (rect, _) = ui.allocate_exact_size(Vec2::new(width, theme.touch_target), Sense::hover());
+    paint_button(ui, theme, b, rect, icon, true, here, colour, font)
+}
+
+/// One page's button in `rect`: its icon (`icon` points, none at 0), its name (`name`), its hint;
+/// marked in the realm's `colour` when it is the page on screen. Its screen-reader name is the
+/// page's name either way.
+#[allow(clippy::too_many_arguments)]
+fn paint_button(ui: &mut egui::Ui, theme: &Theme, b: &NavButton, rect: Rect, icon: f32, name: bool, here: bool, colour: egui::Color32, font: &FontId) -> Response {
+    let words = t_dyn(&b.label);
     let resp = em::named(ui.interact(rect, button_id(&b.id), Sense::click()), true, Some(here), words).hint_dyn(&b.hint);
     let p = ui.painter();
     let under = resp.hovered() || resp.has_focus();
@@ -181,8 +265,10 @@ fn button(ui: &mut egui::Ui, theme: &Theme, b: &NavButton, width: f32, icon: f32
         }
         x += icon + PAD;
     }
-    let g = p.layout_no_wrap(words.to_string(), font.clone(), ink);
-    p.galley(egui::pos2(x, rect.center().y - g.size().y * 0.5), g, ink);
+    if name {
+        let g = p.layout_no_wrap(words.to_string(), font.clone(), ink);
+        p.galley(egui::pos2(x, rect.center().y - g.size().y * 0.5), g, ink);
+    }
     resp
 }
 

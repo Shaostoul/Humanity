@@ -8764,7 +8764,8 @@ fn corners_frame_on(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState
 }
 
 /// The four corners on the TV over Notes: Life lit top left with the clock on its end, System top
-/// right with the WIP badge, Play bottom left with the door, Society and the chat button bottom right, the
+/// right with the WIP badge, Play bottom left with its pages as buttons in its section and the door on
+/// its end (navigation-redesign.md 13.18, 2026-12-20), Society and the chat button bottom right, the
 /// one-row bar between the top two.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
@@ -8800,10 +8801,11 @@ fn snapshot_corners_wip() {
     });
 }
 
-/// Play's pages as buttons beside its corner (navigation-redesign.md 13.18), over the first of them on
-/// the TV: the list open over the bottom bar, A to Z, the page on screen marked in Play's green. Play
-/// holds four on the snapshot's thread (`play_holding`), and its number takes them in whatever the
-/// file says (realm_buttons.rs `set_up_to_here`).
+/// Play's pages as buttons in its section (navigation-redesign.md 13.18; in a list beside its corner
+/// until 2026-12-20, now only with the words slanted), over the first of them on the TV: A to Z after
+/// its triangle, the page on screen marked in Play's green. Play holds four on the snapshot's thread
+/// (`play_holding`), and its number takes them in whatever the file says (realm_buttons.rs
+/// `set_up_to_here`).
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners_play_buttons() {
@@ -8813,13 +8815,10 @@ fn snapshot_corners_play_buttons() {
     // into one page, which opens at once and shows no buttons (realm_buttons.rs `play_holding`).
     let held = realm_buttons::play_holding(4);
     let play = held.realms.iter().find(|r| r.corner == Corner::BottomLeft).expect("Play");
-    let (id, under) = (play.id.clone(), play.groups[0].items[0].page);
+    let under = play.groups[0].items[0].page;
     navigation::set_menu_here(Some(std::sync::Arc::new(held)));
     realm_buttons::set_up_to_here(Some(16));
-    render_page_png("corners_play_buttons", 2560, 1440, |ctx, theme, state| {
-        egui::Popup::open_id(ctx, realm_buttons::popup_id(&id));
-        corners_frame_on(ctx, theme, state, under, None)
-    });
+    render_page_png("corners_play_buttons", 2560, 1440, |ctx, theme, state| corners_frame_on(ctx, theme, state, under, None));
     realm_buttons::set_up_to_here(None);
     navigation::set_menu_here(None);
 }
