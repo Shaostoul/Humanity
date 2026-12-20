@@ -543,12 +543,12 @@ The game's craftsmanship is hand work, and no tool in it can hurt you.
   a hammer and hand saw for carpentry, a wrench and screwdriver for
   assembly, a hammer at the forge and anvil, a soldering iron and pliers
   at the electronics bench (`data/crafting/tools.ron`). In every play
-  mode the Crafting page's Craft button waits until the recipe's parts
+  mode the Crafting section's Craft button waits until the recipe's parts
   are in your backpack, or in your home's storage where you can reach
   it, and its tools are in your backpack (`src/gui/pages/crafting.rs`).
   In the Normal play mode, where the game starts, the craft then uses up
   the parts and wears each tool by one use; in Creative, and in Dev if
-  you choose it, it uses nothing up and wears no tool while the Inventory
+  you choose it, it uses nothing up and wears no tool while the Avatar
   page's Creative mode switch is on (`crates/humanity-systems/src/crafting/mod.rs`). The
   Cheats page's "Stock all materials" button, usable only in Dev and
   while the cheats switch is on, as it is by default, puts a full stack
@@ -565,7 +565,7 @@ The game's craftsmanship is hand work, and no tool in it can hurt you.
   power connection (`data/machines/home.ron`).
 - **Electric workshop stations need power.** The electronics bench (150
   watts) and the sewing machine (100 watts) are electric, and the
-  Crafting page will not start a craft at one that has no power. In the
+  Avatar page's Crafting section will not start a craft at one that has no power. In the
   default Station-supplied life support mode the ship's reactor covers
   any shortfall aboard, so this shows up at a planet build site with no
   power of its own.
@@ -716,7 +716,7 @@ regulations were read in the eCFR's text in force on 1 October 2026.
   column of `data/items.csv` (and the soldering iron's "Electric
   solder-melting tip" description), and the craft rules in
   `crates/humanity-systems/src/crafting/mod.rs` (no inputs taken and no tool worn in the
-  Creative and Dev modes); the Crafting page, `src/gui/pages/crafting.rs`
+  Creative and Dev modes); the Avatar page's Crafting section, `src/gui/pages/crafting.rs`
   (its Craft button needs the parts in the backpack or home storage and
   the tools in the backpack in every mode, and its "Dev: stock all
   materials" button stocks every recipe's parts); the starting kit,

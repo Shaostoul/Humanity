@@ -449,7 +449,7 @@ Pressure canning is a procedure in the game since preserving rung 1
 (2026-11-21, `docs/design/preserving.md`), against the tested tables of the
 USDA guide.
 
-- **Can Carrots and Can Potatoes** (Crafting page, at the home's Stove, a
+- **Can Carrots and Can Potatoes** (Avatar > Crafting, at the home's Stove, a
   pressure canner, a canning jar and a utility knife) follow the guide's
   tables as NCHFP prints them: carrots pints 25 minutes and potatoes 35, at
   10 lb in a weighted-gauge canner up to 1,000 ft (15 lb above), vented 10
@@ -620,7 +620,7 @@ were read on 4 October 2026.
   `data/crafting/tools.ron`; the Canned Food item and the other items:
   `data/items.csv`; the Stove in the default home's kitchen:
   `data/machines/home.ron`; the starting kit: `data/world/player.ron`.
-  The Crafting page's checks and its "Dev: stock all materials" button:
+  The Avatar page's Crafting section's checks and its "Dev: stock all materials" button:
   `src/gui/pages/crafting.rs`; the craft rules, the skill gate from level
   2, and the skill experience a craft earns: `crates/humanity-systems/src/crafting/mod.rs`;
   the "Dev: max skills" button: `src/gui/pages/profile.rs`. The unread

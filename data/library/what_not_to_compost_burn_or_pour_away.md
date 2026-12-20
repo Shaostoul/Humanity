@@ -429,7 +429,7 @@ is the EPA's own precaution for exactly this trip.
 The game has one kind of household waste, and it all goes on the
 compost.
 
-- **The Waste meter.** On the Inventory page your vitals include a Waste
+- **The Waste meter.** On the Avatar page your vitals include a Waste
   meter, out of 100. It rises slowly while you live, filling in about
   three days of game time, and each solid meal adds 4 (a drink adds
   nothing). Above 75 you get the Unsanitary effect, which slows your

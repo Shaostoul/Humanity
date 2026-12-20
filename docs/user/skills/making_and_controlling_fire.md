@@ -544,7 +544,7 @@ that goes.
   and for a new character it sits in the first slot of the hotbar, so
   the 1 key casts it. Casting it builds a campfire on the ground in front
   of you: a ring of 6 Raw Stone with 3 Wood Logs in it, taken from your
-  backpack, for 15 energy. The Crafting page's structures list has the
+  backpack, for 15 energy. The Avatar page's Crafting section's structures list has the
   same Campfire to place by hand. It is built only outdoors, on a
   planet's ground: never aboard the ship, never under a roof you built
   or one still going up, and never where there is no air for it to
@@ -576,7 +576,7 @@ that goes.
   kiln in its forge room; recipes at the smelter, kiln and forge list
   charcoal among their ingredients (`data/recipes.csv`,
   `data/machines/home.ron`). In the Normal play mode, where the game
-  starts, a craft from the Crafting page uses those ingredients up; in
+  starts, a craft from the Avatar page's Crafting section uses those ingredients up; in
   Creative, and in Dev if you choose it, the page still asks for them but
   uses none of them up. The home's smelter is different: it runs Smelt
   Iron by itself, and a machine that runs by itself always uses up real
@@ -591,7 +591,7 @@ that goes.
   drum while it runs, but with no flame, smoke or exhaust ([Choosing and
   Running a Generator](choosing_and_running_a_generator.md)). The code
   has a fire system that would let fires spread and do harm
-  (`crates/humanity-systems/src/fire.rs`), but nothing registers it. The Crafting page
+  (`crates/humanity-systems/src/fire.rs`), but nothing registers it. The Avatar page's Crafting section
   lists a Fire Extinguisher and a Smoke Detector, but once made neither
   does anything.
 - **No burn bans, smoke or wind-blown sparks.** There are no fire

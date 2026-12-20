@@ -471,7 +471,7 @@ instead.
 
 The game has salt-cured meat, but no curing salt and no smoking.
 
-- **Two salt-cured meat recipes.** On the Crafting page, Make Jerky turns
+- **Two salt-cured meat recipes.** In the Avatar page's Crafting section, Make Jerky turns
   two Raw Mutton, one Salt and one Spice Mix into four Jerky, and Dry Meat
   turns two Raw Mutton and one Salt into four Dried Meat, an item the game
   describes as "Salt-cured preserved meat" (`data/recipes.csv`,
@@ -480,7 +480,7 @@ The game has salt-cured meat, but no curing salt and no smoking.
   at the home's Stove, which stands in the default home's kitchen
   (`data/machines/home.ron`), and both are level-1 Cooking recipes, which
   anyone can make. Make Jerky needs a
-  Utility Knife in your backpack (the Crafting page lists it as Knife
+  Utility Knife in your backpack (the Avatar page's Crafting section lists it as Knife
   Utility); Dry Meat needs no tool (`data/crafting/tools.ron`). Make
   Jerky's description quotes the Food Safety and Inspection Service's
   rule to heat the meat to 160 F before drying it, but the craft itself
@@ -496,7 +496,7 @@ The game has salt-cured meat, but no curing salt and no smoking.
   starting kit holds the Utility Knife (`data/places/seed.json`,
   `data/creatures.csv`, `data/world/player.ron`). In Creative, and in Dev
   if you choose it, a craft uses up none of its parts and wears no tool
-  while the Inventory page's Creative mode switch is on, though the
+  while the Avatar page's Creative mode switch is on, though the
   button still waits for them; in Dev, the page's "Dev: stock all
   materials" button fills your backpack with every recipe's parts, Raw
   Mutton and Salt included, but no tools.
@@ -714,7 +714,7 @@ were read on 4 October 2026.
   the Jerky, Dried Meat, Raw Mutton, Raw Fish, Salt and Saltpeter items:
   `data/items.csv`; the Stove in the default home's kitchen:
   `data/machines/home.ron`; the starting kit: `data/world/player.ron`. The
-  Crafting page's checks and its "Dev: stock all materials" button:
+  Avatar page's Crafting section's checks and its "Dev: stock all materials" button:
   `src/gui/pages/crafting.rs`; the craft rules and the skill gate from
   level 2: `crates/humanity-systems/src/crafting/mod.rs`. The unread toxin record:
   `data/chemistry/toxins.csv`. The salting and smoking rows no code reads

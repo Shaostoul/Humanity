@@ -109,10 +109,10 @@ updating its own files for you as long as you have not edited them.
 9. Change `after`. This says which quest must be finished first.
    `Quest("tutorial_first_habitat")` means "this quest starts by itself as soon
    as the player finishes the quest whose id is tutorial_first_habitat" (and if
-   they finished it long ago, your quest waits for them on the Quests page,
+   they finished it long ago, your quest waits for them in the Avatar page's Quests section,
    under Available). The other ways to write it:
    - `after: None` means nothing comes first: the quest waits under Available
-     on the Quests page until the player chooses to take it.
+     in the Avatar page's Quests section until the player chooses to take it.
    - `after: AnyOf(["tutorial_first_habitat", "food_grow"])` means "after
      whichever of these the player finishes first."
    - `after: AllOf(["water_first", "food_first"])` means "only after every one
@@ -222,7 +222,7 @@ a field is written `Some("...")`, you may leave it out to count any item:
 | `Drink(item_id: Some("..."), quantity: 1)` | the player actually drank that many (eating never counts) |
 | `Cook(item_id: Some("..."), quantity: 1)` | that many of a hand-cooked dish came out cooked through and safe |
 | `Preserve(item_id: Some("..."), quantity: 1)` | that many of a food were preserved safely |
-| `View(view: "vitals")` | that view came on screen (`"vitals"` is the Status section of the Inventory page) |
+| `View(view: "vitals")` | that view came on screen (`"vitals"` is the Status section of the Avatar page) |
 | `Learn(page: "library:<file>")` or `Learn(page: "how_to:<id>")` | the player opened that Library guide or how-to |
 | `Keep(reading: "vital.hydration", min: Some(60.0), hours: 24.0)` | a reading of the body stayed between `min` and `max` (both optional) for `hours` game hours without a break (leave `hours` out to count reaching it once). The readings are listed in `crates/humanity-systems/src/quests/readings.rs`; `survival.ron` has worked examples |
 

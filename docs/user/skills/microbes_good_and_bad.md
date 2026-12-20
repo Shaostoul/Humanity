@@ -532,7 +532,7 @@ themselves.
   halves the damage. The garden's pest controls also include Bt Spray,
   which the game describes as a soil bacterium that hurts only the
   caterpillars that eat it (`data/items.csv`).
-- **Compost without microbes.** The Inventory page's "Compost and draw off
+- **Compost without microbes.** The Avatar page's "Compost and draw off
   urine" button turns your character's Waste into Fertilizer at once, and
   the Composter's compost recipes take a 20-second craft that, in Normal,
   uses up the materials (`src/gui/pages/inventory.rs`,
@@ -740,7 +740,7 @@ were read on 5 October 2026.
   `src/engine/survival_env.rs` and `crates/humanity-systems/src/atmosphere.rs`; the play
   mode, its Dev-only tools and the time speed: `src/config.rs`,
   `src/gui/pages/dev.rs`, `crates/humanity-systems/src/time.rs`; food saved with the
-  game: `crates/humanity-systems/src/persistence.rs`, `src/save_load.rs`; the Inventory page's
+  game: `crates/humanity-systems/src/persistence.rs`, `src/save_load.rs`; the Avatar page's
   buttons:
   `src/gui/pages/inventory.rs`; the crop diseases and Bt:
   `data/garden/pests.ron`, `data/items.csv`; the recipes:

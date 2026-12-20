@@ -35,7 +35,7 @@ We will add a recipe by copying a line that already works and changing it one pi
 7. **Change the inputs.** Inputs are written as `item_id:quantity` pairs. The `|` character (called a pipe, usually typed with Shift+Backslash) separates multiple pairs. So `iron_ore_0:2|coal_0:1` means "2 iron ore and 1 coal". Every item id you use must already exist in `data\items.csv`. Open that file to find real ids to use. (`data\components.csv` lists parts too, but the game does not read it yet, so its ids are not items you can hold or craft with.)
 8. **Change the outputs.** Same format as inputs. `iron_ingot_0:1|slag_0:1` means "produces 1 iron ingot and 1 slag".
 9. **Set the craft time.** A plain number of seconds. `10` means the recipe takes ten seconds.
-10. **Set the station, if any.** Some recipes need a machine, called a station, such as `smelter_0` or `kiln_0`. The value here is that station's item id. Leave this column empty (nothing between the two commas) if the recipe can be made by hand. Some stations also need hand tools in your backpack (a hammer at the forge, a soldering iron at the electronics bench): which ones is decided by the station and the category, in `data/crafting/tools.ron`, and the Crafting page lists them.
+10. **Set the station, if any.** Some recipes need a machine, called a station, such as `smelter_0` or `kiln_0`. The value here is that station's item id. Leave this column empty (nothing between the two commas) if the recipe can be made by hand. Some stations also need hand tools in your backpack (a hammer at the forge, a soldering iron at the electronics bench): which ones is decided by the station and the category, in `data/crafting/tools.ron`, and the Avatar page's Crafting section lists them.
 11. **Set the skill.** The skill making it trains, as an id like `smithing` (every id is a row of data/skills/skills.csv; every recipe trains one), and after the next comma, the minimum level as a number. Use `0` or `1` for a starter recipe anyone can make.
 12. **Write a short description.** One sentence about what the recipe makes.
 13. **Save the file.** Ctrl+S in Notepad. That is it: your recipe is now part of the game's data.
@@ -45,8 +45,8 @@ We will add a recipe by copying a line that already works and changing it one pi
 You do not need to do anything special to "install" the recipe. The game reads `recipes.csv` on its own:
 
 - At startup, the game loads all data files, including recipes, into its internal catalog (in the code, `RecipeRegistry::from_csv` in `crates/humanity-systems/src/crafting/mod.rs` reads the file, and `load_data_registries` in `src/engine/registries.rs` stores it under the name `recipe_registry`).
-- The crafting system and the Crafting page's recipe browser both read from that catalog, so your recipe shows up in the recipe list automatically.
-- While the game runs, it reads `recipes.csv` again about a third of a second after you save it (with the game's other lists, `src/engine/registry_reload.rs`). A message at the corner of the screen says "Data files read again: recipes.csv.", and your recipe is on the Crafting page with no restart. A craft already under way keeps the time it started with; the next one uses your new time.
+- The crafting system and the Crafting section's recipe browser both read from that catalog, so your recipe shows up in the recipe list automatically.
+- While the game runs, it reads `recipes.csv` again about a third of a second after you save it (with the game's other lists, `src/engine/registry_reload.rs`). A message at the corner of the screen says "Data files read again: recipes.csv.", and your recipe is in the Avatar page's Crafting section with no restart. A craft already under way keeps the time it started with; the next one uses your new time.
 
 The website's crafting page reads a separate file, `data/recipes.json`, which is generated from the CSV. That only matters if you work on the website from a copy of the source code (the script is not part of the game's download): after editing the CSV there, run this command in a terminal from the source folder to regenerate it:
 
@@ -80,7 +80,7 @@ One line per column, in order:
 |---|---|
 | `id` | The recipe's unique internal name. Lowercase, underscores, no spaces. |
 | `name` | The name players see in menus. Spaces allowed. |
-| `category` | What kind of recipe it is: smelting, refining, crafting, cooking, construction, electronics, assembly, textile, or chemistry. Use one of these: the Crafting page's sidebar groups recipes by them (`data/crafting/categories.json`), and a new word shows only under "All". It also decides which hand tools a station asks for. |
+| `category` | What kind of recipe it is: smelting, refining, crafting, cooking, construction, electronics, assembly, textile, or chemistry. Use one of these: the Crafting section's sidebar groups recipes by them (`data/crafting/categories.json`), and a new word shows only under "All". It also decides which hand tools a station asks for. |
 | `inputs` | What the recipe consumes: `item_id:quantity` pairs separated by `|`. |
 | `outputs` | What the recipe produces: same `item_id:quantity` format. |
 | `craft_time_sec` | How many seconds the recipe takes. |

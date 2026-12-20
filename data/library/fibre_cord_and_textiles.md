@@ -476,8 +476,8 @@ The game has fibre, rope and cloth as materials and ingredients.
   its station and its tools, so rope and cloth take fibre you have
   collected. In Creative, or in Dev if you choose it, a craft uses up no
   materials and wears no tools while the Creative mode switch on the
-  Inventory page is on, which it is unless you turn it off, though the
-  Crafting page still wants the fibre, the station and the tools on hand
+  Avatar page is on, which it is unless you turn it off, though the
+  Avatar page's Crafting section still wants the fibre, the station and the tools on hand
   before it lets you press Craft; in Dev, its "Dev: stock all materials"
   button supplies the fibre.
 - **Starting from the default home.** Settings > Gameplay > "Start every
@@ -646,7 +646,7 @@ where each piece lives now.*
 - The Play mode setting (`PlayMode` and `play_mode_allows` in
   `src/config.rs`), the creative-mode checks in
   `crates/humanity-systems/src/crafting/mod.rs`, the Creative mode switch on the
-  Inventory page (`src/gui/pages/inventory.rs`), and the "Start every
+  Avatar page (`src/gui/pages/inventory.rs`), and the "Start every
   session from the default home" setting (`src/config.rs`,
   `src/save_load.rs`).
 - [Force, Levers and Mechanical

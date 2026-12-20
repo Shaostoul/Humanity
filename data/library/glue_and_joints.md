@@ -406,7 +406,7 @@ The game has one glue, and uses it as an ingredient.
 - **Play mode.** The game starts in the Normal play mode (Settings >
   Gameplay > Play mode), where a craft that needs glue uses it up. In
   Creative, or in Dev if you choose it, materials are free while the
-  Creative mode switch on the Inventory page is on, which it is unless
+  Creative mode switch on the Avatar page is on, which it is unless
   you turn it off, so crafting uses up no glue.
 - **Starting from the default home.** Settings > Gameplay > "Start every
   session from the default home" is off by default, so the glue you made,
@@ -531,7 +531,7 @@ updated in place. Web pages and documents were read on 4 October 2026.
   `data/crafting/tools.ron` asks for.
 - The Play mode setting and free materials (`PlayMode` and
   `play_mode_allows` in `src/config.rs`; the Creative mode switch on the
-  Inventory page, `src/gui/pages/inventory.rs`); the "Start every session
+  Avatar page, `src/gui/pages/inventory.rs`); the "Start every session
   from the default home" setting (`src/config.rs`, `src/save_load.rs`).
 - [Nails, Screws and Bolts](/library#nails-screws-and-bolts), [Working with
   Wood](/library#working-with-wood), [Hand

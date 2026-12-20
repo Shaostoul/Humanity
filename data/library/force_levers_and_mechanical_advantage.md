@@ -561,7 +561,7 @@ The game models gravity and mass, and not much else in this guide.
   surface.
 - **The game counts mass, and the carrying limit follows gravity.**
   Every item has a mass in kilograms (the `weight_kg` column of
-  `data/items.csv`), and the Inventory page's Weight tile adds them up
+  `data/items.csv`), and the Avatar page's Weight tile adds them up
   against your carrying limit. That is weight in NIST's everyday sense,
   which is mass. The limit is 50 kg at 1 g, Earth's gravity and the
   homestead's, and a small or large backpack raises it by 10 or 25 kg

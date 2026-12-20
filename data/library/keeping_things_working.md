@@ -573,13 +573,13 @@ one thing in the garden.
 
 - **Play mode.** The game starts in the Normal play mode (Settings >
   Gameplay > Play mode), where all of the wear above happens. In
-  Creative, or in Dev if you choose it, while the Inventory page's
+  Creative, or in Dev if you choose it, while the Avatar page's
   Creative mode switch is on, nothing is used up and no tool wears:
   hoeing needs no hoe at all, and laying a row cover takes no pieces
   from your pack. Crafting is the exception to "needs no tools": the
   Craft button still wants the recipe's parts in your backpack or your
   home's storage and its tools in your backpack; it just does not use
-  them up or wear the tools. In Dev, the Crafting page's "Dev: stock all
+  them up or wear the tools. In Dev, the Avatar page's Crafting section's "Dev: stock all
   materials" button fills in every recipe's parts, but not its tools.
   Only the soap bar wears in every mode.
 - **Starting from the default home.** Settings > Gameplay > "Start every
@@ -772,7 +772,7 @@ were read on 3 October 2026.
 - Tool wear and grades: `crates/humanity-systems/src/crafting/tools.rs`,
   `crates/humanity-systems/src/crafting/quality.rs`, `data/crafting/tools.ron`, the
   `durability` column of `data/items.csv`, and the `quality_levels` in
-  `data/manufacturing.ron`; "Uses left" on the Inventory page
+  `data/manufacturing.ron`; "Uses left" on the Avatar page
   (`src/gui/pages/inventory.rs`). Hoe wear: `crates/humanity-systems/src/farming/weeds.rs`
   and `data/garden/weeds.ron`. Soap wear when cleaning a container:
   `crates/humanity-systems/src/inventory/containers.rs`. Row cover wear:

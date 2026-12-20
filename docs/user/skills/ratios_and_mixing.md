@@ -456,8 +456,8 @@ Different ratios forgive different errors (our framing):
 The game is full of fixed ratios, and in a couple of places it uses real
 ones.
 
-- **Recipes are fixed ratios, one batch at a time.** Each recipe on the
-  Crafting page takes set amounts of each ingredient and makes a set
+- **Recipes are fixed ratios, one batch at a time.** Each recipe in the
+  Avatar page's Crafting section takes set amounts of each ingredient and makes a set
   amount of product, and each press of Craft makes one batch. There is
   no scaling: to make more, you craft again.
 - **A real dilution.** Mix Insecticidal Soap takes 1 Soap Bar and 5
@@ -480,7 +480,7 @@ ones.
 - **The default settings.** In the Normal play mode the game starts in
   (Settings > Gameplay > Play mode), crafting by hand uses up its
   ingredients, so every batch costs you what goes into it; in Creative,
-  and in Dev if you choose it, it uses up nothing while the Inventory
+  and in Dev if you choose it, it uses up nothing while the Avatar
   page's Creative mode switch is on. And "Start every session from the
   default home" is off by default, so what you made is kept between
   launches; with it on, only your character carries between launches,

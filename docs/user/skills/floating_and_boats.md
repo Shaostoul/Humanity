@@ -562,14 +562,14 @@ buoyancy and no boating.
   storage and the tools in your backpack, and the skill levels apply. In
   the Normal play mode, where the game starts (Settings > Gameplay > Play
   mode), the craft then uses up its parts and wears each tool by one use;
-  in Creative and Dev, while the Inventory page's Creative mode switch is
+  in Creative and Dev, while the Avatar page's Creative mode switch is
   on, it uses up none and wears none. The default home's store holds 60
   planks and 10 ropes: enough for a canoe's or a rowboat's planks and
   rope, short of the sailboat's 72 and 12, and no logs, glue, nails,
   paint, bolts, cloth or steel. In Normal the rest comes from what you
   craft and from the trading post, and the skill levels from doing the
   work. In the Dev play mode, if you choose it, the buttons "Dev: stock
-  all materials" on the Crafting page and "Dev: max skills" on the
+  all materials" in the Avatar page's Crafting section and "Dev: max skills" on the
   Profile page supply the parts and the skill levels, but not the tools.
   The stock button fills your backpack, and the home's
   sawmill, which saws logs into planks by itself, takes its logs from
@@ -795,7 +795,7 @@ where each piece lives now.*
   the first four with their Shelter Building levels (`data/items.csv`,
   `data/recipes.csv`); the Adjustable Wrench and Flat Screwdriver that
   assembly at the workbench needs (`data/crafting/tools.ron`), carried by
-  a new character (`data/world/player.ron`); the Crafting page's check
+  a new character (`data/world/player.ron`); the Crafting section's check
   for parts, tools and skill, with tools counted only in the backpack,
   which no play mode lifts, and its "Dev: stock all materials" button
   (`src/gui/pages/crafting.rs`), which stocks one stack of every recipe

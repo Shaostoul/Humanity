@@ -40,20 +40,6 @@ of date:
   several servers (`docs/user/`) could say that the room's history is read from the server you are
   on, and scrolling up reads further back, to the room's first post.
 
-### 2026-12-20, "Play's page is Avatar" (top-menu-and-game-pages.md section 10, the first of Play's four pages)
-
-What a person sees: the page the Play button opens is called Avatar now, in both apps: you in the
-game, with the world you go into, your characters, what you wear and carry, your quests and crafting.
-Play names the realm (the bottom-left corner) and its button. On the website the page moved from
-`/play` to `/avatar` with no redirect. The design doc, PAGES.md, FEATURES.md, two-realities.md, the
-help topic (now `avatar`) and the generated every-page list were updated in the commit. Out of date:
-
-- Player guides and Library pages that say "the Play page" for this page (`docs/user/`, `data/help/`
-  beyond the topics already done, `data/library/` sources): it is the Avatar page now. "Play" alone
-  is still right for the realm, its corner and its pages as a group.
-- Anything that links to `united-humanity.us/play` (guides, outreach notes): it is `/avatar` now.
-- Your home, Colony and Play's Market follow as pages of their own; each gets its own entry here.
-
 ### 2026-12-20, "The one-person homestead heats its water and breathes its resident" (BUG-568)
 
 What a person sees: the one-person homestead's wet corner has a water heater in the corner beside
@@ -430,43 +416,6 @@ the Directory page for their key; Settings > Account has it, with Copy) and the 
   "What follows, in the generator's lane" is built (the steel ship's order, its ring and the home on
   it; the discs are still to come).
 
-### 2026-12-19, Play reflows to as many columns as fit
-
-What a person sees: a Play page narrower than his TV no longer drops to one column at a time. It
-shows as many columns as fit (each at least 420 points), and the rest stand under the first ones:
-a window or wall screen 1280 wide shows You, Your home and the quests side by side, with Crafting
-under You. Only a phone held upright shows one column at a time, with a button for each. Since a
-later commit the same day, every section fits its narrower column: the garden's grow areas and the
-asteroids stand two across there (four and three on his TV), and a tower's title row and a picked
-item's Move to row wrap.
-
-- **Updated here:** top-menu-and-game-pages.md section 9, PAGES (Play's row), FEATURES (Play), the
-  play help topic, play.ron's comment.
-- **Left for the duet:** any player guide that says a narrow window shows one column at a time, or
-  that the garden always shows four grow areas across.
-
-### 2026-12-19, Your home's power chart after the ship's power was counted once
-
-What a person sees: on Your home's Power card (and Play's home section), a ship-fed home with no
-generator of its own reads "Making 0 W"; its balance below nothing now shows in the ship's blue,
-not amber, since the ship covering it is how the home runs. The flow chart's battery band is the
-batteries charging: for about the first hour in the cell home, "From the ship" is about 2 kW more
-than "Used in your home", and the difference is "Into the battery". A store a hair from full on the
-ship's line still reads "Into the battery", never "Made, not used", and a watt or two of rounding
-draws no band.
-
-- **Updated here:** docs/design/companion-play.md ("The dashboard, as built", a checked line),
-  docs/FEATURES.md (the ship's status in Your home: `power_ends`, `balance_ink`, the test).
-- **Left for the duet:** any player guide that describes the Power card's colours or its bands
-  (none found by a search of docs/user).
-
-### 2026-12-19, the title screen opens where it settles
-
-The title screen no longer jumps from the top of the window to the middle just after it opens. Its
-first frame is laid out hidden, to measure its height, and it appears already in the middle.
-Updated in the commit: `docs/design/navigation-redesign.md` 13.20 (point 6 and its tests). Out of date:
-none found; no guide in `docs/user/` or `data/help/` describes the jump.
-
 ### 2026-12-19, Play holds all of Play: the Inventory, Quests and Characters pages folded into it
 
 What a person sees: the Play page is the game itself. Across the top, the world Enter the world goes
@@ -487,40 +436,13 @@ the inventory's sections), `docs/design/top-menu-and-game-pages.md` (section 9),
 `docs/design/play-pages.md` (the checked line), `data/help/topics.json` (play, crafting, quests,
 your-home; the inventory topic merged into play), the quests' and HUD's "Play > ..." paths.
 
-Docs it leaves out of date (each says "the Inventory page", "the Quests page", "Inventory >",
-`/inventory` or `data/gui/inventory.ron` (renamed), or describes Play as a hub of cards; it is now the Play
-page's sections, `/play` and `data/gui/play.ron` (renamed: `/avatar` and `data/gui/avatar.ron` since 2026-12-20)):
-- `docs/user/skills/*.md` and `docs/user/creating/` (items.md, quest.md, furniture.md,
-  status-effects.md and others: grep "Inventory" and "Quests page"), then
-  `node scripts/build-library.js`;
-- `docs/user/every-page.md` is generated (`node scripts/gen-every-page.js`, run in the change);
-- `docs/STATUS.md`, `docs/reference/ui-navigation-map.md`, `docs/design/companion-play.md`,
-  `docs/design/play-characters.md`, `docs/design/crafting.md` and the many design docs that name the
-  Inventory page in passing (grep "Inventory page", "Quests page", "/inventory" and "hub_summary"
-  in `docs/design/`: about 60 files, mostly history notes; say the Play page where it describes
-  today).
-
-### 2026-12-19, "When the ship does not assemble, the game says so where you look"
-
-- **What changed:** when a ship file cannot be read (most often a data folder newer than the app),
-  the game shows the old default home and now says why in a red message that stays up 12 seconds:
-  the file, its line and the parser's words, kept on the build editor's page too. For a field the
-  app does not know, it adds that an update will fix a newer file. Every error message (toast) now
-  stays up 12 seconds instead of 2.6. The design docs (home-and-ship-structure.md section 2,
-  world-load-sequence.md's failure table) are updated in the same commit.
-- **Out of date:** nothing else found; `docs/user/creating/ship-and-home.md` (the mistakes note in
-  Part 4) says it in the same commit.
-
-### 2026-12-19, "The ship's power is counted once" (the trunk's board is no generator)
-
-- **What changed:** Your home and Ship status no longer read the ship's power twice. The home on its
-  cell makes no power of its own, so it now reads nothing made, everything it uses drawn from the
-  ship, and nothing given back (it read "making 69,282 W, giving back 69,282 W": the line's rating).
-  The trunk's board (`trunk_power` in data/machines/catalog.ron) is the place the ship's line comes
-  up, not a generator. The home's battery (its store for when the ship's power is cut) charges from
-  the ship's line, so for its first hour the home draws up to 2 kW more while it fills.
-- **Out of date:** nothing a person reads gives these figures; a guide to Your home's power, when
-  one is written, says the home draws from the ship what it uses.
+Docs it leaves out of date: **done 2026-12-20 by the cloud project** for the player guides
+(`docs/user/skills/`, `docs/user/creating/`), the glossary, the outreach page, `docs/STATUS.md` (no
+mention), `docs/reference/ui-navigation-map.md`, `docs/design/companion-play.md` and
+`docs/design/crafting.md`; each now says the Avatar page and its sections. **Still left:** the
+design docs that name the Inventory, Quests, Crafting or Characters page, `/inventory`, the Play
+hub or `hub_summary` in passing (grep those in `docs/design/`: about 50 files, mostly history
+notes; say the Avatar page where a line describes today, and leave dated history alone).
 
 ### 2026-12-19, "The release seeder is back in the repo, off until the operator turns it on" (BUG-556, GitHub issue 6, rung 1)
 

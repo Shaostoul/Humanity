@@ -508,9 +508,9 @@ eggs.
 - **Play mode.** The game starts in the Normal play mode (Settings >
   Gameplay > Play mode), where the cooking recipes use up the eggs they
   call for. In Creative, or in Dev if you choose it, materials are free
-  while the Creative mode switch on the Inventory page is on, which it
+  while the Creative mode switch on the Avatar page is on, which it
   is unless you turn it off, so those recipes use up no eggs, though the
-  Crafting page still wants them on hand. Collecting eggs, spoilage and
+  Avatar page's Crafting section still wants them on hand. Collecting eggs, spoilage and
   the risk of raw eggs work the same in every mode.
 - **Starting from the default home.** Settings > Gameplay > "Start every
   session from the default home" is off by default, so your progress is
@@ -718,7 +718,7 @@ where each piece lives now.*
   `crates/humanity-systems/src/food.rs`; the egg recipes in `data/recipes.csv`.
 - The Play mode setting and free materials (`PlayMode` and
   `play_mode_allows` in `src/config.rs`; the Creative mode switch on the
-  Inventory page, `src/gui/pages/inventory.rs`); the "Start every session
+  Avatar page, `src/gui/pages/inventory.rs`); the "Start every session
   from the default home" setting (`src/config.rs`, `src/save_load.rs`).
 - [Handwashing and Hygiene](handwashing_and_hygiene.md), [Telling Spoiled
   From Safe](telling_spoiled_from_safe.md), [Your First

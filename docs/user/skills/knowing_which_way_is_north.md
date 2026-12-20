@@ -566,7 +566,7 @@ compass.
   making one uses up its iron ingot and glass pane (Creative, and Dev if
   you choose it, use up nothing, though the Craft button still wants the
   ingredients in your backpack or your home's storage, and in Dev the
-  Crafting page's "Dev: stock all materials" button supplies them); and
+  Avatar page's Crafting section's "Dev: stock all materials" button supplies them); and
   "Start every session from the default home" is off by default, so a
   compass you made is kept between launches. With that setting on, only
   your character carries between launches, and the compass is gone the

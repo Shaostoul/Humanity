@@ -697,7 +697,7 @@ tetanus.
   the Fertilizer bag (the Composter's compost), Stored Urine, Garden
   Lime, Garden Sulfur, Wood Ash and the sawdust and bark mulches all
   come out of your pack. In Creative, or in Dev if you choose it,
-  materials are free while the Inventory page's Creative mode switch is
+  materials are free while the Avatar page's Creative mode switch is
   on, and they cost nothing.
 - **Starting from the default home.** Settings > Gameplay > "Start every
   session from the default home" is off by default, so your beds, and

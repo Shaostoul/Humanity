@@ -553,7 +553,7 @@ The game has fasteners as materials you make and use up.
   Gameplay > Play mode), where a craft uses up the boxes of nails or
   bolts it calls for and wears its tools. In Creative, or in Dev if you
   choose it, materials are free while the Creative mode switch on the
-  Inventory page is on, which it is unless you turn it off: crafting
+  Avatar page is on, which it is unless you turn it off: crafting
   then uses up no boxes of nails or bolts and wears no tools.
 - **Starting from the default home.** Settings > Gameplay > "Start every
   session from the default home" is off by default, so boxes you forged,
@@ -736,7 +736,7 @@ where each piece lives now.*
 - The Play mode setting and free materials (`PlayMode` and
   `play_mode_allows` in `src/config.rs`, the creative checks in
   `crates/humanity-systems/src/crafting/mod.rs`, the Creative mode switch on the
-  Inventory page in `src/gui/pages/inventory.rs`, off by default in
+  Avatar page in `src/gui/pages/inventory.rs`, off by default in
   `src/gui/mod.rs` because Normal is the default play mode, and forced
   off in Normal in `src/lib.rs`); the "Start every session from the
   default home" setting (`src/config.rs`, `src/save_load.rs`).

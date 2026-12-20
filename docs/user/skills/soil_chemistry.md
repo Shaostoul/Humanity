@@ -568,7 +568,7 @@ safe to handle.
   actually have: Garden Lime, Garden Sulfur, Wood Ash, Stored Urine and
   the Fertilizer bag (the game's name for the Composter's compost) come
   out of your pack. In Creative, or in Dev if you choose it, materials
-  are free while the Inventory page's Creative mode switch is on, and
+  are free while the Avatar page's Creative mode switch is on, and
   they cost nothing.
 - **Starting from the default home.** Settings > Gameplay > "Start every
   session from the default home" is off by default, so every bed's pH
