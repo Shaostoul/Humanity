@@ -19,8 +19,9 @@ the truth is uncomfortable, it says so.
   It keeps them for 30 days unless that server sets another time, read or not,
   and then deletes them. Its backups keep copies longer: on united-humanity.us,
   up to about 15 days more, and a backup an admin makes by hand stays until ten
-  newer ones replace it. You can empty your own server mailbox sooner (a button
-  you hold down, with your direct messages); the copy in the other person's
+  newer ones replace it. You can empty your own server mailbox sooner (Delete my
+  server mailbox, in the menu of the cog beside your direct messages, a button
+  you hold down for 5 seconds); the copy in the other person's
   mailbox stays until its days run out.
 - **There is no sign-up.** No email address, no phone number, and no password
   is stored on any server. Your account is a key that lives on your own device.
