@@ -539,7 +539,9 @@ His words, after ring D was set beside the widest steel, maraging steel and carb
     anywhere (1.11, 1.16).
   - The two discs (3.22.5) 4.7 km across, their frames holding no water, and the 80 m between the
     rings open, with no collar (1.16); 5.5 km long in all. (With one disc, decided 2026-12-20 in 1.18:
-    0.72 Gt, about 1,051 TWh, 31 GWh a home.)
+    0.72 Gt, about 1,051 TWh, 31 GWh a home; with the one-day orbit's steel spine (1.19) and the
+    roof's 2 m panes (3.21.3), both decided the same day, 0.79 to 0.84 Gt, about 1,185 to
+    1,294 TWh, 34.7 to 37.9 GWh a home.)
   - 0.75 Gt (rings 0.70, the discs' frames 0.05) and 1,103 TWh, 32 GWh a home. The frames are kept
     at the size they had for 10 t/m2 of water until the discs' own pass. (With that water in the
     discs and a collar, until 1.16: 1.14 Gt, 1,182 TWh, 35 GWh a home.)
@@ -2509,9 +2511,27 @@ have larger windows?" The arithmetic is the band roof research's
 | 2 m (between the bars, no mullions) | 8 to 16 cm | none | +7 to 15% | +10 to 20% |
 | 4 m (bars every 4 m) | 16 to 32 cm | none | +17 to 35% | +24 to 47% |
 
-- *Recommended:* slim bars every 2 m, dark, with the deep arches, and the panes kept at 0.5 m:
-  most of the view for nothing, where larger panes buy the last 5 to 10% of the sky dearly.
-  Question 39 asks.
+- *Recommended first:* slim bars every 2 m, dark, with the deep arches, and the panes kept at
+  0.5 m.
+- **Decided 2026-12-20: the bigger panes** (question 39). His words: "I think we should go with the
+  bigger panes. What do you mean by no strips? Just less metal in the panes? The better view might
+  be worth it despite the extra cost." Recorded as the largest he was shown, the one with no strips:
+  - **Slim round bars every 2 m**, dark bronze, each with a seat along it for the panes' edges and
+    their double seals.
+  - **Panes 2 m wide, spanning bar to bar,** so no mullions: between two bars the glass is one clear
+    sheet, with only a thin sealed seam where two panes meet along the arch, every few metres
+    (a judgement: panes about 2 by 3 m). Each pressure pane is 8 to 16 cm thick, still two of them,
+    either able to hold the air alone, with the debris and scratch panes.
+  - **The deep arches every 21 m** carry more without the air: the panes weigh 3.9 to 7.8 kPa
+    under 1 g, still a thirteenth or less of the air's push, so with the air in every bar stays in
+    tension.
+  - **What the sky looks like:** the bars hide 19% at any angle and nothing else does, against 30%
+    straight up and most of the sky at a slant today; toward the ends the stars show from about
+    15 degrees up, where the glass itself fades.
+  - **What it costs, the steel ship with one disc and the steel spine (1.19):** 0.79 to 0.84 Gt
+    instead of 0.72, about 1,185 to 1,294 TWh instead of 1,051, 34.7 to 37.9 GWh a home instead of
+    31 (derived: `rib-view.js`'s +7.4 to 14.8% mass and +10.2 to 20.3% energy a home, with the
+    hull following the load, and the spine's 14 Mt and 28 TWh).
 
 #### 3.21.4 The shield and the light
 
@@ -3998,7 +4018,10 @@ settled, one marked OPEN keeps its recommendation until he answers.
     steel tube with a 0.35 m wall (14 Mt, 2.0% of the steel ship; 28 TWh, 2.7%). The first figure
     put to him, a 1.2 m carbon wall, hid its energy (1,640 TWh) and is withdrawn.
 39. **Larger windows in the roof** (new, 2026-12-20, after his "Do they have to be 2m spacing or is
-    there a way to have larger windows?"). OPEN. What hides the sky is the ribs' depth, not their
+    there a way to have larger windows?"). **DECIDED 2026-12-20** (3.21.3): "I think we should go
+    with the bigger panes. ... The better view might be worth it despite the extra cost." Recorded
+    as panes 2 m wide between slim bars every 2 m, with no mullions: the largest he was shown, and
+    the one with no strips. What hides the sky is the ribs' depth, not their
     spacing (3.21.3's note of 2026-12-20). *Recommendation:* slim round tension bars in place of
     the deep ribs, still every 2 m, with a deep arch every 21 m to hold the roof up without its air,
     and the panes kept at 0.5 m. Panes 1 m wide halve the mullions (10% of the sky to 5%) for 2.5 to
