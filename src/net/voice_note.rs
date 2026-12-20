@@ -301,6 +301,10 @@ impl Recorder {
     /// most `max_ms` and `max_bytes`. Refused at once while a call or a voice room holds the
     /// microphone.
     pub fn start(input_device: &str, bitrate_bps: u32, max_ms: u64, max_bytes: usize) -> Result<Recorder, RecordError> {
+        // In a test, the test that keeps voice sessions live finishes first (BUG-562, voice.rs
+        // `TEST_SESSION_TURN`): a session it holds is not a call the person is in.
+        #[cfg(test)]
+        let _turn = voice::TEST_SESSION_TURN.lock().unwrap_or_else(|held| held.into_inner());
         if voice::voice_session_running() || voice::mic_test_running() {
             return Err(RecordError::InUse);
         }

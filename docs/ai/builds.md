@@ -184,6 +184,17 @@ The policy:
     planted in the measured path must.
   - A hang guard is sized for a machine whose every core is busy: Windows lets a starved
     below-normal thread wait about four seconds before it boosts it.
+  - A value held for the whole process (a static) that one test switches is never read by a test
+    running beside it (2026-12-19): the thread-preview test compared two reads of the phone preview
+    its neighbour turned on and off (BUG-560), and a voice message's recorder was refused while the
+    voice session's test held a session (BUG-562). The reader keeps a value of its own thread
+    (`device::set_phone_preview_here`), or the two take a turn (`net::voice::TEST_SESSION_TURN`).
+    Prove it with a stand-in neighbour that switches the value without pause: the old test failed
+    1,499 times in 2,000.
+  - The app's own limits are not shortened "for tests" (2026-12-19, BUG-561): the updater's read
+    limit was 400 ms under test so one silent-server test ended quickly, and every updater test's
+    local server, itself a below-normal thread, then had 400 ms to answer on a busy machine. The
+    tests keep the app's limit; the one test about silence gives its own agent a short one.
   - A test that only fails under load can be a real defect only load shows: "pictures from ffmpeg:
     0" was the player's clock running while a starved ffmpeg started, so a short clip wrapped
     before its first picture forever; the player now waits for a stream's first picture

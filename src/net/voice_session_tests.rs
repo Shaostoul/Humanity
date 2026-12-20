@@ -62,6 +62,8 @@ fn is_beating(beats: &AtomicUsize) -> bool {
 /// were not reached in that run.
 #[test]
 fn each_call_gets_a_working_voice_session_whatever_became_of_the_last_one() {
+    // Recorders in other tests wait until no session of this test's is live (BUG-562).
+    let _turn = TEST_SESSION_TURN.lock().unwrap_or_else(|held| held.into_inner());
     assert!(!voice_session_running(), "no session before the first call");
 
     // Call 1: its session runs, and takes a while to close its microphone once stopped.
@@ -107,6 +109,34 @@ fn each_call_gets_a_working_voice_session_whatever_became_of_the_last_one() {
     stop_voice_session();
     assert_eq!(voice_session_status(), "", "stopping clears the status line");
     assert!(wait(|| !is_beating_now(&fourth)));
+}
+
+/// A VOICE MESSAGE RECORDED IN ANOTHER TEST WAITS WHILE A TEST HOLDS A LIVE SESSION (BUG-562,
+/// 2026-12-19): the session test above keeps sessions live for about a second, and a recorder
+/// started meanwhile in a voice message test was refused as if a call had the microphone, so the
+/// voice message tests failed now and then in a full run. This thread holds the turn and a live
+/// session, as that test does; another records, as a voice message test does, and must get its
+/// recording once the session is over, not a refusal.
+///
+/// Seen red 2026-12-19 with the turn left out of `Recorder::start`: "a recording started while
+/// a test held a live session was refused: Err(InUse)".
+#[test]
+fn a_recording_in_a_test_waits_while_a_test_holds_a_live_session() {
+    use crate::net::voice_note::{set_stand_in, Recorder, StandIn};
+    let turn = TEST_SESSION_TURN.lock().unwrap_or_else(|held| held.into_inner());
+    assert!(start(beating(Arc::new(AtomicUsize::new(0)))), "this test's session starts");
+    let (asking, asked) = std::sync::mpsc::channel();
+    let recorder = std::thread::spawn(move || {
+        set_stand_in(Some(StandIn::Sound(vec![0.0; 4_800])));
+        let _ = asking.send(());
+        Recorder::start("", 24_000, 1_000, 100_000).map(drop)
+    });
+    asked.recv().expect("the recording thread is about to start");
+    std::thread::sleep(Duration::from_millis(200)); // its start has been asked for
+    stop_voice_session();
+    drop(turn);
+    let got = recorder.join().expect("the recording thread ran");
+    assert!(got.is_ok(), "a recording started while a test held a live session was refused: {got:?}");
 }
 
 /// Did `beats` move in the last few milliseconds?

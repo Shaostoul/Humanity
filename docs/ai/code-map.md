@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2104 Rust files (999,983 lines) under `src/` and `crates/*/src/`; 218 JavaScript files (130,003 lines) under `web/`.
+2104 Rust files (1,000,074 lines) under `src/` and `crates/*/src/`; 218 JavaScript files (130,003 lines) under `web/`.
 
 ## Folders
 
@@ -257,7 +257,7 @@
 - `android_java.rs` (574): The Java the phone app carries, and every call the Rust side makes into it (Android rungs A1 and A4, 2026-11-20; android/README.md "The Java in the APK"). Main items: JavaCall, PACKAGE, KEY_CREATE, KEY_SEAL, KEY_UNSEAL, KEY_FORGET, SERVICE_START, SERVICE_STOP (+45 more).
 - `android_jni.rs` (815): The phone app's calls into its own Java (Android rungs A1 and A4, 2026-11-20): Android's key store, the stay-connected service and the notices; since 2026-11-22 the window's insets too (what Androi... Main items: NoticeWords, NoticeOpens, key_create, key_seal, key_unseal, key_forget, service_start, service_stop (+49 more).
 - `autostart.rs` (696): Opening HumanityOS when the person signs in to their computer (2026-12-09). Main items: Entry, supported, location, is_on, launches, turn_on, turn_off, DESKTOP_FILE (+2 more).
-- `device.rs` (240): What THIS device can do, for the screens that have to say so (Android rung A1, 2026-11-14). Main items: Capability, phone, set_phone_preview, set_phone_preview_here, has, note_missing, set_missing_here, notice_key (+2 more).
+- `device.rs` (254): What THIS device can do, for the screens that have to say so (Android rung A1, 2026-11-14). Main items: Capability, phone, set_phone_preview, set_phone_preview_here, has, note_missing, set_missing_here, notice_key (+2 more).
 - `key_wrap.rs` (698): The phone's remembered key, as bytes on disk (Android rung A1, 2026-11-20; docs/design/platforms.md, docs/reference/cryptography.md "Remembering the key on a phone"). Main items: Protection, KeyInfo, Wrapped, Sealer, KeyFileStore, FakeSealer, encode, decode (+16 more).
 - `registry.rs` (228): Reading the Windows registry, and only reading: every key is opened with KEY_READ, and nothing here can create, change or delete a key or a value. Main items: Root, View, Key, open, open_view.
 
@@ -1748,8 +1748,8 @@
 - `synced_folders.rs` (1151): Synced folders (docs/design/synced-folders.md, rung 1, 2026-12-10): a folder kept the same on every device signed in as the same person. Main items: Limits, Vv, Version, Take, Part, Have, Note, Status (+44 more).
 - `turn_stream.rs` (317): TURN over TCP and TLS for the desktop's call relay client (`mod turn` in src/net/webrtc.rs): how a call gets through a network that blocks UDP or lets only web traffic out (2026-12-08; docs/design/... Main items: StreamRoute, StreamLink, tls_config, frame_len, CONNECT_TIMEOUT, OUT_LIMIT.
 - `upload_auth.rs` (48): The session's upload token on the desktop app's reads of `/uploads/` (BUG-282, 2026-11-07). Main items: set, token_for, HEADER.
-- `voice_note.rs` (531): Voice messages (2026-12-08, docs/design/voice-messages.md; the village pilot's gap C4 in docs/design/mobile-pilot.md): the rules from data/chat/voice_messages.json, a recording made into one Ogg Op... Main items: Level, Rules, Recording, MessageEncoder, Decoded, RecordError, Recorder, StandIn (+8 more).
-- `voice.rs` (2073): Native voice audio (v0.485). Main items: Encoder, Decoder, RepairCounts, PeerReceiver, VoiceFilterMode, VoiceTransmitMode, Resampler, InputProcessor (+30 more).
+- `voice_note.rs` (535): Voice messages (2026-12-08, docs/design/voice-messages.md; the village pilot's gap C4 in docs/design/mobile-pilot.md): the rules from data/chat/voice_messages.json, a recording made into one Ogg Op... Main items: Level, Rules, Recording, MessageEncoder, Decoded, RecordError, Recorder, StandIn (+8 more).
+- `voice.rs` (2082): Native voice audio (v0.485). Main items: Encoder, Decoder, RepairCounts, PeerReceiver, VoiceFilterMode, VoiceTransmitMode, Resampler, InputProcessor (+31 more).
 - `warnings.rs` (380): Warnings, and the recovery-phrase guard (step F of docs/design/blocking-and-safe-mode.md, sections 6.3 and 10g, 2026-10-10): the native client's rules, with no socket and no GUI so each one is unit... Main items: Warning, Sender, Warnings, WarningsUi, guard_line, link_line, parse_warnings, load_warnings (+6 more).
 - `webrtc.rs` (5973): Native WebRTC DataChannel P2P transport (increment 1). Main items: OfferReason, OfferFacts, WebrtcEvent, WebrtcHandle, WebrtcManager, direct_offer_reason, holds_friendship, answer_while_hiding_address (+3 more).
 - `ws_client.rs` (1005): WebSocket client for the HumanityOS chat relay server. Main items: WsClient, set_waker, wake, identify_frame, RECONNECT_DELAY_INITIAL_SECS, IDLE_FIRST, IDLE_MOST, BEFORE_SIGN_IN_MAX.
@@ -2100,11 +2100,11 @@
 - `choices.rs` (232): The updater's choices that are lists, kept as data (2026-11-29; docs/design/platforms.md, "The rest of the approved list"): how often it looks for a new version (`data/updater/check_every.json`, Se... Main items: Every, CheckEvery, Mirror, LargeDownload, parse_check_every, parse_mirrors, public_host, check_every (+5 more).
 - `data_sync.rs` (1869): Smaller updates: only the files that changed, then the program alone (2026-11-28; docs/design/ platforms.md, rung A2, "Smaller updates"). Main items: DataFile, DataManifest, Wanted, Ready, Held, Replaced, MoveLock, StageLock (+80 more).
 - `desktop.rs` (706): The desktop's update (2026-11-29; docs/design/platforms.md "The rest of the approved list", BUG-430). Main items: Planned, LeftOut, Job, Synced, dev_build, never_by_itself, plan, left_out_of (+11 more).
-- `fetch.rs` (293): Downloads that continue where they stopped (2026-11-28; docs/design/platforms.md, rung A2, "Downloads that continue where they stopped"). Main items: Fetched, to_part, agent, to_part_with, to_part_from, part_version, STOPPED, CONNECT_TIMEOUT (+1 more).
+- `fetch.rs` (296): Downloads that continue where they stopped (2026-11-28; docs/design/platforms.md, rung A2, "Downloads that continue where they stopped"). Main items: Fetched, to_part, agent, to_part_with, to_part_from, part_version, STOPPED, CONNECT_TIMEOUT (+1 more).
 - `hold.rs` (228): The updater's side of holding back a bad release (2026-11-28; the statement and its check are humanity_protocol::release_hold; docs/design/platforms.md rung A2, "Holding back a bad release"; docs/a... Main items: Read, Gate, Form, listed, gate, read_release, fetch, judge (+3 more).
 - `phone.rs` (908): The phone app updates itself (2026-11-27; docs/design/platforms.md, rung A2 "The app updates itself"; android/README.md, "Updating"). Main items: Waiting, Refusal, Signed, Vetted, Handoff, Answer, Android, apk_assets (+47 more).
 - `power.rs` (180): Whether this device is on its charger (2026-11-29, Settings > Updates, "Only while charging"; docs/design/platforms.md, "The rest of the approved list"). Main items: Power, desktop, desktop_allows, from_windows, from_linux.
-- `test_server.rs` (113): A small web server on 127.0.0.1 for the updater's tests (no firewall prompt: loopback only), answering byte ranges the way GitHub's release-asset host does (measured 2026-11-28: `bytes=N-` answers... Main items: Mode, Server, serve, sha256_hex, sample.
+- `test_server.rs` (122): A small web server on 127.0.0.1 for the updater's tests (no firewall prompt: loopback only), answering byte ranges the way GitHub's release-asset host does (measured 2026-11-28: `bytes=N-` answers... Main items: Mode, Server, serve, sha256_hex, sample, SLOW_ANSWER.
 - `whats_new.rs` (101): What's new (2026-11-29; docs/design/platforms.md, "The rest of the approved list"): after an update installs, the first start of the new version says "Updated to v..." with What's new, on a desktop... Main items: WhatsNew, keep, take, forget, signed_notes, notes_sha256, WHATS_NEW_NAME, NOTES_NAME (+1 more).
 - tests: `charging_tests.rs`, `data_sync_tests.rs`, `desktop_tests.rs`, `fetch_tests.rs`, `hold_tests.rs`, `mirror_tests.rs`, `notes_tests.rs`, `often_tests.rs`, `phone_tests.rs`, `smaller_tests.rs`, `update_apk_tests.rs`, `whats_new_tests.rs`
 

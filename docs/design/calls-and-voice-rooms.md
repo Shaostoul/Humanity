@@ -241,7 +241,9 @@ built. The website uses the browser's own audio processing.
 - **The website is the twin**: a rule changed in `src/net/call_connection.rs` or `call_relay.rs`
   changes in `web/shared/call-connection.js` and `web/chat/chat-voice-*.js` in the same work.
 - Tests: `stun_wire_tests.rs` (RFC 5769 vectors), `call_stream_tests.rs`,
-  `src/net/turn_stream_tests.rs`, `webrtc_call_cycles_tests.rs`, `voice_session_tests.rs`,
+  `src/net/turn_stream_tests.rs`, `webrtc_call_cycles_tests.rs`, `voice_session_tests.rs` (it holds
+  `TEST_SESSION_TURN` while its sessions are live, so a voice message recorded in another test waits
+  instead of being refused, BUG-562),
   `scripts/tests/calls-over-443.test.js`, `call-cycles-web.test.js`, `voice-rejoin.test.js`,
   `server-voice-web.test.js`, and `just verify-browser-webrtc` (the website's call scripts in a
   headless Chromium through the relay's own forwarder on 127.0.0.1).

@@ -94,7 +94,10 @@ messages), and each member's app checks its own row.
 ## 5. What only a device proves
 
 The tests prove the format, the encoding, the sealing, the reach rules and the controls on synthetic
-sound, a stand-in microphone (a test build never opens a real one) and kira's mock mixer. One real
+sound, a stand-in microphone (a test build never opens a real one) and kira's mock mixer. A recorder
+in a test waits while the voice session's own test holds a live session (`src/net/voice.rs`
+`TEST_SESSION_TURN`; BUG-562, checked against the code 2026-12-19), since the app refuses a voice
+message while a call has the microphone and that session is one per app. One real
 browser has decoded both files (2026-12-08, Chromium 156 in the Claude desktop app's browser pane):
 the desktop's fixture gave exactly 81,600 samples (1.7 s), silence and then the 440 Hz tone at the
 loudness it was written with, and the website's gave 72,000 (1.5 s); its `<audio>` element plays Ogg

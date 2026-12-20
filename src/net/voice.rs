@@ -1200,6 +1200,15 @@ fn run_loopback(input_name: &str, output_name: &str) -> Result<(), String> {
 static VOICE_SESSION: AtomicU64 = AtomicU64::new(0);
 /// The last session number given out.
 static VOICE_SESSION_SEQ: AtomicU64 = AtomicU64::new(0);
+/// The lib tests' turn at the live voice session (BUG-562, 2026-12-19). The session is one per
+/// app (the statics above), and the test of it (voice_session_tests.rs) keeps sessions live for
+/// about a second while the test program runs every other test beside it. A voice message's
+/// recorder started in that second was told a call had the microphone and started nothing ("Enter
+/// starts one without holding", the flaky-test log, 2026-12-15). A test that makes a session live
+/// holds this turn until none is; a recorder in a test takes it before it asks whether one is
+/// (voice_note.rs `Recorder::start`), so it waits that second out instead.
+#[cfg(test)]
+pub(crate) static TEST_SESSION_TURN: Mutex<()> = Mutex::new(());
 /// Held by a session's thread for as long as it has the microphone and the speaker open, so the
 /// next session opens them only once the last one has closed them (a phone gives the call's
 /// microphone to one stream at a time).
