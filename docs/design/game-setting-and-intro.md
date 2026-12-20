@@ -1572,7 +1572,7 @@ The prologue is worked out below as a proposal (10.5.8.2).
 #### 10.5.8.1 The gravity limit on jumps (decided 2026-12-20: 1 m/s2)
 
 **Decided the same day.** His words, to the recommendation below: "Yes, 1 m/s²". What follows is
-the proposal he accepted. `data/jump.ron` stays planned until the jump is built.
+the proposal he accepted. `data/jump.ron` (planned) stays unwritten until the jump is built.
 
 - **The rule:** no jump may start or end where any one body's pull is stronger than a set value.
   The pull is the local gravitational acceleration, GM/r2: what a body's gravity does at that
