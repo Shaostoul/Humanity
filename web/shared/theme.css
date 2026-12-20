@@ -277,6 +277,17 @@
   --section-yellow-bg: #2d280a;
   --section-yellow: #f1c40f;
 
+  /* The page categories' colours (navigation.json), under the Menu page's chapters. */
+  --nav-cat-humanity: #e74c3c;
+  --nav-cat-play: #6c5ce7;
+  --nav-cat-chat: #1ac2d4;
+  --nav-cat-own-life: #2ecc71;
+  --nav-cat-stuff: #c8955e;
+  --nav-cat-apps: #3498db;
+  --nav-cat-library: #d641c6;
+  --nav-cat-dev: #f39c12;
+  --nav-cat-cheats: #a3e635;
+  --nav-cat-settings: #7f8c8d;
   /* The four corners (docs/design/navigation-redesign.md 13.8, rung 8, the website's mirror of
      src/gui/pages/menu/corners.rs): each realm's colour (white words on all four), the bands on
      their slanted ends (dark ink on each: the bell's, the clock's, the door's; the WIP badge is
@@ -916,17 +927,38 @@ input[type="range"]:focus-visible {
   .hos-text { min-height: var(--touch-target); }
 }
 
-/* How the top menu shows (web/shared/bar-choices.js, the app's mod.rs bar_choices): each choice a
-   group of large radio rows, a finger tall, its words over its hint. On the Menu page and in
-   Settings > Appearance, as the app shows them in both. */
-.hos-choice { border: 1px solid var(--border); border-radius: var(--radius-lg); margin: 0 0 var(--space-sm); padding: var(--space-sm) var(--space-md); }
-.hos-choice legend { padding: 0 var(--space-xs); color: var(--text); font-weight: 600; }
-.hos-choice > p { margin: 0 0 var(--space-xs); color: var(--text-secondary); }
-.hos-option { display: flex; align-items: flex-start; gap: var(--space-sm); min-height: var(--touch-target); padding: var(--space-xs) 0; cursor: pointer; }
-.hos-option input { margin-top: 4px; width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--accent); }
-.hos-option span { display: flex; flex-direction: column; }
-.hos-option strong { color: var(--text); font-weight: 600; }
-.hos-option small { color: var(--text-secondary); font-size: 0.9rem; line-height: 1.35; }
+/* How the top menu shows (web/shared/bar-choices.js, the app's mod.rs bar_choices): each choice its
+   name at the body size, then its big radio rows (big_row, 2026-12-20): a finger tall at least, a
+   ring the heading size's 0.76 across (2 px, the muted text colour; the accent with a dot when
+   chosen), the choice's words at the heading size in the strong text colour and its hint under them
+   at the body size; the chosen row tinted with the accent with its 4 px bar at the left. On the
+   Menu page and in Settings > Appearance, as the app shows them in both. */
+.hos-choice { min-width: 0; margin: var(--space-md) 0 0; padding: 0; border: 0; }
+.hos-choice legend { padding: 0; color: var(--text); font-size: var(--text-base); font-weight: 400; }
+.hos-choice > p { margin: 0; color: var(--text-secondary); }
+.hos-option { display: flex; align-items: flex-start; gap: var(--space-md); min-height: var(--touch-target); padding: var(--space-md); box-sizing: border-box; border-radius: var(--widget-radius); cursor: pointer; }
+.hos-option:hover { background: var(--bg-hover); outline: var(--hover-outline-width) solid var(--hover-outline); outline-offset: calc(-1 * var(--hover-outline-width)); }
+.hos-option:has(input:checked) { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 4px 0 0 var(--accent); }
+.hos-option input {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-content: center;
+  box-sizing: border-box;
+  width: calc(var(--text-xl) * 0.76);
+  height: calc(var(--text-xl) * 0.76);
+  margin: calc(var(--text-xl) * 0.3) calc(var(--text-xl) * 0.12) 0;
+  border: 2px solid var(--text-muted);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.hos-option input:checked { border-color: var(--accent); }
+.hos-option input:checked::before { content: ''; width: calc(var(--text-xl) * 0.418); height: calc(var(--text-xl) * 0.418); border-radius: 50%; background: var(--accent); }
+.hos-option span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hos-option strong { color: var(--text-strong); font-size: var(--text-xl); font-weight: 400; line-height: normal; }
+.hos-option small { color: var(--text-secondary); font-size: var(--text-base); line-height: normal; }
 
 /* A SUGGESTED card, the twin of the native widgets::card_suggested: hollow (the
    column shows through, where a person's own card is filled) inside the same

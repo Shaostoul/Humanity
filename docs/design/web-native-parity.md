@@ -330,6 +330,17 @@ here and built in rungs, each checked side by side before the next: the app's sn
    Menu and Settings (the shell's own pages), Play and Your home, then Life's (Notes, Tasks, Calendar,
    Files, Profile, Maps, Library), Society's (People, Governance, Watch), System's, each realm's rest A
    to Z. Every page done is ticked here with its date.
+   - **Menu, 2026-12-20.** Its rows are the app's (`mod.rs` big_row): no card round them, the icon the
+     heading size across, the name at the heading size in the strong text colour (regular), the hint
+     at the body size; the page you came from tinted with the accent and its 4 px bar. Each chapter's
+     heading over a 3 px line in its colour: without the corners, the category's (`navigation.json`'s
+     `nav_cat_*`, now theme.css's `--nav-cat-*` and carried in `NAV_TREE` by gen-navigation.js); the
+     realm's with them; the accent for Help and How buttons show. Help's topics without cards, Report a
+     problem the shared button. How buttons show is the app's big radio rows (theme.css `.hos-choice`,
+     `.hos-option`), on Settings > Appearance too. Kept apart: under the pointer a row takes the hover
+     fill and outline every website control has; the app's big_row draws the tertiary colour, which
+     does not show on its black (the app is the one to change, per the operator's 2026-12-17 "more
+     drastic" hover). Tests: `scripts/tests/menu-look-web.test.js`, three, each seen red on main.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused

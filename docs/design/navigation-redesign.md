@@ -337,7 +337,8 @@ Studio, Testing and the Dev parts still show, and say on their pages what a phon
 - **The width is 768 px, not 640:** the width the website's menu already switched at, so the old
   row never shows where its tabs are hidden. The person's Top bar choice overrides it either way.
 - **Data:** `scripts/gen-navigation.js` writes `NAV_TREE` (every category with a website address, its
-  page, then its items that have one; an item with no website page is left out, as the desktop draws
+  colour (its `nav_cat_*` token as theme.css's `--nav-cat-*`, the line under its Menu chapter; since
+  2026-12-20), its page, then its items that have one; an item with no website page is left out, as the desktop draws
   only pages that exist), `NAV_OUTSIDE` (the Menu, Onboarding), `NAV_CRUMB`, `NAV_SEPARATORS`,
   `NAV_CHAPTERS` and `NAV_WORDS` (the bar's own words, needed before i18n.js loads) into
   `shell.js`, which exposes them and the path function as `window.hosNav`; the Menu page reads that,

@@ -74,7 +74,8 @@
     var icon = el('span', 'menu-row-icon');
     icon.setAttribute('aria-hidden', 'true');
     if (e.icon === 'humanity') { icon.className += ' menu-h'; icon.textContent = 'H'; } // i18n-exempt: the brand mark, not a word
-    else if (e.icon && window.hosIcon) icon.innerHTML = hosIcon(e.icon, 22);
+    // The app's mark: the heading size across, the icon 80% of it (mod.rs big_row).
+    else if (e.icon && window.hosIcon) icon.innerHTML = hosIcon(e.icon, 19);
     var text = el('span', 'menu-row-text');
     text.appendChild(el('span', 'menu-row-name', nav.word(e)));
     var hint = nav.hint(e);
@@ -159,6 +160,8 @@
     if (!realms.length) {
       nav.tree.forEach(function (c) {
         var sec = chapterIn(pages, 'cat-' + c.id, nav.word(c));
+        // Its heading's line in the category's colour, as the app's chapter_heading (em::colour).
+        if (c.colour) sec.style.setProperty('--realm', 'var(' + c.colour + ')');
         var list = el('ul', 'menu-rows');
         list.appendChild(row(c));
         c.items.forEach(function (i) { list.appendChild(row(i)); });
@@ -199,7 +202,7 @@
     sec.appendChild(topics);
     var none = el('p', '', t('menu.help_none'));
     topics.appendChild(none);
-    var report = el('a', 'menu-btn', t('help.report_problem'));
+    var report = el('a', 'hos-button secondary', t('help.report_problem'));
     report.href = '/bugs';
     report.setAttribute('data-tip-desc', t('help.report_problem_hint'));
     report.setAttribute('data-i18n-tip', 'help.report_problem_hint');

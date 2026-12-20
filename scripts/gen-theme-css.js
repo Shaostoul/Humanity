@@ -333,6 +333,19 @@ function buildCss(tokens) {
   lines.push(`  --section-yellow-bg: ${c('section_yellow_bg')};`);
   lines.push(`  --section-yellow: ${c('section_yellow')};`);
   lines.push('');
+  // The page categories' colours (data/gui/navigation.json's `colour`, navigation.rs colour_of): the
+  // line under each chapter of the Menu page without the corners (web/pages/menu-app.js), as the app's.
+  lines.push('  /* The page categories\' colours (navigation.json), under the Menu page\'s chapters. */');
+  lines.push(`  --nav-cat-humanity: ${c('nav_cat_humanity')};`);
+  lines.push(`  --nav-cat-play: ${c('nav_cat_play')};`);
+  lines.push(`  --nav-cat-chat: ${c('nav_cat_chat')};`);
+  lines.push(`  --nav-cat-own-life: ${c('nav_cat_own_life')};`);
+  lines.push(`  --nav-cat-stuff: ${c('nav_cat_stuff')};`);
+  lines.push(`  --nav-cat-apps: ${c('nav_cat_apps')};`);
+  lines.push(`  --nav-cat-library: ${c('nav_cat_library')};`);
+  lines.push(`  --nav-cat-dev: ${c('nav_cat_dev')};`);
+  lines.push(`  --nav-cat-cheats: ${c('nav_cat_cheats')};`);
+  lines.push(`  --nav-cat-settings: ${c('nav_cat_settings')};`);
   lines.push('  /* The four corners (docs/design/navigation-redesign.md 13.8, rung 8, the website\'s mirror of');
   lines.push('     src/gui/pages/menu/corners.rs): each realm\'s colour (white words on all four), the bands on');
   lines.push('     their slanted ends (dark ink on each: the bell\'s, the clock\'s, the door\'s; the WIP badge is');
@@ -483,6 +496,17 @@ const LIGHT = {
   '--section-magenta': '#9c2c90',
   '--section-yellow-bg': '#f6f0d6',
   '--section-yellow': '#7f6200',
+  // The page categories' colours are lines under a heading, the same on a light page as the realms'.
+  '--nav-cat-humanity': 'same',
+  '--nav-cat-play': 'same',
+  '--nav-cat-chat': 'same',
+  '--nav-cat-own-life': 'same',
+  '--nav-cat-stuff': 'same',
+  '--nav-cat-apps': 'same',
+  '--nav-cat-library': 'same',
+  '--nav-cat-dev': 'same',
+  '--nav-cat-cheats': 'same',
+  '--nav-cat-settings': 'same',
   // The four corners' colours carry their own ink (white on the realms, dark on the bands), never
   // the page's, so they read the same on a light page as on a dark one.
   '--realm-life': 'same',

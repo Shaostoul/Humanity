@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-20, "The website looks like the app, rung 4: the Menu page" (web-native-parity.md, rung 4)
+
+What a person sees: the website's Menu page lists pages as the app does (plain rows, the name large
+and regular, no box round each), each chapter under a line in its colour, and How buttons show (on
+the Menu and in Settings > Appearance) as the app's large radio rows. The design docs were fixed in
+the commit. Out of date:
+
+- Any guide or help topic with a picture or description of the website's Menu page as boxed rows,
+  or of How buttons show as small round buttons in a bordered box.
+
 ### 2026-12-20, "The website looks like the app, rung 3, second part: the shared widgets" (web-native-parity.md, rung 3)
 
 What a person sees: the website's Widget Playground (/widgets) now shows the app's own widgets (a

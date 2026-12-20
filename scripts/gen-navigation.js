@@ -204,15 +204,22 @@ function webNav(navText, enText) {
       hint: hintKey ? need(hintKey, who) : '', hintKey: hintKey || '',
     };
   };
+  // A category's colour, the theme's (theme.css --nav-cat-*): the line under its chapter on the Menu page.
+  const colourOf = (c) => {
+    if (!/^nav_cat_[a-z_]+$/.test(c.colour || '')) throw new Error('the entry `' + c.id + '` has no page category colour (nav_cat_*): ' + c.colour);
+    return '--' + c.colour.replace(/_/g, '-');
+  };
   const tree = (nav.categories || []).filter((c) => c.web || c.desktop_only).map((c) => {
     if (c.desktop_only) {
       if (c.web) throw new Error('the entry `' + c.id + '` is on the desktop only, so it has no website address');
       const e = entry(Object.assign({}, c, { web: DOWNLOAD }));
       e.desktop = true;
+      e.colour = colourOf(c);
       e.items = [];
       return e;
     }
     const e = entry(c);
+    e.colour = colourOf(c);
     e.items = (c.items || []).filter((i) => i.web).map(entry);
     return e;
   });
@@ -322,7 +329,7 @@ function block(row, web) {
     lines.push('  // The breadcrumb and the Menu page (docs/design/navigation-redesign.md section 11): every page with a website address.');
     lines.push('  var NAV_TREE = [');
     web.tree.forEach((c, ci) => {
-      lines.push('    ' + one(c) + ', items: [' + EX);
+      lines.push('    ' + one(c) + (c.colour ? ', colour: ' + q(c.colour) : '') + ', items: [' + EX);
       c.items.forEach((i, ii) => lines.push('      ' + one(i) + ' }' + (ii < c.items.length - 1 ? ',' : '') + EX));
       lines.push('    ] }' + (ci < web.tree.length - 1 ? ',' : ''));
     });
