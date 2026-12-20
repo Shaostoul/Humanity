@@ -79,7 +79,8 @@ Follow [dev-loop.md](dev-loop.md). The short version:
 
 | You changed | Run before pushing |
 |---|---|
-| Rust | `just verify`. At the very least `just check`, `node scripts/warnings-ratchet.js relay` (CI's own relay check, which also builds the crates' tests), `just test-lib <filter>` and `just lints` |
+| Anything | `just verify-changed`: it prints which checks your change touches (against `origin/main`) and runs them, the rows below included. `just verify` is the whole battery a release runs |
+| Rust | at the very least `just check`, `node scripts/warnings-ratchet.js relay` (CI's own relay check, which also builds the crates' tests), `just test-lib <filter>` and `just lints` |
 | `data/` | `just validate-data` |
 | Website JavaScript or HTML | `just rig-tests`, or the one test file for it |
 | Words on screen | `node scripts/i18n-add.js`, then the word checks in [words-and-docs.md](words-and-docs.md) |

@@ -633,7 +633,22 @@ music-render mood genre seconds *args:
 music-quiet-budgets *args:
     node scripts/music-quiet-budgets.js {{args}}
 
-# Full local verification: both feature builds + lib tests + the GUI lints.
+# Before a push (operator, 2026-12-20: "Yeah, let's try it and see how things go"): only the checks
+# the change touches, against the merge base with origin/main (commits, staged, unstaged and
+# untracked files alike). It prints first what it will run and which changed paths triggered each:
+# always the doc checks, CI's quick node checks, `just lints` and both warnings ratchets; the lib
+# tests of the workspace members that changed and every member depending on them (from cargo
+# metadata); validate-data for data/, rig-tests for web/ or scripts/, the KATs when a file they
+# read changed, the Library check when a Library document changed. GitHub's Verify runs the full
+# suite on every push, so watch it (`just ci`); `just verify` below stays the whole battery, for a
+# release. `--plan` prints the plan and runs nothing; `--paths <p>...` plans for given paths.
+# scripts/verify-changed.js; docs/ai/builds.md, "Before a push: just verify-changed".
+# Run the checks this change touches (before a push), measured against origin/main
+verify-changed *args:
+    node scripts/verify-changed.js {{args}}
+
+# Full local verification: both feature builds + lib tests + the GUI lints. The release runs it;
+# a push needs only `just verify-changed` above (operator, 2026-12-20).
 # Mirrors what CI cares about (the relay build is the one CI deploys with).
 # just aborts the recipe on the first failing line, so this fails fast.
 #

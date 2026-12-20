@@ -81,7 +81,8 @@ touching UI, storage, or list-shaped data.
 ## Before you push
 
 Follow **[first-pull-request.md](first-pull-request.md)** and run the checks
-**[dev-loop.md](dev-loop.md)** names for your change. For Rust changes, always check the relay
+**[dev-loop.md](dev-loop.md)** names for your change (`just verify-changed` runs the ones your
+change touches). For Rust changes, always check the relay
 build (`node scripts/warnings-ratchet.js relay`, CI's own relay check), not just the native build: CI
 deploys with the relay feature set. Do not raise the version number yourself: the version bump,
 the deploy and the sync in [../SOP.md](../SOP.md) and [../SYNC.md](../SYNC.md) are done by the

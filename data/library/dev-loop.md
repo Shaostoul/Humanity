@@ -143,8 +143,10 @@ three viewpoints and fails on any panic. It refuses an exe that was not built fr
 sources. Detail: [../ai/renderer.md](https://github.com/Shaostoul/Humanity/blob/main/docs/ai/renderer.md); which runtime check fits which change: the
 `game-checks` skill, [../../.claude/skills/game-checks/SKILL.md](https://github.com/Shaostoul/Humanity/blob/main/.claude/skills/game-checks/SKILL.md).
 
+`just verify-changed` runs the checks your change touches before a push, measured against
+`origin/main`, and says first which changed paths triggered each ([../ai/builds.md](https://github.com/Shaostoul/Humanity/blob/main/docs/ai/builds.md)).
 `just preflight` runs a longer list of node checks (doc links, the Library's freshness, the schemas'
-paths and more) and then `just verify`, for the last look before a push.
+paths and more) and then `just verify`, the whole battery a release runs.
 
 ## Running what you changed
 

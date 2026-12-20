@@ -16,6 +16,45 @@ private memory. Memory, not CPU, is what runs out: with the bigger page file a c
 no longer dies, it pages, and then every one of them crawls and so does the operator's PC. On
 2026-10-23 at 11:58 there were 80 cargo and rustc processes and 690 MB of free physical memory.
 
+## Before a push: `just verify-changed` (2026-12-20)
+
+The operator's decision of 2026-12-20 ("Yeah, let's try it and see how things go"): before a push,
+run only what the change can break. Six or seven sessions each ran `just verify` before every push,
+up to 40 minutes, most of it waiting in the build slot for memory, re-running tests of code the
+change never touched; GitHub's Verify (`.github/workflows/verify.yml`) already runs every member's
+lib tests on every push (about 13 minutes, on Linux) besides check and lints, and a release runs
+`just verify` whole.
+
+`just verify-changed` (`scripts/verify-changed.js`) measures the change against the merge base
+with `origin/main` (commits not on main, staged, unstaged, deleted and untracked files; a stale
+`origin/main` only makes the list longer; in the shared checkout it includes other sessions'
+uncommitted files, as cargo compiles them too), prints in one block what it will run and which
+changed paths triggered each, then runs it:
+
+| Runs | When | Why that trigger |
+|---|---|---|
+| unreferenced-pub ratchet, doc paths, doc links, the page list, the Play example, the BIP39 lists, the headless walk's route, `just lints` | always | seconds of node; CI's check + lints job runs them |
+| warnings ratchet `native` and `relay` | always | CI deploys the relay build; incremental after the first |
+| `scripts/lib-tests.js --crate <m>...` | a member's files changed: that member and every member depending on it (normal, build or dev), from `cargo metadata` | `src/` alone runs the engine's; `crates/humanity-ship/` runs the ship's, the simulation's and the engine's |
+| `scripts/lib-tests.js` (a full run) | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `vendor/`, `crates/repo_root.rs`, or anything that reaches every member | refused on a tree that already passed, recorded when it passes |
+| `just validate-data` | `data/` | the loaders and the shipped-data tests |
+| `just rig-tests` | `web/` or `scripts/` | the website's checks and the scripts' own tests |
+| `vote-kat`, `mod-kat`, `pq-kat` | a file one KAT reads | each KAT script's `join(REPO, ...)` paths and the Rust goldens its text cites, followed through relative imports, so a new input needs no edit here |
+| `check-library-fresh` | a document `data/library/catalog.json` lists, `data/library/`, or the build script | a stale shipped copy turns CI red |
+
+The node steps run first, all of them; the cargo steps after, and once one fails the rest are
+skipped with a line saying so (the same compile error again would only cost another wait in the
+slot). Exit 1 when anything failed. `--plan` prints the plan and runs nothing; `--paths <p>...` plans
+for given paths ("what would a change to X run?"); `--base <ref>` measures against another ref.
+Its own test, `scripts/tests/verify-changed.test.js` (in `just rig-tests`), feeds it path lists and
+a workspace in `cargo metadata`'s shape; seen red with the dependents' closure taken out, with
+`Cargo.lock` dropped from the every-member list, and with the KAT scripts' paths unread.
+
+What it does not cover: a `data/` file a lib test reads outside the validate-data filters, the boot
+(`just verify-runtime` for renderer, shader or startup work), the relay battery (`just verify-relay`
+after `src/relay/` work). So after the push watch the commit's Verify (`just ci`) and fix a red one
+at once. `just verify` is unchanged: the whole battery, which the release runs.
+
 ## The build slot: compiles of our crate take turns for memory
 
 `just build-slot` (in the main checkout, once per machine, and again after its source changes)

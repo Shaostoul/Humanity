@@ -25,6 +25,7 @@ never ran (see the end of this page). Which check to run for which change, and h
 | The machine check | whether this computer has what development needs: toolchains, sign-ins, the build slot, the guards, the graphics driver, game downloads, work GitHub lacks | `just doctor` (read-only; exits 1 when something is missing) | `just local-work` for the work GitHub lacks |
 | The tool guard | refuses dangerous commands before an AI session runs them | wired in `.claude/settings.json` | `node --test scripts/tests/tool-guard.test.js` |
 | CI | GitHub Actions on every push and pull request | automatic | the Actions tab |
+| Before a push | the checks a change touches, against `origin/main` (2026-12-20) | `just verify-changed` | `just verify-changed --plan` prints what it would run |
 
 ## The std-only lints (`tests/*.rs`)
 
