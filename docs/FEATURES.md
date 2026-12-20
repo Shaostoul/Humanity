@@ -2884,7 +2884,7 @@ steps). In testing on the operator's phone (2026-12-01: BUG-444 was found holdin
   `title::recover_from_seed`, the typed words' path; a code not ours keeps reading with the
   router's words; someone's device link is never opened as a person. The camera stops on Close, Back,
   a code read and the app leaving the screen (`left_app`). A desktop has no camera reader and says so
-  (`device.scan_codes_desktop`). The website: Scan in the People list and the Account menu
+  (`device.scan_codes_desktop`). The website: Scan at the head of the People list, beside My code (gone from the Account menu, 2026-12-19)
   (`web/chat/chat-people.js` `scanCode`, `chat-profile.js` `scanQrWithCamera` with the browser's
   BarcodeDetector), the code going where a pasted one goes; a browser without a reader says so
   (`scan.web_unsupported`). Tests: `src/gui/scan/tests.rs` (our codes drawn and photographed),
@@ -2947,6 +2947,9 @@ steps). In testing on the operator's phone (2026-12-01: BUG-444 was found holdin
   without the app. On the card (`people/card_actions.rs`): Add sends the contact request on its tap only;
   Invite to a group or room for a friend, a group's ticket sent sealed as `[[hum:group-invite:v1]]` and drawn with
   Join (`people/group_invite.rs`, web `parseInvite`). The router entry for `/add` is the link router's.
+  Since 2026-12-19 (web-native-parity.md, rung 2) the website's member list is drawn as the desktop's: My code
+  and Scan first, then "Friends (n)" and this server's members, online first, with the follow arrows and a
+  muted name for someone offline or blocked; its buttons are the one shared `.hos-button`.
 - Pages-only start (2026-11-20): `src/engine/renderer_slot.rs` (`RendererSlot`: the pages' GPU always,
   the 3D world's renderer built on a worker thread or on demand, installed on the frame with
   `poll_world`; a stray reach logged by its source line; `pipeline_counts` from wgpu's own report) and
