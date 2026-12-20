@@ -107,7 +107,8 @@ the entire homestead and start fresh to make sure we get all the weird artifacts
   clear glass, a floor is its own shield, and each home sits out solar storms in a refuge on the deck
   below its floor. The discs stay, dry, for their other jobs; each ring is sealed by its own edge
   walls, so a disc can undock and fly off while its rings keep their air and their people. Since
-  2026-12-20 one disc a train is proposed (1.18): the stern's, holding it all. One ring is built
+  2026-12-20 a train has one disc, the stern's, holding it all, so the bow end stays open on the
+  stars, a planet or the star (decided, 1.18 and 1.19). One ring is built
   each leg between stars. Near a star,
   sunlight is piped down the axis for the crops; lamps take over between the stars.
 
@@ -537,8 +538,8 @@ His words, after ring D was set beside the widest steel, maraging steel and carb
     hangars on the deck below (1.12), where each home also has its storm refuge; no shield water
     anywhere (1.11, 1.16).
   - The two discs (3.22.5) 4.7 km across, their frames holding no water, and the 80 m between the
-    rings open, with no collar (1.16); 5.5 km long in all. (One disc, if 1.18 is adopted: 0.72 Gt,
-    about 1,051 TWh, 31 GWh a home.)
+    rings open, with no collar (1.16); 5.5 km long in all. (With one disc, decided 2026-12-20 in 1.18:
+    0.72 Gt, about 1,051 TWh, 31 GWh a home.)
   - 0.75 Gt (rings 0.70, the discs' frames 0.05) and 1,103 TWh, 32 GWh a home. The frames are kept
     at the size they had for 10 t/m2 of water until the discs' own pass. (With that water in the
     discs and a collar, until 1.16: 1.14 Gt, 1,182 TWh, 35 GWh a home.)
@@ -665,12 +666,13 @@ His answers to question 36:
   and hangars come in four kinds, one ship or many, on a spinning ring or a still structure: 3.22.16.
 - **One disc a train** is his idea of the same message: 1.18, with question 37.
 
-### 1.18 Proposal 2026-12-20: one disc a train, at the stern
+### 1.18 Decided 2026-12-20: one disc a train, at the stern
 
 His words are in 1.17: "Since we're not concerned about radiation that much we could have a single
 disc per train." It holds up. Two discs closed both ends against cosmic rays, split the work
 between a yard at the bow and a hub at the stern, and were the jump field's two poles. With no
-shield anywhere (1.16) the first reason is gone, and one disc can hold all the work:
+shield anywhere (1.16) the first reason is gone, and one disc can hold all the work. **Decided the
+same day** (question 37): "Also, let's only have one disc." What he wants from the open end is 1.19.
 
 - **What the one disc holds:** the yard, the docks and their hangars (3.22.16), the drive, the jump
   core, the reactors and their radiators, the main hub, the still homes, Arrivals and the gateway
@@ -678,10 +680,11 @@ shield anywhere (1.16) the first reason is gone, and one disc can hold all the w
 - **At the stern** (*recommended*), the end away from the star: the still homes keep the view he
   asked for ("The vista would be drastically different", 3.22.1), looking out on full planets lit
   from behind, and Arrivals stays where it was. The bow keeps only a light still mast on the
-  spine's end, carrying the collector for the crops' light (3.22.9), which now sends its beam
-  straight down the axis, since with no shield anywhere there is nothing for the bow disc's
-  labyrinth to stop, and the jump field's second pole, a fitting, not a disc. At the bow instead,
-  the disc would keep the collector's mount but its still homes would look down the train.
+  spine's end, carrying the crops' light (3.22.9), which now goes straight down the axis, since
+  with no shield anywhere there is nothing for the bow disc's labyrinth to stop, and the jump
+  field's second pole, a fitting, not a disc. (1.19 moves the collector beside the bow, out of the
+  view, and leaves the mast a turning mirror.) At the bow instead, the disc would keep the
+  collector's mount but its still homes would look down the train.
 - **The yard grows the train sternward:** it builds each new ring round its rim and jacks itself
   back along the spine, so the newest ring still sits next to the yard (3.22.5).
 - **The drive pushes from the stern,** and the spine carries the push in compression: about 32 MN for
@@ -701,9 +704,64 @@ shield anywhere (1.16) the first reason is gone, and one disc can hold all the w
   on without it (1.16: each ring is sealed by its own edge walls and has its own plants). A train
   that splits needs a second disc built first, by the yard (3.22.5), for the half that leaves.
   A colony module is a pair of rings and one disc.
-- **What follows if he adopts it:** the generator draws one disc, its order naming a `tail` and no
-  `head` (3.22.12), and the research's figures, which count two caps, are re-run with one.
-  Question 37 asks.
+- **What follows:** the generator draws one disc, its order naming a `tail` disc and a `head` mast
+  (3.22.12), and the research's figures, which count two caps, are re-run with one.
+
+### 1.19 Decided 2026-12-20: the open end, a view of the stars, a planet or the star
+
+His words, deciding question 37:
+
+> "Also, let's only have one disc. That way one side of the ship is always open with a place to see stars or the planet. Like Earth orbit it'd be cool to have the open side facing the planet. Or the sun."
+
+The figures are derived in the fleet-train research's `open-end.js` (section 16), for the steel
+ship of 1.14 with one disc (1.18). Proposal, apart from the one disc and the open end.
+
+- **One disc, at the stern; the bow end stays open.** Nothing stands over it but a light still mast
+  on the spine's end, for the crops' light and the jump field's second pole (below).
+- **What the open end shows from a ring's floor:** everything from just over the ring's end wall up
+  to 74 degrees from the middle of the bow ring, 60 from its far end, 48 from the middle of the
+  stern ring. The sky through it turns once a spin, every 95 s, as the floor turns under it.
+  Anything dead on the axis sits on the horizon at the end of the street, just under the 66 m end
+  wall, so a planet on the axis stands over the end of the ring as a half disc, turning slowly.
+  At the other end the disc fills the view, as before (3.22.6).
+- **Facing the star,** as the train does while it crosses a system (3.22.9: the hulls edge-on to the
+  star and shaded), costs nothing new: turning once a year puts 13% of the spine's capacity into
+  each ring's gyroscopic couple. The star itself sits just under the end wall, so no direct sun
+  falls on a floor; from a tower, a lift's top or the mast it is in sight, and any window that can
+  frame it filters it, as a welder's glass does.
+- **The crops' collector moves beside the bow** (changing 3.22.9). On the axis ahead of the bow,
+  the steel ship's collector (78 km2, 5 km in radius) would fill the middle of the view from the
+  end wall up to 19 degrees at 20 km out, hiding the star and anything near it. Beside the bow,
+  outside the view, it sends its light to a turning mirror on the mast, and the mirror sends it down
+  the axis as a narrow beam, about 300 m in radius round the spine: 368 suns, against a limit of
+  about 46,000 for sunlight, so the mirrors hold it as a solar furnace's do. From the middle of
+  the bow ring the mast's mirror shows high in the view, 58 degrees up and 13 across. Sunlight
+  pushes on the film with about 350 N, which a tether to the mast holds. And since the collector
+  no longer needs the axis on the star, the crops keep their sunlight whichever way the open end
+  faces; the collector swings round the mast on its tether to stay in the sun.
+- **Facing a planet** (his Earth orbit): to keep the open end on a planet the train turns once an
+  orbit, and the spine carries each ring's gyroscopic couple while it turns (3.22.5's pairs), so how
+  close the ship can watch from is set by the spine:
+
+| | The spine as sized (25 mm wall) | A one-day orbit | A low orbit (an hour and a half) |
+|---|---|---|---|
+| From Earth's centre | 564,000 km, beyond the Moon | 42,000 km, today's geostationary height | 6,800 km |
+| Earth looks | 1.3 degrees across, 2.5 full Moons | 17 degrees across, 33 full Moons | 140 degrees across: most of the open end |
+| The spine's wall | as built | 1.2 m: about 10 Mt more carbon, 1.4% of the ship | 19 m: about 155 Mt more, 21% |
+| What the floors feel | nothing | a sideways push of 0.2% of a g, too small to feel | "down" leaning 2 degrees one way and back each 95 s turn, like a ship's roll |
+
+  *Recommended:* the one-day orbit, with the spine's wall at 1.2 m where the pair's couple runs
+  and the hubs and spokes sized to match (each bearing takes about 340,000 t-force), for a ship
+  that watches a planet; the spine as sized for a ship that only passes through. Low orbit is out.
+  The Moon's pull disturbs an orbit beyond it, so the first column also means station-keeping.
+  Question 38 asks.
+- **Off the star, the hulls take sunlight on their sides:** about 3 to 7 GW on the steel ship for a
+  hull that absorbs 10 to 20% of it (derived: 24.8 km2 side-on at 1,361 W/m2), which the skin's
+  louvres shed (3.22.9's thermostat). A planet's shadow, 72 minutes a day at most in a one-day
+  orbit near the equinoxes, turns the crops' lamps on.
+- **The jump field's second pole** is a fitting on the mast, as 1.18 says.
+- **What follows:** the generator draws one disc at the stern and, later, the mast (ship-gen is
+  told); the collector beside the bow and its tether are a sunlight rung of their own (3.22.9).
 
 ## 2. Where the pieces disagree, and how this plan settles them
 
@@ -2546,9 +2604,9 @@ drive had no power behind it. The research's opening lists each change. **Decide
 bare rings** (question 31): a ring carries no water shield, and every figure here is for the bare
 ring. **The same day, no shield water anywhere** (1.16): where this section counts water in the
 discs, skirts and collars it is the record of the design before; the dry figures are in 1.16 and the
-research's section 12. **Proposed 2026-12-20: one disc a train** (1.18, question 37): where this
-section gives a train two discs, the stern's would hold all their work, with a light mast at the
-bow. Hangars of every kind are 3.22.16.
+research's section 12. **Decided 2026-12-20: one disc a train** (1.18 and 1.19): where this
+section gives a train two discs, the stern's holds all their work, the bow end is open with a light
+mast on it, and the crops' collector stands beside the bow. Hangars of every kind are 3.22.16.
 
 #### 3.22.1 His words
 
@@ -2952,6 +3010,12 @@ setting (increment 3) is where rung 3 starts.
 6. At night a ring's extractors turn out of the beam and its light passes on. Rings share one
    16-hour day by default; staggered days need a third less collector.
 
+*Since 2026-12-20* (1.19) the bow end is open for the view, so the collector stands beside the bow,
+not ahead of it, and a turning mirror on the bow's mast sends its light down the axis as a beam
+about 300 m in radius round the spine (368 suns); with no shield there is no labyrinth (step 3).
+The axis still points at the star while the train crosses a system, for the shaded hulls, but the
+crops no longer depend on it.
+
 **The numbers** (a Sun-like star; 50% of the light reaches the crops, against the 40.5% Nakamura
 measured for a whole fibre system):
 - **Crop light** (28 mol a day on the whole floor) at 1 AU takes a collector of 39 km2 a ring,
@@ -2997,7 +3061,8 @@ is, in true colour, past the discs' frames and solid centres.
   stars where the collars are.
 - **At the ends,** a disc fills nearly half the sky. Through the stern disc it is the night sky,
   blue-tinted, with full planets. Near a star the bow disc shows the collector's shaded back, and
-  between the stars, the stars.
+  between the stars, the stars. *Since 2026-12-20* (1.18, 1.19) there is no bow disc: the bow end
+  is open on the stars, a planet or the star, with the mast's mirror high in it.
 - **True colour** is in the stern's still homes and the hub (3.22.6).
 
 #### 3.22.11 The two roof questions, answered
@@ -3037,8 +3102,8 @@ order struct refuses unknown fields today, so each new field needs its code, and
     gravity_g: 1.0,
     shield: Bare,                           // no shield water anywhere (1.11, 1.16): the generator's Shield::Bare
     hull_material: "carbon_t1100g_composite", // a new row (3.22.3); "carbon_t700s_composite" today
-    head: Disc("yard"),                     // replaces Locomotive { diameter_m, parking }
-    tail: Disc("yard"),                     // new
+    head: Mast,                             // since 1.18: no disc at the bow, an open end and a still mast (1.19)
+    tail: Disc("yard"),                     // replaces Locomotive { diameter_m, parking }
 )
 ```
 
@@ -3176,7 +3241,7 @@ would make a ring about 130 km across, and a nanotube composite, a what-if, abou
     shield: Bare,                           // no shield water anywhere (1.11, 1.16)
     hull_material: "steel_s690ql",
     cap_material: "steel_s690ql",           // new: the caps' frame; any material holds a still cap
-    head: Disc("end"),
+    head: Mast,                             // one disc a train (1.18): the bow end open (1.19)
     tail: Disc("end"),
 )
 ```
@@ -3726,8 +3791,8 @@ settled, one marked OPEN keeps its recommendation until he answers.
       the T1100G fibre's hull as its 2030 material: about 27% less energy a ring, assuming a
       kilogram of it takes what T700S does to make (its figure was not found).
 24. **The discs** (new, 2026-12-18). OPEN. *Recommendation* (3.22.5):
-    - **One still disc design**, its fittings a list in data (since 2026-12-20 one disc a train is
-      proposed, 1.18 and question 37). Yard discs at both ends of a train:
+    - **One still disc design**, its fittings a list in data (since 2026-12-20 one disc a train,
+      decided, 1.18 and 1.19). Yard discs at both ends of a train:
       the bow builds rings and carries the collector, the stern holds the hub, the still homes and
       Arrivals. End discs cap colony modules.
     - **The yard** builds each ring round its own rim, a bay at a time, like a tunnel-boring
@@ -3872,9 +3937,17 @@ settled, one marked OPEN keeps its recommendation until he answers.
     - **The website's example home** becoming the Captain's live home. *Recommendation:* yes, in
       the example's own shape, its generated file kept as his day 1.
 37. **One disc a train** (new, 2026-12-20, after his "Since we're not concerned about radiation that
-    much we could have a single disc per train"). OPEN. *Recommendation* (1.18): adopt it, the disc
+    much we could have a single disc per train"). **DECIDED 2026-12-20** (1.18, 1.19): "Also, let's
+    only have one disc. That way one side of the ship is always open with a place to see stars or
+    the planet." *Recommendation* (1.18): adopt it, the disc
     at the stern holding the yard, the docks, the drive, the jump core, the hub and the still homes,
     with a light mast at the bow for the crops' collector and the jump field's second pole.
+38. **How close a ship watches a planet** (new, 2026-12-20, after his "Like Earth orbit it'd be cool
+    to have the open side facing the planet. Or the sun."). OPEN. To keep the open end on a planet
+    the train turns once an orbit, and the spine carries the rings' gyroscopic couple (1.19).
+    *Recommendation:* a one-day orbit, where Earth looks 17 degrees across, for a spine wall of
+    1.2 m (about 10 Mt more, 1.4% of the steel ship). The spine as built watches from beyond the
+    Moon, where Earth looks 1.3 degrees across; a low orbit would make the floors seem to roll.
 
 ## 8. Sources
 

@@ -79,6 +79,7 @@ The scripts sit beside this note; each runs with `node <file>.js` and prints eve
 | `material-rings.js` | one mothership per material: how big each can reasonably make a ring, the rings and caps for a set number of homes, the largest pair of each |
 | `mass-per-home.js` | what a home's share of the train weighs, part by part; a rule of thirds by mass and by output; an allotment by where a thing sits (section 14) |
 | `shield-depth.js` | how strong space radiation is near a star and between stars, what each depth of shield costs a ring, and the dose on a floor for three designs (section 12) |
+| `open-end.js` | one disc a train: what the open end shows from a floor, the collector beside the bow and its beam, how close a ship can watch a planet (section 16) |
 
 Marks: **(S)** a source, listed at the end; **(D)** derived by these scripts or the scripts they
 reuse; **(J)** a judgement, to be replaced by a source when one is found. Everything not marked
@@ -989,6 +990,33 @@ Until 1.16 the discs, collars and skirts also held 4,464 t a home of shield wate
   day; Voyager 1 has measured it since, Cummings and others 2016) both need a transport-code pass,
   and so do the edge walls (counted as nothing there) and the storm dose on an open floor (a rough
   scaling of one storm).
+
+## 16. One disc, and the open end (2026-12-20)
+
+The operator: "Also, let's only have one disc. That way one side of the ship is always open with a
+place to see stars or the planet. Like Earth orbit it'd be cool to have the open side facing the
+planet. Or the sun." The design is [the master plan's 1.18 and 1.19](../../../design/mothership-master-plan.md#119-decided-2026-12-20-the-open-end-a-view-of-the-stars-a-planet-or-the-star);
+`open-end.js` works the figures for the steel ship (1.14) with one disc.
+
+- **The view** (D): from a ring's floor the open end shows the sky from just over the ring's 66 m
+  end wall up to 74 degrees (the middle of the bow ring), 60 (its far end) or 48 (the middle of the
+  stern ring). Anything on the axis sits at 0 degrees, under the end wall.
+- **The collector** (D): 78 km2, 5.0 km in radius, for the steel ship's two rings at 1 AU (39 km2 a
+  ring, `sunlight.js`). On the axis 20 km ahead of the bow it would fill the view from the end wall
+  to 19 degrees up. Beside the bow, it sends its light to a turning mirror on the mast: a beam
+  300 m in radius round the 150 m spine is 368 suns (S: the 3D limit for sunlight, 1/sin^2 of the
+  Sun's 0.2666 degree radius, is about 46,000), and the mirror shows 58 degrees up and 13 across
+  from the middle of the bow ring. Sunlight pushes on the film with about 354 N at 45 degrees.
+- **Facing a planet** (D): turning once an orbit, each ring's couple is its angular momentum,
+  1.21e17 kg m2/s, times the turn rate. The spine's 25 mm wall works to 102 MPa in the 30-day
+  spin-up (3.60e11 N m of torsion); taken at the same stress in bending (J) it carries 1.80e11 N m,
+  enough for an orbit of 49 days, 564,000 km from Earth (Earth 1.3 degrees across). A one-day orbit
+  (42,164 km, Earth 17.4 degrees) needs a 1.2 m wall, about 9.8 Mt more carbon over the 5,420 m
+  where the couple runs, and each bearing takes about 336,000 t-force if the couple leaves at the
+  ring's two ends (J); the rim feels 0.22% g sideways. A 92.7-minute low orbit needs 19 m (155 Mt)
+  and leans "down" 2.0 degrees each 95 s turn.
+- **Not settled:** the mast's own structure, the collector's tether and how it swings round the mast,
+  and the spokes and hub bearings under the one-day orbit's couple, for the structural pass.
 
 ## Sources
 
