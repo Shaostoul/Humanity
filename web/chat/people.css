@@ -37,7 +37,7 @@
 }
 .people-sheet[hidden] { display: none; }
 /* With no chat area to lie over: under the nav, standing on the bottom warning strip (sidebar.css). */
-.people-sheet-fixed { position: fixed; top: 48px; bottom: var(--hos-wip-h, 0px); }
+.people-sheet-fixed { position: fixed; top: 48px; bottom: var(--hos-bottom-h, 0px); }
 .people-top {
   display: flex;
   flex-wrap: wrap;
@@ -67,7 +67,7 @@
    above the keyboard (as the desktop app's conversation takes a short screen while typed in). */
 @media (max-height: 480px) {
   .people-sheet,
-  .people-sheet-fixed { position: fixed; top: 0; left: 0; right: 0; bottom: var(--hos-wip-h, 0px); z-index: var(--z-popup); }
+  .people-sheet-fixed { position: fixed; top: 0; left: 0; right: 0; bottom: var(--hos-bottom-h, 0px); z-index: var(--z-popup); }
 }
 .people-list { flex: 1; overflow-y: auto; padding-bottom: var(--space-3xl); }
 .people-section {

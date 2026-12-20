@@ -20,6 +20,7 @@ checklist to hand a tester, and the list of things not to be surprised by.
 | FIT | a word drawn past the side of the screen, or cut off by what holds it | the page scrolls sideways, or something reaches past the side outside a row made to scroll sideways |
 | TAP | a control smaller than the theme's touch target (44 points) either way, the top menu's two rows included (FIT is measured under them: the second row slides sideways, the first puts the rest under More) | a control smaller than 44 x 44 CSS px (a link or a marked word inside a sentence excepted, as WCAG excepts it) |
 | KEYBOARD | a text box tapped with the keyboard down, the keyboard then coming up (330 points upright, 190 sideways): the box ends above it, whole (not clipped by what holds it) | a text box tapped with the screen made as short as the keyboard leaves it: the box (its first line, for a tall one) is on screen and nothing fixed lies over it |
+| COVER (2026-12-20) | (the app has no footer: its bottom strip is room every page already leaves) | the site's footer opened with its tab and the page scrolled to its end: the page's lowest words (in a box that scrolls inside the page, where that box shows them) end above the shell's bands at the bottom, the warning strip (or the corners' bar) and the open footer |
 | Held at no fault | the first-run steps, the passphrase window, the tour, Settings > Account, Profile, Bugs | the welcome step, the first-run guide's five steps, Settings, Profile, Bugs, Download, How-to, Recovery, Market |
 | The rest | held to `tests/fixtures/phone-path-budget.txt`, which only goes down (`PHONE_PATH_RATCHET_WRITE=1` locks a win in; `=init` installed it) | listed in the report |
 
@@ -102,6 +103,26 @@ Bugs, Download, How-to, Recovery), upright or sideways. Left: the chat's read vi
 phonechat's lane this wave) keeps one Refresh at 91 x 43.
 
 Screenshots of every page each way: `just verify-phone-web --shots <dir>`.
+
+### The website's footer (COVER, 2026-12-20)
+
+Seen on the Menu and Settings pages at 412 wide: the site's footer (the licence, GitHub, the mirror,
+Privacy, the content policy; 151 px tall there) lay over the bottom of the page. It was built open
+and folded a moment later on a timer, so it stood there while the page loaded; and opened with its
+tab, the page kept room for the warning strip only, so its last lines and every window-tall page
+box ran on under it. Before, with the new COVER check: Menu upright, its last line ending at y 773
+under the open footer from y 662, and sideways at y 324 under 273; Settings upright at y 715.
+
+| Fault | Where | Fix |
+|---|---|---|
+| The footer over the page while it loads | every page | built folded, or open as it was left (`web/shared/shell.js`, `footerFold`; `scripts/tests/site-footer-web.test.js`) |
+| COVER: the page's end under the open footer | every page, Menu and Settings measured | the room every page keeps is `--hos-bottom-h`, the strip's and the open footer's: the spacer that ends every page, each window-tall page box and each element standing at the bottom (`scripts/tests/wip-strip-room-web.test.js`) |
+| TAP: Settings' switches 16 x 16 | Settings, upright and sideways (from its rung 4 look, 2026-12-20: the shared check box stood in a finger's square by its margin, which takes no tap) | on a touch screen `.hos-check` is the finger's square itself, its 16 px face drawn in the middle (`web/shared/theme.css`) |
+| TAP: Settings' AI row 163 x 28 | Settings sideways (its section list's rows, the app's 28 px) | the list's rows a finger tall on a touch screen (`web/pages/settings.html`) |
+| TAP: the corners' Back 54 x 36 | Menu sideways (turned sideways a phone shows the four corners, whose Back and Forward kept the desktop bar's 36 px) | a finger's size on a touch screen (`web/shared/shell.js`) |
+
+After: see the run in this change's commit. Checked against the code 2026-12-20:
+`scripts/phone-web.js` (`COVER`).
 
 ### The app (`src/gui/phone_path_tests.rs`, 2026-11-27)
 

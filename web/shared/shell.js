@@ -43,7 +43,7 @@
     if (document.getElementById('hos-error-banner')) return;
     var banner = document.createElement('div');
     banner.id = 'hos-error-banner';
-    banner.style.cssText = 'position:fixed;bottom:var(--hos-wip-h, 0px);left:0;right:0;z-index:var(--z-urgent);background:#991b1b;color:#fff;padding:10px 16px;font:14px/1.4 sans-serif;display:flex;align-items:center;justify-content:space-between;gap:12px;';
+    banner.style.cssText = 'position:fixed;bottom:var(--hos-bottom-h, 0px);left:0;right:0;z-index:var(--z-urgent);background:#991b1b;color:#fff;padding:10px 16px;font:14px/1.4 sans-serif;display:flex;align-items:center;justify-content:space-between;gap:12px;';
     var text = document.createElement('span');
     text.textContent = 'Something went wrong. Try refreshing.';
     var btn = document.createElement('button');
@@ -848,8 +848,14 @@
     .hos-wip-strip .hos-wip-menu-item { font: inherit; text-align: left; color: var(--text); background: none; border: 0; border-radius: var(--radius); padding: 4px 8px; cursor: pointer; }
     .hos-wip-strip .hos-wip-menu-item:hover, .hos-wip-strip .hos-wip-menu-item:focus-visible { background: var(--bg-hover); }
     .hos-wip-strip .hos-wip-menu-note { color: var(--text-muted); padding: 4px 8px; white-space: normal; }
-    /* Keeps the end of the page, and the chat's message box, clear of the fixed strip. */
-    .hos-wip-spacer { display: block; flex: 0 0 auto; height: var(--hos-wip-h, 0px); }
+    /* The shell's whole room at the bottom (2026-12-20): the strip, or the corners' bottom bar, that the
+       footer stands on (--hos-wip-h), and the footer while it is open (--hos-foot-h, its height; 0px
+       folded; the footer's fold below keeps it). Every page's end, window-tall box and element
+       standing at the bottom keeps this clear, so an open footer covers nothing
+       (scripts/tests/wip-strip-room-web.test.js). */
+    :root { --hos-bottom-h: calc(var(--hos-wip-h, 0px) + var(--hos-foot-h, 0px)); }
+    /* Keeps the end of the page, and the chat's message box, clear of the strip and the open footer. */
+    .hos-bottom-spacer { display: block; flex: 0 0 auto; height: var(--hos-bottom-h, 0px); }
 
     /* ── Mobile / More menu: clean FULL-SCREEN popup ──
        The hamburger opens this as a full-screen overlay that fully covers the page
@@ -1158,6 +1164,12 @@
     /* Back and Forward alone in Life's section (13.19): each half as wide again as it is tall, as
        bar.rs ARROW_WIDE. */
     .hos-sec[data-corner="top_left"] .hos-bar-back, .hos-sec[data-corner="top_left"] .hos-bar-forward { min-width: calc((var(--hos-cb-h) - 12px) * 1.5); }
+    /* On a touch screen (a phone turned sideways shows the corners) each is a finger's size, as every
+       control is there (theme.css "pointer: coarse"; the phone check found Back 54 x 36, 2026-12-20). */
+    @media (pointer: coarse) {
+      .hos-sec .hos-bar-btn { min-height: var(--touch-target); min-width: var(--touch-target); }
+      .hos-sec[data-corner="top_left"] .hos-bar-back, .hos-sec[data-corner="top_left"] .hos-bar-forward { min-width: calc(var(--touch-target) * 1.5); }
+    }
     /* A corner: its triangle in the window's corner, the icon in the very corner in the corner ink,
        its word beside the slope (corners.rs cell and paint, level words). Dimmed but where you are,
        under the pointer or holding the keyboard. */
@@ -1352,9 +1364,9 @@
                   radial-gradient(circle farthest-side at 100% 100%, var(--hos-tint), transparent) right var(--hos-box-w) bottom calc(var(--hos-wip-h, 0px) + var(--hos-box-h)) / var(--hos-tint-d) var(--hos-tint-d) no-repeat;
     }
     /* Inside the box (/chat/?box=1): the Chat page alone, the shell's own parts hidden. */
-    :root[data-in-chat-box] { --hos-wip-h: 0px !important; }
+    :root[data-in-chat-box] { --hos-wip-h: 0px !important; --hos-foot-h: 0px !important; }
     :root[data-in-chat-box] .hub-nav, :root[data-in-chat-box] .hub-nav-spacer, :root[data-in-chat-box] .site-footer,
-    :root[data-in-chat-box] .hos-wip-strip, :root[data-in-chat-box] .hos-wip-spacer, :root[data-in-chat-box] .hos-skip-link,
+    :root[data-in-chat-box] .hos-wip-strip, :root[data-in-chat-box] .hos-bottom-spacer, :root[data-in-chat-box] .hos-skip-link,
     :root[data-in-chat-box] #hos-help-toggle, :root[data-in-chat-box] #hos-help-panel, :root[data-in-chat-box] #mobile-hub-drawer,
     :root[data-in-chat-box] .hos-chat-btn, :root[data-in-chat-box] .hos-chat-box { display: none !important; }
     /* The hint mode (Settings > Appearance > Page Hints, 2026-10-22, the desktop
@@ -3174,13 +3186,20 @@
   // The toggle button lives INSIDE the footer so it slides with the panel
   // (position:absolute, top:-28px). This fixes the gap between the tab and
   // the panel that appeared when the footer was open in the old design.
+  //
+  // FOLDED OR OPEN AS IT WAS LEFT, FROM THE START (2026-12-20): a new visitor's footer is built
+  // folded and one the person opened is built open, so it never stands over the page while the page
+  // loads. It was built open and folded a moment later, on a timer, and on a phone its band (151 px at
+  // 412 wide) lay over the bottom of the page until then, longest where the page had most to do.
+  var footerFolded = true;
+  try { var keptFold = localStorage.getItem('footer_collapsed'); if (keptFold !== null) footerFolded = keptFold === 'true'; } catch (e) { /* storage blocked: folded */ }
   var footerEl = document.createElement('footer');
-  footerEl.className = 'site-footer';
+  footerEl.className = footerFolded ? 'site-footer collapsed' : 'site-footer';
   footerEl.id = 'site-footer';
   // footer needs overflow:visible so the absolute toggle can peek above it
   footerEl.style.overflow = 'visible';
   footerEl.innerHTML =
-    '<button class="footer-toggle" id="footer-toggle" aria-label="Toggle footer">▲</button>' +
+    '<button class="footer-toggle" id="footer-toggle" aria-label="Toggle footer" aria-expanded="' + !footerFolded + '">' + (footerFolded ? '▲' : '▼') + '</button>' +
     '<div class="footer-content" id="footer-content">' +
       // The licence (2026-11-14, LICENSING.md): the code AGPL-3.0-or-later, the Library and docs CC BY-SA
       // 4.0, the data CC0 (it was CC0 for everything before). The name span is what the desktop app
@@ -3337,32 +3356,30 @@
     el.click();
   });
 
-  // ── Footer toggle logic ──
-  setTimeout(function () {
-    var ft  = footerEl;
-    var btn = document.getElementById('footer-toggle'); // toggle is inside footerEl
-    if (!ft || !btn) return;
-
-    function setCollapsed(collapsed) {
-      if (collapsed) {
-        ft.classList.add('collapsed');
-        btn.textContent = '▲'; // arrow up = "expand footer"
-      } else {
-        ft.classList.remove('collapsed');
-        btn.textContent = '▼'; // arrow down = "collapse footer"
-      }
-      try { localStorage.setItem('footer_collapsed', String(collapsed)); } catch (e) { /* storage blocked */ }
+  // ── The footer's fold, and the room the page keeps for it (2026-12-20) ──
+  // Its tab folds and opens it, and the choice is kept (footer_collapsed). While it is open the page
+  // keeps room for it as it does for the strip: --hos-foot-h is its height (0px folded), part of
+  // --hos-bottom-h (the CSS above), which every page's end, window-tall box and element standing at
+  // the bottom keeps clear. The height follows the footer's own (its links wrap on a narrow window).
+  (function footerFold() {
+    var btn = footerEl.querySelector('#footer-toggle');
+    function keepRoom() {
+      var h = footerFolded ? 0 : Math.ceil(footerEl.getBoundingClientRect().height);
+      document.documentElement.style.setProperty('--hos-foot-h', h + 'px');
     }
-
-    // Default: start collapsed so it doesn't cover content; user can expand
-    var saved = null;
-    try { saved = localStorage.getItem('footer_collapsed'); } catch (e) { /* storage blocked: the default */ }
-    setCollapsed(saved === null ? true : saved === 'true');
-
-    btn.addEventListener('click', function () {
-      setCollapsed(!ft.classList.contains('collapsed'));
-    });
-  }, 0);
+    function setFolded(folded) {
+      footerFolded = folded;
+      footerEl.classList.toggle('collapsed', folded);
+      btn.textContent = folded ? '▲' : '▼'; // up: open it; down: fold it
+      btn.setAttribute('aria-expanded', String(!folded));
+      try { localStorage.setItem('footer_collapsed', String(folded)); } catch (e) { /* storage blocked */ }
+      keepRoom();
+    }
+    btn.addEventListener('click', function () { setFolded(!footerFolded); });
+    keepRoom();
+    if (window.ResizeObserver) new ResizeObserver(keepRoom).observe(footerEl);
+    else window.addEventListener('resize', keepRoom);
+  })();
 
   // ── The service worker (skip in Tauri, local files, no caching) ──
   // The only registration on the site (BUG-545): /sw.js, at the root, so its scope covers every
@@ -3644,7 +3661,7 @@
 
     var dbg = document.createElement('div');
     dbg.id = 'hos-debug-overlay';
-    dbg.style.cssText = 'position:fixed;bottom:calc(48px + var(--hos-wip-h, 0px));right:10px;z-index:var(--z-tooltip);background:rgba(0,4,0,0.93);border:1px solid #1a4a1a;border-radius:var(--radius);padding:6px 10px;font-size:11px;font-family:monospace;color:#3d3;line-height:1.6;pointer-events:none;width:210px;box-shadow:0 4px 14px rgba(0,0,0,0.5);white-space:nowrap;overflow:hidden;'; // theme-exempt: the debug overlay is a green-on-black terminal readout in both themes
+    dbg.style.cssText = 'position:fixed;bottom:calc(48px + var(--hos-bottom-h, 0px));right:10px;z-index:var(--z-tooltip);background:rgba(0,4,0,0.93);border:1px solid #1a4a1a;border-radius:var(--radius);padding:6px 10px;font-size:11px;font-family:monospace;color:#3d3;line-height:1.6;pointer-events:none;width:210px;box-shadow:0 4px 14px rgba(0,0,0,0.5);white-space:nowrap;overflow:hidden;'; // theme-exempt: the debug overlay is a green-on-black terminal readout in both themes
     document.body.appendChild(dbg);
 
     var WS_LABELS = ['CONNECTING','OPEN','CLOSING','CLOSED'];
@@ -3876,8 +3893,9 @@
   // wip_shown; scripts/tests/wip-strip-web.test.js runs both on one list of versions). The words
   // are data/i18n/en.json's wip.* keys, the English already in the markup so the page reads before
   // any other script finishes (another language replaces it through i18n.js). The footer sits on
-  // top of it through --hos-wip-h, and a spacer at the end of the page keeps the page's last line,
-  // and the chat's message box, clear of it. Nothing runs after it is built but a resize watch.
+  // top of it through --hos-wip-h, and the spacer at the end of the page (bottomSpacer, below) keeps
+  // the page's last line, and the chat's message box, clear of it. Nothing runs after it is built but
+  // a resize watch.
   //
   // MUTED FOR A WHILE (2026-11-02, the desktop's gui/bottom_strip/mute.rs mirrored; the operator:
   // "mute for this session, one day, one week"): its Mute offers the choices of
@@ -4114,13 +4132,19 @@
     applyMute();
     if (window.ResizeObserver) new ResizeObserver(syncHeight).observe(strip);
     else window.addEventListener('resize', syncHeight);
+  })();
 
-    // The spacer goes LAST in the page, so it waits for the page to be read: shell.js runs at the
-    // top of <body>, before the page's own content exists.
+  // ── The spacer at the end of every page ──
+  // As tall as the shell's room at the bottom (--hos-bottom-h: the strip or the corners' bar, and the
+  // open footer), so the page's last line, and the chat's message box, stand clear of them. On every
+  // page, the warning strip or not: a finished site still has the footer (2026-12-20; it was the
+  // strip's own before). It goes LAST in the page, so it waits for the page to be read: shell.js
+  // runs at the top of <body>, before the page's own content exists.
+  (function bottomSpacer() {
     function addSpacer() {
-      if (document.querySelector('.hos-wip-spacer')) return;
+      if (document.querySelector('.hos-bottom-spacer')) return;
       var spacer = document.createElement('div');
-      spacer.className = 'hos-wip-spacer';
+      spacer.className = 'hos-bottom-spacer';
       spacer.setAttribute('aria-hidden', 'true');
       document.body.appendChild(spacer);
     }

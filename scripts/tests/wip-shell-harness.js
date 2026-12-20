@@ -18,7 +18,9 @@
 // inside a frame of the site (`opts.framed`: what it posts to the page around it is `posted`),
 // delivers document events (`fireDoc`), and the shell's fetch also answers
 // /data/keybindings/web.json. Since 2026-12-19 (navigation-redesign.md 13.21) `opts.phone` loads it on a
-// screen as narrow as a phone's (matchMedia answers the shell's phone width).
+// screen as narrow as a phone's (matchMedia answers the shell's phone width). Since 2026-12-20 the
+// footer's test (scripts/tests/site-footer-web.test.js) reads the footer the shell built from
+// `appended` and presses its tab through the listeners kept on it.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -118,7 +120,8 @@ function loadShell(opts = {}) {
     documentElement: html, body: el('body'), head: el('head'), currentScript: el('script'), readyState: 'loading',
     createElement: (tg) => el(tg), createTextNode: () => el('#text'),
     getElementById: () => null,
-    querySelector: (sel) => (String(sel).includes('hos-wip') ? null : el('div')),
+    // Nothing of the strip's, and no spacer, is on the page yet; anything else the shell looks for is.
+    querySelector: (sel) => (/hos-wip|hos-bottom-spacer/.test(String(sel)) ? null : el('div')),
     addEventListener: (type, f) => { (docListeners[type] = docListeners[type] || []).push(f); },
   });
   // A page's <script src="/shared/shell.js" data-active="..."> (opts.active), the tab it lights.

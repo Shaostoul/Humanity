@@ -2497,7 +2497,8 @@ screen (website: the front page) and the warning's own Library page show it what
   `mute_tests.rs`), snapshots `wip_strip`, `wip_strip_narrow`, `wip_strip_title`, `wip_details`,
   `wip_strip_muted`, `wip_mute_menu`, `wip_strip_title_muted`, `wip_mute_settings`
 - Web: `web/shared/shell.js` (`wipStrip`, `.hos-wip-strip`, `hosWipMuted`, `window.hosWipMute`; the
-  footer stands on it through `--hos-wip-h`, a spacer ends the page), `web/pages/settings-app.js`
+  footer stands on it through `--hos-wip-h`; every page keeps `--hos-bottom-h`, the strip's and the
+  open footer's room, clear, and a spacer ends every page, 2026-12-20), `web/pages/settings-app.js`
   (`renderWipMuteRow`), `scripts/tests/wip-strip-web.test.js`, `wip-mute-web.test.js`,
   `wip-strip-room-web.test.js`
 

@@ -602,7 +602,8 @@ input[type="range"]:focus-visible {
   }
   html {
     scroll-padding-top: calc(var(--hos-nav-h, 0px) + var(--space-md));
-    scroll-padding-bottom: calc(var(--hos-wip-h, 0px) + var(--space-md));
+    /* The shell's whole room at the bottom: the strip (or the corners' bar) and the open footer. */
+    scroll-padding-bottom: calc(var(--hos-bottom-h, 0px) + var(--space-md));
   }
   /* While a text box is typed in, the keyboard takes half the screen (most of it turned sideways):
      the unfinished-software strip and the footer's tab step aside until the box is left, so the box
@@ -808,7 +809,9 @@ input[type="range"]:focus-visible {
 /* .hos-check: widgets::custom_checkbox, a box the check box size with a 3 px corner. Unchecked, the
    tertiary colour inside a 1.5 px outline in the muted text colour, drawn outside the box as there;
    checked, the accent with the ink's check mark (the app's two strokes, 2 px, an L turned 45
-   degrees). On a touch screen it stands in a finger's square, the box its own size in the middle. */
+   degrees). On a touch screen it IS a finger's square (the touch rule below), its face the box's
+   own size drawn in the middle, so a tap anywhere in the square turns it (a margin takes no tap: the
+   phone check measured 16 x 16 targets on Settings, 2026-12-20). */
 .hos-check {
   appearance: none;
   -webkit-appearance: none;
@@ -924,7 +927,25 @@ input[type="range"]:focus-visible {
 .hos-rows > .hos-row:hover { background: var(--row-stripe); background: rgb(from var(--row-stripe) calc(r * 1.6) calc(g * 1.6) calc(b * 1.6)); }
 .hos-rows > .hos-row.selected, .hos-rows > .hos-row[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 16%, transparent); }
 @media (pointer: coarse) {
-  .hos-check { margin: calc((var(--touch-target) - var(--checkbox-size)) / 2); }
+  .hos-check, .hos-check:checked {
+    position: relative;
+    isolation: isolate;
+    width: var(--touch-target);
+    height: var(--touch-target);
+    margin: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .hos-check::after {
+    content: '';
+    position: absolute;
+    inset: calc((var(--touch-target) - var(--checkbox-size)) / 2);
+    z-index: calc(var(--z-page) - 1);
+    border-radius: 3px;
+    background: var(--bg-tertiary);
+    box-shadow: 0 0 0 1.5px var(--text-muted);
+  }
+  .hos-check:checked::after { background: var(--accent); box-shadow: none; }
   .hos-slider { height: var(--touch-target); }
   .hos-text { min-height: var(--touch-target); }
 }

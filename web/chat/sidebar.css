@@ -594,7 +594,7 @@ body.notices-open .sidebar-unified-left .unified-scratch-row.active { background
 #sidebar-overlay {
   display: none;
   position: fixed;
-  top: 48px; left: 0; right: 0; bottom: var(--hos-wip-h, 0px);
+  top: 48px; left: 0; right: 0; bottom: var(--hos-bottom-h, 0px);
   background: rgba(0,0,0,0.5);
   z-index: var(--z-page-float);
 }
@@ -861,7 +861,7 @@ body.notices-open .sidebar-unified-left .unified-scratch-row.active { background
   #sidebar {
     display: none;
     position: fixed;
-    left: 0; top: 48px; bottom: var(--hos-wip-h, 0px);
+    left: 0; top: 48px; bottom: var(--hos-bottom-h, 0px);
     z-index: calc(var(--z-page-float) + 1);
     width: 260px;
     max-width: 80vw;
@@ -871,7 +871,7 @@ body.notices-open .sidebar-unified-left .unified-scratch-row.active { background
   #right-sidebar {
     display: none;
     position: fixed;
-    right: 0; top: 48px; bottom: var(--hos-wip-h, 0px);
+    right: 0; top: 48px; bottom: var(--hos-bottom-h, 0px);
     z-index: calc(var(--z-page-float) + 1);
     width: 260px;
     max-width: 80vw;

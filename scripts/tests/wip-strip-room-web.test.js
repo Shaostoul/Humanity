@@ -26,6 +26,15 @@
 // them, every dialog backdrop under the strip's z-index, and the toasts; then, once the scan also
 // read window-tall fixed panels, the chat's #thread-panel. The "the scan still finds the footer"
 // control passed throughout (the footer already stood on the strip).
+//
+// AND UNDER THE OPEN FOOTER (2026-12-20). The footer stands on the strip and, opened, it is a band of
+// its own (151 px at a phone's 412 wide): the page kept room for the strip only, so the open footer
+// lay over the end of the Menu and Settings pages, every window-tall page box and everything standing
+// on the strip. Since then the room is --hos-bottom-h, the strip's (or the corners' bar's) height and
+// the open footer's (--hos-foot-h, 0px folded), and that is what every rule here must keep clear;
+// only the footer itself, and what stands over it on purpose, stand on --hos-wip-h (ON_THE_STRIP).
+// Red first that day, on the website as it stood: every bottom-anchored rule and window-tall box
+// above (each said --hos-wip-h), and scripts/phone-web.js's COVER at 412 px on Menu and Settings.
 
 const test = require('node:test');
 const assert = require('node:assert');
@@ -59,6 +68,12 @@ const EXEMPT = {
   // the page's furniture that no pointer reaches.
   '.hos-corners-bottom': 'the four corners\' bottom bar, in the strip\'s place while the strip is hidden',
   '.hos-corners-ground, .hos-corners-tint': 'paint-only layers of the four corners (no pointer events), under the page\'s furniture',
+};
+
+/** The rules that stand on the strip itself, not on the room above the open footer, each with why. */
+const ON_THE_STRIP = {
+  '.site-footer': 'the footer itself: it stands on the strip, and its open height is the rest of the room',
+  '.hos-chat-box': 'the chat box, over the page and the open footer on purpose (the footer\'s layer and one), standing on the strip as chat_box.rs places it',
 };
 
 const SKIP_DIRS = new Set(['dist', 'node_modules', 'vendor']);
@@ -157,19 +172,20 @@ function scan() {
   return found;
 }
 
-test('every element fixed at the bottom of the window stands on the warning, or covers it on purpose', () => {
+test('every element fixed at the bottom of the window stands above the warning and the open footer, or covers them on purpose', () => {
   const found = scan();
   assert.ok(found.length >= 20, 'the scan found only ' + found.length + ' bottom-anchored rules: is it still reading web/?');
   const wrong = found.filter((r) => {
     if (EXEMPT[r.selector]) return false;
-    if (r.bottom.includes('--hos-wip-h')) return false;
+    if (r.bottom.includes('--hos-bottom-h')) return false;
+    if (ON_THE_STRIP[r.selector] && r.bottom.includes('--hos-wip-h')) return false;
     if (r.covers && r.z > STRIP_Z) return false; // a layer over the whole window, the strip included
     return true;
   });
   assert.deepStrictEqual(
     wrong.map((r) => `${r.where} ${r.selector} { bottom: ${r.bottom}; z-index: ${r.z} }`),
     [],
-    'these sit under the unfinished-software warning: give each `bottom: var(--hos-wip-h, 0px)` (or calc(<its offset> + var(--hos-wip-h, 0px))), or make a full-window layer stand above the strip (z-index over ' + STRIP_Z + ')'
+    'these sit under the unfinished-software warning or the open footer: give each `bottom: var(--hos-bottom-h, 0px)` (or calc(<its offset> + var(--hos-bottom-h, 0px))), or make a full-window layer stand above the strip (z-index over ' + STRIP_Z + ')'
   );
 });
 
@@ -178,7 +194,7 @@ test('every element fixed at the bottom of the window stands on the warning, or 
 // as the window less the menu makes the whole window scroll by the strip's height, a second
 // scrollbar over the page's own. Red first, 2026-10-31: Accord, Calendar, Inventory (2), Maps,
 // Notes (2), Profile and the Files item window's panes; Settings had been fixed in the seams pass.
-test('every page box as tall as the window leaves the warning its room', () => {
+test('every page box as tall as the window leaves the warning and the open footer their room', () => {
   const wrong = [];
   let seen = 0;
   for (const file of files(WEB)) {
@@ -189,11 +205,11 @@ test('every page box as tall as the window leaves the warning its room', () => {
       const h = d.height;
       if (h === undefined || !/\b100[dsl]?vh\s*-/.test(h)) continue;
       seen++;
-      if (!h.includes('--hos-wip-h')) wrong.push(`${path.relative(WEB, file).replace(/\\/g, '/')}:${p.line} ${p.selector} { height: ${h} }`);
+      if (!h.includes('--hos-bottom-h')) wrong.push(`${path.relative(WEB, file).replace(/\\/g, '/')}:${p.line} ${p.selector} { height: ${h} }`);
     }
   }
   assert.ok(seen >= 5, 'the scan found only ' + seen + ' window-tall page boxes: is it still reading web/?');
-  assert.deepStrictEqual(wrong, [], 'these make the page scroll by the warning\'s height: subtract var(--hos-wip-h, 0px) in the calc()');
+  assert.deepStrictEqual(wrong, [], 'these run on under the warning or the open footer: subtract var(--hos-bottom-h, 0px) in the calc()');
 });
 
 // Muted (2026-11-02, the mute: scripts/tests/wip-mute-web.test.js), the strip is hidden, and the
@@ -215,8 +231,11 @@ test('muted, the strip gives every rule standing on it no height, and takes it b
   assert.strictEqual(live.rootStyle['--hos-wip-h'], '0px', '--hos-wip-h stayed at 27px when a mute was chosen');
   live.ctx.hosWipMute.showAgain();
   assert.strictEqual(live.rootStyle['--hos-wip-h'], '27px', 'shown again, the rules stand on it again');
-  // The spacer at the end of the page is one of them: its height is the variable, so it is 0 too.
-  assert.match(fs.readFileSync(path.join(WEB, 'shared', 'shell.js'), 'utf8'), /\.hos-wip-spacer \{[^}]*height: var\(--hos-wip-h, 0px\);/);
+  // The spacer at the end of the page is one of them: its height is the room, the strip's in it, so
+  // that part is 0 too.
+  const shell = fs.readFileSync(path.join(WEB, 'shared', 'shell.js'), 'utf8');
+  assert.match(shell, /\.hos-bottom-spacer \{[^}]*height: var\(--hos-bottom-h, 0px\);/);
+  assert.match(shell, /--hos-bottom-h: calc\(var\(--hos-wip-h, 0px\) \+ var\(--hos-foot-h, 0px\)\)/);
 });
 
 test('the scan still finds the footer, which stands on the strip', () => {
@@ -226,4 +245,20 @@ test('the scan still finds the footer, which stands on the strip', () => {
   assert.ok(footer.every((r) => r.bottom.includes('--hos-wip-h')), JSON.stringify(footer));
   // And the exempt rules are still there to be exempt (a stale entry would hide nothing, but lie).
   for (const sel of Object.keys(EXEMPT)) assert.ok(scan().some((r) => r.selector === sel), sel + ' is no longer on the website: drop it from EXEMPT');
+  for (const sel of Object.keys(ON_THE_STRIP)) assert.ok(scan().some((r) => r.selector === sel), sel + ' is no longer on the website: drop it from ON_THE_STRIP');
+});
+
+// The room is the strip's and the open footer's, and nothing else: one variable the shell defines, the
+// strip's part measured by the strip (or the corners' bar's, or none inside the chat box) and the
+// footer's by the footer (scripts/tests/site-footer-web.test.js presses it open and folded).
+test('the room at the bottom is the strip\'s and the open footer\'s', () => {
+  const shell = fs.readFileSync(path.join(WEB, 'shared', 'shell.js'), 'utf8');
+  const defs = shell.match(/--hos-bottom-h:[^;\n]*;/g) || []; // a declaration, not a comment's mention
+  assert.deepStrictEqual(defs, ['--hos-bottom-h: calc(var(--hos-wip-h, 0px) + var(--hos-foot-h, 0px));'], 'shell.js defines --hos-bottom-h once, from the strip and the footer');
+  for (const file of files(WEB)) {
+    if (file.endsWith(path.join('shared', 'shell.js'))) continue;
+    assert.ok(!/--hos-bottom-h\s*:/.test(fs.readFileSync(file, 'utf8')), path.relative(WEB, file) + ' sets --hos-bottom-h: only the shell does');
+  }
+  // Inside the chat box the shell's parts are hidden, the footer too: no room for either.
+  assert.match(shell, /:root\[data-in-chat-box\] \{ --hos-wip-h: 0px !important; --hos-foot-h: 0px !important; \}/);
 });

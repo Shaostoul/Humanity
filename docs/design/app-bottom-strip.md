@@ -85,17 +85,31 @@ and the Library; he is weighing an Overview page instead, or as well (section 5.
 - **The website** builds the same layers in `shell.js`: the warning fixed at `bottom: 0`, the
   footer standing on it (`bottom: var(--hos-wip-h)`), and a spacer as the page's last element so
   nothing is hidden under it (the chat page's message box included). The chat box stands on the
-  warning the same way (section 4.8). **Every other element fixed or sticky at the
-  bottom of the window stands on it too** (2026-10-30): `bottom: var(--hos-wip-h, 0px)`, or
-  `calc(<its offset> + var(--hos-wip-h, 0px))`, Settings' Save bar, the chat's phone drawers, the
+  warning the same way, over the footer (section 4.8). **The footer, opened, is room too**
+  (2026-12-20): the website's own band of links (the licence, GitHub, the mirror, Privacy, the
+  content policy; the app has none), folded until the person opens it with its tab. It is built
+  folded, or open as it was left (`footer_collapsed`), never open and folded a moment later as it
+  was, when on a phone its band (151 px at 412 wide) lay over the bottom of the page while the page
+  loaded; while it is open its height is `--hos-foot-h` (0px folded), and the room every page keeps
+  is `--hos-bottom-h`, the warning's (or the corners' bar's) height and the open footer's, which
+  `shell.js` alone defines. The spacer is the shell's now, on every page, a finished site's too (it
+  keeps the open footer's room there), `.hos-bottom-spacer`, its height `--hos-bottom-h`.
+  **Every other element fixed or sticky at the bottom of the window stands on that room**
+  (2026-10-30, the open footer added 2026-12-20): `bottom: var(--hos-bottom-h, 0px)`, or
+  `calc(<its offset> + var(--hos-bottom-h, 0px))`, Settings' Save bar, the chat's phone drawers, the
   Tasks drawer, the dialogs' backdrops and the toasts among them; the one other answer is a layer
   over the whole window above the strip (a full-screen viewer, the phone menu), which hides the
-  warning while it is open. `scripts/tests/wip-strip-room-web.test.js` finds every such rule in
+  warning while it is open; only the footer and the chat box over it stand on the warning itself
+  (`--hos-wip-h`). `scripts/tests/wip-strip-room-web.test.js` finds every such rule in
   web/ and fails on one that does neither. **A page box as tall as the window** (`height:
   calc(100vh - <the menu>)`: Settings, Accord, Calendar, Inventory, Maps, Notes, Profile, the Files
-  panes) subtracts `var(--hos-wip-h, 0px)` too (2026-10-31), or the spacer after it makes the whole
-  window scroll by the strip's height over the page's own scrollbar; the same test fails on one
-  that does not. **The desktop's twin:** egui anchors a window to the
+  panes) subtracts `var(--hos-bottom-h, 0px)` too (2026-10-31; the open footer 2026-12-20), or the
+  spacer after it makes the whole window scroll by the strip's height over the page's own
+  scrollbar, and an open footer covers its foot; the same test fails on one that does not. The
+  footer's own test is `scripts/tests/site-footer-web.test.js`, and in a browser at 412 px
+  `scripts/phone-web.js`'s COVER opens it on every page of the phone path and fails on a page whose
+  end it covers (`docs/design/phone-tester-path.md`). Checked against the code 2026-12-20:
+  `web/shared/shell.js` (`footerFold`, `bottomSpacer`, `--hos-bottom-h`). **The desktop's twin:** egui anchors a window to the
   whole screen, not to the room the bottom panels leave, so a window anchored to the bottom adds
   `bottom_strip::height(ctx)` to its offset (the first-minutes tour card, the toasts) and the
   themed dialogs are kept inside `bottom_strip::room_above(ctx)`; in the world, where the strip

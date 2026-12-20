@@ -53,7 +53,7 @@
     body { padding-top: 0; padding-bottom: var(--space-3xl); }
     #profile-app {
       display: flex;
-      height: calc(100vh - 42px - var(--hos-wip-h, 0px)); /* nav 40px + separator 1px + 1px gap */
+      height: calc(100vh - 42px - var(--hos-bottom-h, 0px)); /* nav 40px + separator 1px + 1px gap */
       max-width: 1400px;
       margin: 0 auto;
       padding: var(--space-xl);
@@ -337,7 +337,10 @@
     .prof-tab { display: none; }
     .prof-tab.active { display: block; }
 
-    @media (max-width: 700px) {
+    /* Narrow, or short (a phone turned sideways, 412 px tall): the sections stack and the page scrolls
+       as a whole. In a box as tall as a short window the section list ran out of the box, its Save All
+       under the warning and the open footer (the phone check's COVER, 2026-12-20). */
+    @media (max-width: 700px), (max-height: 500px) {
       #profile-app { flex-direction: column; height: auto; }
       #profile-sidebar { width: 100%; flex-direction: row; flex-wrap: wrap; }
       .prof-section-btn { flex: 1; min-width: 120px; }
@@ -452,7 +455,7 @@
     #tab-skills .skill-card.levelup { animation: skill-levelup-flash 0.6s ease-out; }
 
     #skill-toast {
-      position: fixed; bottom: calc(60px + var(--hos-wip-h, 0px)); left: 50%;
+      position: fixed; bottom: calc(60px + var(--hos-bottom-h, 0px)); left: 50%;
       transform: translateX(-50%) translateY(20px);
       background: var(--bg-card, #1a1a1a); border: 1px solid var(--border, #333);
       border-radius: var(--radius); padding: var(--space-md) var(--space-xl); font-size: 0.82rem;

@@ -180,6 +180,73 @@ function KEYBOARD(selector) {
   return '';
 }
 
+/**
+ * COVER (2026-12-20), in the page: the footer opened, as a person who pressed its tab leaves it, and
+ * the page scrolled to its end, the page's lowest words must stand clear of the shell's bands at the
+ * bottom: the unfinished-software strip (or the corners' bottom bar) and the open footer. Words in a
+ * box that scrolls inside the page count where that box shows them (clipped by it), so a box as tall
+ * as the window that runs on under the footer is caught too. The footer is folded again after, so the
+ * keyboard step finds the page as it was. Seen red that day on the Menu and Settings pages: the
+ * footer's band (151 px at 412 wide) lay over their last lines, as the page kept room for the strip
+ * only. Returns '' or the fault.
+ */
+async function COVER() {
+  const tab = document.getElementById('footer-toggle');
+  const footer = document.getElementById('site-footer');
+  if (!tab || !footer || getComputedStyle(footer).display === 'none') return '';
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  // A popup over the whole screen (a dialog, the first-run guide) is what is being measured: the
+  // page under it is not reachable, so there is no end of it to read.
+  for (let e = document.elementFromPoint(W / 2, H / 2); e && e !== document.body; e = e.parentElement) {
+    const r = e.getBoundingClientRect();
+    if (getComputedStyle(e).position === 'fixed' && r.width >= W * 0.9 && r.height >= H * 0.9) return '';
+  }
+  const wasFolded = footer.classList.contains('collapsed');
+  if (wasFolded) tab.click();
+  await new Promise((r) => setTimeout(r, 450)); // its slide
+  window.scrollTo(0, (document.scrollingElement || document.documentElement).scrollHeight);
+  await new Promise((r) => setTimeout(r, 200));
+  let bandTop = H;
+  for (const id of ['site-footer', 'hos-wip-strip', 'hos-corners-bottom']) {
+    const el = document.getElementById(id);
+    if (!el || el.hidden || getComputedStyle(el).display === 'none') continue;
+    const r = el.getBoundingClientRect();
+    if (r.height > 0 && r.top < H) bandTop = Math.min(bandTop, r.top);
+  }
+  const SHELL = '.hub-nav, .nav-separator, .site-footer, .hos-wip-strip, #mobile-hub-drawer, #mobile-hub-backdrop, #hos-corners-bottom, .hos-chat-box, #hos-help-panel, script, style, noscript, template';
+  let low = null;
+  for (const el of document.body.querySelectorAll('*')) {
+    if (el.closest(SHELL)) continue;
+    const ownText = Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim());
+    if (!ownText) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) continue;
+    let top = r.top;
+    let bottom = r.bottom;
+    let fixed = false;
+    let shown = true;
+    for (let p = el; p && p !== document.body && p.nodeType === 1; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) === 0) { shown = false; break; }
+      if (s.position === 'fixed') { fixed = true; break; }
+      if (p !== el && !/visible/.test(s.overflowY)) {
+        const c = p.getBoundingClientRect();
+        top = Math.max(top, c.top);
+        bottom = Math.min(bottom, c.bottom);
+      }
+    }
+    if (!shown || fixed || bottom - top < 4 || top >= H) continue;
+    if (!low || bottom > low.bottom) low = { el, bottom };
+  }
+  if (wasFolded) tab.click();
+  await new Promise((r) => setTimeout(r, 300));
+  window.scrollTo(0, 0);
+  if (!low || low.bottom <= bandTop + 1) return '';
+  const words = (low.el.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+  return `COVER: with the footer open and the page at its end, "${words}" ends at y ${Math.round(low.bottom)}, under the shell's bands at the bottom from y ${Math.round(bandTop)}`;
+}
+
 /** A static server for web/ laid out as nginx serves it (scripts/nginx/humanity.conf, scripts/sync-web-root.sh).
  *  `answers.current` (set before each page) maps a route to the repo file it answers with. */
 function serve(answers = { current: null }) {
@@ -375,6 +442,9 @@ async function measurePage(cdp, sessionId, origin, page, view, shots) {
     const shot = await cdp('Page.captureScreenshot', { format: 'png' }, sessionId);
     fs.writeFileSync(path.join(shots, `web_${page.name}_${view.name}.png`), Buffer.from(shot.data, 'base64'));
   }
+  // The footer opened: the page's end still comes clear of the shell's bands at the bottom.
+  const cover = await run(cdp, sessionId, COVER, null);
+  if (cover) faults.push(cover);
   // The keyboard: the screen made as short as the keyboard leaves it, each box focused in turn.
   await emulate(cdp, sessionId, view.width, view.keyboardHeight);
   await sleep(300);
@@ -433,7 +503,7 @@ async function main() {
   process.exit(failed ? 1 : 0);
 }
 
-module.exports = { MEASURE, KEYBOARD, VIEWS, TOUCH, serve, openBrowser, run, emulate, parseArgs };
+module.exports = { MEASURE, KEYBOARD, COVER, VIEWS, TOUCH, serve, openBrowser, run, emulate, parseArgs };
 
 if (require.main === module) {
   main().catch((e) => {

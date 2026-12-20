@@ -116,8 +116,9 @@
     #settings-app {
       display: flex;
       flex: 1;
-      /* Ends where the unfinished-software warning begins (its spacer fills the rest). */
-      height: calc(100vh - 42px - var(--hos-wip-h, 0px));
+      /* Ends where the shell's bands at the bottom begin, the warning strip and the footer while it is
+         open (--hos-bottom-h; the spacer fills the rest). */
+      height: calc(100vh - 42px - var(--hos-bottom-h, 0px));
       overflow: hidden;
       font-size: 15px !important;
     }
@@ -307,7 +308,7 @@
     /* Fixed bottom action bar */
     #settings-action-bar {
       position: fixed;
-      bottom: var(--hos-wip-h, 0px);
+      bottom: var(--hos-bottom-h, 0px);
       left: 0;
       right: 0;
       display: flex;
@@ -319,10 +320,13 @@
       z-index: var(--z-page-float);
       box-shadow: 0 -4px 16px rgba(0,0,0,0.3);
     }
-    /* On a touch screen the footer's tab is a finger's size and stands centred on the strip: the bar
-       stands above it, so neither button lies under the tab (2026-11-27, docs/design/phone-tester-path.md). */
+    /* On a touch screen the footer's tab is a finger's size and stands centred on the strip (or on the
+       open footer): the bar stands above it, so neither button lies under the tab (2026-11-27,
+       docs/design/phone-tester-path.md). The list's rows are a finger tall there too (2026-12-20: the
+       app's 28 px row, kept on a mouse, left the AI row, a button, 28 tall). */
     @media (pointer: coarse) {
-      #settings-action-bar { bottom: calc(var(--hos-wip-h, 0px) + var(--touch-target)); }
+      #settings-action-bar { bottom: calc(var(--hos-bottom-h, 0px) + var(--touch-target)); }
+      .s-nav { min-height: var(--touch-target); }
     }
     /* Danger zone: the row's words in the danger colour (its buttons are the shared danger button). */
     .danger-row .setting-label > strong { color: var(--danger); }

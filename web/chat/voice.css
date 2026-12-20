@@ -201,7 +201,7 @@
 /* Video panel */
 #video-panel {
   position: fixed;
-  bottom: calc(80px + var(--hos-wip-h, 0px));
+  bottom: calc(80px + var(--hos-bottom-h, 0px));
   right: 20px;
   z-index: var(--z-page-float);
   display: none;
@@ -266,7 +266,7 @@
 #video-panel .video-wrapper.pinned-inapp {
   position: fixed !important;
   right: 14px;
-  bottom: calc(78px + var(--hos-wip-h, 0px));
+  bottom: calc(78px + var(--hos-bottom-h, 0px));
   width: min(36vw, 420px) !important;
   height: auto;
   z-index: calc(var(--z-page) + 10);
@@ -466,7 +466,7 @@
   #video-panel {
     left: 8px;
     right: 8px;
-    bottom: calc(72px + var(--hos-wip-h, 0px));
+    bottom: calc(72px + var(--hos-bottom-h, 0px));
     max-width: calc(100vw - 16px);
     max-height: 48vh;
     border-radius: var(--radius-lg);

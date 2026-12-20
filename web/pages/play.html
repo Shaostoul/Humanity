@@ -57,7 +57,7 @@
     #play-panes[hidden] { display: none; }
     #play-columns { display: grid; gap: var(--space-md); grid-template-columns: repeat(var(--across, 1), minmax(0, 1fr)); }
     .play-col { min-width: 0; }
-    #play-columns.side .play-col { overflow-y: auto; height: calc(100vh - var(--play-cols-top, 0px) - var(--hos-wip-h, 0px) - var(--space-sm)); padding-right: var(--space-xs); box-sizing: border-box; }
+    #play-columns.side .play-col { overflow-y: auto; height: calc(100vh - var(--play-cols-top, 0px) - var(--hos-bottom-h, 0px) - var(--space-sm)); padding-right: var(--space-xs); box-sizing: border-box; }
     .play-col-title { font-size: var(--text-2xl); font-weight: 700; color: var(--text); margin: var(--space-xs) 0 var(--space-sm); }
     .play-col-title + .play-sec, .play-sec + .play-col-title { margin-top: 0; }
     .play-col .play-col-title:not(:first-child) { margin-top: var(--space-md); }

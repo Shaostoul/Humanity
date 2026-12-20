@@ -139,7 +139,10 @@ test('4. the strip is fixed at the very bottom, the footer stands on it, and the
   const footerZ = zOf(footer);
   assert.ok(z > footerZ, 'the folded footer slides away behind the strip, not over it');
   assert.ok(z < zOf(rule('.hub-nav')), 'the strip stays under the top menu and its drawers');
-  assert.match(shell, /\.hos-wip-spacer \{ display: block; flex: 0 0 auto; height: var\(--hos-wip-h, 0px\); \}/, 'a spacer keeps the end of the page clear');
+  // The spacer keeps the end of the page clear of the strip AND the open footer (--hos-bottom-h holds
+  // both, 2026-12-20; scripts/tests/site-footer-web.test.js).
+  assert.match(shell, /\.hos-bottom-spacer \{ display: block; flex: 0 0 auto; height: var\(--hos-bottom-h, 0px\); \}/, 'a spacer keeps the end of the page clear');
+  assert.match(shell, /:root \{ --hos-bottom-h: calc\(var\(--hos-wip-h, 0px\) \+ var\(--hos-foot-h, 0px\)\); \}/, 'the room at the bottom holds the strip');
   assert.match(shell, /document\.documentElement\.style\.setProperty\('--hos-wip-h', h \+ 'px'\)/, 'the strip measures itself');
   assert.match(shell, /document\.readyState === 'loading'\) document\.addEventListener\('DOMContentLoaded', addSpacer\)/, 'the spacer waits for the page, so it lands last');
   // Its colours are tokens, defined for the dark theme (theme.css :root) and the light one.
@@ -191,9 +194,9 @@ function loadShell(version) {
   Object.assign(doc, {
     documentElement: html, body: el('body'), head: el('head'), currentScript: el('script'), readyState: 'loading',
     createElement: (t) => el(t), createTextNode: () => el('#text'),
-    // Nothing of the strip's is on the page yet; anything else the shell looks for is.
+    // Nothing of the strip's, and no spacer, is on the page yet; anything else the shell looks for is.
     getElementById: () => null,
-    querySelector: (sel) => (String(sel).includes('hos-wip') ? null : el('div')),
+    querySelector: (sel) => (/hos-wip|hos-bottom-spacer/.test(String(sel)) ? null : el('div')),
     addEventListener: (t, f) => { (docListeners[t] = docListeners[t] || []).push(f); },
   });
   // The two rows chosen, the strip's own place: the website's own is the four corners since
@@ -223,20 +226,22 @@ test('6. loading shell.js builds the strip on a 0.x site, sizes the footer by it
   const page = loadShell('0.1547.0');
   assert.ok(page.markups.some((m) => m.includes('id="hos-wip-strip"')), 'shell.js builds the strip');
   assert.strictEqual(page.rootStyle['--hos-wip-h'], '27px', "--hos-wip-h is the strip's measured height");
-  const spacerBefore = page.appended.filter((c) => c && c.className === 'hos-wip-spacer').length;
+  const spacerBefore = page.appended.filter((c) => c && c.className === 'hos-bottom-spacer').length;
   assert.strictEqual(spacerBefore, 0, 'the spacer waits until the page has been read');
   page.readDone();
-  const spacers = page.appended.filter((c) => c && c.className === 'hos-wip-spacer');
+  const spacers = page.appended.filter((c) => c && c.className === 'hos-bottom-spacer');
   assert.strictEqual(spacers.length, 1, 'once the page is read, one spacer goes at its end');
   assert.strictEqual(page.appended[page.appended.length - 1], spacers[0], 'the spacer is the last thing on the page');
 });
 
-test('7. a finished site (1.0.0) builds no strip, sets no height and adds no spacer', () => {
+test('7. a finished site (1.0.0) builds no strip and sets no strip height; the spacer stays, for the footer', () => {
   const page = loadShell('1.0.0');
   page.readDone();
   assert.ok(!page.markups.some((m) => m.includes('hos-wip-strip')), 'no strip on 1.0.0');
   assert.strictEqual(page.rootStyle['--hos-wip-h'], undefined, 'no strip height on 1.0.0');
-  assert.ok(!page.appended.some((c) => c && c.className === 'hos-wip-spacer'), 'no spacer on 1.0.0');
+  // The spacer is the shell's, not the strip's (2026-12-20): with no strip it keeps the open footer's
+  // room, and none while the footer is folded (--hos-bottom-h is then 0px).
+  assert.strictEqual(page.appended.filter((c) => c && c.className === 'hos-bottom-spacer').length, 1, 'the spacer stays on 1.0.0, for the footer');
 });
 
 test('5. every page with the site menu loads shell.js, so every page carries the strip', () => {

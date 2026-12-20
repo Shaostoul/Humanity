@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-20, "The website's footer never covers a page; a finger's size for Settings' switches and the corners' arrows" (app-bottom-strip.md, phone-tester-path.md)
+
+What a person sees on the website: the footer (the licence, GitHub, the mirror, Privacy, the content
+policy) no longer flashes open over the bottom of a page as it loads, and opened with its tab, every
+page keeps room for it, so a page's last lines, its window-tall panes and its bars at the bottom
+stand above it instead of under it. On a phone, Settings' switches and its section list, and the
+four corners' Back and Forward (a phone turned sideways), are a finger's size. The design docs and
+FEATURES.md were fixed in the commit. Out of date: none found (no user or admin guide, help topic or
+the overview describes the website's footer).
+
 ### 2026-12-20, "Play's pages in its section, on both apps; the website's door leans the right way" (navigation-redesign.md 13.18)
 
 What a person sees: with the four corners, a realm holding few pages (Play today: Play and Your

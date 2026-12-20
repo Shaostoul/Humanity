@@ -66,7 +66,8 @@ test('the footer links the content policy, words and hint by key, on every page'
   for (const page of ['/pages/notes.html', '/pages/rules.html', '/chat']) {
     const shell = H.loadShell({ path: page });
     shell.readDone();
-    const footer = shell.appended.find((e) => e.className === 'site-footer');
+    // By its id: a new visitor's footer is built folded, 'site-footer collapsed' (2026-12-20).
+    const footer = shell.appended.find((e) => e && e.id === 'site-footer');
     assert.ok(footer, 'the shell drew its footer on ' + page);
     const a = linkTo(footer.innerHTML, HREF);
     assert.ok(a, 'no link to ' + HREF + ' in the footer on ' + page);

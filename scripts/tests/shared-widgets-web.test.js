@@ -197,3 +197,19 @@ test("the page frame is the app's: the whole width, its margin, no ground of its
   assert.ok(html.includes('<div id="wg" class="hos-page">'), 'the playground is a page frame');
   assert.ok(!/wg-card|max-width:\s*720px/.test(html), 'its cards are the shared card, and it is not a narrow column');
 });
+
+// On a touch screen the check box is a finger's square ITSELF (2026-12-20): it stood in one by a
+// margin round its 16 px box, and a margin takes no tap, so the phone check (scripts/phone-web.js)
+// measured Settings' 27 switches 16 x 16. Its face stays the app's box size, drawn in the middle.
+// Red first on theme.css as it stood: "a touch screen's check box is 44 square".
+test("on a touch screen the check box is a finger's square, its face the box's size in the middle", () => {
+  const blocks = [...RULES_CSS.matchAll(/@media \(pointer: coarse\) \{([\s\S]*?)\n\}/g)].map((m) => m[1]);
+  const own = blocks.filter((b) => /\.hos-check\b/.test(b)).join('\n');
+  assert.ok(own, 'theme.css sizes the check box for a touch screen');
+  const box = /\.hos-check, \.hos-check:checked \{([^}]*)\}/.exec(own);
+  assert.ok(box && /width: var\(--touch-target\);/.test(box[1]) && /height: var\(--touch-target\);/.test(box[1]) && /margin: 0;/.test(box[1]), "a touch screen's check box is 44 square");
+  assert.ok(!/\.hos-check \{[^}]*margin: calc/.test(own), 'no margin stands in for the finger\'s square');
+  const face = /\.hos-check::after \{([^}]*)\}/.exec(own);
+  assert.ok(face && /inset: calc\(\(var\(--touch-target\) - var\(--checkbox-size\)\) \/ 2\);/.test(face[1]), 'its face is the box size, in the middle');
+  assert.match(own, /\.hos-check:checked::after \{ background: var\(--accent\); box-shadow: none; \}/, 'checked, the face is the accent');
+});
