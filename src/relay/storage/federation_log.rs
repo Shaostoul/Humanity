@@ -253,13 +253,17 @@ impl Storage {
     }
 
     /// Delete `origin`'s copy of `author`'s message stamped `stamp`. True when there was one.
+    /// Its origin's delete leaves no trace in `fed_removed` (the trigger writes one on every delete
+    /// of a copy): the origin no longer has the post, so filling in could never copy it again.
     pub fn fed_message_delete(&self, origin: &str, author: &str, stamp: u64) -> Result<bool, rusqlite::Error> {
         self.with_conn(|conn| {
-            Ok(conn.execute(
+            let gone = conn.execute(
                 "DELETE FROM messages WHERE msg_type = 'federated_chat' AND from_key = ?1 AND timestamp = ?2
                  AND json_extract(raw_json, '$.from_key') = ?3",
                 params![origin, stamp as i64, author],
-            )? > 0)
+            )? > 0;
+            conn.execute("DELETE FROM fed_removed WHERE origin = ?1 AND stamp = ?2 AND author = ?3", params![origin, stamp as i64, author])?;
+            Ok(gone)
         })
     }
 
@@ -279,8 +283,100 @@ impl Storage {
                 "DELETE FROM messages WHERE msg_type = 'federated_chat' AND from_key = ?1 AND json_extract(raw_json, '$.from_key') = ?2",
                 params![origin, author],
             )?;
+            // Nothing of an erased account stays here, not even the trace of a removed copy.
+            conn.execute("DELETE FROM fed_removed WHERE origin = ?1 AND author = ?2", params![origin, author])?;
             Ok(stamps)
         })
+    }
+
+    // ── Filling in a shared room's history (2026-12-20, BUG-580; handlers/federation_history.rs) ──
+
+    /// This server's own posts in `channel` (not its copies of other servers') made at or after
+    /// `since` and at or before `before` (all when None), newest first, at most `limit`: each one's
+    /// time and the first `shown` characters of its author's key. And whether there are older ones
+    /// (made before the oldest named, at or after `since`).
+    pub fn own_posts_index(&self, channel: &str, since: i64, before: Option<u64>, limit: usize, shown: usize) -> Result<(Vec<(u64, String)>, bool), rusqlite::Error> {
+        let before = before.map_or(i64::MAX, |b| b.min(i64::MAX as u64) as i64);
+        self.with_read_conn(|conn| {
+            let mut stmt = conn.prepare(
+                "SELECT timestamp, substr(COALESCE(from_key, ''), 1, ?5) FROM messages
+                 WHERE msg_type = 'chat' AND channel_id = ?1 AND timestamp >= ?2 AND timestamp <= ?3
+                 ORDER BY timestamp DESC, id DESC LIMIT ?4",
+            )?;
+            let stamps: Vec<(u64, String)> = stmt
+                .query_map(params![channel, since, before, limit as i64, shown as i64], |r| Ok((r.get::<_, i64>(0)? as u64, r.get::<_, String>(1)?)))?
+                .filter_map(|r| r.ok())
+                .collect();
+            let more = match stamps.iter().map(|s| s.0).min() {
+                Some(oldest) => conn.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM messages WHERE msg_type = 'chat' AND channel_id = ?1 AND timestamp >= ?2 AND timestamp < ?3)",
+                    params![channel, since, oldest as i64],
+                    |r| r.get(0),
+                )?,
+                None => false,
+            };
+            Ok((stamps, more))
+        })
+    }
+
+    /// This server's own posts in `channel` named by `stamps` (a time and the first characters of
+    /// the author's key, as [`Self::own_posts_index`] names them), made at or after `since`: each
+    /// one's author key, author name, words and time. A stamp naming none is left out.
+    pub fn own_posts_at(&self, channel: &str, since: i64, stamps: &[(u64, String)]) -> Result<Vec<(String, String, String, u64)>, rusqlite::Error> {
+        self.with_read_conn(|conn| {
+            let mut stmt = conn.prepare(
+                "SELECT COALESCE(from_key, ''), COALESCE(from_name, ''), COALESCE(content, ''), timestamp FROM messages
+                 WHERE msg_type = 'chat' AND channel_id = ?1 AND timestamp = ?2 AND timestamp >= ?3
+                 AND substr(COALESCE(from_key, ''), 1, length(?4)) = ?4",
+            )?;
+            let mut posts = Vec::new();
+            for (ts, key) in stamps {
+                let rows = stmt.query_map(params![channel, *ts as i64, since, key], |r| {
+                    Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, i64>(3)? as u64))
+                })?;
+                posts.extend(rows.filter_map(|r| r.ok()));
+            }
+            Ok(posts)
+        })
+    }
+
+    /// What this server holds, or once held and removed, of `origin`'s posts in `channel` made
+    /// between `from` and `to` (inclusive): each one's time and the first `shown` characters of its
+    /// author's key. A copy kept from before copies named their author (2026-10-22) is named by its
+    /// time and an empty key, and stands for every post of that time.
+    ///
+    /// A removed copy is in `fed_removed` (the trigger `fed_copy_removed`, storage/mod.rs): a copy
+    /// this server's moderators took down, an admin cleared, or a hold set aside is never copied
+    /// again by filling in, so a removal here stays one. The origin's own delete or erase leaves no
+    /// trace ([`Self::fed_message_delete`], [`Self::fed_messages_erase`]), and the expiry of old
+    /// messages takes its traces with it (channels.rs `expire_messages_in`): what is older than this
+    /// server keeps is never copied anyway.
+    pub fn fed_stamps_known(&self, origin: &str, channel: &str, from: u64, to: u64, shown: usize) -> Result<std::collections::HashSet<(u64, String)>, rusqlite::Error> {
+        // Times past what SQLite's integers hold are held to the most it does (u64::MAX would read as -1).
+        let (from, to) = (from.min(i64::MAX as u64), to.min(i64::MAX as u64));
+        self.with_read_conn(|conn| {
+            let mut stmt = conn.prepare(
+                "SELECT timestamp, substr(COALESCE(CASE WHEN json_valid(raw_json) THEN json_extract(raw_json, '$.from_key') END, ''), 1, ?5) FROM messages
+                 WHERE msg_type = 'federated_chat' AND from_key = ?1 AND channel_id = ?2 AND timestamp BETWEEN ?3 AND ?4
+                 UNION
+                 SELECT stamp, substr(author, 1, ?5) FROM fed_removed WHERE origin = ?1 AND stamp BETWEEN ?3 AND ?4",
+            )?;
+            let known = stmt
+                .query_map(params![origin, channel, from as i64, to as i64, shown as i64], |r| Ok((r.get::<_, i64>(0)? as u64, r.get::<_, String>(1)?)))?
+                .filter_map(|r| r.ok())
+                .collect();
+            Ok(known)
+        })
+    }
+
+    /// The name this server files the linked server whose key is `key` under, or "" when none is.
+    pub fn federated_server_name(&self, key: &str) -> String {
+        self.list_federated_servers()
+            .unwrap_or_default()
+            .into_iter()
+            .find(|s| s.public_key.as_deref() == Some(key) || s.server_id == key)
+            .map(|s| s.name)
+            .unwrap_or_default()
     }
 
     /// Whether `key` has a message here in a federated room (asked before an erase, so the linked

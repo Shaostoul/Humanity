@@ -445,6 +445,30 @@ test("BUG-552: the visitor's view reads older posts with Show older messages, ke
   assert.equal(view.el("read-older-words").textContent, t("chat.older_start", { channel: "announcements" }), "but words saying so");
 });
 
+// BUG-580: a linked server's earlier posts are copied to this server when the link comes up, long
+// after they were said, so Refresh can bring a post older than ones already shown. Seen red
+// 2026-12-20 against read.js appending what Refresh brings: "the copy takes its place by its time"
+// (the copy came after post 100).
+test("BUG-580: what Refresh brings goes in by its time, so a linked server's earlier post copied here lands where it was said", async () => {
+  const copy = { ...post(60), type: "federated_chat", content: "Copied from the linked server", timestamp: post(60).timestamp + 1800000, message_id: 101 };
+  const view = loadReadView((u) => {
+    if (u.startsWith("/api/channels")) return { channels: [{ id: "announcements", name: "announcements" }] };
+    if (u.includes("after=100")) return { messages: [copy, { ...post(101), message_id: 102 }], cursor: 102 };
+    if (u.startsWith("/api/messages")) return { messages: posts(51, 100), cursor: 100, older: 51 };
+    return null;
+  });
+  await settle();
+  assert.equal(view.list.children.length, 50, "the newest fifty posts");
+  view.el("read-refresh").fire("click");
+  await settle();
+  assert.ok(view.asked.some((u) => u.includes("after=100")), "Refresh reads what came after: " + view.asked.join(", "));
+  const words = view.list.children.map((li) => li.children[2].textContent);
+  assert.equal(words.length, 52, "both posts, once");
+  assert.equal(words[10], "Copied from the linked server", "the copy takes its place by its time: " + words.slice(8, 13).join(" | "));
+  assert.equal(words[9], "Release notes 60");
+  assert.equal(words[51], "Release notes 101", "a new post at the bottom");
+});
+
 // Red first, 2026-12-18, with HOS_WEB_DIR at a copy of web/ holding HEAD's chat scripts (the website
 // before this change):
 //  - 1 failed at "the top of the list is there, saying nothing while more can be read" (no top).

@@ -73,8 +73,8 @@ fn main_channel() -> String { humanity_protocol::chat_access::MAIN_CHANNEL.to_st
 pub struct MessagesQuery {
     /// Only return messages after this index.
     pub after: Option<usize>,
-    /// Only the newest messages before this index: the page before one already read, its
-    /// answer's `older` (BUG-552). Not with `after`.
+    /// Only the newest messages before this time (Unix ms): the page before one already read, its
+    /// answer's `older` (BUG-552; a time since BUG-580). Not with `after`.
     pub before: Option<usize>,
     /// Max messages to return (default 50).
     pub limit: Option<usize>,
@@ -88,8 +88,8 @@ pub struct MessagesResponse {
     pub messages: Vec<RelayMessage>,
     /// The index of the last message — use as `after` for polling.
     pub cursor: usize,
-    /// For a read without `after`: the `before` that reads the page before these messages, or 0
-    /// when there is none (these reach the channel's first post, or the first this reader may
+    /// For a read without `after`: the `before` that reads the page before these messages (the
+    /// oldest time among them), or 0 when there is none (these reach the channel's first post, or the first this reader may
     /// read). Left out of a poll's answer.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub older: Option<usize>,
@@ -119,6 +119,15 @@ pub fn bot_name_refusal(name: &str) -> Option<&'static str> {
     None
 }
 
+/// A bot's key from its name, spaces as `_` ("Deploy Bot" is `bot_deploy_bot`): what the bot route
+/// files its posts under, and what a linked server's copy of a bot's post must name as its author
+/// (handlers/federation.rs `take_federated_line`). A name [`bot_name_refusal`] lets through holds
+/// only those characters, so the filter that stood in the route (it took out what is no longer let
+/// in) was dead and is gone (the ninth review).
+pub fn bot_key(name: &str) -> String {
+    format!("bot_{}", name.to_lowercase().replace(' ', "_"))
+}
+
 /// POST /api/send — send a message as a bot (requires API_SECRET auth).
 pub async fn send_message(
     State(state): State<Arc<RelayState>>,
@@ -127,13 +136,19 @@ pub async fn send_message(
 ) -> Result<StatusCode, (StatusCode, String)> {
     // Authenticate.
     check_api_auth(&headers)?;
+    let channel = if req.channel.is_empty() { humanity_protocol::chat_access::MAIN_CHANNEL } else { req.channel.as_str() };
+    post_as_bot(&state, channel, &req.from_name, &req.content).await?;
+    Ok(StatusCode::OK)
+}
 
+/// The bot route's post, once its key is checked: `content` in `channel` as the bot `from_name`,
+/// stored, shown to the apps signed in here, and sent to the linked servers when the room is shared.
+pub async fn post_as_bot(state: &Arc<RelayState>, channel: &str, from_name: &str, content: &str) -> Result<(), (StatusCode, String)> {
     // Enforce message length limit (10000 for bot API, same as admin).
-    if req.content.len() > 10000 {
-        return Err((StatusCode::BAD_REQUEST, format!("Message too long ({} chars, max 10000).", req.content.len())));
+    if content.len() > 10000 {
+        return Err((StatusCode::BAD_REQUEST, format!("Message too long ({} chars, max 10000).", content.len())));
     }
-
-    let channel = if req.channel.is_empty() { humanity_protocol::chat_access::MAIN_CHANNEL.to_string() } else { req.channel };
+    let channel = channel.to_string();
 
     // Validate channel exists.
     if !state.db.channel_exists(&channel).unwrap_or(false) {
@@ -147,17 +162,13 @@ pub async fn send_message(
     // seventh review, H1 (b)), and a bot's name is plain ASCII letters, digits, _ or - with single
     // spaces between words ([`bot_name_refusal`]; the eighth review: only the ASCII letters were
     // checked while the whole name was registered, so a Cyrillic "S\u{0443}stem" passed as itself).
-    if let Some(why) = bot_name_refusal(&req.from_name) {
+    if let Some(why) = bot_name_refusal(from_name) {
         return Err((StatusCode::BAD_REQUEST, why.to_string()));
     }
-
-    // The bot's key from its name, spaces as `_` ("Deploy Bot" is `bot_deploy_bot`). The name already
-    // holds only those characters, so the filter that stood here (it took out what is no longer let
-    // in) was dead and is gone (the ninth review).
-    let bot_key = format!("bot_{}", req.from_name.to_lowercase().replace(' ', "_"));
+    let bot_key = bot_key(from_name);
 
     // Ensure bot is registered in the DB (persistent across restarts).
-    if let Err(e) = state.db.register_name(&req.from_name, &bot_key) {
+    if let Err(e) = state.db.register_name(from_name, &bot_key) {
         tracing::warn!("Failed to register bot name: {e}");
     }
 
@@ -165,10 +176,10 @@ pub async fn send_message(
     {
         let peers = state.peers.read().await;
         if let Some(existing) = peers.get(&bot_key) {
-            if existing.display_name.as_deref() != Some(&req.from_name) {
+            if existing.display_name.as_deref() != Some(from_name) {
                 drop(peers);
                 state.peers.write().await.entry(bot_key.clone()).and_modify(|p| {
-                    p.display_name = Some(req.from_name.clone());
+                    p.display_name = Some(from_name.to_string());
                 });
             }
         }
@@ -179,7 +190,7 @@ pub async fn send_message(
         let mut peers = state.peers.write().await;
         peers.entry(bot_key.clone()).or_insert_with(|| Peer {
             public_key_hex: bot_key.clone(),
-            display_name: Some(req.from_name.clone()),
+            display_name: Some(from_name.to_string()),
             upload_token: None,
             // Bots arrive over REST, not a socket: 0 means "no owning
             // connection", so no socket teardown will ever claim this entry.
@@ -187,14 +198,15 @@ pub async fn send_message(
         });
     }
 
+    let timestamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as u64;
     let chat = RelayMessage::Chat {
-        from: bot_key,
-        from_name: Some(req.from_name),
-        content: req.content,
-        timestamp: std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_millis() as u64,
+        from: bot_key.clone(),
+        from_name: Some(from_name.to_string()),
+        content: content.to_string(),
+        timestamp,
         signature: None,
         channel: channel.clone(),
         reply_to: None,
@@ -208,7 +220,14 @@ pub async fn send_message(
     }
     let _ = state.broadcast_tx.send(chat);
 
-    Ok(StatusCode::OK)
+    // A bot's post in a shared room goes to the linked servers as a member's does (relay.rs, the
+    // socket's chat arm): signed by this server, numbered in its outbox, with the post's own time.
+    // Until 2026-12-20 (BUG-580) it never left the server it was sent to, so Deploy Bot's release
+    // notes, posted to united-humanity.us's #announcements, never reached public.guide's.
+    if state.db.is_channel_federated(&channel).unwrap_or(false) && crate::relay::chat_access::travels(&state.db, &channel) {
+        crate::relay::handlers::federation::forward_to_federation(state, &channel, &bot_key, from_name, content, timestamp).await;
+    }
+    Ok(())
 }
 
 // GET and POST /api/messages, /api/pins and /api/reactions are in chat_access.rs since 2026-11-02:
@@ -756,40 +775,10 @@ pub async fn github_webhook(
 
     let announcement = lines.join("\n");
 
-    // Store as a system-ish message in the announcements channel.
-    let bot_key = "bot_github".to_string();
-    let chat = RelayMessage::Chat {
-        from: bot_key.clone(),
-        from_name: Some("GitHub".to_string()),
-        content: announcement,
-        timestamp: std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_millis() as u64,
-        signature: None,
-        channel: "announcements".to_string(),
-        reply_to: None,
-        thread_count: None,
-        message_id: None,
-    };
-
-    // Ensure bot peer exists (for display purposes).
-    {
-        let mut peers = state.peers.write().await;
-        peers.entry(bot_key.clone()).or_insert_with(|| Peer {
-            public_key_hex: bot_key,
-            display_name: Some("GitHub".to_string()),
-            upload_token: None,
-            // REST-injected webhook bot: no owning socket.
-            conn_id: 0,
-        });
-    }
-
-    if let Err(e) = state.db.store_message_in_channel(&chat, "announcements") {
-        tracing::error!("Failed to persist GitHub webhook message: {e}");
-    }
-    let _ = state.broadcast_tx.send(chat);
-
+    // Posted as the bot "GitHub" through the bot route's own path (`post_as_bot`): stored, shown, and
+    // sent to the linked servers when #announcements is shared. Until 2026-12-20 (BUG-580) the
+    // webhook kept a copy of that path of its own, which never travelled.
+    post_as_bot(&state, "announcements", "GitHub", &announcement).await?;
     Ok(StatusCode::OK)
 }
 

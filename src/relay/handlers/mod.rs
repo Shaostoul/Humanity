@@ -16,6 +16,10 @@ pub mod federation_flow;
 /// The numbered log a server sends its links, the catch-up, and what edits, deletes and bans
 /// from a linked server do here (2026-10-22).
 pub mod federation_log;
+/// Filling in a shared room's earlier history from a linked server (BUG-580, 2026-12-20).
+pub mod federation_history;
+#[cfg(test)]
+mod federation_history_tests;
 /// Phase 3's load-bearing test: two relays on loopback, end to end (2026-10-22).
 #[cfg(test)]
 mod federation_phase3_tests;

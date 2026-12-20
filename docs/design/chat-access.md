@@ -4,6 +4,8 @@
 same evening** (section 9 says what each rung adds and what is built). The background is BUG-223 in `docs/BUGS.md`; the rule that governs is CLAUDE.md's
 2026-10-09 one: "We must protect the users", safe by default, people open up what they want.
 
+**Checked against the code 2026-12-20 (BUG-580):** a channel's pages of history go by the posts' time, and `older` and `before` are times (section 8, "Pages of history"); `src/relay/storage/channels.rs` `load_channel_page`.
+
 ## 1. Why, in the operator's words (2026-11-02)
 
 > "Nonaccounts should be available to view. Unverified users with a chosen name should get to type
@@ -234,11 +236,18 @@ top of a room (`web/chat/chat-room-history.js`; the desktop's `room_history.rs`)
   a signature names its channel by id, or by the same id or its shown name in any case; a channel
   that does not exist answers 404 (it answered 401 "for members" before, the missing-channel
   default), so a visitor holding a link is told it is not there.
-- **Pages of history (BUG-552, 2026-12-18).** `GET` and the signed `POST` of `/api/messages` take
-  `after` (the lines after a row id, the live poll) or `before` (the newest `limit` lines before
-  a row id), never both (400); with neither they answer the channel's newest `limit` (at most 200).
-  A page comes oldest first with `cursor` (the newest row id read) and, unless it was an `after`
-  poll, `older`: the `before` that reads the page before it, or 0 when nothing older may be read.
+- **Pages of history (BUG-552, 2026-12-18; by time since BUG-580, 2026-12-20).** `GET` and the
+  signed `POST` of `/api/messages` take `after` (the lines stored after a row id, in the order they
+  arrived: the live poll) or `before` (the newest `limit` lines by their time before a time in Unix
+  ms), never both (400); with neither they answer the channel's newest `limit` by time (at most
+  200). A page comes oldest first with `cursor` (the `after` of the next poll: the channel's newest
+  row id for a newest page) and, unless it was an `after` poll, `older`: the `before` that reads
+  the page before it (the page's oldest time), or 0 when nothing older may be read. A page never
+  ends inside one millisecond (the rest of its oldest millisecond comes with it, up to 1,000 more),
+  so paging back reads each line once, and a line deleted meanwhile moves nothing. By time because
+  a linked server's earlier posts are copied when the link comes up, long after they were said
+  (docs/design/federation-activation.md, "Filling in a shared room's history"); by row id they read
+  back scrambled.
   Paging back stays inside the same read level and, for a visitor, `anyone_since`: the first post
   a visitor may read answers `older: 0`. The signature covers the channel and the time, not the
   page (`Storage::load_channel_page`, `chat_access::messages`). Before this a read could only go

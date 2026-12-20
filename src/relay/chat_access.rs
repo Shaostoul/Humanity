@@ -249,8 +249,8 @@ async fn signed_reader(state: &RelayState, req: &SignedRead, what: &str, channel
     Ok(())
 }
 
-/// Which page a read asks for: after a row id (a poll), before one (scrolling back), or the newest
-/// (neither, or 0 for either). Both at once is refused: they ask for different pages.
+/// Which page a read asks for: after a row id (a poll), before a time (scrolling back, the page's
+/// `older`), or the newest (neither, or 0 for either). Both at once is refused: they ask for different pages.
 fn page_of(after: Option<usize>, before: Option<usize>) -> Result<crate::relay::storage::Page, Response> {
     use crate::relay::storage::Page;
     match (after.filter(|&a| a > 0), before.filter(|&b| b > 0)) {

@@ -871,7 +871,27 @@ impl Storage {
                 name TEXT NOT NULL DEFAULT '',
                 banned_at INTEGER NOT NULL,
                 PRIMARY KEY (origin_key, public_key)
-            ) WITHOUT ROWID;"
+            ) WITHOUT ROWID;
+            -- A linked server's post whose copy was removed here (BUG-580, 2026-12-20): filling in a
+            -- shared room's history (handlers/federation_history.rs) never copies it again, so a
+            -- removal here stays one. Written by the trigger below on every delete of a copy (a
+            -- moderator, an admin's clear, a hold), so no delete path can forget it; the origin's
+            -- own delete or erase takes its trace away again, and the expiry of old messages takes
+            -- the traces older than it keeps (storage/federation_log.rs, channels.rs).
+            CREATE TABLE IF NOT EXISTS fed_removed (
+                origin TEXT NOT NULL,
+                author TEXT NOT NULL DEFAULT '',
+                stamp INTEGER NOT NULL,
+                PRIMARY KEY (origin, author, stamp)
+            ) WITHOUT ROWID;
+            CREATE TRIGGER IF NOT EXISTS fed_copy_removed AFTER DELETE ON messages
+            WHEN OLD.msg_type = 'federated_chat' BEGIN
+                INSERT OR IGNORE INTO fed_removed (origin, author, stamp) VALUES (
+                    COALESCE(OLD.from_key, ''),
+                    COALESCE(CASE WHEN json_valid(OLD.raw_json) THEN json_extract(OLD.raw_json, '$.from_key') END, ''),
+                    OLD.timestamp
+                );
+            END;"
         )?;
 
         // DM mailbox — sealed-sender store-and-forward (v2, 2026-08-23).
@@ -908,9 +928,12 @@ impl Storage {
             info!("Migration: added channel_id column to messages");
         }
 
-        // Create index on channel_id for efficient per-channel queries.
+        // Create index on channel_id for efficient per-channel queries: by row (a poll for what
+        // arrived) and by time (a channel's pages of history, read by time since BUG-580,
+        // storage/channels.rs `load_channel_page`).
         conn.execute_batch(
-            "CREATE INDEX IF NOT EXISTS idx_messages_channel ON messages(channel_id, id);"
+            "CREATE INDEX IF NOT EXISTS idx_messages_channel ON messages(channel_id, id);
+             CREATE INDEX IF NOT EXISTS idx_messages_channel_time ON messages(channel_id, timestamp, id);"
         )?;
 
         // User data sync table (settings, notes, todos, etc.).

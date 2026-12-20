@@ -30,11 +30,15 @@
  * above the list, Show older messages, and goes in above the posts shown, the first of them kept
  * where it was on the screen; at the start the button gives way to words saying so. (The chat reads
  * back by scrolling to its top: chat-room-history.js.)
+ *
+ * BY TIME (BUG-580, 2026-12-20). A room's pages go by the posts' time, and `older` is a time. A
+ * linked server's earlier posts are copied here when the link comes up, long after they were said,
+ * so Refresh can bring a post older than ones shown: each goes in by its time ([`place`]).
  */
 (function () {
   'use strict';
 
-  // `older`: the `before` for the page before the oldest post shown, 0 at the channel's start,
+  // `older`: the `before` for the page before the oldest post shown (a time), 0 at the channel's start,
   // null when the server does not say; `loadingOlder` and `olderFailed` say how that read went.
   const st = { channels: [], channel: '', cursor: 0, link: '', older: null, loadingOlder: false, olderFailed: false };
   const $ = (id) => document.getElementById(id);
@@ -77,6 +81,7 @@
     const when = document.createElement('span');
     when.className = 'read-when';
     const ts = Number(msg.timestamp) || 0;
+    li.dataset.timestamp = String(ts);
     when.textContent = ts ? new Date(ts).toLocaleString() : '';
     const words = document.createElement('div');
     words.className = 'read-words';
@@ -85,7 +90,19 @@
     return li;
   }
 
-  /** Draw a channel's posts after the cursor (all of them when `fresh`). */
+  /** Put a post's row in the list after every row of its time or earlier (the bottom, for a new post). */
+  function place(list, li) {
+    const ts = Number(li.dataset.timestamp) || 0;
+    let ref = null;
+    for (let i = list.children.length - 1; i >= 0; i--) {
+      const c = list.children[i];
+      if ((Number(c.dataset && c.dataset.timestamp) || 0) <= ts) break;
+      ref = c;
+    }
+    list.insertBefore(li, ref);
+  }
+
+  /** Draw a channel's posts after the cursor (all of them when `fresh`), each by its time. */
   async function load(fresh) {
     const list = $('read-list');
     if (!st.channel || !list) return;
@@ -98,7 +115,7 @@
     } catch (e) { data = null; }
     if (!data) { status('chat_read.failed'); return; }
     const messages = Array.isArray(data.messages) ? data.messages : [];
-    for (const m of messages) list.appendChild(row(m));
+    for (const m of messages) place(list, row(m));
     if (Number(data.cursor) > st.cursor) st.cursor = Number(data.cursor);
     if (fresh) st.older = typeof data.older === 'number' ? data.older : null;
     olderBox();

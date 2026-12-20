@@ -18,6 +18,10 @@ carrier's lines and each parked carrier's from the active carrier's oldest line 
 active carrier has older posts to read (`commons_horizon` in `src/gui/pages/chat/commons.rs`,
 applied in `src/gui/pages/chat/rows.rs` `in_conversation`), and it is read back through the active
 carrier (`src/gui/pages/chat/room_history.rs`, READING BACK).
+**Checked against the code 2026-12-20 (BUG-580):** each server's history of a shared room serves the
+copies of linked servers' posts with its own (`load_channel_page` in
+`src/relay/storage/channels.rs`), bots' posts travel (`post_as_bot` in `src/relay/api.rs`), and a
+link that comes up copies the room's earlier posts it lacks (`src/relay/handlers/federation_history.rs`).
 
 ## The mental model (canonical wording, reuse everywhere)
 
@@ -120,6 +124,18 @@ Rules:
   Watchdog posts of 2026-11-04/05 at its top, united-humanity.us's changelog
   below them out of sight when the list was drawn at its top, and each page
   read back went in below that block, not above ("it keeps clearing").
+- **A room's history holds every linked server's posts** (BUG-580,
+  2026-12-20). Each server's history of a shared room serves the copies of
+  its linked servers' posts with its own, a bot's post (Deploy Bot's release
+  notes, the GitHub webhook's pushes) travels as a member's does, and a link
+  that comes up copies the room's earlier posts it lacks
+  (docs/design/federation-activation.md, "Filling in a shared room's
+  history"). So the server the app is on reads back the whole room, every
+  carrier's posts, to its first: the operator asked for public.guide's
+  #announcements to "contain the full list of the HumanityOS updates as well
+  like united-humanity", and it does once both run this version. A copy a
+  server's moderators removed is never copied back. A room's pages go by the
+  posts' time, so the copies read back where they were said.
 - Dedup by (origin_server, sender, timestamp), the existing federated
   dedup key.
 - KNOWN LIMIT (accepted for the operator-curated era): rooms are matched

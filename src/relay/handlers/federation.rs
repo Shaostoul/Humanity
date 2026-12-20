@@ -677,7 +677,7 @@ pub async fn handle_peer_message(
             }
             // Full verified path: trust tier + signature over the canonical words, the author's
             // standing here, then persist + broadcast. It arrives only numbered (federation_log.rs).
-            crate::relay::handlers::msg_handlers::handle_federated_chat(
+            handle_federated_chat(
                 state, server_id, server_name, from_name, content, timestamp, channel, signature, from_key.unwrap_or_default(),
             )
             .await;
@@ -1048,6 +1048,164 @@ pub async fn send_own_copies_again(state: &Arc<RelayState>, peer_id: &str) -> us
         tracing::info!("Federation: sent {} this server's key cards on link up: {}", key_in_log(peer_id), cards);
     }
     sent
+}
+
+// ── A linked server's chat line (moved from msg_handlers.rs 2026-12-20, BUG-580) ──
+
+/// A chat line a linked server sent: live, numbered in its log ([`handle_federated_chat`]), or from
+/// a shared room's earlier history (federation_history.rs, BUG-580).
+pub struct FederatedLine {
+    /// The linked server's key: in a FederatedChat the server_id field IS its public key.
+    pub server_id: String,
+    pub server_name: String,
+    pub from_name: String,
+    pub content: String,
+    pub timestamp: u64,
+    pub channel: String,
+    pub signature: Option<String>,
+    /// The author's key, vouched for by the linked server's signature.
+    pub from_key: String,
+}
+
+/// Whether `name` is a bot's honest name on a line written under `key`: a name the bot route
+/// itself lets through (api.rs `bot_name_refusal`: plain ASCII letters, digits, `_`, `-` and single
+/// spaces between words, none of the app's or a server's own names), under the key that route
+/// files the bot's posts with (api.rs `bot_key`). A person's name has no spaces (`honest_name`),
+/// but bots keep theirs: "Deploy Bot" posts every release. Its posts travel since 2026-12-20
+/// (BUG-580), and every one would have been refused here by its name.
+fn honest_bot(key: &str, name: &str) -> bool {
+    crate::relay::api::bot_name_refusal(name).is_none() && key == crate::relay::api::bot_key(name)
+}
+
+/// Take `line` from the linked server it names, as this server takes every linked server's line,
+/// live or from a room's earlier history: refused unless the server is linked here at tier 2, the
+/// line is signed by it, its room is federated here and its author is neither banned nor named as
+/// an honest server never names anyone; stored once. True when it was stored now (false when it
+/// was refused or is already held). Showing it is the caller's: a live line is sent to the apps
+/// signed in, a line of earlier history is only stored.
+pub fn take_federated_line(state: &RelayState, line: &FederatedLine) -> bool {
+    let FederatedLine { server_id, server_name, from_name, content, timestamp, channel, signature, from_key } = line;
+    let timestamp = *timestamp;
+    // Security audit 2026-05-03 H3: previously this handler only checked
+    // that the source server was trust-tier ≥ 2 and that the channel was
+    // federated. The signature field was passed through to broadcast
+    // without ever being verified — a compromised tier-2 server could
+    // forge chat from any name. Now: require + verify the signature against
+    // the source server's stored pubkey. Unsigned messages are rejected outright.
+    //
+    // Replays (2026-10-22): a chat line arrives NUMBERED in its origin's log
+    // (federation_log.rs), applied once and in order, so the old five-minute
+    // freshness window, which refused every line a link caught up on, is gone.
+    // A line from the future is still refused, and a line already held is not
+    // stored twice.
+    let a_day_ahead = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis() as u64 + 86_400_000;
+    if timestamp > a_day_ahead || from_key.is_empty() {
+        tracing::warn!("Federation: rejected chat from {}: dated ahead, or no author key", key_in_log(server_id));
+        return false;
+    }
+    // The author's name is held to the rule this server holds its own members' to (honest_name):
+    // an honest origin never lists another, so a line naming its author "System" or a sentence came
+    // from a server not following the rules (the owner branch's eighth review: a federated
+    // from_name was never checked). A bot's name is held to the bot route's rule ([`honest_bot`]).
+    if !humanity_protocol::key_card::honest_name(from_name) && !honest_bot(from_key, from_name) {
+        tracing::warn!("Federation: rejected chat from {}: its author's name is one an honest server never lists", key_in_log(server_id));
+        return false;
+    }
+
+    // In a FederatedChat the server_id field IS the sender's public key
+    // (forward_to_federation sets it from the keypair), while /server-add
+    // files peers under their URL; match by the pinned public_key too or a
+    // first-contact peer can never be found (defect #6, 2026-08-13 repair).
+    let server = match state.db.list_federated_servers() {
+        Ok(list) => list.into_iter().find(|s| {
+            s.server_id == *server_id
+                || s.url == *server_id
+                || s.public_key.as_deref() == Some(server_id.as_str())
+        }),
+        Err(_) => None,
+    };
+    let Some(server) = server else {
+        tracing::warn!("Federation: rejected chat from unknown server {}", server_id);
+        return false;
+    };
+    if server.trust_tier < 2 {
+        tracing::warn!("Federation: rejected chat from {} — trust tier {} < 2", server_id, server.trust_tier);
+        return false;
+    }
+
+    // Verify the signature over the canonical words (federation.rs `chat_words`, the author's key
+    // among them); the verify helper appends the time as the signer did.
+    let canonical = format!("fed_chat\n{}\n{}\n{}\n{}", from_key, from_name, channel, content);
+    let sig_valid = match (signature.as_deref(), server.public_key.as_deref()) {
+        (Some(sig), Some(pk)) => crate::relay::handlers::broadcast::verify_dilithium_signature(pk, &canonical, timestamp, sig),
+        _ => false,
+    };
+    if !sig_valid {
+        tracing::warn!(
+            "Federation: rejected chat from {} on {} — invalid or missing signature",
+            server_id, channel
+        );
+        return false;
+    }
+
+    if !state.db.is_channel_federated(channel).unwrap_or(false) {
+        return false;
+    }
+    // Moderation honoured across the shared rooms (federation_log.rs, decided 2026-10-22): a key
+    // banned HERE, or by any server linked here at tier 2 that shares the rooms, is not shown, and
+    // a line already held (a catch-up after a restart) is not stored twice.
+    if state.db.is_banned(from_key).unwrap_or(false) || state.db.fed_banned_by(from_key).ok().flatten().is_some() {
+        tracing::info!("Federation: a chat line from {} by a banned key was not shown", key_in_log(server_id));
+        return false;
+    }
+    if state.db.fed_message_held(server_id, from_key, timestamp).unwrap_or(false) {
+        return false;
+    }
+    // Persist BEFORE broadcasting so the line survives a restart. This was
+    // the last split-brain of the federation repair (2026-08-13): the
+    // verifying handler only broadcast, while the persisting path (the old
+    // outbound pump) never verified; each direction had half the correct
+    // behavior and the two-relay test caught the union being empty.
+    let msg_json = serde_json::json!({
+        "type": "federated_chat",
+        "server_id": server_id,
+        "server_name": server_name,
+        "from_name": from_name,
+        "content": content,
+        "timestamp": timestamp,
+        "channel": channel,
+        // The author: what the origin's edits, deletes and erases name (storage/federation_log.rs).
+        "from_key": from_key,
+    });
+    match state.db.store_federated_message(channel, from_name, server_id, content, timestamp, &msg_json.to_string(), server_id) {
+        Ok(_) => true,
+        Err(e) => {
+            tracing::error!("Federation: a chat line from {} could not be stored, so it is not shown: {e}", key_in_log(server_id));
+            false
+        }
+    }
+}
+
+pub async fn handle_federated_chat(
+    state: &Arc<RelayState>,
+    server_id: String,
+    server_name: String,
+    from_name: String,
+    content: String,
+    timestamp: u64,
+    channel: String,
+    signature: Option<String>,
+    from_key: String,
+) {
+    let line = FederatedLine { server_id, server_name, from_name, content, timestamp, channel, signature, from_key };
+    if !take_federated_line(state, &line) {
+        return;
+    }
+    let FederatedLine { server_id, server_name, from_name, content, timestamp, channel, signature, from_key } = line;
+    let federated_msg = RelayMessage::FederatedChat {
+        server_id, server_name, from_name, content, timestamp, channel, signature, from_key: Some(from_key),
+    };
+    let _ = state.broadcast_tx.send(federated_msg);
 }
 
 #[cfg(test)]

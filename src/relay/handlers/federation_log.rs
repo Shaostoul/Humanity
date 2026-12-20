@@ -107,6 +107,8 @@ pub struct FedState {
     outs: Mutex<HashMap<String, LinkOut>>,
     log_id: OnceLock<String>,
     appended: AtomicUsize,
+    /// Each link's filling in of the shared rooms' earlier history (federation_history.rs).
+    pub(crate) filling: Mutex<HashMap<String, crate::relay::handlers::federation_history::Filling>>,
 }
 
 fn now_ms() -> u64 {
@@ -184,6 +186,8 @@ pub async fn link_up(state: &Arc<RelayState>, peer: &str, tx: &UnboundedSender<S
         outs.insert(peer.to_string(), LinkOut { sending: Sending::Waiting, queued: queued.clone() });
     }
     ask(state, peer, tx).await;
+    // And which of its posts in the rooms shared here this server does not hold (BUG-580).
+    crate::relay::handlers::federation_history::start(state, peer, tx);
     queued
 }
 
@@ -192,6 +196,7 @@ pub fn link_down(state: &RelayState, peer: &str) {
     if let Ok(mut outs) = state.fed.outs.lock() {
         outs.remove(peer);
     }
+    crate::relay::handlers::federation_history::stop(state, peer);
     if let Ok(mut ins) = state.fed.ins.lock() {
         if let Some(pin) = ins.get_mut(peer) {
             pin.asked_at = None;
@@ -328,6 +333,9 @@ fn kind_of(v: &Value) -> (Kind, bool) {
         "fed_event" => (inner(v["event"]["type"].as_str().unwrap_or("")), true),
         "fed_skip" | "fed_gap" | "fed_batch_end" => (Kind::Control, true),
         "fed_resume" => (Kind::Resume, false),
+        // A request to fill in a room's history costs this server a database read and, for the
+        // posts, a signature each (federation_history.rs): counted as a catch-up request is.
+        "fed_history_index" | "fed_history_get" => (Kind::Resume, false),
         "fed_bans" => (Kind::Moderation, false),
         other => (inner(other), false),
     }
@@ -432,6 +440,18 @@ pub async fn ingest(state: &Arc<RelayState>, peer: &str, tx: &UnboundedSender<St
             }
         }
         "fed_bans" => bans_part(state, peer, &v),
+        // Filling in a shared room's history (federation_history.rs): a linked server's requests,
+        // answered here, and the answers to this server's own.
+        "fed_history_index" => crate::relay::handlers::federation_history::serve_index(state, tx, v["channel"].as_str().unwrap_or(""), v["before"].as_u64()),
+        "fed_history_get" => {
+            let stamps: Vec<crate::relay::handlers::federation_history::Stamp> = v["stamps"]
+                .as_array()
+                .map(|a| a.iter().filter_map(|e| Some((e[0].as_u64()?, crate::relay::handlers::federation_history::shown(e[1].as_str()?)))).collect())
+                .unwrap_or_default();
+            crate::relay::handlers::federation_history::serve_posts(state, tx, v["channel"].as_str().unwrap_or(""), &stamps);
+        }
+        "fed_history_index_page" => crate::relay::handlers::federation_history::take_index(state, peer, tx, &v),
+        "fed_history_posts" => crate::relay::handlers::federation_history::take_posts(state, peer, tx, &v),
         // Un-numbered: the catch-up's profile copies and key cards (federation.rs `send_own_copies`).
         "profile_gossip" | "key_card_gossip" | "federation_welcome" => {
             if let Ok(msg) = serde_json::from_value::<RelayMessage>(v) {

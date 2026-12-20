@@ -28,13 +28,15 @@ const BOUND: Duration = Duration::from_secs(10);
 
 type Sock = tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
 
-struct Relay {
-    state: Arc<RelayState>,
-    port: u16,
-    key: String,
+pub(super) struct Relay {
+    pub(super) state: Arc<RelayState>,
+    pub(super) port: u16,
+    pub(super) key: String,
 }
 
-async fn relay(tag: &str) -> Relay {
+/// A complete relay on loopback with #global open to Anyone and shared, and a #local that is not.
+/// Shared with the filling-in tests (federation_history_tests.rs).
+pub(super) async fn relay(tag: &str) -> Relay {
     let dir = std::env::temp_dir().join(format!("hos_fed_p3_{tag}_{}_{}", std::process::id(), rand::random::<u32>()));
     std::fs::create_dir_all(&dir).unwrap();
     let db = Storage::open(&dir.join("relay.db")).unwrap();
@@ -52,7 +54,7 @@ async fn relay(tag: &str) -> Relay {
 
 /// `a` dials `b`, each trusting the other at tier 2 with its key pinned; both links are up when
 /// this returns.
-async fn link(a: &Relay, b: &Relay) {
+pub(super) async fn link(a: &Relay, b: &Relay) {
     let b_url = format!("http://127.0.0.1:{}", b.port);
     a.state.db.add_federated_server(&b_url, "Server B", &b_url).unwrap();
     a.state.db.set_server_trust_tier(&b_url, 2).unwrap();
@@ -70,7 +72,7 @@ async fn link(a: &Relay, b: &Relay) {
 }
 
 /// Wait until `check` passes, at most [`BOUND`]; how long it took.
-async fn within(what: &str, check: impl FnMut() -> bool) -> Duration {
+pub(super) async fn within(what: &str, check: impl FnMut() -> bool) -> Duration {
     within_for(BOUND, what, check).await
 }
 
@@ -82,7 +84,7 @@ async fn within(what: &str, check: impl FnMut() -> bool) -> Duration {
 /// its own, passed. The flood is the step whose length grows with load, so it waits longer.)
 const FLOOD_BOUND: Duration = Duration::from_secs(60);
 
-async fn within_for(bound: Duration, what: &str, mut check: impl FnMut() -> bool) -> Duration {
+pub(super) async fn within_for(bound: Duration, what: &str, mut check: impl FnMut() -> bool) -> Duration {
     let start = Instant::now();
     while start.elapsed() < bound {
         if check() {

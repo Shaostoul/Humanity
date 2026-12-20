@@ -27,6 +27,21 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-20, "A shared room's history holds every linked server's posts" (BUG-580)
+
+What a person sees: a room two servers share holds both servers' posts in its history, the ones
+from before they were linked included, and a bot's posts (the release notes in #announcements)
+reach every linked server. public.guide's #announcements holds HumanityOS's whole update list once
+both servers run this version. The design docs (docs/design/federation-ux.md, "The Commons", and
+docs/design/federation-activation.md, "Filling in a shared room's history") and docs/ai/storage.md
+were updated in the commit. Out of date:
+
+- docs/admin/federation-live-check.md could add a step: after linking, the shared rooms' earlier
+  posts arrive on the other server within a minute or two (the log says "copied N of <server>'s
+  earlier posts in #room").
+- The self-hosting guide's federation section (docs/admin/SELF-HOSTING.md) could say that linking
+  copies the shared rooms' history both ways, and that a copy a moderator removes stays removed.
+
 ### 2026-12-20, "Play's corner is a button like Life's, its pages after it" (navigation-redesign.md 13.18)
 
 What a person sees, on both apps with the four corners: Play's corner is the same button as Life's
