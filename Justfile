@@ -335,11 +335,14 @@ code-map:
     @node scripts/crate-cards.js
 
 # Clear build output before it fills C: (2026-09-29; C: reached 91% with 1.13 TB
-# of cargo caches). Old builds of our crate in every target folder, always, even
-# beside a running build (2026-10-23: 182 GB of the main target were builds of
-# old versions; scripts/lib/stale-artifacts.js); idle worktree targets always; the main target's incremental
-# cache at 75% full; the whole main target at 85%; never while cargo, rustc or
-# the game runs. The installed task runs this hourly; add --dry-run to only report.
+# of cargo caches). Old builds of our crates in every target folder, always: per
+# unit the newest six stay and the rest untouched for 12 h go (cargo 1.100's
+# build/<package>/<hash>/ folders and the old deps/; scripts/lib/stale-artifacts.js);
+# worktree targets idle 48 h by their own files; incremental caches untouched for
+# 12 h at 75% full; the whole main target at 85%. Every step runs beside running
+# builds and skips any folder a build is using (its cargo lock held, or a running
+# program naming it).
+# Prune old build output (runs hourly by itself); add --dry-run to only report.
 disk-guard *args:
     @node scripts/pc-disk-guard.js {{args}}
 

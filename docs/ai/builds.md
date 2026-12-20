@@ -614,10 +614,37 @@ still marked contaminated, so perf-report never grades one.
 
 ## Disk
 
-The hourly disk guard (`just disk-guard`) now deletes old builds of our crate in every target
-folder first, even while builds run: cargo puts the version into every artifact's hash, so each
-release left a full set behind (182 GB of the main checkout's target on 2026-10-23). Builds of
-our crate untouched for 3 days go when six newer ones exist; dependencies are never touched.
+The hourly disk guard (`just disk-guard`, `--dry-run` to only report; `scripts/pc-disk-guard.js`,
+whose header has the detail) deletes build output only, and every step runs beside running builds:
+
+- **Every run: old builds of our crates in every target folder.** Cargo puts the version into
+  every build's hash and never deletes an old one. Since cargo 1.100 each build of a unit is one
+  folder, `target/<profile>/build/<package>/<16 hex>/` (`out/` with the rlib, the 300+ MB test
+  program and its 650 MB PDB; `fingerprint/` beside it), and `deps/` is no longer written (its old
+  files are still handled). Per unit (the library, its test program, each integration test, the
+  game's program, a build script), the newest six stay whatever their age and the rest that
+  nothing wrote for 12 hours go (`PC_DISK_GUARD_STALE_HOURS`); incremental caches the same way.
+  Dependencies are never touched. Why 12 hours and not the 3 days of 2026-10-23:
+  `scripts/lib/stale-artifacts.js`.
+- **Every run: a worktree's whole `target/`** once nothing in that folder was written for 48 hours,
+  judged by its own files (the new layout's fingerprints included), so another worktree's build
+  never holds it back.
+- **At 75% full:** incremental caches nothing wrote for 12 hours, in every target folder. **At 85%:**
+  the whole main `target/`.
+
+Nothing a build is using goes. A target folder is left while cargo holds a build lock in it (on
+Windows a held lock makes reading the lock file fail) or while a running program names a path
+inside it (rustc names its output folder, every library it links and its incremental folder, on
+its command line or, for our big crate, in the argument file cargo hands it; a test program or
+the game runs from inside it); a single build folder a running program names is left too. The
+log line ends "in use, left for the next run: ..." when that happens.
+
+Until 2026-12-20 none of that worked: the guard read only `deps/`, which cargo 1.100 no longer
+writes, and the other steps waited until no cargo, rustc or HumanityOS ran anywhere, which with
+seven lanes building never happened. C: went from 55% to 84% in two days (608 GB of old builds,
+pruned by hand). Their idle measure would also have rated a lane compiling at that moment 28 hours
+idle. `scripts/tests/stale-artifacts.test.js` and `scripts/tests/pc-disk-guard.test.js` hold both
+shut, each case seen red against the old code.
 
 ## Cargo's parallelism
 

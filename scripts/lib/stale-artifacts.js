@@ -1,39 +1,66 @@
-// Old builds of OUR crate inside a cargo target folder (2026-10-23, the build-speed review).
+// Old builds of OUR crates inside a cargo target folder (2026-10-23, the build-speed review; the
+// new cargo layout, 2026-12-20).
 //
-// Cargo puts the package version into every artifact's hash (humanity_engine-<16 hex>.rlib,
-// the test program humanity_engine-<hash>.exe and its .pdb, HumanityOS-<hash>.exe, the
-// .fingerprint/humanity-engine-<hash>/ folder), and this project bumps its version several times
-// a day. So every release, every feature set and every toolchain leaves one more full set
-// behind, and cargo never deletes one: on 2026-10-22 the main checkout's target\debug held
-// about 146 GB of them, 3,606 humanity_engine files and 1,449 fingerprint folders.
+// Cargo gives every build of a unit a 16-hex hash that covers the package version, the features,
+// the profile and the toolchain, and this project bumps its version several times a day. So every
+// release, every feature set and every toolchain leaves one more full set behind, and cargo never
+// deletes one: on 2026-10-22 the main checkout's target\debug held about 146 GB of them, and on
+// 2026-12-20 the main checkout and the lanes' worktrees held 608 GB in 18,318 folders.
 //
-// This finds them. A GROUP is one crate's files sharing one hash in deps/, where the bytes are
-// (the .fingerprint/ and build/ folders are kilobytes and are left alone). Only the workspace's
-// own crates are touched (the library, the binary, the integration tests and examples), never a
-// dependency: a dependency's old copy is small, and its "newest" may legitimately be weeks old.
-// A group is STALE when nothing in it was written for `staleDays` (cargo rewrites a group each
-// time it rebuilds it, and our crate is rebuilt on every edit) AND newer groups of the same
-// crate exist: the newest `keep` groups of a crate are always kept, however old (six: one crate
-// has several live builds at once, check and test and build, native and relay), so a target
-// folder nobody built in for a month keeps them. Incremental folders
-// (incremental/<crate>-<id>/) are judged the same way by their newest session.
+// WHERE THE BYTES ARE. Two layouts, both scanned:
+//   - THE NEW LAYOUT (cargo 1.100, everything built since): each build of a unit is one folder,
+//     target/<profile>/build/<package>/<16 hex>/, holding out/ (the rlib, the test program of 300+
+//     MB, its PDB of 650 MB) and fingerprint/ (cargo's record of the build, rewritten each time it
+//     builds that unit). A GROUP is one such folder. deps/ is no longer written.
+//   - THE OLD LAYOUT (before cargo 1.100; still in folders built back then): a GROUP is one crate's
+//     files sharing one hash in deps/ (humanity_engine-<hash>.exe and .pdb, libhumanity_engine-
+//     <hash>.rlib). The old layout's build/<crate>-<hash>/ folders are build-script output, a few MB
+//     each, and are left alone (they sit beside the new layout's build/<package>/ folders; the hash
+//     on the end of the name tells them apart).
+// Incremental folders (incremental/<crate>-<id>/, the same in both layouts) are groups too, each
+// judged by its newest session.
+//
+// THE RULE. Only the workspace's own crates are touched (the library, the program, the crates/
+// members, the integration tests, examples and build scripts), never a dependency: a dependency's
+// old copy is small, and its "newest" may legitimately be weeks old. A group is STALE when nothing
+// in it was written for `staleHours` AND it is not among the newest `keep` (6) of its SERIES, which
+// stay whatever their age (one unit has several live builds at once: check and test and build,
+// native and relay), so a target folder nobody built in for a month keeps them.
+//
+// A SERIES is one unit's builds: in the new layout the package and the unit (the library, its test
+// program, each integration test, the game's program, the build script and its run, named by the
+// fingerprint file cargo writes for it: lib-humanity_core, test-lib-humanity_engine,
+// test-integration-test-emdash_lint, bin-HumanityOS); in deps/ the crate name, as before. Not the
+// package alone: humanity-engine holds over a hundred units (each lint is an integration test),
+// and six slots for all of them would delete a lane's current 1 GB test program after 12 hours
+// while keeping six one-file lints.
+//
+// WHY 12 HOURS (2026-12-20; it was 3 days). A build writes only the units it is building, so a
+// group nothing wrote for hours is one no running build is writing; cargo would rebuild it if it
+// were needed, and a stale group a running build is READING (rustc names every --extern it links)
+// is kept by the guard's in-use check. 3 days was set when our crate rebuilt a few times a day;
+// seven lanes now make dozens of 1 to 3 GB groups a day per worktree, so three days of them is
+// hundreds of GB (C: went from 55% to 84% in two days). The one-off prune of 2026-12-20 used 12
+// hours over 18,318 folders and broke no build.
 //
 // planPrune is pure (a list of entries in, a list of deletions out), so the rule is tested on
-// made-up folders; scanProfile reads a real one.
+// made-up folders; scanProfile reads a real one; referencedPaths and lockHeld say what a running
+// build is using (scripts/pc-disk-guard.js).
 
 "use strict";
 
 const fs = require("fs");
 const path = require("path");
 
-const DAY = 24 * 3600 * 1000;
+const HOUR = 3600 * 1000;
+const DAY = 24 * HOUR;
 
 /** `libhumanity_engine-0123456789abcdef.rlib` -> { crate: "humanity_engine", hash } (null when not an artifact). */
 function parseDepName(file) {
   const m = String(file).match(/^(?:lib)?([A-Za-z0-9_]+)-([0-9a-f]{16})(?:\.[A-Za-z0-9.]+)?$/);
   return m ? { crate: m[1], hash: m[2] } : null;
 }
-/** `.fingerprint/humanity-engine-0123456789abcdef` (or build/) -> { crate: "humanity_engine", hash }. */
+/** The old layout's `build/humanity-engine-0123456789abcdef` (or `.fingerprint/`) -> { crate: "humanity_engine", hash }. */
 function parseUnitDir(name) {
   const m = String(name).match(/^([A-Za-z0-9_-]+)-([0-9a-f]{16})$/);
   return m ? { crate: m[1].replace(/-/g, "_"), hash: m[2] } : null;
@@ -43,39 +70,68 @@ function parseIncrementalDir(name) {
   const m = String(name).match(/^([A-Za-z0-9_]+)-([0-9a-z]+)$/);
   return m ? { crate: m[1], id: m[2] } : null;
 }
+/** The new layout's hash folder name: build/<package>/<16 hex>. */
+const isGroupHash = (name) => /^[0-9a-f]{16}$/.test(String(name));
+
+/**
+ * Which unit a new-layout group holds: the name of the fingerprint file cargo writes for it
+ * (`lib-humanity_core`, `test-lib-humanity_engine`, `test-integration-test-emdash_lint`,
+ * `bin-HumanityOS`, `build-script-build-script-repo_root`, `run-build-script-build-script-repo_root`).
+ * A build that never finished has no such file yet: then its output's crate name (`out:<crate>`),
+ * or `unnamed` for an empty folder.
+ */
+function unitName(groupDir) {
+  let fp = [];
+  try {
+    fp = fs.readdirSync(path.join(groupDir, "fingerprint"));
+  } catch {}
+  const named = fp.find((f) => !/^(dep-|output-)/.test(f) && f !== "invoked.timestamp" && !f.endsWith(".json"));
+  if (named) return named;
+  let out = [];
+  try {
+    out = fs.readdirSync(path.join(groupDir, "out"));
+  } catch {}
+  for (const f of out) {
+    const p = parseDepName(f);
+    if (p) return "out:" + p.crate;
+  }
+  return "unnamed";
+}
 
 /**
  * Plan what to delete. Pure.
- *   entries   [{ kind: "deps"|"incremental", path, crate, key, mtimeMs, bytes }]
+ *   entries   [{ kind: "build"|"deps"|"incremental", path, crate, unit?, key, mtimeMs, bytes, dir? }]
+ *             kind "build" is a new-layout group (crate: its package, unit: unitName);
  *             key: the hash, or the incremental folder's id
  *   crates    the workspace's crate names (the only ones touched)
- *   now, staleDays, keep
- * Returns { remove: [entries], kept: count, groups: [{ crate, key, newest, bytes, stale }] }.
+ *   now, staleHours, keep
+ * Returns { remove: [entries], groups: [{ family, series, crate, key, newest, bytes, stale, entries }] }.
  */
-function planPrune(entries, { crates, now = Date.now(), staleDays = 3, keep = 6 }) {
+function planPrune(entries, { crates, now = Date.now(), staleHours = 12, keep = 6 }) {
   const ours = new Set(crates);
-  const groups = new Map(); // "family:crate:key" -> group
+  const groups = new Map(); // "family:series:key" -> group
   for (const e of entries) {
     if (!ours.has(e.crate)) continue;
-    const family = e.kind === "incremental" ? "incremental" : "build";
-    const id = `${family}:${e.crate}:${e.key}`;
+    const family = e.kind === "incremental" || e.kind === "build" ? e.kind : "deps";
+    const series = family === "build" ? `${e.crate}/${e.unit || "unnamed"}` : e.crate;
+    const id = `${family}:${series}:${e.key}`;
     let g = groups.get(id);
-    if (!g) groups.set(id, (g = { family, crate: e.crate, key: e.key, newest: 0, bytes: 0, entries: [] }));
+    if (!g) groups.set(id, (g = { family, series, crate: e.crate, key: e.key, newest: 0, bytes: 0, entries: [] }));
     g.newest = Math.max(g.newest, e.mtimeMs);
     g.bytes += e.bytes || 0;
     g.entries.push(e);
   }
-  const byCrate = new Map();
+  const bySeries = new Map();
   for (const g of groups.values()) {
-    const k = `${g.family}:${g.crate}`;
-    if (!byCrate.has(k)) byCrate.set(k, []);
-    byCrate.get(k).push(g);
+    const k = `${g.family}:${g.series}`;
+    if (!bySeries.has(k)) bySeries.set(k, []);
+    bySeries.get(k).push(g);
   }
   const remove = [];
-  for (const list of byCrate.values()) {
+  for (const list of bySeries.values()) {
     list.sort((a, b) => b.newest - a.newest);
     list.forEach((g, i) => {
-      g.stale = i >= keep && now - g.newest > staleDays * DAY;
+      g.stale = i >= keep && now - g.newest > staleHours * HOUR;
       if (g.stale) remove.push(...g.entries);
     });
   }
@@ -89,7 +145,10 @@ function statOr(p) {
     return null;
   }
 }
-/** Newest mtime and total size under a folder (one level of sessions is enough for incremental). */
+/**
+ * Newest write and total size of a folder: the folder itself, its entries and, `depth` levels
+ * down, theirs (a group's out/ and fingerprint/ and their files need depth 1 or more).
+ */
 function dirStats(dir, depth = 2) {
   let newest = 0;
   let bytes = 0;
@@ -116,9 +175,39 @@ function dirStats(dir, depth = 2) {
   return { newest, bytes };
 }
 
-/** Every entry planPrune needs from one profile folder (target/debug, target/release). */
-function scanProfile(profileDir) {
+/**
+ * Every entry planPrune needs from one profile folder (target/debug, target/release).
+ * opts.crates: when given, a dependency's new-layout folders are not even read.
+ */
+function scanProfile(profileDir, opts = {}) {
+  const ours = opts.crates ? new Set(opts.crates) : null;
   const out = [];
+  // The new layout: build/<package>/<16 hex>/, each one group. A name ending in -<16 hex> is the
+  // old layout's build-script folder: left alone.
+  const build = path.join(profileDir, "build");
+  let pkgs = [];
+  try {
+    pkgs = fs.readdirSync(build);
+  } catch {}
+  for (const pkg of pkgs) {
+    if (parseUnitDir(pkg)) continue;
+    const crate = pkg.replace(/-/g, "_");
+    if (ours && !ours.has(crate)) continue;
+    let hashes = [];
+    try {
+      hashes = fs.readdirSync(path.join(build, pkg));
+    } catch {
+      continue;
+    }
+    for (const h of hashes) {
+      if (!isGroupHash(h)) continue;
+      const full = path.join(build, pkg, h);
+      // Depth 4: out/ and fingerprint/ and their files, and a build script's generated folders.
+      const s = dirStats(full, 4);
+      out.push({ kind: "build", path: full, crate, unit: unitName(full), key: h, mtimeMs: s.newest, bytes: s.bytes, dir: true });
+    }
+  }
+  // The old layout: deps/<crate>-<hash>.*, files sharing a hash being one group.
   const deps = path.join(profileDir, "deps");
   let files = [];
   try {
@@ -144,16 +233,32 @@ function scanProfile(profileDir) {
   return out;
 }
 
-/** The workspace's crate names in a checkout: the package's lib and bin, its tests/ and examples/. */
+/**
+ * The workspace's crate names in a checkout: the package's lib and bin, the crates/ members, its
+ * tests/ and examples/, and the build scripts Cargo.toml names (`build = "../repo_root.rs"` builds
+ * build_script_repo_root, whose incremental folders are ours like the rest).
+ */
 function workspaceCrates(root) {
   const names = new Set(["humanity_engine", "HumanityOS", "build_script_build"]);
+  const manifests = [path.join(root, "Cargo.toml")];
   // The workspace's crates (the crate split's rung 1, 2026-11-01): crates/humanity-core builds
   // humanity_core-<hash> artifacts, which carry the version in their hash like the engine's.
   try {
     for (const e of fs.readdirSync(path.join(root, "crates"), { withFileTypes: true })) {
-      if (e.isDirectory()) names.add(e.name.replace(/-/g, "_"));
+      if (!e.isDirectory()) continue;
+      names.add(e.name.replace(/-/g, "_"));
+      manifests.push(path.join(root, "crates", e.name, "Cargo.toml"));
     }
   } catch {}
+  for (const m of manifests) {
+    let text = "";
+    try {
+      text = fs.readFileSync(m, "utf8");
+    } catch {
+      continue;
+    }
+    for (const b of text.matchAll(/^\s*build\s*=\s*"([^"]+)\.rs"/gm)) names.add("build_script_" + path.basename(b[1]).replace(/-/g, "_"));
+  }
   for (const sub of ["tests", "examples"]) {
     let list = [];
     try {
@@ -164,4 +269,87 @@ function workspaceCrates(root) {
   return [...names];
 }
 
-module.exports = { parseDepName, parseUnitDir, parseIncrementalDir, planPrune, scanProfile, workspaceCrates, DAY };
+// ---- What a running build is using (the guard deletes none of it) ----
+
+/** A path as compared here: forward slashes, no trailing slash, lower case on Windows. */
+function normPath(p, windows = process.platform === "win32") {
+  let s = String(p).replace(/\\/g, "/").replace(/\/+$/, "");
+  return windows ? s.toLowerCase() : s;
+}
+
+/** An argument file's text (cargo's `@cargo-argfile.XXXX`), or "" when it cannot be read. */
+function readArgFile(file) {
+  try {
+    const st = fs.statSync(file);
+    return st.isFile() && st.size <= 4 * 1024 * 1024 ? fs.readFileSync(file, "utf8") : "";
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Every folder a running program names, as a Map of normalized path -> "name (pid N)".
+ * processes in ([{ pid, name, exe, cmd }], platform.js listProcesses). Each absolute path in a
+ * program's own file name and command line counts with every folder above it, so a group is in
+ * use when rustc names its --out-dir, an --extern rlib or a -L folder inside it, and a target
+ * folder is in use when anything inside it is named or running.
+ *
+ * An `@<file>` argument is read too: cargo hands rustc a long command line in an argument file,
+ * one argument a line, and humanity_engine's compiles are always long (about 80 KB, every
+ * --extern in it; seen 2026-12-20, when their command lines showed nothing but the @ path).
+ * opts.readArgFile replaces the reader (tests); the rest is pure.
+ */
+function referencedPaths(processes, { windows = process.platform === "win32", readArgFile: readArg = readArgFile } = {}) {
+  const refs = new Map();
+  const absolute = windows ? /[a-z]:\/[^\s"'=,;|<>*?]+/g : /\/[^\s"'=,;|<>*?]+/g;
+  for (const p of processes || []) {
+    const who = `${p.name || "?"} (pid ${p.pid})`;
+    let raw = `${p.exe || ""} ${p.cmd || ""}`;
+    for (const m of String(p.cmd || "").matchAll(/(?:^|\s)"?@([^"\s]+)"?/g)) raw += "\n" + readArg(m[1]);
+    const text = normPath(raw, windows);
+    for (const m of text.matchAll(absolute)) {
+      const parts = m[0].replace(/\/+$/, "").split("/");
+      for (let i = parts.length; i > 1; i--) {
+        const prefix = parts.slice(0, i).join("/");
+        if (refs.has(prefix)) break; // its parents are in already
+        refs.set(prefix, who);
+      }
+    }
+  }
+  return refs;
+}
+
+/**
+ * Whether cargo holds a profile folder's build lock right now: the name of the held lock file, or
+ * null. On Windows cargo's lock is a byte-range lock (LockFileEx) and reading the file fails with
+ * EBUSY while it is held (seen on 2026-12-20 on every folder a lane was compiling in). Elsewhere
+ * the lock is advisory and reading never fails, so this says null and the command-line check is
+ * what sees a build there.
+ */
+function lockHeld(profileDir) {
+  for (const f of [".cargo-build-lock", ".cargo-artifact-lock", ".cargo-lock"]) {
+    try {
+      fs.readFileSync(path.join(profileDir, f));
+    } catch (e) {
+      if (e.code !== "ENOENT" && e.code !== "EISDIR") return f;
+    }
+  }
+  return null;
+}
+
+module.exports = {
+  parseDepName,
+  parseUnitDir,
+  parseIncrementalDir,
+  isGroupHash,
+  unitName,
+  planPrune,
+  dirStats,
+  scanProfile,
+  workspaceCrates,
+  normPath,
+  referencedPaths,
+  lockHeld,
+  HOUR,
+  DAY,
+};
