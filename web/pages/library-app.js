@@ -21,6 +21,11 @@
   var searchLoading = false;
   var searchQuery = '';
   var syllabus = null;      // fetched in the background at load; 10 KB gzipped
+  var syllabusWaiting = []; // what runs once it has loaded or failed (whenSyllabus)
+  // The Overview's place in the address, /library#overview (library.rs OVERVIEW_PLACE). Not
+  // #curriculum, which until 2026-12-20 hid the Accord's own document of that name ("Curriculum:
+  // How Humans Learn", curriculum.md), so a link to it opened the view instead.
+  var OVERVIEW = 'overview';
   var curFilter = '';       // '' | written | absent | lethal | locale
   // Things (2026-12-08, docs/design/library-catalog.md): every thing the data holds, drawn by
   // web/pages/library-things.js (the twin of src/gui/pages/library/things_view.rs). Made on first use.
@@ -108,6 +113,15 @@
     if (at < 0) return { slug: frag, anchor: null };
     return { slug: frag.slice(0, at), anchor: frag.slice(at + 1) };
   }
+  /* Put `hash` in the address for a view (the Overview, the Dictionary): a new step when a person
+     opened it, so Back returns to what they were reading, and the same step for the first view of
+     a visit (one Back leaves the Library) and for one Back or Forward reached (the browser has
+     already moved; a push there would cut off the steps ahead). Documents do the same in openDoc. */
+  function placeInAddress(hash, wasFirst, fromHistory) {
+    if (location.hash === hash) return;
+    if (history.pushState && !wasFirst && !fromHistory) history.pushState(null, '', hash);
+    else if (history.replaceState) history.replaceState(null, '', hash);
+  }
   /* The address changed without a hashchange (pushState and replaceState fire none): say so, so the
      unfinished-software warning (web/shared/shell.js) can show itself on its own page while muted,
      and step aside again on the next document. */
@@ -122,7 +136,9 @@
     // Back/Forward: the browser restores the reading position itself (the
     // window is the scroller), so the view must not jump to the top after it.
     var hist = takeHistoryFlag();
-    if (frag === 'curriculum') { openCurriculum(hist); return true; }
+    // Nothing named: a plain visit, or Back to an entry with no # (an older visit's first).
+    if (!frag) { openDefault(hist); return true; }
+    if (frag === OVERVIEW) { openOverview(hist); return true; }
     if (frag === 'dictionary') { openDictionary(hist); return true; }
     // The catalog's places, the app's grammar too: things, things/<list>, thing/<list>/<id>.
     if (/^things(\/|$)/.test(frag) || /^thing\//.test(frag)) { openThings(frag, hist); return true; }
@@ -496,8 +512,10 @@
       '<button class="lib-doc lib-special-doc' + (current === 'things' ? ' active" aria-current="page' : '') +
       '" data-things="1" data-i18n-tip="library.things_hint" data-tip-desc="' + esc(libWord('library.things_hint')) + '">' +
       esc(libWord('library.things')) + '</button>' +
-      '<button class="lib-doc' + (current === 'curriculum' ? ' active" aria-current="page' : '') +
-      '" data-curriculum="1" style="padding-left:0;font-weight:600;">What there is to learn</button>' +
+      // The Overview (2026-12-20): where the Library opens; its words and its hint by key.
+      '<button class="lib-doc' + (current === OVERVIEW ? ' active" aria-current="page' : '') +
+      '" data-overview="1" data-i18n-tip="library.overview_hint" data-tip-desc="' + esc(libWord('library.overview_hint')) +
+      '" style="padding-left:0;font-weight:600;">' + esc(libWord('library.overview')) + '</button>' +
     '</div>';
 
     // The order choice sits at the top of the tree, so it goes wherever the tree
@@ -573,8 +591,8 @@
     });
     var dictBtn = rail.querySelector('[data-dict]');
     if (dictBtn) dictBtn.addEventListener('click', function() { openDictionary(); });
-    var curBtn = rail.querySelector('[data-curriculum]');
-    if (curBtn) curBtn.addEventListener('click', function() { openCurriculum(); });
+    var overviewBtn = rail.querySelector('[data-overview]');
+    if (overviewBtn) overviewBtn.addEventListener('click', function() { openOverview(); });
     var thingsBtn = rail.querySelector('[data-things]');
     if (thingsBtn) thingsBtn.addEventListener('click', function() { openThings('things'); });
     if (railHadFocus) {
@@ -793,7 +811,7 @@
   /** What this document is FOR, from the syllabus: which real-life topic it
       teaches. A guide on a shelf does not say which question it answers; the
       curriculum does, and this is where the two meet. Silent until the
-      syllabus has been fetched, which happens when the Curriculum view is
+      syllabus has been fetched, which happens when the Overview is
       opened, so a reader who never looks at the map pays nothing. */
   function teachesHtml(doc) {
     if (!syllabus || !doc) return '';
@@ -934,7 +952,7 @@
       });
   }
 
-  /* ── Curriculum: the Library's map of ITSELF ──
+  /* ── The Overview: the Library's map of ITSELF, and where it opens ──
      data/curriculum/syllabus.json names every subject a person needs and how
      far each topic has got, which is what makes "how complete is this"
      answerable. Showing the gaps is the point: a library that only displays
@@ -948,7 +966,7 @@
       NOT lazy, unlike the search index. 60 KB raw and 10 KB over the wire, and
       it is what puts the "Teaches" line on every document. Making it lazy would
       mean the connection between a guide and the real-life topic it answers only
-      appeared for readers who had already found the Curriculum view, which is
+      appeared for readers who had already found the Overview, which is
       backwards: the whole point is that a reader who has NOT found it sees why
       the document exists. The search index is a hundred times bigger and stays
       lazy for exactly that difference in cost. */
@@ -957,16 +975,46 @@
     loadSyllabus.started = true;
     fetch(SYLLABUS_URL, { cache: 'no-cache' })
       .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function(j) { syllabus = j; repaintForSyllabus(); })
+      .then(function(j) { syllabus = j; repaintForSyllabus(); syllabusLoaded(); })
       .catch(function(err) {
         console.error('library: syllabus failed to load', err);
         syllabus = { subjects: [], topics: [] };
         repaintForSyllabus();
+        syllabusLoaded();
       });
+  }
+  /** Run `then` once the syllabus has loaded or failed (at once when it has). */
+  function whenSyllabus(then) {
+    if (syllabus) { then(); return; }
+    syllabusWaiting.push(then);
+    loadSyllabus();
+  }
+  function syllabusLoaded() {
+    var waiting = syllabusWaiting;
+    syllabusWaiting = [];
+    waiting.forEach(function(f) { f(); });
+  }
+
+  /* What the Library shows when the address names nothing. The operator, 2026-12-20: "Can we have
+     the library default to the overview instead of https://united-humanity.us/library#silverdale-wa".
+     The Overview, or the catalog's first document when the syllabus is empty (it failed to load,
+     or names no topic). It waits for the syllabus (10 KB, already on its way) to know which, and
+     does nothing if something else was opened meanwhile. The desktop app's twin: library.rs
+     `default_view`. */
+  function openDefault(fromHistory) {
+    var before = current;
+    whenSyllabus(function() {
+      if (current !== before) return;
+      if ((syllabus.topics || []).length) { openOverview(fromHistory); return; }
+      var cats = manifest.categories || [];
+      for (var ci = 0; ci < cats.length; ci++) {
+        if ((cats[ci].docs || []).length) { openDoc(ci, 0, false, null, fromHistory); return; }
+      }
+    });
   }
 
   function repaintForSyllabus() {
-    if (current === 'curriculum') { renderCurriculum(true); return; }
+    if (current === OVERVIEW) { renderCurriculum(true); return; }
     // A document is open and may now have a Teaches line it did not have a
     // moment ago. Repaint it rather than leaving the page half-informed.
     if (current && typeof current === 'object') {
@@ -976,9 +1024,11 @@
     }
   }
 
-  function openCurriculum(keepPosition) {
-    current = 'curriculum';
-    if (history.replaceState) history.replaceState(null, '', '#curriculum');
+  /** keepPosition: reached by Back or Forward (the browser restored the position and the address). */
+  function openOverview(keepPosition) {
+    var wasFirst = current === null;
+    current = OVERVIEW;
+    placeInAddress('#' + OVERVIEW, wasFirst, keepPosition);
     announceDoc();
     renderRail();
     renderCurriculum(keepPosition);
@@ -998,7 +1048,7 @@
     var el = contentEl();
     if (!el) return;
     if (!syllabus) {
-      el.innerHTML = '<div class="lib-empty">Loading what there is to learn...</div>';
+      el.innerHTML = '<div class="lib-empty">' + esc(libWord('library.overview_loading')) + '</div>';
       return;
     }
     var topics = syllabus.topics || [];
@@ -1016,7 +1066,7 @@
         '" data-curfilter="' + esc(c[1]) + '">' + esc(c[0]) + '</button>';
     }).join('');
 
-    var html = '<h2 class="cur-title">What there is to learn</h2>' +
+    var html = '<h2 class="cur-title">' + esc(libWord('library.overview_title')) + '</h2>' +
       '<p class="cur-lede">' + topics.length + ' topics across ' + subjects.length +
       ' subjects. ' + written + ' have something written, ' + graded +
       ' have been checked by a second pass. The rest are named so the gap is' +
@@ -1101,6 +1151,9 @@
 
   /* ── Dictionary: every glossary term, searchable ── */
   function openDictionary(keepPosition) {
+    // A step of its own, as the app's history makes it (library.rs `shown_place`): Back from the
+    // Dictionary returns to what you were reading.
+    placeInAddress('#dictionary', current === null, keepPosition);
     current = 'dictionary';
     renderRail();
     renderDictionary();
@@ -1209,14 +1262,9 @@
         loadSyllabus();
         wireSearch();
         renderRail();
-        // A #slug in the URL wins; otherwise open the first document,
-        // matching the native page's default.
-        if (!openHashDoc()) {
-          var cats = manifest.categories || [];
-          for (var ci = 0; ci < cats.length; ci++) {
-            if ((cats[ci].docs || []).length) { openDoc(ci, 0); break; }
-          }
-        }
+        // A #slug in the URL wins; otherwise (nothing named, or a name no longer in the
+        // catalog) the Overview, as the native page opens (openDefault).
+        if (!openHashDoc()) openDefault(false);
         window.addEventListener('hashchange', openHashDoc);
       })
       .catch(function(err) {

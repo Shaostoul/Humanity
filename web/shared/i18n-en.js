@@ -10702,6 +10702,10 @@ window.HOS_I18N_EN = {
   "library": {
     "back_count": "Back ({{count}})",
     "back_hint": "Goes back to the document you were reading before. The mouse's back button and Alt+Left do the same.",
+    "overview": "Overview",
+    "overview_hint": "Everything there is to learn, subject by subject, and how much of it the Library has written yet. The Library opens here.",
+    "overview_loading": "Loading what there is to learn...",
+    "overview_title": "What there is to learn",
     "pane_reading": "Reading",
     "pane_reading_hint": "What you opened from the shelves.",
     "pane_shelves": "Shelves",

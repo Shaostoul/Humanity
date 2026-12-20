@@ -897,7 +897,8 @@ impl CurriculumData {
 }
 
 /// Load `data/curriculum/syllabus.json`. Empty on error, so a missing or
-/// malformed syllabus hides the Curriculum view rather than breaking the page.
+/// malformed syllabus hides the Library's Overview (and the Library opens on its first document)
+/// rather than breaking the page.
 #[cfg(feature = "native")]
 pub fn load_curriculum(data_dir: &std::path::Path) -> CurriculumData {
     #[derive(serde::Deserialize)]

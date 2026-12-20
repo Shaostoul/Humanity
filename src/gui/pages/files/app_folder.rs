@@ -622,14 +622,14 @@ mod tests {
         assert_eq!((state.shell.active_page, crate::gui::pages::library::shown_doc(&state).as_deref()), (crate::gui::GuiPage::Library, Some("starting-seeds")), "the details' button");
 
         state.shell.active_page = crate::gui::GuiPage::Files;
-        crate::gui::pages::library::show_curriculum();
+        crate::gui::pages::library::show_overview();
         // The link's words are laid out after the line's, in one row: press near their end.
         press(&ctx, &theme, &mut state, egui::pos2(opens[0].right() - 8.0, opens[0].center().y), 1);
         assert_eq!((state.shell.active_page, crate::gui::pages::library::shown_doc(&state).as_deref()), (crate::gui::GuiPage::Library, Some("starting-seeds")), "the middle's link");
 
         // The tree: the Library's folder's first file, 00-START-HERE.md, is a guide too.
         state.shell.active_page = crate::gui::GuiPage::Files;
-        crate::gui::pages::library::show_curriculum();
+        crate::gui::pages::library::show_overview();
         let out = page_frame(&ctx, &theme, &mut state, 0.0, Vec::new());
         let first = drawn_at(&out, "00-START-HERE.md").first().copied().expect("the first file in the tree");
         press(&ctx, &theme, &mut state, first.center(), 2);

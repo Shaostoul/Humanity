@@ -27,6 +27,19 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-20, "The Library opens on its Overview" (markdown-reader.md section 2.3)
+
+What a person sees: with nothing named in the address, both apps open the Library on its Overview
+(the syllabus, "What there is to learn"), not the catalog's first document (Silverdale, Washington).
+The rail's entry is called "Overview" now. Its address is `/library#overview`, and
+`/library#curriculum` opens the Accord's "Curriculum: How Humans Learn". On the website, opening
+the Overview or the Dictionary is a step for Back and Forward. The design doc, FEATURES.md,
+how-to.md and the Teaching What You Know guide were updated in the commit. Out of date:
+
+- Any help topic, guide or post that says the Library opens on a document, calls the view "What
+  there is to learn" in the rail or "the Curriculum view", or links `/library#curriculum` meaning
+  the view. None found in data/help/topics.json.
+
 ### 2026-12-20, "A Commons room is one list in time order, read back through the server you are on" (BUG-570)
 
 What a person sees: in a room two of their servers share (the Commons), the list no longer opens
