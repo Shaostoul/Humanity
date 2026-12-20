@@ -2906,6 +2906,11 @@
       "term": "Sync",
       "category": "platform",
       "definition": "Keeping two or more copies of the same thing alike: when you change it on one device, the change is copied to your others. HumanityOS syncs your own tasks, your block list and the folders you choose, as sealed mail to yourself, so the server carrying it cannot read it."
+    },
+    "garden plan": {
+      "term": "Garden plan",
+      "category": "homestead",
+      "definition": "A text file in data/homes/gardens/ that says what grows where in a garden: blocks of soil beds, each with its crops, and trees and bushes standing alone. Every homestead on the ring starts planted from one, the kitchen garden and orchard, and parks and commons have their own. Anyone can edit one in Notepad."
     }
   }
 }

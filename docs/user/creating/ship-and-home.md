@@ -150,6 +150,30 @@ with a character who has never changed their home, to see the result.
    their home, the game rebuilds your home around you a moment after the save; otherwise start the
    game again.
 
+### Part 2b: the gardens, as garden plans
+
+Every homestead's garden on the ring is planted from a garden plan: an orchard of dwarf figs,
+oranges, lemons and bananas along the far fence, raspberries along the street, and a block of soil
+beds with one crop to each column. Your own garden shows the same planting until you put down a
+bed of your own there. The ring's parks and neighbourhood commons have plans of their own. Each plan
+is a text file in `data/homes/gardens/`: `kitchen_garden.ron` (every homestead),
+`park_orchard.ron` (a park) and `commons_green.ron` (a commons). Each file's header says where its
+garden lies and which walks must stay clear; read it first.
+
+- `name`: the name a person reads.
+- `default_for`: the kinds of design whose garden this is, until a plot picks its own.
+- `zone`: the design's zone the garden fills; every bed and plant stands inside it.
+- `beds`: blocks of soil beds, one line each: `machine` (a soil bed type, such as `grow_bed`),
+  `crops` (bed by bed in turn, along x first), `origin` (the first bed's centre), `rows`,
+  `cols`, `spacing` (from one bed's centre to the next) and, if you like, `rotation` in degrees.
+- `plants`: trees and bushes in the open ground, one line each: `plant` (a row of
+  `data/plants.csv`), `at` (where its stem stands) and, if you like, `growth` (0 to 1, how grown
+  it is drawn).
+
+Positions are the design's metres: x along the ship's axis and z round the floor, as the header
+of each file explains. To plant a tree, copy one `plants` line, change its `plant` and `at`, and
+save. If the change does not show, start the game again.
+
 ### Part 3: the ship (Dev mode, playing on your own)
 
 The ship's own layout (its rings, streets and plots) comes from the generator, so it changes through
