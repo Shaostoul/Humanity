@@ -793,9 +793,13 @@ mod tests {
         let (street_eye, in_corridor) = ((street_end.x - 1.0, lat), ((street_end.x + home_end.x) / 2.0, lat));
         assert!(sight_blocked(street_eye, in_corridor, &walk), "the street's wall has a walking gap at p2's corridor");
         assert!(!sight.blocked(eye(street_eye), eye(in_corridor)), "the hole into p2's corridor hides a nameplate in it");
-        // The neighbour's own walls block sight as they are drawn: from its corridor, through its
-        // house's street wall (not its door), into its cool greenhouse.
+        // The neighbour's own walls block sight as they are drawn: from its corridor, over its
+        // garden's low street fence (0.9 m, under the eye) and through the garden's 2 m fence to
+        // its grass (beside its gate), onto the grass. Until the homestead turned onto the 34 x 55 m
+        // plot (2026-12-19) the house stood on the street and this looked through its street wall
+        // into the cool greenhouse.
         let p2 = ship.plots.iter().find(|p| p.id == "p2").expect("p2");
-        assert!(sight.blocked(eye(in_corridor), eye((p2.origin.0 + 2.0, p2.origin.2 + 31.0))), "a nameplate inside p2's home shows through its walls");
+        assert!(!sight.blocked(eye(in_corridor), eye((p2.origin.0 + 3.0, p2.origin.2 + 31.0))), "the garden's low fence hides nothing");
+        assert!(sight.blocked(eye(in_corridor), eye((p2.origin.0 + 3.0, p2.origin.2 + 37.0))), "a nameplate inside p2's home shows through its walls");
     }
 }

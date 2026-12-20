@@ -330,10 +330,10 @@ mod tests {
         let over = plot_middle(&ship, "p1") + Vec3::new(0.0, 30.0, 0.0);
         assert_eq!(air.at(over), AirAt::Outside, "far over the roof");
         // The home's air is its own design's rooms, storey by storey (`home_air_volume_m3`): the
-        // cell's box, 21 x 34 x 5 m (3,570 m3), less the house's ceiling slab over its 40 m2 and the
+        // plot's box, 34 x 55 x 5 m (9,350 m3), less the house's ceiling slab over its 40 m2 and the
         // 2 m over that lid, which no room stands on (docs/design/homestead-upper-floor.md section
-        // 9 item 3(b)): 3,480 m3 as measured on its 0.5 m grid (2026-12-18). The two-storey acre's
-        // was 17,454 m3.
+        // 9 item 3(b)): 9,260 m3 as measured on its 0.5 m grid (2026-12-19). The 21 x 34 m cell's
+        // was 3,480 m3 (2026-12-18), the two-storey acre's 17,454 m3.
         let body = &ship.zones[ship.home_zone_index()].body;
         let v = home_air_volume_m3(body);
         assert!((v - HOME_AIR_M3).abs() < 1.0, "the home's air is {v} m3");
@@ -352,7 +352,7 @@ mod tests {
     }
 
     /// The shipped homestead's air, m3 (`each_home_breathes_its_own_air`).
-    const HOME_AIR_M3: f32 = 3_480.0;
+    const HOME_AIR_M3: f32 = 9_260.0;
 
     /// EVERY PLOT IS ABOARD AND BREATHES ITS OWN AIR (the twelve plots of the generated ring since
     /// 2026-12-18; along First Street from 2026-10-04). With the home on any plot: that plot's whole box and its door are aboard (the

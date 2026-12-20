@@ -45,8 +45,11 @@ homes instead of 100,595. The sections below were written for the 21 x 34 m cell
 the bigger plot in the generator's lane. **Built 2026-12-19:** the generator's grid is the 34 x 55 m
 plot (`data/ship/gen_rules.ron`'s `cell_along_m` 34, `cell_around_m` 55), a ring is as long as its
 whole row pairs, and the world ship is master plan 1.14's steel ship: 252 plots round its first
-ring, 36 row pairs, 17,055 homes a ring. The homestead still stands in the plot's corner as the
-21 x 34 m layout, not yet turned a quarter, and the hangar deck is not built yet.
+ring, 36 row pairs, 17,055 homes a ring. The homestead is turned onto the plot
+(`data/homes/homestead.ron`): its 21 x 34 m layout fills the strip round the floor from 34 to 55 m,
+the house and its lift at the plot's back (29 to 34 m along), over the strip beside the hangar where
+the lift comes down into its pod, and the 34 x 34 m square from the street is the garden, its gate
+on the street at 31 m round. The hangar deck is section 7's.
 
 ## 0. In short
 

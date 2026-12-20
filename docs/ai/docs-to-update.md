@@ -27,6 +27,21 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-19, "The homestead turns onto the 34 x 55 m plot" (master plan 1.12)
+
+- **What changed:** your homestead fills its whole plot. The house and its lift stand at the plot's
+  back, the greenhouses, the hens' run and the open grass beside them, and the 34 x 34 m square
+  from the street is a garden: you come in through its gate and cross it to the front door. A 2 m
+  fence with a gate keeps the hens on the grass off the garden's beds. The home pod 18 m below turns
+  with the house. You still wake inside the front door. A grid of machines in a home's machine file
+  can now turn (`rotation` on an `arrays` row). Updated in the same change:
+  `docs/user/creating/ship-and-home.md` (the homestead's size and its example wall),
+  `docs/design/minimum-home.md` 5.1, `docs/design/home-grid.md`'s status,
+  `docs/design/home-machines.md`.
+- **Out of date:** any guide, help page or Library text that walks the homestead from the street
+  straight into the living room, or draws it as 21 by 34 metres with the house on the street: grep
+  `docs/user/`, `data/help/` and `data/library/` for "front door", "homestead" and "21 by 34".
+
 ### 2026-12-19, no shield water anywhere; a storm refuge under each floor (master plan 1.16; design only)
 
 - **What changed:** a design decision, nothing built. The operator, on the end discs' and collars'

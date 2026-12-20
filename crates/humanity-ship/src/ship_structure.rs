@@ -3777,8 +3777,11 @@ mod storey_fields_tests {
             // b6ba6c571a944998 and 376a32e02900f3b2). Then its spawn moved just inside the front
             // door, clear of the bed and the table's chair (the headless walk's route check, the
             // home pod's landing, 2026-12-18; they were 9f13e77401d62d90 and aacfc3326f60caa8).
-            "07f80c685b5581ce",
-            "79bcbaa64f4dd7d6",
+            // Then it turned a quarter onto the 34 x 55 m plot with a garden, its spawn inside the
+            // front door at the plot's back (master plan 1.12, 2026-12-19; they were 07f80c685b5581ce
+            // and 79bcbaa64f4dd7d6).
+            "32add6e83c65a62c",
+            "ea3c786c00fef9b8",
         ];
         let moved: Vec<String> = now
             .iter()

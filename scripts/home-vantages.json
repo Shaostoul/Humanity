@@ -5,55 +5,55 @@
       "id": "00-overview",
       "room": "the whole home",
       "note": "From beyond the open grass, looking down the cell over the grass, the coop and the greenhouses to the house and the lift",
-      "pos": [10.5, 14, -12],
-      "yaw": 3.1416,
+      "pos": [-12, 14, 44.5],
+      "yaw": 1.5708,
       "pitch": -0.45
     },
     {
       "id": "01-overview-street",
       "room": "the whole home",
       "note": "From over the street, looking across the cell: the house and its front door, the coop, the grass",
-      "pos": [-10, 10, 17],
-      "yaw": 1.5708,
-      "pitch": -0.5
+      "pos": [26, 10, 16],
+      "yaw": 3.1416,
+      "pitch": -0.45
     },
     {
       "id": "02-living",
       "room": "Living, kitchen and bed",
       "note": "Just inside the front door, looking east across the living room to the wet corner and the command center",
-      "pos": [0.8, 1.7, 23.5],
-      "yaw": 1.5708,
+      "pos": [31.5, 1.7, 34.8],
+      "yaw": -3.142,
       "pitch": -0.1
     },
     {
       "id": "03-kitchen",
       "room": "Living, kitchen and bed",
       "note": "From the table, looking south to the kitchen under its window and the door to the cool glass",
-      "pos": [3, 1.7, 23],
-      "yaw": 3.1416,
+      "pos": [32, 1.7, 37],
+      "yaw": -1.571,
       "pitch": -0.15
     },
     {
       "id": "04-wet",
       "room": "Wet corner",
       "note": "Inside the wet corner's door, looking east to the shower, the toilet and the washer",
-      "pos": [6.2, 1.7, 22.7],
-      "yaw": 1.5708,
+      "pos": [32.3, 1.7, 40.2],
+      "yaw": -3.142,
       "pitch": -0.2
     },
     {
       "id": "05-command",
       "room": "Command center and stair down",
       "note": "From the stair's well, looking west at the command seat, the home server and the trunk's door",
-      "pos": [6.6, 1.7, 24.8],
-      "yaw": -1.5708,
+      "pos": [30.2, 1.7, 40.6],
+      "yaw": 0,
       "pitch": -0.15
     },
     {
       "id": "06-lift",
       "room": "Lift",
       "note": "In the lift's car, looking north out of its door into the warm glass",
-      "pos": [9.28, 1.7, 24.4],
+      "pos": [29.55, 1.7, 43.28],
       "yaw": 0,
       "pitch": -0.05
     },
@@ -61,48 +61,48 @@
       "id": "07-cool",
       "room": "Cool greenhouse",
       "note": "From the door to the warm glass, looking over the cool beds",
-      "pos": [7.2, 1.7, 26.8],
-      "yaw": -2.36,
+      "pos": [28.2, 1.7, 41.2],
+      "yaw": -0.789,
       "pitch": -0.25
     },
     {
       "id": "08-warm",
       "room": "Warm greenhouse",
       "note": "From its corner by the tropical glass, looking over the warm beds to the lift's tower",
-      "pos": [20, 1.7, 22],
-      "yaw": -2.36,
+      "pos": [33, 1.7, 54],
+      "yaw": -0.789,
       "pitch": -0.2
     },
     {
       "id": "09-temperate",
       "room": "Temperate greenhouse",
       "note": "From its door by the coop, looking over the temperate beds",
-      "pos": [5.8, 1.7, 13.8],
-      "yaw": 2.36,
+      "pos": [13.8, 1.7, 39.8],
+      "yaw": 2.352,
       "pitch": -0.25
     },
     {
       "id": "10-tropical",
       "room": "Tropical greenhouse",
       "note": "From its corner by the grass, looking along the towers",
-      "pos": [20.4, 1.7, 13.6],
-      "yaw": -2.36,
+      "pos": [13.6, 1.7, 54.4],
+      "yaw": 0.789,
       "pitch": -0.15
     },
     {
       "id": "11-coop",
       "room": "Hens' coop and run",
       "note": "Inside the run's gate, looking toward the house",
-      "pos": [0.8, 1.7, 13.8],
-      "yaw": 2.36,
+      "pos": [13.8, 1.7, 34.8],
+      "yaw": 2.352,
       "pitch": -0.2
     },
     {
       "id": "12-grass",
       "room": "Open grass",
       "note": "From the grass's street corner, looking across it to the greenhouses",
-      "pos": [1.5, 1.7, 1.5],
-      "yaw": 2.36,
+      "pos": [1.5, 1.7, 35.5],
+      "yaw": 2.352,
       "pitch": -0.1
     }
   ]

@@ -100,7 +100,7 @@ home is built or its start changes (`save_slot::build_home`, `change_start`, thr
 
 `MachineHome::all_instances` (`machines.rs:3181`) is what everything iterates: the explicit
 `instances`, then every `arrays` grid expanded row-major (ids `<id_prefix>_0`, `_1`, ...; rows step
-along +z, columns along +x; every cell at rotation 0), then every screen wall expanded into one
+along +z, columns along +x; every cell at the array's `rotation`, 0 unless it names one), then every screen wall expanded into one
 screen per page (`screen_walls::expand`).
 
 `MachineHome::placements` (`machines.rs:3104`) turns those into `PlacedMachine`s, the renderer-free
@@ -355,7 +355,7 @@ The fields that matter, all optional unless marked:
 home), `offset` (zone-local x, z from the zone's frame, the trunk in a home; y up from the zone floor), `rotation` (degrees about up; 0 faces
 north, -z), `zone` (default "home"), and for a screen `screen_source` and `screen_size_m`.
 `MachineArray` has `machine`, `room`, `origin`, `rows`, `cols`, `spacing` (x step, z step),
-`id_prefix` and `zone`.
+`rotation` (every cell's turn, degrees, default 0; 2026-12-19), `id_prefix` and `zone`.
 
 ### 3.4 Other files the machines read
 

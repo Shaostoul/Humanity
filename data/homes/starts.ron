@@ -37,8 +37,8 @@
 // other kinds of section 1.2b (Townhouse, House, Smallholding, Farm) join as rows when each has a
 // design and plots; no code changes.
 //
-// ONE START (2026-12-18, the ship generator's goal 3): the homestead, one person on one cell of the
-// generated ship's floor (data/homes/homestead.ron; the plots are crates/humanity-ship/src/ring_plots.rs).
+// ONE START (2026-12-18, the ship generator's goal 3): the homestead, one person on one plot of the
+// generated ship's floor, 34 x 55 m since 2026-12-19 (master plan 1.12) (data/homes/homestead.ron; the plots are crates/humanity-ship/src/ring_plots.rs).
 // The Cabin and the Apartment went with the seed ship whose cabin block and apartment plots they
 // lived on, on the operator's yes of 2026-12-18 ("Yes, delete them"). One household: one person, one
 // plot, one lift (docs/design/home-grid.md section 1), data/machines/home_cell.ron.
@@ -49,7 +49,7 @@
         (
             id: "homestead",
             name: "Homestead",
-            sentence: "One cell of the ship's floor: a small house round its lift, four greenhouses, a hens' run and open grass. You grow your own food, and the ship's lines bring power to your door.",
+            sentence: "One plot of the ship's floor: a small house round its lift, four greenhouses, a hens' run, open grass and a garden. You grow your own food, and the ship's lines bring power to your door.",
             offered: true,
             design: "homestead",
             plot_kind: "homestead",

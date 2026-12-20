@@ -43,8 +43,8 @@ test('every shipped home design reads as the game reads it', () => {
     for (const w of d.body.walls) assert.ok(Array.isArray(w.a) && w.a.length === 2, `${d.kind}: a wall's corner is an (x, z) pair`);
   }
   const home = designs.find((d) => d.kind === 'homestead');
-  assert.deepStrictEqual([home.body.width, home.body.depth], [21, 34], 'the homestead is one cell of the ring, 21 x 34 m');
-  // The house's roof slab, 3 m up inside the 5 m cell, bands it in two the way the game's
+  assert.deepStrictEqual([home.body.width, home.body.depth], [34, 55], 'the homestead fills one plot of the ring, 34 x 55 m (master plan 1.12)');
+  // The house's roof slab, 3 m up inside the 5 m tall plot, bands it in two the way the game's
   // HomeStructure::storeys does (every slab top starts a storey), but every room stands on the
   // ground, so the homestead is one storey of rooms, drawn on one floor.
   assert.deepStrictEqual(D.storeys(home.body), [{ floor: 0, top: 3 }, { floor: 3, top: 5 }], "the house's roof slab bands the cell as the game does");
@@ -79,14 +79,15 @@ test('a room drawn as several boxes is sized as one', () => {
   assert.strictEqual(Math.round(room.area), whole, `Warm greenhouse: ${room.area} m2 drawn, ${whole} in the file`);
 });
 
-// The hens' coop is 5 m deep from the street and 8 m along it (data/homes/shipped/homestead.ron: x 0
-// to 5, z 13 to 21, the street along x = 0), so its size reads along the street first: 8 x 5.
+// The hens' coop is 8 m deep from the street and 5 m along it (data/homes/shipped/homestead.ron: x 13
+// to 21, z 34 to 39, the street along x = 0; 8 along and 5 deep until the homestead turned onto its
+// 34 x 55 m plot on 2026-12-19), so its size reads along the street first: 5 x 8.
 test("every room's label and size in a drawing is the file's", () => {
   const home = copyOf('homestead');
   home.body.zones.find((z) => z.id === 'room-coop').label = 'A label only this test writes';
   const svg = D.drawStorey(home, 0, {});
   assert.ok(svg.includes('A label only this test writes'), 'the drawing shows the label in the data');
-  assert.ok(svg.includes('8 x 5 m, 40 m2'), "the coop's size is the zone's, along the street first");
+  assert.ok(svg.includes('5 x 8 m, 40 m2'), "the coop's size is the zone's, along the street first");
 });
 
 // OPEN SPANS (2026-11-13, the row houses' open green): a plot's shell is drawn in pieces, the shell

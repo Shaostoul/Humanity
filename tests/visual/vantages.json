@@ -874,7 +874,7 @@
       "id": "home-overview-noon",
       "_staged": "Re-staged 2026-12-18 on the one-person homestead on its ring cell (the ship generator's goal 3); until then staged in the 55 x 89 m acre, which went with the seed ship.",
       "desc": "The whole one-person homestead from beyond its open grass (scripts/home-vantages.json 00-overview), looking down the cell at 12:00 station time.",
-      "expect": "Down the 21 x 34 m cell: the open grass nearest, the hens' coop and run beside it, the four glass greenhouses past them, then the house with its 3 m roof and the lift's tower; walls cast short shadows into the rooms.",
+      "expect": "Down the plot's 21 m strip beside its garden (the homestead turned onto the 34 x 55 m plot on 2026-12-19): the open grass nearest, the hens' coop and run beside it, the four glass greenhouses past them, then the house with its 3 m roof and the lift's tower at the plot's back; the garden's square of soil to one side behind its 2 m fence; walls cast short shadows into the rooms.",
       "_why": "Sun cascades increment 0 (docs/design/sun-cascades.md): the home never cast into the sun shadow map, so a shelf under three shelves read 130 sRGB against the open floor's 133 at noon. These vantages hold a ROOM pose at a PINNED clock (the station verb's `pose`), which photograph-home.js cannot do: its `cam` pose is not re-glued to the station when the hour moves the orbit. Score with scripts/home-shadow-metrics.mjs.",
       "_pair_note": "The racks vantages share one pose and differ only in `time` (the home-clock hours: 14.15 dawn, 20.15 noon, 8.15 night). Same-boot A/B: showcase `sun_shadows` 0/1 and `near_levels` 0/1 through scripts/probe-hot-ab.js with same_park.",
       "regressions": [
@@ -882,7 +882,7 @@
       ],
       "camera": {
         "station": "home",
-        "pose": "10.5,14,-12,3.1416,-0.45",
+        "pose": "-12,14,44.5,1.5708,-0.45",
         "time": 20.15
       },
       "showcase": {
@@ -1039,7 +1039,7 @@
       "camera": {
         "station": "home",
         "time": 20.15,
-        "pose": "5.9,1.6,23.3,0,-0.05"
+        "pose": "31.7,1.6,39.9,1.571,-0.05"
       },
       "showcase": {
         "clouds": "1",
@@ -1070,7 +1070,7 @@
       "camera": {
         "station": "home",
         "time": 20.15,
-        "pose": "5.35,1.6,25.5,1.9,-0.02"
+        "pose": "29.5,1.6,39.35,-2.812,-0.02"
       },
       "showcase": {
         "clouds": "1",
@@ -1094,7 +1094,7 @@
       "camera": {
         "station": "home",
         "time": 20.15,
-        "pose": "5.9,1.6,23.3,0,-0.05"
+        "pose": "31.7,1.6,39.9,1.571,-0.05"
       },
       "showcase": {
         "clouds": "1",
@@ -1127,7 +1127,7 @@
       "camera": {
         "station": "home",
         "time": 20.15,
-        "pose": "5.9,1.6,23.3,3.1416,-0.05"
+        "pose": "31.7,1.6,39.9,-1.571,-0.05"
       },
       "showcase": {
         "clouds": "1",
@@ -1155,7 +1155,7 @@
       "camera": {
         "station": "home",
         "time": 20.15,
-        "pose": "5.9,1.6,23.3,0,-0.05"
+        "pose": "31.7,1.6,39.9,1.571,-0.05"
       },
       "showcase": {
         "clouds": "1",
@@ -1184,7 +1184,7 @@
       "camera": {
         "station": "home",
         "time": 20.15,
-        "pose": "5.9,1.6,23.3,0,-0.05"
+        "pose": "31.7,1.6,39.9,1.571,-0.05"
       },
       "showcase": {
         "clouds": "1",
@@ -4004,7 +4004,7 @@
       ],
       "camera": {
         "station": "home",
-        "pose": "3,1.6,23,3.1416,-0.15",
+        "pose": "32,1.6,37,-1.571,-0.15",
         "time": 20.15
       },
       "showcase": {
@@ -4025,7 +4025,7 @@
       ],
       "camera": {
         "station": "home",
-        "pose": "5.5,-16.4,22.3,1.25,-0.15",
+        "pose": "31.7,-16.4,39.5,2.821,-0.15",
         "time": 20.15
       },
       "showcase": {
@@ -4046,7 +4046,7 @@
       ],
       "camera": {
         "station": "home",
-        "pose": "7.0,-16.4,24.6,3.1416,-0.2",
+        "pose": "29.4,-16.4,41,-1.571,-0.2",
         "time": 20.15
       },
       "showcase": {
@@ -4067,7 +4067,7 @@
       ],
       "camera": {
         "station": "home",
-        "pose": "9.28,-16.4,24.445,0,1.35",
+        "pose": "29.555,-16.4,43.28,1.571,1.35",
         "time": 20.15
       },
       "showcase": {
@@ -4088,7 +4088,7 @@
       ],
       "camera": {
         "station": "home",
-        "pose": "9.28,1.6,21.7,3.1416,-0.1",
+        "pose": "32.3,1.6,43.28,-1.571,-0.1",
         "time": 20.15
       },
       "showcase": {
@@ -4132,7 +4132,7 @@
       ],
       "camera": {
         "station": "home",
-        "pose": "5.45,1.6,23.75,0.4,-0.3",
+        "pose": "31.25,1.6,39.45,1.971,-0.3",
         "time": 20.15
       },
       "showcase": {

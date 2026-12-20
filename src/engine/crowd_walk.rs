@@ -265,9 +265,16 @@ mod tests {
     }
 
     /// The shipped ship's walls and every machine placed on it, as the game places them.
+    /// The shipped ship's walls and a household's machines placed on it: `home.ron`'s, the furniture
+    /// the table and rug tests take as their pieces (no start offers it since 2026-12-18).
     fn shipped() -> (Vec<WallSegment>, Vec<PlacedMachine>, MachineHome) {
+        shipped_with("machines/home.ron")
+    }
+
+    /// The same with the household of `file` (under data/).
+    fn shipped_with(file: &str) -> (Vec<WallSegment>, Vec<PlacedMachine>, MachineHome) {
         let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data(), None).expect("the shipped ship assembles");
-        let home = humanity_systems::grow_machines::load_home(&data().join("machines/home.ron")).expect("the shipped machines load");
+        let home = humanity_systems::grow_machines::load_home(&data().join(file)).expect("the shipped machines load");
         let placed = home.placements(&std::collections::HashMap::new(), Some(&ship.zone_rects()));
         (humanity_ship::wall_collision::ship_wall_segments(&ship), placed, home)
     }
@@ -343,9 +350,14 @@ mod tests {
     /// below). And seated or lying, the hold reads no furniture.
     /// RED, 2026-11-13, with every footprint taken at twice its size in `Footprint::walls`: "the
     /// bed_lie approach of bed_1 is held 1.139 m short of it by its own footprint".
+    /// The household is the one the shipped start furnishes, `home_cell.ron` (the homestead's), since
+    /// 2026-12-19: this read `home.ron`, whose pieces are measured from a trunk it no longer shares,
+    /// and when the homestead turned onto the 34 x 55 m plot its chairs stood 30 m out past the
+    /// home among the next plot's walls: "the chair_seat approach of chair_18 is held 0.417 m short
+    /// of it by its own footprint".
     #[test]
     fn the_player_still_reaches_every_seat_and_bed_on_the_ship() {
-        let (walls, all, home) = shipped();
+        let (walls, all, home) = shipped_with("machines/home_cell.ron");
         let anchors = Anchors::parse(&std::fs::read_to_string(data().join("characters/interactions.ron")).unwrap()).expect("interactions.ron parses");
         let types = home.instance_types();
         let furniture: Vec<Footprint> = all.iter().map(Footprint::of_placed).collect();

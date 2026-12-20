@@ -87,7 +87,9 @@
         mesh_kind: "rack",
         color_from_zone_type: true,
         // A home's stores (the home pod's 1.8 m strip, 2026-12-18): shelving 1.45 m wide, two
-        // crates across, and 1.05 m deep, two crates deep, leaving a 0.65 m aisle in front.
+        // crates across, and 1.05 m deep, two crates deep, leaving a 0.65 m aisle in front. In a
+        // strip running along z the shelving turns a quarter; in a home it stands against the
+        // strip's side away from the home's middle, its outer wall (2026-12-19).
         narrow: Some((footprint: (1.45, 1.05), spacing: 0.05, inset: 0.1)),
     ),
     (

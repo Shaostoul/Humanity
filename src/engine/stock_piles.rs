@@ -85,13 +85,13 @@ pub fn unit_counts(volumes: [f32; 3]) -> [u32; 3] {
 }
 
 /// Deal the kinds onto the slots in order (crates, then sacks, then
-/// barrels), so each kind stands together on the racks.
-pub fn assign_kinds(slots: Vec<Vec3>, counts: [u32; 3]) -> Vec<(Vec3, usize)> {
+/// barrels), so each kind stands together on the racks. Each slot keeps its turn (`rack_slots`).
+pub fn assign_kinds(slots: Vec<(Vec3, bool)>, counts: [u32; 3]) -> Vec<(Vec3, bool, usize)> {
     let mut kinds = Vec::new();
     for k in 0..3 {
         kinds.extend(std::iter::repeat(k).take(counts[k] as usize));
     }
-    slots.into_iter().zip(kinds).collect()
+    slots.into_iter().zip(kinds).map(|((p, turned), k)| (p, turned, k)).collect()
 }
 
 /// Crate BASE CENTRES (the unit box mesh is floor-anchored) for `count` crates across `zones` (each a (min corner,
@@ -145,14 +145,22 @@ pub fn pile_positions(zones: &[(Vec3, Vec3)], count: u32) -> Vec<Vec3> {
 /// Crate BASE CENTRES on the decks of the racks a rack filler builds in one
 /// zone (min corner `origin`, extent `size`): the same cells and deck levels
 /// the mesh bake uses, lowest deck of every rack first, then the next deck
-/// up, each deck filled from its back edge forward.
-pub fn rack_slots(origin: Vec3, size: Vec3, filler: &humanity_ship::structure::ZoneFiller) -> Vec<Vec3> {
+/// up, each deck filled from its back edge forward. Each with its turn: a crate is longer one
+/// way (`CRATE_SIZE`, 0.6 by 0.4 m), so on a rack deeper than wide (a narrow unit turned in a
+/// strip running along z, `ZoneFiller::footprint_in`) the crates turn a quarter with it and lie
+/// with their long side along the deck, as on a rack along x (2026-12-19: the home pod's stores
+/// turned with the house, and held 24 crates square-on where they hold 40 along).
+pub fn rack_slots(origin: Vec3, size: Vec3, within: Option<(f32, f32, f32, f32)>, filler: &humanity_ship::structure::ZoneFiller) -> Vec<(Vec3, bool)> {
     use humanity_ship::structure::{rack_deck_levels, RACK_DECK_M, RACK_POST_M};
     let (fw, fd) = filler.footprint_in(size.x, size.z);
-    let cells = filler.cells(origin.x, origin.z, size.x, size.z);
+    // The racks as the zone's filler draws them (`HomeStructure::generate_zone_filler`): in a
+    // home, a narrow strip's shelving backs onto the home's outer wall.
+    let cells = filler.cells_within(origin.x, origin.z, size.x, size.z, within);
     let levels = rack_deck_levels(filler.built_height(size.y));
-    let step_x = CRATE_SIZE.x + GAP_M;
-    let step_z = CRATE_SIZE.z + GAP_M;
+    let turned = fd > fw;
+    let (crate_x, crate_z) = crate_footprint(turned);
+    let step_x = crate_x + GAP_M;
+    let step_z = crate_z + GAP_M;
     let inner_w = fw - 2.0 * RACK_POST_M;
     let inner_d = fd - 2.0 * RACK_POST_M;
     let nx = ((inner_w + GAP_M) / step_x).floor().max(0.0) as u32;
@@ -165,16 +173,28 @@ pub fn rack_slots(origin: Vec3, size: Vec3, filler: &humanity_ship::structure::Z
         for &(cx, cz) in &cells {
             for iz in 0..nz {
                 for ix in 0..nx {
-                    out.push(Vec3::new(
-                        cx + RACK_POST_M + pad_x + ix as f32 * step_x + CRATE_SIZE.x * 0.5,
-                        origin.y + level + RACK_DECK_M,
-                        cz + RACK_POST_M + pad_z + iz as f32 * step_z + CRATE_SIZE.z * 0.5,
+                    out.push((
+                        Vec3::new(
+                            cx + RACK_POST_M + pad_x + ix as f32 * step_x + crate_x * 0.5,
+                            origin.y + level + RACK_DECK_M,
+                            cz + RACK_POST_M + pad_z + iz as f32 * step_z + crate_z * 0.5,
+                        ),
+                        turned,
                     ));
                 }
             }
         }
     }
     out
+}
+
+/// A crate's footprint on the floor, (along x, along z): `CRATE_SIZE`'s, or turned a quarter.
+pub fn crate_footprint(turned: bool) -> (f32, f32) {
+    if turned {
+        (CRATE_SIZE.z, CRATE_SIZE.x)
+    } else {
+        (CRATE_SIZE.x, CRATE_SIZE.z)
+    }
 }
 
 /// Labels of the home's storage zones ("Barn"): a place in the organize tree
@@ -455,12 +475,12 @@ pub fn store_path(places: &[crate::gui::Place], rooms: &[String]) -> Option<Stri
 
 /// The home's storage zones in world metres, with their crate slots: rack
 /// decks where the zone's filler builds racks, floor stacks otherwise.
-fn home_storage_slots(state: &crate::engine::state::EngineState, count: u32) -> Vec<Vec3> {
+fn home_storage_slots(state: &crate::engine::state::EngineState, count: u32) -> Vec<(Vec3, bool)> {
     let Some(ship) = state.gui_state.build.ship_structure.as_ref() else {
         return Vec::new();
     };
     let mut out = Vec::new();
-    for (base, z) in home_zones(ship).flat_map(|home| home.body.zones.iter().map(move |z| (home.origin_vec(), z))).filter(|(_, z)| z.type_id == "storage") {
+    for (base, (bw, bd), z) in home_zones(ship).flat_map(|home| home.body.zones.iter().map(move |z| (home.origin_vec(), (home.body.width, home.body.depth), z))).filter(|(_, _, z)| z.type_id == "storage") {
         let origin = base + Vec3::new(z.origin.0, z.origin.1, z.origin.2);
         let size = Vec3::new(z.size.0, z.size.1, z.size.2);
         let left = count.saturating_sub(out.len() as u32);
@@ -468,8 +488,8 @@ fn home_storage_slots(state: &crate::engine::state::EngineState, count: u32) -> 
             break;
         }
         match humanity_ship::structure::zone_filler(&z.type_id).filter(|f| f.mesh_kind == "rack") {
-            Some(f) => out.extend(rack_slots(origin, size, f).into_iter().take(left as usize)),
-            None => out.extend(pile_positions(&[(origin, size)], left)),
+            Some(f) => out.extend(rack_slots(origin, size, Some((base.x, base.z, base.x + bw, base.z + bd)), f).into_iter().take(left as usize)),
+            None => out.extend(pile_positions(&[(origin, size)], left).into_iter().map(|p| (p, false))),
         }
     }
     out
@@ -545,13 +565,15 @@ pub(crate) fn push_render_objects(state: &mut crate::engine::state::EngineState,
         }
         state.stock_pile_cache = (key, assign_kinds(slots, counts));
     }
-    for (p, kind) in &state.stock_pile_cache.1 {
+    for (p, turned, kind) in &state.stock_pile_cache.1 {
         let (scale, mesh, material) = match *kind {
             SACK => (SACK_SIZE, mesh, burlap),
             BARREL => (BARREL_SIZE, barrel_mesh, cask),
             _ => (CRATE_SIZE, mesh, wood),
         };
-        out.push(RenderObject { fade: 0.0, position: *p, rotation: Quat::IDENTITY, scale, mesh, material });
+        // A slot on a rack deeper than wide holds its crate (or sack) turned a quarter.
+        let rotation = if *turned { Quat::from_rotation_y(std::f32::consts::FRAC_PI_2) } else { Quat::IDENTITY };
+        out.push(RenderObject { fade: 0.0, position: *p, rotation, scale, mesh, material });
     }
 
     // Level gauges: an upright dark plate above each water tank and each
@@ -669,8 +691,10 @@ mod tests {
         assert_eq!(v, [96.0, 100.0, 30.0]);
         let counts = unit_counts(v);
         assert_eq!(counts, [1, 3, 1], "one crate of planks, three sacks of grain, one barrel of milk");
-        let slots: Vec<Vec3> = (0..5).map(|i| Vec3::new(i as f32, 0.0, 0.0)).collect();
-        let kinds: Vec<usize> = assign_kinds(slots, counts).into_iter().map(|(_, k)| k).collect();
+        let slots: Vec<(Vec3, bool)> = (0..5).map(|i| (Vec3::new(i as f32, 0.0, 0.0), i == 4)).collect();
+        let dealt = assign_kinds(slots, counts);
+        assert!(dealt[4].1 && !dealt[0].1, "each slot keeps its turn");
+        let kinds: Vec<usize> = dealt.into_iter().map(|(_, _, k)| k).collect();
         assert_eq!(kinds, [CRATE, SACK, SACK, SACK, BARREL], "each kind stands together");
     }
 
@@ -773,47 +797,54 @@ mod tests {
     /// slot is inside a rack's footprint, resting on a deck's top surface,
     /// under the ceiling, and no two crates overlap. The bottom decks fill
     /// first. Both in a ship's big store (its pallet racks) and in the home pod's
-    /// 1.8 m strip of stores (its shelves, the filler's `narrow` unit, 2026-12-18).
+    /// 1.8 m strip of stores (its shelves, the filler's `narrow` unit, 2026-12-18): along x, as
+    /// the pod stood until 2026-12-19, and along z at the turned pod's near wall since
+    /// (data/ship/home_pod.ron, the pod at (26, -18, 38)), each inside its pod's box.
     #[test]
     fn crates_sit_on_the_racks_that_were_built() {
-        let big = (Vec3::new(40.0, 0.0, 73.0), Vec3::new(15.0, 3.0, 16.0), 200);
-        let pod_stores = (Vec3::new(6.0, -18.0, 26.0), Vec3::new(5.8, 3.0, 1.8), 40);
-        for (origin, size, least) in [big, pod_stores] {
-            crates_sit_on_the_racks_in(origin, size, least);
+        let big = (Vec3::new(40.0, 0.0, 73.0), Vec3::new(15.0, 3.0, 16.0), None, 200);
+        let along_x = (Vec3::new(6.0, -18.0, 26.0), Vec3::new(5.8, 3.0, 1.8), Some((4.0, 20.0, 12.0, 28.0)), 40);
+        let pod_stores = (Vec3::new(26.2, -18.0, 40.0), Vec3::new(1.8, 3.0, 5.8), Some((26.0, 38.0, 34.0, 46.0)), 40);
+        for (origin, size, within, least) in [big, along_x, pod_stores] {
+            crates_sit_on_the_racks_in(origin, size, within, least);
         }
     }
 
-    fn crates_sit_on_the_racks_in(origin: Vec3, size: Vec3, least: usize) {
+    fn crates_sit_on_the_racks_in(origin: Vec3, size: Vec3, within: Option<(f32, f32, f32, f32)>, least: usize) {
         use humanity_ship::structure::{rack_deck_levels, zone_filler, RACK_DECK_M};
         let f = zone_filler("storage").expect("storage filler in zone_filler.ron");
         assert_eq!(f.mesh_kind, "rack");
-        let slots = rack_slots(origin, size, f);
-        let cells = f.cells(origin.x, origin.z, size.x, size.z);
+        let slots = rack_slots(origin, size, within, f);
+        let cells = f.cells_within(origin.x, origin.z, size.x, size.z, within);
         let levels = rack_deck_levels(f.built_height(size.y));
         assert!(!cells.is_empty() && levels.len() >= 3, "{} racks, {} decks", cells.len(), levels.len());
         assert!(slots.len() >= least, "a store {size} holds at least {least} crates: {}", slots.len());
         let (fw, fd) = f.footprint_in(size.x, size.z);
-        for p in &slots {
+        // A rack deeper than wide turns its crates, their long side along it.
+        assert!(slots.iter().all(|&(_, t)| t == (fd > fw)), "every crate on a {fw} x {fd} m rack turned {}", fd > fw);
+        for &(p, turned) in &slots {
+            let (cx_m, cz_m) = crate_footprint(turned);
             let on_rack = cells.iter().any(|&(cx, cz)| {
-                p.x - CRATE_SIZE.x * 0.5 >= cx && p.x + CRATE_SIZE.x * 0.5 <= cx + fw
-                    && p.z - CRATE_SIZE.z * 0.5 >= cz && p.z + CRATE_SIZE.z * 0.5 <= cz + fd
+                p.x - cx_m * 0.5 >= cx && p.x + cx_m * 0.5 <= cx + fw
+                    && p.z - cz_m * 0.5 >= cz && p.z + cz_m * 0.5 <= cz + fd
             });
             assert!(on_rack, "crate at {p} is not on a rack");
             let on_deck = levels.iter().any(|l| (p.y - (origin.y + l + RACK_DECK_M)).abs() < 1e-4);
             assert!(on_deck, "crate at {p} does not rest on a deck");
             assert!(p.y + CRATE_SIZE.y < origin.y + size.y, "crate at {p} goes through the ceiling");
         }
-        for (i, a) in slots.iter().enumerate() {
-            for b in &slots[i + 1..] {
-                let apart = (a.x - b.x).abs() >= CRATE_SIZE.x - 1e-4
-                    || (a.z - b.z).abs() >= CRATE_SIZE.z - 1e-4
+        for (i, &(a, turned)) in slots.iter().enumerate() {
+            let (cx_m, cz_m) = crate_footprint(turned);
+            for &(b, _) in &slots[i + 1..] {
+                let apart = (a.x - b.x).abs() >= cx_m - 1e-4
+                    || (a.z - b.z).abs() >= cz_m - 1e-4
                     || (a.y - b.y).abs() >= CRATE_SIZE.y - 1e-4;
                 assert!(apart, "crates overlap at {a} and {b}");
             }
         }
         // Bottom decks first: the first deck's worth of crates all share the lowest deck.
         let per_deck = slots.len() / levels.len();
-        assert!(slots[..per_deck].iter().all(|p| (p.y - slots[0].y).abs() < 1e-4));
+        assert!(slots[..per_deck].iter().all(|&(p, _)| (p.y - slots[0].0.y).abs() < 1e-4));
         // The racks never poke through the roof.
         assert!(f.built_height(size.y) < size.y);
     }

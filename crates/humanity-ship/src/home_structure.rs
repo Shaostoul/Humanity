@@ -1616,7 +1616,8 @@ impl HomeStructure {
         if zw < 1.0 || zd < 1.0 || z.type_id == "residential" {
             return; // degenerate zone, nothing fits; or homes, which are plots
         }
-        box_filler_into(z, out);
+        // In a body a narrow unit backs onto the wall away from the body's middle.
+        box_filler_into(z, Some((0.0, 0.0, self.width, self.depth)), out);
     }
 
     /// The mothership's DISTRICTS, drawn at ship level (increment 1a of
@@ -1633,7 +1634,7 @@ impl HomeStructure {
             if z.type_id == "residential" || z.size.0 < 1.0 || z.size.2 < 1.0 {
                 continue;
             }
-            box_filler_into(z, &mut groups);
+            box_filler_into(z, None, &mut groups);
         }
         let mut list: Vec<_> = groups.into_iter().collect();
         list.sort_by_key(|(k, _)| *k);
@@ -1646,6 +1647,7 @@ impl HomeStructure {
 /// districts, so a district looks the same at ship level as it did inside the home body.
 fn box_filler_into(
     z: &Zone,
+    within: Option<(f32, f32, f32, f32)>,
     out: &mut std::collections::HashMap<[i32; 3], (Vec<Vertex>, Vec<u32>, [f32; 3])>,
 ) {
     {
@@ -1656,7 +1658,7 @@ fn box_filler_into(
         };
         let tint = crate::structure::zone_type(&z.type_id).map(|t| t.color).unwrap_or((0.6, 0.6, 0.6));
         let (fw, fd) = filler.footprint_in(zw, zd);
-        let cells = filler.cells(ox, oz, zw, zd);
+        let cells = filler.cells_within(ox, oz, zw, zd, within);
         if cells.is_empty() {
             return; // the zone is too small to fit even one instance with its inset + spacing
         }

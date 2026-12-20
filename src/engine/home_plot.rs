@@ -2153,10 +2153,14 @@ mod tests {
     fn a_plot_holder_is_never_stood_inside_a_neighbours_plot() {
         let ship = booted();
         let deep_p2 = deep_p2();
+        // p2's street door: its corridor's centreline across the run (`PlotDoor::lat`, a z on this
+        // ship). Not `p2_door()`, the home's spawn: since 2026-12-19 that is inside the house's
+        // front door across the garden, 4.3 m round from the street door.
+        let p2_street_door_z = ship.plots.iter().find(|p| p.id == "p2").expect("the ship has p2").door.lat;
         let outside_p2 = |at: Vec3, what: &str| {
             assert!(!on_plot_ground(&ship, at), "{what} stands it on plot ground: {at:?}");
             assert!(at.distance(deep_p2) <= FAR_FROM_HELD_M, "{what}: {at:?} is {:.0} m from where it is held", at.distance(deep_p2));
-            assert!((at.z - p2_door().z).abs() < 1.5, "{what}: out by p2's own door, not elsewhere: {at:?}");
+            assert!((at.z - p2_street_door_z).abs() < 1.5, "{what}: out by p2's own door, not elsewhere: {at:?}");
         };
         let w = welcome_at(Some("p1"), &ship.ship_hash(), Some(deep_p2.into()));
         match plan_welcome(Some(&ship), &w, &arriving(p1_door())) {

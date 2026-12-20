@@ -294,7 +294,7 @@ Both are answered to you alone with `game_home`:
   "type": "game_home",
   "plot": {"id": "p2", "kind": "homestead", "start": "homestead"},
   "starts": [
-    {"id": "homestead", "name": "Homestead", "sentence": "One cell of the ship's floor: ...", "offered": true, "free": 10}
+    {"id": "homestead", "name": "Homestead", "sentence": "One plot of the ship's floor: ...", "offered": true, "free": 10}
   ],
   "chose": true
 }

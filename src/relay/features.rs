@@ -2790,8 +2790,8 @@ mod tests {
             send_json(&mut a, msg).await;
             let seen = next_game_of(&mut b, &["game_position_update"]).await.expect("the other player sees the step");
             // To a millimetre: serde_json reads a number back from its text to within its last
-            // bit, and since 2026-12-18 the door's z (23.5) plus steps of 0.3 lands on one it reads
-            // a bit off (24.099998474121097 for 24.099998474121094).
+            // bit, and the door's z plus steps of 0.3 can land on one it reads a bit off (seen with the
+            // door at z 23.5 on 2026-12-18: 24.099998474121097 for 24.099998474121094).
             assert!(dist_v(&seen["position"], at) < 1e-3, "the step as sent, {at:?}: {seen}");
             match seen_as {
                 Some(n) => assert_eq!(seen["stance"], serde_json::json!(n), "the crouch reaches the other player (sent {sent:?})"),
@@ -2841,8 +2841,8 @@ mod tests {
             send_json(&mut a, msg).await;
             let seen = next_game_of(&mut b, &["game_position_update"]).await.expect("the other player sees the step");
             // To a millimetre: serde_json reads a number back from its text to within its last
-            // bit, and since 2026-12-18 the door's z (23.5) plus steps of 0.3 lands on one it reads
-            // a bit off (24.099998474121097 for 24.099998474121094).
+            // bit, and the door's z plus steps of 0.3 can land on one it reads a bit off (seen with the
+            // door at z 23.5 on 2026-12-18: 24.099998474121097 for 24.099998474121094).
             assert!(dist_v(&seen["position"], at) < 1e-3, "the step as sent, {at:?}: {seen}");
             match pitch_seen {
                 Some(n) => assert_eq!(seen["pitch"], serde_json::json!(n), "the pitch reaches the other player (sent {pitch:?})"),

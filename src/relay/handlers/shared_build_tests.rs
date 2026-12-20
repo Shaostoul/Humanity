@@ -424,6 +424,12 @@ fn a_permit_check_answers_as_a_build_would() {
 /// to 260 m from it took the player 184 m down the row and the Commons out of view. The plot
 /// first past 250 m is p6, 296 m along beyond General Services, p2 and p4; the same walk toward
 /// it, from 260 m to 301 m, is the one above with p6 for p8.
+///
+/// Restated again the same day when the homestead turned onto its 34 x 55 m plot: the home's spawn
+/// moved into the house at the plot's back, 31.7 m along from its street door, so the walk back to
+/// 290 m from p6 went 25.7 m behind the spawn and a fore street came into view ("290 m: nothing
+/// comes into view on the way back: [\"zone:street-13\"]"). The walk starts at p1's street door
+/// (the plot's front edge on its corridor's line), where the spawn stood before.
 #[test]
 fn a_frame_comes_into_view_at_250_m_and_leaves_past_300() {
     let (mut world, _db) = ship("view", &[(1, Some("p1"))]);
@@ -431,7 +437,11 @@ fn a_frame_comes_into_view_at_250_m_and_leaves_past_300() {
     let (in_m, out_m) = (world.rules.delivery.in_view_m, world.rules.delivery.out_of_view_m);
     assert_eq!((in_m, out_m), (250.0, 300.0), "the shipped view");
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    let door = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).unwrap().home_spawn_world().unwrap();
+    let p1_ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).unwrap();
+    let spawn = p1_ship.home_spawn_world().unwrap();
+    let p1 = p1_ship.plots.iter().find(|p| p.id == "p1").expect("the ship has p1");
+    // p1's street door: its front edge (the plot's corner's x) on its corridor's centreline.
+    let door = Vec3::new(p1.origin.0, spawn.y, p1.door.lat);
     let x6 = world.ship_plots.plot("p6").expect("the ship has p6").origin.0;
     let p6_street = world.ship_plots.door_zones.iter().find(|(p, _)| p == "p6").map(|(_, z)| format!("zone:{z}")).expect("p6's street");
     // Across the floor from `at` to a frame's box.
@@ -455,7 +465,7 @@ fn a_frame_comes_into_view_at_250_m_and_leaves_past_300() {
     assert_eq!(at(x6 - 260.0), (vec![], vec![]), "260 m: p6 not yet in view");
     assert_eq!(at(x6 - 249.0), (vec![p6_street.clone(), "plot:p6".to_string()], vec![]), "249 m: p6 comes into view, and its street");
     let (came, went) = at(x6 - 290.0);
-    assert!(came.is_empty());
+    assert!(came.is_empty(), "290 m: nothing comes into view on the way back: {came:?}");
     assert_eq!(went, Vec::<String>::new(), "290 m keeps p6 in view / left: {went:?} / right: []");
     assert_eq!(at(x6 - 301.0), (vec![], vec!["plot:p6".to_string()]), "301 m: p6 leaves the view, its street stays");
     let mut still = want.clone();

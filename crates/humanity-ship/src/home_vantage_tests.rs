@@ -102,10 +102,10 @@ fn every_home_vantage_stands_in_the_room_it_names() {
     // The warm glass's row stood in the cool glass beside it, and over the house's roof.
     let mut moved: Vec<Vantage> = rows.into_iter().filter(|v| v.id == "08-warm").collect();
     assert_eq!(moved.len(), 1, "the warm glass's row is listed");
-    moved[0].pos = (4.0, 1.7, 30.0);
+    moved[0].pos = (25.0, 1.7, 38.0);
     let red = problems(&moved, &design, &home);
     assert!(red.iter().any(|m| m.contains("08-warm") && m.contains("is in Cool greenhouse, not Warm greenhouse")), "a vantage in the room beside its own is caught: {red:?}");
-    moved[0].pos = (14.0, 5.5, 27.0);
+    moved[0].pos = (28.0, 5.5, 48.0);
     let red = problems(&moved, &design, &home);
     assert!(red.iter().any(|m| m.contains("08-warm") && m.contains("is in no room")), "a vantage over the roof is caught: {red:?}");
 }

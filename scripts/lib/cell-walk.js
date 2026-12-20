@@ -33,26 +33,26 @@ const HF = require("./home-furniture");
 /** The route's choices, in the home's metres (the pod's points too: its corner is at the file's `at`). */
 const CELL_ROUTE = {
   // In at the front door (the design's spawn, just inside it), between the bed and the table's
-  // pushed-in chair, across the living room and through the wet corner's door (its 0.8 m opening is z 22.5 to
-  // 23.3 in the wall at x 5).
-  studio_walk: [[3.0, 23.25], [3.8, 22.9], [6.5, 22.9]],
+  // pushed-in chair, across the living room and through the wet corner's door (its 0.8 m opening is x 31.7 to
+  // 32.5 in the wall at z 39; the homestead turned onto the 34 x 55 m plot on 2026-12-19).
+  studio_walk: [[31.675, 37.0], [32.1, 37.8], [32.1, 40.5]],
   studio_zone: "room-living",
   walk_ends_in: "room-wet",
   // The hold into the street wall, from inside the living room, south of the front door (z 23 to 24).
-  wall: { a: [0.05, 21.0], b: [0.05, 26.0] },
-  wall_from: [0.6, 24.6],
-  wall_yaw: -Math.PI / 2,
+  wall: { a: [34.0, 34.05], b: [29.0, 34.05] },
+  wall_from: [30.4, 34.6],
+  wall_yaw: 0,
   // The jumps: under the house's roof slab, and on the open grass.
-  jump_under: [3.6, 22.4],
-  jump_open: [10.0, 6.0],
+  jump_under: [32.6, 37.6],
+  jump_open: [6.0, 44.0],
   jump_open_zone: "room-grass",
   // The home lift: the pod's structure "lift", its landings in front of its door on each floor.
   lift: "lift",
-  landing: [9.28, 22.4],
+  landing: [31.6, 43.28],
   landing_zone: "room-warm",
   pod_landing_zone: "pod-works",
   // Round the shaft's west side to the stores' aisle in front of their shelves, and back.
-  pod_walk: [[7.5, 22.4], [7.5, 26.3]],
+  pod_walk: [[31.6, 41.5], [27.7, 41.5]],
   pod_walk_ends_in: "pod-stores",
 };
 

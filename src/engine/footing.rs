@@ -1479,11 +1479,20 @@ mod storey_tests {
         let car = |w: &Aboard| car_of(&w.cars, "pod-p1", "lift").map_or(0.0, |e| e.0);
         let on_car = |cam: &Camera| structure::in_footprint(lift.ty, (base.x, base.y, base.z), lift.yaw, cam.position.x, cam.position.z);
         let ride = 18 * 60 + 60; // 18 m at 1 m/s, and a second over
+        // The shaft's door is on its own -z side, so every point and heading here is in the shaft's
+        // frame: it turns with the house and the pod (2026-12-19, the homestead on the 34 x 55 m plot,
+        // where the shaft stands a quarter turned). A heading of `into` walks from the landing onto
+        // the car; `out` walks off it out of the door (SOUTH and NORTH for an unturned shaft).
+        let (s, c) = lift.yaw.sin_cos();
+        let at_local = |x: f32, z: f32| (base.x + x * c + z * s, base.z - x * s + z * c);
+        let local_z = |cam: &Camera| structure::world_to_local_xz((base.x, base.y, base.z), lift.yaw, cam.position.x, cam.position.z).1;
+        let (into, out) = (SOUTH - lift.yaw, NORTH - lift.yaw);
         // Called from the house's landing, in front of the shaft's door.
-        let (mut ctl, mut cam) = body_at(Vec3::new(base.x, house + EYE, base.z - 2.1));
+        let (lx, lz) = at_local(0.0, -2.1);
+        let (mut ctl, mut cam) = body_at(Vec3::new(lx, house + EYE, lz));
         frames(&mut ctl, &mut cam, &mut w, ride, "waiting at the house's landing");
         assert!((car(&w) - 18.0).abs() < 1e-4, "a body waiting at the house's landing left the car at {}", car(&w));
-        cam.yaw = SOUTH;
+        cam.yaw = into;
         ctl.apply_action(A::MoveForward, true);
         frames(&mut ctl, &mut cam, &mut w, 90, "walking onto the car at the house");
         ctl.apply_action(A::MoveForward, false);
@@ -1496,12 +1505,12 @@ mod storey_tests {
         assert!(car(&w).abs() < 1e-4, "Shift on the car left it at {}", car(&w));
         assert!((feet(&ctl, &cam) - base.y).abs() < 1e-3, "Shift on the car left the feet at {}", feet(&ctl, &cam) - base.y);
         // Out into the pod's workshop, and back on.
-        cam.yaw = NORTH;
+        cam.yaw = out;
         ctl.apply_action(A::MoveForward, true);
         frames(&mut ctl, &mut cam, &mut w, 90, "walking out into the pod");
         ctl.apply_action(A::MoveForward, false);
-        assert!(cam.position.z < base.z - 1.7 && (feet(&ctl, &cam) - base.y).abs() < 1e-3, "out into the pod: {:?}, feet {}", cam.position, feet(&ctl, &cam));
-        cam.yaw = SOUTH;
+        assert!(local_z(&cam) < -1.7 && (feet(&ctl, &cam) - base.y).abs() < 1e-3, "out into the pod: {:?}, feet {}", cam.position, feet(&ctl, &cam));
+        cam.yaw = into;
         ctl.apply_action(A::MoveForward, true);
         frames(&mut ctl, &mut cam, &mut w, 90, "walking back onto the car in the pod");
         ctl.apply_action(A::MoveForward, false);

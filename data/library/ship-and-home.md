@@ -31,9 +31,9 @@ Everyone in HumanityOS lives aboard one big ship. The game keeps the two apart:
   file's header. Everyone in a shared world must have exactly the same ship, so the ship is the part
   you should leave alone unless you play on your own.
 - **A home** is yours: the walls, doors, windows, rooms and lights inside your plot. The home is
-  `data/homes/homestead.ron`: one cell, 21 by 34 metres, a small house (living room, kitchen and
-  bed in one room, the studio, beside a wet corner and the command center) round its own lift, four
-  greenhouses, a hens' coop and open grass. Its header draws the plan. `data/homes/starts.ron`
+  `data/homes/homestead.ron`: one plot, 34 metres along the ship and 55 round the floor, a small
+  house (living room, kitchen and bed in one room, the studio, beside a wet corner and the command
+  center) round its own lift, four greenhouses, a hens' coop, open grass and a 34 by 34 metre garden. Its header draws the plan. `data/homes/starts.ron`
   lists the start and which design it uses. When the world opens, the game puts the design on your
   plot.
 - **The home pod** is the room under your plot: an 8 by 8 metre concrete room, 3 metres tall, 18
@@ -105,11 +105,11 @@ with a character who has never changed their home, to see the result.
    ```ron
    (
        kind: "homestead",
-       door: (0.0, 23.5),
-       trunk: (5.5, 24.35),
+       door: (0.0, 31.0),
+       trunk: (30.65, 39.5),
        body: (
-           width: 21.0,
-           depth: 34.0,
+           width: 34.0,
+           depth: 55.0,
            height: 5.0,
            shell_material: 1,
            roof_material: 4,
@@ -120,17 +120,19 @@ with a character who has never changed their home, to see the result.
    the street. Everything inside the box is yours to change.
 5. **Find a wall to change.** Each wall in the `walls` list runs from corner `a` to corner `b`,
    measured in metres from the home's corner on the street side (x runs along the ship, away from
-   the street; z runs round the floor). Here is a real one from `homestead.ron`, the house's wall
-   toward the coop, with a door out to the hens:
+   the street; z runs round the floor). Here is a real one from `homestead.ron`, the house's front
+   wall facing the garden, with the front door between two windows:
 
    ```ron
            (
-               a: (0.0, 21.0),
-               b: (8.0, 21.0),
+               a: (34.0, 34.05),
+               b: (29.0, 34.05),
                height: 3.0,
                material: 3,
                openings: [
-                   (kind: Door, at: 3.6, width: 0.9, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                   (kind: Window, at: 0.6, width: 0.9, sill: 0.9, height: 1.3, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                   (kind: Door, at: 2.0, width: 1.0, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                   (kind: Window, at: 3.5, width: 0.9, sill: 0.9, height: 1.3, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                ],
                thickness: Some(0.15),
                layers: [],
@@ -138,12 +140,9 @@ with a character who has never changed their home, to see the result.
    ```
 
 6. **Make one small change**, such as moving the door with `at`, making it wider with `width`, or
-   adding a window: copy the whole door line, from its `(` to its `),`, paste it after the door, and
-   change it to a window like this one (also from `homestead.ron`):
-
-   ```ron
-                   (kind: Window, at: 0.6, width: 0.9, sill: 0.9, height: 1.3, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
-   ```
+   adding a window: copy one of the window lines above, from its `(` to its `),`, paste it after
+   the last opening, and change its `at` so the new window stands clear of the door and the other
+   windows.
 
    Keep every opening inside its wall: `at` plus `width` should not be more than the wall's length.
 7. Save the file. Playing on your own, in the Dev mode or with a character who has never changed

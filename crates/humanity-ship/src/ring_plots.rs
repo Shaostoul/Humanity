@@ -534,17 +534,19 @@ mod tests {
             for (x, z) in doors {
                 assert!(lift.reaches(x, z, crate::lifts::LANDING_DOOR_REACH_M), "{}: the shaft's door at ({x}, {z}) is a landing, the car behind it", zone.id);
             }
-            // The car's two ends (its local z), and the nearest wall across each, within 0.7 m.
+            // The car's two ends (its local z), and the nearest wall across each, within 0.7 m, in
+            // the shaft's own frame: the lift turned a quarter with the homestead (2026-12-19).
             let (hw, hd) = (lift.ty.size.0 * 0.5, lift.ty.size.2 * 0.5);
+            let local = |x: f32, z: f32| crate::structure::world_to_local_xz((lift.base.x, lift.base.y, lift.base.z), lift.yaw, x, z);
             for (end, side) in [("in front of", -1.0f32), ("behind", 1.0)] {
-                let edge = lift.base.z + side * hd;
                 let gap = zone
                     .body
                     .walls
                     .iter()
-                    .filter(|w| (w.a.1 - w.b.1).abs() < 1e-3)
-                    .filter(|w| w.a.0.min(w.b.0) + zone.origin.0 <= lift.base.x - hw && w.a.0.max(w.b.0) + zone.origin.0 >= lift.base.x + hw)
-                    .map(|w| side * (zone.origin.2 + w.a.1 - edge) - w.thickness.unwrap_or(0.0) * 0.5)
+                    .map(|w| (w, local(zone.origin.0 + w.a.0, zone.origin.2 + w.a.1), local(zone.origin.0 + w.b.0, zone.origin.2 + w.b.1)))
+                    .filter(|(_, a, b)| (a.1 - b.1).abs() < 1e-3)
+                    .filter(|(_, a, b)| a.0.min(b.0) <= -hw && a.0.max(b.0) >= hw)
+                    .map(|(w, a, _)| side * (a.1 - side * hd) - w.thickness.unwrap_or(0.0) * 0.5)
                     .filter(|&g| (-0.01..0.7).contains(&g))
                     .fold(f32::INFINITY, f32::min);
                 assert!(gap.is_finite(), "{}: no wall across the shaft {end} the car", zone.id);
@@ -556,21 +558,36 @@ mod tests {
     /// The pod's stores get shelves their crates stand on (2026-12-18): the ship's pallet racks
     /// (zone_filler.ron "storage", 4 m deep with a 1.5 m walkway round them) fit no 1.8 m strip,
     /// so the stores stood empty and the household's goods were drawn nowhere (the rig's log:
-    /// "6193 L stored ... 0 shown in the storage zones"). Every unit inside the zone, against its
-    /// far wall (the pod's aft wall), its aisle on the side the open floor reaches it from.
+    /// "6193 L stored ... 0 shown in the storage zones"). Every unit inside the zone, against the
+    /// pod's outer wall behind the strip (its aft wall until the pod turned a quarter under the
+    /// turned homestead, 2026-12-19, its near wall along x since), its aisle on the side the open
+    /// floor reaches it from. Seen red 2026-12-19 with the turned pod and the filler unturned: "a
+    /// unit at (0.44999993, 5.5500007) stands against the far wall".
     #[test]
-    fn the_pods_stores_have_shelves_against_their_far_wall() {
+    fn the_pods_stores_have_shelves_against_their_outer_wall() {
         let pod = HomePod::load(&data_dir()).expect("home_pod.ron");
         let stores = pod.body.zones.iter().find(|z| z.type_id == "storage").expect("the pod has its stores");
         let f = crate::structure::zone_filler("storage").expect("the storage filler");
         let (ox, oz, zw, zd) = (stores.origin.0, stores.origin.2, stores.size.0, stores.size.2);
-        let cells = f.cells(ox, oz, zw, zd);
+        let (pw, pd) = (pod.body.width, pod.body.depth);
+        let cells = f.cells_within(ox, oz, zw, zd, Some((0.0, 0.0, pw, pd)));
         assert!(cells.len() >= 3, "the pod's stores hold {} shelf units", cells.len());
         let (fw, fd) = f.footprint_in(zw, zd);
-        assert!(fd < zd * 0.7, "a shelf {fd} m deep leaves an aisle in a {zd} m strip");
+        let along_x = zw >= zd;
+        let (across, unit_across) = if along_x { (zd, fd) } else { (zw, fw) };
+        assert!(unit_across < across * 0.7, "a shelf {unit_across} m deep leaves an aisle in a {across} m strip");
         for &(cx, cz) in &cells {
             assert!(cx >= ox && cx + fw <= ox + zw + 1e-4 && cz >= oz && cz + fd <= oz + zd + 1e-4, "a unit at ({cx}, {cz}) is inside the stores");
-            assert!(oz + zd - (cz + fd) < 0.2, "a unit at ({cx}, {cz}) stands against the far wall");
+            // Its back: within 0.2 m of the strip's edge, and within 0.5 m of the pod's own edge
+            // there (its wall, 0.2 m thick, with the strip's inset).
+            let back = if along_x {
+                if cz - oz < oz + zd - (cz + fd) { (cz - oz, cz) } else { (oz + zd - (cz + fd), pd - (cz + fd)) }
+            } else if cx - ox < ox + zw - (cx + fw) {
+                (cx - ox, cx)
+            } else {
+                (ox + zw - (cx + fw), pw - (cx + fw))
+            };
+            assert!(back.0 < 0.2 && back.1 < 0.5, "a unit at ({cx}, {cz}) stands against the pod's outer wall (off the strip's edge {}, the pod's {})", back.0, back.1);
         }
         assert_eq!(f.footprint_in(15.0, 16.0), f.footprint, "a big store keeps its pallet racks");
     }

@@ -301,7 +301,13 @@ studio (section 4).
 
 ### 5.1 The one-person homestead, laid out (proposal)
 
-The decided one-person plot is 21 by 34 m (714 m2). It is the studio's 13 by 21 m plus the next
+**On the 34 x 55 m plot since 2026-12-19** ([master plan 1.12](mothership-master-plan.md#112-decided-2026-12-19-a-34-x-55-home-with-a-55-x-55-hangar-on-the-deck-below)):
+the layout below, turned a quarter, fills the plot's 21 m strip round the floor, the house and its
+lift at the plot's back over the strip beside the hangar, and the 34 x 34 m square from the street is
+a garden. `data/homes/homestead.ron`'s header draws the plot as built; the plan below is the 21 x 34 m
+cell it came from.
+
+The decided one-person plot was 21 by 34 m (714 m2). It is the studio's 13 by 21 m plus the next
 square of the spiral, 21 by 21 m, on its west side. The street runs along the 34 m south edge. The
 front door opens into the living square, and freight comes in below.
 

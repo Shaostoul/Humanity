@@ -310,14 +310,39 @@ impl ZoneFiller {
     /// `spacing` between instances. Shared by the mesh bake and the stock piles, so the crates sit
     /// on the racks that were actually built. Each is [`Self::footprint_in`] the zone.
     pub fn cells(&self, ox: f32, oz: f32, zw: f32, zd: f32) -> Vec<(f32, f32)> {
+        self.cells_within(ox, oz, zw, zd, None)
+    }
+
+    /// [`Self::cells`] for a zone inside a room or a home `within` ((min x, min z, max x, max z) in
+    /// the zone's own metres): a narrow unit stands against the strip's long side FARTHER from the
+    /// middle of `within`, its outer wall, its aisle toward the middle the open floor reaches it
+    /// from (2026-12-19: the home pod turned a quarter under the turned homestead, and its stores,
+    /// a strip along x against the pod's far wall until then, ran along z against its near one).
+    /// Without `within`, or for a unit that is not narrow, as `cells`: from the far corner.
+    pub fn cells_within(&self, ox: f32, oz: f32, zw: f32, zd: f32, within: Option<(f32, f32, f32, f32)>) -> Vec<(f32, f32)> {
         let ((fw, fd), spacing, inset, far) = self.unit_in(zw, zd);
         let (nx, nz, step_x, step_z) = filler_grid(fw, fd, spacing, inset, zw, zd);
+        // Which side of the strip is its back: the low x (or z) side when the strip's middle lies
+        // on the low side of the middle of what it stands in. A strip along x backs onto z.
+        let along_x = zw >= zd;
+        let back_low = match within {
+            Some((x0, z0, x1, z1)) if far => {
+                if along_x {
+                    oz + zd * 0.5 < (z0 + z1) * 0.5
+                } else {
+                    ox + zw * 0.5 < (x0 + x1) * 0.5
+                }
+            }
+            _ => false,
+        };
         let mut out = Vec::with_capacity((nx * nz) as usize);
         for iz in 0..nz {
             for ix in 0..nx {
                 let (dx, dz) = (ix as f32 * step_x, iz as f32 * step_z);
                 out.push(if far {
-                    (ox + zw - inset - fw - dx, oz + zd - inset - fd - dz)
+                    let x = if !along_x && back_low { ox + inset + dx } else { ox + zw - inset - fw - dx };
+                    let z = if along_x && back_low { oz + inset + dz } else { oz + zd - inset - fd - dz };
+                    (x, z)
                 } else {
                     (ox + inset + dx, oz + inset + dz)
                 });
@@ -333,11 +358,16 @@ impl ZoneFiller {
     }
 
     /// The unit a zone zw x zd metres gets: (footprint, spacing, inset, tiled from the far corner).
+    /// A narrow unit is authored for a strip along x (its width along the strip, its depth across
+    /// it); in a strip deeper than wide it turns a quarter, its width along z (2026-12-19).
     fn unit_in(&self, zw: f32, zd: f32) -> ((f32, f32), f32, f32, bool) {
         let (fw, fd) = self.footprint;
         let (nx, nz, _, _) = filler_grid(fw, fd, self.spacing, self.inset, zw, zd);
         match &self.narrow {
-            Some(n) if nx == 0 || nz == 0 => (n.footprint, n.spacing, n.inset, true),
+            Some(n) if nx == 0 || nz == 0 => {
+                let (w, d) = n.footprint;
+                (if zd > zw { (d, w) } else { (w, d) }, n.spacing, n.inset, true)
+            }
             _ => (self.footprint, self.spacing, self.inset, false),
         }
     }

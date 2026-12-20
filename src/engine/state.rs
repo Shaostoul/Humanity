@@ -656,7 +656,7 @@ pub(crate) struct EngineState {
     /// (`home_reuse::stock_layout_kept`), and with it on kept only while the stored volume AND the
     /// home's edits match (an edit that moved a storage zone and kept the volume left the piles
     /// where it used to be).
-    pub(crate) stock_pile_cache: (crate::engine::home_reuse::StockKey, Vec<(glam::Vec3, usize)>),
+    pub(crate) stock_pile_cache: (crate::engine::home_reuse::StockKey, Vec<(glam::Vec3, bool, usize)>),
     /// Animal in reach + look cone (v0.751): drives the "[E] collect" prompt.
     pub(crate) targeted_livestock: Option<hecs::Entity>,
     /// E pressed on a targeted animal; the frame bridge settles the collect.

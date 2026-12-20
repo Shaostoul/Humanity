@@ -51,15 +51,15 @@ test("a spawn behind the table's chair is refused (the spawn before 2026-12-18)"
 });
 
 test("a walk through a wall is refused", () => {
-  const route = { ...CW.CELL_ROUTE, studio_walk: [[3.0, 23.25], [3.8, 22.2], [6.5, 22.2]] };
+  const route = { ...CW.CELL_ROUTE, studio_walk: [[31.675, 37.0], [32.8, 37.8], [32.8, 40.5]] };
   const { problems } = CW.buildCellPlan(TREE, route);
-  assert.ok(problems.some((p) => /walks into the wall \(5\.00, 21\.00\)/.test(p)), problems.join("\n"));
+  assert.ok(problems.some((p) => /walks into the wall \(34\.00, 39\.00\)/.test(p)), problems.join("\n"));
 });
 
 test("a landing out of the lift's call reach is refused, and one in its car", () => {
-  const far = CW.buildCellPlan(TREE, { ...CW.CELL_ROUTE, landing: [9.28, 21.4] }).problems;
+  const far = CW.buildCellPlan(TREE, { ...CW.CELL_ROUTE, landing: [32.6, 43.28] }).problems;
   assert.ok(far.some((p) => /beyond the lift's call reach/.test(p)), far.join("\n"));
-  const inCar = CW.buildCellPlan(TREE, { ...CW.CELL_ROUTE, landing: [9.28, 23.2] }).problems;
+  const inCar = CW.buildCellPlan(TREE, { ...CW.CELL_ROUTE, landing: [30.8, 43.28] }).problems;
   assert.ok(inCar.some((p) => /within a body's radius of the car/.test(p)), inCar.join("\n"));
 });
 

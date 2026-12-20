@@ -282,14 +282,18 @@ mod tests {
                     assert!(inside(*step, place(&d, end)), "{} -> {}: step {step:?} is not inside {end}", x.from, x.to);
                 }
             }
-            // Each plot's door: its street, across the axis at its door's lat, and where its
-            // holder arrives with the shipped homestead, inside its street wall.
+            // Each plot's door: its street, across the axis at its door's lat; and where its
+            // holder arrives with the shipped homestead: the design's spawn, inside the plot, never
+            // the plot's middle. Just inside the house's front door, which since the homestead
+            // turned onto the 34 x 55 m plot (2026-12-19) faces the garden from the plot's back; until
+            // then the front door was on the street and this held the arrival within 2 m of it.
+            let spawn = HomeDesign::built_in("homestead").and_then(|h| h.body.spawn).expect("the shipped homestead names its spawn");
             for plot in ship.plots.iter().filter(|p| p.id == "p1" || p.id == "p2") {
                 let x = door(&d, &format!("plot:{}", plot.id));
                 assert_eq!((x.to.as_str(), x.axis, x.lat), (format!("zone:{}", plot.door.zone).as_str(), "x", plot.door.lat), "{}", plot.id);
                 let arrive = place(&d, &format!("plot:{}", plot.id)).door.expect("a plot has a door to arrive at");
-                assert!(arrive[0] > plot.origin.0 && arrive[0] <= plot.origin.0 + 2.0 + 1e-3, "{}: arrives at {arrive:?}, not inside its street wall", plot.id);
-                assert!((arrive[2] - plot.door.lat).abs() < 1.0, "{}: arrives at {arrive:?}, not at its door's lat {}", plot.id, plot.door.lat);
+                assert!(inside(arrive, place(&d, &format!("plot:{}", plot.id))), "{}: arrives at {arrive:?}, outside its plot", plot.id);
+                assert!((arrive[0] - plot.origin.0 - spawn.0).abs() < 1e-3 && (arrive[2] - plot.origin.2 - spawn.1).abs() < 1e-3, "{}: arrives at {arrive:?}, not at the design's spawn {spawn:?}", plot.id);
             }
             assert!(place(&d, &format!("plot:{own}")).own);
             // The home's own corridor is reported as its plot's door, with the geometry the game draws.

@@ -914,6 +914,11 @@ pub struct MachineArray {
     pub cols: u32,
     /// (x_step, z_step) meters between adjacent cells.
     pub spacing: (f32, f32),
+    /// Every cell's turn about up, degrees, as an instance's `rotation` (2026-12-19): a grid of
+    /// beds 2 m long along x is the same grid along z at 90 (the homestead's greenhouses, turned a
+    /// quarter onto the 34 x 55 m plot). 0, the default, is left out of a written file.
+    #[serde(default, skip_serializing_if = "is_zero_f32")]
+    pub rotation: f32,
     /// Id prefix for the generated instances (e.g. "tower" -> "tower_0", "tower_1", ...).
     pub id_prefix: String,
     /// The SHIP ZONE the whole grid lives in (v0.754); every expanded cell inherits it. Defaults
@@ -2142,7 +2147,7 @@ impl MachineHome {
                         arr.origin.1,
                         arr.origin.2 + r as f32 * arr.spacing.1,
                     ),
-                    rotation: 0.0,
+                    rotation: arr.rotation,
                     zone: arr.zone.clone(),
                     screen_source: None,
                     screen_size_m: None,
@@ -3263,7 +3268,7 @@ impl MachineHome {
                             arr.origin.1,
                             arr.origin.2 + r as f32 * arr.spacing.1,
                         ),
-                        rotation: 0.0,
+                        rotation: arr.rotation,
                         zone: arr.zone.clone(),
                         // Array cells show their def's default page; a
                         // per-cell page needs an explicit instance.
@@ -3704,6 +3709,7 @@ mod tests {
                 cols: 2, // expands to solar_panel_0..solar_panel_3
                 spacing: (1.0, 1.0),
                 id_prefix: "solar_panel".to_string(),
+                rotation: 0.0,
                 zone: "home".to_string(),
             }],
             connections: Vec::new(),
@@ -3796,6 +3802,7 @@ mod tests {
                 cols: 1,
                 spacing: (1.0, 1.0),
                 id_prefix: "gtower".to_string(),
+                rotation: 0.0,
                 zone: "home".to_string(),
             }],
             // g1->k1 spans rooms; deleting garden removes g1 so this connection must go.
@@ -3885,6 +3892,7 @@ mod tests {
                 cols: 3, // 6 cells: tray_0..tray_5
                 spacing: (1.5, 2.0),
                 id_prefix: "tray".to_string(),
+                rotation: 0.0,
                 zone: "home".to_string(),
             }],
             connections: Vec::new(),
@@ -4016,7 +4024,7 @@ mod tests {
         let back: MachineHome = ron::from_str(&ron).expect("deserialize");
         assert_eq!(back.instances[0].rotation, 90.0, "rotation survives the round-trip");
         // An array-expanded cell defaults to 0 yaw.
-        home.arrays.push(MachineArray { machine: "box".into(), room: "g".into(), origin: (5.0, 0.0, 5.0), rows: 1, cols: 1, spacing: (1.0, 1.0), id_prefix: "cell".into(), zone: "home".into() });
+        home.arrays.push(MachineArray { machine: "box".into(), room: "g".into(), origin: (5.0, 0.0, 5.0), rows: 1, cols: 1, spacing: (1.0, 1.0), id_prefix: "cell".into(), rotation: 0.0, zone: "home".into() });
         let cell = home.all_instances().into_iter().find(|i| i.id == "cell_0").expect("cell exists");
         assert_eq!(cell.rotation, 0.0, "an array cell defaults to 0 yaw");
     }
