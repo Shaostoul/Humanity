@@ -11,7 +11,7 @@ working on the project, and nobody qualified has reviewed it. What the project s
 a judgement call and kept apart from what the sources say.
 
 This builds on the earlier finding,
-[`2026-12-17-hos-coin-notice.md`](https://github.com/Shaostoul/Humanity/blob/main/docs/reference/findings/2026-12-17-hos-coin-notice.md), which settled four things: the
+[`2026-12-17-hos-coin-notice.md`](/library#2026-12-17-hos-coin-notice), which settled four things: the
 project may name the coin as a disclosure rather than a promotion; the maintainer's creator fee and
 holding must be stated next to the coin's name and address, in a way nobody can miss; nothing the
 project says may tie the coin to the project's work; and creator fees are taxable income. None of
