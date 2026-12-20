@@ -343,7 +343,7 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 | Sidebar nav | `sidebar_nav` | *none* | `accent`, `text_secondary`, `body_size` |
 | Category filter | `category_filter` (no caller today) | *none* | `accent`, `bg_card`, `text_on_accent`, `badge_radius`, `small_size` |
 | Stat card | `stat_card` | page-local `.stat-card` (`settings.html`) | card tokens + `success`, `danger`, `small_size`, `heading_size` |
-| Page frame | `page_frame` | page-local `.container` (several pages) | `bg_panel`, `card_padding` |
+| Page frame | `page_frame` (the card padding); most pages' own `CentralPanel` frame with a 16-point margin (Notes, Tasks, Calendar) | `.hos-page` (16 px, `--page-margin`) and `.hos-page.dense` (the card padding) (`web/shared/theme.css`, 2026-12-20; the Widget Playground); page-local `.container` still in several pages. It paints no ground: the website keeps its own | `bg_panel` (app only), `card_padding` |
 | Sidebar frame | `sidebar_frame` | `.sidebar` | `bg_sidebar`, `panel_margin` |
 | Section header | `section_header` | `.hos-section-header` (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`) (a page's `h2` looks the same since 2026-12-19); page-local `.section-heading` still in `donate.html` | `heading_size`, `text_primary`, `section_gap`, `row_gap` |
 | Themed separator | `themed_separator` | `<hr>` | `section_gap` |

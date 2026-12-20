@@ -40,6 +40,8 @@ commit. Out of date:
   card, badge, tab, check box, slider or text box: the shared classes in web/shared/theme.css
   (`.hos-card`, `.hos-badge`, `.hos-tabs`, `.hos-check`, `.hos-toggle`, `.hos-radio`, `.hos-slider`,
   `.hos-text`, `.hos-rows`) are what to use, with web/shared/widgets.js for sliders and tabs.
+- The same guides, for a page's frame: `.hos-page` (2026-12-20), the whole width with the app's
+  16-point margin, not a narrow centred column.
 
 ### 2026-12-19, "The website looks like the app, rung 3, first part: the theme's own defaults" (web-native-parity.md, rung 3)
 

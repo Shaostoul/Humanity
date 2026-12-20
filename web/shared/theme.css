@@ -217,6 +217,7 @@
   --button-pad-y: 3px;
   --input-height: 23.880001px;
   --card-padding: 6px;
+  --page-margin: 16px;
   --badge-pad-x: 5px;
   --badge-pad-y: 1px;
   --checkbox-size: 15.780624px;
@@ -761,6 +762,14 @@ input[type="range"]:focus-visible {
 .hos-card.clickable:hover { border-color: var(--accent); }
 .hos-card-title { margin: 0 0 var(--space-sm); font-size: var(--text-xl); font-weight: 400; color: var(--text); }
 .hos-card > p { margin: 0; }
+
+/* .hos-page: a page's frame as the app draws one, the whole width with the page margin round it and
+   the title at its top left (a page's h1, the title size). The app paints the panel colour (black)
+   under a page; this paints nothing, so the ground stays the website's (the galaxy, while it is on:
+   web-native-parity.md says why). .dense is widgets::page_frame, the card padding round it. */
+.hos-page { box-sizing: border-box; width: 100%; padding: var(--page-margin); }
+.hos-page.dense { padding: var(--card-padding); }
+.hos-page > h1:first-child { margin: 0 0 var(--space-sm); color: var(--text); }
 
 /* .hos-section-header: widgets::section_header, the heading size in the primary text colour, the
    section gap above and the row gap below (an h2 of the page looks the same). */

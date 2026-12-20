@@ -261,6 +261,10 @@ function buildCss(tokens) {
   // The shared widgets' own sizes (theme.css .hos-card, .hos-badge, .hos-check, .hos-slider,
   // .hos-toggle; their desktop twins in src/gui/widgets/mod.rs and settings.rs styled_slider).
   lines.push(`  --card-padding: ${n(t.card_padding, 6)}px;`);
+  // A page's margin round its content (theme.css .hos-page): the 16 points the app's pages draw
+  // round theirs (Notes, Tasks, Calendar: CentralPanel inner_margin(16.0)), which theme.ron has no
+  // token for; the denser pages take the card padding instead (widgets::page_frame).
+  lines.push(`  --page-margin: 16px;`);
   lines.push(`  --badge-pad-x: ${n(t.badge_padding_h, 5)}px;`);
   lines.push(`  --badge-pad-y: ${n(t.badge_padding_v, 1)}px;`);
   lines.push(`  --checkbox-size: ${n(t.checkbox_size, 16)}px;`);

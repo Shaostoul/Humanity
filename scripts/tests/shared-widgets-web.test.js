@@ -20,6 +20,8 @@
 //     while writing 1: theme.css, chat/sidebar.css and shared/over-limit.css took --text-primary
 //     (the app's name for it; the website's is --text) 18 times, and chat/modals.css --text-md 3
 //     times, so those colours and sizes silently fell back to whatever the parent had.
+//  6. The page frame (.hos-page, rung 3's third part): the whole width with the app's 16-point page
+//     margin, painting no ground of its own; the playground is one, its cards the shared card.
 //
 // HOS_WEB_DIR points the web checks at another copy of web/ (used to see each one red).
 // Red first on main at 3e0a1bf2f (HOS_WEB_DIR): all five failed (5 named the 21 above): no .hos-card in theme.css, no
@@ -39,7 +41,7 @@ const CSS = read(path.join(WEB, 'shared', 'theme.css'));
 const RULES_CSS = CSS.replace(/\/\*[\s\S]*?\*\//g, ''); // its rules without their comments
 const GEN = require(path.join(ROOT, 'scripts', 'gen-theme-css.js'));
 
-const CLASSES = ['.hos-card', '.hos-badge', '.hos-tabs', '.hos-check', '.hos-radio', '.hos-toggle', '.hos-slider', '.hos-text', '.hos-row', '.hos-section-header'];
+const CLASSES = ['.hos-page', '.hos-card', '.hos-badge', '.hos-tabs', '.hos-check', '.hos-radio', '.hos-toggle', '.hos-slider', '.hos-text', '.hos-row', '.hos-section-header'];
 
 /** Every rule of theme.css whose selector names `cls` (as itself, not a longer class name). */
 function rulesOf(cls) {
@@ -182,4 +184,16 @@ test('no shared or chat stylesheet takes a variable that nothing on the website 
     }
   }
   assert.deepStrictEqual(problems, [], 'these take a variable nothing defines (the website names the primary text colour --text):\n' + problems.join('\n'));
+});
+
+test("the page frame is the app's: the whole width, its margin, no ground of its own; the playground uses it", () => {
+  const page = rulesOf('.hos-page').find((r) => r.selector === '.hos-page');
+  assert.ok(page, 'theme.css has .hos-page');
+  assert.match(page.body, /width:\s*100%/, 'the whole width');
+  assert.match(page.body, /padding:\s*var\(--page-margin\)/, 'the page margin round it');
+  assert.doesNotMatch(page.body, /background/, 'no ground of its own: the website keeps its own (the galaxy while it is on)');
+  assert.match(CSS, /\n\s*--page-margin:\s*16px;/, "the margin is the app's pages' 16 points");
+  const html = read(path.join(WEB, 'pages', 'widgets.html'));
+  assert.ok(html.includes('<div id="wg" class="hos-page">'), 'the playground is a page frame');
+  assert.ok(!/wg-card|max-width:\s*720px/.test(html), 'its cards are the shared card, and it is not a narrow column');
 });

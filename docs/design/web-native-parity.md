@@ -315,7 +315,17 @@ here and built in rungs, each checked side by side before the next: the app's sn
    All are on the website's Widget Playground (`/widgets`), whose buttons and toggle are now the shared
    ones (its own slide switch, which the app never had, is gone), beside the app's Settings > Widgets.
    The pages move onto them in rung 4.
-   Tests: `scripts/tests/shared-widgets-web.test.js`.
+
+   **Rung 3, third part: the page frame (built 2026-12-20).** `.hos-page`: the whole width with the
+   16-point margin the app's pages draw round their content (Notes, Tasks, Calendar), the title (the
+   page's `h1`) at its top left; `.dense` is `widgets::page_frame`'s card padding. Many website
+   pages are a narrow column in the middle of the screen (the playground was 720 px wide); the app's
+   pages use the whole window, so a page moved onto `.hos-page` in rung 4 does too. It paints no
+   ground of its own: the app paints its panel colour (black), and painting that here would hide the
+   galaxy, which is the operator's to turn off. The Widget Playground is the first: a page frame
+   whose cards are the shared card (as Settings > Widgets draws its own), its inline hold the shared
+   press-and-hold row.
+   Tests: `scripts/tests/shared-widgets-web.test.js` (six).
 4. **The pages, in order of use**, each moved onto the widgets of rung 3 and checked side by side: the
    Menu and Settings (the shell's own pages), Play and Your home, then Life's (Notes, Tasks, Calendar,
    Files, Profile, Maps, Library), Society's (People, Governance, Watch), System's, each realm's rest A
