@@ -437,6 +437,7 @@ fn the_cell_home_holds_every_air_and_returns_its_water() {
     }
     assert!(day.home_rh <= ld.home_setpoint_rh + 0.02, "the home's own air averaged {:.0}% over the day, over its {:.0}%; every grow room {rooms}", day.home_rh * 100.0, ld.home_setpoint_rh * 100.0);
     assert!(day.surface_l < 0.01, "{} L condensed on walls, lost to the tanks", day.surface_l);
+    assert!(day.people_l > 0.0, "the home's air counts no one breathing in it (BUG-568)");
     let into_air = day.breathed_indoor_l + day.tents_breath_l + day.humidifier_l + day.people_l;
     assert!((day.returned_l - into_air).abs() < 0.01 * into_air, "{} L returned of {into_air} L put in the air", day.returned_l);
     let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join("machines");
@@ -450,6 +451,47 @@ fn the_cell_home_holds_every_air_and_returns_its_water() {
     assert!((measured - f64::from(avg)).abs() <= (0.05 * measured).max(1.0), "home_cell.ron's air handlers average {measured:.1} W a unit over the day, its catalog says {avg}");
 }
 
+/// THE CELL HOME COUNTS ITS RESIDENT BREATHING (BUG-568, 2026-12-20): the home's air takes what its
+/// household breathes from the household's food energy (`home_spawn::home_metabolic_kcal`, the Food
+/// loop's `food_demand_kcal`), so the one-person homestead's household carries one person's 2,200
+/// kcal a day, as the acre's solo household does. Seen red that day on home_cell.ron as it shipped,
+/// with no loops at all: "home_cell.ron's household burns 0 kcal a day: its air counts no one
+/// breathing".
+#[test]
+fn the_cell_home_counts_its_resident_breathing() {
+    let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join("machines");
+    let home = humanity_systems::grow_machines::load_home(&root.join(CELL_HOUSEHOLD)).expect("home_cell.ron parses");
+    let kcal = crate::engine::home_spawn::home_metabolic_kcal(&home);
+    assert!((kcal - 2200.0).abs() < 1.0, "{CELL_HOUSEHOLD}'s household burns {kcal} kcal a day: its air counts no one breathing");
+}
+
+/// EVERY SHIPPED HOUSEHOLD HEATS THE WATER IT DRAWS HOT (2026-12-20): a household whose fixtures
+/// draw hot water (a port taking `HotWater` in: the sinks, the shower, the washer) places a machine
+/// that makes or holds it (a `HotWater` port out, or `HotWater` storage: the water heater). The
+/// ship's trunk brings cold water only ("Hot water: none: heated in the house", home-grid.md
+/// section 5), so the house heats its own. Seen red that day on the cell home as it shipped, its
+/// hot taps drawing from no heater: "home_cell.ron: hot water drawn by ["kitchen_sink_1",
+/// "shower_1", "bath_sink_1", "washer_1"] and made by nothing".
+#[test]
+fn every_shipped_household_heats_the_water_it_draws_hot() {
+    use humanity_core::utilities::{PortDir, Utility};
+    let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join("machines");
+    let household = |z: &str| z == "home" || z == humanity_ship::ship_structure::HOME_POD_ZONE_ID;
+    for file in ["home.ron", "home_solo.ron", CELL_HOUSEHOLD] {
+        let home = humanity_systems::grow_machines::load_home(&root.join(file)).expect("home parses");
+        let placed: Vec<_> = home.all_instances().into_iter().filter(|i| household(&i.zone)).collect();
+        let draws: Vec<String> = placed
+            .iter()
+            .filter(|i| home.catalog[&i.machine].derive_ports().iter().any(|p| p.utility == Utility::HotWater && p.dir == PortDir::In))
+            .map(|i| i.id.clone())
+            .collect();
+        let makes = placed.iter().any(|i| {
+            let def = &home.catalog[&i.machine];
+            def.storage.iter().any(|s| s.utility == Utility::HotWater) || def.derive_ports().iter().any(|p| p.utility == Utility::HotWater && p.dir == PortDir::Out)
+        });
+        assert!(draws.is_empty() || makes, "{file}: hot water drawn by {draws:?} and made by nothing");
+    }
+}
 /// The same two homes with the home's own air held at 60% (the EPA's
 /// "below 60 percent" line) instead of 50%: what the drier home costs.
 /// A measurement for docs/design/ship-life-support.md, not a guard.

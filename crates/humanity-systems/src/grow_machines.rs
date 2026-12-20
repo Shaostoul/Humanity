@@ -473,15 +473,16 @@ mod tests {
         load_home(&data_dir().join("machines").join(file)).unwrap_or_else(|| panic!("{file} loads"))
     }
 
-    /// Prints each grow machine type's computed food for both shipped homes,
+    /// Prints each grow machine type's computed food for every household (the acre's two and the
+    /// one-person homestead's), and its total,
     /// for keeping the numbers quoted in data comments and docs current:
     /// `cargo test --features native --lib -- --ignored --nocapture print_grown_food`.
     #[test]
     #[ignore = "a table for doc upkeep, not a check"]
     fn print_grown_food_per_machine() {
-        for file in ["home.ron", "home_solo.ron"] {
+        for file in ["home.ron", "home_solo.ron", "home_cell.ron"] {
             let h = home(file);
-            println!("{file}:");
+            println!("{file}: {:.1} kcal/d grown", h.grown_kcal_per_day());
             for (id, g) in grown_food(&h, &data_dir()) {
                 println!("  {id:<34} {:>8.1} kcal/d  ({})", g.kcal_per_day, g.grows);
             }
@@ -596,10 +597,12 @@ mod tests {
     /// short (or the reverse).
     ///
     /// Seen red by the same break as the solo total test (each type counted
-    /// once): "home.ron: authored closes vs 1074 kcal/day grown".
+    /// once): "home.ron: authored closes vs 1074 kcal/day grown". The one-person homestead's
+    /// household (home_cell.ron) joined it 2026-12-20 (BUG-568), seen red with no loops at all:
+    /// "home_cell.ron marks exactly one food loop".
     #[test]
     fn the_food_loops_authored_closure_matches_the_computed_food() {
-        for file in ["home.ron", "home_solo.ron"] {
+        for file in ["home.ron", "home_solo.ron", "home_cell.ron"] {
             let h = home(file);
             let food: Vec<_> = h.loops.iter().filter(|l| l.food_demand_kcal.is_some()).collect();
             assert_eq!(food.len(), 1, "{file} marks exactly one food loop");

@@ -19,10 +19,10 @@
 // reaches each circuit through the ship's feed tap on it (systems::ship_power), metered as drawn from
 // the ship: the board is no generator (2026-12-19), and the cell makes no power of its own.
 //
-// WHAT IS NOT YET. The pod's machines stand without their pipes and cables: `loops` is empty and
-// `connections` holds one cable (the trunk's board to the pod's battery), so the Home page shows no
-// loops for this home, and the trunk's lines as pipe
-// rows come with them (home-grid.md section 5). The hens wait for their coop's birds (the acre's
+// WHAT IS NOT YET. The pod's machines stand without their pipes and cables: `loops` holds only the
+// Food loop (BUG-568, 2026-12-20) and `connections` holds one cable (the trunk's board to the pod's
+// battery), so the Home page shows the Food loop alone for this home; the power, water, air and
+// nutrient loops and the trunk's lines as pipe rows come with the pipes (home-grid.md section 5). The hens wait for their coop's birds (the acre's
 // flock, home_solo.ron). The rest of section 2's machines wait: the electrolyser, the printers,
 // the mill and the shredder have no catalog rows yet, and the kiln has no room on the pod's floor.
 //
@@ -294,8 +294,13 @@
                 (utility: Electricity, dir: In, label: "motor (5.25 W averaged)", watts: 5.25),
             ],
         ),
+        // Its size (2026-12-20): a tall 40 US gallon (151 L) electric tank, A. O. Smith's ProLine
+        // Master HNT-40 110, 61.25 in high and 18 in across (hotwater.com's product page, read
+        // 2026-12-20), so 1.56 m tall and 0.23 m round its middle: a cylinder's first size is its
+        // radius (crowd_nav `Footprint::of_placed`, the drawn mesh alike). The acre's 0.55 made it
+        // 1.1 m across, too wide for the wet corner's free corner by its door.
         "water_heater": (
-            shape: "cylinder", size: (0.55, 1.5, 0.55), color: (0.88, 0.84, 0.70),
+            shape: "cylinder", size: (0.23, 1.56, 0.23), color: (0.88, 0.84, 0.70),
             label: "Water heater (150 L)",
             category: "Water",
             // Energy (2026-09-27). It was ~1.2 kWh/day, a continuous-equivalent 50 W: the heat in
@@ -388,13 +393,14 @@
             dehumidifies_m3_h: 1842.0,
             stats: [(kind: "power", value: "325 W flat out, about 0.19 W per m3/h on its Low speed", status: "ok"), (kind: "water", value: "condensate back to the tanks", status: "ok"), (kind: "air", value: "holds a grow room at 75% humidity, the home's air at 50%", status: "ok")],
             // average_watts: the power meter's estimate for a day until it has run one (then what
-            // it drew, crates/humanity-systems/src/day_energy.rs), about 98 W a unit over a day at
+            // it drew, crates/humanity-systems/src/day_energy.rs), about 99 W a unit over a day at
             // full planting for this home's six (the four greenhouses, the tropical one with two,
             // and the home's own air), measured 2026-12-19 by
             // src/engine/crossing_tests/farming_life_support.rs
             // `the_cell_home_holds_every_air_and_returns_its_water`, which holds this figure to the
-            // measured draw (BUG-549; it was the acre's solo home's 192.3, copied with the rest).
-            power: Some(Consumer(watts: 325.0, priority: 2, average_watts: Some(98.2))),
+            // measured draw (BUG-549; it was the acre's solo home's 192.3, copied with the rest);
+            // 98.2 then, 99.1 measured again 2026-12-20 with the resident breathing (BUG-568).
+            power: Some(Consumer(watts: 325.0, priority: 2, average_watts: Some(99.1))),
             ports: [
                 (utility: Electricity, dir: In, label: "fan", watts: 325.0),
                 (utility: Water, dir: Out, label: "condensate"),
@@ -471,6 +477,11 @@
         (id: "bath_sink_1", machine: "bath_sink", room: "room-wet", offset: (3.0, 0.4, 0.4), rotation: 270.0, zone: "home"),
         (id: "mirror_1", machine: "mirror", room: "room-wet", offset: (3.067, 1.1, 0.4), rotation: 90.0, zone: "home"),
         (id: "washer_1", machine: "washer", room: "room-wet", offset: (2.9, 0.0, 1.25), rotation: 270.0, zone: "home"),
+        // The 150 L water heater, in the wet corner's corner beside its door, against the wall to the
+        // pillar and the wall to the living room. The ship's trunk brings cold water only (home-grid.md
+        // section 5), so the house heats what its sinks, shower and washer draw hot; without it they
+        // drew from nothing (`every_shipped_household_heats_the_water_it_draws_hot`, 2026-12-20).
+        (id: "water_heater_1", machine: "water_heater", room: "room-wet", offset: (0.63, 0.0, -0.22), rotation: 0.0, zone: "home"),
         // Beside the lift's tower, in the warm glass's corner.
         (id: "respawn_1", machine: "respawn_pod", room: "room-warm", offset: (-1.05, 0.0, 5.7), rotation: 270.0, zone: "home"),
         // The composter, in the run's corner by the house.
@@ -580,5 +591,21 @@
     connections: [
         (from: "trunk_power_1", to: "pod_battery", kind: "power", spec: None),
     ],
-    loops: [],
+    // THE FOOD LOOP (BUG-568, 2026-12-20): one person's 2,200 kcal a day, as the acre's solo household
+    // (home_solo.ron). Its supply is the crops this home places (`MachineHome::grown_kcal_per_day`),
+    // and whether it closes is computed against this demand; the home's air breathes the resident
+    // from it (src/engine/home_spawn.rs `home_metabolic_kcal`: with no loop the air counted no one
+    // breathing). The power, water, air and nutrient loops come with the home's pipes and cables
+    // (WHAT IS NOT YET, above).
+    loops: [
+        (
+            name: "Food",
+            demand: "~2,200 kcal/day + complete nutrition (1 person)",
+            supply: "the four greenhouses: 25 soil beds of potatoes, 16 variety towers and a mushroom rack. The calories are the grown line, computed from the crops placed",
+            closes: true,
+            weakest: true,
+            note: "Closes on calories (2026-12-20): the placed crops grow about 3,170 kcal a day against the 2,200 one person needs, 144%: the 25 potato beds about 1,540, the 16 variety towers about 1,610, the mushroom rack 28. That is an upper bound: each plant at its cited yield, cropped back to back all year, with no discount yet for the light the canopy really gets. Complete nutrition does not close yet: nothing here makes vitamin B12 (the acre's solo household has its fish tank and hens; this home's hens wait for their coop's birds), and no grain, oil or pulse crop stands in the greenhouses.",
+            food_demand_kcal: Some(2200.0),
+        ),
+    ],
 )

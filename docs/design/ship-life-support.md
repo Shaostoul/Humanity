@@ -796,14 +796,17 @@ bed and tower sown, a day to settle and a day measured.
 | The home's own air | 7,640 m3 (`own_home_air_m3`), 11 rooms counted for the leak, 0.22 kg a day leaked overboard |
 | Grow rooms, m3: humidity held | warm 720, temperate 262.5, cool 245, tropical 245: each 75.0%; the pod's workshop 147: 50.5% |
 | The home's own air | 50.0% |
-| Breathed into the air, L a day | 362.0: the tropical towers 236.0, the warm beds 64.9, the cool and temperate beds 30.0 each, the mushroom tent 1.2 |
-| Returned by the coils | 362.0 L a day of the 362.0 put in the air (at the day's end the tropical pair handing back 226.9 L a day, the warm one 38.1, the cool 20.8, the temperate 20.2, the home's the rest); none condensed on a wall |
+| Breathed into the air, L a day | 363.8: the tropical towers 236.0, the warm beds 64.9, the cool and temperate beds 30.0 each, the person 1.8, the mushroom tent 1.2 |
+| Returned by the coils | 363.7 L a day of the 363.8 put in the air (at the day's end the tropical pair handing back 226.9 L a day, the warm one 38.1, the cool 20.8, the temperate 20.2, the home's the rest); none condensed on a wall |
 | Drawn by the irrigation / kept by the crops | 381.8 / 19.9 L a day |
-| Air handlers | 589 W together over the day, 98.2 W a unit (`average_watts` in home_cell.ron); at the day's end the tropical pair at 37% of their airflow, the warm one at 12%, the cool and temperate at 7% |
-| Home air CO2 over the day | 302 to 354 ppm; the crops took up 1.33 kg, the tent breathed out 0.59; the scrubber idle |
+| Air handlers | 595 W together over the day, 99.1 W a unit (`average_watts` in home_cell.ron); at the day's end the tropical pair at 37% of their airflow, the warm one at 12%, the cool and temperate at 7% |
+| Home air CO2 over the day | 376 to 411 ppm; the crops took up 1.51 kg, the person and the tent breathed out 1.37 (the person about 0.78); oxygen 1.08 kg made, 1.08 used; the scrubber idle |
 
-The household's own breath is not in these figures: the home's air takes it from the household's
-Food loop (`food_demand_kcal`, section 2), and home_cell.ron has no loops yet (BUG-568).
+Since 2026-12-20 the figures count the household's own breath (BUG-568): the home's air takes it from
+the household's Food loop (`food_demand_kcal`, section 2), and home_cell.ron's one person eats
+2,200 kcal a day, so 1.8 L of water and about 0.78 kg of carbon dioxide go into the home's air.
+Measured again that day; before it, without the person, the home's air held 302 to 354 ppm and the
+handlers drew 589 W together.
 
 **The controller (BUG-567).** The tropical greenhouse first showed what the acre's larger
 greenhouses never had: a handler strong for its room (two, 15 changes of its air an hour through
