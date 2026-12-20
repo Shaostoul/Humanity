@@ -251,6 +251,11 @@ Monotonic and audio-led:
 - At the container's declared end, once the decoder has delivered its last
   frame, the clock stops and `is_playing()` turns false; `play()` after that
   is a no-op until `seek_to_start()`.
+- `at_end()` is the clock alone. The clock is the master, so on a busy
+  machine a decoder behind it has its late pictures dropped and `at_end()`
+  can turn true before the last picture is decoded; a test that means
+  "played to the last picture" waits for `is_playing()` to turn false
+  instead (BUG-563; checked against the code 2026-12-19).
 
 ### Audio through kira
 

@@ -78,11 +78,19 @@ fn windows_reads_the_mp4_with_its_size_length_and_sound() {
 
 /// ITS PICTURES COME THE RIGHT WAY UP, IN THEIR OWN COLOURS, AND MOVING: the first frame has the box
 /// at the top-left and navy along the bottom row (the picture, not padding); a seek while paused
-/// lands on the frame at 1.0 s, where the box has moved; played on, frames arrive in order to the
-/// end. Seen red 2026-10-18 three ways: with the blue and red bytes left as Windows gives them, "the
-/// box at the top-left: [0, 166, 255, 255]"; with the rows read bottom-up, "the box at the top-left:
-/// [33, 48, 64, 255]" (navy); and with Windows's own start time left on, "the first frame:
-/// 0.1333332" (Windows ignores the MP4's edit list: `start_of`).
+/// lands on the frame at 1.0 s, where the box has moved; played on, frames arrive in order until the
+/// clip's last picture. Seen red 2026-10-18 three ways: with the blue and red bytes left as Windows
+/// gives them, "the box at the top-left: [0, 166, 255, 255]"; with the rows read bottom-up, "the box
+/// at the top-left: [33, 48, 64, 255]" (navy); and with Windows's own start time left on, "the first
+/// frame: 0.1333332" (Windows ignores the MP4's edit list: `start_of`).
+///
+/// Played on, it waits for the PLAYER to say the clip is over (BUG-563, 2026-12-19): the player
+/// stops its clock once the decoder is done and the last picture taken (`VideoPlayer::poll`). It
+/// used to stop at `at_end`, the clock alone, and count ten frames: the clock is the master, so on
+/// a busy machine a decoder behind it has its late pictures dropped by design, and the test failed
+/// twice with the code right ("played on to the end: 4 frames, the last at 1.5333333 s", the
+/// flaky-test log, 2026-12-18). A decoder that stops still fails it (the last picture never comes),
+/// and pictures out of order still do.
 #[test]
 fn its_pictures_come_the_right_way_up_in_their_colours_and_moving() {
     if skip() {
@@ -104,16 +112,20 @@ fn its_pictures_come_the_right_way_up_in_their_colours_and_moving() {
     let mut last = later.pts_s;
     let mut seen = 0;
     let started = Instant::now();
-    while !player.at_end() {
+    while player.is_playing() {
         if let Some(f) = player.poll() {
             assert!(f.pts_s > last, "in order: {} after {last}", f.pts_s);
             last = f.pts_s;
             seen += 1;
         }
+        if let Some(e) = player.take_error() {
+            panic!("decoding failed: {e}");
+        }
         assert!(started.elapsed() < Duration::from_secs(60), "played to the end within a minute");
         std::thread::sleep(Duration::from_millis(2));
     }
-    assert!(seen >= 10 && last > 1.9, "played on to the end: {seen} frames, the last at {last} s");
+    assert!(last > 1.9, "the clip's last picture reached the caller: the last at {last} s, after {seen} frames");
+    assert!(seen >= 2, "it played on from the seek, not straight to its end: {seen} frames");
 }
 
 /// ITS SOUND DECODES AND REWINDS: two seconds of a stereo tone at 48 kHz (not silence), the same
