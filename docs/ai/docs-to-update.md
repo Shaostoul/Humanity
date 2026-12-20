@@ -81,28 +81,6 @@ checks-and-lints) were updated in the commits. Out of date:
 - docs/contributor/checks-and-lints.md says "Checked against the code 2026-12-11" above a table
   that now has a "Before a push" row.
 
-### 2026-12-20, "The website's footer never covers a page; a finger's size for Settings' switches and the corners' arrows" (app-bottom-strip.md, phone-tester-path.md)
-
-What a person sees on the website: the footer (the licence, GitHub, the mirror, Privacy, the content
-policy) no longer flashes open over the bottom of a page as it loads, and opened with its tab, every
-page keeps room for it, so a page's last lines, its window-tall panes and its bars at the bottom
-stand above it instead of under it. On a phone, Settings' switches and its section list, and the
-four corners' Back and Forward (a phone turned sideways), are a finger's size. The design docs and
-FEATURES.md were fixed in the commit. Out of date: none found (no user or admin guide, help topic or
-the overview describes the website's footer).
-
-### 2026-12-20, "Play's pages in its section, on both apps; the website's door leans the right way" (navigation-redesign.md 13.18)
-
-What a person sees: with the four corners, a realm holding few pages (Play today: Play and Your
-home) has a button for each page in its part of the bottom bar, beside its corner's picture, in
-place of the word "Play" and the list a press used to open; on a narrow window the buttons show
-their pictures alone. On the website the door on Play's end now leans the same way as Play's end,
-and Play's pages are the desktop's (Your home, "In the desktop app", in place of Worlds, which
-neither app has built). The design doc, the modder guide (top-menu.md) and getting-started.md were fixed in the commit.
-Out of date:
-
-- Any help topic or Library page with a picture of the bottom-left corner as a single "Play" word.
-
 ### 2026-12-20, "The homestead on the steel ship, planned whole" (home-grid.md, sections 0 to 16)
 
 A plan, no code: the top and bottom of the ring got their words (topside for homes and gardens,
