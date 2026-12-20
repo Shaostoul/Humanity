@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2105 Rust files (1,001,302 lines) under `src/` and `crates/*/src/`; 219 JavaScript files (130,040 lines) under `web/`.
+2105 Rust files (1,001,370 lines) under `src/` and `crates/*/src/`; 219 JavaScript files (130,206 lines) under `web/`.
 
 ## Folders
 
@@ -115,8 +115,8 @@
 - `web/` (1 files)
 - `web/chat/` (45 files)
 - `web/chat/view/` (4 files)
-- `web/pages/` (71 files)
-- `web/shared/` (98 files)
+- `web/pages/` (70 files)
+- `web/shared/` (99 files)
 
 ## Files
 
@@ -378,7 +378,7 @@
 - `door_points.rs` (434): DOOR POINTS (increment 2 of docs/design/ship-homes-and-logistics.md, "Meet in the Commons"): the ship's places and every corridor's door points, computed by the Rust corridor geometry, so a rig tha... Main items: RoutePlace, RouteDoor, StoreyWalls, DoorPoints, door_points, STEP_IN_M.
 - `drums.rs` (346): `data/ship/drums.ron`: the generated ship the world shows, where it stands in the ship's frame, and the patch tree's settings for drawing its shell (docs/design/ship-geometry.md section 9, rung 1;... Main items: PatchSettings, Lineup, RoleMaterial, Drums, DRUMS_FILE.
 - `fibonacci.rs` (2022): Room layout generator. Main items: LayoutStyle, WallKind, WallSet, OpeningKind, Opening, RoomConfig, HomesteadLayout, TrimProfiles (+16 more).
-- `home_structure.rs` (4278): The home as a FIXED outer box + freely-designed INTERIOR WALLS (v0.532, the node/wall redesign). Main items: OpeningKind, ShellCut, OpenSpan, Opening, LockInstance, InteriorWall, SurfaceLayer, FloorSlab (+38 more).
+- `home_structure.rs` (4293): The home as a FIXED outer box + freely-designed INTERIOR WALLS (v0.532, the node/wall redesign). Main items: OpeningKind, ShellCut, OpenSpan, Opening, LockInstance, InteriorWall, SurfaceLayer, FloorSlab (+38 more).
 - `layout.rs` (186): Ship layout, data-driven definitions loaded from RON files. Main items: Direction, RoomType, ShipClass, DoorDef, RoomDef, DeckDef, ShipDef, ShipLayout.
 - `levels.rs` (198): The LEVELS of a ship (Maps increment 3, "into the ship, deck by deck", docs/design/maps-zoom-to-anything.md section 5.7): the floors a person can be on aboard, from the bodies standing in it, so th... Main items: ShipLevel, level_name, standing_bodies, body_on_level, ship_levels, levels_of, level_at, by_ordinal (+3 more).
 - `lib.rs` (142): humanity-ship: the home and the ship as places a person stands in (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-ship.md).
@@ -390,7 +390,7 @@
 - `pipe_marking.rs` (917): Pipe MARKING (2026-10-04): the coloured bands that say what flows inside a pipe, the way real piping is marked, generated from what the line actually carries. Main items: MarkingMode, PlacementRules, SchemeColour, ContentMarking, MarkingScheme, MarkingSchemes, MarkerReason, MarkerSite (+7 more).
 - `pipe_materials.rs` (210): What a pipe, hose or cable is MADE OF, as drawn today (2026-10-04; since 2026-11-02 a view of the one material catalog). Main items: BodyLook, PipeMaterials, pipe_materials.
 - `respawners.rs` (214): RESPAWNERS AS PLACES (docs/design/game-setting-and-intro.md section 5.6, rung 2, 2026-11-21). Main items: Access, Respawner, WakePlace, ShipWake, is_respawner, wake_floor, respawners_in, wake_places (+6 more).
-- `ring_plots.rs` (612): THE WORLD SHIP'S PLACES (the ship generator's goal 3, 2026-12-18; docs/design/ship-generator.md section 9): where homes and the shared places stand on the generated world ship, read from its first... Main items: HomePod, SharedPlaces, SharedPlace, pod_zone_id, pod_plot, world_ship, of_plan, frame (+7 more).
+- `ring_plots.rs` (661): THE WORLD SHIP'S PLACES (the ship generator's goal 3, 2026-12-18; docs/design/ship-generator.md section 9): where homes and the shared places stand on the generated world ship, read from its first... Main items: HomePod, SharedPlaces, SharedPlace, pod_zone_id, pod_plot, world_ship, of_plan, frame (+7 more).
 - `room_casings.rs` (282): DOOR AND WINDOW CASINGS (room finishes rung 2, docs/design/room-finishes.md): the board a joiner fits round every opening on each face that has a room in front of it, as a profile from data/bluepri... Main items: OpeningId, LineOpening, Line, Frame, FitRoom, fit, rip, frame_sweeps (+2 more).
 - `room_finishes.rs` (622): ROOM FINISHES, rungs 1 and 2 (docs/design/room-finishes.md): the catalog of trim profiles (skirting, crown, casing, window sill, chair rail, picture rail) and trim materials (data/blueprints/room_f... Main items: ProfileKind, TrimProfile, TrimFit, TrimLookKind, TrimMaterial, TrimLook, Finish, WallFinish (+10 more).
 - `room_trim.rs` (816): THE TRIM SWEPT ALONG EVERY ROOM'S WALLS (room finishes rungs 1 and 2, docs/design/room-finishes.md): a skirting at the foot of each wall face and a crown where the wall meets the ceiling, and where... Main items: TrimDetail, Src, Piece, Run, Layout, Swept, trim_drawn, set_trim_drawn (+6 more).
@@ -402,7 +402,7 @@
 - `run_rules.rs` (783): The "to code" rules for runs, as data: `data/piping/run_rules.ron` (2026-11-02, spline routing rung 0, `docs/design/spline-routing.md` section 7.1). Main items: Standing, Applies, BendMin, Near, Target, Lay, Zone, Shared (+14 more).
 - `ship_looks.rs` (249): `data/ship/looks.ron`: how each material of the generated ships is drawn in the MATERIALS LOOK (goal 2 of the operator's order of work, 2026-12-18: "Our second goal is to get them to render with pr... Main items: Pattern, Look, ShipLooks, LOOKS_FILE.
 - `ship_space.rs` (492): Where a point is in the ship (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale"): aboard or not, and whose air it breathes. Main items: Aabb, AirSpaces, AirAt, tube_box, in_box, aboard_at, home_air_volume_m3, air_top (+3 more).
-- `ship_structure.rs` (3796): ShipStructure: MANY enclosed zones on one ship (increment A of docs/design/ship-superstructure.md, v0.754). Main items: ShipCorridor, CorridorAxis, CorridorGeom, CorridorMouth, ShipZone, PlotDoor, Plot, HomeDesign (+25 more).
+- `ship_structure.rs` (3798): ShipStructure: MANY enclosed zones on one ship (increment A of docs/design/ship-superstructure.md, v0.754). Main items: ShipCorridor, CorridorAxis, CorridorGeom, CorridorMouth, ShipZone, PlotDoor, Plot, HomeDesign (+25 more).
 - `sight.rs` (879): WHAT THE EYE CAN SEE ABOARD, IN THREE DIMENSIONS (ship homes increment 7 review). Main items: SlabBox, PieceTop, PieceSolid, SightBlockers, ReachBlockers, Foot, solid_pieces, ship_solid_pieces (+7 more).
 - `standing.rs` (904): WHERE A PERSON CAN STAND on a storey of a home (ship homes increment 7, the review of the homestead's upper floor, 2026-10-21). Main items: NoStanding, KeepOut, top_at, stands_at, solid_keep_outs, standing_on, standing_on_clear_of, nearest_standing (+2 more).
 - `starts.rs` (635): The STARTS: the kinds of home a new player can start in, as data (ship homes increment 6, docs/design/ship-homes-increment-6-plan.md section 3.1). Main items: Engagement, EngagementDefaults, Household, HomeContent, Start, Starts, HeldHome, StartOffer (+9 more).
@@ -906,7 +906,7 @@
 - `report.rs` (466): Reports the admins can check (step D of docs/design/blocking-and-safe-mode.md, section 10e, 2026-10-09): the native client's half that touches the app state and the socket. Main items: ensure_reasons, ensure_outside_help, open_for_message, open_for_dm, open_for_media, open_for_person, draft_of, prepare_send (+5 more).
 - `rig_walk.rs` (208): The rig's held movement keys: arriving somewhere the way a player does (BUG-156, 2026-10-05). Main items: RigHold, parse_keys, hold, tick, MAX_HOLD_S.
 - `rig_window.rs` (345): A developer's script boot is HIDDEN from the operator's screen (2026-11-14). Main items: WindowState, decide, hide_from_screen, hidden_ex_style, hide_before_show, fit_client, read_state, unhide_before_show (+7 more).
-- `room_gi.rs` (806): Room GI glue (rung 1, 2026-09-27, docs/design/room-gi.md). Main items: rooms_changed, occluder_slabs, before_scene, room_boxes, room_box_in, GLASS_SLAB_MATERIAL, DEFAULT_REFL, MAX_REFL (+1 more).
+- `room_gi.rs` (808): Room GI glue (rung 1, 2026-09-27, docs/design/room-gi.md). Main items: rooms_changed, occluder_slabs, before_scene, room_boxes, room_box_in, GLASS_SLAB_MATERIAL, DEFAULT_REFL, MAX_REFL (+1 more).
 - `save_slot.rs` (988): Which save is live, and the home it builds (ship homes increment 6, docs/design/ship-homes-increment-6-plan.md sections 3.6 and 3.7). Main items: Look, Boot, TakenUp, AfterChoice, wanted, boot_slot, boot, slot_ready (+32 more).
 - `screens.rs` (1633): In-world screens (rungs 1 and 2 of the screens ladder, docs/design/in-world-screens.md): the engine side of a native egui page shown on a flat display placed in the 3D world. Main items: QuadGeom, ScreenQuad, ScreenIpc, IpcStage, Screens, Aimed, quad_from_placement, ray_hit_uv (+27 more).
 - `server_rules.rs` (118): A server's gameplay rules into the game (2026-11-21; docs/design/server-rules.md). Main items: on_welcome, on_game_message, forget.
@@ -2126,7 +2126,7 @@
 - `bip39-english.js` (189): BIP39 English wordlist -- the canonical 2048-word list, byte-identical to the
 - `chat-data-saving.js` (311): ── chat-data-saving.js ─────────────────────────────────────────────────── Main items: sniff, moves, headerSize, mayShrink, renamed, fitted, worthIt, shrinkPicture (+14 more).
 - `chat-dm-store.js` (1245): ── chat-dm-store.js ──────────────────────────────────────────────────────
-- `chat-dms.js` (950): ── chat-dms.js ─────────────────────────────────────────────────────────── Main items: upsertDmConversation, openDmFromLink, openDmConversation, renderDmHeader, callActiveDm, toggleBlockActiveDm, renderDmConversationFromStore, loadDmListFromStore (+31 more).
+- `chat-dms.js` (1041): ── chat-dms.js ─────────────────────────────────────────────────────────── Main items: upsertDmConversation, openDmFromLink, openDmConversation, renderDmHeader, callActiveDm, toggleBlockActiveDm, renderDmConversationFromStore, loadDmListFromStore (+36 more).
 - `chat-file-transfer.js` (1811): ── chat-file-transfer.js ───────────────────────────────────────────────── Main items: ftApi, ftWords, ftLower, ftSameKey, ftNowSecs, ftStore, ftName, ftSafeName (+85 more).
 - `chat-files-card.js` (785): ── chat-files-card.js ──────────────────────────────────────────────────── Main items: atBottom, splitTail, addressId, links, onThisSite, itemLinks, withoutLinks, oneDecimal (+25 more).
 - `chat-fleet.js` (171): Your fleet ledger (2026-10-04): the web's read-only mirror of the game's Inventory > The fleet Main items: credits, standingSentence, amountText, whenText, el, buildOverlay, setStatus, requestLedger (+3 more).
@@ -2138,7 +2138,7 @@
 - `chat-key-cards.js` (312): ── chat-key-cards.js ─────────────────────────────────────────────────────
 - `chat-local-search.js` (449): ── chat-local-search.js ────────────────────────────────────────────────── Main items: TF, searchDue, sameTag, linkHolder, wordsOf, readsStore, readsList, tagOf (+25 more).
 - `chat-messages.js` (1531): ── chat-messages.js ────────────────────────────────────────────────────── Main items: privateViewOpen, sendReaction, fromBlockedKey, applyReaction, renderReactions, applyReactionSync, takeRoomReactions, loadReactionsForChannel (+61 more).
-- `chat-notify.js` (1177): ── chat-notify.js ────────────────────────────────────────────────────────── Main items: T, nowSecs, rules, esc, rerender, server, loadJson, saveJson (+79 more).
+- `chat-notify.js` (1182): ── chat-notify.js ────────────────────────────────────────────────────────── Main items: T, nowSecs, rules, esc, rerender, server, loadJson, saveJson (+79 more).
 - `chat-onboarding.js` (562): ── First-Time Onboarding Wizard ── Main items: showOnboardingWizard, render, finish, onboardSteps, obEsc, stepLanguage, wireStepLanguage, preselectLanguage (+10 more).
 - `chat-orgs.js` (376): An organisation's chat and announcements in the website's Chat (organisations rung 3g, 2026-12-14, Main items: foldOf, esc, shownWord, refreshRows, orgChatRowsHtml, wireOrgChatRows, openMenu, openOrgChat (+10 more).
 - `chat-outbox.js` (381): ── chat-outbox.js ──────────────────────────────────────────────────────── Main items: newRef, rowOf, statusOf, mark, show, notSentWords.
@@ -2152,13 +2152,13 @@
 - `chat-reminders.js` (244): ── chat-reminders.js ─────────────────────────────────────────────────────── Main items: dateShort, candidate, dueNow, look, T, reuseOn, readDefault, orgsOf (+3 more).
 - `chat-reports.js` (1189): ── chat-reports.js ─────────────────────────────────────────────────────── Main items: repEsc, repSay, repName, repSameKey, repWhen, repTextLabel, repSocketOpen, loadReportReasons (+50 more).
 - `chat-room-history.js` (381): ── chat-room-history.js ────────────────────────────────────────────────── Main items: roomRowKey, roomShown, roomHoldLive, roomCatchUpCancel, roomReachStart, roomWatchScroll, roomFillScreen, roomReadBack (+8 more).
-- `chat-social.js` (1177): ── chat-social.js ──────────────────────────────────────────────────────── Main items: isFriend, sendFriendCodeRequest, takeFriendCodeAsk, redeemFriendCode, isFollowing, resolveNameToKey, updateFriendIndicators, addFollowContextMenu (+32 more).
+- `chat-social.js` (1175): ── chat-social.js ──────────────────────────────────────────────────────── Main items: isFriend, sendFriendCodeRequest, takeFriendCodeAsk, redeemFriendCode, isFollowing, resolveNameToKey, updateFriendIndicators, addFollowContextMenu (+32 more).
 - `chat-storage-card.js` (86): ── chat-storage-card.js ────────────────────────────────────────────────── Main items: T, storageCardWanted, showStorageCard.
-- `chat-ui.js` (2912): ── chat-ui.js ──────────────────────────────────────────────────────────── Main items: toggleChannelVoice, startTitleFlash, stopTitleFlash, playNotificationChime, toggleSoundMenu, closeSoundMenuOutside, toggleIdentityMenu, closeIdentityMenuOutside (+77 more).
+- `chat-ui.js` (2927): ── chat-ui.js ──────────────────────────────────────────────────────────── Main items: toggleChannelVoice, startTitleFlash, stopTitleFlash, playNotificationChime, toggleSoundMenu, closeSoundMenuOutside, toggleIdentityMenu, closeIdentityMenuOutside (+77 more).
 - `chat-voice-calls.js` (577): ── chat-voice-calls.js ─────────────────────────────────────────────────── Main items: callCredentialsFor, callCannotConnect, showCallRoute, startCall, stopRingWait, acceptIncomingCall, rejectIncomingCall, hangupCall (+19 more).
 - `chat-voice-modal.js` (340): Per-user voice control modal (v0.484). Opened by clicking a person in a voice Main items: peerPrefKey, loadPeerPrefs, savePeerPrefs, applyPeerGain, ensureSquelchPoll, myRole, withTarget, row (+4 more).
 - `chat-voice-notes.js` (1021): ── chat-voice-notes.js ─────────────────────────────────────────────────── Main items: ogg, rulesFrom, currentRules, loadRules, levelOf, readLevelSetting, writeLevelSetting, clock (+21 more).
-- `chat-voice-rooms.js` (1402): ── chat-voice-rooms.js ─────────────────────────────────────────────────── Main items: callScopeKey, requestCallCredentials, callCredentialsFromReply, onCallCredentials, relayOnlyRtcConfig, callConnectionMode, callRtcConfig, sayCallsDirectOnly (+37 more).
+- `chat-voice-rooms.js` (1294): ── chat-voice-rooms.js ─────────────────────────────────────────────────── Main items: callScopeKey, requestCallCredentials, callCredentialsFromReply, onCallCredentials, relayOnlyRtcConfig, callConnectionMode, callRtcConfig, sayCallsDirectOnly (+34 more).
 - `chat-voice-streaming.js` (347): ── chat-voice-streaming.js ─────────────────────────────────────────────── Main items: toggleAutoWatchStreams, renderStreamSidebar, startStudioMetrics, stopStudioMetrics, collectStudioMetrics.
 - `chat-voice-webrtc.js` (839): ── chat-voice-webrtc.js ────────────────────────────────────────────────── Main items: toggleVideo, startDmVideo, stopDmVideo, toggleScreenShare, startDmScreenShare, stopDmScreenShare, startVrVideo, stopVrVideo (+22 more).
 - `chat-warnings.js` (348): ── chat-warnings.js ────────────────────────────────────────────────────── Main items: loadMessageWarnings, warnStore, warnSameKey, warningSenderIsFriend, messageWarningsOn, setMessageWarningsOn, applyWarningsSwitchToView, dmLinksHeld (+8 more).
@@ -2218,7 +2218,7 @@
 - `maps-app.js` (1914): Moved out of web/pages/maps.html (2026-11-20) so the site's Content-Security-Policy can refuse Main items: formatMass, drawGalaxyBackdrop, project3D, setMode, resize, requestRender, render, drawBackgroundStars (+34 more).
 - `market-app.js` (1323): The web Market page's script (pages/market.html): the signed Directory, the classified listings with reviews and ratings, and My Listings. Main items: categoryColor, fillCategorySelect, loadMarketCategories, setListingPrice, closeSellerProfile, escHtml, renderStars, renderStarSelector (+65 more).
 - `market-trades.js` (763): market-trades.js: the Market's trades and sell orders (pages/market.html), the website's twin of Main items: mtEl, mtButton, mtInput, mtSignedIn, mtSend, mtShort, mtPartner, mtInProgress (+42 more).
-- `menu-app.js` (247): The Menu page (docs/design/navigation-redesign.md sections 4 and 11, 2026-12-01): the website's Main items: t, el, sayWhere, row, chapter, chapterIn, byWords, realmGrid (+4 more).
+- `menu-app.js` (250): The Menu page (docs/design/navigation-redesign.md sections 4 and 11, 2026-12-01): the website's Main items: t, el, sayWhere, row, chapter, chapterIn, byWords, realmGrid (+4 more).
 - `mission-app.js` (148): The Mission page's live numbers (web/pages/mission.html, 2026-12-17): this server's GET Main items: num, read, tiles, activity, createMission, bootInBrowser.
 - `music-app.js` (385): The Music page's web mirror (docs/design/music-page.md section 19), version 2: the desktop page's Main items: b32decode, check16, read, words, tempoWords, catalogue, genreCards, moodCards (+2 more).
 - `notes-app.js` (668): ══════════════════════════════════════════════ Main items: switchTab, aesEncrypt, aesDecrypt, saveNotes, showStoreProblem, uid, getNote, renderList (+31 more).
@@ -2235,8 +2235,7 @@
 - `roadmap-app.js` (220): The Roadmap page (web/pages/roadmap.html). Renders data/roadmap.json, which Main items: createRoadmap, bootInBrowser.
 - `server-settings-app.js` (290): HumanityOS Server settings (the website's page, named Admin until 2026-12-11) Main items: getSignedAuth, formatBytes, formatUptime, formatNumber, roleBadge, escapeHtml, fetchStats, showAuthGate (+6 more).
 - `server-settings-console.js` (706): The Server settings page's console on the server's action registry (2026-10-22; Main items: el, btn, status, run, renderAlerts, wireAlertsAdd, loadAlerts, floodBox (+18 more).
-- `settings-app.js` (2666): The web Settings page's script (pages/settings.html): preferences, theme, accessibility, keybinds, devices, notifications, wallet, Vault and backup. Main items: loadPrefs, saveEli5Pref, savePref, applyPrefs, showSection, showSectionFromAddress, applyA11yPrefs, reflectA11yPrefs (+119 more).
-- `settings-icons.js` (7): Moved out of web/pages/settings.html (2026-11-20) so the site's Content-Security-Policy can refuse
+- `settings-app.js` (2717): The web Settings page's script (pages/settings.html): preferences, theme, accessibility, keybinds, devices, notifications, wallet, Vault and backup. Main items: loadPrefs, saveEli5Pref, savePref, applyPrefs, showSection, showSectionFromAddress, applyA11yPrefs, reflectA11yPrefs (+124 more).
 - `settings-privacy.js` (273): ── settings-privacy.js ─────────────────────────────────────────────────── Main items: createPrivacySection, mountInBrowser.
 - `shared-files-upload.js` (443): ── shared-files-upload.js ──────────────────────────────────────────────── Main items: mbOf, overLimitWords, tooLargeWords, uploadingWords, uploadedWords, failedWords, refusalWords, createSharedFilesUpload (+1 more).
 - `stuff-app.js` (289): Stuff, the website's page (docs/design/stuff.md rung 1, 2026-12-10): the mirror of the desktop's Main items: el, now, changed, showProblem, shown, render, thing, textField (+3 more).
@@ -2266,7 +2265,7 @@
 - `canonical-cbor.js` (270): canonical-cbor.js, byte-exact canonical CBOR encoder (no dependencies). Main items: _concat, _head, cborUint, _headBig, cborText, cborBytes, cborArray, _concat0 (+6 more).
 - `chat-access.js` (144): Chat access levels on the website (2026-11-02, docs/design/chat-access.md): the twin of Main items: readLevel, postLevel, readRank, postRank, normalizedPost, mayRead, mayPost, rankForMember (+8 more).
 - `chat-links.js` (121): Links to chat channels on the website (2026-11-03). The operator: "Can we make it so I can link Main items: wordOf, find, hashOf, link, isPublicHost, parse.
-- `defaults.js` (98): shared/defaults.js, Single source of truth for all settings defaults.
+- `defaults.js` (100): shared/defaults.js, Single source of truth for all settings defaults.
 - `drop-overlay.js` (234): ── drop-overlay.js ─────────────────────────────────────────────────────── Main items: sendIn, uploadAndPostIn, addTo, carriesFiles, filesOf, attach.
 - `eli5.js` (71): ELI5 + Expert dual-depth explanation system Main items: initBlocks.
 - `emoji.js` (316): Emoji pictures from our own copies (2026-11-20). Every emoji in a piece of text becomes an <img> Main items: hexOf, keyOf, filesFrom, pieces, tokens, parseColour, outlineFrom.
@@ -2282,9 +2281,9 @@
 - `hold-confirm.js` (168): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (144): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: readOpen, writeOpen, createFold.
 - `how-to-logic.js` (523): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+34 more).
-- `i18n-en.js` (16621): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (16660): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (372): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, segments, plain, fillVars, lookup, fetchLang, matchLanguage, storedLanguage (+6 more).
-- `icons.js` (165): HumanityOS Shared Icon System
+- `icons.js` (170): HumanityOS Shared Icon System
 - `kept-files.js` (364): ── kept-files.js ───────────────────────────────────────────────────────── Main items: cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req, openDb (+15 more).
 - `key-card.js` (349): ── key-card.js ─────────────────────────────────────────────────────────── Main items: cardText, canonicalB64, isKeyText, hexBytes, shapeOk, parseCard, verifyCard, cardFor (+18 more).
 - `label-placer.js` (87): Map label placement: the web twin of src/gui/widgets/label_placer.rs. Main items: intersects, LabelPlacer, pointCandidates.
@@ -2331,11 +2330,11 @@
 - `self-mail.js` (223): ── self-mail.js ────────────────────────────────────────────────────────── Main items: isSignInFrame, isSelfPut, randomDelay, createSelfMail, hosSelfMailSendNow.
 - `server-operator.js` (239): Who runs this server (2026-11-30), for the website's privacy page and rules page. Main items: t, el, load, operatorOf, isEmpty, isSaid, longLines, contactNode (+8 more).
 - `server-strip.js` (417): ── server-strip.js ─────────────────────────────────────────────────────── Main items: stripLabel, linkedOrigin, samePagePath, switchLinks, protectedHidesServers, mountServerStrip.
-- `settings.js` (545): Humanity Settings Panel Main items: load, save, hexToRgb, darken, applySettings, isOnChat, injectGearButton, togglePanel (+5 more).
-- `shell.js` (4118): HumanityOS Shared Shell, Nav + Footer Main items: showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl, spaceLadderPlan, cls, navTab, navEsc (+75 more).
+- `settings.js` (556): Humanity Settings Panel Main items: load, save, hexToRgb, darken, applySettings, isOnChat, injectGearButton, togglePanel (+5 more).
+- `shell.js` (4120): HumanityOS Shared Shell, Nav + Footer Main items: showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl, spaceLadderPlan, cls, navTab, navEsc (+75 more).
 - `ship-plan.js` (185): The ship's PLAN for the web Maps page (Maps increment 3, "into the ship, deck by deck", Main items: storeyIndex, wallInStorey, bodyOnLevel, levelAt, resolve, wallsAt, roomsOn, roomIsNamed (+4 more).
 - `sol-orbits.js` (235): The Sun's family for the web Maps page (Maps increment 2, "a solar system Main items: secondsSinceJ2000, kepler, perifocal, precessionDegPerSec, bodyOrbit, eccentricAnomalyAt, orbitPoint, positionAU (+8 more).
-- `sound-levels.js` (263): shared/sound-levels.js: the person's own level for each sound the website plays (2026-11-06), Main items: keptDb, load, save, levelDb, setLevel, reset, resetAll, gain (+5 more).
+- `sound-levels.js` (266): shared/sound-levels.js: the person's own level for each sound the website plays (2026-11-06), Main items: keptDb, load, save, levelDb, setLevel, reset, resetAll, gain (+5 more).
 - `strict-json.js` (331): ── strict-json.js ──────────────────────────────────────────────────────── Main items: parse, tryParse, exactFields, uint, wholeNumber, canonicalB64, isLowerHex, hexBytes (+5 more).
 - `strip-metadata.js` (1770): ── strip-metadata.js ───────────────────────────────────────────────────── Main items: asBytes, be16, be32, le32, is4, name4, startsWithAscii, sameBytes (+73 more).
 - `stuff-store.js` (314): ── stuff-store.js ──────────────────────────────────────────────────────── Main items: clean, hex, newId, nowSecs, newItem, clamped, written, matches (+10 more).
@@ -2349,3 +2348,4 @@
 - `view-toggle.js` (84): The VIEW TOGGLE for the web (2026-10-30): the twin of the desktop app's Main items: normalize, storageKey, stored, store, words, render.
 - `wallet.js` (1105): HumanityOS, Solana Wallet Module Main items: base58Encode, base58Decode, hexToBytes, bytesToHex, publicKeyToSolanaAddress, loadBlake3, walletSecretFromSeed, walletKeyFromSeed (+33 more).
 - `warnings.js` (170): ── warnings.js ─────────────────────────────────────────────────────────── Main items: strangerLinkLine, warningNormalize, warningAudience, warningsFrom, containsWords, warningMatches, phraseRunFound, messageHasLink (+1 more).
+- `widgets.js` (56): shared/widgets.js: the behaviour of the shared widgets in theme.css that CSS alone cannot give Main items: sliderFill, fillAll, chooseTab.

@@ -1335,7 +1335,8 @@
        "(?)" in Hover and is gone in Off; its words stay the hover hint. */
     :root[data-hints="hover"] .setting-label > span,
     :root[data-hints="off"] .setting-label > span { display: none; }
-    :root[data-hints="hover"] .setting-label > strong::after { content: " (?)"; font-weight: 400; color: var(--text-muted); cursor: help; }
+    :root[data-hints="hover"] .setting-label > strong::after,
+    :root[data-hints="hover"] .setting-label > label::after { content: " (?)"; font-weight: 400; color: var(--text-muted); cursor: help; }
   `;
   document.head.appendChild(style);
 
@@ -3028,7 +3029,8 @@
     (root || document).querySelectorAll('.setting-row').forEach(function (row) {
       var label = row.querySelector('.setting-label');
       if (!label) return;
-      var name = label.querySelector('strong');
+      // Its name: the words, or a switch's words that are its label (2026-12-20).
+      var name = label.querySelector('strong, label');
       var desc = label.querySelector('span');
       var words = desc ? (desc.textContent || '').trim() : '';
       if (!words) return;

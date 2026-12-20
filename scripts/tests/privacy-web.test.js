@@ -414,9 +414,11 @@ test("7. Settings > Privacy has the levels and both switches, each with its word
   // drop: glossary-terms.test.js.)
   for (const [id, label, does] of [["privacy-presence", "presence_label", "presence_does"], ["privacy-directory", "directory_label", "directory_does"]]) {
     const row = section.slice(section.lastIndexOf('<div class="setting-row">', section.indexOf('id="' + id + '"')), section.indexOf('id="' + id + '"') + 400);
-    assert.ok(row.includes('<strong data-i18n="privacy.' + label + '">'), id + ": the switch is named by key on its row");
+    // Its words are a label for it (2026-12-20, rung 4 of "The website looks like the app"): a click
+    // on them turns it on or off, as the app's switch row does.
+    assert.ok(row.includes('<label for="' + id + '" data-i18n="privacy.' + label + '">'), id + ": the switch is named by key on its row, its words its label");
     assert.ok(row.includes('<span id="' + id + '-does" data-i18n="privacy.' + does + '">'), id + ": its row says what it does, by key");
-    assert.match(row, new RegExp('<input type="checkbox" id="' + id + '" data-i18n-aria-label="privacy\\.' + label + '"[^>]*aria-describedby="' + id + '-does"'), id + ": the switch, by key, described by its row");
+    assert.match(row, new RegExp('<input type="checkbox" class="hos-check" id="' + id + '" data-i18n-aria-label="privacy\\.' + label + '"[^>]*aria-describedby="' + id + '-does"'), id + ": the switch (the shared checkbox), by key, described by its row");
   }
   assert.match(section, /id="privacy-status"[^>]*role="status"/, "the line that says what happened");
   assert.ok(!section.includes("privacy.web_switches_title"), "the old label-only switches are gone");

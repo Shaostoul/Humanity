@@ -52,7 +52,7 @@ test("the Menu's rows are the app's: no card round them, the name at the heading
   assert.match(rule(PAGE_CSS, '.menu-row-name') || '', /font-size:\s*var\(--text-xl\)/, 'the name at the heading size');
   assert.match(rule(PAGE_CSS, '.menu-row-hint') || '', /font-size:\s*var\(--text-base\)/, 'the hint at the body size');
   const here = rule(PAGE_CSS, '.menu-row[aria-current]') || '';
-  assert.match(here, /color-mix\(in srgb, var\(--accent\) 16%/, 'the page you came from: the accent tint');
+  assert.match(here, /color-mix\(in srgb-linear, var\(--accent\) 16%/, 'the page you came from: the accent tint, mixed in linear light as the app mixes it');
   assert.match(here, /inset 4px 0 0 var\(--accent\)/, 'and its 4 px bar at the left');
 });
 
@@ -83,5 +83,7 @@ test("the shared choice rows are the app's big radio rows", () => {
   const words = rule(THEME, '.hos-option strong') || '';
   assert.match(words, /font-size:\s*var\(--text-xl\)/, 'the words at the heading size');
   assert.match(words, /font-weight:\s*400/, 'in the regular weight');
-  assert.match(rule(THEME, '.hos-option:has(input:checked)') || '', /inset 4px 0 0 var\(--accent\)/, 'the chosen row with its accent bar');
+  const chosen = rule(THEME, '.hos-option:has(input:checked)') || '';
+  assert.match(chosen, /inset 4px 0 0 var\(--accent\)/, 'the chosen row with its accent bar');
+  assert.match(chosen, /color-mix\(in srgb-linear, var\(--accent\) 16%/, 'and its tint mixed in linear light');
 });

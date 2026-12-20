@@ -301,6 +301,10 @@ function buildCss(tokens) {
   lines.push(`  --nav-blue: ${c('nav_legacy_blue')};`);
   lines.push(`  --nav-sim: ${c('nav_sim')};`);
   lines.push(`  --nav-settings: ${c('nav_settings')};`);
+  // Two more of the app's section colours (settings.rs section_accent): Settings' sections and
+  // their names in its list wear them on the website too (2026-12-20).
+  lines.push(`  --nav-tools: ${c('nav_tools')};`);
+  lines.push(`  --nav-dev: ${c('nav_dev')};`);
   lines.push(`  --nav-red-rgb: ${rgbTriple(t.nav_legacy_red)};`);
   lines.push(`  --nav-green-rgb: ${rgbTriple(t.nav_legacy_green)};`);
   lines.push(`  --nav-blue-rgb: ${rgbTriple(t.nav_legacy_blue)};`);
@@ -472,6 +476,8 @@ const LIGHT = {
   '--nav-blue': 'same',
   '--nav-sim': 'same',
   '--nav-settings': 'same',
+  '--nav-tools': 'same',
+  '--nav-dev': 'same',
   // Chat section tints (DMs red, groups green, servers blue): pale washes of
   // the same hues.
   '--dm-bg': '#f6e6e6',

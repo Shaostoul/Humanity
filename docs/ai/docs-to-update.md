@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-20, "The website looks like the app, rung 4: the Settings page" (web-native-parity.md, rung 4)
+
+What a person sees: the website's Settings page looks like the app's: each section in its own
+colour (its name in the list, its tinted band, its title and group titles), plain rows with the
+words in a column and the control beside them, checkboxes where there were sliding switches, and
+the app's sliders, text boxes and buttons. The design docs were fixed in the commit. Out of date:
+
+- Any guide, help topic or Library page with a picture or description of the website's Settings
+  as grey names with icons, sliding on/off switches, or uppercase group titles.
+
 ### 2026-12-20, "The website looks like the app, rung 4: the Menu page" (web-native-parity.md, rung 4)
 
 What a person sees: the website's Menu page lists pages as the app does (plain rows, the name large

@@ -46,8 +46,6 @@
       --set-divider: #181818;
       --set-well-bg: #0a0a0a;
       --set-well-line: #1a1a1a;
-      --set-save-bg: #1a4a2a;
-      --set-save-hover: #1f5a32;
       --set-saved-bg: #1a5a3a;
       --set-code-bg: rgba(255, 255, 255, 0.06);
       --set-active-bg: #1a1a0a;
@@ -89,8 +87,6 @@
       --set-divider: var(--border);
       --set-well-bg: var(--bg-secondary);
       --set-well-line: var(--border);
-      --set-save-bg: #dcefe2;
-      --set-save-hover: #c9e6d2;
       --set-saved-bg: #bfe3cb;
       --set-code-bg: rgba(0, 0, 0, 0.06);
       --set-active-bg: var(--accent-dim);
@@ -109,7 +105,6 @@
       --set-ops-ink: #3443b8;
       --set-cover-bg: rgba(244, 244, 244, 0.98);
     }
-    :root[data-theme="light"] .setting-input[type="time"] { color-scheme: light; }
 
     body {
       min-height: 100vh;
@@ -127,124 +122,144 @@
       font-size: 15px !important;
     }
 
-    /* ── Sidebar ── */
+    /* ── As the app draws Settings (src/gui/pages/settings.rs and widgets/mod.rs, matched
+       2026-12-20 in rung 4 of "The website looks like the app", web-native-parity.md) ── */
+
+    /* Each section's colour (settings.rs section_accent): its name in the list, its band's tint and
+       edge, its title and its groups' titles. The app's colour where the app has the same section
+       (Controls for Shortcuts, Data for Storage); the website's own sections take one of the same
+       colours, so neighbours in the list differ. */
+    #sec-appearance, .s-nav[data-sec="appearance"] { --section: var(--nav-sim); }
+    #sec-notifications, .s-nav[data-sec="notifications"] { --section: var(--danger); }
+    #sec-privacy, .s-nav[data-sec="privacy"] { --section: var(--warning); }
+    #sec-chat, .s-nav[data-sec="chat"] { --section: var(--nav-tools); }
+    #sec-app, .s-nav[data-sec="app"] { --section: var(--accent); }
+    #sec-account, .s-nav[data-sec="account"] { --section: var(--info); }
+    #sec-advanced, .s-nav[data-sec="advanced"] { --section: var(--nav-dev); }
+    #sec-keybinds, .s-nav[data-sec="keybinds"] { --section: var(--nav-tools); }
+    #sec-accessibility, .s-nav[data-sec="accessibility"] { --section: var(--success); }
+    #sec-audiovideo, .s-nav[data-sec="audiovideo"] { --section: var(--info); }
+    #sec-security, .s-nav[data-sec="security"] { --section: var(--nav-sim); }
+    #sec-storage, .s-nav[data-sec="storage"] { --section: var(--nav-settings); }
+    #sec-ai, .s-nav[data-sec="ai"] { --section: var(--nav-dev); }
+    #sec-wallet, .s-nav[data-sec="wallet"] { --section: var(--success); }
+    #sec-vault, .s-nav[data-sec="vault"] { --section: var(--warning); }
+    #sec-server-info, .s-nav[data-sec="server-info"] { --section: var(--info); }
+    /* Words in a section's colour: the colour itself on the dark page; on the light page half of it
+       with the text colour, so a yellow or orange name still reads. */
+    .s-nav, .settings-section { --section-ink: var(--section, var(--accent)); }
+    :root[data-theme="light"] .s-nav, :root[data-theme="light"] .settings-section { --section-ink: color-mix(in srgb, var(--section, var(--accent)) 50%, var(--text)); }
+
+    /* The list of sections (the app's left panel): 180 px (140 to 240) in its own colour with a line
+       at its edge; "Settings" at the heading size; each section's name at the body size in its
+       colour, a 28 px row with the small corner; the open one tinted with its colour (34 of 255,
+       mixed in linear light as the app mixes it) in white words inside the animated border of the
+       top menu's open button (shell.js channeling; still with Disable RGB effects). */
     #settings-sidebar {
-      width: 200px;
-      min-width: 170px;
-      background: var(--bg);
-      border-right: 1px solid var(--bg-input);
+      width: 180px;
+      min-width: 140px;
+      max-width: 240px;
+      box-sizing: border-box;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
       overflow-y: auto;
-      padding: var(--space-md) var(--space-md);
+      padding: 12px 8px;
       flex-shrink: 0;
     }
-    #settings-sidebar h2 {
-      font-size: 0.68rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      padding: var(--space-md) var(--space-md) var(--space-sm);
-    }
+    #settings-sidebar h2 { margin: 0 0 var(--space-md); font-size: var(--text-xl); font-weight: 400; color: var(--text); }
     .s-nav {
       display: flex;
       align-items: center;
-      gap: var(--space-md);
-      padding: var(--space-md) var(--space-lg);
-      cursor: pointer;
+      min-height: 28px;
+      padding: 0 8px;
+      margin-bottom: 6px;
+      box-sizing: border-box;
       border-radius: var(--radius);
-      font-size: 0.86rem;
-      color: var(--text-muted);
-      transition: background 0.1s, color 0.1s;
-      border: 1px solid transparent;
-      margin-bottom: var(--space-xs);
+      font-size: var(--text-base);
+      color: var(--section-ink);
+      cursor: pointer;
     }
-    .s-nav:hover { background: var(--bg-secondary); color: var(--text); }
-    .s-nav.active { background: var(--bg-secondary); color: var(--text); border-color: var(--success); }
+    .s-nav:hover { background: var(--bg-hover); outline: var(--hover-outline-width) solid var(--hover-outline); outline-offset: calc(-1 * var(--hover-outline-width)); }
+    .s-nav.active {
+      background: color-mix(in srgb-linear, var(--section) 13.3%, var(--bg-sidebar));
+      box-shadow: inset 0 0 0 var(--nav-active-border-width) var(--section);
+      color: var(--text-strong);
+      animation: channeling 3s linear infinite;
+    }
+    [data-no-rgb] .s-nav.active { animation: none; }
 
-    /* ── Main panel ── */
+    /* The page beside it (the app's central panel): 16 px round it. */
     #settings-main {
       flex: 1;
       overflow-y: auto;
-      padding: var(--space-2xl) var(--space-3xl);
+      padding: 16px;
       padding-bottom: 4rem;
     }
 
     .settings-section { display: none; }
-    .settings-section.active { display: block; }
+    /* A section: a band faintly tinted with its colour (12 of 255) and edged in it (110 of 255), both
+       mixed into the page in linear light as the app mixes them (theme.rs translucent); the small
+       corner and the card's padding; its title at the title size in its colour. */
+    .settings-section.active {
+      display: block;
+      padding: var(--card-padding);
+      border: 1px solid color-mix(in srgb-linear, var(--section, var(--accent)) 43.1%, var(--bg-panel));
+      border-radius: var(--radius);
+      background: color-mix(in srgb-linear, var(--section, var(--accent)) 4.7%, var(--bg-panel));
+    }
+    .settings-section h1 { margin: 0 0 var(--space-md); font-size: var(--text-3xl); font-weight: 400; color: var(--section-ink); }
+    /* Its description (widgets::body_hint): the small size in the muted colour. */
+    .settings-section .section-desc { margin: 0 0 var(--space-md); font-size: var(--text-sm); color: var(--text-muted); }
 
-    .settings-section h1 {
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: var(--text);
-      margin-bottom: var(--space-sm);
-    }
-    .settings-section .section-desc {
-      font-size: 0.83rem;
-      color: var(--text-muted);
-      margin-bottom: var(--space-2xl);
-      line-height: 1.5;
-    }
-
-    .settings-group {
-      background: var(--bg);
-      border: 1px solid var(--bg-secondary);
-      border-radius: var(--radius-lg);
-      margin-bottom: var(--space-xl);
-      overflow: hidden;
-    }
+    /* A group's title (widgets::subsection_header): a 4 px tick in the section's colour, then the
+       title at the heading size in it, above the group's card (the shared .hos-card). */
     .settings-group-title {
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      padding: var(--space-lg) var(--space-xl) var(--space-md);
+      display: flex;
+      align-items: center;
+      gap: calc(var(--space-xs) + 2px);
+      margin: var(--space-lg) 0 var(--space-sm);
+      font-size: var(--text-xl);
+      font-weight: 400;
+      color: var(--section-ink);
     }
+    .settings-group-title::before {
+      content: '';
+      flex: 0 0 4px;
+      height: calc(var(--text-xl) + 4px);
+      border-radius: 2px;
+      background: var(--section, var(--accent));
+    }
+    .settings-group { margin: 0 0 var(--space-md); container-type: inline-size; }
 
+    /* A row (widgets::labelled_row): its words at egui's own body size in the secondary colour, in a
+       column the settings label width across; its controls after them; its description under both
+       at the small size in the muted colour (setting_hint). The label's box is not drawn
+       (display: contents), so its words and description take their places in the row. Narrower
+       than that column and 260 px for a control (settings_row_stacks: 460 px), the controls go
+       under the words. A switch's words are a label for it: a click on them turns it on or off. */
     .setting-row {
       display: flex;
-      flex-wrap: wrap; /* its controls were cut off at 375 px (2026-11-16) */
+      flex-wrap: wrap;
       align-items: center;
-      gap: var(--space-lg);
-      padding: var(--space-lg) var(--space-xl);
-      border-bottom: 1px solid var(--bg-card);
+      column-gap: var(--space-sm);
+      row-gap: var(--space-xs);
+      padding: 0 0 var(--space-md);
     }
-    .setting-row:last-child { border-bottom: none; }
-
-    .setting-label { flex: 1; }
-    .setting-label strong { display: block; font-size: 0.88rem; color: var(--set-ink); font-weight: 600; }
-    .setting-label span { display: block; font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
-
-    /* Toggle switch */
-    .toggle {
-      position: relative;
-      width: 38px;
-      height: 20px;
-      flex-shrink: 0;
+    .setting-label { display: contents; }
+    .setting-label > strong, .setting-label > label {
+      flex: 0 0 var(--settings-label-width);
+      box-sizing: border-box;
+      font-size: var(--text-sm);
+      font-weight: 400;
+      color: var(--text-secondary);
+      overflow-wrap: anywhere;
     }
-    .toggle input { opacity: 0; width: 0; height: 0; }
-    .toggle-track {
-      position: absolute;
-      inset: 0;
-      background: var(--border);
-      border-radius: 20px;
-      cursor: pointer;
-      transition: background 0.2s;
+    .setting-label > label { cursor: pointer; }
+    .setting-row > :not(.setting-label) { order: 1; }
+    .setting-label > span { order: 2; flex: 1 0 100%; font-size: var(--text-sm); color: var(--text-muted); }
+    @container (max-width: 460px) {
+      .setting-label > strong, .setting-label > label { flex-basis: 100%; }
     }
-    .toggle input:checked + .toggle-track { background: var(--success); }
-    .toggle-track::after {
-      content: '';
-      position: absolute;
-      left: 3px;
-      top: 3px;
-      width: 14px;
-      height: 14px;
-      background: #fff;
-      border-radius: 50%;
-      transition: transform 0.2s;
-    }
-    .toggle input:checked + .toggle-track::after { transform: translateX(18px); }
-    .toggle input:focus-visible + .toggle-track { outline: 2px solid var(--accent); outline-offset: 2px; }
 
     /* Privacy levels (BUG-237): the desktop's level cards (src/gui/pages/privacy.rs tier_card),
        one radio each; the picked one has the accent border, as on the desktop. */
@@ -252,60 +267,42 @@
     .privacy-tier-card { display: block; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-md) var(--space-lg); cursor: pointer; background: var(--bg-card); }
     .privacy-tier-card.selected { border: 2px solid var(--accent); background: var(--bg-secondary); }
     .privacy-tier-card .tier-head { display: flex; align-items: center; gap: var(--space-md); flex-wrap: wrap; }
-    .privacy-tier-card .tier-name { font-weight: 700; font-size: 0.88rem; color: var(--set-ink); }
+    .privacy-tier-card .tier-name { font-size: var(--text-base); color: var(--text); }
     .privacy-tier-card .tier-tagline { font-size: 0.78rem; color: var(--text-muted); }
     .privacy-tier-card .tier-desc { margin: var(--space-xs) 0 0 24px; font-size: 0.78rem; line-height: 1.4; color: var(--text-muted); }
     .privacy-tier-card input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .privacy-apply { background: var(--accent); color: var(--text-on-accent); border: none; border-radius: var(--radius); padding: var(--space-sm) var(--space-xl); font: inherit; font-size: 0.84rem; font-weight: 700; cursor: pointer; }
-    .privacy-apply:hover { opacity: 0.88; }
-    .privacy-apply:focus-visible { outline: 2px solid var(--set-ink); outline-offset: 2px; }
     .privacy-current { font-size: 0.78rem; color: var(--text-muted); }
-    .setting-label span.privacy-status { color: var(--set-ink); }
-    .setting-label span.privacy-status:empty { display: none; }
+    .setting-label > span.privacy-status { color: var(--text); }
+    .setting-label > span.privacy-status:empty { display: none; }
     .setting-row:has(> .setting-label > .privacy-status:empty) { display: none; }
 
-    /* Select */
+    /* A choice from a list (the app's ComboBox): the control colour, a 1 px muted outline, egui's
+       control corner, egui's own body size. */
     .setting-select {
-      background: var(--bg-secondary);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--set-ink);
-      padding: var(--space-sm) var(--space-lg);
-      font-size: 0.84rem;
-      font-family: inherit;
-      outline: none;
-      cursor: pointer;
       min-width: 130px;
+      padding: 2px 6px;
+      border: 1px solid var(--text-muted);
+      border-radius: var(--widget-radius);
+      background: var(--bg-card);
+      color: var(--text);
+      font: inherit;
+      font-size: var(--text-sm);
+      cursor: pointer;
     }
-    .setting-select:focus { border-color: var(--success); }
-
-    /* Color input */
+    /* A colour (the app's colour button): the same outline and corner. */
     .setting-color {
       width: 36px;
       height: 28px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      cursor: pointer;
-      background: none;
       padding: 2px;
+      border: 1px solid var(--text-muted);
+      border-radius: var(--widget-radius);
+      background: none;
+      cursor: pointer;
     }
-
-    /* Range */
-    .setting-range { width: 120px; accent-color: var(--success); cursor: pointer; }
-
-    /* Text input */
-    .setting-input {
-      background: var(--bg-secondary);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--set-ink);
-      padding: var(--space-sm) var(--space-lg);
-      font-size: 0.84rem;
-      font-family: inherit;
-      outline: none;
-      min-width: 160px;
-    }
-    .setting-input:focus { border-color: var(--success); }
+    /* A slider (the shared .hos-slider) at most 200 px across, its value after it in the row words'
+       colour at the small size (styled_slider). */
+    .setting-row .hos-slider { width: 200px; max-width: 100%; }
+    .setting-value { min-width: 3em; font-size: var(--text-sm); color: var(--text-secondary); }
 
     /* Fixed bottom action bar */
     #settings-action-bar {
@@ -327,74 +324,14 @@
     @media (pointer: coarse) {
       #settings-action-bar { bottom: calc(var(--hos-wip-h, 0px) + var(--touch-target)); }
     }
-    #settings-action-bar .btn-reset {
-      background: transparent;
-      border: 1px solid var(--danger);
-      color: var(--danger);
-      padding: var(--space-sm) var(--space-lg);
-      border-radius: var(--radius);
-      cursor: pointer;
-      font-size: 0.84rem;
-      font-weight: 600;
-      transition: background 0.12s;
-      display: flex;
-      align-items: center;
-      gap: var(--space-sm);
-    }
-    #settings-action-bar .btn-reset:hover { background: rgba(204,68,68,0.1); }
-    #settings-save {
-      background: var(--set-save-bg);
-      border: 1px solid var(--success);
-      color: var(--success);
-      padding: var(--space-sm) var(--space-xl);
-      border-radius: var(--radius);
-      cursor: pointer;
-      font-size: 0.92rem;
-      font-weight: 700;
-      transition: background 0.12s;
-      display: flex;
-      align-items: center;
-      gap: var(--space-sm);
-    }
-    #settings-save:hover { background: var(--set-save-hover); }
-
-    /* Danger zone */
-    .danger-row .setting-label strong { color: var(--danger); }
-    .btn-danger {
-      background: transparent;
-      border: 1px solid var(--danger);
-      color: var(--danger);
-      padding: var(--space-sm) var(--space-lg);
-      border-radius: var(--radius);
-      cursor: pointer;
-      font-size: 0.84rem;
-      transition: background 0.12s;
-    }
-    .btn-danger:hover { background: rgba(230,68,68,0.1); }
-
-    /* Theme customizer reset buttons */
-    .tc-reset {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      padding: 2px 8px;
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      font-size: 0.72rem;
-      transition: color 0.1s, border-color 0.1s;
-    }
-    .tc-reset:hover { color: var(--text); border-color: var(--text-muted); }
+    /* Danger zone: the row's words in the danger colour (its buttons are the shared danger button). */
+    .danger-row .setting-label > strong { color: var(--danger); }
 
     .version-tag {
       font-size: 0.75rem;
       color: var(--text-muted);
       margin-top: var(--space-md);
       padding: 0 var(--space-xs);
-    }
-
-    /* Time input */
-    .setting-input[type="time"] {
-      color-scheme: dark;
     }
 
     /* ── Server Info section (from knowledge.html) ── */
@@ -695,7 +632,7 @@
        in a band of their own that scrolls, and the settings take the full width. */
     @media (max-width: 700px) {
       #settings-app { flex-direction: column; }
-      #settings-sidebar { width: auto; min-width: 0; max-height: 32vh; border-right: none; border-bottom: 1px solid var(--bg-input); }
+      #settings-sidebar { width: auto; min-width: 0; max-width: none; max-height: 32vh; border-right: none; border-bottom: 1px solid var(--border); }
     }
     @media (max-width: 600px) {
       #vault-sec-sidebar { width: 200px; min-width: 160px; }
@@ -725,25 +662,24 @@
   <!-- Sidebar nav -->
   <nav id="settings-sidebar">
     <h2>Settings</h2>
-    <div class="s-nav active" data-sec="appearance" data-on-click="showSection('appearance')"><span class="s-ico" data-icon="eye"></span> Appearance</div>
-    <div class="s-nav" data-sec="notifications" data-on-click="showSection('notifications')"><span class="s-ico" data-icon="bell"></span> Notifications</div>
-    <div class="s-nav" data-sec="privacy" data-on-click="showSection('privacy')"><span class="s-ico" data-icon="lock"></span> Privacy</div>
-    <div class="s-nav" data-sec="chat" data-on-click="showSection('chat')"><span class="s-ico" data-icon="chat"></span> Chat</div>
-    <div class="s-nav" data-sec="app" data-on-click="showSection('app')"><span class="s-ico" data-icon="settings"></span> App</div>
-    <div class="s-nav" data-sec="account" data-on-click="showSection('account')"><span class="s-ico" data-icon="user"></span> Account</div>
-    <div class="s-nav" data-sec="advanced" data-on-click="showSection('advanced')"><span class="s-ico" data-icon="ops"></span> Advanced</div>
+    <div class="s-nav active" data-sec="appearance" data-on-click="showSection('appearance')">Appearance</div>
+    <div class="s-nav" data-sec="notifications" data-on-click="showSection('notifications')">Notifications</div>
+    <div class="s-nav" data-sec="privacy" data-on-click="showSection('privacy')">Privacy</div>
+    <div class="s-nav" data-sec="chat" data-on-click="showSection('chat')">Chat</div>
+    <div class="s-nav" data-sec="app" data-on-click="showSection('app')">App</div>
+    <div class="s-nav" data-sec="account" data-on-click="showSection('account')">Account</div>
+    <div class="s-nav" data-sec="advanced" data-on-click="showSection('advanced')">Advanced</div>
     <h2 style="margin-top:var(--space-md)">More</h2>
-    <div class="s-nav" data-sec="keybinds" data-on-click="showSection('keybinds')"><span class="s-ico" data-icon="grid"></span> Shortcuts</div>
-    <div class="s-nav" data-sec="accessibility" data-on-click="showSection('accessibility')"><span class="s-ico" data-icon="eye"></span> Accessibility</div>
-    <div class="s-nav" data-sec="audiovideo" data-on-click="showSection('audiovideo')"><span class="s-ico" data-icon="mic"></span> Audio &amp; Video</div>
-    <div class="s-nav" data-sec="security" data-on-click="showSection('security')"><span class="s-ico" data-icon="shield"></span> Security</div>
-    <div class="s-nav" data-sec="storage" data-on-click="showSection('storage')"><span class="s-ico" data-icon="save"></span> Storage</div>
-    <div class="s-nav" data-sec="ai" role="button" tabindex="0" data-on-click="showSection('ai')" data-on-keydown="hosOn.onKeyPrevent(event, ['Enter', ' '], showSection, 'ai')" data-i18n-tip="ai.web.nav_hint" data-tip-desc="Whether HumanityOS uses AI, and why the website offers none."><span class="s-ico" data-icon="dev"></span> <span data-i18n="ai.title">AI</span></div>
-    <div class="s-nav" data-sec="wallet" data-on-click="showSection('wallet')"><span class="s-ico" data-icon="key"></span> Wallet</div>
-    <div class="s-nav" data-sec="vault" data-on-click="showSection('vault')"><span class="s-ico" data-icon="key"></span> Vault</div>
-    <div class="s-nav" data-sec="server-info" data-on-click="showSection('server-info')"><span class="s-ico" data-icon="monitor"></span> Server Info</div>
+    <div class="s-nav" data-sec="keybinds" data-on-click="showSection('keybinds')">Shortcuts</div>
+    <div class="s-nav" data-sec="accessibility" data-on-click="showSection('accessibility')">Accessibility</div>
+    <div class="s-nav" data-sec="audiovideo" data-on-click="showSection('audiovideo')">Audio &amp; Video</div>
+    <div class="s-nav" data-sec="security" data-on-click="showSection('security')">Security</div>
+    <div class="s-nav" data-sec="storage" data-on-click="showSection('storage')">Storage</div>
+    <div class="s-nav" data-sec="ai" role="button" tabindex="0" data-on-click="showSection('ai')" data-on-keydown="hosOn.onKeyPrevent(event, ['Enter', ' '], showSection, 'ai')" data-i18n-tip="ai.web.nav_hint" data-tip-desc="Whether HumanityOS uses AI, and why the website offers none."><span data-i18n="ai.title">AI</span></div>
+    <div class="s-nav" data-sec="wallet" data-on-click="showSection('wallet')">Wallet</div>
+    <div class="s-nav" data-sec="vault" data-on-click="showSection('vault')">Vault</div>
+    <div class="s-nav" data-sec="server-info" data-on-click="showSection('server-info')">Server Info</div>
   </nav>
-  <script src="/pages/settings-icons.js"></script>
 
   <!-- Settings panels -->
   <div id="settings-main">
@@ -754,8 +690,8 @@
       <p class="section-desc">Full control over colors, icons, typography, and layout. Changes apply instantly across all pages.</p>
 
       <!-- Live preview strip -->
-      <div class="settings-group" id="theme-preview-group">
-        <div class="settings-group-title">Live Preview</div>
+      <h2 class="settings-group-title">Live Preview</h2>
+        <div class="settings-group hos-card" id="theme-preview-group">
         <div style="padding:var(--space-lg) var(--space-xl)">
           <div id="theme-preview" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
             <div id="tp-icons" style="display:flex;gap:6px;align-items:center"></div>
@@ -769,8 +705,8 @@
         </div>
       </div>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Theme Base</div>
+      <h2 class="settings-group-title">Theme Base</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong>Color Scheme</strong>
@@ -796,15 +732,15 @@
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Space Background</strong>
+            <label for="pref-space-bg">Space Background</label>
             <span>Faint image of the galactic core behind every page, rendered from a real 25 million star catalog</span>
           </div>
-          <label class="toggle"><input type="checkbox" id="pref-space-bg" data-on-change="savePref(); hosOn.maybe('hosApplyA11yToggles')"><span class="toggle-track"></span></label>
+          <input type="checkbox" class="hos-check" id="pref-space-bg" data-on-change="savePref(); hosOn.maybe('hosApplyA11yToggles')">
         </div>
       </div>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Semantic Colors</div>
+      <h2 class="settings-group-title">Semantic Colors</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong>Success</strong>
@@ -812,7 +748,7 @@
           </div>
           <div style="display:flex;align-items:center;gap:8px">
             <input type="color" class="setting-color" id="pref-success-color" data-on-input="applyCustomizerLive()">
-            <button class="tc-reset" data-on-click="resetColor('success-color')" title="Reset to default">Reset</button>
+            <button class="hos-button secondary" data-on-click="resetColor('success-color')" title="Reset to default">Reset</button>
           </div>
         </div>
         <div class="setting-row">
@@ -822,7 +758,7 @@
           </div>
           <div style="display:flex;align-items:center;gap:8px">
             <input type="color" class="setting-color" id="pref-danger-color" data-on-input="applyCustomizerLive()">
-            <button class="tc-reset" data-on-click="resetColor('danger-color')" title="Reset to default">Reset</button>
+            <button class="hos-button secondary" data-on-click="resetColor('danger-color')" title="Reset to default">Reset</button>
           </div>
         </div>
         <div class="setting-row">
@@ -832,23 +768,22 @@
           </div>
           <div style="display:flex;align-items:center;gap:8px">
             <input type="color" class="setting-color" id="pref-warning-color" data-on-input="applyCustomizerLive()">
-            <button class="tc-reset" data-on-click="resetColor('warning-color')" title="Reset to default">Reset</button>
+            <button class="hos-button secondary" data-on-click="resetColor('warning-color')" title="Reset to default">Reset</button>
           </div>
         </div>
       </div>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Icons</div>
+      <h2 class="settings-group-title">Icons</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong>Line Weight</strong>
             <span>Stroke thickness for all SVG icons, thicker is easier to see</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
-            <input type="range" id="pref-icon-weight" min="1" max="6" step="0.5" value="3"
-              style="width:140px;accent-color:var(--accent)"
+            <input type="range" class="hos-slider" id="pref-icon-weight" min="1" max="6" step="0.5" value="3"
               data-on-input="applyCustomizerLive()">
-            <span id="icon-weight-val" style="font-weight:700;min-width:24px;color:var(--accent)">3</span>
+            <span id="icon-weight-val" class="setting-value">3</span>
           </div>
         </div>
         <div class="setting-row">
@@ -857,10 +792,9 @@
             <span>Base icon dimensions in pixels</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
-            <input type="range" id="pref-icon-size" min="14" max="32" step="2" value="20"
-              style="width:140px;accent-color:var(--accent)"
+            <input type="range" class="hos-slider" id="pref-icon-size" min="14" max="32" step="2" value="20"
               data-on-input="applyCustomizerLive()">
-            <span id="icon-size-val" style="font-weight:700;min-width:30px;color:var(--accent)">20px</span>
+            <span id="icon-size-val" class="setting-value">20px</span>
           </div>
         </div>
         <div class="setting-row">
@@ -872,41 +806,39 @@
         </div>
       </div>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Typography</div>
+      <h2 class="settings-group-title">Typography</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong>Font Size</strong>
             <span>Base text size across the app (10 to 55px)</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
-            <input type="range" id="pref-font-size-slider" min="10" max="55" step="1" value="16"
-              style="width:160px;accent-color:var(--accent)"
+            <input type="range" class="hos-slider" id="pref-font-size-slider" min="10" max="55" step="1" value="16"
               data-on-input="applyCustomizerLive()">
-            <span id="font-size-val" style="font-weight:700;min-width:36px;color:var(--accent)">16px</span>
+            <span id="font-size-val" class="setting-value">16px</span>
           </div>
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Compact Mode</strong>
+            <label for="pref-compact">Compact Mode</label>
             <span>Reduce padding and spacing for more content</span>
           </div>
-          <label class="toggle"><input type="checkbox" id="pref-compact" data-on-change="applyCustomizerLive()"><span class="toggle-track"></span></label>
+          <input type="checkbox" class="hos-check" id="pref-compact" data-on-change="applyCustomizerLive()">
         </div>
       </div>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Layout</div>
+      <h2 class="settings-group-title">Layout</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong>Border Radius</strong>
             <span>Roundness of cards, buttons, and panels (0 = sharp corners)</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
-            <input type="range" id="pref-border-radius" min="0" max="20" step="1" value="4"
-              style="width:140px;accent-color:var(--accent)"
+            <input type="range" class="hos-slider" id="pref-border-radius" min="0" max="20" step="1" value="4"
               data-on-input="applyCustomizerLive()">
-            <span id="border-radius-val" style="font-weight:700;min-width:30px;color:var(--accent)">4px</span>
+            <span id="border-radius-val" class="setting-value">4px</span>
           </div>
         </div>
         <div class="setting-row">
@@ -915,10 +847,9 @@
             <span>Max width of page content (0 = full width)</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
-            <input type="range" id="pref-content-width" min="0" max="1600" step="50" value="0"
-              style="width:160px;accent-color:var(--accent)"
+            <input type="range" class="hos-slider" id="pref-content-width" min="0" max="1600" step="50" value="0"
               data-on-input="applyCustomizerLive()">
-            <span id="content-width-val" style="font-weight:700;min-width:50px;color:var(--accent)">Full</span>
+            <span id="content-width-val" class="setting-value">Full</span>
           </div>
         </div>
         <div class="setting-row">
@@ -927,10 +858,9 @@
             <span>Spacing between lines of text (1.0 to 2.5)</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
-            <input type="range" id="pref-line-height" min="1.0" max="2.5" step="0.1" value="1.6"
-              style="width:160px;accent-color:var(--accent)"
+            <input type="range" class="hos-slider" id="pref-line-height" min="1.0" max="2.5" step="0.1" value="1.6"
               data-on-input="applyCustomizerLive()">
-            <span id="line-height-val" style="font-weight:700;min-width:30px;color:var(--accent)">1.6</span>
+            <span id="line-height-val" class="setting-value">1.6</span>
           </div>
         </div>
         <div class="setting-row">
@@ -939,10 +869,9 @@
             <span>Scale all padding, margins, and gaps (50% to 200%)</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
-            <input type="range" id="pref-spacing-scale" min="50" max="200" step="5" value="100"
-              style="width:160px;accent-color:var(--accent)"
+            <input type="range" class="hos-slider" id="pref-spacing-scale" min="50" max="200" step="5" value="100"
               data-on-input="applyCustomizerLive()">
-            <span id="spacing-scale-val" style="font-weight:700;min-width:40px;color:var(--accent)">100%</span>
+            <span id="spacing-scale-val" class="setting-value">100%</span>
           </div>
         </div>
       </div>
@@ -950,31 +879,31 @@
       <!-- How the top menu shows: the button style, the separator and which top bar, the same choices
            as the Menu page's last chapter (web/shared/bar-choices.js; the app's Settings > Appearance
            draws its mod.rs bar_choices the same way). -->
-      <div class="settings-group">
-        <div class="settings-group-title" data-i18n="menu.how_buttons_show">How buttons show</div>
+      <h2 class="settings-group-title" data-i18n="menu.how_buttons_show">How buttons show</h2>
+        <div class="settings-group hos-card">
         <div id="settings-bar-choices" data-hos-bar-choices style="padding:var(--space-sm) var(--space-lg)"></div>
       </div>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Nav Bar</div>
+      <h2 class="settings-group-title">Nav Bar</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>RGB Border Animation</strong>
+            <label for="pref-rgb-nav">RGB Border Animation</label>
             <span>Cycling color border on the active nav tab</span>
           </div>
-          <label class="toggle"><input type="checkbox" id="pref-rgb-nav" checked data-on-change="savePref()"><span class="toggle-track"></span></label>
+          <input type="checkbox" class="hos-check" id="pref-rgb-nav" checked data-on-change="savePref()">
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Show Nav Tooltips</strong>
+            <label for="pref-nav-tips">Show Nav Tooltips</label>
             <span>Display label tooltips when hovering nav icons</span>
           </div>
-          <label class="toggle"><input type="checkbox" id="pref-nav-tips" checked data-on-change="savePref()"><span class="toggle-track"></span></label>
+          <input type="checkbox" class="hos-check" id="pref-nav-tips" checked data-on-change="savePref()">
         </div>
       </div>
 
-      <div class="settings-group">
-        <div class="settings-group-title" data-i18n="settings.page_hints">Page Hints</div>
+      <h2 class="settings-group-title" data-i18n="settings.page_hints">Page Hints</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong id="lbl-hint-display" data-i18n="settings.hints">Hints</strong>
@@ -988,17 +917,17 @@
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong data-i18n="settings.show_simple">Show Simple Explanations</strong>
+            <label for="pref-show-simple" data-i18n="settings.show_simple">Show Simple Explanations</label>
             <span data-i18n="settings.show_simple_desc">Plain-language descriptions on every page</span>
           </div>
-          <label class="toggle"><input type="checkbox" id="pref-show-simple" checked data-on-change="saveEli5Pref()"><span class="toggle-track"></span></label>
+          <input type="checkbox" class="hos-check" id="pref-show-simple" checked data-on-change="saveEli5Pref()">
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong data-i18n="settings.show_expert">Show Expert Details</strong>
+            <label for="pref-show-expert" data-i18n="settings.show_expert">Show Expert Details</label>
             <span data-i18n="settings.show_expert_desc">Technical info for developers and power users</span>
           </div>
-          <label class="toggle"><input type="checkbox" id="pref-show-expert" checked data-on-change="saveEli5Pref()"><span class="toggle-track"></span></label>
+          <input type="checkbox" class="hos-check" id="pref-show-expert" checked data-on-change="saveEli5Pref()">
         </div>
       </div>
 
@@ -1009,37 +938,37 @@
       <h1>Notifications</h1>
       <p class="section-desc">Control when and how HumanityOS alerts you.</p>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Push Notifications</div>
+      <h2 class="settings-group-title">Push Notifications</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Push Notifications</strong>
+            <label for="pref-push-enabled">Push Notifications</label>
             <span>Enable browser push notifications when the app is closed</span>
           </div>
-          <label class="toggle"><input type="checkbox" id="pref-push-enabled" data-on-change="togglePushNotifications(this.checked)"><span class="toggle-track"></span></label>
+          <input type="checkbox" class="hos-check" id="pref-push-enabled" data-on-change="togglePushNotifications(this.checked)">
         </div>
         <div id="push-status-msg" style="font-size:0.78rem;color:var(--text-muted);padding:0 0 var(--space-md) var(--space-lg);display:none;"></div>
         <div id="push-sub-toggles">
           <div class="setting-row" style="padding-left:var(--space-2xl);">
             <div class="setting-label">
-              <strong>Direct Messages</strong>
+              <label for="pref-push-dms">Direct Messages</label>
               <span>Notify when you receive a direct message</span>
             </div>
-            <label class="toggle"><input type="checkbox" id="pref-push-dms" checked data-on-change="savePushPref(this)"><span class="toggle-track"></span></label>
+            <input type="checkbox" class="hos-check" id="pref-push-dms" checked data-on-change="savePushPref(this)">
           </div>
           <div class="setting-row" style="padding-left:var(--space-2xl);">
             <div class="setting-label">
-              <strong>@Mentions</strong>
+              <label for="pref-push-mentions">@Mentions</label>
               <span>Notify when someone mentions you in a channel</span>
             </div>
-            <label class="toggle"><input type="checkbox" id="pref-push-mentions" checked data-on-change="savePushPref(this)"><span class="toggle-track"></span></label>
+            <input type="checkbox" class="hos-check" id="pref-push-mentions" checked data-on-change="savePushPref(this)">
           </div>
           <div class="setting-row" style="padding-left:var(--space-2xl);">
             <div class="setting-label">
-              <strong>Task Updates</strong>
+              <label for="pref-push-tasks">Task Updates</label>
               <span>Notify when tasks assigned to you are updated</span>
             </div>
-            <label class="toggle"><input type="checkbox" id="pref-push-tasks" checked data-on-change="savePushPref(this)"><span class="toggle-track"></span></label>
+            <input type="checkbox" class="hos-check" id="pref-push-tasks" checked data-on-change="savePushPref(this)">
           </div>
         </div>
       </div>
@@ -1047,14 +976,14 @@
       <!-- Quiet hours and their exceptions (synced: kept on the person's server, so every device
            agrees; notifications rung 2 replaced the unread Do Not Disturb section with the two
            exceptions here, docs/design/notifications.md). -->
-      <div class="settings-group">
-        <div class="settings-group-title" data-i18n="notifications.quiet">Quiet hours</div>
+      <h2 class="settings-group-title" data-i18n="notifications.quiet">Quiet hours</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong data-i18n="notifications.quiet">Quiet hours</strong>
+            <label for="pref-push-dnd" data-i18n="notifications.quiet">Quiet hours</label>
             <span data-i18n="notifications.quiet_hint">Between these hours nothing notifies you and calls do not ring, except what you let through below. The hours are your computer's own clock.</span>
           </div>
-          <label class="toggle"><input type="checkbox" id="pref-push-dnd" data-on-change="savePushDnd()"><span class="toggle-track"></span></label>
+          <input type="checkbox" class="hos-check" id="pref-push-dnd" data-on-change="savePushDnd()">
         </div>
         <!-- The operator, 2026-11-01: calls wait during quiet hours unless the caller is on the
              always-allow list, said here in the quiet-hours control itself (notifications rung 3). -->
@@ -1083,17 +1012,17 @@
           <div id="quiet-allow-list"></div>
           <div class="setting-row">
             <div class="setting-label">
-              <strong data-i18n="notifications.quiet_friends">Friends' messages come through</strong>
+              <label for="pref-push-quiet-friends" data-i18n="notifications.quiet_friends">Friends' messages come through</label>
               <span data-i18n="notifications.quiet_friends_hint">During quiet hours a direct message from a friend (you follow each other) still notifies you. Their calls still wait: for calls, add them to your always-allow list. Off unless you turn it on. Your device decides it: your server never learns who sends you a direct message.</span>
             </div>
-            <label class="toggle"><input type="checkbox" id="pref-push-quiet-friends" data-on-change="savePushPref(this)"><span class="toggle-track"></span></label>
+            <input type="checkbox" class="hos-check" id="pref-push-quiet-friends" data-on-change="savePushPref(this)">
           </div>
           <div class="setting-row">
             <div class="setting-label">
-              <strong data-i18n="notifications.quiet_mentions">Mentions and replies come through</strong>
+              <label for="pref-push-quiet-mentions" data-i18n="notifications.quiet_mentions">Mentions and replies come through</label>
               <span data-i18n="notifications.quiet_mentions_hint">During quiet hours a mention of you, or a reply to something you wrote, still notifies you. Off unless you turn it on.</span>
             </div>
-            <label class="toggle"><input type="checkbox" id="pref-push-quiet-mentions" data-on-change="savePushPref(this)"><span class="toggle-track"></span></label>
+            <input type="checkbox" class="hos-check" id="pref-push-quiet-mentions" data-on-change="savePushPref(this)">
           </div>
         </div>
         <p class="section-desc" data-i18n="notifications.quiet_web_note">A push to this browser while no chat tab is open still comes at any hour: your server does not know your clock yet.</p>
@@ -1102,8 +1031,8 @@
       <!-- What a notice shows (2026-10-30, docs/design/notifications.md): who it is from by default,
            never what was said unless chosen here. Read by the chat (chat-notify.js). Replaced the
            Chat section's "Message Preview", which nothing read. -->
-      <div class="settings-group">
-        <div class="settings-group-title" data-i18n="notifications.device_heading">On this computer</div>
+      <h2 class="settings-group-title" data-i18n="notifications.device_heading">On this computer</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong id="lbl-notif-show" data-i18n="notifications.show">A notice shows</strong>
@@ -1121,8 +1050,8 @@
       <!-- Each kind's sound (notifications rung 3, the desktop's Settings > Notifications > Sounds):
            drawn by settings-app.js renderSoundRows from /data/notifications/notifications.json, kept
            in hos_notify_sounds, played by the chat (chat-notify.js playSound). -->
-      <div class="settings-group">
-        <div class="settings-group-title" data-i18n="notifications.sounds_heading">Sounds</div>
+      <h2 class="settings-group-title" data-i18n="notifications.sounds_heading">Sounds</h2>
+        <div class="settings-group hos-card">
         <p class="section-desc" data-i18n="notifications.sounds_note">The sound each kind of notice plays. None plays no sound for that kind. The sound switch turns every sound on or off.</p>
         <div id="notif-sounds"></div>
       </div>
@@ -1133,8 +1062,8 @@
            (renderMutedList) from what the chat keeps (hos_notify_mutes, hos_notify_levels). The
            chat's own sound menu is where a notice's sound is chosen; the unread "Notification
            Sound" switch that sat here was removed. -->
-      <div class="settings-group">
-        <div class="settings-group-title" data-i18n="notifications.muted_heading">Muted</div>
+      <h2 class="settings-group-title" data-i18n="notifications.muted_heading">Muted</h2>
+        <div class="settings-group hos-card">
         <div id="notif-muted-list"></div>
         <!-- The unfinished-software warning bar (2026-11-02, the desktop's gui/bottom_strip/mute.rs
              settings_row): muted until when, with Show it again, or Mute. Drawn by settings-app.js
@@ -1149,8 +1078,8 @@
       <h1>Wallet</h1>
       <p class="section-desc">Optional Solana wallet, derived from the same BIP39 recovery phrase as your post-quantum identity but via a separate KDF path. Decoupled from identity, using HumanityOS doesn't require any blockchain.</p>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Address</div>
+      <h2 class="settings-group-title">Address</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong>Solana Address</strong>
@@ -1163,8 +1092,8 @@
         </div>
       </div>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Network</div>
+      <h2 class="settings-group-title">Network</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong>Network</strong>
@@ -1186,14 +1115,14 @@
         </div>
       </div>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Display</div>
+      <h2 class="settings-group-title">Display</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Show balance in nav</strong>
+            <label for="wallet-show-nav-balance">Show balance in nav</label>
             <span>Display your SOL balance in the navigation bar</span>
           </div>
-          <label class="toggle"><input type="checkbox" id="wallet-show-nav-balance" data-on-change="walletSaveNavBalance()"><span class="toggle-track"></span></label>
+          <input type="checkbox" class="hos-check" id="wallet-show-nav-balance" data-on-change="walletSaveNavBalance()">
         </div>
       </div>
     </section>
@@ -1214,17 +1143,17 @@
            Privacy has them (src/gui/pages/privacy.rs draw_privacy_content), drawn and wired by
            /pages/settings-privacy.js. Until then the website showed the level only once, at the
            first chat, and had no presence switch: a person could not become harder to see. -->
-      <div class="settings-group" id="privacy-levels">
-        <div class="settings-group-title" id="privacy-levels-title" data-i18n="privacy.modal_title">How visible do you want to be?</div>
+      <h2 class="settings-group-title" id="privacy-levels-title" data-i18n="privacy.modal_title">How visible do you want to be?</h2>
+        <div class="settings-group hos-card" id="privacy-levels">
         <div class="privacy-tier-list" id="privacy-tier-cards" role="radiogroup" aria-labelledby="privacy-levels-title"></div>
         <div class="setting-row">
-          <button type="button" class="privacy-apply" id="privacy-apply" data-i18n="privacy.apply_tier" data-i18n-tip="privacy.apply_tier_hint" data-tip-desc="Uses the privacy level you picked above. It sets both switches below at once.">Use this privacy level</button>
+          <button type="button" class="hos-button primary" id="privacy-apply" data-i18n="privacy.apply_tier" data-i18n-tip="privacy.apply_tier_hint" data-tip-desc="Uses the privacy level you picked above. It sets both switches below at once.">Use this privacy level</button>
           <span class="privacy-current" id="privacy-current"></span>
         </div>
       </div>
 
-      <div class="settings-group">
-        <div class="settings-group-title" data-i18n="privacy.switches_title">The two privacy switches</div>
+      <h2 class="settings-group-title" data-i18n="privacy.switches_title">The two privacy switches</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <span data-i18n="privacy.switches_intro">A privacy level only sets these two switches, and you can change either one on its own.</span>
@@ -1232,17 +1161,17 @@
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong data-i18n="privacy.presence_label">Show others when I am online</strong>
+            <label for="privacy-presence" data-i18n="privacy.presence_label">Show others when I am online</label>
             <span id="privacy-presence-does" data-i18n="privacy.presence_does">Off: you never appear online, the server keeps no last-seen time for you, and no typing, joining or leaving signals are sent. You still appear in the people list, shown as offline, and friends can still message you.</span>
           </div>
-          <label class="toggle"><input type="checkbox" id="privacy-presence" data-i18n-aria-label="privacy.presence_label" aria-label="Show others when I am online" aria-describedby="privacy-presence-does"><span class="toggle-track"></span></label>
+          <input type="checkbox" class="hos-check" id="privacy-presence" data-i18n-aria-label="privacy.presence_label" aria-label="Show others when I am online" aria-describedby="privacy-presence-does">
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong data-i18n="privacy.directory_label">List me in the public member directory</strong>
+            <label for="privacy-directory" data-i18n="privacy.directory_label">List me in the public member directory</label>
             <span id="privacy-directory-does" data-i18n="privacy.directory_does">On: you are in this server's member directory and its search, and a signed copy of your profile (without what you keep for friends) is kept by this server and passed to the servers it is linked with, where anyone can look it up by your <span data-term="public key">public key</span>. Off: you are left out of the directory and its search, every linked server drops its copy, and looking up your key finds nothing. It is off until you turn it on. Off does not hide your name or your profile from the people on a server you use.</span>
           </div>
-          <label class="toggle"><input type="checkbox" id="privacy-directory" data-i18n-aria-label="privacy.directory_label" aria-label="List me in the public member directory" aria-describedby="privacy-directory-does"><span class="toggle-track"></span></label>
+          <input type="checkbox" class="hos-check" id="privacy-directory" data-i18n-aria-label="privacy.directory_label" aria-label="List me in the public member directory" aria-describedby="privacy-directory-does">
         </div>
         <div class="setting-row">
           <div class="setting-label"><span class="privacy-status" id="privacy-status" role="status" aria-live="polite"></span></div>
@@ -1259,8 +1188,8 @@
         </div>
       </div>
 
-      <div class="settings-group">
-        <div class="settings-group-title" data-i18n="privacy.seen_title">What everyone on a server you use can always see</div>
+      <h2 class="settings-group-title" data-i18n="privacy.seen_title">What everyone on a server you use can always see</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label"><span data-i18n="privacy.seen_people">Your name, your <span data-term="public key">public key</span> and your role, in that server's people list, whether you are in its directory or not.</span></div>
         </div>
@@ -1278,8 +1207,8 @@
         </div>
       </div>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Data</div>
+      <h2 class="settings-group-title">Data</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong>Usage analytics</strong>
@@ -1294,14 +1223,14 @@
       <h1>Chat</h1>
       <p class="section-desc">Configure your messaging and network chat experience.</p>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Messages</div>
+      <h2 class="settings-group-title">Messages</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Send on Enter</strong>
+            <label for="pref-enter-send">Send on Enter</label>
             <span>Press Enter to send; Shift+Enter for new line</span>
           </div>
-          <label class="toggle"><input type="checkbox" id="pref-enter-send" checked data-on-change="savePref()"><span class="toggle-track"></span></label>
+          <input type="checkbox" class="hos-check" id="pref-enter-send" checked data-on-change="savePref()">
         </div>
         <div class="setting-row">
           <div class="setting-label">
@@ -1341,26 +1270,26 @@
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Message Grouping</strong>
+            <label for="pref-msg-group">Message Grouping</label>
             <span>Group consecutive messages from the same person</span>
           </div>
-          <label class="toggle"><input type="checkbox" id="pref-msg-group" checked data-on-change="savePref()"><span class="toggle-track"></span></label>
+          <input type="checkbox" class="hos-check" id="pref-msg-group" checked data-on-change="savePref()">
         </div>
       </div>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Relay</div>
+      <h2 class="settings-group-title">Relay</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong>Custom Relay Server</strong>
             <span>Connect to an alternative relay instead of the default</span>
           </div>
-          <input type="url" class="setting-input" id="pref-relay-url" placeholder="wss://your-relay.example.com" data-on-input="savePref()">
+          <input type="url" class="hos-text" id="pref-relay-url" placeholder="wss://your-relay.example.com" data-on-input="savePref()">
         </div>
       </div>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Voice</div>
+      <h2 class="settings-group-title">Voice</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong>Input Mode</strong>
@@ -1390,8 +1319,8 @@
       <h1>App</h1>
       <p class="section-desc">General application behavior and preferences.</p>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Regional</div>
+      <h2 class="settings-group-title">Regional</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong id="lbl-language">Language</strong>
@@ -1424,14 +1353,14 @@
         </div>
       </div>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Behavior</div>
+      <h2 class="settings-group-title">Behavior</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Launch to Chat</strong>
+            <label for="pref-launch-chat">Launch to Chat</label>
             <span>Open the Network chat on app start</span>
           </div>
-          <label class="toggle"><input type="checkbox" id="pref-launch-chat" data-on-change="savePref()"><span class="toggle-track"></span></label>
+          <input type="checkbox" class="hos-check" id="pref-launch-chat" data-on-change="savePref()">
         </div>
         <div class="setting-row">
           <div class="setting-label">
@@ -1453,14 +1382,14 @@
       <h1>Account</h1>
       <p class="section-desc">Manage your HumanityOS identity and credentials.</p>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Identity</div>
+      <h2 class="settings-group-title">Identity</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong>Display Name</strong>
             <span>Your name shown to others in the network</span>
           </div>
-          <input type="text" class="setting-input" id="pref-display-name" placeholder="Your name" data-on-input="savePref()">
+          <input type="text" class="hos-text" id="pref-display-name" placeholder="Your name" data-on-input="savePref()">
         </div>
         <div class="setting-row">
           <div class="setting-label">
@@ -1480,8 +1409,8 @@
         </div>
       </div>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Profile</div>
+      <h2 class="settings-group-title">Profile</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong>Edit Full Profile</strong>
@@ -1491,21 +1420,21 @@
         </div>
       </div>
 
-      <div class="settings-group danger-row">
-        <div class="settings-group-title" style="color:var(--danger);">Danger Zone</div>
+      <h2 class="settings-group-title" style="color:var(--danger);">Danger Zone</h2>
+        <div class="settings-group danger-row hos-card">
         <div class="setting-row danger-row">
           <div class="setting-label">
             <strong>Clear All Local Data</strong>
             <span>Wipe skills, inventory, notes, log and quests from this device</span>
           </div>
-          <button class="btn-danger" data-on-click="clearAllData()">Clear Data</button>
+          <button class="hos-button danger" data-on-click="clearAllData()">Clear Data</button>
         </div>
         <div class="setting-row danger-row">
           <div class="setting-label">
             <strong>Reset Settings</strong>
             <span>Restore all settings to their defaults</span>
           </div>
-          <button class="btn-danger" data-on-click="resetSettings()">Reset</button>
+          <button class="hos-button danger" data-on-click="resetSettings()">Reset</button>
         </div>
       </div>
     </section>
@@ -1515,21 +1444,21 @@
       <h1>Advanced</h1>
       <p class="section-desc">Developer and power-user options.</p>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Debugging</div>
+      <h2 class="settings-group-title">Debugging</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Show Debug Panel</strong>
+            <label for="pref-debug-panel">Show Debug Panel</label>
             <span>Display real-time connection and performance info</span>
           </div>
-          <label class="toggle"><input type="checkbox" id="pref-debug-panel" data-on-change="savePref()"><span class="toggle-track"></span></label>
+          <input type="checkbox" class="hos-check" id="pref-debug-panel" data-on-change="savePref()">
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Console Logging</strong>
+            <label for="pref-verbose-log">Console Logging</label>
             <span>Enable verbose logging to browser console</span>
           </div>
-          <label class="toggle"><input type="checkbox" id="pref-verbose-log" data-on-change="savePref()"><span class="toggle-track"></span></label>
+          <input type="checkbox" class="hos-check" id="pref-verbose-log" data-on-change="savePref()">
         </div>
         <div class="setting-row">
           <div class="setting-label">
@@ -1540,8 +1469,8 @@
         </div>
       </div>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Export / Import</div>
+      <h2 class="settings-group-title">Export / Import</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong>Export All Data</strong>
@@ -1559,8 +1488,8 @@
         </div>
       </div>
 
-      <div class="settings-group">
-        <div class="settings-group-title">App Cache</div>
+      <h2 class="settings-group-title">App Cache</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong>Clear App Cache &amp; Reload</strong>
@@ -1585,32 +1514,32 @@
       <h1>Accessibility</h1>
       <p class="section-desc">Make HumanityOS easier to use for everyone. These settings help with vision, motion, and navigation.</p>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Motion &amp; Animation</div>
+      <h2 class="settings-group-title">Motion &amp; Animation</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Reduce Motion</strong>
+            <label for="pref-reduce-motion">Reduce Motion</label>
             <span>Turn off animations and transitions throughout the app</span>
           </div>
-          <label class="toggle"><input type="checkbox" id="pref-reduce-motion" data-on-change="savePref(); applyA11yPrefs();"><span class="toggle-track"></span></label>
+          <input type="checkbox" class="hos-check" id="pref-reduce-motion" data-on-change="savePref(); applyA11yPrefs();">
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Disable RGB Effects</strong>
+            <label for="pref-no-rgb">Disable RGB Effects</label>
             <span>Turn off all color-cycling and glow effects</span>
           </div>
-          <label class="toggle"><input type="checkbox" id="pref-no-rgb" data-on-change="savePref(); applyExtraA11yToggles();"><span class="toggle-track"></span></label>
+          <input type="checkbox" class="hos-check" id="pref-no-rgb" data-on-change="savePref(); applyExtraA11yToggles();">
         </div>
       </div>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Vision</div>
+      <h2 class="settings-group-title">Vision</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>High Contrast</strong>
+            <label for="pref-high-contrast">High Contrast</label>
             <span>Increase contrast between text and background</span>
           </div>
-          <label class="toggle"><input type="checkbox" id="pref-high-contrast" data-on-change="savePref(); applyA11yPrefs();"><span class="toggle-track"></span></label>
+          <input type="checkbox" class="hos-check" id="pref-high-contrast" data-on-change="savePref(); applyA11yPrefs();">
         </div>
         <div class="setting-row">
           <div class="setting-label">
@@ -1626,30 +1555,30 @@
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Large Cursor Focus</strong>
+            <label for="pref-focus-ring">Large Cursor Focus</label>
             <span>Show a thick visible outline around the focused element</span>
           </div>
-          <label class="toggle"><input type="checkbox" id="pref-focus-ring" data-on-change="savePref(); applyExtraA11yToggles();"><span class="toggle-track"></span></label>
+          <input type="checkbox" class="hos-check" id="pref-focus-ring" data-on-change="savePref(); applyExtraA11yToggles();">
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Reading Comfort</strong>
+            <label for="pref-dyslexia-font">Reading Comfort</label>
             <span>Open out letter, word and line spacing. Many readers find text easier this way, and the research behind it is about spacing rather than about any special font.</span>
           </div>
-          <label class="toggle"><input type="checkbox" id="pref-dyslexia-font" data-on-change="savePref(); applyExtraA11yToggles();"><span class="toggle-track"></span></label>
+          <input type="checkbox" class="hos-check" id="pref-dyslexia-font" data-on-change="savePref(); applyExtraA11yToggles();">
         </div>
       </div>
 
       <!-- Icon settings moved to Theme Customizer -->
 
-      <div class="settings-group">
-        <div class="settings-group-title">Screen Reader</div>
+      <h2 class="settings-group-title">Screen Reader</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Enhanced ARIA Labels</strong>
+            <label for="pref-aria-enhanced">Enhanced ARIA Labels</label>
             <span>Add extra descriptive labels for screen readers</span>
           </div>
-          <label class="toggle"><input type="checkbox" id="pref-aria-enhanced" data-on-change="savePref()"><span class="toggle-track"></span></label>
+          <input type="checkbox" class="hos-check" id="pref-aria-enhanced" data-on-change="savePref()">
         </div>
       </div>
     </section>
@@ -1660,8 +1589,8 @@
       <p class="section-desc">Choose your camera, microphone, and speakers. Test them here before joining a voice channel.</p>
       <p class="section-desc" id="av-names-hint" style="display:none">Your browser shows device names only after you allow this page to use them. Press Test Mic or Preview below and the browser asks first; nothing is asked when you open this page.</p>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Microphone</div>
+      <h2 class="settings-group-title">Microphone</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong>Input Device</strong>
@@ -1686,13 +1615,13 @@
             <strong>Input Gain</strong>
             <span>Boost or reduce your mic volume</span>
           </div>
-          <input type="range" class="setting-range" id="pref-mic-gain" min="0" max="200" value="100" data-on-input="savePref()">
+          <input type="range" class="hos-slider" id="pref-mic-gain" min="0" max="200" value="100" data-on-input="savePref()">
           <span id="mic-gain-label" style="font-size:0.8rem;color:var(--text-muted);min-width:36px;text-align:right;">100%</span>
         </div>
       </div>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Speaker</div>
+      <h2 class="settings-group-title">Speaker</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong>Output Device</strong>
@@ -1707,7 +1636,7 @@
             <strong>Output Volume</strong>
             <span>Master volume for all incoming audio</span>
           </div>
-          <input type="range" class="setting-range" id="pref-speaker-vol" min="0" max="100" value="100" data-on-input="savePref()">
+          <input type="range" class="hos-slider" id="pref-speaker-vol" min="0" max="100" value="100" data-on-input="savePref()">
           <span id="speaker-vol-label" style="font-size:0.8rem;color:var(--text-muted);min-width:36px;text-align:right;">100%</span>
         </div>
       </div>
@@ -1715,8 +1644,8 @@
       <!-- What volume a video starts at (2026-11-06): the desktop app's Settings > Audio > Videos.
            Kept in this browser; /shared/video-volume.js gives each video on the chat and Media
            pages its start volume. -->
-      <div class="settings-group">
-        <div class="settings-group-title" data-i18n="settings.videos">Videos</div>
+      <h2 class="settings-group-title" data-i18n="settings.videos">Videos</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong id="lbl-video-start" data-i18n="settings.video_start">New videos start at</strong>
@@ -1732,7 +1661,7 @@
             <strong id="lbl-video-start-pct" data-i18n="settings.video_start_volume">Set volume %</strong>
             <span data-i18n="settings.video_start_volume_hint">The volume every new video starts at, from 0% (silent) to 100% (full). Some videos are recorded much louder than others, so a low start like 5% keeps a loud one from blasting.</span>
           </div>
-          <input type="range" class="setting-range" id="pref-video-start-pct" aria-labelledby="lbl-video-start-pct" min="0" max="100" value="100" data-on-input="savePref()" data-i18n-tip="settings.video_start_volume_hint" data-tip-desc="The volume every new video starts at, from 0% (silent) to 100% (full). Some videos are recorded much louder than others, so a low start like 5% keeps a loud one from blasting.">
+          <input type="range" class="hos-slider" id="pref-video-start-pct" aria-labelledby="lbl-video-start-pct" min="0" max="100" value="100" data-on-input="savePref()" data-i18n-tip="settings.video_start_volume_hint" data-tip-desc="The volume every new video starts at, from 0% (silent) to 100% (full). Some videos are recorded much louder than others, so a low start like 5% keeps a loud one from blasting.">
           <span id="video-start-pct-label" style="font-size:0.8rem;color:var(--text-muted);min-width:36px;text-align:right;">100%</span>
         </div>
       </div>
@@ -1741,8 +1670,8 @@
            sounds this website plays, the notification sounds of data/notifications/notifications.json.
            Kept in this browser; /shared/sound-levels.js draws the rows and plays each sound at its
            level (the chat's chat-notify.js too). -->
-      <div class="settings-group">
-        <div class="settings-group-title" data-i18n="sound_levels.title">Sound levels</div>
+      <h2 class="settings-group-title" data-i18n="sound_levels.title">Sound levels</h2>
+        <div class="settings-group hos-card">
         <p class="section-desc" data-i18n="sound_levels.web_note">This website plays only notification sounds, so only they are listed here. 0 dB is a sound as the website plays it; turn each one up or down from there. Every other sound is set in the desktop app, under Settings, Audio, Sound levels.</p>
         <div id="sound-levels-list"></div>
         <div class="setting-row">
@@ -1756,8 +1685,8 @@
       <!-- Music (2026-11-14, docs/design/music-page.md section 4): the desktop app's Settings > Music.
            One place chooses what the music plays, the Music page; this section only points there,
            as the app's does with its "Choose the music" button. The website plays no music yet. -->
-      <div class="settings-group">
-        <div class="settings-group-title" data-i18n="settings.music.title">Music</div>
+      <h2 class="settings-group-title" data-i18n="settings.music.title">Music</h2>
+        <div class="settings-group hos-card">
         <p class="section-desc" data-i18n="settings.music.web_note">The website plays no music yet. In the desktop app the Music page is the one place that chooses what plays, and Settings &gt; Music sets how it sounds and how loud.</p>
         <div class="setting-row">
           <div class="setting-label">
@@ -1767,8 +1696,8 @@
         </div>
       </div>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Camera</div>
+      <h2 class="settings-group-title">Camera</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong>Camera Device</strong>
@@ -1835,8 +1764,8 @@
         </div>
       </div>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Key Protection</div>
+      <h2 class="settings-group-title">Key Protection</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong>Passphrase Lock</strong>
@@ -1859,8 +1788,8 @@
         </div>
       </div>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Devices</div>
+      <h2 class="settings-group-title">Devices</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong>Manage Linked Devices</strong>
@@ -1870,8 +1799,8 @@
         </div>
       </div>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Backup &amp; Recovery</div>
+      <h2 class="settings-group-title">Backup &amp; Recovery</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong>Download Encrypted Backup</strong>
@@ -1902,8 +1831,8 @@
         </div>
       </div>
       <!-- Mirrors the app's Settings > Account > "Recovery through trusted people" (2026-10-20, finished 2026-10-21). -->
-      <div class="settings-group">
-        <div class="settings-group-title">Recovery through trusted people</div>
+      <h2 class="settings-group-title">Recovery through trusted people</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong>Trusted people</strong>
@@ -1919,15 +1848,15 @@
       <h1>Storage</h1>
       <p class="section-desc">See how much space your data uses on this device. Clear individual modules or manage what gets synced to the server.</p>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Local Storage Usage</div>
+      <h2 class="settings-group-title">Local Storage Usage</h2>
+        <div class="settings-group hos-card">
         <div id="storage-breakdown" style="padding:var(--space-md) var(--space-xl);">
           <p style="font-size:0.8rem;color:var(--text-muted);">Calculating…</p>
         </div>
       </div>
 
-      <div class="settings-group">
-        <div class="settings-group-title">Server Sync</div>
+      <h2 class="settings-group-title">Server Sync</h2>
+        <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
             <strong>Vault Sync</strong>
@@ -1945,7 +1874,7 @@
       </div>
 
       <!-- Files kept from messages (2026-10-11): drawn by /shared/kept-files.js (mountKeptFiles). -->
-      <div class="settings-group" id="kept-files-box"></div>
+      <div class="settings-group hos-card" id="kept-files-box"></div>
     </section>
 
     <!-- AI (2026-11-09, docs/design/embeddable-ai.md 5.5, rung 1): the desktop app's Settings > AI, as words
@@ -1954,12 +1883,12 @@
     <section class="settings-section" id="sec-ai">
       <h1 data-i18n="ai.title">AI</h1>
       <p class="section-desc" data-i18n="ai.web.optional">AI is optional in HumanityOS, and everything works without it.</p>
-      <div class="settings-group">
-        <div class="settings-group-title" data-i18n="ai.web.here_title">On the website</div>
+      <h2 class="settings-group-title" data-i18n="ai.web.here_title">On the website</h2>
+        <div class="settings-group hos-card">
         <p style="padding:var(--space-md) var(--space-xl);margin:0;" data-i18n="ai.web.desktop_only">The website offers no AI. Talking characters, the helper and the computer voice are choices in the desktop app's Settings &gt; AI, each a download of 1 to 5 GB that runs on your own computer: too much to load into a browser tab by default. The first, Talking characters (Quick), can be downloaded there now; the others come with later versions.</p>
       </div>
-      <div class="settings-group">
-        <div class="settings-group-title" data-i18n="ai.web.app_title">In the desktop app</div>
+      <h2 class="settings-group-title" data-i18n="ai.web.app_title">In the desktop app</h2>
+        <div class="settings-group hos-card">
         <p style="padding:var(--space-md) var(--space-xl) 0;margin:0;" data-i18n="ai.none_meaning"><span data-term="AI">AI</span> in HumanityOS is optional. With nothing installed there is no <span data-term="AI model">AI model</span> and no <span data-term="AI engine">AI engine</span> on this computer: characters speak their written lines, help comes from the help topics and the Library, the label checker takes typed words or a barcode, and nothing is read aloud.</p>
         <p style="padding:var(--space-md) var(--space-xl);margin:0;" data-i18n="ai.web.app_choose">Nothing about AI is installed until you choose it there, and nothing you say to it leaves your computer. Its Settings &gt; AI shows what your computer has, what each choice needs, and each download's size, maker and licence before it starts; Remove all AI takes it all away again.</p>
       </div>
@@ -2400,8 +2329,8 @@
 </div>
 
 <div id="settings-action-bar">
-  <button class="btn-reset" data-on-click="resetThemeDefaults()"><span id="reset-icon"></span> Reset to Defaults</button>
-  <button id="settings-save" data-on-click="showSaved()"><span id="save-icon"></span> Save Settings</button>
+  <button class="hos-button danger" data-on-click="resetThemeDefaults()"><span id="reset-icon"></span> Reset to Defaults</button>
+  <button class="hos-button primary" id="settings-save" data-on-click="showSaved()"><span id="save-icon"></span> Save Settings</button>
 </div>
 
 <script src="/shared/phrase-cover.js?v=2"></script>
@@ -2443,7 +2372,8 @@
 <script src="/shared/kept-files.js?v=1"></script>
 <script src="/shared/notify-rules.js"></script>
 <!-- Audio & Video > Sound levels (2026-11-06): each notification sound's level, kept in this browser. -->
-<script src="/shared/sound-levels.js?v=1"></script>
-<script src="/pages/settings-app.js?v=2026121903"></script>
+<script src="/shared/sound-levels.js?v=2"></script>
+<script src="/shared/widgets.js?v=1"></script>
+<script src="/pages/settings-app.js?v=2026122001"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@ the sidebar but not drawn (section 6). Dark Mode, which changed nothing, was rem
 other files (`settings_controls.rs`, `settings_gameplay.rs`, `settings_garden.rs`,
 `settings_music.rs`, `settings_time.rs`, `privacy.rs`, `safety.rs`, `files/in_messages.rs`),
 `src/gui/settings_state.rs`, `src/config.rs` and `src/config/`; the website's
-`web/pages/settings.html`, `settings-app.js`, `settings-privacy.js`, `settings-icons.js`.
+`web/pages/settings.html`, `settings-app.js`, `settings-privacy.js`.
 **Data:** `config.json`, `identity.json`, `keybinds.toml` (per person); `data/gui/theme.ron`,
 `data/keybinds.toml`, `data/gui/graphics_settings.ron`, `data/credits.ron` (shipped).
 **Related:** [graphics-settings.md](graphics-settings.md), [notifications.md](notifications.md),

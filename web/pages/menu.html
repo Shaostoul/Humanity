@@ -58,7 +58,10 @@
     /* Under the pointer or the keyboard: the hover fill and outline every control has (theme.css,
        2026-12-17). The app's big_row draws only the tertiary colour, which does not show on black. */
     .menu-row:hover, .menu-row:focus-visible { background: var(--bg-hover); outline: var(--hover-outline-width) solid var(--hover-outline); outline-offset: calc(-1 * var(--hover-outline-width)); }
-    .menu-row[aria-current] { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 4px 0 0 var(--accent); }
+    /* The app's tint is 40 of 255 of the accent mixed in linear light (theme.rs translucent), about
+       #663909 on its black: a browser's alpha mixes in sRGB and would draw a third of that, so this
+       mixes the accent into the ground in linear light. */
+    .menu-row[aria-current] { background: color-mix(in srgb-linear, var(--accent) 16%, var(--bg)); box-shadow: inset 4px 0 0 var(--accent); }
     .menu-row-icon {
       flex-shrink: 0; width: var(--text-xl); height: calc(var(--text-xl) * 1.362);
       display: inline-flex; align-items: center; justify-content: center; color: var(--text);

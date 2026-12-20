@@ -341,6 +341,23 @@ here and built in rungs, each checked side by side before the next: the app's sn
      fill and outline every website control has; the app's big_row draws the tertiary colour, which
      does not show on its black (the app is the one to change, per the operator's 2026-12-17 "more
      drastic" hover). Tests: `scripts/tests/menu-look-web.test.js`, three, each seen red on main.
+   - **Settings, 2026-12-20.** As the app's (`settings.rs`): each section wears its colour
+     (`section_accent`; the website's own sections take one of the same colours, neighbours differing;
+     theme.css gained `--nav-tools` and `--nav-dev` for it): its name in the list in it (no icons; the
+     open one tinted, white, inside the top menu's animated border), its band tinted and edged in it as
+     the app mixes them (linear light, 12 and 110 of 255), its title at the title size in it, each
+     group's title beside a 4 px tick over the group's card (`.hos-card`; `subsection_header` over
+     `widgets::card`). A row is the app's `labelled_row`: the words in the settings label width at the
+     regular weight in the secondary colour, the controls after them, the description under both;
+     below 460 px the controls go under the words. Every switch is the shared checkbox with its words
+     a label for it (the 27 pill switches are gone); the sliders (`.hos-slider`, filled by
+     `widgets.js` after the page sets them, the sound levels' too), text boxes (`.hos-text`) and
+     buttons (`.hos-button`) are the shared ones; lists and colours have egui's outline and corner.
+     `settings-icons.js`, which only drew the list's icons, is gone. Not yet the app's: the website
+     shows one section at a time where the app scrolls through all of them, its sections are its own
+     (section 2.7 of settings-page.md), and the Theme Customizer's preview strip, the shortcut keys,
+     the vault, Server Info and the backup notices keep colours of their own. Tests:
+     `scripts/tests/settings-look-web.test.js`, five, each seen red on main.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused

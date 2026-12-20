@@ -248,6 +248,8 @@
   --nav-blue: #3498db;
   --nav-sim: #6c5ce7;
   --nav-settings: #7f8c8d;
+  --nav-tools: #3498db;
+  --nav-dev: #f39c12;
   --nav-red-rgb: 231, 76, 60;
   --nav-green-rgb: 46, 204, 113;
   --nav-blue-rgb: 52, 152, 219;
@@ -938,7 +940,9 @@ input[type="range"]:focus-visible {
 .hos-choice > p { margin: 0; color: var(--text-secondary); }
 .hos-option { display: flex; align-items: flex-start; gap: var(--space-md); min-height: var(--touch-target); padding: var(--space-md); box-sizing: border-box; border-radius: var(--widget-radius); cursor: pointer; }
 .hos-option:hover { background: var(--bg-hover); outline: var(--hover-outline-width) solid var(--hover-outline); outline-offset: calc(-1 * var(--hover-outline-width)); }
-.hos-option:has(input:checked) { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 4px 0 0 var(--accent); }
+/* The chosen row's tint: the app's 40 of 255 of the accent mixed in linear light (theme.rs
+   translucent), so mixed into the ground in linear light here (an sRGB alpha draws a third of it). */
+.hos-option:has(input:checked) { background: color-mix(in srgb-linear, var(--accent) 16%, var(--bg)); box-shadow: inset 4px 0 0 var(--accent); }
 .hos-option input {
   appearance: none;
   -webkit-appearance: none;

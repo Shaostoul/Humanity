@@ -234,7 +234,12 @@ function applyExtraA11yToggles() {
 }
 
 // ── Theme Customizer live updates ──
+/** The shared sliders' filled part follows a value this page sets in code (theme.css .hos-slider,
+ *  /shared/widgets.js; rung 4 of "The website looks like the app", 2026-12-20). */
+function fillSliders() { if (window.HosWidgets) window.HosWidgets.fillAll(); }
+
 function applyCustomizerLive() {
+  fillSliders();
   var doc = document.documentElement;
   // Icon weight
   var iw = parseFloat(document.getElementById('pref-icon-weight').value);
@@ -542,7 +547,7 @@ function importData(e) {
       });
       const notes = await importBackupNotes(data[NOTES_BACKUP_KEY]);
       alert(['Data imported successfully.'].concat(notes).join('\n\n'));
-      loadPrefs(); applyPrefs();
+      loadPrefs(); applyPrefs(); fillSliders();
     } catch(err) { alert('Failed to parse backup file.'); }
   };
   reader.readAsText(file);
@@ -589,8 +594,8 @@ function renderKeybinds() {
   const container = document.getElementById('keybind-groups');
   if (!container) return;
   container.innerHTML = KEYBIND_DEFS.map(g => `
-    <div class="settings-group">
-      <div class="settings-group-title">${g.group}</div>
+    <h2 class="settings-group-title">${g.group}</h2>
+    <div class="settings-group hos-card">
       ${g.binds.map(b => {
         const val = getKeybind(b.id, b.default);
         return `<div class="setting-row">
@@ -1516,6 +1521,7 @@ loadVoicePrefs();
 loadKeybinds();
 renderKeybinds();
 populateDeviceLists();
+fillSliders();
 // A device plugged in or removed, or a permission given in another tab, refreshes the lists.
 if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
   navigator.mediaDevices.addEventListener('devicechange', populateDeviceLists);
