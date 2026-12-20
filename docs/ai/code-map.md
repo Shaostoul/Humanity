@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2104 Rust files (1,000,744 lines) under `src/` and `crates/*/src/`; 218 JavaScript files (129,915 lines) under `web/`.
+2105 Rust files (1,000,929 lines) under `src/` and `crates/*/src/`; 218 JavaScript files (129,915 lines) under `web/`.
 
 ## Folders
 
@@ -69,7 +69,7 @@
 - `src/gui/pages/` (145 files): GUI pages composing widgets into full screens.
 - `src/gui/pages/apps/` (12 files): Apps (2026-10-19): the Games library and the Tools page made one page (the operator: "What do you think about changing the name of ...
 - `src/gui/pages/calculator/` (1 files): Calculator page, full calculator with expression display, result line, button grid with scientific functions, history panel, keyboard input.
-- `src/gui/pages/chat/` (84 files): 3-panel chat page matching the website layout.
+- `src/gui/pages/chat/` (85 files): 3-panel chat page matching the website layout.
 - `src/gui/pages/chat/people/` (6 files): PEOPLE ON A PHONE (2026-11-30; docs/design/chat-layout.md, "Finding and adding people"; gap C6 of docs/design/mobile-pilot.md).
 - `src/gui/pages/construction/` (6 files): Construction editor (v0.455+).
 - `src/gui/pages/dev_agents/` (4 files): Dev > Claude: what Claude is doing (operator, 2026-10-22, the integrations between HumanityOS and Claude Code).
@@ -1140,7 +1140,7 @@
 - `calculator.rs` (412): Calculator page, full calculator with expression display, result line, button grid with scientific functions, history panel, keyboard input. Main items: CalcMode, draw.
 - `calendar.rs` (1052): Calendar (`GuiPage::Calendar`): a month of days, the picked day's events, and the form that adds or changes one. Main items: org_remind_default, unsent_event, reset_form_for_tests, zone_offset, date_short, when_line, draw, set_today_for_tests (+3 more).
 - `chat_text.rs` (464): A chat message's text, parsed (moved out of chat.rs on 2026-09-27 to keep that file inside its line budget, tests/file_size_ratchet.rs): the one fence scanner, the code blocks the Chat page draws a... Main items: CodeBlock, extract_code_blocks, one_line_formatted, draw_code_blocks, bulletize_list_lines.
-- `chat.rs` (2807): 3-panel chat page matching the website layout. Main items: follow_volume_settings_link, draw, before, windows, hold_to_confirm_button, channel_display_label, dm_recency_order, draw_ingame_chat (+16 more).
+- `chat.rs` (2830): 3-panel chat page matching the website layout. Main items: follow_volume_settings_link, draw, before, windows, hold_to_confirm_button, channel_display_label, dm_recency_order, draw_ingame_chat (+16 more).
 - `cheats.rs` (549): The Cheats page (2026-12-11, docs/design/cheats.md): every cheat in one place. Main items: GuiSpecies, mode_words, unavailable_reason, draw, species_of, draw_creature_editor.
 - `cloud_dev.rs` (1026): F10 cloud dev panel (v0.1254.4, operator request). Main items: DevTest, dev_tests, test_mark, draw.
 - `construction.rs` (4101): Construction editor (v0.455+). Main items: draw, sync_ship_machine_lock, exec_construction_command.
@@ -1272,7 +1272,7 @@
 - `call_relay_bar.rs` (82): Calls through the server (step E of docs/design/blocking-and-safe-mode.md, section 10f, 2026-10-09): what the call UI says when a call or voice room cannot go through the server.
 - `channel_link.rs` (351): Links to chat channels on the desktop app (2026-11-03). Main items: ChatLink, word_of, find_id, hash_of, link, is_public_host, parse, server_origin (+9 more).
 - `channel_row.rs` (205): THE ROOM ROW of the chat sidebar (BUG-242, 2026-11-03): one drawer for a room under ANY server, the one the app is on and every other, so a room looks the same whichever server is active.
-- `commons.rs` (645): The Commons: rooms bridged across two or more of my servers, shown once (docs/design/ federation-ux.md, "The Commons"). Main items: CommonsRoom, CommonsCarriers, FederationLinks, commons_room_of, open_commons_room, commons_carriers, in_commons, commons_route (+5 more).
+- `commons.rs` (660): The Commons: rooms bridged across two or more of my servers, shown once (docs/design/ federation-ux.md, "The Commons"). Main items: CommonsRoom, CommonsCarriers, FederationLinks, commons_room_of, open_commons_room, commons_carriers, commons_description, in_commons (+6 more).
 - `composer_hint.rs` (46): Child of chat/composer.rs (#[path]): the words the composer's empty box shows, naming where a line will go: the person of a direct message, a group, an organisation's chat, a Commons room and the s...
 - `composer_tools.rs` (136): The Chat page's own tools around the box you type in (moved out of chat/composer.rs on 2026-11-27, when the phone got its own row of them).
 - `composer.rs` (674): The chat's composer, one copy for every view of a conversation: the Chat page's input bar and the chat box's on the other pages (gui/chat_box.rs, docs/design/navigation-redesign.md 13.17; the chat... Main items: Place, reserve, draw, composer_text_h, composer_extra_cap, composer_extra_of, INPUT_ID, COMPOSER_MARGINS (+6 more).
@@ -1292,7 +1292,7 @@
 - `p2p_groups.rs` (765): P2P GROUPS: everything the chat page does to a group that is not drawing it. Main items: refresh_p2p_groups, spawn_group_load, spawn_groups_list_refresh, drain_p2p_loaders, invite_to_group, join_group_with_ticket, leave_p2p_group, ensure_group_mesh (+2 more).
 - `people.rs` (358): PEOPLE ON A PHONE (2026-11-30; docs/design/chat-layout.md, "Finding and adding people"; gap C6 of docs/design/mobile-pilot.md). Main items: Section, Row, Here, here_of, everyone, matches, rows, shown (+4 more).
 - `person_controls.rs` (200): "Your settings for <name>": the per-person controls on another person's profile card (docs/design/per-person-controls.md, section 4; the operator, 2026-11-03: "We need to add the various controls u... Main items: applies, draw.
-- `phone_header.rs` (386): The phone's ONE header row over the open conversation (2026-11-27; docs/design/chat-layout.md, "The phone layout", target 1).
+- `phone_header.rs` (393): The phone's ONE header row over the open conversation (2026-11-27; docs/design/chat-layout.md, "The phone layout", target 1).
 - `phone.rs` (205): Chat on a phone: one column at a time (Android rung A1, 2026-11-14; docs/design/platforms.md). Main items: keyboard_up, typing_on_short_screen, close_rooms_list, clear_room_tapped, take_room_tapped, MESSAGES_RECT_ID, INPUT_BAR_RECT_ID.
 - `protected.rs` (112): The chat page's half of the protected setup (step G of docs/design/blocking-and-safe-mode.md, section 10h, 2026-10-10): the always-visible line in the left rail, the line where public rooms are lef...
 - `public_files.rs` (352): Files posted into a public channel, shown as a card (2026-10-17, the "video attach" bug). Main items: Posted, Card, Pressed, files_in, shown_name, save_public, draw, draw_card (+3 more).
@@ -1310,7 +1310,7 @@
 - `voice_note.rs` (763): Voice messages in a conversation (2026-12-08, docs/design/voice-messages.md; the village pilot's gap C4, docs/design/mobile-pilot.md). Main items: Mode, Active, Line, VoiceNotes, Press, Load, Player, offered_here (+10 more).
 - `voice_room.rs` (72): Joining and leaving a channel's voice room, the one place both happen: the voice icon on a channel row (chat/left_panel.rs), and the protected setup (step G of docs/design/blocking-and-safe-mode.md... Main items: set_voice_room, apply_voice_room, voice_wanted.
 - `warnings.rs` (194): What step F draws under a received message (docs/design/blocking-and-safe-mode.md, sections 6.3 and 10g, 2026-10-10): each matching warning with its title, its explanation, what to do and a "Got it...
-- tests: `access_tests.rs`, `app_voice_tests.rs`, `attach_android_tests.rs`, `attach_give_tests.rs`, `attach_keep_tests.rs`, `attach_mobile_data_tests.rs`, `attach_send_clean_tests.rs`, `attach_send_tests.rs`, `attach_shrink_tests.rs`, `attach_step_tests.rs`, `attach_view_kept_tests.rs`, `attach_view_tests.rs`, `call_gate_tests.rs`, `channel_link_tests.rs`, `channel_row_tests.rs`, `composer_tests.rs`, `dm_rows_tests.rs`, `emoji_tests.rs`, `inline_video_tests.rs`, `local_search_tests.rs`, `notices_tests.rs`, `outbox_tests.rs`, `person_controls_tests.rs`, `phone_layout_tests.rs`, `phone_tests.rs`, `protected_tests.rs`, `public_files_tests.rs`, `read_back_tests.rs`, `reply_tests.rs`, `self_mail_tests.rs`, `video_dock_tests.rs`, `video_poster_tests.rs`, `voice_note_tests.rs`
+- tests: `access_tests.rs`, `app_voice_tests.rs`, `attach_android_tests.rs`, `attach_give_tests.rs`, `attach_keep_tests.rs`, `attach_mobile_data_tests.rs`, `attach_send_clean_tests.rs`, `attach_send_tests.rs`, `attach_shrink_tests.rs`, `attach_step_tests.rs`, `attach_view_kept_tests.rs`, `attach_view_tests.rs`, `call_gate_tests.rs`, `channel_link_tests.rs`, `channel_row_tests.rs`, `commons_header_tests.rs`, `composer_tests.rs`, `dm_rows_tests.rs`, `emoji_tests.rs`, `inline_video_tests.rs`, `local_search_tests.rs`, `notices_tests.rs`, `outbox_tests.rs`, `person_controls_tests.rs`, `phone_layout_tests.rs`, `phone_tests.rs`, `protected_tests.rs`, `public_files_tests.rs`, `read_back_tests.rs`, `reply_tests.rs`, `self_mail_tests.rs`, `video_dock_tests.rs`, `video_poster_tests.rs`, `voice_note_tests.rs`
 
 ## src/gui/pages/chat/people/
 

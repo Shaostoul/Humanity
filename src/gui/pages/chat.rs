@@ -176,7 +176,7 @@ pub use timestamps::*;
 mod commons;
 pub use commons::FederationLinks;
 pub(crate) use commons::{
-    commons_carriers, commons_room_of, commons_room_read_only, commons_rooms, commons_rooms_carried_by, commons_route, in_commons,
+    commons_carriers, commons_description, commons_room_of, commons_room_read_only, commons_rooms, commons_rooms_carried_by, commons_route, in_commons,
     leave_if_unbridged, open_commons_room, pump_federation_links, CommonsRoom,
 };
 // The message rows and the composer: one copy each, for the Chat page and the chat box on the
@@ -199,6 +199,8 @@ mod self_mail_tests; // my copy of a DM leaves apart from the recipient's (BUG-2
 mod emoji_tests; // emoji pictures in reaction pills; Copy text gives the real emoji (2026-11-20)
 #[cfg(test)]
 mod phone_tests; // no Go Live on the Chat page; the room's description stops before Copy link (2026-11-23)
+#[cfg(test)]
+mod commons_header_tests; // a Commons room's header says what the room is about (BUG-565)
 #[cfg(test)]
 mod phone_layout_tests; // the phone layout over the whole page: one header row, one More, a fifth (2026-11-27)
 
@@ -579,16 +581,17 @@ fn draw_channel_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         );
                     }
                 } else if let Some(room) = commons_room_of(&state.chat.chat_active_channel) {
-                    // Commons room header: bare room name + which of my
-                    // servers bridge it, so the merged view names its
-                    // sources instead of pretending to be one server.
+                    // Commons room header: the bare room name and what the room is about, then,
+                    // at the header's end, which of my servers bridge it, so the merged view names
+                    // its sources instead of pretending to be one server. The description is the
+                    // one its carriers' lists hold (BUG-565, 2026-12-19: before, a Commons room's
+                    // header named only its servers, and as every room the operator had open was
+                    // a Commons room, no description showed anywhere). Laid out as a server's room
+                    // header is (below): the end first, from the right, and the name and the
+                    // description take what is left, the description cut short with an ellipsis
+                    // (the whole of it shows when the pointer rests on it).
                     let room = room.to_string();
-                    ui.label(
-                        RichText::new(format!("# {}", room))
-                            .size(theme.font_size_heading)
-                            .color(theme.text_primary())
-                            .strong(),
-                    );
+                    let desc = commons_description(state, &room);
                     // The room's linked carriers that are signed in (chat/commons.rs).
                     let linked = commons_carriers(state, &room);
                     let mut carriers: Vec<String> = Vec::new();
@@ -600,11 +603,31 @@ fn draw_channel_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                             carriers.push(server_display_name(&state.chat.connections[i].url));
                         }
                     }
-                    ui.label(
-                        RichText::new(format!("  |  {}", tf("chat.phone.commons", &[("servers", &carriers.join(" + "))])))
-                            .size(theme.font_size_small)
-                            .color(theme.text_muted()),
-                    );
+                    let from = tf("chat.phone.commons", &[("servers", &carriers.join(" + "))]);
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(RichText::new(from).size(theme.font_size_small).color(theme.text_muted()));
+                        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(format!("# {}", room))
+                                        .size(theme.font_size_heading)
+                                        .color(theme.text_primary())
+                                        .strong(),
+                                )
+                                .truncate(),
+                            );
+                            if !desc.is_empty() {
+                                ui.add(
+                                    egui::Label::new(
+                                        RichText::new(format!("  |  {}", desc))
+                                            .size(theme.font_size_small)
+                                            .color(theme.text_muted()),
+                                    )
+                                    .truncate(),
+                                );
+                            }
+                        });
+                    });
                 } else {
                     // Normal channel header. Copy link at the header's end (2026-11-03,
                     // chat/channel_link.rs): this channel's address on this server, to send to

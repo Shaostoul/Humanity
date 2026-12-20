@@ -64,7 +64,9 @@ enum Open {
     Group { id: String, name: String, status: String },
     /// An organisation's chat (rung 3g, chat/org_chat.rs).
     Org { id: String, name: String },
-    Commons { room: String, carriers: String },
+    /// A room two or more of my servers bridge: its carriers signed in, and what it is about, from
+    /// their lists (`commons_description`, BUG-565).
+    Commons { room: String, carriers: String, desc: String },
 }
 
 fn open_of(state: &GuiState) -> Open {
@@ -102,7 +104,8 @@ fn open_of(state: &GuiState) -> Open {
                 names.push(super::server_display_name(&state.chat.connections[i].url));
             }
         }
-        return Open::Commons { room, carriers: names.join(" + ") };
+        let desc = super::commons_description(state, &room);
+        return Open::Commons { room, carriers: names.join(" + "), desc };
     }
     match state.chat.chat_channels.iter().find(|c| c.id == ac) {
         Some(c) => Open::Room { id: ac.clone(), desc: c.description.clone() },
@@ -143,11 +146,14 @@ fn title_words(theme: &Theme, state: &GuiState, open: &Open) -> TitleWords {
             TitleWords { line: name.clone(), room_at: 0, ink: theme.group_accent(), desc, has_info: false }
         }
         Open::Org { name, .. } => TitleWords { line: name.clone(), room_at: 0, ink: theme.group_accent(), desc: t("chat.org_sealed").to_string(), has_info: false },
-        Open::Commons { room, carriers } => TitleWords {
+        // The line under a Commons room's name is what the room is about, as a server's room has;
+        // a room no carrier describes names its carriers there instead. About this room holds both
+        // (BUG-565: before, the line and About both held only the carriers).
+        Open::Commons { room, carriers, desc } => TitleWords {
             line: format!("# {room}"),
             room_at: 0,
             ink: theme.text_primary(),
-            desc: tf("chat.phone.commons", &[("servers", carriers)]),
+            desc: if desc.is_empty() { tf("chat.phone.commons", &[("servers", carriers)]) } else { desc.clone() },
             has_info: true,
         },
     }
@@ -341,17 +347,18 @@ pub(super) fn draw_room_info(ctx: &egui::Context, theme: &Theme, state: &mut Gui
         return;
     }
     let room = open_of(state);
-    let (name, desc) = match &room {
-        Open::Room { id, desc } => (format!("# {id}"), desc.clone()),
-        Open::Unlisted { id } => (format!("# {id}"), String::new()),
-        Open::Commons { room, carriers } => (format!("# {room}"), tf("chat.phone.commons", &[("servers", carriers)])),
+    // Server: the server the room is on, or, for a Commons room, the servers that carry it.
+    let server = crate::gui::pages::server_strip::short_label(state);
+    let (name, desc, server) = match &room {
+        Open::Room { id, desc } => (format!("# {id}"), desc.clone(), server),
+        Open::Unlisted { id } => (format!("# {id}"), String::new(), server),
+        Open::Commons { room, carriers, desc } => (format!("# {room}"), desc.clone(), tf("chat.phone.commons", &[("servers", carriers)])),
         // A conversation, or the Notices, has no room to describe: the window closes.
         Open::Dm { .. } | Open::Group { .. } | Open::Org { .. } | Open::Notices => {
             ctx.data_mut(|d| d.insert_temp(id, false));
             return;
         }
     };
-    let server = crate::gui::pages::server_strip::short_label(state);
     let mut close = false;
     crate::gui::layers::window(ctx, Id::unique(INFO_WINDOW_ID), name.clone(), crate::gui::layers::Layer::PageFloat)
         .collapsible(false)

@@ -210,7 +210,7 @@ hold, so the top bar keeps its two rows and the rows below it changed, as the li
   strip's connection dot, the description under it (one line, cut short; gone while the keyboard
   is up), and the room menu: Copy link, Switch server (the strip's own list,
   `server_strip::draw_folded`), About this room (the whole description, the server, who can read
-  and post), Mute room and Notify me about. A direct message's menu holds Report, Block and Mute
+  and post; a Commons room's holds its description and the servers that carry it, BUG-565), Mute room and Notify me about. A direct message's menu holds Report, Block and Mute
   conversation; a group's, Copy invite. A tap on the title opens About this room. The server strip
   is not drawn on a phone's Chat (`server_strip::shown_on`).
 - **One More** (`pages/escape_menu.rs`): on a phone the second row shows its tabs from its left

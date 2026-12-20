@@ -165,6 +165,21 @@ pub(crate) fn commons_carriers(state: &GuiState, room: &str) -> CommonsCarriers 
     out
 }
 
+/// What a Commons room is about: the description its carriers' lists hold for it (BUG-565,
+/// 2026-12-19), the active server's first when it is a carrier, then the other carriers' in the
+/// order they are listed; the first that says something (a blank one is none), or "" when none
+/// does. Each server keeps its own description of a room it carries, so two may word it
+/// differently: the one shown is the server the app is on, the one whose room a person would
+/// edit. Only the room's carriers ([`commons_carriers`]) are asked, never a server of mine that
+/// lists a room of the same name but bridges with neither.
+pub(crate) fn commons_description(state: &GuiState, room: &str) -> String {
+    let c = commons_carriers(state, room);
+    let of = |list: &[crate::gui::ChatChannel]| list.iter().find(|ch| ch.id == room).map(|ch| ch.description.trim().to_string()).unwrap_or_default();
+    let active = if c.active { Some(of(&state.chat.chat_channels)) } else { None };
+    let parked = c.parked.iter().filter_map(|&i| state.chat.connections.get(i)).map(|conn| of(&conn.channels));
+    active.into_iter().chain(parked).find(|d| !d.is_empty()).unwrap_or_default()
+}
+
 /// Is `room` on `server` (normalised, `norm_server_url`) one Commons room with another of my
 /// servers: grouped by [`commons_carriers`], this server among its carriers? Then every carrier
 /// delivers its own copy of a line said there, and a notice about it is one notice, whichever

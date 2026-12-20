@@ -80,6 +80,20 @@ Rules:
   another.
 - Federated on only ONE of your servers: stays under that server with a
   small bridge badge (bridged somewhere, but you have one door).
+- **A Commons room says what it is about** (BUG-565, 2026-12-19). Its
+  header holds the room's name, then the description its carriers' lists
+  hold, cut short with an ellipsis, and at its end the servers that carry
+  it ("Commons: united-humanity.us + public.guide"). Each server keeps its
+  own description of a room it carries, so two may word it differently:
+  the one shown is the active server's, else the first other carrier's that
+  has one (`commons_description`, `src/gui/pages/chat/commons.rs`). On a
+  phone the line under the room's name is the description (the carriers
+  when no list describes the room), and About this room holds the
+  description under Description and the carriers under Server. Until
+  then a Commons room's header named only its carriers, and as every room
+  the operator had open was a Commons room, no description showed anywhere.
+  The website has no Commons view yet: each of its rooms is one server's,
+  and its header shows that server's description.
 - **Send routing = resilience made visible**: a Commons message is sent
   via any healthy carrying server; if one carrier dies mid-conversation,
   the next message routes through another. The room outlives any single
