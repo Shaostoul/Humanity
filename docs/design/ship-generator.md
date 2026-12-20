@@ -218,7 +218,13 @@ the structural solver or the operator to correct).
    - **Cells and bands:** cells by home-grid's rule, in bands: home bands, farm bands, the greenbelt
      and the landings (master plan 3.4; which band holds what is data).
    - **Shared cells:** about 6% of cells are shared, each with a kind: commons, park, stair, ramp,
-     shaft. A cell's kind decides its zone colour.
+     shaft. A cell's kind decides its zone colour. A kind may name a home design (`design`): a
+     cell of it that the grid puts across Main Street from the drawn homes (the last column round,
+     on a drawn pair's rows) stands as a plot of that design's kind, nobody's to claim, its front
+     walk onto Main Street (`ring_plots.rs`, home-grid.md rung 9, 2026-12-20). On the steel ship
+     those are four parks, on rows 23, 31, 39 and 47, drawn with the park's design (an orchard
+     round a lawn) from `data/homes/shipped/`; a kind whose design is not built in leaves its cells
+     soil and says so in the log.
 4. **Ways** (paths, roads and rail).
    - **Topside:** round paths of 6 m or more and cross paths of 6.8 m, for people, bicycles,
      carts and an emergency vehicle (home-grid.md section 8).

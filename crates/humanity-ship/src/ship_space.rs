@@ -376,8 +376,11 @@ mod tests {
     #[test]
     fn every_plot_is_aboard_and_breathes_its_own_air() {
         let file = ShipStructure::load_ship_file(&data()).expect("the ship file loads");
-        assert!(file.plots.len() >= 12, "the ring's twelve plots: {}", file.plots.len());
-        for p in &file.plots {
+        // The homes: the plots a start offers (the parks across Main Street are nobody's home).
+        let starts = crate::starts::Starts::load(&data());
+        let homes: Vec<&crate::ship_structure::Plot> = file.plots.iter().filter(|p| starts.for_plot_kind(&p.kind).is_some()).collect();
+        assert!(homes.len() >= 12, "the ring's twelve homes: {}", homes.len());
+        for p in homes {
             let design = HomeDesign::built_in(&p.kind).unwrap_or_else(|| panic!("the shipped {} design is built in", p.kind));
             let ship = file.clone().assemble(design, &p.id).unwrap_or_else(|e| panic!("{} takes the shipped {}: {e}", p.id, p.kind));
             let (lo, hi) = p.aabb();

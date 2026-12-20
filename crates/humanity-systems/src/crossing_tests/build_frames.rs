@@ -53,7 +53,11 @@ fn frames_of_the_shipped_ship() {
     want.extend(relay.plots.iter().map(|p| format!("plot:{}", p.id)));
     assert_eq!(ids, want, "the relay's frames");
     let plots: Vec<&str> = relay.plots.iter().map(|p| p.id.as_str()).collect();
-    assert_eq!(plots, (1..=12).map(|n| format!("p{n}")).collect::<Vec<_>>(), "twelve homesteads, p1 to p12");
+    // Twelve homesteads, then the parks across Main Street (2026-12-20): plots too, each a frame
+    // nobody holds (nobody claims a park), so nobody builds in one yet.
+    let mut want_plots: Vec<String> = (1..=12).map(|n| format!("p{n}")).collect();
+    want_plots.extend([23, 31, 39, 47].map(|row| format!("park-r{row}")));
+    assert_eq!(plots, want_plots, "twelve homesteads, p1 to p12, and four parks");
     assert_eq!(ids[0], "zone:commons", "the Commons first, where a guest arrives");
     for zone in ["zone:general-services-1", "zone:commons-2", "zone:spine"] {
         assert!(ids.contains(&zone), "{zone} is a frame: {ids:?}");
@@ -115,8 +119,10 @@ fn frames_of_the_shipped_ship() {
     let back = p3.to_ship(&p3.to_local(&lifted)).position;
     assert_eq!(back.to_array().map(f32::to_bits), lifted.position.to_array().map(f32::to_bits), "a roof's height survives too");
 
-    // How far each frame's floor is from p1's door: 0 for p1, and for every other plot the gap
-    // along the axis between its box and the door (the plots all span the same metres round).
+    // How far each frame's floor is from p1's door: 0 for p1, and for every other home the gap
+    // along the axis between its box and the door (the homes all span the same metres round); a
+    // park across Main Street (2026-12-20) stands round the ring from them, so its gap has a part
+    // round as well.
     let door = humanity_ship::door_points::door_points(&relay)
         .places
         .iter()
@@ -129,8 +135,13 @@ fn frames_of_the_shipped_ship() {
     let (mut in_view, mut out_of_view) = (Vec::new(), Vec::new());
     for p in &relay.plots {
         let f = frames.get(&format!("plot:{}", p.id)).unwrap();
-        let gap = (f.origin.x - door.x).max(door.x - (f.origin.x + f.size.x)).max(0.0);
-        assert!((dist(&f.id) - gap).abs() < 1e-3, "{}: {} m from p1's door, {gap} m along the axis", f.id, dist(&f.id));
+        let along = (f.origin.x - door.x).max(door.x - (f.origin.x + f.size.x)).max(0.0);
+        let round = (f.origin.z - door.z).max(door.z - (f.origin.z + f.size.z)).max(0.0);
+        if humanity_ship::ring_plots::shared_cell_plot(&p.id).is_none() {
+            assert_eq!(round, 0.0, "{}: a home spans the metres round of p1's door", f.id);
+        }
+        let gap = (along * along + round * round).sqrt();
+        assert!((dist(&f.id) - gap).abs() < 1e-3, "{}: {} m from p1's door, {along} m along the axis and {round} m round", f.id, dist(&f.id));
         if dist(&f.id) <= 250.0 { in_view.push(p.id.clone()) } else { out_of_view.push(p.id.clone()) }
     }
     eprintln!("in a 250 m view of p1's door: {in_view:?}; out of it: {out_of_view:?}");

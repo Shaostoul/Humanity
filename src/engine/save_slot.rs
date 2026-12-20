@@ -944,12 +944,15 @@ pub(crate) mod second_kind {
         starts
     }
 
-    /// The world ship of `data_dir` with its last `n` plots of the second kind.
+    /// The world ship of `data_dir` with its last `n` homes of the second kind (the parks across
+    /// Main Street, 2026-12-20, stay parks).
     pub(crate) fn ship(data_dir: &Path, n: usize) -> ShipStructure {
         let mut ship = ShipStructure::load_ship_file(data_dir).expect("the world ship's places");
-        let from = ship.plots.len().checked_sub(n).filter(|f| *f > 0).expect("some plots stay homesteads");
-        for p in &mut ship.plots[from..] {
-            p.kind = KIND.to_string();
+        let homes: Vec<usize> =
+            ship.plots.iter().enumerate().filter(|(_, p)| humanity_ship::ring_plots::shared_cell_plot(&p.id).is_none()).map(|(i, _)| i).collect();
+        let from = homes.len().checked_sub(n).filter(|f| *f > 0).expect("some plots stay homesteads");
+        for &i in &homes[from..] {
+            ship.plots[i].kind = KIND.to_string();
         }
         ship
     }

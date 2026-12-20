@@ -3889,7 +3889,10 @@ ring on both sides, the glass roof's panes letting the sky and the sun through, 
   front walk; the spine (the cross path at the floor's lowest point) joining every street; and the
   seed ship's shared places (the Commons with its mess hall, General Services, the South Commons)
   moved onto cells of their own with their ids, from data/ship/shared_places.ron. Made again from
-  the files at every load, the same on the game and the relay.
+  the files at every load, the same on the game and the relay. Since 2026-12-20 a park or commons
+  cell that the grid puts across Main Street from the homes stands as a plot of its design's kind
+  (gen_rules.ron's `design`), nobody's to claim, with no pod: on the steel ship, four parks, each
+  an orchard round a lawn (data/homes/shipped/park.ron).
 - **The zone view** (Z) now steps your ship alone, every size beside it (the row moved past your
   ship's hull), and the cuts, which open your ship too. The glass is see-through (looks.ron's
   `alpha`), and in the materials look the empty cells are open floor.

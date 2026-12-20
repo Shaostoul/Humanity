@@ -44,9 +44,14 @@
     // The shared cells and the zone kind each paints (home-grid.md section 8: "A cell has a kind").
     // Shared cells are spread evenly over the grid (every cell's turn comes by the fraction above),
     // and their kinds take turns by weight. Which kinds and how many of each is a judgement.
+    //   design  the home design a cell of the kind is drawn with where it stands beside the drawn
+    //           homes, across Main Street from them (home-grid.md rung 9, 2026-12-20): a plot of
+    //           that kind that nobody claims, its design's door on the wall facing Main Street
+    //           (its z = depth wall). The design is the shipped one, data/homes/shipped/<design>.ron;
+    //           until it is built in, its cells stay the deck's soil (the log says so).
     shared_cells: [
-        (id: "commons", zone: "open_land", weight: 2),
-        (id: "park", zone: "open_land", weight: 4),
+        (id: "commons", zone: "open_land", weight: 2, design: Some("commons")),
+        (id: "park", zone: "open_land", weight: 4, design: Some("park")),
         (id: "stair", zone: "ways", weight: 2),
         (id: "ramp", zone: "ways", weight: 1),
         (id: "shaft", zone: "life_support", weight: 1),

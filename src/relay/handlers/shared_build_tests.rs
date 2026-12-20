@@ -450,14 +450,24 @@ fn a_frame_comes_into_view_at_250_m_and_leaves_past_300() {
         let dz = (f.origin.z - at.z).max(at.z - (f.origin.z + f.size.z)).max(0.0);
         (dx * dx + dz * dz).sqrt()
     };
-    let want: Vec<String> = world.pieces.frames.frames.iter().filter(|f| floor_gap(f, door) <= in_m).map(|f| f.id.clone()).collect();
+    // The parks across Main Street (2026-12-20) are plots too, each a frame nobody holds, and a walk
+    // along the row passes within view of them at their own distances: this walk is about p6, so
+    // they are left out of what it compares.
+    let not_a_park = |ids: Vec<String>| -> Vec<String> {
+        ids.into_iter().filter(|f| !f.strip_prefix("plot:").is_some_and(|p| humanity_ship::ring_plots::shared_cell_plot(p).is_some())).collect()
+    };
+    let want: Vec<String> =
+        not_a_park(world.pieces.frames.frames.iter().filter(|f| floor_gap(f, door) <= in_m).map(|f| f.id.clone()).collect());
     for must in ["zone:commons", "zone:general-services-1", "plot:p1", "plot:p2", "plot:p3"] {
         assert!(want.iter().any(|w| w == must), "{must} is in view from p1's door: {want:?}");
     }
     assert!(!want.iter().any(|w| w == "plot:p6" || *w == p6_street), "p6 and its street are out of view from p1's door: {want:?}");
     let book = &mut world.pieces;
     book.views.insert(id, Viewer::new(&key(1)));
-    let mut at = |x: f32| book.rejudge(id, Vec3::new(x, door.y, door.z), in_m, out_m);
+    let mut at = |x: f32| {
+        let (came, went) = book.rejudge(id, Vec3::new(x, door.y, door.z), in_m, out_m);
+        (not_a_park(came), not_a_park(went))
+    };
     let (came, went) = at(door.x);
     assert_eq!(came, want, "the frames in view at p1's door");
     assert!(went.is_empty());
@@ -471,7 +481,7 @@ fn a_frame_comes_into_view_at_250_m_and_leaves_past_300() {
     let mut still = want.clone();
     still.push(p6_street);
     still.sort();
-    assert_eq!(world.pieces.frames_in_view(id), still);
+    assert_eq!(not_a_park(world.pieces.frames_in_view(id)), still);
 }
 
 /// THE CAPS HOLD (shared.rs: 512 pieces to a frame, 512 to a builder, 4,096 to a ship). Ann

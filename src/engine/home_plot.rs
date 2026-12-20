@@ -1956,7 +1956,7 @@ mod tests {
         deep_p2: Vec3,
         /// The middle of p1's door corridor, at eye height: plot ground, though off p1's box.
         p1_corridor: Vec3,
-        /// The far end of the last plot's street, at eye height: off every plot, far from p1 and the Commons.
+        /// The far end of the last home's street, at eye height: off every plot, far from p1 and the Commons.
         street_end: Vec3,
     }
 
@@ -1971,7 +1971,8 @@ mod tests {
             let (p1, p2) = (plot("p1"), plot("p2"));
             let commons = ship.zones.iter().find(|z| z.id == "commons").expect("the ship has the Commons");
             let tube = ship.plot_door_tube(&p1, None).expect("p1 has a door corridor");
-            let last = ship.plots.last().expect("the ship has plots");
+            // The last home: the parks across Main Street (2026-12-20) come after the homes.
+            let last = ship.plots.iter().rev().find(|p| humanity_ship::ring_plots::shared_cell_plot(&p.id).is_none()).expect("the ship has homes");
             let street = ship.zones.iter().find(|z| z.id == last.door.zone).expect("the last plot's street");
             Places {
                 p1_door: door("p1"),

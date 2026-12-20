@@ -667,7 +667,11 @@ fn the_front_door_is_the_door_of_the_plot_you_were_given() {
         // The way out leads toward that zone.
         let to_zone = (zone.origin.0 + zone.body.width * 0.5 - door.door.0, zone.origin.2 + zone.body.depth * 0.5 - door.door.1);
         assert!(door.outward.0 * to_zone.0 + door.outward.1 * to_zone.1 > 0.0, "plot {}: out of the door is toward {}", plot.id, zone.label);
-        opens_on.push(door.opens_on.clone());
+        // Each home a start offers opens on a street of its own; the parks across Main Street
+        // (2026-12-20, nobody's home) all open on Main Street.
+        if Starts::load(&data_dir()).for_plot_kind(&plot.kind).is_some() {
+            opens_on.push(door.opens_on.clone());
+        }
         // A draft for developers (`Start::dev`, 2026-11-13; none ships since the room program's
         // six were deleted on 2026-12-11) has no opening yet: its door is checked above, its quest
         // when it has one.
@@ -692,7 +696,8 @@ fn the_front_door_is_the_door_of_the_plot_you_were_given() {
         assert_eq!(game.step(), steps, "on plot {}, standing on its own doorstep finishes the step", plot.id);
     }
     let streets: std::collections::BTreeSet<&String> = opens_on.iter().collect();
-    assert_eq!(streets.len(), file.plots.len(), "each plot opens on a street of its own: {opens_on:?}");
+    assert_eq!(streets.len(), opens_on.len(), "each home opens on a street of its own: {opens_on:?}");
+    assert!(opens_on.len() >= 12, "the ring's twelve homes at least: {opens_on:?}");
 
     // A guest: the home put away, no door aboard, the step stays.
     let away = ship_on("p1").put_home_away().expect("a home can be put away");

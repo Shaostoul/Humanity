@@ -73,6 +73,18 @@ the new Play's Market) were updated in the commit. Out of date:
 - Guides that describe Make an offer on a listing: it is gone; a trade starts with Trade with someone.
 - A how-to for trading with another player can follow section 10's "What two people need" list.
 
+### 2026-12-20, "Parks and commons across Main Street" (ship generator, home-grid.md rung 9)
+
+- **What changed:** a park or commons cell that the ship's grid puts across Main Street from the
+  homes (the last column round, on the rows of the drawn homes) now stands as a plot of its own
+  kind: on the steel ship, four parks. Nobody can claim one and none has a home pod. Each is drawn
+  with the park's or the commons' home design (`data/homes/shipped/park.ron` and `commons.ron`,
+  with their garden plans): an orchard round a lawn across the street from the drawn homes.
+  Main Street is 1 m narrower on its far side, the parks' front walks. The design doc, the modder
+  guide and FEATURES.md were fixed in the commit.
+- **Out of date:** none found yet. A help topic or guide that shows the ship's places (Maps,
+  Find) may want the parks named.
+
 ### 2026-12-20, "The gardens stand on soil and grass, not the deck" (home-grid.md rung 9's ground)
 
 What a person sees: every homestead's garden and the open grass beside its house, the park's green

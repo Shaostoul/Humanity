@@ -383,9 +383,9 @@ For the project's rule that content like homes must live in data files rather th
 
 ## The generated ship's files, field by field
 
-*Checked against the code 2026-12-19: the loaders in `crates/humanity-ship/src/` (`drums.rs`,
-`ship_looks.rs`, `ship_gen/mod.rs` and `ship_gen/shell.rs` for the members) and the world's redraw,
-`src/engine/zone_view.rs`.*
+*Checked against the code 2026-12-20: the loaders in `crates/humanity-ship/src/` (`drums.rs`,
+`ship_looks.rs`, `ship_gen/mod.rs` and `ship_gen/shell.rs` for the members), the places on the
+ring (`ring_plots.rs`) and the world's redraw, `src/engine/zone_view.rs`.*
 
 Three files in `data/ship/` decide how the ship you live in is built and how it looks:
 `gen_rules.ron`, `drums.ron` and `looks.ron`. This section is for someone who has never changed
@@ -436,7 +436,11 @@ on the Maps page's **Compare ships** view. Its sections:
 - `length_over_radius` (1.2): how long a ring may be, in radii, and still spin steadily. A ring is
   as long as the whole row pairs (two plots back to back and a path) that fit in that, and one more
   path, so no floor is left over at its ends.
-- `shared_cells`: the kinds of shared cell, and how often each comes (`weight`).
+- `shared_cells`: the kinds of shared cell, how often each comes (`weight`), and the home design a
+  cell of the kind is drawn with where it stands across Main Street from the homes (`design`, a
+  file in `data/homes/shipped/`, or `None` to leave those cells soil). Its door must be on the side
+  that faces Main Street, its far side round (z = its depth). Nobody can claim one: no start in
+  `data/homes/starts.ron` offers its kind.
 - `stack`: what lies under the grass: `deck_m` (soil and the deck), `underside_m` (the open space
   under the homes, 13 m, a proposal), `floor_zone_m` (the tanks over the hull) and `hangar_m` (how
   long each hangar under the homes is along the ship, 55 m: one under each pair of facing homes,

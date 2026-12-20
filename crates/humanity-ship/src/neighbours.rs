@@ -505,28 +505,37 @@ mod tests {
     /// street's mesh has an opening there and its collision does not (the wall still stops anyone
     /// walking into a neighbour's corridor). On the generated ring (2026-12-18) every plot has a
     /// street of its own, so each neighbour opens one hole in one street; along First Street from
-    /// 2026-10-04 every neighbour opened its west wall. Seen red 2026-10-04 with the neighbour cuts
-    /// left out of `generate_meshes`: "First Street has no hole where p2's corridor arrives: 0
-    /// cuts".
+    /// 2026-10-04 every neighbour opened its west wall. The parks across Main Street (2026-12-20,
+    /// ring_plots.rs) each open one in Main Street, four holes in all. Seen red 2026-10-04 with the
+    /// neighbour cuts left out of `generate_meshes`: "First Street has no hole where p2's corridor
+    /// arrives: 0 cuts".
     #[test]
     fn a_neighbours_corridor_opens_the_street_wall_for_the_eye_only() {
         let ship = on("p1");
         let view = neighbour_view(&ship);
         let others: Vec<&Plot> = ship.plots.iter().filter(|p| p.id != "p1").collect();
-        assert_eq!(others.len(), 11, "the ring's other plots");
-        for p in others {
+        let parks = others.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_some()).count();
+        assert_eq!((others.len() - parks, parks), (11, 4), "the ring's other homes and its parks");
+        for p in &others {
             let street = ship.zone_index(&p.door.zone).unwrap_or_else(|| panic!("{}'s street {}", p.id, p.door.zone));
             let cuts: Vec<ShellCut> = view.zone_cuts(street).collect();
-            assert_eq!(cuts.len(), 1, "{}'s street has no hole where its corridor arrives: {} cuts", p.id, cuts.len());
-            // The street's aft wall (edge 1, winding +z along x = width), the door 2 m wide in the
-            // middle of the corridor at the plot's door.
-            let c = cuts[0];
-            let z = ship.zones[street].origin.2;
-            assert_eq!(c.edge, 1, "{}'s hole is in its street's aft wall: {c:?}", p.id);
-            assert!((c.at - (p.door.lat - z - p.door.door_width / 2.0)).abs() < 1e-3, "{}: edge-local at {}", p.id, c.at);
-            // Collision keeps the street's aft wall whole there: no zone cut of its own.
+            // One hole for each plot whose door opens on that street.
+            let doors = others.iter().filter(|q| q.door.zone == p.door.zone).count();
+            assert_eq!(cuts.len(), doors, "{}'s street {} has a hole where each corridor arrives: {} cuts for {doors} doors", p.id, p.door.zone, cuts.len());
+            // This plot's own hole: the door 2 m wide in the middle of the corridor at the plot's
+            // door. A home's front walk runs along the axis into its street's aft wall (edge 1,
+            // winding +z along x = width; its lat is a z); a park's runs round the ring into Main
+            // Street's near wall (edge 0, winding +x along z = 0; its lat is an x).
+            let mine: Vec<ShellCut> = view.zone_cuts.iter().filter(|(z, _, ni)| *z == street && view.neighbours[*ni].plot.id == p.id).map(|(_, c, _)| *c).collect();
+            assert_eq!(mine.len(), 1, "{}'s corridor opens one hole in its street: {mine:?}", p.id);
+            let c = mine[0];
+            let o = ship.zones[street].origin;
+            let (edge, from) = if crate::ring_plots::shared_cell_plot(&p.id).is_some() { (0, o.0) } else { (1, o.2) };
+            assert_eq!(c.edge, edge, "{}'s hole is in the wall its front walk meets: {c:?}", p.id);
+            assert!((c.at - (p.door.lat - from - p.door.door_width / 2.0)).abs() < 1e-3, "{}: edge-local at {}", p.id, c.at);
+            // Collision keeps the street's wall whole there: no zone cut of its own at that hole.
             assert!(
-                ship.shell_cuts_for_zone(street).iter().all(|k| k.edge != 1),
+                ship.shell_cuts_for_zone(street).iter().all(|k| !(k.edge == c.edge && (k.at - c.at).abs() < 1e-3)),
                 "{}'s street's own (collision) cuts include the neighbour's door: {:?}",
                 p.id,
                 ship.shell_cuts_for_zone(street)
@@ -691,12 +700,13 @@ mod tests {
         let kinds: BTreeSet<&str> = away.plots.iter().map(|p| p.kind.as_str()).collect();
         assert_eq!(view.shells_baked, kinds.len(), "{} shells baked for {} neighbours of {} designs, one door each", view.shells_baked, view.neighbours.len(), kinds.len());
         // And all are drawn: each plot carries its share of the geometry (a homestead's walls,
-        // rooms and doors are hundreds of vertices).
+        // rooms and doors are hundreds of vertices; a park's low edge walls about two hundred).
         let m = away.generate_meshes();
         for p in &away.plots {
             let (lo, hi) = p.aabb();
             let n = wall_points(&m).into_iter().filter(|q| inside_xz(*q, lo, hi)).count();
-            assert!(n > 300, "{} is drawn: {n} vertices", p.id);
+            let least = if crate::ring_plots::shared_cell_plot(&p.id).is_some() { 100 } else { 300 };
+            assert!(n > least, "{} is drawn: {n} vertices", p.id);
         }
     }
 

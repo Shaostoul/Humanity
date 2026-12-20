@@ -3354,8 +3354,10 @@ mod tests {
     fn assembly_refuses_what_does_not_fit_and_splits_back_into_its_files() {
         let (ship, design) = shipped_files();
         assert!(ship.zone_index(HOME_ZONE_ID).is_none(), "the ship file holds no home");
-        // p1 to p12, the cells of the ring nearest halfway along (2026-12-18, ring_plots.rs).
-        assert_eq!(ship.plots.len(), 12, "p1 to p12");
+        // p1 to p12, the cells of the ring nearest halfway along (2026-12-18, ring_plots.rs), and
+        // the four parks across Main Street from them (2026-12-20).
+        let homes: Vec<&str> = ship.plots.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_none()).map(|p| p.id.as_str()).collect();
+        assert_eq!((homes.len(), ship.plots.len() - homes.len()), (12, 4), "p1 to p12 and four parks");
         assert_eq!(ship.default_plot_id().as_deref(), Some("p1"));
         let refuse = |s: ShipStructure, d: HomeDesign, plot: &str, frag: &str| {
             let e = s.assemble(d, plot).expect_err(frag);
@@ -3548,7 +3550,9 @@ mod plot_handout_tests {
         assert!(plots.plots.len() >= 2, "two plots at least: {:?}", plots.plots);
         let door = ShipStructure::load_and_assemble_shipped(&data_dir(), None).unwrap().home_arrival_local();
         assert!(door.is_some(), "the shipped home design names its door");
-        for p in &plots.plots {
+        // The homes: the plots a start offers (nobody is handed a park across Main Street).
+        let starts = crate::starts::Starts::load(&data_dir());
+        for p in plots.plots.iter().filter(|p| starts.for_plot_kind(&p.kind).is_some()) {
             let ship = ShipStructure::load_and_assemble_shipped(&data_dir(), Some(&p.id)).expect("assembles");
             let cam = ship.home_spawn_world().expect("the design has a spawn");
             let door = HomeDesign::built_in(&p.kind).and_then(|d| d.body.spawn);

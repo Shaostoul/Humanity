@@ -250,6 +250,12 @@ pub struct SharedCell {
     pub id: String,
     pub zone: String,
     pub weight: u32,
+    /// The home design a cell of this kind is drawn with where it stands beside the drawn homes
+    /// (data/homes/shipped/<design>.ron, built into the exe so every computer and the relay make the
+    /// same plots): a plot of the design's kind, which no start offers, so nobody claims it
+    /// (crates/humanity-ship/src/ring_plots.rs). None leaves its cells the deck's soil.
+    #[serde(default)]
+    pub design: Option<String>,
 }
 
 /// The stack under the grass (home-grid.md section 7).
