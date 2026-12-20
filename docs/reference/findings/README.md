@@ -1025,3 +1025,14 @@ what we will say about it.
   the address, unavoidably; the SEC and CFTC's March 2026 interpretation treats such a meme coin as
   not a security unless the project's own channels promise work toward profits; creator fees are
   income when received. Not legal or tax advice.
+- [`2026-12-19-hos-price-card.md`](2026-12-19-hos-price-card.md),
+  whether HumanityOS may show a live price card for the HOS coin in its #crypto channel, what the
+  card would have to say and where the price would come from. No source forbids or requires it.
+  The FTC's words put the notice on the card itself (same screen, unavoidable); the SEC and CFTC's
+  March 2026 interpretation says nothing about showing a price and still draws the line at promises
+  of work. Price sources compared for server-side fetching (so no outside company learns who reads
+  the channel): Pump.fun's website bars programs; GeckoTerminal (CoinGecko's terms) and Jupiter
+  require a "Powered by" line and more; DexScreener allows commercial use with no credit line but
+  can withdraw access; the coin's own pool read on the Solana blockchain carries no company's API
+  terms. Options A (no card) and B (a card with the notice on it) set out for a community vote. In
+  the Library. Not legal advice.

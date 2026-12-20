@@ -2532,6 +2532,15 @@
             "real",
             "project"
           ]
+        },
+        {
+          "title": "A Price Card for the HOS Coin in #crypto? (19 December 2026)",
+          "src": "docs/reference/findings/2026-12-19-hos-price-card.md",
+          "tags": [
+            "reference",
+            "real",
+            "project"
+          ]
         }
       ],
       "section": "Reference Library"
