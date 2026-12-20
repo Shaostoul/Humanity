@@ -27,18 +27,6 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
-### 2026-12-20, "The one-person homestead heats its water and breathes its resident" (BUG-568)
-
-What a person sees: the one-person homestead's wet corner has a water heater in the corner beside
-its door, and the Home page shows the home's Food loop: one person's 2,200 kcal a day against what
-its greenhouses grow (about 3,170 on paper). Its air now counts the person living there breathing.
-Out of date:
-
-- Any help topic or Library page about the starting home that says it has no loops, or lists its
-  fixtures without a water heater.
-- docs/design/ship-life-support.md section 11 was re-measured in the commit; any page quoting its
-  older figures (no one breathing) is out of date.
-
 ### 2026-12-20, "just verify-changed, and sccache ready behind an off switch" (dev tooling)
 
 What a developer sees: `just verify-changed` runs, before a push, only the checks the change

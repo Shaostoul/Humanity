@@ -493,6 +493,11 @@ method, and what each one does and does not remove.
 The homes in this project have real water heaters on their plumbing, and
 their numbers come from the sources in this guide.
 
+- **The homestead a new game starts in** (`data/machines/home_cell.ron`,
+  on the steel ship) has the same one-person heater, a tall 151 litre
+  (40 US gallon) electric tank in the wet corner beside its door, since
+  2026-12-20. The ship's trunk brings the house cold water only, so the
+  heater makes everything its sinks, shower and washer draw hot.
 - **The one-person home** (`data/machines/home_solo.ron`) has a 150 litre
   electric water heater that supplies the kitchen sink, the bathroom sink,
   the shower and the washing machine with 36.8 litres of hot water a day,
@@ -661,7 +666,7 @@ taken from them is restated here in our own words.
 
 ### Inside this project
 
-- `data/machines/home_solo.ron` and `data/machines/home.ron`: the water
+- `data/machines/home_cell.ron`, `data/machines/home_solo.ron` and `data/machines/home.ron`: the water
   heaters, the fixtures' hot shares and the RECS energy figures, each with
   its source quoted.
 - `crates/humanity-ship/src/machines.rs`: the tests that hold the heaters to RECS and the

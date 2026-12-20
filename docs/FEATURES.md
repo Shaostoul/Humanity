@@ -3745,6 +3745,11 @@ ribs and columns sized for it.
   reached 100% in about 25 days and mildew and gray mold took the garden. The air machines'
   controller lands each air on its setpoint over a slice (BUG-567). Measured in
   docs/design/ship-life-support.md section 11.
+- **The homestead's hot water and its resident's breath** (2026-12-20, BUG-568): a 151 L electric
+  water heater in the wet corner beside its door (the ship's trunk brings cold water only), and a
+  Food loop in home_cell.ron (one person's 2,200 kcal a day against about 3,170 grown, on calories
+  only; complete nutrition does not close yet), which the Home page shows and from which the home's
+  air takes the person's breath: 1.8 L of water and about 0.78 kg of carbon dioxide a day.
 - **A dark roof frame** (2026-12-20): the band roof's ribs, gutters, columns and the glass's frame
   lines are dark bronze (`looks.ron`'s `dark_bronze_steel`), as glasshouse frames are, so the
   view out through the roof is no longer hidden behind a bright sheet of ribs.
