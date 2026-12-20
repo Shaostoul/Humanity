@@ -307,7 +307,9 @@ others, "Optical thin-film materials with low refractive index for broadband eli
 Fresnel reflection", *Nature Photonics* 1, 176 (2007),
 [doi:10.1038/nphoton.2007.26](https://doi.org/10.1038/nphoton.2007.26) (silica at n 1.05).
 
-Status: put to the operator 2026-12-20 through the orchestrator (master plan question 40).
+Status: decided 2026-12-20 (master plan 1.21, question 40): the coatings and bonded panes, the
+front wall and the observatory; the turned vaults to be generated beside today's and judged by
+eye.
 
 ## Sources
 

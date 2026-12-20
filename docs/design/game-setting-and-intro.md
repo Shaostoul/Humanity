@@ -59,9 +59,11 @@ and [leaving-the-ship.md](leaving-the-ship.md)):
   and a solo game (section 6).
 - **Nine rungs, each with its gate;** the first seven need no FTL decision (section 9).
 - **Thirteen questions for the operator** (section 10).
-- **His launch story (2026-12-20, open):** players trapped in a star system's Dyson swarm land on a
-  massive desert planet, set up a foothold whose barracks is where they wake, and explore for a
-  way out. How it meets this design, and the questions it raises for him: 10.5.
+- **His main story arc (years old; restated 2026-12-20, open):** at v1.0 the fleet is caught by
+  the cloaked barrier round Agartha's manufactured system and sealed in; players land on the
+  storm-bound desert planet and build a colony in a lava tube, the base whose barracks is where
+  they wake, and look for the way out. Its canon, his answers, the planet as a server of its own,
+  and what is still open: 10.5. The base: [forward-operating-base.md](forward-operating-base.md).
 
 ## 0.1 The operator's words (quoted exactly)
 
@@ -227,10 +229,12 @@ the Library and `data/i18n/en.json` by key when built.
   2026-08-15) proposes story canon for a game story bible: humanity unified before going
   interstellar; the First Fleet; the expansion loop "arrive at a system, establish a permanent
   colony, light its beacon, reach for the next system"; and the main story arc's destination
-  mystery, the artificial world Agartha ([artificial-planet.md](artificial-planet.md)). This setting
-  agrees with all of it and borrows the film's beacon for the thing players build to extend the link
-  (section 3.6). It decides nothing about the arc. It does give the arc one useful fact: the real
-  danger of any story lives beyond the link, where death can be final.
+  mystery, the artificial world Agartha ([artificial-planet.md](artificial-planet.md)). His Project
+  Universe site told the same arc years before (10.5 gathers the canon and his answers of
+  2026-12-20). This setting agrees with all of it and borrows the film's beacon for the thing
+  players build to extend the link (section 3.6). It decides nothing about the arc. It does give
+  the arc one useful fact: the real danger of any story lives beyond the link, where death can be
+  final.
 - **The soul.** (a) names soul, mind, body and source energy. The page explains only the mind's
   running and says nothing about the soul. Recommended for the Library page, a draft line: "The link
   carries your mind. What else a person is, the fleet leaves to each person." A game for billions of
@@ -1027,10 +1031,13 @@ Each has a recommendation.
    server's, once rung 7 passes; "At Earth" stays a row that a world can choose, which is what the
    code is today and what the Silverdale trips of leaving-the-ship.md need. This also answers
    leaving-the-ship.md's question 1 ("When is now?").
+   *Answered 2026-12-20 (10.5): between the stars before release, once the basics work in our own
+   solar system; at v1.0, sealed in Agartha's system. Closed.*
 3. **Does the link reach Earth?** If the fleet set down a beacon behind it every light-year since it
    left, Earth is inside the link: new crew can come from Earth, designs arrive at once, and a trip
    home is a chain of jumps. Recommend yes; it is the strongest tie between the fleet and Earth's
-   homesteads.
+   homesteads. *Since 2026-12-20 (10.5): after the tragedy the barrier stops all transmission out,
+   so this thread holds only before it.*
 4. **Can a jump end beyond the link?** Recommend yes: the jump's reach and the link's range start
    equal (your 1 light-year, so nothing a new player can reach is beyond the link) and are upgraded
    separately, so a frontier can open and beacons can close it (3.3). The other way, jumps that end
@@ -1218,71 +1225,215 @@ Verbatim: "I guess it's kind of like what responsibilities do we want. If we jus
 
 **Coordinator's notes (proposals):** gate-building as an open-ended fleet project (bills of materials, power, crews), colonisation sending a gate plus a colony module, and crew NPCs leaving for colonies for good (with new volunteers arriving on transports) so the crowd turns over naturally; the gate opens only while the ship is not thrusting, which matches the decided "the cruise is a jump with no thrust" (mothership-master-plan.md 3.14). Homestead ships docking for gravity: a craft cannot dock at the spinning rim (Drum 1's rim moves at about 50 m/s), so it docks at the hub where nothing is moving and rides a rail down a spoke to a berth at the rim, where it sits under 1 g with its floors facing outward.
 
-## 10.5 His launch story: trapped in a Dyson swarm, a foothold on a desert planet (2026-12-20, open)
+## 10.5 His main story arc: the fleet trapped in Agartha's system (years old; restated 2026-12-20, open)
 
-Quoted exactly, as the orchestrator relayed them:
+**The story is his, and years old.** The first version of this section (2026-12-20, ed1b2f763)
+wrote it up as new and asked questions its sources already answer. His words on that: "That's
+peculiar, I thought we had the lore transferred from the old website. That story has been around
+for years, I'm not sure why you lost it." The lore was in the repo all along. Search for the
+canon before writing any story as new.
+
+### 10.5.1 The canon, from its sources
+
+- **The Project Universe site** (his site before HumanityOS; the game page as archived, dated
+  2024-02-11: [game.txt](../history/project-universe-site/pages/game.txt), "The Main Story Arc").
+  It says: "The story truly begins with the release of the game", as the fleet goes system to
+  system. Then: "The adventure takes an unexpected turn when the fleet encounters a mysterious Dyson
+  sphere and signs of ancient, long-forgotten civilizations."
+- **The festival film's script** ([intro-film-script.md](../outreach/film/intro-film-script.md),
+  "Story canon this film establishes", v2 of 2026-08-15):
+  - Humanity is united. The First Fleet expands by a loop: arrive at a system, found a permanent
+    colony, light its beacon, reach for the next. The first three systems are empty.
+  - The fourth system is a decoy. A cloak barrier round it shows an ordinary star from outside.
+  - The barrier slows whatever crosses it (inertial dampening), so the lead ships are caught gently
+    and live. The ships behind crash into them.
+  - Inside, a Dyson lattice encloses the star, in a manufactured system. At its heart is Agartha, an
+    engineered world twice Earth's size, wrapped in shells of wreckage from species that fought
+    over it for millennia.
+  - The fleet is sealed in. The way out, if one exists, is on or in Agartha.
+- **Agartha** ([artificial-planet.md](artificial-planet.md), 2026-08-12, and
+  `data/planets/agartha.ron`):
+  - 2.0 times Earth's radius, exactly 1 g at the surface, 4 times Earth's mass.
+  - Half Earth's density, which tells anyone doing the physics that the world was made.
+  - Hollow. Machine gravity inside, with a weightless band through the middle of the shell.
+  - Parked in Sol at 57 AU in the data until its own system is written.
+  - [terrain-detail.md](terrain-detail.md) (2026-07-17) reserves it for "the main story arc
+    artificial planet". It also names lava tubes among the caves built as voxel volumes behind a
+    portal in the heightmap.
+- **This document, 1.2**, which already agreed with the film and borrowed its beacon. Also
+  [respawn-and-revival.md](respawn-and-revival.md) M2: "magic" is the crew's word for the devices
+  of Agartha's makers.
+- **Older still:** [educational-gameplay.md](educational-gameplay.md) teaches welding by
+  "reinforcing a bunker against alien hordes with friends".
+
+### 10.5.2 His words on 2026-12-20 (quoted exactly)
+
+First, as the orchestrator relayed them:
 
 > "In the game upon launch players get trapped in a solar system system dyson sphere swarm and have to land on a massive desert planet to setup a foothold and explore to find a way out of the system."
 
-And on waking there:
-
 > "It'd be a place people could respawn but, not the homestead ship. It'd probably be a barracks or something packed tight as to fit all the "humans" inhabiting the base."
 
-Recorded before anyone builds on it. Nothing beyond his words is decided, and this section adds no
-story of its own: only how his words meet what this design already holds, and what that leaves
-for him to answer.
+Then, the story restated:
 
-**How it meets this design:**
+> "The general idea is pre-launch the players are just flying through space colonizing the galaxy. Then on one fateful day the collide with the energy wall that slows them down without killing everyone via inertia slowdown, the pass through, some ships collide with others that are following directly behind, They try to leave, find out their trap, and the battle for survival begins."
 
-- **The fleet between the stars** (sections 0 and 1). The setting has the fleet cruising between
-  the stars, and a star system as a place it passes or stops at: the mothership plan's train
-  crosses a system edge-on to its star, and can hold a one-day orbit with its open end facing a
-  planet ([mothership-master-plan.md](mothership-master-plan.md) 1.19 and 3.22.9). A launch spent
-  inside one system makes that system the story's present, which question 2 ("Where is the fleet
-  now?", still open) recommends the other way: between the stars.
-- **Arriving at the mothership** (section 5). The intro leaves Earth
-  ([intro-departure.md](intro-departure.md)), comes out of a jump at the mothership's gateway
-  (beat 1), and goes on to the Arrivals desk and the walk home. His story puts the players' first
-  ground on a desert planet. The two can follow one another (arrive, then the trap) or the
-  arrival can be at the planet; question 3 below.
-- **General Services' barracks** (5.5). His base's barracks, "packed tight", is the same kind of
-  place as the ship's public respawner with its bunks (the "quarters" room type). What is new is
-  where: on the planet, and "not the homestead ship".
-- **Choosing where you wake** (5.6). The allowed places already include "a mission base's pod
-  while you are on that mission" and, later, a planet field's shelter
-  ([leaving-the-ship.md](leaving-the-ship.md), question 8). The foothold's barracks is one more
-  respawner place in data. What his words may change is the choice: whether, on the planet, the
-  barracks is the only place or only the default (question 8 below).
-- **The link and the jump** (section 3). A star system is light-hours across, so all of it lies
-  inside a mothership's 1 light-year link, and a death on the planet is never final by section 4's
-  rules. The jump reaches 1 light-year to start (3.3), far more than it takes to leave a system,
-  and the motherships' cruise is itself a jump (10.1, 2026-11-07). So being trapped needs
-  something that stops the jump there, or a reason it cannot be used (question 4 below).
-- **The homes** stay on the ship (the player's home on the steel ship,
-  [mothership-master-plan.md](mothership-master-plan.md) 1.10 and 1.14), and his "not the homestead
-  ship" keeps them there while play begins on the planet.
+His answers to the ten questions this section first asked, each beside its question:
 
-**Questions for him** (the story is his, so none carries a recommendation yet):
+1. *"Upon launch": the release, or every new character's start?* "Yeah, I figure the game would
+   launch as v1.0 and then maybe same day or days later we'd begin the tragedy. It'd be like a
+   cinematic experience to start and then as things play out the story unfolds on the MMORPG
+   servers and what happens becomes the single player offline story."
+2. *Who is trapped?* "The whole fleet. The sphere and its planets/stars inside were cloaked until
+   the fleet enters the sphere."
+3. *Does the intro still arrive at the mothership first?* "They'll arrive on the mothership first
+   so that it's not too hectic. The planet surface will be highly hostile."
+4. *What traps them?* "We'll go with the dyson sphere energy shield seems to stop all transmission
+   out of the bubble."
+5. *What is the swarm, who built it, does it still work?* "No one knows. It's still working cause
+   it is cloaking the system. The swarm stations are shielded so no one can get to them. Ships can
+   fly into the field on the inside but, it doesn't let them pass. If they fly too fast they just
+   explode like hitting a concrete wall."
+6. *Where does the planet sit?* "The star and the planets are all contained within the system. I
+   was thinking multiple planets but, I only have the main one designed partly. I want it to be
+   like a super Earth, larger than Earth but, I don't want the mass much higher. Maybe 1.5x Earth
+   and like 3-5x Earth. It's a manufactured war torn planet that is encapsulated in a debris field
+   of millennia of aliens fighting over the planet. Many are dead ships but, many are still alive
+   just trying to figure out how to get out, and some are able to leave since they found the
+   secret."
+7. *How massive?* Answered within 6.
+8. *Can players go back up to the ship, and where do they wake?* "I want to allow them to return
+   to the homeship when they die. However I want arriving and leaving the planet to be an ordeal.
+   The war torn desert covered in a perpetual heavy storm that makes seeing anything difficult (I
+   want to prevent people from just landing anywhere on the planet.) I was thinking they find a
+   seeming dead volcano with a long lava tube to build the FOB in."
+9. *Colony or camp?* "We'll say a colony. Starting from scratch and building up as the players
+   work things out. We should probably plan a basic layout so that people can build accordingly.
+   I'm not sure what we'd restrict people to building. They'd need defenses at the very least.
+   Walls, towers, turrets, perpetual patrols. Aliens will regularly attack the FOB so, it'll be a
+   constant fight."
+10. *Solo and private servers too?* "I was thinking the story would play out on our big servers.
+    We'd record what players do so that when the story gets converted to offline singleplayer the
+    players in the MMO get their recognition for doing cool things. A way of rewarding emergent
+    gameplay and playing on the MMO servers."
 
-1. **"Upon launch":** the game's release, as an opening event every player on a server lives
-   through once, or every new character's start, solo included?
-2. **Who is trapped:** the whole fleet, the steel ship with its homes, or a party sent ahead?
-3. **Does the intro still arrive at the mothership first** (the Arrivals desk, a home of your own)
-   with the trap coming after, or does a new player arrive straight at the planet?
-4. **What traps them:** does the swarm stop the jump, or the link, or bar the way out some other
-   way? And is the way out a place to find, a thing to build (a gate, as 10.4's ideas have it), or
-   a passage through the swarm?
-5. **What the swarm is:** what it is made of, who built it, and whether it still works: inert,
-   guarding, or something the crew can use. Is any of it dangerous (3.5: weapons are for things
-   that are not people)?
-6. **Where the planet sits:** a swarm that catches most of its star's light leaves the space
-   outside it dark and cold, so a hot desert planet would orbit inside it, nearer the star. Is the
-   desert hot or cold?
-7. **How massive:** larger than Earth with stronger gravity (heavier bodies, a harder climb back to
-   orbit, and the realistic and simplified modes for both), or large but near Earth's gravity?
-8. **Between the planet and the ship:** while players are on the planet, can they go back up to
-   the ship and their homes? When they die there, do they wake only in the base's barracks, or may
-   they choose the ship?
-9. **The foothold's future:** the start of a colony in that system (with the mothership plan's
-   colony module, 1.9), or a camp to leave once the way out is found?
-10. **Who it is for:** the same story solo and on a private server, or the MMO server's alone?
+On where the fleet is before that (section 10's question 2), he answered: "For pre-release the
+fleet is in interstellar space after we get all the basic gameplay working in our solar system. I
+want to get traversing around the solar system working for the fleet. I want to get mining
+working, finding asteroids. We could even do mock exploration missions of derelict stations to
+start testing combat."
+
+And on the servers: "Each server presently is technically a mothership. However a mothership is
+just a data block. Would the FOB (forward operating base) be a new server? What about having
+multiple people from multiple motherships end up at the FOB on the planet they have to
+investigate?"
+
+### 10.5.3 What his words add to the canon
+
+- **The timeline.** Before release, the fleet flies between the stars colonising: the film's
+  expansion loop. Development first gets the basics working in our own solar system: the fleet
+  moving round it, mining, finding asteroids, and mock missions to derelict stations to test
+  combat. Then the fleet is in interstellar space. The trap comes at v1.0 or days after, as a
+  cinematic. This answers section 10's question 2, which is closed.
+- **The trap** is the film's barrier, unchanged: it slows the fleet "without killing everyone",
+  and the ships following crash into those ahead. What is new is what happens next:
+  - The shield stops "all transmission out of the bubble".
+  - It stops ships that try to leave. Fly into it too fast and a ship explodes "like hitting a
+    concrete wall".
+  - Nobody knows who built it. Its stations are shielded beyond reach.
+  - So the barrier is gentle going in and deadly going out (question 2 below).
+- **The link and the jump** (section 3). The whole system lies inside a mothership's
+  1 light-year link, so a death there is never final by section 4's rules. That is what lets
+  players "return to the homeship when they die". What the shield cuts is everything beyond:
+  - the beacons behind the fleet, and with them question 3's thread to Earth;
+  - any jump out, since the jump is the fleet's made-up way of crossing space and leaving is
+    what fails.
+- **The planet.** His main planet is the canon's Agartha by every mark the canon gives it: made,
+  at the system's heart, and wrapped in the wreckage of a war lasting millennia. This section uses
+  the name, which stands unless he renames it.
+  - New on the surface: a desert under a perpetual heavy storm, which stops people landing
+    anywhere, and "a seeming dead volcano with a long lava tube" for the base.
+  - New in orbit: among the dead ships, many aliens are alive and trying to get out, and some have
+    left "since they found the secret". So there is a way out, and others have found it.
+  - Its size is open (question 1 below).
+  - "Multiple planets" may come later; only this one is partly designed.
+- **Arriving and waking.**
+  - Players arrive on the mothership first, as section 5 has it, "so that it's not too hectic".
+  - The descent to the planet and the climb back are an ordeal.
+  - On the planet the base's barracks is a respawner: 5.6's "a mission base's pod while you are
+    on that mission", packed tight.
+  - A death there may also wake you at home on the ship. The way back down is then the ordeal
+    again, which is the price of the choice.
+  - Homes stay on the ship, as do General Services' bunks (5.5).
+- **The base is a colony,** built up from scratch by players under regular alien attack. Its
+  layout is a proposal of its own:
+  [forward-operating-base.md](forward-operating-base.md).
+- **Who it is for.** The story plays out live on the big servers. What players do there is
+  recorded, so that the offline single-player story made from it credits them.
+  [characters-and-servers.md](characters-and-servers.md) already sets the closed net aside "when
+  they want to experience the main story arc as it happens". There the server holds the character,
+  so a story world's record is the server's, not a forgeable save.
+- **Weapons** (3.5). Aliens attacking the base are among the "things that are not people" that
+  section allows. There are still no human enemies and no player war.
+
+### 10.5.4 The servers: the planet as a server of its own (proposal, 2026-12-20, open)
+
+The orchestrator's answer to his question. Checked here against
+[federation-ux.md](federation-ux.md), [characters-and-servers.md](characters-and-servers.md),
+[eight-billion.md](eight-billion.md) and [identity.md](identity.md); it fits all four.
+
+- **The planet is a server of its own,** a place in federation-ux.md's sense, and every mothership
+  server links to it. As federation does today, the link is a bridge opted into by both operators.
+  Today, in eight-billion.md's words, "Each server runs its own mothership", and a mothership is a
+  block of data a server holds. A server for the planet is the same pattern again: one more place.
+- **Identity travels.** A person's key is made on their own device and "works on any server"
+  (eight-billion.md); identity.md: "No home server, your profile lives everywhere you've been". So
+  a player from any mothership plays on the planet. Their
+  home stays on their mothership's server, and a death on the planet can wake them there.
+- **The descent hides the hand-off.** The apps already stay connected to several servers at once
+  (federation-ux.md decision 1, and eight-billion.md's rule that nothing stores "the" server). So
+  the client connects to the planet's server during the storm-blind descent and lets go of the
+  ship's on landing. The ordeal he asked for is where that time goes.
+- **Every mothership meets at one foothold,** which puts the MMO's crowd where the fight is.
+- **It splits into regions as it grows.** Each region is a server, handing over at its borders the
+  same way as the descent.
+- **Offline, the planet runs locally,** with the story recorded from the MMO.
+- **Open: what a player carries between servers.** Today each server keeps its own save for you,
+  held on your device, and only your name and look cross over (characters-and-servers.md,
+  per-server saves). A shared planet cannot trust a backpack held by a client that may be
+  modified. The proposal follows the certificate pattern (client-held, statelessly verified):
+  - On the story servers (the closed net), the mothership's server signs a manifest of what you
+    carry down.
+  - The planet's server accepts manifests only from the mothership servers it peers with, and
+    alone writes what you gain on the planet.
+  - When you go back up, the planet's server signs a manifest for the return.
+  - Open-net visitors bring only their name and look. This keeps the dual-net rule that the two
+    economies never mix.
+
+### 10.5.5 Still open
+
+1. **The planet's size.** Canon has 2.0 times Earth's radius, 4 times its mass, 1 g. His "Maybe
+   1.5x Earth and like 3-5x Earth" reads two ways:
+
+   | Reading | Radius | Mass | Surface gravity | Escape speed | Density |
+   |---|---|---|---|---|---|
+   | Canon (artificial-planet.md) | 2.0x Earth's | 4x | 1.00 g | 15.8 km/s | 0.50x Earth's |
+   | (a) 1.5x radius, 3x mass | 1.5x | 3x | 1.33 g | 15.8 km/s | 0.89x |
+   | (a) 1.5x radius, 4x mass | 1.5x | 4x | 1.78 g | 18.3 km/s | 1.19x |
+   | (a) 1.5x radius, 5x mass | 1.5x | 5x | 2.22 g | 20.4 km/s | 1.48x |
+   | (b) 1.5x mass, 3x radius | 3x | 1.5x | 0.17 g | 7.9 km/s | 0.06x |
+   | (b) 1.5x mass, 3x to 5x the surface | 1.73x to 2.24x | 1.5x | 0.50 to 0.30 g | 10.4 to 9.2 km/s | 0.29x to 0.13x |
+
+   Gravity goes as mass over radius squared (g = GM/R2), escape speed as the square root of mass
+   over radius, from Earth's 11.2 km/s. Reading (a) gives a heavier body and a harder climb to
+   orbit, and its realistic and simplified modes need tuning for both. It also loses the canon's
+   clue that the world was made, since 0.89 to 1.48 times Earth's density is what a rocky world
+   can have. Reading (b) keeps the clue, more strongly. Asked of him in one line: which he means.
+2. **The barrier, both ways.** Going in, it caught the fleet gently. Going out, a ship too fast
+   explodes. Is it meant to be merciful one way only, a trap that lets in and never out?
+3. **Jumps inside the bubble.** Do the fleet's jumps work between places inside the system, or
+   does the shield stop them there too, leaving only flight?
+4. **A player who starts after the tragedy.** He wants every new player to arrive on the
+   mothership first. With the system sealed, does their transport come in through the barrier
+   (which lets ships in, as it let the fleet in), or do they start aboard?
+5. **What crosses between servers** (10.5.4): the manifests proposed there, or another way.

@@ -175,6 +175,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Slag: every use aboard the fleet, and why mining's waste is an endless sink](slag.md)
 - [The game's setting and its intro: why the fleet is between the stars, and how you arrive](game-setting-and-intro.md)
 - [The departure: watching the strike from Mount Rainier, then the journey to the Kintsugi](intro-departure.md)
+- [The forward operating base: the fleet's colony in a lava tube on Agartha (proposal, 2026-12-20)](forward-operating-base.md)
 - [First Playable: multiplayer co-presence gap list](first-playable.md)
 
 ## The simulation: gameplay rules

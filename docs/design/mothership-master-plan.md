@@ -731,8 +731,8 @@ ship of 1.14 with one disc (1.18). Proposal, apart from the one disc and the ope
   So through the roof the open end shows stars from about 31 degrees up (from about 11 with the
   slim bars 3.21.3 decided the same day, though four bare panes pass little below 20; 1.21 opens it
   further), and a planet dead on the axis, the star or anything near them, never.
-- **So the bow ring's front wall is the window** (Proposal). The ring's edge wall facing the open
-  end is glazed like the roof, and a promenade runs along it. Looked through straight on, its four
+- **So the bow ring's front wall is the window** (decided 2026-12-20, 1.21). The ring's edge wall
+  facing the open end is glazed like the roof, and a promenade runs along it. Looked through straight on, its four
   panes pass 75% (more with coatings), and dead ahead stands whatever the open end faces: from a
   one-day orbit a planet 17 degrees across, 33 full Moons, turning like a globe once every 95 s as
   the ring turns. When the open end faces the star, the wall's panes darken, as a welder's glass does.
@@ -835,7 +835,23 @@ to 16, answering his words of the same day:
   must be (12) and no roads topside (13). What the plan asks of the ship generator went to that
   lane through the orchestrator (home-grid.md section 14).
 
-### 1.21 Proposed 2026-12-20: a clearer view toward the open end, cost no object (open)
+### 1.21 Decided 2026-12-20: a clearer view toward the open end, cost no object (the turned vaults to judge by eye)
+
+**His decisions, the same day** (question 40, relayed by the orchestrator):
+
+- **The coatings and the bonded panes:** "I like the sound of this." Decided.
+- **The vaults turned round the ring:** "I guess we can see how it looks this way." To build and
+  judge by eye. The ship generator makes the vaults' direction a field in its data, so both ways
+  can be generated and compared.
+- **The bow ring's front wall and its promenade:** "I definitely want to keep this. Great idea."
+  Decided.
+- **The observatory on the mast's tip:** "That could be cool too! Places to visit around the ship
+  where people can hang out. There's a chance people could have weddings in-game and other cool
+  events, so we want to have cool places to take shots." Decided. His wider words are a
+  direction for the whole ship: places worth visiting, for gatherings, events such as weddings,
+  and pictures. The promenade and the observatory are the first two.
+
+The proposal as put to him follows.
 
 His words, told that the roof hides the low part of the open end (1.19):
 
@@ -897,10 +913,10 @@ percentage is the share of the view that comes through.
     of taste.
 - **Nothing here is exotic:** wide-angle coatings, laminated glass, steel vaults, glazed walls, a
   dome and mirrors are all made today.
-- **What follows** if he agrees: the coatings and the laminate are the glass's data (with
-  ship-gen); turning the vaults is the generator's roof rule and moves columns into the homestead
-  lane's streets; the front wall and the observatory wait for the discs' and the mast's pass.
-  Question 40.
+- **What follows:** the coatings and the laminate are the glass's data (with ship-gen). Turning the
+  vaults is the generator's roof rule, a data field so both ways can be seen, and moves columns
+  into the homestead lane's streets if it stays. The front wall and the observatory wait for the
+  discs' and the mast's pass. Question 40, decided.
 
 ## 2. Where the pieces disagree, and how this plan settles them
 
@@ -4171,7 +4187,11 @@ settled, one marked OPEN keeps its recommendation until he answers.
     4.9% more mass and 3.4 to 6.8% more energy a home; 2 m panes drop them for 7 to 15% and 10 to
     20%.
 40. **A clearer view toward the open end** (new, 2026-12-20, after his "Is there any way we could
-    increase visibility in a scientifically accurate way?"). OPEN (1.21). *Recommendation:*
+    increase visibility in a scientifically accurate way?"). **DECIDED 2026-12-20** (1.21): the
+    coatings and bonded panes ("I like the sound of this."), the front wall and promenade ("I
+    definitely want to keep this. Great idea.") and the observatory ("That could be cool too!"),
+    with his direction of places to visit for events and pictures; the turned vaults to be built
+    and judged by eye ("I guess we can see how it looks this way."). *As recommended:*
     wide-angle coatings on every glass surface and the panes bonded into one block, the debris
     pane apart; the vaults turned to run round the ring, with valleys over every third street; the
     bow ring's glazed front wall with its promenade; and an observatory on the mast's tip. Through
