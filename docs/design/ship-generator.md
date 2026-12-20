@@ -10,7 +10,7 @@ their real sizes. The rest of rung 2 (walking the curved floor, the underside, t
 1.12's plot, 34 m along the axis and 55 m round the ring, and a ring is as long as its whole row
 pairs (1.13); the steel ship (1.14, `data/ship/orders/steel_ship.ron`, its rings bare) is the world
 ship, and the player's home stands on its first ring, turned onto the plot with a garden from the
-street, over a hangar deck, the ship closed by end discs. The three colony modules' orders left the
+street, over a hangar deck, a dry end disc at each end of the ship. The three colony modules' orders left the
 data the same day (the sector car, Drum 1 train and the steel ship remain; the tests build the
 three colony sizes in code to hold the generator to the master plan's tables).
 **Code:** the `ship_gen` module in `crates/humanity-ship/src/ship_gen/` (`mod.rs` the order, the
@@ -55,7 +55,7 @@ whose scripts this generator ports to Rust.
   moves to the steel ship, two counter-turning S690QL steel rings 2,286 m in radius and 2,670 m long
   (17,055 homes each on 1.12's 34 x 55 m plots) between two discs 4.7 km across, and the other
   material ships follow once it works. Built the same day: the steel ship, its homes on the plot,
-  the hangars under them and its end discs; the colony orders removed.
+  the hangars under them and its end discs (dry, master plan 1.16); the colony orders removed.
 - **Rung 0 needs no renderer and no game boot:** the generator plus a 2-D side-view lineup drawn
   by the Maps page. Rung 0 can be dispatched now. The 3D rungs follow ship-geometry's rungs.
 
@@ -120,18 +120,21 @@ walls, 30.5 m long. They are 13 m tall, `stack.underside_m`, which is still home
 7's proposal, not a decision. Not yet: walls between a hangar and its strips, and crossings under
 the cross paths.
 
-**The end discs** (master plan 3.22.5 and 1.14, 2026-12-19; the order's `head: EndDiscs`): a
-still disc closes each end of the steel ship, 30 m off its rings, its rim 55 m past their floor
-(4,682 m across). Each is its clear water, 10 m deep and its own part (`disc_water`, outward), and
-its steel frame behind it (`disc_frame`, 15% of the water's weight: 0.19 m of S690QL drawn as a
-plate). A skirt of water reaches 120 m back from each disc over its end ring, and a 120 m collar of
-water stands over the 80 m gap between the two rings, both 45 to 55 m past the floor. The rings
-stay bare. The ship is then 5,500 m long, the discs, skirts and collar 449 Mt and the whole ship
-1.16 Gt (1.14: 0.45 and 1.14 Gt; its rings 0.70 Gt to the generator's 0.71, which counts the band's
-end walls in the hull, and the air). Every size is a value in
-`gen_rules.ron`'s `discs`; `water_m` is the open question of whether the discs and collar keep
-their water (0 takes it away, and the frames with it). The Compare ships form's "Head" row picks
-none, a locomotive or end discs.
+**The end discs** (master plan 3.22.5, 1.14 and 1.16, 2026-12-19; the order's `head: EndDiscs`):
+a still disc at each end of the steel ship, 30 m off its rings, its rim 55 m past their floor
+(4,682 m across). Since 1.16 the same day, no ship of the fleet carries shield water (the operator:
+"Let's go ahead and get rid of it. Since we got rid of the main shields."), so each disc is its steel frame alone (`disc_frame`, 1.5 t a square metre: 0.19 m of S690QL
+drawn as a plate, the size it had for 10 t/m2 of water, kept until the discs' own pass), and there
+are no skirts and no collar: the ends and the 80 m gap between the rings are open. A disc holds the
+machinery, the still homes, the hub and the docks; it is no air closure, since each ring's own edge
+walls hold its air. The ship is 5,480 m long (1.16: 5.5 km), the frames 52 Mt and the whole ship
+0.77 Gt (1.16: 0.05 and 0.75 Gt; its rings 0.70 Gt to the generator's 0.72, which counts the band's
+end walls in the hull, and the air). Every size is a value in `gen_rules.ron`'s `discs`. Raising
+`water_m` to 3.22.5's 10 m gives the discs their water back, as the generator built them before
+1.16: a water face outward on each disc (`disc_water`), a skirt of water 120 m back from each disc
+over its end ring and a 120 m collar over the gap between the rings, both 45 to 55 m past the floor;
+then the ship is 5,500 m long, the discs, skirts and collar 449 Mt and the whole ship 1.16 Gt. The
+Compare ships form's "Head" row picks none, a locomotive or end discs.
 
 **The five orders the generator began with** (derived by the sizing scripts; the 100,000 and
 1,000,000 sizes by `colony-any-size.js`, which steps the radius by 5 m). Their figures were worked

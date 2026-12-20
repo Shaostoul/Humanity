@@ -12211,6 +12211,7 @@
       "figures": {
         "air": "{{t}} t of air a person",
         "discs": "{{water}} t of clear water in the end discs, skirts and collars, and {{frame}} t of steel in the discs' frames",
+        "discs_dry": "{{frame}} t of steel in the end discs' frames, with no water in them",
         "floor": "{{m2}} m2 of floor a person",
         "homes": "{{n}} homes",
         "hull": "Hull: {{material}}, {{wall}} thick",
@@ -12226,7 +12227,7 @@
       },
       "head": "Head",
       "head_end_discs": "End discs",
-      "head_end_discs_hint": "A still disc of clear water at each end of the rings, a skirt of water reaching back from each over its ring, and a collar of water over each gap between two rings. Their sizes and the water's depth are in data/ship/gen_rules.ron.",
+      "head_end_discs_hint": "A still disc at each end of the rings: its steel frame holds the machinery, the still homes, the hub and the docks. No ship of the fleet carries shield water, so the discs are dry. Raise the water's depth in data/ship/gen_rules.ron and they get a face of clear water, with a skirt of it over each end ring and a collar of it over each gap between two rings.",
       "head_locomotive": "Locomotive",
       "head_locomotive_hint": "A still cylinder ahead of the rings holding everything that does not spin: the docks, the works and the craft's parking. It starts 800 m across; the order's file takes any other size.",
       "head_none": "None",

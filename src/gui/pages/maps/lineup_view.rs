@@ -185,8 +185,11 @@ fn figure_lines(plan: &ShipPlan, data: &GenData) -> (Vec<String>, Vec<String>) {
         }
     }
     lines.push(tf("ship_gen.lineup.figures.mass", &[("floor", &commas(f.mass.floor_and_soil_t)), ("shield", &commas(f.mass.shield_t))]));
-    if f.mass.discs_water_t + f.mass.discs_frame_t > 0.0 {
+    if f.mass.discs_water_t > 0.0 {
         lines.push(tf("ship_gen.lineup.figures.discs", &[("water", &commas(f.mass.discs_water_t)), ("frame", &commas(f.mass.discs_frame_t))]));
+    } else if f.mass.discs_frame_t > 0.0 {
+        // Dry discs (master plan 1.16): their frames alone.
+        lines.push(tf("ship_gen.lineup.figures.discs_dry", &[("frame", &commas(f.mass.discs_frame_t))]));
     }
     lines.push(tf("ship_gen.lineup.figures.air", &[("t", &commas(f.air_t_per_person))]));
     lines.push(tf("ship_gen.lineup.figures.power", &[("all_on", &commas(f.power.near_star_all_on_mw)), ("average", &commas(f.power.near_star_average_mw))]));

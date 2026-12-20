@@ -100,9 +100,9 @@ pub enum Shield {
     OnRing,
     /// On a still shell round each pair (the Stanford torus's way).
     StillShell,
-    /// None on the rings: their floors, soil and what stands on them shield the homes, and the
-    /// still discs and collars beside them keep the water (master plan 1.11, question 31: "Yes,
-    /// bare rings"). The hull carries no water.
+    /// None on the rings: their floors, soil and what stands on them shield the homes (master plan
+    /// 1.11, question 31: "Yes, bare rings"). The hull carries no water, and since 1.16 nothing else
+    /// on the train does either: the end discs are dry frames (`Head::EndDiscs`).
     Bare,
 }
 
@@ -120,8 +120,10 @@ pub enum Head {
     None,
     /// The colony locomotive: everything that does not spin, on decks in a cylinder this wide.
     Locomotive { diameter_m: f64, parking: Parking },
-    /// A still disc of clear water at each end of the rings, a skirt from each over its end ring and
-    /// a collar over each gap between two rings (master plan 3.22.5; the rules' `discs`).
+    /// A still disc at each end of the rings, its steel frame (master plan 3.22.5; the rules'
+    /// `discs`). Dry since 1.16, as the rules ship; given water by the rules, the disc's face is
+    /// that water, with a skirt of it from each disc over its end ring and a collar of it over each
+    /// gap between two rings.
     EndDiscs,
 }
 
@@ -328,14 +330,16 @@ pub struct AirRules {
     pub slices: u32,
 }
 
-/// The end discs, their skirts and the collars (master plan 3.22.5; gen_rules.ron's header).
+/// The end discs, and any water the rules give them with its skirts and collars (master plan 3.22.5
+/// and 1.16; gen_rules.ron's header).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DiscRules {
     pub gap_m: f64,
     pub past_floor_m: f64,
     pub water_m: f64,
-    pub frame_share: f64,
+    /// Each disc's frame, tonnes a square metre of its face, in `frame_material`.
+    pub frame_t_m2: f64,
     pub frame_material: String,
     pub skirt_m: f64,
     pub collar_m: f64,
@@ -352,11 +356,11 @@ impl DiscRules {
         }
     }
 
-    /// Each disc's frame plate: as thick as its share of the water's mass in `frame` (0 when the
-    /// material is not in the rules' list).
-    pub fn frame_m(&self, loads: &Loads, frame: Option<&HullMaterial>) -> f64 {
+    /// Each disc's frame plate: as thick as `frame_t_m2` of `frame` (0 when the material is not in
+    /// the rules' list).
+    pub fn frame_m(&self, frame: Option<&HullMaterial>) -> f64 {
         match frame {
-            Some(m) if m.density_kg_m3 > 0.0 => self.frame_share * self.water_t_m2(loads) * 1e3 / m.density_kg_m3,
+            Some(m) if m.density_kg_m3 > 0.0 => self.frame_t_m2.max(0.0) * 1e3 / m.density_kg_m3,
             _ => 0.0,
         }
     }

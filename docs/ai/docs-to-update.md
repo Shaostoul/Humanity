@@ -38,19 +38,19 @@ make sure you inform the duet to update docs as you develop them."
   look at, or tells a modder to copy `colony_100k.ron`: grep `docs/user/`, `data/help/` and
   `data/library/` for "colony_", "Colony 10,000", "100,000" and "1,000,000 module".
 
-### 2026-12-19, "The steel ship is closed by end discs" (master plan 3.22.5 and 1.14)
+### 2026-12-19, "The steel ship ends in dry discs" (master plan 3.22.5 and 1.16)
 
-- **What changed:** each end of the steel ship is closed by a still disc 4.7 km across, its clear
-  water 10 m deep facing outward and its steel frame behind it, 30 m off the rings; a skirt of water
-  reaches 120 m back from each disc over its end ring, and a 120 m collar of water stands over the
-  gap between the two rings. The rings stay bare. The ship is 5,500 m long. The order says
-  `head: EndDiscs`, the sizes are `discs` in `data/ship/gen_rules.ron`, and the Compare ships form
-  has a "Head" row (none, locomotive, end discs). Updated in the same change:
+- **What changed:** a still disc 4.7 km across stands at each end of the steel ship, 30 m off its
+  rings: its steel frame alone, since no ship of the fleet carries shield water (1.16), with no
+  skirts and no collar, so the ends and the gap between the rings stay open. The ship is 5,480 m
+  long and 0.77 Gt. The order says `head: EndDiscs`, the sizes are `discs` in
+  `data/ship/gen_rules.ron` (`water_m` 0, and the new `frame_t_m2` in place of `frame_share`), and
+  the Compare ships form has a "Head" row (none, locomotive, end discs). Updated in the same change:
   `docs/user/creating/ship-and-home.md` (`head`, `discs`), `docs/design/ship-generator.md` and
   `docs/FEATURES.md`.
-- **Out of date:** any guide, help page or Library text that says the steel ship's ends are open or
-  that it is 5.4 km long: grep `docs/user/`, `data/help/` and `data/library/` for "steel ship",
-  "end disc" and "5,420".
+- **Out of date:** any guide, help page or Library text that says the steel ship's discs hold
+  water, or that anything on it carries a water shield: grep `docs/user/`, `data/help/` and
+  `data/library/` for "end disc", "collar" and "shield water".
 
 ### 2026-12-19, "Hangars under the homes" (master plan 1.12)
 

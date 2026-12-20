@@ -226,33 +226,64 @@ fn ship_gen_the_steel_ship_matches_master_plan_1_14() {
     assert_eq!(f.hull_radius_m, 2306.0);
 }
 
-/// THE END DISCS (master plan 3.22.5 and 1.14, 2026-12-19). The steel ship is closed by a still
-/// disc at each end, 4,682 m across (the floor's radius and 55 m), 30 m off its rings, its water
-/// face its own part and outward, its steel frame behind it; a skirt from each disc back over its
-/// end ring and a 120 m collar over the gap between the rings, 2,331 to 2,341 m round the axis.
-/// 5,500 m long in all (1.14's "5.5 km"; the research's 5,480 m counts each disc as a plane, here
-/// each is its 10 m of water and its 0.19 m frame); the discs, skirts and collar 449 Mt (1.14:
-/// 0.45 Gt), the ship 1.16 Gt (1.14: 1.14). The 0.02 Gt between them is the rings: 1.14 has 0.70 Gt,
-/// the generator 0.71 (measured 2026-12-19: the hull 382 Mt, its band's end walls up to the roof's
-/// crown included, the floor and soil 305, the roof 23, the air 5). The water's depth is the rules':
-/// none takes the water and the frames away.
+/// THE END DISCS (master plan 3.22.5, 1.14 and 1.16, 2026-12-19). The steel ship ends in a still
+/// disc at each end, 4,682 m across (the floor's radius and 55 m), 30 m off its rings. As the rules
+/// ship, 1.16's: dry, each disc its steel frame alone, 1.5 t a square metre (0.19 m of S690QL, the
+/// size it had for 10 t/m2 of water, kept until the discs' own pass), with no skirts and no collar
+/// ("Let's go ahead and get rid of it. Since we got rid of the main shields."). 5,480 m long in all
+/// (1.16's "5.5 km"), the frames 52 Mt (1.16: 0.05 Gt), the ship 0.77 Gt (1.16: 0.75). The 0.02 Gt
+/// between them is the rings: 1.16 has 0.70 Gt, the generator 0.72 (measured 2026-12-19: the hull
+/// 382 Mt, its band's end walls up to the roof's crown included, the floor and soil 305, the roof
+/// 23, the air 5).
+///
+/// With 3.22.5's 10 m of water (the rules' `discs.water_m`, a value a modder may set) each disc's
+/// water face is its own part and outward, its frame behind it, with a skirt from each disc back
+/// over its end ring and a 120 m collar over the gap between the rings, 2,331 to 2,341 m round the
+/// axis: 5,500 m long (1.14's "5.5 km"), the discs, skirts and collar 449 Mt (1.14: 0.45 Gt) and
+/// the ship 1.16 Gt (1.14: 1.14), as the generator built it until 1.16.
 #[test]
-fn ship_gen_the_steel_ship_is_closed_by_end_discs() {
+fn ship_gen_the_steel_ship_ends_in_dry_discs() {
     let d = data();
-    let p = plan(&d, "steel_ship");
-    let f = &p.figures;
-    assert!(p.refusals.is_empty(), "{:?}", p.refusals);
-    let ring = |id: &str| match p.parts.iter().find(|q| q.id == id).unwrap_or_else(|| panic!("{id}")).shape {
+    let order = &d.orders.iter().find(|(i, _)| i == "steel_ship").expect("the steel ship's order").1;
+    assert_eq!(order.head, Head::EndDiscs);
+    let ring_of = |p: &ShipPlan, id: &str| match p.parts.iter().find(|q| q.id == id).unwrap_or_else(|| panic!("{id}")).shape {
         Shape::Ring { x0, x1, r_in, r_out } => (x0, x1, r_in, r_out),
         _ => panic!("{id} is a ring"),
     };
+
+    // As shipped: dry discs, their frames alone.
+    let dry = plan(&d, "steel_ship");
+    assert!(dry.refusals.is_empty(), "{:?}", dry.refusals);
+    assert_eq!(d.rules.discs.water_m, 0.0, "no shield water on the train (master plan 1.16)");
+    let wet_parts: Vec<&str> = dry.parts.iter().map(|q| q.id.as_str()).filter(|id| id.ends_with(".disc_water") || id.ends_with(".skirt") || id.starts_with("collar")).collect();
+    assert!(wet_parts.is_empty(), "no water, skirt or collar: {wet_parts:?}");
+    let (f0, f1, fi, fo) = ring_of(&dry, "fore_disc.disc_frame");
+    assert!(f0 == 0.0 && fi == 0.0 && (fo - 2341.0).abs() < 1e-9 && (dry.figures.width_m - 4682.0).abs() < 1e-6, "the fore disc's frame begins the ship, 2,341 m in radius");
+    assert!((f1 - f0 - 0.191).abs() < 0.001, "the frame: 1.5 t a square metre of steel, {} m", f1 - f0);
+    assert!((dry.rings[0].x0 - f1 - 30.0).abs() < 1e-9, "30 m from the fore disc to the first ring");
+    let (a0, a1, _, _) = ring_of(&dry, "aft_disc.disc_frame");
+    assert!((a0 - dry.rings[1].x1 - 30.0).abs() < 1e-9 && (a1 - dry.extent().1).abs() < 1e-9, "the aft disc's frame ends the ship, 30 m past the last ring");
+    assert_eq!(dry.figures.ship_length_m.round(), 5480.0, "the rings, the two 30 m gaps and the two frames");
+    assert_eq!(dry.figures.mass.discs_water_t, 0.0);
+    assert_eq!((dry.figures.mass.discs_frame_t / 1e6).round(), 52.0, "the frames: {} t", dry.figures.mass.discs_frame_t);
+    let m = &dry.figures.mass;
+    let all = m.hull_t + m.shield_t + m.floor_and_soil_t + m.air_t + m.roof_t + m.discs_water_t + m.discs_frame_t;
+    assert_eq!((all / 1e7).round(), 77.0, "the ship: {all} t");
+
+    // With 3.22.5's 10 m of water.
+    let mut rules = d.rules.clone();
+    rules.discs.water_m = 10.0;
+    let p = generate("steel_ship", order, &rules, &d.bow);
+    let f = &p.figures;
+    assert!(p.refusals.is_empty(), "{:?}", p.refusals);
+    let ring = |id: &str| ring_of(&p, id);
     let (r0, r1) = (&p.rings[0], &p.rings[1]);
     let (fw0, fw1, fwi, fwo) = ring("fore_disc.disc_water");
     let (ff0, ff1, _, ffo) = ring("fore_disc.disc_frame");
     assert_eq!((fw0, fwi), (0.0, 0.0));
     assert!((fwo - 2341.0).abs() < 1e-9 && (ffo - 2341.0).abs() < 1e-9 && (f.width_m - 4682.0).abs() < 1e-6, "the discs 2,341 m in radius");
     assert!((fw1 - 10.0).abs() < 1e-9 && (ff0 - fw1).abs() < 1e-12, "the water face outward, its frame behind it");
-    assert!((ff1 - ff0 - 0.191).abs() < 0.001, "the frame: 15% of 10 t a square metre in steel, {} m", ff1 - ff0);
+    assert!((ff1 - ff0 - 0.191).abs() < 0.001, "the frame: 1.5 t a square metre in steel, {} m", ff1 - ff0);
     assert!((r0.x0 - ff1 - 30.0).abs() < 1e-9, "30 m from the fore disc to the first ring");
     let (af0, af1, _, _) = ring("aft_disc.disc_frame");
     let (aw0, aw1, _, _) = ring("aft_disc.disc_water");
@@ -267,12 +298,6 @@ fn ship_gen_the_steel_ship_is_closed_by_end_discs() {
     assert_eq!((discs / 1e6).round(), 449.0, "the discs, skirts and collar: {discs} t");
     let all = f.mass.hull_t + f.mass.shield_t + f.mass.floor_and_soil_t + f.mass.air_t + f.mass.roof_t + discs;
     assert_eq!((all / 1e7).round(), 116.0, "the ship: {all} t");
-    let mut dry = d.rules.clone();
-    dry.discs.water_m = 0.0;
-    let order = &d.orders.iter().find(|(i, _)| i == "steel_ship").expect("the steel ship's order").1;
-    let q = generate("steel_ship", order, &dry, &d.bow);
-    assert_eq!((q.figures.mass.discs_water_t, q.figures.mass.discs_frame_t), (0.0, 0.0));
-    assert_eq!(q.figures.ship_length_m.round(), 5480.0, "the rings and the two 30 m gaps");
 }
 
 #[test]

@@ -3703,11 +3703,12 @@ ribs and columns sized for it.
 - **The underside** (2026-12-19): a 55 m hangar under each pair of facing homes, round the ring
   (`gen_rules.ron`'s `stack.hangar_m`), 13 m tall (still a proposal), and between the hangars
   19 m strips under the homes' backs for their lifts, pods and freight lanes.
-- **The end discs** (2026-12-19): a still disc of clear water 10 m deep at each end, 4,682 m
-  across and 30 m off the rings, its steel frame behind it, with a skirt of water 120 m back over
-  each end ring and a 120 m collar over the gap between the rings (`head: EndDiscs`; sizes in
-  `gen_rules.ron`'s `discs`). The ship is 5,500 m long and 1.16 Gt. Compare ships gains a "Head"
-  row: none, a locomotive or end discs.
+- **The end discs** (2026-12-19): a still disc at each end, 4,682 m across and 30 m off the
+  rings, dry by master plan 1.16 (no shield water anywhere on the train): each its steel frame
+  alone, with no skirts and no collar (`head: EndDiscs`; sizes in `gen_rules.ron`'s `discs`). The
+  ship is 5,480 m long and 0.77 Gt. Raising `water_m` to 10 m gives the discs 3.22.5's water face,
+  skirts and collar back (5,500 m, 1.16 Gt). Compare ships gains a "Head" row: none, a locomotive
+  or end discs.
 - **The colony orders removed** (2026-12-19): the 10,000, 100,000 and 1,000,000 colony modules'
   order files are gone; the row of every size (Z, F9) shows the sector car, Drum 1 train and the
   steel ship. The generator's tests build the three colony sizes in code, so the master plan's
