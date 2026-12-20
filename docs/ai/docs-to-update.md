@@ -27,49 +27,6 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
-### 2026-12-20, "The homepage says both halves, and its search-engine data names the real licences" (BUG-575, BUG-576)
-
-What a person sees: the homepage's line under the name now reads "One free app with two halves:
-everyday tools for real life (private chat, tasks, notes, a marketplace, votes, and a library of
-practical guides on food, water, power and first aid), and a 3D space game that teaches the same
-skills." The tab title is "HumanityOS: free tools for real life, and a 3D space game", and search
-results and link previews show a shorter form (`front_door.description`). Both homepages'
-structured data now names AGPL-3.0-or-later for the code, CC BY-SA 4.0 for the Library and CC0 for
-the data. The design doc (docs/design/front-door.md section 2) and docs/ai/grok.md were updated in
-the commit. Out of date:
-
-- `docs/outreach/2026-11-06-account-name-check.md`, "What every word rests on", cites the old
-  `front_door.what` as the source of the profile bios it drafted. The bios are the operator's own
-  accounts, so the doc needs a dated line saying the homepage's sentence changed and what it is
-  now, not a rewrite of his bios.
-
-### 2026-12-20, "just verify-changed: a data file is code for every test that reads it" (dev tooling)
-
-What a developer sees: a change to a file under `data/` (except `data/library/`) now also runs the
-lib tests of every workspace member whose source names that file, or reads its folder whole, and of
-the members depending on them, and the rig tests when a script under scripts/ names it or reads its
-folder; the plan prints one member a line with the source file that named it. The website's example-of-the-game check runs again (the step named a script that had been
-renamed, so every run failed it). docs/ai/builds.md was updated in the commit. Out of date:
-
-- docs/FEATURES.md still has no line for `just verify-changed` (the entry below says so); when it
-  gets one, it can say data files bring in the tests that read them.
-- CLAUDE.md's "Before a push" paragraph lists "the lib tests of what you changed and what depends
-  on it": still true, but it does not say a data change counts as a change to the tests that read
-  it.
-
-### 2026-12-20, "The Library opens on its Overview" (markdown-reader.md section 2.3)
-
-What a person sees: with nothing named in the address, both apps open the Library on its Overview
-(the syllabus, "What there is to learn"), not the catalog's first document (Silverdale, Washington).
-The rail's entry is called "Overview" now. Its address is `/library#overview`, and
-`/library#curriculum` opens the Accord's "Curriculum: How Humans Learn". On the website, opening
-the Overview or the Dictionary is a step for Back and Forward. The design doc, FEATURES.md,
-how-to.md and the Teaching What You Know guide were updated in the commit. Out of date:
-
-- Any help topic, guide or post that says the Library opens on a document, calls the view "What
-  there is to learn" in the rail or "the Curriculum view", or links `/library#curriculum` meaning
-  the view. None found in data/help/topics.json.
-
 ### 2026-12-18, the home and ship design docs: fold the overlaps (the operator's ask)
 
 Not a code landing: a cleanup the operator asked for. When the home pod landing (3ee6b2c90) had to
