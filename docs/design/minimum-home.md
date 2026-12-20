@@ -301,7 +301,7 @@ studio (section 4).
 
 ### 5.1 The one-person homestead, laid out (proposal)
 
-**On the 34 x 55 m plot since 2026-12-19** ([master plan 1.12](mothership-master-plan.md#112-decided-2026-12-19-a-34-x-55-home-with-a-55-x-55-hangar-on-the-deck-below)):
+**On the 34 x 55 m plot since 2026-12-19** ([master plan 1.12](mothership-master-plan.md#112-decided-2026-12-19-a-34-x-55-home-with-a-55-x-55-hangar-on-the-underside)):
 the layout below, turned a quarter, fills the plot's 21 m strip round the floor, the house and its
 lift at the plot's back over the strip beside the hangar, and the 34 x 34 m square from the street is
 a garden. `data/homes/homestead.ron`'s header draws the plot as built; the plan below is the 21 x 34 m

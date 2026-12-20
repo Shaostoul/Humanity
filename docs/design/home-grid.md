@@ -1,5 +1,7 @@
 # The home grid: one person, one plot, one lift, and the ring round them
 
+<!-- planned files: data/homes/gardens/ data/homes/variety/homestead.ron crates/humanity-ship/src/home_variety.rs -->
+
 Status: **direction from the operator, 2026-12-15 (the home and its lift), 2026-12-19 (the 34 x 55 m
 plot) and 2026-12-20 (topside and underside, the gathering zone, the ways round the ship, homes
 that differ); the sizes and layouts past what is built are this lane's proposal.** This page is
@@ -62,7 +64,7 @@ dated scans:
 **Derived** marks this page's own arithmetic; every other figure names its source in those scans.
 
 **Decided 2026-12-19: the plot is 34 x 55 m, with a 55 x 55 m hangar under each pair of facing
-homes** ([master plan 1.12](mothership-master-plan.md#112-decided-2026-12-19-a-34-x-55-home-with-a-55-x-55-hangar-on-the-deck-below)).
+homes** ([master plan 1.12](mothership-master-plan.md#112-decided-2026-12-19-a-34-x-55-home-with-a-55-x-55-hangar-on-the-underside)).
 His words: "Let's do on the deck below and the house size 55x55 hangar on the deck below. That's big
 enough to fit fighter jets like the F22. Unless you think a 89x89 hangar would be better for
 gameplay." Asked which house goes with it, he chose "34 x 55 house (Recommended)". The plot is 34 m
