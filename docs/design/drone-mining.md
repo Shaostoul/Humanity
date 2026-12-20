@@ -256,6 +256,11 @@ crosses the network is the trip's result (ore taken, the rock's change), never t
 A drone cannot launch from a home on the drum floor: the drum is a sealed, spinning cylinder. So
 (Proposal):
 
+*Since 2026-12-20* the ring's hangar deck has a way out: a few locks in its floor, shared along each
+hangar hall (decided, [the master plan's 1.17 and 3.22.16](mothership-master-plan.md#32216-hangars-one-ship-or-many-spinning-or-still-2026-12-20)).
+A home's drone can then live in its own hangar and leave by the hall's lock, dropping out at the
+rim's speed, so question 3 below has a second answer to weigh against the bow's bay.
+
 - **The drone's parking spot is in the bow's drone bay** (a space program row,
   `data/ship/space_program.toml` `drone_bay`, one bay for every 500 people, one for every sector),
   with the propellant plant, the jump charger and the **ore intake**.

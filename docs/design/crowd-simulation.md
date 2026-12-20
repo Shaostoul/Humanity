@@ -482,9 +482,10 @@ camera at a hangar's way out shows the crew's craft coming and going on their re
 - **Who.** The Captain (section 2 says why him first). He is the Captain who speaks once over the
   gantry in the intro ([game-setting-and-intro.md](game-setting-and-intro.md) 10.3,
   [intro-departure.md](intro-departure.md) 3.4), so the voice a new volunteer hears is a person
-  they can later find aboard. He is a crew member like any other: one person, one plot, one lift
-  ([home-grid.md](home-grid.md)), on the default start, the homestead, so his home is a player's
-  home.
+  they can later find aboard. He is called Captain until a name is chosen (decided 2026-12-20:
+  "Not sure yet. We'll just call him Captain for now."). He is a crew member like any other: one
+  person, one plot, one lift ([home-grid.md](home-grid.md)), on the default start, the homestead,
+  so his home is a player's home.
 - **His day** is a timetable, a list of slots in his crew row (planned): each slot a start, an end,
   a place and an activity, from waking to sleep (crew rung B's shape, above). His work slots are
   section 2's duties; the rest are the player's own day: wash, eat, tend the plot, eat with the
@@ -517,7 +518,8 @@ camera at a hangar's way out shows the crew's craft coming and going on their re
   - his home: the Play page's columns (below), refreshed when a slot's outcome changes them;
   - one small request a minute asking whether anything changed, answered "not modified" almost
     every time, for the deviations: a player talked to him, a slot was cut short, an event.
-- **The web Play page's example home becomes his live home: yes, that is right,** for two reasons
+- **The web Play page's example home becomes his live home** (decided 2026-12-20: "Yes, let's have
+  it be the Captain."). It is right for two reasons
   and on one condition:
   - the example exists to show what Play holds ("We can do an example version on the web since
     people can't really play through the web", in `scripts/gen-play-example.js`'s header, and
@@ -566,8 +568,8 @@ camera at a hangar's way out shows the crew's craft coming and going on their re
 | The ship's numbers | a screen in the Commons | | look at a screen showing the Fleet ledger and Your home's ship section, the pages a player opens ([in-world-screens.md](in-world-screens.md)) |
 | Rounds | the streets, the underside, the air plant, the hangar deck | the crew on duty there, CB-7 among them | walk, ride the lift, inspect a machine (its card), service it (maintenance and repair, partial in [activities.md](activities.md): until wear exists a service changes no number) |
 | Meals with the crew | the mess hall | whoever sits with him, Crewmate Nia among them | eat at the mess hall |
-| Welcoming arrivals | the hangar deck now; Arrivals on the stern disc once the discs are built (the master plan's 3.22.5) | new volunteers | talk |
-| The build | the yard on the bow disc, once built | the yard's hauler crews | walk, look, read the yard's ledger |
+| Welcoming arrivals | the hangar deck now; Arrivals on the disc once it is built (the master plan's 3.22.5 and 1.18) | new volunteers | talk |
+| The build | the yard on the disc, once built | the yard's hauler crews | walk, look, read the yard's ledger |
 | Evening and sleep | his home | | eat, rest (`provides: "rest"`) |
 
 - **What waits for the player:** setting the ship's course, giving others orders or their duty rota,
@@ -644,9 +646,9 @@ unless they opt in.
   size, not its door. The plan here takes the simplest real answer, a lock in the deck's floor, the
   outer hull. A craft drops out at the rim's 151 m/s, as a load leaves a bomb bay, and coming back
   climbs up into the lock against the ring's 1 g, as a jet that lands vertically rises into a
-  hangar above it (the steel ship's rim: 151 m/s at 1.0 g, the master plan's 1.14). Whether each
-  home has its own lock or a hall shares a few is the operator's choice below; the feed is busy
-  only with shared ones.
+  hangar above it (the steel ship's rim: 151 m/s at 1.0 g, the master plan's 1.14). A hall shares
+  a few locks (decided 2026-12-20: "I think a shared hall makes sense."), so the feed is busy. The
+  hangar's design, one ship or many, spinning or still, is the master plan's 3.22.16.
 - **The traffic is the crew's real day.** Each departure and arrival is a crew member's slot
   (crewing a hauler, a supply run, a flight to the yard), derived like everything else: no traffic
   generator and no invented ships. A quiet hour is a quiet feed; a showcase picks the busy hour, or
@@ -655,7 +657,7 @@ unless they opt in.
   1. A camera post and a world screen in one hall, the screen in the Commons: the empty hall renders
      within the budget above (needs the hall's walls and lights).
   2. Each home's craft parked in its hangar bay, placed from the household's vehicles.
-  3. The hall's lock and its cradle, drawn, once the operator has chosen.
+  3. The hall's shared locks and their cradles, drawn (the master plan's 3.22.16).
   4. The traffic: the neighbourhood's slots (section 3, step 3) move craft between their bays and
      the lock along the hall, derived on each computer; the craft in the camera's view are promoted
      with the camera post as a viewpoint, as Follow's are.
@@ -688,20 +690,93 @@ as crew come to exist:
    dot.
 6. **The officers** (section 3, step 2), in Find.
 7. **One neighbourhood** (step 3, bill 1 fixed first), in Find.
-8. **The busy hangar feed** (section 5's rungs, after the operator's choice of lock).
+8. **The busy hangar feed** (section 5's rungs).
 9. **Donor names** (section 4), once the neighbourhood's roster exists.
 10. **One ring, then the whole ship** (steps 4 and 5; crew rung F). Personality, memories and
     relationships (crew rungs C, D and E) come in beside these, the Captain first.
 
-**For the operator** (choices only he can make, each with its one question):
-- **What is the Captain's name?** The intro's address calls him only "your Captain". He is the first
-  person people will follow, so his name is a taste call; the plan works with any.
-- **Does a home's craft leave the hangar deck by its own lock, or by a few locks shared along a
-  hall?** *Recommendation:* shared locks: fewer holes in the hull, a place where neighbours meet,
-  and the busy hangar he asked for. With a lock for each home, a camera sees two homes' craft, and
-  the busy feed would have to wait for the discs' docks.
-- The website's example home becoming the Captain's live home (section 1) changes what the public
-  page shows, so it is his to overrule; the recommendation is yes.
+The routine and the year (section 7) ride with these: the Captain's two day shapes with rung 2,
+the year's events once the officers have days (rung 6), the admins' editor after that.
+
+**Decided 2026-12-20** (the master plan's question 36), his answers:
+- **The name:** "Not sure yet. We'll just call him Captain for now."
+- **The hangar's way out:** "I think a shared hall makes sense. We technically should design a
+  hangar that's single ship, multiship, and fit for the spinning ring and for the static
+  nonrotating ships. Since we're not concerned about radiation that much we could have a single
+  disc per train." The hangar kinds are the master plan's 3.22.16; one disc a train is its 1.18.
+- **The website's home:** "Yes, let's have it be the Captain. We'll want to develop a routine. Like
+  a per day routine. We could even figure out how to schedule a full year for special events.
+  Dynamically add/remove them." The routine and the year: section 7.
+
+#### 7. The Captain's routine, and a year of events (2026-12-20)
+
+His words are above. (Proposal; nothing is built.)
+
+**A routine is a few day shapes and a rule for which day gets which** (data in his crew row,
+planned):
+- **Day shapes:** a working day and a rest day for the Captain. Other crew have their own: a night
+  shift, a farm day, a hauler crew's day at the yard.
+- **The rule:** the game's clock counts days (`day_count`, [game-clock.md](game-clock.md)) and has
+  no week, so a week here is seven days of that count. The Captain rests one day in seven; other
+  crew rest on a day of the seven picked from their seed, so the ship never stops all at once. (A
+  judgement, data to change.)
+
+**The Captain's working day** (a draft on the game clock's 24-hour day; each line is one slot of
+section 1, and section 2 says what each duty is made of):
+
+| From | Slot | Where |
+|---|---|---|
+| 06:30 | wake, wash, dress | his home |
+| 07:00 | breakfast | his home |
+| 07:30 | the garden: water, weed, harvest what is ripe | his plot |
+| 08:30 | the morning meeting with the officers | the Commons |
+| 09:30 | rounds: the streets and the air plant | the ring, the underside |
+| 12:00 | lunch with the crew | the mess hall |
+| 13:00 | the ship's numbers: the Fleet ledger and the ship's state | a screen in the Commons |
+| 14:00 | the hangar hall: craft out and in, new arrivals met | the hangar deck |
+| 15:30 | the clinic hour with Dr. Kel, then the farms with Botanist Yara | the Commons, the farms |
+| 17:00 | rounds: the underside's machines with Chief Tan and CB-7 | the underside |
+| 18:30 | dinner with the crew | the mess hall |
+| 19:30 | the walk home, the garden | the streets, his plot |
+| 21:00 | reading | his home |
+| 22:00 | sleep | his home |
+
+**His rest day:** up at 08:00, a long breakfast, a long morning in the garden, lunch at home, an
+afternoon walk on the greenbelt or a visit to friends (the ties of crew rung E, once built), dinner
+at the mess hall, sleep at 22:00.
+
+**A year of events** (his "schedule a full year for special events. Dynamically add/remove them"):
+- **An event is a row of data:** when (a day of the year and an hour, or a day count for a one-off),
+  how long, how often (once, yearly, every N days), where (a place's id), who (everyone, a role, a
+  neighbourhood, named people, the Captain), what they do there (an activity slot that takes the
+  place of their routine's for that time), and how much it matters (where two overlap, the one
+  that matters more wins).
+- **Kinds** (examples, not a fixed list): ship-wide (the day the fleet departed, a new ring's
+  spin-up, a vote closing such as the ship's name, [game-setting-and-intro.md](game-setting-and-intro.md)
+  10.3, a day of remembrance under the ship's motto); a neighbourhood's (a market day, a hall's
+  open day); personal (birthdays come free, since every crew member has a birth date, above); and
+  one-offs (an admin's concert, a visiting ship).
+- **Added and removed while the world runs:** in a data file a modder edits in Notepad,
+  `data/calendar/events.ron` (planned), reloaded live; and in the app by a server's admins,
+  beside the world clock (Server Settings > ADMIN > Shared world clock,
+  `src/gui/pages/world_clock_admin.rs`, its web mirror the Game Admin window), so no shell is
+  needed. An event added or removed reaches every game as one small message, a deviation, and
+  every crew member's day reshapes itself at once, since a day is worked out from the routine, the
+  year's events and the clock.
+- **Still derived:** where a person is at a time reads their day shape, then any event covering that
+  time that includes them (a lookup by time, microseconds), then the deviations. Nothing ticks.
+- **Budgets:** a year of a few hundred events is a few tens of KB, sent once on joining (estimated:
+  300 events of about 150 bytes, 45 KB, a few KB compressed); a change is a few hundred bytes; an
+  event costs nothing for the 30,700 crew until someone looks, since each person's slot is worked
+  out when asked, and outcomes are written when slots end, as above.
+- **Safe by default:** events are world events. A player's real birthday, or anything else about the
+  person playing, never enters the calendar.
+- **On the website** the Captain's day shows the year's events in it: "Today: the market day in the
+  South Commons".
+
+**Rungs:** (a) the Captain's two day shapes and the rule of seven, with section 6's rung 2; (b) the
+year's calendar file, read, its events taking the place of routine slots; (c) the admins' events
+editor beside the world clock in both apps, its changes sent as deviations.
 
 ## Open questions
 

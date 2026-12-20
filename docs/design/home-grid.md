@@ -309,6 +309,11 @@ runs on any computer today.
 
 From the underside scan, which holds every figure's source and the arithmetic.
 
+*Since 2026-12-20* the hangars on this deck share their way out: each pair of facing homes' 55 x 55 m
+hangar opens onto a hall round the ring, with a few locks in the deck's floor that every craft of
+the hall uses (decided: "I think a shared hall makes sense."; [the master plan's 3.22.16](mothership-master-plan.md#32216-hangars-one-ship-or-many-spinning-or-still-2026-12-20)
+has the hangar's four kinds, the locks and their numbers).
+
 **Proposed: 13 m clear.** The reasons, in order:
 
 1. **The fire line.** The sprinkler standard's ceiling-only protection for stored goods (NFPA 13's

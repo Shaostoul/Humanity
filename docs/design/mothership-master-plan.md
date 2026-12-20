@@ -106,8 +106,9 @@ the entire homestead and start fresh to make sure we get all the weird artifacts
   carries a water shield, rings, discs or collars (decided 2026-12-19, 1.11 and 1.16): every roof is
   clear glass, a floor is its own shield, and each home sits out solar storms in a refuge on the deck
   below its floor. The discs stay, dry, for their other jobs; each ring is sealed by its own edge
-  walls, so a disc can undock and fly off while its rings keep their air and their people. One ring
-  is built each leg between stars. Near a star,
+  walls, so a disc can undock and fly off while its rings keep their air and their people. Since
+  2026-12-20 one disc a train is proposed (1.18): the stern's, holding it all. One ring is built
+  each leg between stars. Near a star,
   sunlight is piped down the axis for the crops; lamps take over between the stars.
 
 ## 1. What is decided (the operator's words, dated)
@@ -536,7 +537,8 @@ His words, after ring D was set beside the widest steel, maraging steel and carb
     hangars on the deck below (1.12), where each home also has its storm refuge; no shield water
     anywhere (1.11, 1.16).
   - The two discs (3.22.5) 4.7 km across, their frames holding no water, and the 80 m between the
-    rings open, with no collar (1.16); 5.5 km long in all.
+    rings open, with no collar (1.16); 5.5 km long in all. (One disc, if 1.18 is adopted: 0.72 Gt,
+    about 1,051 TWh, 31 GWh a home.)
   - 0.75 Gt (rings 0.70, the discs' frames 0.05) and 1,103 TWh, 32 GWh a home. The frames are kept
     at the size they had for 10 t/m2 of water until the discs' own pass. (With that water in the
     discs and a collar, until 1.16: 1.14 Gt, 1,182 TWh, 35 GWh a home.)
@@ -641,6 +643,67 @@ His words, after the discs' and collars' water was shown to be 47% of a home's s
 - **What follows, in the generator's lane:** the steel ship's discs drawn as frames with no water, a
   refuge on each home's deck below, and the comment on `Shield::Bare` in
   `crates/humanity-ship/src/ship_gen/mod.rs`, which still says the discs and collars keep the water.
+
+### 1.17 Decided 2026-12-20: the Captain, his day and year, and shared hangar halls
+
+His answers to question 36:
+
+> "Not sure yet. We'll just call him Captain for now."
+
+> "I think a shared hall makes sense. We technically should design a hangar that's single ship, multiship, and fit for the spinning ring and for the static nonrotating ships. Since we're not concerned about radiation that much we could have a single disc per train."
+
+> "Yes, let's have it be the Captain. We'll want to develop a routine. Like a per day routine. We could even figure out how to schedule a full year for special events. Dynamically add/remove them."
+
+- **The Captain is called Captain** until a name is chosen. He is the first person anyone can
+  follow, the intro's one voice ([crowd-simulation.md](crowd-simulation.md#following-someone-the-captains-day-the-whole-ship-donor-names-and-a-busy-hangar-2026-12-19)).
+- **The website's Play page shows the Captain's live home,** in the example's own shape, its
+  generated file kept as his day 1 (that subsection, section 1).
+- **His routine is a few day shapes, and the year has events added and removed while the world
+  runs,** as data a modder edits and in an admin's editor beside the world clock (that subsection,
+  section 7).
+- **A home's craft leaves by a few locks shared along its hangar hall,** in the hangar deck's floor;
+  and hangars come in four kinds, one ship or many, on a spinning ring or a still structure: 3.22.16.
+- **One disc a train** is his idea of the same message: 1.18, with question 37.
+
+### 1.18 Proposal 2026-12-20: one disc a train, at the stern
+
+His words are in 1.17: "Since we're not concerned about radiation that much we could have a single
+disc per train." It holds up. Two discs closed both ends against cosmic rays, split the work
+between a yard at the bow and a hub at the stern, and were the jump field's two poles. With no
+shield anywhere (1.16) the first reason is gone, and one disc can hold all the work:
+
+- **What the one disc holds:** the yard, the docks and their hangars (3.22.16), the drive, the jump
+  core, the reactors and their radiators, the main hub, the still homes, Arrivals and the gateway
+  where transports come out of their jump.
+- **At the stern** (*recommended*), the end away from the star: the still homes keep the view he
+  asked for ("The vista would be drastically different", 3.22.1), looking out on full planets lit
+  from behind, and Arrivals stays where it was. The bow keeps only a light still mast on the
+  spine's end, carrying the collector for the crops' light (3.22.9), which now sends its beam
+  straight down the axis, since with no shield anywhere there is nothing for the bow disc's
+  labyrinth to stop, and the jump field's second pole, a fitting, not a disc. At the bow instead,
+  the disc would keep the collector's mount but its still homes would look down the train.
+- **The yard grows the train sternward:** it builds each new ring round its rim and jacks itself
+  back along the spine, so the newest ring still sits next to the yard (3.22.5).
+- **The drive pushes from the stern,** and the spine carries the push in compression: about 32 MN for
+  the ten-ring train of 1.16 at 6.5e-7 g, against about 44 GN to buckle its spine between two hub
+  stations (derived: 3.22.4's spine, a tube 150 m in radius with a 25 mm wall, in carbon at
+  70 GPa, over the 2,038 m from one hub to the next), some 1,400 times more than it carries.
+- **Turning the train** to keep its axis on the star uses thrusters at one end: a push to start the
+  turn and the opposite push to stop it cancel in both the turn and the drift, for the same
+  propellant as a pair at both ends (about 700 t a year, 3.22.5).
+- **Getting about:** the whole train's arrivals come in at one end, and the far rings are reached by
+  the spine's rail at 0.1 g: the steel ship's 5.5 km in about 2.5 minutes, a ten-ring train's
+  20 km in under 5 (derived).
+- **The steel ship** falls from 0.75 to 0.72 Gt, from 1,103 to about 1,051 TWh and from 32 to 31 GWh a
+  home (derived: one cap's frame less, 0.026 Gt and 52 TWh in steel, the fleet-train research's
+  `material-rings.js`, section 3). Every ship of 3.22.14 drops half its caps' share, 1 to 3.5%.
+- **What it costs:** one disc is one place where the drive and the jump can fail, but the rings live
+  on without it (1.16: each ring is sealed by its own edge walls and has its own plants). A train
+  that splits needs a second disc built first, by the yard (3.22.5), for the half that leaves.
+  A colony module is a pair of rings and one disc.
+- **What follows if he adopts it:** the generator draws one disc, its order naming a `tail` and no
+  `head` (3.22.12), and the research's figures, which count two caps, are re-run with one.
+  Question 37 asks.
 
 ## 2. Where the pieces disagree, and how this plan settles them
 
@@ -2483,7 +2546,9 @@ drive had no power behind it. The research's opening lists each change. **Decide
 bare rings** (question 31): a ring carries no water shield, and every figure here is for the bare
 ring. **The same day, no shield water anywhere** (1.16): where this section counts water in the
 discs, skirts and collars it is the record of the design before; the dry figures are in 1.16 and the
-research's section 12.
+research's section 12. **Proposed 2026-12-20: one disc a train** (1.18, question 37): where this
+section gives a train two discs, the stern's would hold all their work, with a light mast at the
+bow. Hangars of every kind are 3.22.16.
 
 #### 3.22.1 His words
 
@@ -3166,6 +3231,79 @@ simplified mode only shows it, so play never waits on a scale.
 `gen_rules.ron`'s `loads.floor_t_m2: 3.974` then splits into its parts, the deck (1.374), the soil (1.6)
 and the order's allotment (1.0), so the hull follows the allotment when anyone edits it.
 
+#### 3.22.16 Hangars: one ship or many, spinning or still (2026-12-20)
+
+His words (1.17): "I think a shared hall makes sense. We technically should design a hangar that's
+single ship, multiship, and fit for the spinning ring and for the static nonrotating ships."
+(Proposal; the shared hall decided; every figure derived here unless a source is named.)
+
+**One hangar design, four kinds from its data:** a hangar stands on a spinning ring or on a still
+structure (a disc, a still ship, a hub station), and holds one craft or many. What the frame
+changes is the physics:
+
+| | On a spinning ring (the hangar deck under the homes) | On a still structure |
+|---|---|---|
+| Weight | the ring's 1 g: craft stand on their gear and are towed or taxied; the deck's 13 m sets the tallest craft | none: craft float, held by clamps, and height is free |
+| Air | inside the hull, at the ring's own air, so craft leave through a lock | may be open to space: craft berth in vacuum, people board through docking tubes, and only a maintenance bay holds air |
+| The way out | down through a lock in the deck's floor, the outer hull: the craft drops out at the rim's speed (151 m/s on the steel ship) as a load leaves a bomb bay | straight out of an open door, at a walking pace |
+| Coming back | matching the rim's speed, then climbing up into the lock against the ring's 1 g, as a jet that lands vertically rises into a hangar above it, onto a cradle that takes its weight | matching the structure's own motion and drifting in, as a ship docks at a space station today |
+| What it suits | the homes' own craft, near the people who fly them | big craft, cargo, the yard's haulers, the fleet's visitors |
+
+**One craft or many:**
+- **One:** a bay that is its own lock on a ring, or a single berth with its own door on a still
+  structure: for a craft that must come and go at once, alone (a rescue craft, a test bay).
+- **Many:** berths along a taxiway, sharing their way out: on a ring, a hall with a few locks; on a
+  still structure, an open hall.
+
+**The home hall** (the shared hall decided; the deck as ship-gen built it, `642f281e2`):
+- Each pair of facing homes keeps its 55 x 55 m hangar (1.12) as its berths, open to the hall that
+  runs round the ring under their path. The hall is the taxiway, and a few locks along it are
+  every craft's way out.
+- **How many locks** follows from a lock's cycle. With a cycle of 10 minutes (a judgement) taking one
+  craft out and one in, a hall's 950 or so movements a day (at one round trip a day for each of
+  its 470 or so homes) need about 4 locks at an average hour and about 10 at a busy one, taken as
+  three times the average.
+- **A lock keeps its air:** a chamber for the hall's largest craft (the C-130 class of 1.12, about
+  45 x 35 m and the deck's 13 m) holds about 20,000 m3, some 25 t of air at sea-level density, so
+  its air is pumped into tanks and back, never let out, and smaller craft use smaller chambers.
+- **Drones:** a home's drone can then live in its own hangar and leave by the hall's lock, which
+  [drone-mining.md](drone-mining.md)'s question 3 (the drone's home, recommended the bow's bay
+  while no hangar had a way out) can now weigh.
+- The neighbourhood halls of 89 and 144 m (1.12's proposal) are the same many-craft kind for group
+  craft, and the busy hangar feed watches a hall's locks
+  ([crowd-simulation.md](crowd-simulation.md#following-someone-the-captains-day-the-whole-ship-donor-names-and-a-busy-hangar-2026-12-19),
+  section 5).
+
+**On still structures:**
+- **The disc's docks** (3.22.5) are the many-craft kind: open berths on the disc's face and rim, a
+  maintenance bay that holds air, and docking tubes. With one disc a train (1.18) every large craft
+  and every visitor comes here.
+- **A single still berth** with its own door suits a hub station between rings, which already carries
+  docking collars (3.18.8).
+
+**Data** (each kind a file, so a modder adds one in Notepad):
+
+```ron
+// data/ship/hangars/home_hall.ron (Proposal): one hangar kind
+(
+    frame: Spinning,                      // Spinning (a ring's hangar deck) or Still (a disc, a still ship, a hub)
+    berths: Many(berth_m: (55.0, 55.0)),  // One or Many; a pair of facing homes' hangar (1.12)
+    taxiway_m: 55.0,                      // the hall round the ring under the round path
+    way_out: Locks(per_hall: 4, chamber_m: (45.0, 35.0, 13.0), cycle_min: 10),
+                                          // Still kinds: Open(maintenance_bay_m: (x, y, z))
+    largest_craft_m: (29.3, 40.4, 11.8),  // a C-130J, towed (1.12)
+)
+```
+
+**Rungs** (the generator's lane, each checked before the next):
+1. The home hall as built, with its shared locks drawn in its floor and its berths marked: the busy
+   feed's first rung follows.
+2. The kinds as files, the home hall read from its own.
+3. A lock that works: a craft's cycle (in, pump down, open, drop out; back: climb in, cradle, close,
+   fill) as a timed machine, derived like the crew's slots.
+4. The still kinds on the disc and the hub stations, once the disc is generated.
+5. The neighbourhood halls.
+
 ## 4. From one player to an MMO server (infinite-of-x)
 
 Everything above is rows, not code (Proposal for the shapes):
@@ -3588,7 +3726,8 @@ settled, one marked OPEN keeps its recommendation until he answers.
       the T1100G fibre's hull as its 2030 material: about 27% less energy a ring, assuming a
       kilogram of it takes what T700S does to make (its figure was not found).
 24. **The discs** (new, 2026-12-18). OPEN. *Recommendation* (3.22.5):
-    - **One still disc design**, its fittings a list in data. Yard discs at both ends of a train:
+    - **One still disc design**, its fittings a list in data (since 2026-12-20 one disc a train is
+      proposed, 1.18 and question 37). Yard discs at both ends of a train:
       the bow builds rings and carries the collector, the stern holds the hub, the still homes and
       Arrivals. End discs cap colony modules.
     - **The yard** builds each ring round its own rim, a bay at a time, like a tunnel-boring
@@ -3717,7 +3856,10 @@ settled, one marked OPEN keeps its recommendation until he answers.
       so families spread through the fleet as he describes.
     - **Respawn:** crew come back in a new body at home as players do (the one mind, one body rule of [game-setting-and-intro.md](game-setting-and-intro.md#21-the-rule-one-mind-on-two-supports-never-copied); question 31), so a death is a memory, not a hole in the crew.
 36. **The Captain, and the hangar's way out** (new, 2026-12-19 evening, after his ideas of a demo
-    character to follow, the captain's duties, donor-named crew and a busy hangar feed). OPEN. The
+    character to follow, the captain's duties, donor-named crew and a busy hangar feed).
+    **DECIDED 2026-12-20** (1.17): the Captain is called Captain for now ("Not sure yet. We'll just
+    call him Captain for now."), a hall shares its locks ("I think a shared hall makes sense."), and
+    the website shows the Captain's home ("Yes, let's have it be the Captain."). The
     plan is in [crowd-simulation.md](crowd-simulation.md#following-someone-the-captains-day-the-whole-ship-donor-names-and-a-busy-hangar-2026-12-19)
     (Proposal): the Captain is the first person anyone can follow, in the app with a camera and
     on the website as his day, his whereabouts and his live home.
@@ -3729,6 +3871,10 @@ settled, one marked OPEN keeps its recommendation until he answers.
       (a hall's 470 or so homes pass its locks about every 90 seconds at a trip a home a day).
     - **The website's example home** becoming the Captain's live home. *Recommendation:* yes, in
       the example's own shape, its generated file kept as his day 1.
+37. **One disc a train** (new, 2026-12-20, after his "Since we're not concerned about radiation that
+    much we could have a single disc per train"). OPEN. *Recommendation* (1.18): adopt it, the disc
+    at the stern holding the yard, the docks, the drive, the jump core, the hub and the still homes,
+    with a light mast at the bow for the crops' collector and the jump field's second pole.
 
 ## 8. Sources
 
