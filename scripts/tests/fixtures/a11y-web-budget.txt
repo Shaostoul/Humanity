@@ -1,7 +1,7 @@
 # The website ACCESSIBILITY ratchet's budgets: per page and kind of problem, how many the
 # static checks (scripts/a11y-web.js) still find. Checked by scripts/tests/a11y-web.test.js;
 # the numbers only go DOWN, and a page not listed has a budget of zero.
-# Problems: 137
+# Problems: 107
 1 page chat img-alt
 18 page chat keyboard
 14 page chat name
@@ -10,8 +10,6 @@
 2 page files name
 1 page maps name
 1 page maps zoom
-22 page play keyboard
-6 page play name
 7 page profile name
 1 page server-settings name
 23 page settings keyboard

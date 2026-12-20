@@ -106,11 +106,14 @@ ONE way underneath. Nothing in this section is built yet beyond what "Today" lis
 2. **The website's Sync button** (`web/chat/chat-p2p.js`, `SYNC_STORES`). Website only: no
    `sync_offer` exists anywhere under `src/`. It runs by hand, over a direct WebRTC connection, so
    both devices must be online at that moment. It goes to my own devices only (since 2026-10-09)
-   and asks before it merges anything. The data it carries sits unsealed in the browser's
-   localStorage: homes, the home's to-dos and notes, inventory, equipment, the Notes page, the
-   logbook, skills, quests, map pins and map zones. These are the website pages' own data (Profile,
-   Tasks, Inventory, Notes and Settings read them), so real life, not the game
-   ([two-realities.md](two-realities.md)).
+   and asks before it merges anything. Most of what it carries sits unsealed in the browser's
+   localStorage: homes, the home's to-dos and notes, skills, quests, map pins and map zones. The
+   Notes page's notes and log go as one sealed record (`hos_notes_sealed`, since BUG-534). These
+   are the website pages' own data (Profile, Tasks and Calendar read the skills and quests,
+   Settings exports and clears the rest), so real life, not the game
+   ([two-realities.md](two-realities.md)). The inventory and equipment left it on 2026-12-19
+   with the website's editable game lists: the website's Play is a read-only example now. Checked
+   against the code 2026-12-19 (`SYNC_STORES` and `NOTES_SYNC_KEY` in chat-p2p.js).
 
 ### The plan: one way, and a list of kinds
 

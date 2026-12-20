@@ -749,7 +749,7 @@ window.HOS_I18N_EN = {
       "unnamed": "(unnamed)"
     },
     "p2p_sync_button": "Sync",
-    "p2p_sync_button_hint": "Copies your homes, notes, inventory, skills, quests and map data between this browser and your other devices connected right now. Only your own devices, never anyone else, and you are asked before anything is merged.",
+    "p2p_sync_button_hint": "Copies your homes, notes, skills, quests and map data between this browser and your other devices connected right now. Only your own devices, never anyone else, and you are asked before anything is merged.",
     "p2p_sync_confirm": "Merge the homes and their notes, your notes and log, the inventory and the map data from your other device ({{name}}) into this browser?",
     "p2p_sync_notes_closed": "Your notes and log from your other device were not merged: this browser could not open them with your key, so nothing of them changed here.",
     "p2p_sync_notes_failed": "Your notes and log from your other device were not merged: this browser refused to keep them.",
