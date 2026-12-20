@@ -89,7 +89,7 @@ not throttle your own CI deploy announcements.
 
 ---
 
-## 2. GitHub branch + tag protection (medium priority)
+## 2. GitHub branch + tag protection (partly in place since 2026-12-20)
 
 **Why:** `deploy.yml` auto-deploys to the VPS on any push to `main`, and
 `build-desktop.yml` auto-builds/releases on any `v*` tag, with no approval gate. Release
@@ -98,7 +98,19 @@ and CI cannot sign because the key is operator-local). The residual is that a co
 GitHub credential could push malicious code to `main` (which auto-deploys to the relay)
 or cut a tag. Branch protection closes that.
 
-In **GitHub → Settings → Branches → Add branch protection rule** for `main`:
+**In place (2026-12-20):** a repository ruleset, "Keep main's history" (**Settings → Rules →
+Rulesets**), blocks force pushes and deletion of `main`, and its bypass list is empty, the
+operator's account included. Every Claude session and Grok ([../ai/grok.md](../ai/grok.md)) push
+as his account, so exempting the owner would exempt them too. The operator, approving it: "Let's
+set it up, just in case. I'm normally not doing pushes myself, you usually do all of them."
+
+**Considered and left off (2026-12-20):** requiring a pull request or passing status checks before
+a change reaches `main`. Seven sessions push straight to `main` many times a day, and GitHub's
+Verify checks every push after it lands. The operator: "Makes sense to leave off." So a stolen
+credential can still push ordinary commits to `main`; it can no longer rewrite or delete it.
+
+The stronger form proposed earlier, of which only "do not allow bypass" is in place: in
+**GitHub → Settings → Branches → Add branch protection rule** for `main`:
 - Require a pull request before merging (even working solo, this stops a stolen token
   from pushing straight to `main`).
 - Require signed commits.
