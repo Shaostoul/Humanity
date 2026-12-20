@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-21, "Find names the parks and commons by their kind" (maps-zoom-to-anything.md, increment 4 rung 1)
+
+- **What changed:** Find aboard lists a park or a commons across Main Street by its kind, "Park 1,
+  Main Street", never as a home. The shipped ship's four parks, built in since park.ron landed, read
+  "Home 23, Main Street" to "Home 47" on the website until this commit wrote
+  data/maps/ship_find.json again. A walk to one goes in at its door. The Find box's hint now names
+  parks among what can be found. The design doc and FEATURES.md were fixed in the commit.
+- **Out of date:** the in-app help's `maps` topic (already queued below for Find itself): when it
+  gains Find, name the parks among what it finds.
+
 ### 2026-12-21, "The homesteads' gardens differ plot to plot, and dissolve between their levels" (home-grid.md 13.6 rungs 1 and 3)
 
 What a person sees: the twelve homesteads no longer share one garden. Each is dealt a kitchen

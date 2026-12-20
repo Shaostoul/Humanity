@@ -3623,7 +3623,8 @@ orbits, v0.647.0).
 - **Find and Directions aboard (Maps increment 4, rung 1, 2026-12-20).** The operator's "GPS"
   for the mothership. A Find box at the Map page's top left while you are aboard lists what
   matches aboard, the nearest first: the shared places, the streets and Main Street, every home by
-  its address ("Home 3, Street 16", yours "Your home"), the named rooms of the shared places and
+  its address ("Home 3, Street 16", yours "Your home"), the parks and commons across Main Street by
+  their kind ("Park 1, Main Street", walked into), the named rooms of the shared places and
   your home, the lifts, your home pod, every hangar (numbered like the street above it) and the
   ship's machines and stores. A name standing many times in one place is one find with its count
   ("Chair (16)" in the Commons, "Hydroponics Bay (4)" in your home), and each result says what it
