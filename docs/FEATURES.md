@@ -3816,6 +3816,9 @@ would shimmer, from the hull up close to a 15 km ring far off.
 - Design: docs/design/ship-generator.md section 6, "The materials look"
 
 ### The Band Roof's Ribs, Gutters and Columns: Ship Generator Rung 4 (2026-12-18)
+*Since 2026-12-19 the roof stands over the steel ship (its vaults span a block of four plots, 225 m,
+on ribs and columns sized for it), and since 2026-12-20 its frame is dark bronze; the entry "The Steel
+Ship Is Your Ship" has both.*
 Look up from the floor of the 1,000,000-home colony module, or fly over its roof, and the glass
 vaults stand on their frame at its real size: a white steel rib arching over every vault every 2 m
 along the axis, the panes hanging under them; a gutter beam along each valley 30 m up; and a column
