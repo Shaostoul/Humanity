@@ -55,10 +55,21 @@
     // THE STACK, outward from the grass (home-grid.md section 7; master plan 3.20.2): the deck (soil,
     // deck plate and trusses with every main line), the underside clear, the floor zone (an inner
     // bottom over the hull's frames, with tanks), then the hull.
+    //   underside_m  13 m clear is home-grid.md section 7's PROPOSAL, not a decision: the sprinkler
+    //                standard's ceiling-only limit, and it takes a C-130J towed (11.8 m tall). The
+    //                hangars below are this tall.
+    //   hangar_m     the hangars on the deck below (master plan 1.12, decided 2026-12-19): one
+    //                hangar this long along the axis under each pair of facing homes, centred under
+    //                the round path between them, and round the ring under the homes. The strip left
+    //                between two hangars (a row pair, 74 m, less this) is under the two homes' backs,
+    //                where their lifts and pods stand and the freight lanes run. 55 m takes F-22s
+    //                (18.9 m long, 13.6 m across) two or three a home. 0 leaves the underside one
+    //                hall; past a row pair's length the hangars meet and stop growing.
     stack: (
         deck_m: 5.0,
         underside_m: 13.0,
         floor_zone_m: 2.0,
+        hangar_m: 55.0,
     ),
 
     // A ring's length over its radius at most (master plan 3.17.1: a free drum spins steadily only up
@@ -168,8 +179,10 @@
     // line about every so many metres round the ring (judgement: a walker takes 3.6 minutes along a
     // 300 m sector ring but 111 along a 9.3 km one).
     rail: (from_radius_m: 1000.0, every_m: 1000.0),
-    // The underside's freight lanes between the columns, about 20 m wide (home-grid.md section 7).
-    underside_lane_m: 20.0,
+    // The underside's freight lanes, round the ring in the strips between the hangars, under the
+    // backs of each row pair's homes (home-grid.md section 7 wanted about 20 m; master plan 1.12's
+    // strip is 19 m, and the homes' pods stand in it too, so a lane winds past them: judgement).
+    underside_lane_m: 19.0,
 
     // POWER AND HEAT (master plan 3.18.1 and 3.18.4; ring-power.js), per sector ring of 496 homes:
     // near a star with sunlight piped in, all-on and on average; and with the mirrors lost, the

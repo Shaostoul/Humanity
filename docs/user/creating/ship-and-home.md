@@ -382,7 +382,10 @@ on the Maps page's **Compare ships** view. Its sections:
   path, so no floor is left over at its ends.
 - `shared_cells`: the kinds of shared cell, and how often each comes (`weight`).
 - `stack`: what lies under the grass: `deck_m` (soil and the deck), `underside_m` (the open space
-  under the homes) and `floor_zone_m` (the tanks over the hull).
+  under the homes, 13 m, a proposal), `floor_zone_m` (the tanks over the hull) and `hangar_m` (how
+  long each hangar under the homes is along the ship, 55 m: one under each pair of facing homes,
+  0 for one open hall). `underside_lane_m` (19 m) is the width of the freight lanes in the strips
+  between the hangars, under the homes' backs.
 - `hull_materials`: what a hull can be made of, each with the stress it is allowed to take
   (`working_mpa`) and its weight (`density_kg_m3`). An order picks one by its `id`.
 - `structure`: the steel that holds the ship together, the glass roof's included (below).

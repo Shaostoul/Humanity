@@ -1010,6 +1010,13 @@ impl Shell {
                         }
                     }
                 }
+                Shape::Underside { ring, hangar_m, hangars, r_in, r_out } => {
+                    if let Some(rp) = plan.rings.get(ring) {
+                        for (a, b) in rp.grid.underside_bands(hangar_m, hangars) {
+                            solid(i, &part.kind, rp.x0 + a, rp.x0 + b, r_in, r_out, &mut surfaces);
+                        }
+                    }
+                }
                 Shape::Vaults { x0, x1, spring_r, rise_m, count, .. } => {
                     let x1 = clip_x1(x1);
                     if x1 <= x0 || count == 0 {
@@ -1871,14 +1878,16 @@ mod tests {
     }
 
     /// The materials look leaves the air out (`Shell::of_without`): no face of its own, and the deck's
-    /// underside and the floor zone's top, which touched it, are kept.
+    /// underside and the floor zone's top, which touched it, are kept. The underside's air is the
+    /// hangars and the strips between them (master plan 1.12, 2026-12-19).
     #[test]
     fn ship_shell_left_out_parts_leave_their_neighbours_faces() {
         let (plan, whole) = shell_of("colony_1m", Cutaway::Half);
-        let without = Shell::of_without(&plan, Cutaway::Half, 16, &|role| role == "underside");
+        let air = |role: &str| role == "underside" || role == "hangars";
+        let without = Shell::of_without(&plan, Cutaway::Half, 16, &air);
         let role_of = |sh: &Shell| sh.surfaces.iter().map(|s| plan.parts[s.part].role).collect::<Vec<_>>();
-        assert!(role_of(&whole).contains(&"underside"));
-        assert!(!role_of(&without).contains(&"underside"));
+        assert!(role_of(&whole).contains(&"underside") && role_of(&whole).contains(&"hangars"));
+        assert!(!role_of(&without).iter().any(|r| air(r)));
         let faces = |sh: &Shell, role: &str| sh.surfaces.iter().filter(|s| plan.parts[s.part].role == role).count();
         assert!(faces(&without, "deck") > faces(&whole, "deck"), "the deck's underside is kept");
         assert!(faces(&without, "floor_zone") > faces(&whole, "floor_zone"), "the floor zone's top is kept");

@@ -3695,9 +3695,16 @@ ribs and columns sized for it.
 - **Figures:** the hull is 592 mm (4.65 t/m2), the generator and master plan 1.14 agreeing since
   2026-12-19, when material-rings.js began counting the air's push between the roof's ties and the
   hull and the air's own weight, as the generator does.
-- **Not yet:** the homestead still stands in the plot's corner as its 21 x 34 m layout, the plot's
-  ground is level (up to 76 cm over the grass at its spine edge on this ring), and the hangar deck,
-  the end discs and the collar are later rungs.
+- **The homestead fills its plot** (2026-12-19): the house and its lift at the plot's back, the
+  greenhouses, the hens' run and the grass beside them, and a 34 x 34 m garden from the street,
+  its gate where the front walk comes in; the home pod turned under the house. A machine grid in a
+  machine file can turn (`rotation` on an `arrays` row), and a home's narrow stores stand against
+  its outer wall whichever way they run (`ZoneFiller::cells_within`).
+- **The underside** (2026-12-19): a 55 m hangar under each pair of facing homes, round the ring
+  (`gen_rules.ron`'s `stack.hangar_m`), 13 m tall (still a proposal), and between the hangars
+  19 m strips under the homes' backs for their lifts, pods and freight lanes.
+- **Not yet:** the plot's ground is level (up to 76 cm over the grass at its spine edge on this
+  ring), and the end discs and the collar are a later rung.
 - Code: crates/humanity-ship/src/ship_gen/ (`Shield::Bare`, `sizing::ring_length`), crates/humanity-ship/src/ring_plots.rs
 - Design: docs/design/ship-generator.md, docs/design/home-grid.md, docs/design/mothership-master-plan.md 1.11 to 1.14
 

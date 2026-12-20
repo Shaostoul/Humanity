@@ -155,7 +155,10 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
 
     // The stack under the grass (home-grid.md section 7).
     p.add(id, "deck", "structure", Shape::Ring { x0, x1, r_in: r, r_out: underside_top });
-    p.add(id, "underside", "works", Shape::Ring { x0, x1, r_in: underside_top, r_out: underside_floor });
+    // The underside: a hangar under each pair of facing homes, and the strips between the hangars
+    // under the homes' backs, where their lifts and pods stand (master plan 1.12).
+    p.add(id, "hangars", "hangars", Shape::Underside { ring: index, hangar_m: st.hangar_m, hangars: true, r_in: underside_top, r_out: underside_floor });
+    p.add(id, "underside", "works", Shape::Underside { ring: index, hangar_m: st.hangar_m, hangars: false, r_in: underside_top, r_out: underside_floor });
     p.add(id, "floor_zone", "life_support", Shape::Ring { x0, x1, r_in: underside_floor, r_out: hull_r });
 
     // The floor: cells, paths, cores (home-grid.md sections 4 and 8).
@@ -171,13 +174,13 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
     });
     p.add(id, "cross_paths", "ways", Shape::BarsAround { x0, x1, r_in: r - PATH_DEPTH_M, r_out: r, count: grid.blocks, width_m: grid.path_around_m });
     p.add(id, "cores", "ways", Shape::CellCores { ring: index, r_in: r - g.house_height_m, r_out: underside_floor });
-    // The underside's freight lanes, under the round paths between row pairs, where the columns
-    // leave the widest clear floor (home-grid.md section 7). The two end paths have none: their lane
-    // would run into the end walls.
+    // The underside's freight lanes, round the ring in the strips between the hangars, under the
+    // middle of each row pair where its two rows' backs meet and their cores stand (master plan
+    // 1.12; the hangars take the floor under the round paths).
     p.add(id, "underside_lanes", "ways", Shape::RingsAlong {
-        x0: x0 + grid.round_path_x(1) + (g.path_min_m - rules.underside_lane_m) / 2.0,
+        x0: x0 + grid.round_path_x(0) + g.path_min_m + g.cell_along_m - rules.underside_lane_m / 2.0,
         pitch_m: grid.pair_pitch_m,
-        count: grid.pairs.saturating_sub(1),
+        count: grid.pairs,
         width_m: rules.underside_lane_m,
         r_in: underside_floor - PATH_DEPTH_M,
         r_out: underside_floor,
@@ -315,7 +318,7 @@ pub(super) fn shape_extent(shape: &Shape, rings: &[RingPlan]) -> (f64, f64, f64)
         Shape::Posts { x0, pitch_m, count_along, width_m, r_out, .. } => {
             (x0 - width_m / 2.0, x0 + pitch_m * count_along.saturating_sub(1) as f64 + width_m / 2.0, r_out)
         }
-        Shape::Cells { ring, r_out, .. } | Shape::CellCores { ring, r_out, .. } => match rings.get(ring) {
+        Shape::Cells { ring, r_out, .. } | Shape::CellCores { ring, r_out, .. } | Shape::Underside { ring, r_out, .. } => match rings.get(ring) {
             Some(rp) => (rp.x0, rp.x1, r_out),
             None => (0.0, 0.0, 0.0),
         },

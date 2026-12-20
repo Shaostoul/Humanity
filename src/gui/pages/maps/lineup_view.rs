@@ -297,6 +297,19 @@ fn cut_rects<'a>(plan: &'a ShipPlan, data: &'a GenData, m_per_px: f64) -> Vec<Cu
                     layers[1].push(CutRect { x0: a, x1: a + along, r0: r_in, r1: r_out, kind: k, part: i, shell: false, shared });
                 }
             }
+            Shape::Underside { ring, hangar_m, hangars, r_in, r_out } => {
+                let Some(rp) = plan.rings.get(ring) else { continue };
+                // Too fine to tell apart at this scale: the underside is one band of the works'
+                // colour, and the hangars wait for a closer look.
+                let fine = hangar_m < min_m || rp.grid.pairs > MAX_REPEATS;
+                if fine && hangars {
+                    continue;
+                }
+                let bands = if fine { vec![(0.0, rp.x1 - rp.x0)] } else { rp.grid.underside_bands(hangar_m, hangars) };
+                for (a, b) in bands {
+                    layers[0].push(CutRect { x0: rp.x0 + a, x1: rp.x0 + b, r0: r_in, r1: r_out, kind, part: i, shell: true, shared: None });
+                }
+            }
             Shape::CellCores { ring, r_in, r_out } => {
                 let Some(rp) = plan.rings.get(ring) else { continue };
                 let g = &rp.grid;

@@ -106,6 +106,15 @@ the ring), the world ship: two bare rings of S690QL steel, 2,286 m in radius at 
 2,670 m long (36 row pairs of 74 m and a path) with 252 plots round (63 blocks of four), 17,055
 homes a ring, a turn every 96 s (0.63 rpm). The tests in `tests.rs` pin these.
 
+**Under the homes** (master plan 1.12, 2026-12-19): the underside is a hangar 55 m long under each
+pair of facing homes, centred under the round path between them and running round the ring
+(`gen_rules.ron`'s `stack.hangar_m`, the part `hangars`); between two hangars a 19 m strip under
+the backs of each row pair's homes holds their lifts and pods and the freight lanes (the part
+`underside`, the lanes `underside_lane_m` wide). At the ring's ends the hangars stop at the end
+walls, 30.5 m long. They are 13 m tall, `stack.underside_m`, which is still home-grid.md section
+7's proposal, not a decision. Not yet: walls between a hangar and its strips, and crossings under
+the cross paths.
+
 **The five orders to begin with** (derived by the sizing scripts; the 100,000 and 1,000,000 sizes
 by `colony-any-size.js`, which steps the radius by 5 m). Their figures were worked for the
 21 x 34 m cell and rings 1.2 radii long; the tests hold the generator to them on that cell. On
@@ -182,9 +191,10 @@ the structural solver or the operator to correct).
 4. **Ways** (paths, roads and rail).
    - **On level 0:** round paths of 6 m or more and cross paths of 6.8 m, for people, bicycles,
      carts and an emergency vehicle (home-grid.md section 8).
-   - **In the underside:** freight lanes about 20 m wide between the columns, 45 m clear spans under
-     the bands with no homes, and boulevards on the edges of each neighbourhood of about 262 m
-     (home-grid.md section 7).
+   - **In the underside:** since master plan 1.12 (2026-12-19) a hangar under each pair of facing
+     homes and, between the hangars, 19 m strips under the homes' backs for their lifts, pods and
+     freight lanes; 45 m clear spans under the bands with no homes, and boulevards on the edges of
+     each neighbourhood of about 262 m (home-grid.md section 7).
    - **Rail along the ring:** a walker at 1.4 m/s takes 3.6 minutes along a 300 m sector ring but
      111 minutes along a 9.3 km ring (derived). So rings past about 1 km get rail along their
      length, and the number of lines is judgement (`rail_every_m`). The rail is the superstructure's

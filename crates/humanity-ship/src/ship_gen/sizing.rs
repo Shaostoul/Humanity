@@ -36,6 +36,8 @@ pub struct RingGrid {
     pub rows: u64,
     /// Two rows and a round path, along the axis.
     pub pair_pitch_m: f64,
+    /// Each round path's width, along the axis.
+    pub round_path_m: f64,
     /// What is left at each end of the ring after whole row pairs and their paths.
     pub margin_m: f64,
     pub cells: u64,
@@ -73,6 +75,7 @@ impl RingGrid {
             pairs,
             rows,
             pair_pitch_m,
+            round_path_m: g.path_min_m,
             margin_m,
             cells,
             homes,
@@ -100,6 +103,42 @@ impl RingGrid {
     /// The fore edge of round path `k` (0 to `pairs`), metres from the ring's fore end.
     pub fn round_path_x(&self, k: u64) -> f64 {
         self.margin_m + k as f64 * self.pair_pitch_m
+    }
+
+    /// The underside's bands along the ring, metres from its fore end (master plan 1.12). With
+    /// `hangars`: a hangar `hangar_m` long centred under every round path, where a pair of homes
+    /// face each other across it, the first and last cut off at the ring's ends (an end row's homes
+    /// face the end wall, and have the end of the hall to themselves). Without: the strips between
+    /// the hangars, under the backs of each row pair's homes. The two cover the ring once. A hangar
+    /// of 0 m (or no row pairs) leaves one strip, the whole ring; one longer than a row pair is a
+    /// row pair long, so the hangars meet and never overlap.
+    pub fn underside_bands(&self, hangar_m: f64, hangars: bool) -> Vec<(f64, f64)> {
+        let half = hangar_m.min(self.pair_pitch_m).max(0.0) / 2.0;
+        let mut halls = Vec::new();
+        if half > 0.0 && self.pairs > 0 {
+            for k in 0..=self.pairs {
+                let c = self.round_path_x(k) + self.round_path_m / 2.0;
+                let (a, b) = ((c - half).max(0.0), (c + half).min(self.length_m));
+                if b > a + 1e-9 {
+                    halls.push((a, b));
+                }
+            }
+        }
+        if hangars {
+            return halls;
+        }
+        let mut strips = Vec::new();
+        let mut at = 0.0f64;
+        for &(a, b) in &halls {
+            if a > at + 1e-9 {
+                strips.push((at, a));
+            }
+            at = at.max(b);
+        }
+        if self.length_m > at + 1e-9 {
+            strips.push((at, self.length_m));
+        }
+        strips
     }
 
     /// What cell (`row`, `col`) holds: None for a home, Some(i) for a shared cell of the rules'

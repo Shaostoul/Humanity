@@ -100,6 +100,7 @@
         (role: "deck", material: "soil_on_steel_deck", skin: Some("steel_panel"), shows: [Inner]),
         (role: "cells", material: "homes_by_design"),
         (role: "underside", material: "air"),
+        (role: "hangars", material: "air"),
         (role: "floor_zone", material: "water_and_tanks"),
         // Radiators: white heat-rejection panels (data/ship/looks.ron draws them).
         (role: "radiators", material: "radiator_panel"),

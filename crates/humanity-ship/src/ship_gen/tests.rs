@@ -123,6 +123,55 @@ fn ship_gen_the_plot_and_the_steel_ring_match_master_plan_1_12_and_1_14() {
     assert!(ring_length(r, 2286.0) <= 1.2 * 2286.0);
 }
 
+/// THE HANGARS ON THE DECK BELOW (master plan 1.12, decided 2026-12-19). On the steel ship's first
+/// ring: a 55 m hangar centred under every round path, where two rows of homes face each other
+/// across it, 37 of them; the two at the ends cut off at the ring's ends, 30.5 m; the 36 strips
+/// between them each 19 m (a row pair, 74 m, less 55), centred under a pair's middle where its two
+/// rows' backs meet, the cores and the freight lanes in them; hangars and strips cover the ring
+/// once. The underside's height, 13 m, is the stack's (home-grid.md section 7, a proposal).
+#[test]
+fn ship_gen_the_hangars_stand_under_each_pair_of_facing_homes() {
+    let d = data();
+    let order = &d.orders.iter().find(|(i, _)| i == "steel_ship").expect("the steel ship's order").1;
+    let plan = generate("steel_ship", order, &d.rules, &d.bow);
+    let rp = &plan.rings[0];
+    let g = &rp.grid;
+    assert_eq!(d.rules.stack.hangar_m, 55.0, "gen_rules.ron's hangar");
+    let halls = g.underside_bands(55.0, true);
+    let strips = g.underside_bands(55.0, false);
+    assert_eq!((halls.len() as u64, strips.len() as u64), (g.pairs + 1, g.pairs), "a hangar under each round path, a strip under each pair");
+    for (k, &(a, b)) in halls.iter().enumerate() {
+        let path_mid = g.round_path_x(k as u64) + g.round_path_m / 2.0;
+        if k == 0 || k as u64 == g.pairs {
+            assert!((b - a - 30.5).abs() < 1e-6, "end hangar {k}: {} m", b - a);
+        } else {
+            assert!((b - a - 55.0).abs() < 1e-6 && ((a + b) / 2.0 - path_mid).abs() < 1e-6, "hangar {k} is 55 m, under its path");
+        }
+    }
+    let cell = d.rules.grid.cell_along_m;
+    for (k, &(a, b)) in strips.iter().enumerate() {
+        let backs = g.round_path_x(k as u64) + g.round_path_m + cell;
+        assert!((b - a - 19.0).abs() < 1e-6 && ((a + b) / 2.0 - backs).abs() < 1e-6, "strip {k} is 19 m, under the pair's backs");
+    }
+    let mut all: Vec<(f64, f64)> = halls.iter().chain(&strips).copied().collect();
+    all.sort_by(|p, q| p.0.total_cmp(&q.0));
+    assert_eq!(all[0].0, 0.0);
+    assert!((all.last().unwrap().1 - g.length_m).abs() < 1e-6);
+    assert!(all.windows(2).all(|w| (w[0].1 - w[1].0).abs() < 1e-6), "no gap and no overlap");
+    // The parts: the hangars in the hangars' colour, the strips as works, both the underside's height.
+    let part = |role: &str| plan.parts.iter().find(|p| p.id == format!("car0.ring0.{role}")).unwrap_or_else(|| panic!("{role}"));
+    for (role, kind, want) in [("hangars", "hangars", true), ("underside", "works", false)] {
+        let p = part(role);
+        let Shape::Underside { hangar_m, hangars, r_in, r_out, .. } = p.shape else { panic!("{role} is the underside") };
+        assert_eq!((p.kind.as_str(), hangar_m, hangars), (kind, 55.0, want));
+        assert!((r_out - r_in - 13.0).abs() < 1e-9, "{role} is 13 m tall");
+    }
+    // No hangar, one hall; a hangar past a row pair stops at one.
+    assert_eq!(g.underside_bands(0.0, false), vec![(0.0, g.length_m)]);
+    assert!(g.underside_bands(0.0, true).is_empty());
+    assert!(g.underside_bands(500.0, false).is_empty() && g.underside_bands(500.0, true).len() as u64 == g.pairs + 1);
+}
+
 #[test]
 fn ship_gen_the_steel_ship_matches_master_plan_1_14() {
     // 1.14: two counter-turning rings, 34,110 homes, a turn every 96 s, the rings bare (1.11) so

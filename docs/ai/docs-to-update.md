@@ -27,6 +27,19 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-19, "Hangars under the homes" (master plan 1.12)
+
+- **What changed:** under every pair of facing homes, on the deck 18 m below, the ship has a
+  hangar 55 m long running round the ring, and between the hangars a 19 m strip under the homes'
+  backs for their lifts, pods and freight lanes. The zone view (Z, F9) shows the hangars orange.
+  The hangars' length is `stack.hangar_m` in `data/ship/gen_rules.ron`; their 13 m height is still a
+  proposal. Updated in the same change: `docs/user/creating/ship-and-home.md` (`hangar_m`,
+  `underside_lane_m`), `docs/design/ship-generator.md`, `docs/design/home-grid.md`'s status and
+  `docs/FEATURES.md`.
+- **Out of date:** any guide or help text that says the underside is one open hall, or that the
+  freight lanes run under the round paths: grep `docs/user/`, `data/help/` and `data/library/` for
+  "underside" and "freight lane".
+
 ### 2026-12-19, "The homestead turns onto the 34 x 55 m plot" (master plan 1.12)
 
 - **What changed:** your homestead fills its whole plot. The house and its lift stand at the plot's

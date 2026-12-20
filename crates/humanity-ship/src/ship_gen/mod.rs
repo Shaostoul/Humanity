@@ -231,6 +231,8 @@ pub struct StackRules {
     pub deck_m: f64,
     pub underside_m: f64,
     pub floor_zone_m: f64,
+    /// Each hangar's length along the axis, under a pair of facing homes (master plan 1.12).
+    pub hangar_m: f64,
 }
 
 impl StackRules {
@@ -529,6 +531,10 @@ pub enum Shape {
     /// One column at every cell's core, on ring `ring`'s grid, from `r_in` to `r_out`: a home's
     /// lift, stair and trunk in one column (home-grid.md section 4).
     CellCores { ring: usize, r_in: f64, r_out: f64 },
+    /// The underside of ring `ring`, from `r_in` to `r_out`, in bands along the axis
+    /// (`RingGrid::underside_bands`): with `hangars`, a hangar `hangar_m` long under each pair of
+    /// facing homes; without, the strips between them (master plan 1.12).
+    Underside { ring: usize, hangar_m: f64, hangars: bool, r_in: f64, r_out: f64 },
     /// A band's roof: `count` vaults round the axis, from `x0` to `x1`, each springing from gutters
     /// at radius `spring_r` and rising `rise_m` toward the axis across its `span_m` (the arc between
     /// gutters, measured at the floor).

@@ -49,7 +49,10 @@ ring, 36 row pairs, 17,055 homes a ring. The homestead is turned onto the plot
 (`data/homes/homestead.ron`): its 21 x 34 m layout fills the strip round the floor from 34 to 55 m,
 the house and its lift at the plot's back (29 to 34 m along), over the strip beside the hangar where
 the lift comes down into its pod, and the 34 x 34 m square from the street is the garden, its gate
-on the street at 31 m round. The hangar deck is section 7's.
+on the street at 31 m round. The hangar deck is built in the generator: a 55 m hangar under each
+pair of facing homes, round the ring (`gen_rules.ron`'s `stack.hangar_m`), and between two
+hangars the 19 m strip under the backs of a row pair's homes, where their lifts and pods stand and
+the freight lanes run. Its height is still section 7's proposed 13 m.
 
 ## 0. In short
 

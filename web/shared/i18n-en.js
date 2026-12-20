@@ -12182,7 +12182,7 @@ window.HOS_I18N_EN = {
       "heat": "Heat",
       "heat_covers": "Radiators that send the ship's waste heat out into space.",
       "homes": "Homes and gardens",
-      "homes_covers": "Cells with a home, its garden and its glass.",
+      "homes_covers": "Plots with a home, its garden and its glass.",
       "hull": "Hull and shield",
       "hull_covers": "The outer wall that holds the air in, its end caps or glass roof, and the water that shields everyone from space radiation.",
       "life_support": "Water, air and waste",
@@ -12299,6 +12299,7 @@ window.HOS_I18N_EN = {
       "floor_zone": "Floor zone: tanks over the hull",
       "gutters": "Gutters and repair rails",
       "hangar_decks": "Hangar decks",
+      "hangars": "Hangars under the homes",
       "hoop_ribs": "Hoop ribs",
       "hub_frame": "Hub",
       "hub_motors_and_data": "Spin motors and data room",
@@ -12318,7 +12319,7 @@ window.HOS_I18N_EN = {
       "still_shield_aft": "Still shield, back end",
       "still_shield_fore": "Still shield, front end",
       "stringers": "Stringers",
-      "underside": "Underside: works and stores",
+      "underside": "Underside: lifts, pods and stores",
       "underside_lanes": "Freight lanes under the floor"
     },
     "refusals": {
