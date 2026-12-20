@@ -81,20 +81,6 @@ checks-and-lints) were updated in the commits. Out of date:
 - docs/contributor/checks-and-lints.md says "Checked against the code 2026-12-11" above a table
   that now has a "Before a push" row.
 
-### 2026-12-20, "Gardens planted from garden plans" (home-grid.md, rung 9)
-
-What a person sees: every homestead's garden on the ring is planted instead of bare: an orchard of
-dwarf figs, oranges, lemons and bananas along its far fence, raspberries along the street, and a
-block of soil beds in columns of one crop each (potatoes, beans, tomatoes, salad, carrots, corn,
-pumpkins, beets, strawberries, garlic, sunflowers). The player's own garden shows the same planting
-until they put down a bed of their own there. The ring's parks and neighbourhood commons have designs of their own now (a park: an orchard round an open lawn with allotment beds; a commons: a hall with a mess hall, lockers and the notice board, a laundry, a tool shed and a first-aid room), drawn once the generator places them. What grows where is a garden plan,
-`data/homes/gardens/*.ron`, text files anyone can edit. Out of date:
-
-- Any guide to the home or the garden (docs/user/) that says the garden starts as bare soil.
-- docs/user/creating/: a modder's guide could gain a section on garden plans (a block of beds is
-  one line, a tree is one line; positions in the design's metres).
-- The glossary, if it defines "garden plan" (it does not on 2026-12-20).
-
 ### 2026-12-20, "The ship's own day, one disc at the stern and a dark roof frame" (ship generator rung 3a, master plan 1.18)
 
 - **What changed:**
