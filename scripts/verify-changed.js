@@ -19,14 +19,17 @@
 // not on main, staged, unstaged, deleted and untracked files alike. A stale origin/main only makes
 // the list longer (a superset), never shorter; `git fetch` refreshes it.
 //   - Always (seconds of node, then two cargo checks): the unreferenced-pub ratchet, the doc path
-//     and link checks, CI's other quick node checks (the page list, the Play example, the BIP39
-//     lists, the headless walk's route), `just lints`, and the warnings ratchet native and relay.
+//     and link checks, CI's other quick node checks (the page list, the website's example of the
+//     game, the BIP39 lists, the headless walk's route), `just lints`, and the warnings ratchet
+//     native and relay.
 //   - Lib tests, for the workspace members whose files changed AND every member that depends on
 //     one of them (normal, build or dev dependency), read from `cargo metadata`, never a hand list:
 //     humanity-engine (src/) depends on nearly every crate, so a change in a crate runs that crate's
 //     tests and the engine's; a change only in src/ runs the engine's. Cargo.toml, Cargo.lock,
 //     rust-toolchain.toml and vendor/ reach every member: that is a full run, which
 //     scripts/lib-tests.js refuses on a tree that already passed and records when it passes.
+//     A changed data/ file brings in the members whose sources name it, or name its folder where
+//     they read the folder whole (section "the members whose lib tests read a data file" below).
 //   - `just validate-data` when data/ changed.
 //   - `just rig-tests` when web/ or scripts/ changed.
 //   - The cross-language KATs (vote, mod, pq) when a file one of them reads changed: the files each
@@ -38,10 +41,11 @@
 // rest are skipped (the same compile error again would only cost another wait in the build slot).
 // Exit 1 when anything failed.
 //
-// What it does NOT cover, on purpose: a data/ file a lib test reads outside the validate-data
-// filters (CI's full run catches it), the boot (`just verify-runtime` for renderer, shader or
-// startup work), the relay battery (`just verify-relay` after src/relay/ work). `just verify` stays
-// the whole battery, for a release.
+// What it does NOT cover, on purpose: a data/ file a lib test reaches without its source naming
+// the file or its folder (through another data file that names it, or a folder scan helper called
+// from another source file: CI's full run catches it), the boot (`just verify-runtime` for
+// renderer, shader or startup work), the relay battery (`just verify-relay` after src/relay/
+// work). `just verify` stays the whole battery, for a release.
 //
 // Tests: scripts/tests/verify-changed.test.js (the plan from fixed path lists; no cargo).
 
@@ -128,11 +132,21 @@ function membersOfPath(p, members) {
   return [];
 }
 
-/** The members to test: those changed, and every member depending on one of them (transitively).
- *  Map name -> why (the changed path, or "depends on <member>"), in the members' order. */
-function affectedMembers(paths, members) {
+/** The members to test: those changed, those whose sources name a changed data file (`readers`,
+ *  dataReaders below; optional), and every member depending on one of them (transitively). Map
+ *  name -> why (the changed path, "data/x.ron (named in src/a.rs)", or "depends on <member>"), in
+ *  the members' order. */
+function affectedMembers(paths, members, readers = () => new Map()) {
   const why = new Map();
-  for (const p of paths) for (const n of membersOfPath(p, members)) if (!why.has(n)) why.set(n, p);
+  const byData = readers(paths);
+  for (const p of paths) {
+    for (const n of membersOfPath(p, members)) if (!why.has(n)) why.set(n, p);
+    for (const r of byData.get(p) || []) {
+      if (why.has(r.member)) continue;
+      const more = r.more ? ` and ${r.more} more file${r.more === 1 ? "" : "s"}` : "";
+      why.set(r.member, r.how === "named" ? `${p} (named in ${r.file}${more})` : `${p} (its folder, read whole, named in ${r.file}${more})`);
+    }
+  }
   let grew = true;
   while (grew) {
     grew = false;
@@ -199,12 +213,208 @@ function librarySources(root) {
   }
 }
 
-/** Everything the plan needs to know about the repo, read once. */
+// ── the members whose lib tests read a data file ─────────────────────────────────
+//
+// A data file is code for every test that reads it. On 2026-12-20 06c75e6b4 gave
+// data/machines/home_cell.ron a Food loop, and the engine's where_you_live_in_words, which loads
+// that file and asserted it had no loops, went red on GitHub's Verify; this plan's answer for a
+// data/ path was validate-data and no lib tests. So a changed file under data/ (except
+// data/library/, which has the Library check) brings in the lib tests of every member whose source
+// names it, and their dependents as for code. "Names it" is searched in what a member's lib tests
+// compile, its src/ (the *_tests.rs files and tests/ folders inside it included) and its build.rs,
+// never the root's tests/ (std-only lints that `just lints` runs on every change):
+//   - its file name, anywhere: a string, a comment, an include_str!. "home_cell.ron",
+//     "machines/home_cell.ron" and "/data/machines/home_cell.ron" name it; "my_home_cell.ron" and
+//     "home_cell.ron.orig" do not.
+//   - its folder, for the loaders that read a folder whole (read_dir) or a file in it by a computed
+//     name, and so name no file:
+//       in any source file, a computed name in it: data/<folder>/{...}, "<folder>/{...}", or
+//       .join("<folder>").join(<not a string>) ("homes" in .join("homes").join(format!(..)));
+//       in a source file that scans folders (read_dir, WalkDir, glob), the folder named:
+//       data/<folder> anywhere (a comment or an expect message citing it), a path string naming it
+//       or its tail ("music/genres", "ship/orders"), or one word as a path piece: .join("genres"),
+//       a `const ..: &str = "homes"`, an element of a list it walks (`for d in ["moods", ...]`).
+// Only the changed file's own folder counts, never a parent: "music" and "fonts" are named in some
+// scanning file for unrelated reasons, and every sample and font would run the engine's tests. A
+// folder word anywhere else does not count either: measured 2026-12-20, one-word strings in
+// scanning files were mostly JSON keys, role names and page ids ("server", "items", "admin"), and
+// a folder word in a file that scans nothing ("wallet", "site") was a page name.
+// One plain recursive read of the members' sources in node, only when a data/ path changed (under
+// a second for their 50 MB; a change with no data/ path pays nothing).
+
+const SCANS_FOLDERS = /read_dir|WalkDir|walkdir|\bglob\(/;
+const PATH_CHARS = "A-Za-z0-9_\\-.\\\\/";
+const DATA_MENTION = /(?<![A-Za-z0-9_\-])data[\\/]+([A-Za-z0-9_\-.\\/]*[A-Za-z0-9_\-])/g;
+// Folders a computed name is read in (any source file).
+const COMPUTED_IN_DATA = /(?<![A-Za-z0-9_\-])data[\\/]+([A-Za-z0-9_\-\\/]+?)[\\/]+\{/g;
+const COMPUTED = [new RegExp(`"([${PATH_CHARS}]+?)[\\\\/]+\\{[^"\\n]*"`, "g"), new RegExp(`\\.join\\(\\s*"([${PATH_CHARS}]+)"\\s*\\)\\s*\\.join\\(\\s*[^"\\s]`, "g")];
+// Folders named in a file that scans folders: a path string with a slash, or one word as a path
+// piece. A list it walks is found whole (LIST_WALKED), then its strings (LIST_STRING).
+const NAMED_IN_SCAN = [
+  new RegExp(`"([${PATH_CHARS}]*[A-Za-z0-9_\\-][\\\\/]+[${PATH_CHARS}]+)"`, "g"),
+  new RegExp(`\\.join\\(\\s*"([${PATH_CHARS}]+)"\\s*\\)`, "g"),
+  new RegExp(`\\bconst\\s+[A-Z0-9_]+\\s*:\\s*&(?:'static\\s+)?str\\s*=\\s*"([${PATH_CHARS}]+)"`, "g"),
+];
+const LIST_WALKED = /\bfor\s+[A-Za-z0-9_(), ]+?\s+in\s+&?\[([^\]]*)\]/g;
+const LIST_STRING = new RegExp(`"([${PATH_CHARS}]+)"`, "g");
+// Where a file name ends: no name character after it, nor a dot or dash going on into one
+// ("cell.ron.orig" and "cell.ron-old" are other names; the dot in "cell.ron." ends a sentence).
+const NAME_END = "(?![A-Za-z0-9_]|[.\\-][A-Za-z0-9_])";
+const NAME_CHAR = /[A-Za-z0-9_.\-]/;
+
+/** A changed path the data rule asks about: under data/, but not data/library/ (the Library check
+ *  has those). */
+function isDataPath(p) {
+  return /^data\//.test(p) && !/^data\/library\//.test(p);
+}
+
+/** A folder or file as the index keys it: forward slashes, no ./ or trailing slash. Case counts:
+ *  GitHub's Verify runs on Linux, where the app folder's name, HumanityOS, is not the folder
+ *  data/how_to/humanityos/ (and matching them as one brought the core in for every how-to). */
+function dataKey(s) {
+  return s.replace(/[\\/]+/g, "/").replace(/^\.\//, "").replace(/\/$/, "");
+}
+
+/** The .rs files a member's lib tests compile, repo-relative and sorted: everything under its src/,
+ *  and its build.rs. */
+function memberSourceFiles(root, member) {
+  const out = [];
+  const walk = (rel) => {
+    let entries;
+    try {
+      entries = fs.readdirSync(path.join(root, rel), { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      const r = `${rel}/${e.name}`;
+      if (e.isDirectory()) walk(r);
+      else if (e.name.endsWith(".rs")) out.push(r);
+    }
+  };
+  const base = member.dir ? `${member.dir}/` : "";
+  walk(`${base}src`);
+  if (fs.existsSync(path.join(root, `${base}build.rs`))) out.push(`${base}build.rs`);
+  return out.sort();
+}
+
+/** A changed data path's parts: { name: "home_cell.ron", dirs: ["machines"] }, under
+ *  data/. */
+function dataParts(p) {
+  const parts = dataKey(p.slice("data/".length)).split("/");
+  return { name: parts[parts.length - 1], dirs: parts.slice(0, -1) };
+}
+
+/** One pass over every member's sources for the changed data paths `asked`: { names, folders,
+ *  tails }, each Map key -> Map member -> [files]. names: the asked files' names, each found at its
+ *  extension and read back to where the name starts (so "my_home_cell.ron" is not "home_cell.ron");
+ *  folders: data/<path> mentions; tails: whole path strings, each a possible end of an asked
+ *  folder. Only keys an asked path can match are kept. */
+function dataIndex(root, members, asked) {
+  const wanted = new Set();
+  const wantedFolders = new Set();
+  for (const p of asked) {
+    const { name, dirs } = dataParts(p);
+    wanted.add(name);
+    for (let i = 0; i < dirs.length; i++) wantedFolders.add(dirs.slice(i).join("/"));
+  }
+  // A name with an extension is found by it (one cheap search for all of them); one without
+  // (LICENSE) or with only one (.gitkeep) is searched whole.
+  const hasExt = (n) => /^[^.].*\.[A-Za-z0-9]+$/.test(n);
+  const exts = [...new Set([...wanted].filter(hasExt).map((n) => n.slice(n.lastIndexOf(".") + 1)))];
+  const atExt = exts.length ? new RegExp(`\\.(?:${exts.join("|")})${NAME_END}`, "g") : null;
+  const whole = [...wanted].filter((n) => !hasExt(n)).map((n) => new RegExp(`(?<![A-Za-z0-9_.\\-])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}${NAME_END}`, "g"));
+
+  const names = new Map();
+  const folders = new Map();
+  const tails = new Map();
+  const add = (map, key, member, file) => {
+    let byMember = map.get(key);
+    if (!byMember) map.set(key, (byMember = new Map()));
+    let files = byMember.get(member);
+    if (!files) byMember.set(member, (files = []));
+    if (files[files.length - 1] !== file) files.push(file);
+  };
+  const addName = (name, member, file) => {
+    if (wanted.has(name)) add(names, name, member, file);
+  };
+  const addFolder = (map, raw, member, file) => {
+    const key = dataKey(raw);
+    if (wantedFolders.has(key)) add(map, key, member, file);
+  };
+  for (const m of members) {
+    for (const file of memberSourceFiles(root, m)) {
+      let text;
+      try {
+        text = fs.readFileSync(path.join(root, file), "utf8");
+      } catch {
+        continue;
+      }
+      if (atExt) {
+        for (const x of text.matchAll(atExt)) {
+          let s = x.index;
+          while (s > 0 && NAME_CHAR.test(text[s - 1])) s--;
+          // Leading dots are punctuation ("...home_cell.ron"); a dotfile is searched whole.
+          addName(text.slice(s, x.index + x[0].length).replace(/^\.+/, ""), m.name, file);
+        }
+      }
+      for (const re of whole) for (const x of text.matchAll(re)) addName(x[0], m.name, file);
+      if (!wantedFolders.size) continue;
+      for (const x of text.matchAll(COMPUTED_IN_DATA)) addFolder(folders, x[1], m.name, file);
+      for (const re of COMPUTED) for (const x of text.matchAll(re)) addFolder(tails, x[1], m.name, file);
+      if (!SCANS_FOLDERS.test(text)) continue;
+      for (const x of text.matchAll(DATA_MENTION)) addFolder(folders, x[1], m.name, file);
+      for (const re of NAMED_IN_SCAN) for (const x of text.matchAll(re)) addFolder(tails, x[1], m.name, file);
+      for (const list of text.matchAll(LIST_WALKED)) for (const x of list[1].matchAll(LIST_STRING)) addFolder(tails, x[1], m.name, file);
+    }
+  }
+  return { names, folders, tails };
+}
+
+/** For a changed data path: the members whose sources name it, each { member, file (the first
+ *  that names it), more (how many other files do), how: "named" or "folder" }, in the members'
+ *  order. A member naming the file itself is reported for that, over its folder. */
+function dataReadersOf(p, index, members) {
+  const { name, dirs } = dataParts(p);
+  const byName = index.names.get(name) || new Map();
+  const byFolder = new Map();
+  const merge = (hits) => {
+    for (const [member, files] of hits || []) byFolder.set(member, [...new Set([...(byFolder.get(member) || []), ...files])].sort());
+  };
+  if (dirs.length) {
+    merge(index.folders.get(dirs.join("/")));
+    // The folder's own path and each tail of it: "music/genres", then "genres".
+    for (let i = 0; i < dirs.length; i++) merge(index.tails.get(dirs.slice(i).join("/")));
+  }
+  const out = [];
+  for (const m of members) {
+    const named = byName.get(m.name);
+    const scanned = byFolder.get(m.name);
+    if (named) out.push({ member: m.name, file: named[0], more: named.length - 1, how: "named" });
+    else if (scanned) out.push({ member: m.name, file: scanned[0], more: scanned.length - 1, how: "folder" });
+  }
+  return out;
+}
+
+/** dataReaders(paths) for this workspace: Map changed data path -> its readers (dataReadersOf).
+ *  The sources are read only when a data path is among `paths`. */
+function dataReaders(root, members) {
+  return (paths) => {
+    const asked = [...new Set(paths.map(norm).filter(isDataPath))];
+    if (!asked.length) return new Map();
+    const index = dataIndex(root, members, asked);
+    return new Map(asked.map((p) => [p, dataReadersOf(p, index, members)]));
+  };
+}
+
+/** Everything the plan needs to know about the repo, read once (the data index when asked). */
 function readContext(root, { members } = {}) {
+  members = members || readMembers(root);
   return {
-    members: members || readMembers(root),
+    members,
     kats: KATS.map((k) => ({ ...k, inputs: scriptInputs(root, k.script) })),
     library: librarySources(root),
+    dataReaders: dataReaders(root, members),
   };
 }
 
@@ -230,7 +440,7 @@ function plan(paths, ctx) {
   always("doc-paths", "docs name only files that exist", node("scripts/check-doc-paths.js"));
   always("doc-links", "doc links", node("scripts/check-doc-links.js"));
   always("every-page", "the page list and help match the menu (CI)", node("scripts/gen-every-page.js", "--check"));
-  always("play-example", "the website's Play example matches the data (CI)", node("scripts/gen-play-example.js", "--check"));
+  always("game-example", "the website's example of the game matches the game's data (CI)", node("scripts/gen-game-example.js", "--check"));
   always("bip39", "BIP39 word lists in sync (CI)", node("scripts/check-bip39-wordlists.js"));
   always("sim-walk-route", "the headless walk's route from the home data (CI)", node("scripts/sim-walk-route.js", "--out", "target/sim-walk-route.json"));
   always("lints", "just lints", just("lints"));
@@ -260,14 +470,17 @@ function plan(paths, ctx) {
   // compile error costs one wait in the slot, not two.
   when("validate-data", "just validate-data", just("validate-data"), paths.filter((p) => /^data\//.test(p)), "nothing under data/", true);
 
-  const affected = affectedMembers(paths, ctx.members);
+  const affected = affectedMembers(paths, ctx.members, ctx.dataReaders);
   const all = ctx.members.length > 0 && affected.size === ctx.members.length;
   if (affected.size) {
     const cmd = all ? node("scripts/lib-tests.js") : node("scripts/lib-tests.js", ...[...affected.keys()].flatMap((m) => ["--crate", m]));
-    // Every member is named (at most a dozen), each with what brought it in.
-    const why = [...affected].map(([m, w]) => `${m} (${w})`);
+    // Every member is named (at most a dozen), each on its own line with what brought it in.
+    const why = [...affected].map(([m, w]) => (w.startsWith("depends on ") ? `${m} (${w})` : `${m} <- ${w}`));
     steps.push({ id: "lib-tests", title: all ? "lib tests, every member (a full run)" : "lib tests", cmd, cargo: true, why, whyAll: true });
-  } else skipped.push({ id: "lib-tests", title: "lib tests", why: "no workspace member's files changed" });
+  } else {
+    const data = paths.some(isDataPath);
+    skipped.push({ id: "lib-tests", title: "lib tests", why: data ? "no workspace member's files changed, and no member's source names the changed data files or their folders" : "no workspace member's files changed" });
+  }
 
   return { steps, skipped };
 }
@@ -282,7 +495,10 @@ function describe(p, { changed, header }) {
   };
   const alwaysSteps = p.steps.filter((s) => s.why === "always");
   lines.push(`  always:  ${alwaysSteps.map((s) => s.id).join(", ")}`);
-  for (const s of p.steps.filter((s) => s.why !== "always")) lines.push(`  ${s.title}  ${s.whyAll ? s.why.join(", ") : show(s.why)}`);
+  for (const s of p.steps.filter((s) => s.why !== "always")) {
+    if (s.whyAll) lines.push(`  ${s.title}:`, ...s.why.map((w) => `    ${w}`));
+    else lines.push(`  ${s.title}  ${show(s.why)}`);
+  }
   for (const s of p.skipped) lines.push(`  not run: ${s.title} (${s.why})`);
   if (!changed.length) lines.push("  (no changed paths: only the always-run checks)");
   return lines.join("\n");
@@ -367,4 +583,4 @@ function main(argv) {
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
 
-module.exports = { norm, changedPaths, membersFromMetadata, membersOfPath, affectedMembers, scriptInputs, librarySources, readContext, plan, describe, run, KATS };
+module.exports = { norm, changedPaths, membersFromMetadata, membersOfPath, affectedMembers, scriptInputs, librarySources, isDataPath, memberSourceFiles, dataIndex, dataReadersOf, dataReaders, readContext, plan, describe, run, KATS };

@@ -43,6 +43,20 @@ the commit. Out of date:
   accounts, so the doc needs a dated line saying the homepage's sentence changed and what it is
   now, not a rewrite of his bios.
 
+### 2026-12-20, "just verify-changed: a data file is code for every test that reads it" (dev tooling)
+
+What a developer sees: a change to a file under `data/` (except `data/library/`) now also runs the
+lib tests of every workspace member whose source names that file, or reads its folder whole, and of
+the members depending on them; the plan prints one member a line with the source file that named
+it. The website's example-of-the-game check runs again (the step named a script that had been
+renamed, so every run failed it). docs/ai/builds.md was updated in the commit. Out of date:
+
+- docs/FEATURES.md still has no line for `just verify-changed` (the entry below says so); when it
+  gets one, it can say data files bring in the tests that read them.
+- CLAUDE.md's "Before a push" paragraph lists "the lib tests of what you changed and what depends
+  on it": still true, but it does not say a data change counts as a change to the tests that read
+  it.
+
 ### 2026-12-20, "The Library opens on its Overview" (markdown-reader.md section 2.3)
 
 What a person sees: with nothing named in the address, both apps open the Library on its Overview

@@ -33,9 +33,10 @@ changed paths triggered each, then runs it:
 
 | Runs | When | Why that trigger |
 |---|---|---|
-| unreferenced-pub ratchet, doc paths, doc links, the page list, the Play example, the BIP39 lists, the headless walk's route, `just lints` | always | seconds of node; CI's check + lints job runs them |
+| unreferenced-pub ratchet, doc paths, doc links, the page list, the website's example of the game, the BIP39 lists, the headless walk's route, `just lints` | always | seconds of node; CI's check + lints job runs them |
 | warnings ratchet `native` and `relay` | always | CI deploys the relay build; incremental after the first |
 | `scripts/lib-tests.js --crate <m>...` | a member's files changed: that member and every member depending on it (normal, build or dev), from `cargo metadata` | `src/` alone runs the engine's; `crates/humanity-ship/` runs the ship's, the simulation's and the engine's |
+| `scripts/lib-tests.js --crate <m>...` | a `data/` file changed (not `data/library/`) that a member's source names, or whose folder it reads whole: that member and its dependents, as above | a data file is code for every test that reads it (below) |
 | `scripts/lib-tests.js` (a full run) | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `vendor/`, `crates/repo_root.rs`, or anything that reaches every member | refused on a tree that already passed, recorded when it passes |
 | `just validate-data` | `data/` | the loaders and the shipped-data tests |
 | `just rig-tests` | `web/` or `scripts/` | the website's checks and the scripts' own tests |
@@ -46,14 +47,54 @@ The node steps run first, all of them; the cargo steps after, and once one fails
 skipped with a line saying so (the same compile error again would only cost another wait in the
 slot). Exit 1 when anything failed. `--plan` prints the plan and runs nothing; `--paths <p>...` plans
 for given paths ("what would a change to X run?"); `--base <ref>` measures against another ref.
-Its own test, `scripts/tests/verify-changed.test.js` (in `just rig-tests`), feeds it path lists and
-a workspace in `cargo metadata`'s shape; seen red with the dependents' closure taken out, with
-`Cargo.lock` dropped from the every-member list, and with the KAT scripts' paths unread.
+**A data file is code for every test that reads it (2026-12-20).** On 2026-12-20 06c75e6b4 gave
+`data/machines/home_cell.ron` a Food loop, and the engine's `where_you_live_in_words`, which loads
+that file and asserted it had none, went red on GitHub's Verify; the plan for a `data/` path had
+been validate-data and no lib tests. Now each changed `data/` file (except `data/library/`, which
+has the Library check) brings in the members whose sources name it, searched in what their lib
+tests compile (each member's `src/`, its `*_tests.rs` files included, and its `build.rs`; never the
+root's `tests/`, whose std-only lints `just lints` runs on every change), and their dependents:
 
-What it does not cover: a `data/` file a lib test reads outside the validate-data filters, the boot
-(`just verify-runtime` for renderer, shader or startup work), the relay battery (`just verify-relay`
-after `src/relay/` work). So after the push watch the commit's Verify (`just ci`) and fix a red one
-at once. `just verify` is unchanged: the whole battery, which the release runs.
+- **By its file name**, anywhere: a string, a comment (tests here cite their data in comments), an
+  `include_str!`. `"home_cell.ron"`, `machines/home_cell.ron` and `/data/machines/home_cell.ron` name
+  it; `my_home_cell.ron` and `home_cell.ron.orig` do not. Case counts (CI runs on Linux).
+- **By its folder**, for loaders that read a folder whole or a file in it by a computed name. In any
+  source file: `data/<folder>/{...}`, `"<folder>/{...}"`, or `.join("<folder>").join(<not a
+  string>)`. In a source file that scans folders (`read_dir`, `WalkDir`, `glob`): `data/<folder>`
+  anywhere, a path string naming the folder or its tail (`"music/genres"`, `"ship/orders"`), or the
+  folder as one word used as a path piece: `.join("genres")`, a `const ..: &str = "homes"`, or an
+  element of a list it walks (`for d in ["moods", "genres"]`).
+- **Not**: a parent folder (`"music"` named in a scanning file does not reach every sample under
+  `data/music/samples/`), or a folder word elsewhere. Measured that day, one-word strings in
+  scanning files were mostly JSON keys, role names and page ids (`"server"`, `"items"`, `"admin"`),
+  and a folder word in a file that scans nothing (`"wallet"`, `"site"`) was a page name.
+
+The plan prints why, one member a line: `humanity-engine <- data/machines/home_cell.ron (named in
+src/engine/crossing_tests/farming_life_support.rs and 10 more files)`, or `(its folder, read whole,
+named in ...)`. The search is one plain read of the members' sources in node, only when a `data/`
+path changed: a data-only plan took 0.7 to 1.2 s against 0.2 s before. What it means in practice,
+measured over the 1,373 shipped data files outside `data/library/` and the workspace's 10 members:
+468 bring in no lib tests (most are music samples nothing names; the rest data nothing reads), 382
+the engine's alone, 240 the engine's and one crate's, 46 three or four members', and 237 eight or
+more (a file the core embeds or names reaches the core and its seven dependents).
+`data/i18n/en.json` reaches 9 members and `data/gui/theme.ron` 8, because their tests read them.
+
+Its own test, `scripts/tests/verify-changed.test.js` (in `just rig-tests`), feeds it path lists, a
+workspace in `cargo metadata`'s shape, and for the data rule a small workspace on disk whose sources
+name data the way the real loaders do; seen red with the dependents' closure taken out, with
+`Cargo.lock` dropped from the every-member list, with the KAT scripts' paths unread, against the
+plan before the data rule (and the "brings in nobody" cases with the rule broken four ways on
+purpose: `data/library/` not excluded, names matched as substrings, folder words counted in a file
+that scans nothing, a parent folder's read counted), and with a step naming a script that is not
+there (the website's example script was renamed the day the recipe landed, and every run failed
+that step until this check).
+
+What it does not cover: a `data/` file a lib test reaches without its source naming the file or its
+folder (through another data file that names it, such as a sample an instrument file lists, or a
+folder-scan helper called from a source file that does not scan), the boot (`just verify-runtime` for
+renderer, shader or startup work), the relay battery (`just verify-relay` after `src/relay/` work).
+So after the push watch the commit's Verify (`just ci`) and fix a red one at once. `just verify` is
+unchanged: the whole battery, which the release runs.
 
 ## The build slot: compiles of our crate take turns for memory
 
