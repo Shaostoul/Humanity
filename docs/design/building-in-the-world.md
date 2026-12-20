@@ -39,7 +39,7 @@ server's shared world.
 
 ### The loop, step by step
 
-1. **Choose a piece.** The Crafting page lists the blueprints; Build sets
+1. **Choose a piece.** The Avatar page's Crafting section lists the blueprints; Build sets
    `GuiState.acting.pending_build` (`src/gui/pages/crafting.rs:492`) and `build_place::frame` puts the
    blueprint in hand (`BuildPlacing`). A building ability does the same from its cast: the
    Campfire ability's `builds` column names the `campfire` blueprint, and the engine publishes
@@ -120,7 +120,7 @@ Which pieces do what is data (the blueprint's fields); what each use DOES is a s
 |---|---|---|
 | `provides: Some("shelter")` | Standing under a finished shelter roof with at least 3 of the 4 sides walled (`SHELTER_MIN_WALLS`) is "Sheltered": still air and nothing falling, fed to the body heat model as `EnvironmentContext::sheltered`. Joined roof tiles make one covered area. | `uses::shelter_at` |
 | `provides: Some("rest")` | E sleeps: the night passes at 7,200x ([game-clock.md](game-clock.md)). Refused in a shared world. | `uses`, `sleep.rs`, `engine::built_uses` |
-| `provides: Some("storage")` | A container in the Inventory page's places tree, filed under `uses::storage_path(uid)`, saved with home storage. A chest with anything in it cannot be taken down. | `uses`, `built_uses` |
+| `provides: Some("storage")` | A container in the Avatar page's places tree, filed under `uses::storage_path(uid)`, saved with home storage. A chest with anything in it cannot be taken down. | `uses`, `built_uses` |
 | `provides: Some("respawn")` | E makes it where you wake after a death. Only a machine is one today (`respawn_pod`). | `uses::StructureUse::Wake` |
 | `stations: [...]` | Once finished, it counts as that machine type for a recipe's station (a furnace is a smelter and a kiln, a crafting table a workbench), only where it stands: a furnace on Earth serves crafts at its site, never aboard. | `built_station_types_where`, `StationsWhere` |
 | `power_watts`, `idle_watts`, `power_priority` | An electric station joins the power: aboard, the home's strongest island; on a planet, its own site's island, once something there makes power (until then it reads as a station with no power). | `wire_built_stations`, `site_power_island` |

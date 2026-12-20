@@ -467,39 +467,6 @@ first frame is laid out hidden, to measure its height, and it appears already in
 Updated in the commit: `docs/design/navigation-redesign.md` 13.20 (point 6 and its tests). Out of date:
 none found; no guide in `docs/user/` or `data/help/` describes the jump.
 
-### 2026-12-19, Play holds all of Play: the Inventory, Quests and Characters pages folded into it
-
-What a person sees: the Play page is the game itself. Across the top, the world Enter the world goes
-into and who goes in, a button per character saved on this computer (pressing one chooses them),
-"Choose who and where" (the full character picker) and Enter the world. Below, four columns: You
-(status, what you wear, your pack), Your home (how it stands and what needs you, then storage, the
-garden, mining, vehicles), Quests and the fleet (the quests step by step, then the fleet's stock)
-and Crafting (the recipe book). The Inventory, Quests and Characters items are gone from Play's row
-and corner (Crafting went earlier the same day); Play's row keeps Your home, plus Worlds and
-Servers (planned). I, a chest's Store, the Map's asteroid and the Mission page's Get oriented open
-Play at that part. Your home keeps its own page for the full dashboard; its band on Play opens it.
-Arrange's file is now `data/gui/play.ron` (renamed `data/gui/avatar.ron` on 2026-12-20; was `data/gui/inventory.ron` (renamed)). On the website,
-`/inventory` became `/play`: the desktop app's download beside the items, equipment and recipe
-book; the website's Play tab opens it (it opened /download).
-
-Updated in the change: `docs/PAGES.md` (the page registry), `docs/FEATURES.md` (the Play entry and
-the inventory's sections), `docs/design/top-menu-and-game-pages.md` (section 9),
-`docs/design/play-pages.md` (the checked line), `data/help/topics.json` (play, crafting, quests,
-your-home; the inventory topic merged into play), the quests' and HUD's "Play > ..." paths.
-
-Docs it leaves out of date (each says "the Inventory page", "the Quests page", "Inventory >",
-`/inventory` or `data/gui/inventory.ron` (renamed), or describes Play as a hub of cards; it is now the Play
-page's sections, `/play` and `data/gui/play.ron` (renamed: `/avatar` and `data/gui/avatar.ron` since 2026-12-20)):
-- `docs/user/skills/*.md` and `docs/user/creating/` (items.md, quest.md, furniture.md,
-  status-effects.md and others: grep "Inventory" and "Quests page"), then
-  `node scripts/build-library.js`;
-- `docs/user/every-page.md` is generated (`node scripts/gen-every-page.js`, run in the change);
-- `docs/STATUS.md`, `docs/reference/ui-navigation-map.md`, `docs/design/companion-play.md`,
-  `docs/design/play-characters.md`, `docs/design/crafting.md` and the many design docs that name the
-  Inventory page in passing (grep "Inventory page", "Quests page", "/inventory" and "hub_summary"
-  in `docs/design/`: about 60 files, mostly history notes; say the Play page where it describes
-  today).
-
 ### 2026-12-19, "When the ship does not assemble, the game says so where you look"
 
 - **What changed:** when a ship file cannot be read (most often a data folder newer than the app),

@@ -73,7 +73,7 @@ Then `frame_keys.rs:475` tries each link in order; the first that answers ends i
 | 7 | Facing the home's bed or a respawner | Sleep the night and lie down; or make this the place you wake | `built_uses::use_machine`, then `interact::press_e` |
 | 8 | Facing a seat | Sit on its nearest seat | `interact::press_e` |
 | 9 | Facing any other machine | Open or close its card | `selected_machine` |
-| 10 | Facing a built piece | Sleep (bed), open the Inventory page (chest), open or shut (a door in a wall), put fuel on (fire) | `built_uses::activate` |
+| 10 | Facing a built piece | Sleep (bed), open the Avatar page (chest), open or shut (a door in a wall), put fuel on (fire) | `built_uses::activate` |
 | 11 | Facing your death pack | Take back what fits | `death_pack::activate` |
 | 12 | A machine card is pinned | Close it, from anywhere | `selected_machine = None` |
 | 13 | In a room with a station | Mirror: the appearance editor; wardrobe: the wardrobe; medbay: treatment | `hud::room_at(..).action_pages` |
@@ -112,7 +112,7 @@ never decided: "GAMEPLAY NEVER WAITS FOR ANIMATION" (`crates/humanity-animation/
 **Built pieces.** A finished `Structure` carries the `provides` it was built with.
 `StructureUse::from_provides` maps `rest` to Sleep, `storage` to Store and `respawn` to Wake; a
 blueprint's `doorway` gives Door and `burns` gives Tend. Sleep asks `systems::sleep::request` for the
-night; Store opens the Inventory page, where the chest is a place in the tree
+night; Store opens the Avatar page, where the chest is a place in the tree
 (`uses::storage_path(uid)`), so every way of moving items works on it; Tend puts a fuel item on the
 fire (`fires::add_fuel`). `shelter` is not an E use: it works by standing in it (`uses::shelter_at`).
 Taking a piece down is F with a blueprint in hand ([build-editor.md](build-editor.md)).

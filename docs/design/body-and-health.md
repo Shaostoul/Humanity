@@ -154,14 +154,14 @@ lines between points. Forgiving reads every landing at 0.7 of its speed.
 
 ### 2.7 Treatment and the medbay
 
-**Use** (Inventory page): the items with a row in `treatments.ron` show a Use button
+**Use** (Avatar page): the items with a row in `treatments.ron` show a Use button
 (`treatment::has_use`). A row restores `heals` health (Bandage 5, Medkit 30, Advanced Medkit 50),
 ends the effects carrying a tag in `ends` (`bleeding`, `bacterial`, `toxin`), and may `cares`. An item
 that would do nothing is kept, and its row says why in plain words (painkillers: "the game does not
 model pain yet").
 
 **The medbay** (`medbay.rs`): botulism's treatment. The main loop publishes each frame whether the
-player stands in a room of type `medbay` (`crates/humanity-systems/src/medbay.rs`, `at_medbay`; path checked 2026-12-16); the Inventory page's
+player stands in a room of type `medbay` (`crates/humanity-systems/src/medbay.rs`, `at_medbay`; path checked 2026-12-16); the Avatar page's
 "Get treated" button or [E] in a medbay asks for it; the food system ends every illness whose row
 says `medbay_treats`. Asked anywhere else, it is refused with words that say where to go.
 
@@ -196,7 +196,7 @@ built.
 The HUD's vitals rows (`vital_rows` in `src/gui/pages/hud.rs`), chosen by Settings' HUD survival
 bars (Always, When low, Off = health only); one row for each wound and illness naming what helps
 (`wounds::care_lines`), coloured by its `severity`. One-line notices on the `player_notices`
-channel ("You are bitten. You are bleeding."). The Inventory page's Use and "Get treated" buttons.
+channel ("You are bitten. You are bleeding."). The Avatar page's Use and "Get treated" buttons.
 The death screen with its cause. Words for illnesses are i18n keys (`illness.botulism.*`); the
 older rows in `wounds.ron`, `treatments.ron` and `illnesses.ron` still carry English in the data.
 

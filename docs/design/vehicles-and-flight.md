@@ -46,7 +46,7 @@ gated; `src/engine/frame_keys.rs:282`, `src/engine/frame_house_power.rs`), descr
    `data/vehicles/kits.ron` ties them together (`VehicleKitDef`). The kit is made at a workbench
    from `data/recipes.csv`, or the assembled vehicle comes straight out of the vehicle assembler
    machine (below).
-2. **Deploy.** The Inventory page shows Deploy on a kit (`src/gui/pages/inventory.rs:1009`). It
+2. **Deploy.** The Avatar page shows Deploy on a kit (`src/gui/pages/inventory.rs:1009`). It
    sets `GuiState.acting.pending_deploy_kit`, bridged into the `deploy_kit_request` channel
    (`src/engine/frame_sim_requests.rs:102`). `VehicleSystem::handle_deploy` looks the kit up in
    the registry first (an unknown kit costs nothing), takes the kit from the backpack (Creative
@@ -62,7 +62,7 @@ gated; `src/engine/frame_keys.rs:282`, `src/engine/frame_house_power.rs`), descr
    existing vehicles are cleared and the saved set respawned (`src/save_load.rs:284`, `:646`).
    A brand-new home with no vehicles gets the kits marked `starter: true`, parked 6 m apart
    (`src/engine/sim_boot.rs:481`, `starter_vehicles`); today that is the Nova.
-5. **Summon.** The Inventory page's Vehicles section lists every vehicle; Summon sets
+5. **Summon.** The Avatar page's Vehicles section lists every vehicle; Summon sets
    `summon_vehicle`, and `handle_summon` attaches a `VehicleRoute` to the spot in front of you.
    `tick_routes` drives it in a straight line at the kit's `speed_mps`, turning to face its way,
    and parks it within 4 m (the route is removed). A route is not saved: a vehicle saved mid-trip

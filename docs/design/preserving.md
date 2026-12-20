@@ -95,7 +95,7 @@ full body's 100 health is gone in about 4 of the 7 game days and healing stops w
 Forgiving half that over half the course, never below a quarter of full health. Treated means
 reached: the player stands in a medbay (a room of the `medbay` type: General Services' medbay today;
 the Medical Bay district is a block on the map with no rooms yet, and becomes a medbay by the same
-room type the day it gets an interior) and chooses Get treated (the Inventory page's Status section, or [E] there);
+room type the day it gets an interior) and chooses Get treated (the Avatar page's Status section, or [E] there);
 asked anywhere else, the words say where to go (`systems::medbay`, `engine/medbay.rs`,
 `gui/pages/medbay.rs`). Its words are by key (`illness.botulism.*`, `medbay.*`): what it does in
 this mode, and that a medbay treats it. The numbers are the game's, labelled so; the chance per jar
@@ -108,7 +108,7 @@ pack). Rather than carry them, the canning station holds its canner: `data/craft
 `at_home` names the tools a craft takes from the home's storage wherever that storage counts for a
 craft (BUG-147's reach, as the craft's ingredients), and from the backpack anywhere. The homestead's
 canners start in the Barn (`data/places/seed.json`). A canner used from storage is not worn yet
-(rung 2). The Crafting page says where each tool is ("in home storage (it stays at home)"), and the
+(rung 2). The Avatar page's Crafting section says where each tool is ("in home storage (it stays at home)"), and the
 website says "(kept at home)".
 
 ## 2. Budget
@@ -142,7 +142,7 @@ clock per batch stepped with the crafts, still never networked.
   homestead's Barn and at the trading post). New recipes: Dry Apples, Dry Carrots (oven), Can Applesauce, Can Carrots, Can
   Potatoes (stove). `cook_dried_fruit` became Dry Apples (the no-legacy-names rule) and
   `cook_canned_food` (potatoes and carrots at a bare stove) became the two pressure-canned recipes.
-- The Crafting page's preserving card (`src/gui/pages/preserving_panel.rs`); the web Crafting page
+- The Avatar page's Crafting section's preserving card (`src/gui/pages/preserving_panel.rs`); the website's recipe book
   shows each procedure's method and its tested process from the same data.
 - The `Preserve` objective (`quests/objectives.rs`): a preserved food that came out safe reports
   `preserved_<item>`.

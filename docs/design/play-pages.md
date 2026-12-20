@@ -23,7 +23,7 @@ are marked `"new": true` with no desktop page, and Characters opens the picker i
 (`persistence.rs`), `player_swing` (`combat/mod.rs`) and `saves/offline_home.json`
 (`src/save_load.rs`) are all where this page says. None of rungs P1 to P6 is built.
 
-**Code it builds on:** `src/gui/pages/avatar.rs` (the Play hub, `enter_world`),
+**Code it builds on:** `src/gui/pages/avatar.rs` (the Avatar page, `enter_world`),
 `src/gui/pages/showroom.rs` (the character picker in the world: WHO, WHERE, the look editor),
 `src/gui/pages/cheats.rs` (the Cheats page and its gate), `src/gui/gameplay_levels.rs` and
 Settings > Gameplay (the gameplay settings' levels), `src/config.rs` (`PlayMode`, `Capability`),
@@ -116,7 +116,7 @@ backwards-compatibility debt before 1.0, so a save made before this rung starts 
 One card per character: its name (renamed in place), its look (its colours, and **See in 3D**, which
 opens the picker's look editor and comes back here), the worlds it lives in, and its **upgrades**
 (3.5). It takes the Characters entry of Play's groups; the 3D picker stays the way to pair a
-character with a world and go in, opened from the Play hub, from this page and by the door when
+character with a world and go in, opened from the Avatar page, from this page and by the door when
 nothing has been played yet.
 
 ### 3.5 The aim upgrade (rung P5, its own design document first)

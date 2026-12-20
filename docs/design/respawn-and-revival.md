@@ -746,7 +746,7 @@ Each rung is playable and a rung of the real thing (the realistic-first rule).
    follows the back slot; the field lifeline as an item (data/items.csv, 40 kg) and as gear taking
    all back slots (data/equipment.csv); handing it over; setting it down. Gate: lib tests of the
    carry numbers at 1 g, on Mars and on the Moon and weightless (Appendix B), each seen red; the
-   encumbrance tests still pass; a snapshot of the Inventory page with it worn.
+   encumbrance tests still pass; a snapshot of the Avatar page with it worn.
 4. **Its minds, beyond the lifeline, before the jump.** Needs the setting design's rung 5 (the
    lifeline's inside test in f64) and two dev verbs, proposed `{"lifeline":"off"}` and
    `{"lifeline":"on"}`, which stand a rig beyond the lifeline without any craft. The roster, the
