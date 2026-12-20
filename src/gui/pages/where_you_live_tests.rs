@@ -224,8 +224,8 @@ fn nth_center(out: &egui::FullOutput, text: &str, n: usize) -> egui::Pos2 {
 ///   else; the shipped Homestead has one household, so there is no household to pick (and no
 ///   "Takes effect the next time you enter the world."), and no "Home Design" or its Family/Solo
 ///   radios. The Home page says the same line; it shows the homestead's section for a household
-///   file with loops (the acre's home.ron) and none for one without (the shipped home_cell.ron,
-///   whose machines wait for the underside).
+///   file with loops (the acre's home.ron, and the shipped home_cell.ron since its Food loop,
+///   2026-12-20, BUG-568) and none for one without (home_cell.ron with its loops taken away).
 /// - The new-home choice, over the made starts (`made_starts`): the title and hint, then every
 ///   start in the file's order: the Cottage with its sentence, the places it shares aboard and its
 ///   food and water line; the Flat GREYED (muted, no radio) with its sentence and why it is not
@@ -267,23 +267,29 @@ fn where_you_live_in_words() {
         "and no longer says these (the shipped Homestead has one household, so none to pick)"
     );
 
-    for (file, section) in [("home.ron", true), ("home_cell.ron", false)] {
+    // (file, its loops taken away, the section shown): both shipped households close loops, so the
+    // no-loops case is home_cell.ron with them taken away.
+    for (file, no_loops, section) in [("home.ron", false, true), ("home_cell.ron", false, true), ("home_cell.ron", true, false)] {
         let mut gs = GuiState::default();
         gs.homes.homestead_design = crate::gui::load_homestead_design(Path::new("data"));
         gs.homes.home_machines = humanity_systems::grow_machines::load_home(&Path::new("data").join("machines").join(file));
+        if no_loops {
+            gs.homes.home_machines.as_mut().expect("home_cell.ron loads").loops.clear();
+        }
+        let what = if no_loops { format!("{file} with no loops") } else { file.to_string() };
         let out = home_page(&ctx, &theme, &mut gs);
         assert_eq!(
             missing(&out, &["Where you live", "In this world you live in a Homestead (just you)."]),
             Vec::<String>::new(),
-            "the Home page of a homestead, with {file}"
+            "the Home page of a homestead, with {what}"
         );
         let shown = present(&out, &["Your Home"]);
-        assert_eq!(!shown.is_empty(), section, "{file}: the homestead's section shown is {}", !shown.is_empty());
+        assert_eq!(!shown.is_empty(), section, "{what}: the homestead's section shown is {}", !shown.is_empty());
         if !section {
             assert_eq!(
                 present(&out, &["Closed-loop self-sufficiency", "What one home cannot close"]),
                 Vec::<String>::new(),
-                "{file}, with no loops, has no homestead section"
+                "{what} has no homestead section"
             );
         }
     }
