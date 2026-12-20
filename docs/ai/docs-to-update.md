@@ -60,11 +60,6 @@ page's sections, `/play` and `data/gui/play.ron` (renamed: `/avatar` and `data/g
   in `docs/design/`: about 60 files, mostly history notes; say the Play page where it describes
   today).
 
-### 2026-12-19, "The release seeder is back in the repo, off until the operator turns it on" (BUG-556, GitHub issue 6, rung 1)
-
-- **What changed:** nothing a person sees yet; no server seeds. The repo again holds everything a server needs to share its release downloads as torrents: `scripts/vps/regen-releases-manifest` is the seeder, `scripts/vps/release-seeding.json` holds its rules (which files, the trackers, the upload cap, the peer port), and `scripts/provision-vps.sh` installs transmission only with `HUMANITY_SEED_RELEASES=1`, TCP only. It seeds only while Server settings, Services, "Release seeding" is on, read from `/api/server-info` (new field `release_seeding`). The switch's hint and the glossary's "torrent" card now say what is true.
-- **Out of date:** `docs/admin/SELF-HOSTING.md` (and its library copy, `node scripts/build-library.js`), where it describes what `scripts/provision-vps.sh` sets up: add `HUMANITY_SEED_RELEASES`, the operator's choice, which opens a TCP port and spends transfer allowance. Also any page that says HumanityOS seeds its downloads today: grep `docs/admin/`, `docs/website/` and `docs/OVERVIEW.md` for "torrent" and "seed" (the hits for "magnet" in `docs/user/` are about magnetism). `docs/admin/torrent-infrastructure.md`, `docs/design/services-toggles.md`, `docs/admin/distribution-mirrors.md` and `docs/FEATURES.md` are already updated.
-
 ### 2026-12-19, the title screen as the four corners (13.20)
 
 With the four corners chosen as the top bar, the title screen (the returning player's table of
@@ -75,11 +70,6 @@ categories. Updated in the commit: `docs/design/navigation-redesign.md` 13.20 (a
 FEATURES.md (Title), `docs/user/creating/top-menu.md` (the `corner` bullet). Out of date: any guide
 or post describing the title screen's chapters as the categories (Life, Stuff, Chat, ...) for a
 person on the corners; none found in `docs/user/` or `data/help/`.
-
-### 2026-12-19, "The Server page stops offering coturn and says when a server lacks the release seeder" (BUG-555, GitHub issue 6)
-
-- **What changed:** the desktop Server page's Services section lists one helper program, release seeding (transmission). On a server without it, which is every server today, it says "not installed on this server" and offers no Start. The coturn (voice) row is gone, since coturn is banned, and so is the relay's permission to start it. The Server dashboard's line about "TURN (voice) and torrent services" now names the one real helper. `docs/design/services-toggles.md` and `docs/FEATURES.md` are updated in the same commit.
-- **Out of date:** any admin guide that shows the Services panel with a voice row or calls its switches "soft gates". Grep `docs/admin/` and `data/help/` for "Services", "coturn" and "TURN". `docs/admin/torrent-infrastructure.md` and `distribution-mirrors.md` stay right: seeding is still not serving.
 
 ### 2026-12-19, "The music block-budget gate holds on every CPU it runs on" (BUG-554, issue 46) and "Comments name the documents that replaced the deleted ones" (issue 43)
 

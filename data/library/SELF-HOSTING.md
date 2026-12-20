@@ -230,6 +230,16 @@ key it turns password login off (key-only SSH, in `/etc/ssh/sshd_config.d/harden
 root has none it leaves password login as it is and says so, rather than lock you out. Taking a
 key away is yours to do: delete its line from `/root/.ssh/authorized_keys`.
 
+**Seeding your release downloads is your choice, off by default.** With `HUMANITY_SEED_RELEASES=1`
+in `node.env`, `provision-vps.sh` also installs transmission to share this server's release
+downloads over BitTorrent: TCP only, its control port on loopback behind a password it makes, its
+upload capped, and its peer port (51413, from `scripts/vps/release-seeding.json`) opened in the
+firewall. That port is open to anyone, and every byte it uploads comes out of your server's monthly
+transfer allowance, up to the cap in that file. Even installed, nothing seeds until **Server
+settings, Services, Release seeding** is switched on. Without the line, nothing is installed and no
+port opens, and the desktop app's Server page says the seeder is not installed on this server.
+Details: [torrent-infrastructure.md](/library#torrent-infrastructure).
+
 **Ran it before 2026-11-28?** Until then it defaulted to the project's own server: without a
 `node.env` it set up united-humanity.us's domain and the project operator's mail address, and on
 every machine it REPLACED root's `authorized_keys` with the project operator's two keys, which let
