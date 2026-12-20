@@ -5,13 +5,13 @@
   "current_orchestrator_session": "2026-12-18 orchestrator (desktop app session e0219a39). Lanes it started and their ids are in the newest recent_decisions entries: four corners local_ba1f1030, bug fixes local_32e0424d (idle), desktop pages local_6e8dc643 (idle, keep open), colony ships local_6e1603e0, your home page local_0e74bd65, fleet design local_5491652f.",
   "current_focus": "2026-12-18 evening. v0.1593.0 released and delivered (ab1425318: your home on the generated colony ship, the home pod and lift, the ship frame). NEXT: land the four corners lane's chat box, top-left corner and Play buttons (7daa08ec1 and after); the Your home dashboards, then Inventory in columns, then the Play hub (your home page lane); the colony ships lane's roof members and the home drawn from outside the ship's frame; put master plan 3.22's questions 23 to 30 (the fleet as a train) to the operator; the docs condense pass (journal rotated, CLAUDE.md trim, the cloud project's queue in docs/ai/docs-to-update.md).",
   "open_questions_for_human": [
-    "Close GitHub issues #4, #5, #7, #8, #11, #15, #19, #24, #43, #46: each confirmed fixed (BUG-533/534, BUG-535, BUG-528, BUG-538, BUG-531, BUG-539/540, BUG-541, 9c605087e, BUG-554).",
     "Issue #6, release seeding (bug lane's plan in the notes folder, issue-6-seeding-plan.md): rungs 2 to 4 open TCP port 51413 only (DHT, uTP and local discovery off; no public UDP) and spend transfer allowance. His three answers: the upload cap (placeholder 512 KB/s in scripts/vps/release-seeding.json), every file or archives only, united-humanity.us only or public.guide too.",
     "Ancestry slider words African / Asian / European (MakeHuman says Caucasian), and proportions \"shorter legs / longer legs\" (MakeHuman: unusual / idealistic): rec keep as built.",
     "Map full-detail reach inside a pack: rec keep 100 m until the renderer batches patch draws and the forest cost item lands.",
     "Streets on mapped seawalls (Tracyton Blvd NW): rec rung 3 reads OSM seawalls / retaining walls / embankments as a stepped shore type.",
     "The app's own default bar: two rows or the four corners, so both apps look the same out of the box (the website defaults to the corners since 0f15d8f78).",
-    "The website's page background: keep the galaxy (his 2026-07-16 choice) as the default, or the app's plain black."
+    "The website's page background: keep the galaxy (his 2026-07-16 choice) as the default, or the app's plain black.",
+    "Agartha's exact values: 3, 4 or 5 Earth widths at 1.5 g, hollow (fleet lane table, artificial-planet.md proposal); recommended 4."
   ],
   "recent_decisions": [
     {
@@ -131,6 +131,41 @@
     {
       "date": "2026-12-20",
       "decision": "Fleet question 37 decided by the operator in the fleet-design lane: one disc a train, at the stern; the bow stays open on the stars, a planet or the star. Verbatim: \"Also, let's only have one disc. That way one side of the ship is always open with a place to see stars or the planet. Like Earth orbit it'd be cool to have the open side facing the planet. Or the sun.\" Master plan 1.18 and 1.19 (3a0d18b4e). The ship-gen order still builds two end discs until its lane moves to one."
+    },
+    {
+      "date": "2026-12-20",
+      "decision": "GitHub issues: fix properly, then close. The ten older issues confirmed fixed (#4, #5, #7, #8, #11, #15, #19, #24, #43, #46) were closed with a comment naming each fix; lanes write \"Fixes #NN\" once a fix is proven. Grok QA issues #52 to #57 routed: #53/#54 Market to your-home-page, #56/#57 chat to four-corners, #52 Maps and #55 Notes to desktop-pages.",
+      "why": "Verbatim: \"Yeah, let's make sure we fix em properly and close the issues.\""
+    },
+    {
+      "date": "2026-12-20",
+      "decision": "Pre-push checks: lanes run only the checks a change touches; GitHub Verify and the release run the full battery (CLAUDE.md f11e56673). A toolsmith worktree builds just verify-changed and wires sccache behind HUMANITY_NO_REUSE, measured, not switched on until reviewed.",
+      "why": "Six lanes running just verify at once took 40 minutes, mostly in the build slot. Verbatim: \"I feel like this is the better choice. Might save us a ton of time and tokens.\" and \"Yeah, let's try it and see how things go. We'll need to be mindful of caching as that's why we added the no caching setting when I couldn't test things properly.\""
+    },
+    {
+      "date": "2026-12-20",
+      "decision": "Play realm: Play stays a corner button like Life; then Avatar, Home, Colony and Market, then the door. Play's Market holds game item trades (split from Life's real listings, two-realities). Pages to your-home-page, the corner to four-corners.",
+      "why": "He took up Avatar/Home/Colony by adding the Market: \"I feel like we should incorporate the market already. That way we can start testing trading between players.\""
+    },
+    {
+      "date": "2026-12-20",
+      "decision": "His main story arc (years old: the old site, the film canon, Agartha) re-recorded with his 2026-12-20 answers in game-setting-and-intro.md 10.5 (2b30fa69b, fa622c93c): the whole fleet trapped at v1.0, arrival on the mothership first, the barrier merciful only on entry, jumps only inside the bubble and only to empty space, late starters as unnamed fleet people, a prologue day before the tragedy, the FOB colony in a lava tube (forward-operating-base.md), the planet proposed at 4 Earth widths, 1.5 g, hollow; closed-net transfers between servers whose operators trust each other.",
+      "why": "I wrongly called the story new without searching; his words: \"That's peculiar, I thought we had the lore transferred from the old website.\" Grep the canon before writing story as new."
+    },
+    {
+      "date": "2026-12-20",
+      "decision": "Roof question 40 decided: wide-angle anti-reflection coatings with laminated panes, the bow ring's glazed front wall and promenade, the observatory dome on the bow mast; the vaults turned round the ring to be built as a data choice and judged by eye. Places to visit for events, weddings and photos: a direction.",
+      "why": "Verbatim: \"I like the sound of this.\" / \"I guess we can see how it looks this way.\" / \"I definitely want to keep this. Great idea.\" / \"Places to visit around the ship where people can hang out.\""
+    },
+    {
+      "date": "2026-12-20",
+      "decision": "He closes his own game for deliveries no longer: close it gracefully and deliver, awake or asleep.",
+      "why": "Verbatim: \"From now on you can just close the game if I have one up. I'm not doing anything important aside from taking pictures. I often forget to close it anyways.\""
+    },
+    {
+      "date": "2026-12-20",
+      "decision": "Offensive usernames: not moderated; no name filter proposed.",
+      "why": "Verbatim: \"I don't care about the slur. They're just words. They can deal with the hate they receive for their name.\""
     }
   ],
   "active_scopes_to_avoid": [
