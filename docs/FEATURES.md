@@ -8197,7 +8197,9 @@ Convenience recipes for the pre-push gate. `just verify` runs both feature build
   doc and page checks and `just lints` always, both warnings ratchets, the lib tests of the changed
   members and every member depending on them, `just validate-data` for `data/`, `just rig-tests`
   for `web/` or `scripts/`, the KATs a changed file feeds, the Library's freshness), then runs it;
-  `--plan` only prints. `just verify` stays whole for a release. Script: `scripts/verify-changed.js`
+  `--plan` only prints. A file under `data/` (outside `data/library/`) counts as a change to every
+  member whose source names it or reads its folder whole, and to the scripts' tests that do, so
+  their tests run too (2026-12-20). `just verify` stays whole for a release. Script: `scripts/verify-changed.js`
   (test: `scripts/tests/verify-changed.test.js`); docs/ai/builds.md, "Before a push".
 - **sccache behind an off switch (2026-12-20, not on yet):** `just build-slot --sccache` sends the
   dependency crates' compiles through sccache by a small wrapper (`scripts/build-slot/hos-sccache.rs`),

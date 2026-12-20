@@ -139,10 +139,10 @@ reuse rule; sites: `crates/humanity-core/src/reuse.rs`; long form: `docs/ai/code
 
 **Before a push, run the checks your change touches, not the whole battery (operator, 2026-12-20:
 "Yeah, let's try it and see how things go"): `just verify-changed`.** Both warnings ratchets, the
-lints, the doc checks, the lib tests of what you changed and what depends on it, and validate-data,
-rig-tests, the KATs or the Library check when their files changed. GitHub's Verify runs the full
-suite on every push and a release runs everything, so watch your commit's Verify and fix a red one
-at once. Detail: `docs/ai/builds.md`.
+lints, the doc checks, the lib tests of what you changed (a data file counts for every test that
+reads it) and what depends on it, and validate-data, rig-tests, the KATs or the Library check when
+their files changed. GitHub's Verify runs the full suite on every push and a release runs
+everything, so watch your commit's Verify and fix a red one at once. Detail: `docs/ai/builds.md`.
 
 **Every new tool gets compared before it is adopted (operator, 2026-11-08).** "This, research
 better alternatives, is something we want to consider every time we learn of new tools." Scan its

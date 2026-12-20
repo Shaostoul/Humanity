@@ -196,9 +196,16 @@ box at sign-up (it counts for you), and cut from the front half, never the AI li
   (`front_door.facts` in `data/i18n/en.json`: "No sign-up, no ads, nothing to buy.").
 - **"guides and tools for growing food, keeping water safe, making power and helping each other,
   plus a space game that teaches the same skills"**: `front_door.what` in the same file.
+  *Since 2026-12-20 (BUG-575) the homepage's sentence, `front_door.what`, reads: "One free app
+  with two halves: everyday tools for real life (private chat, tasks, notes, a marketplace, votes,
+  and a library of practical guides on food, water, power and first aid), and a 3D space game that
+  teaches the same skills." The bios above were drafted from the older sentence and stay as written.*
 - **"app and website"**: the front door sends people to the desktop app (`front_door.dest_game_hint`)
   and every tool is on both (`front_door.dest_tools_hint`).
 - **"open source", "built in the open since 2019"**: `front_door.facts`, and the repository's
+  *Since 2026-11-14 the project's own work is no longer CC0 throughout: the code is AGPL-3.0-or-later,
+  the Library and docs CC BY-SA 4.0 and the data CC0 ([`LICENSING.md`](../../LICENSING.md), finding
+  [2026-11-14-licence-change](../reference/findings/2026-11-14-licence-change.md)); the next lines are as written on 2026-11-06.*
   [`LICENSE`](../../LICENSE): the code and the documents (the guides included) are CC0 1.0, given to
   the public domain, which is more open than most open-source licences. Not everything the app
   carries is ours to give away: a few real-world datasets keep their own terms (OpenStreetMap's map
