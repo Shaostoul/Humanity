@@ -557,7 +557,9 @@ His words, after ring D was set beside the widest steel, maraging steel and carb
   and its homes work.
 - **What follows, in the generator's lane:** the steel ship's order, the ring's radius and length,
   the discs at 4.7 km with no water (1.16), and the player's home moved onto it. Ring D's per-ring and per-train figures
-  in 3.22 and the fleet-train research stay as worked examples.
+  in 3.22 and the fleet-train research stay as worked examples. *Built 2026-12-19 and 20: the
+  order (`data/ship/orders/steel_ship.ron`), its rings and the home on them, and one dry disc at
+  the stern (1.18); see the steel ship's entry in docs/FEATURES.md.*
 
 ### 1.15 Direction 2026-12-19: the crew do the player's work, and have lives
 
@@ -646,6 +648,8 @@ His words, after the discs' and collars' water was shown to be 47% of a home's s
 - **What follows, in the generator's lane:** the steel ship's discs drawn as frames with no water, a
   refuge on the underside under each home, and the comment on `Shield::Bare` in
   `crates/humanity-ship/src/ship_gen/mod.rs`, which still says the discs and collars keep the water.
+  *Checked against the code 2026-12-20: the disc is a dry frame (one, at the stern, since 1.18) and
+  the `Shield::Bare` comment says so; the refuge is not built yet.*
 
 ### 1.17 Decided 2026-12-20: the Captain, his day and year, and shared hangar halls
 
