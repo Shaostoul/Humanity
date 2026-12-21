@@ -509,6 +509,28 @@ fn age_line(updated_ms: i64, now_ms: i64) -> String {
     }
 }
 
+/// What the line above the directory counts (BUG-600, GitHub #53): the offerings of this reality
+/// the list can show (active, not expired) and the providers who offer them, as (offerings,
+/// providers). It counted every offering's newest revision and every provider, withdrawn and
+/// expired offerings and providers with nothing on offer included, so the website said "1 offering
+/// from 2 providers" over a list that said there were none.
+pub(crate) fn counts(offerings: &[DirOffering], reality: &str, now: i64) -> (usize, usize) {
+    let live: Vec<&DirOffering> = offerings
+        .iter()
+        .filter(|o| o.status == "active" && !o.expired(now) && o.reality == reality)
+        .collect();
+    let providers: std::collections::HashSet<&str> = live.iter().map(|o| o.provider_root.as_str()).collect();
+    (live.len(), providers.len())
+}
+
+/// Under an empty list, how a person puts up what they offer (GitHub #53: it named the importer's
+/// command line): Publish above when it shows (a server and a signed-in identity), else how to get it.
+fn draw_publish_line(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
+    let can = !state.servers.server_url.trim().is_empty() && state.identity.identity_keys.is_some();
+    let words = if can { t("market.directory.publish_yours") } else { t("market.directory.publish_sign_in") };
+    ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_muted()));
+}
+
 fn now_ms() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -624,7 +646,8 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     // Header row.
     let (sub, n_off, n_prov, loading) = with_dir(|ps| {
-        (ps.sub, ps.offerings.len(), ps.providers.len(), ps.rx.is_some())
+        let (n_off, n_prov) = counts(&ps.offerings, reality, now_ms());
+        (ps.sub, n_off, n_prov, ps.rx.is_some())
     });
     let title = RichText::new(t("market.directory.title")).size(theme.font_size_title).color(theme.text_primary());
     // The header's buttons, drawn in whichever order the row's layout runs.
@@ -702,16 +725,19 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
         }
     });
-    let offerings = tn("market.directory.offerings_count", n_off as i64, &[]);
-    let providers = tn("market.directory.providers_count", n_prov as i64, &[]);
-    ui.label(
-        RichText::new(tf(
-            "market.directory.summary",
-            &[("offerings", &offerings), ("providers", &providers)],
-        ))
-        .size(theme.font_size_small)
-        .color(theme.text_muted()),
-    );
+    // With nothing on offer the list below says so, so no count is drawn over it (GitHub #53).
+    if n_off > 0 {
+        let offerings = tn("market.directory.offerings_count", n_off as i64, &[]);
+        let providers = tn("market.directory.providers_count", n_prov as i64, &[]);
+        ui.label(
+            RichText::new(tf(
+                "market.directory.summary",
+                &[("offerings", &offerings), ("providers", &providers)],
+            ))
+            .size(theme.font_size_small)
+            .color(theme.text_muted()),
+        );
+    }
     let err = with_dir(|ps| ps.error.clone());
     if !err.is_empty() {
         ui.label(
@@ -732,7 +758,7 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     match sub {
         SubView::Offerings => draw_offerings(ui, theme, state, reality, filter_cat_id.as_deref()),
-        SubView::Providers => draw_providers(ui, theme),
+        SubView::Providers => draw_providers(ui, theme, state),
     }
 }
 
@@ -774,12 +800,19 @@ fn draw_offerings(
     if rows.is_empty() {
         let loaded = with_dir(|ps| ps.loaded);
         if loaded {
-            let empty = if reality == "sim" {
+            // Nothing on offer at all, or nothing that matches the search or category (GitHub #53).
+            let any = with_dir(|ps| counts(&ps.offerings, reality, now).0 > 0);
+            let empty = if any {
+                t("market.directory.none_match")
+            } else if reality == "sim" {
                 t("market.directory.no_sim_offerings")
             } else {
-                t("market.directory.no_offerings")
+                t("market.directory.none_yet")
             };
             ui.label(RichText::new(empty).color(theme.text_muted()));
+            if !any {
+                draw_publish_line(ui, theme, state);
+            }
         }
         return;
     }
@@ -869,7 +902,7 @@ fn draw_offerings(
     });
 }
 
-fn draw_providers(ui: &mut egui::Ui, theme: &Theme) {
+fn draw_providers(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     let now = now_ms();
     let rows: Vec<(DirProvider, usize)> = with_dir(|ps| {
         ps.providers
@@ -891,9 +924,10 @@ fn draw_providers(ui: &mut egui::Ui, theme: &Theme) {
         let loaded = with_dir(|ps| ps.loaded);
         if loaded {
             ui.label(
-                RichText::new(t("market.directory.no_providers"))
+                RichText::new(t("market.directory.no_providers_yet"))
                     .color(theme.text_muted()),
             );
+            draw_publish_line(ui, theme, state);
         }
         return;
     }
@@ -1126,6 +1160,35 @@ fn draw_detail(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The line above the directory counts what its list can show (BUG-600, GitHub #53): two
+    /// offerings on offer from one provider, beside a withdrawn one, an expired one and one of the
+    /// other reality, each from a provider of its own. The line as it was counted every row and
+    /// every provider (`offerings.len()`, `providers.len()`): 5 offerings here, over a list of 2.
+    #[test]
+    fn the_line_counts_only_what_the_list_can_show() {
+        seed_for_snapshot();
+        let now = now_ms();
+        let on_offer = with_dir(|ps| ps.offerings[0].clone());
+        let mut also = on_offer.clone();
+        also.offering_key = "also".to_string();
+        let mut gone = on_offer.clone();
+        gone.offering_key = "gone".to_string();
+        gone.provider_root = "d".repeat(64);
+        gone.status = "withdrawn".to_string();
+        let mut old = on_offer.clone();
+        old.offering_key = "old".to_string();
+        old.provider_root = "e".repeat(64);
+        old.expires_at = Some(now - 1);
+        let mut sim = on_offer.clone();
+        sim.offering_key = "sim".to_string();
+        sim.provider_root = "f".repeat(64);
+        sim.reality = "sim".to_string();
+        let rows = vec![on_offer, also, gone, old, sim];
+        assert_eq!(counts(&rows, "real", now), (2, 1), "the two on offer, from the one provider offering them");
+        assert_eq!(counts(&rows, "sim", now), (1, 1), "the other reality counts its own");
+        assert_eq!(counts(&[], "real", now), (0, 0), "nothing on offer counts nothing (and no line is drawn)");
+    }
 
     /// A payload as every app writes it: the canonical encoding (BUG-517).
     fn cbor_bytes(v: ciborium::Value) -> Vec<u8> {

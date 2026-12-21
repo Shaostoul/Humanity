@@ -969,6 +969,18 @@ function directoryVisibleOfferings() {
   });
 }
 
+/** What the line above the directory counts (BUG-600, GitHub #53): the offerings the list can
+ *  show (active, not expired) and the providers who offer them. It counted the newest revision of
+ *  everything, withdrawn and expired offerings and providers with nothing on offer included, so the
+ *  Market said "1 offering from 2 providers" over a list that said there were none. */
+function directoryCounts() {
+  var now = Date.now();
+  var live = DIRECTORY.offerings.filter(function(o) { return o.status === 'active' && !dirExpired(o, now); });
+  var roots = {};
+  live.forEach(function(o) { roots[o.provider_root] = true; });
+  return { offerings: live.length, providers: Object.keys(roots).length };
+}
+
 function directoryActiveOfferingCount(root) {
   var now = Date.now();
   return DIRECTORY.offerings.filter(function(o) {
@@ -997,10 +1009,13 @@ function renderDirectory() {
   }
 
   if (status) {
-    status.textContent = i18n.t('market.directory.summary', {
-      offerings: i18n.tn('market.directory.offerings_count', DIRECTORY.offerings.length),
-      providers: i18n.tn('market.directory.providers_count', DIRECTORY.providers.length),
-    });
+    // With nothing on offer the list below says so, so the line says nothing (GitHub #53).
+    var counts = directoryCounts();
+    status.style.display = counts.offerings ? '' : 'none';
+    status.textContent = counts.offerings ? i18n.t('market.directory.summary', {
+      offerings: i18n.tn('market.directory.offerings_count', counts.offerings),
+      providers: i18n.tn('market.directory.providers_count', counts.providers),
+    }) : '';
   }
   if (errEl) {
     errEl.style.display = DIRECTORY.error ? '' : 'none';
@@ -1025,9 +1040,11 @@ function renderDirectoryOfferings(grid, empty) {
     grid.innerHTML = '';
     if (empty) {
       empty.style.display = '';
+      // Nothing on offer at all, or nothing that matches the search or category (GitHub #53). People
+      // publish from the desktop app's Market (its Publish form); the website has no form yet.
       empty.textContent = DIRECTORY.loading
         ? i18n.t('market.directory.loading')
-        : i18n.t('market.directory.no_offerings_web');
+        : i18n.t(directoryCounts().offerings ? 'market.directory.none_match' : 'market.directory.none_yet_web');
     }
     return;
   }
@@ -1074,7 +1091,7 @@ function renderDirectoryProviders(grid, empty) {
       empty.style.display = '';
       empty.textContent = DIRECTORY.loading
         ? i18n.t('market.directory.loading')
-        : i18n.t('market.directory.no_providers_web');
+        : i18n.t('market.directory.no_providers_yet_web');
     }
     return;
   }
