@@ -2,12 +2,16 @@
 // a garden machine by its id, then the Inventory garden edit modal renders the listed
 // controls for it. Add a medium here (plus a machine in machines/home.ron whose id
 // matches) and it appears with NO code change. First matching entry wins, so order
-// matters: the exact "staple_grain_tray" is listed before the broader "_bed" suffix.
+// matters: an exact match is listed before a broader prefix.
 //
 // Matching (any that is set is tried, exact -> prefix -> suffix):
 //   match_exact:  Some("mushroom_rack")        machine id equals this
 //   match_prefix: Some("aeroponic_tower")      machine id starts with this
-//   match_suffix: Some("_bed")                 machine id ends with this
+//   match_suffix: Some("_tray")                machine id ends with this
+// Name each grow machine exactly where you can. A suffix catches every machine whose id
+// ends with it, the ones that grow nothing included: the soil bed's "_bed" counted the
+// catalog's hospital bed as a potato bed (BUG-573, 2026-12-20), so the soil bed and the
+// field now name their machines, grow_bed and grain_field.
 //
 // default_crop: the plant id (data/plants.csv) the Plant button sows when the user
 // hasn't typed one into the Crop field. Media without one (towers plant from their
@@ -84,7 +88,7 @@
         ),
         (
             id: "soil_bed",
-            match_suffix: Some("_bed"),
+            match_exact: Some("grow_bed"),
             label: "Soil bed - deep in-ground substrate",
             note: "A deep bed for root + bulk crops. Carries the real calories the towers cannot.",
             default_crop: Some("potato"),
@@ -259,7 +263,7 @@
         ),
         (
             id: "field",
-            match_suffix: Some("_field"),
+            match_exact: Some("grain_field"),
             label: "Field crop - outdoor sun-lit, large scale",
             note: "Carries the bulk calories no indoor canopy can. The silo buffers the winter.",
             default_crop: Some("wheat"),

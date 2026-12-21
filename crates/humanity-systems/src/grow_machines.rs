@@ -489,6 +489,32 @@ mod tests {
         }
     }
 
+    /// A HOSPITAL BED GROWS NO FOOD (BUG-573, 2026-12-20). The soil bed's medium in
+    /// data/garden/grow_media.ron matched every machine whose id ends in "_bed", so the catalog's
+    /// hospital bed grew a potato bed's food, and a household that placed one would have counted
+    /// it as food; the field's medium matched every id ending in "_field" the same way. No
+    /// household counts a hospital bed (its food in each shipped household is none), and every
+    /// catalog type the food model counts is one the catalog files under "Food".
+    ///
+    /// Seen red 2026-12-20 with the "_bed" suffix: "assertion `left == right` failed: a hospital bed grows food, left: Some((61.48707, "potato")), right: None".
+    #[test]
+    fn a_hospital_bed_grows_no_food() {
+        let model = GrowFoodModel::load(&data_dir()).expect("the food model's data loads");
+        let defs = humanity_ship::machines::catalog::MachineCatalog::load(Some(&data_dir().join("machines"))).defs();
+        let bed = defs.get("hospital_bed").expect("the catalog's hospital bed");
+        let grown = model.grown("hospital_bed", bed.size).map(|g| (g.kcal_per_day, g.grows));
+        assert_eq!(grown, None, "a hospital bed grows food");
+        for file in ["home.ron", "home_solo.ron", "home_cell.ron"] {
+            let h = home(file);
+            assert!(!h.grown.contains_key("hospital_bed"), "{file} counts a hospital bed's food: {:?}", h.grown.get("hospital_bed"));
+        }
+        for (id, def) in &defs {
+            if let Some(g) = model.grown(id, def.size) {
+                assert_eq!(def.category, "Food", "{id}, filed under {}, grows {:.1} kcal/d", def.category, g.kcal_per_day);
+            }
+        }
+    }
+
     /// No grow machine in either shipped home carries a typed food figure the
     /// model can compute: the figure on its card is the computed one, so a
     /// typed one would only be a second, disagreeing number in the data.

@@ -133,6 +133,14 @@ date, each still saying Node 24 where the project now pins Node 26 (26.15.1 or n
 All but FEATURES.md are Library copies: run `node scripts/build-library.js`. Node 24 still runs
 everything; only its `process.exit` can hang, rarely and mostly under heavy load.
 
+### 2026-12-20, "A hospital bed grows no food" (BUG-573)
+
+What a person sees: nothing changes in a shipped home. A hospital bed (or any machine whose id
+happens to end in "_bed" or "_field") placed in a home no longer counts as a potato bed or a grain
+field in the home's food a day, its garden card or the planned gardens. Updated in the commit:
+data/garden/grow_media.ron's header, BUGS.md. Out of date: none found (no doc outside BUGS.md
+and the history describes the "_bed" suffix); listed so the cloud project knows the matching changed.
+
 ### 2026-12-20, "A new home's car parks at its kerb, not in its garden" (BUG-578)
 
 What a person sees: a brand-new homestead's car (the 1975 Nova) stands on the street beside the

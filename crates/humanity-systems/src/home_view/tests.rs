@@ -187,7 +187,9 @@ fn grow_areas_come_in_the_order_a_person_counts_them() {
 /// under the tower that owns it, a crop tagged with a machine the home does not have (a save's
 /// older home) stays its own area with no type, the ship's tower is left out, and every crop is a
 /// tile of the area it counts under. Seen red 2026-12-18 with the home's places left out of the
-/// areas: no "warm_bed_1", and the towers with 0 places.
+/// areas: no bed area, and the towers with 0 places. The bed is the catalog's grow_bed since
+/// 2026-12-20: it was a made-up "warm_bed" that only the soil bed's "_bed" suffix made a soil bed,
+/// the suffix BUG-573 took away.
 #[test]
 fn every_grow_machine_of_the_home_is_an_area_planted_or_not() {
     use crate::farming::lighting::GrowPlot;
@@ -195,10 +197,10 @@ fn every_grow_machine_of_the_home_is_an_area_planted_or_not() {
     let tower = |id: &str, design: &str| GrowPlot { id: id.into(), aliases: vec![design.into()], footprint_m2: 0.09, cups: 50, ..Default::default() };
     data.insert(
         "grow_plots",
-        vec![tower("tower_0", "nutrition"), tower("tower_1", "nutrition"), GrowPlot { id: "warm_bed_1".into(), footprint_m2: 2.0, ..Default::default() }, tower("ctower_0", "variety")],
+        vec![tower("tower_0", "nutrition"), tower("tower_1", "nutrition"), GrowPlot { id: "grow_bed_1".into(), footprint_m2: 2.0, ..Default::default() }, tower("ctower_0", "variety")],
     );
     let mut instances: HashMap<String, Vec<(String, u32)>> = HashMap::new();
-    instances.insert("warm_bed".into(), vec![("warm_bed_1".into(), 2)]);
+    instances.insert("grow_bed".into(), vec![("grow_bed_1".into(), 2)]);
     data.insert("grow_instances", instances);
     let mut world = hecs::World::new();
     world.spawn((MachineInstanceId("ctower_0".into()), MachineType("aeroponic_tower_variety".into()), crate::ship_power::ShipMachine));
@@ -214,10 +216,10 @@ fn every_grow_machine_of_the_home_is_an_area_planted_or_not() {
     assert_eq!(
         areas,
         vec![
+            ("grow_bed_1", "grow_bed", 2, "plot", 0, 0),
             ("ntower_5", "", 0, "", 1, 0),
             ("tower_0", "aeroponic_tower_nutrition", 50, "cup", 1, 0),
             ("tower_1", "aeroponic_tower_nutrition", 50, "cup", 1, 1),
-            ("warm_bed_1", "warm_bed", 2, "plot", 0, 0),
             ("", "", 0, "", 1, 0),
         ]
     );

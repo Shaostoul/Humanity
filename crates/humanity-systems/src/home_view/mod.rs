@@ -148,7 +148,7 @@ pub struct HomeView {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct GrowArea {
     pub area: String,
-    /// The grow machine's type (data/machines/: "aeroponic_tower_nutrition", "warm_bed"), so the
+    /// The grow machine's type (data/machines/: "aeroponic_tower_nutrition", "grow_bed"), so the
     /// page groups like machines and names them; "" for crops in no machine of the home (planted
     /// by hand, or left from a home the save no longer has).
     #[serde(default, skip_serializing_if = "String::is_empty")]
