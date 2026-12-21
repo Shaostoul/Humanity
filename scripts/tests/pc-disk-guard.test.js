@@ -1,5 +1,6 @@
-// The disk guard's steps 1 to 3 (scripts/pc-disk-guard.js), beside running builds (2026-12-20).
-// Step 0, old builds of our crates in every target folder, is tested in stale-artifacts.test.js.
+// The disk guard's steps 1 to 3 (scripts/pc-disk-guard.js), beside running builds (2026-12-20), and
+// step 0b, the old layout's leftovers (BUG-582, at the end of this file). Step 0, old builds of our
+// crates in every target folder, is tested in stale-artifacts.test.js.
 //
 // THE FAILURE CLASS (2026-12-20). Steps 1 to 3 did nothing while cargo, rustc or HumanityOS ran
 // anywhere on the machine, and with seven lanes building all day something always did: the log
@@ -97,8 +98,8 @@ function fakeCheckout(tag) {
 const worktreeTarget = (root, name) => path.join(root, ".claude", "worktrees", name, "target");
 
 /** Run the guard on a checkout. warn/crit: the drive levels steps 2 and 3 start at (101: never). */
-function runGuard(root, { warn = 101, crit = 101, dry = false } = {}) {
-  const env = { ...process.env, PC_DISK_GUARD_WARN_PCT: String(warn), PC_DISK_GUARD_CRIT_PCT: String(crit), PC_DISK_GUARD_IDLE_HOURS: "48" };
+function runGuard(root, { warn = 101, crit = 101, dry = false, env: extra = {} } = {}) {
+  const env = { ...process.env, PC_DISK_GUARD_WARN_PCT: String(warn), PC_DISK_GUARD_CRIT_PCT: String(crit), PC_DISK_GUARD_IDLE_HOURS: "48", ...extra };
   const r = spawnSync(process.execPath, [GUARD, "--root", root, "--no-log", ...(dry ? ["--dry-run"] : [])], { encoding: "utf8", env });
   return { stdout: r.stdout, all: `exit ${r.status}\n${r.stdout}${r.stderr}` };
 }
@@ -233,6 +234,161 @@ test("step 3: at the critical level the main target goes, unless a build is usin
     assert.ok(!fs.existsSync(main.target), "with nobody using it, the critical level deletes the main target, though builds run elsewhere\n" + free.all);
   } finally {
     await stop(holder);
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ---- Step 0b: the old layout's leftovers (2026-12-20, BUG-582) ----
+//
+// THE FAILURE CLASS. Cargo 1.100 reads nothing of the old layout, yet every profile folder built
+// before and since still held it whole: on 2026-12-20 about 105 GB, none written for 30 days
+// (dependencies' files in deps/: 44.1 GB in the main checkout's debug, 13.2 GB in its release,
+// 39.4 GB in a lane's worktree; our crates' deps/ files the "newest six" rule keeps forever,
+// 8.4 GB; old build-script folders build/<name>-<16 hex>/, about 6 GB). Step 0 never touches a
+// dependency and leaves those build-script folders alone, so nothing would ever have deleted them.
+// What would make these cases unable to fail: a profile where nothing is old (so "nothing to do"
+// passes), or one where the old layout is all there is. So each case has leftovers that must go
+// beside ones that must stay, and the profile's own outputs (HumanityOS.exe, which cargo left as a
+// hard link of deps\HumanityOS.exe) are checked byte for byte afterwards.
+
+/**
+ * A profile folder built in before cargo 1.100 and since, as the main checkout's target\debug was
+ * on 2026-12-20. The new layout (only when `newLayout`): one group of our crate and one of a
+ * dependency, written an hour ago. The old layout, every write `oldHours` old: deps/ with our
+ * crate's files, a dependency's, HumanityOS.exe and a folder a test program left beside itself;
+ * two build-script folders build/<name>-<16 hex>/; .fingerprint/. The profile's own outputs:
+ * HumanityOS.exe (a hard link of deps\HumanityOS.exe, as the old cargo left it), HumanityOS.pdb
+ * and libhumanity_engine.rlib, `oldHours` old too. Returns the paths.
+ */
+function mixedProfile(profileDir, { oldHours = 720, newLayout = true } = {}) {
+  const p = (...parts) => path.join(profileDir, ...parts);
+  const old = {
+    ourRlib: p("deps", "libhumanity_engine-0123456789abcdef.rlib"),
+    ourTest: p("deps", "humanity_engine-0123456789abcdef.exe"),
+    depRlib: p("deps", "libwgpu-fedcba9876543210.rlib"),
+    depRmeta: p("deps", "libwgpu-fedcba9876543210.rmeta"),
+    depsExe: p("deps", "HumanityOS.exe"),
+    testLeft: p("deps", "downloads", "textures.zip"),
+    buildScript: p("build", "libsqlite3-sys-1111111111111111", "out", "sqlite3.o"),
+    ourBuildScript: p("build", "humanity-engine-2222222222222222", "build_script_build.exe"),
+    fingerprint: p(".fingerprint", "wgpu-fedcba9876543210", "lib-wgpu"),
+  };
+  for (const f of Object.values(old)) {
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f, "x".repeat(1000));
+  }
+  const top = { exe: p("HumanityOS.exe"), pdb: p("HumanityOS.pdb"), rlib: p("libhumanity_engine.rlib") };
+  fs.linkSync(old.depsExe, top.exe);
+  fs.writeFileSync(top.pdb, "the profile's own debug file");
+  fs.writeFileSync(top.rlib, "the profile's own library");
+  fs.writeFileSync(p(".cargo-build-lock"), "");
+  ageTree(profileDir, oldHours);
+  const fresh = {};
+  if (newLayout) {
+    fresh.ourGroup = p("build", "humanity-engine", "00112233445566ff", "out", "libhumanity_engine-00112233445566ff.rlib");
+    fresh.depGroup = p("build", "wgpu", "ffeeddccbbaa9988", "out", "libwgpu-ffeeddccbbaa9988.rlib");
+    for (const f of Object.values(fresh)) {
+      fs.mkdirSync(path.dirname(f), { recursive: true });
+      fs.writeFileSync(f, "x".repeat(1000));
+      fs.mkdirSync(path.join(path.dirname(path.dirname(f)), "fingerprint"), { recursive: true });
+      ageTree(path.dirname(path.dirname(f)), 1);
+    }
+  }
+  return { profileDir, old, top, fresh, topBytes: Object.fromEntries(Object.entries(top).map(([k, f]) => [k, fs.readFileSync(f)])) };
+}
+
+/** The profile's own outputs are all there, byte for byte. */
+function assertTopUntouched(m, out) {
+  for (const [k, f] of Object.entries(m.top)) {
+    assert.ok(fs.existsSync(f), `the profile's own ${path.basename(f)} is never deleted\n` + out);
+    assert.ok(fs.readFileSync(f).equals(m.topBytes[k]), `the profile's own ${path.basename(f)} is unchanged\n` + out);
+  }
+}
+
+test("step 0b: in a profile that holds the new layout, the old layout's leftovers nothing wrote for 7 days go; recent ones, the profile's own outputs and the new layout stay", () => {
+  const root = fakeCheckout("oldlayout");
+  try {
+    const m = mixedProfile(path.join(root, "target", "debug"));
+    // Recent leftovers: a dependency's file in deps/ written 2 days ago, and an old build-script
+    // folder with one file inside it written yesterday (a folder is as new as its newest write).
+    const recentDep = path.join(m.profileDir, "deps", "libserde-abcdefabcdefabcd.rlib");
+    fs.writeFileSync(recentDep, "x".repeat(1000));
+    age(recentDep, 48);
+    const recentBs = path.join(m.profileDir, "build", "ring-3333333333333333");
+    fs.mkdirSync(path.join(recentBs, "out", "deep"), { recursive: true });
+    fs.writeFileSync(path.join(recentBs, "out", "deep", "fresh.o"), "x");
+    fs.writeFileSync(path.join(recentBs, "output"), "x");
+    ageTree(recentBs, 720);
+    age(path.join(recentBs, "out", "deep", "fresh.o"), 24);
+
+    const dry = runGuard(root, { dry: true });
+    assert.match(dry.stdout, /would delete 9 file\(s\) and folder\(s\) of the old layout/, "the dry run says what it would delete\n" + dry.all);
+    for (const f of Object.values(m.old)) assert.ok(fs.existsSync(f), "a dry run deletes nothing\n" + dry.all);
+
+    const r = runGuard(root);
+    assert.match(r.stdout, /deleted 9 file\(s\) and folder\(s\) of the old layout/, r.all);
+    for (const [k, f] of Object.entries(m.old)) assert.ok(!fs.existsSync(f), `the old layout's ${k} (${path.relative(m.profileDir, f)}), untouched for 30 days, is deleted, a dependency's too\n` + r.all);
+    assert.ok(!fs.existsSync(path.join(m.profileDir, ".fingerprint")), "an emptied .fingerprint folder goes with its contents\n" + r.all);
+    assert.ok(fs.existsSync(recentDep), "a file in deps/ written 2 days ago stays\n" + r.all);
+    assert.ok(fs.existsSync(path.join(recentBs, "output")), "a build-script folder with a file written yesterday stays whole\n" + r.all);
+    assertTopUntouched(m, r.all);
+    for (const f of Object.values(m.fresh)) assert.ok(fs.existsSync(f), "the new layout's builds are not this step's\n" + r.all);
+
+    // The knob: PC_DISK_GUARD_OLD_LAYOUT_DAYS=1 takes the 2-day-old file and the folder too.
+    const one = runGuard(root, { env: { PC_DISK_GUARD_OLD_LAYOUT_DAYS: "0.5" } });
+    assert.ok(!fs.existsSync(recentDep) && !fs.existsSync(recentBs), "PC_DISK_GUARD_OLD_LAYOUT_DAYS sets the age\n" + one.all);
+    assert.ok(!fs.existsSync(path.join(m.profileDir, "deps")), "an emptied deps folder goes with its contents\n" + one.all);
+    assertTopUntouched(m, one.all);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("step 0b: a profile that holds only the old layout is left alone (an older cargo still builds there)", () => {
+  const root = fakeCheckout("oldonly");
+  try {
+    const m = mixedProfile(path.join(root, "target", "release"), { newLayout: false });
+    const r = runGuard(root);
+    for (const [k, f] of Object.entries(m.old)) assert.ok(fs.existsSync(f), `the old layout's ${k} stays in a profile without the new layout\n` + r.all);
+    assert.doesNotMatch(r.stdout, /of the old layout/, r.all);
+    assertTopUntouched(m, r.all);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("step 0b: old-layout leftovers a running program names stay: all of deps/ for any file in it, a build-script folder by itself", async () => {
+  const root = fakeCheckout("oldinuse");
+  const holders = [];
+  try {
+    const m = mixedProfile(path.join(root, "target", "debug"));
+    // An old-layout compile reads every file in deps/ through -L dependency=<deps>, so a program
+    // naming one file in it holds the whole folder; the other names one build-script folder.
+    holders.push(holdByCommandLine(m.old.depRlib));
+    holders.push(holdByCommandLine(path.join(m.profileDir, "build", "libsqlite3-sys-1111111111111111", "out")));
+    const r = runGuard(root);
+    for (const k of ["ourRlib", "ourTest", "depRlib", "depRmeta", "depsExe", "testLeft"]) assert.ok(fs.existsSync(m.old[k]), `deps/ stays whole while a running program names a file in it (${k})\n` + r.all);
+    assert.ok(fs.existsSync(m.old.buildScript), "a build-script folder a running program names stays\n" + r.all);
+    assert.ok(!fs.existsSync(m.old.ourBuildScript) && !fs.existsSync(m.old.fingerprint), "beside them, leftovers nobody names go\n" + r.all);
+    assert.match(r.stdout, /in use, left for the next run: 7 file\(s\) and folder\(s\) of the old layout/, "and the guard says what it left in use\n" + r.all);
+    assertTopUntouched(m, r.all);
+  } finally {
+    for (const h of holders) await stop(h);
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("step 0b: nothing of the old layout goes from a profile whose cargo lock is held", { skip: process.platform !== "win32" && "cargo's lock is advisory off Windows; the command-line test covers it there" }, async () => {
+  const root = fakeCheckout("oldlock");
+  let ps = null;
+  try {
+    const m = mixedProfile(path.join(root, "target", "debug"));
+    ps = await holdLock(path.join(m.profileDir, ".cargo-build-lock"));
+    const r = runGuard(root);
+    for (const [k, f] of Object.entries(m.old)) assert.ok(fs.existsSync(f), `the old layout's ${k} stays while cargo holds the profile's lock\n` + r.all);
+    assert.match(r.stdout, /in use, left for the next run: the old layout in target.debug \(cargo is building there/, r.all);
+  } finally {
+    await stop(ps);
     fs.rmSync(root, { recursive: true, force: true });
   }
 });

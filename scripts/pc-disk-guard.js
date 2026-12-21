@@ -19,6 +19,19 @@
  *      are in cargo 1.100's layout, build/<package>/<16 hex>/, and in the old
  *      deps/ one, and why 12 hours). Cargo puts the version into every build's
  *      hash and never deletes an old one: 608 GB of them on 2026-12-20.
+ *  0b. THE OLD LAYOUT'S LEFTOVERS in every profile folder that holds cargo 1.100's
+ *      layout (some build/<package>/<16 hex>/ folder): every file and folder in
+ *      deps/, every old build-script folder build/<name>-<16 hex>/ and everything
+ *      in .fingerprint/ that nothing wrote for OLD_LAYOUT_DAYS (7), every crate's,
+ *      dependencies' included (BUG-582). Cargo 1.100 reads none of it (the
+ *      evidence is in scripts/lib/stale-artifacts.js, "THE OLD LAYOUT'S
+ *      LEFTOVERS"), step 0 never touches a dependency and keeps our crates' newest
+ *      six forever, so nothing else would ever delete it: about 108 GB on
+ *      2026-12-20, none written for 30 days. Emptied deps/ and .fingerprint/
+ *      folders go too. The profile folder's own files (HumanityOS.exe, its .pdb,
+ *      libhumanity_engine.rlib: what scripts/archive-build.js and
+ *      scripts/check-delivery.js read) are never touched. A profile holding only
+ *      the old layout is one an older cargo builds in, and is left alone.
  *   1. The target/ of any worktree nobody has built in for IDLE_HOURS (48 h),
  *      judged by the newest write in that worktree's OWN target folder: its
  *      folders, lock and info files, the new layout's fingerprint files of our
@@ -41,6 +54,11 @@
  *     only the groups it is building, so one untouched for 12 hours is none
  *     a build is writing, and an incremental cache in use was written when its
  *     compile started.
+ *   - The old layout (step 0b) stays whole in a profile folder whose cargo lock
+ *     is held (a build of an older cargo would be reading it). A running program
+ *     naming any file in deps/ keeps all of deps/ (an old-layout compile finds
+ *     its crates through -L dependency=<deps>, every file there); one naming a
+ *     build-script or .fingerprint folder keeps that folder.
  *   - A file something holds open is left for the next run.
  * What is left in use is listed ("in use, left for the next run"). Until this
  * change steps 1 to 3 did nothing while cargo, rustc or HumanityOS ran
@@ -57,9 +75,10 @@
  *
  * Testing flags: --root <dir> (a stand-in repo), --drive <path> (the drive to
  * measure), --dry-run, --no-log. Thresholds from env: PC_DISK_GUARD_WARN_PCT,
- * PC_DISK_GUARD_CRIT_PCT, PC_DISK_GUARD_IDLE_HOURS, PC_DISK_GUARD_STALE_HOURS.
- * Tests: scripts/tests/stale-artifacts.test.js (step 0) and
- * scripts/tests/pc-disk-guard.test.js (steps 1 to 3).
+ * PC_DISK_GUARD_CRIT_PCT, PC_DISK_GUARD_IDLE_HOURS, PC_DISK_GUARD_STALE_HOURS,
+ * PC_DISK_GUARD_OLD_LAYOUT_DAYS. Tests: scripts/tests/stale-artifacts.test.js
+ * (step 0, and step 0b's switch) and scripts/tests/pc-disk-guard.test.js
+ * (steps 0b to 3).
  */
 const fs = require('fs');
 const path = require('path');
@@ -81,6 +100,10 @@ const IDLE_HOURS = Number(process.env.PC_DISK_GUARD_IDLE_HOURS || 48);
 // 12 hours, not the 3 days of 2026-10-23: lanes now make dozens of 1 to 3 GB builds a day per
 // worktree (scripts/lib/stale-artifacts.js, "WHY 12 HOURS").
 const STALE_HOURS = Number(process.env.PC_DISK_GUARD_STALE_HOURS || 12);
+// Step 0b: the old layout nothing wrote for this long goes (scripts/lib/stale-artifacts.js, "THE OLD
+// LAYOUT'S LEFTOVERS"). Cargo 1.100 never writes it, so any age would do; a week leaves a build of
+// an older cargo, which would write it, plenty of room to be seen.
+const OLD_LAYOUT_DAYS = Number(process.env.PC_DISK_GUARD_OLD_LAYOUT_DAYS || 7);
 const WINDOWS = process.platform === 'win32';
 
 const STATE_DIR = path.join(process.env.LOCALAPPDATA || path.join(require('os').homedir(), 'AppData', 'Local'), 'HumanityOS');
@@ -216,6 +239,63 @@ function pruneGroups(stale, profileDir, what, done) {
   return { groups: n, bytes };
 }
 
+/**
+ * Step 0b: delete one profile folder's old-layout leftovers (scanned and aged already), one line
+ * for the log. Nothing goes while cargo holds the profile's build lock (a build of an older cargo
+ * would be reading them). A running program naming any file in deps/ keeps all of deps/ (an
+ * old-layout compile finds its crates through -L dependency=<deps>, every file there); one naming
+ * a build-script or .fingerprint folder keeps that folder. Emptied deps/ and .fingerprint/
+ * folders go too, so the profile looks as cargo 1.100 makes one. Returns { entries, bytes }.
+ */
+function pruneOldLayout(stale, profileDir, done) {
+  const what = 'file(s) and folder(s) of the old layout';
+  const lock = SA.lockHeld(profileDir);
+  if (lock) {
+    kept.push(`the old layout in ${rel(profileDir)} (cargo is building there: ${lock} is held)`);
+    return { entries: 0, bytes: 0 };
+  }
+  const depsDir = path.join(profileDir, 'deps');
+  const depsUser = namedBy(depsDir);
+  const by = { deps: 0, build: 0, fingerprint: 0 };
+  let bytes = 0;
+  let held = 0;
+  let inUse = 0;
+  for (const e of stale) {
+    if ((e.kind === 'deps' && depsUser) || namedBy(e.path)) {
+      inUse++;
+      continue;
+    }
+    done.add(e.path);
+    if (!DRY) {
+      try {
+        fs.rmSync(e.path, { recursive: true, force: true, maxRetries: 2 });
+      } catch {
+        held++; // held open: next run
+        continue;
+      }
+    }
+    by[e.kind]++;
+    bytes += e.bytes;
+  }
+  if (!DRY) {
+    for (const d of [depsDir, path.join(profileDir, '.fingerprint')]) {
+      try {
+        fs.rmdirSync(d);
+      } catch { /* not empty, or not there */ }
+    }
+  }
+  const n = by.deps + by.build + by.fingerprint;
+  if (n) {
+    const parts = [by.deps && `${by.deps} in deps`, by.build && `${by.build} build-script folder(s) build/<name>-<hash>`, by.fingerprint && `${by.fingerprint} in .fingerprint`].filter(Boolean);
+    actions.push(`${DRY ? 'would delete' : 'deleted'} ${n} ${what} untouched for ${OLD_LAYOUT_DAYS} days (cargo 1.100 reads none of it), ${gb(bytes)} GB, in ${rel(profileDir)}: ${parts.join(', ')}` + (held ? `; ${held} held open, next run tries again` : ''));
+    if (!DRY) deletedSomething = true;
+  } else if (held) {
+    actions.push(`could not delete ${held} ${what} in ${rel(profileDir)} (held open); next run tries again`);
+  }
+  if (inUse) kept.push(`${inUse} ${what} in ${rel(profileDir)} (a running program names them${depsUser ? `; ${depsUser} names deps` : ''})`);
+  return { entries: n, bytes };
+}
+
 const before = usage();
 const crates = SA.workspaceCrates(ROOT);
 const mainTarget = path.join(ROOT, 'target');
@@ -238,7 +318,7 @@ for (const t of [mainTarget, ...worktreeTargets]) {
     if (!fs.existsSync(dir)) continue;
     const entries = SA.scanProfile(dir, { crates });
     for (const e of entries) scan.newest = Math.max(scan.newest, e.mtimeMs);
-    scan.profiles.push({ dir, entries });
+    scan.profiles.push({ dir, entries, oldLayout: SA.scanOldLayout(dir) });
   }
 }
 const done = new Set(); // every entry path step 0 deleted (or, dry, would have)
@@ -250,6 +330,19 @@ for (const scan of scans.values()) {
     const r = pruneGroups(stale, p.dir, 'old build(s) of our crates', done);
     pruned.groups += r.groups;
     pruned.bytes += r.bytes;
+  }
+}
+
+// 0b. The old layout's leftovers, in every profile folder that holds the new layout (see the
+// header). After step 0, so a file step 0 took is not counted twice.
+const oldLayout = { entries: 0, bytes: 0 };
+for (const scan of scans.values()) {
+  for (const p of scan.profiles) {
+    const stale = SA.planOldLayout(p.oldLayout, { staleDays: OLD_LAYOUT_DAYS }).filter((e) => !done.has(e.path));
+    if (!stale.length) continue;
+    const r = pruneOldLayout(stale, p.dir, done);
+    oldLayout.entries += r.entries;
+    oldLayout.bytes += r.bytes;
   }
 }
 
@@ -305,7 +398,9 @@ const summary = {
   kept,
   skipped,
   pruned_old_builds: { groups: pruned.groups, gb: Math.round(pruned.bytes / 1e8) / 10 },
+  pruned_old_layout: { entries: oldLayout.entries, gb: Math.round(oldLayout.bytes / 1e8) / 10 },
   stale_hours: STALE_HOURS,
+  old_layout_days: OLD_LAYOUT_DAYS,
 };
 const line = `${summary.at} C: ${before.pct}% -> ${after.pct}% (${after.freeGB} GB free)` +
   (actions.length ? ' | ' + actions.join('; ') : '') +

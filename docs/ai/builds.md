@@ -665,6 +665,21 @@ whose header has the detail) deletes build output only, and every step runs besi
   nothing wrote for 12 hours go (`PC_DISK_GUARD_STALE_HOURS`); incremental caches the same way.
   Dependencies are never touched. Why 12 hours and not the 3 days of 2026-10-23:
   `scripts/lib/stale-artifacts.js`.
+- **Every run: the old layout beside the new one (BUG-582).** In a profile folder that holds
+  cargo 1.100's `build/<package>/<16 hex>/` folders, everything of the layout before it goes once
+  nothing wrote it for 7 days (`PC_DISK_GUARD_OLD_LAYOUT_DAYS`): every file and folder in `deps/`,
+  every old build-script folder `build/<name>-<16 hex>/`, everything in `.fingerprint/`, every
+  crate's, dependencies' included, and the emptied `deps/` and `.fingerprint/` folders. Cargo 1.100
+  reads none of it: no cargo 1.100 build wrote `deps/` in the 30 days since the switch, its rustc
+  command lines name only `build/<package>/<hash>/out/`, and on a scratch project built by 1.99.1
+  and then 1.100.1, and on a scratch copy of the main checkout's `target\debug`, deleting it left every
+  unit "Fresh" (`scripts/lib/stale-artifacts.js`, "THE OLD LAYOUT'S LEFTOVERS"). The profile
+  folder's own files (`HumanityOS.exe`, its `.pdb`, `libhumanity_engine.rlib`) are never touched:
+  `scripts/archive-build.js` and `scripts/check-delivery.js` read `target\release\HumanityOS.exe`.
+  A profile holding only the old layout is one an older cargo builds in, and is left alone. On
+  2026-12-20 this was about 108 GB (the main checkout's debug 49.8, its release 15.7, a lane's
+  worktree 42.5), none written for 30 days, which step 0 would have kept forever: it never touches a
+  dependency and keeps our crates' newest six.
 - **Every run: a worktree's whole `target/`** once nothing in that folder was written for 48 hours,
   judged by its own files (the new layout's fingerprints included), so another worktree's build
   never holds it back.
@@ -675,7 +690,9 @@ Nothing a build is using goes. A target folder is left while cargo holds a build
 Windows a held lock makes reading the lock file fail) or while a running program names a path
 inside it (rustc names its output folder, every library it links and its incremental folder, on
 its command line or, for our big crate, in the argument file cargo hands it; a test program or
-the game runs from inside it); a single build folder a running program names is left too. The
+the game runs from inside it); a single build folder a running program names is left too. The old
+layout stays whole in a profile whose cargo lock is held, all of `deps/` stays while a running
+program names any file in it, and a build-script folder a running program names stays. The
 log line ends "in use, left for the next run: ..." when that happens.
 
 Until 2026-12-20 none of that worked: the guard read only `deps/`, which cargo 1.100 no longer
@@ -683,7 +700,9 @@ writes, and the other steps waited until no cargo, rustc or HumanityOS ran anywh
 seven lanes building never happened. C: went from 55% to 84% in two days (608 GB of old builds,
 pruned by hand). Their idle measure would also have rated a lane compiling at that moment 28 hours
 idle. `scripts/tests/stale-artifacts.test.js` and `scripts/tests/pc-disk-guard.test.js` hold both
-shut, each case seen red against the old code.
+shut, each case seen red against the old code; the same two files hold the old layout's step
+(dead leftovers go, recent ones, in-use ones and the profile's own outputs stay, a profile without
+the new layout is left alone), each case seen red before it existed.
 
 ## Cargo's parallelism
 
@@ -747,7 +766,8 @@ row and why: [crate-split.md](../design/crate-split.md), rung 2.
 
 ## Still to measure (scripted in scripts/build-ab/)
 
-`relay-gate.js` and `seed-ab.js` below are still unmeasured. On 2026-10-23 the machine never had room to measure: at 12:45 fourteen compiles of our crate
+`relay-gate.js` below is still unmeasured (`seed-ab.js`'s question was measured another way on
+2026-12-20: "Seeding a fresh worktree", below). On 2026-10-23 the machine never had room to measure: at 12:45 fourteen compiles of our crate
 from twelve worktrees held about 102 GB of commit (each 3 to 12 GB of private memory, each with
 under 1 GB of it in physical memory), free physical memory was 0.6 GB and free commit 10.5 GB.
 A timing then measures the paging. Run these once the slot is installed and the machine is quiet,
@@ -767,6 +787,49 @@ feature, in one commit, so every target folder rebuilds once); the linker (adopt
 and the release exe passes `just verify-runtime`); whether splitting the crate is worth its cost;
 the relay gate of `just verify`; and whether `just seed-target` (scripts/seed-target.js, tested,
 not yet a recipe) earns a recipe.
+
+## Seeding a fresh worktree (`scripts/seed-target.js`, measured 2026-12-20, BUG-582)
+
+`node scripts/seed-target.js` in a new worktree, before its first build, copies the dependency
+builds cargo 1.100 will reuse. Until 2026-12-20 it copied the old layout (`deps\`, `build\`,
+`.fingerprint\`), which cargo 1.100 never reads: 58 GB from the main checkout in 58 s, and no
+speed-up. Now it copies only new-layout dependency builds `build/<package>/<16 hex>/` that the
+source's newest six builds of each of our units used (followed through cargo's own fingerprint
+records), never our crates, never a path package (the `vendor\` crates) or anything built on one,
+whose hashes are each checkout's own. Its source is the target folder, of the main checkout's and the
+worktrees', that most recently finished a build of our crates with no cargo building in it
+(`--from` picks another). A dependency's hash is the same in every checkout: every one of the
+738 reusable dependency builds a scratch worktree's first build used was in the main checkout's
+folder and in two lanes' folders.
+
+Measured in a scratch worktree, `CARGO_BUILD_JOBS=4 cargo check --workspace --features native --lib
+--bins --timings`, through the build slot, with the lanes building beside it (about 19 compiles
+waiting in the slot throughout, 7 to 17 GB of memory free):
+
+| Run | Seed | Dependency units compiled | Dependency phase ended | Our 39 units, summed (slot waits included) | Wall |
+|---|---|---|---|---|---|
+| A | none | 738 | at 1,180 s | 6,408 s | 2,479 s |
+| B | the main checkout's folder, last built five days before (the old default): 1,071 builds, 2.97 GB, 21 s | 321 | at 2,852 s | 14,205 s | 6,366 s |
+| C | the most recently built folder no cargo was building in (ship-gen's; five lanes' passed over): 1,689 builds, 4.96 GB, 42 s | 0 | (none) | 6,759 s | 1,823 s |
+
+A against C is the fair comparison: our crates waited about as long in the slot in both (6,408 s
+and 6,759 s summed), and C finished 656 s sooner (26%) for 42 s of copying and 5 GB of disk. The
+only units C compiled beyond our crates and the `vendor\` crates were egui-winit and egui-wgpu,
+registry crates built on the vendored egui, so never reusable. B is not comparable on time: the
+same 321 dependency units took 4.4 times as long as in A, the lanes' load. B's 321 is the point:
+the main checkout's folder held all 738 builds, but every build of our crates left there named only
+417 of them (the builds of ours that had used the rest were gone: the disk guard deletes our older
+builds after 12 hours), which is why the source is the most recently built folder.
+
+Why the seed saves less than the whole dependency phase: in every run our first compiles (the
+crates' build scripts, 1.5 GB each) waited 10 minutes and more in the slot behind other sessions'
+lib tests, and while they wait they hold cargo's four jobs, so the dependency compiles stop too
+(the open work under "The build slot"); on a quiet machine the dependency phase is the first
+build's whole first part, and the seed removes it. So seeding pays when its source was built
+recently: run `node scripts/seed-target.js` in a new worktree before its first build (`--dry-run`
+says what it would copy). It is not a recipe yet, and nothing runs it for a dispatched agent's new
+worktree; the disk guard deletes none of a seed's dependency builds, so they cost their 5 GB until
+the worktree goes.
 
 ## sccache
 

@@ -359,6 +359,9 @@ code-map:
 # of cargo caches). Old builds of our crates in every target folder, always: per
 # unit the newest six stay and the rest untouched for 12 h go (cargo 1.100's
 # build/<package>/<hash>/ folders and the old deps/; scripts/lib/stale-artifacts.js);
+# beside cargo 1.100's layout, the whole old layout (deps/, build/<name>-<hash>/,
+# .fingerprint/, dependencies' files too) untouched for 7 days, which cargo 1.100
+# never reads (BUG-582; never the profile folder's own HumanityOS.exe and the rest);
 # worktree targets idle 48 h by their own files; incremental caches untouched for
 # 12 h at 75% full; the whole main target at 85%. Every step runs beside running
 # builds and skips any folder a build is using (its cargo lock held, or a running

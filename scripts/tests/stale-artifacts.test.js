@@ -1,6 +1,7 @@
 // Old builds of our crates in a target folder (scripts/lib/stale-artifacts.js) and the disk
 // guard step that deletes them (scripts/pc-disk-guard.js step 0), 2026-10-23; the new cargo layout
-// and the 12-hour rule, 2026-12-20.
+// and the 12-hour rule, 2026-12-20. Step 0b, the old layout's leftovers beside the new layout, has
+// its cases in pc-disk-guard.test.js; its switch (usesNewLayout) is tested here.
 //
 // What would make it a check that cannot fail, or worse, a cleaner that eats a live build: a
 // rule that never finds anything (so "nothing to do" always passes), or one that deletes the
@@ -165,6 +166,29 @@ test("the new layout's scan: one build/<package>/<hash>/ folder is one group, ju
   }
 });
 
+test("the new layout is told by a build/<package>/<16 hex>/ folder, never by build/ alone (step 0b's switch)", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "hum_stale_layout_"));
+  try {
+    const prof = path.join(root, "debug");
+    assert.strictEqual(SA.usesNewLayout(prof), false, "no build/ at all");
+    // the old layout: every name in build/ ends in -<16 hex>, even with a 16-hex name inside it
+    fs.mkdirSync(path.join(prof, "build", `ring-${hx("1")}`, hx("2")), { recursive: true });
+    // a package folder cargo made but never filled
+    fs.mkdirSync(path.join(prof, "build", "wgpu", "out"), { recursive: true });
+    assert.strictEqual(SA.usesNewLayout(prof), false, "old build-script folders and an empty package folder are not the new layout");
+    assert.deepStrictEqual(SA.scanOldLayout(prof), [], "and then nothing is a leftover");
+    fs.mkdirSync(path.join(prof, "build", "wgpu", hx("3")));
+    assert.strictEqual(SA.usesNewLayout(prof), true, "one build/<package>/<16 hex>/ folder is");
+    assert.deepStrictEqual(SA.scanOldLayout(prof).map((e) => [e.kind, path.basename(e.path)]), [["build", `ring-${hx("1")}`]], "then the old build-script folder is a leftover, the package folder is not");
+    // the age rule is the folder's newest write anywhere inside it
+    const now2 = Date.now();
+    const e = { mtimeMs: now2 - 8 * DAY };
+    assert.deepStrictEqual(SA.planOldLayout([e, { mtimeMs: now2 - 6 * DAY }], { now: now2, staleDays: 7 }), [e]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("the workspace's crates include our build scripts (their incremental folders are ours too)", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "hum_stale_crates_"));
   try {
@@ -253,12 +277,12 @@ test("the disk guard deletes the new layout's old builds for real, beside runnin
     const bin = [0, 1, 2, 3, 4, 5, 50, 60].map((h, i) => G("humanity-engine", "bin-HumanityOS", "d" + i, h));
     // a dependency: ten copies three months old, all stay
     const dep = Array.from({ length: 10 }, (_, i) => G("wgpu", "lib-wgpu", "e" + i, 2160 + i));
-    // the old layout's build-script folder, 40 days old: left alone
+    // the old layout's build-script folder, 40 days old: not one of step 0's groups; step 0b takes it
+    // as a leftover of the old layout (pc-disk-guard.test.js has that step's cases)
     const oldBs = path.join(prof, "build", `humanity-engine-${hx("f0")}`);
     fs.mkdirSync(path.join(oldBs, "out"), { recursive: true });
     fs.writeFileSync(path.join(oldBs, "build_script_build.exe"), "x");
-    age(path.join(oldBs, "build_script_build.exe"), 960);
-    age(oldBs, 960);
+    for (const p of [path.join(oldBs, "build_script_build.exe"), path.join(oldBs, "out"), oldBs]) age(p, 960);
 
     // "A running build": a program whose command line names the stale bin group's out/ folder,
     // the way rustc names its --out-dir and every --extern it reads.
@@ -287,7 +311,8 @@ test("the disk guard deletes the new layout's old builds for real, beside runnin
     assert.ok(fs.existsSync(bin[7]), "and so is one a running program names only in its @argument file\n" + out);
     assert.match(real.stdout, /in use, left for the next run: 2 old build\(s\)/, "and the guard says it left them in use\n" + out);
     for (const g of dep) assert.ok(fs.existsSync(g), "a dependency's folders are never touched");
-    assert.ok(fs.existsSync(path.join(oldBs, "build_script_build.exe")), "the old layout's build-script folder is left alone");
+    assert.ok(!fs.existsSync(oldBs), "the old layout's build-script folder goes, beside the new layout, untouched for 40 days\n" + out);
+    assert.match(real.stdout, /deleted 1 file\(s\) and folder\(s\) of the old layout .*: 1 build-script folder/, "by step 0b, not counted among step 0's 3 old builds\n" + out);
   } finally {
     for (const h of holders) h.kill();
     fs.rmSync(root, { recursive: true, force: true });

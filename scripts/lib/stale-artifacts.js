@@ -14,9 +14,11 @@
 //     builds that unit). A GROUP is one such folder. deps/ is no longer written.
 //   - THE OLD LAYOUT (before cargo 1.100; still in folders built back then): a GROUP is one crate's
 //     files sharing one hash in deps/ (humanity_engine-<hash>.exe and .pdb, libhumanity_engine-
-//     <hash>.rlib). The old layout's build/<crate>-<hash>/ folders are build-script output, a few MB
-//     each, and are left alone (they sit beside the new layout's build/<package>/ folders; the hash
-//     on the end of the name tells them apart).
+//     <hash>.rlib). The old layout's build/<crate>-<hash>/ folders are build-script output, and
+//     this rule leaves them alone (they sit beside the new layout's build/<package>/ folders; the
+//     hash on the end of the name tells them apart). In a profile folder that also holds the new
+//     layout, the guard's step 0b deletes the whole old layout, dependencies' files and those
+//     folders included, once nothing wrote it for 7 days: "THE OLD LAYOUT'S LEFTOVERS" below.
 // Incremental folders (incremental/<crate>-<id>/, the same in both layouts) are groups too, each
 // judged by its newest session.
 //
@@ -269,6 +271,98 @@ function workspaceCrates(root) {
   return [...names];
 }
 
+// ---- THE OLD LAYOUT'S LEFTOVERS (2026-12-20, BUG-582) ----
+//
+// A profile folder built in before cargo 1.100 and since holds both layouts, and cargo 1.100 reads
+// nothing of the old one: not deps/ (every crate's files there, dependencies' included), not the
+// build-script folders build/<name>-<16 hex>/, not .fingerprint/. Seen 2026-12-20:
+//   - on the machine: the main checkout's target\release got a new HumanityOS.exe that day, built
+//     by cargo 1.100.1, while the newest file in its deps/ was 30 days old; no cargo 1.100 build
+//     wrote deps/ anywhere in those 30 days, and a profile cargo 1.100 built from nothing has no
+//     deps/ or .fingerprint/ at all;
+//   - every rustc command line cargo 1.100.1 runs names its inputs there and nowhere else: in a
+//     `cargo check -v` of the whole workspace (69 compiles), every --extern and all 22,577
+//     -L dependency= folders were build/<package>/<hash>/out/, and none named deps/;
+//   - on a scratch project built by cargo 1.99.1 and then 1.100.1 in one target folder (the
+//     machine's history), deleting deps/, .fingerprint/ and every build/<name>-<16 hex>/ left
+//     cargo 1.100.1 calling every unit "Fresh" for `cargo build` and `cargo test`, rebuilding only
+//     our crate after an edit, and never writing deps/ again.
+// The guard deletes it (step 0b) in a profile that holds the new layout, once nothing wrote it for
+// 7 days (PC_DISK_GUARD_OLD_LAYOUT_DAYS) and nothing is using it; a profile holding only the old
+// layout is one an older cargo still builds in, and is left alone. The profile folder's own files
+// (HumanityOS.exe, its .pdb, libhumanity_engine.rlib) are the new layout's outputs too and are never
+// leftovers: scripts/archive-build.js and scripts/check-delivery.js read target\release\HumanityOS.exe.
+// On 2026-12-20 the leftovers were about 105 GB, none written for 30 days.
+
+/** Whether a profile folder holds cargo 1.100's layout: some build/<package>/<16 hex>/ folder. */
+function usesNewLayout(profileDir) {
+  const build = path.join(profileDir, "build");
+  let pkgs = [];
+  try {
+    pkgs = fs.readdirSync(build, { withFileTypes: true });
+  } catch {
+    return false;
+  }
+  for (const p of pkgs) {
+    // Every name in an old-layout build/ ends in -<16 hex>; a package folder's does not.
+    if (!p.isDirectory() || parseUnitDir(p.name)) continue;
+    let hashes = [];
+    try {
+      hashes = fs.readdirSync(path.join(build, p.name));
+    } catch {
+      continue;
+    }
+    if (hashes.some(isGroupHash)) return true;
+  }
+  return false;
+}
+
+/**
+ * The old layout's leftovers in one profile folder, or [] when it does not also hold the new layout:
+ * each entry of deps/ (a file, or a folder a test program left beside itself there), each
+ * build/<name>-<16 hex>/ folder and each entry of .fingerprint/, every crate's. A folder is as new as
+ * the newest write anywhere in it. Bytes are what deleting it frees: a file with another name (the
+ * profile's HumanityOS.exe is a hard link of deps\HumanityOS.exe) frees nothing.
+ *   [{ kind: "deps"|"build"|"fingerprint", path, mtimeMs, bytes, dir }]
+ */
+function scanOldLayout(profileDir) {
+  if (!usesNewLayout(profileDir)) return [];
+  const out = [];
+  const list = (d) => {
+    try {
+      return fs.readdirSync(d);
+    } catch {
+      return [];
+    }
+  };
+  const add = (kind, p) => {
+    let st = null;
+    try {
+      st = fs.lstatSync(p);
+    } catch {
+      return;
+    }
+    if (st.isDirectory()) {
+      const s = dirStats(p, Infinity);
+      out.push({ kind, path: p, mtimeMs: s.newest, bytes: s.bytes, dir: true });
+    } else {
+      out.push({ kind, path: p, mtimeMs: st.mtimeMs, bytes: st.nlink > 1 ? 0 : st.size, dir: false });
+    }
+  };
+  const deps = path.join(profileDir, "deps");
+  for (const name of list(deps)) add("deps", path.join(deps, name));
+  const build = path.join(profileDir, "build");
+  for (const name of list(build)) if (parseUnitDir(name)) add("build", path.join(build, name));
+  const fp = path.join(profileDir, ".fingerprint");
+  for (const name of list(fp)) add("fingerprint", path.join(fp, name));
+  return out;
+}
+
+/** The leftovers nothing wrote for `staleDays`. Pure. */
+function planOldLayout(entries, { now = Date.now(), staleDays = 7 } = {}) {
+  return entries.filter((e) => now - e.mtimeMs > staleDays * DAY);
+}
+
 // ---- What a running build is using (the guard deletes none of it) ----
 
 /** A path as compared here: forward slashes, no trailing slash, lower case on Windows. */
@@ -347,6 +441,9 @@ module.exports = {
   dirStats,
   scanProfile,
   workspaceCrates,
+  usesNewLayout,
+  scanOldLayout,
+  planOldLayout,
   normPath,
   referencedPaths,
   lockHeld,
