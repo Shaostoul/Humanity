@@ -1036,3 +1036,15 @@ what we will say about it.
   can withdraw access; the coin's own pool read on the Solana blockchain carries no company's API
   terms. Options A (no card) and B (a card with the notice on it) set out for a community vote. In
   the Library. Not legal advice.
+- [`2026-12-20-hos-holders-group.md`](2026-12-20-hos-holders-group.md),
+  whether a private "Comma Club" chat group open only to holders of more than $1,000 of HOS, run by
+  the maintainer who receives its creator fee, changes the 17 December finding, and what its invite
+  and the group must avoid. No source forbids it; the SEC and CFTC's March 2026 interpretation names
+  holders-only chatrooms as a holders' use of a meme coin, but counts direct private messages as a
+  channel where promises of work toward profits create an investment contract. The CFTC's
+  anti-fraud (recklessness enough) and anti-manipulation rules reach spot crypto, its advisory
+  describes pump-and-dump chat rooms, and Pump.fun section 3.3 forbids manipulating messages on any
+  platform: no coordinated trading talk, no promises, no benefits. The invite carries the creator
+  fee disclosure itself (FTC staff: a home-page notice does not carry over). A wallet address tied
+  to a person is personal data under the GDPR (EDPB, July 2026). No newer rule found. In the
+  Library. Not legal advice.
