@@ -843,6 +843,9 @@ pub struct LibrarySection {
 pub struct LibraryData {
     pub sections: Vec<LibrarySection>,
     pub tag_groups: Vec<LibraryTagGroup>,
+    /// The slug of the document the Library opens on when nothing asked for one (catalog.json
+    /// `default`, carried into index.json; 2026-12-20). None in a manifest without one.
+    pub default_doc: Option<String>,
 }
 
 /// One teachable topic from `data/curriculum/syllabus.json`.
@@ -897,8 +900,7 @@ impl CurriculumData {
 }
 
 /// Load `data/curriculum/syllabus.json`. Empty on error, so a missing or
-/// malformed syllabus hides the Library's Overview (and the Library opens on its first document)
-/// rather than breaking the page.
+/// malformed syllabus hides the Library's Curriculum view rather than breaking the page.
 #[cfg(feature = "native")]
 pub fn load_curriculum(data_dir: &std::path::Path) -> CurriculumData {
     #[derive(serde::Deserialize)]
@@ -978,6 +980,7 @@ pub fn load_curriculum(data_dir: &std::path::Path) -> CurriculumData {
 pub fn load_library(data_dir: &std::path::Path) -> LibraryData {
     let mut sections = Vec::new();
     let mut tag_groups = Vec::new();
+    let mut default_doc = None;
 
     // HumanityOS: the Accord + its companion docs.
     {
@@ -1018,9 +1021,13 @@ pub fn load_library(data_dir: &std::path::Path) -> LibraryData {
             sections: Vec<String>,
             #[serde(default)]
             tags: Vec<TagGroupDef>,
+            /// The document the Library opens on (catalog.json `default`).
+            #[serde(default)]
+            default: Option<String>,
         }
         if let Some(m) = read_data_json::<Manifest>(data_dir, "library/index.json") {
             let dir = data_dir.join("library");
+            default_doc = m.default.clone();
             let section_order = m.sections.clone();
             // (section name, category) pairs, so the grouping below can honour
             // the manifest's declared section order rather than inventing one.
@@ -1108,7 +1115,7 @@ pub fn load_library(data_dir: &std::path::Path) -> LibraryData {
     // pages split by what you DO with them: Library is what you read, Tools is
     // what you go use. See docs/PAGES.md.
 
-    LibraryData { sections, tag_groups }
+    LibraryData { sections, tag_groups, default_doc }
 }
 
 /// Load `(severities, categories)` for the bug reporter from `data/bugs/taxonomy.json`.

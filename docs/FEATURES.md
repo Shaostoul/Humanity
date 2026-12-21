@@ -2421,20 +2421,23 @@ reader's Next footer always follows the suggested order (the next rung).
 - Web: `web/pages/library-order.js` (the same rule), used by `library-app.js`;
   `scripts/tests/library-order-web.test.js`
 
-### Library Overview: where the Library opens (2026-12-20)
-With nothing named in the address, both apps open the Library on its Overview, the syllabus's
-"What there is to learn" (operator: "Can we have the library default to the overview instead of
-https://united-humanity.us/library#silverdale-wa"), and on the catalog's first document only when
-the syllabus is empty. The rail's entry reads "Overview" with its hint, and its heading "What there
-is to learn", both by key (`library.overview*`). Its address is `/library#overview`, the app's
-history place `overview`; `/library#curriculum`, its name before, now opens the Accord's own
-"Curriculum: How Humans Learn", which that name had hidden. The Overview and the Dictionary are steps
-of Back and Forward on the website as in the app, and a visit to the Library is one step in the app
-(it was a step at the bare page and another at the first view).
-- Native: `default_view`, `choose_default`, `OVERVIEW_PLACE` in `src/gui/pages/library.rs`;
+### Library Default: where the Library opens (2026-12-20)
+With nothing named in the address, both apps open the Library on the document
+`data/library/catalog.json` names as its `default`, carried into `index.json`: "HumanityOS on One
+Page" (`docs/OVERVIEW.md`, `/library#overview`). The operator asked for this: "Can we have the
+library default to the overview instead of https://united-humanity.us/library#silverdale-wa".
+When the default names no document, the catalog's first document opens, and the build refuses a
+catalog whose default names none. "What there is to learn" (the syllabus) has its words and hint
+by key (`library.curriculum*`) and its own place, `/library#what-there-is-to-learn`. That frees
+`/library#curriculum` for the Accord's "Curriculum: How Humans Learn", which the view's old
+place had hidden. Each app's tests open every catalogued document by its own slug. What there is
+to learn and the Dictionary are steps of Back and Forward on the website, as in the app. A visit
+to the Library is one step in the app; before, the bare page and the first view were two.
+- Data: `default` in `data/library/catalog.json`, checked by `scripts/build-library.js`
+- Native: `default_view`, `choose_default`, `CURRICULUM_PLACE` in `src/gui/pages/library.rs`;
   `src/gui/pages/library_tests.rs`
-- Web: `openDefault`, `openOverview`, `placeInAddress` in `web/pages/library-app.js`;
-  `scripts/tests/library-overview-web.test.js`
+- Web: `openDefault`, `openCurriculum`, `placeInAddress` in `web/pages/library-app.js`;
+  `scripts/tests/library-default-web.test.js`
 
 ### Markdown Tables and Line Joining (v0.1305)
 Both markdown renderers gained pipe tables, and both now JOIN wrapped source

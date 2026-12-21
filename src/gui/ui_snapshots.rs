@@ -112,6 +112,7 @@ pub(crate) fn demo_state() -> GuiState {
     let lib = crate::gui::load_library(data);
     s.tools.library = lib.sections;
     s.tools.library_tags = lib.tag_groups;
+    s.tools.library_default = lib.default_doc;
     s.tools.curriculum = crate::gui::load_curriculum(data);
     s.homes.garden_areas = crate::gui::load_garden_areas(&humanity_systems::persistence::live_save::active_home_machines_path(data), data);
     s.homes.grow_media = humanity_systems::grow_machines::load_grow_media(data);
@@ -7066,9 +7067,7 @@ fn crafting_names_tools_like_parts() {
     let first = crate::gui::pages::crafting::pretty_id(&recipe.tools[0]);
     assert!(drawn(&format!("Needs a {first} in your backpack")), "the greyed button says which tool, by name");
 }
-// The Library as it opens: its Overview, the syllabus that is its map of ITSELF (2026-12-20, the
-// operator: "Can we have the library default to the overview"). Until then the page opened on a
-// document and the Overview had a picture of its own, `curriculum`; a document is `library_ladder`.
+// The Library as it opens: the catalog's default document, "HumanityOS on One Page" (2026-12-20).
 page_snapshot!(snapshot_library, "library", library, 1280, 900);
 
 /// A SHORT Library document that has siblings, so the ladder footer at the foot of the
@@ -7086,6 +7085,18 @@ fn snapshot_library_ladder() {
             crate::gui::pages::library::show_doc(state, "04-contributing"),
             "the Library no longer ships 04-contributing; pick another SHORT document with a neighbour on each side"
         );
+        crate::gui::pages::library::draw(ctx, theme, state);
+    });
+}
+
+/// The Library's third face: the syllabus ("What there is to learn"), which is its map of
+/// ITSELF. Worth its own picture because the page snapshot opens on a document and this view is
+/// otherwise only reachable by clicking, so a regression here would be invisible.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_curriculum() {
+    render_page_png("curriculum", 1280, 900, |ctx, theme, state| {
+        crate::gui::pages::library::show_curriculum();
         crate::gui::pages::library::draw(ctx, theme, state);
     });
 }

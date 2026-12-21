@@ -116,6 +116,7 @@
     "Build and Contribute",
     "Reference Library"
   ],
+  "default": "overview",
   "categories": [
     {
       "name": "Where You Are",

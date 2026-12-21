@@ -167,7 +167,7 @@ garlic,hazards,garlic.hazards.1,ncbi-...,"...",2027-01-04
   is refuted is removed alone.
 - **Medicinal and harmful effects** carry the source's own hedge ("traditionally used for",
   "evidence is limited") and never dosing; a toxic or lethal hazard is shown first in its section,
-  in the danger colour, as the Library's Overview marks its lethal topics.
+  in the danger colour, as the Library's "What there is to learn" view marks its lethal topics.
 
 **Who fills it:** research agents, one list at a time (the `botanist` agent for plants, a creature
 agent for animals, a materials agent for materials and elements), each writing claims only from

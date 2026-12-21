@@ -1,5 +1,7 @@
 {
   "_comment": "Library taxonomy: the SOURCE OF TRUTH for what the in-app Library contains. scripts/build-library.js reads this, copies each `src` into data/library/, and generates the runtime manifest index.json from it. Add a doc by adding a row HERE, never by editing code (see docs/design/infinite-of-x.md). `tags` cross-cut the categories: the category is the one shelf a doc sits on, tags are every other way someone might look for it. Every tag id must exist in tags.json.",
+  "default": "overview",
+  "_default_note": "The document the Library opens on when the address names none (a plain /library): its slug, the file name without .md, lower case, with _ as -. HumanityOS on One Page (docs/OVERVIEW.md), the operator's choice on 2026-12-20. scripts/build-library.js refuses to build when it names no document here, and both apps open the first document if a manifest's default names none.",
   "categories": [
     {
       "name": "Where You Are",

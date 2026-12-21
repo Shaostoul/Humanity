@@ -27,6 +27,20 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-20, "The Library opens on HumanityOS on One Page" (markdown-reader.md section 2.3)
+
+What a person sees: with nothing named in the address, both apps open the Library on "HumanityOS on
+One Page" (`/library#overview`), not the catalog's first document (Silverdale, Washington). Which
+document is named in `data/library/catalog.json` (`default`). "What there is to learn" lives at
+`/library#what-there-is-to-learn` now, and `/library#curriculum` opens the Accord's "Curriculum:
+How Humans Learn". (For a few hours on 2026-12-20, 53997e518 had the Library open on What there is
+to learn instead, renamed "Overview" at `/library#overview`; this corrects that.) The design doc,
+FEATURES.md, how-to.md and the Teaching What You Know guide were updated in the commit. Out of date:
+
+- Any help topic, guide or post that says the Library opens on a document other than HumanityOS
+  on One Page, or links `/library#curriculum` meaning the syllabus view. None found in
+  data/help/topics.json.
+
 ### 2026-12-20, "Pages load their words first; a click closes a hint" (BUG-586, BUG-587; GitHub issues 56 and 57)
 
 - **What changed**: the website's chat no longer shows word keys (`notifications.channel`,

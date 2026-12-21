@@ -99,6 +99,8 @@ pub struct ToolsArea {
     /// Library tag vocabulary (`data/library/tags.json`, carried through
     /// index.json). Drives the filter chips on the Library page.
     pub library_tags: Vec<LibraryTagGroup>,
+    /// The document the Library opens on when nothing asked for one (catalog.json `default`).
+    pub library_default: Option<String>,
     /// Library rail order: false = A to Z (the default), true = the catalog's
     /// suggested reading order. Kept as `AppConfig::library_suggested_order`.
     pub library_suggested_order: bool,
@@ -175,6 +177,7 @@ impl Default for ToolsArea {
             external_catalog: Vec::new(),
             library: Vec::new(),
             library_tags: Vec::new(),
+            library_default: None,
             library_suggested_order: false,
             curriculum: CurriculumData { subjects: Vec::new(), topics: Vec::new() },
             qa_test_tasks: Vec::new(),

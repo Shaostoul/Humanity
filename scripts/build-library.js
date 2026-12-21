@@ -107,6 +107,10 @@ const manifest = {
     'data/library/<file>. `tags` are defined in data/library/tags.json.',
   tags: tagsDoc.groups || [],
   sections: catalog._sections || [],
+  // The document the Library opens on when the address names none (2026-12-20, the operator:
+  // "it's the word from this page https://united-humanity.us/library#overview"): its slug. Both
+  // apps read it from here (library.rs `default_view`, library-app.js `openDefault`).
+  default: catalog.default || null,
   categories: [],
 };
 
@@ -169,6 +173,15 @@ for (const cat of categories) {
   }
 
   if (entry.docs.length) manifest.categories.push(entry);
+}
+
+// The default must name a document the Library has: a typo would quietly open the first
+// document instead, which is what the operator asked to stop seeing.
+const slugOfFile = f => f.replace(/\.md$/i, '').replace(/_/g, '-').toLowerCase();
+if (manifest.default && !manifest.categories.some(c => c.docs.some(d => slugOfFile(d.file) === manifest.default))) {
+  console.error('library: catalog.json\'s "default" is "' + manifest.default + '", which names no document in the catalog.');
+  console.error('Use a document\'s slug: its file name without .md, lower case, with _ as - (OVERVIEW.md is "overview").');
+  process.exit(1);
 }
 
 // ── Pass 2: rewrite cross-document links now that every flat name is known ──

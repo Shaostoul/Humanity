@@ -1,16 +1,15 @@
 //! Library: the in-app home for everything you READ. A top-level tab.
 //!
 //! Its faces:
-//! - THE OVERVIEW, where the Library opens: the syllabus (data/curriculum/syllabus.json), which is
-//!   the Library's map of ITSELF: every subject a person needs ("What there is to learn"), and
-//!   honestly how far each one has got. Showing the gaps is the point, because a library that only
-//!   displays what it has cannot tell you what it is missing. The operator, 2026-12-20: "Can we
-//!   have the library default to the overview instead of
-//!   https://united-humanity.us/library#silverdale-wa". The first document opens instead only when
-//!   the syllabus is empty (`default_view`).
 //! - DOCUMENTS: the Humanity Accord + companions (data/library/), a collapsible
-//!   nested tree on the left, rendered in the right pane via widgets::markdown.
+//!   nested tree on the left, rendered in the right pane via widgets::markdown. The Library
+//!   opens on the one the catalog names as its default (`default_view`): "HumanityOS on One
+//!   Page", docs/OVERVIEW.md, at /library#overview (the operator, 2026-12-20).
 //! - DICTIONARY: every glossary term, searchable and category-filtered.
+//! - CURRICULUM ("What there is to learn"): the syllabus (data/curriculum/syllabus.json), which
+//!   is the Library's map of ITSELF: every subject a person needs, and honestly how far each one
+//!   has got. Showing the gaps is the point, because a library that only displays what it has
+//!   cannot tell you what it is missing.
 //! - THINGS: every thing the data holds (things_view.rs).
 //!
 //! The external tools/websites directory that used to live here as a third face
@@ -43,9 +42,9 @@ enum Sel {
     /// (v0.989, operator: "assume people aren't going to know all the
     /// words so we should have a way of quickly learning words").
     Dictionary,
-    /// The Overview: the syllabus, every subject a person needs and how far each one has got. The
-    /// Library's own map of itself, and where it opens (`default_view`).
-    Overview,
+    /// The syllabus ("What there is to learn"): every subject a person needs, and how far each
+    /// one has got. The Library's own map of itself.
+    Curriculum,
     /// Things: every thing the data holds, what it is and how it connects
     /// (things_view.rs; docs/design/library-catalog.md).
     Things,
@@ -74,7 +73,7 @@ struct LibState {
     /// Whether the Contents outline is expanded. Remembered across documents,
     /// because a reader who wants an outline wants it for the next one too.
     toc_open: bool,
-    /// Which slice of the curriculum the Overview shows: empty for
+    /// Which slice of the curriculum the Curriculum view shows: empty for
     /// everything, else one of written / absent / lethal / locale.
     cur_filter: String,
     /// Active document tag filter (a tag id from `data/library/tags.json`).
@@ -128,7 +127,7 @@ pub fn show_doc(state: &GuiState, slug: &str) -> bool {
 }
 
 /// The slug of the document open in the reader, when a document is open (not the Dictionary or
-/// the Overview). Read by the pages that open a document here (the Files page's "Open in the
+/// the Curriculum). Read by the pages that open a document here (the Files page's "Open in the
 /// Library", 2026-10-20) to check where they sent the reader.
 pub fn shown_doc(state: &GuiState) -> Option<String> {
     lib_state(|s| match s.sel {
@@ -138,7 +137,7 @@ pub fn shown_doc(state: &GuiState) -> Option<String> {
 }
 
 /// The place the reader shows, for the app's history (gui/history.rs): the open document's slug,
-/// or `overview` or `dictionary` (the website's `/library#<id>`); None before the first frame
+/// or `what-there-is-to-learn` or `dictionary` (the website's `/library#<id>`); None before the first frame
 /// has picked one. Since navigation rung 4 (2026-11-04) the reader's own Back list is gone: every
 /// document opened (a link followed, a rail entry, Next) is a step of the app's history, so the
 /// mouse's back button, Alt+Left, the top menu's Back and the reader's Back all walk one list.
@@ -146,7 +145,7 @@ pub fn shown_place(state: &GuiState) -> Option<String> {
     choose_default(state);
     let view = lib_state(|s| match s.sel {
         _ if !s.initialized => Some(None),
-        Sel::Overview => Some(Some(OVERVIEW_PLACE.to_string())),
+        Sel::Curriculum => Some(Some(CURRICULUM_PLACE.to_string())),
         Sel::Dictionary => Some(Some("dictionary".to_string())),
         Sel::Things => Some(Some(things_view::place())),
         Sel::Doc(..) => None,
@@ -160,7 +159,7 @@ pub fn shown_place(state: &GuiState) -> Option<String> {
 /// Open a place [`shown_place`] named (Back and Forward).
 pub fn show_place(state: &GuiState, id: &str) {
     match id {
-        OVERVIEW_PLACE => show_overview(),
+        CURRICULUM_PLACE => show_curriculum(),
         "dictionary" => lib_state(|s| {
             s.sel = Sel::Dictionary;
             s.initialized = true;
@@ -175,20 +174,22 @@ pub fn show_place(state: &GuiState, id: &str) {
     }
 }
 
-/// The Overview's place, its name in the app's history and the website's address
-/// (`/library#overview`). Not `curriculum`, which until 2026-12-20 hid the Accord's own
-/// document of that name ("Curriculum: How Humans Learn", curriculum.md), so a link to it opened
-/// the view instead.
-pub const OVERVIEW_PLACE: &str = "overview";
+/// The Curriculum view's place, its name in the app's history and the website's address
+/// (`/library#what-there-is-to-learn`, the words a person sees on it). A view's place must never
+/// be a document's slug, or the view hides the document: `curriculum` hid the Accord's
+/// "Curriculum: How Humans Learn" (curriculum.md) until 2026-12-20, and `overview` that day hid
+/// "HumanityOS on One Page" (OVERVIEW.md). A test opens every document by its own slug
+/// (library_tests.rs), and so does the website's (library-default-web.test.js).
+pub const CURRICULUM_PLACE: &str = "what-there-is-to-learn";
 
-/// Open the Overview.
+/// Open the Curriculum view.
 ///
-/// Exists because callers need to reach it without a click: the `/library#overview` deep link,
-/// so any document or page can point a reader at the map, and the snapshot harness, which has no
-/// cursor.
-pub fn show_overview() {
+/// Exists because callers need to reach it without a click: the
+/// `/library#what-there-is-to-learn` deep link, so any document or page can point a reader at
+/// the map, and the snapshot harness, which has no cursor.
+pub fn show_curriculum() {
     lib_state(|s| {
-        s.sel = Sel::Overview;
+        s.sel = Sel::Curriculum;
         s.initialized = true;
     });
 }
@@ -196,7 +197,7 @@ pub fn show_overview() {
 /// The one-time choice of what the Library shows when nothing asked for a place (`default_view`),
 /// made the first time anything asks: the page's first frame, or the history noting the page as it
 /// opens (gui/history.rs `go`, which runs before the page draws). So a visit is one step, at the
-/// Overview; chosen only by the first frame, it was a step at the bare page and a second one at the
+/// default document; chosen only by the first frame, it was a step at the bare page and a second one at the
 /// view, and the first Back did nothing a person could see. Nothing is chosen before the Library's
 /// documents are loaded (engine_boot.rs loads them, and the syllabus, before any page shows).
 fn choose_default(state: &GuiState) {
@@ -206,19 +207,27 @@ fn choose_default(state: &GuiState) {
     lib_state(|s| {
         if !s.initialized {
             s.initialized = true;
-            s.sel = default_view(&state.tools.library, &state.tools.curriculum);
+            s.sel = default_view(&state.tools.library, state.tools.library_default.as_deref());
         }
     });
 }
 
-/// What the Library shows when nothing asked for a place (the operator, 2026-12-20: "Can we have
-/// the library default to the overview instead of https://united-humanity.us/library#silverdale-wa"):
-/// the Overview, or the first document of the first shelf that has one when the syllabus is empty
-/// (a missing or malformed syllabus.json, which hides the Overview's rail entry too). The
-/// website's twin: library-app.js `openDefault`.
-fn default_view(library: &[crate::gui::LibrarySection], curriculum: &crate::gui::CurriculumData) -> Sel {
-    if !curriculum.is_empty() {
-        return Sel::Overview;
+/// What the Library shows when nothing asked for a place: the document the catalog names as its
+/// default (data/library/catalog.json `default`, carried into index.json; "overview", "HumanityOS
+/// on One Page"). The operator, 2026-12-20: "Can we have the library default to the overview
+/// instead of https://united-humanity.us/library#silverdale-wa", and "it's the word from this
+/// page https://united-humanity.us/library#overview". The first document of the first shelf that
+/// has one when the default names no document (scripts/build-library.js refuses to build that,
+/// so only a hand-edited manifest gets here). The website's twin: library-app.js `openDefault`.
+fn default_view(library: &[crate::gui::LibrarySection], default: Option<&str>) -> Sel {
+    if let Some(slug) = default {
+        for (si, sec) in library.iter().enumerate() {
+            for (ci, c) in sec.categories.iter().enumerate() {
+                if let Some(di) = c.entries.iter().position(|e| e.slug == slug) {
+                    return Sel::Doc(si, ci, di);
+                }
+            }
+        }
     }
     for (si, sec) in library.iter().enumerate() {
         for (ci, c) in sec.categories.iter().enumerate() {
@@ -293,7 +302,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 return;
             }
 
-            // One-time selection default, when nothing asked for a place: the Overview.
+            // One-time selection default, when nothing asked for a place: the catalog's default document.
             choose_default(state);
 
             // ── Tag filter: one wrapping row of chips per axis ──
@@ -611,14 +620,14 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             // which the GUI-first rule in CLAUDE.md says is not
                             // good enough for anything a user might want to see.
                             if !state.tools.curriculum.is_empty() {
-                                let cur_active = s.sel == Sel::Overview;
-                                let cur_entry = rail_entry(ui, theme, humanity_core::i18n::t("library.overview"), cur_active, true).hint("library.overview_hint");
+                                let cur_active = s.sel == Sel::Curriculum;
+                                let cur_entry = rail_entry(ui, theme, humanity_core::i18n::t("library.curriculum"), cur_active, true).hint("library.curriculum_hint");
                                 if cur_active && s.revealed.as_ref() != Some(&s.sel) {
                                     cur_entry.scroll_to_me(None);
                                     s.revealed = Some(s.sel.clone());
                                 }
                                 if cur_entry.clicked() {
-                                    s.sel = Sel::Overview;
+                                    s.sel = Sel::Curriculum;
                                 }
                             }
                         });
@@ -954,7 +963,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 }
                             }
                         }
-                        Sel::Overview => {
+                        Sel::Curriculum => {
                             // The syllabus as a reader sees it: what there is to
                             // learn, and honestly how far each subject has got.
                             // Showing the gaps is the point. A Library that only
@@ -966,7 +975,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             let written = cur.topics.iter().filter(|t| t.status != "absent").count();
                             let graded = cur.topics.iter().filter(|t| t.status == "verified").count();
                             ui.label(
-                                RichText::new(humanity_core::i18n::t("library.overview_title"))
+                                RichText::new(humanity_core::i18n::t("library.curriculum"))
                                     .size(theme.font_size_heading)
                                     .strong()
                                     .color(theme.text_primary()),
@@ -1211,8 +1220,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     // Two reserved fragments that are views rather than
                     // documents, so a document can send a reader to the map or
                     // to the words without either becoming a fake .md file.
-                    if slug == OVERVIEW_PLACE {
-                        lib_state(|s| s.sel = Sel::Overview);
+                    if slug == CURRICULUM_PLACE {
+                        lib_state(|s| s.sel = Sel::Curriculum);
                         return;
                     }
                     if slug == "dictionary" {
@@ -1451,10 +1460,10 @@ fn title_sort_key(title: &str) -> String {
     t
 }
 
-// The Overview as the Library's front (2026-12-20).
+// Where the Library opens, and its views' places (2026-12-20).
 #[cfg(test)]
 #[path = "library_tests.rs"]
-mod overview_tests;
+mod default_tests;
 
 #[cfg(test)]
 mod tests {
