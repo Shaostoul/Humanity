@@ -179,7 +179,7 @@
     },
     {
       "date": "2026-12-20",
-      "decision": "BUG numbers are given when work lands, not when it starts: a new bug is written BUG-NEW (BUG-NEW-2, bug_new in names) and scripts/bug-numbers.js numbers it right before the push (just ship runs it; just bug-numbers by hand; the orchestrator after each merge; merge-prs.js calls it). A guard in just lints and Verify fails on a placeholder on main or two BUGS.md entries with one number (BUG-581, 8290fa222). The orchestrator hands out no numbers now.",
+      "decision": "BUG numbers are given when work lands, not when it starts: a new bug carries the placeholder the top of docs/BUGS.md names, and scripts/bug-numbers.js numbers it right before the push (just ship runs it; just bug-numbers by hand; the orchestrator after each merge; merge-prs.js calls it). A guard in just lints and Verify fails on a placeholder on main or two BUGS.md entries with one number (BUG-581, 8290fa222). The orchestrator hands out no numbers now.",
       "why": "In one afternoon 570, 571 and 578 were each taken two or three times by parallel lanes. He asked: \"What can we do to prevent this from happening?\""
     },
     {
