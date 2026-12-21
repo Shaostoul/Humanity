@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2120 Rust files (1,007,105 lines) under `src/` and `crates/*/src/`; 222 JavaScript files (130,748 lines) under `web/`.
+2120 Rust files (1,007,244 lines) under `src/` and `crates/*/src/`; 222 JavaScript files (130,834 lines) under `web/`.
 
 ## Folders
 
@@ -769,7 +769,7 @@
 - `drone.rs` (46): The mining drone's engine half (first-hour audit S5, 2026-10-12): the Settings > Gameplay > Mining drone mode into the DataStore, the Mining panel's Repair and Cancel into the drone system, and wha... Main items: bridge_gui.
 - `editor_storeys.rs` (706): STOREYS in the B editor (ship homes increment 7, docs/design/ship-homes-increment-7-plan.md, "Editor (C2)"), the engine half. Main items: StoreyPlan, StoreyFloorHit, Cuts, edit_storey, storey_floor_hit, storey_plan, storey_pick_band, in_storey_band (+29 more).
 - `editor.rs` (2247): The construction (build) editor's viewport logic: picking, placing, dragging and duplicating rooms, walls, machines, lights and structures under the cursor, plus undo, redo and autosave. Main items: light_ring_under_cursor, editor_snapshot, editor_restore, arms_autosave, construction_history_tick, history_start_from, history_checkpoint, history_undo (+46 more).
-- `engine_boot.rs` (647): `EngineState::boot`: everything the app keeps between frames, built with or without the view's GPU (the headless sim runner, increment 4, 2026-11-15; docs/design/headless-sim-runner.md). Main items: BootOptions.
+- `engine_boot.rs` (648): `EngineState::boot`: everything the app keeps between frames, built with or without the view's GPU (the headless sim runner, increment 4, 2026-11-15; docs/design/headless-sim-runner.md). Main items: BootOptions.
 - `event_loop.rs` (305): The app's event loop and what wakes it (base service piece 1e, 2026-12-15: split from the tray's window code, notifications rung 2 part 2, when the game stopped hiding in the tray: its close button... Main items: Hidden, Posted, event_loop, event_loop_android, wake, posted, closed_by_another_program, show (+2 more).
 - `feet_ground.rs` (179): THE GROUND UNDER A PERSON'S FEET (character animation rung 2a, 2026-11-09; docs/design/character-animation.md section 4). Main items: ShipGround, PlanetGround, WorldGround, PersonGround, TestGround.
 - `file_transfer.rs` (1271): Device-to-device big files, the app's half (docs/design/files-showcase.md, "Device-to-device big files, exact" and "...: the shapes, exact", parts 3, 4 and 6; the operator's answer 10 of 2026-10-11... Main items: Phase, Pair, Live, Preparing, Prepared, Transfers, offered_dir, cannot_offer (+29 more).
@@ -1037,7 +1037,7 @@
 - `kept_json.rs` (51): A JSON data file a page reads, read again whenever the file's modified time changes (written 2026-12-17 for the Humanity row's pages: the Roadmap, Rules and Humanity pages read their words and list... Main items: KeptJson.
 - `laws.rs` (321): Location-aware rules ("Laws") loader (v0.496). Main items: Jurisdiction, Rule, Verified, Laws, install.
 - `layers.rs` (523): THE LAYERS: what is drawn over what, one order for the whole app (navigation rung 3, 2026-11-04; docs/design/navigation.md section 6). Main items: Layer, Close, Shade, area, window, painter, urgent_top, shade (+8 more).
-- `loaders.rs` (1534): Every `data/` file the GUI reads, and the shapes it reads them into. Main items: StudioScenePreset, StudioSourcePreset, Place, HomesteadDesign, DesignRoom, Size3, RoomRequirements, DesignTier (+53 more).
+- `loaders.rs` (1541): Every `data/` file the GUI reads, and the shapes it reads them into. Main items: StudioScenePreset, StudioSourcePreset, Place, HomesteadDesign, DesignRoom, Size3, RoomRequirements, DesignTier (+53 more).
 - `map_credit.rs` (104): THE MAP CREDIT, drawn by its own layer (whole-Earth maps rung 1, 2026-11-09; docs/design/whole-earth-maps.md section 11 and the finding docs/reference/findings/2026-11-08-whole-earth-map-data.md, i... Main items: visible, draw.
 - `mine_tasks.rs` (602): Tasks of my own ("Mine", docs/design/tasks.md rung 1, 2026-11-02; fixes BUG-217): the records, the merge, the notes to myself that carry them between my devices, and the encrypted file that keeps t... Main items: Record, MineTasks, is_id, new_id, wins, is_note, note_texts, pack_notes (+7 more).
 - `mod.rs` (1070): egui GUI system for the native desktop client. Main items: DonateAddress, PassphraseMode, ServerInfo, LauncherWhere, LauncherHome, GuiPage, GuiState, VERSION.
@@ -1062,7 +1062,7 @@
 - `text_input.rs` (568): THE PHONE'S KEYBOARD, TYPED THROUGH A REAL TEXT CONNECTION (2026-12-04, BUG-461; docs/design/platforms.md rung A1 "The keyboard", android/README.md "The Java in the APK"). Main items: KeyboardText, Report, Ask, Bridge, utf16_to_char, char_to_utf16, events_between, key_events (+5 more).
 - `theme.rs` (1557): Theme system loaded from data/gui/theme.ron. Main items: Theme, translucent, unmultiplied, load_theme, default_theme.
 - `trade_types.rs` (81): The P2P trade value types (moved out of `state_types.rs` 2026-09-29, when an offer line gained the item id a finished trade moves, and that file was at its size budget). Main items: GuiTradeItem, GuiTrade.
-- `ui_snapshots.rs` (8998): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+2 more).
+- `ui_snapshots.rs` (9009): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+2 more).
 - `visible_area.rs` (327): The part of the window a person can see (2026-11-22, the phone; android/README.md, "What the code does differently on a phone"). Main items: CoveredPx, Covered, covered_px, in_points, before_frame, apply, covered, keep_in_view (+8 more).
 - `wake_view.rs` (40): What the death screen shows of where you can wake, and what it asked for (docs/design/game-setting-and-intro.md 5.6, rung 2, 2026-11-21). Main items: WakeEntry, WakeView.
 - `world_entry.rs` (94): Whether the person is in a world, and the world held still and quiet until they are (BUG-253, 2026-11-06).
@@ -1085,7 +1085,7 @@
 - `profile.rs` (118): Profile and people: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B). Main items: ProfileArea.
 - `servers.rs` (243): Servers: settings, admin, relay control, host node and backups: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B). Main items: ServersArea, StatusLine.
 - `shell.rs` (164): Navigation, the page shell and help: one area of `GuiState`, shared by both programs (docs/design/base-service.md, prep B). Main items: ShellArea.
-- `tools.rs` (190): Tool pages: tasks, calendar, notes, calculator, files, websites, library, maps, Watch, music and Testing: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B). Main items: ToolsArea.
+- `tools.rs` (193): Tool pages: tasks, calendar, notes, calculator, files, websites, library, maps, Watch, music and Testing: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B). Main items: ToolsArea.
 - `updates.rs` (28): Updates and notices: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B). Main items: UpdatesArea.
 - `world_dev.rs` (314): Dev tools and cheats for the world: one area of `GuiState`, the game's (docs/design/base-service.md, prep B). Main items: WorldDevArea.
 - `world_people.rs` (106): People, creatures and talk in the world: one area of `GuiState`, the game's (docs/design/base-service.md, prep B). Main items: WorldPeopleArea.
@@ -1185,7 +1185,7 @@
 - `inventory.rs` (3700): The inventory's sections (2026-12-19, docs/design/top-menu-and-game-pages.md sections 7, 8 and 10): what you carry and wear and the fleet on the Avatar page (its layout file, `data/gui/avatar.ron`,... Main items: GardenActions, Acts, Trees, Side, test_open_garden_edit, test_close_garden_edit, test_open_mining_edit, test_close_mining_edit (+16 more).
 - `keymap.rs` (477): Keymap reference overlay (v0.465). Main items: KeyBind, KeymapContext, live_keys, load_keymaps, current_context, binds_for, draw, draw_help_toggle (+2 more).
 - `laws.rs` (280): Laws page (v0.496): the rules that apply where you live, nested from Humanity down to your town. Main items: draw.
-- `library.rs` (1604): Library: the in-app home for everything you READ. Main items: show_doc, shown_doc, shown_place, show_place, show_overview, draw, OVERVIEW_PLACE.
+- `library.rs` (1613): Library: the in-app home for everything you READ. Main items: show_doc, shown_doc, shown_place, show_place, show_curriculum, draw, CURRICULUM_PLACE.
 - `market_directory.rs` (1227): Market directory: the signed provider/offering catalog (v0.1141). Main items: DirProvider, DirOffering, seed_for_snapshot, draw.
 - `market_publish.rs` (1089): In-app Market publishing (v0.1143): create or update your shop (provider_v1) and publish offerings (offering_v1) without touching a terminal. Main items: unsent, is_open, open, take_published, draw.
 - `market_trades.rs` (1596): The Market's trades: live trades against the connected relay, both people confirming (not escrow: the relay holds nobody's items, TRADES MOVE ITEMS below says what guards them) (v0.756, closure lad... Main items: Moved, promised_to_trades, tick, settle_completed, route_trade_frame, in_progress, in_progress_with, open (+4 more).
@@ -1401,7 +1401,7 @@
 - `bodies.rs` (348): How the Maps page draws a BODY (Maps increment 2, docs/design/maps-zoom-to-anything.md 5.3): "true scale and true distance ... Main items: icon_floor_px, icon_alpha, smoothstep, lin, srgb, icon_lit_linear, faded, map_color32 (+9 more).
 - `body_list.rs` (355): The Maps page's System view side panels: the body list on the left (Stations, then the Sun's family by region, moons under their planets) and the selected body's details on the right.
 - `camera.rs` (530): The Maps page's camera (Maps increment 1, docs/design/maps-zoom-to-anything.md section 5.1): an ANCHOR (you, a body, or a fixed point) and the camera's offset from it, a zoom from 10 m to 1e14 m, a... Main items: MapAnchor, MapFrame, FlyTo, MapCamera, MapPose, FlyPath, MapProjector, ship_frame_weight (+16 more).
-- `controls.rs` (122): The Maps camera's controls (Maps increment 1): the mouse and the Home key, the follow row over the canvas (Back to me, Stop following, Open where I left it), and the per-frame advance of a flight a...
+- `controls.rs` (123): The Maps camera's controls (Maps increment 1): the mouse and the Home key, the follow row over the canvas (Back to me, Stop following, Open where I left it), and the per-frame advance of a flight a...
 - `diagram.rs` (115): The Maps page's DIAGRAM mode (Maps increment 2, decision 5 of docs/design/maps-zoom-to-anything.md, accepted 2026-10-20): the simplified mode of the dual-mode rule, the textbook orrery. Main items: radial_au, helio_au, display_radius_m, near_offset.
 - `galaxy_view.rs` (381): The Maps page's Galaxy view: the real HYG catalog (`data/stars-map.bin`) drawn top-down around Sol at light-year scale, with the curated nearby list as the fallback when the catalog file is missing.
 - `labels.rs` (155): Names on the Solar System view (Maps increment 2, docs/design/maps-zoom-to-anything.md 5.5): every body's name goes through the map label placer (`widgets/label_placer.rs`, already used by the Gala... Main items: LabelOffer, priority, offered, place_and_paint, paint_with_halo.
@@ -2220,16 +2220,16 @@
 - `index-app.js` (437): The front door (web/pages/index.html, docs/design/front-door.md, adopted by the operator on Main items: createFrontDoor, bootInBrowser.
 - `join-app.js` (94): ── join-app.js ───────────────────────────────────────────────────────────── Main items: T, serverOf, linkFor, intentFor, shareFor, wire.
 - `laws-app.js` (208): Moved out of web/pages/laws.html (2026-11-20) so the site's Content-Security-Policy can refuse
-- `library-app.js` (1277): Library page: the web mirror of the native Library (src/gui/pages/library.rs). Main items: setSuggestedOrder, currentCat, catIsOpen, secIsOpen, esc, md, contentEl, libWord (+49 more).
+- `library-app.js` (1260): Library page: the web mirror of the native Library (src/gui/pages/library.rs). Main items: setSuggestedOrder, currentCat, catIsOpen, secIsOpen, esc, md, contentEl, libWord (+47 more).
 - `library-order.js` (97): Library shelf order: the web twin of rail_order() in src/gui/pages/library.rs. Main items: titleSortKey, cmp, orderByTitle, railOrder.
 - `library-things.js` (1064): The Library's catalog of things, on the website (2026-12-08, docs/design/library-catalog.md, Main items: parseCsv, col, conds, holds, number, titleSortKey, cmp, values (+39 more).
-- `maps-app.js` (2011): Moved out of web/pages/maps.html (2026-11-20) so the site's Content-Security-Policy can refuse Main items: formatMass, drawGalaxyBackdrop, project3D, setMode, resize, requestRender, render, drawBackgroundStars (+39 more).
+- `maps-app.js` (2021): Moved out of web/pages/maps.html (2026-11-20) so the site's Content-Security-Policy can refuse Main items: formatMass, drawGalaxyBackdrop, project3D, setMode, resize, requestRender, render, drawBackgroundStars (+39 more).
 - `market-app.js` (1323): The web Market page's script (pages/market.html): the signed Directory, the classified listings with reviews and ratings, and My Listings. Main items: categoryColor, fillCategorySelect, loadMarketCategories, setListingPrice, closeSellerProfile, escHtml, renderStars, renderStarSelector (+65 more).
 - `market-trades.js` (763): market-trades.js: the Market's trades and sell orders (pages/market.html), the website's twin of Main items: mtEl, mtButton, mtInput, mtSignedIn, mtSend, mtShort, mtPartner, mtInProgress (+42 more).
 - `menu-app.js` (250): The Menu page (docs/design/navigation-redesign.md sections 4 and 11, 2026-12-01): the website's Main items: t, el, sayWhere, row, chapter, chapterIn, byWords, realmGrid (+4 more).
 - `mission-app.js` (148): The Mission page's live numbers (web/pages/mission.html, 2026-12-17): this server's GET Main items: num, read, tiles, activity, createMission, bootInBrowser.
 - `music-app.js` (385): The Music page's web mirror (docs/design/music-page.md section 19), version 2: the desktop page's Main items: b32decode, check16, read, words, tempoWords, catalogue, genreCards, moodCards (+2 more).
-- `notes-app.js` (668): ══════════════════════════════════════════════ Main items: switchTab, aesEncrypt, aesDecrypt, saveNotes, showStoreProblem, uid, getNote, renderList (+31 more).
+- `notes-app.js` (674): ══════════════════════════════════════════════ Main items: switchTab, aesEncrypt, aesDecrypt, saveNotes, showStoreProblem, uid, getNote, renderList (+31 more).
 - `onboarding-app.js` (195): Moved out of web/pages/onboarding.html (2026-11-20) so the site's Content-Security-Policy can refuse
 - `onboarding-icons.js` (7): Moved out of web/pages/onboarding.html (2026-11-20) so the site's Content-Security-Policy can refuse
 - `ops-admin-map.js` (52): Moved out of web/pages/ops.html (2026-11-20) so the site's Content-Security-Policy can refuse Main items: esc.
@@ -2290,7 +2290,7 @@
 - `hold-confirm.js` (168): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (144): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: readOpen, writeOpen, createFold.
 - `how-to-logic.js` (523): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+34 more).
-- `i18n-en.js` (16720): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (16728): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (372): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, segments, plain, fillVars, lookup, fetchLang, matchLanguage, storedLanguage (+6 more).
 - `icons.js` (170): HumanityOS Shared Icon System
 - `kept-files.js` (364): ── kept-files.js ───────────────────────────────────────────────────────── Main items: cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req, openDb (+15 more).
@@ -2340,7 +2340,7 @@
 - `server-operator.js` (239): Who runs this server (2026-11-30), for the website's privacy page and rules page. Main items: t, el, load, operatorOf, isEmpty, isSaid, longLines, contactNode (+8 more).
 - `server-strip.js` (417): ── server-strip.js ─────────────────────────────────────────────────────── Main items: stripLabel, linkedOrigin, samePagePath, switchLinks, protectedHidesServers, mountServerStrip.
 - `settings.js` (556): Humanity Settings Panel Main items: load, save, hexToRgb, darken, applySettings, isOnChat, injectGearButton, togglePanel (+5 more).
-- `shell.js` (4149): HumanityOS Shared Shell, Nav + Footer Main items: showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl, spaceLadderPlan, cls, navTab, navEsc (+77 more).
+- `shell.js` (4228): HumanityOS Shared Shell, Nav + Footer Main items: errorDetailsShown, errorWhat, errorFile, showErrorBanner, showHelp, loadSharedModule, spaceLadderUrl, spaceLadderPlan (+80 more).
 - `ship-find.js` (189): FIND AND DIRECTIONS ABOARD for the web Maps page's ship plan (Maps increment 4, rung 1, Main items: dist3, search, shortest, directions, distanceWords, walkWords, kindWords, starts (+2 more).
 - `ship-plan.js` (185): The ship's PLAN for the web Maps page (Maps increment 3, "into the ship, deck by deck", Main items: storeyIndex, wallInStorey, bodyOnLevel, levelAt, resolve, wallsAt, roomsOn, roomIsNamed (+4 more).
 - `sol-orbits.js` (235): The Sun's family for the web Maps page (Maps increment 2, "a solar system Main items: secondsSinceJ2000, kepler, perifocal, precessionDegPerSec, bodyOrbit, eccentricAnomalyAt, orbitPoint, positionAU (+8 more).

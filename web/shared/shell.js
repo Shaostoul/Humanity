@@ -39,30 +39,74 @@
   }
 
   // ── Global error boundary, prevent white-screen-of-death ──
-  function showErrorBanner(msg) {
+  // [error-banner] (scripts/tests/error-banner-web.test.js runs these lines on their own)
+  // A throw nobody caught shows a note at the foot of the page instead of a dead page. Its words
+  // are by key (error_banner.*, in NAV_WORDS too, so the note reads right before i18n.js loads).
+  // In dev mode it also names WHAT failed, the error and the file and line, instead of hiding it
+  // (the forever-dev rule; BUG-589, GitHub #52, where "Something went wrong" was all anyone saw of
+  // a canvas IndexSizeError). Dev mode on the website: Show Expert Details on in Settings
+  // (hos_show_expert, "Technical info for developers and power users"), or the page served from a
+  // developer's own computer (localhost, 127.0.0.1, [::1], a .localhost or .test name).
+  function errorDetailsShown() {
+    try { if (localStorage.getItem('hos_show_expert') === '1') return true; } catch (e) { /* storage blocked */ }
+    var host = (location.hostname || '').toLowerCase();
+    return host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1' ||
+      /\.localhost$/.test(host) || /\.test$/.test(host);
+  }
+  // What failed, in a line: "IndexSizeError: Failed to execute ..." and where, when known.
+  function errorWhat(error, message) {
+    if (error && (error.name || error.message)) return (error.name || 'Error') + ': ' + (error.message || '');
+    return String(message === undefined ? '' : message);
+  }
+  function errorFile(source) {
+    var s = String(source || '').split(/[?#]/)[0];
+    return s.slice(s.lastIndexOf('/') + 1);
+  }
+  function showErrorBanner(what, source, lineno) {
     if (document.getElementById('hos-error-banner')) return;
     var banner = document.createElement('div');
     banner.id = 'hos-error-banner';
+    banner.setAttribute('role', 'alert');
     banner.style.cssText = 'position:fixed;bottom:var(--hos-bottom-h, 0px);left:0;right:0;z-index:var(--z-urgent);background:#991b1b;color:#fff;padding:10px 16px;font:14px/1.4 sans-serif;display:flex;align-items:center;justify-content:space-between;gap:12px;';
+    var words = document.createElement('div');
     var text = document.createElement('span');
-    text.textContent = 'Something went wrong. Try refreshing.';
+    text.setAttribute('data-i18n', 'error_banner.line');
+    text.textContent = navWord('error_banner.line');
+    words.appendChild(text);
+    if (what && errorDetailsShown()) {
+      var file = errorFile(source);
+      var detail = document.createElement('div');
+      detail.className = 'hos-error-banner-detail';
+      detail.style.cssText = 'font:12px/1.4 ui-monospace,monospace;opacity:0.9;margin-top:4px;word-break:break-word;';
+      detail.textContent = file && lineno
+        ? navWord('error_banner.what_failed_at', { what: what, file: file, line: String(lineno) })
+        : navWord('error_banner.what_failed', { what: what });
+      detail.setAttribute('data-tip-desc', navWord('error_banner.why_shown'));
+      words.appendChild(detail);
+    }
     var btn = document.createElement('button');
-    btn.textContent = 'Dismiss';
-    btn.style.cssText = 'background:#fff;color:#991b1b;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;font:inherit;font-weight:600;';
+    btn.type = 'button';
+    btn.setAttribute('data-i18n', 'error_banner.dismiss');
+    btn.setAttribute('data-i18n-tip', 'error_banner.dismiss_hint');
+    btn.setAttribute('data-tip-desc', navWord('error_banner.dismiss_hint'));
+    btn.textContent = navWord('error_banner.dismiss');
+    btn.style.cssText = 'background:#fff;color:#991b1b;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;font:inherit;font-weight:600;flex:none;';
     btn.onclick = function() { banner.remove(); };
-    banner.appendChild(text);
+    banner.appendChild(words);
     banner.appendChild(btn);
     document.body.appendChild(banner);
   }
   window.onerror = function(message, source, lineno, colno, error) {
     console.error('[HOS] Uncaught error:', message, 'at', source, lineno + ':' + colno, error);
-    showErrorBanner();
+    showErrorBanner(errorWhat(error, message), source, lineno);
     return true; // Prevent default browser error handling
   };
   window.onunhandledrejection = function(event) {
     console.error('[HOS] Unhandled promise rejection:', event.reason);
-    showErrorBanner();
+    var reason = event && event.reason;
+    showErrorBanner(errorWhat(reason && typeof reason === 'object' ? reason : null, reason));
   };
+  // [/error-banner]
 
   // ── Universal help modal ──
   // Any page can call window.hosHelp.register(id, title, content) and
@@ -1531,7 +1575,13 @@
     "chat_box.resize_left_hint": "Drag this edge left or right to make the chat box wider or narrower. Wide enough, your rooms stand beside the conversation. The size is remembered.", // i18n-exempt: en.json's words for its key
     "chat_box.resize_top_hint": "Drag this edge up or down to make the chat box taller or shorter. The size is remembered.", // i18n-exempt: en.json's words for its key
     "chat_box.unread": "{{count}} unread", // i18n-exempt: en.json's words for its key
-    "chat_box.unread_hint": "Conversations with messages you have not read yet. Rooms shows which ones." // i18n-exempt: en.json's words for its key
+    "chat_box.unread_hint": "Conversations with messages you have not read yet. Rooms shows which ones.", // i18n-exempt: en.json's words for its key
+    "error_banner.line": "Something went wrong. Try refreshing.", // i18n-exempt: en.json's words for its key
+    "error_banner.dismiss": "Dismiss", // i18n-exempt: en.json's words for its key
+    "error_banner.dismiss_hint": "Hides this note. The page may not work properly again until you refresh it.", // i18n-exempt: en.json's words for its key
+    "error_banner.what_failed": "What failed: {{what}}", // i18n-exempt: en.json's words for its key
+    "error_banner.what_failed_at": "What failed: {{what}}, in {{file}} at line {{line}}", // i18n-exempt: en.json's words for its key
+    "error_banner.why_shown": "You see what failed because Show Expert Details is on in Settings, or because this page runs from a developer's computer." // i18n-exempt: en.json's words for its key
   };
   // The four corners (docs/design/navigation-redesign.md 13.8, rung 8): each realm, its corner, colour and groups.
   var NAV_REALM_STYLE = "level";

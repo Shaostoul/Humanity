@@ -329,3 +329,82 @@ fn lagrange_l4_leads_and_l5_trails_on_every_date() {
         }
     }
 }
+
+/// The first point a frame drew that is not a real number (NaN or infinite), named, if any: a
+/// mesh vertex, a circle, a line, a path, a rectangle or a text's place.
+fn first_non_finite(out: &egui::FullOutput) -> Option<String> {
+    fn bad(p: egui::Pos2) -> bool {
+        !p.x.is_finite() || !p.y.is_finite()
+    }
+    fn visit(shape: &egui::Shape) -> Option<String> {
+        use egui::Shape;
+        match shape {
+            Shape::Vec(v) => v.iter().find_map(visit),
+            Shape::Circle(c) if bad(c.center) || !c.radius.is_finite() => Some(format!("a circle at {:?}, radius {}", c.center, c.radius)),
+            Shape::Ellipse(e) if bad(e.center) || !e.radius.x.is_finite() || !e.radius.y.is_finite() => Some(format!("an ellipse at {:?}", e.center)),
+            Shape::LineSegment { points, .. } if points.iter().any(|p| bad(*p)) => Some(format!("a line {points:?}")),
+            Shape::Path(p) => p.points.iter().find(|q| bad(**q)).map(|q| format!("a path point {q:?}")),
+            Shape::Rect(r) if bad(r.rect.min) || bad(r.rect.max) => Some(format!("a rectangle {:?}", r.rect)),
+            Shape::Text(x) if bad(x.pos) => Some(format!("the text {:?} at {:?}", x.galley.text(), x.pos)),
+            Shape::Mesh(m) => m.vertices.iter().find(|v| bad(v.pos)).map(|v| format!("a mesh vertex {:?}", v.pos)),
+            Shape::QuadraticBezier(b) if b.points.iter().any(|p| bad(*p)) => Some(format!("a curve {:?}", b.points)),
+            Shape::CubicBezier(b) if b.points.iter().any(|p| bad(*p)) => Some(format!("a curve {:?}", b.points)),
+            _ => None,
+        }
+    }
+    out.shapes.iter().find_map(|cs| visit(&cs.shape))
+}
+
+/// The page draws the whole zoom range cleanly: from the farthest view (1e14 m) in to the nearest
+/// (10 m), a frame at every four wheel ticks (200 points of scroll, the page's own ZOOM_PER_PT),
+/// on a full window and a short, wide one, with no panic and every point it draws a real number.
+/// The website's map threw at "6 AU/px" on some window heights (BUG-589, GitHub #52: a canvas
+/// gradient stop at 1.0000000000000002); the app draws the Sun's glare as a mesh with no stop to
+/// refuse, and this is the check that its whole range draws as well.
+///
+/// Seen red 2026-12-20 with the glare's outer radius divided by zero in `bodies::add_sun_glare`:
+/// "a frame drew a point that is not a number: ["1280x900 with the camera 1.000e14 m out: a mesh
+/// vertex [inf NaN]", "900x240 with the camera 1.000e14 m out: a mesh vertex [inf NaN]"]".
+#[test]
+fn every_wheel_step_from_the_farthest_view_to_the_nearest_draws_real_numbers() {
+    use super::camera::{MapScene, MAX_DISTANCE_M, MIN_DISTANCE_M};
+    let t0 = 843_782_400.0;
+    super::set_clock_for_snapshot(Some(t0));
+    let ctx = crate::gui::headless::context();
+    crate::gui::fonts::install_font_fallbacks(&ctx);
+    let theme = crate::gui::theme::load_theme();
+    theme.apply_to_egui(&ctx);
+    let step = super::controls::ZOOM_PER_PT.powf(-200.0);
+    let mut problems = Vec::new();
+    let mut frames = 0;
+    for (w, h) in [(1280.0_f32, 900.0_f32), (900.0, 240.0)] {
+        let mut state = crate::gui::GuiState::default();
+        let input = || egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(w, h))),
+            ..Default::default()
+        };
+        // The side panels settle their widths on the first frame.
+        let _ = ctx.run_pass(input(), |ctx| super::draw(ctx, &theme, &mut state));
+        let scene = MapScene::new(None, t0, false);
+        while state.tools.maps.camera.distance() < MAX_DISTANCE_M * (1.0 - 1e-9) {
+            state.tools.maps.camera.zoom_by(2.0, &scene);
+        }
+        for _ in 0..1000 {
+            let out = ctx.run_pass(input(), |ctx| super::draw(ctx, &theme, &mut state));
+            frames += 1;
+            let d = state.tools.maps.camera.distance();
+            if let Some(what) = first_non_finite(&out) {
+                problems.push(format!("{w}x{h} with the camera {d:.3e} m out: {what}"));
+                break;
+            }
+            if d <= MIN_DISTANCE_M * (1.0 + 1e-9) {
+                break;
+            }
+            state.tools.maps.camera.zoom_by(step, &scene);
+        }
+        assert!(state.tools.maps.camera.distance() <= MIN_DISTANCE_M * (1.0 + 1e-9) || !problems.is_empty(), "{w}x{h}: the steps never reached the nearest view");
+    }
+    super::set_clock_for_snapshot(None);
+    assert!(problems.is_empty(), "a frame drew a point that is not a number: {problems:?}");
+    assert!(frames > 100, "only {frames} frames drawn");
+}

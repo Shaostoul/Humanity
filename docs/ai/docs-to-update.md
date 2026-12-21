@@ -27,6 +27,20 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-20, "Zooming the website's map in never blanks it; the error note says what failed" (BUG-589, GitHub #52)
+
+What a person sees: on the website's Maps page, scrolling in from the galaxy to the street no
+longer blanks the map and shows "Something went wrong" partway (it did on about a third of window
+heights, near "6 AU/px" and elsewhere in the solar system). On any page, the "Something went wrong.
+Try refreshing." note now also names what failed, the error and the file and line, when Show
+Expert Details is on in Settings or the page runs on a developer's own computer. The design doc
+(docs/design/web-shell.md section 2.2) was updated in the commit. Out of date:
+
+- Settings' Show Expert Details is described as "Technical info for developers and power users"
+  and no guide says what it shows. A guide covering Settings could say it also makes the error
+  note name what went wrong, which helps when reporting a bug.
+- docs/FEATURES.md has no line for the error note naming what failed.
+
 ### 2026-12-20, "A locked note shows a lock in the website's note list" (BUG-588, GitHub #55)
 
 What a person sees: on the website's Notes page, a note locked with a passphrase shows a drawn

@@ -72,7 +72,13 @@ file order, each marked by a `// ──` comment:
 - **Mirror notice:** on the GitHub Pages mirror (`*.github.io`) a line says live features need the
   primary site.
 - **Error boundary:** `window.onerror` and unhandled rejections show one "Something went wrong"
-  banner instead of a blank page.
+  note instead of a blank page, its words by key (`error_banner.*`, in NAV_WORDS too, so it reads
+  right before i18n.js loads). In dev mode it also names what failed: the error, and the file and
+  line it came from (BUG-589, GitHub #52, where the note named nothing). Dev mode on the website is
+  Show Expert Details in Settings (`hos_show_expert`) or a page served from a developer's own
+  computer (localhost, 127.0.0.1, [::1], a `.localhost` or `.test` name). The first failure stays
+  on the note; the console gets every one whole. Its lines sit between `// [error-banner]` markers,
+  which scripts/tests/error-banner-web.test.js runs on their own.
 - **Help topics:** fetches `/data/help/topics.json`; the help panel shows the topics the file's
   `pages` map lists for the current address (the same map the desktop reads).
 - **Shared modules on every page:** loads `/shared/icons.js` if the page forgot,
@@ -95,6 +101,8 @@ file order, each marked by a `// ──` comment:
   [app-bottom-strip.md](app-bottom-strip.md)), the onboarding tour, and the keybinding dispatcher
   (shortcuts from `data/keybindings/web.json`, the person's rebinds in `localStorage`
   `hos_keybinds_v1`).
+
+The error boundary checked against the code on 2026-12-20 (BUG-589).
 
 ### 2.3 The menu is generated: never edit its block by hand
 

@@ -9558,6 +9558,14 @@ window.HOS_I18N_EN = {
     "credit_openmoji": "OpenMoji",
     "credit_openmoji_hint": "Opens the website of OpenMoji, the open project that designed these emoji."
   },
+  "error_banner": {
+    "dismiss": "Dismiss",
+    "dismiss_hint": "Hides this note. The page may not work properly again until you refresh it.",
+    "line": "Something went wrong. Try refreshing.",
+    "what_failed": "What failed: {{what}}",
+    "what_failed_at": "What failed: {{what}}, in {{file}} at line {{line}}",
+    "why_shown": "You see what failed because Show Expert Details is on in Settings, or because this page runs from a developer's computer."
+  },
   "farming": {
     "harvest_part": "Picked {{got}} of {{name}}, short of a whole one ({{whole}}): {{toward}} is kept toward it.",
     "harvest_whole": "Picked {{got}} of {{name}}: {{n}} whole ({{whole}} each), and {{toward}} kept toward the next.",

@@ -754,17 +754,27 @@ function renderSystem3D(ctx, alpha) {
   const sunR = Math.max(6, baseScale * 0.18);
   const degPerPx = 60 / Math.max(H, 1);
   const glareR = Math.min(30 / degPerPx, Math.max(W, H));
-  const sunGlow = ctx.createRadialGradient(cx, cy, sunR, cx, cy, glareR);
-  for (let i = 0; i <= 12; i++) {
-    const f = i / 12;
-    const rr = sunR * Math.pow(glareR / sunR, f);
-    const g = HS ? HS.glareAt((rr - sunR) * degPerPx + 0.25) : (1 - f) * 0.5;
-    sunGlow.addColorStop((rr - sunR) / (glareR - sunR), `rgba(255,244,234,${(i === 12 ? 0 : g).toFixed(3)})`);
+  // A stop's place on the gradient is a share from 0 to 1, and addColorStop refuses anything
+  // outside it with an IndexSizeError. Worked out as (rr - sunR) / (glareR - sunR), the last stop
+  // came to 1.0000000000000002 on about one canvas height in 25 at any one zoom step, and on a
+  // third of heights at one step or another on the way in (402 px at 6.1 AU/px, for one): the
+  // throw stopped the frame, the map went blank and the page showed its error note
+  // (BUG-589, GitHub #52). So each share is held to 0..1, the last is exactly 1, and when a short
+  // canvas zoomed in leaves the glare no wider than the disc there is no glare ring to draw.
+  if (glareR > sunR) {
+    const sunGlow = ctx.createRadialGradient(cx, cy, sunR, cx, cy, glareR);
+    for (let i = 0; i <= 12; i++) {
+      const f = i / 12;
+      const rr = sunR * Math.pow(glareR / sunR, f);
+      const g = HS ? HS.glareAt((rr - sunR) * degPerPx + 0.25) : (1 - f) * 0.5;
+      const at = i === 12 ? 1 : Math.min(1, Math.max(0, (rr - sunR) / (glareR - sunR)));
+      sunGlow.addColorStop(at, `rgba(255,244,234,${(i === 12 ? 0 : g).toFixed(3)})`);
+    }
+    ctx.fillStyle = sunGlow;
+    ctx.beginPath();
+    ctx.arc(cx, cy, glareR, 0, TWO_PI);
+    ctx.fill();
   }
-  ctx.fillStyle = sunGlow;
-  ctx.beginPath();
-  ctx.arc(cx, cy, glareR, 0, TWO_PI);
-  ctx.fill();
   const limb = ctx.createRadialGradient(cx, cy, 0, cx, cy, sunR);
   limb.addColorStop(0, '#fffaf2');
   limb.addColorStop(1, '#d8c8b0');

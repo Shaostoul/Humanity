@@ -164,6 +164,10 @@ const BAR_KEYS = [
   'chat_box.button_notices', 'chat_box.unread_conversations', 'chat_box.close_hint', 'chat_box.open_in_chat',
   'chat_box.open_in_chat_hint', 'chat_box.resize_left_hint', 'chat_box.resize_top_hint', 'chat_box.unread',
   'chat_box.unread_hint',
+  // The note a throw nobody caught shows (shell.js [error-banner], BUG-589, 2026-12-20): it can come
+  // before i18n.js has loaded.
+  'error_banner.line', 'error_banner.dismiss', 'error_banner.dismiss_hint', 'error_banner.what_failed',
+  'error_banner.what_failed_at', 'error_banner.why_shown',
 ];
 
 /**

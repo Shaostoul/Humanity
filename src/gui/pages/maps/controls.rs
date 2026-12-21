@@ -21,8 +21,9 @@ use super::time_bar::current_real_time_seconds_since_j2000;
 
 /// Radians of turn per point of drag.
 const TURN_PER_PT: f64 = 0.005;
-/// Zoom per point of scroll: about 1.08x for a 50-point wheel tick.
-const ZOOM_PER_PT: f64 = 1.0015;
+/// Zoom per point of scroll: about 1.08x for a 50-point wheel tick. (The zoom-range test in
+/// tests.rs steps by it too.)
+pub(super) const ZOOM_PER_PT: f64 = 1.0015;
 
 /// Mouse and keys: drag turns around the anchor (keeps following), shift or
 /// middle drag pans (ends following), scroll zooms toward the anchor, Home
