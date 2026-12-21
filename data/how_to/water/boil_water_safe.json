@@ -16,7 +16,7 @@
   "tools": [
     { "item": "cooking_pot_0", "qty": { "value": 1, "unit": "each" }, "note": "A clean pot with a lid." },
     { "item": "stove_0", "note": "A stove, or another way to bring the pot to the boil." },
-    { "item": "water_jerrycan_empty_0", "note": "Clean, sanitised containers with tight covers, to keep the boiled water in." }
+    { "item": "water_jerrycan_empty_0", "note": "Food-grade containers with tight covers, used only for water, to keep the boiled water in." }
   ],
   "materials": [
     { "proposed_item": "The water you want to make safe", "note": "No more than about two-thirds of the pot, so it can boil hard without boiling over (our reading)." }
@@ -30,9 +30,15 @@
     },
     {
       "when": "You have been told not to drink the water (a do-not-drink notice) or not to use it at all (a do-not-use notice).",
-      "do": "Do not use it for drinking, cooking, brushing teeth, baby formula or ice, boiled or not: boiling does not make water with chemicals or toxins safe. Use bottled water. Under a do-not-use notice, do not use tap water for anything, washing included. Follow the notice.",
+      "do": "Do not use it for drinking, cooking, preparing food, washing fruit and vegetables, brushing teeth, baby formula, ice or your pets' water, boiled or not: boiling does not make water with chemicals or toxins safe. Use bottled water. Under a do-not-use notice, do not use tap water for anything, washing included. Follow the notice.",
       "who": "role:local-health-jurisdiction",
       "cites": ["cdc_advisories"]
+    },
+    {
+      "when": "The water may have lead, nitrate or salt in it: old lead pipes, a well near fertilised fields, septic systems or animal waste, or seawater or brackish water.",
+      "do": "Do not drink it or make a baby's formula with it, boiled or not: boiling does not take these out, and boiling water with nitrate in it makes the nitrate stronger. Babies under six months are the most at risk from nitrate. Use bottled water, and ask your health department about testing your water.",
+      "who": "role:local-health-jurisdiction",
+      "cites": ["epa", "epa_lead", "mdh_nitrate"]
     }
   ],
   "steps": [
@@ -106,20 +112,33 @@
     {
       "id": "cool",
       "kind": "do",
-      "text": "Turn off the heat and let the water cool by itself.",
+      "text": "Turn off the heat and let the water cool by itself, without adding ice.",
+      "why": ["Ice made from the same water may carry the germs the boiling killed (our reading: the CDC says not to make ice from water that may be unsafe, and the EPA says to let boiled water cool naturally)."],
       "cites": ["cdc", "epa"]
     },
     {
       "id": "store",
       "kind": "do",
       "text": "Pour it into clean, sanitised containers and cover them tightly.",
+      "detail": [
+        "Use containers made for food or water, never ones that held chemicals such as bleach or pesticides.",
+        "To sanitise a container, wash it with soap and rinse it. Mix 1 teaspoon of unscented household bleach (5 to 9 percent sodium hypochlorite on the label) into 1 quart (4 cups) of water, pour it in, cover the container and shake it so the mix wets every inside surface. Wait at least 30 seconds, pour it out, and let the container air-dry before you fill it.",
+        "Pour the water out to use it. Do not touch the water or the inside of the container with your hands; if you use a scoop, use a clean one every time."
+      ],
       "uses": ["water_jerrycan_empty_0"],
+      "cites": ["cdc", "cdc_storage"]
+    },
+    {
+      "id": "use_it",
+      "kind": "do",
+      "text": "Until your water is safe again, use boiled or bottled water for drinking, cooking, washing and preparing food, washing dishes, brushing teeth, washing your hands, making ice and making baby formula.",
       "cites": ["cdc"]
     }
   ],
   "worked_if": [
     "The water kept a rolling boil for the whole time your height needs.",
-    "It is stored covered, in clean containers."
+    "It is stored covered, in clean containers.",
+    "Until the water is safe again, everything you drink, cook with, brush your teeth with, or make ice or formula from is boiled or bottled water."
   ],
   "problems": [
     {
@@ -137,10 +156,10 @@
       "source": "cdc",
       "title": "How to Make Water Safe in an Emergency",
       "where": "https://www.cdc.gov/water-emergency/about/index.html",
-      "dated": "2024-09-19",
-      "read": "2026-10-23",
+      "dated": "2026-12-16",
+      "read": "2026-12-21",
       "quote": "Bring clear water to a rolling boil for 1 minute (at elevations above 6,500 feet, boil for 3 minutes).",
-      "note": "Also: filter cloudy water through a clean cloth, paper towel or coffee filter, or let it settle and draw off the clear water; let the boiled water cool; store it in clean, sanitized containers with tight covers; improve the flat taste by pouring it between containers and letting it stand a few hours, or a pinch of salt per quart or liter; 'You cannot make water containing fuel, toxic chemicals, or radioactive materials safe by boiling or disinfecting it.'; follow your health department's recommendations. The page gives no reason for its altitude rule; the reason in the how-to is the USDA guide's (source usda)."
+      "note": "Also: if you know or suspect your water is unsafe, do not use it to drink, wash dishes, brush your teeth, wash or prepare food, wash your hands, make ice or make baby formula, but use bottled, boiled or treated water for drinking, cooking and personal hygiene (read 2026-12-21, the page then reviewed 16 December 2026; first read 2026-10-23, dated 19 September 2024); filter cloudy water through a clean cloth, paper towel or coffee filter, or let it settle and draw off the clear water; let the boiled water cool; store it in clean, sanitized containers with tight covers; improve the flat taste by pouring it between containers and letting it stand a few hours, or a pinch of salt per quart or liter; 'You cannot make water containing fuel, toxic chemicals, or radioactive materials safe by boiling or disinfecting it.'; follow your health department's recommendations. The page gives no reason for its altitude rule; the reason in the how-to is the USDA guide's (source usda)."
     },
     {
       "key": "cdc_advisories",
@@ -158,9 +177,39 @@
       "title": "Emergency Disinfection of Drinking Water",
       "where": "https://www.epa.gov/ground-water-and-drinking-water/emergency-disinfection-drinking-water",
       "dated": "2026-02-24",
-      "read": "2026-10-23",
+      "read": "2026-12-21",
       "quote": "At altitudes above 5,000 feet (1,000 meters), boil water for three minutes.",
-      "note": "Also: bring water to a rolling boil for at least one minute; if water is cloudy, let it settle and filter it through a clean cloth, paper towel or coffee filter; let it cool naturally and store it in clean containers with covers. The page's two numbers for the same line disagree (5,000 feet is about 1,524 metres), and the CDC's line is 6,500 feet: this is the disagreement the how-to's height step resolves on the safe side."
+      "note": "Also: 'boiling or disinfection will not destroy other contaminants, such as heavy metals, salts, and most other chemicals' (read 2026-12-21; first read 2026-10-23); bring water to a rolling boil for at least one minute; if water is cloudy, let it settle and filter it through a clean cloth, paper towel or coffee filter; let it cool naturally and store it in clean containers with covers. The page's two numbers for the same line disagree (5,000 feet is about 1,524 metres), and the CDC's line is 6,500 feet: this is the disagreement the how-to's height step resolves on the safe side."
+    },
+    {
+      "key": "cdc_storage",
+      "source": "cdc",
+      "title": "How to Create an Emergency Water Supply",
+      "where": "https://www.cdc.gov/water-emergency/about/how-to-create-and-store-an-emergency-water-supply.html",
+      "dated": "2025-06-27",
+      "read": "2026-12-21",
+      "quote": "Do not scoop out water with your hands.",
+      "note": "Also: it is best to use FDA-approved food-grade water storage containers; do not use containers that held liquid or solid toxic chemicals, such as bleach or pesticides; wash the container with soap and rinse it, sanitise it with 1 teaspoon of unscented liquid household chlorine bleach (5 to 9 percent sodium hypochlorite) in 1 quart (4 cups) of water, cover and shake so the solution touches every inside surface, wait at least 30 seconds, pour it out and let the container air-dry; do not touch the water or the insides of the container with your hands, and use a clean scoop each time. Added by the refutation pass of 2026-12-21."
+    },
+    {
+      "key": "epa_lead",
+      "source": "epa",
+      "title": "Basic Information about Lead in Drinking Water",
+      "where": "https://www.epa.gov/ground-water-and-drinking-water/basic-information-about-lead-drinking-water",
+      "dated": "2026-11-28",
+      "read": "2026-12-21",
+      "quote": "Remember, boiling water does not remove lead from water.",
+      "note": "Also: use only cold water for drinking, cooking and making baby formula. Added by the refutation pass of 2026-12-21."
+    },
+    {
+      "key": "mdh_nitrate",
+      "source": "mn-doh",
+      "title": "Nitrate in Drinking Water",
+      "where": "https://www.health.state.mn.us/communities/environment/water/contaminants/nitrate.html",
+      "dated": "2026-06-05",
+      "read": "2026-12-21",
+      "quote": "Boiled water is not a safe option because boiling water will make nitrate more concentrated.",
+      "note": "Also: bottle-fed babies under six months old are at the highest risk; with nitrate above 10 mg/L, get drinking water from a safe source such as bottled water, especially for formula; the wells most at risk are shallow or older ones, or near septic systems or farming; nitrate comes from fertiliser, septic systems and animal waste. Added by the refutation pass of 2026-12-21: the guide warned about fuel, chemicals and radioactive material, but not about what boiling leaves in or concentrates."
     },
     {
       "key": "usda",
@@ -183,7 +232,7 @@
       "note": "Also: keep children out of the kitchen while preparing meals, or in a safe supervised area; turn pot handles inward and out of a child's reach and use the rear burners when possible; keep hot liquids away from counter and table edges. Read through a page reader; the page says revised December 2025."
     }
   ],
-  "review": { "status": "sourced", "hash": "e70c925e4ccc043cbf4dd79453370ff030095a047b5a9a76167d197204693b73", "checked": "2026-10-24", "by": "two refutation passes (AI)", "person": null },
+  "review": { "status": "sourced", "hash": "7757c5342997ceca0e224dff6e06d0044a96ed5a1455728c39793309b003ea43", "checked": "2026-12-21", "by": "two refutation passes (AI) in October 2026, and a third on 2026-12-21 whose additions were each read at their source", "person": null },
   "written_by": "ai",
-  "updated": "2026-10-23"
+  "updated": "2026-12-21"
 }

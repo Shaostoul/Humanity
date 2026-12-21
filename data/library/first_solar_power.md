@@ -14,6 +14,24 @@ loose cells or car batteries. House wiring can kill, roof and ladder falls
 maim, and a badly built battery bank is a fire. This guide is the safe
 first rung of the ladder.
 
+The wall socket is part of that wiring. Never plug a power station, a
+panel or an inverter into a wall outlet to power the house, and never use
+a cord with a plug on both ends. The Consumer Product Safety Commission,
+writing of generators, calls this "backfeeding" and warns that it can
+electrocute utility workers and neighbors on the same transformer. For
+the same reason, panels sold as "plug-in solar" or "balcony solar", which
+plug into a wall socket and feed your home's circuits, are not this
+guide's gear: they connect to the house wiring, and Utah's law for them,
+for one, requires a feature that stops them feeding the building's wiring
+during a power outage, so they would not keep anything running when you
+need it.
+
+A power station gives off no fumes, so it can sit indoors. A gas
+generator never can: the CPSC says running one indoors can kill you in
+minutes with carbon monoxide, and Ready.gov says to run one only outdoors,
+at least 20 feet from windows, doors and attached garages, with carbon
+monoxide alarms on every level of the home.
+
 Where a number matters, it comes from the US Department of Energy, the
 EPA, the US Fire Administration, or a university extension service.
 
@@ -30,8 +48,9 @@ your electric bill. Take an electric kettle rated at 1,500 watts, which is
 an ordinary rating for one: run it an hour and it has used 1,500
 watt-hours, which is 1.5 kWh. For scale, the Energy Information
 Administration puts the average US residential customer at 10,791 kWh a
-year, about 899 kWh a month, which is roughly 30 kWh a day. A portable
-power station holds one or two.
+year, about 899 kWh a month, which is roughly 30 kWh a day. A large
+portable power station holds one or two kWh; the small ones this guide
+starts with hold a quarter to a half of one.
 
 A power station's size is listed in watt-hours (how much the tank holds).
 Its output rating is in watts (how far the faucet can open at once). You
@@ -44,7 +63,13 @@ need both numbers, and the troubleshooting section shows why.
   sun actually matters, for less than most gadgets cost.
 - The main event: a portable power station. Pick one with LiFePO4 (lithium
   iron phosphate) battery cells; the chemistry section explains why.
-  Around 250 to 500 watt-hours is a sensible first size.
+  Around 250 to 500 watt-hours is a sensible first size. Buy one that
+  carries a safety certification mark from a testing laboratory, and look
+  its name up at cpsc.gov/Recalls before you buy: the US Fire
+  Administration's first battery rule is to choose certified products, and
+  in 2025 the CPSC told people to stop using one brand's 400 and 500 watt
+  stations, sold online, because their batteries could explode and
+  ignite.
 - A matching folding solar panel. Portable panels commonly range from 100
   to 400 watts (University of Colorado Denver's emergency preparedness
   guidance). Buy the panel made for your station so the plugs simply fit.
@@ -52,16 +77,22 @@ need both numbers, and the troubleshooting section shows why.
 - Free but essential: the labels on your devices, and ten minutes of
   arithmetic.
 
+If someone at home depends on a powered medical device, such as a CPAP
+machine or an oxygen concentrator, or on medicine kept cold, a small
+station may not be enough for it. Ready.gov says to talk to your medical
+provider about a power outage plan for both.
+
 ## Step 1: Read a device label
 
 Every device has a nameplate: a sticker with its electrical ratings,
-usually on the bottom or on the power brick. It is there by law. OSHA's
-electrical standard, 29 CFR 1910.303(e)(1), says equipment may not be used
-unless it is marked with the manufacturer and with "markings giving
-voltage, current, wattage, or other ratings as necessary." So the numbers
-you need are on the thing itself. The amps-times-volts method and the
-appliance wattage table below are republished by Virginia Cooperative
-Extension:
+usually on the bottom or on the power brick. It is standard: OSHA's
+electrical standard for workplaces, 29 CFR 1910.303(e)(1), says equipment
+may not be used there unless it is marked with the manufacturer and with
+"markings giving voltage, current, wattage, or other ratings as
+necessary." So the numbers you need are on the thing itself. Virginia
+Cooperative Extension publishes the amps-times-volts method below, and a
+table of typical appliance wattages for devices whose label you cannot
+read:
 
 1. If the label lists watts (W), that is the most the device draws.
 2. If it only lists amps (A) and volts (V), multiply them: amps x volts =
@@ -88,11 +119,13 @@ Notice what happened: the always-on device ate the budget, not the phone.
 Turn the router off for 8 sleeping hours and you save 18 x 8 = 144 Wh,
 bringing the day to about 376 Wh. That is the most useful lesson in home
 energy: small loads that never stop cost more than big loads used briefly.
-For the trimmed 376 Wh day, a 500 watt-hour station covers you with
-margin; the full 520 Wh day needs a bigger one. And know that a station
-delivers roughly 10 to 15 percent less than its rated watt-hours through
-the AC outlets (the conversion electronics take their cut), so buy above
-your budget number, never right at it.
+And know that a station delivers roughly 10 to 15 percent less than its
+rated watt-hours through the AC outlets (the conversion electronics take
+their cut), so buy above your budget number, never right at it. For the
+trimmed 376 Wh day, a 500 watt-hour station covers you, with only a little
+to spare: about 425 to 450 Wh reach the outlets. The full 520 Wh day needs
+a bigger one. Where a device can charge from the station's USB or 12-volt
+ports, use those; they skip the AC conversion.
 
 ## Step 3: Why panels rarely give their rated watts
 
@@ -148,7 +181,8 @@ will be cycled for years, LiFePO4 is worth its extra weight and cost.
 
 ## Step 6: Charging discipline and storage
 
-The US Fire Administration and university safety offices agree on these:
+From the US Fire Administration and the University of Colorado Denver's
+emergency preparedness guidance:
 
 - Charge only between 32 F and 105 F (0 C to 40 C). Charging a lithium
   battery below freezing damages it; charging it in high heat is a fire
@@ -156,12 +190,17 @@ The US Fire Administration and university safety offices agree on these:
 - Never leave it in direct sunlight or a hot car; both are a fire risk.
 - When wall-charging, plug the station straight into a wall outlet, never
   into a power strip, and use only the cord that came with it.
-- Do not keep charging after it is full, and do not charge while asleep.
 - Store it at room temperature, away from anything that can burn.
 - Stop using any battery that gives off an odor, changes color or shape,
   swells, leaks, gets unusually hot, or makes odd noises. If you safely
   can, move it away from anything that can catch fire (outdoors on bare
-  ground is ideal), and do not charge it again.
+  ground is ideal), and do not charge it again. A damaged lithium battery
+  goes to your local household hazardous waste site, not the trash, a
+  recycling bin or a shop's battery drop-off box (the CPSC, writing of a
+  defective power station).
+
+Two cautions of our own, not from the sources: unplug the station once it
+is full, and do not leave it charging while you sleep.
 
 If a battery ever smokes or flames, get out and call 911. There is no
 beginner-level response to a lithium fire.
@@ -238,3 +277,14 @@ exactly the skills a professional whole-house install is built on.
 - https://www.usfa.fema.gov/prevention/home-fires/prevent-fires/batteries/
 - https://www.energy.gov/eere/analysis/2022-grid-energy-storage-technology-cost-and-performance-assessment
 - https://www.uaf.edu/ces/publications/database/energy/solar-energy-manual.php
+
+Added on 2026-12-21 after a refutation pass, each read at its source that
+day (backfeeding, generators and carbon monoxide, certified products and
+recalls, disposal of a damaged battery, medical devices, and why "plug-in
+solar" is not this guide's gear):
+
+- https://www.cpsc.gov/s3fs-public/5123_SafetyAlert_PortableGenerators_102021.pdf
+- https://www.cpsc.gov/Recalls/2025/CPSC-Warns-Consumers-to-Immediately-Stop-Using-Aeiusny-Power-Stations-Due-to-Risk-of-Serious-Injury-or-Death-from-Fire-Sold-on-Amazon
+- https://www.ready.gov/power-outages
+- https://le.utah.gov/Session/2025/bills/enrolled/HB0340.pdf (Utah Code
+  54-15-601, portable solar generation devices)

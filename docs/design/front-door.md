@@ -142,7 +142,13 @@ Laws, Market, Trade, Wallet and Watch all use it), with a 16 px gutter.
   lines and the search and Start here stay on the first screen; on his screen the page is still
   one screen. The search's survival hints and Start here's answers stay: the search reads only the
   guides and the Library, which its hints match, and Start here reaches both halves (four guide
-  answers, the game, Meet people for chat and trade, Just looking). Then the search, then "New
+  answers, the game, Meet people for chat and trade, Just looking). **Under the facts, where each
+  half runs** (2026-12-20, issue 75, Grok's own filing of the same newcomer test, which also said
+  it could not tell the website from a desktop program): `front_door.runs`, "Use the tools here in
+  your browser, or get the desktop app for Windows, Mac or Linux, which also holds the 3D game. Both
+  are still being built." Three lines on his phone with Start here still above the warning band;
+  two on his screen, the page still one screen. The first-visit welcome card's "A free platform"
+  became "One free app" (`front_door.welcome_intro`), the lead's word. Then the search, then "New
   here? Start here", then the
   buttons. Like a game's title screen, everything a person can do is on the first screen; unlike
   the current page, the useful thing (the search) comes before any persuasion.

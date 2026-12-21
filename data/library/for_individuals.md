@@ -16,7 +16,7 @@ right now.
 ## What you get on day one
 
 **Learn one real skill, starting small.** You do not need land or money.
-One tomato plant in a container on a windowsill is a real beginning, and
+One tomato plant in a container on a balcony or a doorstep is a real beginning, and
 it teaches honestly: it lives or dies by what you actually do, not by
 what you meant to do. The built-in library has step-by-step guides
 written for people starting from zero, with every number sourced from

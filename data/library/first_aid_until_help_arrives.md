@@ -229,7 +229,11 @@ The steps, from MedlinePlus's overview of CPR, restated:
 1. **Call 911, and send for an AED.** Send one person to call and another
    to fetch a defibrillator if there is one nearby. If you are alone, the
    NHLBI says a family member or caregiver can call 911 while performing
-   CPR; put the phone on speaker beside you (general practice).
+   CPR; put the phone on speaker beside you (general practice). Alone with
+   an adult and no phone, the American Heart Association's 2025 Heartsaver
+   summary says to leave them to call 911 and get an AED first, then start
+   CPR (restated); a child or a baby gets about 2 minutes of CPR first
+   (below).
 2. **Put them on their back on something firm,** such as the floor, if you
    can get them there in a moment (a bed or a sofa gives way under your
    hands), then start at once. Do not lose time hunting for a better
@@ -296,7 +300,9 @@ counter in all 50 states, and that "Naloxone will not harm someone if you
 give it to them and they are not overdosing on an opioid." It also says to
 wait 2 to 3 minutes after the first dose to see whether normal breathing
 returns before giving a second. If they are not breathing normally, give
-CPR as well; MedlinePlus says to give naloxone in a way that does not
+CPR as well, with breaths if you can give them: the 2024 American Heart
+Association and American Red Cross first aid guidelines ask for chest
+compressions and breaths here (restated). MedlinePlus says to give naloxone in a way that does not
 interrupt it. The CDC notes that most states have laws that may protect
 the person overdosing, or the person who calls for help, from criminal
 penalties. Washington's is RCW 69.50.315: someone who seeks medical help in
@@ -374,6 +380,11 @@ Heart Association's 2025 resuscitation guidelines:
 - **Pregnant or obese people** get chest thrusts instead: arms around
   the chest, fist in the middle of the breastbone, firm thrusts straight
   back.
+- **If you are the one choking and nobody is there,** MedlinePlus says
+  you can give yourself abdominal thrusts: a fist just above your navel and
+  below the ribs, grasped with your other hand, pressed hard inward and
+  upward; or lean over the back of a chair, a table edge or a railing and
+  thrust your upper belly against it. Repeat until the object comes out.
 - **If they lose consciousness,** shout for help and have someone call 911,
   lower them onto a firm flat surface, and start CPR; the compressions
   themselves may push the object out. Before giving a breath, look in the
@@ -586,7 +597,11 @@ The CDC says to call 911 if the seizure lasts longer than 5 minutes, if
 another follows soon after, if they have trouble breathing or waking
 afterwards, if they were hurt, or if it happened in water; and also if it
 is their first seizure ever, if they have diabetes and lose consciousness,
-or if they are pregnant.
+or if they are pregnant. The 2024 American Heart Association and American
+Red Cross first aid guidelines add: a seizure in a baby under 6 months old,
+more than one seizure without coming back to normal in between, not coming
+back to normal within 5 to 10 minutes after it stops, and a seizure with
+choking (restated).
 
 ## Fainting
 
@@ -735,8 +750,11 @@ on and do what it says.
 - **Straightening a broken limb, pushing a bone back in,** or pulling out
   an object stuck in a wound ([Bleeding and Wounds](/library#bleeding-and-wounds)
   says why not).
-- **Breaths for a child or a baby,** and CPR beyond hands-only, until you
-  have been taught, unless a 911 call-taker is talking you through them.
+- **Rescue breaths you have never been taught** are the one part of CPR
+  to leave out, except for a child or a baby: children need breaths as well
+  as compressions (MedlinePlus), so try them if you can, with a 911
+  call-taker talking you through them, and push on the chest alone if you
+  cannot. For a teen or an adult, untrained, push on the chest alone.
 - **Anything the 911 call-taker tells you not to do.** The National 911
   Program asks callers to be prepared to follow any instructions the
   call-taker gives.
@@ -1027,7 +1045,10 @@ were read on 4 October 2026 and are cited with the date they carry.
   reviewed 14 January 2026 (the first steps, splinting, the circulation
   check, when to
   call 911, moving by the clothing); Fainting, reviewed 19 May 2025 (the
-  first steps and when to call 911). The encyclopedia is licensed to
+  first steps and when to call 911); Heimlich maneuver on self, reviewed 8
+  April 2025, read 2026-12-21 (a fist above the navel and below the ribs,
+  or the upper belly thrust against a chair back, table edge or railing).
+  The encyclopedia is licensed to
   MedlinePlus only, so nothing from it is quoted here.
   https://medlineplus.gov/ency/article/000013.htm
   https://medlineplus.gov/ency/article/000012.htm
@@ -1039,11 +1060,14 @@ were read on 4 October 2026 and are cited with the date they carry.
   https://medlineplus.gov/ency/article/000028.htm
   https://medlineplus.gov/ency/article/000001.htm
   https://medlineplus.gov/ency/article/003092.htm
+  https://medlineplus.gov/ency/article/001983.htm
 - American Heart Association. 2025 American Heart Association Guidelines
   for Cardiopulmonary Resuscitation and Emergency Cardiovascular Care,
   *Circulation*, 21 October 2025, including Part 6, Pediatric Basic Life
   Support, written with the American Academy of Pediatrics (a lone rescuer
-  with a phone calling 911 on speaker before starting, and one with no
+  with a phone calling 911 on speaker before starting; one alone with an
+  adult and no phone leaving to call 911 and get an AED before starting
+  CPR; one with no
   phone giving a child or a baby 5 rounds of 30 compressions and 2 breaths,
   about 2 minutes, before leaving to call; checking breathing for at least
   5 and no more than 10 seconds; an adult depth of at least 2 inches;
@@ -1059,6 +1083,16 @@ were read on 4 October 2026 and are cited with the date they carry.
   Pediatrics, 23 October 2025.
   https://doi.org/10.1161/CIR.0000000000001370
   https://www.vumc.org/resuscitation-program/sites/default/files/public_files/BLS/Heartsaver/Heartsaver-CPR-AED-Summary-High-Quality-CPR%20Components-2025-Guidelines.pdf
+- American Heart Association and American Red Cross. Highlights of the
+  2024 American Heart Association and American Red Cross Guidelines for
+  First Aid, 2024 (the file name dates it 27 September 2024), read 2026-12-21 as a downloaded
+  PDF with its text extracted locally (in an opioid emergency, CPR with
+  compressions and breaths as well as naloxone; the seizure table's
+  reasons to call for help, among them a seizure in a baby under 6 months
+  old, more than one seizure without a return to normal in between, no
+  return to normal within 5 to 10 minutes, and a seizure with choking).
+  Cited, not quoted.
+  https://u1-cd-cpr.sc.heart.org/en/-/media/CPR-Files/CPR-Guidelines-Files/2024-Highlights/Highlights-2024-FA-240927.pdf
 - American Red Cross. First Aid classes, undated (online, in-person and
   blended courses; two-year certification; an online-only certificate that
   may not meet workplace requirements).

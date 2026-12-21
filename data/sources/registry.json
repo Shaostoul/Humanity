@@ -3836,6 +3836,16 @@
       "note": "A state agency: restate. Burn and Scald Prevention for Children, revised December 2025 (https://www.health.ny.gov/prevention/injury_prevention/burn_scald.htm, read 2026-10-23 for the How-to Boil water to make it safe to drink): keep children out of the kitchen while preparing meals or in a safe supervised area; never carry a child and hot liquids at the same time; turn pot handles inward and out of a child's reach and use the rear burners when possible; keep hot liquids away from counter and table edges."
     },
     {
+      "id": "mn-doh",
+      "name": "Minnesota Department of Health",
+      "url": "https://www.health.state.mn.us/",
+      "kind": "authority",
+      "licence": "copyright-all-rights-reserved",
+      "use": "facts",
+      "bundle": false,
+      "note": "A state agency: restate. Nitrate in Drinking Water, last updated 5 June 2026 (https://www.health.state.mn.us/communities/environment/water/contaminants/nitrate.html, read 2026-12-21 for the How-to Boil water to make it safe to drink): boiling makes nitrate more concentrated, so boiled water is no safe option; bottle-fed babies under six months are at the highest risk; the wells most at risk and where nitrate comes from."
+    },
+    {
       "id": "unicef",
       "name": "UNICEF",
       "publisher": "United Nations Children's Fund",

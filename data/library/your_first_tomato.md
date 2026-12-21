@@ -1,9 +1,11 @@
 # Your First Tomato
 
 You can grow a real tomato plant with no yard, no experience, and very
-little money. One plant, one pot, one sunny spot: a windowsill that gets
-strong sun, a balcony, a doorstep. This guide walks you through the whole
-season, from choosing a plant to eating something you grew yourself.
+little money. One plant, one pot, one sunny spot outdoors: a balcony,
+a doorstep, a patio. This guide walks you through the whole season, from choosing a
+plant to eating something you grew yourself. A sunny windowsill indoors
+can work too, but it asks two things more of you; the section on growing
+indoors says what they are.
 
 One honest thing first: your first plant may struggle or even die. That
 is normal and not wasted; every gardener killed plants while learning.
@@ -17,8 +19,9 @@ to be fancy.
 - A container. A 5-gallon food-grade bucket (restaurants and bakeries
   often give these away) with holes drilled in the bottom works as well
   as a bought pot. Otherwise, any pot at least 10 inches across for a
-  cherry tomato; 12 to 14 inches (about 4 to 5 gallons) is easier to
-  keep watered and suits almost any container variety.
+  cherry tomato; 14 inches or more (about 4 to 5 gallons) is easier to
+  keep watered, and Clemson suggests 14 to 20 inches for most compact
+  varieties.
 - A bag of potting mix, enough to fill your container. Sold as "potting
   mix" or "container mix." Not "garden soil" and not "topsoil." More on
   why below.
@@ -102,8 +105,10 @@ them even without frost.
 5. If using a cage or stake, add it now, not later, so you do not
    stab established roots.
 6. Put the pot in your sunny spot. If your plant came from indoors or
-   a greenhouse, give it a few days of partial sun first so the leaves
-   can toughen up before full sun. Done.
+   a greenhouse, harden it off first: over 7 to 10 days, a few hours
+   outside in the shade at first, out of strong wind, then a little longer
+   and a little sunnier each day, so the leaves toughen up before full
+   sun (Nebraska Extension). Done.
 
 ## Watering: the finger test
 
@@ -150,9 +155,25 @@ package. When in doubt, feed less.
 - Fruit set (flowers turning into tomatoes) needs nights above 55 F.
   Pollination works best between about 70 and 82 F.
 - In heat waves, fruit set drops off as days climb into the upper 80s
-  and beyond, and ripe red color develops poorly above 90 F. The
+  and beyond, and ripe red color stops forming above about 85 F. The
   plant is not dying; it is waiting. In extreme heat you can pick fruit
   that has started to color and let it finish ripening indoors.
+
+## Growing indoors on a windowsill
+
+A windowsill can grow a tomato, but it is harder than a balcony, for two
+reasons. New Hampshire's extension service gives both:
+
+- Light. The plant needs 8 to 10 hours of direct sun through the glass,
+  or 16 to 18 hours under a grow light. Few windows give that much direct
+  sun, fewest in winter; a leaning, stretched plant is telling you it
+  wants more.
+- Pollination. Outdoors, wind and insects shake the pollen loose. Indoors
+  nothing does, so the flowers can drop without making fruit. Shake the
+  plant gently while it is flowering, or set an oscillating fan near it.
+
+If you have cats or dogs, keep the plant where they cannot chew it: the
+leaves and stems are toxic to them, though the ripe fruit is not (ASPCA).
 
 ## Healthy or struggling? What to look for
 
@@ -172,17 +193,31 @@ flowers falling off without fruit. Each appears in the list below.
 - Yellowing lower leaves: a few old bottom leaves yellowing and
   dropping is normal aging. Many yellow leaves at once usually mean
   hunger (you skipped feeding) or drowning (soil constantly wet; check
-  your drainage and ease off the watering).
-- Flowers fall off without fruit (blossom drop): almost always
+  your drainage and ease off the watering). Spots on them are a different
+  problem, below.
+- Brown or black spots on the lowest leaves first: a leaf spot disease
+  (Septoria leaf spot, early blight, or bacterial spot), splashed up from
+  the soil. Pinch off the spotted leaves, up to a third of the plant's
+  leaves if you catch it early, and water the soil, not the leaves.
+  Minnesota's extension service says leaf spots should not cut how much
+  fruit you get.
+- Leaves, and then fruit, eaten away: usually tomato hornworms, big green
+  caterpillars that blend into the stems. One or two can strip a
+  five-foot plant in under three days, so look closely every few days.
+  Picking them off by hand is usually enough (Illinois Extension).
+- Flowers fall off without fruit (blossom drop): outdoors, almost always
   temperature, nights below 55 F or days in the upper 80s and above.
   You cannot fix the weather; keep the plant watered and fed and it
-  will set fruit when conditions return to normal.
+  will set fruit when conditions return to normal. Indoors, it is more
+  often pollination: shake the plant or run a fan (see growing indoors).
 - Black leathery sunken patch on the bottom of the fruit (blossom end
   rot): not a disease, and nothing is eating your plant. The fruit ran
-  short of calcium while forming, which in practice is almost always
-  caused by uneven watering, not bad soil. Remove the affected fruit
-  and water consistently; later fruit will very likely be fine. Sprays
-  are not the fix; steady water is.
+  short of calcium while forming, most often because the watering was
+  uneven; low soil pH, low calcium in the soil and too much nitrogen
+  fertilizer add to it. Remove the affected fruit and water deeply and
+  steadily; later fruit will very likely be fine. Maryland's extension
+  service says a calcium spray may give only brief relief: steady water
+  is the fix. Cherry tomatoes rarely get it.
 - Wilting that does not bounce back overnight: check the extremes. If
   the pot is sitting in a full saucer or the mix is soggy, the roots
   are drowning; empty the saucer and let the mix dry down. If the mix
@@ -225,7 +260,10 @@ food.
 ## Sources
 
 University extension services (Iowa State, Clemson, New Hampshire,
-Maryland, Michigan State, Purdue):
+Maryland, Michigan State, Purdue, Minnesota, Illinois, Nebraska), and the
+ASPCA for pets. The indoor, pest, pet, hardening and blossom end rot parts
+were added on 2026-12-21 after a refutation pass, each read at its source
+that day:
 
 - https://yardandgarden.extension.iastate.edu/how-to/growing-tomatoes-containers
 - https://hgic.clemson.edu/tomatoes-in-containers/
@@ -233,3 +271,11 @@ Maryland, Michigan State, Purdue):
 - https://extension.umd.edu/resource/growing-tomatoes-home-garden
 - https://www.canr.msu.edu/resources/blossom_end_rot_tip_sheet
 - https://www.purdue.edu/hla/sites/yardandgarden/spring-weather-unkind-to-tomatoes/
+- https://www.purdue.edu/hla/sites/yardandgarden/tomatoes-not-ripening/
+- https://ask.extension.org/kb/faq.php?id=915046 (UNH Extension Infoline:
+  light and pollination indoors)
+- https://extension.umd.edu/resource/blossom-end-rot-vegetables
+- https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/yard-and-garden-problems/tomato-leaf-spot-diseases
+- https://extension.illinois.edu/gardening/hornworm
+- https://lancaster.unl.edu/hardening-transplants
+- https://www.aspca.org/pet-care/aspca-poison-control/toxic-and-non-toxic-plants/tomato-plant
