@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-20, "Numbering a bug keeps a versioned web script's new version true to its bytes" (BUG-591)
+
+What changed: `just bug-numbers` (scripts/bug-numbers.js), when it numbers a bug inside a web
+script a page loads by version, also records the numbered bytes under the version this push added
+in scripts/tests/fixtures/script-versions.json. Nobody using the app sees it; it is contributor
+tooling. The rules at the top of docs/BUGS.md and the versioned-scripts note in
+docs/ai/code-patterns.md were updated in the commit. Nothing else is out of date.
+
 ### 2026-12-20, "The website's chat says when a room could not be read, and a quick switch shows only the room opened" (BUG-590)
 
 What a person sees: in the website's chat, a room whose messages the server refused shows why at

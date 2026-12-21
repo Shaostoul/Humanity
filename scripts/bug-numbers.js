@@ -60,12 +60,16 @@
 // bug-numbers:off (exempt by name too, below; the marker makes a reader of this file see it)
 'use strict';
 
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
 const BUGS = 'docs/BUGS.md';
+// The bytes each version of a web script means (scripts/record-script-versions.js): kept true when
+// the numbering changes a versioned script (`rerecordVersions`).
+const VERSIONS = 'scripts/tests/fixtures/script-versions.json';
 // Made of placeholders: never numbered, never flagged.
 const EXEMPT_FILES = new Set(['scripts/bug-numbers.js', 'scripts/tests/bug-numbers.test.js']);
 
@@ -245,6 +249,39 @@ function makeGit(cwd) {
 /** A blob as text, byte for byte: latin1 maps each byte to one char, and every token is ASCII. */
 const asText = (buf) => (buf && !buf.slice(0, 8000).includes(0) ? buf.toString('latin1') : null);
 const show = (s) => Buffer.from(s, 'latin1').toString('utf8'); // for printing only
+
+/** A script's hash as record-script-versions.js `hashOf` takes it: SHA-256 of its bytes, CRLF read as LF. */
+const scriptHash = (text) => crypto.createHash('sha256').update(Buffer.from(text.replace(/\r\n/g, '\n'), 'latin1')).digest('hex');
+
+/**
+ * The version table `tableText` (one commit's) with the versions of web script `key` (as the
+ * table names it: `chat/app.js`) that meant `oldHash` now meaning `newHash`, the script's bytes
+ * once numbered. Only versions main (`upTable`) does not hold: those were never served (only main is
+ * deployed), and a version main holds is never rewritten. Written as record-script-versions.js
+ * `writeTable` writes it, line endings kept. 2026-12-20: the push that numbered BUG-590 changed
+ * three chat scripts after their new version was recorded, so main's table named bytes that never
+ * shipped and scripts/tests/script-versions-web.test.js failed on main.
+ */
+function rerecordVersions(tableText, upTable, key, oldHash, newHash) {
+  let table;
+  try {
+    table = JSON.parse(tableText);
+  } catch {
+    return tableText; // not this script's to repair: record-script-versions.js --check says what is wrong
+  }
+  const versions = table[key];
+  if (!versions || oldHash === newHash) return tableText;
+  let changed = false;
+  for (const v of Object.keys(versions)) {
+    if (versions[v] !== oldHash) continue;
+    if (upTable && upTable[key] && Object.prototype.hasOwnProperty.call(upTable[key], v)) continue;
+    versions[v] = newHash;
+    changed = true;
+  }
+  if (!changed) return tableText;
+  const out = JSON.stringify(table, null, 2) + '\n';
+  return tableText.includes('\r\n') ? out.replace(/\n/g, '\r\n') : out;
+}
 
 function parseCommit(buf) {
   const s = buf.toString('latin1');
@@ -427,6 +464,12 @@ function number(o, log) {
   const headBugsBuf = git.cat([`${head}:${BUGS}`]).get(`${head}:${BUGS}`);
   const headBugs = asText(headBugsBuf) || '';
   const upBugs = asText(git.cat([`${upstream}:${BUGS}`]).get(`${upstream}:${BUGS}`)) || '';
+  let upTable = null;
+  try {
+    upTable = JSON.parse(asText(git.cat([`${upstream}:${VERSIONS}`]).get(`${upstream}:${VERSIONS}`)) || 'null');
+  } catch {
+    upTable = null;
+  }
   const heads = headings(headBugs);
   for (const k of [...keys].sort((a, b) => a - b)) {
     if (k < 1) throw new Refusal(`BUG-NEW-${k} is not a placeholder (the suffixes count from 2). ${THEN}`);
@@ -477,6 +520,7 @@ function number(o, log) {
   for (const c of commits) {
     const tree = trees.get(c.sha);
     const changes = new Map();
+    const texts = new Map(); // file -> [its text, its text numbered], for the version table below
     for (const [f, e] of tree) {
       const t = asText(blobs.get(e.sha));
       if (t === null) continue;
@@ -485,7 +529,23 @@ function number(o, log) {
       u = replacePlaceholders(u, map);
       if (u !== t) {
         changes.set(f, { mode: e.mode, sha: hashBlob(git, u) });
+        texts.set(f, [t, u]);
         touched.add(f);
+      }
+    }
+    // A versioned web script numbered here: the version this push recorded for it takes the
+    // numbered bytes, in the same commit (rerecordVersions says why).
+    const tableEntry = tree.get(VERSIONS);
+    if (tableEntry) {
+      const was = texts.has(VERSIONS) ? texts.get(VERSIONS)[1] : asText(blobs.get(tableEntry.sha));
+      let now = was;
+      for (const [f, [t, u]] of texts) {
+        const m = /^web\/(.+\.js)$/.exec(f);
+        if (m && now !== null) now = rerecordVersions(now, upTable, m[1], scriptHash(t), scriptHash(u));
+      }
+      if (now !== null && now !== was) {
+        changes.set(VERSIONS, { mode: tableEntry.mode, sha: hashBlob(git, now) });
+        touched.add(VERSIONS);
       }
     }
     const newTree = changes.size ? writeTree(git, c.tree, changes) : c.tree;

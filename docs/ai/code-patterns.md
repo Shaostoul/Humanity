@@ -32,7 +32,9 @@ The `<script>` order in `web/chat/index.html` is load-bearing for an IIFE shell.
 `scripts/tests/fixtures/script-versions.json` pins the bytes each version means. After changing such
 a script, give it a new `?v=` on EVERY page that loads it, then run
 `node scripts/record-script-versions.js`. The test that catches a stale `?v=` runs inside
-`just verify`, not the quicker checks, so it surfaces late.
+`just verify`, not the quicker checks, so it surfaces late. A placeholder bug number inside such a
+script is safe: `just bug-numbers` records the numbered bytes under a version not yet on main
+(docs/BUGS.md, 2026-12-20).
 
 **Plural words in phone checks:** a plural key in `data/i18n/en.json` is read with `tn(key, n)`; `t`
 returns the key itself, so a phone-web check that reads it with `t` measures the wrong text.

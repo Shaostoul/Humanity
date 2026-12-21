@@ -488,6 +488,48 @@ test('8b. the merge flow: merge one pull request, number it, merge the next, num
   assert.strictEqual(check.status, 0, `what would be pushed passes the guard: ${check.out}`);
 });
 
+// A versioned web script (a page loads it as `/chat/a.js?v=N`) is recorded in
+// scripts/tests/fixtures/script-versions.json by the hash of its bytes, and a version means one set
+// of bytes for ever (scripts/record-script-versions.js). Numbering a placeholder inside the script
+// changes its bytes after the version was recorded: on 2026-12-20 the push of BUG-590 left main's
+// table naming bytes that never shipped, and scripts/tests/script-versions-web.test.js failed on
+// main. A version main does not hold yet has never been served (only main is deployed), so
+// the numbering records the numbered bytes under it in the same rewrite; a version main holds is
+// never rewritten. Seen red 2026-12-20 before bug-numbers.js did so: "the version takes the
+// numbered bytes" (the table still held the placeholder's).
+test('9b. a versioned web script the numbering changes keeps its unpushed version true to its bytes (2026-12-20)', () => {
+  const crypto = require('crypto');
+  const hash = (text) => crypto.createHash('sha256').update(text.replace(/\r\n/g, '\n'), 'utf8').digest('hex');
+  const TABLE = 'scripts/tests/fixtures/script-versions.json';
+  const table = (t) => JSON.stringify(t, null, 2) + '\n';
+  const w = world();
+  const s = w.clone('s');
+  const v1 = 'const a = 1;\n';
+  s.write('web/chat/a.js', v1);
+  s.write('web/chat/index.html', '<script src="/chat/a.js?v=1"></script>\n');
+  s.write(TABLE, table({ 'chat/a.js': { 1: hash(v1) } }));
+  s.commit('a versioned script', 'web/chat/a.js', 'web/chat/index.html', TABLE);
+  s.push();
+
+  const a = w.clone('a');
+  const v2 = 'const a = 2; // the fix (BUG-NEW)\n';
+  a.write('web/chat/a.js', v2);
+  a.write('web/chat/index.html', '<script src="/chat/a.js?v=2"></script>\n');
+  a.write(TABLE, table({ 'chat/a.js': { 1: hash(v1), 2: hash(v2) } }));
+  a.append('docs/BUGS.md', entry('BUG-NEW: the fix', 'in web/chat/a.js'));
+  a.commit('The fix (BUG-NEW)', 'web/chat/a.js', 'web/chat/index.html', TABLE, 'docs/BUGS.md');
+
+  const r = a.run();
+  assert.strictEqual(r.status, 0, r.out);
+  const shipped = a.show('HEAD:web/chat/a.js');
+  assert.strictEqual(shipped, 'const a = 2; // the fix (BUG-580)\n');
+  const t = JSON.parse(a.show('HEAD:' + TABLE));
+  assert.strictEqual(t['chat/a.js']['2'], hash(shipped), 'the version takes the numbered bytes');
+  assert.strictEqual(t['chat/a.js']['1'], hash(v1), 'a version main holds is never rewritten');
+  assert.strictEqual(a.show('HEAD:' + TABLE), table({ 'chat/a.js': { 1: hash(v1), 2: hash(shipped) } }), 'written as record-script-versions.js writes it');
+  assert.strictEqual(a.git('status', '--porcelain'), '', 'the working tree and the index follow the rewritten commit');
+});
+
 test('9. a second run has nothing to do and changes nothing', () => {
   const w = world();
   const a = w.clone('a');
