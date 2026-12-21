@@ -22,7 +22,9 @@
 //     failed; with it running every compile directly, "the dependency went through sccache" failed.
 //     just sccache-clear empties that server's cache (red with its delete taken out: "the cache
 //     folder is empty"). The machine's choice survives a plain install, and the health check
-//     names a missing or stale sccache wrapper.
+//     names a missing or stale sccache wrapper. The test's server is kept busy while each build
+//     runs and every read checks it is still the test's own (2026-12-21, BUG-592: its idle clock
+//     ran out mid-build on a busy machine, and sccache reads no server as zero counts).
 // Every test uses a slot folder of its own (HOS_BUILD_SLOT_DIR) and fake memory figures
 // (HOS_BUILD_SLOT_FAKE_MEM_FILE), so none of them waits on, or is waited on by, a real build.
 
@@ -31,6 +33,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
+const net = require("net");
 const os = require("os");
 const path = require("path");
 const { spawn, spawnSync } = require("child_process");
@@ -432,36 +435,121 @@ test("the health check names a missing or stale sccache wrapper, and says when s
 });
 
 const HAS_SCCACHE = spawnSync(process.env.HOS_SCCACHE || "sccache", ["--version"], { encoding: "utf8" }).status === 0;
-test("real cargo, real sccache: a dependency is read back, our crate never reaches it, and either switch turns it off", { skip: !HAS_SCCACHE && "no sccache on PATH (CI has none)" }, (t) => {
+
+/** A port nothing listens on now, chosen by the system. A random one from a fixed range could be in
+ *  use by another program or another session's run of this test. */
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const s = net.createServer();
+    s.on("error", reject);
+    s.listen(0, "127.0.0.1", () => {
+      const { port } = s.address();
+      s.close(() => resolve(port));
+    });
+  });
+}
+
+// The test's sccache server lives as long as the test needs it, not as long as a clock allows
+// (BUG-592, 2026-12-21). sccache stops a server that has had no request for SCCACHE_IDLE_TIMEOUT
+// seconds, and in client-side mode a build sends it requests only around each dependency compile:
+// none while rustc runs, none while our crates wait and compile in the slot. With about seven
+// sessions compiling and the whole rig suite beside it, a build spent more than the test's 60 s
+// after its one dependency compile, the server stopped, and the last read came back all zeros:
+// `sccache --show-stats` with no server prints zero counts and exits 0. So:
+//   - while cargo runs, one stats request every 10 s (any request restarts the idle clock), so no
+//     build however slow outlives the server; a server left by a killed run still stops by itself
+//     2 minutes after its last request;
+//   - counts() refuses to read a server that is not there, and says why from the server's own log;
+//   - the builds name a cache folder of their own (in client-side mode a build's sccache uses the
+//     server's cache, so it is never written), and counts() refuses a server whose cache is that
+//     folder: the test's server stopped and a build's sccache started another, whose counts begin
+//     again at zero (the folder is never made, the last check);
+//   - the port is one the system says is free, and the server reads the test's own config (none of
+//     the machine's sccache settings, and 2 minutes to start on a busy machine instead of 10 s).
+// Seen red before the fix, the field failure reproduced: with the member held 75 s in the slot after
+// itoa compiled (its fake memory), "after the clear itoa is compiled again, not read back:
+// {"executed":0,"hits":0,"misses":0,"notCached":0}" in 4 runs of 5. Seen after the fix: the member
+// held 150 s, beyond the 120 s idle timeout, passes; the same hold with the stats requests taken out
+// fails with "the test's sccache server on port N is gone" (its log: stopped 121 s after it started);
+// the server stopped by hand before the last read fails the same way; the server stopped after the
+// first build fails with "the server answering on port N is not the test's own".
+test("real cargo, real sccache: a dependency is read back, our crate never reaches it, and either switch turns it off", { skip: !HAS_SCCACHE && "no sccache on PATH (CI has none)" }, async (t) => {
   const slot = wrapper();
   const scc = sccWrapper();
   const d = tmp("sccache");
-  const port = String(4300 + Math.floor(Math.random() * 600));
-  const sccEnv = { SCCACHE_DIR: path.join(d, "cache"), SCCACHE_SERVER_PORT: port, SCCACHE_IDLE_TIMEOUT: "60", SCCACHE_CACHE_SIZE: "1G" };
-  const sccache = (args) => spawnSync(process.env.HOS_SCCACHE || "sccache", args, { encoding: "utf8", env: { ...process.env, ...sccEnv } });
+  const port = String(await freePort());
+  const conf = path.join(d, "sccache.conf");
+  fs.writeFileSync(conf, "server_startup_timeout_ms = 120000\n");
+  const serverLog = path.join(d, "sccache-server.log");
+  const sccEnv = { SCCACHE_CONF: conf, SCCACHE_DIR: path.join(d, "cache"), SCCACHE_SERVER_PORT: port, SCCACHE_IDLE_TIMEOUT: "120", SCCACHE_CACHE_SIZE: "1G" };
+  // The cache folder a server started by a build's own sccache would use: never the test's.
+  const strayCache = path.join(d, "cache-of-a-server-a-build-started");
+  const SCC = process.env.HOS_SCCACHE || "sccache";
+  const sccache = (args, extra = {}) => spawnSync(SCC, args, { encoding: "utf8", windowsHide: true, env: { ...process.env, ...sccEnv, ...extra } });
+  // The server's last lines (it logs its start, its stop and why), colours taken out.
+  const serverSaid = () => (fs.existsSync(serverLog) ? fs.readFileSync(serverLog, "utf8").replace(/\x1b\[[0-9;]*m/g, "").trim().split("\n").slice(-6).join("\n") : "(the server wrote no log)");
+  // The log is the server's alone: the builds' own sccache processes stay quiet, because cargo
+  // reads their output as the compiler's.
+  const startServer = () => {
+    const r = sccache(["--start-server"], { SCCACHE_LOG: "info", SCCACHE_ERROR_LOG: serverLog });
+    assert.strictEqual(r.status, 0, `the test's own sccache server starts on port ${port}:\n${r.stdout}${r.stderr}`);
+    assert.strictEqual(BS.sccacheServerUp(port), true, `sccache --start-server returned, but nothing answers on port ${port}. The server's log:\n${serverSaid()}`);
+  };
+  const counts = () => {
+    assert.strictEqual(
+      BS.sccacheServerUp(port),
+      true,
+      `the test's sccache server on port ${port} is gone, so its counts cannot be read (sccache --show-stats would print zeros, as if it had seen nothing). It stops by itself after ${sccEnv.SCCACHE_IDLE_TIMEOUT} s with no request, which the request every 10 s during a build prevents; a stop sooner than that after its last activity came from outside (sccache --stop-server on this port, or a crash). The last lines of its log:\n${serverSaid()}`,
+    );
+    const j = JSON.parse(sccache(["--show-stats", "--stats-format", "json"]).stdout);
+    const m = /^Local disk: "(.*)"$/.exec(j.cache_location || "");
+    const at = m ? path.resolve(m[1].replace(/\\\\/g, "\\")).toLowerCase() : "";
+    assert.strictEqual(at, path.resolve(sccEnv.SCCACHE_DIR).toLowerCase(), `the server answering on port ${port} is not the test's own (its cache: ${j.cache_location}): the test's server stopped and a build's sccache started another, whose counts begin again at zero. The test server's log:\n${serverSaid()}`);
+    const s = j.stats;
+    const rust = (c) => (c && c.counts && c.counts.Rust) || 0;
+    return { executed: s.requests_executed, hits: rust(s.cache_hits), misses: rust(s.cache_misses), notCached: Object.values(s.not_cached || {}).reduce((a, b) => a + b, 0) };
+  };
+  // Cargo's own options, never CARGO_* variables: sccache hashes every CARGO_* variable it sees.
+  // Started, not run to the end in one call, so the server gets its stats request every 10 s while
+  // cargo runs; the result comes once cargo and the last request are both done.
+  const build = (target, extra = {}) =>
+    new Promise((resolve) => {
+      const args = ["build", "--offline", "--target-dir", path.join(d, target), "--config", `build.rustc-wrapper='${scc.replace(/\\/g, "/")}'`, "--config", `build.rustc-workspace-wrapper='${slot.replace(/\\/g, "/")}'`];
+      const c = spawn("cargo", args, { cwd: ws, windowsHide: true, env: { ...slotEnv(d), ...sccEnv, SCCACHE_DIR: strayCache, HUMANITY_NO_REUSE: "", HUMANITY_NO_SCCACHE: "", ...extra } });
+      let stdout = "";
+      let stderr = "";
+      c.stdout.on("data", (x) => (stdout += x));
+      c.stderr.on("data", (x) => (stderr += x));
+      let ping = null;
+      const keepAlive = setInterval(() => {
+        if (ping) return;
+        ping = new Promise((done) => {
+          const p = spawn(SCC, ["--show-stats"], { windowsHide: true, stdio: "ignore", env: { ...process.env, ...sccEnv } });
+          p.on("error", done);
+          p.on("close", done);
+        }).then(() => (ping = null));
+      }, 10_000);
+      let settled = false;
+      const finish = (status, err) => {
+        if (settled) return;
+        settled = true;
+        clearInterval(keepAlive);
+        Promise.resolve(ping).then(() => resolve({ status, stdout, stderr: err ? `${stderr}\ncould not start cargo: ${err.message}` : stderr }));
+      };
+      c.on("error", (e) => finish(null, e));
+      c.on("close", (code) => finish(code));
+    });
+  // A workspace of two: the root, and a member it depends on; both use itoa from the registry.
+  const ws = path.join(d, "ws");
   try {
-    // A workspace of two: the root, and a member it depends on; both use itoa from the registry.
-    const ws = path.join(d, "ws");
     fs.mkdirSync(path.join(ws, "src"), { recursive: true });
     fs.mkdirSync(path.join(ws, "member", "src"), { recursive: true });
     fs.writeFileSync(path.join(ws, "Cargo.toml"), '[package]\nname = "sccroot"\nversion = "0.1.0"\nedition = "2021"\n\n[dependencies]\nitoa = "1"\nsccmember = { path = "member" }\n\n[workspace]\nmembers = [".", "member"]\n');
     fs.writeFileSync(path.join(ws, "member", "Cargo.toml"), '[package]\nname = "sccmember"\nversion = "0.1.0"\nedition = "2021"\n\n[dependencies]\nitoa = "1"\n');
     fs.writeFileSync(path.join(ws, "member", "src", "lib.rs"), "pub fn f(n: u32) -> String { itoa::Buffer::new().format(n).to_string() }\n");
     fs.writeFileSync(path.join(ws, "src", "lib.rs"), "pub fn g() -> String { sccmember::f(7) }\n");
-    assert.strictEqual(sccache(["--start-server"]).status, 0, "the test's own sccache server starts");
-    const counts = () => {
-      const s = JSON.parse(sccache(["--show-stats", "--stats-format", "json"]).stdout).stats;
-      const rust = (c) => (c && c.counts && c.counts.Rust) || 0;
-      return { executed: s.requests_executed, hits: rust(s.cache_hits), misses: rust(s.cache_misses), notCached: Object.values(s.not_cached || {}).reduce((a, b) => a + b, 0) };
-    };
-    // Cargo's own options, never CARGO_* variables: sccache hashes every CARGO_* variable it sees.
-    const build = (target, extra = {}) =>
-      spawnSync(
-        "cargo",
-        ["build", "--offline", "--target-dir", path.join(d, target), "--config", `build.rustc-wrapper='${scc.replace(/\\/g, "/")}'`, "--config", `build.rustc-workspace-wrapper='${slot.replace(/\\/g, "/")}'`],
-        { cwd: ws, encoding: "utf8", env: { ...slotEnv(d), ...sccEnv, HUMANITY_NO_REUSE: "", HUMANITY_NO_SCCACHE: "", ...extra } },
-      );
-    const first = build("t1");
+    startServer();
+    const first = await build("t1");
     if (first.status !== 0 && /offline|no matching package|failed to select|could not find|not found in registry/i.test(first.stderr)) {
       t.skip("itoa is not in this machine's cargo registry (the build is --offline)");
       return;
@@ -469,7 +557,7 @@ test("real cargo, real sccache: a dependency is read back, our crate never reach
     assert.strictEqual(first.status, 0, first.stdout + first.stderr);
     const a = counts();
     assert.ok(a.misses + a.hits >= 1, `the dependency went through sccache: ${JSON.stringify(a)}`);
-    const second = build("t2");
+    const second = await build("t2");
     assert.strictEqual(second.status, 0, second.stderr);
     const b = counts();
     assert.strictEqual(b.hits - a.hits, 1, `a fresh target reads itoa back: ${JSON.stringify(a)} -> ${JSON.stringify(b)}`);
@@ -479,37 +567,42 @@ test("real cargo, real sccache: a dependency is read back, our crate never reach
     assert.match(slotLog, /done sccmember/, "the member still took its turn in the slot");
     for (const sw of ["HUMANITY_NO_SCCACHE", "HUMANITY_NO_REUSE"]) {
       const before = counts();
-      const r = build(`t-${sw}`, { [sw]: "1" });
+      const r = await build(`t-${sw}`, { [sw]: "1" });
       assert.strictEqual(r.status, 0, r.stderr);
       assert.deepStrictEqual(counts(), before, `${sw}=1: sccache saw nothing`);
     }
     // just sccache-clear empties the cache this server uses (its SCCACHE_DIR), and the next build
     // compiles the dependency again.
-    const saved = { dir: process.env.SCCACHE_DIR, port: process.env.SCCACHE_SERVER_PORT };
+    const saved = {};
+    for (const k of Object.keys(sccEnv)) {
+      saved[k] = process.env[k];
+      process.env[k] = sccEnv[k];
+    }
     const log = console.log;
-    process.env.SCCACHE_DIR = sccEnv.SCCACHE_DIR;
-    process.env.SCCACHE_SERVER_PORT = port;
     console.log = () => {};
     let cleared;
     try {
       cleared = BS.sccacheClear();
     } finally {
       console.log = log;
-      for (const [k, v] of [["SCCACHE_DIR", saved.dir], ["SCCACHE_SERVER_PORT", saved.port]]) {
+      for (const [k, v] of Object.entries(saved)) {
         if (v === undefined) delete process.env[k];
         else process.env[k] = v;
       }
     }
     assert.strictEqual(cleared, 0, "sccache-clear succeeded");
+    assert.strictEqual(BS.sccacheServerUp(port), false, `sccache-clear stopped the server: nothing answers on port ${port} once it returns`);
     const left = fs.existsSync(sccEnv.SCCACHE_DIR) ? fs.readdirSync(sccEnv.SCCACHE_DIR) : [];
     assert.deepStrictEqual(left, [], "the cache folder is empty");
-    assert.strictEqual(sccache(["--start-server"]).status, 0);
-    const again = build("t-after-clear");
+    startServer();
+    const again = await build("t-after-clear");
     assert.strictEqual(again.status, 0, again.stderr);
     const c = counts();
     assert.ok(c.misses >= 1 && c.hits === 0, `after the clear itoa is compiled again, not read back: ${JSON.stringify(c)}`);
+    assert.ok(!fs.existsSync(strayCache), "no build's sccache started a server of its own (its cache folder was never made)");
   } finally {
     sccache(["--stop-server"]);
-    fs.rmSync(d, { recursive: true, force: true });
+    BS.sccacheWaitStopped(port); // it lets go of its log file, which is in the folder deleted next
+    fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });

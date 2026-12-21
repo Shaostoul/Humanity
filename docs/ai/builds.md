@@ -896,11 +896,33 @@ built without the wrapper stays Fresh with it, and with the switch set (checked 
 just build-slot --sccache                        # on for the machine (in C:\Humanity)
 node scripts/build-slot.js install --no-sccache  # off for the machine
 HUMANITY_NO_SCCACHE=1 cargo ...                  # off for one command (or HUMANITY_NO_REUSE=1)
-just sccache-status                              # on or off, the switches, cache size vs cap, the counts
+just sccache-status                              # on or off, the switches, cache size vs cap, the counts (and whether a server runs)
 sccache --zero-stats                             # zero the counts (sccache --show-stats reads them)
-just sccache-clear                               # stop the server, empty the cache folder
+just sccache-clear                               # stop the server (waits for its port to close), empty the cache folder
 just sccache-measure                             # the three builds below, again (about 30 minutes)
 ```
+
+**No server reads as zero counts (2026-12-21, BUG-592).** With no sccache server running,
+`sccache --show-stats` prints all-zero counts and exits 0, exactly what a server that saw nothing
+prints (its commands.rs: "If there is no server, spawning a new server would start with zero stats
+anyways"). A server stops by itself after `SCCACHE_IDLE_TIMEOUT` seconds with no request (600 by
+default), and in client-side mode a build sends it requests only around each dependency compile:
+none while rustc runs, none while our crates wait in the slot and compile. So zeros after a build
+can mean the server stopped, not that sccache did nothing. `just sccache-status` says when no server
+is running (a bare connect to its port, `sccacheServerUp()` in `scripts/build-slot.js`, which is no
+request and restarts nothing). The rig test's own server is kept busy with one stats request every
+10 s while each build runs, and every read checks it is still the test's own: on 2026-12-21 its 60 s
+idle clock ran out mid-build while about seven sessions compiled, and the last read came back all
+zeros (scripts/tests/build-slot.test.js, the comment above the real-sccache test).
+
+**Open before sccache is turned on: a server that starts slowly fails the compile.** A dependency
+compile that finds no server starts one and waits 10 s for it; past that sccache exits 2 ("Timed out
+waiting for server startup", [#739](https://github.com/mozilla/sccache/issues/739)) and the build
+fails, so on a busy machine a cache could fail a build. The wait is set only in sccache's config file
+(`server_startup_timeout_ms`, in `%APPDATA%\Mozilla\sccache\config\config`; the rig test gives its
+server 120000 in a config of its own). Closing it: that line in the machine's file when sccache is
+turned on, or hos-sccache running rustc itself, and saying so, when sccache stops on a server error
+before the compile has started.
 
 **The numbers** (2026-12-20, sccache 0.18.0, cargo 1.100.1, one run each). **The machine was
 busy**: other sessions' builds ran beside every run (1 to 6 rustc processes machine-wide, 4.7 to

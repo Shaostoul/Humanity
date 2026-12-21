@@ -412,7 +412,8 @@ build-slot *args:
 
 # sccache (when `just build-slot --sccache` turned it on): on or off for this machine, the off
 # switches set in this shell, the cache folder's size against its cap, and sccache's own counts
-# (hits, misses, and why a compile was not cached). Zero the counts: sccache --zero-stats.
+# (hits, misses, and why a compile was not cached). Zero the counts: sccache --zero-stats. With no
+# server running sccache prints zeros as if one had seen nothing, so this says when none runs.
 # Whether sccache is on, its cache size, and its hit and miss counts
 sccache-status:
     node scripts/build-slot.js sccache-status

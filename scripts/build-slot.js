@@ -23,7 +23,8 @@
 //       compiler), and newer cargo gets through only by an accident of sccache's parsing (seen
 //       2026-12-20; docs/ai/builds.md).
 //   node scripts/build-slot.js sccache-status     just sccache-status
-//       Whether sccache is on for this machine, the switches in this shell, and sccache's own stats.
+//       Whether sccache is on for this machine, the switches in this shell, and sccache's own stats,
+//       saying when no server is running (its counts are then zeros from no server).
 //   node scripts/build-slot.js sccache-clear      just sccache-clear
 //       Stop the sccache server and delete its cache folder: every dependency compiles from its
 //       source on the next build (the off switch leaves sccache out of one command; this empties it).
@@ -322,7 +323,44 @@ function install(root = mainRoot(), { quiet = false, sccache, compileFn = compil
   return sha;
 }
 
-/** sccache's cache folder, from its own stats (the running server's, or one it starts). */
+/** The port sccache's server listens on: SCCACHE_SERVER_PORT, else sccache's own default, 4226
+ *  (DEFAULT_PORT in its commands.rs). */
+function sccachePort() {
+  const p = Number.parseInt(process.env.SCCACHE_SERVER_PORT || "", 10);
+  return p > 0 && p < 65536 ? p : 4226;
+}
+
+/** Is an sccache server answering on this port? It listens on 127.0.0.1 only (its net.rs). Null
+ *  when that cannot be told: SCCACHE_SERVER_UDS puts it on a Unix socket instead (Linux and macOS).
+ *
+ *  Why not ask sccache: with no server running, `sccache --show-stats` prints all-zero counts and
+ *  exits 0, exactly what a server that saw nothing prints (its commands.rs: "If there is no server,
+ *  spawning a new server would start with zero stats anyways"). On 2026-12-21 that made a stopped
+ *  server read as "sccache compiled nothing" (BUG-592). A bare connect is no request, so it does not
+ *  restart the server's idle clock either. */
+function sccacheServerUp(port = sccachePort()) {
+  if (process.platform !== "win32" && process.env.SCCACHE_SERVER_UDS) return null;
+  const probe = "const s=require('net').connect(+process.argv[1],'127.0.0.1');s.on('connect',()=>{s.destroy();process.exit(0)});s.on('error',()=>process.exit(1))";
+  const r = spawnSync(process.execPath, ["-e", probe, String(port)], { windowsHide: true, timeout: 30000 });
+  return r.status === 0;
+}
+
+/** Wait, at most `ms`, until nothing answers on the server's port. `sccache --stop-server` returns
+ *  as soon as the server has replied, which is before it lets go of its port and its files, so a
+ *  server started straight after could find the port taken ("Address in use"). True once it has
+ *  stopped, false if it still answers at the end, null when it cannot be told. */
+function sccacheWaitStopped(port = sccachePort(), ms = 15000) {
+  const until = Date.now() + ms;
+  for (;;) {
+    const up = sccacheServerUp(port);
+    if (up !== true) return up === null ? null : true;
+    if (Date.now() >= until) return false;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200);
+  }
+}
+
+/** sccache's cache folder, from its own stats: the running server's, or with none running its
+ *  config's (`--show-stats` starts no server). */
 function sccacheCacheDir() {
   const r = spawnSync(process.env.HOS_SCCACHE || "sccache", ["--show-stats", "--stats-format", "json"], { encoding: "utf8", windowsHide: true, timeout: 60000 });
   if (r.status !== 0) return { error: (r.stderr || r.error || "sccache did not answer").toString().trim() };
@@ -372,6 +410,11 @@ function sccacheStatus() {
   }
   const gb = (b) => (b / 1024 ** 3).toFixed(1);
   console.log(`cache: ${c.dir}, ${gb(folderBytes(c.dir))} GB of ${gb(c.stats.max_cache_size || 0)} GB`);
+  // With no server, sccache prints zero counts as if a server had seen nothing (BUG-592): say which.
+  if (sccacheServerUp() === false) {
+    console.log(`sccache: no server is running on port ${sccachePort()}, so the counts below are zeros from no server, not what any build did.`);
+    console.log("  It stops after 10 minutes with nothing to do (SCCACHE_IDLE_TIMEOUT), and the next dependency compile starts it again. To read a build's counts: sccache --zero-stats, the build, then this.");
+  }
   return spawnSync(process.env.HOS_SCCACHE || "sccache", ["--show-stats"], { stdio: "inherit" }).status || 0;
 }
 
@@ -390,6 +433,10 @@ function sccacheClear() {
   }
   const before = folderBytes(dir);
   spawnSync(process.env.HOS_SCCACHE || "sccache", ["--stop-server"], { encoding: "utf8", windowsHide: true, timeout: 60000 });
+  // --stop-server returns when the server has replied, before it lets go of its port and files: wait
+  // for the port to close, so "stopped" is true and a build started next starts a server of its own.
+  const stopped = sccacheWaitStopped();
+  if (stopped === false) console.error(`sccache-clear: the server still answers on port ${sccachePort()} after 15 s; a file it holds may stay. Run this again in a minute, or: sccache --stop-server`);
   let left = 0;
   for (const e of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
     try {
@@ -481,4 +528,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { mainRoot, paths, sourceHash, configText, compile, inspect, verdict, install, sccacheClear, MARKER, SCCACHE_LINE };
+module.exports = { mainRoot, paths, sourceHash, configText, compile, inspect, verdict, install, sccacheClear, sccachePort, sccacheServerUp, sccacheWaitStopped, MARKER, SCCACHE_LINE };
