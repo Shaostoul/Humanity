@@ -122,15 +122,21 @@ function renderList() {
   }
 
   const encryptedWord = i18n.t('notes.encrypted_lower');
+  const lockedWords = i18n.t('notes.locked_preview');
   const openHint = esc(i18n.t('notes.open_hint'));
   list.innerHTML = filtered.map(n => {
     const title = n.title || i18n.t('notes.untitled');
-    const preview = n.encrypted ? (typeof hosIcon==='function'?hosIcon('lock',12):'') + ' ' + encryptedWord : (n.content || '').slice(0, 60).replace(/\n/g, ' ');
+    // A locked note shows a lock and plain words, never its sealed bundle. The lock is markup
+    // (web/shared/icons.js, our own drawing), so it goes in as it is and only the words are
+    // escaped: escaped together, the page printed the icon's SVG as text (BUG-588, GitHub #55).
+    const previewHtml = n.encrypted
+      ? (typeof hosIcon === 'function' ? hosIcon('lock', 12) + ' ' : '') + esc(lockedWords)
+      : esc((n.content || '').slice(0, 60).replace(/\n/g, ' '));
     const date = new Date(n.updatedAt).toLocaleDateString();
     const activeClass = n.id === activeId ? ' active' : ''; // i18n-exempt: a class name
     return `<div role="button" tabindex="0" class="note-item${activeClass}" ${hosOn.attr('click', `openNote(${hosArg(n.id)})`)} data-i18n-tip="notes.open_hint" data-tip-desc="${openHint}">
       <div class="note-item-title">${esc(title)}</div>
-      <div class="note-item-preview">${esc(preview)}</div>
+      <div class="note-item-preview">${previewHtml}</div>
       <div class="note-item-date">${date}${n.encrypted ? ' <span class="note-item-encrypted">' + esc(encryptedWord) + '</span>' : ''}</div>
     </div>`;
   }).join('');

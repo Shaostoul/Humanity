@@ -5,7 +5,7 @@
   position: fixed;
   left: 50%;
   /* Above the unfinished-software warning strip when it shows (wip-strip-room-web.test.js). */
-  bottom: calc(var(--space-lg) + var(--hos-wip-h, 0px));
+  bottom: calc(var(--space-lg) + var(--hos-bottom-h, 0px));
   transform: translateX(-50%);
   width: min(520px, calc(100vw - 2 * var(--space-lg)));
   box-sizing: border-box;

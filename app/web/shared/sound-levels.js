@@ -188,12 +188,15 @@
         var level = levelDb(storage, s.id);
         var slider = doc.createElement('input');
         slider.type = 'range';
-        slider.className = 'setting-range';
+        slider.className = 'hos-slider';
         slider.min = String(MIN_DB);
         slider.max = String(MAX_DB);
         slider.step = String(STEP_DB);
         slider.value = String(level);
         slider.setAttribute('aria-labelledby', strong.id);
+        // The shared slider's filled part at its value (/shared/widgets.js, where the page loads it).
+        var widgets = typeof window !== 'undefined' ? window.HosWidgets : null;
+        if (widgets) widgets.sliderFill(slider);
         if (I) I.hint(slider, 'sound_levels.level_hint');
         var words = doc.createElement('span');
         words.className = 'sound-level-db';

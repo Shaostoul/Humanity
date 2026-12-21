@@ -14,6 +14,12 @@
  * line in its realm's colour; /menu with no realm holds all four, Life, System, Play, Society.
  * Desktop-only pages are dimmed and open /download, as Cheats does in the categories.
  *
+ * On a phone showing the realms (the corners, chosen or the website's own: navigation-redesign.md
+ * 13.21, the app's mod.rs realm_grid) the list stands under the four realms as buttons in the
+ * corners' order, two by two, each in its realm's colour; the bar's Menu button opens /menu#<the
+ * realm of the page under it>, and a button lists its realm in place (the address's #part replaced,
+ * so Back still returns to the page under the Menu).
+ *
  * It draws from window.hosNav, which web/shared/shell.js builds from the same generated copy of the
  * menu file its top bar uses (scripts/gen-navigation.js), so the two can never list different
  * pages. The choices are kept in the website's settings store under the app's config names
@@ -50,7 +56,7 @@
   // names the realm and its corner is lit, so naming the page it was opened over would say a third
   // thing, and the wrong one ("You are here: Humanity · Chat" over Play's pages).
   function sayWhere() {
-    here.hidden = nav.topBar() === 'corners';
+    here.hidden = nav.realmsOn();
     var levels = from ? nav.crumbs(fromPath, fromHash) : nav.crumbs('/menu', '');
     here.textContent = here.hidden ? '' : t('menu.you_are_here', { path: nav.pathWords(levels) });
   }
@@ -63,12 +69,13 @@
     // A desktop-only page (Cheats, 2026-12-11): dimmed, saying where it is, and opening /download.
     var a = el('a', e.desktop ? 'menu-row menu-row-desktop' : 'menu-row');
     a.href = e.href;
-    // (Never the desktop-only row: its /download is Play's page here.)
+    // (Never the desktop-only row: it opens /download here.)
     if (fromHref && e.href === fromHref && !e.desktop) a.setAttribute('aria-current', 'location');
     var icon = el('span', 'menu-row-icon');
     icon.setAttribute('aria-hidden', 'true');
     if (e.icon === 'humanity') { icon.className += ' menu-h'; icon.textContent = 'H'; } // i18n-exempt: the brand mark, not a word
-    else if (e.icon && window.hosIcon) icon.innerHTML = hosIcon(e.icon, 22);
+    // The app's mark: the heading size across, the icon 80% of it (mod.rs big_row).
+    else if (e.icon && window.hosIcon) icon.innerHTML = hosIcon(e.icon, 19);
     var text = el('span', 'menu-row-text');
     text.appendChild(el('span', 'menu-row-name', nav.word(e)));
     var hint = nav.hint(e);
@@ -114,12 +121,47 @@
   // not by key").
   var collator = window.Intl && Intl.Collator ? new Intl.Collator(document.documentElement.lang || undefined, { sensitivity: 'base' }) : null;
   function byWords(a, b) { return collator ? collator.compare(a.words, b.words) : (a.words < b.words ? -1 : a.words > b.words ? 1 : 0); }
+  // ── On a phone showing the realms: the four realms as buttons in the corners' order (13.21) ──
+  var grid = el('nav', 'menu-realm-grid');
+  grid.setAttribute('aria-label', t('menu.realms_name'));
+  root.insertBefore(grid, pages);
+  function realmGrid() {
+    grid.textContent = '';
+    grid.hidden = !(nav.realmsOn() && nav.isPhone());
+    if (grid.hidden) return;
+    var lit = (nav.realms || []).filter(function (r) { return '#' + r.id === location.hash; })[0];
+    ['top_left', 'top_right', 'bottom_left', 'bottom_right'].forEach(function (corner) {
+      var r = (nav.realms || []).filter(function (x) { return x.corner === corner; })[0];
+      if (!r) return;
+      var a = el('a', 'menu-realm-btn' + (lit === r ? ' menu-realm-lit' : ''));
+      a.href = '#' + r.id;
+      a.setAttribute('data-corner', corner);
+      a.style.setProperty('--realm', 'var(' + r.colour + ')');
+      a.setAttribute('data-tip-desc', nav.hint(r));
+      if (lit === r) a.setAttribute('aria-current', 'true');
+      var icon = el('span', 'menu-realm-icon');
+      icon.setAttribute('aria-hidden', 'true');
+      if (window.hosIcon) icon.innerHTML = hosIcon(r.icon, 26);
+      a.appendChild(icon);
+      a.appendChild(el('span', 'menu-realm-word', nav.word(r)));
+      // In place: the address's #part replaced, so the history keeps one step for the Menu.
+      a.addEventListener('click', function (ev) {
+        if (ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+        ev.preventDefault();
+        location.replace('#' + r.id);
+      });
+      grid.appendChild(a);
+    });
+  }
   function listPages() {
     pages.textContent = '';
-    var realms = nav.topBar() === 'corners' ? (nav.realms || []) : [];
+    realmGrid();
+    var realms = nav.realmsOn() ? (nav.realms || []) : [];
     if (!realms.length) {
       nav.tree.forEach(function (c) {
         var sec = chapterIn(pages, 'cat-' + c.id, nav.word(c));
+        // Its heading's line in the category's colour, as the app's chapter_heading (em::colour).
+        if (c.colour) sec.style.setProperty('--realm', 'var(' + c.colour + ')');
         var list = el('ul', 'menu-rows');
         list.appendChild(row(c));
         c.items.forEach(function (i) { list.appendChild(row(i)); });
@@ -146,7 +188,7 @@
   // table of contents only those the file gives that realm (13.19).
   var afterChapters = [];
   function showChapters() {
-    var one = nav.topBar() === 'corners' ? (nav.realms || []).filter(function (r) { return '#' + r.id === location.hash; })[0] : null;
+    var one = nav.realmsOn() ? (nav.realms || []).filter(function (r) { return '#' + r.id === location.hash; })[0] : null;
     afterChapters.forEach(function (x) { x.sec.hidden = !!one && x.realm !== one.id; });
   }
   listPages();
@@ -160,7 +202,7 @@
     sec.appendChild(topics);
     var none = el('p', '', t('menu.help_none'));
     topics.appendChild(none);
-    var report = el('a', 'menu-btn', t('help.report_problem'));
+    var report = el('a', 'hos-button secondary', t('help.report_problem'));
     report.href = '/bugs';
     report.setAttribute('data-tip-desc', t('help.report_problem_hint'));
     report.setAttribute('data-i18n-tip', 'help.report_problem_hint');
@@ -190,65 +232,12 @@
       .catch(function () { /* offline: "nothing written yet" stays, and Report a problem */ });
   }
 
-  // ── How buttons show: three choices, each a group of large radio rows ──
-  function choice(sec, name, legendKey, hintKey, options, current, onPick) {
-    var fs = el('fieldset', 'menu-choice');
-    fs.appendChild(el('legend', '', t(legendKey)));
-    if (hintKey) fs.appendChild(el('p', '', t(hintKey)));
-    options.forEach(function (o) {
-      var label = el('label', 'menu-option');
-      var input = document.createElement('input');
-      input.type = 'radio';
-      input.name = name;
-      input.value = o.value;
-      input.checked = o.value === current;
-      input.setAttribute('data-tip-desc', o.hint);
-      input.addEventListener('change', function () { if (input.checked) onPick(o.value); });
-      var words = el('span');
-      words.appendChild(el('strong', '', o.label));
-      words.appendChild(el('small', '', o.hint));
-      label.appendChild(input);
-      label.appendChild(words);
-      fs.appendChild(label);
-    });
-    sec.appendChild(fs);
-  }
+  // ── How buttons show: the button style, the separator and the top bar (web/shared/bar-choices.js,
+  // the website's one copy of the app's bar_choices, which Settings shows too) ──
   function barChapter(c) {
     var sec = chapter(c.id, t(c.key), t(c.hintKey));
     afterChapters.push({ sec: sec, realm: c.realm });
-    var prefs = nav.prefs();
-    choice(sec, 'nav_display_mode', 'nav.display_mode', 'nav.display_mode_hint', [
-      { value: 'both', label: t('nav.display_both'), hint: t('nav.display_both_hint') },
-      { value: 'icon', label: t('nav.display_icon'), hint: t('nav.display_icon_hint') },
-      { value: 'text', label: t('nav.display_text'), hint: t('nav.display_text_hint') },
-    ], prefs.nav_display_mode || 'both', function (v) {
-      nav.setPref('nav_display_mode', v);
-      if (nav.applyMode) nav.applyMode(v);
-    });
-    var sepNow = nav.separators.some(function (s) { return s.id === prefs.nav_separator; }) ? prefs.nav_separator : nav.crumb.sep;
-    choice(sec, 'nav_separator', 'nav.breadcrumb_separator', '', nav.separators.map(function (s) {
-      return { value: s.id, label: t('nav.separator_choice', { name: nav.word(s), text: s.text }), hint: nav.hint(s) };
-    }), sepNow, function (v) {
-      nav.setPref('nav_separator', v);
-      if (nav.refreshBar) nav.refreshBar();
-      sayWhere();
-    });
-    // The four corners are a computer's (the app's bar_choices): not offered on a phone's screen.
-    // A to Z in the language shown, as the app lists them.
-    var bars = [
-      { value: 'menu', label: t('nav.top_bar_menu'), hint: t('nav.top_bar_menu_hint') },
-      { value: 'rows', label: t('nav.top_bar_rows'), hint: t('nav.top_bar_rows_hint') },
-    ];
-    var phone = window.matchMedia && window.matchMedia('(max-width: ' + nav.phoneWidth + 'px)').matches;
-    if (!phone) bars.push({ value: 'corners', label: t('nav.top_bar_corners'), hint: t('nav.top_bar_corners_hint') });
-    bars = bars.map(function (b) { b.words = b.label; return b; }).sort(byWords);
-    choice(sec, 'nav_top_bar', 'nav.top_bar', '', bars, nav.topBar(), function (v) {
-      nav.setPref('nav_top_bar', v);
-      if (nav.refreshBar) nav.refreshBar();
-      listPages();
-      showChapters();
-      sayWhere();
-    });
+    if (window.hosBarChoices) window.hosBarChoices(sec, function () { listPages(); showChapters(); sayWhere(); });
   }
 
   nav.chapters.forEach(function (c) {

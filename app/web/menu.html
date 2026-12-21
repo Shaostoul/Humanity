@@ -24,57 +24,89 @@
        show. The website's mirror of the app's Menu page (src/gui/pages/menu/mod.rs). A full page,
        never a drawer; nothing collapsed. Rows the whole width (at most 960 px), each a finger tall
        and more, the name at about 1.4 times the body text. Theme tokens only. */
-    .menu-page { max-width: 960px; margin: 0 auto; padding: var(--space-md) 16px var(--space-xl); box-sizing: border-box; }
-    .menu-head { display: flex; align-items: center; gap: var(--space-md); margin-bottom: var(--space-sm); }
-    .menu-head h1 { margin: 0; font-size: 1.6rem; color: var(--text); }
+    /* As the app draws it (src/gui/pages/menu/mod.rs, matched 2026-12-20 in rung 4 of "The website
+       looks like the app", web-native-parity.md): the list at most 960 px in the middle, 8 px at its
+       sides; no card round a row: its mark the heading size across, its name at the heading size in
+       the strong text colour (the regular weight, as every word in the app), its hint under it at
+       the body size; the page you were on tinted with the accent and its 4 px bar at the left. */
+    .menu-page { max-width: 960px; margin: 0 auto; padding: var(--space-md) 8px calc(var(--space-md) * 3); box-sizing: border-box; }
+    .menu-head { display: flex; align-items: center; gap: 14px; margin-bottom: var(--space-sm); }
+    .menu-head h1 { margin: 0; font-size: var(--text-xl); font-weight: 400; color: var(--text-strong); }
+    /* The header's Back: the window colour, egui's control corner, the arrow then the word. */
     .menu-back {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--touch-target); min-width: var(--touch-target);
-      padding: 0 var(--space-md); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-secondary);
-      color: var(--text); font: inherit; font-weight: 600; cursor: pointer;
+      padding: 0 10px 0 6px; border: 0; border-radius: var(--widget-radius); background: var(--bg-secondary);
+      color: var(--text); font: inherit; font-size: var(--text-base); cursor: pointer;
     }
-    .menu-back:hover { background: var(--bg-tertiary); }
-    .menu-here { margin: 0 0 var(--space-lg); color: var(--text-secondary); overflow-wrap: anywhere; }
-    .menu-chapter { margin: 0 0 var(--space-lg); }
-    .menu-chapter h2 { margin: 0 0 var(--space-xs); font-size: 1.05rem; color: var(--text-muted); text-transform: none; letter-spacing: 0; }
-    .menu-chapter > p { margin: 0 0 var(--space-sm); color: var(--text-secondary); }
-    .menu-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .menu-back:hover { background-image: linear-gradient(var(--bg-hover), var(--bg-hover)); }
+    .menu-here { margin: 0; color: var(--text-secondary); font-size: var(--text-base); overflow-wrap: anywhere; }
+    /* A chapter's heading (chapter_heading): the heading size in the strong text colour over a 3 px
+       line in its colour: the category's (--realm, set by menu-app.js), the realm's with the corners,
+       the accent for Help and How buttons show. Its hint in the muted text colour. */
+    .menu-chapter { margin: 0; }
+    .menu-chapter > h2 {
+      margin: calc(var(--space-md) * 2) 0 calc(var(--space-sm) + 4px); padding-bottom: 2px;
+      font-size: var(--text-xl); font-weight: 400; color: var(--text-strong);
+      border-bottom: 3px solid var(--realm, var(--accent));
+    }
+    .menu-chapter > p { margin: 0; color: var(--text-muted); font-size: var(--text-base); }
+    .menu-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
     .menu-row {
-      display: flex; align-items: center; gap: var(--space-md); min-height: 64px; padding: var(--space-sm) var(--space-md); box-sizing: border-box;
-      border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-card); color: var(--text); text-decoration: none;
+      display: flex; align-items: flex-start; gap: var(--space-md); min-height: var(--touch-target); padding: var(--space-md); box-sizing: border-box;
+      border-radius: var(--widget-radius); color: var(--text-strong); text-decoration: none;
     }
-    .menu-row:hover, .menu-row:focus-visible { background: var(--bg-card-hover); border-color: var(--accent); }
-    .menu-row[aria-current] { border-color: var(--accent); }
-    .menu-row-icon { flex-shrink: 0; width: 28px; display: inline-flex; justify-content: center; color: var(--text-secondary); }
-    .menu-row-icon.menu-h { font-weight: 900; font-size: 1.4rem; color: var(--accent); }
-    .menu-row-text { display: flex; flex-direction: column; min-width: 0; }
-    .menu-row-name { font-size: 1.4rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
-    .menu-row-hint { color: var(--text-secondary); font-size: 0.95rem; line-height: 1.35; overflow-wrap: anywhere; }
+    /* Under the pointer or the keyboard: the hover fill and outline every control has (theme.css,
+       2026-12-17). The app's big_row draws only the tertiary colour, which does not show on black. */
+    .menu-row:hover, .menu-row:focus-visible { background: var(--bg-hover); outline: var(--hover-outline-width) solid var(--hover-outline); outline-offset: calc(-1 * var(--hover-outline-width)); }
+    /* The app's tint is 40 of 255 of the accent mixed in linear light (theme.rs translucent), about
+       #663909 on its black: a browser's alpha mixes in sRGB and would draw a third of that, so this
+       mixes the accent into the ground in linear light. */
+    .menu-row[aria-current] { background: color-mix(in srgb-linear, var(--accent) 16%, var(--bg)); box-shadow: inset 4px 0 0 var(--accent); }
+    .menu-row-icon {
+      flex-shrink: 0; width: var(--text-xl); height: calc(var(--text-xl) * 1.362);
+      display: inline-flex; align-items: center; justify-content: center; color: var(--text);
+    }
+    .menu-row-icon.menu-h { font-size: calc(var(--text-xl) * 0.75); }
+    .menu-row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .menu-row-name { font-size: var(--text-xl); font-weight: 400; line-height: normal; overflow-wrap: anywhere; }
+    .menu-row-hint { color: var(--text-secondary); font-size: var(--text-base); line-height: normal; overflow-wrap: anywhere; }
     /* A desktop-only page (Cheats): dimmed, saying where it is; it opens /download. */
     .menu-row-desktop { opacity: 0.6; }
     .menu-row-desktop .menu-row-name, .menu-row-desktop .menu-row-icon { color: var(--text-muted); }
-    .menu-row-where { color: var(--text-muted); font-size: 0.95rem; font-style: italic; }
-    .menu-topic { margin: 0 0 var(--space-sm); padding: var(--space-sm) var(--space-md); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-card); }
-    .menu-topic h3 { margin: 0 0 var(--space-xs); font-size: 1.05rem; color: var(--text); }
-    .menu-topic p { margin: 0 0 var(--space-xs); color: var(--text-secondary); line-height: 1.45; }
-    .menu-btn {
-      display: inline-flex; align-items: center; min-height: var(--touch-target); padding: 0 var(--space-md); border: 1px solid var(--border);
-      border-radius: var(--radius); background: var(--bg-secondary); color: var(--text); text-decoration: none; font-weight: 600;
+    .menu-row-where { color: var(--text-muted); font-size: var(--text-base); font-style: italic; }
+    /* Help's topics (help_chapter): no card, each title at the heading size, its paragraphs at the
+       body size in the secondary colour; then Report a problem, the shared secondary button. */
+    .menu-topic { margin: var(--space-md) 0 0; }
+    .menu-topic h3 { margin: 0; font-size: var(--text-xl); font-weight: 400; color: var(--text); }
+    .menu-topic p { margin: 0 0 var(--space-xs); color: var(--text-secondary); font-size: var(--text-base); }
+    .menu-chapter > .hos-button { margin-top: var(--space-md); min-height: var(--touch-target); text-decoration: none; }
+    /* With the four corners: a chapter per realm, each group's name at the body size in the secondary
+       colour over a thin line in the realm's colour (group_heading). */
+    .menu-note { margin: 0; color: var(--text-muted); font-size: var(--text-base); }
+    .menu-group { margin: var(--space-md) 0 var(--space-sm); padding-bottom: 1px; font-size: var(--text-base); font-weight: 400; color: var(--text-secondary); border-bottom: 1px solid var(--realm); }
+    /* With the corners on a computer the top bar stays over the Menu, its Back the Menu's: no header
+       of its own (mod.rs draw). A phone keeps it. */
+    :root[data-topbar="corners"] .menu-head { display: none; }
+    /* On a phone showing the realms (navigation-redesign.md 13.21, mod.rs realm_grid): the four realms
+       as buttons in the corners' order, two by two, a finger and a quarter tall; each its realm's
+       colour, dimmed as an unlit corner is (corners.rs DIM: 45% toward the card) but the one listed,
+       which is full, outlined and its word underlined; the icon on the side its corner stands, the
+       word in the corners' white ink at the heading size. */
+    .menu-realm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); margin: 0 0 var(--space-md); }
+    .menu-realm-grid[hidden] { display: none; }
+    .menu-realm-btn {
+      display: flex; align-items: center; gap: var(--space-md); min-height: calc(var(--touch-target) * 1.25); min-width: 0;
+      padding: 0 var(--space-lg); box-sizing: border-box; border-radius: var(--radius);
+      background: color-mix(in srgb, var(--realm) 55%, var(--bg-card)); color: var(--realm-ink); text-decoration: none;
+      font-size: var(--text-xl); line-height: 1.2;
     }
-    .menu-btn:hover { background: var(--bg-tertiary); }
-    .menu-choice { border: 1px solid var(--border); border-radius: var(--radius-lg); margin: 0 0 var(--space-sm); padding: var(--space-sm) var(--space-md); }
-    .menu-choice legend { padding: 0 var(--space-xs); color: var(--text); font-weight: 600; }
-    .menu-choice > p { margin: 0 0 var(--space-xs); color: var(--text-secondary); }
-    .menu-option { display: flex; align-items: flex-start; gap: var(--space-sm); min-height: var(--touch-target); padding: var(--space-xs) 0; cursor: pointer; }
-    .menu-option input { margin-top: 4px; width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--accent); }
-    .menu-option span { display: flex; flex-direction: column; }
-    .menu-option strong { color: var(--text); font-weight: 600; }
-    .menu-option small { color: var(--text-secondary); font-size: 0.9rem; line-height: 1.35; }
-    /* With the four corners: a chapter per realm, its heading under a line in the realm's colour
-       (--realm, set by menu-app.js), each group's name over a thin line in it (the app's
-       chapter_heading and group_heading). */
-    .menu-note { margin: 0 0 var(--space-sm); color: var(--text-muted); }
-    .menu-realm > h2 { font-size: 1.4rem; color: var(--text-strong); padding-bottom: 4px; border-bottom: 3px solid var(--realm); margin-bottom: var(--space-sm); }
-    .menu-group { margin: var(--space-md) 0 var(--space-sm); padding-bottom: 2px; font-size: 1.05rem; color: var(--text-secondary); border-bottom: 1px solid var(--realm); }
+    .menu-realm-btn[data-corner="top_right"], .menu-realm-btn[data-corner="bottom_right"] { flex-direction: row-reverse; }
+    .menu-realm-btn:hover, .menu-realm-btn:focus-visible, .menu-realm-lit { background: var(--realm); }
+    .menu-realm-lit { box-shadow: inset 0 0 0 var(--nav-active-border-width) var(--realm-ink); }
+    .menu-realm-btn:hover { outline: var(--hover-outline-width) solid var(--hover-outline); outline-offset: calc(-1 * var(--hover-outline-width)); }
+    .menu-realm-icon { display: inline-flex; flex-shrink: 0; }
+    .menu-realm-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .menu-realm-lit .menu-realm-word { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -95,6 +127,7 @@
   <p id="menu-here" class="menu-here"></p>
   <div id="menu-chapters"></div>
 </main>
+<script src="/shared/bar-choices.js"></script>
 <script src="/pages/menu-app.js"></script>
 </body>
 </html>

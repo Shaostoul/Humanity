@@ -754,17 +754,27 @@ function renderSystem3D(ctx, alpha) {
   const sunR = Math.max(6, baseScale * 0.18);
   const degPerPx = 60 / Math.max(H, 1);
   const glareR = Math.min(30 / degPerPx, Math.max(W, H));
-  const sunGlow = ctx.createRadialGradient(cx, cy, sunR, cx, cy, glareR);
-  for (let i = 0; i <= 12; i++) {
-    const f = i / 12;
-    const rr = sunR * Math.pow(glareR / sunR, f);
-    const g = HS ? HS.glareAt((rr - sunR) * degPerPx + 0.25) : (1 - f) * 0.5;
-    sunGlow.addColorStop((rr - sunR) / (glareR - sunR), `rgba(255,244,234,${(i === 12 ? 0 : g).toFixed(3)})`);
+  // A stop's place on the gradient is a share from 0 to 1, and addColorStop refuses anything
+  // outside it with an IndexSizeError. Worked out as (rr - sunR) / (glareR - sunR), the last stop
+  // came to 1.0000000000000002 on about one canvas height in 25 at any one zoom step, and on a
+  // third of heights at one step or another on the way in (402 px at 6.1 AU/px, for one): the
+  // throw stopped the frame, the map went blank and the page showed its error note
+  // (BUG-589, GitHub #52). So each share is held to 0..1, the last is exactly 1, and when a short
+  // canvas zoomed in leaves the glare no wider than the disc there is no glare ring to draw.
+  if (glareR > sunR) {
+    const sunGlow = ctx.createRadialGradient(cx, cy, sunR, cx, cy, glareR);
+    for (let i = 0; i <= 12; i++) {
+      const f = i / 12;
+      const rr = sunR * Math.pow(glareR / sunR, f);
+      const g = HS ? HS.glareAt((rr - sunR) * degPerPx + 0.25) : (1 - f) * 0.5;
+      const at = i === 12 ? 1 : Math.min(1, Math.max(0, (rr - sunR) / (glareR - sunR)));
+      sunGlow.addColorStop(at, `rgba(255,244,234,${(i === 12 ? 0 : g).toFixed(3)})`);
+    }
+    ctx.fillStyle = sunGlow;
+    ctx.beginPath();
+    ctx.arc(cx, cy, glareR, 0, TWO_PI);
+    ctx.fill();
   }
-  ctx.fillStyle = sunGlow;
-  ctx.beginPath();
-  ctx.arc(cx, cy, glareR, 0, TWO_PI);
-  ctx.fill();
   const limb = ctx.createRadialGradient(cx, cy, 0, cx, cy, sunR);
   limb.addColorStop(0, '#fffaf2');
   limb.addColorStop(1, '#d8c8b0');
@@ -1845,7 +1855,7 @@ function drawShipPlan() {
   shipCanvas.height = Math.round(r.height * dpr);
   shipCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const view = { ...shipPlan.view, w: r.width, h: r.height };
-  HosShipPlan.draw(shipCtx, shipPlan.plan, view, shipPlan.ordinal, {
+  const colours = {
     space: cssVar('--map-space', '#030306'),
     edge: cssVar('--map-room-edge', 'rgba(204,214,235,0.75)'),
     fill: cssVar('--map-room-fill', '#8c94a3'),
@@ -1853,7 +1863,9 @@ function drawShipPlan() {
     label: cssVar('--map-label', '#e0e3ed'),
     halo: cssVar('--map-label-halo', 'rgba(0,0,0,0.8)'),
     accent: cssVar('--accent', '#ed8c24'),
-  });
+  };
+  HosShipPlan.draw(shipCtx, shipPlan.plan, view, shipPlan.ordinal, colours);
+  HosShipFind.draw(shipCtx, view, shipFind.way, shipFind.chosen, colours);
   const rows = HosLevelPicker.pickerRows(shipPlan.plan.levels, null, shipPlan.ordinal);
   HosLevelPicker.renderPicker(document.getElementById('ship-plan-picker'), shipPlan.plan.name || shipPlan.plan.ship, rows, (o) => {
     shipPlan.ordinal = o;
@@ -1871,6 +1883,7 @@ function openShipPlan() {
     }
     drawShipPlan();
   };
+  if (!shipFind.sf) HosShipFind.load().then((sf) => { shipFind.sf = sf; fillShipFindFrom(); listShipFinds(); }).catch(() => {});
   if (shipPlan.plan) show();
   else HosShipPlan.loadPlan().then((p) => { shipPlan.plan = p; show(); }).catch((e) => {
     document.getElementById('ship-plan-note').textContent = `The ship's plan could not be loaded (${e.message}).`;
@@ -1900,6 +1913,100 @@ window.addEventListener('keydown', (e) => {
   e.stopImmediatePropagation();
 }, true);
 window.addEventListener('resize', () => { if (document.getElementById('ship-plan').classList.contains('open')) drawShipPlan(); });
+
+// ---- Find and Directions aboard (Maps increment 4, /shared/ship-find.js) ----
+// The app's Find box on the web: what you type lists what matches aboard, the nearest to where
+// the walk starts first; choosing one shows its level, draws the walk from "From" (your home
+// unless you pick another: the web cannot know where you stand) and frames it.
+const shipFind = { sf: null, chosen: null, way: null };
+const shipT = (k, v) => (window.i18n ? window.i18n.t(k, v) : k);
+function shipFindFrom() {
+  const sf = shipFind.sf;
+  const id = document.getElementById('ship-find-from').value || sf.home;
+  return sf.finds.find((f) => f.id === id) || sf.finds.find((f) => f.id === sf.home);
+}
+function fillShipFindFrom() {
+  const sel = document.getElementById('ship-find-from');
+  sel.textContent = '';
+  for (const f of HosShipFind.starts(shipFind.sf)) {
+    const o = document.createElement('option');
+    o.value = f.id;
+    o.textContent = f.name;
+    sel.appendChild(o);
+  }
+}
+function listShipFinds() {
+  const box = document.getElementById('ship-find-box');
+  const out = document.getElementById('ship-find-results');
+  out.textContent = '';
+  if (!shipFind.sf || shipFind.chosen || !box.value.trim()) return;
+  const found = HosShipFind.search(shipFind.sf.finds, box.value, shipFindFrom().at, shipFind.sf.most_results);
+  if (!found.length) {
+    const none = document.createElement('div');
+    none.id = 'ship-find-none';
+    none.textContent = shipT('maps.find.none');
+    out.appendChild(none);
+    return;
+  }
+  for (const f of found) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('data-tip-desc', shipT('maps.find.result_hint'));
+    b.appendChild(document.createTextNode(f.name + '  \u00B7  '));
+    const kind = document.createElement('span');
+    kind.className = 'ship-find-kind';
+    kind.textContent = HosShipFind.kindWords(shipT, f);
+    b.appendChild(kind);
+    b.addEventListener('click', () => chooseShipFind(f));
+    out.appendChild(b);
+  }
+}
+function chooseShipFind(f) {
+  const sf = shipFind.sf;
+  shipFind.chosen = f;
+  shipFind.way = HosShipFind.directions(sf, shipFindFrom(), f);
+  // Its level shown, and the walk framed (or the find itself, when there is no walk).
+  const levels = shipPlan.plan.levels;
+  shipPlan.ordinal = levels[HosShipPlan.levelAt(levels, f.at[1] + 0.1)].ordinal;
+  const pts = shipFind.way.line ? shipFind.way.line : [[f.at[0], f.at[2]]];
+  const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
+  const r = shipCanvas.getBoundingClientRect();
+  const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs), 20);
+  shipPlan.view = { cx: (Math.max(...xs) + Math.min(...xs)) / 2, cz: (Math.max(...zs) + Math.min(...zs)) / 2, scale: Math.min(12, Math.min(r.width, r.height) * 0.7 / span) };
+  const card = document.getElementById('ship-find-card');
+  card.hidden = false;
+  document.getElementById('ship-find-name').textContent = f.name;
+  document.getElementById('ship-find-kind').textContent = HosShipFind.kindWords(shipT, f);
+  document.getElementById('ship-find-walk').textContent = shipFind.way.not ? shipT(shipFind.way.not) : HosShipFind.walkWords(shipT, sf, shipFind.way.length_m);
+  const legs = document.getElementById('ship-find-legs');
+  legs.textContent = '';
+  for (const [p, m] of shipFind.way.legs || []) {
+    const li = document.createElement('li');
+    li.textContent = shipT('maps.find.leg', { place: sf.places[p].words, distance: HosShipFind.distanceWords(shipT, m) });
+    legs.appendChild(li);
+  }
+  listShipFinds();
+  drawShipPlan();
+}
+function clearShipFind() {
+  shipFind.chosen = null;
+  shipFind.way = null;
+  document.getElementById('ship-find-box').value = '';
+  document.getElementById('ship-find-card').hidden = true;
+  listShipFinds();
+  drawShipPlan();
+}
+document.getElementById('ship-find-box').addEventListener('input', () => {
+  shipFind.chosen = null;
+  shipFind.way = null;
+  document.getElementById('ship-find-card').hidden = true;
+  listShipFinds();
+  drawShipPlan();
+});
+document.getElementById('ship-find-from').addEventListener('change', () => {
+  if (shipFind.chosen) chooseShipFind(shipFind.chosen);
+  else listShipFinds();
+});
 
 // Continuous animation loop (ambient only; reduced motion renders on input instead)
 requestAnimationFrame(function tick(ts) {

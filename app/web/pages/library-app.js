@@ -21,6 +21,12 @@
   var searchLoading = false;
   var searchQuery = '';
   var syllabus = null;      // fetched in the background at load; 10 KB gzipped
+  // The Curriculum view's place in the address, /library#what-there-is-to-learn, the words a
+  // person sees on it (library.rs CURRICULUM_PLACE). A view's place must never be a document's
+  // slug, or the view hides the document: #curriculum hid the Accord's "Curriculum: How Humans
+  // Learn" (curriculum.md) until 2026-12-20, and #overview that day hid "HumanityOS on One Page"
+  // (OVERVIEW.md). scripts/tests/library-default-web.test.js opens every document by its slug.
+  var CURRICULUM = 'what-there-is-to-learn';
   var curFilter = '';       // '' | written | absent | lethal | locale
   // Things (2026-12-08, docs/design/library-catalog.md): every thing the data holds, drawn by
   // web/pages/library-things.js (the twin of src/gui/pages/library/things_view.rs). Made on first use.
@@ -108,6 +114,15 @@
     if (at < 0) return { slug: frag, anchor: null };
     return { slug: frag.slice(0, at), anchor: frag.slice(at + 1) };
   }
+  /* Put `hash` in the address for a document or a view: a new step when a person
+     opened it, so Back returns to what they were reading, and the same step for the first thing a
+     visit shows (one Back leaves the Library) and for one a Back or Forward reached (the browser
+     has already moved; a push there would cut off the steps ahead). */
+  function placeInAddress(hash, wasFirst, fromHistory) {
+    if (location.hash === hash) return;
+    if (history.pushState && !wasFirst && !fromHistory) history.pushState(null, '', hash);
+    else if (history.replaceState) history.replaceState(null, '', hash);
+  }
   /* The address changed without a hashchange (pushState and replaceState fire none): say so, so the
      unfinished-software warning (web/shared/shell.js) can show itself on its own page while muted,
      and step aside again on the next document. */
@@ -122,7 +137,9 @@
     // Back/Forward: the browser restores the reading position itself (the
     // window is the scroller), so the view must not jump to the top after it.
     var hist = takeHistoryFlag();
-    if (frag === 'curriculum') { openCurriculum(hist); return true; }
+    // Nothing named: a plain visit, or Back to an entry with no # (an older visit's first).
+    if (!frag) { openDefault(hist); return true; }
+    if (frag === CURRICULUM) { openCurriculum(hist); return true; }
     if (frag === 'dictionary') { openDictionary(hist); return true; }
     // The catalog's places, the app's grammar too: things, things/<list>, thing/<list>/<id>.
     if (/^things(\/|$)/.test(frag) || /^thing\//.test(frag)) { openThings(frag, hist); return true; }
@@ -496,8 +513,10 @@
       '<button class="lib-doc lib-special-doc' + (current === 'things' ? ' active" aria-current="page' : '') +
       '" data-things="1" data-i18n-tip="library.things_hint" data-tip-desc="' + esc(libWord('library.things_hint')) + '">' +
       esc(libWord('library.things')) + '</button>' +
-      '<button class="lib-doc' + (current === 'curriculum' ? ' active" aria-current="page' : '') +
-      '" data-curriculum="1" style="padding-left:0;font-weight:600;">What there is to learn</button>' +
+      // What there is to learn: its words and its hint by key (2026-12-20).
+      '<button class="lib-doc' + (current === CURRICULUM ? ' active" aria-current="page' : '') +
+      '" data-curriculum="1" data-i18n-tip="library.curriculum_hint" data-tip-desc="' + esc(libWord('library.curriculum_hint')) +
+      '" style="padding-left:0;font-weight:600;">' + esc(libWord('library.curriculum')) + '</button>' +
     '</div>';
 
     // The order choice sits at the top of the tree, so it goes wherever the tree
@@ -897,13 +916,10 @@
     // shareable but left one history entry for the whole Library, which meant
     // Back threw you out of it entirely: following a cross-reference was a
     // one-way trip. The very first document is a replace, so arriving at
-    // /library does not need two Backs to leave.
-    var hash = '#' + slugOf(doc.file) + (anchor ? '/' + anchor : '');
-    if (history.pushState && !wasFirst && location.hash !== hash) {
-      history.pushState(null, '', hash);
-    } else if (history.replaceState) {
-      history.replaceState(null, '', hash);
-    }
+    // /library does not need two Backs to leave, and so is one a Back or Forward reached (an
+    // entry with no #, an older visit's first, shows the default document): a push there would
+    // cut off the steps ahead.
+    placeInAddress('#' + slugOf(doc.file) + (anchor ? '/' + anchor : ''), wasFirst, keepPosition);
     announceDoc();
     renderRail();
 
@@ -934,7 +950,7 @@
       });
   }
 
-  /* ── Curriculum: the Library's map of ITSELF ──
+  /* ── Curriculum ("What there is to learn"): the Library's map of ITSELF ──
      data/curriculum/syllabus.json names every subject a person needs and how
      far each topic has got, which is what makes "how complete is this"
      answerable. Showing the gaps is the point: a library that only displays
@@ -964,9 +980,24 @@
         repaintForSyllabus();
       });
   }
+  /* What the Library shows when the address names nothing: the document the catalog names as its
+     default (data/library/catalog.json `default`, carried into index.json: "overview", "HumanityOS
+     on One Page"). The operator, 2026-12-20: "Can we have the library default to the overview
+     instead of https://united-humanity.us/library#silverdale-wa", and "it's the word from this page
+     https://united-humanity.us/library#overview". The catalog's first document when the default
+     names none (scripts/build-library.js refuses to build that, so only a hand-edited manifest
+     gets here). The desktop app's twin: library.rs `default_view`. */
+  function openDefault(fromHistory) {
+    var hit = findBySlug(manifest.default);
+    if (hit) { openDoc(hit.ci, hit.di, false, null, fromHistory); return; }
+    var cats = manifest.categories || [];
+    for (var ci = 0; ci < cats.length; ci++) {
+      if ((cats[ci].docs || []).length) { openDoc(ci, 0, false, null, fromHistory); return; }
+    }
+  }
 
   function repaintForSyllabus() {
-    if (current === 'curriculum') { renderCurriculum(true); return; }
+    if (current === CURRICULUM) { renderCurriculum(true); return; }
     // A document is open and may now have a Teaches line it did not have a
     // moment ago. Repaint it rather than leaving the page half-informed.
     if (current && typeof current === 'object') {
@@ -976,9 +1007,11 @@
     }
   }
 
+  /** keepPosition: reached by Back or Forward (the browser restored the position and the address). */
   function openCurriculum(keepPosition) {
-    current = 'curriculum';
-    if (history.replaceState) history.replaceState(null, '', '#curriculum');
+    var wasFirst = current === null;
+    current = CURRICULUM;
+    placeInAddress('#' + CURRICULUM, wasFirst, keepPosition);
     announceDoc();
     renderRail();
     renderCurriculum(keepPosition);
@@ -998,7 +1031,7 @@
     var el = contentEl();
     if (!el) return;
     if (!syllabus) {
-      el.innerHTML = '<div class="lib-empty">Loading what there is to learn...</div>';
+      el.innerHTML = '<div class="lib-empty">' + esc(libWord('library.curriculum_loading')) + '</div>';
       return;
     }
     var topics = syllabus.topics || [];
@@ -1016,7 +1049,7 @@
         '" data-curfilter="' + esc(c[1]) + '">' + esc(c[0]) + '</button>';
     }).join('');
 
-    var html = '<h2 class="cur-title">What there is to learn</h2>' +
+    var html = '<h2 class="cur-title">' + esc(libWord('library.curriculum')) + '</h2>' +
       '<p class="cur-lede">' + topics.length + ' topics across ' + subjects.length +
       ' subjects. ' + written + ' have something written, ' + graded +
       ' have been checked by a second pass. The rest are named so the gap is' +
@@ -1101,6 +1134,9 @@
 
   /* ── Dictionary: every glossary term, searchable ── */
   function openDictionary(keepPosition) {
+    // A step of its own, as the app's history makes it (library.rs `shown_place`): Back from the
+    // Dictionary returns to what you were reading.
+    placeInAddress('#dictionary', current === null, keepPosition);
     current = 'dictionary';
     renderRail();
     renderDictionary();
@@ -1209,14 +1245,9 @@
         loadSyllabus();
         wireSearch();
         renderRail();
-        // A #slug in the URL wins; otherwise open the first document,
-        // matching the native page's default.
-        if (!openHashDoc()) {
-          var cats = manifest.categories || [];
-          for (var ci = 0; ci < cats.length; ci++) {
-            if ((cats[ci].docs || []).length) { openDoc(ci, 0); break; }
-          }
-        }
+        // A #slug in the URL wins; otherwise (nothing named, or a name no longer in the
+        // catalog) the catalog's default document, as the native page opens (openDefault).
+        if (!openHashDoc()) openDefault(false);
         window.addEventListener('hashchange', openHashDoc);
       })
       .catch(function(err) {

@@ -21,71 +21,27 @@
   <link rel="stylesheet" href="/shared/unavailable.css?v=1">
   <style>
     body { min-height: 100vh; }
-    #wg {
-      max-width: 720px;
-      margin: 0 auto;
-      padding: var(--space-xl);
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-xl);
-    }
-    #wg h1 { font-size: 1.5rem; color: var(--text); margin: 0; }
-    #wg .lead { color: var(--text-muted); font-size: 0.9rem; line-height: 1.5; margin: 0; }
-    .wg-card {
-      background: var(--bg-secondary);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: var(--space-lg);
-    }
-    .wg-card h2 { font-size: 1.05rem; color: var(--text); margin: 0 0 var(--space-sm); }
-    .wg-card .why { color: var(--text-muted); font-size: 0.82rem; line-height: 1.5; margin: 0 0 var(--space-lg); }
+    /* The page is the shared frame (.hos-page) and its cards the shared card (.hos-card), as the
+       app's Settings > Widgets draws them: the whole width, the cards one under another with the
+       small spacing between, each card's name in the body size and what it is for in the small. */
+    #wg { display: flex; flex-direction: column; gap: var(--space-sm); }
+    #wg .lead { color: var(--text-muted); font-size: var(--text-sm); margin: 0; }
+    #wg .hos-card h2 { font-size: var(--text-base); color: var(--text); margin: 0 0 var(--space-xs); }
+    #wg .hos-card .why { color: var(--text-muted); font-size: var(--text-sm); margin: 0 0 var(--space-sm); }
     .wg-row { display: flex; flex-wrap: wrap; gap: var(--space-md); align-items: center; }
     .wg-note { color: var(--text-muted); font-size: 0.75rem; margin-top: var(--space-md); min-height: 1.1em; }
     .wg-note.ok { color: var(--success, #3a6); }
 
-    /* Representative button styles (accent = primary, danger, neutral). */
-    .wg-btn {
-      border: none; border-radius: var(--radius); padding: 9px 16px;
-      font-size: 0.8rem; font-weight: 600; cursor: pointer;
-    }
-    /* White on the two filled kinds only: each fill is dark enough for it in the light theme. */
-    .wg-btn.primary { background: var(--accent); color: #fff; }
-    .wg-btn.neutral { background: var(--bg-card); color: var(--text); border: 1px solid var(--border); }
-    .wg-btn.ghost { background: transparent; color: var(--text-muted); }
-    .wg-btn.danger { background: var(--danger); color: #fff; }
+    /* The buttons and the toggle are the shared ones (theme.css .hos-button, .hos-toggle and
+       .hos-check, 2026-12-19), the app's own looks; the page keeps only its layout. */
+    .wg-shared { display: flex; flex-direction: column; gap: var(--space-md); }
+    .wg-shared .hos-section-header { margin-bottom: 0; }
+    .wg-shared .hos-slider { width: 200px; max-width: 60%; }
+    .wg-shared .hos-text { width: 260px; max-width: 100%; }
+    .wg-shared .hos-rows { max-width: 360px; }
 
-    /* Toggle switch (inert demo). */
-    .wg-toggle { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; color: var(--text); font-size: 0.85rem; }
-    .wg-toggle input { display: none; }
-    .wg-toggle .track {
-      width: 40px; height: 22px; border-radius: 11px; background: var(--bg-card);
-      border: 1px solid var(--border); position: relative; transition: background 0.15s;
-    }
-    .wg-toggle .track::after {
-      content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
-      border-radius: 50%; background: var(--text-muted); transition: transform 0.15s, background 0.15s;
-    }
-    .wg-toggle input:checked + .track { background: var(--accent); }
-    .wg-toggle input:checked + .track::after { transform: translateX(18px); background: #fff; }
-
-    /* Inline hold gate: a conic-gradient ring driven by --hold-p (the same
-       mechanism as the chat "delete my server mailbox" control). */
-    .wg-hold {
-      display: inline-flex; align-items: center; gap: 10px; cursor: pointer;
-      user-select: none; -webkit-user-select: none; touch-action: none;
-      border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 8px 14px; color: var(--text); font-size: 0.85rem;
-    }
-    .wg-hold.holding { border-color: var(--danger); color: var(--danger); }
-    .wg-hold .ring {
-      width: 20px; height: 20px; border-radius: 50%; flex: 0 0 auto;
-      background: conic-gradient(var(--danger) calc(var(--hold-p, 0) * 1turn), var(--border) 0);
-      -webkit-mask: radial-gradient(circle, transparent 5px, #000 5.5px);
-              mask: radial-gradient(circle, transparent 5px, #000 5.5px);
-    }
-    /* While holding, the arc cycles RGB fast so the wheel is maximally visible.
-       hos-hold-rgb is injected globally by /shared/hold-confirm.js. */
-    .wg-hold.holding .ring { animation: hos-hold-rgb 0.8s linear infinite; }
+    /* The inline hold gate is the shared press-and-hold row (theme.css .hos-hold), the app's
+       hold_to_confirm_button. */
 
     /* Cistercian numeral widget. */
     .cis-svg { background: var(--bg-card); border-radius: var(--radius); padding: 6px; }
@@ -133,24 +89,24 @@
 <script src="/shared/safe-markup.js"></script>
 </head>
 <body>
-  <div id="wg">
+  <div id="wg" class="hos-page">
     <div>
       <h1>Widget Playground</h1>
       <p class="lead">A sandbox for the interface's building blocks - the ones the real app uses, and experimental ones we're trying out. <strong>Everything here is inert</strong> - nothing you click, hold, or toggle triggers a real action, so it's a safe place to test that the effects work, prototype new widgets, and learn how each one behaves and why.</p>
     </div>
 
-    <div class="wg-card">
+    <div class="hos-card">
       <h2>Press-and-hold confirm</h2>
       <p class="why">Actions you can't take back - erasing your server mailbox, disbanding a group, deleting all your data - are guarded by a press-and-HOLD instead of a single click. A stray tap does nothing; you have to hold until the meter fills. Releasing early cancels. This is the one thing that turns a fat-fingered misclick from a disaster into a non-event.</p>
       <div class="wg-row">
-        <button class="wg-btn danger" id="wg-modal-3">Hold-confirm dialog (3s)</button>
-        <button class="wg-btn danger" id="wg-modal-5">Hold-confirm dialog (5s)</button>
-        <div class="wg-hold" id="wg-inline"><span class="ring" aria-hidden="true"></span><span>Hold me (3s)</span></div>
+        <button class="hos-button danger" id="wg-modal-3">Hold-confirm dialog (3s)</button>
+        <button class="hos-button danger" id="wg-modal-5">Hold-confirm dialog (5s)</button>
+        <div class="hos-hold" id="wg-inline"><span class="hold-ring" aria-hidden="true"></span><span>Hold me (3s)</span></div>
       </div>
       <div class="wg-note" id="wg-hold-note">Try the buttons or the inline control. Nothing real happens.</div>
     </div>
 
-    <div class="wg-card">
+    <div class="hos-card">
       <h2>Channeling (RGB) border</h2>
       <p class="why">The cycling rainbow border marks something that is live or active - the current nav tab, or the Download button when a new version is ready. It's decorative signal, not noise: it only appears on the one thing that's "on". It also respects accessibility: turning on Reduce Motion / No RGB in Settings holds it to a steady colour.</p>
       <div class="wg-row">
@@ -159,7 +115,7 @@
       </div>
     </div>
 
-    <div class="wg-card">
+    <div class="hos-card">
       <h2>Attention badge</h2>
       <p class="why">A gently pulsing badge draws the eye to something new without stealing focus - an unread count, or an available update. The pulse is slow on purpose; a fast flash would be stressful and hurt accessibility.</p>
       <div class="wg-row">
@@ -168,18 +124,18 @@
       </div>
     </div>
 
-    <div class="wg-card">
+    <div class="hos-card">
       <h2>Buttons</h2>
       <p class="why">The button roles used across the app: a primary/accent action, a neutral action, a quiet ghost action, and a danger action for destructive things (which, when they're truly irreversible, also get the hold gate above).</p>
       <div class="wg-row">
-        <button class="wg-btn primary">Primary</button>
-        <button class="wg-btn neutral">Neutral</button>
-        <button class="wg-btn ghost">Ghost</button>
-        <button class="wg-btn danger">Danger</button>
+        <button type="button" class="hos-button primary" data-i18n="settings.widgets.bench_primary" data-i18n-tip="widgets_page.button_hint" data-tip-desc="A sample button. Pressing it does nothing.">Primary</button>
+        <button type="button" class="hos-button secondary" data-i18n="settings.widgets.bench_secondary" data-i18n-tip="widgets_page.button_hint" data-tip-desc="A sample button. Pressing it does nothing.">Secondary</button>
+        <button type="button" class="hos-button ghost" data-i18n="settings.widgets.bench_ghost" data-i18n-tip="widgets_page.button_hint" data-tip-desc="A sample button. Pressing it does nothing.">Ghost</button>
+        <button type="button" class="hos-button danger" data-i18n="settings.widgets.bench_danger" data-i18n-tip="widgets_page.button_hint" data-tip-desc="A sample button. Pressing it does nothing.">Danger</button>
       </div>
     </div>
 
-    <div class="wg-card">
+    <div class="hos-card">
       <h2 data-i18n="unavailable.playground_title">Greyed button that says why</h2>
       <p class="why" data-i18n="unavailable.playground_why">A control that cannot be used here stays in its place, greyed with a lock, instead of vanishing. Point at it, tap it or reach it with the keyboard, and it opens to say why and what works instead. The title screen's Enter World on a phone is one.</p>
       <div class="wg-row">
@@ -190,15 +146,62 @@
       </div>
     </div>
 
-    <div class="wg-card">
-      <h2>Toggle</h2>
-      <p class="why">The on/off switch used for settings. Slides and colours to show its state at a glance.</p>
+    <div class="hos-card">
+      <h2 data-i18n="settings.widgets.bench_toggle">Toggle</h2>
+      <p class="why" data-i18n="widgets_page.toggle_why">The app's on and off control for a setting: its words, then a box that fills with the accent and shows a check mark when it is on. A click on the words flips it too.</p>
+      <label class="hos-toggle"><span data-i18n="settings.widgets.bench_sample_toggle">Sample toggle (inert)</span><input type="checkbox" class="hos-check" data-i18n-tip="widgets_page.toggle_hint" data-tip-desc="Turns the sample on and off. Nothing else happens."></label>
+    </div>
+
+    <div class="hos-card wg-shared">
+      <h2 data-i18n="widgets_page.shared_title">The shared widgets</h2>
+      <p class="why" data-i18n="widgets_page.shared_why">Each is the website's twin of one of the app's widgets, sized and coloured from the app's one theme, so a page here looks like the same page in the app. Nothing here does anything real.</p>
+
+      <h3 class="hos-section-header" data-i18n="widgets_page.tabs">Tabs</h3>
+      <div class="hos-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected="true" class="hos-button ghost" data-i18n="widgets_page.tab_today" data-i18n-tip="widgets_page.tab_hint" data-tip-desc="Makes this tab the current one. Nothing else happens.">Today</button>
+        <button type="button" role="tab" aria-selected="false" class="hos-button ghost" data-i18n="widgets_page.tab_week" data-i18n-tip="widgets_page.tab_hint" data-tip-desc="Makes this tab the current one. Nothing else happens.">This week</button>
+        <button type="button" role="tab" aria-selected="false" class="hos-button ghost" data-i18n="widgets_page.tab_later" data-i18n-tip="widgets_page.tab_hint" data-tip-desc="Makes this tab the current one. Nothing else happens.">Later</button>
+      </div>
+
+      <h3 class="hos-section-header" data-i18n="widgets_page.badges">Badges</h3>
       <div class="wg-row">
-        <label class="wg-toggle"><input type="checkbox"><span class="track"></span> Sample toggle (inert)</label>
+        <span class="hos-badge" data-i18n="widgets_page.badge_new">New</span>
+        <span class="hos-badge success" data-i18n="widgets_page.badge_done">Done</span>
+        <span class="hos-badge danger" data-i18n="widgets_page.badge_overdue">Overdue</span>
+        <span class="hos-badge warning" data-i18n="widgets_page.badge_soon">Due soon</span>
+        <span class="hos-badge info" data-i18n="widgets_page.badge_info">Note</span>
+        <span class="hos-badge sm" data-i18n="widgets_page.badge_small">Small</span>
+      </div>
+
+      <h3 class="hos-section-header" data-i18n="widgets_page.radios">Radio rows</h3>
+      <div class="wg-row" role="radiogroup">
+        <label class="hos-radio-row"><input type="radio" class="hos-radio" name="wg-size" data-i18n-tip="widgets_page.radio_hint" data-tip-desc="Chooses this size. Nothing else happens."><span data-i18n="widgets_page.radio_small">Small</span></label>
+        <label class="hos-radio-row"><input type="radio" class="hos-radio" name="wg-size" checked data-i18n-tip="widgets_page.radio_hint" data-tip-desc="Chooses this size. Nothing else happens."><span data-i18n="widgets_page.radio_medium">Medium</span></label>
+        <label class="hos-radio-row"><input type="radio" class="hos-radio" name="wg-size" data-i18n-tip="widgets_page.radio_hint" data-tip-desc="Chooses this size. Nothing else happens."><span data-i18n="widgets_page.radio_large">Large</span></label>
+      </div>
+
+      <h3 class="hos-section-header" data-i18n="widgets_page.slider">Slider</h3>
+      <label class="hos-toggle"><span data-i18n="widgets_page.slider_label">Sample number</span><input type="range" class="hos-slider" min="0" max="64" value="24" data-i18n-tip="widgets_page.slider_hint" data-tip-desc="Drag to change the sample number. Nothing else happens."></label>
+
+      <h3 class="hos-section-header" data-i18n="widgets_page.text_box">Text box</h3>
+      <input type="text" class="hos-text" data-i18n-placeholder="widgets_page.text_placeholder" placeholder="Type here, nothing is sent" data-i18n-tip="widgets_page.text_hint" data-tip-desc="A text box to try. What you type stays on this page.">
+
+      <h3 class="hos-section-header" data-i18n="widgets_page.rows">List rows</h3>
+      <div class="hos-rows">
+        <div class="hos-row" data-i18n="widgets_page.row_one">First row</div>
+        <div class="hos-row selected" data-i18n="widgets_page.row_two">Second row, the chosen one</div>
+        <div class="hos-row" data-i18n="widgets_page.row_three">Third row</div>
+        <div class="hos-row" data-i18n="widgets_page.row_four">Fourth row</div>
+      </div>
+
+      <h3 class="hos-section-header" data-i18n="widgets_page.card">Card</h3>
+      <div class="hos-card">
+        <h4 class="hos-card-title" data-i18n="widgets_page.card_title">A card's title</h4>
+        <p data-i18n="widgets_page.card_body">The card colour inside a thin border, with the card padding round what it holds, as every card in the app.</p>
       </div>
     </div>
 
-    <div class="wg-card">
+    <div class="hos-card">
       <h2>Cistercian numerals (experimental)</h2>
       <p class="why">A medieval monk's shorthand: one glyph encodes 0 to 9999 on a single vertical stave, one digit per corner (units top-right, tens top-left, hundreds bottom-right, thousands bottom-left; 0 draws nothing). We push it further here: past 9999 it chains glyphs in base-10000, so any number fits. The idea is learning by comparison, the same number shown at once as the glyph(s), as the decimal you already read, and in binary, with a key to all nine symbols. Drag the slider or type a number and watch them rebuild together.</p>
 
@@ -232,6 +235,7 @@
   <script src="/shared/settings.js"></script>
   <script src="/shared/eli5.js"></script>
   <script src="/shared/hold-confirm.js?v=1"></script>
+  <script src="/shared/widgets.js?v=1"></script>
   <script src="/pages/widgets-hold-demo.js"></script>
   <script src="/pages/widgets-cistercian.js"></script>
 </body>

@@ -1113,43 +1113,28 @@ async function handleVoiceRoomSignal(msg) {
 // ── Unified Right Sidebar Presence Rendering ──
 
 let allUsersSnapshot = [];
-window.__UNIFIED_RIGHT_SIDEBAR__ = true;
-
-function getActiveSidebarTabName() {
-  const el = document.querySelector('#sidebar-tabs .sidebar-tab.active');
-  return el ? el.getAttribute('data-tab') : 'servers';
-}
 
 function toggleUnifiedSection(id) {
   const key = 'humanity-unified-right-collapsed';
   let state = {};
   try { state = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (_) {}
-  state[id] = !state[id];
+  // A static section (the Studio, folded in its markup until pressed) starts as it is drawn, so
+  // the first press opens it; a drawn one starts open.
+  const drawn = document.querySelector(`.unified-section[data-usid="${CSS.escape(id)}"]`);
+  const was = id in state ? !!state[id] : !!(drawn && drawn.classList.contains('collapsed'));
+  state[id] = !was;
   localStorage.setItem(key, JSON.stringify(state));
   // Also toggle static HTML sections (e.g. #stream-studio-panel) that aren't
-  // re-rendered by renderUnifiedRightSidebar.
-  const staticEl = document.querySelector(`.unified-section[data-usid="${CSS.escape(id)}"]`);
-  if (staticEl) {
-    staticEl.classList.toggle('collapsed', !!state[id]);
-    const btn = staticEl.querySelector('.unified-header');
-    if (btn) {
-      const title = btn.textContent.replace(/\s*[▾▸]\s*$/, '').trim();
-      btn.textContent = title + ' ' + (state[id] ? '▸' : '▾');
-    }
+  // re-rendered by renderUnifiedRightSidebar. The triangle is sidebar.css's, from
+  // the class; the header says open or closed to a screen reader.
+  if (drawn) {
+    drawn.classList.toggle('collapsed', !!state[id]);
+    const btn = drawn.querySelector('.unified-header');
+    if (btn) btn.setAttribute('aria-expanded', state[id] ? 'false' : 'true');
   }
   renderUnifiedRightSidebar();
 }
 window.toggleUnifiedSection = toggleUnifiedSection;
-
-function toggleUnifiedSubSection(id) {
-  const key = 'humanity-unified-right-sub-collapsed';
-  let state = {};
-  try { state = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (_) {}
-  state[id] = !state[id];
-  localStorage.setItem(key, JSON.stringify(state));
-  renderUnifiedRightSidebar();
-}
-window.toggleUnifiedSubSection = toggleUnifiedSubSection;
 
 function toggleStreamVisibilityById(id) {
   if (!window.activeStreams || !window.activeStreams.has(id)) return;
@@ -1159,40 +1144,6 @@ function toggleStreamVisibilityById(id) {
   renderUnifiedRightSidebar();
 }
 window.toggleStreamVisibilityById = toggleStreamVisibilityById;
-
-function renderUnifiedSection(id, title, streamRows, voipRows, onlineRows, offlineRows, previewHtml) {
-  const key = 'humanity-unified-right-collapsed';
-  const subKey = 'humanity-unified-right-sub-collapsed';
-  let state = {};
-  let sub = {};
-  try { state = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (_) {}
-  try { sub = JSON.parse(localStorage.getItem(subKey) || '{}') || {}; } catch (_) {}
-  const collapsed = !!state[id];
-
-  const sectionSub = (name, label, rowsArr, noneLabel, preview = '') => {
-    const sid = `${id}:${name}`;
-    const c = !!sub[sid];
-    const summary = rowsArr.length ? `(${rowsArr.length})` : '(none)';
-    const body = rowsArr.length ? rowsArr.join('') : `<div class="stream-empty"></div>`;
-    return `<div class="unified-subblock${c ? ' collapsed' : ''}" data-subid="${esc(sid)}">
-      <button class="unified-subhead-toggle" ${hosOn.attr('click', `toggleUnifiedSubSection(${hosArg(sid)})`)}>
-        <span>${label} ${c ? '▸' : '▾'}</span>
-        <span class="unified-subsummary">${summary}</span>
-      </button>
-      <div class="unified-subcontent">${preview}${body}</div>
-    </div>`;
-  };
-
-  return `<div class="unified-section${collapsed ? ' collapsed' : ''}" data-usid="${esc(id)}">
-    <button class="unified-header" ${hosOn.attr('click', `toggleUnifiedSection(${hosArg(id)})`)}>${esc(title)} ${collapsed ? '▸' : '▾'}</button>
-    <div class="unified-body">
-      ${sectionSub('streaming', 'Streaming', streamRows, 'No active streams', previewHtml || '')}
-      ${sectionSub('voip', 'VOIP', voipRows, 'No active voice')}
-      ${sectionSub('online', 'Online', onlineRows, 'No online users')}
-      ${sectionSub('offline', 'Offline', offlineRows, 'No offline users')}
-    </div>
-  </div>`;
-}
 
 function renderUnifiedRightSidebar() {
   const peerList = document.getElementById('peer-list');
@@ -1220,13 +1171,20 @@ function renderUnifiedRightSidebar() {
   let colState = {};
   try { colState = JSON.parse(localStorage.getItem(colKey) || '{}') || {}; } catch (_) {}
 
-  // Build a single icon-row HTML for a user. isFriend controls whether chat icon shows.
+  const T = (k, vars) => (window.i18n ? i18n.t(k, vars) : k);
+
+  // One person's row, as the desktop's right_panel.rs draw_user_row (2026-12-19, rung 2): their
+  // presence dot (green online, amber away, red busy, muted offline), their name (muted when
+  // offline or blocked), their role's letter (not among Friends: a role is one server's, and
+  // follows are everyone's), LIVE while they say they are streaming, then which way the following
+  // goes: both ways (friends), you follow them, or they follow you. Its title says the same as the
+  // desktop's hover words. The website's own buttons after them, at the row's end: Message for a
+  // friend, Join the voice room they are in, Watch their stream.
   function userRow(u, showCall) {
     const pk = u.public_key;
     const name = u.name || shortKey(pk);
-    const dot = u.online
-      ? '<span class="status-dot online" title="Online"></span>'
-      : '<span class="status-dot offline" title="Offline"></span>';
+    const presence = !u.online ? 'offline' : (u.status === 'away' ? 'away' : (u.status === 'busy' || u.status === 'dnd') ? 'busy' : 'online');
+    const dot = `<span class="status-dot ${presence}" aria-hidden="true"></span>`;
     let badges = '';
     if (showCall) {
       badges += `<button class="ulist-icon" ${hosOn.attr('click', `openDmConversation(${hosArg(pk)},${hosArg(name)})`)} title="Message ${esc(name)}">${hosIcon('chat', 16)}</button>`;
@@ -1242,28 +1200,32 @@ function renderUnifiedRightSidebar() {
       const s = active.get(sid);
       badges += `<button class="ulist-icon" ${hosOn.attr('click', `toggleStreamVisibilityById(${hosArg(sid)})`)} title="${s && !s.hidden ? 'Hide stream' : 'Watch stream'}">📺</button>`;
     }
-    // Role + streaming badges
-    const role = typeof roleBadge === 'function' ? roleBadge(u.role) : '';
+    const role = showCall ? '' : (typeof roleBadge === 'function' ? roleBadge(u.role) : '');
     const live = typeof streamingBadge === 'function' ? streamingBadge(u.streaming_live) : '';
-    // Follow indicator
-    const followed = typeof isFollowing === 'function' && isFollowing(pk) ? '<span class="role-badge" style="background:#555;color:#ccc" title="Following">F</span>' : '';
-    // Someone I blocked (step C): dimmed, struck through and marked, still listed
-    // so the menu on their name can Unblock them.
+    // Which way the following goes, as the desktop's painted arrows; none on my own row.
+    const iFollow = pk !== myKey && ((typeof isFollowing === 'function' && isFollowing(pk)) || (typeof isFriend === 'function' && isFriend(pk)));
+    const followsMe = pk !== myKey && typeof myFollowers !== 'undefined' && myFollowers.has(pk);
+    const way = iFollow && followsMe ? 'both' : iFollow ? 'right' : followsMe ? 'left' : '';
+    const follow = way ? `<span class="follow-way follow-${way}" aria-hidden="true">${hosIcon(way === 'both' ? 'arrow-both' : way === 'right' ? 'arrow-right' : 'arrow-left', 12)}</span>` : '';
+    // Someone I blocked (step C): listed still, the name muted, so the menu on it can Unblock them.
     const blocked = typeof isBlockedKey === 'function' && isBlockedKey(pk);
-    const blockedStyle = blocked ? ' style="opacity:0.5;text-decoration:line-through"' : '';
-    const blockedMark = blocked ? `<span class="block-indicator" title="Blocked" style="font-size:0.65rem;">${hosIcon('block', 14)}</span>` : '';
-    return `<div class="unified-row peer" data-username="${esc(name)}" data-pubkey="${esc(pk)}"${blockedStyle}>${dot}<span class="peer-name">${esc(name)}</span>${role}${live}${followed}${blockedMark}${badges}</div>`;
+    const tip = blocked ? T('chat.right_panel.blocked_tip')
+      : way === 'both' ? T('chat.right_panel.friends_tip')
+      : way === 'right' ? T('chat.right_panel.you_follow_tip')
+      : way === 'left' ? T('chat.right_panel.follows_you_tip') : '';
+    const cls = 'unified-row peer' + (presence === 'offline' ? ' offline' : '') + (blocked ? ' blocked' : '');
+    return `<div class="${cls}" data-username="${esc(name)}" data-pubkey="${esc(pk)}"${tip ? ` title="${esc(tip)}"` : ''}>${dot}<span class="peer-name">${esc(name)}</span>${role}${live}${follow}${badges}</div>`;
   }
 
-  // Build a collapsible section with a flat alphabetical user list
-  function section(id, title, userList, showCall) {
+  // A section as the desktop's chat.rs section_header and the list under it: its name and count
+  // (shown even at none), the triangle drawn by sidebar.css, online people first and then by name,
+  // and when there is nobody the desktop's words for it.
+  function section(id, title, userList, showCall, emptyKey) {
     const c = !!colState[id];
-    const sorted = [...userList].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-    const rows = sorted.map(u => userRow(u, showCall)).join('') ||
-      '<div class="stream-empty" style="padding:2px 4px;color:#555;font-size:0.78rem;">None</div>';
-    const count = userList.length ? ` <span class="unified-subsummary">(${userList.length})</span>` : '';
+    const sorted = [...userList].sort((a, b) => (!!b.online - !!a.online) || (a.name || '').toLowerCase().localeCompare((b.name || '').toLowerCase()));
+    const rows = sorted.map(u => userRow(u, showCall)).join('') || `<div class="people-empty">${esc(T(emptyKey))}</div>`;
     return `<div class="unified-section${c ? ' collapsed' : ''}" data-usid="${esc(id)}">
-      <button class="unified-header" ${hosOn.attr('click', `toggleUnifiedSection(${hosArg(id)})`)}>${esc(title)}${count} ${c ? '▸' : '▾'}</button>
+      <button class="unified-header" type="button" aria-expanded="${c ? 'false' : 'true'}" ${hosOn.attr('click', `toggleUnifiedSection(${hosArg(id)})`)}>${esc(title)}</button>
       <div class="unified-body">${rows}</div>
     </div>`;
   }
@@ -1281,89 +1243,19 @@ function renderUnifiedRightSidebar() {
 
   // ── Friends (mutual follows) ──────────────────────────────────────────────
   const friendUsers = users.filter(u => u.public_key !== myKey && isFriend(u.public_key));
-  sections.push(section('friends', 'Friends', friendUsers, true));
+  sections.push(section('friends', T('chat.right_panel.friends_section', { count: friendUsers.length }), friendUsers, true, 'chat.right_panel.no_friends'));
 
-  // ── Server members, the full connected list (matches native's count) ─────
-  sections.push(section('server-main', 'United-Humanity', users, false));
-
+  // ── This server's members, every one connected, under the server's name as the rooms list
+  // names it (the desktop's server_display_name: its address without the scheme) ─────
+  const host = (typeof location !== 'undefined' && location.host) || 'united-humanity.us';
+  sections.push(section('server-main', host + ' (' + users.length + ')', users, false, 'chat.right_panel.no_users'));
   peerList.innerHTML = sections.join('');
 }
 
+// What the right rail shows: the same Friends and members on every view (the desktop's right
+// panel), redrawn when who is here, who I follow or who I blocked changes.
 function renderPresenceSidebarForActiveContext() {
-  const peerList = document.getElementById('peer-list');
-  const usersHeader = document.querySelector('#right-sidebar h3');
-  if (!peerList) return;
-
-  if (window.__UNIFIED_RIGHT_SIDEBAR__) {
-    if (usersHeader) usersHeader.textContent = 'People & Streams';
-    renderUnifiedRightSidebar();
-    return;
-  }
-
-  const tab = getActiveSidebarTabName();
-
-  if (tab === 'servers') {
-    if (usersHeader) usersHeader.textContent = 'Users';
-    // Re-render normal global list from snapshot.
-    if (Array.isArray(allUsersSnapshot) && allUsersSnapshot.length > 0) {
-      _origUpdateUserList(allUsersSnapshot);
-      addCallButtonsToPeerList();
-      if (typeof updateFriendIndicators === 'function') updateFriendIndicators();
-    }
-    if (typeof applyCachedQualityBadges === 'function') setTimeout(applyCachedQualityBadges, 0);
-    return;
-  }
-
-  if (tab === 'dms') {
-    if (usersHeader) usersHeader.textContent = 'Friends (DM)';
-    const byKey = new Map((allUsersSnapshot || []).map(u => [u.public_key, u]));
-    const friendRows = (allUsersSnapshot || []).filter(u => u.public_key !== myKey && isFriend(u.public_key));
-    if (friendRows.length === 0) {
-      peerList.innerHTML = '<div style="font-size:0.75rem;color:var(--text-muted);padding:var(--space-sm);">No friends yet. Mutual follow is required for DMs.</div>';
-      if (typeof applyCachedQualityBadges === 'function') setTimeout(applyCachedQualityBadges, 0);
-      return;
-    }
-    const rows = friendRows.map(u => {
-      const online = !!u.online;
-      const dot = online ? hosIcon('dot-green', 10) : '⚫';
-      const name = esc(u.name || shortKey(u.public_key));
-      const dmConv = (dmConversations || []).find(c => c.partner_key === u.public_key);
-      const unread = dmConv && dmConv.unread_count ? ` <span style="color:var(--accent);font-size:0.68rem;">(${dmConv.unread_count})</span>` : '';
-      return `<div class="peer" data-pubkey="${esc(u.public_key)}" style="opacity:${online ? '1' : '0.65'}">${dot} ${name}${unread}</div>`;
-    }).join('');
-    peerList.innerHTML = `<div style="font-size:0.62rem;text-transform:uppercase;color:var(--text-muted);letter-spacing:0.08em;margin-bottom:var(--space-sm);">Friends</div>${rows}`;
-    if (typeof applyCachedQualityBadges === 'function') setTimeout(applyCachedQualityBadges, 0);
-    return;
-  }
-
-  if (tab === 'groups') {
-    if (usersHeader) usersHeader.textContent = 'Group Members';
-    if (!activeGroupId) {
-      peerList.innerHTML = '<div style="font-size:0.75rem;color:var(--text-muted);padding:var(--space-sm);">Open a group to view members.</div>';
-      if (typeof applyCachedQualityBadges === 'function') setTimeout(applyCachedQualityBadges, 0);
-      return;
-    }
-    const g = (myGroups || []).find(x => x.id === activeGroupId);
-    const gName = g ? esc(g.name) : 'Current Group';
-    const members = groupMembersByGroup[activeGroupId] || [];
-    const byKey = new Map((allUsersSnapshot || []).map(u => [u.public_key, u]));
-    if (members.length === 0) {
-      peerList.innerHTML = `<div style="font-size:0.75rem;color:var(--text-muted);padding:var(--space-sm);">Loading members for <b>${gName}</b>...</div>`;
-      if (typeof applyCachedQualityBadges === 'function') setTimeout(applyCachedQualityBadges, 0);
-      return;
-    }
-    const rows = members.map(m => {
-      const u = byKey.get(m.key);
-      const online = !!(u && u.online);
-      const dot = online ? hosIcon('dot-green', 10) : '⚫';
-      const name = esc((u && u.name) ? u.name : shortKey(m.key));
-      const role = m.role ? ` <span style="font-size:0.64rem;color:var(--text-muted);">(${esc(m.role)})</span>` : '';
-      return `<div class="peer" data-pubkey="${esc(m.key)}" style="opacity:${online ? '1' : '0.65'}">${dot} ${name}${role}</div>`;
-    }).join('');
-    peerList.innerHTML = `<div style="font-size:0.62rem;text-transform:uppercase;color:var(--text-muted);letter-spacing:0.08em;margin-bottom:var(--space-sm);">${gName} (${members.length})</div>${rows}`;
-    if (typeof applyCachedQualityBadges === 'function') setTimeout(applyCachedQualityBadges, 0);
-    return;
-  }
+  renderUnifiedRightSidebar();
 }
 
 function addCallButtonsToPeerList() {

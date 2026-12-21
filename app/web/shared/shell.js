@@ -39,30 +39,74 @@
   }
 
   // ── Global error boundary, prevent white-screen-of-death ──
-  function showErrorBanner(msg) {
+  // [error-banner] (scripts/tests/error-banner-web.test.js runs these lines on their own)
+  // A throw nobody caught shows a note at the foot of the page instead of a dead page. Its words
+  // are by key (error_banner.*, in NAV_WORDS too, so the note reads right before i18n.js loads).
+  // In dev mode it also names WHAT failed, the error and the file and line, instead of hiding it
+  // (the forever-dev rule; BUG-589, GitHub #52, where "Something went wrong" was all anyone saw of
+  // a canvas IndexSizeError). Dev mode on the website: Show Expert Details on in Settings
+  // (hos_show_expert, "Technical info for developers and power users"), or the page served from a
+  // developer's own computer (localhost, 127.0.0.1, [::1], a .localhost or .test name).
+  function errorDetailsShown() {
+    try { if (localStorage.getItem('hos_show_expert') === '1') return true; } catch (e) { /* storage blocked */ }
+    var host = (location.hostname || '').toLowerCase();
+    return host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1' ||
+      /\.localhost$/.test(host) || /\.test$/.test(host);
+  }
+  // What failed, in a line: "IndexSizeError: Failed to execute ..." and where, when known.
+  function errorWhat(error, message) {
+    if (error && (error.name || error.message)) return (error.name || 'Error') + ': ' + (error.message || '');
+    return String(message === undefined ? '' : message);
+  }
+  function errorFile(source) {
+    var s = String(source || '').split(/[?#]/)[0];
+    return s.slice(s.lastIndexOf('/') + 1);
+  }
+  function showErrorBanner(what, source, lineno) {
     if (document.getElementById('hos-error-banner')) return;
     var banner = document.createElement('div');
     banner.id = 'hos-error-banner';
-    banner.style.cssText = 'position:fixed;bottom:var(--hos-wip-h, 0px);left:0;right:0;z-index:var(--z-urgent);background:#991b1b;color:#fff;padding:10px 16px;font:14px/1.4 sans-serif;display:flex;align-items:center;justify-content:space-between;gap:12px;';
+    banner.setAttribute('role', 'alert');
+    banner.style.cssText = 'position:fixed;bottom:var(--hos-bottom-h, 0px);left:0;right:0;z-index:var(--z-urgent);background:#991b1b;color:#fff;padding:10px 16px;font:14px/1.4 sans-serif;display:flex;align-items:center;justify-content:space-between;gap:12px;';
+    var words = document.createElement('div');
     var text = document.createElement('span');
-    text.textContent = 'Something went wrong. Try refreshing.';
+    text.setAttribute('data-i18n', 'error_banner.line');
+    text.textContent = navWord('error_banner.line');
+    words.appendChild(text);
+    if (what && errorDetailsShown()) {
+      var file = errorFile(source);
+      var detail = document.createElement('div');
+      detail.className = 'hos-error-banner-detail';
+      detail.style.cssText = 'font:12px/1.4 ui-monospace,monospace;opacity:0.9;margin-top:4px;word-break:break-word;';
+      detail.textContent = file && lineno
+        ? navWord('error_banner.what_failed_at', { what: what, file: file, line: String(lineno) })
+        : navWord('error_banner.what_failed', { what: what });
+      detail.setAttribute('data-tip-desc', navWord('error_banner.why_shown'));
+      words.appendChild(detail);
+    }
     var btn = document.createElement('button');
-    btn.textContent = 'Dismiss';
-    btn.style.cssText = 'background:#fff;color:#991b1b;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;font:inherit;font-weight:600;';
+    btn.type = 'button';
+    btn.setAttribute('data-i18n', 'error_banner.dismiss');
+    btn.setAttribute('data-i18n-tip', 'error_banner.dismiss_hint');
+    btn.setAttribute('data-tip-desc', navWord('error_banner.dismiss_hint'));
+    btn.textContent = navWord('error_banner.dismiss');
+    btn.style.cssText = 'background:#fff;color:#991b1b;border:none;padding:4px 12px;border-radius:4px;cursor:pointer;font:inherit;font-weight:600;flex:none;';
     btn.onclick = function() { banner.remove(); };
-    banner.appendChild(text);
+    banner.appendChild(words);
     banner.appendChild(btn);
     document.body.appendChild(banner);
   }
   window.onerror = function(message, source, lineno, colno, error) {
     console.error('[HOS] Uncaught error:', message, 'at', source, lineno + ':' + colno, error);
-    showErrorBanner();
+    showErrorBanner(errorWhat(error, message), source, lineno);
     return true; // Prevent default browser error handling
   };
   window.onunhandledrejection = function(event) {
     console.error('[HOS] Unhandled promise rejection:', event.reason);
-    showErrorBanner();
+    var reason = event && event.reason;
+    showErrorBanner(errorWhat(reason && typeof reason === 'object' ? reason : null, reason));
   };
+  // [/error-banner]
 
   // ── Universal help modal ──
   // Any page can call window.hosHelp.register(id, title, content) and
@@ -435,8 +479,8 @@
     // Recovery through trusted people is a part of Settings in the app (2026-10-20).
     else if (p.startsWith('/recovery'))   active = 'settings';
     else if (p.startsWith('/home'))      active = 'home';
-    // The website's Play page (was Inventory until 2026-12-19, when the desktop's game pages folded into Play).
-    else if (p.startsWith('/play'))      active = 'play';
+    // The website's Avatar page (was Inventory until 2026-12-19, when the desktop's game pages folded into Play).
+    else if (p.startsWith('/avatar'))      active = 'play';
     else if (p.startsWith('/onboarding')) active = 'quests';
     else if (p.startsWith('/tasks'))     active = 'tasks';
     else if (p.startsWith('/calendar'))  active = 'calendar';
@@ -848,8 +892,14 @@
     .hos-wip-strip .hos-wip-menu-item { font: inherit; text-align: left; color: var(--text); background: none; border: 0; border-radius: var(--radius); padding: 4px 8px; cursor: pointer; }
     .hos-wip-strip .hos-wip-menu-item:hover, .hos-wip-strip .hos-wip-menu-item:focus-visible { background: var(--bg-hover); }
     .hos-wip-strip .hos-wip-menu-note { color: var(--text-muted); padding: 4px 8px; white-space: normal; }
-    /* Keeps the end of the page, and the chat's message box, clear of the fixed strip. */
-    .hos-wip-spacer { display: block; flex: 0 0 auto; height: var(--hos-wip-h, 0px); }
+    /* The shell's whole room at the bottom (2026-12-20): the strip, or the corners' bottom bar, that the
+       footer stands on (--hos-wip-h), and the footer while it is open (--hos-foot-h, its height; 0px
+       folded; the footer's fold below keeps it). Every page's end, window-tall box and element
+       standing at the bottom keeps this clear, so an open footer covers nothing
+       (scripts/tests/wip-strip-room-web.test.js). */
+    :root { --hos-bottom-h: calc(var(--hos-wip-h, 0px) + var(--hos-foot-h, 0px)); }
+    /* Keeps the end of the page, and the chat's message box, clear of the strip and the open footer. */
+    .hos-bottom-spacer { display: block; flex: 0 0 auto; height: var(--hos-bottom-h, 0px); }
 
     /* ── Mobile / More menu: clean FULL-SCREEN popup ──
        The hamburger opens this as a full-screen overlay that fully covers the page
@@ -1130,6 +1180,10 @@
                   linear-gradient(to left, var(--hos-tint), transparent var(--hos-tint-d));
     }
     .hos-corners-tint[hidden] { display: none; }
+    /* A phone showing the realms (13.21, corners.rs phone_vignette): the tint kept off the one-row bar,
+       running along its foot, and the line under the bar in the lit realm's colour (corners.rs line). */
+    :root[data-topbar="menu"][data-realms] .hos-corners-tint { top: var(--hos-nav-h, 0px); }
+    :root[data-topbar="menu"][data-realm-lit] .nav-separator { animation: none; background: var(--hos-lit); }
     .hos-corners-bottom {
       position: fixed; left: 0; right: 0; bottom: 0; height: var(--hos-cb-h); z-index: var(--z-menu-1);
       display: flex; align-items: stretch; font-size: 15px; pointer-events: none;
@@ -1154,6 +1208,12 @@
     /* Back and Forward alone in Life's section (13.19): each half as wide again as it is tall, as
        bar.rs ARROW_WIDE. */
     .hos-sec[data-corner="top_left"] .hos-bar-back, .hos-sec[data-corner="top_left"] .hos-bar-forward { min-width: calc((var(--hos-cb-h) - 12px) * 1.5); }
+    /* On a touch screen (a phone turned sideways shows the corners) each is a finger's size, as every
+       control is there (theme.css "pointer: coarse"; the phone check found Back 54 x 36, 2026-12-20). */
+    @media (pointer: coarse) {
+      .hos-sec .hos-bar-btn { min-height: var(--touch-target); min-width: var(--touch-target); }
+      .hos-sec[data-corner="top_left"] .hos-bar-back, .hos-sec[data-corner="top_left"] .hos-bar-forward { min-width: calc(var(--touch-target) * 1.5); }
+    }
     /* A corner: its triangle in the window's corner, the icon in the very corner in the corner ink,
        its word beside the slope (corners.rs cell and paint, level words). Dimmed but where you are,
        under the pointer or holding the keyboard. */
@@ -1172,14 +1232,38 @@
     .hos-corner:focus-visible .hos-corner-tri { box-shadow: inset 0 0 0 2px var(--border-focus); }
     .hos-corner-tri .hos-i { position: absolute; width: 18px; height: 18px; }
     .hos-corner-tri .hos-i svg { width: 18px; height: 18px; }
-    .hos-corner[data-corner="top_left"] .hos-corner-tri { left: 0; top: 0; clip-path: polygon(0 0, 100% 0, 0 100%); }
-    .hos-corner[data-corner="top_left"] .hos-i { left: 7%; top: 7%; }
-    .hos-corner[data-corner="top_right"] .hos-corner-tri { right: 0; top: 0; clip-path: polygon(0 0, 100% 0, 100% 100%); }
-    .hos-corner[data-corner="top_right"] .hos-i { right: 7%; top: 7%; }
-    .hos-corner[data-corner="bottom_left"] .hos-corner-tri { left: 0; bottom: 0; clip-path: polygon(0 0, 100% 100%, 0 100%); }
-    .hos-corner[data-corner="bottom_left"] .hos-i { left: 7%; bottom: 7%; }
-    .hos-corner[data-corner="bottom_right"] .hos-corner-tri { right: 0; bottom: 0; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
-    .hos-corner[data-corner="bottom_right"] .hos-i { right: 7%; bottom: 7%; }
+    .hos-corner[data-corner="top_left"] > .hos-corner-tri { left: 0; top: 0; clip-path: polygon(0 0, 100% 0, 0 100%); }
+    .hos-corner[data-corner="top_left"] > .hos-corner-tri .hos-i { left: 7%; top: 7%; }
+    .hos-corner[data-corner="top_right"] > .hos-corner-tri { right: 0; top: 0; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+    .hos-corner[data-corner="top_right"] > .hos-corner-tri .hos-i { right: 7%; top: 7%; }
+    .hos-corner[data-corner="bottom_left"] > .hos-corner-tri { left: 0; bottom: 0; clip-path: polygon(0 0, 100% 100%, 0 100%); }
+    .hos-corner[data-corner="bottom_left"] > .hos-corner-tri .hos-i { left: 7%; bottom: 7%; }
+    .hos-corner[data-corner="bottom_right"] > .hos-corner-tri { right: 0; bottom: 0; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+    .hos-corner[data-corner="bottom_right"] > .hos-corner-tri .hos-i { right: 7%; bottom: 7%; }
+    /* A realm holding few pages, with the words level (realm_buttons.rs in_section and row,
+       2026-12-20, the operator on Play's corner: "Let's have that green section just have all the
+       buttons to pages there", then "Play should probably still be a button, like life, system, and
+       society"): its corner, the same link as every corner's, then a button for each page, the bar's
+       height, in the file's order, and the gap before the section's end (corners.rs WORD_GAP); a
+       right-hand corner's row before it. The page on screen's marked in the realm's colour, a tint
+       and a bar at its start (realm_buttons.rs paint_button); a page the desktop has and the website
+       does not, its name muted. On a window too narrow for the names, the icons alone (navFitRows). */
+    .hos-corner-pages {
+      position: relative; flex: none; align-self: stretch; display: flex; align-items: stretch; box-sizing: border-box;
+      padding: 0 6px 0 0; white-space: nowrap;
+    }
+    .hos-corner-pages[data-corner$="right"] { flex-direction: row-reverse; padding: 0 0 0 6px; }
+    .hos-corner-row { display: flex; align-items: stretch; }
+    .hos-corner-page {
+      display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: 5px;
+      color: var(--text-secondary); text-decoration: none; font: inherit;
+    }
+    .hos-corner-page .hos-i, .hos-corner-page .hos-i svg { width: 18px; height: 18px; flex: none; }
+    .hos-corner-page:hover { background: var(--hover-fill); color: var(--text-strong); outline: var(--hover-outline-width, 1px) solid var(--hover-outline); outline-offset: -1px; }
+    .hos-corner-page:focus-visible { background: var(--hover-fill); color: var(--text-strong); outline: 2px solid var(--border-focus); outline-offset: -2px; }
+    .hos-corner-page[aria-current] { background: color-mix(in srgb-linear, var(--realm) 16%, var(--bg-card)); box-shadow: inset 4px 0 0 var(--realm); color: var(--text-strong); }
+    .hos-corner-page-desktop .hos-corner-page-word { color: var(--text-muted); }
+    .hos-corner-pages.hos-icons .hos-corner-page-word { display: none; }
     /* The realm you are in: its word in the menu's cycling colours (the two rows' active button's),
        underlined in its realm's colour so it is said without colour too; white where motion is off. */
     .hos-corner.hos-lit .hos-corner-word { text-decoration: underline 2px var(--realm); text-underline-offset: 3px; animation: hos-lit-word 6s linear infinite; }
@@ -1204,10 +1288,13 @@
     }
     .hos-band::before { content: ''; position: absolute; inset: 0; z-index: calc(var(--z-page) - 1); background: var(--hos-band); }
     .hos-band:hover, .hos-band:focus-visible, .hos-band[aria-expanded="true"] { background: var(--text-strong); }
-    .hos-band-clock, .hos-band-door, .hos-band-chat { clip-path: polygon(var(--hos-cb-h) 0, 100% 0, calc(100% - var(--hos-cb-h)) 100%, 0 100%); }
-    .hos-band-clock::before, .hos-band-door::before, .hos-band-chat::before { clip-path: polygon(calc(var(--hos-cb-h) + var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e) * 2.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-h) - var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e)), calc(var(--hos-cb-e) * 2.4142) calc(100% - var(--hos-cb-e))); }
-    .hos-band-wip { clip-path: polygon(0 0, calc(100% - var(--hos-cb-h)) 0, 100% 100%, var(--hos-cb-h) 100%); }
-    .hos-band-wip::before { clip-path: polygon(calc(var(--hos-cb-e) * 2.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-h) - var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e) * 2.4142) calc(100% - var(--hos-cb-e)), calc(var(--hos-cb-h) + var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e))); }
+    .hos-band-clock, .hos-band-chat { clip-path: polygon(var(--hos-cb-h) 0, 100% 0, calc(100% - var(--hos-cb-h)) 100%, 0 100%); }
+    .hos-band-clock::before, .hos-band-chat::before { clip-path: polygon(calc(var(--hos-cb-h) + var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e) * 2.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-h) - var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e)), calc(var(--hos-cb-e) * 2.4142) calc(100% - var(--hos-cb-e))); }
+    /* The WIP badge and the door lean the other way ("\\"), each on a section that ends that way:
+       System's start and Play's end (corners.rs sliver takes its section's slant; 2026-12-20, the
+       operator: "the go into world being download is good but, it's flipped wrong"). */
+    .hos-band-wip, .hos-band-door { clip-path: polygon(0 0, calc(100% - var(--hos-cb-h)) 0, 100% 100%, var(--hos-cb-h) 100%); }
+    .hos-band-wip::before, .hos-band-door::before { clip-path: polygon(calc(var(--hos-cb-e) * 2.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-h) - var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e) * 2.4142) calc(100% - var(--hos-cb-e)), calc(var(--hos-cb-h) + var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e))); }
     .hos-band-clock { --hos-band: var(--realm-clock); margin-left: calc(-1 * var(--hos-cb-h)); padding: 0 calc(var(--hos-cb-h) / 2 + 0.6em + 4px); }
     .hos-band-clock time { font-family: var(--font-mono, ui-monospace, Consolas, monospace); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .hos-band-wip { --hos-band: var(--warning); margin-right: calc(-1 * var(--hos-cb-h)); width: calc(var(--hos-cb-h) + 1.4142 * (1.2em + 8px)); padding: 0; }
@@ -1221,23 +1308,6 @@
       border-radius: var(--radius); box-shadow: 0 4px 14px rgba(0,0,0,0.35); font-size: 0.9rem;
     }
     .hos-wip-pop[hidden] { display: none; }
-    /* A corner's pages as buttons (realm_buttons.rs, 13.18): beside the corner, edged in its realm's
-       colour, each page a finger tall, the page on screen marked in that colour. */
-    .hos-realm-pop {
-      position: fixed; z-index: var(--z-menu-1-drop); display: flex; flex-direction: column; gap: 2px; box-sizing: border-box;
-      padding: 4px; background: var(--bg-card); border: var(--border-width, 1px) solid var(--realm, var(--border));
-      border-radius: var(--radius); box-shadow: 0 4px 14px rgba(0,0,0,0.35); font-size: 0.9rem;
-    }
-    .hos-realm-pop[hidden] { display: none; }
-    .hos-realm-pop-item {
-      display: flex; align-items: center; gap: 10px; min-height: var(--touch-target, 44px); padding: 0 10px; border-radius: 5px;
-      color: var(--text-secondary); text-decoration: none; white-space: nowrap;
-    }
-    .hos-realm-pop-item:hover { background: var(--hover-fill); color: var(--text-strong); outline: var(--hover-outline-width, 1px) solid var(--hover-outline); outline-offset: -1px; }
-    .hos-realm-pop-item:focus-visible { background: var(--hover-fill); color: var(--text-strong); outline: 2px solid var(--border-focus); outline-offset: -2px; }
-    .hos-realm-pop-item[aria-current] { background: color-mix(in srgb, var(--realm) 16%, transparent); box-shadow: inset 4px 0 0 var(--realm); color: var(--text-strong); }
-    .hos-realm-pop-item .hos-i, .hos-realm-pop-item .hos-i svg { width: 18px; height: 18px; }
-    .hos-realm-pop-where { color: var(--text-muted); font-size: 0.8em; }
     .hos-wip-pop-title { display: block; color: var(--warning); margin-bottom: 6px; }
     .hos-wip-pop-line { margin: 0 0 8px; }
     .hos-wip-pop-foot { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
@@ -1321,9 +1391,9 @@
                   radial-gradient(circle farthest-side at 100% 100%, var(--hos-tint), transparent) right var(--hos-box-w) bottom calc(var(--hos-wip-h, 0px) + var(--hos-box-h)) / var(--hos-tint-d) var(--hos-tint-d) no-repeat;
     }
     /* Inside the box (/chat/?box=1): the Chat page alone, the shell's own parts hidden. */
-    :root[data-in-chat-box] { --hos-wip-h: 0px !important; }
+    :root[data-in-chat-box] { --hos-wip-h: 0px !important; --hos-foot-h: 0px !important; }
     :root[data-in-chat-box] .hub-nav, :root[data-in-chat-box] .hub-nav-spacer, :root[data-in-chat-box] .site-footer,
-    :root[data-in-chat-box] .hos-wip-strip, :root[data-in-chat-box] .hos-wip-spacer, :root[data-in-chat-box] .hos-skip-link,
+    :root[data-in-chat-box] .hos-wip-strip, :root[data-in-chat-box] .hos-bottom-spacer, :root[data-in-chat-box] .hos-skip-link,
     :root[data-in-chat-box] #hos-help-toggle, :root[data-in-chat-box] #hos-help-panel, :root[data-in-chat-box] #mobile-hub-drawer,
     :root[data-in-chat-box] .hos-chat-btn, :root[data-in-chat-box] .hos-chat-box { display: none !important; }
     /* The hint mode (Settings > Appearance > Page Hints, 2026-10-22, the desktop
@@ -1331,7 +1401,8 @@
        "(?)" in Hover and is gone in Off; its words stay the hover hint. */
     :root[data-hints="hover"] .setting-label > span,
     :root[data-hints="off"] .setting-label > span { display: none; }
-    :root[data-hints="hover"] .setting-label > strong::after { content: " (?)"; font-weight: 400; color: var(--text-muted); cursor: help; }
+    :root[data-hints="hover"] .setting-label > strong::after,
+    :root[data-hints="hover"] .setting-label > label::after { content: " (?)"; font-weight: 400; color: var(--text-muted); cursor: help; }
   `;
   document.head.appendChild(style);
 
@@ -1347,7 +1418,7 @@
   var NAV_SOURCE = 'data/gui/navigation.json'; // the file this is written from (tests/page_parity_lint.rs looks for this line)
   var NAV_ROW = [
     { cls: "nav-group-sim", tabs: [
-      { id: "play", href: "/play", icon: "games", label: "Play", key: "nav.play", active: "play" }, // i18n-exempt: en.json's words for its key
+      { id: "play", href: "/avatar", icon: "games", label: "Play", key: "nav.play", active: "play" }, // i18n-exempt: en.json's words for its key
       { id: "apps", href: "/apps", icon: "apps", label: "Apps", key: "nav.apps", active: "apps" } // i18n-exempt: en.json's words for its key
     ] },
     { cls: "nav-group-red", tabs: [
@@ -1383,21 +1454,21 @@
   ];
   // The breadcrumb and the Menu page (docs/design/navigation-redesign.md section 11): every page with a website address.
   var NAV_TREE = [
-    { id: "own_life", href: "/home", icon: "home", label: "Life", key: "nav.own_life", hint: "Your own life: your home, your profile, your tasks and your maps.", hintKey: "nav.home_hint", items: [ // i18n-exempt: en.json's words for its key
+    { id: "own_life", href: "/home", icon: "home", label: "Life", key: "nav.own_life", hint: "Your own life: your home, your profile, your tasks and your maps.", hintKey: "nav.home_hint", colour: "--nav-cat-own-life", items: [ // i18n-exempt: en.json's words for its key
       { id: "profile", href: "/profile", icon: "profile", label: "Profile", key: "nav.profile", hint: "You: your body and measurements, your identity, your interests and skills, and what others can see.", hintKey: "nav.profile_hint" }, // i18n-exempt: en.json's words for its key
       { id: "tasks", href: "/tasks", icon: "tasklist", label: "Tasks", key: "nav.tasks", hint: "Your own tasks on a board: to do, in progress, done.", hintKey: "nav.tasks_hint" }, // i18n-exempt: en.json's words for its key
       { id: "maps", href: "/maps", icon: "map", label: "Maps", key: "nav.maps", hint: "Every map in one place, from the solar system down to the ground.", hintKey: "nav.maps_hint" } // i18n-exempt: en.json's words for its key
     ] },
-    { id: "stuff", href: "/stuff", icon: "box", label: "Stuff", key: "nav.stuff", hint: "Your stuff: what you own and where each thing is kept, your files, your money and the market.", hintKey: "nav.stuff_hint", items: [ // i18n-exempt: en.json's words for its key
+    { id: "stuff", href: "/stuff", icon: "box", label: "Stuff", key: "nav.stuff", hint: "Your stuff: what you own and where each thing is kept, your files, your money and the market.", hintKey: "nav.stuff_hint", colour: "--nav-cat-stuff", items: [ // i18n-exempt: en.json's words for its key
       { id: "files", href: "/files", icon: "image", label: "Files", key: "nav.files", hint: "What people share on this server, the app's own folder, and your folders.", hintKey: "nav.files_hint" }, // i18n-exempt: en.json's words for its key
       { id: "wallet", href: "/wallet", icon: "coin", label: "Wallet", key: "nav.wallet", hint: "Your wallet: its balance, its address and sending.", hintKey: "nav.wallet_hint" }, // i18n-exempt: en.json's words for its key
       { id: "market", href: "/market", icon: "market", label: "Market", key: "nav.market", hint: "Offer things, find what others offer, and trade with one person.", hintKey: "nav.market_hint" } // i18n-exempt: en.json's words for its key
     ] },
-    { id: "chat", href: "/chat", icon: "chat", label: "Chat", key: "nav.chat", hint: "Messages with people, groups and servers, and what people share and stream.", hintKey: "nav.chat_hint", items: [ // i18n-exempt: en.json's words for its key
+    { id: "chat", href: "/chat", icon: "chat", label: "Chat", key: "nav.chat", hint: "Messages with people, groups and servers, and what people share and stream.", hintKey: "nav.chat_hint", colour: "--nav-cat-chat", items: [ // i18n-exempt: en.json's words for its key
       { id: "watch", href: "/watch", icon: "video", label: "Watch", key: "nav.watch", hint: "Live streams on a server, to watch here.", hintKey: "nav.watch_hint" }, // i18n-exempt: en.json's words for its key
       { id: "orgs", href: "/orgs", icon: "users", label: "Organisations", key: "nav.orgs", hint: "Groups you run or belong to: members, roles, invitations and a record of every change.", hintKey: "nav.orgs_hint" } // i18n-exempt: en.json's words for its key
     ] },
-    { id: "humanity", href: "/humanity", icon: "humanity", label: "Humanity", key: "nav.humanity", hint: "The overview: you, your character and the people here, and what HumanityOS is.", hintKey: "nav.humanity_hint", items: [ // i18n-exempt: en.json's words for its key
+    { id: "humanity", href: "/humanity", icon: "humanity", label: "Humanity", key: "nav.humanity", hint: "The overview: you, your character and the people here, and what HumanityOS is.", hintKey: "nav.humanity_hint", colour: "--nav-cat-humanity", items: [ // i18n-exempt: en.json's words for its key
       { id: "mission", href: "/mission", icon: "star", label: "Mission", key: "nav.mission", hint: "Why HumanityOS exists, how it protects you, and how the work is going.", hintKey: "nav.mission_hint" }, // i18n-exempt: en.json's words for its key
       { id: "people", href: "/people", icon: "users", label: "People", key: "nav.people", hint: "The people on this server, who looks after it, and the people who build HumanityOS.", hintKey: "nav.people_hint" }, // i18n-exempt: en.json's words for its key
       { id: "governance", href: "/governance", icon: "check", label: "Governance", key: "nav.governance", hint: "Shows Governance: the proposals people put forward, and where you vote on them.", hintKey: "humanity.nav_governance_hint" }, // i18n-exempt: en.json's words for its key
@@ -1407,27 +1478,28 @@
       { id: "roadmap", href: "/roadmap", icon: "rocket", label: "Roadmap", key: "nav.roadmap", hint: "What is being built next, and what changed lately.", hintKey: "nav.roadmap_hint" }, // i18n-exempt: en.json's words for its key
       { id: "devlog", href: "/devlog", icon: "refresh", label: "Devlog", key: "nav.devlog", hint: "Every update to HumanityOS, newest first, with what changed in each.", hintKey: "nav.devlog_hint" } // i18n-exempt: en.json's words for its key
     ] },
-    { id: "apps", href: "/apps", icon: "apps", label: "Apps", key: "nav.apps", hint: "Every program in one place: HumanityOS's own tools, the games on this computer and other free programs.", hintKey: "nav.apps_hint", items: [ // i18n-exempt: en.json's words for its key
+    { id: "apps", href: "/apps", icon: "apps", label: "Apps", key: "nav.apps", hint: "Every program in one place: HumanityOS's own tools, the games on this computer and other free programs.", hintKey: "nav.apps_hint", colour: "--nav-cat-apps", items: [ // i18n-exempt: en.json's words for its key
       { id: "notes", href: "/notes", icon: "edit", label: "Notes", key: "nav.notes", hint: "Notes, written and kept here.", hintKey: "nav.notes_hint" }, // i18n-exempt: en.json's words for its key
       { id: "calendar", href: "/calendar", icon: "calendar", label: "Calendar", key: "nav.calendar", hint: "A month at a glance, with your events.", hintKey: "nav.calendar_hint" }, // i18n-exempt: en.json's words for its key
       { id: "calculator", href: "/calculator", icon: "grid", label: "Calculator", key: "nav.calculator", hint: "A calculator, with scientific functions and a history.", hintKey: "nav.calculator_hint" }, // i18n-exempt: en.json's words for its key
       { id: "music", href: "/music", icon: "music", label: "Music", key: "nav.music", hint: "Explore the game's music: endless pieces in each genre, tune them, keep the ones you love and save them as audio files.", hintKey: "nav.music_hint" }, // i18n-exempt: en.json's words for its key
       { id: "websites", href: "/websites", icon: "website", label: "Websites", key: "nav.websites", hint: "Websites, read here or opened in your browser.", hintKey: "nav.websites_hint" } // i18n-exempt: en.json's words for its key
     ] },
-    { id: "library", href: "/library", icon: "journal", label: "Library", key: "nav.library", hint: "Everything to read, and the step-by-step how-tos: the Humanity Accord, guides and the dictionary.", hintKey: "nav.library_hint", items: [ // i18n-exempt: en.json's words for its key
+    { id: "library", href: "/library", icon: "journal", label: "Library", key: "nav.library", hint: "Everything to read, and the step-by-step how-tos: the Humanity Accord, guides and the dictionary.", hintKey: "nav.library_hint", colour: "--nav-cat-library", items: [ // i18n-exempt: en.json's words for its key
       { id: "how_to", href: "/how-to", icon: "steps", label: "How-to", key: "nav.how_to", hint: "Step-by-step how-tos to follow and tick off, for real life and for this app.", hintKey: "nav.how_to_hint" } // i18n-exempt: en.json's words for its key
     ] },
-    { id: "play", href: "/play", icon: "games", label: "Play", key: "nav.play", hint: "Opens Play, the game in one place: the world you go into and its Enter the world button, your characters, quests, inventory and crafting. It never starts the game by itself.", hintKey: "nav.play_hint", items: [ // i18n-exempt: en.json's words for its key
+    { id: "play", href: "/avatar", icon: "games", label: "Play", key: "nav.play", hint: "Play: the game. Opens Avatar, your character, with the world you go into and its Enter the world button. It never starts the game by itself.", hintKey: "nav.play_hint", colour: "--nav-cat-play", items: [ // i18n-exempt: en.json's words for its key
+      { id: "your_home", href: "/your-home", icon: "home", label: "Your home", key: "nav.your_home", hint: "Your home in the game, all of it on one page: crops, animals, water, power and its tie to the ship, air, the machines, what needs you in the world, and Your things: the storage, the garden, mining and your vehicles.", hintKey: "nav.your_home_hint" } // i18n-exempt: en.json's words for its key
     ] },
-    { id: "dev", href: "/dev", icon: "tool", label: "Dev", key: "nav.dev", hint: "The developer's tools: bugs, testing, performance, and what Claude is doing.", hintKey: "nav.dev_hint", items: [ // i18n-exempt: en.json's words for its key
+    { id: "dev", href: "/dev", icon: "tool", label: "Dev", key: "nav.dev", hint: "The developer's tools: bugs, testing, performance, and what Claude is doing.", hintKey: "nav.dev_hint", colour: "--nav-cat-dev", items: [ // i18n-exempt: en.json's words for its key
       { id: "bugs", href: "/bugs", icon: "bug", label: "Bugs", key: "nav.bugs", hint: "Report a problem, and see the problems already reported.", hintKey: "nav.bugs_hint" }, // i18n-exempt: en.json's words for its key
       { id: "claude", href: "/dev#claude", icon: "dev", label: "Claude", key: "nav.claude", hint: "What the AI agents building HumanityOS are doing, read from this computer's files.", hintKey: "nav.claude_hint" }, // i18n-exempt: en.json's words for its key
       { id: "ops", href: "/ops", icon: "ops", label: "Ops", key: "nav.ops", hint: "How the servers are running, and the operator's tools for them.", hintKey: "nav.ops_hint" }, // i18n-exempt: en.json's words for its key
       { id: "widgets", href: "/widgets", icon: "cube", label: "Widget Playground", key: "nav.widgets", hint: "Every widget the website uses, on one page, to try and compare.", hintKey: "nav.widgets_hint" } // i18n-exempt: en.json's words for its key
     ] },
-    { id: "cheats", href: "/download", icon: "unlock", label: "Cheats", key: "nav.cheats", hint: "Every cheat in one place: spawn creatures, travel anywhere, fly through walls and stock what you need. Only in the Dev play mode, with the cheats switch on.", hintKey: "nav.cheats_hint", desktop: true, items: [ // i18n-exempt: en.json's words for its key
+    { id: "cheats", href: "/download", icon: "unlock", label: "Cheats", key: "nav.cheats", hint: "Every cheat in one place: spawn creatures, travel anywhere, fly through walls and stock what you need. Only in the Dev play mode, with the cheats switch on.", hintKey: "nav.cheats_hint", desktop: true, colour: "--nav-cat-cheats", items: [ // i18n-exempt: en.json's words for its key
     ] },
-    { id: "settings", href: "/settings", icon: "settings", label: "Settings", key: "nav.settings", hint: "Everything you can change about this app, and the settings of a server you are on.", hintKey: "nav.settings_hint", items: [ // i18n-exempt: en.json's words for its key
+    { id: "settings", href: "/settings", icon: "settings", label: "Settings", key: "nav.settings", hint: "Everything you can change about this app, and the settings of a server you are on.", hintKey: "nav.settings_hint", colour: "--nav-cat-settings", items: [ // i18n-exempt: en.json's words for its key
       { id: "server_settings", href: "/server-settings", icon: "lock", label: "Server settings", key: "nav.server_settings", hint: "The settings of a server you are on: a member's, a moderator's and an admin's.", hintKey: "nav.server_settings_hint" } // i18n-exempt: en.json's words for its key
     ] }
   ];
@@ -1449,8 +1521,10 @@
   var NAV_WORDS = {
     "nav.back": "Back", // i18n-exempt: en.json's words for its key
     "nav.back_hint": "Goes back to where you were before this. The mouse's back button and Alt+Left do the same.", // i18n-exempt: en.json's words for its key
+    "nav.back_none_hint": "Nothing to go back to yet.", // i18n-exempt: en.json's words for its key
     "nav.forward": "Forward", // i18n-exempt: en.json's words for its key
     "nav.forward_hint": "Goes forward again, to where you went back from. The mouse's forward button and Alt+Right do the same.", // i18n-exempt: en.json's words for its key
+    "nav.forward_none_hint": "Nothing to go forward to: you have not gone back.", // i18n-exempt: en.json's words for its key
     "nav.menu": "Menu", // i18n-exempt: en.json's words for its key
     "nav.menu_name": "Menu, opens the list of every page", // i18n-exempt: en.json's words for its key
     "nav.menu_hint": "Opens the list of every page, with help for this page and how the buttons show.", // i18n-exempt: en.json's words for its key
@@ -1480,6 +1554,15 @@
     "wip.more": "What this means", // i18n-exempt: en.json's words for its key
     "wip.more_hint": "Opens a page in the Library about what unfinished means here, why this bar is here, what the software does not promise, and how to report a problem.", // i18n-exempt: en.json's words for its key
     "wip.version": "Version {{version}}", // i18n-exempt: en.json's words for its key
+    "wip.mute": "Mute", // i18n-exempt: en.json's words for its key
+    "wip.mute_hint": "Hides this bar for a while: for this session, one day or one week. It comes back on its own when the time is up, and with every new version.", // i18n-exempt: en.json's words for its key
+    "wip.muted": "Muted", // i18n-exempt: en.json's words for its key
+    "wip.muted_hint": "This bar is muted on other pages, but this one always shows it. Open this to see until when, or to show it again.", // i18n-exempt: en.json's words for its key
+    "wip.muted_session": "Muted until HumanityOS is closed", // i18n-exempt: en.json's words for its key
+    "wip.muted_until": "Muted until {{time}}", // i18n-exempt: en.json's words for its key
+    "wip.show_again": "Show it again", // i18n-exempt: en.json's words for its key
+    "wip.show_again_hint": "Brings the warning bar back on every page now.", // i18n-exempt: en.json's words for its key
+    "wip.mute_unavailable": "The choices could not be loaded. Try again in a moment.", // i18n-exempt: en.json's words for its key
     "chat_box.button": "Chat", // i18n-exempt: en.json's words for its key
     "chat_box.button_hint": "Opens the chat in a box at the bottom right of this page, and closes it again. The red number is how many notices you have not opened yet: they wait in Notices, at the top of the chat's list. A dot with no number: a conversation has messages you have not read.", // i18n-exempt: en.json's words for its key
     "chat_box.button_hint_chat": "You are in Chat. Takes you back to the page you were on, where this button opens the chat in a box.", // i18n-exempt: en.json's words for its key
@@ -1492,7 +1575,13 @@
     "chat_box.resize_left_hint": "Drag this edge left or right to make the chat box wider or narrower. Wide enough, your rooms stand beside the conversation. The size is remembered.", // i18n-exempt: en.json's words for its key
     "chat_box.resize_top_hint": "Drag this edge up or down to make the chat box taller or shorter. The size is remembered.", // i18n-exempt: en.json's words for its key
     "chat_box.unread": "{{count}} unread", // i18n-exempt: en.json's words for its key
-    "chat_box.unread_hint": "Conversations with messages you have not read yet. Rooms shows which ones." // i18n-exempt: en.json's words for its key
+    "chat_box.unread_hint": "Conversations with messages you have not read yet. Rooms shows which ones.", // i18n-exempt: en.json's words for its key
+    "error_banner.line": "Something went wrong. Try refreshing.", // i18n-exempt: en.json's words for its key
+    "error_banner.dismiss": "Dismiss", // i18n-exempt: en.json's words for its key
+    "error_banner.dismiss_hint": "Hides this note. The page may not work properly again until you refresh it.", // i18n-exempt: en.json's words for its key
+    "error_banner.what_failed": "What failed: {{what}}", // i18n-exempt: en.json's words for its key
+    "error_banner.what_failed_at": "What failed: {{what}}, in {{file}} at line {{line}}", // i18n-exempt: en.json's words for its key
+    "error_banner.why_shown": "You see what failed because Show Expert Details is on in Settings, or because this page runs from a developer's computer." // i18n-exempt: en.json's words for its key
   };
   // The four corners (docs/design/navigation-redesign.md 13.8, rung 8): each realm, its corner, colour and groups.
   var NAV_REALM_STYLE = "level";
@@ -1543,16 +1632,19 @@
         { id: "widgets", href: "/widgets", icon: "cube", label: "Widget Playground", key: "nav.widgets", hint: "Every widget the website uses, on one page, to try and compare.", hintKey: "nav.widgets_hint" } // i18n-exempt: en.json's words for its key
       ] },
       { id: "server", label: "Server", key: "realm.group_server", items: [ // i18n-exempt: en.json's words for its key
+        { id: "relay_control", href: "/download", icon: "", label: "Servers you run", key: "nav.relay_control", hint: "The servers running on this computer: start them, stop them and look after them.", hintKey: "nav.relay_control_hint", desktop: true }, // i18n-exempt: en.json's words for its key
         { id: "server_settings", href: "/server-settings", icon: "lock", label: "Server settings", key: "nav.server_settings", hint: "The settings of a server you are on: a member's, a moderator's and an admin's.", hintKey: "nav.server_settings_hint" } // i18n-exempt: en.json's words for its key
       ] },
       { id: "settings", label: "Settings", key: "realm.group_settings", items: [ // i18n-exempt: en.json's words for its key
         { id: "settings", href: "/settings", icon: "settings", label: "Settings", key: "nav.settings", hint: "Everything you can change about this app, and the settings of a server you are on.", hintKey: "nav.settings_hint" } // i18n-exempt: en.json's words for its key
       ] }
     ] },
-    { id: "play", label: "Play", key: "realm.play", hint: "The game, all on Play: the world you go into and your characters, what you carry, your home, quests, the fleet and crafting.", hintKey: "realm.play_hint", icon: "games", corner: "bottom_left", colour: "--realm-play", groups: [ // i18n-exempt: en.json's words for its key
+    { id: "play", label: "Play", key: "realm.play", hint: "The game: Avatar (you, what you wear and carry, your quests and crafting) and your home. Opens everything in Play.", hintKey: "realm.play_hint", icon: "games", corner: "bottom_left", colour: "--realm-play", groups: [ // i18n-exempt: en.json's words for its key
       { id: "start", label: "Start", key: "realm.group_start", items: [ // i18n-exempt: en.json's words for its key
-        { id: "play", href: "/play", icon: "games", label: "Play", key: "nav.play", hint: "Opens Play, the game in one place: the world you go into and its Enter the world button, your characters, quests, inventory and crafting. It never starts the game by itself.", hintKey: "nav.play_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "worlds", href: "/download", icon: "globe", label: "Worlds", key: "nav.worlds", hint: "The worlds kept on this computer: carry on with one, or start a new one.", hintKey: "nav.worlds_hint", desktop: true } // i18n-exempt: en.json's words for its key
+        { id: "play", href: "/avatar", icon: "games", label: "Avatar", key: "nav.avatar", hint: "Avatar: you in the game. The world you go into and Enter the world, your characters, what you wear and carry, your quests, the fleet and crafting. It never starts the game by itself.", hintKey: "nav.avatar_hint" } // i18n-exempt: en.json's words for its key
+      ] },
+      { id: "your_place", label: "Your place", key: "realm.group_your_place", items: [ // i18n-exempt: en.json's words for its key
+        { id: "your_home", href: "/your-home", icon: "home", label: "Your home", key: "nav.your_home", hint: "Your home in the game, all of it on one page: crops, animals, water, power and its tie to the ship, air, the machines, what needs you in the world, and Your things: the storage, the garden, mining and your vehicles.", hintKey: "nav.your_home_hint" } // i18n-exempt: en.json's words for its key
       ] }
     ] },
     { id: "society", label: "Society", key: "realm.society", hint: "You and other people: chat, groups and organisations, rules and votes, and HumanityOS itself. Opens everything in Society.", hintKey: "realm.society_hint", icon: "users", corner: "bottom_right", colour: "--realm-society", groups: [ // i18n-exempt: en.json's words for its key
@@ -1707,26 +1799,37 @@
     return levels.map(function (l) { return l.role === 'home' || l.role === 'current-home' ? navWord('nav.breadcrumb_home') : navEntryWord(l.e); })
       .join(' ' + (sep || navSeparator()) + ' ');
   }
-  // Which top bar is in force: the person's choice, else this screen's own (the bar under the phone width).
-  // The four corners are a computer's (navigation-redesign.md 13.6: a phone keeps the Menu page), so
-  // under the phone width a saved corners choice draws the one-row bar, as the desktop app's prefs.rs
-  // `top_bar` does on a phone. The desktop app saves the choice capitalised ("Corners"); either reads.
+  // Which top bar is in force: the person's choice, else the website's own, the four corners
+  // (navigation-redesign.md 13.21, the operator, 2026-12-19: "The app is how the web should look with
+  // its widgets, styling, elements, etc."). A phone keeps the one-row bar (13.6), so under the phone
+  // width the corners draw the bar with the realms in their colours (navRealmsOn), as the desktop
+  // app's prefs.rs `top_bar` and `realms_on` do on a phone. The desktop app saves the choice
+  // capitalised ("Corners"); either reads.
   function navTopBar() {
     // Inside the chat box the page has no top menu of its own (CSS above); the rows' choice keeps the
     // corners' bars and tint from being made there.
     if (HOS_IN_CHAT_BOX) return 'rows';
     var c = String(navPrefs().nav_top_bar || '').toLowerCase();
-    var phone = !!(window.matchMedia && window.matchMedia('(max-width: ' + NAV_PHONE_WIDTH + 'px)').matches);
-    if (c === 'corners') return phone ? 'menu' : 'corners';
     if (c === 'menu' || c === 'rows') return c;
-    return phone ? 'menu' : 'rows';
+    return navIsPhone() ? 'menu' : 'corners';
+  }
+  // A screen as narrow as a phone's.
+  function navIsPhone() { return !!(window.matchMedia && window.matchMedia('(max-width: ' + NAV_PHONE_WIDTH + 'px)').matches); }
+  // Whether the four realms wear their colours: the corners, chosen or the website's own, on any
+  // screen (prefs.rs `realms_on`). On a phone: the Menu page opens on the four realms as buttons in
+  // the corners' order (menu-app.js), the page's realm colour runs along the screen's edges and under
+  // the bar (navCornersApply, the CSS above).
+  function navRealmsOn() {
+    if (HOS_IN_CHAT_BOX) return false;
+    var c = String(navPrefs().nav_top_bar || '').toLowerCase();
+    return c !== 'menu' && c !== 'rows';
   }
   // What the Menu page reads (web/pages/menu-app.js): the same data and rules, never a second copy.
   window.hosNav = {
     tree: NAV_TREE, outside: NAV_OUTSIDE, separators: NAV_SEPARATORS, crumb: NAV_CRUMB, chapters: NAV_CHAPTERS,
     crumbs: navCrumbs, pathWords: navPathWords, separator: navSeparator, normPath: navNormPath,
-    prefs: navPrefs, setPref: navSetPref, topBar: navTopBar, word: navEntryWord, hint: navEntryHint,
-    phoneWidth: NAV_PHONE_WIDTH, realms: NAV_REALMS, realmStyle: NAV_REALM_STYLE, realmButtonsUpTo: NAV_REALM_BUTTONS_UP_TO,
+    prefs: navPrefs, setPref: navSetPref, topBar: navTopBar, realmsOn: navRealmsOn, isPhone: navIsPhone, word: navEntryWord, hint: navEntryHint,
+    phoneWidth: NAV_PHONE_WIDTH, realms: NAV_REALMS, realmStyle: NAV_REALM_STYLE, realmButtonsUpTo: NAV_REALM_BUTTONS_UP_TO, inSection: function (r) { return navInSection(r); },
   };
 
   // An element with a class and its words or attributes.
@@ -1748,7 +1851,9 @@
   function navOpenMenu() {
     if (navNormPath(location.pathname) === '/menu') { navMenuBack(); return; }
     try { sessionStorage.setItem('hos_menu_from', location.pathname + location.search + location.hash); } catch (e) { /* the referrer then */ }
-    location.href = '/menu';
+    // Showing the realms, the Menu opens on the realm of the page under it (13.21; mod.rs `open`).
+    var realm = navRealmsOn() ? navRealmOfPath(navNormPath(location.pathname), String(location.hash || '')) : '';
+    location.href = '/menu' + (realm ? '#' + realm : '');
   }
   // Leave the Menu page: back where it was opened from (history), else to that page, else Home.
   function navMenuBack() {
@@ -1768,13 +1873,13 @@
     bar.textContent = '';
     var outer = bar;
     var corners = navTopBar() === 'corners';
-    var lit = corners ? navLitRealm() : '';
+    var lit = navRealmsOn() ? navLitRealm() : '';
     var host = bar;
     if (corners) {
       host = navSection('top_left');
       bar.appendChild(host);
       var life = navRealmAt('top_left');
-      if (life) host.appendChild(navCornerEl(life, lit === life.id));
+      if (life) host.appendChild(navCornerOrPages(life, lit === life.id));
     }
     bar = host;
     var hasNavApi = !!(window.navigation && 'canGoBack' in window.navigation);
@@ -1871,6 +1976,8 @@
   // Which bar shows: `data-topbar` on <html> ("menu", "rows" or "corners"); the CSS below does the rest.
   function navApplyTopBar() {
     document.documentElement.setAttribute('data-topbar', navTopBar());
+    if (navRealmsOn()) document.documentElement.setAttribute('data-realms', 'on');
+    else document.documentElement.removeAttribute('data-realms');
     var bar = document.querySelector('.hub-nav .hos-bar');
     if (bar) navBarFit(bar);
   }
@@ -1927,7 +2034,8 @@
     if (r) sec.style.setProperty('--realm', 'var(' + r.colour + ')');
     return sec;
   }
-  // A corner: its triangle with the icon in the very corner, its word beside it; opens the realm.
+  // A corner: its triangle with the icon in the very corner, its word beside it; opens the realm's
+  // table of contents, or its one page (navRealmOpens).
   function navCornerEl(r, lit) {
     var word = navEntryWord(r);
     var a = navEl('a', 'hos-corner' + (lit ? ' hos-lit' : ''), {
@@ -1935,13 +2043,6 @@
       'aria-current': lit ? 'true' : '',
     });
     a.style.setProperty('--realm', 'var(' + r.colour + ')');
-    // A realm holding few pages shows them as buttons beside its corner (navRealmPop): said to a
-    // screen reader as a button that opens a list.
-    if (navRealmOpens(r).kind === 'buttons') {
-      a.setAttribute('aria-haspopup', 'true');
-      a.setAttribute('aria-expanded', navRealmPopOpen(r.id) ? 'true' : 'false');
-      a.setAttribute('aria-controls', 'hos-realm-pop');
-    }
     var tri = navEl('span', 'hos-corner-tri', { 'aria-hidden': 'true' });
     tri.appendChild(navIcon(r.icon, 18));
     a.appendChild(tri);
@@ -1951,92 +2052,88 @@
     a.addEventListener('click', function (ev) {
       if (ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
       ev.preventDefault();
-      // Few pages: their buttons beside the corner, or the one page at once (realm_buttons.rs opens).
+      // One page: at once (realm_buttons.rs opens).
       var opens = navRealmOpens(r);
       if (opens.kind === 'page') { location.href = opens.pages[0].href; return; }
-      if (opens.kind === 'buttons') {
-        ev.stopPropagation();
-        // From the keyboard (a click with no pointer position: Enter on the link), the keyboard goes
-        // on into the list.
-        navRealmPop(a, r, opens.pages, !navRealmPopOpen(r.id), ev.detail === 0);
-        return;
-      }
       if (navNormPath(location.pathname) === '/menu') { location.replace('/menu#' + r.id); return; }
       try { sessionStorage.setItem('hos_menu_from', location.pathname + location.search + location.hash); } catch (e) { /* the referrer then */ }
       location.href = '/menu#' + r.id;
     });
     return a;
   }
+  // A REALM'S PAGES IN ITS SECTION (realm_buttons.rs in_section and row, corners.rs corner;
+  // 2026-12-20, the operator on Play's corner: "Let's have that green section just have all the
+  // buttons to pages there", then that evening: "Play should probably still be a button, like life,
+  // system, and society"). With the words level, a realm holding two up to NAV_REALM_BUTTONS_UP_TO
+  // pages has them in its section after its corner, which stays a link to its table of contents as
+  // every corner is. With the words slanted (no room in the bar), none.
+  function navInSection(r) {
+    if (NAV_REALM_STYLE !== 'level' || navHoldsChapters(r)) return null;
+    var pages = navRealmPages(r);
+    return pages.length >= 2 && pages.length <= NAV_REALM_BUTTONS_UP_TO ? pages : null;
+  }
+  // Realm `r`'s corner (navCornerEl), and where it holds few pages (navInSection) a link for each
+  // after it, in the file's order: Tab goes from the corner along them. `lit`: its realm is the one
+  // you are in.
+  function navCornerOrPages(r, lit) {
+    var pages = navInSection(r);
+    if (!pages) return navCornerEl(r, lit);
+    var word = navEntryWord(r);
+    var box = navEl('div', 'hos-corner-pages', { 'data-corner': r.corner });
+    box.style.setProperty('--realm', 'var(' + r.colour + ')');
+    box.appendChild(navCornerEl(r, lit));
+    var row = navEl('span', 'hos-corner-row', { role: 'group', 'aria-label': word });
+    var path = navNormPath(location.pathname), full = path + String(location.hash || '');
+    pages.forEach(function (e) {
+      var name = navEntryWord(e);
+      var a = navEl('a', 'hos-corner-page' + (e.desktop ? ' hos-corner-page-desktop' : ''), {
+        href: e.href, 'data-page': e.id, 'data-tip': name, 'data-tip-desc': e.desktop ? navWord('nav.in_desktop_app_hint') : navEntryHint(e),
+        // Its name always, the words being hidden on a narrow window; a page on the desktop only says so.
+        'aria-label': e.desktop ? name + ', ' + navWord('nav.in_desktop_app') : name,
+      });
+      if (!e.desktop && (e.href === full || e.href === path)) a.setAttribute('aria-current', 'page');
+      if (e.icon) a.appendChild(navIcon(e.icon, 18));
+      a.appendChild(navWords(name, 'hos-corner-page-word'));
+      row.appendChild(a);
+    });
+    box.appendChild(row);
+    return box;
+  }
+  // The names give way to the icons where a row with them would take more than half the window, less
+  // its corner (the triangle and the word) and the band on its section's end (corners.rs row_room,
+  // realm_buttons.rs row_look).
+  function navFitRows() {
+    document.querySelectorAll('.hos-corner-pages').forEach(function (box) {
+      var row = box.querySelector('.hos-corner-row');
+      if (!row) return;
+      var corner = box.querySelector('.hos-corner');
+      var h = box.offsetHeight || 0;
+      box.classList.remove('hos-icons');
+      if (row.scrollWidth > window.innerWidth * 0.5 - (corner ? corner.offsetWidth : h) - (h + 64)) box.classList.add('hos-icons');
+    });
+  }
   // A CORNER'S PAGES AS BUTTONS (the desktop's src/gui/pages/menu/realm_buttons.rs, 13.18; the
   // operator, 2026-12-18: "just have two to four buttons on the play button"). A realm holding
   // NAV_REALM_BUTTONS_UP_TO pages or fewer (data/gui/navigation.json `realms.buttons_up_to`, counted
-  // from the pages this website lists for it) shows them as buttons beside its corner instead of
-  // opening its table of contents; one page opens at once; more keep the table of contents.
+  // from the pages this website lists for it) has them after its corner in its section
+  // (navInSection); its corner opens its table of contents as every corner does, or its one page at
+  // once. The pages in the file's order (2026-12-20: the operator's order for Play's, "Avatar · Home
+  // · Colony · Market", is no alphabet's).
   function navRealmPages(r) {
     var all = [];
     r.groups.forEach(function (g) { g.items.forEach(function (i) { all.push(i); }); });
-    return all.sort(function (x, y) { return navEntryWord(x).localeCompare(navEntryWord(y)); });
+    return all;
+  }
+  // A realm whose table of contents ends in the Menu's chapters (Help, How buttons show: 13.19): it
+  // keeps it however few pages it holds, with no row.
+  function navHoldsChapters(r) {
+    return NAV_CHAPTERS.some(function (c) { return c.realm === r.id; });
   }
   function navRealmOpens(r) {
     var pages = navRealmPages(r);
-    // A realm whose table of contents ends in the Menu's chapters (Help, How buttons show: 13.19) keeps it.
-    var holds = NAV_CHAPTERS.some(function (c) { return c.realm === r.id; });
-    if (holds || !pages.length) return { kind: 'contents', pages: pages };
     // One page opens at once whatever the number (as the app's realm_buttons.rs `opens`, 2026-12-19).
-    if (pages.length === 1) return { kind: 'page', pages: pages };
-    return { kind: pages.length > NAV_REALM_BUTTONS_UP_TO ? 'contents' : 'buttons', pages: pages };
-  }
-  function navRealmPopOpen(id) {
-    var p = document.getElementById('hos-realm-pop');
-    return !!(p && !p.hidden && (!id || p.getAttribute('data-realm') === id));
-  }
-  // Open (or close) realm `r`'s pages as buttons beside its corner `anchor`: over the bottom bar for
-  // the bottom corners, under the top bar for the top ones, along the window's edge the corner stands
-  // on. Escape, a click outside, a choice or the corner again closes it. `keys`: opened from the
-  // keyboard, so the first button takes it.
-  function navRealmPop(anchor, r, pages, open, keys) {
-    var pop = document.getElementById('hos-realm-pop');
-    if (!pop) {
-      pop = navEl('div', 'hos-realm-pop', { id: 'hos-realm-pop', role: 'dialog' });
-      pop.hidden = true;
-      document.body.appendChild(pop);
-      document.addEventListener('keydown', function (e) {
-        if (e.key !== 'Escape' || !navRealmPopOpen()) return;
-        var back = document.querySelector('.hos-corner[aria-expanded="true"]');
-        navRealmPop(null, null, null, false);
-        if (back) back.focus();
-      });
-      document.addEventListener('click', function (e) { if (navRealmPopOpen() && !pop.contains(e.target)) navRealmPop(null, null, null, false); });
-    }
-    document.querySelectorAll('.hos-corner[aria-haspopup]').forEach(function (c) { c.setAttribute('aria-expanded', 'false'); });
-    if (!open || !anchor || !r) { pop.hidden = true; pop.removeAttribute('data-realm'); return; }
-    pop.textContent = '';
-    pop.setAttribute('data-realm', r.id);
-    pop.setAttribute('aria-label', navEntryWord(r));
-    pop.style.setProperty('--realm', 'var(' + r.colour + ')');
-    var path = navNormPath(location.pathname), full = path + String(location.hash || ''), first = null;
-    pages.forEach(function (e) {
-      var word = navEntryWord(e);
-      var item = navEl('a', 'hos-realm-pop-item', { href: e.href, 'data-tip': word, 'data-tip-desc': e.desktop ? navWord('nav.in_desktop_app_hint') : navEntryHint(e) });
-      if (!e.desktop && (e.href === full || e.href === path)) item.setAttribute('aria-current', 'page');
-      var mark = navEl('span', '', { 'aria-hidden': 'true' });
-      if (e.icon) mark.appendChild(navIcon(e.icon, 18));
-      item.appendChild(mark);
-      item.appendChild(navWords(word));
-      if (e.desktop) item.appendChild(navWords(navWord('nav.in_desktop_app'), 'hos-realm-pop-where'));
-      pop.appendChild(item);
-      first = first || item;
-    });
-    pop.hidden = false;
-    var a = anchor.getBoundingClientRect();
-    pop.style.left = pop.style.right = pop.style.top = pop.style.bottom = '';
-    if (r.corner.indexOf('left') >= 0) pop.style.left = Math.max(4, Math.round(a.left)) + 'px';
-    else pop.style.right = Math.max(4, Math.round(window.innerWidth - a.right)) + 'px';
-    if (r.corner.indexOf('top') === 0) pop.style.top = Math.round(a.bottom + 4) + 'px';
-    else pop.style.bottom = Math.round(window.innerHeight - a.top + 4) + 'px';
-    pop.style.minWidth = Math.round(a.width) + 'px';
-    anchor.setAttribute('aria-expanded', 'true');
-    if (keys && first) first.focus();
+    if (pages.length === 1 && !navHoldsChapters(r)) return { kind: 'page', pages: pages };
+    return { kind: 'contents', pages: pages };
   }
   // A band on a slanted end: `kind` is clock, wip or door (.hos-band rules below).
   function navBand(tag, kind, attrs) { return navEl(tag, 'hos-band hos-band-' + kind, attrs); }
@@ -2135,7 +2232,7 @@
     var sys = navRealmAt('top_right');
     if (sys) {
       var sec = navSection('top_right');
-      sec.appendChild(navCornerEl(sys, lit === sys.id));
+      sec.appendChild(navCornerOrPages(sys, lit === sys.id));
       bar.appendChild(sec);
     }
   }
@@ -2147,24 +2244,34 @@
   window.hosNav.clockWords = navClockWords;
   function navCornersApply(lit) {
     var on = navTopBar() === 'corners';
-    var ids = ['hos-corners-bottom', 'hos-corners-tint', 'hos-corners-ground'];
+    var realms = navRealmsOn();
+    // A phone showing the realms (13.21) keeps the tint alone: no corners, so no ground and no bottom bar.
+    var ids = realms && !on ? ['hos-corners-bottom', 'hos-corners-ground'] : ['hos-corners-bottom', 'hos-corners-tint', 'hos-corners-ground'];
+    var realm = realms ? NAV_REALMS.filter(function (r) { return r.id === lit; })[0] : null;
+    // The realm lit, for the line under a phone's bar (the CSS above) and the tint.
+    if (realm) {
+      document.documentElement.style.setProperty('--hos-lit', 'var(' + realm.colour + ')');
+      document.documentElement.setAttribute('data-realm-lit', realm.id);
+    } else {
+      document.documentElement.removeAttribute('data-realm-lit');
+    }
     if (!on) {
       ids.forEach(function (id) { var el = document.getElementById(id); if (el) el.remove(); });
-      return;
     }
+    if (on || realms) {
+      var tint = document.getElementById('hos-corners-tint');
+      if (!tint) {
+        tint = navEl('div', 'hos-corners-tint', { id: 'hos-corners-tint', 'aria-hidden': 'true' });
+        document.body.appendChild(tint);
+      }
+      tint.hidden = !realm;
+    }
+    if (!on) return;
     var ground = document.getElementById('hos-corners-ground');
     if (!ground) {
       ground = navEl('div', 'hos-corners-ground', { id: 'hos-corners-ground', 'aria-hidden': 'true' });
       document.body.appendChild(ground);
     }
-    var tint = document.getElementById('hos-corners-tint');
-    if (!tint) {
-      tint = navEl('div', 'hos-corners-tint', { id: 'hos-corners-tint', 'aria-hidden': 'true' });
-      document.body.appendChild(tint);
-    }
-    var realm = NAV_REALMS.filter(function (r) { return r.id === lit; })[0];
-    tint.hidden = !realm;
-    if (realm) document.documentElement.style.setProperty('--hos-lit', 'var(' + realm.colour + ')');
     // The chat's own realm colour (Society's blue): the chat box's edge and its inward tint
     // (corners.rs chat_colour).
     var chatRealm = NAV_REALMS.filter(function (r) { return r.id === navRealmOfPath('/chat', ''); })[0];
@@ -2179,7 +2286,7 @@
     var play = navRealmAt('bottom_left');
     if (play) {
       var ps = navSection('bottom_left');
-      ps.appendChild(navCornerEl(play, lit === play.id));
+      ps.appendChild(navCornerOrPages(play, lit === play.id));
       bottom.appendChild(ps);
       var door = navBand('a', 'door', { href: '/download', 'aria-label': navWord('realm.door_label'), 'data-tip': navWord('realm.door_label'), 'data-tip-desc': navWord('realm.door_hint_web') });
       door.appendChild(navIcon('door', 20));
@@ -2191,9 +2298,10 @@
       // The chat button's band on the outside of Society's slanted end (13.17).
       bottom.appendChild(chatButtonEl('band'));
       var ss = navSection('bottom_right');
-      ss.appendChild(navCornerEl(soc, lit === soc.id));
+      ss.appendChild(navCornerOrPages(soc, lit === soc.id));
       bottom.appendChild(ss);
     }
+    navFitRows();
     chatRender();
   }
 
@@ -2517,10 +2625,12 @@
     navBarFill(bar);
     window.hosNav.refreshBar = function () { navApplyTopBar(); navBarFill(bar); chatPlaceRows(); chatBoxShow(); };
     if (window.matchMedia) {
+      // Across the phone's width the bar itself changes (the corners on a computer, the one-row bar
+      // with the realms on a phone): built again, not only marked.
       var mq = window.matchMedia('(max-width: ' + NAV_PHONE_WIDTH + 'px)');
-      if (mq.addEventListener) mq.addEventListener('change', navApplyTopBar);
+      if (mq.addEventListener) mq.addEventListener('change', function () { window.hosNav.refreshBar(); });
     }
-    window.addEventListener('resize', function () { navBarFit(bar); });
+    window.addEventListener('resize', function () { navBarFit(bar); navFitRows(); });
     window.addEventListener('hashchange', function () { navBarFill(bar); });
     window.addEventListener('languagechange', function () { navBarFill(bar); });
     document.addEventListener('languagechange', function () { navBarFill(bar); });
@@ -2649,7 +2759,7 @@
       mobileLink('/',          location.host + ' (front door)') +
       mobileLink('/humanity',  'Humanity') +
       mobileLink('/chat',      'Chat') +
-      mobileLink('/play',      'Play') +
+      mobileLink('/avatar',      'Play') +
       // Apps: HumanityOS's own tools, free programs and real-world help (2026-10-20).
       mobileLink('/apps',      'Apps') +
       mobileLink('/profile',   'Profile') +
@@ -2948,7 +3058,24 @@
     // A control marked data-no-tip (or inside one) explains itself and shows no hint: the chat's
     // Þ, whose hover opens the expanded pill at once, and the reactions (2026-10-22, native shows
     // none on either), where a hint would only cover what just opened.
+    // A hint opens where the pointer rests or where the keyboard lands (docs/design/ui-system.md
+    // "Hints"), never from a press (GitHub issue 57: on /chat/read the click on a channel tab
+    // focused it, the focus opened the tab's hint under it, and the hint stayed over the posts).
+    // A press closes the hint; the focus a press gives (a click or a tap) opens none, the pointer
+    // having had its hint while it rested there, until a key is pressed again; and a finger rests
+    // nowhere, so the mouse events a phone makes up after a tap open none either.
+    var pressed = false, touched = false;
+    document.addEventListener('pointerdown', function(e) {
+      pressed = true;
+      touched = e.pointerType === 'touch' || e.pointerType === 'pen';
+      hideTip();
+    }, true);
+    document.addEventListener('keydown', function() { pressed = false; }, true);
+    // A real mouse moving again (a laptop with a touch screen) has its hints back; the mouse events
+    // a phone makes up after a tap come with no pointer events of their own.
+    document.addEventListener('pointermove', function(e) { if (e.pointerType === 'mouse') touched = false; }, true);
     document.addEventListener('mouseover', function(e) {
+      if (touched) return;
       var el = e.target.closest(SELECTOR);
       if (!el) return;
       if (el.closest('.hub-nav')) return; // nav tabs use CSS ::after tooltips
@@ -2974,6 +3101,7 @@
       if (e.target && e.target.closest && e.target.closest(SELECTOR)) hideTip();
     });
     document.addEventListener('focusin', function(e) {
+      if (pressed) return; // the focus a press gave (GitHub issue 57)
       var el = e.target.closest(SELECTOR);
       if (!el) return;
       if (el.closest('[data-no-tip]')) { hideTip(); return; }
@@ -2997,7 +3125,8 @@
     (root || document).querySelectorAll('.setting-row').forEach(function (row) {
       var label = row.querySelector('.setting-label');
       if (!label) return;
-      var name = label.querySelector('strong');
+      // Its name: the words, or a switch's words that are its label (2026-12-20).
+      var name = label.querySelector('strong, label');
       var desc = label.querySelector('span');
       var words = desc ? (desc.textContent || '').trim() : '';
       if (!words) return;
@@ -3060,13 +3189,20 @@
   // The toggle button lives INSIDE the footer so it slides with the panel
   // (position:absolute, top:-28px). This fixes the gap between the tab and
   // the panel that appeared when the footer was open in the old design.
+  //
+  // FOLDED OR OPEN AS IT WAS LEFT, FROM THE START (2026-12-20): a new visitor's footer is built
+  // folded and one the person opened is built open, so it never stands over the page while the page
+  // loads. It was built open and folded a moment later, on a timer, and on a phone its band (151 px at
+  // 412 wide) lay over the bottom of the page until then, longest where the page had most to do.
+  var footerFolded = true;
+  try { var keptFold = localStorage.getItem('footer_collapsed'); if (keptFold !== null) footerFolded = keptFold === 'true'; } catch (e) { /* storage blocked: folded */ }
   var footerEl = document.createElement('footer');
-  footerEl.className = 'site-footer';
+  footerEl.className = footerFolded ? 'site-footer collapsed' : 'site-footer';
   footerEl.id = 'site-footer';
   // footer needs overflow:visible so the absolute toggle can peek above it
   footerEl.style.overflow = 'visible';
   footerEl.innerHTML =
-    '<button class="footer-toggle" id="footer-toggle" aria-label="Toggle footer">▲</button>' +
+    '<button class="footer-toggle" id="footer-toggle" aria-label="Toggle footer" aria-expanded="' + !footerFolded + '">' + (footerFolded ? '▲' : '▼') + '</button>' +
     '<div class="footer-content" id="footer-content">' +
       // The licence (2026-11-14, LICENSING.md): the code AGPL-3.0-or-later, the Library and docs CC BY-SA
       // 4.0, the data CC0 (it was CC0 for everything before). The name span is what the desktop app
@@ -3223,32 +3359,30 @@
     el.click();
   });
 
-  // ── Footer toggle logic ──
-  setTimeout(function () {
-    var ft  = footerEl;
-    var btn = document.getElementById('footer-toggle'); // toggle is inside footerEl
-    if (!ft || !btn) return;
-
-    function setCollapsed(collapsed) {
-      if (collapsed) {
-        ft.classList.add('collapsed');
-        btn.textContent = '▲'; // arrow up = "expand footer"
-      } else {
-        ft.classList.remove('collapsed');
-        btn.textContent = '▼'; // arrow down = "collapse footer"
-      }
-      try { localStorage.setItem('footer_collapsed', String(collapsed)); } catch (e) { /* storage blocked */ }
+  // ── The footer's fold, and the room the page keeps for it (2026-12-20) ──
+  // Its tab folds and opens it, and the choice is kept (footer_collapsed). While it is open the page
+  // keeps room for it as it does for the strip: --hos-foot-h is its height (0px folded), part of
+  // --hos-bottom-h (the CSS above), which every page's end, window-tall box and element standing at
+  // the bottom keeps clear. The height follows the footer's own (its links wrap on a narrow window).
+  (function footerFold() {
+    var btn = footerEl.querySelector('#footer-toggle');
+    function keepRoom() {
+      var h = footerFolded ? 0 : Math.ceil(footerEl.getBoundingClientRect().height);
+      document.documentElement.style.setProperty('--hos-foot-h', h + 'px');
     }
-
-    // Default: start collapsed so it doesn't cover content; user can expand
-    var saved = null;
-    try { saved = localStorage.getItem('footer_collapsed'); } catch (e) { /* storage blocked: the default */ }
-    setCollapsed(saved === null ? true : saved === 'true');
-
-    btn.addEventListener('click', function () {
-      setCollapsed(!ft.classList.contains('collapsed'));
-    });
-  }, 0);
+    function setFolded(folded) {
+      footerFolded = folded;
+      footerEl.classList.toggle('collapsed', folded);
+      btn.textContent = folded ? '▲' : '▼'; // up: open it; down: fold it
+      btn.setAttribute('aria-expanded', String(!folded));
+      try { localStorage.setItem('footer_collapsed', String(folded)); } catch (e) { /* storage blocked */ }
+      keepRoom();
+    }
+    btn.addEventListener('click', function () { setFolded(!footerFolded); });
+    keepRoom();
+    if (window.ResizeObserver) new ResizeObserver(keepRoom).observe(footerEl);
+    else window.addEventListener('resize', keepRoom);
+  })();
 
   // ── The service worker (skip in Tauri, local files, no caching) ──
   // The only registration on the site (BUG-545): /sw.js, at the root, so its scope covers every
@@ -3530,7 +3664,7 @@
 
     var dbg = document.createElement('div');
     dbg.id = 'hos-debug-overlay';
-    dbg.style.cssText = 'position:fixed;bottom:calc(48px + var(--hos-wip-h, 0px));right:10px;z-index:var(--z-tooltip);background:rgba(0,4,0,0.93);border:1px solid #1a4a1a;border-radius:var(--radius);padding:6px 10px;font-size:11px;font-family:monospace;color:#3d3;line-height:1.6;pointer-events:none;width:210px;box-shadow:0 4px 14px rgba(0,0,0,0.5);white-space:nowrap;overflow:hidden;'; // theme-exempt: the debug overlay is a green-on-black terminal readout in both themes
+    dbg.style.cssText = 'position:fixed;bottom:calc(48px + var(--hos-bottom-h, 0px));right:10px;z-index:var(--z-tooltip);background:rgba(0,4,0,0.93);border:1px solid #1a4a1a;border-radius:var(--radius);padding:6px 10px;font-size:11px;font-family:monospace;color:#3d3;line-height:1.6;pointer-events:none;width:210px;box-shadow:0 4px 14px rgba(0,0,0,0.5);white-space:nowrap;overflow:hidden;'; // theme-exempt: the debug overlay is a green-on-black terminal readout in both themes
     document.body.appendChild(dbg);
 
     var WS_LABELS = ['CONNECTING','OPEN','CLOSING','CLOSED'];
@@ -3629,7 +3763,7 @@
   // WHY: Light up the download button with RGB when a new version is available
   // so the user knows at a glance. Checks GitHub releases once per session.
   (function updateChecker() {
-    var CURRENT_VERSION = '0.1594.0';
+    var CURRENT_VERSION = '0.1595.0';
     var CACHE_KEY = 'hos_latest_version';
     var CACHE_TS_KEY = 'hos_latest_version_ts';
     var CHECK_INTERVAL = 30 * 60 * 1000; // 30 min
@@ -3762,8 +3896,9 @@
   // wip_shown; scripts/tests/wip-strip-web.test.js runs both on one list of versions). The words
   // are data/i18n/en.json's wip.* keys, the English already in the markup so the page reads before
   // any other script finishes (another language replaces it through i18n.js). The footer sits on
-  // top of it through --hos-wip-h, and a spacer at the end of the page keeps the page's last line,
-  // and the chat's message box, clear of it. Nothing runs after it is built but a resize watch.
+  // top of it through --hos-wip-h, and the spacer at the end of the page (bottomSpacer, below) keeps
+  // the page's last line, and the chat's message box, clear of it. Nothing runs after it is built but
+  // a resize watch.
   //
   // MUTED FOR A WHILE (2026-11-02, the desktop's gui/bottom_strip/mute.rs mirrored; the operator:
   // "mute for this session, one day, one week"): its Mute offers the choices of
@@ -3837,9 +3972,9 @@
     var muteBtn = strip.querySelector('.hos-wip-mute');
     var menu = strip.querySelector('.hos-wip-menu');
     var expiry = 0;
-    function word(key, vars) {
-      return (window.i18n && typeof window.i18n.t === 'function') ? window.i18n.t(key, vars) : key;
-    }
+    // A word by key, the shell's own English before i18n.js has run (GitHub issue 56). A mute choice's
+    // words come from data (lengths()), so they have none: the menu they are in opens on a press.
+    function word(key, vars) { return navWord(key, vars); }
     function wipEsc(s) {
       return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
@@ -4000,13 +4135,19 @@
     applyMute();
     if (window.ResizeObserver) new ResizeObserver(syncHeight).observe(strip);
     else window.addEventListener('resize', syncHeight);
+  })();
 
-    // The spacer goes LAST in the page, so it waits for the page to be read: shell.js runs at the
-    // top of <body>, before the page's own content exists.
+  // ── The spacer at the end of every page ──
+  // As tall as the shell's room at the bottom (--hos-bottom-h: the strip or the corners' bar, and the
+  // open footer), so the page's last line, and the chat's message box, stand clear of them. On every
+  // page, the warning strip or not: a finished site still has the footer (2026-12-20; it was the
+  // strip's own before). It goes LAST in the page, so it waits for the page to be read: shell.js
+  // runs at the top of <body>, before the page's own content exists.
+  (function bottomSpacer() {
     function addSpacer() {
-      if (document.querySelector('.hos-wip-spacer')) return;
+      if (document.querySelector('.hos-bottom-spacer')) return;
       var spacer = document.createElement('div');
-      spacer.className = 'hos-wip-spacer';
+      spacer.className = 'hos-bottom-spacer';
       spacer.setAttribute('aria-hidden', 'true');
       document.body.appendChild(spacer);
     }

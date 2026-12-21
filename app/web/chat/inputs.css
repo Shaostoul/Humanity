@@ -42,67 +42,19 @@
 
 #msg-input:focus { border-color: var(--accent); }
 
-/* Search, Pins and ?: native's ghost buttons, the plain glyph and no frame. */
-#composer-box .composer-ghost {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-width: 30px;
-  height: 34px;
-  padding: 0 var(--space-xs);
-  background: none;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: var(--text-base);
-  cursor: pointer;
-  flex-shrink: 0;
-}
-#composer-box .composer-ghost:hover,
-#composer-box .composer-ghost:focus-visible { color: var(--accent); border-color: var(--accent); outline: none; }
+/* The box's buttons are the universal button's (theme.css .hos-button, the desktop's
+   widgets/button.rs, 2026-12-19 rung 2): Search, Pins, ? and the website's + its ghost look,
+   Attach its secondary, Send its primary; here only their place in the row, the box's height. */
+#composer-box .hos-button { height: 34px; flex-shrink: 0; }
+#composer-box .composer-ghost { min-width: 30px; gap: 2px; }
 #composer-pin-count { font-size: var(--text-sm); }
 #composer-pin-count:empty { display: none; }
 
-/* Send: native's primary button. */
-#send-btn {
-  height: 34px;
-  background: var(--accent);
-  color: var(--text-on-accent);
-  border: none;
-  padding: 0 var(--space-xl);
-  border-radius: var(--radius);
-  font-size: var(--text-base);
-  cursor: pointer;
-  font-weight: 600;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-#send-btn:hover { background: var(--accent-hover); }
-#send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+/* Send: the primary button. */
+#send-btn:disabled { cursor: not-allowed; }
 
 /* ── Command Palette ── (the web's +, at the box's start; native has none) */
-#cmd-palette-btn {
-  width: 30px;
-  height: 34px;
-  min-width: 30px;
-  border-radius: var(--radius);
-  border: 1px solid transparent;
-  background: none;
-  color: var(--text-secondary);
-  font-size: var(--text-2xl);
-  line-height: 1;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: color 0.15s, border-color 0.15s;
-  flex-shrink: 0;
-}
-#cmd-palette-btn:hover,
-#cmd-palette-btn:focus-visible { color: var(--accent); border-color: var(--accent); outline: none; }
+#cmd-palette-btn { width: 30px; min-width: 30px; padding: 0; font-size: var(--text-2xl); line-height: 1; }
 
 #cmd-palette-overlay {
   display: none;
@@ -219,24 +171,8 @@
 }
 #reply-cancel:hover { color: var(--text); }
 
-/* ── Upload attachment button ── native's secondary "Attach", before Send. */
-#attach-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-  height: 34px;
-  background: var(--bg-input);
-  border: 1px solid var(--border);
-  color: var(--text);
-  padding: 0 var(--space-md);
-  border-radius: var(--radius);
-  font: inherit;
-  font-size: var(--text-base);
-  cursor: pointer;
-  flex-shrink: 0;
-}
-#attach-btn:hover,
-#attach-btn:focus-visible { color: var(--accent); border-color: var(--accent); outline: none; }
+/* ── Upload attachment button ── the secondary "Attach", before Send. */
+#attach-btn { gap: var(--space-xs); }
 
 /* ── Voice messages (2026-12-08, chat-voice-notes.js; the desktop's chat/voice_note.rs) ──
    The Voice button beside Attach, in a DM or a group only. Held to record: the page must not

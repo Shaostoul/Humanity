@@ -110,6 +110,7 @@
   --bg-sidebar: #000000;
   --bg-sidebar-dark: #020202;
   --row-stripe: #040404;
+  --slider-track: #616170;
 
   /* Text */
   --text: #e8e8ea;
@@ -179,7 +180,11 @@
   --radius-sm: 3.9643755px;
   --radius: 4px;
   --radius-lg: 8px;
+  --popup-margin: 6px;
+  --popup-radius: 6px;
+  --popup-shadow: 6px 10px 8px rgba(0, 0, 0, 0.376);
   --badge-radius: 3px;
+  --widget-radius: 6px;
 
   /* Spacing (derived from native tokens via x/16 rem conversion) */
   --space-xs: 0.125rem;
@@ -208,12 +213,26 @@
 
   /* Widget sizing */
   --button-height: 16px;
+  --button-pad-x: 8px;
+  --button-pad-y: 3px;
   --input-height: 23.880001px;
+  --card-padding: 6px;
+  --page-margin: 16px;
+  --badge-pad-x: 5px;
+  --badge-pad-y: 1px;
+  --checkbox-size: 15.780624px;
+  --slider-track-h: 2.8934903px;
+  --slider-thumb-r: 5.9696875px;
+  --settings-label-width: 199.625px;
   --touch-target: 44px;
   --sidebar-width: 200.3646px;
   --modal-width: 300px;
   --row-height: 15.883123px;
   --row-accent-width: 3px;
+  --item-padding: 4.4475px;
+  --section-gap: 0.9175px;
+  --row-gap: 0.53875px;
+  --status-dot-size: 7.6860423px;
   --header-height: 16px;
   --content-width: none;
 
@@ -229,6 +248,8 @@
   --nav-blue: #3498db;
   --nav-sim: #6c5ce7;
   --nav-settings: #7f8c8d;
+  --nav-tools: #3498db;
+  --nav-dev: #f39c12;
   --nav-red-rgb: 231, 76, 60;
   --nav-green-rgb: 46, 204, 113;
   --nav-blue-rgb: 52, 152, 219;
@@ -247,6 +268,7 @@
   --server-row-hover: #191946;
   --dm-accent: #dc7878;
   --group-accent: #78dc78;
+  --scratchpad-accent: #a08cc8;
 
   /* Section colours past red, green and blue (the Apps page, 2026-10-19): cyan, magenta,
      yellow, each a dark fill and a bright edge: the native section_* tokens. */
@@ -257,6 +279,17 @@
   --section-yellow-bg: #2d280a;
   --section-yellow: #f1c40f;
 
+  /* The page categories' colours (navigation.json), under the Menu page's chapters. */
+  --nav-cat-humanity: #e74c3c;
+  --nav-cat-play: #6c5ce7;
+  --nav-cat-chat: #1ac2d4;
+  --nav-cat-own-life: #2ecc71;
+  --nav-cat-stuff: #c8955e;
+  --nav-cat-apps: #3498db;
+  --nav-cat-library: #d641c6;
+  --nav-cat-dev: #f39c12;
+  --nav-cat-cheats: #a3e635;
+  --nav-cat-settings: #7f8c8d;
   /* The four corners (docs/design/navigation-redesign.md 13.8, rung 8, the website's mirror of
      src/gui/pages/menu/corners.rs): each realm's colour (white words on all four), the bands on
      their slanted ends (dark ink on each: the bell's, the clock's, the door's; the WIP badge is
@@ -317,6 +350,7 @@
   --bg-sidebar: #ebebeb;
   --bg-sidebar-dark: #e2e2e2;
   --row-stripe: #ebebeb;
+  --slider-track: #7c7c86;
   --text: #1a1a1a;
   --text-secondary: #3d3d45;
   --text-muted: #55555e;
@@ -377,15 +411,20 @@ body {
   font-family: 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
   background: var(--bg);
   color: var(--text);
-  line-height: 1.6;
+  line-height: var(--line-height);
 }
 
 a { color: var(--accent); text-decoration: none; }
 a:hover { color: var(--accent-hover); }
 
+/* Headings as the app draws them (2026-12-19, web-native-parity.md rung 3): a page's title at the
+   title size (font_size_title, as each page's own title label), a section's at the heading size
+   (widgets::section_header), in the regular weight: egui has no bold face, and its strong text is a
+   colour, never a weight. A page's own heading rules still win until its rung 4 pass. */
+h1, h2, h3, h4 { font-weight: 400; }
 h1 { font-size: var(--text-3xl); }
-h2 { font-size: var(--text-2xl); }
-h3 { font-size: var(--text-xl); }
+h2 { font-size: var(--text-xl); }
+h3 { font-size: var(--text-lg); }
 h4 { font-size: var(--text-base); }
 
 /* ── Content Width — constrains main page content ── */
@@ -563,7 +602,8 @@ input[type="range"]:focus-visible {
   }
   html {
     scroll-padding-top: calc(var(--hos-nav-h, 0px) + var(--space-md));
-    scroll-padding-bottom: calc(var(--hos-wip-h, 0px) + var(--space-md));
+    /* The shell's whole room at the bottom: the strip (or the corners' bar) and the open footer. */
+    scroll-padding-bottom: calc(var(--hos-bottom-h, 0px) + var(--space-md));
   }
   /* While a text box is typed in, the keyboard takes half the screen (most of it turned sideways):
      the unfinished-software strip and the footer's tab step aside until the box is left, so the box
@@ -632,6 +672,319 @@ input[type="range"]:focus-visible {
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: var(--radius-sm); }
 ::-webkit-scrollbar-thumb:hover { background: #555; }
 
+/* The universal button, the website's twin of the desktop's widgets/button.rs (2026-12-19,
+   web-native-parity.md "The website looks like the app"): its words in the body size, wrapped by
+   the button padding (the words set the height, as there), the corner radius, and one look per
+   kind: primary the accent with the ink on it; secondary the raised tertiary colour with a hairline
+   in the muted text colour (drawn inside, so it adds no size, as egui's stroke); ghost no fill and
+   the secondary text colour. Under the pointer the hover fill over its own (Theme::hover_over),
+   the outline from the rule above; a finger's size on a touch screen (widgets/touch.rs). */
+.hos-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em;
+  padding: var(--button-pad-y) var(--button-pad-x);
+  border: 0;
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: var(--text-base);
+  line-height: normal;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.hos-button.primary { background-color: var(--accent); color: var(--text-on-accent); }
+.hos-button.secondary { background-color: var(--bg-tertiary); color: var(--text); box-shadow: inset 0 0 0 1px var(--text-muted); }
+.hos-button.ghost { background-color: transparent; color: var(--text-secondary); }
+/* Danger and success fill with their colour, the ink on it the same as on the accent in both
+   themes (Theme::ink_on picks it per colour; for these it is always the accent's). A button marked
+   .active (a tab, the current choice) looks primary whatever its kind, as Button::active does. */
+.hos-button.danger { background-color: var(--danger); color: var(--text-on-accent); }
+.hos-button.success { background-color: var(--success); color: var(--text-on-accent); }
+.hos-button.active { background-color: var(--accent); color: var(--text-on-accent); box-shadow: none; }
+.hos-button.full { width: 100%; }
+.hos-button:not(:disabled):not([aria-disabled="true"]):hover { background-image: linear-gradient(var(--bg-hover), var(--bg-hover)); }
+.hos-button:disabled, .hos-button[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+@media (pointer: coarse) { .hos-button { min-height: var(--touch-target); min-width: var(--touch-target); } }
+
+
+/* ── The popup and the press-and-hold row (2026-12-19), twins of the desktop's ──
+   .hos-popup is egui's Frame::popup as the theme leaves it: the window colour (bg_secondary), a
+   1 px border, egui's own menu margin, corner and popup shadow (--popup-*, gen-theme-css.js). Its
+   title is the body size, regular; an <hr> in it is egui's separator. Placed by its caller. */
+.hos-popup {
+  position: fixed;
+  z-index: var(--z-page-float);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-sm);
+  min-width: 140px;
+  padding: var(--popup-margin);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--popup-radius);
+  box-shadow: var(--popup-shadow);
+}
+.hos-popup-title { font-size: var(--text-base); font-weight: 400; color: var(--text); }
+.hos-popup hr { width: 100%; margin: 0; border: 0; border-top: 1px solid var(--border); }
+/* .hos-hold is chat.rs hold_to_confirm_button: a row 30 px tall and at least 180 wide, a ring 20 px
+   across (3 px of track) 6 px in that fills as it is held, the words 10 px after it in the small
+   size; the card colour under the pointer and while held, the words in the danger colour while
+   held (their held form: .hold-held). hold-confirm.js holdToConfirm drives --hold-p and .holding;
+   its own stylesheet holds hos-hold-rgb, the arc's colour cycle. */
+.hos-hold {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 30px;
+  min-width: 180px;
+  padding: 0 var(--space-sm) 0 6px;
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.hos-hold:hover, .hos-hold.holding { background: var(--bg-card); }
+.hos-hold .hold-ring {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: conic-gradient(var(--danger) calc(var(--hold-p, 0) * 1turn), var(--border) 0);
+  -webkit-mask: radial-gradient(circle, transparent 7px, #000 7.5px);
+          mask: radial-gradient(circle, transparent 7px, #000 7.5px);
+}
+.hos-hold.holding .hold-ring { animation: hos-hold-rgb 0.8s linear infinite; }
+.hos-hold .hold-held, .hos-hold.holding .hold-idle { display: none; }
+.hos-hold.holding .hold-held { display: inline; color: var(--danger); }
+@media (pointer: coarse) { .hos-hold { height: var(--touch-target); } }
+
+/* ── The shared widgets (2026-12-19, web-native-parity.md rung 3), each the desktop's twin ──
+   Every size and colour is a theme variable (gen-theme-css.js, from theme.ron), and each rule names
+   the desktop widget it copies, so a change to one is made to the other. All are shown on the
+   website's Widget Playground (/widgets) beside what the app's Settings > Widgets shows.
+
+   .hos-card: widgets::card, the card colour inside a 1 px border, the corner and the card padding.
+   .clickable is card_clickable (the accent edge and a hand under the pointer); .hos-card-title is
+   card_with_header's title, the heading size, then the small spacing. */
+.hos-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--card-padding); }
+.hos-card.clickable { cursor: pointer; }
+.hos-card.clickable:hover { border-color: var(--accent); }
+.hos-card-title { margin: 0 0 var(--space-sm); font-size: var(--text-xl); font-weight: 400; color: var(--text); }
+.hos-card > p { margin: 0; }
+
+/* .hos-page: a page's frame as the app draws one, the whole width with the page margin round it and
+   the title at its top left (a page's h1, the title size). The app paints the panel colour (black)
+   under a page; this paints nothing, so the ground stays the website's (the galaxy, while it is on:
+   web-native-parity.md says why). .dense is widgets::page_frame, the card padding round it. */
+.hos-page { box-sizing: border-box; width: 100%; padding: var(--page-margin); }
+.hos-page.dense { padding: var(--card-padding); }
+.hos-page > h1:first-child { margin: 0 0 var(--space-sm); color: var(--text); }
+
+/* .hos-section-header: widgets::section_header, the heading size in the primary text colour, the
+   section gap above and the row gap below (an h2 of the page looks the same). */
+.hos-section-header { margin: var(--section-gap) 0 var(--row-gap); font-size: var(--text-xl); font-weight: 400; color: var(--text); }
+
+/* .hos-badge: widgets::badge, a pill of colour in the badge corner and padding, its words in the
+   small size in the ink that reads on it (Theme::ink_on, which is the accent's ink for every state
+   colour in both themes). The accent unless .success, .danger, .warning or .info; .sm is badge_sm,
+   4 by 1 px of padding. */
+.hos-badge { display: inline-block; padding: var(--badge-pad-y) var(--badge-pad-x); border-radius: var(--badge-radius); background: var(--accent); color: var(--text-on-accent); font-size: var(--text-sm); line-height: normal; white-space: nowrap; }
+.hos-badge.success { background: var(--success); }
+.hos-badge.danger { background: var(--danger); }
+.hos-badge.warning { background: var(--warning); }
+.hos-badge.info { background: var(--info); }
+.hos-badge.sm { padding: 1px 4px; }
+
+/* .hos-tabs: widgets::tab_bar, ghost buttons in a row with the item spacing between, the current one
+   looking primary (Button::tab). Each tab is a .hos-button.ghost with role="tab"; the current one
+   has aria-selected="true", which web/shared/widgets.js keeps as a tab is chosen. */
+.hos-tabs { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+.hos-tabs > [aria-selected="true"] { background-color: var(--accent); color: var(--text-on-accent); }
+
+/* .hos-check: widgets::custom_checkbox, a box the check box size with a 3 px corner. Unchecked, the
+   tertiary colour inside a 1.5 px outline in the muted text colour, drawn outside the box as there;
+   checked, the accent with the ink's check mark (the app's two strokes, 2 px, an L turned 45
+   degrees). On a touch screen it IS a finger's square (the touch rule below), its face the box's
+   own size drawn in the middle, so a tap anywhere in the square turns it (a margin takes no tap: the
+   phone check measured 16 x 16 targets on Settings, 2026-12-20). */
+.hos-check {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-content: center;
+  box-sizing: border-box;
+  width: var(--checkbox-size);
+  height: var(--checkbox-size);
+  margin: 2px;
+  border-radius: 3px;
+  background: var(--bg-tertiary);
+  box-shadow: 0 0 0 1.5px var(--text-muted);
+  cursor: pointer;
+}
+.hos-check:checked { background: var(--accent); box-shadow: none; }
+.hos-check:checked::before {
+  content: '';
+  box-sizing: border-box;
+  width: calc(var(--checkbox-size) * 0.25);
+  height: calc(var(--checkbox-size) * 0.46);
+  border: solid var(--text-on-accent);
+  border-width: 0 2px 2px 0;
+  transform: translate(0, -16%) rotate(45deg);
+}
+.hos-check:disabled { opacity: 0.5; cursor: default; }
+
+/* .hos-radio: egui's radio button as the theme colours it, a ring 14 px across (egui's icon width)
+   in the card colour inside a 1 px outline in the muted text colour; chosen, a dot a third of egui's
+   8 px inner square across in the secondary text colour, the primary under the pointer. */
+.hos-radio {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-content: center;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  border: 1px solid var(--text-muted);
+  border-radius: 50%;
+  background: var(--bg-card);
+  cursor: pointer;
+}
+.hos-radio:checked::before { content: ''; width: 5.33px; height: 5.33px; border-radius: 50%; background: var(--text-secondary); }
+.hos-radio:checked:hover::before { background: var(--text); }
+
+/* .hos-toggle: widgets::toggle, a settings row: its words in the settings label column, in the
+   secondary text colour (a click on them flips the box, as there), the box after them. Where the
+   column does not fit beside the box, the words take what is left and wrap.
+   <label class="hos-toggle"><span>words</span><input type="checkbox" class="hos-check"></label>
+   .hos-radio-row is a radio and its words, egui's 4 px icon spacing between. */
+.hos-toggle { display: flex; align-items: center; gap: var(--space-sm); color: var(--text-secondary); cursor: pointer; }
+.hos-toggle > span { flex: 0 1 var(--settings-label-width); min-width: 40px; }
+.hos-radio-row { display: flex; align-items: center; gap: 4px; color: var(--text); cursor: pointer; }
+
+/* .hos-slider: settings.rs styled_slider, a track the slider track's height, the part before the knob
+   in the accent and the rest in the slider track colour, a knob the thumb radius in the accent (its
+   hover colour under the pointer and while held), the row as tall as the knob and 4 px. The accent
+   part follows --p, which web/shared/widgets.js keeps as the value moves (Firefox draws it itself). */
+.hos-slider {
+  appearance: none;
+  -webkit-appearance: none;
+  height: calc(var(--slider-thumb-r) * 2 + 4px);
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.hos-slider::-webkit-slider-runnable-track {
+  height: var(--slider-track-h);
+  border-radius: calc(var(--slider-track-h) / 2);
+  background: linear-gradient(to right, var(--accent) var(--p, 0%), var(--slider-track) var(--p, 0%));
+}
+.hos-slider::-moz-range-track { height: var(--slider-track-h); border-radius: calc(var(--slider-track-h) / 2); background: var(--slider-track); }
+.hos-slider::-moz-range-progress { height: var(--slider-track-h); border-radius: calc(var(--slider-track-h) / 2); background: var(--accent); }
+.hos-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: calc(var(--slider-thumb-r) * 2);
+  height: calc(var(--slider-thumb-r) * 2);
+  margin-top: calc(var(--slider-track-h) / 2 - var(--slider-thumb-r));
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.hos-slider::-moz-range-thumb { width: calc(var(--slider-thumb-r) * 2); height: calc(var(--slider-thumb-r) * 2); border: 0; border-radius: 50%; background: var(--accent); }
+.hos-slider:hover::-webkit-slider-thumb, .hos-slider:active::-webkit-slider-thumb { background: var(--accent-hover); }
+.hos-slider:hover::-moz-range-thumb, .hos-slider:active::-moz-range-thumb { background: var(--accent-hover); }
+
+/* .hos-text: egui's text box as the theme sets it (text_box_style.rs): the tertiary colour (egui's
+   extreme background) inside a 1 px outline in the muted text colour, egui's control corner, 2 px
+   above and below the words and 4 at the sides with the outline inside them, the body size. The
+   website's focus ring stays (the app outlines a focused box in the ink colour, which does not show
+   on its black). */
+.hos-text {
+  box-sizing: border-box;
+  padding: 1px 3px;
+  border: 1px solid var(--text-muted);
+  border-radius: var(--widget-radius);
+  background: var(--bg-tertiary);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-base);
+  line-height: normal;
+}
+.hos-text::placeholder { color: var(--text-muted); }
+
+/* .hos-rows > .hos-row: shelf.rs list_row, rows in the corner with every second one in the row
+   stripe, the stripe 1.6 times as bright under the pointer, the chosen row the accent at 16 percent
+   (.selected or aria-selected="true"). */
+.hos-row { display: flex; align-items: center; gap: var(--space-sm); padding: 0 var(--item-padding); border-radius: var(--radius); }
+.hos-rows > .hos-row:nth-child(even) { background: var(--row-stripe); }
+.hos-rows > .hos-row:hover { background: var(--row-stripe); background: rgb(from var(--row-stripe) calc(r * 1.6) calc(g * 1.6) calc(b * 1.6)); }
+.hos-rows > .hos-row.selected, .hos-rows > .hos-row[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+@media (pointer: coarse) {
+  .hos-check, .hos-check:checked {
+    position: relative;
+    isolation: isolate;
+    width: var(--touch-target);
+    height: var(--touch-target);
+    margin: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .hos-check::after {
+    content: '';
+    position: absolute;
+    inset: calc((var(--touch-target) - var(--checkbox-size)) / 2);
+    z-index: calc(var(--z-page) - 1);
+    border-radius: 3px;
+    background: var(--bg-tertiary);
+    box-shadow: 0 0 0 1.5px var(--text-muted);
+  }
+  .hos-check:checked::after { background: var(--accent); box-shadow: none; }
+  .hos-slider { height: var(--touch-target); }
+  .hos-text { min-height: var(--touch-target); }
+}
+
+/* How the top menu shows (web/shared/bar-choices.js, the app's mod.rs bar_choices): each choice its
+   name at the body size, then its big radio rows (big_row, 2026-12-20): a finger tall at least, a
+   ring the heading size's 0.76 across (2 px, the muted text colour; the accent with a dot when
+   chosen), the choice's words at the heading size in the strong text colour and its hint under them
+   at the body size; the chosen row tinted with the accent with its 4 px bar at the left. On the
+   Menu page and in Settings > Appearance, as the app shows them in both. */
+.hos-choice { min-width: 0; margin: var(--space-md) 0 0; padding: 0; border: 0; }
+.hos-choice legend { padding: 0; color: var(--text); font-size: var(--text-base); font-weight: 400; }
+.hos-choice > p { margin: 0; color: var(--text-secondary); }
+.hos-option { display: flex; align-items: flex-start; gap: var(--space-md); min-height: var(--touch-target); padding: var(--space-md); box-sizing: border-box; border-radius: var(--widget-radius); cursor: pointer; }
+.hos-option:hover { background: var(--bg-hover); outline: var(--hover-outline-width) solid var(--hover-outline); outline-offset: calc(-1 * var(--hover-outline-width)); }
+/* The chosen row's tint: the app's 40 of 255 of the accent mixed in linear light (theme.rs
+   translucent), so mixed into the ground in linear light here (an sRGB alpha draws a third of it). */
+.hos-option:has(input:checked) { background: color-mix(in srgb-linear, var(--accent) 16%, var(--bg)); box-shadow: inset 4px 0 0 var(--accent); }
+.hos-option input {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-content: center;
+  box-sizing: border-box;
+  width: calc(var(--text-xl) * 0.76);
+  height: calc(var(--text-xl) * 0.76);
+  margin: calc(var(--text-xl) * 0.3) calc(var(--text-xl) * 0.12) 0;
+  border: 2px solid var(--text-muted);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.hos-option input:checked { border-color: var(--accent); }
+.hos-option input:checked::before { content: ''; width: calc(var(--text-xl) * 0.418); height: calc(var(--text-xl) * 0.418); border-radius: 50%; background: var(--accent); }
+.hos-option span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hos-option strong { color: var(--text-strong); font-size: var(--text-xl); font-weight: 400; line-height: normal; }
+.hos-option small { color: var(--text-secondary); font-size: var(--text-base); line-height: normal; }
+
 /* A SUGGESTED card, the twin of the native widgets::card_suggested: hollow (the
    column shows through, where a person's own card is filled) inside the same
    border, with a small muted "Suggested" label at its top, so a suggestion never
@@ -641,7 +994,7 @@ input[type="range"]:focus-visible {
   background: transparent;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: var(--space-md) var(--space-lg);
+  padding: var(--card-padding);
 }
 .card-suggested-label {
   font-size: var(--text-xs);

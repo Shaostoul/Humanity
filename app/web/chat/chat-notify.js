@@ -166,6 +166,8 @@
       quiet_mentions: msg.quiet_mentions === true
     };
     mirror();
+    // The DMs cog's menu, if open, stops waiting (chat-dms.js).
+    if (typeof window.refreshDmSettingsMenu === 'function') window.refreshDmSettingsMenu();
   }
 
   /** A change the Settings page queued (it has no socket): sent as it is, switches only. */
@@ -1164,6 +1166,9 @@
     // Rung 3f: a Calendar reminder (chat-reminders.js), and whether the server's switches are here.
     onReminder: onReminder,
     prefsLoaded: function () { return !!held; },
+    // The DMs cog's menu (chat-dms.js): the DM switch as the server holds it, and asking for it.
+    dmOn: function () { return !!(held && held.dm); },
+    askPrefs: ask,
     // Rung 3g: an organisation's chat line or news, and its chat's menu.
     onOrgNotice: onOrgNotice,
     openOrgMenu: openOrgMenu,

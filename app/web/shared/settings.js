@@ -138,20 +138,31 @@
     const is = settings.iconSize ?? DEFAULTS.iconSize;
     doc.style.setProperty('--icon-size', is + 'px');
 
-    // Border radius, scale sm/lg proportionally
-    const br = settings.borderRadius ?? DEFAULTS.borderRadius;
-    doc.style.setProperty('--radius', br + 'px');
-    doc.style.setProperty('--radius-sm', Math.max(1, Math.round(br * 0.5)) + 'px');
-    doc.style.setProperty('--radius-lg', Math.round(br * 1.5) + 'px');
+    // Corners: the theme's (theme.css, from theme.ron) unless the person chose their own, then
+    // sm and lg in proportion.
+    const br = settings.cornerRadius;
+    if (typeof br === 'number') {
+      doc.style.setProperty('--radius', br + 'px');
+      doc.style.setProperty('--radius-sm', Math.max(1, Math.round(br * 0.5)) + 'px');
+      doc.style.setProperty('--radius-lg', Math.round(br * 1.5) + 'px');
+    } else {
+      ['--radius', '--radius-sm', '--radius-lg'].forEach((v) => doc.style.removeProperty(v));
+    }
 
     // Content width
     const cw = settings.contentWidth ?? 0;
     doc.style.setProperty('--content-width', cw === 0 ? 'none' : cw + 'px');
 
     // Line height
-    const lh = settings.lineHeight ?? DEFAULTS.lineHeight;
-    doc.style.setProperty('--line-height', lh);
-    doc.style.setProperty('line-height', lh);
+    // Line spacing: the theme's (1.6, docs/design/typography.md) unless the person chose their own.
+    const lh = settings.lineSpacing;
+    if (typeof lh === 'number') {
+      doc.style.setProperty('--line-height', lh);
+      doc.style.setProperty('line-height', lh);
+    } else {
+      doc.style.removeProperty('--line-height');
+      doc.style.removeProperty('line-height');
+    }
 
     // UI Spacing scale, multiply base spacing values
     const ss = settings.spacingScale ?? 100;
@@ -171,9 +182,9 @@
     else doc.removeAttribute('data-compact');
 
     // Semantic color overrides
-    if (settings.successColor) doc.style.setProperty('--success', settings.successColor);
-    if (settings.dangerColor) doc.style.setProperty('--danger', settings.dangerColor);
-    if (settings.warningColor) doc.style.setProperty('--warning', settings.warningColor);
+    if (settings.successColour) doc.style.setProperty('--success', settings.successColour);
+    if (settings.dangerColour) doc.style.setProperty('--danger', settings.dangerColour);
+    if (settings.warningColour) doc.style.setProperty('--warning', settings.warningColour);
 
     // Expose settings globally for other scripts
     window.humanitySettings = settings;

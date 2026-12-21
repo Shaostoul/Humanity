@@ -45,7 +45,7 @@ button { font-family: inherit; cursor: pointer; }
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  height: calc(100vh - 42px - var(--hos-wip-h, 0px));
+  height: calc(100vh - 42px - var(--hos-bottom-h, 0px));
 }
 
 /* Breadcrumb bar */
@@ -292,6 +292,59 @@ button { font-family: inherit; cursor: pointer; }
   color: var(--text);
   font-size: var(--text-sm);
 }
+/* Find and Directions aboard (Maps increment 4): the web twin of the app's Find box
+   (src/gui/pages/maps/search.rs), from /data/maps/ship_find.json (/shared/ship-find.js). */
+#ship-find {
+  position: absolute;
+  top: 48px;
+  left: 12px;
+  width: min(300px, calc(100% - 170px));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-sm);
+  background: var(--map-float-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+}
+#ship-find .ship-find-row { display: flex; align-items: center; gap: var(--space-xs); }
+#ship-find .ship-find-row label { min-width: 3.5em; font-weight: 600; color: var(--text); }
+#ship-find input, #ship-find select {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text);
+  font: inherit;
+}
+#ship-find-results { display: flex; flex-direction: column; gap: 2px; }
+#ship-find-results button {
+  text-align: left;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+#ship-find-results button:hover, #ship-find-results button:focus-visible { border-color: var(--accent); }
+#ship-find-results .ship-find-kind, #ship-find-kind { color: var(--text-muted); }
+#ship-find-none { color: var(--text-muted); }
+#ship-find-card .ship-find-title { color: var(--accent); font-weight: 600; margin-top: 2px; }
+#ship-find-legs { margin: 0; padding-left: 1.2em; color: var(--text-secondary); font-size: 12px; }
+#ship-find-clear {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 3px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
 #ship-plan-note {
   position: absolute;
   bottom: 8px;
@@ -318,6 +371,11 @@ button { font-family: inherit; cursor: pointer; }
 <script src="/shared/safe-markup.js"></script>
 </head>
 <body>
+<!-- The words by key (data/i18n/en.json), here before this page's own scripts: they ask for
+     words as they build, and the copies shell.js adds run only after them (BUG-586, GitHub #56;
+     web/shared/i18n.js says why both, in this order). -->
+<script src="/shared/i18n-en.js"></script>
+<script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
 <script src=/shared/shell.js data-active=map></script>
 <script src="/shared/defaults.js"></script>
@@ -327,6 +385,7 @@ button { font-family: inherit; cursor: pointer; }
 <script src="/shared/sol-orbits.js"></script>
 <script src="/shared/level-picker.js"></script>
 <script src="/shared/ship-plan.js"></script>
+<script src="/shared/ship-find.js"></script>
 <div class="eli5-block">
   <div class="eli5-simple">Zoom from your own street out to the whole galaxy. Scroll in past the Sun to land on the real Earth, or click any planet to visit it. This is the real cosmos for looking up. Your in-game ship and character live in the desktop app.</div>
   <div class="eli5-expert">Multi-scale seamless zoom from galaxy to street level on a single HTML5 Canvas. 3D perspective orbit with tilt/rotation, real orbital mechanics, planet globe rendering, and OpenStreetMap tile-based surface maps.</div>
@@ -368,6 +427,24 @@ button { font-family: inherit; cursor: pointer; }
       <canvas id="ship-plan-canvas"></canvas>
       <button id="ship-plan-close" data-on-click="closeShipPlan()">Back to the map</button>
       <div class="level-picker" id="ship-plan-picker"></div>
+      <div id="ship-find">
+        <div class="ship-find-row">
+          <label for="ship-find-box" data-i18n="maps.find.title">Find</label>
+          <input type="search" id="ship-find-box" data-i18n-placeholder="maps.find.box" data-i18n-aria-label="maps.find.box" data-i18n-tip="maps.find.box_hint" autocomplete="off" placeholder="Find aboard" aria-label="Find aboard" data-tip-desc="Type a home, a street, a hangar, a lift or a machine aboard your ship. The list shows what matches, the nearest first.">
+        </div>
+        <div class="ship-find-row">
+          <label for="ship-find-from" data-i18n="maps.find.from">From</label>
+          <select id="ship-find-from" data-i18n-tip="maps.find.from_hint" data-tip-desc="Where the walk starts. The website cannot know where you stand in the game, so pick a place to start from."></select>
+        </div>
+        <div id="ship-find-results"></div>
+        <div id="ship-find-card" hidden>
+          <div><strong id="ship-find-name"></strong> <span id="ship-find-kind"></span></div>
+          <div class="ship-find-title" data-i18n="maps.find.directions" data-i18n-tip="maps.find.directions_hint" data-tip-desc="The walk there: along the streets, through the doors and round the walls, at a walking pace.">Directions</div>
+          <div id="ship-find-walk"></div>
+          <ul id="ship-find-legs"></ul>
+          <button id="ship-find-clear" data-on-click="clearShipFind()" data-i18n="maps.find.clear" data-i18n-tip="maps.find.clear_hint" data-tip-desc="Take the route and the search away.">Clear</button>
+        </div>
+      </div>
       <div id="ship-plan-note">The ship as built, level by level: the rooms named as the game names them, your home outlined. The desktop app shows where you are and draws it for real.</div>
     </div>
 
