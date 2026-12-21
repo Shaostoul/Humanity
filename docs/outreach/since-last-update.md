@@ -235,6 +235,17 @@ Each line is written the way a player would hear it; the release notes and
 - A chat room carried by two servers keeps working when one of them is down.
 - Every colony ship is plated, its glass roof stands on ribs, gutters and columns at their real sizes, and seen from far away it stays drawn as it stands.
 
+### v0.1595.0 (21 December 2026)
+
+- A chat room shared by two servers is one list in time order, and it holds every linked server's posts, the update posts included.
+- Play's corner is a button like Life's again. Its first page, Avatar, holds you, your quests, the fleet and crafting; Your home keeps your things: storage, the garden, mining and vehicles.
+- The website now looks like the app: its corners, chat, widgets, Settings and Menu pages use the app's own theme and rows.
+- The Library opens on HumanityOS on One Page in both apps, and pages no longer flash key names before their words load.
+- The ship holds still under a still camera, every homestead garden on the ring is planted from its plan, and a new home's car parks at its kerb.
+- Find and Directions work aboard the mothership, in both apps.
+- Agartha, the story's planet, is built at its decided size: 4 Earth widths at 1.5 g, with a desert.
+- Settings' attack test pulse works, and an attack seen while a page is open glows the screen's edges.
+
 ### Next release
 
 
