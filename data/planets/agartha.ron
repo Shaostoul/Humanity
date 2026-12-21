@@ -1,72 +1,102 @@
 // HumanityOS planet def: AGARTHA, the main story arc's artificial world.
-// Design authority: docs/design/artificial-planet.md (spec derived
-// 2026-08-12; this file authored 2026-08-13 as the DEV placement, parked
-// in Sol at 57 AU until the destination star system is written).
+// Design authority: docs/design/artificial-planet.md. Its spec was decided
+// on 2026-12-20 (four times Earth's width at 1.5 g, a hollow shell); this
+// file follows it. It is the DEV placement, parked in Sol at 57 AU until
+// the destination star system is written.
 //
-// The physics is the story. Twice Earth's radius with exactly Earth's
-// surface gravity forces four Earth masses at HALF Earth's density
-// (2,760 kg/m3), a number no rocky world can honestly have at this size:
-// self-compression makes big rocky planets DENSER, not lighter. Anyone
-// with a telescope and one moon transit can compute it. The planet
-// advertises its own artificiality to anyone doing physics homework,
-// before a single probe lands.
+// The physics is the story. Four times Earth's radius at 1.5 g forces 24
+// Earth masses at a third of Earth's density (about 2,070 kg/m3). It is as
+// wide as Neptune, which is gas and ice with no ground at all, yet it has a
+// solid desert under foot. Self-compression makes big rocky planets DENSER,
+// not lighter, so no natural world can be this wide, this light and this
+// solid. Anyone with a telescope and one moon transit can compute it. The
+// planet advertises its own artificiality to anyone doing physics
+// homework, before a single probe lands.
+//
+// The surface is the operator's "war torn desert covered in a perpetual
+// heavy storm" (game-setting-and-intro.md 10.5). This file can say desert;
+// the storm and the war's wreckage are not things a planet def can draw
+// yet (the cloud deck is water cloud, and dust haze belongs to the
+// atmosphere shader), so they wait for the renderer.
 //
 // Everything here is live-tunable in-game: Platform > Planet Tuner writes
 // single fields back into this file and the world rebuilds within a frame.
 (
     name: "Agartha",
-    // 2.0x Earth (12,742 km = Earth's DIAMETER as a radius).
-    radius: 12742000.0,
-    // Exactly 1 g at the outer surface: g = GM/R^2 with M = 4 Earth masses.
-    gravity: 9.81,
+    // 4.0x Earth (25,484 km): Neptune is 24,764 km.
+    radius: 25484000.0,
+    // 1.5 g at the outer surface: g = GM/R^2 with M = 24 Earth masses.
+    gravity: 14.71,
     // The gravity profile is the manufactured-world hook working for its
     // living. OUTSIDE: natural 1/r^2 falloff from the shell's real mass
-    // (9.51 at +200 km, 8.43 at +1000 km, both computed, not invented).
-    // BELOW the surface the shell theorem says natural gravity fades to
-    // ZERO inside a hollow shell, so everything under your feet is the
-    // builders' machinery: 1 g held through the first 150 km of structure,
-    // a weightless transit band mid-shell (the fastest way to move cargo
-    // through a 500 km wall is to fall through it at 0 g), and machine
-    // gravity again at the inner surface, pointing at the INNER ground.
-    // (The sign is a lie the machine tells; the walk integrator samples
-    // magnitude by altitude, which is exactly what standing inside a
-    // gravity plate feels like.)
+    // (14.60 at +100 km, 14.48 at +200 km, 13.62 at +1000 km, all computed,
+    // not invented). BELOW the surface the shell theorem says natural
+    // gravity fades to ZERO inside a hollow shell, so everything under your
+    // feet is the builders' machinery: the surface's 1.5 g held through the
+    // first 150 km of structure, a weightless transit band mid-shell (the
+    // fastest way to move cargo through a 500 km wall is to fall through it
+    // at 0 g), and machine gravity again at the inner surface, pointing at
+    // the INNER ground, set to Earth's 1 g there: the builders' choice, not
+    // physics. A 500 km wall carrying 24 Earth masses would be about 36,000
+    // kg/m3, denser than any element; what it is made of is the makers'
+    // secret, said plainly. (The sign is a lie the machine tells; the walk
+    // integrator samples magnitude by altitude, which is exactly what
+    // standing inside a gravity plate feels like.)
     gravity_curve: Some([
         (-500000.0, 9.81),
         (-350000.0, 0.0),
         (-200000.0, 0.0),
-        (-150000.0, 9.81),
-        (0.0, 9.81),
-        (200000.0, 9.51),
-        (1000000.0, 8.43),
+        (-150000.0, 14.71),
+        (0.0, 14.71),
+        (100000.0, 14.60),
+        (200000.0, 14.48),
+        (1000000.0, 13.62),
     ]),
     terrain_seed: 14142,
     ore_seed: 27182,
     // Engineered nitrogen-oxygen air, Earth-calibrated scattering with a
     // touch more green (the sky reads subtly, wrongly familiar).
     atmosphere_color: Some((0.18, 0.44, 1.0, 0.55)),
-    atmosphere_scale: 0.008,
-    // Earth's scale height: the builders copied the original.
-    scale_height_m: Some(8500.0),
+    // The drawn shell's floor (the renderer clamps lower values to 0.005):
+    // 255 km of shell, about 45 scale heights, room for all the air.
+    atmosphere_scale: 0.005,
+    // Earth's air at Earth's temperature, held down by 1.5 g: the scale
+    // height is RT/(Mg), so Earth's 8,500 m over 1.5 is about 5,700 m. The
+    // builders copied the original air; the gravity they did not copy
+    // squeezes it into a thinner layer.
+    scale_height_m: Some(5700.0),
     cloud_coverage: Some(0.35),
-    has_water: true,
+    // The weather layer, set here because the default scales with the
+    // radius (it would put this world's cloud tops at 48 km). Earth air at
+    // 1.5 g cools 1.5 times faster with height (the lapse rate is g/cp),
+    // so Earth's 1 km cloud base and 12 km tops come down to about 0.7 and
+    // 8 km.
+    cloud_base_km: Some(0.7),
+    cloud_top_km: Some(8.0),
+    // A desert world: no open water (the operator's "massive desert
+    // planet", 10.5).
+    has_water: false,
     breathable: true,
     // Procedural surface (no heightmap: this world has no NASA data, by
-    // definition). Relief is deliberately LOW: 0.0015 of radius is ~19 km
-    // of maximum relief, gentle for a world this size. Engineered
-    // landscapes do not need Himalayas.
+    // definition). Relief is deliberately LOW: 0.00075 of radius is ~19 km
+    // of maximum relief, the same height as before the world grew, gentle
+    // for a world this size. Engineered landscapes do not need Himalayas.
     sea_level: 0.5,
-    surface_relief: 0.0015,
+    surface_relief: 0.00075,
     noise_frequency: 3.5,
     noise_octaves: 6,
-    // Palette: temperate and a half-step off Earth. Teal-shifted lowlands,
-    // slate uplands, seas a shade too clean.
-    land_color: (0.18, 0.40, 0.28, 1.0),
-    water_color: (0.05, 0.26, 0.44, 1.0),
-    shore_color: (0.72, 0.70, 0.58, 1.0),
-    highland_color: (0.36, 0.40, 0.30, 1.0),
-    mountain_color: (0.46, 0.48, 0.50, 1.0),
+    // Palette: sand and dust over dark volcanic rock (the dead volcano and
+    // its lava tube, where the fleet builds its base, in
+    // docs/design/forward-operating-base.md). Low basins a shade darker
+    // than the sand where seas would be (a dry world draws them in
+    // basin_color; shore_color is only drawn where there is water).
+    land_color: (0.74, 0.58, 0.38, 1.0),
+    water_color: (0.1, 0.1, 0.1, 0.0),
+    shore_color: (0.80, 0.72, 0.58, 1.0),
+    highland_color: (0.58, 0.43, 0.29, 1.0),
+    mountain_color: (0.30, 0.27, 0.25, 1.0),
     cap_color: (0.92, 0.95, 0.97, 1.0),
+    basin_color: Some((0.66, 0.52, 0.36, 1.0)),
     polar_cap_latitude: 0.92,
     // Kept for documentation (the engine reads rotation from the catalog):
     // a 24.0 hour day and zero axial tilt, both suspiciously exact.

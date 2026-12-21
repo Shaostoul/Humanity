@@ -7,6 +7,15 @@
 > data-driven, and tunable in-game, and specifying the manufactured world the
 > main story arc lands on.
 
+**Checked against the code 2026-12-20:** `data/planets/agartha.ron` and Agartha's entry in
+`data/star_systems/sol.json` match the decided spec below (they carried the 2026-08-13 values
+until this date), and the rig vantage that frames the full disc moved out to 48,000 km
+(`agartha-marble-48000km` in `tests/visual/vantages.json`) to keep the framing Earth gets at
+12,000 km. Booted on the release build: the planet builds, a player stands on sand and walks at
+14.70 m/s2 five kilometres above the nominal surface (the recorder's own reading; the old file
+read 9.80 there). Three renderer faults seen on the way are older than this change, the same on
+the old file booted fresh: BUG-583, BUG-584 and BUG-585.
+
 **Checked against the code 2026-12-11:** the Planet Tuner and its live readout exist (v0.1120.0,
 2026-08-13, `src/gui/pages/planet_tuner.rs`, Dev > Planet Tuner), and F2 shows the gravity applied
 where you walk (v0.1121.0, 2026-08-13); ladder items 2 and 3 and the tuning section below said both
@@ -63,11 +72,15 @@ artificial planet IS the fleet's destination mystery" (terrain-detail.md).
 - **Leaving is the ordeal.** A low orbit needs 19.4 km/s, beyond any chemical rocket, and no jump
   ends nearer than 97,800 km from its centre (game-setting-and-intro.md 10.5.8.1). The landers
   are the fleet's own high-thrust craft.
-- **The data lags the decision.** `data/planets/agartha.ron` still carries the 2026-08-13 values
-  (2.0x, 1 g). Its radius, its gravity and its `gravity_curve` change with the lane that owns the
-  planets' data, through the Planet Tuner or by hand. The curve's falloff above the surface goes
-  14.71 m/s2 at the surface, 14.60 at 100 km, 14.48 at 200 km and 13.62 at 1,000 km (computed,
-  1/r^2). Increment 6 below says what else in the file meets his storm desert.
+- **The data follows it (2026-12-20).** `data/planets/agartha.ron` carries the radius, 14.71 m/s2
+  and a `gravity_curve` whose falloff above the surface goes 14.71 m/s2 at the surface, 14.60 at
+  100 km, 14.48 at 200 km and 13.62 at 1,000 km (computed, 1/r^2). The surface's 1.5 g is held
+  through the first 150 km of structure; the inner surface keeps Earth's 1 g, the makers' choice.
+  The air's scale height follows the gravity (RT/(Mg): Earth's 8,500 m over 1.5, about 5,700 m),
+  and so does the weather layer: the lapse rate is g/cp, so Earth's 1 km cloud base and 12 km tops
+  come down to about 0.7 and 8 km (set in the file, since the default scales with the radius).
+  The catalog entry in `data/star_systems/sol.json` gives the same mass, radius and gravity.
+  Increment 6 below says what in the file meets his storm desert, and what cannot yet.
 
 ### Gravity inside a hollow world is manufactured, by physics
 
@@ -235,7 +248,12 @@ while walking a surface (v0.1121.0, `src/gui/pages/diagnostics.rs`).
    the voxel-terrain arc, docs/design/voxel-terrain.md).
    *Since 2026-12-20* the spec above is four Earth widths at 1.5 g, and the
    operator's world is a war-torn desert under a perpetual heavy storm,
-   "highly hostile" (game-setting-and-intro.md 10.5). So the file's
-   radius, gravity and curve change in the data pass this rung still owes,
-   and its breathable air and gentle surface are checked against his storm
-   desert then.
+   "highly hostile" (game-setting-and-intro.md 10.5). The file follows
+   the spec, and its surface is now a desert: no seas, sand and dust over
+   dark volcanic uplands, low basins a shade darker where seas were, the
+   same 19 km of relief. Kept as they were, because nothing he said contradicts
+   them: the breathable 1 atm air (his "highly hostile" names the storm
+   and the attacks, not the air), the blue-green sky, the polar caps and
+   the water-cloud deck. The perpetual storm and the war's wreckage cannot
+   be drawn from a planet file yet: the cloud deck is water cloud, and dust
+   haze belongs to the atmosphere shader. They wait for that work.

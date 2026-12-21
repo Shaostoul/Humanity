@@ -2708,9 +2708,9 @@
     "argument_perihelion_deg": 40
    },
    "physical": {
-    "mass_kg": 2.3866e+25,
-    "radius_km": 12742,
-    "surface_gravity_ms2": 9.81,
+    "mass_kg": 1.4313e+26,
+    "radius_km": 25484,
+    "surface_gravity_ms2": 14.71,
     "rotation_period_hours": 24,
     "axial_tilt_deg": 0,
     "mean_temperature_k": 288,
@@ -2732,7 +2732,7 @@
     "year": 0,
     "discoverer": ""
    },
-   "description": "A world twice the diameter of Earth with exactly Earth surface gravity. The arithmetic refuses rock: four Earth masses at half Earth density, an axial tilt of precisely zero, a 24 hour day, and breathable air. Every measurable property is a message. Whoever built it wanted it noticed. (Dev placement in Sol; the story arc moves it to its own system.)",
+   "description": "A world four times the width of Earth, as wide as Neptune but solid underfoot, with one and a half times Earth's surface gravity. The arithmetic refuses rock: 24 Earth masses at a third of Earth's density, an axial tilt of precisely zero, a 24 hour day, and breathable air. Every measurable property is a message. Whoever built it wanted it noticed. (Dev placement in Sol; the story arc moves it to its own system.)",
    "map_color": "#a0a0a0",
    "map_color_source": "grey at the body's albedo 0.35 (no colour map yet)"
   },

@@ -1662,8 +1662,8 @@ His words, to the two left open: "Let's go with your recs for the open questions
 
 1. **The planet's exact values** (10.5.6). *Decided:* 4 times Earth's width at 1.5 g, a hollow
    shell: 25,484 km in radius, 24 Earth masses, a third of Earth's density, 16 Earths of
-   surface. Now the spec in [artificial-planet.md](artificial-planet.md); the planet's data file
-   still carries the 2026-08-13 values until its data pass.
+   surface. Now the spec in [artificial-planet.md](artificial-planet.md), and the planet's data
+   file follows it since the same day, its surface a desert.
 2. **A late starter's first hour.** *Decided:* the prologue's day is offered as the late
    starter's own memory of coming aboard, played once and skippable, before they wake in the
    fleet after the tragedy. It teaches the ship as section 5 does for everyone else.

@@ -4542,14 +4542,14 @@
       "settle_s": 12
     },
     {
-      "id": "agartha-marble-24000km",
-      "desc": "24,000 km from Agartha, the artificial world full disc (2x Earth radius, so the same framing Earth gets at 12,000 km)",
+      "id": "agartha-marble-48000km",
+      "desc": "48,000 km from Agartha, the artificial world full disc (4x Earth radius, so the same framing Earth gets at 12,000 km)",
       "camera": {
         "body": "agartha",
-        "altitude_km": 24000
+        "altitude_km": 48000
       },
       "settle_s": 8,
-      "expect": "A full planetary disc with teal-shifted temperate continents, clean dark seas, white polar caps, a thin blue-green atmosphere rim, and partial cloud cover, against stars. Reads Earth-like but subtly wrong, which is the design intent.",
+      "expect": "A full planetary disc of sand and dust over dark volcanic uplands, with no seas, low basins a shade darker than the sand, white polar caps, a thin blue-green atmosphere rim, and partial cloud cover, against stars. A desert world under a sky that reads subtly, wrongly familiar, which is the design intent.",
       "regressions": [
         "disc renders at all (catalog + def + procedural surface wiring)",
         "atmosphere rim present",
