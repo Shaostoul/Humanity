@@ -1,7 +1,5 @@
 # The home grid: one person, one plot, one lift, and the ring round them
 
-<!-- planned files: data/homes/variety/homestead.ron crates/humanity-ship/src/home_variety.rs -->
-
 Status: **direction from the operator, 2026-12-15 (the home and its lift), 2026-12-19 (the 34 x 55 m
 plot) and 2026-12-20 (topside and underside, the gathering zone, the ways round the ship, homes
 that differ); the sizes and layouts past what is built are this lane's proposal.** This page is
@@ -1019,11 +1017,23 @@ fence) and the life lived in it (what the garden grows, what stands in the yard)
 gives every plot all three from data, with no home code per variant (infinite-of-x), and the same
 answer on every computer and on the relay, so a plot looks the same to everyone who sees it.
 
-### 13.1 The recipe: one file of choices, picked per plot by a seed
+### 13.1 The recipe: one file of choices, dealt over the plots by a seed
 
-`data/homes/variety/homestead.ron` (new, this lane's), one file a home kind. It lists **choices**,
-each a list of **options** with a weight; a plot's options are picked by a hash of the ship's seed
-and the plot's id, so they never change between runs and every computer picks the same.
+`data/homes/variety/homestead.ron` (this lane's), one file a home kind. It lists **choices**, each
+a list of **options** with a weight. For each choice, every plot of the kind is given a number from
+a fixed hash of the ship's id (its order, for now its only seed), the plot's id and the choice; the
+plots are put in that number's order and the options dealt along it, each taking its weight's
+share of the plots, so every computer deals the same, a ship shows each option as often as its
+weight says, and which plot gets which is the hash's. A pick from each plot's own number alone, the
+first way tried, left the steel ship's twelve homesteads with no orchard at all: their twelve
+numbers all fell under 0.65 by chance. As the ring gains plots the deal moves and a plot may pick
+again; nothing is saved from it.
+
+**Built 2026-12-21 for the garden choice** (rungs 1 and 3 of 13.6): the recipe file,
+`crates/humanity-ship/src/home_variety.rs` (`Recipe`, `plot_looks`, `shares`, `seed_of`), and
+three gardens dealt 2 : 1 : 1, the kitchen garden, the market garden (fourteen long beds of one crop
+each) and the orchard (five rows of the minimum home's trees with grass between), so the twelve
+homesteads show six, three and three.
 
 | Choice | Options (first set; each is data) | What changes |
 |---|---|---|
@@ -1073,20 +1083,26 @@ two plots. Children come with families; the town centre's school is sized then (
 
 The ship generator's far-floor bake (its rung 3b) looks a plot up by "its design, mirrored or not,
 a variation seed, a version". This lane gives it that lookup: one function in a new code file of
-this lane's, `crates/humanity-ship/src/home_variety.rs`, `plot_look(ship_seed, plot_id) ->
-PlotLook { design, mirrored, picks }`, read by the bake, by the neighbours' shells near the camera,
-and by the plot's assembly when the player walks in. One function, so the far bake, the near
-shell and the walked home always agree.
+this lane's, `crates/humanity-ship/src/home_variety.rs`, `plot_looks(recipe, ship id, plots of the
+kind) -> plot id -> PlotLook { picks }` (the design and the mirroring join `PlotLook` at rungs 6 and
+2), read by the bake, by the neighbours' shells near the camera, and by the plot's assembly when
+the player walks in. One function, so the far bake, the near shell and the walked home always
+agree. The engine's gardens read it today (`plot_gardens::plot_plans`).
+Checked against the code 2026-12-21.
 
 ### 13.6 Rungs
 
-1. The recipe file and `plot_look`, with a test that every computer picks the same and that a
-   ring's neighbours differ; the near neighbours' shells take the tint and the fence (no new
-   geometry).
+1. The recipe file and `plot_looks`, with a test that every computer deals the same and that each
+   option is dealt its weight's share (built 2026-12-21, `home_variety::tests`); the near
+   neighbours' shells take the tint and the fence (no new geometry): not yet, the tint and the fence
+   choices come with them.
 2. Row side and hand: the flipped layouts as data. The odd rows' flip along the axis is the one the
    generator's 3d needs; the hand flip round the floor moves the lift, so the pod follows it (a
    request to the generator). Checked by walking a flipped plot of each kind.
-3. Gardens: the garden plans as data, the near plots planted from them.
+3. Gardens: the garden plans as data, the near plots planted from them. **Built 2026-12-21**: each
+   plot draws the garden it was dealt (`plot_gardens::plot_plans`), one bake a garden whatever the
+   plot count; the meadow and pond, the lawn and beds, and the wild garden are plans still to write
+   (a pond waits for water a garden can hold).
 4. Cladding, roof and trees: materials and pieces per pick.
 5. The person's own picks on the Homes page (native first, then the web mirror).
 6. More designs (13.3), one at a time, each walked and its air and water balanced like the first.
@@ -1168,7 +1184,7 @@ working before many"):
    generator). Then the trees drawn as the forest's procedural trees, as cards far away
    ([procedural-trees.md](procedural-trees.md)). The proof is a rig picture of a planted plot and
    street at noon.
-   **The garden plans: built 2026-12-20.** `data/homes/gardens/` holds a plan a design
+   **The garden plans: built 2026-12-20.** `data/homes/gardens/` holds the garden plans
    (`crates/humanity-ship/src/gardens.rs`): blocks of catalog beds sown in turn and trees and bushes
    standing alone, one line each. The homestead's kitchen garden and orchard plants 56 grow beds, 15
    trees (dwarf figs, oranges, lemons, bananas) and six raspberries along the street; the park's
@@ -1176,7 +1192,8 @@ working before many"):
    allotments) and the commons' (`data/homes/shipped/commons.ron`, a green of fruit trees and kitchen
    beds before its hall) wait for the generator to place their cells, their doors on Main Street.
    Every plot nobody gardens draws its plan, the player's own until they place a soil bed in its
-   garden, one merged mesh a design and a level, two draws a plot. The fig and the banana got
+   garden, one merged mesh a garden and a level, two draws a plot (since the variety rung a plot
+   draws the garden it was dealt, 13.1). The fig and the banana got
    recipes in `data/plants_visual.ron`. Proof: the `home-garden-noon` vantage (rig picture
    2026-12-20). Its frame costs were taken while other lanes compiled, so they are no reading: the
    scene pass 21.1 ms looking across the planted garden against 18.3 ms at `home-overview-noon` in
@@ -1188,7 +1205,13 @@ working before many"):
    ground, the player's own included, is drawn at every distance as one mesh a look, a centimetre
    over the floor, its texture in ship metres so the patches do not repeat plot by plot
    (`plot_gardens::ground_meshes`). Looks of its own for a garden (a bed's tilled soil, a mown lawn,
-   a gravel walk) are rows to add to looks.ron, the ship generator's file. Still to do: the parks planted on the
+   a gravel walk) are rows to add to looks.ron, the ship generator's file.
+   **The hand-offs dissolve: built 2026-12-21.** The near level swapped for the far at 30 m and
+   the far vanished at 72 m in one frame (the fidelity review of 2026-12-20). Over the last 12% of
+   each reach the outgoing level dissolves out and the incoming one in, the two splitting the screen
+   pixel by pixel through the Bayer threshold (`plot_gardens::levels_at`, `FADE_SHARE`), so a plot
+   is never drawn twice over nor thinned; the beds fade with the far level only.
+   Still to do: the parks planted on the
    ring (the generator's placement), the far plots past 72 m (rung 3b), and the trees as procedural
    trees, a real banana form among them.
 

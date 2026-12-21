@@ -1,0 +1,65 @@
+// HumanityOS GARDEN PLAN: the market garden, one of the homestead's gardens. Which plots get it is
+// data/homes/variety/homestead.ron's "garden" choice, picked per plot by a seed (docs/design/
+// home-grid.md section 13.1). Read by crates/humanity-ship/src/gardens.rs and drawn by
+// src/engine/plot_gardens.rs on every plot nobody gardens.
+//
+// Edit it in Notepad: a tree is one line, a long bed is one line. Positions are the design's
+// metres, as data/homes/homestead.ron measures them: x along the ship's axis (0 is the street),
+// z round the floor (0 is the fence to the next plot round). The garden is x 0 to 34, z 0 to 34;
+// the walk from the gate on the street (0, 31) to the house's front door (31.5, 34) stays clear
+// (crates/humanity-ship/src/gardens.rs). Every plant is a row of data/plants.csv.
+//
+// WHY THIS LAYOUT. A market garden grows more than one home eats, to share or sell, so nearly all
+// of it is beds.
+// - Long beds: twelve grow beds (data/machines/catalog.ron `grow_bed`, 2 x 1 m) laid end to end
+//   with 0.2 m between them, so each row reads as one bed 26 m long. One crop a row, so a cover, a
+//   net or a drip line fits a whole row.
+// - Paths of 0.6 m between the rows: room to kneel and to push a wheel hoe.
+// - The minimum home's trees (minimum-home.md: "The garden square is 5 m tall and holds dwarf
+//   fig, citrus and banana.") stand in one row along the far fence, the raspberries along the
+//   street fence.
+(
+    name: "Market garden",
+    default_for: [],
+    zone: "room-garden",
+    beds: [
+        // One long bed a line, from the far fence toward the house.
+        (machine: "grow_bed", crops: ["lettuce"], origin: (3.5, 5.5), rows: 1, cols: 12, spacing: (2.2, 1.6)),
+        (machine: "grow_bed", crops: ["carrot"], origin: (3.5, 7.1), rows: 1, cols: 12, spacing: (2.2, 1.6)),
+        (machine: "grow_bed", crops: ["beet"], origin: (3.5, 8.7), rows: 1, cols: 12, spacing: (2.2, 1.6)),
+        (machine: "grow_bed", crops: ["garlic"], origin: (3.5, 10.3), rows: 1, cols: 12, spacing: (2.2, 1.6)),
+        (machine: "grow_bed", crops: ["bean"], origin: (3.5, 11.9), rows: 1, cols: 12, spacing: (2.2, 1.6)),
+        (machine: "grow_bed", crops: ["tomato"], origin: (3.5, 13.5), rows: 1, cols: 12, spacing: (2.2, 1.6)),
+        (machine: "grow_bed", crops: ["potato"], origin: (3.5, 15.1), rows: 1, cols: 12, spacing: (2.2, 1.6)),
+        (machine: "grow_bed", crops: ["potato"], origin: (3.5, 16.7), rows: 1, cols: 12, spacing: (2.2, 1.6)),
+        (machine: "grow_bed", crops: ["corn"], origin: (3.5, 18.3), rows: 1, cols: 12, spacing: (2.2, 1.6)),
+        (machine: "grow_bed", crops: ["corn"], origin: (3.5, 19.9), rows: 1, cols: 12, spacing: (2.2, 1.6)),
+        (machine: "grow_bed", crops: ["pumpkin"], origin: (3.5, 21.5), rows: 1, cols: 12, spacing: (2.2, 1.6)),
+        (machine: "grow_bed", crops: ["strawberry"], origin: (3.5, 23.1), rows: 1, cols: 12, spacing: (2.2, 1.6)),
+        (machine: "grow_bed", crops: ["sunflower"], origin: (3.5, 24.7), rows: 1, cols: 12, spacing: (2.2, 1.6)),
+        (machine: "grow_bed", crops: ["lettuce"], origin: (3.5, 26.3), rows: 1, cols: 12, spacing: (2.2, 1.6)),
+    ],
+    plants: [
+        // The minimum home's trees, one row along the far fence.
+        (plant: "fig", at: (3.0, 2.2), growth: Some(0.9)),
+        (plant: "orange", at: (7.5, 2.2), growth: Some(0.85)),
+        (plant: "lemon", at: (12.0, 2.2), growth: Some(0.9)),
+        (plant: "banana", at: (16.5, 2.2), growth: Some(0.85)),
+        (plant: "banana", at: (20.5, 2.2), growth: Some(0.9)),
+        (plant: "orange", at: (25.0, 2.2), growth: Some(0.9)),
+        (plant: "fig", at: (29.5, 2.2), growth: Some(0.85)),
+        // Raspberries along the street fence.
+        (plant: "raspberry", at: (1.0, 7.0)),
+        (plant: "raspberry", at: (1.0, 10.0)),
+        (plant: "raspberry", at: (1.0, 13.0)),
+        (plant: "raspberry", at: (1.0, 16.0)),
+        (plant: "raspberry", at: (1.0, 19.0)),
+        (plant: "raspberry", at: (1.0, 22.0)),
+        (plant: "raspberry", at: (1.0, 25.0)),
+    ],
+    // The same ground as the kitchen garden: grass and soil over the garden and the open grass.
+    ground: [
+        (look: "soil_on_steel_deck", from: (0.0, 0.0), to: (34.0, 34.0)),
+        (look: "soil_on_steel_deck", from: (0.0, 34.0), to: (13.0, 55.0)),
+    ],
+)

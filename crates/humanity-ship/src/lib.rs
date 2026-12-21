@@ -44,6 +44,9 @@ pub mod door_points;
 pub mod fibonacci;
 pub mod gardens;
 pub mod home_structure;
+/// Every home of a kind its own: a kind's recipe (data/homes/variety/<kind>.ron) and the picks each
+/// plot is dealt (`plot_looks`; docs/design/home-grid.md section 13).
+pub mod home_variety;
 /// The ship's levels (its distinct storey floors), and the ship cut away at one (Maps increment 3:
 /// the Maps page's level picker, cutaway, room plan and plan tiles read one list).
 pub mod levels;

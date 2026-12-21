@@ -9,8 +9,9 @@
 //! ground, every plant a row of data/plants.csv.
 //!
 //! WHERE A PLAN IS READ. `data/homes/gardens/<id>.ron`, one plan a file, read from disk each time
-//! (no cache: CLAUDE.md, the no-caches rule). A design's garden is the plan whose `default_for`
-//! names its kind, until each plot picks its own (home-grid.md 13.5, `plot_look`, a later rung).
+//! (no cache: CLAUDE.md, the no-caches rule). A plot's garden is the plan its kind's recipe dealt
+//! it (data/homes/variety/<kind>.ron's garden choice, crate::home_variety, home-grid.md 13.1), else
+//! the plan whose `default_for` names its kind.
 //! The engine draws it on every plot nobody gardens (src/engine/plot_gardens.rs), and the
 //! ship generator's far-floor bake can read the same plan, so a plot looks the same near and far.
 //!
@@ -174,7 +175,22 @@ impl GardenPlan {
         out
     }
 
-    /// The garden of design kind `kind`: the first plan, by id, whose `default_for` names it.
+    /// Plan `id` from `data_dir` (`data/homes/gardens/<id>.ron`), None with no such file or one
+    /// that does not parse (said in the log).
+    pub fn load(data_dir: &Path, id: &str) -> Option<Self> {
+        let path = data_dir.join(GARDENS_DIR).join(format!("{id}.ron"));
+        let text = std::fs::read_to_string(&path).ok()?;
+        match Self::parse(&text) {
+            Ok(plan) => Some(plan),
+            Err(e) => {
+                log::warn!("gardens: {} does not parse, so it is not drawn: {e}", path.display());
+                None
+            }
+        }
+    }
+
+    /// The garden of design kind `kind` by default (a plot its kind's recipe deals none): the first
+    /// plan, by id, whose `default_for` names it.
     pub fn for_design(data_dir: &Path, kind: &str) -> Option<(String, GardenPlan)> {
         Self::load_all(data_dir).into_iter().find(|(_, p)| p.default_for.iter().any(|k| k == kind))
     }
@@ -278,31 +294,41 @@ mod tests {
         text.lines().filter(|l| !l.starts_with('#') && !l.trim().is_empty()).skip(1).filter_map(|l| l.split(',').next()).map(str::to_string).collect()
     }
 
-    /// THE HOMESTEAD'S GARDEN IS PLANTED (2026-12-20, home-grid.md rung 9). The shipped homestead
-    /// has a garden plan; it parses, every bed and plant stands inside the design's garden, every
-    /// crop is a row of data/plants.csv, the minimum-home's trees are in it ("The garden square is
-    /// 5 m tall and holds dwarf fig, citrus and banana."), and the walk from the gate on the street
-    /// (the design's door, (0, 31)) to the house's front door ((31.5, 34), data/homes/homestead.ron's
-    /// header) stays clear: nothing stands within 1.2 m of that line.
+    /// The kinds whose recipe (data/homes/variety/<kind>.ron) deals plan `id` as a garden.
+    fn dealt_to(id: &str) -> Vec<String> {
+        let Ok(entries) = std::fs::read_dir(data().join(crate::home_variety::VARIETY_DIR)) else { return Vec::new() };
+        entries
+            .filter_map(Result::ok)
+            .filter_map(|e| {
+                let kind = e.path().file_stem()?.to_string_lossy().into_owned();
+                let recipe = crate::home_variety::Recipe::load(&data(), &kind)?;
+                let deals = recipe.choices.iter().any(|c| c.choice == crate::home_variety::GARDEN_CHOICE && c.options.iter().any(|o| o.pick == id && o.weight > 0.0));
+                deals.then_some(kind)
+            })
+            .collect()
+    }
+
+    /// EVERY HOMESTEAD GARDEN IS PLANTED (2026-12-20, home-grid.md rung 9; every garden its recipe
+    /// deals since the variety rung, 13.6 rung 3). The homestead has a default plan, and its recipe
+    /// deals at least three; each parses, every bed and plant stands inside the design's garden,
+    /// every crop is a row of data/plants.csv, it has soil beds, the minimum-home's trees are in it
+    /// ("The garden square is 5 m tall and holds dwarf fig, citrus and banana."), and the walk from
+    /// the gate on the street (the design's door, (0, 31)) to the house's front door ((31.5, 34),
+    /// data/homes/homestead.ron's header) stays clear: nothing stands within 1.2 m of that line.
     ///
     /// Seen red 2026-12-20 before data/homes/gardens/ existed: "the homestead has no garden plan".
     #[test]
-    fn the_homestead_s_garden_is_planted() {
+    fn every_homestead_garden_is_planted() {
         let design = HomeDesign::built_in_ref("homestead").expect("the shipped homestead");
-        let (id, plan) = GardenPlan::for_design(&data(), "homestead").expect("the homestead has no garden plan");
+        let (default, _) = GardenPlan::for_design(&data(), "homestead").expect("the homestead has no garden plan");
+        let mut gardens: Vec<String> = GardenPlan::load_all(&data()).into_iter().map(|(id, _)| id).filter(|id| dealt_to(id).iter().any(|k| k == "homestead")).collect();
+        assert!(gardens.len() >= 3, "the homestead's recipe deals {gardens:?}: at least three gardens");
+        if !gardens.contains(&default) {
+            gardens.push(default);
+        }
         let defs = crate::machines::catalog::MachineCatalog::load(Some(&data().join("machines"))).defs();
         let footprint = |m: &str| defs.get(m).map(|d| (d.size.0, d.size.2));
-        let problems = plan.problems(design, &footprint);
-        assert!(problems.is_empty(), "{id}: {problems:#?}");
-        let placed = plan.placed();
-        assert!(placed.iter().any(|p| p.machine.is_some()), "{id} has soil beds");
         let ids = plant_ids();
-        for p in &placed {
-            assert!(ids.contains(&p.crop), "{id}: {} is not a row of data/plants.csv", p.crop);
-        }
-        for tree in ["fig", "orange", "lemon", "banana"] {
-            assert!(placed.iter().any(|p| p.machine.is_none() && p.crop == tree), "{id} has no {tree} tree");
-        }
         let (a, b) = ((design.door.0, design.door.1), (31.5f32, 34.0f32));
         let off_walk = |q: (f32, f32)| {
             let (dx, dz) = (b.0 - a.0, b.1 - a.1);
@@ -310,9 +336,22 @@ mod tests {
             let (px, pz) = (a.0 + t * dx, a.1 + t * dz);
             ((q.0 - px).powi(2) + (q.1 - pz).powi(2)).sqrt()
         };
-        for p in &placed {
-            let half = p.machine.as_deref().and_then(footprint).map_or(0.0, |(w, d)| 0.5 * w.max(d));
-            assert!(off_walk(p.at) - half >= 1.2, "{id}: the {} at {:?} stands on the walk from the gate to the door", p.crop, p.at);
+        for id in &gardens {
+            let plan = GardenPlan::load(&data(), id).unwrap_or_else(|| panic!("{id} loads"));
+            let problems = plan.problems(design, &footprint);
+            assert!(problems.is_empty(), "{id}: {problems:#?}");
+            let placed = plan.placed();
+            assert!(placed.iter().any(|p| p.machine.is_some()), "{id} has soil beds");
+            for p in &placed {
+                assert!(ids.contains(&p.crop), "{id}: {} is not a row of data/plants.csv", p.crop);
+            }
+            for tree in ["fig", "orange", "lemon", "banana"] {
+                assert!(placed.iter().any(|p| p.machine.is_none() && p.crop == tree), "{id} has no {tree} tree");
+            }
+            for p in &placed {
+                let half = p.machine.as_deref().and_then(footprint).map_or(0.0, |(w, d)| 0.5 * w.max(d));
+                assert!(off_walk(p.at) - half >= 1.2, "{id}: the {} at {:?} stands on the walk from the gate to the door", p.crop, p.at);
+            }
         }
     }
 
@@ -340,7 +379,8 @@ mod tests {
 
     /// EVERY GARDEN PLAN FITS ITS DESIGNS (2026-12-20, home-grid.md rung 9; the park and the commons
     /// cells, ship-gen's answer to the homestead lane's request 9). Each plan in data/homes/gardens/
-    /// names at least one design; for each, the shipped design file (data/homes/shipped/<kind>.ron,
+    /// is some design's garden: one its `default_for` names, or one whose recipe deals it
+    /// (data/homes/variety/, `dealt_to`); for each, the shipped design file (data/homes/shipped/<kind>.ron,
     /// read from the checkout) parses as that kind, has the plan's zone, and the plan has no problem
     /// there (`GardenPlan::problems`: every bed a catalog machine inside the zone, every growth 0 to 1,
     /// every ground area inside an open garden zone); every crop is a row of data/plants.csv; nothing
@@ -361,13 +401,15 @@ mod tests {
         let ids = plant_ids();
         let looks = crate::ship_looks::ShipLooks::load(&data()).expect("data/ship/looks.ron");
         for (id, plan) in &plans {
-            assert!(!plan.default_for.is_empty(), "{id} names no design");
+            let mut kinds = plan.default_for.clone();
+            kinds.extend(dealt_to(id).into_iter().filter(|k| !plan.default_for.contains(k)));
+            assert!(!kinds.is_empty(), "{id} is no design's garden: its default_for names none and no recipe deals it");
             assert!(!plan.ground.is_empty(), "{id} names no ground, so its garden stands on the design's bare floor");
             for g in &plan.ground {
                 let row = looks.looks.iter().find(|l| l.material == g.look);
                 assert!(row.is_some_and(|l| l.pattern != crate::ship_looks::Pattern::Void), "{id}: its ground's look {} is no drawn row of data/ship/looks.ron", g.look);
             }
-            for kind in &plan.default_for {
+            for kind in &kinds {
                 let path = data().join("homes").join("shipped").join(format!("{kind}.ron"));
                 let text = std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{id}: data/homes/shipped/{kind}.ron"));
                 let design = HomeDesign::parse(&text, kind).unwrap_or_else(|e| panic!("{id}: data/homes/shipped/{kind}.ron: {e}"));

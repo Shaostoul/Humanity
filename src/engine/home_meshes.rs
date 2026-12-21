@@ -1339,11 +1339,11 @@ pub(crate) fn rebuild_plant_meshes(state: &mut EngineState) {
     }
     state.grow_positions.len().hash(&mut h);
     // The plots' planned gardens are planned with the rest: a ship loaded after the first plan, a
-    // bed placed in the own garden, and the showcase switch that turns them off, plan again
-    // (`plot_gardens::jobs`).
-    crate::engine::plot_gardens::planted_kinds_now(state).hash(&mut h);
-    gpu!(state).renderer.room_gi.neighbours_off.hash(&mut h);
+    // bed placed in the own garden, a plot dealt another garden, and the showcase switch that turns
+    // them off, plan again (`plot_gardens::jobs`). `prepare` works out each plot's garden first.
     crate::engine::plot_gardens::prepare(state);
+    crate::engine::plot_gardens::planted_gardens_now(state).hash(&mut h);
+    gpu!(state).renderer.room_gi.neighbours_off.hash(&mut h);
     let sig = h.finish().max(1);
     // The reuse switch off (2026-11-13): on its schedule the whole garden is built again, every
     // machine's plants, the data files read again and the models found missing tried again, as

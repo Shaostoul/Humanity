@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-21, "The homesteads' gardens differ plot to plot, and dissolve between their levels" (home-grid.md 13.6 rungs 1 and 3)
+
+What a person sees: the twelve homesteads no longer share one garden. Each is dealt a kitchen
+garden, a market garden (long beds of one crop each) or an orchard (rows of fruit trees with grass
+between), half, a quarter and a quarter, the same on every computer; and walking away from a
+garden it thins smoothly instead of popping at 30 m or vanishing at 72 m. Which garden a plot gets
+is data/homes/variety/homestead.ron (Notepad: a weight a plan). Updated in the commit: home-grid.md
+13.1, 13.5, 13.6 and rung 9, FEATURES.md, the modder guide ship-and-home.md (and its Library
+copy). Out of date: none found (a search of docs/user and docs/design for the garden plans
+and the kitchen garden found no other page that names one fixed layout).
+
 ### 2026-12-21, "A member's signed read of a conversation has its own allowance at the relay, not the writes'" (BUG-593)
 
 What a person sees: one device in a home reading a lot (the desktop app with a private group open)

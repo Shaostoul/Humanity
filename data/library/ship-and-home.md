@@ -153,16 +153,23 @@ with a character who has never changed their home, to see the result.
 
 ### Part 2b: the gardens, as garden plans
 
-Every homestead's garden on the ring is planted from a garden plan: an orchard of dwarf figs,
-oranges, lemons and bananas along the far fence, raspberries along the street, and a block of soil
-beds with one crop to each column. Your own garden shows the same planting until you put down a
-bed of your own there. The ring's parks and neighbourhood commons have plans of their own. Each plan
-is a text file in `data/homes/gardens/`: `kitchen_garden.ron` (every homestead),
-`park_orchard.ron` (a park) and `commons_green.ron` (a commons). Each file's header says where its
-garden lies and which walks must stay clear; read it first.
+Every homestead's garden on the ring is planted from a garden plan, and the homesteads do not all
+get the same one: the kitchen garden (an orchard of dwarf figs, oranges, lemons and bananas along
+the far fence, raspberries along the street, and a block of soil beds with one crop to each
+column), the market garden (long beds of one crop each) or the orchard (rows of fruit trees with
+grass between). Your own garden shows the planting your plot was dealt until you put down a bed of
+your own there. The ring's parks and neighbourhood commons have plans of their own. Each plan is a
+text file in `data/homes/gardens/`: `kitchen_garden.ron`, `market_garden.ron` and `orchard.ron`
+(the homesteads), `park_orchard.ron` (a park) and `commons_green.ron` (a commons). Each file's
+header says where its garden lies and which walks must stay clear; read it first.
+
+Which homestead gets which garden is `data/homes/variety/homestead.ron`: its `garden` choice lists
+the plans with a `weight` each, how often it is dealt against the others (2 is twice as often as
+1, 0 never). Every computer deals the same plots the same plans. To plant another garden of your
+own on the ring, copy a plan file, change it, and add a line with its file name to that list.
 
 - `name`: the name a person reads.
-- `default_for`: the kinds of design whose garden this is, until a plot picks its own.
+- `default_for`: the kinds of design whose garden this is when no recipe deals one.
 - `zone`: the design's zone the garden fills; every bed and plant stands inside it.
 - `beds`: blocks of soil beds, one line each: `machine` (a soil bed type, such as `grow_bed`),
   `crops` (bed by bed in turn, along x first), `origin` (the first bed's centre), `rows`,

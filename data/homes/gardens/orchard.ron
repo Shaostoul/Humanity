@@ -1,0 +1,79 @@
+// HumanityOS GARDEN PLAN: the orchard, one of the homestead's gardens. Which plots get it is
+// data/homes/variety/homestead.ron's "garden" choice, picked per plot by a seed (docs/design/
+// home-grid.md section 13.1). Read by crates/humanity-ship/src/gardens.rs and drawn by
+// src/engine/plot_gardens.rs on every plot nobody gardens.
+//
+// Edit it in Notepad: a tree is one line. Positions are the design's metres, as
+// data/homes/homestead.ron measures them: x along the ship's axis (0 is the street), z round the
+// floor (0 is the fence to the next plot round). The garden is x 0 to 34, z 0 to 34; the walk from
+// the gate on the street (0, 31) to the house's front door (31.5, 34) stays clear
+// (crates/humanity-ship/src/gardens.rs). Every plant is a row of data/plants.csv.
+//
+// WHY THIS LAYOUT. A home that would rather pick fruit than tend beds: five rows of the minimum
+// home's trees (minimum-home.md: "The garden square is 5 m tall and holds dwarf fig, citrus and
+// banana. These set fruit with no bees and need no winter."), with grass between them.
+// - The rows are 5 m apart and the trees 4.5 m apart in the row: a dwarf fig grows to about 1.8 m
+//   across and a Dwarf Cavendish banana to 2 m (data/plants_visual.ron cites both), so there is
+//   room to walk round each tree and pick it from every side, and to mow between.
+// - Each row keeps its kind together, as the kitchen garden's do: the bananas as a mat, so they
+//   shelter each other's big leaves.
+// - A row of raspberries nearest the house, and a short bed of strawberries and salad by the walk,
+//   for the kitchen.
+(
+    name: "Orchard",
+    default_for: [],
+    zone: "room-garden",
+    beds: [
+        // Salad and strawberries by the walk to the door.
+        (machine: "grow_bed", crops: ["strawberry", "lettuce"], origin: (8.0, 27.5), rows: 1, cols: 8, spacing: (2.8, 1.7)),
+    ],
+    plants: [
+        // The first row, along the far fence: figs.
+        (plant: "fig", at: (3.0, 2.5), growth: Some(0.9)),
+        (plant: "fig", at: (7.5, 2.5), growth: Some(0.8)),
+        (plant: "fig", at: (12.0, 2.5), growth: Some(0.9)),
+        (plant: "fig", at: (16.5, 2.5), growth: Some(0.85)),
+        (plant: "fig", at: (21.0, 2.5), growth: Some(0.9)),
+        (plant: "fig", at: (25.5, 2.5), growth: Some(0.8)),
+        (plant: "fig", at: (30.0, 2.5), growth: Some(0.9)),
+        // The second row: oranges.
+        (plant: "orange", at: (5.25, 7.5), growth: Some(0.85)),
+        (plant: "orange", at: (9.75, 7.5), growth: Some(0.9)),
+        (plant: "orange", at: (14.25, 7.5), growth: Some(0.8)),
+        (plant: "orange", at: (18.75, 7.5), growth: Some(0.9)),
+        (plant: "orange", at: (23.25, 7.5), growth: Some(0.85)),
+        (plant: "orange", at: (27.75, 7.5), growth: Some(0.9)),
+        // The third row: bananas, a mat.
+        (plant: "banana", at: (3.0, 12.5), growth: Some(0.9)),
+        (plant: "banana", at: (7.5, 12.5), growth: Some(0.85)),
+        (plant: "banana", at: (12.0, 12.5), growth: Some(0.8)),
+        (plant: "banana", at: (16.5, 12.5), growth: Some(0.9)),
+        (plant: "banana", at: (21.0, 12.5), growth: Some(0.85)),
+        (plant: "banana", at: (25.5, 12.5), growth: Some(0.9)),
+        (plant: "banana", at: (30.0, 12.5), growth: Some(0.8)),
+        // The fourth row: lemons.
+        (plant: "lemon", at: (5.25, 17.5), growth: Some(0.9)),
+        (plant: "lemon", at: (9.75, 17.5), growth: Some(0.85)),
+        (plant: "lemon", at: (14.25, 17.5), growth: Some(0.9)),
+        (plant: "lemon", at: (18.75, 17.5), growth: Some(0.8)),
+        (plant: "lemon", at: (23.25, 17.5), growth: Some(0.9)),
+        (plant: "lemon", at: (27.75, 17.5), growth: Some(0.85)),
+        // The fifth row: figs and oranges in turn.
+        (plant: "fig", at: (3.0, 22.5), growth: Some(0.85)),
+        (plant: "orange", at: (7.5, 22.5), growth: Some(0.9)),
+        (plant: "fig", at: (12.0, 22.5), growth: Some(0.9)),
+        (plant: "orange", at: (16.5, 22.5), growth: Some(0.8)),
+        (plant: "fig", at: (21.0, 22.5), growth: Some(0.9)),
+        (plant: "orange", at: (25.5, 22.5), growth: Some(0.85)),
+        (plant: "fig", at: (30.0, 22.5), growth: Some(0.9)),
+        // Raspberries nearest the house.
+        (plant: "raspberry", at: (24.0, 27.0)),
+        (plant: "raspberry", at: (27.0, 27.0)),
+        (plant: "raspberry", at: (30.0, 27.0)),
+    ],
+    // The same ground as the kitchen garden: grass and soil over the garden and the open grass.
+    ground: [
+        (look: "soil_on_steel_deck", from: (0.0, 0.0), to: (34.0, 34.0)),
+        (look: "soil_on_steel_deck", from: (0.0, 34.0), to: (13.0, 55.0)),
+    ],
+)
