@@ -313,6 +313,117 @@ be implemented from reading an unlicensed spec is a legal question for a dated f
 simpler path is asking them to put a licence on the spec itself. Being able to reach DarkProof
 users over the same Meshtastic or MeshCore radios would be worth more than borrowing ideas.
 
+## 6.3 The developer's second reply (2026-12-21)
+
+The developer wrote again on 2026-12-21. What they said, summarised from a private message the
+operator relayed:
+
+- **The spec is now licensed.** They put the `spec/` folder (the wire format, the test vectors and
+  the two small programs that make them) under CC BY 4.0, separately from the apps, and invited us
+  to build from it freely, asking only that we "just credit DarkProof". That settles the question
+  6.2 left open: the dated finding is
+  [`2026-12-21-darkproof-spec-cc-by.md`](../../findings/2026-12-21-darkproof-spec-cc-by.md)
+  (commit `74fd1ff7`, the credit to use, and what the licence does not cover).
+- **What they want is interop:** phones of both projects talking over the same radios.
+- **Signatures over the radio stay classical.** Every radio message carries a 64-byte ECDSA P-256
+  signature, placed inside the encryption. ML-KEM-768 is used only when keys are handed out, and that
+  happens over Bluetooth, Wi-Fi or the internet, never over LoRa. That is how a check-in still fits
+  MeshCore's 163-byte packet.
+- **Why a signature and not a shared-key tag.** Between two people, a tag made with a key only they
+  share proves the other one wrote the message. In a group everyone holds the key, so a tag shows
+  only that some member wrote it, not which one. So they kept a signature on every message.
+- **Broadcasts are signed packet by packet,** because LoRa loses packets often: a signature over a
+  whole bundle could not be checked once any piece went missing (an answer to the "summaries signed
+  once per bundle" option in section 6, idea 2).
+- **Their two questions:** which radio to try first, and what the first test message should be.
+
+**Checked against `spec/FORMAT.md` the same day:** the claims match the spec. Its "Signatures"
+section signs every packet a phone writes with that member's P-256 key, as the first 64 bytes of
+the plaintext, inside AES-256-GCM. ML-KEM-768 appears only in introductions (a 1,184-byte key inside
+a 1,283-byte key field) and in new keys (HPKE in PSK mode with the ML-KEM shared secret, always padded
+to 16,018 bytes), both far above the radios' 163 and 233-byte limits; the spec gives those limits per
+transport rather than saying "never LoRa" in words. The group-tag point is the spec's own reasoning
+in "Message keys": every member can derive every member's message keys, so the encryption proves
+only membership, and the signature over the sender's position and message number is what pins the
+writer. Receipts, reactions, photos and voice notes are kept off LoRa by rule.
+
+### A check-in message, field by field (FORMAT.md v0.6, marker byte `0xB3`)
+
+A check-in is an ordinary group message whose text follows a fixed pattern, so an app that knows
+nothing of check-ins still shows it as text. Sealed with a message key (the normal case in a group),
+the packet is, in order:
+
+| Bytes | Field | Who can read it |
+|---|---|---|
+| 1 | marker `0xB3` | anyone |
+| 8 | packet id, random | anyone |
+| 8 | `ts`, the sender's clock in milliseconds since 1970 (signed 64-bit, big-endian); in the header it is blurred to up to 35 minutes earlier, so only a window of about 17 minutes shows | anyone (the window) |
+| 1 | `ttl`, hops left, 0 to 64 | anyone |
+| 12 | AES-256-GCM IV, random | anyone |
+| 3 | message-key header: the sender's position in the epoch's member list (1) and the message number (2), XORed with a mask from an HMAC of the IV | group members |
+| 64 | ECDSA P-256 signature, r then s | group members (encrypted from here on) |
+| 2 + 16 | `sender`: the member id, the first 8 bytes of SHA-256 of the member's public key, as 16 lowercase hex characters | group members |
+| 2 + n | `name`: the display name, UTF-8 | group members |
+| 2 + m | `text`: the check-in itself (below) | group members |
+| 11, optional | only in a "needs help" check-in, for Finder: the empty 4th field's length (2), the 5th field's length (2), then `06` and the phone's 6-byte link id; left out when it would push the packet past 163 bytes | group members |
+| the rest | zero padding up to the next of 163, 233, 512, 1024, 2048, 4096, 8192 or 16,018 bytes | group members |
+| 16 | GCM tag | |
+
+- **Fixed cost 135 bytes**, so on MeshCore (163) the name and text together have 28 bytes and on
+  Meshtastic (233) 98. A sender whose 65,536 message numbers for the epoch have run out seals with the
+  epoch's outer key instead: no 3-byte header, 132 bytes.
+- **Associated data:** the ASCII `<id hex>|<ts decimal>` followed by the unmasked header. **Signed
+  message:** the ASCII bytes `darkproof-sig-mk-v1`, a 32-byte context (an HMAC of the epoch's outer
+  key), the packet id (8), the real `ts` (8), the unmasked header (3) and the body (everything after
+  the signature, padding included), so a signature cannot be moved to another group, packet, time or
+  message number.
+- **The text,** in this order, each part after the first optional:
+  1. the status: `✅ I'm safe` (12 bytes) or `🆘 I need help` (16 bytes); any text starting with ✅
+     counts as safe and with 🆘 as needs help;
+  2. needs, in a "needs help" only: `: ` then words from the list injured, trapped, water, food,
+     medicine, shelter, in that order, separated by `, ` (readers skip words they do not know);
+  3. head count: ` · 👥 N`, N from 1 to 99;
+  4. battery: ` · 🔋 NN%`, 0 to 100;
+  5. position: ` · 📍 LAT,LON`, decimal degrees (WGS 84, 5 decimals), optionally ` ±Nm`, added only
+     when the person turned on location sharing.
+- **What fits:** a bare "needs help" with a short name fits both radios; with a battery level it fits
+  Meshtastic only; the spec's full example (needs, head count, battery, position: 85 bytes of text)
+  fits Meshtastic with a name of up to 13 bytes; the longest possible check-in (128 bytes of text)
+  fits neither radio and travels on the other links. Test vectors: `kind: checkin`. Related patterns
+  with their own vectors: reports about someone without a phone (`kind: vouch`), "Are you safe?"
+  requests (`kind: ask`) and places for water, shelter, charging and medical help on the Public
+  channel (`kind: place-freshness`).
+
+### What this means for HumanityOS
+
+- **Our identity cannot sign radio messages.** [cryptography.md](../../cryptography.md), row "Chat
+  identity", gives the algorithm as "**Dilithium3 / ML-DSA-65** (FIPS 204)", status "**Shipped**".
+  An ML-DSA-65 signature is 3,309 bytes (section 6, idea 2), about twenty whole MeshCore packets.
+- **Interop would mean a separate radio key.** A classical P-256 key, as DarkProof uses, certified
+  by the person's post-quantum identity, the certificate signed with their ML-DSA-65 key the way a
+  key card is ([key-cards.md](../../../design/key-cards.md)); HumanityOS would then sign its radio
+  messages with ECDSA P-256 in DarkProof's format, while every other link keeps ML-DSA-65.
+- **What that would cost, to weigh later:**
+  - Radio messages would be authenticated only classically: a large enough quantum computer could
+    forge them. Keys handed out stay hybrid (P-256 with ML-KEM-768) in DarkProof's design.
+  - DarkProof gives each phone a separate key in each group so that two groups cannot be matched to
+    one person (FORMAT.md, "Member ids"). A radio key certified on the public key card would tie
+    every radio message to the person's public identity; keeping DarkProof's property would mean the
+    certificate travels only inside a group's sealed introduction, never on the public card.
+  - Talking in DarkProof's groups means building its group model (a door code, epochs, admins who
+    let phones in) beside HumanityOS's own groups, or limiting interop to its Public channel.
+  - On their two questions, facts that bear on them: MeshCore has a full section of its own in the
+    spec (companion firmware 1.15 or newer over Bluetooth, the `#darkproof` channel, a data type in
+    MeshCore's development range "to be registered before release") and the tighter 163-byte limit;
+    Meshtastic is one row (port 256, channel 0, hop limit 3, at most 233 bytes). A Public channel
+    text needs no group to join, since that channel's code is public, so it would exercise sealing,
+    signing and the radio path on its own; a check-in needs a group, and so the whole join over
+    Bluetooth, Wi-Fi or the internet first.
+- **This is a design question for later, not decided.** HumanityOS has no radio code beyond the
+  stub nothing calls (section 5); the operator called off-grid messaging worth considering, not
+  scheduled (6.1). Whether to interoperate, which radio, which first message and what to answer the
+  developer are his calls.
+
 ## What we don't know
 
 - What the @DarkproofApp thread of 2026-12-12 says (x.com disallows fetching), and whether that
@@ -359,6 +470,16 @@ users over the same Meshtastic or MeshCore radios would be worth more than borro
   [darkproof-wallet-core](https://gitlab.com/darkproof-group/darkproof-wallet-core) and its
   [Cargo.toml](https://gitlab.com/darkproof-group/darkproof-wallet-core/-/blob/main/Cargo.toml),
   [GitHub DEV-ENT/DarkProof](https://github.com/DEV-ENT/DarkProof) (404).
+- DarkProof spec, read 2026-12-21 for section 6.3:
+  [spec folder](https://gitlab.com/darkproof-group/darkproof/-/tree/main/spec),
+  [spec/README.md](https://gitlab.com/darkproof-group/darkproof/-/blob/main/spec/README.md),
+  [spec/LICENSE](https://gitlab.com/darkproof-group/darkproof/-/blob/main/spec/LICENSE),
+  [spec/FORMAT.md](https://gitlab.com/darkproof-group/darkproof/-/blob/main/spec/FORMAT.md)
+  ("Packet", "Encryption", "Padding", "Times", "Member ids", "Signatures", "Introductions", "Sealing
+  for one member", "Doors and epochs", "Message keys", "Check-ins", "The 5th field", "Finder",
+  "Transports", "LoRa via MeshCore"),
+  [spec/test-vectors.txt](https://gitlab.com/darkproof-group/darkproof/-/blob/main/spec/test-vectors.txt);
+  the licence sources are in the [2026-12-21 finding](../../findings/2026-12-21-darkproof-spec-cc-by.md).
 - robots.txt: [gitlab.com](https://gitlab.com/robots.txt), [github.com](https://github.com/robots.txt),
   [x.com](https://x.com/robots.txt), [helius.dev](https://www.helius.dev/robots.txt),
   [9to5mac.com](https://9to5mac.com/robots.txt).

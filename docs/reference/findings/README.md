@@ -1048,3 +1048,16 @@ what we will say about it.
   fee disclosure itself (FTC staff: a home-page notice does not carry over). A wallet address tied
   to a person is personal data under the GDPR (EDPB, July 2026). No newer rule found. In the
   Library. Not legal advice.
+- [`2026-12-21-darkproof-spec-cc-by.md`](2026-12-21-darkproof-spec-cc-by.md),
+  whether HumanityOS may implement DarkProof's radio wire format and copy its test vectors now that
+  DarkProof put its `spec/` folder under CC BY 4.0 (commit `74fd1ff7`, 2026-12-21). Yes: the README
+  licenses "Everything in this folder", the two vector programs included, and allows implementing
+  "also in software under another licence"; the `LICENSE` is the unaltered legal code. Implementing
+  the format needs no licence anyway (17 U.S.C. 102(b), Circular 33); copying the vectors needs CC BY
+  section 3(a)'s credit (DarkProof, https://darkproof.app, the copyright notice, the licence, the
+  warranty disclaimer, changes stated). Limits: the Swift program builds only with an unlicensed file
+  outside the folder, the emoji list is Matrix's (Apache-2.0), and no patent or name rights come with
+  it. The FSF calls CC BY 4.0 compatible with every GPL version; Creative Commons' FAQ says its
+  licences are not compatible with the major software licences (both quoted). Recommends the vectors
+  in a test fixture folder with the licence and a source note beside them, never in CC0 `data/`, a
+  line in `LICENSING.md` when they arrive, and no REUSE headers. Not legal advice.
