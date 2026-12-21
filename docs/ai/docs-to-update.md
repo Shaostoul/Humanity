@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-21, "A member's signed read of a conversation has its own allowance at the relay, not the writes'" (BUG-593)
+
+What a person sees: one device in a home reading a lot (the desktop app with a private group open)
+no longer gets the other devices behind the same address refused when they open a room or post.
+The relay counts signed reads of a room or group apart from writes, 120 at once and then 10 a second
+per address. docs/design/relay-request-checks.md (section 2.7's table), docs/dev/adding-a-relay-route.md
+and docs/admin/SELF-HOSTING.md were updated in the commit. Nothing else is out of date.
+
 ### 2026-12-21, "The website's Notes looks like the app's" (web-native-parity.md rung 4)
 
 The website's Notes page is drawn as the desktop's: "Notes" big at the top of the list, "+ New Note"

@@ -1106,7 +1106,8 @@ a public name lists no loopback or local-network name (`PUBLIC_HOSTS`, above).
 The relay uses that address for its own per-address limits on every route
 (`src/relay/ip_limit.rs`): the bot API's `/api/send` and the other routes
 authenticated by a shared secret (20 at once, then 1 a second), costly public
-reads such as search (the same), other writes (30, then 2 a second), uploads,
+reads such as search (the same), other writes (30, then 2 a second), a
+member's signed reads of a conversation (120, then 10 a second), uploads,
 reads, sockets and files (more generous). Over a limit the answer is `429 Too
 Many Requests` with `Retry-After`, and an address that keeps asking anyway
 waits longer each time (1, 1, 2, 3, 5, 8, 13, then 21 seconds). It also uses it for

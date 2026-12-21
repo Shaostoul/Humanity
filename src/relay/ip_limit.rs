@@ -66,6 +66,16 @@ pub enum Class {
     /// Any other request that changes something (POST, PUT, PATCH, DELETE under /api/): signed
     /// writes cost a Dilithium3 check each before a bad one can be refused.
     Write,
+    /// A member's signed read of a conversation ([`chat_read`]): a room's history, pins and
+    /// reactions, a group's list, log, roster and keys, a signed object read. POSTs only because a
+    /// key and a signature (about 10 KB) are too long for an address. Each costs a Dilithium3 check
+    /// as a write does, but the apps make them in runs (opening a room is three, switching rooms
+    /// quickly is several runs a second, a group open in the desktop app reads its log on a
+    /// timer), and until 2026-12-20 they shared the writes' allowance: a group's reads in the
+    /// desktop app spent it, the hold grew with every read during it, and every signed read from
+    /// that home address was refused, so the website's chat showed empty rooms (BUG-593). Their own
+    /// allowance keeps reads from starving posts and posts from starving reads.
+    ChatRead,
     /// Uploads, the pieces of a resumable upload, and another server's continuous backup kept
     /// here (/api/backup-host/): many requests for one big file.
     Upload,
@@ -86,7 +96,7 @@ pub struct Allowance {
 
 impl Class {
     /// Every class, for the admin view and the tests.
-    pub const ALL: [Class; 7] = [Class::Bot, Class::Costly, Class::Write, Class::Upload, Class::Read, Class::Socket, Class::Static];
+    pub const ALL: [Class; 8] = [Class::Bot, Class::Costly, Class::Write, Class::ChatRead, Class::Upload, Class::Read, Class::Socket, Class::Static];
 
     /// Its name, as the admin view and the log show it.
     pub fn key(self) -> &'static str {
@@ -94,6 +104,7 @@ impl Class {
             Class::Bot => "bot",
             Class::Costly => "costly",
             Class::Write => "write",
+            Class::ChatRead => "chat_read",
             Class::Upload => "upload",
             Class::Read => "read",
             Class::Socket => "socket",
@@ -108,6 +119,10 @@ impl Class {
             Class::Bot => (20.0, 60.0),
             Class::Costly => (20.0, 60.0),
             Class::Write => (30.0, 120.0),
+            // Forty rooms opened at once (three reads each), then ten reads a second: a Dilithium3
+            // verify is a fraction of a millisecond, so ten a second is about a millisecond of one
+            // core per address.
+            Class::ChatRead => (120.0, 600.0),
             Class::Upload => (60.0, 600.0),
             Class::Read => (240.0, 1_200.0),
             Class::Socket => (60.0, 120.0),
@@ -130,6 +145,9 @@ impl Class {
         }
         if path == "/api/send" || path == "/api/github-webhook" {
             return Class::Bot;
+        }
+        if *method == Method::POST && chat_read(path) {
+            return Class::ChatRead;
         }
         if !reads && (path.starts_with("/api/tasks") || path.starts_with("/api/projects")) {
             return Class::Bot;
@@ -154,6 +172,21 @@ impl Class {
         }
         Class::Static
     }
+}
+
+/// Whether a POST to `path` is a member's signed read of a conversation ([`Class::ChatRead`]):
+/// `/api/messages`, `/api/pins` and `/api/reactions` (chat_access.rs, a room's reads),
+/// `/api/v2/groups` and a group's `members`, `messages`, `epoch` and `epochs`, and
+/// `/api/v2/objects/{id}` (api_v2_objects.rs, signed reads of a group). A POST to
+/// `/api/v2/objects` itself stores an object: a write.
+pub fn chat_read(path: &str) -> bool {
+    if matches!(path, "/api/messages" | "/api/pins" | "/api/reactions" | "/api/v2/groups") {
+        return true;
+    }
+    if let Some(rest) = path.strip_prefix("/api/v2/groups/") {
+        return matches!(rest.split_once('/'), Some((id, what)) if !id.is_empty() && matches!(what, "members" | "messages" | "epoch" | "epochs"));
+    }
+    path.strip_prefix("/api/v2/objects/").is_some_and(|id| !id.is_empty() && !id.contains('/') && id != "count")
 }
 
 /// The answer for one request.

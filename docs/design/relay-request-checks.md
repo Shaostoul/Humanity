@@ -16,6 +16,8 @@ are environment variables; the shared test fixture is `scripts/tests/fixtures/si
 much longer record, with every review round), [flood-defense.md](flood-defense.md) (sign-in under
 attack), [code-patterns.md](../ai/code-patterns.md) ("Signed requests", for writing one),
 [SELF-HOSTING.md](../admin/SELF-HOSTING.md) (the settings).
+**Checked against the code 2026-12-20 (BUG-593, section 2.7):** a member's signed read of a
+conversation is its own class, `chat_read` (`ip_limit.rs` `chat_read`), no longer a write.
 **Checked against the code 2026-12-11 (fact-checked):** every signed route takes its fields in a
 JSON body since BUG-518's fix; `body_hash` lives in the protocol crate; the per-address table
 counts address-and-class entries.
@@ -206,7 +208,7 @@ only the onion listener can produce one.
 
 ### 2.7 Per-address limits
 
-`ip_limit::edge` (src/relay/ip_limit.rs:333) sorts every request into a class
+`ip_limit::edge` (src/relay/ip_limit.rs) sorts every request into a class
 (`Class::of(method, path)`, which has no "unlimited" answer) and takes one request from that
 address's allowance for the class:
 
@@ -215,10 +217,16 @@ address's allowance for the class:
 | `bot` | `POST /api/send`, the GitHub webhook, task and project writes (shared-secret routes) | 20 | 60 |
 | `costly` | search, skills search, a Solana balance, a zk proof check, a release signature, trust scores, proposal tallies | 20 | 60 |
 | `write` | any other POST, PUT, PATCH or DELETE under `/api/` | 30 | 120 |
+| `chat_read` | a member's signed read of a conversation, a POST only because a key and a signature are too long for an address: `/api/messages`, `/api/pins`, `/api/reactions`, `/api/v2/groups`, a group's `members`, `messages`, `epoch` and `epochs`, `/api/v2/objects/{id}` | 120 | 600 |
 | `upload` | uploads, resumable pieces, another server's backup pieces | 60 | 600 |
 | `read` | any other read under `/api/`, `/files/<id>`, `/health` | 240 | 1,200 |
 | `socket` | opening `/ws` or `/ws/live/` | 60 | 120 |
 | `static` | `/uploads/` and the web pages | 600 | 3,000 |
+
+Until 2026-12-20 the signed reads were writes, so one home's desktop app, reading an open group's
+log every 2 seconds, spent the writes' allowance for every device behind that address, and the
+website's rooms read as empty (BUG-593, BUG-590). Their own class keeps reads from starving posts,
+and posts from starving reads.
 
 An allowance is a bucket that refills at the steady rate up to its burst. A request that finds it
 empty gets 429 with `Retry-After`, and the address is held for the next step of the Fibonacci

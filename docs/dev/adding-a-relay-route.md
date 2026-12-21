@@ -146,6 +146,8 @@ and cap any size a client controls (the system profile refuses a body over 64 KB
 2. **Its rate class**, `src/relay/ip_limit.rs` `Class::of`: a `GET` under `/api/` is `Read` and
    anything else under `/api/` is `Write` without any edit. A route whose every request costs real
    work for anyone who calls it (a signature check, a search) belongs in the `costly` list there.
+   A member's signed READ (a POST only because the key and signature are too long for an address)
+   belongs in `chat_read` there, so reads and writes do not spend each other's allowance.
    The test `every_route_has_a_class_and_no_api_route_is_static` (`ip_limit_tests.rs`) reads every
    `.route(` in `build_router`.
 3. **Its feature switch**, `src/relay/features.rs` `ROUTE_FEATURES`: a row when a feature an owner

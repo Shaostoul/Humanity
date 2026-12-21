@@ -163,6 +163,43 @@ fn every_route_has_a_class_and_no_api_route_is_static() {
     assert_eq!(Class::of(&Method::GET, "/files/12"), Class::Read);
 }
 
+/// A MEMBER'S SIGNED READ OF A CONVERSATION HAS ITS OWN ALLOWANCE (BUG-593, 2026-12-20). The
+/// reads are POSTs (a key and a signature are too long for an address), so they fell in the write
+/// class and shared its 30 at once and 2 a second with every write from the address; the desktop
+/// app's group reads spent it and the website's room reads were refused, an empty room each time.
+/// Every conversation read is ChatRead, the writes beside them stay Write, and the writes' allowance
+/// spent leaves the reads theirs (and the reverse). A household opening forty rooms at once (three
+/// reads each) is let through.
+///
+/// Seen red 2026-12-20 before the class existed: `Class::of(POST, "/api/messages")` was Write.
+#[test]
+fn bug_593_a_signed_read_of_a_conversation_has_its_own_allowance_not_the_writes() {
+    let p = Method::POST;
+    for path in ["/api/messages", "/api/pins", "/api/reactions", "/api/v2/groups", "/api/v2/groups/ab12/members", "/api/v2/groups/ab12/messages", "/api/v2/groups/ab12/epoch", "/api/v2/groups/ab12/epochs", "/api/v2/objects/0f0f"] {
+        assert_eq!(Class::of(&p, path), Class::ChatRead, "POST {path} is a signed read of a conversation");
+    }
+    for path in ["/api/v2/objects", "/api/v2/groups//members", "/api/v2/groups/ab12/rename", "/api/v2/objects/0f0f/x", "/api/files/edit", "/api/bugs"] {
+        assert_eq!(Class::of(&p, path), Class::Write, "POST {path} is not a conversation read");
+    }
+    assert_eq!(Class::of(&Method::GET, "/api/messages"), Class::Read, "a visitor's read is a read");
+    assert_eq!(Class::of(&Method::GET, "/api/v2/objects/count"), Class::Read);
+
+    let limits = IpLimits::default();
+    let t0 = Instant::now();
+    let home = "203.0.113.9";
+    // The writes' allowance spent and held...
+    while limits.take(Class::Write, home, false, t0) == Verdict::Go {}
+    assert!(matches!(limits.take(Class::Write, home, false, t0), Verdict::Wait(_)));
+    // ...forty rooms opened from the same address still read.
+    for i in 0..120 {
+        assert_eq!(limits.take(Class::ChatRead, home, false, t0), Verdict::Go, "read {i} of forty rooms' three each");
+    }
+    // And the reads spent leave the writes theirs: another address's writes, then this one's after its hold.
+    assert!(matches!(limits.take(Class::ChatRead, home, false, t0), Verdict::Wait(_)), "past the burst a read waits");
+    assert_eq!(limits.take(Class::Write, "198.51.100.9", false, t0), Verdict::Go);
+    assert_eq!(limits.take(Class::Write, home, false, at(t0, 30.0)), Verdict::Go, "a write after its own hold, the reads held meanwhile");
+}
+
 // ── Through a real relay on a real socket ──
 
 /// One relay on loopback, served the way production serves it (`serve_relay`).
