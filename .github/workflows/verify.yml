@@ -85,6 +85,15 @@ jobs:
       - name: Doc links (must stay 0 broken)
         run: node scripts/check-doc-links.js
 
+      # 2026-12-20: parallel sessions each took "the next free BUG number" when they started a fix,
+      # and in one afternoon 570, 571 and 578 were each claimed two or three times. A new bug now
+      # carries a placeholder until the push numbers it (scripts/bug-numbers.js, run by `just ship`).
+      # On a push this fails when the pushed commit still holds one (a push that skipped the
+      # numbering); on a pull request placeholders are allowed (the merge numbers them). Both fail
+      # when docs/BUGS.md heads two entries with one number.
+      - name: BUG numbers (no placeholder on main, no number used twice)
+        run: node scripts/bug-numbers.js --check
+
       # 2026-11-30: five merges in one day changed docs the in-app Library copies (SELF-HOSTING,
       # content-policy, CREDITS, admin-README, ui-system) and no gate noticed: the check lived only
       # in `just preflight`. The Library ships with the exe, so a stale copy reaches people.

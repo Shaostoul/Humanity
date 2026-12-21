@@ -24,9 +24,15 @@ everything other than code."
     say in the pull request that it could not run.
   - The tracking files: `docs/PRIORITIES.md`, `docs/STATUS.md`, `docs/FEATURES.md`,
     `docs/BUGS.md`, and the journal in `data/coordination/`. The local sessions write these all
-    day, so start from the newest `main`, keep each change small, and never renumber. A new bug
-    takes the next free BUG number at the time of the pull request and says so, so the orchestrator
-    can renumber it on a collision.
+    day, so start from the newest `main`, keep each change small, and never renumber.
+    <!-- bug-numbers:off (this passage explains the placeholder; scripts/bug-numbers.js leaves it alone) -->
+    A new bug never takes a number in a pull request (since 2026-12-20, when parallel sessions took
+    570, 571 and 578 two or three times each): write `BUG-NEW` (a second one `BUG-NEW-2`) everywhere
+    the number goes, with its entry headed `## BUG-NEW: <what broke>` in `docs/BUGS.md` (the rules
+    are at its top). The orchestrator's merge gives it the next free number at that moment
+    (`scripts/bug-numbers.js`, one pull request at a time). GitHub's Verify lets a pull request
+    carry the placeholder, and fails one whose `docs/BUGS.md` heads two entries with one number.
+    <!-- bug-numbers:on -->
   - The doc and help checks under `scripts/` (Node scripts that read docs, the Library or the help
     files, with their tests in `scripts/tests/` and their steps in `.github/workflows/verify.yml`
     and the Justfile's `preflight`), as allowed on 2026-12-16.

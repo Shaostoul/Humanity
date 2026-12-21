@@ -8205,6 +8205,18 @@ Convenience recipes for the pre-push gate. `just verify` runs both feature build
   member whose source names it or reads its folder whole, and to the scripts' tests that do, so
   their tests run too (2026-12-20). `just verify` stays whole for a release. Script: `scripts/verify-changed.js`
   (test: `scripts/tests/verify-changed.test.js`); docs/ai/builds.md, "Before a push".
+<!-- bug-numbers:off (this bullet explains the placeholder) -->
+- **BUG numbers given at the push, not at the start (2026-12-20):** a session writes `BUG-NEW`
+  (`BUG-NEW-2`, ...; `BUG_NEW`, `bug_new` in names) for a new bug, its `## BUG-NEW:` entry included,
+  and `node scripts/bug-numbers.js` gives each the next free number from main as fetched at the
+  push, in the unpushed commits' files and messages (`just ship` runs it; `just bug-numbers` by
+  hand; the orchestrator runs it after each merge). It patches the shared checkout's index and
+  working tree line by line, never touching another session's edits, refuses what it cannot
+  number safely, and moves a number main took meanwhile. `--check` (in `just lints` and GitHub's
+  Verify) fails when main holds a placeholder or two entries share a number; the `git push` hook
+  (`scripts/hook-push-guard.js`) warns before a hand push that would send one. Test:
+  `scripts/tests/bug-numbers.test.js`; docs/ai/builds.md, "BUG numbers are given at the push".
+<!-- bug-numbers:on -->
 - **sccache behind an off switch (2026-12-20, not on yet):** `just build-slot --sccache` sends the
   dependency crates' compiles through sccache by a small wrapper (`scripts/build-slot/hos-sccache.rs`),
   never our own crates; `HUMANITY_NO_SCCACHE=1` or `HUMANITY_NO_REUSE=1` leaves it out of one

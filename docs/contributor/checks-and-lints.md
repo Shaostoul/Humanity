@@ -140,6 +140,11 @@ After the lints, the recipe runs:
   held in `label_key()` fns, data arrays and matches, and the ones another crate hands back. A
   key-shaped literal that is not a key goes in the script's `NOT_KEYS` with its reason; a key built
   at run time needs a test that walks every value with `humanity_core::i18n::has`.
+- `node scripts/bug-numbers.js --check` (2026-12-20): main holds no BUG placeholder (a new bug is
+  written with one while the work is in progress, and the push numbers it: the top of
+  `docs/BUGS.md`), and `docs/BUGS.md` heads no two entries with one number. On your PC "main" is
+  `origin/main` as last fetched, so your own unpushed work never fails it; on GitHub it is the pushed
+  commit, and a pull request may carry placeholders. Also a step of GitHub's Verify.
 
 ## The node tests (`scripts/tests/`)
 
@@ -275,7 +280,7 @@ terminal is not guarded; the same rules apply by hand.
 
 | Workflow | When | What |
 |---|---|---|
-| `verify.yml`, job "check + lints" | every push to main and every pull request | the relay build with warnings counted (`warnings-ratchet.js relay`) and its own tests; **11** of the lints (`emdash_lint`, `theme_token_lint`, `theme_editor_coverage`, `icon_glyph_lint`, `engine_wiring_lint`, `schema_alter_order_lint`, `bind_group_entry_lint`, `admin_action_coverage`, `gpu_test_gate_lint`, `repo_root_lint`, `settings_used_lint`); encoding; doc links (must be 0 broken); the in-app Library matches its sources; every i18n key in Rust code has its words; the run catalogues' sources; the recovery-phrase wordlists in sync; post-quantum conformance on the website's side and two Rust crates' (`humanity-protocol`, `humanity-dm`) |
+| `verify.yml`, job "check + lints" | every push to main and every pull request | the relay build with warnings counted (`warnings-ratchet.js relay`) and its own tests; **11** of the lints (`emdash_lint`, `theme_token_lint`, `theme_editor_coverage`, `icon_glyph_lint`, `engine_wiring_lint`, `schema_alter_order_lint`, `bind_group_entry_lint`, `admin_action_coverage`, `gpu_test_gate_lint`, `repo_root_lint`, `settings_used_lint`); encoding; doc links (must be 0 broken); BUG numbers (no placeholder on main, no number heading two entries: `bug-numbers.js --check`); the in-app Library matches its sources; every i18n key in Rust code has its words; the run catalogues' sources; the recovery-phrase wordlists in sync; post-quantum conformance on the website's side and two Rust crates' (`humanity-protocol`, `humanity-dm`) |
 | `verify.yml`, job "native build + headless sim runs (Linux)" | same | `cargo build --features native` on Linux, then one game day of `--sim soak` and the cell homestead's route through `--sim walk`, with no window and no GPU |
 | `verify.yml`, job "dev tooling (Linux)" | same | every node test, exactly as `just rig-tests` finds them |
 | `verify.yml`, job "native lib tests (Linux)" | same (a newer push cancels an older run's) | every workspace member's lib tests with the `native` features, exactly as `just test-lib` runs them (since 2026-12-12); about 13 minutes of tests after the build |

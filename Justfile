@@ -216,6 +216,15 @@ deploy msg="chore: update":
 # `just tag` makes one, after delivering the build to the operator's PC. Until
 # then the last line here tagged every new Cargo.toml version, so each `just ship`
 # cut a release around that step (see `ship`).
+#
+# bug-numbers:off (this passage explains the placeholder, so scripts/bug-numbers.js leaves it alone)
+# BUG numbers are given here, between the commit and the push (2026-12-20, scripts/bug-numbers.js):
+# the commit says BUG-NEW for a new bug (BUG-NEW-2 for a second), and the script swaps in the next
+# free numbers from main as it is now. Seven parallel sessions each took "the next free number"
+# when they STARTED a fix, and in one afternoon 570, 571 and 578 were each claimed two or three
+# times. If the push is rejected because main moved, bring your commit onto main, run `just
+# bug-numbers` again (it moves any number main took meanwhile), then `git push origin main`.
+# bug-numbers:on
 _commit msg:
     @if git diff --cached --quiet; then just _nothing-staged; exit 1; fi
     @node scripts/lanes.js --check-staged
@@ -223,7 +232,19 @@ _commit msg:
     @printf '%s' "{{msg}}" > .git/COMMIT_HUMANITY_MSG
     git diff --cached --quiet || git commit -F .git/COMMIT_HUMANITY_MSG
     @rm -f .git/COMMIT_HUMANITY_MSG
-    git push origin main
+    @node scripts/bug-numbers.js || { echo 'x Committed, NOT pushed: fix what bug-numbers says, then: just bug-numbers && git push origin main'; exit 1; }
+    git push origin main || { echo 'x Push refused (main moved?): bring your commit onto origin/main, then: just bug-numbers && git push origin main'; exit 1; }
+
+# bug-numbers:off (this passage explains the placeholder)
+# Give the BUG placeholders (BUG-NEW, BUG-NEW-2; BUG_NEW and bug_new in names) in the commits about
+# to be pushed their numbers, from main as it is now. `just ship` runs it before its push; run it
+# yourself before any `git push` by hand, and after each merge of an agent's branch or a pull
+# request (number each merge before the next: two changes that each wrote BUG-NEW are two bugs).
+# --dry-run says what it would assign; --check is the guard `just lints` runs. scripts/bug-numbers.js.
+# bug-numbers:on
+# Number the BUG placeholders in the commits about to be pushed (before any push by hand)
+bug-numbers *ARGS:
+    node scripts/bug-numbers.js {{ARGS}}
 
 # Full-PQ cutover: WIPE the live relay DB to a fresh schema (backs up
 # first; everyone re-onboards from seed). Guarded — must pass `yes`:
@@ -980,6 +1001,10 @@ lints:
     # the ones held in label_key() fns and data arrays, which tests/i18n_lint.rs does not see (it
     # checks only keys passed straight to t()). Under half a second.
     node scripts/check-held-i18n-keys.js
+    # BUG numbers (2026-12-20, scripts/bug-numbers.js): main (origin/main as last fetched; the
+    # checked-out commit on GitHub) holds no BUG placeholder, and docs/BUGS.md heads no two
+    # entries with one number. A placeholder in your own unpushed work is fine: the push numbers it.
+    node scripts/bug-numbers.js --check
 
 # Text garbled by a PowerShell round trip (Get-Content/Set-Content, > or Out-File):
 # a byte-order mark a file did not have, UTF-16, or Windows-1252 mojibake ("the em

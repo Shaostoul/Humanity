@@ -2,6 +2,35 @@
 
 All known bugs and their resolution status. Check here BEFORE fixing any bug to avoid duplicate work.
 
+<!-- bug-numbers:off (this passage explains the placeholder; scripts/bug-numbers.js leaves it alone) -->
+## Adding a bug: write BUG-NEW, and the push gives it its number (2026-12-20)
+
+- **Never take a number yourself.** While you work, a new bug is `BUG-NEW`; a second one in the
+  same change is `BUG-NEW-2`, then `BUG-NEW-3`. Write it everywhere the number goes: the entry's
+  heading (`## BUG-NEW: <what broke>`, appended at the end of this file), comments, test doc
+  strings, other docs, `docs/ai/docs-to-update.md` and the commit message. In names it is `BUG_NEW`
+  (a constant) or `bug_new` (a function or a fixture string), and the number keeps that shape
+  (`BUG_582`, `bug_582`). Never in a file's name.
+- **The push numbers it.** `just ship` runs `scripts/bug-numbers.js` between its commit and its
+  push; before a `git push` by hand, run `just bug-numbers`. It takes the next free numbers from
+  main as it is at that moment (`BUG-NEW` first, then `BUG-NEW-2`), in the commits about to be
+  pushed and only in the files they change, and prints each, `BUG-NEW -> BUG-582`.
+- **Each placeholder heads exactly one entry here**, in the same change. The script refuses one with
+  no entry (the number would go out unrecorded) or with two (two changes used it for two bugs).
+- **Agents in worktrees, and the cloud project's pull requests,** keep `BUG-NEW` on their branch:
+  the orchestrator's merge numbers it, one merge at a time (the merge-agent skill).
+- **A push refused because main moved:** bring your commit onto main, then run `just bug-numbers`
+  again. It moves any number main took meanwhile, on your own lines only, and main's entry stays.
+- **Never renumber an entry already on main.** `just lints` and GitHub's Verify fail when main holds
+  a placeholder or when two entries here share a number (`node scripts/bug-numbers.js --check`).
+- **To mention the placeholder without it being numbered,** as this passage does, put the passage
+  between two comment lines that start with `bug-numbers:off` and `bug-numbers:on`.
+
+Why: on 2026-12-20 seven sessions each took "the next free number" from main when they started a
+fix and landed hours later, so in one afternoon BUG-570 was claimed twice, 571 three times and 578
+twice, and the orchestrator had to hand numbers out by message.
+<!-- bug-numbers:on -->
+
 ## Resolved Bugs
 
 ### BUG-046: v0.675.0 relay crashed at startup on the LIVE database -- new index in the schema batch referenced a column only added later by the ALTER migration block
@@ -9969,3 +9998,12 @@ he noticed the "2+ hour task".
   - A line that arrives both live and through filling in at the same moment (posted during the half second a link-up's index is read) is stored once, by whichever comes first. When filling in came first, that one line is not shown live to apps already open; it is there on the next read.
   - A copy removed here before this fix left no trace, so it can come back once.
 - **Not changed**: the servers' data. public.guide holds the update list once both servers run this version and their link comes up: public.guide then asks united-humanity.us for every post it lacks.
+
+## BUG-581: parallel sessions took the same BUG numbers, because each took the next free one when its work started (FIXED 2026-12-20, found 2026-12-20)
+
+- **Found by**: the orchestrator, merging seven lanes' work on 2026-12-20; the operator: "What can we do to prevent this from happening?"
+- **Seen**: in one afternoon BUG-570 was claimed twice, 571 three times and 578 twice. The desktop-pages lane held 571 and 572 on its branch while the bug lane was promised 571, and the disk-guard helper was told 578, which the homestead lane then took. The orchestrator handed numbers out by message, which is fragile.
+- **Cause**: a number was taken when the work STARTED (the next free one on main at that moment) and landed hours later. Nothing reserved it in between, so every session that started in that window took the same one.
+- **Fix (2026-12-20)**: a new bug carries a placeholder while its work is in progress (the rules are at the top of this file), and `scripts/bug-numbers.js` gives it the next free number right before the push, from main as it is then: `just ship` runs it between its commit and its push, `just bug-numbers` by hand, and the orchestrator after each merge (the merge-agent skill; the cloud project's merge script). It rewrites only the commits about to be pushed, only in the files they change and in their messages; it patches the shared checkout's index and working tree line by line, so other sessions' uncommitted edits stay; it moves a number main took meanwhile on the session's own lines only; and it refuses a placeholder with no entry, one heading two entries, and two merged changes that bring placeholders in one run. The guard, `node scripts/bug-numbers.js --check` (in `just lints` and GitHub's Verify), fails when main holds a placeholder or when two entries here share a number, and the PreToolUse hook on `git push` (`scripts/hook-push-guard.js`) warns a session about to push one by hand.
+- **Held by**: `scripts/tests/bug-numbers.test.js`, 20 tests on throwaway repositories with a fake origin (two placeholders, one placeholder in three files and three forms, commit messages, a number main took before the run, after it and after a rebase, a CRLF shared checkout with another session's edits in and beside the numbered file and its identical line, an existing entry edited, the refusals, a merge at the tip, two merges each numbered in turn, a rerun, the explanations, the push guard; the guard on a placeholder on main, a duplicate, an unclosed explanation, a pull request, and today's list). The first 17 were red before the script existed; then every guard was broken on purpose in a copy (17 ways, the push guard's included) and each break turned the tests aimed at it red (the test's header lists them).
+- **Not renumbered here**: the numbers taken twice on branches that had not landed (571 to 574 and 578 on 2026-12-20) land with their lanes. If one lands on a number main already heads, the merge's run of the script moves it, because that heading is the branch's own.

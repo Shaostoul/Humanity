@@ -55,6 +55,22 @@ words slanted there are no buttons, and no list opens beside a corner any more. 
 `docs/user/getting-started.md`, `docs/design/navigation.md` and FEATURES.md were updated in the
 commit, and the Library's copies rebuilt. Out of date: none found.
 
+### 2026-12-20, BUG numbers are given at the push, not when the work starts (BUG-581)
+
+- **What changed:** a new bug no longer takes a number while its work is in progress. It carries a
+  placeholder until the push (the rules are at the top of `docs/BUGS.md`), and
+  `scripts/bug-numbers.js` then gives it the next free number from main as it is at that moment:
+  `just ship` runs it, `just bug-numbers` by hand, and the orchestrator's merge for an agent's
+  branch or a cloud pull request. `node scripts/bug-numbers.js --check` (in `just lints` and
+  GitHub's Verify) fails when main holds a placeholder or `docs/BUGS.md` gives one number two
+  entries, and the hook on `git push` warns a session about to push one by hand. The commit
+  updated `docs/BUGS.md`, `docs/ai/builds.md`, `docs/ai/orchestrator.md`,
+  `docs/ai/cloud-project.md` and `docs/contributor/checks-and-lints.md`.
+- **Out of date:** `docs/contributor/first-pull-request.md`, section 4's "Which docs you updated":
+  a contributor who records a bug fix in `docs/BUGS.md` should head the entry with the placeholder,
+  never a number of their own (the merge numbers it), and its section 5 could name the new Verify
+  step.
+
 ### 2026-12-20, "The ship holds still under a still camera" (BUG-579)
 
 - **What changed:** the generated ship no longer flickers coarse and back when you stop and look

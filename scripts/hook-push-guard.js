@@ -14,6 +14,10 @@
 //      bind-group panic on world entry (v0.1029-1038, TEN releases). The gate
 //      that CAN see them only helps if somebody runs it, so this says so at the
 //      one moment it matters.
+//   3. BUG PLACEHOLDERS headed for main (2026-12-20, scripts/bug-numbers.js). A
+//      new bug carries a placeholder until the push numbers it; `just ship` does
+//      that before its own push, but a `git push` by hand skips it unless the
+//      session ran `just bug-numbers`, and GitHub's Verify then goes red on main.
 //
 // Advisory only - it prints a heads-up and lets the push proceed. Reads
 // tool_input.command from stdin. Pure Node stdlib.
@@ -21,7 +25,8 @@ const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 
-const REPO = path.resolve(__dirname, '..');
+// PUSH_GUARD_REPO: another checkout (scripts/tests/bug-numbers.test.js runs this on a throwaway one).
+const REPO = process.env.PUSH_GUARD_REPO || path.resolve(__dirname, '..');
 // Paths whose changes can only be judged by BOOTING. Keep this tight: a nag
 // that fires on doc pushes gets ignored, and an ignored nag protects nothing.
 const RUNTIME_SHAPED = [/^src\/renderer\//, /^src\/terrain\//, /^assets\/shaders\//];
@@ -96,6 +101,33 @@ function runtimeWarning() {
   return null;
 }
 
+// The commits this push sends to main, if they still hold BUG placeholders. Only a push whose
+// range is measured from main: a branch pushed for a pull request keeps its placeholders, and the
+// merge numbers them.
+function bugPlaceholderWarning() {
+  const range = pushRange();
+  if (!/^(origin\/)?main\.\.HEAD$/.test(range)) return null;
+  const B = require('./bug-numbers.js');
+  const files = git(`diff --name-only ${range}`).split('\n').filter(Boolean);
+  const holding = [];
+  for (const f of files) {
+    if (f === 'scripts/bug-numbers.js' || f === 'scripts/tests/bug-numbers.test.js') continue;
+    let text;
+    try {
+      text = execSync(`git show "HEAD:${f}"`, { cwd: REPO, encoding: 'latin1', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 256 * 1024 * 1024 });
+    } catch {
+      continue; // deleted at HEAD
+    }
+    if (B.findPlaceholders(text).length) holding.push(f);
+  }
+  const messages = git(`log --format=%B%x00 ${range}`).split('\0').filter((m) => B.findPlaceholders(m).length).length;
+  if (!holding.length && !messages) return null;
+  const where = [];
+  if (holding.length) where.push(holding.slice(0, 5).join(', ') + (holding.length > 5 ? ` (+${holding.length - 5} more)` : ''));
+  if (messages) where.push(`${messages} commit message${messages === 1 ? '' : 's'}`);
+  return `PUSH GUARD: the commits this push sends to main still hold BUG placeholders (${where.join('; ')}). Run \`just bug-numbers\` first: it gives them the next free numbers from main as it is now. Pushed as they are, the bug goes out unnumbered and GitHub's Verify goes red on main.`;
+}
+
 let input = '';
 process.stdin.on('data', (d) => (input += d));
 process.stdin.on('end', () => {
@@ -125,6 +157,13 @@ process.stdin.on('end', () => {
     try {
       const rw = runtimeWarning();
       if (rw) warnings.push(rw);
+    } catch (e) {
+      /* advisory only */
+    }
+
+    try {
+      const bw = bugPlaceholderWarning();
+      if (bw) warnings.push(bw);
     } catch (e) {
       /* advisory only */
     }

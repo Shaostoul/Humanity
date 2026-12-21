@@ -110,6 +110,45 @@ renderer, shader or startup work), the relay battery (`just verify-relay` after 
 So after the push watch the commit's Verify (`just ci`) and fix a red one at once. `just verify` is
 unchanged: the whole battery, which the release runs.
 
+## BUG numbers are given at the push, not at the start (2026-12-20)
+
+<!-- bug-numbers:off (this passage explains the placeholder; scripts/bug-numbers.js leaves it alone) -->
+Seven parallel sessions each took "the next free BUG number" from main when they started a fix and
+landed hours later: in one afternoon BUG-570 was claimed twice, 571 three times and 578 twice, and
+the orchestrator handed numbers out by message. Now nobody takes a number while working:
+
+- **While you work**, a new bug is `BUG-NEW` (a second in the same change `BUG-NEW-2`, then
+  `BUG-NEW-3`) everywhere the number goes: its entry's heading `## BUG-NEW: <what broke>` in
+  `docs/BUGS.md` (required: exactly one entry per placeholder), comments, test doc strings, other
+  docs and the commit message. In names, `BUG_NEW` and `bug_new`. The rules are at the top of
+  `docs/BUGS.md`.
+- **At the push**, `scripts/bug-numbers.js` fetches main, reads its highest `## BUG-N`, and gives the
+  placeholders the next numbers in the commits about to be pushed (`origin/main..HEAD`), in the files
+  they change and in their messages, printing `BUG-NEW -> BUG-582`. `just ship` runs it between its
+  commit and its push. **Before any `git push` by hand, run `just bug-numbers`** (`--dry-run` shows
+  what it would assign).
+- **In this shared checkout** it never rewrites the working tree or the index from the new commit:
+  it applies the change to them as a patch, so another session's uncommitted edits, its own
+  placeholder entry beside yours included, stay as they were. If another session's edit sits on a
+  line to be numbered, it changes nothing and names the file.
+- **A push refused because main moved**: bring your commit onto main, then `just bug-numbers`
+  again. A heading you added whose number main took meanwhile moves to the next free one, on your
+  own lines only; main's entry and every line main had stay.
+- **Merges**: an agent's branch and a cloud pull request keep their placeholders until the merge;
+  the orchestrator numbers each merge before merging the next (two changes that each wrote
+  `BUG-NEW` are two bugs; the script refuses two merged changes that bring placeholders in one run).
+- **A `git push` by hand from a Claude session** gets a warning first (`scripts/hook-push-guard.js`,
+  the PreToolUse hook on `git push`) when the commits it sends to main still hold a placeholder.
+- **The guard**: `node scripts/bug-numbers.js --check` (in `just lints`, so in every
+  `just verify-changed`, and in GitHub's Verify) fails when main holds a placeholder (on this PC
+  `origin/main` as last fetched; on GitHub the pushed commit; a pull request may carry them) or
+  when `docs/BUGS.md` heads two entries with one number. Your own unpushed placeholders never
+  fail it.
+
+Tested by `scripts/tests/bug-numbers.test.js` (in `just rig-tests`) on throwaway repositories with
+a fake origin, each guard seen red by breaking it in a copy (its header lists them).
+<!-- bug-numbers:on -->
+
 ## The build slot: compiles of our crate take turns for memory
 
 `just build-slot` (in the main checkout, once per machine, and again after its source changes)
