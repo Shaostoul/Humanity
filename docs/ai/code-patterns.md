@@ -26,7 +26,7 @@ Every source file under `src/` and `web/` has a line in **`docs/ai/code-map.md`*
 
 ## Script load order (web/chat/)
 
-The `<script>` order in `web/chat/index.html` is load-bearing for an IIFE shell. READ IT OFF THAT FILE, and add a new script there in dependency order. A copy of the list lived here and drifted (it named `chat-voice.js` after that was split into five files, and omitted nine that exist), so it was dropped on 2026-10-19: do not re-add it.
+The `<script>` order in `web/chat/index.html` is load-bearing for an IIFE shell. READ IT OFF THAT FILE, and add a new script there in dependency order. A copy of the list lived here and drifted (it named `chat-voice.js` after that was split into five files, and omitted nine that exist), so it was dropped on 2026-10-19: do not re-add it. The two word files (`/shared/i18n-en.js`, then `/shared/i18n.js`) open its `<body>`, before every script that asks for words (BUG-586; `scripts/tests/i18n-before-page-web.test.js` holds it for every page).
 
 **Versioned scripts (2026-12-08):** a page loads a shared script as `name.js?v=<date>`, and
 `scripts/tests/fixtures/script-versions.json` pins the bytes each version means. After changing such

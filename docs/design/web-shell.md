@@ -48,7 +48,19 @@ A standalone page (`web/pages/<name>.html`, for example `calculator.html`) loads
 
 The chat (`web/chat/index.html`, nearly a hundred script tags) has its own load order, which is
 load-bearing; read it off that file ([code-patterns.md](../ai/code-patterns.md), "Script load
-order"). A shared script a page loads with `?v=<n>` has its bytes pinned in
+order"). It starts the same way: the two word files open its `<body>`, after the head's preflight
+that sends a visitor with no account to `/chat/read`.
+
+**A page loads its words itself, before the scripts that ask for them.** The copies shell.js adds
+when a page has none are scripts it inserts, which run whenever they arrive: on the chat page,
+after all of its own scripts. Each page script's word helper gives the key while `i18n.js` is not
+there, so what a page built then showed the key, and kept it (BUG-586, GitHub #56: the chat's
+storage card read `storage_card.title` for good, and a returning person's panels showed their keys
+while "Connecting…"). `scripts/tests/i18n-before-page-web.test.js` holds it for every page:
+a script that calls `i18n.t`, `tn`, `hint`, `fill`, `html` or `apply` stands after
+`/shared/i18n-en.js` then `/shared/i18n.js`, neither async nor deferred. Checked against the
+code on 2026-12-20: the chat, Add, Dev, Maps, Files and Settings pages now load both at the top of
+`<body>` (Files and Settings had them part way down, after scripts that ask for words). A shared script a page loads with `?v=<n>` has its bytes pinned in
 `scripts/tests/fixtures/script-versions.json`; a changed script gets a new `?v=` on every page that
 loads it (`scripts/tests/script-versions-web.test.js`).
 
@@ -97,7 +109,10 @@ What it writes: the old single row (`today_row.web`: its groups' CSS classes, ea
 icon, words and the key a page lights it by), and since 2026-12-01 the data the phone's bar and the
 Menu page draw (`NAV_TREE`, every category's pages that have a website address; `NAV_OUTSIDE`;
 `NAV_CRUMB` and `NAV_SEPARATORS`, the breadcrumb; `NAV_CHAPTERS`; `NAV_WORDS`, the bar's own words
-needed before i18n.js loads). It refuses a file the website cannot draw, naming the entry: an id
+needed before i18n.js loads: the keys in the generator's `BAR_KEYS`, which every key shell.js names in
+script must be in unless its markup carries the English beside it, held by
+`i18n-before-page-web.test.js` since 2026-12-20, BUG-586, when Back's and Forward's "nothing to go
+back to" hints and the warning strip's mute menu were found showing their keys). It refuses a file the website cannot draw, naming the entry: an id
 twice, a word key en.json lacks, an icon `icons.js` does not have, an address not starting with
 `/`.
 
@@ -205,7 +220,8 @@ fail until they do. Files fetched at run time take effect on the next page load.
 
 - The menu block in `shell.js` equals what `gen-navigation.js` writes: `navigation-web.test.js`.
 - `i18n-en.js` equals what `gen-i18n.js` writes, and no web file writes more words than its
-  budget: `i18n-web.test.js`. Hints: `hints-web.test.js`. Glossary marks: `glossary-terms.test.js`.
+  budget: `i18n-web.test.js`. A page's words load before the scripts that ask for them:
+  `i18n-before-page-web.test.js`. Hints: `hints-web.test.js`. Glossary marks: `glossary-terms.test.js`.
   Accessible names and other static WCAG checks: `a11y-web.test.js`.
 - No inline script, no `onclick`: `inline-script-web.test.js`; unescaped markup writes only go
   down: `inner-html-web.test.js`.

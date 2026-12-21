@@ -238,7 +238,11 @@ a word: add its entry to `data/glossary.json` if it has none, put the mark in `e
 
 Every button, box, list, slider, link and clickable row says what it does, in one or two short
 sentences a person new to computers understands ("Starts a new, empty note."), shown when the
-pointer rests on it and, on the website, when the keyboard reaches it. The words are keys in
+pointer rests on it and, on the website, when the keyboard reaches it. Never from a press: on the
+website a press closes the hint, the focus a click or tap gives opens none, and a finger rests
+nowhere, so a tap opens none either (GitHub issue 57, in docs/BUGS.md: a click on a `/chat/read` channel tab
+left its hint open over the posts; checked against `web/shared/shell.js` 2026-12-20, held by
+`scripts/tests/hints-web.test.js`). The words are keys in
 `data/i18n/` like any other (`<page>.<thing>_hint`), so a translation translates them too.
 
 | | Native (`src/gui/widgets/hint.rs`) | Web (`web/shared/shell.js`) |

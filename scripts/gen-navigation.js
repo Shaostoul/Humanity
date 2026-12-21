@@ -146,7 +146,8 @@ function webRow(navText, enText, iconsText) {
  * its key, so a translation replaces the words once i18n.js runs.
  */
 const BAR_KEYS = [
-  'nav.back', 'nav.back_hint', 'nav.forward', 'nav.forward_hint', 'nav.menu', 'nav.menu_name', 'nav.menu_hint',
+  'nav.back', 'nav.back_hint', 'nav.back_none_hint', 'nav.forward', 'nav.forward_hint', 'nav.forward_none_hint',
+  'nav.menu', 'nav.menu_name', 'nav.menu_hint',
   'nav.breadcrumb_name', 'nav.breadcrumb_home', 'nav.breadcrumb_home_hint', 'nav.breadcrumb_parent_hint',
   'nav.breadcrumb_more', 'nav.breadcrumb_more_hint', 'nav.breadcrumb_current',
   'nav.in_desktop_app', 'nav.in_desktop_app_hint',
@@ -155,6 +156,9 @@ const BAR_KEYS = [
   'realm.clock_format', 'realm.clock_utc', 'realm.clock_label', 'realm.clock_hint', 'realm.door_label', 'realm.door_hint_web',
   'realm.bottom_bar_name', 'realm.view_note', 'realm.all_note',
   'wip.badge', 'wip.label', 'wip.badge_hint', 'wip.badge_heading', 'wip.line', 'wip.more', 'wip.more_hint', 'wip.version',
+  // The strip's mute and its menu (BUG-586: the strip's word() gave these as keys before i18n.js).
+  'wip.mute', 'wip.mute_hint', 'wip.muted', 'wip.muted_hint', 'wip.muted_session', 'wip.muted_until',
+  'wip.show_again', 'wip.show_again_hint', 'wip.mute_unavailable',
   // The chat button and the chat box (shell.js, 13.17, 2026-12-18): drawn as the page loads too.
   'chat_box.button', 'chat_box.button_hint', 'chat_box.button_hint_chat', 'chat_box.button_hint_phone',
   'chat_box.button_notices', 'chat_box.unread_conversations', 'chat_box.close_hint', 'chat_box.open_in_chat',

@@ -393,6 +393,11 @@
 </head>
 <body>
   <script src="/shared/events.js?v=1"></script>
+  <!-- The words by key (data/i18n/en.json), here before this page's own scripts: they ask for
+       words as they build, and the copies shell.js adds run only after them (BUG-586, GitHub #56;
+       web/shared/i18n.js says why both, in this order). -->
+  <script src="/shared/i18n-en.js"></script>
+  <script src="/shared/i18n.js"></script>
   <script src="/shared/icons.js"></script>
   <script src="/shared/shell.js" data-active="dev"></script>
   <script src="/shared/defaults.js"></script>

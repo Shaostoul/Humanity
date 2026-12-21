@@ -83,7 +83,9 @@ the moment a page loads, without a fetch. `web/shared/i18n.js` keeps English as 
 fetches another language from `/data/i18n/<code>.json` (the deploy publishes the tracked JSON files,
 [web-shell.md](web-shell.md) 2.6), firing a `languagechange` event when it arrives so a page can
 redraw. The choice is kept in `localStorage` `humanity_language`; the shell calls `i18n.load()` on
-every page. Any key a language lacks shows the English; a key English lacks shows the key.
+every page. Any key a language lacks shows the English; a key English lacks shows the key. A page
+loads both files itself, at the top of `<body>` before its own scripts, since the copies the shell
+adds run too late for a page that builds as it loads ([web-shell.md](web-shell.md) 2.1, BUG-586).
 
 In script: `i18n.t`, `i18n.tn`, `i18n.hint(el, key)`, `i18n.fill(el, key)` (marks become
 `<span data-term>`), `i18n.html(key)` (the same as escaped markup), `i18n.apply(root)`,
@@ -175,6 +177,7 @@ code, a new control without a hint) and on FEWER (asking for the win to be locke
 | `tests/i18n_lint.rs` `every_language_file_is_a_subset_of_english` | a translation holding a key English no longer has | none |
 | `tests/i18n_lint.rs` `native_hint_coverage_only_grows` | controls without a hint per page (`HINT_REPORT=1`) | `tests/hint_budget.txt` |
 | `scripts/tests/i18n-web.test.js` | `i18n-en.js` is current; words written into each web file | `scripts/tests/fixtures/i18n-web-budget.txt` |
+| `scripts/tests/i18n-before-page-web.test.js` (2026-12-20, BUG-586) | a page script asking for words before the page has loaded `i18n-en.js` then `i18n.js` | none: always zero |
 | `scripts/tests/hints-web.test.js` | web controls without a hint, per page | `scripts/tests/fixtures/hint-web-budget.txt` |
 | `scripts/tests/glossary-terms.test.js` | a mark naming no entry, a half-written mark, a marked key read without its marks | none |
 | `scripts/tests/a11y-web.test.js` | controls without an accessible name and other static WCAG checks | `scripts/tests/fixtures/a11y-web-budget.txt` |

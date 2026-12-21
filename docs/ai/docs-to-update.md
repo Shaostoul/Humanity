@@ -27,6 +27,22 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-20, "Pages load their words first; a click closes a hint" (BUG-586, BUG-587; GitHub issues 56 and 57)
+
+- **What changed**: the website's chat no longer shows word keys (`notifications.channel`,
+  `storage_card.title` and the like) while it connects, and its "keep this site's data" card reads
+  in words. The Add, Dev, Maps, Files and Settings pages load their words before they draw too, and
+  the Back and Forward hints say "Nothing to go back to yet." instead of a key while a page loads.
+  A hint now closes when you click or tap, and a click or tap no longer opens one: on
+  `/chat/read`, clicking a channel tab used to leave "Shows this channel's posts." over the posts.
+  The keyboard still gets hints (Tab to a control and its hint shows).
+- **Docs it leaves out of date**: `docs/user/every-page.md` says "Rest the pointer on any button
+  or box and a short hint says what it does": on the website, reaching it with the Tab key shows the
+  hint too, and a click or tap closes it. `docs/contributor/words-and-docs.md` could say that a
+  web page which builds with `i18n.t()` loads `/shared/i18n-en.js` then `/shared/i18n.js` at
+  the top of `<body>` (`scripts/tests/i18n-before-page-web.test.js` refuses a page that does not).
+  The design docs (web-shell.md, words-i18n.md, ui-system.md "Hints") were updated in the change.
+
 ### 2026-12-20, "The project pins Node 26.15.1: Node 24's process.exit can deadlock" (BUG-574)
 
 What a person sees: `just brief` names a computer whose Node is not the pinned 26.15.1, and the

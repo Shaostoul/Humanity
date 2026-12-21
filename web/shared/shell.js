@@ -1477,8 +1477,10 @@
   var NAV_WORDS = {
     "nav.back": "Back", // i18n-exempt: en.json's words for its key
     "nav.back_hint": "Goes back to where you were before this. The mouse's back button and Alt+Left do the same.", // i18n-exempt: en.json's words for its key
+    "nav.back_none_hint": "Nothing to go back to yet.", // i18n-exempt: en.json's words for its key
     "nav.forward": "Forward", // i18n-exempt: en.json's words for its key
     "nav.forward_hint": "Goes forward again, to where you went back from. The mouse's forward button and Alt+Right do the same.", // i18n-exempt: en.json's words for its key
+    "nav.forward_none_hint": "Nothing to go forward to: you have not gone back.", // i18n-exempt: en.json's words for its key
     "nav.menu": "Menu", // i18n-exempt: en.json's words for its key
     "nav.menu_name": "Menu, opens the list of every page", // i18n-exempt: en.json's words for its key
     "nav.menu_hint": "Opens the list of every page, with help for this page and how the buttons show.", // i18n-exempt: en.json's words for its key
@@ -1508,6 +1510,15 @@
     "wip.more": "What this means", // i18n-exempt: en.json's words for its key
     "wip.more_hint": "Opens a page in the Library about what unfinished means here, why this bar is here, what the software does not promise, and how to report a problem.", // i18n-exempt: en.json's words for its key
     "wip.version": "Version {{version}}", // i18n-exempt: en.json's words for its key
+    "wip.mute": "Mute", // i18n-exempt: en.json's words for its key
+    "wip.mute_hint": "Hides this bar for a while: for this session, one day or one week. It comes back on its own when the time is up, and with every new version.", // i18n-exempt: en.json's words for its key
+    "wip.muted": "Muted", // i18n-exempt: en.json's words for its key
+    "wip.muted_hint": "This bar is muted on other pages, but this one always shows it. Open this to see until when, or to show it again.", // i18n-exempt: en.json's words for its key
+    "wip.muted_session": "Muted until HumanityOS is closed", // i18n-exempt: en.json's words for its key
+    "wip.muted_until": "Muted until {{time}}", // i18n-exempt: en.json's words for its key
+    "wip.show_again": "Show it again", // i18n-exempt: en.json's words for its key
+    "wip.show_again_hint": "Brings the warning bar back on every page now.", // i18n-exempt: en.json's words for its key
+    "wip.mute_unavailable": "The choices could not be loaded. Try again in a moment.", // i18n-exempt: en.json's words for its key
     "chat_box.button": "Chat", // i18n-exempt: en.json's words for its key
     "chat_box.button_hint": "Opens the chat in a box at the bottom right of this page, and closes it again. The red number is how many notices you have not opened yet: they wait in Notices, at the top of the chat's list. A dot with no number: a conversation has messages you have not read.", // i18n-exempt: en.json's words for its key
     "chat_box.button_hint_chat": "You are in Chat. Takes you back to the page you were on, where this button opens the chat in a box.", // i18n-exempt: en.json's words for its key
@@ -2997,7 +3008,24 @@
     // A control marked data-no-tip (or inside one) explains itself and shows no hint: the chat's
     // Þ, whose hover opens the expanded pill at once, and the reactions (2026-10-22, native shows
     // none on either), where a hint would only cover what just opened.
+    // A hint opens where the pointer rests or where the keyboard lands (docs/design/ui-system.md
+    // "Hints"), never from a press (GitHub issue 57: on /chat/read the click on a channel tab
+    // focused it, the focus opened the tab's hint under it, and the hint stayed over the posts).
+    // A press closes the hint; the focus a press gives (a click or a tap) opens none, the pointer
+    // having had its hint while it rested there, until a key is pressed again; and a finger rests
+    // nowhere, so the mouse events a phone makes up after a tap open none either.
+    var pressed = false, touched = false;
+    document.addEventListener('pointerdown', function(e) {
+      pressed = true;
+      touched = e.pointerType === 'touch' || e.pointerType === 'pen';
+      hideTip();
+    }, true);
+    document.addEventListener('keydown', function() { pressed = false; }, true);
+    // A real mouse moving again (a laptop with a touch screen) has its hints back; the mouse events
+    // a phone makes up after a tap come with no pointer events of their own.
+    document.addEventListener('pointermove', function(e) { if (e.pointerType === 'mouse') touched = false; }, true);
     document.addEventListener('mouseover', function(e) {
+      if (touched) return;
       var el = e.target.closest(SELECTOR);
       if (!el) return;
       if (el.closest('.hub-nav')) return; // nav tabs use CSS ::after tooltips
@@ -3023,6 +3051,7 @@
       if (e.target && e.target.closest && e.target.closest(SELECTOR)) hideTip();
     });
     document.addEventListener('focusin', function(e) {
+      if (pressed) return; // the focus a press gave (GitHub issue 57)
       var el = e.target.closest(SELECTOR);
       if (!el) return;
       if (el.closest('[data-no-tip]')) { hideTip(); return; }
@@ -3893,9 +3922,9 @@
     var muteBtn = strip.querySelector('.hos-wip-mute');
     var menu = strip.querySelector('.hos-wip-menu');
     var expiry = 0;
-    function word(key, vars) {
-      return (window.i18n && typeof window.i18n.t === 'function') ? window.i18n.t(key, vars) : key;
-    }
+    // A word by key, the shell's own English before i18n.js has run (GitHub issue 56). A mute choice's
+    // words come from data (lengths()), so they have none: the menu they are in opens on a press.
+    function word(key, vars) { return navWord(key, vars); }
     function wipEsc(s) {
       return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }

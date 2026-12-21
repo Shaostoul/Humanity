@@ -176,6 +176,83 @@ test('shell.js shows the hint of a backdrop on the backdrop only, not over the d
   assert.ok(tipFor('full', card, 'A task', 'DIV', true).shown, 'a clickable card still shows its hint over its own words');
 });
 
+/** shell.js's hint code on one stand-in control, its listeners kept so a run of events can be
+ *  played: { fire(type, event), shown() }. A listener shell.js does not have does nothing. */
+function tipEvents(attrs, tagName = 'BUTTON') {
+  const shell = fs.readFileSync(path.join(W.WEB, 'shared', 'shell.js'), 'utf8');
+  const start = shell.indexOf('function defaultTooltipDescription');
+  const end = shell.indexOf('setTimeout(initRichTooltips, 0);');
+  const code = shell.slice(start, end) + '\ninitRichTooltips();';
+  const listeners = {};
+  let tipEl = null;
+  const el = {
+    attrs: { ...attrs },
+    getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
+    setAttribute(k, v) { this.attrs[k] = String(v); },
+    removeAttribute(k) { delete this.attrs[k]; },
+    hasAttribute(k) { return k in this.attrs; },
+    textContent: '',
+    tagName,
+    closest(sel) {
+      if (sel === '.hub-nav' || sel === '[data-tip-above]' || sel === '[data-no-tip]') return null;
+      return sel.split(',').some((one) => matchesSimple(this, one)) ? this : null;
+    },
+    getBoundingClientRect() { return { left: 10, top: 10, right: 50, bottom: 30, width: 40, height: 20 }; },
+  };
+  const document = {
+    documentElement: { getAttribute: (k) => (k === 'data-hints' ? 'full' : null), dataset: { hints: 'full' } },
+    createElement() {
+      tipEl = { style: {}, id: '', innerHTML: '', offsetWidth: 200, offsetHeight: 40, setAttribute() {}, removeAttribute() {}, getAttribute() { return null; } };
+      return tipEl;
+    },
+    body: { appendChild() {} },
+    querySelectorAll() { return []; },
+    addEventListener(type, fn) { listeners[type] = fn; },
+  };
+  const ctx = { window: { innerWidth: 1000, innerHeight: 800 }, document, MutationObserver: class { observe() {} }, console };
+  ctx.window.__HOS_RICH_TOOLTIPS__ = false;
+  vm.createContext(ctx);
+  vm.runInContext(code, ctx);
+  return {
+    fire(type, e = {}) { if (listeners[type]) listeners[type]({ target: el, clientX: 20, clientY: 20, ...e }); },
+    shown: () => tipEl.style.display === 'block',
+  };
+}
+
+// BUG-587 (GitHub #57), found 2026-12-20 by a QA pass of the live site: on /chat/read, a click on
+// the #feedback tab left its hint "Shows this channel's posts." open over the posts. The click
+// focused the tab, and the focus opened the hint under it, where it stayed while the tab kept the
+// focus. A hint opens where the pointer rests or the keyboard lands (ui-system.md "Hints"), never
+// from a press. Red before the fix: "a press closes the hint".
+test('a press closes the hint, and the focus a click or a tap gives opens none (BUG-587, GitHub #57)', () => {
+  const tab = { 'aria-label': 'feedback', 'data-tip-desc': "Shows this channel's posts." };
+  const mouse = tipEvents(tab);
+  mouse.fire('mouseover');
+  assert.ok(mouse.shown(), 'the pointer resting on the tab shows its hint');
+  mouse.fire('pointerdown', { pointerType: 'mouse' });
+  assert.ok(!mouse.shown(), 'a press closes the hint');
+  mouse.fire('focusin');
+  assert.ok(!mouse.shown(), 'the focus the click gave opens no hint over the posts');
+  mouse.fire('mouseover');
+  assert.ok(mouse.shown(), 'resting on a control again shows its hint');
+  // The keyboard still has its hints: Tab is a key, and the focus it gives opens the hint.
+  const keys = tipEvents(tab);
+  keys.fire('pointerdown', { pointerType: 'mouse' });
+  keys.fire('keydown', { key: 'Tab' });
+  keys.fire('focusin');
+  assert.ok(keys.shown(), 'the keyboard landing on the tab shows its hint');
+  // A finger rests nowhere: the mouse events a phone makes up after a tap open no hint, until a
+  // real mouse moves again.
+  const finger = tipEvents(tab);
+  finger.fire('pointerdown', { pointerType: 'touch' });
+  finger.fire('mouseover');
+  finger.fire('focusin');
+  assert.ok(!finger.shown(), 'a tap opens no hint');
+  finger.fire('pointermove', { pointerType: 'mouse' });
+  finger.fire('mouseover');
+  assert.ok(finger.shown(), 'a mouse moving again has its hints back');
+});
+
 test('shell.js never makes up a sentence for a control with no hint', () => {
   const t = tipFor('full', { 'aria-label': 'Frobnicate' }, '');
   assert.ok(!/Tap or click to use this control/.test(t.html), t.html);

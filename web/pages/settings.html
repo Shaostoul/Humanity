@@ -652,6 +652,12 @@
 </head>
 <body>
 <script src="/shared/events.js?v=1"></script>
+<!-- The words by key (data/i18n/en.json), here before this page's own scripts: they ask for
+     words as they build, and the copies shell.js adds run only after them (BUG-586, GitHub #56;
+     web/shared/i18n.js says why both, in this order). settings-privacy.js's level cards showed
+     their keys on the live site on 2026-11-03; bar-choices.js and others ask for words before it. -->
+<script src="/shared/i18n-en.js"></script>
+<script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="settings"></script>
 <script src="/shared/eli5.js"></script>
@@ -2363,11 +2369,6 @@
 <script src="/shared/blake3.js?v=3"></script>
 <script src="/shared/puzzle.js?v=2"></script>
 <script src="/shared/relay-session.js?v=2026112951"></script>
-<!-- The words by key, here at once: settings-privacy.js draws the level cards with i18n.t as it
-     mounts, and the copies shell.js adds run only after this page's own scripts (the cards showed
-     their keys on the live site, 2026-11-03; web/shared/i18n.js says why both, in this order). -->
-<script src="/shared/i18n-en.js"></script>
-<script src="/shared/i18n.js"></script>
 <script src="/shared/privacy-tiers.js?v=1"></script>
 <script src="/pages/settings-privacy.js?v=20261128"></script>
 <script src="/shared/defaults.js"></script>
