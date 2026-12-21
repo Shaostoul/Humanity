@@ -202,6 +202,26 @@ var GameExample = (function () {
       });
       b.appendChild(table);
     }],
+    // The skill sheet (the desktop's pages/avatar/skills.rs): a new character's, every skill
+    // Untrained, each family a fold with its skills in it, sorted by name.
+    skills: ['skills_page.title', 'magenta', function (b, data) {
+      b.appendChild(el('p', 'game-note', t('skills_page.intro')));
+      b.appendChild(el('p', 'game-note', t('avatar.example_skills')));
+      var untrained = t('skill_stages.untrained.name');
+      data.skills.forEach(function (f) {
+        var d = el('details', 'game-place');
+        var s = el('summary', null, t('skills_page.family_row', { family: t('skill_families.' + f.family + '.name'), practised: 0, total: f.skills.length }));
+        d.appendChild(i18n.hint(s, 'skills_page.family_hint'));
+        d.appendChild(el('p', 'game-note', t('skill_families.' + f.family + '.desc')));
+        f.skills
+          .map(function (id) { return t('skills.' + id + '.name'); })
+          .sort(function (a, z) { return a.localeCompare(z); })
+          .forEach(function (name) { d.appendChild(el('p', null, t('skills_page.skill_row', { skill: name, stage: untrained, level: 0 }))); });
+        b.appendChild(d);
+      });
+      b.appendChild(i18n.hint(el('div', 'game-sub', t('avatar.abilities')), 'avatar.abilities_hint'));
+      b.appendChild(el('p', 'game-note', t('avatar.abilities_empty')));
+    }],
     // The recipe book (crafting-app.js), moved into the section: only Avatar's page carries it.
     crafting: ['crafting.title', 'cyan', function (b) {
       var book = document.getElementById('crafting-content');

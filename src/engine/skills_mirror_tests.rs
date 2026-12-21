@@ -4,7 +4,7 @@
 //! Against the shipped skill data (data/skills/), a player entity with `PlayerSkills`, and the
 //! frame function the engine runs (`frame`), counting the builds.
 
-use super::{frame, read_this_frame, sheet_drawn, Kept};
+use super::{frame, read_this_frame, Kept};
 use crate::gui::{GuiPage, GuiSkill};
 use humanity_core::ecs::components::Controllable;
 use humanity_core::hot_reload::data_store::DataStore;
@@ -107,31 +107,17 @@ fn the_reuse_switch_builds_the_rows_on_every_reading_frame() {
     assert_eq!(kept.builds, 4, "and a frame that draws no reader still builds none");
 }
 
-/// THE READERS. The skill sheet is the Profile page's Skills section: the Profile page open on its
-/// "skills" part, on the main screen or on a wall screen (the bedroom's Profile screen). The rows'
-/// other reader is the recipe book, Inventory's Crafting column (the Crafting page until 2026-12-19),
-/// on either. Nothing else reads them.
-///
-/// Seen red 2026-11-21 against practice_view.rs's old rule for the sheet (`page_drawn(main, framed,
-/// Profile)`, which the main screen never met past its first frame while frame_ui_run.rs turned the
-/// Profile alias into the Real page): "the main screen's Real page on its Skills section". Since
-/// 2026-11-27 there is one Profile page (the alias went, `Real` took its name); seen red then with
-/// `sheet_drawn` reading only `main`: "a wall screen's Profile page on the Skills part".
+/// THE READERS. The skill sheet (Avatar's Skills section, since 2026-12-20) and the recipe book
+/// (Avatar's Crafting section, the Crafting page until 2026-12-19) are both on the Avatar page, on
+/// the main screen or on a wall screen. Nothing else reads the rows: not the Profile page, whose
+/// Skills part held the sheet until 2026-12-20.
 #[test]
-fn the_readers_are_the_skill_sheet_and_the_recipe_book() {
+fn the_readers_are_on_the_avatar_page() {
     use GuiPage::{Avatar, Maps, Profile, YourHome};
     let none = GuiPage::None;
-    // The main screen.
-    assert!(sheet_drawn(Profile, &[], "skills"), "the main screen's Profile page on its Skills part");
-    assert!(!sheet_drawn(Profile, &[], "body"), "the main screen's Profile page on another part");
-    // A wall screen.
-    assert!(sheet_drawn(none, &[Maps, Profile], "skills"), "a wall screen's Profile page on the Skills part");
-    assert!(!sheet_drawn(none, &[Profile], "body"), "a wall screen's Profile page on another part");
-    assert!(!sheet_drawn(Avatar, &[Maps], "skills"), "neither page drawn");
-    // The recipe book (Avatar's Crafting column), and nothing else.
-    assert!(read_this_frame(Avatar, &[], "body"), "the main screen's Avatar page");
-    assert!(read_this_frame(none, &[Avatar], "body"), "a wall screen's Avatar page");
-    assert!(read_this_frame(Profile, &[], "skills"), "the sheet reads them too");
-    assert!(!read_this_frame(none, &[], "skills"), "in the world with no page open, nothing reads them");
-    assert!(!read_this_frame(YourHome, &[Maps], "body"), "nor on pages that do not show them");
+    assert!(read_this_frame(Avatar, &[]), "the main screen's Avatar page");
+    assert!(read_this_frame(none, &[Maps, Avatar]), "a wall screen's Avatar page");
+    assert!(!read_this_frame(Profile, &[]), "the Profile page no longer holds the sheet");
+    assert!(!read_this_frame(none, &[]), "in the world with no page open, nothing reads them");
+    assert!(!read_this_frame(YourHome, &[Maps]), "nor on pages that do not show them");
 }

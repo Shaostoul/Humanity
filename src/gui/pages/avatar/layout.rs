@@ -32,7 +32,7 @@ pub const FILE: &str = "gui/avatar.ron";
 /// recipes and the fleet's kinds all come from their own data.
 /// (The home's things, "storage", "garden", "mining" and "vehicles", and its "home" section went to
 /// Your home on 2026-12-20: pages/your_home/layout.rs `THINGS`.)
-pub const SECTIONS: &[&str] = &["status", "equipment", "pack", "quests", "fleet", "crafting"];
+pub const SECTIONS: &[&str] = &["status", "equipment", "pack", "skills", "quests", "fleet", "crafting"];
 
 /// The page's columns, as the file says.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -221,6 +221,7 @@ pub fn name(id: &str) -> &'static str {
         "status" => t("inventory.status"),
         "equipment" => t("inventory.equipment"),
         "pack" => t("inventory.backpack"),
+        "skills" => t("skills_page.title"),
         "quests" => t("quests.title"),
         "fleet" => t("inventory.fleet"),
         "crafting" => t("avatar.col_crafting"),

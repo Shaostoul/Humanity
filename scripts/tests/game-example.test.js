@@ -31,7 +31,20 @@ test("data/game_example.json is what the game's data gives now (run node scripts
 });
 
 // The sections web/shared/game-example.js draws, by their ids in the desktop's layout files.
-const DRAWN = ["status", "equipment", "pack", "home", "storage", "garden", "mining", "vehicles", "quests", "fleet", "crafting"];
+const DRAWN = ["status", "equipment", "pack", "skills", "home", "storage", "garden", "mining", "vehicles", "quests", "fleet", "crafting"];
+
+// The skill sheet (2026-12-20, Avatar's Skills section): every row of data/skills/skills.csv, once,
+// under its family, the families in data/skills/families.json's order, and each has its name's words.
+test("the example's skills are every skill of the base set, by family", () => {
+  const families = JSON.parse(read("data", "skills", "families.json")).families.map((f) => f.id);
+  const rows = read("data", "skills", "skills.csv").split(/\r?\n/).filter((l) => l.trim() && !l.startsWith("#")).slice(1).map((l) => l.split(","));
+  assert.deepStrictEqual(built.skills.map((f) => f.family), families.filter((f) => rows.some((r) => r[1] === f)));
+  const listed = built.skills.flatMap((f) => f.skills.map((id) => [id, f.family]));
+  assert.deepStrictEqual(listed.map(([id]) => id).sort(), rows.map((r) => r[0]).sort(), "each skill once");
+  for (const [id, family] of listed) assert.strictEqual(family, rows.find((r) => r[0] === id)[1], `${id} under its own family`);
+  const en = JSON.parse(read("data", "i18n", "en.json"));
+  for (const [id] of listed) assert.ok(en.skills[id] && en.skills[id].name, `skills.${id}.name has words`);
+});
 
 test("the example's columns are the desktop's (data/gui/avatar.ron)", () => {
   const ron = parseRon(read("data", "gui", "avatar.ron"));

@@ -33,8 +33,8 @@
 3 src/gui/pages/maps/you_layer.rs
 6 src/gui/pages/performance.rs
 56 src/gui/pages/planet_tuner.rs
-22 src/gui/pages/profile.rs
-23 src/gui/pages/profile_page.rs
+17 src/gui/pages/profile.rs
+21 src/gui/pages/profile_page.rs
 41 src/gui/pages/relay_control.rs
 32 src/gui/pages/safety.rs
 103 src/gui/pages/studio.rs

@@ -5,10 +5,12 @@
 //! want a few buttons, maybe 1 or 2 more but, I feel like we could do better. ... Kinda like how we
 //! separate areas of concern." So Play names the realm and its button (the bottom-left corner, which
 //! says the game is not real life), and this page, the first of Play's pages, is Avatar: you, what
-//! you wear and carry, your quests and crafting. Your home, the colony and Play's Market are pages
+//! you wear and carry, your skills, your quests and crafting. Your home, the colony and Play's Market are pages
 //! of their own (the names rule: GuiPage::Play, pages/play.rs, data/gui/play.ron and the website's
 //! /play went with no alias). The home's things (its storage, garden, mining and vehicles) left
-//! this page for Your home's Your things the same day (section 10), with its home section.
+//! this page for Your home's Your things the same day (section 10), with its home section; the
+//! game's skill sheet and abilities came here from the Profile page (pages/avatar/skills.rs), since
+//! they are you in the game, not your real life.
 //!
 //! WHY IT HOLDS WORKING SECTIONS. The operator, looking at the Play corner's page on 2026-12-19: "How about instead of just a menu
 //! we actually move all of the data onto the play page? I'm sure it'd all fit quite nicely with how
@@ -22,7 +24,7 @@
 //!   character, a server, a home, how the character looks: the world's showroom), and Enter the
 //!   world (a click, or Enter while it has the keyboard). Avatar never goes into the world by itself.
 //! - THE COLUMNS under it, as data/gui/avatar.ron lays them out ([`layout`]; the Arrange button edits
-//!   the same file): You (status, equipment, the pack), Quests and the fleet, and Crafting. Each
+//!   the same file): You (status, equipment, the pack, skills), Quests and the fleet, and Crafting. Each
 //!   column scrolls on its own; a window too narrow for all of them shows one at a time, with a
 //!   button for each along the top (widgets/one_pane.rs).
 //!
@@ -54,6 +56,7 @@ use crate::gui::widgets::{self, Hint};
 use crate::gui::GuiState;
 
 pub mod layout;
+pub mod skills;
 
 /// The banner's colour: the Play category's own is purple, so magenta stands for it.
 pub const WORLD_TINT: Tint = Tint::Magenta;
@@ -294,6 +297,10 @@ fn section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, id: &str, tre
     match id {
         "quests" => {
             quests::section(ui, theme, state, trees.force);
+            ui.add_space(theme.spacing_sm);
+        }
+        "skills" => {
+            skills::section(ui, theme, state, trees.force);
             ui.add_space(theme.spacing_sm);
         }
         // The layout file refuses an id no section has (layout.rs `parse`), so this is the rest.

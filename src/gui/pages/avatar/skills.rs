@@ -1,20 +1,94 @@
-//! The skill sheet on the Profile page's Skills section (skills rung 1, 2026-11-14,
-//! docs/design/skills.md sections 3 and 4).
+//! The skill sheet: the Avatar page's Skills section (skills rung 1, 2026-11-14,
+//! docs/design/skills.md sections 3 and 4), and your abilities under it.
+//!
+//! ON AVATAR SINCE 2026-12-20 (docs/design/top-menu-and-game-pages.md section 10). It was the
+//! Profile page's Skills section, but these are the game's skills, earned by playing: they are you
+//! in the game, so they stand under Play, on Avatar, with the abilities they unlock
+//! (docs/design/two-realities.md). The real-life twin (skills.md section 5: your own record of
+//! where you stand in real life) is the website's Profile Skills tab; the app's Profile has none
+//! yet.
 //!
 //! Every skill of the base set, grouped by family (data/skills/families.json's order), each with
 //! its named stage in words ("Baking: Novice, level 2"), what the person can do at the stages they
 //! have reached ("I can ..."), what the next stage asks, and a bar from this stage to the next. The
 //! numbers stay underneath; the words lead (the ELI5 mandate). Every word is a key of
 //! data/i18n/en.json; the rows come from `GuiState.player.skills`, which src/engine/skills_mirror.rs fills
-//! from the SkillRegistry on the frames that draw them. The web mirror is the Skills tab of
-//! web/pages/profile.html.
+//! from the SkillRegistry on the frames that draw them. The website's Avatar page shows the same
+//! section as an example: a new character's sheet, every skill Untrained (web/shared/game-example.js).
 
 use egui::RichText;
 use humanity_core::i18n::{t, t_dyn, tf};
 
 use crate::gui::theme::Theme;
-use crate::gui::widgets::Hint;
+use crate::gui::widgets::{self, Hint};
 use crate::gui::{GuiSkill, GuiState};
+
+/// The Skills section on the Avatar page: its heading, which folds it shut like the inventory's
+/// sections (Avatar's Collapse all and Expand all reach it), then the sheet and your abilities. A
+/// skill's "Open the guide" opens the Library on that guide.
+pub(crate) fn section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_force: Option<bool>) {
+    let mut open_guide = None;
+    widgets::tint_section::frame(ui, theme, widgets::tint_section::Tint::Magenta, |ui| {
+        if widgets::section_disclosure(ui, theme, ("inv_sec", "skills"), t("skills_page.title"), tree_force) { // i18n-exempt: an id (the layout's section id), not words
+            open_guide = draw(ui, theme, state);
+            ui.add_space(theme.spacing_md);
+            abilities(ui, theme, state);
+        }
+    });
+    // A skill's "Open the guide" (skills rung 2): the Library, on the guide for that stage.
+    if let Some(slug) = open_guide {
+        if !crate::gui::pages::library::show_doc(state, &slug) {
+            log::warn!("Skills: the Library has no {slug:?} document; opening the Library as it is");
+        }
+        state.go(crate::gui::GuiPage::Library, crate::gui::How::From);
+    }
+}
+
+/// Your abilities (v0.753, ladder rung 8; under the skills since 2026-12-20, beside the skills that
+/// unlock them): castable actions with an energy cost and a cooldown. Healing abilities cast on
+/// yourself; offensive ones (since v0.760) cast at a creature you face within range, and say so
+/// when there is none (crates/humanity-systems/src/abilities.rs, `cast`). A press here carries no
+/// world target (pages hide the crosshair), so an offensive row says to face a creature.
+fn abilities(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    ui.label(RichText::new(t("avatar.abilities")).size(theme.font_size_heading).color(theme.text_primary())).hint("avatar.abilities_hint");
+    ui.add_space(theme.spacing_xs);
+    if !state.acting.ability_status.is_empty() {
+        ui.label(RichText::new(&state.acting.ability_status).color(theme.text_secondary()).size(theme.font_size_small));
+        ui.add_space(theme.spacing_xs);
+    }
+    if state.acting.abilities.is_empty() {
+        ui.label(RichText::new(t("avatar.abilities_empty")).size(theme.font_size_body).color(theme.text_muted()));
+        return;
+    }
+    let mut cast_id: Option<String> = None;
+    egui::Grid::new("abilities_grid").num_columns(4).spacing([theme.spacing_lg, theme.row_gap]).show(ui, |ui| {
+        for ab in &state.acting.abilities {
+            ui.vertical(|ui| {
+                ui.label(RichText::new(&ab.name).color(theme.text_primary()).size(theme.font_size_body)).on_hover_text(&ab.description);
+                ui.label(
+                    RichText::new(tf("avatar.ability_school", &[("school", &ab.school), ("flavor", &ab.flavor)]))
+                        .color(theme.text_muted())
+                        .size(theme.font_size_small),
+                );
+            });
+            let effect = if ab.heals > 0.0 { tf("avatar.ability_heals", &[("amount", &format!("{:.0}", ab.heals))]) } else { String::new() };
+            ui.label(RichText::new(effect).color(theme.text_secondary()).size(theme.font_size_small));
+            ui.label(RichText::new(tf("avatar.ability_energy", &[("amount", &format!("{:.0}", ab.cost))])).color(theme.text_muted()).size(theme.font_size_small));
+            if !ab.castable_now {
+                ui.label(RichText::new(&ab.locked_reason).color(theme.text_muted()).size(theme.font_size_small));
+            } else if ab.cooldown_remaining > 0.0 {
+                let secs = format!("{:.0}", ab.cooldown_remaining.max(1.0));
+                ui.label(RichText::new(tf("avatar.ability_recharging", &[("seconds", &secs)])).color(theme.text_muted()).size(theme.font_size_small));
+            } else if widgets::Button::secondary(t("avatar.ability_cast")).hint("avatar.ability_cast_hint").show(ui, theme) {
+                cast_id = Some(ab.id.clone());
+            }
+            ui.end_row();
+        }
+    });
+    if let Some(id) = cast_id {
+        state.acting.pending_cast = Some((id, None));
+    }
+}
 
 impl GuiSkill {
     /// The row for skill `def` at `level` with `xp` toward the next level: the one way the
@@ -213,7 +287,11 @@ fn draw_family(ui: &mut egui::Ui, theme: &Theme, family: &str, skills: &[GuiSkil
         "skills_page.family_row",
         &[("family", &t_dyn(&format!("skill_families.{family}.name"))), ("practised", &practised), ("total", &skills.len())],
     );
+    // Wrapped, not stretched: in Avatar's You column (420 points at least, data/gui/avatar.ron) a long
+    // family or skill row ("Heating, cooling and ventilation: Untrained, level 0") ran into the next
+    // column (avatar_tests.rs nothing_in_a_column_runs_into_the_next, 2026-12-20).
     let header = egui::CollapsingHeader::new(RichText::new(title).strong().color(theme.text_primary()))
+        .wrap_mode(egui::TextWrapMode::Wrap)
         .id_salt(("skill_family", family))
         .default_open(practised > 0)
         .show(ui, |ui| {
@@ -239,6 +317,7 @@ fn draw_skill(ui: &mut egui::Ui, theme: &Theme, sk: &GuiSkill) -> Option<String>
     let row = tf("skills_page.skill_row", &[("skill", &sk.name), ("stage", &stage_name(&sk.stage)), ("level", &sk.level)]);
     let color = if sk.level > 0 { theme.text_primary() } else { theme.text_secondary() };
     let header = egui::CollapsingHeader::new(RichText::new(row).size(theme.font_size_body).color(color))
+        .wrap_mode(egui::TextWrapMode::Wrap)
         .id_salt(("skill", &sk.id))
         .default_open(sk.level > 0)
         .show(ui, |ui| {
@@ -250,7 +329,7 @@ fn draw_skill(ui: &mut egui::Ui, theme: &Theme, sk: &GuiSkill) -> Option<String>
             };
             ui.add(
                 egui::ProgressBar::new(sk.stage_progress.clamp(0.0, 1.0))
-                    .desired_width(320.0)
+                    .desired_width(ui.available_width().min(320.0))
                     .text(RichText::new(bar_text).size(theme.font_size_small)),
             )
             .hint("skills_page.progress_hint");

@@ -629,9 +629,12 @@ never a throwaway.
   proposals (civics), finishing a music track. (Joining a guild taught civics until guilds retired
   into organisations on 2026-11-15; accepting an invitation on the Organisations page sends
   `join_org`, `data/skills/practice.json`, since then.)
-- The Skills page in both apps: native Profile > Skills (`src/gui/pages/profile_skills.rs`) and the
-  website's Profile Skills tab, each skill's stage in words, its "I can" list, the next stage's list
-  and the bar to it, grouped by family.
+- The skill sheet, each skill's stage in words, its "I can" list, the next stage's list and the bar
+  to it, grouped by family: the app's Avatar page, its Skills section under You
+  (`src/gui/pages/avatar/skills.rs`, with the abilities under it; the Profile page's Skills part until
+  2026-12-20, when Play's pages took the game's skills, top-menu-and-game-pages.md section 10), shown
+  on the website's Avatar example as a new character's, every skill Untrained. The website's Profile
+  Skills tab is the real-life twin (section 5); the app's Profile has none yet.
 
 **Skills with no player verb yet** (their activity runs as a page or a simulation, but nothing lets a
 person do the procedure): rigging (the pulley calculator has no action), astronomy (no telescope is

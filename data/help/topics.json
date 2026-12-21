@@ -156,7 +156,7 @@
     "profile": {
       "title": "Your profile",
       "body": [
-        "Your profile is how you show yourself to others: your name, picture and bio, your interests and skills, your links, and more. Its parts are listed down the side; pick one to change it.",
+        "Your profile is how you show yourself to others: your name, picture and bio, your interests, the skills you have in real life (on the website for now; the skills your character earns in the game are on the Avatar page), your links, and more. Its parts are listed down the side; pick one to change it.",
         "You choose who sees each part. What you keep private stays on your device.",
         "Your identity (your key, what others vouch for, your trust score) is on the People page, under Look someone up; your key, with Copy, is also in Settings > Account."
       ]
@@ -308,7 +308,7 @@
       "title": "Avatar",
       "body": [
         "Avatar is you in the game, the first of Play's pages. Across the top: the world you will go into and who goes in, the characters saved on this computer (pick one for <strong>Enter the world</strong>), <strong>Choose who and where</strong> for the full character picker, and <strong>Enter the world</strong>. Pressing Play in the menu opens this page: it never starts the game by itself.",
-        "Below, in columns: <strong>You</strong> (how you are, what you wear and what you carry, and how much it weighs), <strong>Quests and the fleet</strong> (your quests step by step, then what the fleet has and what you used of it and gave it) and <strong>Crafting</strong>. Pick an item to see its details and what you can do with it. Your home's storage, garden, mining and vehicles are on the Your home page, under Your things.",
+        "Below, in columns: <strong>You</strong> (how you are, what you wear and what you carry, and how much it weighs, then your skills: each one's stage in words, what it lets you do and what the next stage asks, and the abilities they unlock), <strong>Quests and the fleet</strong> (your quests step by step, then what the fleet has and what you used of it and gave it) and <strong>Crafting</strong>. Pick an item to see its details and what you can do with it. Your home's storage, garden, mining and vehicles are on the Your home page, under Your things.",
         "Arrange moves a section to another column or hides it; the same choice is written in data/gui/avatar.ron, which Notepad can change. Collapse all, Expand all and Start collapsed open and close every section at once. A narrower window shows as many columns as fit, the rest under the first ones; a phone held upright shows one at a time, with a button per column.",
         "This is the game. The things you own in real life go on the Stuff page. The game runs in the desktop app only; on the website this page is an example of it, a new character's Avatar page filled in from the game's own files, with the recipe book to look things up in."
       ]

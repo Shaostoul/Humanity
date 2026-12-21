@@ -8,7 +8,7 @@
 //! - PERSONAL (orange): Identity (your name and key, which everyone on a server you use sees),
 //!   Network Profile (the bio, pronouns, location, website and picture, saved with the profile on
 //!   the server: own_profile.rs; pronouns, location and website each with a Friends only box,
-//!   location ticked by default), Interests, Skills
+//!   location ticked by default), Interests
 //! - PUBLIC (green): Social links (each link public or kept for friends), Streaming ("I'm live")
 //!
 //! WHERE EACH BOX GOES (BUG-427, 2026-11-28). Until then the Identity section drew a Display Name
@@ -18,6 +18,11 @@
 //! words go; Interests is kept with the private sections (on this device only, encrypted, as the
 //! website keeps its interests). Social links and Streaming followed on 2026-11-29 (BUG-436): saved
 //! with the profile on the server, the links each public or kept for friends (pages/profile_links.rs).
+//!
+//! NO SKILLS PART SINCE 2026-12-20. The skill sheet and the abilities it showed are the game's,
+//! earned by playing, so they moved to the Avatar page's Skills section (pages/avatar/skills.rs,
+//! docs/design/top-menu-and-game-pages.md section 10). The real-life twin (docs/design/skills.md
+//! section 5) is the website's Profile Skills tab, not built in the app yet.
 //!
 //! IDENTITY HERE MEANS YOUR NAME AND YOUR KEY. The website's Profile page had a private tab called
 //! Identity for a legal name, a birth date and an emergency contact; it became Personal details on
@@ -39,7 +44,6 @@ pub enum ProfileSection {
     // Personal (orange)
     NetworkProfile,
     Interests,
-    Skills,
     // v0.415.0: Quests section removed — live game quests render on the
     // top-level Quests page beside the learn-by-doing chains (the operator's
     // "one page, two kinds" model), not buried in Profile.
@@ -67,7 +71,6 @@ pub fn draw_section_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
         ProfileSection::PrivateNotes => draw_private_notes(ui, theme, state),
         ProfileSection::NetworkProfile => draw_network_profile(ui, theme, state),
         ProfileSection::Interests => draw_interests(ui, theme, state),
-        ProfileSection::Skills => draw_skills(ui, theme, state),
         // v0.415.0: Quests section retired — live game quests render on the
         // top-level Quests page beside the learn-by-doing chains.
         ProfileSection::SocialLinks => draw_social_links(ui, theme, state),
@@ -83,7 +86,6 @@ pub fn section_id(section: ProfileSection) -> &'static str {
         ProfileSection::PrivateNotes => "notes",
         ProfileSection::NetworkProfile => "network",
         ProfileSection::Interests => "interests",
-        ProfileSection::Skills => "skills",
         ProfileSection::SocialLinks => "social",
         ProfileSection::Streaming => "streaming",
     }
@@ -96,7 +98,6 @@ pub fn section_from_id(id: &str) -> ProfileSection {
         "notes" => ProfileSection::PrivateNotes,
         "network" => ProfileSection::NetworkProfile,
         "interests" => ProfileSection::Interests,
-        "skills" => ProfileSection::Skills,
         "social" => ProfileSection::SocialLinks,
         "streaming" => ProfileSection::Streaming,
         _ => ProfileSection::BodyMeasurements,
@@ -479,107 +480,6 @@ fn interests_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         });
         if let Some(idx) = to_remove {
             state.profile.profile_interests.remove(idx);
-        }
-    });
-}
-
-fn draw_skills(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    ui.label(RichText::new(humanity_core::i18n::t("skills_page.title")).size(theme.font_size_title).color(theme.text_primary()));
-    ui.add_space(theme.spacing_md);
-
-    // The skill sheet (skills rung 1, 2026-11-14): every skill of the base set by family, its
-    // named stage in words, its "I can" list and the bar to the next stage (pages/profile_skills.rs).
-    let mut open_guide = None;
-    widgets::card(ui, theme, |ui| open_guide = super::profile_skills::draw(ui, theme, state));
-    // A skill's "Open the guide" (skills rung 2): the Library, on the guide for that stage.
-    if let Some(slug) = open_guide {
-        if !super::library::show_doc(state, &slug) {
-            log::warn!("Skills: the Library has no {slug:?} document; opening the Library as it is");
-        }
-        state.go(crate::gui::GuiPage::Library, crate::gui::How::From);
-    }
-
-    // ── Abilities (v0.753, ladder rung 8) ── the activation layer: castable
-    // actions with an energy cost and a cooldown, gated by skills you level
-    // by doing. Healing abilities cast on yourself; offensive ones (since
-    // v0.760) cast at a creature you face within range, and say so when
-    // there is none (crates/humanity-systems/src/abilities.rs, `cast`).
-    ui.add_space(theme.spacing_md);
-    ui.label(RichText::new("Abilities").size(theme.font_size_title).color(theme.text_primary()));
-    ui.add_space(theme.spacing_xs);
-    if !state.acting.ability_status.is_empty() {
-        ui.label(
-            RichText::new(&state.acting.ability_status)
-                .color(theme.text_secondary())
-                .size(theme.font_size_small),
-        );
-        ui.add_space(theme.spacing_xs);
-    }
-    widgets::card(ui, theme, |ui| {
-        if state.acting.abilities.is_empty() {
-            ui.label(
-                RichText::new("Enter the world to see your abilities.")
-                    .size(theme.font_size_body)
-                    .color(theme.text_muted()),
-            );
-        } else {
-            let mut cast_id: Option<String> = None;
-            egui::Grid::new("abilities_grid")
-                .num_columns(4)
-                .spacing([16.0, theme.row_gap])
-                .show(ui, |ui| {
-                    for ab in state.acting.abilities.iter() {
-                        ui.vertical(|ui| {
-                            ui.label(
-                                RichText::new(&ab.name)
-                                    .color(theme.text_primary())
-                                    .size(theme.font_size_body),
-                            )
-                            .on_hover_text(&ab.description);
-                            ui.label(
-                                RichText::new(format!("{} | {}", ab.school, ab.flavor))
-                                    .color(theme.text_muted())
-                                    .size(theme.font_size_small),
-                            );
-                        });
-                        let effect = if ab.heals > 0.0 {
-                            format!("heals {:.0}", ab.heals)
-                        } else {
-                            String::new()
-                        };
-                        ui.label(
-                            RichText::new(effect)
-                                .color(theme.text_secondary())
-                                .size(theme.font_size_small),
-                        );
-                        ui.label(
-                            RichText::new(format!("{:.0} energy", ab.cost))
-                                .color(theme.text_muted())
-                                .size(theme.font_size_small),
-                        );
-                        if !ab.castable_now {
-                            ui.label(
-                                RichText::new(&ab.locked_reason)
-                                    .color(theme.text_muted())
-                                    .size(theme.font_size_small),
-                            );
-                        } else if ab.cooldown_remaining > 0.0 {
-                            ui.label(
-                                RichText::new(format!("recharging {:.0}s", ab.cooldown_remaining.max(1.0)))
-                                    .color(theme.text_muted())
-                                    .size(theme.font_size_small),
-                            );
-                        } else if widgets::Button::secondary("Cast").show(ui, theme) {
-                            cast_id = Some(ab.id.clone());
-                        }
-                        ui.end_row();
-                    }
-                });
-            if let Some(id) = cast_id {
-                // Panel casts carry no world target (pages hide the
-                // crosshair); offensive rows say "face a creature".
-                state.acting.pending_cast = Some((id, None));
-            }
         }
     });
 }

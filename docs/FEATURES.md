@@ -3371,6 +3371,23 @@ The operator, 2026-12-19: "How about instead of just a menu we actually move all
 - Data: `data/gui/avatar.ron`
 - Tests: `avatar_tests.rs` (`the_banner_and_every_section_draw_at_his_tv`, `opening_play_at_a_section_shows_its_column_where_one_fits`, `a_character_chosen_in_the_banner_is_who_goes_in`, `the_homes_things_are_on_your_home_not_avatar`, `a_window_shows_as_many_columns_as_fit`), `escape_menu_tests.rs` `play_only_opens_its_hub_and_the_hubs_button_enters`; snapshots `avatar`, `avatar_page`, `phone_avatar`
 
+### Skills on Avatar: the game's skill sheet and abilities leave Profile (2026-12-20)
+
+The skill sheet (every skill by family, its stage in words, what it lets you do, the next stage and
+the bar to it, why the last practice gave what it gave, the guide for the stage) and the abilities
+under it (Cast, energy, recharge) moved from the Profile page's Skills part to a Skills section on the
+Avatar page, under You (`src/gui/pages/avatar/skills.rs`, was `profile_skills.rs`; `data/gui/avatar.ron`
+lists it). These are the game's skills, earned by playing, so they stand under Play
+(docs/design/two-realities.md, top-menu-and-game-pages.md section 10); the abilities' words came out of
+the code into `data/i18n/en.json` (`avatar.abilities`, `avatar.ability_*`). The skill rows and
+practice quality's words are built on the frames that draw Avatar (`skills_mirror::read_this_frame`,
+one rule for the sheet and the recipe book). The website's Avatar example draws the same section as a
+new character's: every family with its skills, each Untrained (`data/game_example.json` `skills`,
+from `data/skills/families.json` and `skills.csv`). The website's Profile Skills tab stays: it is the
+real-life twin; the app's Profile has no Skills part now and no real-life twin yet. Tests:
+`skills_mirror_tests::the_readers_are_on_the_avatar_page`, the wall-screen part test on Interests,
+`scripts/tests/game-example.test.js`; snapshots `avatar_skills`, `avatar`, `avatar_page`.
+
 ### Your things: what your home keeps, on Your home (2026-12-20)
 The brief of 2026-12-20, Play's second page: "Home is where you wake and keep your things." The home's storage (every room and container with what is in it, Stash to and Take to backpack), the garden (its grow areas and towers, with its sow, harvest and hoe buttons), the asteroids the mining drone can reach and the vehicles moved from the Avatar page's Your home column to a **Your things** widget on the Your home page, under its own heading, side by side as many as fit at the layout's card width (all four on his TV, two in a 1280 window). Which sections it holds, in what order, is `data/gui/your_home.ron`'s `things` (Notepad); the widget itself shows, hides and moves with the others in Arrange. It is drawn even before the home's view is built, since the places come from the save. What opened Avatar at one of these (a chest's Open storage, an asteroid on the Maps page) opens Your home there, scrolled to it and outlined (`GuiState::go_your_home_at`); the inventory wall screen (`wall_screen_1`) shows Your home, and the Garden data is built only while Your home is drawn. The website's `/your-home` (new) is a read-only example: the home as the default start gives it (who lives there, what stands in each room) and Your things, from `data/game_example.json`, drawn by `web/shared/game-example.js` and `.css`, which the website's Avatar now shares. Open for the operator: the garden's own hand-job buttons beside the dashboard's crops view, which only lists them (docs/design/top-menu-and-game-pages.md section 10).
 - Native: `src/gui/pages/your_home.rs` (`draw`, `draw_page`, `dashboard`, `things`), `src/gui/pages/your_home/layout.rs` (`THINGS`, `Layout::things`), `src/gui/pages/inventory.rs` (`section`, `before`, `after`), `src/gui/history.rs` (`go_your_home_at`), `src/engine/built_uses.rs`, `src/gui/pages/maps/system_view.rs`, `src/engine/home_view.rs` (`read_this_frame`), `src/engine/frame_ui_run.rs` and `src/engine/screens.rs` (the Garden data)
@@ -5970,7 +5987,7 @@ new `flavor` column: real | tech | fantasy). AbilitySystem drains `ability_reque
 casts: skill gate (level-1 gates baseline-open), energy cost (mana + stamina columns
 both pay from the energy vital), live cooldowns. v1 effects are self-scoped healing
 (first_aid, cauterize, repair, heal...); offensive rows load but honestly wait for
-the combat arc. Profile > Skills gains the Abilities panel with Cast buttons.
+the combat arc. Profile > Skills gains the Abilities panel with Cast buttons (on Avatar's Skills section since 2026-12-20).
 **Building abilities (BUG-153, 2026-10-05):** a row whose `builds` column names a
 blueprint builds that piece where a piece in hand would go (the engine's spot,
 `abilities::BUILD_SPOT_SLOT`), through `construction::begin_build`, spending its
@@ -6690,9 +6707,10 @@ laying out walls, deploying a vehicle kit, distance swum, climbed, driven and ca
 destination, a landed strike (the weapon's `skill` in `data/equipment.csv`, unarmed for bare hands),
 a hunting kill, vendor sales and settled trades, votes and proposals, finishing a music track
 (joining a guild taught civics until guilds retired into organisations on 2026-11-15; accepting an
-invitation on the Organisations page sends `join_org`, `data/skills/practice.json`, since then). A save's retired skill ids are dropped, not mapped. The Skills page: native Profile >
-Skills (`src/gui/pages/profile_skills.rs`, snapshot `profile_skills`) and the website's Profile Skills
-tab (`web/pages/profile.html`, the real-life twin kept in the browser), each skill's stage in words,
+invitation on the Organisations page sends `join_org`, `data/skills/practice.json`, since then). A save's retired skill ids are dropped, not mapped. The skill sheet: the app's Avatar
+page's Skills section (`src/gui/pages/avatar/skills.rs`, snapshot `avatar_skills`; Profile > Skills
+until 2026-12-20) and the website's Profile Skills tab (`web/pages/profile.html`, the real-life twin
+kept in the browser), each skill's stage in words,
 its "I can" list, the next stage's and the bar to it, by family. Tests:
 `crates/humanity-systems/src/skills/skill_tests.rs`, `tests/skills_data_lint.rs` (every skill named
 in data is a row, no retired id in code, every practice id in the table),
@@ -6712,7 +6730,7 @@ in `data/skills/practice_quality.json`, per level of the new **Settings > Gamepl
 (`data/gameplay/levels.json` `skill_learning`: Off, Simplified default, Realistic). The memory of what
 was practised when is saved with the player (`WorldSave::practice`). The Skills page says why the
 last practice gave what it gave, the guide for each stage with Open the guide, a teacher near, and
-"How practice counts" (native `profile_skills.rs` + `src/engine/practice_view.rs`; the website's tab
+"How practice counts" (native `avatar/skills.rs` + `src/engine/practice_view.rs`; the website's tab
 weighs each "Practised" press the same way and links each stage's guide). Plain grants (quest rewards,
 ability casts, mining's batch) are not weighed. Players as teachers wait for the presence sync to
 carry their stages. The headless soak's routine report lists each try at a skill with its value

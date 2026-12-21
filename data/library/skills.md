@@ -254,5 +254,5 @@ The skill files are read by `SkillRegistry::from_csv`, `with_stages`, `with_fami
 `with_practices` in `crates/humanity-systems/src/skills/mod.rs`, called from
 `load_data_registries` in `src/engine/registries.rs` at start and again after each save
 (`src/engine/registry_reload.rs`). The progress in a skill id that is no longer a row is dropped in
-`SkillSystem::tick`, in the same file. The Profile page's Skills section is drawn by
-`src/gui/pages/profile_skills.rs`.
+`SkillSystem::tick`, in the same file. The Avatar page's Skills section is drawn by
+`src/gui/pages/avatar/skills.rs` (the Profile page's until 2026-12-20).

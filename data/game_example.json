@@ -9,7 +9,8 @@
         "sections": [
           "status",
           "equipment",
-          "pack"
+          "pack",
+          "skills"
         ]
       },
       {
@@ -1843,6 +1844,153 @@
     {
       "label": "A new body after a death",
       "used": true
+    }
+  ],
+  "skills": [
+    {
+      "family": "body",
+      "skills": [
+        "fitness",
+        "swimming",
+        "climbing",
+        "first_aid",
+        "medicine",
+        "sanitation"
+      ]
+    },
+    {
+      "family": "food",
+      "skills": [
+        "farming",
+        "animal_husbandry",
+        "beekeeping",
+        "mushroom_growing",
+        "foraging",
+        "fishing",
+        "hunting",
+        "butchery",
+        "cooking",
+        "baking",
+        "preserving",
+        "fermenting",
+        "nutrition",
+        "water_purification"
+      ]
+    },
+    {
+      "family": "making",
+      "skills": [
+        "forestry",
+        "mining",
+        "metallurgy",
+        "smithing",
+        "welding",
+        "machining",
+        "woodworking",
+        "textiles",
+        "tailoring",
+        "leatherworking",
+        "ceramics",
+        "glassmaking",
+        "chemistry",
+        "electronics"
+      ]
+    },
+    {
+      "family": "building",
+      "skills": [
+        "construction",
+        "masonry",
+        "drafting",
+        "electrical",
+        "plumbing",
+        "hvac",
+        "life_support",
+        "networking",
+        "rigging",
+        "mechanics",
+        "repair",
+        "logistics"
+      ]
+    },
+    {
+      "family": "travel",
+      "skills": [
+        "driving",
+        "flying",
+        "spaceflight",
+        "eva",
+        "drone_operation",
+        "navigation"
+      ]
+    },
+    {
+      "family": "science",
+      "skills": [
+        "geology",
+        "astronomy",
+        "weather"
+      ]
+    },
+    {
+      "family": "safety",
+      "skills": [
+        "fire_making",
+        "firefighting",
+        "radiation_safety",
+        "rescue",
+        "tracking"
+      ]
+    },
+    {
+      "family": "combat",
+      "skills": [
+        "unarmed",
+        "grappling",
+        "blades",
+        "impact_weapons",
+        "polearms",
+        "archery",
+        "marksmanship",
+        "throwing",
+        "gunnery",
+        "self_defence",
+        "tactics"
+      ]
+    },
+    {
+      "family": "community",
+      "skills": [
+        "trading",
+        "civics",
+        "leadership",
+        "teaching",
+        "mediation"
+      ]
+    },
+    {
+      "family": "flow",
+      "skills": [
+        "staff_spinning",
+        "poi",
+        "rope_dart",
+        "hoop",
+        "fans",
+        "twirling",
+        "fire_performance",
+        "juggling",
+        "whip"
+      ]
+    },
+    {
+      "family": "arts",
+      "skills": [
+        "music",
+        "dance",
+        "drawing_painting",
+        "photography",
+        "writing"
+      ]
     }
   ]
 }

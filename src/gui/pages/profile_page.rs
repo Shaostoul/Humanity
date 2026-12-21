@@ -4,7 +4,7 @@
 //! the name people see).
 //!
 //! ONE page with a `section_nav` sidebar that folds in Profile's sections
-//! (Body / Identity / Notes / Network / Interests / Skills / Social /
+//! (Body / Identity / Notes / Network / Interests / Social /
 //! Streaming) PLUS Wallet, Market (its trades too, since 2026-11-27), Organisations — per the operator's call to
 //! merge Profile's sidebar in rather than special-case it.
 //!
@@ -62,7 +62,6 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 SectionNavItem::new("identity", "Identity", personal).group("PERSONAL"),
                 SectionNavItem::new("network", "Network Profile", personal),
                 SectionNavItem::new("interests", "Interests", personal),
-                SectionNavItem::new("skills", "Skills", personal),
                 SectionNavItem::new("social", "Social Links", public).group("PUBLIC"),
                 // Streaming is back in the nav (UI audit section 5): it is a PUBLIC
                 // profile field pair, and while the standalone Profile page still

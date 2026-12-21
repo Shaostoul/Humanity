@@ -597,6 +597,19 @@ is Avatar, so pressing Play opens it there as well; the wall screens that showed
 `page:avatar`. Everything section 9 says of the page holds under its new name. What leaves it for the
 pages after it is said with each of them. Checked against the code 2026-12-20.
 
+**Skills on Avatar (2026-12-20).** The brief lists skills among Avatar's ("Characters, health, gear,
+what you carry ..., skills and Quests"), and the game's skill sheet stood on the Profile page, a page
+of real life. So the sheet (every skill by family, its stage in words, what it lets you do, the next
+stage and the bar to it, why the last practice gave what it gave, the guide for the stage) and the
+abilities under it (Cast, energy, recharge) are a **Skills** section of Avatar's, under You in
+`avatar.ron` (`src/gui/pages/avatar/skills.rs`, which was `profile_skills.rs`; the abilities' words came
+out of the code into `avatar.ability_*`), and Profile has no Skills part. The skill rows are built on
+the frames that draw Avatar, one rule for the sheet and the recipe book (`skills_mirror::read_this_frame`).
+The website's Avatar example draws the section as a new character's: every family with its skills, each
+Untrained (`data/game_example.json` `skills`). The website's Profile Skills tab is a different thing and
+stays: the real-life twin ([skills.md](skills.md) section 5), your own record of where you stand in real
+life; the app's Profile has no real-life twin yet. Checked against the code 2026-12-20.
+
 **Your home (built 2026-12-20).** The brief: Home is "Your home as it is", where you wake and keep your
 things (the barracks bunk of the launch's desert outpost will be one more home to wake in, later, not
 built). So the page keeps its name and its dashboard: `GuiPage::YourHome`, page id `your_home`,

@@ -784,8 +784,9 @@ pub struct GuiDrone {
     pub pos: [f32; 3],
 }
 
-/// A player skill (level, XP, its named stage) for the Skills page, built by GuiSkill::from_def
-/// (pages/profile_skills.rs) in src/engine/skills_mirror.rs on the frames that show it. No top level.
+/// A player skill (level, XP, its named stage) for Avatar's Skills section, built by
+/// GuiSkill::from_def (pages/avatar/skills.rs) in src/engine/skills_mirror.rs on the frames that
+/// show it. No top level.
 #[cfg(feature = "native")]
 #[derive(Debug, Clone, Default)]
 pub struct GuiSkill {

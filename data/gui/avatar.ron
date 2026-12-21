@@ -12,6 +12,9 @@
 //                    "status"     your health, food, water, energy, and what you carry;
 //                    "equipment"  what you wear;
 //                    "pack"       your pack (the place list's You);
+//                    "skills"     your skills, each one's stage in words and what it lets you do,
+//                                 and the abilities they unlock (the Profile page's until
+//                                 2026-12-20);
 //                    "quests"     the quests you are on, their steps, and the ones waiting;
 //                    "fleet"      what the fleet holds, and what you used from it and gave it;
 //                    "crafting"   the recipe book: what you can make, and the queue.
@@ -26,7 +29,7 @@
 //                  they ran past their column into the next.
 (
     columns: [
-        (title: "avatar.col_you", hint: "avatar.col_you_hint", sections: ["status", "equipment", "pack"]),
+        (title: "avatar.col_you", hint: "avatar.col_you_hint", sections: ["status", "equipment", "pack", "skills"]),
         (title: "avatar.col_quests", hint: "avatar.col_quests_hint", sections: ["quests", "fleet"]),
         (title: "avatar.col_crafting", hint: "avatar.col_crafting_hint", sections: ["crafting"]),
     ],

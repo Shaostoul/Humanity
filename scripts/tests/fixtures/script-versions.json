@@ -754,7 +754,8 @@
     "2026121420": "a78b14c353c9a6a101a2df570181c3a47f86677003dbf71bd6fb70a2934b460f"
   },
   "pages/profile-app.js": {
-    "20261201": "588ae9273ab991bb1ccbcb9d4a3c3858bd7d6154f23fc41d93c47b8b67d2769b"
+    "20261201": "588ae9273ab991bb1ccbcb9d4a3c3858bd7d6154f23fc41d93c47b8b67d2769b",
+    "2026122001": "83195f855ea8313186cb508f8b02dca91745f8b442a41783523d2a0438e5f1a6"
   },
   "pages/recovery-app.js": {
     "1": "git:3fc337bdd541",
@@ -944,7 +945,8 @@
     "20261122": "8590f0fbd0f0fd82f6d56cd423d9a53c5a09f7ebe2e081bcaba082bdd6606850"
   },
   "shared/game-example.js": {
-    "1": "886ba2134c8e46b0dab0a4424e72b4b01f733f96c127b9ab668f210d4ed89625"
+    "1": "886ba2134c8e46b0dab0a4424e72b4b01f733f96c127b9ab668f210d4ed89625",
+    "2": "9db07d47716fa221dd9b615e9aaa68f5360bb7a487ccf11288235cd96c11a83e"
   },
   "shared/group-report.js": {
     "1": "git:250e57e37d53",

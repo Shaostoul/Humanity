@@ -4468,7 +4468,7 @@ fn snapshot_skills() -> Vec<GuiSkill> {
     memory.last.insert("mining".into(), why("collect.clay_raw_0", 5, 6, 1, 1.25, 1.0, None, None));
     let helpers = vec![Helper { name: "Botanist Yara".into(), distance_m: 2.0, stages: [("farming".to_string(), "expert".to_string())].into_iter().collect() }];
     let title_of = |slug: &str| Some(if slug == "starting-seeds" { "Starting Seeds".to_string() } else { slug.replace('-', " ") });
-    let facts = crate::gui::pages::profile_skills::PracticeFacts {
+    let facts = crate::gui::pages::avatar::skills::PracticeFacts {
         quality: &quality,
         mode: LearningMode::Simplified,
         memory: &memory,
@@ -4487,7 +4487,7 @@ fn snapshot_skills() -> Vec<GuiSkill> {
 fn snapshot_practice_rules() -> Vec<String> {
     let read = |rel: &str| std::fs::read(format!("{}/data/skills/{rel}", env!("HUMANITY_REPO_ROOT"))).unwrap_or_default();
     let quality = humanity_systems::skills::quality::PracticeQuality::from_json(&read("practice_quality.json"), &read("guides.json")).expect("the shipped practice quality loads");
-    crate::gui::pages::profile_skills::rule_lines(&quality.rules(humanity_systems::skills::quality::LearningMode::Simplified))
+    crate::gui::pages::avatar::skills::rule_lines(&quality.rules(humanity_systems::skills::quality::LearningMode::Simplified))
 }
 
 macro_rules! page_snapshot {
@@ -6714,14 +6714,20 @@ fn snapshot_profile() {
         crate::gui::pages::profile_page::draw(ctx, theme, state);
     });
 }
-/// The Profile page's Skills section (skills rung 1, 2026-11-14): the base set by family, each
-/// practised skill's stage in words, its "I can" list and the bar to the next stage.
+/// The Avatar page's Skills section (skills rung 1, 2026-11-14; the Profile page's until
+/// 2026-12-20): the base set by family, each practised skill's stage in words, its "I can" list and
+/// the bar to the next stage, then the abilities.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_profile_skills() {
-    render_page_png("profile_skills", 1280, 1400, |ctx, theme, state| {
-        state.profile.active_profile_section = "skills".to_string();
-        crate::gui::pages::profile_page::draw(ctx, theme, state);
+fn snapshot_avatar_skills() {
+    render_page_png("avatar_skills", 1280, 1400, |ctx, theme, state| {
+        ctx.root_ui(|root| egui::CentralPanel::default()
+            .frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
+            .show(root, |ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    crate::gui::pages::avatar::skills::section(ui, theme, state, Some(true));
+                });
+            }));
     });
 }
 

@@ -619,7 +619,9 @@
     // The same skills, families and named stages as the game, read from data/skills/ (skills.csv,
     // families.json, stages.json); every word comes from data/i18n/en.json by key. This tab is the
     // real-life twin (skills.md section 5): your own record of where you stand, kept in this browser.
-    // The native twin is the Skills section of Profile in the app (src/gui/pages/profile_skills.rs).
+    // The game's own sheet (the skills earned by playing) is the app's Avatar page's Skills section
+    // (src/gui/pages/avatar/skills.rs, since 2026-12-20), shown on the website's Avatar example; the
+    // app's Profile has no real-life twin yet.
     var SKILLS = [];          // [{ id, family, base, ladder: [{ stage, from_level, can: [keys] }] }]
     var SKILL_FAMILIES = [];  // family ids, in page order
     var SKILL_STAGES = [];    // stage ids, Untrained first

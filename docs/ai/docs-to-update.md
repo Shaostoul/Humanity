@@ -113,6 +113,18 @@ Library copies). Out of date:
 - docs/design/headless-sim-runner.md's list of what `sim_boot` does names `starter_vehicles` but not
   that the world's build parks them (`park_starters`).
 - docs/STATUS.md, if it lists the starter car.
+### 2026-12-20, "Skills on Avatar" (top-menu-and-game-pages.md section 10)
+
+What a person sees: the game's skill sheet (every skill by family, its stage in words, what it lets
+you do, the next stage) and the abilities with their Cast buttons moved from the Profile page's Skills
+part to a Skills section on the Avatar page, under You. The app's Profile has no Skills part now. The
+website's Avatar example shows the same section, every skill Untrained. The website's Profile Skills
+tab (the real-life record) is unchanged. The design docs (skills.md, top-menu-and-game-pages.md,
+two-realities.md), PAGES.md, FEATURES.md, the Profile and Avatar help topics and the modder guide
+`docs/user/creating/skills.md` were updated in the commit. Out of date:
+
+- Player guides that send people to Profile > Skills for their skill levels or abilities in the game
+  (`docs/user/`, `data/library/` sources, how-tos): they are on Avatar, under You, in Skills.
 
 ### 2026-12-20, "Your home keeps your things" (top-menu-and-game-pages.md section 10, the second of Play's four pages)
 

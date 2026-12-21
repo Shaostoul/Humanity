@@ -98,14 +98,13 @@ pub(crate) fn run(state: &mut EngineState) {
 
     state.gui_state.player.practice.reading = Some(q.reading.clone());
     // The Skills section's words only while the sheet is drawn (here or on a wall screen): the HUD's
-    // teacher line below is the only part every frame needs. The sheet's own rule
-    // (skills_mirror::sheet_drawn, 2026-11-21): this asked for the Profile alias, which the main
-    // screen drew as the Real page from its first frame on, so the main screen's Skills section
-    // never had these words (one Profile page since 2026-11-27).
+    // teacher line below is the only part every frame needs. The sheet's own rule, the mirror's
+    // (skills_mirror::read_this_frame): the Avatar page drawn, which holds the sheet since
+    // 2026-12-20 (the Profile page's Skills part before).
     let gs = &state.gui_state;
-    let page_open = crate::engine::skills_mirror::sheet_drawn(gs.shell.active_page, &state.screens.framed_pages, &gs.profile.active_profile_section);
+    let page_open = crate::engine::skills_mirror::read_this_frame(gs.shell.active_page, &state.screens.framed_pages);
     if page_open {
-        state.gui_state.player.practice.rules = crate::gui::pages::profile_skills::rule_lines(&rules);
+        state.gui_state.player.practice.rules = crate::gui::pages::avatar::skills::rule_lines(&rules);
     }
     let stage_ids = if page_open { state.data_store.get::<SkillRegistry>("skill_registry").map(|r| r.stage_ids.clone()).unwrap_or_default() } else { Vec::new() };
     let titles: HashMap<&str, &str> = if page_open {
@@ -117,7 +116,7 @@ pub(crate) fn run(state: &mut EngineState) {
     let mut beside_lines = Vec::new();
     for (skills, _c) in state.game_world.world.query::<(&PlayerSkills, &humanity_core::ecs::components::Controllable)>().iter() {
         if page_open {
-            let facts = crate::gui::pages::profile_skills::PracticeFacts {
+            let facts = crate::gui::pages::avatar::skills::PracticeFacts {
                 quality: q,
                 mode,
                 memory: &skills.memory,

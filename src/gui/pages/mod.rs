@@ -52,7 +52,6 @@ pub mod profile;
 /// the profile's sections (`profile`) and the pages it folds in.
 pub mod profile_links;
 pub mod profile_page;
-pub mod profile_skills;
 /// Play's own page (navigation rung 2, 2026-11-03): who and where you played last, and Enter the
 /// world. (An older play module, the v0.360 Crafting/Studio fold, went in v0.415.0.)
 pub mod avatar;

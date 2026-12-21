@@ -8,13 +8,13 @@
 //! in one page frame. The rows have two readers, found by reading every use of `GuiState.player.skills`
 //! (2026-11-21):
 //!
-//! - the skill sheet: the Skills section of the Profile page (gui/pages/profile.rs `draw_skills`,
-//!   through pages/profile_skills.rs), the page open on its "skills" part, on the main screen or
-//!   on a wall screen (the bedroom's Profile screen beside the mirror; the standing mirror itself
-//!   until it became a real mirror on 2026-11-21);
+//! - the skill sheet: the Avatar page's Skills section (gui/pages/avatar/skills.rs; the Profile
+//!   page's Skills part until 2026-12-20), on the main screen or on a wall screen;
 //! - the recipe book, the Avatar page's Crafting column (a page of its own until 2026-12-19): a
 //!   recipe's skill level, the skill's name and the expected grade (gui/pages/crafting.rs
 //!   `player_skill_level`, `skill_display_name`).
+//!
+//! Both are on the Avatar page, so the rows are read on a frame that draws Avatar.
 //!
 //! So the rows are built only on a frame that draws one of them (`read_this_frame`), the way the
 //! Garden data is (engine/garden_mirror.rs, docs/design/sim-frame-cost.md S1). A wall screen is
@@ -64,19 +64,12 @@ thread_local! {
     static KEPT: RefCell<Kept> = RefCell::new(Kept::default());
 }
 
-/// The skill sheet (the Profile page's Skills section) is drawn this frame: the Profile page on the
-/// main screen (`main`, the open page) or on a wall screen framed last tick (`framed`), open on the
-/// "skills" part (`profile_part`, the page's open part, `GuiState.profile.active_profile_section`). Both
-/// draw the one Profile page against the one `GuiState`, so they show the same part. (Until
-/// 2026-11-27 a `Profile` alias drew its own section on a wall screen beside the `Real` page.)
-pub(crate) fn sheet_drawn(main: GuiPage, framed: &[GuiPage], profile_part: &str) -> bool {
-    profile_part == "skills" && crate::engine::screens::page_drawn(main, framed, GuiPage::Profile)
-}
-
-/// A page that reads the skill rows is drawn this frame: the skill sheet or the Avatar page (its
-/// Crafting column, the recipe book).
-pub(crate) fn read_this_frame(main: GuiPage, framed: &[GuiPage], profile_part: &str) -> bool {
-    sheet_drawn(main, framed, profile_part) || crate::engine::screens::page_drawn(main, framed, GuiPage::Avatar)
+/// The skill rows are read this frame: the Avatar page, which holds both readers (its Skills
+/// section, the sheet, and its Crafting section, the recipe book), is drawn on the main screen
+/// (`main`, the open page) or on a wall screen framed last tick (`framed`). Until 2026-12-20 the
+/// sheet was the Profile page's Skills part, a second rule.
+pub(crate) fn read_this_frame(main: GuiPage, framed: &[GuiPage]) -> bool {
+    crate::engine::screens::page_drawn(main, framed, GuiPage::Avatar)
 }
 
 /// The key of everything the rows are made from (the module notes).
@@ -145,7 +138,7 @@ pub(crate) fn frame(world: &hecs::World, data: &DataStore, out: &mut Vec<GuiSkil
 /// This frame's rows, for the main screen's page and the wall screens framed last tick.
 pub(crate) fn run(state: &mut EngineState) {
     let gs = &state.gui_state;
-    let read = read_this_frame(gs.shell.active_page, &state.screens.framed_pages, &gs.profile.active_profile_section);
+    let read = read_this_frame(gs.shell.active_page, &state.screens.framed_pages);
     let reuse = humanity_core::reuse::enabled();
     KEPT.with(|k| frame(&state.game_world.world, &state.data_store, &mut state.gui_state.player.skills, &mut k.borrow_mut(), reuse, read));
 }
