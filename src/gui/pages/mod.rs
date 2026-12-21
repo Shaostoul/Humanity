@@ -63,6 +63,7 @@ pub mod library;
 pub mod quests;
 /// Your home: the whole home read only, under Play (companion play rung 1, 2026-11-28).
 pub mod your_home;
+pub mod colony;
 pub mod homes;
 // The Home page's loops as cards (2026-10-30): the home's own, the ideal outline's, and what one
 // home cannot close.

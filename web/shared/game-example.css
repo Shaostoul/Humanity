@@ -106,4 +106,5 @@
 /* Across the whole width of the cards' grid: the home where the desktop's full-width status band
    stands, and a widget's heading (Your home's Your things). */
 #game-cards > .game-wide, #game-cards > .game-widget-title { grid-column: 1 / -1; }
+.game-card-title { margin: 0 0 var(--space-xs); font-size: var(--text-xl); font-weight: 600; color: var(--text); }
 .game-widget-title { margin: var(--space-sm) 0 0; font-size: var(--text-2xl); color: var(--text); }

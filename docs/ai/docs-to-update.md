@@ -91,6 +91,20 @@ name in a room's history, as they do when they arrive live. The design doc
   failure being said, or of the read again after a "too many requests" refusal.
 - No user guide covers the chat's refusal words; a chat guide could say what "Too many requests
   came from your address" means (several devices behind one home address share one allowance).
+### 2026-12-20, "Colony: the place your home stands in" (top-menu-and-game-pages.md section 10)
+
+What a person sees: a new page under Play, Colony (desktop and website), between Your home and the
+Market in the operator's order. It says which colony your home is in and its address, shows the
+colony's power plant and your home's meter on it (drawn now, given back now, the totals), has a
+button to the Map, and holds spaces for the captain, the crew and the hangars. Your home's power
+widget no longer shows the "Ship's reactor: Connected" and the drawn and given-back totals rows:
+they are Colony's. The design docs (top-menu-and-game-pages.md, two-realities.md, in-app-ops.md),
+PAGES.md, FEATURES.md and the help topics (Colony, Your home) were updated in the commit. Out of
+date:
+
+- Player guides and Library sources that send people to Your home for the ship's reactor or the
+  meter's totals (`docs/user/`, how-tos): they are on Colony, in The colony's power.
+- Guides that list Play's pages: Colony comes after Your home.
 
 ### 2026-12-20, "Zooming the website's map in never blanks it; the error note says what failed" (BUG-589, GitHub #52)
 

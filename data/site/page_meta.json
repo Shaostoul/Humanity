@@ -29,6 +29,7 @@
     { "file": "web/pages/orgs.html", "path": "/orgs", "description": "page_meta.orgs" },
     { "file": "web/pages/avatar.html", "path": "/avatar", "description": "page_meta.avatar" },
     { "file": "web/pages/your-home.html", "path": "/your-home", "description": "page_meta.your_home" },
+    { "file": "web/pages/colony.html", "path": "/colony", "description": "page_meta.colony" },
     { "file": "web/pages/laws.html", "path": "/laws", "description": "laws.meta_description" },
     { "file": "web/pages/library.html", "path": "/library", "description": "page_meta.library" },
     { "file": "web/pages/maps.html", "path": "/maps", "description": "page_meta.maps" },

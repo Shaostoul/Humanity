@@ -243,13 +243,9 @@ pub(super) fn power(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &HomeVie
         r.push((t("home_systems.battery"), fill(t_marked("home_systems.kwh_of"), &[("n", &kwh(p.battery_wh)), ("cap", &kwh(p.battery_capacity_wh)), ("pct", &format!("{pct:.0}"))])));
         r.push((t("home_systems.hours_left"), tf("home_systems.hours", &[("n", &format!("{:.1}", p.hours_left))])));
     }
-    // The ship's meter: whether the home is tied to its bus, and what it has drawn and given back
-    // in all (now's watts are the flow's).
-    if let Some(ship) = &p.ship {
-        r.push((t_marked("home_systems.reactor"), t("home_systems.reactor_on").to_string()));
-        r.push((t("home_systems.drawn_total"), fill(t_marked("home_systems.kwh"), &[("n", &format!("{:.1}", ship.drawn_kwh))])));
-        r.push((t("home_systems.returned_total"), fill(t_marked("home_systems.kwh"), &[("n", &format!("{:.1}", ship.returned_kwh))])));
-    }
+    // The colony's meter (whether the home is tied to its plant, what it has drawn and given back in
+    // all) is the Colony page's since 2026-12-20 (pages/colony.rs): this widget is the home's own
+    // power, in which the colony's feed is one band of the flow and two lines of the graph.
     if !r.is_empty() {
         ui.add_space(theme.spacing_sm);
         let battery = Vec2::new(theme.touch_target * 2.6, theme.touch_target * 1.2);

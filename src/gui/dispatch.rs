@@ -20,7 +20,7 @@
 //! either drawn by this table or explicitly listed as engine-bound.
 
 use super::pages::{
-    apps, bugs, calculator, calendar, chat, cheats, devlog, donate, governance,
+    apps, bugs, calculator, calendar, chat, cheats, colony, devlog, donate, governance,
     avatar, dev_tab, homes, how_to, humanity, laws, library, maps, market, mission, music, notes, orgs, people, profile_page,
     files, relay_control, roadmap, rules, server_settings, settings, studio, stuff, tasks, testing,
     wallet, watch, websites, your_home,
@@ -87,6 +87,7 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
         GuiPage::Websites => websites::draw(ctx, theme, state),
         GuiPage::Avatar => avatar::draw(ctx, theme, state),
         GuiPage::YourHome => your_home::draw(ctx, theme, state),
+        GuiPage::Colony => colony::draw(ctx, theme, state),
         GuiPage::Menu => super::pages::menu::draw(ctx, theme, state),
     }
     // A panel edge the keyboard reached shows its hint, as every keyboard stop does.
@@ -146,6 +147,7 @@ pub fn page_id(page: GuiPage) -> &'static str {
         GuiPage::Websites => "websites",
         GuiPage::Avatar => "avatar",
         GuiPage::YourHome => "your_home",
+        GuiPage::Colony => "colony",
         GuiPage::Menu => "menu",
     }
 }
@@ -204,6 +206,7 @@ pub const ALL_PAGES: &[GuiPage] = &[
     GuiPage::Websites,
     GuiPage::Avatar,
     GuiPage::YourHome,
+    GuiPage::Colony,
     GuiPage::Menu,
 ];
 

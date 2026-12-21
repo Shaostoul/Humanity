@@ -13,6 +13,7 @@ where each is kept, encrypted on your device (the backpack on Avatar, under Play
 with your Files, Wallet and Market in its row. The game is under **Play** (2026-12-20,
 [top-menu-and-game-pages.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/top-menu-and-game-pages.md) section 10): Avatar (your characters,
 what you wear and carry, the skills you earn by playing and their abilities, quests and crafting), Your home (your game home and the things it keeps),
+Colony (the place your game home stands in, the mothership today: where your home is, its power and the way around it),
 worlds and the ship. On a phone
 Avatar says the 3D world is not on phones yet. Not built yet: the family backup slots described below (today's
 settings sync keeps one person's own sealed copy).

@@ -193,6 +193,9 @@ pub struct WorldArea {
     pub power_battery_capacity_wh: f32,
     pub power_autonomy_hours: f32,
     pub power_ship: humanity_systems::electrical::ShipFeedReading, // the ship's reactor feed (ship_power)
+    /// The colony's power plant (data/ship_power.ron, put in the data store at startup), for the
+    /// Colony page: copied by engine/frame_cards.rs on the frames that draw it, None before.
+    pub colony_plant: Option<humanity_systems::ship_power::ShipPowerData>,
     /// Live home WATER readout (v0.608), mirrored from PlumbingSystem each frame: production + demand
     /// (L/min), stored + capacity (litres), and days of autonomy at the current demand.
     pub water_production_lpm: f32,
@@ -344,6 +347,7 @@ impl Default for WorldArea {
             power_battery_capacity_wh: 0.0,
             power_autonomy_hours: 0.0,
             power_ship: Default::default(),
+            colony_plant: None,
             power_consumption: 0.0,
             power_balance: 0.0,
             water_production_lpm: 0.0,

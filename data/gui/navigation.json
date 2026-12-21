@@ -87,6 +87,7 @@
       "_note": "Section 16.1, question 2 (rung 2): a tap opened Play's page and a press and hold went straight into the world. Since 2026-11-11 (the operator: \"Let's remove clicking play immediately starting the game\") a press of any length opened Play's page. Since 2026-12-19 (the operator: \"How about instead of just a menu we actually move all of the data onto the play page?\") that page holds the game itself: the world you will enter, the characters and Enter the world, then the columns of You, Your home, Quests and the fleet, and Crafting (pages/avatar.rs); the Characters, Quests and Inventory items went with their pages. Since 2026-12-20 (the operator: \"What if we do play, avatar, and home at the play area?\") Play names the realm and its button, and the page it opens is Avatar (pages/avatar.rs; the website's /avatar, a read-only example since no game runs in a browser): you, what you wear and carry, your quests and crafting. The game's other pages are this row's items (docs/design/top-menu-and-game-pages.md section 10).",
       "items": [
         { "id": "your_home", "label": "nav.your_home", "hint": "nav.your_home_hint", "icon": "home", "page": "your_home", "web": "/your-home", "_note": "Companion play rung 1 (docs/design/companion-play.md): first, so tending is one tap from Play. Native on the desktop and the phone (where it says the 3D world is not there yet). Since 2026-12-20 the second of Play's pages (top-menu-and-game-pages.md section 10): it holds Your things, the home's storage, garden, mining and vehicles, which left Avatar; the website's /your-home is a read-only example of it." },
+        { "id": "colony", "label": "nav.colony", "hint": "nav.colony_hint", "icon": "pin", "page": "colony", "web": "/colony", "_note": "The third of Play's pages (2026-12-20, top-menu-and-game-pages.md section 10): the place your home stands in, the mothership today." },
         { "id": "worlds", "label": "nav.worlds", "hint": "nav.worlds_hint", "icon": "globe", "page": null, "web": null, "desktop_only": true, "new": true,
           "_note": "New on the desktop (section 8, rung 7)." },
         { "id": "servers", "label": "nav.servers", "hint": "nav.servers_hint", "icon": "network", "page": null, "web": null, "new": true,
@@ -187,7 +188,7 @@
         "id": "play", "label": "realm.play", "hint": "realm.play_hint", "icon": "games", "colour": "realm_play", "corner": "bottom_left",
         "groups": [
           { "id": "start", "label": "realm.group_start", "items": [{ "id": "play", "label": "nav.avatar", "hint": "nav.avatar_hint" }, "servers", "worlds"] },
-          { "id": "your_place", "label": "realm.group_your_place", "items": ["your_home"] }
+          { "id": "your_place", "label": "realm.group_your_place", "items": ["your_home", "colony"] }
         ]
       },
       {

@@ -59,6 +59,16 @@ test("the example's columns are the desktop's (data/gui/avatar.ron)", () => {
   for (const s of DRAWN) assert.match(shared, new RegExp(`\\b${s}: \\[`), `web/shared/game-example.js draws no '${s}' section`);
 });
 
+// Colony (2026-12-20): the shown widgets of data/gui/colony.json in its order, and the plant's figure.
+test("the example's Colony is the desktop's widgets (data/gui/colony.json) and its plant", () => {
+  const lay = JSON.parse(read("data", "gui", "colony.json"));
+  assert.deepStrictEqual(built.colony_layout.widgets, lay.widgets.filter((w) => w.show !== false).map((w) => w.id));
+  assert.strictEqual(built.colony_layout.card_width, lay.card_width);
+  const app = read("web", "pages", "colony-app.js");
+  for (const id of built.colony_layout.widgets) assert.match(app, new RegExp(`\\b${id}: function`), `colony-app.js draws no '${id}'`);
+  assert.ok(built.colony_plant.reactor.length > 0 && built.colony_plant.mw > 0, "the plant has a name and a figure");
+});
+
 test("the example's Your home is the desktop's widgets (data/gui/your_home.ron)", () => {
   const ron = parseRon(read("data", "gui", "your_home.ron"));
   assert.deepStrictEqual(built.your_home_layout.widgets, ron.widgets.filter((w) => w.show).map((w) => w.id));

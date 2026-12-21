@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="page_titles.colony">Colony, HumanityOS</title>
+  <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
+  <meta name="description" data-i18n-content="page_meta.colony" content="The game's Colony page, shown as an example: the colony a new character's home stands in, its power plant and the way around it (the game runs in the desktop app).">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HumanityOS">
+  <meta property="og:title" data-i18n-content="page_titles.colony" content="Colony, HumanityOS">
+  <meta property="og:description" data-i18n-content="page_meta.colony" content="The game's Colony page, shown as an example: the colony a new character's home stands in, its power plant and the way around it (the game runs in the desktop app).">
+  <meta property="og:url" content="https://united-humanity.us/colony">
+  <meta property="og:image" content="https://united-humanity.us/shared/social/og-banner.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" data-i18n-content="page_meta.image_alt" content="HumanityOS: software to unite humanity in peaceful harmony.">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /page-meta -->
+  <link rel="stylesheet" href="/shared/theme.css">
+  <link rel="stylesheet" href="/shared/game-example.css?v=2">
+  <!-- THE WEBSITE'S COLONY PAGE: an example of the desktop app's Colony page (2026-12-20,
+       docs/design/top-menu-and-game-pages.md section 10, the third of Play's pages): the place your home
+       stands in, the mothership today. No game runs in a browser, so it shows what a new character finds:
+       the widgets of data/gui/colony.json in its order, the colony's power plant from
+       data/ship_power.ron, the way to the Map, and the spaces for the captain, the crew and the hangars,
+       filled from data/game_example.json (pages/colony-app.js lays them out). Nothing here is saved. -->
+<script src="/shared/safe-markup.js"></script>
+</head>
+<body>
+<script src="/shared/events.js?v=1"></script>
+<script src="/shared/icons.js"></script>
+<script src="/shared/i18n-en.js"></script>
+<script src="/shared/i18n.js"></script>
+<script src="/shared/shell.js" data-active="play"></script>
+<script src="/shared/defaults.js"></script>
+<script src="/shared/settings.js"></script>
+<script src="/shared/eli5.js"></script>
+<div class="eli5-block">
+  <div class="eli5-simple" data-i18n="colony.eli5_simple">An example of the game's Colony page, filled in from the game's own files. The game itself runs in the desktop app.</div>
+  <div class="eli5-expert" data-i18n="colony.eli5_expert">A read-only mirror of the desktop's Colony page: the widgets of data/gui/colony.json in its order, filled from data/game_example.json, which scripts/gen-game-example.js writes from that file and data/ship_power.ron. Nothing is saved.</div>
+</div>
+
+<main id="game-page">
+  <div class="game-title">
+    <h1 data-i18n="colony.title">Colony</h1>
+    <span class="game-badge" data-i18n="game_example.badge">Example</span>
+  </div>
+
+  <!-- The banner: what this example is, the download, and the Stuff page for what you really own. -->
+  <section id="game-banner" class="game-tint tint-green">
+    <div class="game-tint-title" data-i18n="colony.example_title">An example of Colony</div>
+    <p id="game-lead"></p>
+    <div class="game-banner-row">
+      <a class="game-get" href="/download" data-i18n="game_example.download" data-i18n-tip="game_example.download_hint" data-tip-desc="Opens the download page for the free desktop app, where the game runs.">Get the desktop app</a>
+      <span class="game-stuff"><span data-i18n="game_example.stuff_lead">Listing the things you really own, where they are kept and when they need care, is the Stuff page's job.</span> <a href="/stuff" data-i18n="game_example.stuff_link" data-i18n-tip="game_example.stuff_link_hint" data-tip-desc="Opens Stuff, the page for the things you own in real life: where each one is kept and when it needs care.">Open Stuff</a></span>
+    </div>
+  </section>
+
+  <div id="game-cards" aria-live="polite"></div>
+</main>
+
+<script src="/shared/game-example.js?v=2"></script>
+<script src="/pages/colony-app.js?v=1"></script>
+</body>
+</html>

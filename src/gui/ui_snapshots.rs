@@ -6761,6 +6761,24 @@ fn snapshot_avatar_skills() {
     });
 }
 
+/// The Colony page (2026-12-20, top-menu-and-game-pages.md section 10): where your home is on the
+/// shipped ship assembled at p1 (its address, as the Map's Find gives it), the colony's plant and a
+/// home tied to it, drawing now and with a day's totals, the button to the Map, and the spaces for
+/// the captain, the crew and the hangars, in data/gui/colony.json's order.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_colony() {
+    render_page_png("colony", 1280, 900, |ctx, theme, state| {
+        if state.build.ship_structure.is_none() {
+            let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+            state.build.ship_structure = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).ok();
+        }
+        state.world.colony_plant = Some(humanity_systems::ship_power::ShipPowerData::load());
+        state.world.power_ship = humanity_systems::electrical::ShipFeedReading { fed: true, drawn_w: 1840.0, returned_w: 0.0, drawn_wh: 21_600.0, returned_wh: 3_250.0 };
+        crate::gui::pages::colony::draw(ctx, theme, state);
+    });
+}
+
 /// The Profile page's Social links with the real logos (2026-11-29,
 /// docs/reference/findings/2026-11-29-brand-logos-for-profile-links.md): every mark on the same tile,
 /// logos in their brands' colours on white (Twitch, a YouTube channel, Facebook with no word beside

@@ -1,0 +1,45 @@
+{
+  "_comment": [
+    "THE COLONY PAGE'S WIDGETS (docs/design/top-menu-and-game-pages.md section 10, 2026-12-20).",
+    "What the Colony page (under Play) shows and in what order. Edit it in any text editor and save: the running app reads it again on the next frame. A copy it cannot read is said on the page, and nothing is shown until it reads.",
+    "widgets: the page's widgets, across and then down, as many cards across as fit at card_width.",
+    "  id    which widget: where (which colony your home is in and its address), power (the colony's power plant and your home's tie to it), ways (the way to the Map), captain, crew, hangars (spaces the colony's people and its hangars' comings and goings will fill). What each draws is the app's; which show and where is yours. Each at most once.",
+    "  show  false hides it.",
+    "  icon  its picture beside its heading: any emoji (drawn as the app's emoji pictures from assets/emoji/), or \"\" for none.",
+    "card_width: the least width of a widget's card, points.",
+    "The page has no Arrange control yet (docs/design/in-app-ops.md): this file is how its widgets are shown, hidden and moved."
+  ],
+  "card_width": 340,
+  "widgets": [
+    {
+      "id": "where",
+      "show": true,
+      "icon": "📍"
+    },
+    {
+      "id": "power",
+      "show": true,
+      "icon": "⚡"
+    },
+    {
+      "id": "ways",
+      "show": true,
+      "icon": "🧭"
+    },
+    {
+      "id": "captain",
+      "show": true,
+      "icon": "⭐"
+    },
+    {
+      "id": "crew",
+      "show": true,
+      "icon": "👥"
+    },
+    {
+      "id": "hangars",
+      "show": true,
+      "icon": "🛬"
+    }
+  ]
+}

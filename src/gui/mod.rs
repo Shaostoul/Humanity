@@ -471,6 +471,10 @@ pub enum GuiPage {
     /// (the home's things are Your home's since 2026-12-20). It never goes into the world by
     /// itself. pages/avatar.rs.
     Avatar,
+    /// Colony (2026-12-20, top-menu-and-game-pages.md section 10): the place your home stands in,
+    /// the mothership today: its power and your home's tie to it, the way to the Map, and spaces for
+    /// its captain, crew and hangars. pages/colony.rs.
+    Colony,
     YourHome, // Your home (companion play rung 1, 2026-11-28): the whole home under Play, with Your things (its storage, garden, mining and vehicles) since 2026-12-20. pages/your_home.rs.
     Menu, // The Menu page, every page in one list (docs/design/navigation-redesign.md section 4, 2026-11-30): pages/menu/.
     /// Dev, the developer tools tab (2026-10-20): a section_nav over Bugs,

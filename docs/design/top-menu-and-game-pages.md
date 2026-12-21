@@ -645,3 +645,33 @@ things stands, its heading and the home's storage, garden, mining and vehicles a
 that read a running world say they are the desktop app's. The sections both pages draw are one file, `web/shared/game-example.js` (and
 `game-example.css`), and `data/game_example.json` carries both layouts (`avatar_layout`,
 `your_home_layout`). Checked against the code 2026-12-20.
+
+**Colony (built 2026-12-20).** The brief: "the place your home stands in: the mothership today, later
+the desert outpost, a station or an Earth town", worded "so it fits any colony, not only a ship". So the
+page is about the place and never names a ship: `GuiPage::Colony`, page id `colony`,
+`src/gui/pages/colony.rs`, its widgets in `data/gui/colony.json` (Notepad, read again when saved), the
+corner's Colony button opens it (Play's realm group `your_place`, after Your home), and on the website
+`/colony` (`colony.html`, `colony-app.js`), an example like the other two. Its widgets, as many cards
+across as fit at the file's `card_width`, each in its tint with its picture and hint:
+
+- **Where you live**: which colony your home is in (the mothership, the only one today) and its
+  address, the one the Map's Find knows it by ("Home 3, Street 16": `humanity_ship::finds::address`
+  over the ship as it stands); while the home is put away it says so.
+- **The colony's power**: its plant (`data/ship_power.ron`, copied from the data store on the frames
+  that draw the page, `world.colony_plant`), whether your home is tied to it, what your home draws
+  and gives back now, and the meter's totals. These rows were Your home's power widget's (the Ship
+  status page's, folded into Your home on 2026-12-18), so they left it: Your home keeps its own power
+  (made, used, stored, the one flow chart in which the colony's feed is one band, and the graph's
+  drawn and given-back lines), since that is the home's; the meter on the colony's plant is the
+  colony's. Ship status's water and air were the home's own already and stay there.
+- **Find your way**: a button to the Map, whose Find and Directions (Maps increment 4, 8101f7c70) find
+  the colony's places, streets, homes, rooms, lifts and hangars; nothing of the map is drawn here.
+- **The captain**, **The crew** and **The hangars**: spaces the crew-with-lives and logistics lanes
+  fill, each saying what will be there and that nothing is yet.
+
+The page has no Arrange control yet: the file is how its widgets are shown, hidden and moved, a gap
+logged in [in-app-ops.md](in-app-ops.md) (the plan: Your home's Arrange lifted into a widget both
+pages share, rather than a third copy). On a phone it says, as Your home does, that the 3D world it
+reads is not on phones yet. The website's example draws the same cards from `data/game_example.json`
+(`colony_layout`, `colony_plant`), its Map button the website's own Map page, and says what the
+desktop adds (the address, the meter). Checked against the code 2026-12-20.

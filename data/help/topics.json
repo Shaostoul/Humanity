@@ -316,7 +316,7 @@
     "your-home": {
       "title": "Your home",
       "body": [
-        "Your home in the game, all of it on one page: crops, animals, water, power and its tie to the ship, air, storage and machines, and what needs you in the world. It is also the ship's status: what the ship gives your home and what your home gives back. It is also where your things are kept: <strong>Your things</strong> holds the home's storage (every room and container, with what is in it), the garden, the asteroids your drone can mine and your vehicles. To put something away, pick it in your pack on the Avatar page and choose Stash to; to take it out, pick it here and choose Take to backpack.",
+        "Your home in the game, all of it on one page: crops, animals, water, power and its tie to the ship, air, storage and machines, and what needs you in the world. What the colony's power plant gives your home and what your home gives back, in all, is on the <strong>Colony</strong> page. It is also where your things are kept: <strong>Your things</strong> holds the home's storage (every room and container, with what is in it), the garden, the asteroids your drone can mine and your vehicles. To put something away, pick it in your pack on the Avatar page and choose Stash to; to take it out, pick it here and choose Take to backpack.",
         "<strong>Power</strong> starts with what your home makes, what it uses and the difference, in large figures. One chart below shows where the power comes from (your own generators, the ship, the battery) and where it goes (your machines, the battery, back to the ship), each band as wide as its share. <strong>Water</strong> shows what comes in, what is used and the tanks, and <strong>Air</strong> shows each reading against the range where it is good.",
         "Each of the three has a graph over time. One choice picks how far back every graph goes, in game time. The graphs fill in while the world runs and start empty each time the app starts.",
         "The <strong>Machines</strong> widget has the controls your home's machines have: what each automatic machine makes and keeps, the switches and the thermostats. Jobs that need hands, such as harvesting, collecting, moving goods or refuelling, need your character in the world.",
@@ -442,6 +442,15 @@
         "Choose your platform: Windows, macOS or Linux on a computer, or the phone app for Android, which you install yourself from its file (Google Play is not used). The page lists what the phone app does not have yet, such as the 3D world. On Linux, one line pasted into the Terminal sets everything up, and a guide in the Library walks you through it.",
         "The app updates itself. The page also explains the warnings Windows and macOS show the first time, how to add the website to your home screen instead, and why the downloads come straight from the project.",
         "The same program is a server: run it with --headless to host chat, the market or the game for others. A smaller server-only download is listed for a Raspberry Pi or a cheap rented server. The code is free and open source, and the page links to it."
+      ]
+    },
+    "colony": {
+      "title": "Colony",
+      "body": [
+        "The place your home stands in: today the mothership, later an outpost, a station or a town on Earth. <strong>Where you live</strong> says which colony your home is in and gives its address, the one the Map's Find knows it by.",
+        "<strong>The colony's power</strong> shows its power plant, whether your home is tied to it, what your home draws from it and gives back now, and the totals of its meter. Your home's own power (what it makes, uses and stores) is on the Your home page.",
+        "<strong>Find your way</strong> opens the Map, which finds anything in the colony (places, streets, homes, rooms, lifts and hangars) and shows the way there on foot. <strong>The captain</strong>, <strong>The crew</strong> and <strong>The hangars</strong> will show who leads the colony, who lives and works in it, and what comes and goes; nothing is there yet.",
+        "Which widgets show, and in what order, is the file data/gui/colony.json: edit it in any text editor and the page follows when it is saved. On the website this page is an example of it."
       ]
     }
   },
@@ -603,6 +612,9 @@
     ],
     "/your-home": [
       "your-home"
+    ],
+    "/colony": [
+      "colony"
     ]
   },
   "native_pages": {
@@ -613,6 +625,7 @@
     "ServerSettings": "/server-settings",
     "Homes": "/home",
     "BugReport": "/bugs",
-    "YourHome": "/your-home"
+    "YourHome": "/your-home",
+    "Colony": "/colony"
   }
 }
