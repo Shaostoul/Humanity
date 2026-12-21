@@ -20,6 +20,8 @@
 //     keeps another's sealed; the Settings page's export and import do that. Seen red 2026-12-18
 //     against the tree before (HOS_WEB_DIR at it): "exportAllSealed is not a function", and the
 //     Settings backup held no notes.
+//  7. A NOTE LOCKED WITH A PASSPHRASE SHOWS A LOCK AND PLAIN WORDS IN THE LIST (2026-12-20, BUG-588,
+//     GitHub #55): the lock icon's markup went through esc(), so its SVG showed as text.
 
 'use strict';
 
@@ -250,3 +252,58 @@ test('the Settings backup exports the sealed notes, and its import takes them in
   assert.ok(said[0] && said[0].includes('settings.backup.notes_merged'), 'the person is told: ' + said[0]);
 });
 
+
+// ── 7. A locked note's line in the list: a lock and plain words (2026-12-20, BUG-588, GitHub #55) ──
+//
+// A QA pass found the list's preview of a note locked with a passphrase showing raw SVG markup:
+// the page put the lock icon's markup and the word "encrypted" through esc() together, so the
+// icon came out as text. The page script runs here as in the browser (node:vm), with the real
+// icons.js and words, a stand-in DOM, and a store holding one locked note and one plain one.
+//
+// Seen red 2026-12-20 against the page as it was (HOS_WEB_DIR at a copy): "the lock is drawn, not
+// printed as text: &lt;svg viewBox=".
+
+/** Boot notes-app.js with a store holding `notes`; the list's markup once it has drawn. */
+async function notesListWith(notes) {
+  const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'i18n', 'en.json'), 'utf8'));
+  const t = (k) => { const v = k.split('.').reduce((o, p) => (o && typeof o === 'object' ? o[p] : undefined), en); return typeof v === 'string' ? v : k; };
+  const els = {};
+  const el = (id) => els[id] || (els[id] = {
+    id, value: '', hidden: false, textContent: '', innerHTML: '', disabled: false, checked: false,
+    style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+    addEventListener() {}, setAttribute() {}, getAttribute: () => null, querySelector: () => null, querySelectorAll: () => [], focus() {}, appendChild() {},
+  });
+  const doc = { getElementById: el, querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, activeElement: null, documentElement: { style: { setProperty() {} } }, createElement: () => el('_made') };
+  const store = { notes, log: [], load: async () => {}, problem: () => null, failed: () => null, refresh: async () => {}, save: async () => true };
+  const ctx = {
+    document: doc, console: { log() {}, info() {}, warn() {}, error() {} },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    i18n: { t }, setTimeout: () => 0, clearTimeout() {}, crypto: globalThis.crypto,
+    HosNotes: { openStore: async () => store },
+    getPqIdentity: async () => ({ dilithiumPublicHex: 'abc123' }),
+    getPqNotesKey: async () => ({}),
+    indexedDB: {},
+  };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  for (const f of ['shared/safe-markup.js', 'shared/icons.js', 'pages/notes-app.js']) {
+    vm.runInContext(fs.readFileSync(path.join(WEB, f), 'utf8'), ctx, { filename: f });
+  }
+  for (let i = 0; i < 10; i++) await new Promise((r) => setImmediate(r));
+  return { html: el('note-list').innerHTML, t };
+}
+
+test('a locked note\'s line in the list shows a lock and plain words, never markup as text', async () => {
+  const sealed = { v: 2, salt: 'c2FsdA==', iv: 'aXY=', ct: 'Y3Q=' };
+  const { html, t } = await notesListWith([
+    { ...note('n1', 'Bank', '', 3000), content: sealed, encrypted: true },
+    note('n2', 'Seeds', 'Order <b>tomato</b> seed by March.', 2000),
+  ]);
+  assert.ok(/Bank/.test(html) && /Seeds/.test(html), 'both notes are listed: ' + html.slice(0, 200));
+  assert.ok(!/&lt;svg/.test(html), 'the lock is drawn, not printed as text: ' + (html.match(/&lt;svg[^&]{0,40}/) || [''])[0]);
+  assert.match(html, /<svg viewBox="0 0 48 48"/, 'the lock is drawn');
+  assert.notEqual(t('notes.locked_preview'), 'notes.locked_preview', 'the words are in en.json');
+  assert.ok(html.includes(t('notes.locked_preview')), 'with plain words by key');
+  assert.ok(!/c2FsdA|Y3Q=/.test(html), 'and nothing of the sealed bundle');
+  assert.ok(html.includes('Order &lt;b&gt;tomato&lt;/b&gt;'), 'a plain note\'s words are still escaped');
+});

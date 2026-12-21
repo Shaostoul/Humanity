@@ -27,6 +27,18 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-20, "A locked note shows a lock in the website's note list" (BUG-588, GitHub #55)
+
+What a person sees: on the website's Notes page, a note locked with a passphrase shows a drawn
+lock and "Locked with a passphrase" as its line in the list, where it showed a block of SVG markup
+as text. Nothing else about notes changed. Out of date:
+
+- None found: the Notes help topic (data/help/topics.json) says a note can be locked with a
+  passphrase on the website and does not describe the list.
+- The desktop app's Notes page has no per-note passphrase lock (only the website has one), a
+  difference no guide mentions. Say so wherever a guide tells people to lock a note, until the
+  app has it.
+
 ### 2026-12-20, "The Library opens on HumanityOS on One Page" (markdown-reader.md section 2.3)
 
 What a person sees: with nothing named in the address, both apps open the Library on "HumanityOS on
