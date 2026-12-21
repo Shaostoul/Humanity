@@ -58,6 +58,21 @@ Still to do:
 - The full time beside the Þ is anchored left of it on both, so on a short name it covers the name and avatar; native lets it run into the left rail, the web keeps it inside the window.
 - `docs/design/chat-layout.md` plans a single `view/chat-view.css` and engine/view split; the rows, pill, popup and menu are view modules now, the rails and modals are not.
 
+### A page where the website is ahead (2026-12-21)
+
+- **Profile's Skills tab, the real-life twin.** The website's Profile has a Skills tab
+  (`web/pages/profile-app.js`, the skills base set): every skill by family with its named stages,
+  and a "Practised" button that adds practice points weighed by `data/skills/practice_quality.json`,
+  kept in that browser. The app's Profile has no such tab: since 2026-12-20 the game's own skill
+  sheet is a section of Avatar (`src/gui/pages/avatar/skills.rs`), and the app has no real-life
+  record of skills. **Why it is not ported:** the tab is the "points for a real task" that
+  `docs/design/skills.md` section 5 proposes replacing with a learning log, evidence, signed
+  attestations and real certificates, because a points counter cannot measure a real skill and
+  invites gaming it; that choice is the operator's (skills.md section 9, question 8). Building the
+  tab in egui now would build what that rung removes. **When it closes:** skills.md rung 7, the
+  real-life twin, built in the app first and mirrored on the website, once question 8 is answered;
+  the website's tab is replaced by it then, not kept beside it.
+
 ## How to check
 
 `node --test scripts/tests/chat-rows-web.test.js` (in `just rig-tests`) covers the pill, the reactions, the expanded pill (hover, click, keys, private rows, placement), the message menu, the rows the chat draws, formatBody's quotes, the header, the composer and the nav's dots. To look at the real thing, run a throwaway loopback relay (`scripts/lib/throwaway-relay.js` `startRelay`) and `node scripts/preview-server.js <port> --api http://127.0.0.1:<relay port>`, then open `/chat#joined` in two browser origins (127.0.0.1 and localhost) for two people.
