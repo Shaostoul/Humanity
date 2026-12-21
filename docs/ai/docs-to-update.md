@@ -27,6 +27,18 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-20, "The gardens stand on soil and grass, not the deck" (home-grid.md rung 9's ground)
+
+What a person sees: every homestead's garden and the open grass beside its house, the park's green
+and the commons' green now lie on grass and soil in patches, at any distance, instead of the
+design's white-grey steel floor; the patches run on from plot to plot. A garden plan names its
+`ground` (areas and a look from data/ship/looks.ron), which a person can change in Notepad.
+Updated in the commit: home-grid.md rung 9, FEATURES.md, the modder guide ship-and-home.md (and
+its Library copy). Out of date:
+
+- docs/design/ship-generator.md, where it introduces data/ship/looks.ron ("material looks is
+  `data/ship/looks.ron`, one row a material"): the garden plans' `ground` now draws its rows too,
+  so a new look row is also a ground a garden can name.
 ### 2026-12-20, "Numbering a bug keeps a versioned web script's new version true to its bytes" (BUG-591)
 
 What changed: `just bug-numbers` (scripts/bug-numbers.js), when it numbers a bug inside a web

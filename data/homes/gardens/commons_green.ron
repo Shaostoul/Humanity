@@ -40,4 +40,8 @@
         (plant: "banana", at: (31.0, 38.0), growth: Some(0.85)),
         (plant: "fig", at: (31.0, 46.0), growth: Some(0.9)),
     ],
+    // The ground: the whole green in grass and soil (data/ship/looks.ron's "soil_on_steel_deck").
+    ground: [
+        (look: "soil_on_steel_deck", from: (0.0, 16.0), to: (34.0, 55.0)),
+    ],
 )

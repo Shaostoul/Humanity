@@ -170,6 +170,10 @@ garden lies and which walks must stay clear; read it first.
 - `plants`: trees and bushes in the open ground, one line each: `plant` (a row of
   `data/plants.csv`), `at` (where its stem stands) and, if you like, `growth` (0 to 1, how grown
   it is drawn).
+- `ground`: what the garden stands on, one line an area: `look` (a row of `data/ship/looks.ron`,
+  such as `soil_on_steel_deck`, grass and soil), `from` and `to` (two opposite corners). An area
+  may cover only an open garden of the design (a zone whose room type is `garden`), never the
+  house. To see the garden in another look, change `look` to another row of that file.
 
 Positions are the design's metres: x along the ship's axis and z round the floor, as the header
 of each file explains. To plant a tree, copy one `plants` line, change its `plant` and `at`, and

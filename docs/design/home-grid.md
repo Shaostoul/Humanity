@@ -1180,7 +1180,15 @@ working before many"):
    recipes in `data/plants_visual.ron`. Proof: the `home-garden-noon` vantage (rig picture
    2026-12-20). Its frame costs were taken while other lanes compiled, so they are no reading: the
    scene pass 21.1 ms looking across the planted garden against 18.3 ms at `home-overview-noon` in
-   the same boot; a clean measure waits for a quiet machine. Still to do: the parks planted on the
+   the same boot; a clean measure waits for a quiet machine.
+   **The ground: built 2026-12-20.** The plants stood on the design's own floor, white-grey steel,
+   so a garden read as a pavement (the orchestrator, from the rig picture). A plan's `ground` names
+   areas of the design's floor, each in a look of `data/ship/looks.ron` (`soil_on_steel_deck`, grass
+   and soil), allowed only over the design's open gardens (room type `garden`). Every planted plot's
+   ground, the player's own included, is drawn at every distance as one mesh a look, a centimetre
+   over the floor, its texture in ship metres so the patches do not repeat plot by plot
+   (`plot_gardens::ground_meshes`). Looks of its own for a garden (a bed's tilled soil, a mown lawn,
+   a gravel walk) are rows to add to looks.ron, the ship generator's file. Still to do: the parks planted on the
    ring (the generator's placement), the far plots past 72 m (rung 3b), and the trees as procedural
    trees, a real banana form among them.
 

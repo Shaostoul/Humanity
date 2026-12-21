@@ -35,12 +35,22 @@
 //! (about 24 microseconds of CPU, renderer.md's 1 us a draw). The bake is the worker's, off the
 //! frame. Memory: two levels a design, tens of megabytes at most. Measured at the noon vantage in
 //! the rig: see docs/design/home-grid.md rung 9.
+//!
+//! THE GROUND (2026-12-20). Under the plants, each plan's `ground` (crates/humanity-ship/src/
+//! gardens.rs, "THE GROUND"): its areas drawn in their looks from data/ship/looks.ron over every
+//! planted plot, the player's own included whether or not they garden it, at every distance
+//! (`ground_meshes`, `prepare_ground`).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 
 use glam::{Quat, Vec3};
+use humanity_core::vertex::Vertex;
 use humanity_ship::gardens::GardenPlan;
-use humanity_ship::ship_structure::{HomeDesign, Plot, ShipStructure};
+use humanity_ship::home_structure::SLAB_DRAW_LIFT_M;
+use humanity_ship::neighbours::NeighbourView;
+use humanity_ship::ship_looks::ShipLooks;
+use humanity_ship::ship_structure::{HomeDesign, Plot, ShipStructure, HOME_ZONE_ID};
 
 use crate::engine::plant_layout::{plot_rects, PlotRect};
 use crate::engine::plant_pass::{CropDraw, GroupJob, GroupLayout};
@@ -256,8 +266,7 @@ pub fn bed_key(kind: &str) -> String {
 /// Every bed of `beds` as one box mesh in the design's own metres: each its machine's footprint
 /// and height, turned by its yaw, built the way a wall box is (`fibonacci::wall_box`'s faces and
 /// winding). A lone plant stands in the ground and has no box.
-pub fn bed_boxes(beds: &[Bed]) -> (Vec<humanity_core::vertex::Vertex>, Vec<u32>) {
-    use humanity_core::vertex::Vertex;
+pub fn bed_boxes(beds: &[Bed]) -> (Vec<Vertex>, Vec<u32>) {
     let (mut vs, mut is) = (Vec::new(), Vec::new());
     for bed in beds.iter().filter(|b| b.machine.is_some()) {
         let turn = Quat::from_rotation_y(bed.yaw_deg.to_radians());
@@ -291,6 +300,7 @@ pub(crate) fn prepare(state: &mut EngineState) {
     if gpu!(state).renderer.room_gi.neighbours_off {
         return;
     }
+    prepare_ground(state);
     let kinds = planted_kinds_now(state);
     let reuse = humanity_core::reuse::enabled();
     let data_dir = humanity_core::storage::data_dir();
@@ -336,6 +346,139 @@ fn bed_colour(data_dir: &std::path::Path, beds: &[Bed]) -> [f32; 3] {
         .unwrap_or([0.55, 0.42, 0.25])
 }
 
+/// THE GROUND of every planted plot in the home frame, one mesh a look (data/ship/looks.ron's
+/// material id): each neighbour's plan on the design drawn there, and the own plot's plan on the
+/// player's own design, so an area over a room they built is left out (`GardenPlan::ground_on`),
+/// whether or not they garden it: soil is soil. Each area is one quad `SLAB_DRAW_LIFT_M` over its
+/// zone's floor (the house's rule for a surface laid over a floor), its uv its ship metres, so the
+/// look's patches run on from plot to plot instead of repeating at each.
+///
+/// Drawn at EVERY distance, unlike the plants: the design's floor under it is part of the ship's
+/// meshes, drawn at every distance, so a ground that stopped at `FAR_M` would turn back to
+/// pavement there. Its budget: four vertices an area and two areas a homestead, so a ring of a
+/// hundred plots is 800 vertices in one mesh a look, one draw a look; built when the plots or the
+/// own home's zones change (`prepare_ground`), never in the frame's own work.
+pub fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)]) -> BTreeMap<String, (Vec<Vertex>, Vec<u32>)> {
+    let plan_of = |kind: &str| plans.iter().find(|(_, p)| p.default_for.iter().any(|k| k == kind)).map(|(_, p)| p);
+    let view = humanity_ship::neighbours::neighbour_view(ship);
+    let home = ship.home_plot().and_then(|p| ship.zones.iter().find(|z| z.id == HOME_ZONE_ID).map(|z| (p.kind.as_str(), z.origin, &z.body.zones)));
+    let plots = view.neighbours.iter().map(|n| (n.design.kind.as_str(), n.plot.origin, &n.design.body.zones)).chain(home);
+    let mut out: BTreeMap<String, (Vec<Vertex>, Vec<u32>)> = BTreeMap::new();
+    for (kind, o, zones) in plots {
+        let Some(plan) = plan_of(kind) else { continue };
+        for (g, floor) in plan.ground_on(zones) {
+            let (x0, z0, x1, z1) = g.rect();
+            let (x0, z0, x1, z1) = (o.0 + x0, o.2 + z0, o.0 + x1, o.2 + z1);
+            let y = o.1 + floor + SLAB_DRAW_LIFT_M;
+            let v = |x: f32, z: f32| Vertex { position: [x, y, z], normal: [0.0, 1.0, 0.0], uv: [x, z] };
+            let (vs, is) = out.entry(g.look.clone()).or_default();
+            let base = vs.len() as u32;
+            vs.extend([v(x0, z0), v(x1, z0), v(x1, z1), v(x0, z1)]);
+            // Facing up, as the floor's own quad (`fibonacci::floor_quad`).
+            is.extend([0u32, 2, 1, 0, 3, 2].map(|k| base + k));
+        }
+    }
+    out
+}
+
+/// What the ground's meshes were built from, and its meshes and materials by look.
+#[derive(Default)]
+struct Ground {
+    /// The neighbours' view it was built with (held, so it stays the same view while it is ours to
+    /// compare) and the hash of the own home's plot and zones (`home_key`).
+    built_from: Option<(Rc<NeighbourView>, u64)>,
+    /// Each look's mesh and material, kept across rebuilds (a look gone holds an empty mesh).
+    slots: BTreeMap<String, (usize, usize)>,
+    /// This frame's draws: each look with ground, its (mesh, material).
+    drawn: Vec<(usize, usize)>,
+}
+
+thread_local! {
+    /// The plots' ground (`prepare_ground`).
+    static GROUND: std::cell::RefCell<Ground> = std::cell::RefCell::new(Ground::default());
+}
+
+/// The own home's part of what the ground is built from: its plot, its zone's origin and its
+/// rooms' boxes and types, hashed.
+fn home_key(ship: &ShipStructure) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    if let (Some(p), Some(z)) = (ship.home_plot(), ship.zones.iter().find(|z| z.id == HOME_ZONE_ID)) {
+        (&p.id, &p.kind).hash(&mut h);
+        [z.origin.0, z.origin.1, z.origin.2].map(f32::to_bits).hash(&mut h);
+        for r in &z.body.zones {
+            (&r.id, &r.room_type).hash(&mut h);
+            [r.origin.0, r.origin.1, r.origin.2, r.size.0, r.size.1, r.size.2].map(f32::to_bits).hash(&mut h);
+        }
+    }
+    h.finish()
+}
+
+/// Build the plots' ground again when what it is built from changed (another neighbours' view, the
+/// own home moved or its rooms changed), and every frame with reuse switched off (CLAUDE.md's reuse
+/// rule, `humanity_core::reuse`): the plans and the looks read from disk, each look's mesh made
+/// again and its material set from its row of looks.ron (material type 29, the ship look,
+/// `zone_view::MATERIAL_TYPE_SHIP_LOOK`: lit and shadowed, its pattern drawn from the uv's metres).
+fn prepare_ground(state: &mut EngineState) {
+    let Some(ship) = state.gui_state.build.ship_structure.as_ref() else {
+        GROUND.with(|g| g.borrow_mut().drawn.clear());
+        return;
+    };
+    let view = humanity_ship::neighbours::neighbour_view(ship);
+    let key = home_key(ship);
+    let same = GROUND.with(|g| matches!(&g.borrow().built_from, Some((v, k)) if Rc::ptr_eq(v, &view) && *k == key));
+    if same && humanity_core::reuse::enabled() {
+        return;
+    }
+    let data_dir = humanity_core::storage::data_dir();
+    let meshes = ground_meshes(ship, &GardenPlan::load_all(&data_dir));
+    let looks = match ShipLooks::load(&data_dir) {
+        Ok(l) => l,
+        Err(e) => {
+            // Said once a build: the ground is left undrawn until looks.ron reads again.
+            log::warn!("plot gardens: the ground is not drawn: {e}");
+            GROUND.with(|g| {
+                let mut g = g.borrow_mut();
+                g.drawn.clear();
+                g.built_from = Some((view, key));
+            });
+            return;
+        }
+    };
+    let renderer = &mut gpu!(state).renderer;
+    GROUND.with(|g| {
+        let mut g = g.borrow_mut();
+        // A look with no ground now keeps its slot, emptied, for a later build to use.
+        let gone: Vec<usize> = g.slots.iter().filter(|(look, _)| !meshes.contains_key(*look)).map(|(_, &(mesh, _))| mesh).collect();
+        for mesh in gone {
+            renderer.replace_mesh(mesh, crate::renderer::mesh::Mesh::placeholder(&renderer.device));
+        }
+        g.drawn.clear();
+        for (name, (v, i)) in &meshes {
+            let mesh = crate::renderer::mesh::Mesh::from_vertices(&renderer.device, v, i);
+            let slot = match g.slots.get(name).copied() {
+                Some((mi, ma)) => {
+                    renderer.replace_mesh(mi, mesh);
+                    (mi, ma)
+                }
+                None => {
+                    let ma = renderer.add_material_full([1.0; 4], 0.0, 1.0, crate::engine::zone_view::MATERIAL_TYPE_SHIP_LOOK, 0.0);
+                    (renderer.add_mesh(mesh), ma)
+                }
+            };
+            // Its look again each build, so an edit to looks.ron shows with the next one.
+            let look = looks.of(name);
+            let srgb = humanity_core::run_materials::srgb_to_linear;
+            let (r, gr, b) = look.colour;
+            renderer.update_material_full(slot.1, [srgb(r), srgb(gr), srgb(b), 1.0], look.metallic, look.roughness, crate::engine::zone_view::MATERIAL_TYPE_SHIP_LOOK, 0.0);
+            renderer.update_material_params2(slot.1, look.shader_params2());
+            g.slots.insert(name.clone(), slot);
+            g.drawn.push(slot);
+        }
+        g.built_from = Some((view, key));
+    });
+}
+
 /// Which level of a plot's garden is drawn with its plot `d` metres from the eye: Some(false)
 /// near, Some(true) far, None not at all.
 pub fn level_at(d: f32) -> Option<bool> {
@@ -373,13 +516,24 @@ pub fn draws(ship: &ShipStructure, own: Option<&Plot>, eye: Vec3, slots: &dyn Fn
     }
 }
 
-/// The gardens to draw this frame (`home_meshes::push_home_plants`): their plants (the plant
-/// pass's meshes of `GROUP_PREFIX` keys) and beds at every planted plot near the eye.
+/// The gardens to draw this frame (`home_meshes::push_home_plants`): their ground, one draw a look
+/// at every distance (`ground_meshes`, its vertices already in the home frame), and their plants
+/// (the plant pass's meshes of `GROUP_PREFIX` keys) and beds at every planted plot near the eye.
 pub(crate) fn push_draws(state: &EngineState, out: &mut Vec<RenderObject>) {
     let Some(ship) = state.gui_state.build.ship_structure.as_ref() else { return };
     if gpu_ref!(state).renderer.room_gi.neighbours_off {
         return;
     }
+    GROUND.with(|g| {
+        out.extend(g.borrow().drawn.iter().map(|&(mesh, material)| RenderObject {
+            fade: 0.0,
+            position: Vec3::ZERO,
+            rotation: Quat::IDENTITY,
+            scale: Vec3::ONE,
+            mesh,
+            material,
+        }))
+    });
     let eye = state.home_frame().to_home(state.camera.effective_position());
     let pass = &state.garden_draw.plants;
     let slots = |k: &str| -> Option<Vec<(usize, usize)>> {
@@ -539,5 +693,58 @@ mod tests {
         let mut with_own = Vec::new();
         draws(&ship, Some(&own), mid, &slots, &mut with_own);
         assert_eq!(at(&with_own, "p1"), vec![7], "the own plot, given, draws its garden");
+    }
+
+    /// EVERY PLANTED PLOT STANDS ON ITS GROUND (2026-12-20). With the home on p1, every homestead
+    /// plot of the ring, the neighbours' and p1's own, has its plan's ground: its garden's 34 x 34 m
+    /// and its open grass in data/ship/looks.ron's "soil_on_steel_deck", one quad each a centimetre
+    /// over its floor, its uv its ship metres; every vertex of the ground lies inside some plot. A
+    /// room built where the own garden was (the own design's garden zone no longer a garden) takes
+    /// the own plot's garden ground away and leaves the neighbours theirs.
+    ///
+    /// Seen red 2026-12-20 with the plans naming no ground: "plot p1's garden stands on the bare deck".
+    #[test]
+    fn every_planted_plot_stands_on_its_ground() {
+        let mut ship = ship_on_p1();
+        let plans = GardenPlan::load_all(&data());
+        let quads = |ship: &ShipStructure| -> Vec<(f32, f32, f32, f32, f32)> {
+            let meshes = ground_meshes(ship, &plans);
+            let Some((vs, is)) = meshes.get("soil_on_steel_deck") else { return Vec::new() };
+            assert_eq!(is.len() * 4, vs.len() * 6, "two triangles a quad");
+            vs.chunks(4)
+                .map(|q| {
+                    for v in q {
+                        assert_eq!(v.uv, [v.position[0], v.position[2]], "the ground's uv is its ship metres");
+                        assert_eq!(v.normal, [0.0, 1.0, 0.0]);
+                    }
+                    (q[0].position[0], q[0].position[2], q[2].position[0], q[2].position[2], q[0].position[1])
+                })
+                .collect()
+        };
+        let homesteads: Vec<Plot> = ship.plots.iter().filter(|p| p.kind == "homestead").cloned().collect();
+        assert!(homesteads.len() >= 2, "the ring has homestead plots");
+        let has = |qs: &[(f32, f32, f32, f32, f32)], p: &Plot, rect: (f32, f32, f32, f32)| {
+            let (ox, oy, oz) = p.origin;
+            let want = (ox + rect.0, oz + rect.1, ox + rect.2, oz + rect.3, oy + SLAB_DRAW_LIFT_M);
+            qs.iter().any(|q| [q.0 - want.0, q.1 - want.1, q.2 - want.2, q.3 - want.3, q.4 - want.4].iter().all(|d| d.abs() < 1e-3))
+        };
+        let all = quads(&ship);
+        for p in &homesteads {
+            assert!(has(&all, p, (0.0, 0.0, 34.0, 34.0)), "plot {}'s garden stands on the bare deck", p.id);
+            assert!(has(&all, p, (0.0, 34.0, 13.0, 55.0)), "plot {}'s open grass stands on the bare deck", p.id);
+        }
+        let inside_some_plot = |x: f32, z: f32| ship.plots.iter().any(|p| x >= p.origin.0 - 1e-3 && x <= p.origin.0 + p.size.0 + 1e-3 && z >= p.origin.2 - 1e-3 && z <= p.origin.2 + p.size.2 + 1e-3);
+        for q in &all {
+            assert!(inside_some_plot(q.0, q.1) && inside_some_plot(q.2, q.3), "ground off every plot: {q:?}");
+        }
+        // A room where the own garden was: its ground goes, the neighbours' stays.
+        let home = ship.zones.iter_mut().find(|z| z.id == HOME_ZONE_ID).expect("the home's zone");
+        home.body.zones.iter_mut().filter(|z| z.id == "room-garden").for_each(|z| z.room_type = Some("studio".into()));
+        let p1 = ship.home_plot().cloned().expect("the home stands on p1");
+        let built_over = quads(&ship);
+        assert!(!has(&built_over, &p1, (0.0, 0.0, 34.0, 34.0)), "the own garden, built over, keeps its ground");
+        assert!(has(&built_over, &p1, (0.0, 34.0, 13.0, 55.0)), "the own open grass, still a garden, loses its ground");
+        let other = homesteads.iter().find(|p| p.id != p1.id).expect("a neighbour's homestead");
+        assert!(has(&built_over, other, (0.0, 0.0, 34.0, 34.0)), "{}'s garden lost its ground to p1's room", other.id);
     }
 }
