@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-21, "The website's Notes looks like the app's" (web-native-parity.md rung 4)
+
+The website's Notes page is drawn as the desktop's: "Notes" big at the top of the list, "+ New Note"
+(was "+ New"), "Search:" before the search box, each note a card saying when it changed ("Just
+now", "5m ago") and its first line, the count under the list; above the note its title box with
+"Saved" or "Unsaved changes" at the right, B and I, the word count and "Modified:", and "Delete
+Note" under it, which now asks "Delete this note?" with Yes, Delete and Cancel instead of a
+press-and-hold box. The save words and counts left the strip at the bottom. The Log tab looks the
+same, in green. Docs that may say otherwise: a guide or how-to that describes the website's Notes
+buttons (`docs/user/`, `data/help/topics.json`'s "notes" already says "New Note").
+
 ### 2026-12-20, "The gardens stand on soil and grass, not the deck" (home-grid.md rung 9's ground)
 
 What a person sees: every homestead's garden and the open grass beside its house, the park's green

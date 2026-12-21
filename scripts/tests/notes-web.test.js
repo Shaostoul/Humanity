@@ -278,7 +278,8 @@ async function notesListWith(notes) {
   const ctx = {
     document: doc, console: { log() {}, info() {}, warn() {}, error() {} },
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
-    i18n: { t }, setTimeout: () => 0, clearTimeout() {}, crypto: globalThis.crypto,
+    // tn as i18n.js has it: key.one or key.other with {{n}} (the list's count, notes-look-web.test.js).
+    i18n: { t, tn: (k, n) => t(k + (n === 1 ? '.one' : '.other')).split('{{n}}').join(String(n)) }, setTimeout: () => 0, clearTimeout() {}, crypto: globalThis.crypto,
     HosNotes: { openStore: async () => store },
     getPqIdentity: async () => ({ dilithiumPublicHex: 'abc123' }),
     getPqNotesKey: async () => ({}),

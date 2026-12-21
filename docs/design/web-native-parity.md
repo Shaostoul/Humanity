@@ -358,6 +358,27 @@ here and built in rungs, each checked side by side before the next: the app's sn
      (section 2.7 of settings-page.md), and the Theme Customizer's preview strip, the shortcut keys,
      the vault, Server Info and the backup notices keep colours of their own. Tests:
      `scripts/tests/settings-look-web.test.js`, five, each seen red on main.
+   - **Notes, 2026-12-21.** As the app's (`notes.rs`): a side panel 220 points wide in the side panel
+     colour with its 8 point margin and egui's line at its edge, then the editor in the panel colour
+     with the page margin. In the side panel, the title at the title size, "+ New Note" the shared
+     primary button, "Search:" before the shared text box, the notes as cards (none filled until
+     open, then the card colour inside a 1 px accent line, egui's corner), each saying its title at
+     the body size, when it changed in the app's words ("Just now", "5m ago") and its first line, small
+     and muted, and the count right under them. In the editor, the title box at the heading size the
+     app's 300 points wide, "Saved" or "Unsaved changes" at its right in the success or warning colour,
+     B and I (each adds its mark at the end of the note, as the app's; the shared secondary button), a
+     line, the counts, a line, "Modified:", the shared text box filling the panel, and "Delete Note",
+     which asks "Delete this note?" with Yes, Delete and Cancel in a row of its own where the website
+     asked in a press-and-hold pop-up. The website's own parts wear the same widgets: the Notes and Log
+     tabs are the shared tab row, the order of the list a list box with egui's outline, Preview, Export
+     and the lock the shared secondary buttons (on, the active one), the passphrase box a card. The Log
+     tab, which the app has not, is drawn as Notes is, in the success colour where Notes has the
+     accent; its tags take six theme colours where it had six of its own. No bold, no page colour, no
+     style in the markup. Kept apart: the website's eli5 words, page hint and "Kept in this browser"
+     line stay; its search box writes at the body size, as every shared text box does, where the
+     app's search box falls back to egui's own smaller size (the app is the one to change); after a
+     delete the website shows no note where the app opens the first. Tests:
+     `scripts/tests/notes-look-web.test.js`, five, each seen red on main at 06091c22a.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused

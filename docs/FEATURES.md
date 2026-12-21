@@ -2331,8 +2331,11 @@ that does not open is copied aside, never written over; locked (no key opened he
 shows nothing. A note can also be locked with a passphrase of its own. Two open tabs lose nothing of each
 other's (each save reads and merges first, the Stuff page's rule). Before that both sat in plain text in
 localStorage, no longer read (no migration); they left the own-device sync and the Settings backup with it.
+Since 2026-12-21 it looks like the desktop's Notes (web-native-parity.md rung 4): the side panel's cards and
+count, the title box with Saved or Unsaved changes, B and I, the counts and when it changed, and Delete Note
+asking in its own row.
 - Web: `web/pages/notes.html`, `web/pages/notes-app.js`, `web/shared/notes-store.js`
-- Tests: `scripts/tests/notes-web.test.js`
+- Tests: `scripts/tests/notes-web.test.js`, `scripts/tests/notes-look-web.test.js` (the look)
 
 ### External Catalog (the Apps page's programs and help)
 Free open-source programs and real-world help services, with search and filters: the Apps page's Other programs,
