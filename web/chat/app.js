@@ -941,8 +941,9 @@ function onIdentityConfirmed() {
   if (channelList.length > 0) {
     if (!openChannelLink(false)) switchChannel(activeChannel);
   } else if (!pendingChannelLink) {
-    // Fallback: load history for current channel, then reactions.
-    loadHistory().then(() => loadReactionsForChannel(activeChannel));
+    // Fallback: the current channel's reads (its pins too: until 2026-12-20 a page opened this way
+    // never read them).
+    loadRoomReads(activeChannel);
   }
 }
 
@@ -1156,6 +1157,56 @@ function renderAudienceLine() {
   el.hidden = false;
 }
 
+/**
+ * A linked server's copy as a line (`federated_chat`): under its server's key, the server's name as
+ * a badge before the poster's. One drawing for the live case and a room's history
+ * (chat-room-history.js roomDrawLine), so the two cannot drift apart again (BUG-590).
+ */
+function drawFederatedLine(msg, isHistory) {
+  const badgeHtml = `<span class="fed-badge" title="From ${esc(msg.server_name)}">[${esc(msg.server_name)}]</span> `;
+  addChatMessage(badgeHtml + esc(msg.from_name), msg.content, msg.timestamp, 'fed:' + msg.server_id, isHistory, !!msg.signature, null, null, true);
+}
+
+/**
+ * A room line's key in seenTimestamps: who wrote it and when (the `chat` case's key), and
+ * for a linked server's copy (`federated_chat`, which has no `from`) its server and when, as
+ * the live `federated_chat` case keys it, so the same copy coming live is not drawn twice.
+ */
+function roomRowKey(msg) {
+  if (msg.type === 'federated_chat') return 'fed:' + msg.server_id + ':' + msg.timestamp;
+  return msg.from + ':' + msg.timestamp;
+}
+
+/**
+ * Draw one line of a room's history (loadHistory, roomPutOlder, takeRoomPage) as the live case of
+ * its kind draws it: a line posted here under its poster, a linked server's copy under its server
+ * with the server's name beside the poster's (drawFederatedLine, above). Until 2026-12-20 a copy
+ * in the history was drawn as a line posted here with no sender (BUG-590).
+ */
+function roomDrawLine(msg) {
+  if (msg.type === 'federated_chat') {
+    drawFederatedLine(msg, true);
+    return;
+  }
+  addChatMessage(
+    resolveSenderName(msg.from_name, msg.from), msg.content, msg.timestamp, msg.from,
+    true, false, msg.reply_to || null, msg.thread_count || null, false, msg.message_id || null
+  );
+}
+
+/**
+ * A room's three reads, as opening it makes them: its pins, its newest lines, then their reactions
+ * (switchChannel, the first room of a page, and a read again after a refusal: chat-room-history.js
+ * roomOpenFailed).
+ */
+function loadRoomReads(channelId) {
+  // Both live in chat-messages.js, which a page or test may leave out (as the history module is).
+  if (typeof loadPinsForChannel === 'function') loadPinsForChannel(channelId);
+  return loadHistory().then(() => {
+    if (typeof loadReactionsForChannel === 'function') return loadReactionsForChannel(channelId);
+  });
+}
+
 // ── History ──
 async function loadHistory() {
   // Ensure channel context tint on initial load (switchChannel sets this too, but
@@ -1169,13 +1220,27 @@ async function loadHistory() {
   // The scratch pad is kept in this browser; the server is never asked for it.
   if (isScratchPad()) return;
   const channel = activeChannel;
+  // This read's ticket (chat-room-history.js, OPENING A ROOM): only the latest read of the room
+  // shown draws its answer (BUG-590).
+  const ticket = typeof roomOpenBegin === 'function' ? roomOpenBegin(channel) : null;
+  let resp = null;
+  let data = null;
   try {
-    const resp = await chatRead('messages', channel, { limit: 100 });
-    const data = await resp.json();
-    // Reading the room back to its first post (BUG-552, chat-room-history.js): what lies before
-    // this page, and the top of the list that says a page is coming, failed, or the start.
-    if (typeof roomReachStart === 'function') roomReachStart(channel, data);
-    if (data.messages && data.messages.length > 0) {
+    resp = await chatRead('messages', channel, { limit: 100 });
+    // A refusal may not be JSON at all (the relay's 429 is a sentence): read as no answer.
+    data = await resp.json().catch(() => null);
+  } catch (e) {
+    console.warn('Failed to load history:', e);
+  }
+  // Another room opened while this read was on its way, or this one again: not for what is shown.
+  if (ticket && !roomOpenCurrent(ticket)) return;
+  // A refused or broken answer is said at the top of the list, never an empty room without a word.
+  if (!resp || !resp.ok || !data || !Array.isArray(data.messages)) {
+    if (ticket) roomOpenFailed(ticket, resp, data);
+    return;
+  }
+  try {
+    if (data.messages.length > 0) {
       // "New messages" divider: show where user left off last time.
       const lastSeen = parseInt(localStorage.getItem('humanity_last_seen') || '0');
       let newMsgDividerShown = false;
@@ -1197,7 +1262,7 @@ async function loadHistory() {
           newMsgDividerShown = true;
         }
 
-        const key = msg.from + ':' + msg.timestamp;
+        const key = roomRowKey(msg);
         // Each line once: one that came live while this read was on its way is shown already.
         if (seenTimestamps.has(key)) continue;
         seenTimestamps.add(key);
@@ -1205,16 +1270,28 @@ async function loadHistory() {
         // checks the Dilithium3 `pq_signature` server-side before it
         // stores/replays history (Inc3). The dead Ed25519 client-verify
         // path was removed; no per-message client crypto on the hot path.
-        addChatMessage(
-          resolveSenderName(msg.from_name, msg.from), msg.content, msg.timestamp, msg.from,
-          true, false, msg.reply_to || null, msg.thread_count || null, false, msg.message_id || null
-        );
+        // A linked server's copy is drawn as its live copy is (chat-room-history.js roomDrawLine).
+        roomDrawLine(msg);
       }
 
       // Update last-seen to the newest message timestamp.
       const newest = data.messages[data.messages.length - 1];
       if (newest) localStorage.setItem('humanity_last_seen', String(newest.timestamp));
-
+    }
+  } catch (e) {
+    console.warn('Failed to draw history:', e);
+  }
+  // Reading the room back to its first post (BUG-552, chat-room-history.js): what lies before this
+  // page, and the top of the list that says a page is coming, failed, or the start. After the lines,
+  // so nothing about the top can keep them from being drawn (BUG-590: before the page's words had
+  // loaded, the top's words threw here and a room whose history fits one read stayed empty).
+  try {
+    if (typeof roomReachStart === 'function') roomReachStart(channel, data);
+  } catch (e) {
+    console.warn('Failed to draw the top of the history:', e);
+  }
+  try {
+    if (data.messages.length > 0) {
       // Scroll: if there's a "New messages" divider, scroll to it; otherwise scroll to bottom.
       const messagesDiv = document.getElementById('messages');
       const newDivider = messagesDiv.querySelector('.new-messages-divider');
@@ -1555,12 +1632,10 @@ async function handleMessage(msg) {
       // Cross-server federated message, display with server badge.
       const fedChannel = msg.channel || HosChatAccess.MAIN_CHANNEL;
       if (fedChannel !== activeChannel || !roomViewOpen()) return;
-      const fedKey = 'fed:' + msg.server_id + ':' + msg.timestamp;
+      const fedKey = roomRowKey(msg);
       if (seenTimestamps.has(fedKey)) return;
       seenTimestamps.add(fedKey);
-      const badgeHtml = `<span class="fed-badge" title="From ${esc(msg.server_name)}">[${esc(msg.server_name)}]</span> `;
-      const fedAuthor = badgeHtml + esc(msg.from_name);
-      addChatMessage(fedAuthor, msg.content, msg.timestamp, 'fed:' + msg.server_id, false, !!msg.signature, null, null, true);
+      drawFederatedLine(msg, false);
       break;
     }
     case 'federation_status': {
@@ -3302,14 +3377,10 @@ function switchChannel(channelId) {
     return;
   }
 
-  // Load pins for the new channel.
-  loadPinsForChannel(channelId);
   // Close pin list when switching channels.
   document.getElementById('pin-list').classList.remove('open');
-  loadHistory().then(() => {
-    // Load persisted reactions after messages are rendered.
-    loadReactionsForChannel(channelId);
-  });
+  // Its pins, its newest lines, then their reactions once the lines are drawn.
+  loadRoomReads(channelId);
 }
 
 function updateInputForChannel() {

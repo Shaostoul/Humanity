@@ -469,6 +469,111 @@ test("BUG-580: what Refresh brings goes in by its time, so a linked server's ear
   assert.equal(words[51], "Release notes 101", "a new post at the bottom");
 });
 
+// 5. OPENING A ROOM (BUG-590, 2026-12-20; the operator: "the website seems to be having problems
+// displaying chat message history. I've also been having weird issues switching between chats in
+// that it doesn't always load the channel I'm trying to load").
+
+// A post in #global: its own times, an hour apart from a day of their own.
+const gpost = (i) => ({ type: "chat", from: BOT2, from_name: "Releases", channel: "global", content: "Global line " + i, timestamp: Date.UTC(2026, 5, 1, 0) + i * 3600000, message_id: 1000 + i });
+const drawnTimes = (page) => page.list.children.filter((el) => el.dataset && el.dataset.timestamp).map((el) => Number(el.dataset.timestamp));
+
+// A room's whole history fits one read: its top says this is the start, in words. Before the page's
+// words had loaded (BUG-586's order: shell.js added them after the chat's own scripts), asking for
+// them threw inside loadHistory before a line was drawn, and the room stayed empty.
+test("BUG-590: a room whose whole history fits one read is drawn even before the page's words have loaded", async () => {
+  const page = loadChat();
+  const loaded = page.js("window.i18n");
+  page.js("window.i18n = undefined");
+  await page.open({ messages: posts(1, 30), cursor: 30, older: 0 });
+  page.js("(w) => { window.i18n = w; }")(loaded);
+  assert.equal(order(page).length, 30, "every post of the room is drawn");
+});
+
+// Each room's reads take a signature and a trip to the server. One opened and left before its
+// answer came drew that answer into the room opened since, below its own lines, and its pins
+// replaced the open room's.
+test("BUG-590: an answer for a room left behind draws nothing in the room opened since, nor sets its pins", async () => {
+  const page = loadChat();
+  page.js("switchChannel('announcements')");
+  await settle();
+  page.js("switchChannel('global')");
+  await settle();
+  const globalPin = { from_key: BOT2, from_name: "Releases", content: "Global pin", original_timestamp: gpost(1).timestamp, pinned_by: ME, pinned_at: 1 };
+  const annPin = { from_key: BOT, from_name: "Announcer", content: "Announcements pin", original_timestamp: post(1).timestamp, pinned_by: ME, pinned_at: 1 };
+  await page.answer("messages", { messages: [gpost(1), gpost(2), gpost(3)], cursor: 1003, older: 0 }, true, "channel=global");
+  await page.answer("pins", { pins: [globalPin] }, true, "channel=global");
+  // #announcements' answers come late, after #global's.
+  await page.answer("messages", { messages: posts(1, 30), cursor: 30, older: 0 }, true, "channel=announcements");
+  await page.answer("pins", { pins: [annPin] }, true, "channel=announcements");
+  const want = [gpost(1), gpost(2), gpost(3)].map((m) => m.timestamp);
+  assert.deepStrictEqual(drawnTimes(page), want, "the open room shows its own lines only");
+  assert.deepStrictEqual(page.js("currentPins.map((p) => p.content)"), ["Global pin"], "and its own pins");
+});
+
+// A room's history holds linked servers' copies since BUG-580 (`federated_chat` rows, which carry
+// `from_key` and `server_id`, no `from`). The history drew each as a local line with no sender (its
+// row's key "undefined"), so copies from different people ran together under one name, without the
+// server they came from, and the same copy coming live was drawn a second time.
+test("BUG-590: a linked server's copy in a room's history is drawn as its live copy is, under its server, once", async () => {
+  const page = loadChat();
+  // What each line is drawn with (this stand-in document keeps no row's markup): who, whose key,
+  // and whether it is drawn as a linked server's copy.
+  // (esc escapes through the document, which this stand-in does not have: the same by string.)
+  page.js(`esc = (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')`);
+  page.js("window.__drawn = []; { const draw = addChatMessage; addChatMessage = function (...a) { __drawn.push({ author: a[0], key: a[3], ts: a[2], federated: !!a[8] }); return draw.apply(this, a); }; }");
+  const copy = { type: "federated_chat", server_id: "https://public.guide", server_name: "public.guide", from_name: "Guide Person", from_key: "ab".repeat(32), content: "Copied from the linked server", timestamp: post(31).timestamp, channel: "announcements", message_id: 31 };
+  await page.open({ messages: [...posts(1, 30), copy], cursor: 31, older: 0 });
+  const rows = () => page.list.children.filter((el) => el.dataset && Number(el.dataset.timestamp) === copy.timestamp);
+  assert.equal(rows().length, 1, "the copy is drawn");
+  assert.equal(rows()[0].dataset.from, "fed:https://public.guide", "under its server, as the live copy is");
+  const drawn = page.js("__drawn").filter((d) => d.ts === copy.timestamp);
+  assert.equal(drawn.length, 1);
+  assert.ok(drawn[0].federated, "drawn as a linked server's copy");
+  assert.ok(drawn[0].author.includes("public.guide") && drawn[0].author.includes("Guide Person"), "its server named beside the poster: " + drawn[0].author);
+  await page.js("(m) => handleMessage(m)")(copy);
+  await settle();
+  assert.equal(rows().length, 1, "the same copy coming live is not drawn again");
+});
+
+// A read the server refuses was drawn as an empty room without a word: the website read every
+// answer as JSON, and the relay's "too many requests" refusal (429, ip_limit.rs: a signed read is a
+// POST, so it shared the allowance of writes) is a sentence, so the read threw and was dropped.
+test("BUG-590: a refused read of a room is said at its top, and read again by itself after the server's wait", async () => {
+  const page = loadChat();
+  const timers = [];
+  page.ctx.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; };
+  const done = page.js("loadHistory()");
+  await settle();
+  const i = page.reads.findIndex((r) => r.url.startsWith("/api/messages"));
+  const [busy] = page.reads.splice(i, 1);
+  busy.resolve({ ok: false, status: 429, headers: { get: (h) => (String(h).toLowerCase() === "retry-after" ? "3" : null) }, json: async () => { throw new SyntaxError("Unexpected token 'T'"); } });
+  await done;
+  await settle();
+  assert.equal(order(page).length, 0, "nothing to draw yet");
+  assert.equal(topWords(page), words(page, "chat.room_read_busy", { seconds: 3 }), "the top says the server asked to wait, and for how long");
+  assert.ok(!topOf(page).hidden, "and shows");
+  const wait = timers.find((t) => t.ms === 3000);
+  assert.ok(wait, "the room is read again once the wait is over: " + JSON.stringify(timers.map((t) => t.ms)));
+  wait.fn();
+  await settle();
+  await page.answer("messages", { messages: posts(1, 30), cursor: 30, older: 0 });
+  assert.equal(order(page).length, 30, "read again, the room is drawn");
+  assert.equal(topWords(page), words(page, "chat.older_start", { channel: "announcements" }), "and its top says what it says for any room read whole");
+  assert.equal(reads(page, "pins").length + reads(page, "reactions").length >= 1, true, "its pins and reactions are read again with it");
+
+  // Any other failure: said, with the server's words when it gave any, and Try again.
+  const other = loadChat();
+  const done2 = other.js("loadHistory()");
+  await settle();
+  await other.answer("messages", { error: "This channel is for people with a name on this server." }, false);
+  await done2;
+  assert.equal(topWords(other), words(other, "chat.room_read_failed") + " This channel is for people with a name on this server. " + words(other, "chat.room_read_retry"), "the top says why, with Try again");
+  const again = walk(topOf(other)).find((el) => el.tag === "button");
+  again.fire("click");
+  await settle();
+  assert.equal(reads(other, "messages").length, 1, "Try again reads the room again");
+});
+
 // Red first, 2026-12-18, with HOS_WEB_DIR at a copy of web/ holding HEAD's chat scripts (the website
 // before this change):
 //  - 1 failed at "the top of the list is there, saying nothing while more can be read" (no top).

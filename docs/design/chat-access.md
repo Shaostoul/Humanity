@@ -4,6 +4,8 @@
 same evening** (section 9 says what each rung adds and what is built). The background is BUG-223 in `docs/BUGS.md`; the rule that governs is CLAUDE.md's
 2026-10-09 one: "We must protect the users", safe by default, people open up what they want.
 
+**Checked against the code 2026-12-20 (BUG-590, the website's opening of a room):** section 7, "Opening a room in the chat"; `web/chat/app.js` `loadHistory`, `web/chat/chat-room-history.js` `roomOpenFailed`.
+
 **Checked against the code 2026-12-20 (BUG-580):** a channel's pages of history go by the posts' time, and `older` and `before` are times (section 8, "Pages of history"); `src/relay/storage/channels.rs` `load_channel_page`.
 
 ## 1. Why, in the operator's words (2026-11-02)
@@ -219,6 +221,18 @@ of the page, so the page before is read by Show older messages above the list, p
 posts shown with the first of them kept where it was on the screen, until words say this is the
 channel's start (`web/chat/read.js` `loadOlder`). The chat itself reads back by scrolling to the
 top of a room (`web/chat/chat-room-history.js`; the desktop's `room_history.rs`).
+
+Opening a room in the chat (BUG-590, 2026-12-20): its three reads (pins, newest lines, reactions:
+`web/chat/app.js` `loadRoomReads`) are signed and go to the server and back, so the newest read is
+numbered and only the latest read of the room shown draws its answer; pins and reactions for a room
+no longer open are dropped. A read that fails is said at the top of the list, never an empty room
+without a word: refused for too many requests from this address (429, the relay's per-address
+allowance), the words say so and how long, and the room is read again by itself once the server's
+`Retry-After` is over (no button: asking during the wait lengthens it); any other failure says the
+channel's messages could not be read, with the server's own words when it gave any, and Try again.
+A linked server's copy (`federated_chat`) is drawn as its live copy is, under its server
+(`roomDrawLine`). The desktop app files each answer under the room it names, so it never drew
+another room's lines.
 
 ## 8. Enforcement (all of it on the server)
 

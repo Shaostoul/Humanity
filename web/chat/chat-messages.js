@@ -134,6 +134,9 @@ async function loadReactionsForChannel(channelId) {
   try {
     const resp = await chatRead('reactions', channelId, { limit: 500 }); // signed for a member (app.js)
     const data = await resp.json();
+    // Another room opened while this read was on its way: its reactions are not for the rows shown
+    // (BUG-590, as loadHistory's answer: chat-room-history.js, OPENING A ROOM).
+    if (channelId !== activeChannel) return;
     if (data.reactions && data.reactions.length > 0) {
       for (const r of data.reactions) {
         applyReactionSync(r.target_from, r.target_timestamp, r.emoji, r.reactor_key);
@@ -378,10 +381,14 @@ async function loadPinsForChannel(channelId) {
   try {
     const resp = await chatRead('pins', channelId); // signed for a member (app.js)
     const data = await resp.json();
+    // Another room opened while this read was on its way: its pins never replace the open room's
+    // (BUG-590, as loadHistory's answer: chat-room-history.js, OPENING A ROOM).
+    if (channelId !== activeChannel) return;
     currentPins = data.pins || [];
     renderPinBar();
   } catch (e) {
     console.warn('Failed to load pins:', e);
+    if (channelId !== activeChannel) return;
     currentPins = [];
     renderPinBar();
   }

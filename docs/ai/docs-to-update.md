@@ -27,6 +27,21 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-20, "The website's chat says when a room could not be read, and a quick switch shows only the room opened" (BUG-590)
+
+What a person sees: in the website's chat, a room whose messages the server refused shows why at
+the top of the room instead of an empty room. When too many requests came from the person's
+address at once, it says so and loads the room by itself after the server's wait; any other failure
+says the messages could not be read, with Try again. Switching rooms quickly shows the room opened
+last and only its messages and pins. Posts copied from a linked server show under that server's
+name in a room's history, as they do when they arrive live. The design doc
+(docs/design/chat-access.md section 7) was updated in the commit. Out of date:
+
+- docs/FEATURES.md's chat history line ("Reading a room back...") says nothing of the newest read's
+  failure being said, or of the read again after a "too many requests" refusal.
+- No user guide covers the chat's refusal words; a chat guide could say what "Too many requests
+  came from your address" means (several devices behind one home address share one allowance).
+
 ### 2026-12-20, "Zooming the website's map in never blanks it; the error note says what failed" (BUG-589, GitHub #52)
 
 What a person sees: on the website's Maps page, scrolling in from the galaxy to the street no
