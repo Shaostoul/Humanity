@@ -116,7 +116,8 @@ server key, added to the servers' allowed keys, is the operator's call: secrets 
    tmux, for Remote Control below), keeps the laptop awake with the lid closed while it is plugged
    in (Cinnamon's lid setting, and logind's `HandleLidSwitchExternalPower=ignore` for when nobody is
    signed in), installs the released game in the menu, clones
-   the repo to `~/Humanity`, installs Rust at the version `rust-toolchain.toml` pins, Node 24, the
+   the repo to `~/Humanity`, installs Rust at the version `rust-toolchain.toml` pins, Node 26 (the
+   major `.node-version` pins, BUG-574), the
    GitHub CLI, `just` and Claude Code, builds the build slot, and puts the build-output guard in your
    crontab (every hour, as the PC's Task Scheduler runs it: each worktree's `target/` is 8 to 10 GB
    and nothing else deletes one). It prints the folder for Claude's memory (below), then ends with

@@ -205,7 +205,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: .node-version
 
       - name: Headless soak, one game day (HumanityOS --sim soak; no window, no GPU)
         timeout-minutes: 10
@@ -261,7 +261,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: .node-version
 
       # --force: a pass is recorded in target/lib-tests/, which the cache may bring back, and a
       # rerun of the same commit must run, not be refused. The peak memory line watches the headroom
@@ -282,7 +282,9 @@ jobs:
   # on a clean Linux checkout. A script that works only on Windows (a taskkill, a tasklist, a
   # HumanityOS.exe path, a backslash) fails here on the push instead of on a contributor's Linux or
   # Mac machine. Tests that are Windows by nature skip themselves and say why (only Windows keeps an
-  # orphan's parent id; job objects; DirectX 12). Node 24, the version the tests are written on.
+  # orphan's parent id; job objects; DirectX 12). Node at the version .node-version pins (26.15.1, the
+  # first with Node's fix for a process.exit deadlock that left rigs running after their last words
+  # here: BUG-574, scripts/lib/node-pin.js), as the other jobs on Node 22 or newer.
   # No cargo cache: the rig tests compile only standalone rustc programs (the build slot, lints),
   # cold from this checkout every run.
   tooling-linux:
@@ -299,7 +301,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: .node-version
 
       # What the tests need beyond node (found by this job's first run, 2026-11-20): ffmpeg with
       # libvorbis for the instrument pipeline (Ubuntu's ffmpeg has it), and the repo's node packages

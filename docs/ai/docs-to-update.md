@@ -27,6 +27,21 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-20, "The project pins Node 26.15.1: Node 24's process.exit can deadlock" (BUG-574)
+
+What a person sees: `just brief` names a computer whose Node is not the pinned 26.15.1, and the
+Linux setup installs Node 26. Updated in the commit: docs/BUGS.md (BUG-574), docs/SOP.md (Node
+under "Keeping components up to date"), docs/ai/game-boots.md, docs/ai/linux-dev-box.md. Out of
+date, each still saying Node 24 where the project now pins Node 26 (26.15.1 or newer):
+- docs/contributor/setup-linux.md (lines 9, 83 to 93, 201);
+- docs/contributor/setup-windows.md (Step 4);
+- docs/user/install-linux.md (line 132);
+- docs/admin/SELF-HOSTING.md (line 1014);
+- docs/FEATURES.md (line 7947, the doctor's checks).
+
+All but FEATURES.md are Library copies: run `node scripts/build-library.js`. Node 24 still runs
+everything; only its `process.exit` can hang, rarely and mostly under heavy load.
+
 ### 2026-12-20, "A new home's car parks at its kerb, not in its garden" (BUG-578)
 
 What a person sees: a brand-new homestead's car (the 1975 Nova) stands on the street beside the

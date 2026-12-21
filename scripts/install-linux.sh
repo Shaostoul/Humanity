@@ -33,7 +33,7 @@
 #   Its menu icon          https://united-humanity.us/shared/icons/icon-512.png
 #   Linux packages         the system's own apt sources (Linux Mint, Ubuntu, Debian)
 #   Rust                   https://sh.rustup.rs (rustup; the code's rust-toolchain.toml picks the version)
-#   Node.js 24             https://deb.nodesource.com (NodeSource's apt source)
+#   Node.js 26             https://deb.nodesource.com (NodeSource's apt source)
 #   GitHub CLI (gh)        https://cli.github.com/packages (GitHub's apt source)
 #   just                   crates.io, built with cargo
 #   The code               https://github.com/Shaostoul/Humanity
@@ -60,7 +60,9 @@ APPS_DIR="$SHARE_DIR/applications"
 ICON_FILE="$SHARE_DIR/icons/hicolor/512x512/apps/humanityos.png"
 MENU_FILE="$APPS_DIR/humanityos.desktop"
 LOG="$HOME/humanityos-install.log"
-NODE_MAJOR=24
+# The major of the Node the project pins (.node-version, 26.15.1: the first with Node's fix for a
+# process.exit deadlock, BUG-574); scripts/tests/node-version.test.js holds the two equal.
+NODE_MAJOR=26
 # The Linux build is made on Ubuntu 22.04 (.github/workflows/build-desktop.yml), so it needs the C
 # library of 22.04 or newer; the download page says the same.
 GLIBC_MIN="2.35"

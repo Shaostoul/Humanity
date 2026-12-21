@@ -79,7 +79,11 @@ it. **A rig calls `runFreshGate(exe, args)`** (`scripts/lib/src-fingerprint.js`)
 own process: as a second process it once printed its whole verdict on CI and the rig then waited
 118 s for that process to end. `scripts/check-fresh-exe.js` is its command line, for a person
 and the `just` recipes; a rig never spawns it (`scripts/tests/check-fresh-exe.test.js` refuses).
-Checked against the code 2026-12-20.
+That process had hung inside Node's own `process.exit` (nodejs/node#64274), a deadlock of Node 24
+and of Node 26 before 26.15.1 that a rig hits just as well after its own last words. So the project
+pins Node 26.15.1 in `.node-version` (`scripts/lib/node-pin.js`; `just brief` names a computer
+running another). `rig-boot.test.js` names that cause when a rig it had to stop had already
+finished speaking. Checked against the code 2026-12-20.
 
 *Resolution (2026-10-23):* use `tasklist | grep -i humanityos`, the form at the end of that
 paragraph. The exact-name `tasklist //FI` filter in its first lines misses the archive the

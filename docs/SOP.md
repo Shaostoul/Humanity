@@ -74,6 +74,21 @@ two; never let it fall far behind (it was 11 versions behind on 2026-10-23).
    flags.
 4. Agents' worktrees pick the pin up when they merge main (one cold build each, expected).
 
+**Node, the same way (2026-12-20, BUG-574):** `.node-version` pins one Node for the PC, GitHub
+(every job on Node 22 or newer reads it through setup-node's `node-version-file`) and the Linux
+setup (`scripts/install-linux.sh` installs its major). `just brief`'s UPDATES row says when this
+computer runs another. It was pinned at 26.15.1, the first release whose `process.exit` cannot
+deadlock (nodejs/node#64274: Node 24 rigs on CI printed their last words and never exited).
+Updating it:
+1. Install the new Node on the PC (nodejs.org's Windows installer) and on the Linux laptop.
+2. Change `.node-version` and `NODE_MAJOR` in `scripts/install-linux.sh` together.
+   `scripts/tests/node-version.test.js` holds the two equal, and refuses a version without the
+   `process.exit` fix.
+3. Run `just rig-tests`, then watch the push's Verify.
+
+The check job and advisories.yml still run Node 20, which is not known to deadlock. Moving them off
+it is an update of its own.
+
 **Crates:** apply compatible updates (`cargo update`) in the same quiet window, with the same
 checks; a major-version bump of a dependency is its own piece of work, planned like a feature.
 Any change to `Cargo.lock`, one advisory fix included, also runs `node scripts/gen-third-party-notices.js` and commits

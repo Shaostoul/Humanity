@@ -12,6 +12,8 @@
 // What it checks:
 //   - Rust: the version rust-toolchain.toml pins against the newest stable (`rustup check`).
 //   - rustup itself (same command).
+//   - Node: the version this computer runs against the one .node-version pins (scripts/lib/node-pin.js;
+//     a Node without the fix for its process.exit deadlock is named as such, BUG-574).
 //   - Crates: how many semver-compatible updates `cargo update --dry-run` would make, and how many
 //     dependencies sit behind a newer incompatible (major) version. This needs the crate index,
 //     so it runs at most once a day and is cached in %LOCALAPPDATA%\HumanityOS\updates-last.json.
@@ -24,6 +26,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const NODE = require('./lib/node-pin');
 
 const root = path.resolve(__dirname, '..');
 const cacheFile = path.join(process.env.LOCALAPPDATA || require('os').tmpdir(), 'HumanityOS', 'updates-last.json');
@@ -92,7 +95,8 @@ function main() {
       fs.renameSync(cacheFile + '.tmp', cacheFile);
     } catch { /* cache is a convenience */ }
   }
-  const result = { pinned_rust: pin, ...rust, crates };
+  const pinnedNode = NODE.pinnedNode(root);
+  const result = { pinned_rust: pin, ...rust, crates, pinned_node: pinnedNode, node: process.versions.node };
   if (process.argv.includes('--json')) {
     console.log(JSON.stringify(result, null, 2));
     return;
@@ -105,6 +109,7 @@ function main() {
     parts.push(`NEWER RUST: ${rust.newest_stable} is out (pinned ${pin}); read https://blog.rust-lang.org and decide (docs/SOP.md "Keeping components up to date")`);
   } else parts.push(`Rust ${pin} pinned, the newest stable`);
   if (rust.rustup_update) parts.push(`rustup ${rust.rustup_update} available (rustup self update)`);
+  parts.push(NODE.nodeNote(pinnedNode, process.versions.node));
   if (crates && crates.ok) {
     const hours = Math.round((Date.now() - Date.parse(crates.at)) / 3600000);
     parts.push(`crates: ${crates.compatible} compatible update(s), ${crates.behind_latest} behind a newer major (checked ${hours} h ago)`);

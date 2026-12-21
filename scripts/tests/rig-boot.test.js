@@ -234,8 +234,21 @@ test("probe-sweep refuses an unchecked exe before it builds or touches its rig",
 // gate, this test failed with (a deepStrictEqual of the problem list)
 //   + 'scripts/photograph-home.js copied into its rig before it refused'
 // A rig the test had to stop at its time limit is named as that, with the last thing it said, not
-// as "exit null" (BUG-574: CI's one red run of a test below read "exit null, not 1").
-const stoppedAt = (out, ms) => (out.error && out.error.code === "ETIMEDOUT" ? `still running after ${ms / 1000} s, so the test stopped it` : null);
+// as "exit null" (BUG-574: CI's one red run of a test below read "exit null, not 1"). A rig that
+// had already printed its last words (`last`) hung inside process.exit: on a Node without the fix
+// for Node's exit deadlock, that is the deadlock (BUG-574, scripts/lib/node-pin.js), not the rig.
+const NODE_PIN = require("../lib/node-pin");
+function stoppedAt(out, ms, last) {
+  if (!(out.error && out.error.code === "ETIMEDOUT")) return null;
+  const said = `${out.stdout || ""}${out.stderr || ""}`;
+  const node = process.versions.node;
+  const why = !said.includes(last)
+    ? ""
+    : NODE_PIN.carriesExitFix(node)
+      ? "; it had printed its last words, so something it started kept it alive"
+      : `; it had printed its last words, so it hung in process.exit: Node ${node} lacks the fix for its exit deadlock (${NODE_PIN.ISSUE}); run the Node .node-version pins`;
+  return `still running after ${ms / 1000} s, so the test stopped it${why}`;
+}
 const RIG_EXES = {
   "scripts/photograph-home.js": ".probe-rig/home-photos/HumanityOS.exe",
   "scripts/make-clips.js": ".probe-rig/clips/HumanityOS.exe",
@@ -282,7 +295,7 @@ test("every rig refuses an unchecked exe on the freshness gate, before it copies
       env: { ...process.env, HUMANITY_MACHINE_GUARD_FAKE: emptyList },
     });
     const text = `${out.stdout}\n${out.stderr}`;
-    const stopped = stoppedAt(out, 120000);
+    const stopped = stoppedAt(out, 120000, "Nothing was booted");
     if (stopped) problems.push(`${r.f}: ${stopped}\n${text.slice(-600)}`);
     else if (out.status !== 1) problems.push(`${r.f}: exit ${out.status}, not 1\n${text.slice(-600)}`);
     if (!/NO SOURCE STAMP/.test(text)) problems.push(`${r.f}: did not refuse on the freshness gate\n${text.slice(-600)}`);
@@ -336,7 +349,7 @@ test("every parked rig refuses with its one sentence after the freshness gate, b
     const text = `${out.stdout}\n${out.stderr}`;
     const gate = text.indexOf("OTHER BUILD");
     const park = text.indexOf(r.said);
-    const stopped = stoppedAt(out, 120000);
+    const stopped = stoppedAt(out, 120000, r.said);
     if (stopped) problems.push(`${name}: ${stopped}\n${text.slice(-600)}`);
     else if (out.status !== 1) problems.push(`${name}: exit ${out.status}, not 1\n${text.slice(-600)}`);
     if (park < 0) problems.push(`${name}: did not refuse with its PARKED sentence\n${text.slice(-600)}`);

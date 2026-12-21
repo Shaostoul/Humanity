@@ -9941,6 +9941,21 @@ he noticed the "2+ hour task".
   - `runFreshGate`'s options are `stdio` and `tree` (the checkout to judge against). `cwd`, which set where the gate process ran, and `gateArgs` went with the process, from the eighteen rig calls and the tests.
   - rig-boot.test.js's two rig loops name a rig they had to stop at the time limit as that ("still running after 120 s, so the test stopped it"), with what it said last, instead of "exit null, not 1".
 - **Held by**: "runFreshGate judges in the rig's own process: it starts no process (BUG-574)" in scripts/tests/check-fresh-exe.test.js. It runs runFreshGate in a separate node with every way of starting a process counted: the count must be none, and the verdict must still record the bytes it judged and print its OTHER BUILD notice. Red on the old runner: `+ [ 'spawnSync <node>' ]`.
+- **Not fixed by that (2026-12-20, Verify on 339e71ef2)**: the same job failed on rig-boot.test.js's "every rig refuses an unchecked exe on the freshness gate" after 241,992 ms. photograph-home.js and verify-tray.js each printed their whole refusal, ending "Nothing was booted.", and were still running 120 s later.
+  - **Nothing of theirs was open.** Run with a probe at `process.exit`, each rig had no exit listener and nothing open but stdout and stderr when it called `process.exit(1)`. So both hung inside `process.exit`, as the gate process had before: the hang moved with the work, from the gate's process into the rig's.
+  - **The real cause is Node's own.** Node 24 (every release through 24.24.0, which CI ran) and Node 26 before 26.15.1 can deadlock in `process.exit` (nodejs/node#64274). V8's background compile jobs (concurrent Sparkplug and Maglev) that run out of heap wait for the main thread to collect garbage. `process.exit` joins those threads without collecting, so it waits forever. Others measured it at about 1 in 20 to 1 in 110 exits or CI jobs under load, on two-core runners like ours; the rig tests spawn hundreds of node processes. Node's fix (nodejs/node#66171) was released in 26.15.1 on 2026-12-17; no 24.x carries it.
+- **Fix, the second change (2026-12-20)**: the project pins Node 26.15.1 in `.node-version`, as `rust-toolchain.toml` pins Rust.
+  - The three CI jobs that ran Node 24 read it (setup-node's `node-version-file`). scripts/install-linux.sh installs Node 26.
+  - `just brief` (scripts/check-updates.js, through scripts/lib/node-pin.js) says when this computer runs another Node, and that one without the fix can hang in `process.exit`. This PC ran 24.13.1.
+  - rig-boot.test.js now says why a rig it stopped had hung: when the rig had already printed its last words, on a Node without the fix, the message names Node's deadlock instead of the rig.
+  - The in-process gate stays: one node start less per rig, and one process less that can hang.
+- **Held by, the second change**: scripts/tests/node-version.test.js. It checks four things:
+  - `.node-version` names one exact version with the fix.
+  - Every CI job on Node 22 or newer reads it.
+  - The Linux setup installs its major.
+  - The brief's words name the hang.
+
+  Red before the pin: "no .node-version, or not one exact version", "verify.yml:206 names Node 24 itself" (with :262 and :300), and "install-linux.sh installs Node 24, the pin's major is none".
 
 ## BUG-575: the homepage's lead said guides and a game, and left out the everyday tools, so a newcomer read it as survival guides plus a game (FIXED 2026-12-20, found 2026-12-20)
 
