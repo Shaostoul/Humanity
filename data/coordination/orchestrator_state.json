@@ -166,6 +166,41 @@
       "date": "2026-12-20",
       "decision": "Offensive usernames: not moderated; no name filter proposed.",
       "why": "Verbatim: \"I don't care about the slur. They're just words. They can deal with the hate they receive for their name.\""
+    },
+    {
+      "date": "2026-12-20",
+      "decision": "OPERATOR DECISION: main keeps its history. GitHub ruleset \"Keep main's history\" (id 30066910) blocks deletion and force pushes on the default branch for every account, bypass list empty. Pull requests and status checks before merging were left off.",
+      "why": "His words: \"Let's set it up, just in case. I'm normally not doing pushes myself, you usually do all of them.\" On the checks: \"Makes sense to leave off.\" docs/admin/security-hardening-tasks.md section 2."
+    },
+    {
+      "date": "2026-12-20",
+      "decision": "OPERATOR DECISION: Grok joins the pipeline as a fresh-eyes tester through GitHub issues (label grok, template .github/ISSUE_TEMPLATE/grok-report.md, brief docs/ai/grok.md). Grok files its own issues through his GitHub connection, never pushes or writes code. The Grok lane (local_1bd8b42d) checks each claim, fixes words and docs, and routes code bugs.",
+      "why": "He: \"Set it up\" and \"We should dedicate a subagent to Grok stuff.\" He corrected the brief the same day: Grok filed #52 to #57 itself, so the brief says it files its own (2cf0c8562)."
+    },
+    {
+      "date": "2026-12-20",
+      "decision": "BUG numbers are given when work lands, not when it starts: a new bug is written BUG-NEW (BUG-NEW-2, bug_new in names) and scripts/bug-numbers.js numbers it right before the push (just ship runs it; just bug-numbers by hand; the orchestrator after each merge; merge-prs.js calls it). A guard in just lints and Verify fails on a placeholder on main or two BUGS.md entries with one number (BUG-581, 8290fa222). The orchestrator hands out no numbers now.",
+      "why": "In one afternoon 570, 571 and 578 were each taken two or three times by parallel lanes. He asked: \"What can we do to prevent this from happening?\""
+    },
+    {
+      "date": "2026-12-20",
+      "decision": "Disk: 607 GB of stale cargo build output pruned by hand (C: 85% to 53%); the hourly disk guard now understands cargo 1.100's build/<pkg>/<hash>/ layout and prunes beside running builds (BUG-577, 370920859), and deletes the old layout cargo 1.100 never reads (about 108 GB, BUG-582, e15a7f63d). seed-target.js copies only what cargo 1.100 reuses.",
+      "why": "He: \"Hey, just saw my disk space is filling up. Let's do a cleanup of what we can that's not being worked on.\" The guard had pruned nothing since cargo 1.100, and its idle check would have deleted three lanes' targets mid-compile."
+    },
+    {
+      "date": "2026-12-20",
+      "decision": "OPERATOR REQUEST: following someone, or a message their gate refuses, sends the contact request by itself, once per person, in both apps; the notice loses its Send request button. Built on worktree-agent-ae001994a617f66ba (481d34bf5, WIP: verify-changed's ratchets, validate-data and lib tests still to run before merging). A refused message stays only on the sender's device; resending it when they accept is a recommended follow-up, his call.",
+      "why": "His words: \"Can we just skip the \\\"click to send\\\" button and have it send anyways? Obviously he'll only accept/follow/friend me back if he wants but, it seems silly to have this extra step. Obviously I want to send the request.\""
+    },
+    {
+      "date": "2026-12-20",
+      "decision": "HOS holders group (\"Comma Club\"): invite drafted for holders of more than $1,000 of HOS, joining via united-humanity.us/chat#crypto. Finding docs/reference/findings/2026-12-20-hos-holders-group.md (23225ffe8): a holders-only chatroom is fine by itself; the invite carries the fee disclosure; the group never gets promises, rewards, inside information or coordinated trading talk; only a public wallet address is asked for, checked once and not kept.",
+      "why": "He asked for the invite. The tension with his 2026-12-18 call against building the coin into the software was told to him once; it is his call."
+    },
+    {
+      "date": "2026-12-20",
+      "decision": "Website chat history and room switching (BUG-590, 62470bfdc, da9567817): his desktop app with a private group open polled about 150 signed reads a minute from his address, and the relay counted them against the same allowance, so the website's reads were refused (429). The website now says when a read was refused and loads the room after the wait. Still to come from the bug lane: conversation reads get their own allowance on the relay, and the desktop stops polling that fast.",
+      "why": "He reported the empty history and wrong-room switching at 20:42."
     }
   ],
   "active_scopes_to_avoid": [
@@ -183,6 +218,8 @@
     "Do NOT re-audit the design docs from scratch: the 2026-12-11 audit (docs/dev/docs-audit-2026-12-11.md) covered every doc in docs/design/ plus the network, native and game folders; its section 5 lists the code follow-ups still open. Note its settled fact: data registries are read at start and at the FIRST world entry only (world_loaded is never set back); re-entering the world re-reads nothing."
   ],
   "things_pending_or_known_gaps": [
+    "RELEASE v0.1595.0 IN FLIGHT (paused 2026-12-20 ~22:40 for his gaming): the release commit bd3da199d is pushed and PINS the tree; it is NOT tagged. C:\\Humanity is checked out at bd3da199d on purpose: do not fast-forward it until the tag. The release exe of that tree is built (target/release), lints and the relay ratchet passed. Still to run: just rig-tests, just verify-browser-webrtc, just test-lib, just verify-runtime (shaders and renderer changed); then node scripts/tag-release.js --release <notes> (notes in the orchestrator scratchpad, release-notes-0.1595.md), check-delivery, then restart both relays so their link comes up and public.guide fills in #announcements (BUG-580).",
+    "Lanes paused for the night at his request (2026-12-20 ~22:40): ship-gen, your-home-page, homestead-decks stopped mid-turn; bug-fixes, desktop-pages, four-corners, fleet-design and grok-lane idle. Message each to resume. His PC's Node is 24.13.1 (the project pins 26.15.1 for the process.exit deadlock, BUG-574); updating it needs his yes to download the installer.",
     "2026-11-12: two temporal systems skip the reuse switch (CLAUDE.md: a reuse that does not check the switch is a bug): src/renderer/cloud_temporal.rs (cloud direction history) and src/renderer/room_probes*.rs. Fix both to obey HUMANITY_NO_REUSE / the Dev page switch, with a test. Next renderer build after shadows 1b: TAA rung 1 per docs/design/renderer-roadmap.md (motion vectors in every opaque pass, jitter, resolve; deterministic capture mode for rigs).",
     "2026-11-12 (operator): \"How would you do muscles with math? A line that kind of swells to a sphere. Bigger muscles = more lines? or just 1 scales up some how?\" Proposal sent: a spindle muscle is one curve from origin to insertion with a swelling radius profile; a broad muscle (chest, back) is a fan of several curves; size is cross-section (strength follows cross-sectional area), not more curves; contraction keeps volume (shorter and thicker), driving the skin's bulge when flexing (character-animation.md rungs 8 and 9). And: \"Can basalt fibre safely be used for casual, formal, recreational clothing?\" (answered: protective gear only, itchy and brittle for everyday wear; everyday cloth from flax, hemp, cotton and wool; the research pass confirms).",
     "2026-11-12 (operator, with a photo of a handheld two-block pulley set, three sheaves a block): \"we should have a piece of gear be pulleys like this hand held picture.\" A block-and-tackle item as data (equipment and recipe rows), its mechanical advantage real (each supporting strand shares the load, minus friction), used to lift and drag heavy things (the carry rules), with a Library or How-to page on mechanical advantage. Not built yet. Operator, same day: a CONFIGURATOR (\"we want a pulley that makes me life something 1,000 times heavier and it auto calculates the dimensions of everything\") drawn \"exclusively with math, no .obj like file\" with good physics shapes: parametric geometry from data (blocks, sheaves, axles, rope as spline-lofted tubes like the pipe routing), simple collision primitives from the same parameters, built once per configuration (versioned, reuse switch); the configurator states the trade (1,000:1 means pulling 1,000 m of rope per metre lifted, friction compounding per sheave) and suggests compound systems. And: \"If possible let's recommend the best configuration for the scale. Like a human has to use this thing. Or a truck can use it. Or spaceship.\" (the configurator picks the system that fits the puller's force and stroke, and says when a winch or hydraulics beats pulleys).",
