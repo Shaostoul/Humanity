@@ -138,6 +138,17 @@ function mtSay(text, opts) {
   }
 }
 
+/** Where this person's trade list stands (BUG-599, GitHub #54): 'waiting' from the moment it is
+ *  asked for until it arrives, 'loaded' once it has (holding none counts), 'late' when it has not come
+ *  within MT_LIST_WAIT_MS. Before, the page showed "Loading your trades..." whenever the socket
+ *  was signed in and held no trades, so for someone with none the next change of the socket's
+ *  state (the server's settings answer right after sign-in) put Loading back over "No trades in
+ *  progress" for good, and a list that never came was waited on for ever. */
+var mtListState = 'waiting';
+var mtListTimer = null;
+/** How long the list may take before the page says it did not come and offers Try again, ms. */
+var MT_LIST_WAIT_MS = 10000;
+
 /** The page's socket changed (market-session.js passes relay-session.js's state): say so, and show
  *  what needs the signed-in socket only while it is signed in. */
 function mtSessionState(st) {
@@ -151,13 +162,47 @@ function mtSessionState(st) {
   if (start) start.style.display = bound ? '' : 'none';
   var create = document.getElementById('ob-create-section');
   if (create) create.style.display = bound ? '' : 'none';
-  if (bound && !mtTrades.length) mtEmpty(i18n.t('market.trades.loading'));
+  // The list says where it stands too: signing in, signed out, or the list (GitHub #54).
+  if (bound) mtShowList();
+  else if (st.status === 'connecting') mtEmpty(i18n.t('market.trades.signing_in'));
+  else mtEmpty(i18n.t('market.trades.list_signed_out'));
 }
 
 /** The person's own trades and order history, asked for once the socket is signed in. */
 function mtSignedInNow() {
-  mtSend({ type: 'trade_list_request' });
+  mtAskForList();
   loadOrderHistory();
+}
+
+/** Ask the server for this person's trades, and say so until they come or MT_LIST_WAIT_MS passes. */
+function mtAskForList() {
+  mtListState = 'waiting';
+  if (mtListTimer) clearTimeout(mtListTimer);
+  mtListTimer = setTimeout(function() {
+    mtListTimer = null;
+    if (mtListState !== 'waiting') return;
+    mtListState = 'late';
+    if (mtSignedIn()) mtShowList();
+  }, MT_LIST_WAIT_MS);
+  mtSend({ type: 'trade_list_request' });
+  if (mtSignedIn()) mtShowList();
+}
+
+/** The trades band as the list stands: the trades (or "No trades in progress") once it has come,
+ *  "Loading" while it is on its way, and "did not arrive" with Try again when it is late. */
+function mtShowList() {
+  if (mtListState === 'loaded' || mtTrades.length) { renderTradeBand(); return; }
+  if (mtListState === 'late') {
+    var list = document.getElementById('mt-list');
+    if (!list) return;
+    list.textContent = '';
+    var p = mtEl('p', 'mt-empty', i18n.t('market.trades.list_late'));
+    p.appendChild(document.createTextNode(' '));
+    p.appendChild(mtButton('btn btn-sm mt-retry', 'market.trades.try_again', 'market.trades.list_try_again_hint', mtAskForList));
+    list.appendChild(p);
+    return;
+  }
+  mtEmpty(i18n.t('market.trades.loading'));
 }
 
 function mtEmpty(text) {
@@ -202,7 +247,9 @@ function handleTradeMessage(msg) {
   if (text.startsWith('__trade_list__:')) {
     try {
       var list = JSON.parse(text.slice('__trade_list__:'.length));
-      if (list.trades) {
+      if (Array.isArray(list.trades)) {
+        mtListState = 'loaded';
+        if (mtListTimer) { clearTimeout(mtListTimer); mtListTimer = null; }
         mtTrades = list.trades;
         renderTradeBand();
       }

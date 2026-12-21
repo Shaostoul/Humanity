@@ -51,6 +51,11 @@
 //  9. An offer on a listing asks its seller to trade, with a note naming the listing in one short
 //     line, and the trade opens in the trade box when the server sends it back.
 //
+// 10. The list says where it stands (BUG-599, GitHub #54): "Loading" until the list comes, "No
+//     trades in progress" once an empty one has, and it stays so when the socket's state changes
+//     after (the server's settings answer right after sign-in put Loading back for good); a list
+//     that does not come in time says so, with Try again; signed out, it says it needs signing in.
+//
 // Red first, 2026-10-10 and 2026-11-27: see the end of this file for each deliberate break and
 // what it tripped.
 
@@ -559,6 +564,8 @@ test("with no identity in this browser, no socket opens, no key is made up, and 
   assert.equal(page.sockets.length, 0, "no socket, so nothing sent under any key");
   assert.ok(!page.newTradeShown());
   assert.match(page.status(), /Try again/);
+  // The list itself says it waits for signing in, not "Signing in to the server..." for ever (GitHub #54).
+  assert.equal(page.el("mt-list").textContent, "Your trades show here once this page is signed in to the server.");
 });
 
 test("a trade request to a friend carries the pass Chat keeps, to anyone else none, and a refusal says the chat's sentence", async () => {
@@ -734,6 +741,43 @@ test("the band shows the trades in progress, a finished one drops into the histo
   assert.equal(page.el("trade-detail-modal").style.display, "", "the trade box opens");
   const box = page.el("trade-detail-content").textContent;
   assert.ok(box.includes("Your offer") && box.includes("Wheat x20") && box.includes("Their offer"), "with what each side offers");
+});
+
+test("the list says where it stands: an empty one stays empty when the socket's state changes after it, and a late one offers Try again (GitHub #54)", async () => {
+  const me = await person(9);
+  const storage = fakeStorage();
+  const idb = fakeIndexedDB();
+  await chatKeeps({ storage, idb, me });
+  const list = (page) => page.el("mt-list").textContent;
+
+  // Someone with no trades: Loading, then None, and None stays when the server's settings answer.
+  const page = await signedInPage({ storage, idb });
+  assert.equal(list(page), "Loading your trades...", "asked for, not come yet");
+  page.ws.receive({ type: "system", message: "__trade_list__:" + JSON.stringify({ type: "trade_list", trades: [] }) });
+  await settle();
+  assert.match(list(page), /^No trades in progress/, "an empty list says so");
+  page.ws.receive({ type: "server_settings_state", settings: { name: "Example" } });
+  await settle();
+  assert.match(list(page), /^No trades in progress/, "and keeps saying so when the socket's state changes after it (it said Loading for good)");
+
+  // A list that does not come: after the wait it says so, with Try again, which asks again.
+  const late = await signedInPage({ storage, idb });
+  const asks = () => late.ws.sent.filter((m) => m.type === "trade_list_request").length;
+  assert.equal(asks(), 1);
+  const wait = [...late.timers.values()].find((x) => x.ms === 10000);
+  assert.ok(wait, "the page waits a set time for the list");
+  await wait.fn();
+  await settle();
+  assert.match(list(late), /^Your trades did not arrive from the server\./, "late, it says so");
+  const again = buttonSaying(late.el("mt-list"), "Try again");
+  assert.ok(again, "with Try again");
+  again.click();
+  await settle();
+  assert.equal(asks(), 2, "which asks the server again");
+  assert.equal(list(late), "Loading your trades...", "and says it is on its way");
+  late.ws.receive({ type: "system", message: "__trade_list__:" + JSON.stringify({ type: "trade_list", trades: [] }) });
+  await settle();
+  assert.match(list(late), /^No trades in progress/, "then shows the list");
 });
 
 test("a request from Trade with someone opens the trade in the trade box when it arrives", async () => {
