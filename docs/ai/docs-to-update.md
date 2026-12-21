@@ -27,6 +27,22 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-20, "A new home's car parks at its kerb, not in its garden" (BUG-578)
+
+What a person sees: a brand-new homestead's car (the 1975 Nova) stands on the street beside the
+garden, nose along the kerb, a few metres from the garden's gate, instead of among the garden's
+beds. When the home moves to another plot, or away while its player is a guest elsewhere, a car
+parked at its kerb goes with it. A home design names where its vehicles park, its `berth`, which a
+person can move in Notepad. Updated in the commit: home-grid.md 12.10, vehicles-and-flight.md,
+world-load-sequence.md, FEATURES.md, the modder guides ship-and-home.md and vehicle.md (and their
+Library copies). Out of date:
+
+- docs/design/home-and-ship-structure.md and ship-homes-and-logistics.md describe what a home's move
+  carries (pieces and vehicles in the plot's box) without the berth beside it.
+- docs/design/headless-sim-runner.md's list of what `sim_boot` does names `starter_vehicles` but not
+  that the world's build parks them (`park_starters`).
+- docs/STATUS.md, if it lists the starter car.
+
 ### 2026-12-20, "Your home keeps your things" (top-menu-and-game-pages.md section 10, the second of Play's four pages)
 
 What a person sees: the home's storage, garden, mining and vehicles moved from the Avatar page to

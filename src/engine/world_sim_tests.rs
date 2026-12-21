@@ -107,3 +107,78 @@ fn the_homestead_sim_builds_with_no_gpu() {
     });
     assert!(inside, "the player arrives at {:?}, inside no room", spawn.position);
 }
+
+/// BUG-578: THE STARTER CAR PARKS ON ITS HOME'S STREET, at the berth its design names
+/// (data/homes/shipped/homestead.ron `berth`, docs/design/home-grid.md section 12.10), not in the
+/// garden. `sim_boot::starter_vehicles` stood every starter at a fixed (14, 0, 10), which on the
+/// generated ship is the homestead's garden, among the beds and inside its fence. Every vehicle a
+/// new home starts with must stand whole on the street the garden's gate opens onto, on the
+/// street's floor, over no plot, clear of the gate's walk and of each other, with nothing standing
+/// in its lane along the street, so it can be driven off either way.
+#[test]
+fn the_starter_car_parks_on_its_home_s_street() {
+    let (sim, gui, built) = enter_homestead("berth");
+    let ship = gui.build.ship_structure.as_ref().expect("the ship assembled");
+    let plot = ship.home_plot().expect("the home stands on a plot");
+    let street = ship.zones.iter().find(|z| z.id == plot.door.zone).expect("the plot's door opens onto a street");
+    let slo = street.origin_vec();
+    let shi = slo + Vec3::new(street.body.width, street.body.height, street.body.depth);
+    let kits = sim
+        .data_store
+        .get::<humanity_systems::vehicles::VehicleKitRegistry>("vehicle_kit_registry")
+        .expect("the vehicle kits");
+    let world = &sim.game_world.world;
+    let cars: Vec<(String, Vec3, glam::Quat)> = world
+        .query::<(&humanity_core::ecs::components::Vehicle, &humanity_core::ecs::components::Transform)>()
+        .iter()
+        .map(|(v, t)| (v.item_id.clone(), t.position, t.rotation))
+        .collect();
+    assert!(!cars.is_empty(), "a new home starts with no vehicle");
+    assert_eq!(cars.len(), kits.starters().count(), "a new home starts with its starter vehicles: {cars:?}");
+    let gate = (plot.door.lat - plot.door.width / 2.0, plot.door.lat + plot.door.width / 2.0);
+    let mut footprints: Vec<(Vec3, Vec3, String)> = Vec::new();
+    for (id, at, rot) in &cars {
+        let body = kits.get_vehicle(id).unwrap_or_else(|| panic!("{id} has no kit")).body_m;
+        let (lo, hi) = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]
+            .iter()
+            .map(|(sx, sz)| *at + *rot * Vec3::new(sx * body.0 / 2.0, 0.0, sz * body.2 / 2.0))
+            .fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(lo, hi), c| (lo.min(c), hi.max(c)));
+        let name = format!("the {id} at ({:.2}, {:.2}, {:.2})", at.x, at.y, at.z);
+        assert!(
+            lo.x >= slo.x - 1e-3 && hi.x <= shi.x + 1e-3 && lo.z >= slo.z - 1e-3 && hi.z <= shi.z + 1e-3,
+            "{name} is not on its home's street {} (x {:.2} to {:.2}, z {:.2} to {:.2}): it spans x {:.2} to {:.2}, z {:.2} to {:.2}",
+            street.id, slo.x, shi.x, slo.z, shi.z, lo.x, hi.x, lo.z, hi.z
+        );
+        assert!((at.y - slo.y).abs() < 1e-3, "{name} is not on the street's floor (y {:.2})", slo.y);
+        for p in &ship.plots {
+            let (plo, phi) = p.aabb();
+            let over = lo.x < phi.x && hi.x > plo.x && lo.z < phi.z && hi.z > plo.z;
+            assert!(!over, "{name} stands over plot {}", p.id);
+        }
+        assert!(hi.z <= gate.0 || lo.z >= gate.1, "{name} stands in front of the garden's gate (its walk is z {:.2} to {:.2})", gate.0, gate.1);
+        footprints.push((lo, hi, name));
+    }
+    for (i, a) in footprints.iter().enumerate() {
+        for b in &footprints[i + 1..] {
+            let over = a.0.x < b.1.x && a.1.x > b.0.x && a.0.z < b.1.z && a.1.z > b.0.z;
+            assert!(!over, "{} and {} overlap", a.2, b.2);
+        }
+    }
+    // Its lane along the whole street: no wall a car's body would meet (from just over the floor
+    // to 1.4 m up) stands in it. Each wall is walked in 5 cm steps, its thickness counted. The
+    // street's two ends are left out: each plot's street is one 55 m cell, and the wall across
+    // each end is the edge of the ship built so far (the ship generator joins the ways later).
+    let floor = slo.y;
+    const END_M: f32 = 0.5;
+    for (lo, hi, name) in &footprints {
+        for w in built.wall_colliders.iter().filter(|w| w.y0 < floor + 1.4 && w.y1 > floor + 0.05) {
+            let steps = ((w.b.0 - w.a.0).hypot(w.b.1 - w.a.1) / 0.05).ceil().max(1.0) as usize;
+            let t = w.half_thickness;
+            let hit = (0..=steps)
+                .map(|i| i as f32 / steps as f32)
+                .map(|s| (w.a.0 + (w.b.0 - w.a.0) * s, w.a.1 + (w.b.1 - w.a.1) * s))
+                .find(|&(x, z)| x > lo.x - t && x < hi.x + t && z > slo.z + END_M && z < shi.z - END_M);
+            assert!(hit.is_none(), "{name} cannot be driven off along the street: the wall from {:?} to {:?} stands in its lane at {hit:?}", w.a, w.b);
+        }
+    }
+}

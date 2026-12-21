@@ -6836,6 +6836,16 @@ Locked by 5 tests incl. the full-backpack line, mid-batch despawn, and a data li
 - Native: `crates/humanity-systems/src/crafting/mod.rs` (`deliver_outputs`, `ActiveCraft::pad`), `src/lib.rs` (machine Transform)
 - Data: `data/machines/home.ron` (`vehicle_assembler`), `data/recipes.csv` (`assemble_rover`/`assemble_truck`)
 
+### The home's berth: where its vehicles park (2026-12-20, BUG-578)
+A home design names its berth (`berth` in `data/homes/homestead.ron`, `HomeBerth`), a rectangle in
+home-local metres where its vehicles park nose to tail. The homestead's is the near half of its
+street beside the garden, clear of the gate's walk, until the hangar under the home can be reached
+(docs/design/home-grid.md section 12.10). A brand-new home's starter vehicles (the Nova) park there
+once the home stands on its plot, instead of in the garden, and a vehicle on the berth goes with the
+home when it moves to another plot or is put away, saves included.
+- Native: `crates/humanity-ship/src/ship_structure.rs` (`HomeBerth`, `home_berth_spots`), `src/engine/sim_boot.rs` (`park_starters`), `src/engine/home_plot.rs` (`carry_berth_vehicles`, `carry_saved_berth`)
+- Data: `data/homes/shipped/homestead.ron`, `data/homes/homestead.ron`
+
 ### Economy Automation Phase 2, Stage 3 slice 1: Vehicles Move (v0.680-v0.682)
 The first moving vehicles. The Inventory page's **Vehicles section** lists every
 vehicle standing in the world (name, live distance, status); **Summon** a distant

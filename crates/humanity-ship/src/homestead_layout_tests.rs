@@ -769,3 +769,48 @@ fn the_designs_door_is_the_middle_of_a_front_door() {
         assert!(found.iter().any(|d| d.abs() < 0.05), "{home_name}: the wall across the design's door ({dx}, {dz}) has no door opening centred there; its doors' middles are {found:?} m along from it");
     }
 }
+
+/// BUG-578: THE HOMESTEAD'S BERTH IS ON EVERY HOMESTEAD PLOT'S STREET (`HomeDesign::berth`,
+/// docs/design/home-grid.md section 12.10). On each plot of its kind on the generated ship, the
+/// berth (where the home's vehicles park, home-local, so measured from the plot's corner) lies
+/// inside the street the plot's door opens onto, over no plot, and clear of the plot's own gate
+/// walk round the floor (its corridor's lat, give or take half its width), so a parked car never
+/// stands in the garden, on a neighbour's plot or across the way in. Anything the ship's generator
+/// later puts on a street (a rail, a stair cell) has to keep clear of it, and this says so.
+#[test]
+fn the_homesteads_berth_is_on_every_homestead_plots_street() {
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let ship = crate::ship_structure::ShipStructure::load_and_assemble_shipped(&data, None).expect("the shipped ship assembles");
+    let design = shipped();
+    let berth = design.berth.expect("the shipped homestead names no berth");
+    let ((x0, z0), (x1, z1)) = berth.rect();
+    assert!(x1 - x0 > 1.0 && z1 - z0 > 1.0 && berth.gap >= 0.0, "the berth is not a place to park: {berth:?}");
+    let plots: Vec<_> = ship.plots.iter().filter(|p| p.kind == design.kind).collect();
+    assert!(!plots.is_empty(), "the ship has no homestead plots");
+    for plot in plots {
+        let o = plot.origin;
+        let (lo, hi) = ((o.0 + x0, o.2 + z0), (o.0 + x1, o.2 + z1));
+        let street = ship
+            .zones
+            .iter()
+            .find(|z| z.id == plot.door.zone)
+            .unwrap_or_else(|| panic!("plot {}: no zone {}", plot.id, plot.door.zone));
+        let (s0, s1) = ((street.origin.0, street.origin.2), (street.origin.0 + street.body.width, street.origin.2 + street.body.depth));
+        assert!(
+            lo.0 >= s0.0 - EPS && hi.0 <= s1.0 + EPS && lo.1 >= s0.1 - EPS && hi.1 <= s1.1 + EPS,
+            "plot {}: the berth spans x {:.2} to {:.2}, z {:.2} to {:.2}, off its street {} (x {:.2} to {:.2}, z {:.2} to {:.2})",
+            plot.id, lo.0, hi.0, lo.1, hi.1, street.id, s0.0, s1.0, s0.1, s1.1
+        );
+        for p in &ship.plots {
+            let (plo, phi) = p.aabb();
+            let over = lo.0 < phi.x - EPS && hi.0 > plo.x + EPS && lo.1 < phi.z - EPS && hi.1 > plo.z + EPS;
+            assert!(!over, "plot {}: the berth stands over plot {}", plot.id, p.id);
+        }
+        let gate = (plot.door.lat - plot.door.width / 2.0, plot.door.lat + plot.door.width / 2.0);
+        assert!(
+            hi.1 <= gate.0 + EPS || lo.1 >= gate.1 - EPS,
+            "plot {}: the berth (z {:.2} to {:.2}) stands across the gate's walk (z {:.2} to {:.2})",
+            plot.id, lo.1, hi.1, gate.0, gate.1
+        );
+    }
+}

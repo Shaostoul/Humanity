@@ -314,6 +314,82 @@ impl Plot {
     }
 }
 
+/// Where a home's vehicles park (docs/design/home-grid.md section 12.10; BUG-578): a rectangle
+/// beside the home, in home-local metres like the rest of the design, so it stands beside the home
+/// wherever the home stands (a plot, or put away). The shipped homestead's is the near half of its
+/// street, the 5 m path its garden's gate opens onto, until the underside's lanes can be walked and
+/// its hangar berth reached (section 15, rung 2: the pod's roller door is locked until then, so a car
+/// there could not be driven out, and the open grass is fenced, the hens' forage). Vehicles stand in
+/// a row along the rectangle's longer side, from `from` toward `to`, nose to tail with `gap` between,
+/// centred across it and facing along the row (`spots`). Whatever stands on it is the home's: it goes
+/// with the home when the home moves (engine/home_plot.rs `carry_berth_vehicles`).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct HomeBerth {
+    /// The corner the row starts at, (x, z) home-local metres.
+    pub from: (f32, f32),
+    /// The opposite corner, the end the row runs toward.
+    pub to: (f32, f32),
+    /// The space between two vehicles parked one behind the other, metres.
+    pub gap: f32,
+}
+
+impl HomeBerth {
+    /// The rectangle, ((min x, min z), (max x, max z)) home-local metres.
+    pub fn rect(&self) -> ((f32, f32), (f32, f32)) {
+        (
+            (self.from.0.min(self.to.0), self.from.1.min(self.to.1)),
+            (self.from.0.max(self.to.0), self.from.1.max(self.to.1)),
+        )
+    }
+
+    /// True when the row runs along x (the rectangle is longer along x than round z).
+    fn along_x(&self) -> bool {
+        (self.to.0 - self.from.0).abs() >= (self.to.1 - self.from.1).abs()
+    }
+
+    /// How long the row may be, metres: the rectangle's longer side.
+    pub fn length(&self) -> f32 {
+        let ((x0, z0), (x1, z1)) = self.rect();
+        (x1 - x0).max(z1 - z0)
+    }
+
+    /// Room on the row for vehicles of these sizes, (length, width) metres each: true when they
+    /// fit nose to tail with the gaps between, and each is no wider than the berth. Pure.
+    pub fn holds(&self, sizes: &[(f32, f32)]) -> bool {
+        let ((x0, z0), (x1, z1)) = self.rect();
+        let across = (x1 - x0).min(z1 - z0);
+        let row: f32 = sizes.iter().map(|s| s.0).sum::<f32>() + self.gap * sizes.len().saturating_sub(1) as f32;
+        row <= self.length() + 1e-3 && sizes.iter().all(|s| s.1 <= across + 1e-3)
+    }
+
+    /// Where vehicles of these sizes, (length, width) metres each, stand in order: each centre's
+    /// (x, z), home-local, and its yaw (radians about +Y; a vehicle's own forward is +X,
+    /// crates/humanity-systems/src/vehicles), facing along the row. A row longer than the berth
+    /// carries on past `to` along the same line (`holds` says whether it fits). Pure.
+    pub fn spots(&self, sizes: &[(f32, f32)]) -> Vec<(f32, f32, f32)> {
+        let along_x = self.along_x();
+        let (start, end) = if along_x { (self.from.0, self.to.0) } else { (self.from.1, self.to.1) };
+        let sign = if end >= start { 1.0 } else { -1.0 };
+        let across = if along_x { (self.from.1 + self.to.1) / 2.0 } else { (self.from.0 + self.to.0) / 2.0 };
+        // +X turned by yaw about +Y points to (cos, 0, -sin): yaw 0 faces +x, -90 degrees +z.
+        let yaw = match (along_x, sign > 0.0) {
+            (true, true) => 0.0,
+            (true, false) => std::f32::consts::PI,
+            (false, true) => -std::f32::consts::FRAC_PI_2,
+            (false, false) => std::f32::consts::FRAC_PI_2,
+        };
+        let mut at = 0.0;
+        sizes
+            .iter()
+            .map(|&(length, _)| {
+                let centre = start + sign * (at + length / 2.0);
+                at += length + self.gap;
+                if along_x { (centre, across, yaw) } else { (across, centre, yaw) }
+            })
+            .collect()
+    }
+}
+
 /// A HOME DESIGN file (`data/homes/<kind>.ron`): one home's body, and the point on its shell
 /// where a plot's door corridor arrives. No position: assembly puts it at a plot's origin.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -331,6 +407,10 @@ pub struct HomeDesign {
     /// a home saved before the trunk, whose machines were measured from the corner.
     #[serde(default)]
     pub trunk: (f32, f32),
+    /// Where the home's vehicles park (`HomeBerth`, BUG-578); None for a design with none (a park,
+    /// the Commons, a test home), whose vehicles stand wherever they were left.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub berth: Option<HomeBerth>,
     /// The home itself, in home-local metres. Its `spawn` is where the player arrives.
     pub body: HomeStructure,
 }
@@ -466,6 +546,9 @@ pub struct HomeAssembly {
     /// `HOME_AWAY_ORIGIN`, off the ship's plan, and nothing of it is drawn, walked into, lit or
     /// wrapped by the hull; every plot is drawn as a neighbour's.
     pub away: bool,
+    /// The design's berth (`HomeDesign::berth`), home-local: where its vehicles park, beside the home
+    /// wherever it stands.
+    pub berth: Option<HomeBerth>,
 }
 
 /// Where a guest's home is kept while it is put away (`ShipStructure::put_home_away`), ship
@@ -1854,7 +1937,7 @@ impl ShipStructure {
             },
         );
         self.corridors.insert(0, plot.door.corridor_from(HOME_ZONE_ID));
-        self.home = Some(HomeAssembly { plot: plot.id.clone(), kind: design.kind, door: design.door, trunk: design.trunk, away: false });
+        self.home = Some(HomeAssembly { plot: plot.id.clone(), kind: design.kind, door: design.door, trunk: design.trunk, away: false, berth: design.berth });
         self.validate()?;
         Ok(self)
     }
@@ -1879,7 +1962,7 @@ impl ShipStructure {
                 body,
             },
         );
-        ship.home = Some(HomeAssembly { plot: String::new(), kind: a.kind.clone(), door: a.door, trunk: a.trunk, away: true });
+        ship.home = Some(HomeAssembly { plot: String::new(), kind: a.kind.clone(), door: a.door, trunk: a.trunk, away: true, berth: a.berth });
         ship.validate().ok()?;
         Some(ship)
     }
@@ -2000,7 +2083,23 @@ impl ShipStructure {
     pub fn home_design(&self) -> Option<HomeDesign> {
         let a = self.home.as_ref()?;
         let z = self.zones.iter().find(|z| z.id == HOME_ZONE_ID)?;
-        Some(HomeDesign { kind: a.kind.clone(), door: a.door, trunk: a.trunk, body: z.body.clone() })
+        Some(HomeDesign { kind: a.kind.clone(), door: a.door, trunk: a.trunk, berth: a.berth, body: z.body.clone() })
+    }
+
+    /// The assembled home's berth (`HomeDesign::berth`, BUG-578), home-local; None for a ship with
+    /// no home or a design with none.
+    pub fn home_berth(&self) -> Option<HomeBerth> {
+        self.home.as_ref()?.berth
+    }
+
+    /// Where vehicles of these sizes, (length, width) metres each, park at the home's berth: each
+    /// centre in ship metres on the home's floor, and its yaw (`HomeBerth::spots`), wherever the home
+    /// stands, on a plot or put away. Empty with no berth.
+    pub fn home_berth_spots(&self, sizes: &[(f32, f32)]) -> Vec<(Vec3, f32)> {
+        let Some(berth) = self.home_berth() else { return Vec::new() };
+        let Some(home) = self.zones.iter().find(|z| z.id == HOME_ZONE_ID) else { return Vec::new() };
+        let o = home.origin_vec();
+        berth.spots(sizes).into_iter().map(|(x, z, yaw)| (o + Vec3::new(x, 0.0, z), yaw)).collect()
     }
 
     /// True when corridor `c` is the assembled home's own corridor: the one its plot's door makes.
@@ -3199,7 +3298,7 @@ mod tests {
         let grandchild = Plot { parent: Some("c1".into()), ..plot("g1", 31.0, 2.0, 32.0) };
         let mut ship = overlap_fixture(vec![plot("block", 30.0, 20.0, 40.0), child, grandchild, plot("p9", 60.0, 10.0, 65.0)], vec![]);
         let on = |ship: &mut ShipStructure, id: &str| {
-            ship.home = Some(HomeAssembly { plot: id.into(), kind: "test".into(), door: (10.0, 2.5), trunk: (0.0, 0.0), away: false });
+            ship.home = Some(HomeAssembly { plot: id.into(), kind: "test".into(), door: (10.0, 2.5), trunk: (0.0, 0.0), away: false, berth: None });
             ship.neighbour_plots().map(|p| p.id.clone()).collect::<Vec<_>>()
         };
         assert_eq!(on(&mut ship, "c1"), ["p9"], "on the cabin c1, its block is drawn as a neighbour: {:?}", on(&mut ship, "c1"));
@@ -3782,9 +3881,11 @@ mod storey_fields_tests {
             // front door at the plot's back (master plan 1.12, 2026-12-19; they were 07f80c685b5581ce
             // and 79bcbaa64f4dd7d6). Then it stood open under the ring's band roof, its own glass
             // roof gone and a glass lid over each greenhouse (the operator's two layers of glass,
-            // 2026-12-19; they were 32add6e83c65a62c and ea3c786c00fef9b8).
-            "2b57fd0667470945",
-            "222baeb8b83352c5",
+            // 2026-12-19; they were 32add6e83c65a62c and ea3c786c00fef9b8). Then it named its
+            // vehicles' berth on its street, `berth` (BUG-578, 2026-12-20; they were
+            // 2b57fd0667470945 and 222baeb8b83352c5).
+            "47c13d82e8732566",
+            "147f5930c05cd3dc",
         ];
         let moved: Vec<String> = now
             .iter()

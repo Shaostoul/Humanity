@@ -87,7 +87,7 @@
 use humanity_core::ecs::components::Transform;
 use crate::engine::state::{ConstructionHistory, EditorSnapshot, EngineState};
 use humanity_systems::persistence::ShipPlace;
-use humanity_ship::ship_structure::ShipStructure;
+use humanity_ship::ship_structure::{HomeBerth, ShipStructure};
 use humanity_ship::starts::Starts;
 use glam::Vec3;
 
@@ -1106,6 +1106,77 @@ pub(crate) fn carry_saved_pieces(world: &mut hecs::World, saved: Option<[[f32; 3
     (pieces, vehicles, marked)
 }
 
+/// The home's berth (`HomeBerth`, where its vehicles park, BUG-578) as a box in ship metres, for
+/// the home whose box is `home` (`home_box`): the design's berth is home-local, measured from the
+/// box's min corner, so it stands beside the home wherever the home stands (on a plot, or put away).
+/// None without a berth. Pure.
+pub(crate) fn berth_box(home: PlotBox, berth: Option<HomeBerth>) -> Option<PlotBox> {
+    let ((x0, z0), (x1, z1)) = berth?.rect();
+    Some((home.0 + Vec3::new(x0, 0.0, z0), Vec3::new(home.0.x + x1, home.1.y, home.0.z + z1)))
+}
+
+/// Carry the vehicles parked on the home's berth `from` (`berth_box`, ship metres) by `delta`, as
+/// `carry_built_pieces` carries the ones parked in the home: the berth is the home's, beside it on
+/// its street (BUG-578), so a car left at the kerb goes with the home to its new plot's kerb, or
+/// away with it. A vehicle a loaded save marked as not the home's (`NotTheHomes`) that still stands
+/// where it was marked stays, and a destination on the berth moves with its vehicle. Returns how
+/// many moved. Pure on the world.
+pub(crate) fn carry_berth_vehicles(world: &mut hecs::World, from: Option<PlotBox>, delta: Vec3) -> usize {
+    let Some(from) = from else { return 0 };
+    if delta == Vec3::ZERO {
+        return 0;
+    }
+    let mut moved = 0;
+    for (_v, t, route, mark) in world.query_mut::<(
+        &humanity_core::ecs::components::Vehicle,
+        &mut Transform,
+        Option<&mut humanity_core::ecs::components::VehicleRoute>,
+        Option<&NotTheHomes>,
+    )>() {
+        if over_plot(t.position, from) && !still_not_the_homes(mark, t.position) {
+            t.position += delta;
+            moved += 1;
+            if let Some(r) = route.filter(|r| over_plot(r.dest, from)) {
+                r.dest += delta;
+            }
+        }
+    }
+    moved
+}
+
+/// `carry_saved_pieces` for the home's berth (BUG-578): after a save was loaded, carry the
+/// vehicles parked on the berth beside the home when it was saved (`saved`) to the berth beside the
+/// home now (`home`), and mark the ones that now stand on the home's berth but stood on neither the
+/// home nor its berth when saved (`NotTheHomes`), so a move of the home does not take them along.
+/// Returns (vehicles carried, marked); nothing without both boxes and a berth. Run before
+/// `carry_saved_pieces`, whose marks look over the home's box only. Pure on the world.
+pub(crate) fn carry_saved_berth(world: &mut hecs::World, saved: Option<[[f32; 3]; 2]>, home: Option<PlotBox>, berth: Option<HomeBerth>) -> (usize, usize) {
+    let (Some(s), Some(home)) = (saved, home) else { return (0, 0) };
+    let saved: PlotBox = (Vec3::from_array(s[0]), Vec3::from_array(s[1]));
+    let (Some(from), Some(to)) = (berth_box(saved, berth), berth_box(home, berth)) else { return (0, 0) };
+    let foreign: Vec<(hecs::Entity, Vec3)> = world
+        .query::<(hecs::Entity, (&humanity_core::ecs::components::Vehicle, &Transform))>()
+        .iter()
+        .filter(|(_, (_v, t))| over_plot(t.position, to) && !over_plot(t.position, from) && !over_plot(t.position, saved))
+        .map(|(e, (_v, t))| (e, t.position))
+        .collect();
+    let marked = foreign.len();
+    for (e, at) in foreign {
+        let _ = world.insert_one(e, NotTheHomes { at });
+    }
+    (carry_berth_vehicles(world, Some(from), home.0 - saved.0), marked)
+}
+
+/// What a save just loaded holds of the home, carried from where it stood (`saved`) to the home
+/// now (`home`): the vehicles on its berth (`carry_saved_berth`, BUG-578), then the pieces and
+/// vehicles in it (`carry_saved_pieces`). Returns (pieces, vehicles, marked), the berth's counted
+/// in. Pure on the world.
+pub(crate) fn carry_saved_home(world: &mut hecs::World, saved: Option<[[f32; 3]; 2]>, home: PlotBox, berth: Option<HomeBerth>) -> (usize, usize, usize) {
+    let (parked, parked_marked) = carry_saved_berth(world, saved, Some(home), berth);
+    let (pieces, vehicles, marked) = carry_saved_pieces(world, saved, Some(home));
+    (pieces, vehicles + parked, marked + parked_marked)
+}
+
 /// Clear every `NotTheHomes` mark: the home has moved, and they have done their work.
 pub(crate) fn clear_not_the_homes(world: &mut hecs::World) {
     let marked: Vec<hecs::Entity> = world.query::<(hecs::Entity, &NotTheHomes)>().iter().map(|(e, _)| e).collect();
@@ -1158,7 +1229,7 @@ pub(crate) fn carry_loaded_save(
         }
         return (0, 0, 0);
     };
-    carry_saved_pieces(world, saved_or_default_box(saved, ship), Some(home))
+    carry_saved_home(world, saved_or_default_box(saved, ship), home, ship.and_then(|s| s.home_berth()))
 }
 
 /// The box a loaded save's home stood on: the one it records, else, for a save that records
@@ -1185,15 +1256,15 @@ pub(crate) fn carry_loaded_save_home(
     data: &mut humanity_core::hot_reload::data_store::DataStore,
 ) {
     let home = ship.and_then(home_box);
-    if let Some((pieces, vehicles, marked)) = carry_loaded_box(world, data, home) {
+    if let Some((pieces, vehicles, marked)) = carry_loaded_box(world, data, home, ship.and_then(|s| s.home_berth())) {
         if pieces + vehicles + marked > 0 {
             log::info!("Loaded save: carried {pieces} built pieces and {vehicles} vehicles to the home's plot ({marked} left where they stood)");
         }
     }
 }
 
-/// `carry_loaded_save_home` on its own parts: carry the waiting box's pieces into `home` and
-/// let the box go. With no home to carry to (the legacy layout showing because the ship did
+/// `carry_loaded_save_home` on its own parts: carry the waiting box's pieces into `home`, and the
+/// vehicles on its berth to the berth beside it (`berth`, the home design's), and let the box go. With no home to carry to (the legacy layout showing because the ship did
 /// not assemble) the box STAYS, so every save of that session still records the frame its
 /// pieces stand in (`save_load::frame_for_save`; round 4 of the 1b review: it was dropped,
 /// and that session's saves recorded none). None when nothing was carried. Pure on the world.
@@ -1201,11 +1272,12 @@ pub(crate) fn carry_loaded_box(
     world: &mut hecs::World,
     data: &mut humanity_core::hot_reload::data_store::DataStore,
     home: Option<PlotBox>,
+    berth: Option<HomeBerth>,
 ) -> Option<(usize, usize, usize)> {
     let b = data.get::<crate::save_load::LoadedHomeBox>(crate::save_load::LOADED_HOME_BOX_KEY).copied()?;
     let home = home?;
     data.remove(crate::save_load::LOADED_HOME_BOX_KEY);
-    Some(carry_saved_pieces(world, Some(b.0), Some(home)))
+    Some(carry_saved_home(world, Some(b.0), home, berth))
 }
 
 /// One machine the move carried: where it stood (x, z) and how far it went.
@@ -1349,15 +1421,21 @@ fn carry_anchored_things(state: &mut EngineState, shifts: &[MachineShift]) {
 
 /// Carry what the home holds that is not anchored to a machine, after the plot it stands on
 /// moved by `delta` from the box `old_home` (`follow_home_box`):
-///   - the pieces the player built aboard and their parked vehicles (`carry_built_pieces`), and
-///     then every `NotTheHomes` mark is cleared;
+///   - the vehicles parked at its berth on the street (`carry_berth_vehicles`, BUG-578), the pieces
+///     the player built aboard and their parked vehicles (`carry_built_pieces`), and then every
+///     `NotTheHomes` mark is cleared;
 ///   - the solar-system hologram: on an assembled ship its centre is the world load's fallback
 ///     point at the home's corner (no ship room is a hologram room), and it is part of the home
 ///     (lib.rs draws it "in the home"), so it moves with the home's origin;
 ///   - the showroom stage and the avatar standing on it (`avatar_base`, the respawner or
 ///     wardrobe room), when that room is in the home.
 fn carry_with_home(state: &mut EngineState, old_home: PlotBox, delta: Vec3) {
+    // The vehicles at its kerb first (BUG-578): the berth is home-local, the same beside the old box
+    // and the new one.
+    let berth = state.gui_state.build.ship_structure.as_ref().and_then(|s| s.home_berth());
+    let parked = carry_berth_vehicles(&mut state.game_world.world, berth_box(old_home, berth), delta);
     let (pieces, vehicles) = carry_built_pieces(&mut state.game_world.world, old_home, delta);
+    let vehicles = vehicles + parked;
     clear_not_the_homes(&mut state.game_world.world);
     state.hologram_room_center += delta;
     let b = state.avatar_base;
@@ -2600,6 +2678,57 @@ mod tests {
         assert_eq!(carry_built_pieces(&mut built_world(), p1, Vec3::ZERO), (0, 0));
     }
 
+    /// BUG-578: A CAR PARKED AT ITS HOME'S KERB GOES WITH THE HOME. The berth (`HomeBerth`) is on
+    /// the street beside the plot, outside its box, so the carry of what stands in the home
+    /// (`carry_built_pieces`) alone would leave the car on p1's street, by then a neighbour's: the
+    /// berth's own carry takes it to p2's berth, its destination on the berth with it. A save
+    /// written with the car at p2's kerb, loaded while the home stands on p1, puts it at p1's kerb
+    /// (also through the load path itself, `carry_loaded_save`); a car at p1's kerb that a save
+    /// written on p2 did not have at the home's berth is marked, and stays when the home moves.
+    #[test]
+    fn a_car_parked_at_its_home_s_kerb_goes_with_the_home() {
+        let ship = booted();
+        let p1 = home_box(&ship).expect("the home stands on p1");
+        let berth = ship.home_berth().expect("the shipped homestead names its berth");
+        let (spot, yaw) = ship.home_berth_spots(&[(4.85, 1.83)])[0];
+        assert!(!over_plot(spot, p1), "the berth's first spot {spot:?} is in the home's own box");
+        let delta = p1_to_p2();
+        let p2 = (p1.0 + delta, p1.1 + delta);
+        let car = |w: &mut hecs::World, at: Vec3| {
+            w.spawn((
+                Transform { position: at, rotation: glam::Quat::from_rotation_y(yaw), scale: Vec3::ONE },
+                humanity_core::ecs::components::Vehicle { item_id: "car_nova_1975_0".into() },
+                humanity_core::ecs::components::VehicleRoute { dest: at + Vec3::Z, speed_mps: 3.0, arrive_radius: 1.0 },
+            ))
+        };
+        let at = |w: &hecs::World, e: hecs::Entity| w.get::<&Transform>(e).unwrap().position;
+        // The home moves from p1 to p2.
+        let mut w = hecs::World::new();
+        let e = car(&mut w, spot);
+        assert_eq!(carry_berth_vehicles(&mut w, berth_box(p1, Some(berth)), delta), 1, "the car at p1's kerb was left behind");
+        assert_eq!(at(&w, e), spot + delta);
+        assert!(over_plot(at(&w, e), berth_box(p2, Some(berth)).unwrap()), "the car is not at p2's kerb");
+        let dest = w.get::<&humanity_core::ecs::components::VehicleRoute>(e).unwrap().dest;
+        assert_eq!(dest, spot + delta + Vec3::Z, "its destination on the berth stayed on p1's street");
+        // A save written on p2, the car at its kerb, loaded with the home on p1.
+        let mut w = hecs::World::new();
+        let e = car(&mut w, spot + delta);
+        assert_eq!(carry_saved_berth(&mut w, Some(box_of(p2)), Some(p1), Some(berth)), (1, 0));
+        assert_eq!(at(&w, e), spot, "the saved car is not at p1's kerb");
+        // The load path itself carries it.
+        let mut w = hecs::World::new();
+        let e = car(&mut w, spot + delta);
+        let mut data = humanity_core::hot_reload::data_store::DataStore::new();
+        assert_eq!(carry_loaded_save(&mut w, &mut data, Some(box_of(p2)), Some(&ship)), (0, 1, 0));
+        assert_eq!(at(&w, e), spot, "the load path left the saved car on p2's street");
+        // A car at p1's kerb that a save written on p2 did not have at the home's berth.
+        let mut w = hecs::World::new();
+        let stray = car(&mut w, spot);
+        assert_eq!(carry_saved_berth(&mut w, Some(box_of(p2)), Some(p1), Some(berth)), (0, 1), "the stray car was not marked");
+        assert_eq!(carry_berth_vehicles(&mut w, berth_box(p1, Some(berth)), delta), 0, "the marked car went with the home");
+        assert_eq!(at(&w, stray), spot);
+    }
+
     /// A piece the server keeps (ship homes increment 5): a finished wall, or a scaffold when
     /// `going_up`, at (x, z) on the deck, kept in `frame`.
     fn kept_piece(w: &mut hecs::World, x: f32, z: f32, frame: &str, piece_id: u64, going_up: bool) -> hecs::Entity {
@@ -3436,7 +3565,7 @@ mod tests {
         let mut data = humanity_core::hot_reload::data_store::DataStore::new();
         data.insert(crate::save_load::LOADED_HOME_BOX_KEY, crate::save_load::LoadedHomeBox(box_of(p2)));
         let mut w = chest_world(p2.0 + Vec3::new(20.0, 0.0, 30.0));
-        assert_eq!(carry_loaded_box(&mut w, &mut data, None), None, "nothing to carry to");
+        assert_eq!(carry_loaded_box(&mut w, &mut data, None, None), None, "nothing to carry to");
         assert!(
             data.get::<crate::save_load::LoadedHomeBox>(crate::save_load::LOADED_HOME_BOX_KEY).is_some(),
             "a session on the legacy layout forgot the box its pieces stand in"
@@ -3444,7 +3573,7 @@ mod tests {
         let recorded = crate::save_load::frame_for_save(&data).map(|f| box_of(f.home));
         assert_eq!(recorded, Some(box_of(p2)), "a save of that session records where its pieces stand");
         // With a home to carry to, the box does its work and goes.
-        assert_eq!(carry_loaded_box(&mut w, &mut data, Some(p1)).map(|(n, _, _)| n), Some(1));
+        assert_eq!(carry_loaded_box(&mut w, &mut data, Some(p1), None).map(|(n, _, _)| n), Some(1));
         assert!(data.get::<crate::save_load::LoadedHomeBox>(crate::save_load::LOADED_HOME_BOX_KEY).is_none());
         assert!(over_plot(built_positions(&w).0[0], p1));
     }

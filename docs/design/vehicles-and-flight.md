@@ -60,8 +60,12 @@ gated; `src/engine/frame_keys.rs:282`, `src/engine/frame_house_power.rs`), descr
 4. **Saved where it stands.** Every vehicle is written to the save as a
    `persistence::VehicleSave` (item id, position, yaw) and the save is authoritative on load:
    existing vehicles are cleared and the saved set respawned (`src/save_load.rs:284`, `:646`).
-   A brand-new home with no vehicles gets the kits marked `starter: true`, parked 6 m apart
-   (`src/engine/sim_boot.rs:481`, `starter_vehicles`); today that is the Nova.
+   A brand-new home with no vehicles gets the kits marked `starter: true` (`starter_vehicles` in
+   `src/engine/sim_boot.rs`); today that is the Nova. Since 2026-12-20 (BUG-578) they park nose to
+   tail at the home's berth on its street, the home design's `berth` (docs/design/home-grid.md
+   section 12.10), once the world's build has the home on its plot (`park_starters`), and a vehicle
+   on the berth goes with the home when it moves plots. Before, they stood at a fixed (14, 0, 10),
+   which on the generated ship is the homestead's garden.
 5. **Summon.** The Avatar page's Vehicles section lists every vehicle; Summon sets
    `summon_vehicle`, and `handle_summon` attaches a `VehicleRoute` to the spot in front of you.
    `tick_routes` drives it in a straight line at the kit's `speed_mps`, turning to face its way,

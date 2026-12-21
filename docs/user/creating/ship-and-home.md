@@ -107,6 +107,7 @@ with a character who has never changed their home, to see the result.
        kind: "homestead",
        door: (0.0, 31.0),
        trunk: (30.65, 39.5),
+       berth: Some((from: (-1.0, 29.0), to: (-3.5, 17.5), gap: 1.5)),
        body: (
            width: 34.0,
            depth: 55.0,
@@ -296,6 +297,14 @@ Every number is in metres unless it says otherwise. Fields marked optional can b
 - `trunk` (the homestead): the middle of the trunk's shaft, where the ship's water, power and other
   lines come up into the home. The machines in `data/machines/home_cell.ron` are measured from it.
   Do not change.
+- `berth` (optional): where the home's vehicles park, written `Some((from: (x, z), to: (x, z), gap: 1.5))`
+  (the `Some(( ))` around it is needed because a home may have none): a rectangle from one corner
+  to the other, in metres from the home's corner like everything else, and `gap`, the space between
+  two parked one behind the other. They stand in a row along its longer side, starting at `from`,
+  centred across it and facing along the row. The homestead's is the near half of the street
+  beside the garden (x below 0 is the street). You can move it: a new home's starter car parks
+  there, and whatever is parked on it goes with your home if it moves to another plot. Keep it on
+  the street and out of the gate's walk (z 29.5 to 32.5), or the car blocks the way in.
 - `body`: the home itself, described below.
 
 **The body**

@@ -46,7 +46,8 @@ slow entry or a failed one comes from.
    when there is none), spawns the fresh player with the start's kit, the asteroids, and the home's
    power entities without meshes so the Home page shows live power before any world exists.
 2. `sim_boot::seed_home_storage`, `load_data_registries` (items, recipes, plants and the rest, eagerly,
-   so the pages work without the world), `sim_boot::starter_vehicles` (a brand-new home's vehicles).
+   so the pages work without the world), `sim_boot::starter_vehicles` (a brand-new home's vehicles,
+   waiting to be parked: there is no ship yet).
 3. `sim_boot::apply_home_save`: the save's world is put on the ECS (or only the character, under
    "Start every session from the default home"), the character's own home adopted
    (`own_home::adopt_saved_home`), and the time-away catch-up run. The world is **held**
@@ -112,7 +113,9 @@ is in [platforms.md](platforms.md) ("The desktop starts pages-first too").
      [home-and-ship-structure.md](home-and-ship-structure.md).
    - the meshes and rooms as data (`ShipStructure::generate_meshes`), the build editor pointed at the
      home zone, the save's frame published and the save's built pieces carried to this plot
-     (`publish_home_frame_on`, `carry_loaded_save_home`);
+     (`publish_home_frame_on`, `carry_loaded_save_home`, the vehicles on its berth with them), then a
+     brand-new home's starter vehicles parked at its berth on its street (`sim_boot::park_starters`,
+     BUG-578);
    - the walk and sight colliders (`ship_wall_segments`, `ship_sight_segments`), the room box, the air
      spaces and the ship's "aboard" box (`survival_env::ship_spaces`);
    - **where the player arrives**: the home's authored `spawn` (facing yaw -90 degrees, chosen for the

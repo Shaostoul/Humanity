@@ -914,6 +914,27 @@
       "settle_s": 10
     },
     {
+      "id": "home-berth-noon",
+      "desc": "The one-person homestead's street at 12:00 station time, from 2.2 m up on the street 9 m past the garden's gate, looking back along the kerb: the new home's starter car parked at the home's berth (data/homes/shipped/homestead.ron `berth`, docs/design/home-grid.md section 12.10).",
+      "expect": "A street running away from the camera with the homestead's garden fence along its right side and the gate's short walk in it; the 1975 Nova (a long low car) parked along the kerb on the street's near half just beyond the gate, its length along the street; no car among the garden's beds.",
+      "_why": "BUG-578: every new home's starter car stood at a fixed (14, 0, 10), on the generated ship the homestead's garden, among the kitchen beds inside the fence. The orchestrator, from the home-garden-noon picture: the truck in the garden.",
+      "regressions": [
+        "the car stands on the street, not in the garden",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "-4.5,2.2,40,0.149,-0.12",
+        "time": 20.15
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear"
+      },
+      "settle_s": 10
+    },
+    {
       "id": "home-clock-dawn",
       "desc": "The homestead at 06:00 local. One of three frames that differ ONLY by the clock.",
       "expect": "Low sun grazing the deck, long shadows across the hull.",

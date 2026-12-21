@@ -134,6 +134,9 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
     // this one, its pieces and vehicles with it (`carry_loaded_save_home`, ship homes 1b).
     crate::engine::home_plot::publish_home_frame_on(gui.build.ship_structure.as_ref(), data_store);
     crate::engine::home_plot::carry_loaded_save_home(gui.build.ship_structure.as_ref(), world, data_store);
+    // A brand-new home's starter vehicles, spawned before there was a ship, park at its berth on
+    // its street (engine/sim_boot.rs `park_starters`, BUG-578).
+    crate::engine::sim_boot::park_starters(world, gui.build.ship_structure.as_ref());
     // Wall collision segments so the player can't walk through walls from the first frame
     // (v0.556; per-zone origin offsets v0.754).
     let wall_colliders = match &gui.build.ship_structure {

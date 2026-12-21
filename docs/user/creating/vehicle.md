@@ -94,7 +94,7 @@ Fields in a `kits.ron` entry:
 - `cabin_offset_x` : how far the cabin sits forward of the body center, in meters. Use a negative number to shift it backward.
 - `wheel_radius_m` : the radius of each wheel in meters. Four wheels are placed at the body corners.
 - `speed_mps` : driving speed in meters per second. 6.0 is a gentle pace, 12.0 is quick.
-- `starter: true` (optional) : marks the vehicle as pre-built in a brand-new home, so new players can drive on day one. Leave this line out for normal vehicles.
+- `starter: true` (optional) : marks the vehicle as pre-built in a brand-new home, so new players can drive on day one. Leave this line out for normal vehicles. Starter vehicles park nose to tail at the home's berth, which the home design names (`berth` in `homes/homestead.ron`, see [ship-and-home.md](ship-and-home.md)); if there are more than fit, the last ones park past its end.
 
 Columns in an `items.csv` row, left to right:
 

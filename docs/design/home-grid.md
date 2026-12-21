@@ -961,6 +961,20 @@ one-way lanes 4.57 m, 2.5 m headroom, 12.3) or a vehicle lift (a car 2.5 x 5.5 m
 never does: the topside's homes and gardens are not built for an 8 t walker, and its streets are for
 people (open question 13).
 
+**Until then, the street's kerb (built 2026-12-20, BUG-578).** Until the underside's lanes can be
+walked, the hangar berth cannot be reached: the pod's roller door onto the works strip is locked
+(section 15, rung 2), so a car kept there could not be driven out. A home design therefore names where
+its vehicles park, its `berth` (`HomeBerth` in `crates/humanity-ship/src/ship_structure.rs`), a
+rectangle in home-local metres, and the homestead's is the near half of its street: x -1.0 to -3.5 (the
+street runs from -6 to -1, past the 1 m verge), z 17.5 to 29.0, room for two cars nose to tail (the
+1975 Nova is 4.85 x 1.83 m) and 0.5 m short of the garden gate's 3 m walk. The open grass is no
+place for it: it is fenced, the hens' forage. A new home's starter vehicles park there once the home
+stands on its plot (`sim_boot::park_starters`), and a car on the berth goes with the home when it
+moves plots or is put away (`home_plot::carry_berth_vehicles`, `carry_saved_berth`). This follows
+open question 13's recommendation, small cars on the streets at walking pace. When vehicles reach the
+hangar by the ramp cells (12.3), the berth moves there: one line of the design file. A mirrored pod
+(the ship generator's placement batch) mirrors the berth with the rest of the design.
+
 ### 12.11 A sale's route: from the seller's berth to the buyer's
 
 The market and its goods are planned in [ship-homes-and-logistics.md](ship-homes-and-logistics.md)
