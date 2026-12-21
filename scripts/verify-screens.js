@@ -505,7 +505,7 @@ RN.waitForOperator(BOOT_PLAN, { exe: path.join(RIG, PLAT.EXE_NAME), log });
 
 // 2. The binary must be this tree's build (or another, on purpose, with
 //    --allow-other-build "<reason>", recorded in the manifest as other_build).
-const fresh = runFreshGate(EXE, args, { cwd: REPO });
+const fresh = runFreshGate(EXE, args);
 if (fresh.status !== 0) {
   console.error("verify-screens: REFUSED - see the freshness failure above. Nothing was booted.");
   process.exit(1);

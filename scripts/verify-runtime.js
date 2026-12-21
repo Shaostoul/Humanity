@@ -267,7 +267,7 @@ if (others.length) {
 // Or another build ON PURPOSE (--allow-other-build "<reason>", a red check
 // against an old build): the gate says so loudly and report() writes the
 // record into the sweep's manifest as other_build (BUG-133).
-const fresh = runFreshGate(EXE, args, { cwd: REPO });
+const fresh = runFreshGate(EXE, args);
 if (fresh.status !== 0) {
   console.error("verify-runtime: REFUSED - see the freshness failure above. Nothing was booted.");
   process.exit(1);

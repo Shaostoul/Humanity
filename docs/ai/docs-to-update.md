@@ -59,6 +59,14 @@ Out of date:
 - `docs/user/getting-started.md` (line 125: "Your characters, the worlds, quests, inventory and
   crafting") and `docs/user/ONBOARDING.md` (lines 30 to 31) list Play's contents; Play is now
   Avatar, Your home, and Colony and Play's Market still to come.
+### 2026-12-20, "The freshness gate runs in the rig's own process" (BUG-574)
+
+What a person sees: nothing; this is dev tooling. Every rig judges its exe with the freshness gate
+inside its own process instead of starting the gate as a second program, after a rig on CI waited
+two minutes for that program to end. `node scripts/check-fresh-exe.js` and the `just` recipes
+that run it print the same words as before. docs/ai/game-boots.md and docs/BUGS.md were updated in
+the commit. Out of date: none found (docs/contributor/first-build-and-run.md describes the command
+line, which is unchanged). Delete this entry.
 
 ### 2026-12-20, "A shared room's history holds every linked server's posts" (BUG-580)
 

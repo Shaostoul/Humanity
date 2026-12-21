@@ -243,7 +243,7 @@ if (!fs.existsSync(EXE)) refuse([`ERROR: exe not found: ${EXE}`, "  build one fi
 if (SANDBOX && !fs.existsSync(path.join(SANDBOX, "homes", "homestead.ron"))) refuse([`--data ${SANDBOX}: no homes/homestead.ron there; point it at a copy of the whole data/ folder`]);
 // The freshness gate first, so an exe that is not this tree's build is refused for that whatever
 // else is wrong (scripts/tests/rig-boot.test.js: every rig refuses an unchecked exe on the gate).
-const FRESH = runFreshGate(EXE, args, { cwd: REPO });
+const FRESH = runFreshGate(EXE, args);
 if (FRESH.status !== 0) refuse(["verify-storeys: REFUSED - see the freshness failure above. Nothing was booted."]);
 const OTHER_BUILD = FRESH.other_build;
 // PARKED (2026-12-18): the two-storey acre the route walks went with the seed ship, and the rig

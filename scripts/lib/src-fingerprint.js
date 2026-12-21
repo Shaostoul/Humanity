@@ -3,9 +3,12 @@
 // build.rs hashes every compiled-in source at build time and compiles the
 // result into the exe (src/main.rs SOURCE_STAMP). This module computes the same
 // thing from a tree on disk, reads the stamp back out of an exe's bytes, and
-// decides whether the two match. scripts/check-fresh-exe.js is the CLI over it;
-// every rig reaches that CLI through runFreshGate() at the bottom, so the
-// --allow-other-build escape hatch and its record cannot be dropped by a rig.
+// decides whether the two match. judgeFresh() is the gate itself: the command
+// line (scripts/check-fresh-exe.js) prints its verdict, and every rig runs it
+// through runFreshGate() at the bottom, so the --allow-other-build escape hatch
+// and its record cannot be dropped by a rig. The rig runs it in its own process
+// (BUG-574, 2026-12-20): run as a second process, the gate once printed its whole
+// verdict on CI and the rig then waited 118 s for that process to end.
 //
 // Why content and not dates: the gate used to call a binary current when it was
 // newer than every source file. A build of a DIFFERENT tree (main tested in a
@@ -26,16 +29,15 @@
 // The exe carries the whole manifest, so a mismatch can name the files.
 
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
-const { spawnSync } = require("child_process");
 
 const MANIFEST_HEADER = "hos-src-manifest v1\n";
 const STAMP_BEGIN = "HOS-SRC-STAMP v"; // followed by the version and "\n"
 const STAMP_END = "HOS-SRC-STAMP END\n";
 const STAMP_VERSION = "1";
-const GATE = path.join(__dirname, "..", "check-fresh-exe.js");
+// The checkout this file is in: the tree a gate judges against unless told another.
+const REPO = path.resolve(__dirname, "..", "..");
 const CRLF = Buffer.from("\r\n");
 
 const sha256 = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
@@ -362,40 +364,129 @@ function allowOtherFrom(argv) {
   return v === undefined || v.startsWith("--") ? "" : v;
 }
 
+/** A path as the gate prints it: relative to this checkout when inside it. */
+function shownPath(p) {
+  const r = path.relative(REPO, p);
+  return !r || r.startsWith("..") ? p : r;
+}
+
+/** A file time as the gate prints it, local: 2026-12-20 09:41:07. */
+function shownTime(ms) {
+  const d = new Date(ms);
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+/**
+ * THE GATE: may `exe` be booted as the build of the tree at `tree`? (BUG-133)
+ * It prints nothing and never exits: it returns its verdict and the lines to print, so the
+ * command line (scripts/check-fresh-exe.js) and every rig (runFreshGate) say the same words.
+ * It reads the tree and the exe afresh on every call: nothing is kept between calls, so a rig
+ * that judges again after a wait (probe-sweep) judges what is on disk then.
+ *   exe         the binary to judge (resolved against the current folder)
+ *   tree        the checkout to judge it against (default: this one)
+ *   allowOther  undefined (not asked), "" (asked without a reason: refused, asking for one),
+ *               or the --allow-other-build reason
+ *   quiet       leave out the [fresh] lines (a refusal or an OTHER BUILD notice is never quiet)
+ * Returns { status: 0 (may boot) | 1 (refused), record, out: [stdout lines], err: [stderr lines] },
+ * record being the verdict a rig keeps: { exe, tree_root, ok, verdict, exe_fingerprint,
+ * tree_fingerprint, other_build, exe_sha256 }. Every out line comes before every err line.
+ */
+function judgeFresh({ exe, tree = REPO, allowOther, quiet = false }) {
+  const EXE = path.resolve(exe);
+  const TREE = path.resolve(tree);
+  const out = [];
+  const say = (msg) => {
+    if (!quiet) out.push(`[fresh] ${msg}`);
+  };
+  const refuse = (lines, extra = {}) => ({
+    status: 1,
+    record: { exe: EXE, tree_root: TREE, ok: false, verdict: "refused", exe_fingerprint: null, tree_fingerprint: null, other_build: null, exe_sha256: null, ...extra },
+    out,
+    err: ["", ...lines, ""],
+  });
+  const allow = allowOther === undefined ? null : String(allowOther).trim();
+  if (allow === "") {
+    return refuse([
+      "USAGE: --allow-other-build needs a reason, in quotes, saying why this run is about another build:",
+      '  --allow-other-build "red check: the 1b rig against the v0.1444.0 build"',
+      "The reason goes into the rig's manifest, so whoever reads the result later knows the binary",
+      "was not this tree's code and why that was the point.",
+    ]);
+  }
+
+  // The tree's fingerprint.
+  let treeFp;
+  try {
+    treeFp = fingerprintTree(TREE);
+  } catch (e) {
+    return refuse([`CANNOT FINGERPRINT THE TREE: ${e.message}`, "Nothing can be judged without it."]);
+  }
+
+  // 1. the exe exists.
+  if (!fs.existsSync(EXE)) {
+    return refuse(
+      [
+        `NO BINARY: ${EXE} does not exist.`,
+        "Nothing can be runtime-verified until there is a release build to boot.",
+        ...REBUILD,
+      ],
+      { tree_fingerprint: treeFp.fingerprint }
+    );
+  }
+  const exeStat = fs.statSync(EXE);
+  const exeInfo = readExeStamp(EXE);
+  const s0 = exeInfo.stamps[0];
+  say(
+    `exe            ${shownPath(EXE)}  (${(exeStat.size / 1048576).toFixed(1)} MB, written ${shownTime(exeStat.mtimeMs)}` +
+      (s0 ? `, ${s0.profile}, features ${s0.features})` : ")")
+  );
+  say(`tree           ${TREE}  (${treeFp.files.size} compiled-in files under ${treeFp.inputs.join(", ")})`);
+
+  // 2 + 3. the stamp, and whether it is this tree.
+  const v = decide({ exeLabel: shownPath(EXE), exeInfo, tree: treeFp, allowOther: allow });
+  const record = {
+    exe: EXE,
+    tree_root: TREE,
+    ok: v.ok,
+    verdict: v.verdict,
+    exe_fingerprint: v.exe_fingerprint,
+    tree_fingerprint: v.tree_fingerprint,
+    other_build: v.other_build,
+    // The hash of the exact bytes judged. A rig copies the exe into its own folder AFTER this
+    // check; it compares the copy with this before booting it (checkBootCopy), so a build
+    // finishing in between cannot put an unjudged binary in the rig.
+    exe_sha256: exeInfo.sha256,
+  };
+  if (v.verdict === "refused") return refuse([v.headline, ...v.lines], record);
+  // Never quiet: this is the line that must not be missed.
+  if (v.verdict === "other-build") return { status: 0, record, out, err: ["", ...v.lines, ""] };
+  say(`fingerprint    ${v.tree_fingerprint}  (the exe and the tree agree)`);
+  for (const l of v.lines) say(l);
+  say(v.headline);
+  return { status: 0, record, out, err: [] };
+}
+
 /**
  * Run the gate the way every rig must: forwards --allow-other-build from the
- * rig's own argv, and returns the gate's machine-readable result so the rig
- * can record `other_build` in its manifest.
+ * rig's own argv, and returns the gate's verdict so the rig can record
+ * `other_build` in its manifest. The gate runs HERE, in the rig's own process
+ * (BUG-574): there is no gate process for a rig to wait on.
  *   exe       the binary the rig is about to boot
  *   rigArgv   the rig's process.argv.slice(2)
- *   opts      { stdio: "inherit" (default) | "pipe", cwd, gateArgs: extra gate args }
+ *   opts      { stdio: "inherit" (default: print as the gate would) | "pipe" (print nothing,
+ *               return the text), tree: the checkout to judge against (default: this one) }
  * Returns { status, other_build, result, stdout, stderr }. status 0 = may boot.
  */
 function runFreshGate(exe, rigArgv = [], opts = {}) {
-  const stdio = opts.stdio || "inherit";
-  const out = path.join(os.tmpdir(), `hos-fresh-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}.json`);
-  const args = [GATE, "--exe", exe, "--json-out", out, ...(opts.gateArgs || [])];
-  const allow = allowOtherFrom(rigArgv);
-  if (allow !== undefined) args.push("--allow-other-build", allow);
-  const r = spawnSync(process.execPath, args, {
-    cwd: opts.cwd,
-    stdio,
-    encoding: stdio === "pipe" ? "utf8" : undefined,
-  });
-  let result = null;
-  try {
-    result = JSON.parse(fs.readFileSync(out, "utf8"));
-  } catch {}
-  try {
-    fs.rmSync(out, { force: true });
-  } catch {}
-  return {
-    status: r.status,
-    other_build: result ? result.other_build : null,
-    result,
-    stdout: r.stdout || "",
-    stderr: r.stderr || "",
-  };
+  const g = judgeFresh({ exe, tree: opts.tree, allowOther: allowOtherFrom(rigArgv) });
+  const stdout = g.out.map((l) => l + "\n").join("");
+  const stderr = g.err.map((l) => l + "\n").join("");
+  if ((opts.stdio || "inherit") === "inherit") {
+    if (stdout) process.stdout.write(stdout);
+    if (stderr) process.stderr.write(stderr);
+  }
+  return { status: g.status, other_build: g.record.other_build, result: g.record, stdout, stderr };
 }
 
 /**
@@ -503,6 +594,7 @@ module.exports = {
   readExeStamp,
   diffManifests,
   decide,
+  judgeFresh,
   allowOtherFrom,
   runFreshGate,
   checkBootCopy,

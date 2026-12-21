@@ -68,7 +68,7 @@ if (RJ.PARKED) {
     console.error(`verify-respawn: REFUSED - exe not found: ${exe}. Nothing was booted.`);
     process.exit(1);
   }
-  if (runFreshGate(exe, args, { cwd: REPO }).status !== 0) {
+  if (runFreshGate(exe, args).status !== 0) {
     console.error("verify-respawn: REFUSED - see the freshness failure above. Nothing was booted.");
     process.exit(1);
   }

@@ -113,7 +113,7 @@ if (!(WAIT_MIN > 0)) refuse([`${RIG_NAME}: REFUSED - --wait-min must be a number
 if (!(IDLE_MS >= 21000)) refuse([`${RIG_NAME}: REFUSED - --idle-s must be at least 21 (two ten-second count windows). Nothing was booted.`]);
 if (BOOTS.some((b) => !ALL_BOOTS.includes(b))) refuse([`${RIG_NAME}: REFUSED - --only takes ${ALL_BOOTS.join(", ")}. Nothing was booted.`]);
 if (!fs.existsSync(EXE)) refuse([`ERROR: exe not found: ${EXE}`, "  build one first: cargo build --features native --release"]);
-const FRESH = runFreshGate(EXE, args, { cwd: REPO });
+const FRESH = runFreshGate(EXE, args);
 if (FRESH.status !== 0) refuse([`${RIG_NAME}: REFUSED - see the freshness failure above. Nothing was booted.`]);
 const OTHER_BUILD = FRESH.other_build;
 const BOOT_PLAN = RN.planOrRefuse("verify-phone-start", { log });

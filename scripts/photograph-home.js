@@ -150,7 +150,7 @@ if (ONLY) {
 
 // This tree's build, or another on purpose (--allow-other-build "<why>"). Before
 // the rig is touched, so a refusal changes nothing.
-const FRESH = runFreshGate(EXE, args, { cwd: REPO });
+const FRESH = runFreshGate(EXE, args);
 if (FRESH.status !== 0) refuse(["photograph-home: REFUSED - see the freshness failure above. Nothing was booted."]);
 const OTHER_BUILD = FRESH.other_build;
 

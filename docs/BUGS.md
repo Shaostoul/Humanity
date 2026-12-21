@@ -9927,6 +9927,21 @@ he noticed the "2+ hour task".
 - **Not changed**: the servers' data. Public.guide's #announcements was emptied by the orchestrator with the operator's approval. Its full update list is part B (a bot's post forwarded to linked servers, stored federated posts in a room's history, and a backfill), tracked as its own fix.
 - **Follow-up**: a room opens at whatever scroll position the last room left (one scroll area for all), so after reading one room back to its top the next opens at its top, not its newest line.
 
+## BUG-574: a parked rig ran out rig-boot.test.js's two minutes on CI after its freshness gate had printed its whole verdict (FIXED 2026-12-20, found 2026-12-20)
+
+- **Found by**: CI's Verify on 2204786d4, a docs-only commit (run 50655707155, 17:18 UTC), forwarded by the orchestrator. The "dev tooling (node rig tests, Linux)" job failed on scripts/tests/rig-boot.test.js, "every parked rig refuses with its one sentence after the freshness gate, before it copies anything", after 121,271 ms. The next full run passed (fa622c93c).
+- **Cause**: the rig that ran out of time was `verify-copresence.js --plots`; the other seven parked runs took their usual fraction of a second.
+  - **Nothing slow runs before its gate.** Locally each of its five parked modes refuses in about 1.1 s; on the passing Linux run all eight parked runs together took 1.7 s.
+  - **The gate had finished.** The output the test kept ends with the gate's whole OTHER BUILD notice, the last thing the gate prints before it exits. The rig's next line, its PARKED sentence, never came, and the test stopped it at 120 s ("exit null, not 1").
+  - **The runner did not stall.** Of the 2,730 tests in both runs, no other took more than 0.1 s longer than on the passing run.
+  - So the time went on the gate's process ending and the rig waiting for it. `runFreshGate` ran the gate (scripts/check-fresh-exe.js) as a second node process, and every rig waited for that process to end. Why it did not end on that run the log does not show; it happened once in the last 100 Verify runs.
+- **Fix (2026-12-20)**: the gate runs in the rig's own process.
+  - Its judging moved from scripts/check-fresh-exe.js into scripts/lib/src-fingerprint.js as `judgeFresh`, which prints nothing and never exits: it returns the verdict and the lines to print. `runFreshGate` calls it and prints those lines, or returns them with `stdio: "pipe"`. check-fresh-exe.js is its command line, with the same words and exit codes.
+  - No rig waits on a gate process again, and every gate costs one node start less.
+  - `runFreshGate`'s options are `stdio` and `tree` (the checkout to judge against). `cwd`, which set where the gate process ran, and `gateArgs` went with the process, from the eighteen rig calls and the tests.
+  - rig-boot.test.js's two rig loops name a rig they had to stop at the time limit as that ("still running after 120 s, so the test stopped it"), with what it said last, instead of "exit null, not 1".
+- **Held by**: "runFreshGate judges in the rig's own process: it starts no process (BUG-574)" in scripts/tests/check-fresh-exe.test.js. It runs runFreshGate in a separate node with every way of starting a process counted: the count must be none, and the verdict must still record the bytes it judged and print its OTHER BUILD notice. Red on the old runner: `+ [ 'spawnSync <node>' ]`.
+
 ## BUG-575: the homepage's lead said guides and a game, and left out the everyday tools, so a newcomer read it as survival guides plus a game (FIXED 2026-12-20, found 2026-12-20)
 
 - **Found by**: Grok's newcomer test (docs/ai/grok.md, job 2), relayed to the Grok lane as a review rather than filed by Grok; filed as GitHub issue 76. The lead, the title and the description said "Free guides and tools for growing food, keeping water safe, making power and helping each other, and a space game that teaches the same skills." `docs/OVERVIEW.md` says one free app with two halves, the first "everyday tools for real life: private chat and calls, tasks, a calendar, notes, files, a marketplace, organisations, votes, and a library of practical knowledge".

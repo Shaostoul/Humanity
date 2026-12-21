@@ -401,7 +401,7 @@ if (DRY) {
 // since nothing will boot.
 if (FJ.PARKED) {
   if (!fs.existsSync(EXE)) refuse([`ERROR: exe not found: ${EXE}`, "  build one first: cargo build --features native --release"]);
-  if (runFreshGate(EXE, args, { cwd: REPO }).status !== 0) refuse(["verify-falls: REFUSED - see the freshness failure above. Nothing was booted."]);
+  if (runFreshGate(EXE, args).status !== 0) refuse(["verify-falls: REFUSED - see the freshness failure above. Nothing was booted."]);
   refuse([FJ.PARKED]);
 }
 
@@ -429,7 +429,7 @@ if (!wait.free) {
   });
 }
 if (!fs.existsSync(EXE)) refuse([`ERROR: exe not found: ${EXE}`, "  build one first: cargo build --features native --release"]);
-const FRESH = runFreshGate(EXE, args, { cwd: REPO });
+const FRESH = runFreshGate(EXE, args);
 if (FRESH.status !== 0) refuse(["verify-falls: REFUSED - see the freshness failure above. Nothing was booted."]);
 const OTHER_BUILD = FRESH.other_build;
 let DATA;

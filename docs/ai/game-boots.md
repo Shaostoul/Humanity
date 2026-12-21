@@ -71,6 +71,16 @@ both.
 lock and free physical memory, not builds (`docs/ai/builds.md`); `--wait-builds` for a run that
 measures timings.
 
+*The freshness gate (BUG-133; in the rig's own process since BUG-574, 2026-12-20):* before a rig
+touches its folder it asks whether the exe is this tree's build, by the source stamp build.rs puts in
+it. **A rig calls `runFreshGate(exe, args)`** (`scripts/lib/src-fingerprint.js`), which forwards
+`--allow-other-build "<why>"` and returns the verdict the rig records (`other_build`,
+`exe_sha256` for `requireBootCopy`). The gate itself is `judgeFresh` there, run in the rig's
+own process: as a second process it once printed its whole verdict on CI and the rig then waited
+118 s for that process to end. `scripts/check-fresh-exe.js` is its command line, for a person
+and the `just` recipes; a rig never spawns it (`scripts/tests/check-fresh-exe.test.js` refuses).
+Checked against the code 2026-12-20.
+
 *Resolution (2026-10-23):* use `tasklist | grep -i humanityos`, the form at the end of that
 paragraph. The exact-name `tasklist //FI` filter in its first lines misses the archive the
 operator launches, so it is superseded.

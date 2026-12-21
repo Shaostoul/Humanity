@@ -476,7 +476,7 @@ function report(runs) {
   // already waits for the operator's program as for any other contender.
   RN.planOrRefuse("boot-timing");
   // This tree's build, or another on purpose (--allow-other-build "<why>").
-  FRESH = runFreshGate(EXE_SRC, args, { cwd: REPO });
+  FRESH = runFreshGate(EXE_SRC, args);
   if (FRESH.status !== 0) {
     console.error("boot-timing: REFUSED - see the freshness failure above. Nothing was booted.");
     process.exit(1);

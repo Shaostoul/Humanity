@@ -14,7 +14,8 @@
 // build.rs hashes every compiled-in source into the binary (the source stamp;
 // the list is FINGERPRINT_INPUTS in build.rs, the definition is at the top of
 // scripts/lib/src-fingerprint.js). This gate hashes the same files in the tree
-// it is run from and compares:
+// it is run from and compares (the gate itself is judgeFresh in that file; this is
+// its command line, and every rig runs it in its own process through runFreshGate):
 //   1. the exe exists
 //   2. it carries exactly one well-formed stamp
 //   3. the stamp's fingerprint equals this tree's
@@ -62,120 +63,44 @@ const opt = (name, def) => {
   const i = args.indexOf(name);
   return i >= 0 && args[i + 1] !== undefined && !args[i + 1].startsWith("--") ? args[i + 1] : def;
 };
-const QUIET = args.includes("--quiet");
 const EXE = path.resolve(opt("--exe", PLAT.builtExe(REPO)));
 const TREE = path.resolve(opt("--tree", REPO));
 const JSON_OUT = opt("--json-out", null);
 const PRINT = opt("--print-manifest", null);
-const allowRaw = FP.allowOtherFrom(args);
-const ALLOW = allowRaw === undefined ? null : allowRaw.trim();
 
-function say(msg) {
-  if (!QUIET) console.log(`[fresh] ${msg}`);
-}
-function rel(p) {
-  const r = path.relative(REPO, p);
-  return !r || r.startsWith("..") ? p : r;
-}
-function stamp(ms) {
-  const d = new Date(ms);
-  const p = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
-}
-function writeJson(obj) {
-  if (!JSON_OUT) return;
-  fs.writeFileSync(JSON_OUT, JSON.stringify({ exe: EXE, tree_root: TREE, ...obj }, null, 2));
-}
-function refuse(lines, extra = {}) {
-  writeJson({ ok: false, verdict: "refused", exe_fingerprint: null, tree_fingerprint: null, other_build: null, exe_sha256: null, ...extra });
+function refuse(lines) {
   console.error("");
   for (const l of lines) console.error(l);
   console.error("");
   process.exit(1);
 }
 
-if (args.includes("--print-manifest") && PRINT !== "tree" && PRINT !== "exe") {
+// ── --print-manifest: a hand tool, to diff two trees or a tree against a build ──
+if (args.includes("--print-manifest")) {
+  if (PRINT === "tree") {
+    let tree;
+    try {
+      tree = FP.fingerprintTree(TREE);
+    } catch (e) {
+      refuse([`CANNOT FINGERPRINT THE TREE: ${e.message}`]);
+    }
+    process.stdout.write(tree.text);
+    process.exit(0);
+  }
+  if (PRINT === "exe") {
+    if (!fs.existsSync(EXE)) refuse([`NO BINARY: ${EXE} does not exist.`]);
+    const exeInfo = FP.readExeStamp(EXE);
+    if (exeInfo.stamps.length !== 1) refuse([`--print-manifest exe: ${EXE} carries ${exeInfo.stamps.length} valid stamps, not 1.`]);
+    const s = exeInfo.stamps[0];
+    process.stdout.write(FP.MANIFEST_HEADER + [...s.files].map(([p, h]) => `${h} ${p}\n`).join(""));
+    process.exit(0);
+  }
   refuse(["USAGE: --print-manifest tree   (this tree's per-file manifest)  or  --print-manifest exe   (the build's)"]);
 }
-if (ALLOW === "") {
-  refuse([
-    "USAGE: --allow-other-build needs a reason, in quotes, saying why this run is about another build:",
-    '  --allow-other-build "red check: the 1b rig against the v0.1444.0 build"',
-    "The reason goes into the rig's manifest, so whoever reads the result later knows the binary",
-    "was not this tree's code and why that was the point.",
-  ]);
-}
 
-// ── The tree's fingerprint ───────────────────────────────────────────────────
-let tree;
-try {
-  tree = FP.fingerprintTree(TREE);
-} catch (e) {
-  refuse([`CANNOT FINGERPRINT THE TREE: ${e.message}`, "Nothing can be judged without it."]);
-}
-
-if (PRINT === "tree") {
-  process.stdout.write(tree.text);
-  process.exit(0);
-}
-
-// ── 1. exists ────────────────────────────────────────────────────────────────
-if (!fs.existsSync(EXE)) {
-  refuse(
-    [
-      `NO BINARY: ${EXE} does not exist.`,
-      "Nothing can be runtime-verified until there is a release build to boot.",
-      "Fix (pick one):",
-      "  cargo build --features native --release    # rebuild target/release from this tree",
-      "  just deliver                               # rebuild + archive + refresh the taskbar copy",
-    ],
-    { tree_fingerprint: tree.fingerprint }
-  );
-}
-const exeStat = fs.statSync(EXE);
-const exeInfo = FP.readExeStamp(EXE);
-
-if (PRINT === "exe") {
-  if (exeInfo.stamps.length !== 1) refuse([`--print-manifest exe: ${EXE} carries ${exeInfo.stamps.length} valid stamps, not 1.`]);
-  const s = exeInfo.stamps[0];
-  process.stdout.write(FP.MANIFEST_HEADER + [...s.files].map(([p, h]) => `${h} ${p}\n`).join(""));
-  process.exit(0);
-}
-
-const s0 = exeInfo.stamps[0];
-say(
-  `exe            ${rel(EXE)}  (${(exeStat.size / 1048576).toFixed(1)} MB, written ${stamp(exeStat.mtimeMs)}` +
-    (s0 ? `, ${s0.profile}, features ${s0.features})` : ")")
-);
-say(`tree           ${TREE}  (${tree.files.size} compiled-in files under ${tree.inputs.join(", ")})`);
-
-// ── 2 + 3. the stamp, and whether it is this tree ────────────────────────────
-const v = FP.decide({ exeLabel: rel(EXE), exeInfo, tree, allowOther: ALLOW });
-const record = {
-  ok: v.ok,
-  verdict: v.verdict,
-  exe_fingerprint: v.exe_fingerprint,
-  tree_fingerprint: v.tree_fingerprint,
-  other_build: v.other_build,
-  // The hash of the exact bytes judged. A rig copies the exe into its own
-  // folder AFTER this check; it compares the copy with this before booting it
-  // (src-fingerprint.js checkBootCopy), so a build finishing in between cannot
-  // put an unjudged binary in the rig.
-  exe_sha256: exeInfo.sha256,
-};
-
-if (v.verdict === "refused") {
-  refuse([v.headline, ...v.lines], record);
-}
-writeJson(record);
-if (v.verdict === "other-build") {
-  // Never --quiet: this is the line that must not be missed.
-  console.error("");
-  for (const l of v.lines) console.error(l);
-  console.error("");
-  process.exit(0);
-}
-say(`fingerprint    ${v.tree_fingerprint}  (the exe and the tree agree)`);
-for (const l of v.lines) say(l);
-say(v.headline);
-process.exit(0);
+// ── The verdict ──────────────────────────────────────────────────────────────
+const g = FP.judgeFresh({ exe: EXE, tree: TREE, allowOther: FP.allowOtherFrom(args), quiet: args.includes("--quiet") });
+if (JSON_OUT) fs.writeFileSync(JSON_OUT, JSON.stringify(g.record, null, 2));
+for (const l of g.out) console.log(l);
+for (const l of g.err) console.error(l);
+process.exit(g.status);

@@ -135,7 +135,7 @@ function preflight() {
   if (!fs.existsSync(EXE)) refuse([`ERROR: exe not found: ${EXE}`, "  build one first: cargo build --features native --release"]);
   // This tree's build, or another on purpose (--allow-other-build "<why>").
   // Before the rig is touched, so a refusal changes nothing.
-  FRESH = runFreshGate(EXE, args, { cwd: REPO });
+  FRESH = runFreshGate(EXE, args);
   if (FRESH.status !== 0) refuse(["make-clips: REFUSED - see the freshness failure above. Nothing was booted."]);
   OTHER_BUILD = FRESH.other_build;
   FFMPEG = findFfmpeg();

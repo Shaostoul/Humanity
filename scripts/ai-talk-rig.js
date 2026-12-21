@@ -92,7 +92,7 @@ if (!(WAIT_MIN > 0)) refuse([`${RIG_NAME}: REFUSED - --wait-min must be a number
 if (!fs.existsSync(EXE)) refuse([`ERROR: exe not found: ${EXE}`, "  build one first: cargo build --features native --release"]);
 // The freshness gate first, as every rig's (scripts/tests/rig-boot.test.js): an unchecked exe is
 // refused before anything else is looked at or copied.
-const FRESH = runFreshGate(EXE, args, { cwd: REPO });
+const FRESH = runFreshGate(EXE, args);
 if (FRESH.status !== 0) refuse([`${RIG_NAME}: REFUSED - see the freshness failure above. Nothing was booted.`]);
 const present = want.filter((w) => fs.existsSync(MODELS[w].src));
 if (!present.length) refuse([`${RIG_NAME}: REFUSED - none of ${want.join(", ")} is in ${SRC} (--src names another folder). Nothing was booted.`]);

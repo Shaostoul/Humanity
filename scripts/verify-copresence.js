@@ -612,7 +612,7 @@ if (DRY) {
   const parked = PLOTS ? COPRESENCE_PARKED.plots : BUILD ? BUILD_PARKED : HOUSEHOLD ? HJ.PARKED : STARTS ? SJ.PARKED : COPRESENCE_PARKED.walk;
   if (parked) {
     if (!fs.existsSync(EXE)) refuse([`ERROR: exe not found: ${EXE}`, "  build one first: cargo build --features native --release"]);
-    if (runFreshGate(EXE, args, { cwd: REPO }).status !== 0) refuse(["verify-copresence: REFUSED - see the freshness failure above. Nothing was booted."]);
+    if (runFreshGate(EXE, args).status !== 0) refuse(["verify-copresence: REFUSED - see the freshness failure above. Nothing was booted."]);
     refuse([parked]);
   }
 }
@@ -664,7 +664,7 @@ RN.waitForOperator(BOOT_PLAN, { exe: RIG_EXE, log });
 
 // This tree's build (or another, on purpose, with --allow-other-build
 // "<reason>", recorded in the manifest as other_build; BUG-133).
-const fresh = runFreshGate(EXE, args, { cwd: REPO });
+const fresh = runFreshGate(EXE, args);
 if (fresh.status !== 0) {
   console.error("verify-copresence: REFUSED - see the freshness failure above. Nothing was booted.");
   process.exit(1);

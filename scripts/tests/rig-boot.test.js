@@ -233,6 +233,9 @@ test("probe-sweep refuses an unchecked exe before it builds or touches its rig",
 // Red first, 2026-10-03: with a copy into the rig put in front of photograph-home's
 // gate, this test failed with (a deepStrictEqual of the problem list)
 //   + 'scripts/photograph-home.js copied into its rig before it refused'
+// A rig the test had to stop at its time limit is named as that, with the last thing it said, not
+// as "exit null" (BUG-574: CI's one red run of a test below read "exit null, not 1").
+const stoppedAt = (out, ms) => (out.error && out.error.code === "ETIMEDOUT" ? `still running after ${ms / 1000} s, so the test stopped it` : null);
 const RIG_EXES = {
   "scripts/photograph-home.js": ".probe-rig/home-photos/HumanityOS.exe",
   "scripts/make-clips.js": ".probe-rig/clips/HumanityOS.exe",
@@ -279,7 +282,9 @@ test("every rig refuses an unchecked exe on the freshness gate, before it copies
       env: { ...process.env, HUMANITY_MACHINE_GUARD_FAKE: emptyList },
     });
     const text = `${out.stdout}\n${out.stderr}`;
-    if (out.status !== 1) problems.push(`${r.f}: exit ${out.status}, not 1\n${text.slice(-600)}`);
+    const stopped = stoppedAt(out, 120000);
+    if (stopped) problems.push(`${r.f}: ${stopped}\n${text.slice(-600)}`);
+    else if (out.status !== 1) problems.push(`${r.f}: exit ${out.status}, not 1\n${text.slice(-600)}`);
     if (!/NO SOURCE STAMP/.test(text)) problems.push(`${r.f}: did not refuse on the freshness gate\n${text.slice(-600)}`);
     if (statOf(r.rigExe) !== before) problems.push(`${r.f} copied into its rig before it refused`);
   }
@@ -331,7 +336,9 @@ test("every parked rig refuses with its one sentence after the freshness gate, b
     const text = `${out.stdout}\n${out.stderr}`;
     const gate = text.indexOf("OTHER BUILD");
     const park = text.indexOf(r.said);
-    if (out.status !== 1) problems.push(`${name}: exit ${out.status}, not 1\n${text.slice(-600)}`);
+    const stopped = stoppedAt(out, 120000);
+    if (stopped) problems.push(`${name}: ${stopped}\n${text.slice(-600)}`);
+    else if (out.status !== 1) problems.push(`${name}: exit ${out.status}, not 1\n${text.slice(-600)}`);
     if (park < 0) problems.push(`${name}: did not refuse with its PARKED sentence\n${text.slice(-600)}`);
     else if (gate < 0 || gate > park) problems.push(`${name}: parked before the freshness gate ran`);
     if (statOf(rigExe) !== before) problems.push(`${name} copied into its rig before it refused`);

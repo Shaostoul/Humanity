@@ -689,7 +689,7 @@ async function main() {
   // worktree's exe), which the gate prints loudly and the manifest records as
   // other_build. Before the machine wait and before the rig: a refusal costs
   // nothing and changes nothing.
-  FRESH = runFreshGate(EXE_SRC, args, { cwd: REPO });
+  FRESH = runFreshGate(EXE_SRC, args);
   if (FRESH.status !== 0) {
     console.error("probe-sweep: REFUSED - see the freshness failure above. Nothing was booted.");
     process.exit(1);
@@ -742,7 +742,7 @@ async function main() {
   // second reads 0 (2026-10-04, the rig-boot test caught it on a fast run).
   if (preBoot.waited) {
     log(`re-checking the binary after the ${preBoot.waited_s} s machine wait`);
-    FRESH = runFreshGate(EXE_SRC, args, { cwd: REPO });
+    FRESH = runFreshGate(EXE_SRC, args);
     if (FRESH.status !== 0) {
       console.error("probe-sweep: REFUSED after the machine wait - see the freshness failure above. Nothing was booted.");
       process.exit(1);

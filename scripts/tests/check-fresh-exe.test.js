@@ -356,17 +356,53 @@ test("every script that runs the gate goes through runFreshGate (so --allow-othe
 
 test("runFreshGate passes --allow-other-build through and returns the record", () => {
   const L = lib();
-  // A real tree is needed for --tree; runFreshGate forwards extra gate args.
+  // A tree that differs from the stamp in one file, judged through runFreshGate's own tree option.
   const tree = writeTree(withChange("src/a.rs", "// A\n"));
   const g = L.runFreshGate(fakeExe([specStamp(FIXTURE)]), ["--x", "--allow-other-build", "why not"], {
     stdio: "pipe",
-    gateArgs: ["--tree", tree],
+    tree,
   });
   assert.strictEqual(g.status, 0, g.stdout + g.stderr);
   assert.strictEqual(g.other_build.reason, "why not");
-  const plain = L.runFreshGate(fakeExe([specStamp(FIXTURE)]), ["--x"], { stdio: "pipe", gateArgs: ["--tree", tree] });
+  const plain = L.runFreshGate(fakeExe([specStamp(FIXTURE)]), ["--x"], { stdio: "pipe", tree });
   assert.strictEqual(plain.status, 1);
   assert.strictEqual(plain.other_build, null);
+  assert.match(plain.stderr, /STALE BUILD|src\/a\.rs/, "the refusal names what differs");
+});
+
+// ── The gate runs inside the rig: no second process to wait for (BUG-574, 2026-12-20) ──
+// CI's Verify run 50655707155: verify-copresence --plots, one of the parked rigs in
+// rig-boot.test.js, printed the gate's whole verdict and then nothing for 118 s, until the test
+// stopped it at 120 s. Every other test on that runner kept its usual time (none grew by more
+// than 0.1 s), so the machine did not stall: the gate printed its verdict, the last thing it does
+// before it exits, and the rig's very next line never came. The time went on the gate's process
+// ending and the rig waiting for it. runFreshGate now judges in the rig's own process
+// (src-fingerprint.js judgeFresh), so no rig waits on a gate process again. Checked here in a
+// separate node with every way of starting a process counted, so the count is runFreshGate's alone.
+// Red first, 2026-12-20, against the runner that spawned scripts/check-fresh-exe.js:
+//   + [ 'spawnSync <node>' ]   - []
+test("runFreshGate judges in the rig's own process: it starts no process (BUG-574)", () => {
+  const tree = writeTree(withChange("src/a.rs", "// A\n"));
+  const exe = fakeExe([specStamp(FIXTURE)]);
+  const probe = [
+    'const cp = require("child_process");',
+    "const started = [];",
+    'for (const k of ["spawn", "spawnSync", "exec", "execSync", "execFile", "execFileSync", "fork"]) {',
+    "  const f = cp[k];",
+    '  cp[k] = function (...a) { started.push(k + " " + (a[0] === process.execPath ? "<node>" : String(a[0]))); return f.apply(this, a); };',
+    "}",
+    `const L = require(${JSON.stringify(path.join(REPO, "scripts", "lib", "src-fingerprint.js"))});`,
+    `const g = L.runFreshGate(${JSON.stringify(exe)}, ["--allow-other-build", "test: in the rig's process"], { stdio: "pipe", tree: ${JSON.stringify(tree)} });`,
+    "console.log(JSON.stringify({ started, status: g.status, reason: g.other_build && g.other_build.reason, sha: g.result && g.result.exe_sha256, said: g.stderr }));",
+  ].join("\n");
+  const r = spawnSync(process.execPath, ["-e", probe], { encoding: "utf8", timeout: 60000 });
+  assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+  const j = JSON.parse(r.stdout.trim().split("\n").pop());
+  assert.deepStrictEqual(j.started, [], "runFreshGate started a process: a rig would wait on it");
+  assert.strictEqual(j.status, 0, j.said);
+  assert.strictEqual(j.reason, "test: in the rig's process");
+  assert.strictEqual(j.sha, sha256(fs.readFileSync(exe)), "the verdict still records the bytes it judged");
+  assert.match(j.said, /OTHER BUILD/, "and still says so, loudly");
 });
 
 // ── Rust and node agree, when a build script is on disk ──────────────────────

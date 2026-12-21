@@ -110,7 +110,7 @@ function refuse(lines) {
 }
 
 if (!fs.existsSync(EXE)) refuse([`ERROR: exe not found: ${EXE}`, "  build one first: cargo build --features native --release"]);
-const FRESH = runFreshGate(EXE, args, { cwd: REPO });
+const FRESH = runFreshGate(EXE, args);
 if (FRESH.status !== 0) refuse([`${RIG_NAME}: REFUSED - see the freshness failure above. Nothing was booted.`]);
 const OTHER_BUILD = FRESH.other_build;
 const BOOT_PLAN = RN.planOrRefuse("measure-footprint", { log });
