@@ -1,11 +1,9 @@
 // The web Market page's script (pages/market.html): the signed Directory, the classified listings with reviews and ratings, and My Listings.
-// Listings and trades ride ONE signed-in socket (marketConnect, /shared/relay-session.js); the Directory reads /api/v2/objects and decodes its CBOR here (native: market_directory.rs).
-// A buyer reaches a seller through an encrypted direct message in web chat (Message Seller), as in the app, or makes an offer (market-trades.js, the trades part since the Trade page joined the Market on 2026-11-27).
+// The listings ride ONE signed-in socket (/shared/market-session.js, shared with Play's Market); the Directory reads /api/v2/objects and decodes its CBOR here (native: market_directory.rs).
+// A buyer reaches a seller through an encrypted direct message in web chat (Message Seller), as in the app. Trading game items is Play's Market (pages/game-market.html) since 2026-12-20.
 const API_BASE = '';
-/** The page's signed-in connection (relay-session.js createRelaySession), or null before it starts. */
-let marketSession = null;
+// marketSession and marketMyKey are /shared/market-session.js's.
 let marketListings = [];
-let marketMyKey = '';
 let marketMyRole = '';
 /** Whether this identity's role may publish classifieds listings (set on peer_list). */
 var marketCanList = false;
@@ -166,18 +164,17 @@ async function fetchListingReviews(listingId) {
 
 function showMarketSection(section) {
   _marketSection = section;
-  ['directory','marketplace','stores','mylistings','orders'].forEach(function(s) {
+  ['directory','marketplace','stores','mylistings'].forEach(function(s) {
     var el = document.getElementById('market-section-' + s);
     if (el) el.style.display = s === section ? '' : 'none';
     var btn = document.getElementById('market-nav-' + s);
     if (btn) { btn.classList.toggle('btn-clickable', s === section); }
   });
   // Create Listing publishes a classifieds listing, not a directory offering
-  // (those are signed objects, published by the importer) nor a sell order
-  // (its own form in the Sell orders view), so hide it there.
+  // (those are signed objects, published by the importer), so hide it there.
   var createBtn = document.getElementById('market-create-btn');
   if (createBtn) {
-    createBtn.style.display = (section !== 'directory' && section !== 'orders' && marketCanList) ? 'inline-flex' : 'none';
+    createBtn.style.display = (section !== 'directory' && marketCanList) ? 'inline-flex' : 'none';
   }
   if (section === 'directory') loadDirectory(false);
   if (section === 'marketplace') renderMarketListings();
@@ -260,7 +257,7 @@ function marketTakeRole(role) {
   marketMyRole = role || '';
   marketCanList = HosRoles.isStaffRole(marketMyRole) || marketMyRole === 'verified' || marketMyRole === 'donor';
   var btn = document.getElementById('market-create-btn');
-  var listingView = _marketSection !== 'directory' && _marketSection !== 'orders';
+  var listingView = _marketSection !== 'directory';
   if (btn) btn.style.display = (marketCanList && listingView) ? 'inline-flex' : 'none';
 }
 
@@ -350,11 +347,6 @@ function showListingDetail(id) {
       '<div id="listing-reviews-loading" class="detail-empty">' + escHtml(i18n.t('market.loading_reviews')) + '</div>' +
       '<div id="listing-reviews-list"></div>' +
     '</div>';
-  // Make an offer, or Open the trade with this seller (market-trades.js), under the contact part.
-  if (typeof mtListingTradeSection === 'function') {
-    var contact = document.getElementById('listing-contact-section');
-    if (contact) contact.after(mtListingTradeSection(l));
-  }
   i18n.apply(content);
 
   modal.style.display = '';
@@ -512,72 +504,12 @@ function marketPrivate(text) {
   }
 }
 
-/** Is the page's socket signed in as this person right now? */
-function marketSignedIn() {
-  return !!marketSession && marketSession.state.status === 'bound';
-}
-
-/** Send one frame on the signed-in socket; false, sending nothing, when it is not signed in. */
-function marketSend(frame) {
-  return !!marketSession && marketSession.send(frame);
-}
-
-/** Try again pressed (market-trades.js mtSay): an earlier refusal gets one more try. */
-function marketRetry() {
-  if (marketSession) marketSession.retry();
-  else marketConnect();
-}
-
-/** This page's key (hex), or null before the identity is read. */
-function marketMe() {
-  return marketSession ? marketSession.me() : null;
-}
-
-/** This page's identity ({dilithiumPublicHex, dilithiumSecret}), for signed REST requests. */
-var _marketIdentity = null;
-function marketIdentity() {
-  return _marketIdentity;
-}
-
-/**
- * Sign in, once, through /shared/relay-session.js (BUG-411): the page used to send `identify`
- * with an old key (or a made-up `viewer_...` one) and never answer the relay's identify challenge,
- * so its socket was never signed in, the relay dropped every listing message, and it reconnected
- * every 3 seconds for ever. Now the identity is the one Chat keeps in this browser
- * (getPqIdentity, /shared/pq-relay-auth.js); with none, the page opens no socket and says to open
- * Chat first (market-trades.js mtSessionState).
- */
-function marketConnect() {
-  if (marketSession || typeof window.createRelaySession !== 'function') return;
-  marketSession = window.createRelaySession({
-    getIdentity: async function() {
-      if (typeof window.getPqIdentity !== 'function') return null;
-      try { _marketIdentity = await window.getPqIdentity(); } catch (e) { _marketIdentity = null; }
-      return _marketIdentity;
-    },
-    signBytes: function(secret, bytes) { return window.pqSignMessage(secret, bytes); },
-    WebSocket: window.WebSocket, location: window.location, storage: window.localStorage,
-  });
-  var wasBound = false;
-  marketSession.subscribe(function(ev, st) {
-    if (ev.type === 'frame') {
-      handleMarketMessage(ev.msg);
-      if (typeof handleTradeMessage === 'function') handleTradeMessage(ev.msg);
-      return;
-    }
-    var bound = st.status === 'bound';
-    if (bound && !wasBound) {
-      marketMyKey = st.key;
-      marketSend({ type: 'listing_browse' });
-      if (typeof mtSignedInNow === 'function') mtSignedInNow();
-    }
-    if (!bound) marketMyKey = '';
-    wasBound = bound;
-    marketTakeRole(st.role);
-    if (typeof mtSessionState === 'function') mtSessionState(st);
-  });
-  marketSession.start();
-}
+// What Life's Market does with the one signed-in socket (/shared/market-session.js): reads the
+// listings' frames, asks for the listings once signed in, and shows Create Listing to the roles
+// that may list.
+marketOn('frame', handleMarketMessage);
+marketOn('bound', function() { marketSend({ type: 'listing_browse' }); });
+marketOn('state', function(st) { marketTakeRole(st.role); });
 
 function renderMarketListings() {
   var search = (document.getElementById('market-search').value || '').toLowerCase();

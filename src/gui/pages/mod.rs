@@ -84,6 +84,7 @@ pub mod market_publish;
 /// The Market's trades (the Trade page until 2026-11-27, when it joined the Market): the band at the
 /// Market's top, the open trade, an offer on a listing, and the relay flow that runs page open or not.
 pub mod market_trades;
+pub mod game_market;
 #[cfg(test)]
 mod market_trades_tests;
 pub mod calculator;

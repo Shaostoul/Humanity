@@ -57,6 +57,22 @@ press-and-hold box. The save words and counts left the strip at the bottom. The 
 same, in green. Docs that may say otherwise: a guide or how-to that describes the website's Notes
 buttons (`docs/user/`, `data/help/topics.json`'s "notes" already says "New Note").
 
+### 2026-12-20, "Play's Market: trading game items between players" (top-menu-and-game-pages.md section 10)
+
+What a person sees: a new page under Play, Market (desktop and website, `/game-market`), holding how a
+trade works, your trades of game items with other players (Trade with someone, the trade box, the
+history) and the sell orders, now in the desktop app too. Life's Market keeps only the real listings
+(the Directory and the Classifieds), with a line pointing to Play's Market; a listing has no Make an
+offer any more, and the website's Market has no Sell orders tab. The design docs
+(top-menu-and-game-pages.md, two-realities.md), PAGES.md, FEATURES.md and the help topics (Market,
+the new Play's Market) were updated in the commit. Out of date:
+
+- Player guides and Library sources that send people to the Market to trade game items or to find
+  sell orders (`docs/user/`, how-tos): both are on Play's Market now; the Market under Life is real
+  listings only.
+- Guides that describe Make an offer on a listing: it is gone; a trade starts with Trade with someone.
+- A how-to for trading with another player can follow section 10's "What two people need" list.
+
 ### 2026-12-20, "The gardens stand on soil and grass, not the deck" (home-grid.md rung 9's ground)
 
 What a person sees: every homestead's garden and the open grass beside its house, the park's green

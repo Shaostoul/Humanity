@@ -476,6 +476,11 @@ pub enum GuiPage {
     /// its captain, crew and hangars. pages/colony.rs.
     Colony,
     YourHome, // Your home (companion play rung 1, 2026-11-28): the whole home under Play, with Your things (its storage, garden, mining and vehicles) since 2026-12-20. pages/your_home.rs.
+    /// Play's Market (2026-12-20, docs/design/top-menu-and-game-pages.md section 10, the fourth of
+    /// Play's pages): trading game items with other players (the trades, `market_trades.rs`) and the
+    /// sell orders (`game_market/orders.rs`). Life's Market ([`GuiPage::Market`]) keeps the real
+    /// listings. Page id `game_market`, web `/game-market`.
+    GameMarket,
     Menu, // The Menu page, every page in one list (docs/design/navigation-redesign.md section 4, 2026-11-30): pages/menu/.
     /// Dev, the developer tools tab (2026-10-20): a section_nav over Bugs,
     /// Testing, Performance, Dev and Planet Tuner (pages/dev_tab.rs). It

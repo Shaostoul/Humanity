@@ -14,6 +14,7 @@ with your Files, Wallet and Market in its row. The game is under **Play** (2026-
 [top-menu-and-game-pages.md](top-menu-and-game-pages.md) section 10): Avatar (your characters,
 what you wear and carry, the skills you earn by playing and their abilities, quests and crafting), Your home (your game home and the things it keeps),
 Colony (the place your game home stands in, the mothership today: where your home is, its power and the way around it),
+Market (trading game items with other players, and sell orders for them; real goods stay on Life's Market),
 worlds and the ship. On a phone
 Avatar says the 3D world is not on phones yet. Not built yet: the family backup slots described below (today's
 settings sync keeps one person's own sealed copy).

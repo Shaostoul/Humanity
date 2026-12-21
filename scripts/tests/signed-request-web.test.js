@@ -198,9 +198,10 @@ test('5. a sign-in names the address the page opened, and only a relay\'s nonce 
     assert.ok(/pqIdentifyResponse\(/.test(src), rel + ' answers the challenge through pqIdentifyResponse');
     assert.ok(!/hum\/identify\/v1/.test(src), rel + ' builds no old sign-in words');
   }
-  // The Market (its trades since the Trade page joined it, 2026-11-27) signs in through relay-session.js.
-  const market = read('pages/market-app.js');
-  assert.ok(/createRelaySession\(/.test(market) && !/hum\/identify\/v1/.test(market), 'pages/market-app.js signs in through relay-session.js');
+  // Both Markets (Life's /market and Play's /game-market, split 2026-12-20) sign in through their one
+  // shared socket, /shared/market-session.js, which opens it with relay-session.js.
+  const market = read('shared/market-session.js');
+  assert.ok(/createRelaySession\(/.test(market) && !/hum\/identify\/v1/.test(market), 'shared/market-session.js signs in through relay-session.js');
   const session = read('shared/relay-session.js');
   assert.ok(/IDENTIFY_DOMAIN = 'hum\/identify\/v2'/.test(session) && /o\.location && o\.location\.host/.test(session), 'relay-session.js signs for the address it opened');
 });

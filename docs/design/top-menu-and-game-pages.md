@@ -675,3 +675,49 @@ pages share, rather than a third copy). On a phone it says, as Your home does, t
 reads is not on phones yet. The website's example draws the same cards from `data/game_example.json`
 (`colony_layout`, `colony_plant`), its Map button the website's own Map page, and says what the
 desktop adds (the address, the meter). Checked against the code 2026-12-20.
+
+**Play's Market (built 2026-12-20).** The brief: "trading game items between players"; the operator: "I
+feel like we should incorporate the market already. That way we can start testing trading between
+players." Until then one Market page, a page of Life's, held both the game's trades (backpack items,
+both people confirming) and the real listings (the Directory and the Classifieds). Under the
+two-realities rule ([two-realities.md](two-realities.md)) the game's things are Play's and real goods
+Life's, so the game's trading is a page of Play's: `GuiPage::GameMarket`, page id `game_market`,
+`src/gui/pages/game_market.rs` (+ `game_market/orders.rs`), named Market under Play; on the website
+`/game-market` (`game-market.html`, whose script is `market-trades.js`). Top to bottom:
+
+- **How a trade works**: what two players need, then the steps, open at first and folded away with one press.
+- **Your trades** (`market_trades::draw_band`): the trades in progress, Trade with someone, and the
+  history folded beneath. An open trade takes the place of what follows until Back
+  (`market_trades::draw_open_trade`).
+- **Sell orders**: the order book the website alone had until then, now in both apps
+  (`game_market/orders.rs`, over `/api/trade/*`): find the open orders for an item type, buy from one,
+  post your own, take it down, and what you bought and sold. The server keeps only the record of a sale:
+  no item and no money moves, and the words say so. The currencies an order can ask for are a data file
+  both apps read, `data/market/order_currencies.json`.
+
+Life's Market (`GuiPage::Market`, `/market`) keeps the real listings and says where game items are
+traded; a listing no longer carries Make an offer, since a trade moves game items and a real listing is
+not one (Message the seller stays). One code path each: the trades are `market_trades.rs` and
+`market-trades.js`, drawn on Play's Market only, and both web pages sign in on one socket,
+`web/shared/market-session.js`.
+
+What two people need to trade game items on united-humanity.us:
+
+1. The desktop app, both of them: items move only in the game (`market_trades.rs` `settle_completed`).
+   The website can ask someone to trade, write an offer as text and use sell orders, but no item moves
+   from a trade made there.
+2. Both signed in to the same server (united-humanity.us, the app's default) and both online: the relay
+   refuses a request to someone it cannot reach (`handle_trade_request`), unless they hide that they are
+   online.
+3. A way through to each other: the one being asked gave the other their friendship pass (become
+   friends in Chat first), or set Trades to Anyone under Safety in Chat. Trades are set to Friends by
+   default, and a request from someone else is refused (`reach::admit`).
+4. Something in the backpack to give.
+
+Then: one presses Trade with someone on Play's Market and pastes the other's public key (their profile
+in Chat shows it) with a note; the other sees the request on their own Play's Market and presses
+Accept; each opens the trade and adds what they give from their backpack; both press Confirm. When both
+have confirmed, the server marks the trade done and each game hands its side over. Each person has at
+most ten trades under way at once.
+
+Checked against the code 2026-12-20.

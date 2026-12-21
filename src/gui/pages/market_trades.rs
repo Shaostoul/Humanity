@@ -1,11 +1,12 @@
-//! The Market's trades: live trades against the connected relay, both people confirming (not escrow:
+//! Play's Market's trades: live trades against the connected relay, both people confirming (not escrow:
 //! the relay holds nobody's items, TRADES MOVE ITEMS below says what guards them) (v0.756, closure ladder
 //! rung 5; the Trade page, `pages/trade.rs`, until 2026-11-27, when it joined the Market page,
-//! docs/design/page-audit-2026-11-24.md section 5 item 1). The relay stores the whole flow
+//! docs/design/page-audit-2026-11-24.md section 5 item 1; on Play's Market since 2026-12-20,
+//! `game_market.rs`, when the game's trading left Life's Market). The relay stores the whole flow
 //! (request, accept/reject, per-side item offers, dual confirm, cancel) and delivers state through
 //! targeted `__trade_data__:` / `__trade_list__:` private wrappers that the relay pump routes into
-//! GuiState.trades. The Market renders that live state ([`draw_band`] at its top, [`draw_open_trade`]
-//! in place of its listings, [`offer_on_listing`] from a listing's detail) and sends the typed WS
+//! GuiState.trades. Play's Market renders that live state ([`draw_band`] at its top, [`draw_open_trade`]
+//! in place of its sell orders) and sends the typed WS
 //! requests back - the round-trip is the truth, no local echo.
 //!
 //! TRADES MOVE ITEMS (2026-09-29). An offer line names an item you carry (typed
@@ -615,10 +616,10 @@ pub(crate) fn route_trade_frame(
 /// the Market): which trade is open, who a request just went to, and the form drafts. The live
 /// trade data itself lives in GuiState (bridged from the relay), never here.
 struct TradesState {
-    /// The open trade by ID (broadcasts reorder the vector). While one is open the Market draws it
-    /// in place of the listings ([`draw_open_trade`]).
+    /// The open trade by ID (broadcasts reorder the vector). While one is open Play's Market draws
+    /// it in place of the sell orders ([`draw_open_trade`]).
     selected: Option<String>,
-    /// The person an offer or a request just went to (their key): the trade the relay sends back
+    /// The person a request just went to (their key): the trade the relay sends back
     /// for it opens by itself ([`open_when_it_arrives`]), so the person sees where it went.
     open_next_with: Option<String>,
     show_new: bool,
@@ -668,21 +669,17 @@ fn with_state<R>(f: impl FnOnce(&mut TradesState) -> R) -> R {
     STATE.with(|s| f(&mut s.borrow_mut()))
 }
 
-// ── The Market's trades (2026-11-27) ────────────────────────────────────────────────────────
+// ── Play's Market's trades (2026-11-27; Play's since 2026-12-20) ──────────────────────────────
 //
 // The Trade page joined the Market by the flow a person follows (operator, 2026-11-24: "Let's go
 // with Market."; and, about another merge, 2026-11-27: "How do you propose combining it without
-// just adding 3 tabs?"). So there is no Trades tab: the listings are the page; your trades in
-// progress sit at its top, where you see them first ([`draw_band`]); a trade starts from a listing
-// (an offer on it, [`offer_on_listing`]) or with a person from the one Trade with someone button;
-// a finished trade drops into your trade history under the band; an open trade takes the place of
-// the listings until Back ([`draw_open_trade`]).
-
-/// The longest note an offer on a listing carries: the relay keeps a trade note to one short line
-/// (80 characters) for people who have not befriended the sender (`TRADE_NOTE_MAX_CHARS_NON_FRIEND`
-/// in src/relay/handlers/msg_handlers.rs), so the note is cut here, where its end can say so,
-/// rather than by the relay.
-const OFFER_NOTE_MAX: usize = 80;
+// just adding 3 tabs?"), and on 2026-12-20 the game's trading became Play's Market (the operator:
+// "I feel like we should incorporate the market already. That way we can start testing trading
+// between players."). Your trades in progress sit at its top, where you see them first
+// ([`draw_band`]); a trade starts with a person from the one Trade with someone button; a finished
+// trade drops into your trade history under the band; an open trade takes the place of the sell
+// orders until Back ([`draw_open_trade`]). The offer on a listing went with the listings: a trade
+// moves game items, and a real listing is not one.
 
 /// A trade still under way: asked (pending) or being offered on (active). Every other status
 /// (completed, cancelled, rejected) is finished and belongs in the history.
@@ -720,39 +717,9 @@ fn counts(tr: &GuiTrade, me: &str) -> (usize, usize) {
     }
 }
 
-/// My trade in progress with `key`, if there is one: the listing's detail opens it instead of
-/// offering a second one.
-pub(crate) fn in_progress_with(gs: &GuiState, key: &str) -> Option<String> {
-    let me = gs.profile.profile_public_key.as_str();
-    gs.market.trades.iter().find(|tr| in_progress(tr) && partner(tr, me) == key).map(|tr| tr.id.clone())
-}
-
-/// Open a trade: the Market draws it in place of the listings until Back.
+/// Open a trade: Play's Market draws it in place of the sell orders until Back.
 pub(crate) fn open(id: &str) {
     with_state(|ts| ts.selected = Some(id.to_string()));
-}
-
-/// The note an offer on a listing carries: it names the listing, in one short line
-/// ([`OFFER_NOTE_MAX`]).
-pub(crate) fn offer_note(title: &str) -> String {
-    let full = tf("market.trades.offer_note", &[("title", &title)]);
-    if full.chars().count() <= OFFER_NOTE_MAX {
-        return full;
-    }
-    let mut cut: String = full.chars().take(OFFER_NOTE_MAX - 3).collect();
-    cut.push_str("...");
-    cut
-}
-
-/// Make an offer on a listing: ask its seller to trade, with a note naming the listing. The trade
-/// the relay sends back opens by itself. False (with the reason in `trade_status`) when nothing
-/// was sent.
-pub(crate) fn offer_on_listing(gs: &mut GuiState, seller_key: &str, title: &str) -> bool {
-    let sent = send_request(gs, seller_key, &offer_note(title));
-    if sent {
-        gs.market.trade_status = t("market.trades.offer_sent").to_string();
-    }
-    sent
 }
 
 /// Ask `target` to trade, with `note`. The target's friendship pass rides along when we hold one,
@@ -922,11 +889,11 @@ fn draw_start_form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let mut cancel = false;
     widgets::card_with_header(ui, theme, t("market.trades.start_title"), |ui| {
         widgets::form_row(ui, theme, t("market.trades.their_key_label"), |ui| {
-            ui.add(egui::TextEdit::singleline(&mut recipient).hint_text(t("market.trades.their_key_placeholder")).desired_width(320.0))
+            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut recipient).hint_text(t("market.trades.their_key_placeholder")).desired_width(320.0))
                 .hint("market.trades.their_key_hint");
         });
         widgets::form_row(ui, theme, t("market.trades.message_label"), |ui| {
-            widgets::emoji::text_box::show(egui::TextEdit::singleline(&mut note).hint_text(t("market.trades.message_placeholder")).desired_width(320.0).layouter(&mut widgets::emoji::text_box::one_line), ui).response.response
+            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut note).hint_text(t("market.trades.message_placeholder")).desired_width(320.0).layouter(&mut widgets::emoji::text_box::one_line))
                 .hint("market.trades.message_hint");
         });
         widgets::glossary_words(ui, theme, t_marked("market.trades.friends_note"), theme.font_size_small, theme.text_muted());
@@ -1097,7 +1064,7 @@ fn draw_offer_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tra
                 // cannot move.
                 let color = if line.item_id.is_empty() { theme.warning() } else { theme.text_primary() };
                 ui.add_sized([160.0, 18.0], egui::Label::new(RichText::new(&line.name).color(color)));
-                ui.add(egui::TextEdit::singleline(&mut line.qty).desired_width(40.0)).hint("market.trades.qty_hint");
+                crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut line.qty).desired_width(40.0)).hint("market.trades.qty_hint");
                 if widgets::Button::ghost(t("market.trades.remove")).hint("market.trades.remove_hint").show(ui, theme) {
                     remove = Some(i);
                 }
@@ -1107,9 +1074,9 @@ fn draw_offer_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tra
             ts.draft_items.remove(i);
         }
         ui.horizontal(|ui| {
-            ui.add(egui::TextEdit::singleline(&mut ts.new_item_name).hint_text(t("market.trades.add_item_placeholder")).desired_width(160.0))
+            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut ts.new_item_name).hint_text(t("market.trades.add_item_placeholder")).desired_width(160.0))
                 .hint("market.trades.add_item_hint");
-            ui.add(egui::TextEdit::singleline(&mut ts.new_item_qty).desired_width(40.0)).hint("market.trades.qty_hint");
+            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut ts.new_item_qty).desired_width(40.0)).hint("market.trades.qty_hint");
             if widgets::Button::secondary(t("market.trades.add")).hint("market.trades.add_hint").show(ui, theme) && !ts.new_item_name.trim().is_empty() {
                 match resolve_carried(&state.world.inventory_items, &ts.new_item_name) {
                     Some(slot) => {

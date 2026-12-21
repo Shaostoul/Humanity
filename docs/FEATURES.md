@@ -3675,9 +3675,19 @@ Wallet management in native UI: balance, address, history and tokens; no send ye
 - Native: `src/gui/pages/wallet.rs`
 
 ### Market Page
-Your trades in progress at the top (since 2026-11-27, when the Trade page joined it), then the
-listings: the Directory (default) and free-form Classifieds.
-- Native: `src/gui/pages/market.rs`, `src/gui/pages/market_trades.rs`
+Life's Market: the listings, the Directory (default) and free-form Classifieds. Trading game items
+was part of it from 2026-11-27 (when the Trade page joined it) until 2026-12-20, when it became
+Play's Market (below).
+- Native: `src/gui/pages/market.rs`
+
+### Play's Market: trading game items between players (2026-12-20)
+The fourth of Play's pages (docs/design/top-menu-and-game-pages.md section 10), named Market under Play:
+how a trade works, your trades (in progress, Trade with someone, the history), and the sell orders,
+in both apps for the first time (find, buy, post, take down, what you bought and sold; the server keeps
+only the record of a sale). Currencies: `data/market/order_currencies.json`. The website's
+`/game-market` signs in on the socket it shares with Life's Market (`web/shared/market-session.js`).
+- Native: `src/gui/pages/game_market.rs`, `src/gui/pages/game_market/orders.rs`, `src/gui/pages/market_trades.rs`
+- Web: `web/pages/game-market.html`, `web/pages/market-trades.js`
 
 ### Market Directory (v0.1141)
 The read side of the signed catalog: background REST fetch of
@@ -4335,8 +4345,8 @@ a shared ship, only the backpack counts, and the column says why.
 - Native: `src/gui/pages/crafting.rs`, `crates/humanity-systems/src/crafting/home_store.rs`
   (`HomeStore`, `Draw`), `src/engine/built_uses.rs` (`home_storage_here`)
 
-### Trades in the Market (the Trade page until 2026-11-27)
-P2P trading, part of the Market page since 2026-11-27 (see P2P Trading: both people confirm). Since v0.1433.0
+### Trades on Play's Market (the Trade page until 2026-11-27, the Market's until 2026-12-20)
+P2P trading, on Play's Market since 2026-12-20 (see P2P Trading: both people confirm). Since v0.1433.0
 a trade moves real items: an offer line names an item you carry (by name or id), Confirm waits until
 you carry the whole offer, and when the trade completes each player's game hands over its side, with
 the item's wear and grade (`market_trades::settle_completed`). The web page's offers are text and do

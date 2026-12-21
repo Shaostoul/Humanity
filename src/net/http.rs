@@ -144,6 +144,12 @@ pub fn put(url: &str) -> ureq::RequestBuilder<ureq::typestate::WithBody> {
     agent().put(url)
 }
 
+/// A DELETE on the shared [`agent`], with a body: a signed delete carries its signature there, never
+/// in the address (BUG-518), as the relay's order book reads it (`DELETE /api/trade/orders/{id}`).
+pub fn delete(url: &str) -> ureq::RequestBuilder<ureq::typestate::WithBody> {
+    agent().delete(url).force_send_body()
+}
+
 /// The settings a single request here changes on its own.
 pub trait RequestExt: Sized {
     /// This request with a limit on the whole of it (ureq 2's per-request `timeout`).

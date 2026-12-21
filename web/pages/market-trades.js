@@ -1,25 +1,24 @@
-/* market-trades.js: the Market's trades and sell orders (pages/market.html), the website's twin of
- * the native Market's trades part (src/gui/pages/market_trades.rs).
+/* market-trades.js: Play's Market (pages/game-market.html), the trades and sell orders of game
+ * items between players; the website's twin of src/gui/pages/game_market.rs and market_trades.rs.
  *
- * THE TRADE PAGE JOINED THE MARKET (2026-11-27). The operator chose one Market (2026-11-24: "Let's
- * go with Market."), merged by the flow a person follows rather than as a Trades tab (2026-11-27,
- * about another merge: "How do you propose combining it without just adding 3 tabs?"):
- *   - your trades in progress sit at the top of the Market, where you see them first (the band,
- *     renderTradeBand);
- *   - a trade starts from a listing (Make an offer, mtOfferOnListing) or with a person from the one
- *     Trade with someone button (the start form);
- *   - an open trade shows in a box over the page (the trade box, viewTrade), like a listing's;
- *   - a finished trade drops into your trade history, folded under the band, beside what you
- *     bought and sold from sell orders.
- * Sell orders (the order book, /api/trade/*) are listings of game items at a price per unit, so
- * they are one of the Market's listing views (market-section-orders). The address /trade is gone,
- * with no redirect (CLAUDE.md, 2026-10-19: names sync now, while nobody uses the platform).
+ * PLAY'S MARKET (2026-12-20). The Trade page joined the one Market on 2026-11-27; on 2026-12-20 the
+ * operator's four Play pages (Avatar, Home, Colony, Market) gave the game's trading a page of its own
+ * under Play, and Life's Market kept the real listings (two realities: docs/design/two-realities.md).
+ * The operator: "I feel like we should incorporate the market already. That way we can start testing
+ * trading between players." On the page:
+ *   - your trades in progress at the top (the band, renderTradeBand), with the one Trade with
+ *     someone button (the start form);
+ *   - an open trade in a box over the page (the trade box, viewTrade);
+ *   - a finished trade drops into your trade history, folded under the band;
+ *   - sell orders (the order book, /api/trade/*): game items at a price per unit, and what you
+ *     bought and sold from them.
+ * Items move only in the desktop app (market_trades.rs settle_completed): what you offer here is
+ * written as text, which the other person's game shows them.
  *
- * ONE SIGNED-IN SOCKET for the whole page (market-app.js marketConnect, through
- * /shared/relay-session.js): the relay binds a socket to a person only after the page signs its
- * identify challenge with the person's Dilithium3 key (Inc3b), and until then drops every listing
- * and trade message. The key is the one Chat keeps in this browser (getPqIdentity in
- * /shared/pq-relay-auth.js); no key is ever made up.
+ * ONE SIGNED-IN SOCKET (/shared/market-session.js, shared with Life's Market): the relay binds a
+ * socket to a person only after the page signs its identify challenge with the person's Dilithium3
+ * key (Inc3b), and until then drops every trade message. The key is the one Chat keeps in this
+ * browser (getPqIdentity in /shared/pq-relay-auth.js); no key is ever made up.
  *
  * Who can reach me (docs/design/blocking-and-safe-mode.md 10c): a trade request reaches someone
  * only if their Trades audience lets the sender through, Friends by default, which the relay checks
@@ -34,14 +33,12 @@
 var mtTrades = [];
 var mtActive = null;          // the trade shown in the trade box
 var mtPendingTarget = '';     // who the last request or offer went to, until the server answers
-var mtOpenNextWith = '';      // whose new trade opens by itself when it arrives (an offer, a request)
+var mtOpenNextWith = '';      // whose new trade opens by itself when it arrives (a request you sent)
 var mtLastOrderSearch = '';
 
 /** The longest note an offer on a listing carries: the relay keeps a trade note to one short line
  *  (80 characters) for people who have not befriended the sender (msg_handlers.rs
  *  TRADE_NOTE_MAX_CHARS_NON_FRIEND); the native twin is market_trades.rs OFFER_NOTE_MAX. */
-var MT_OFFER_NOTE_MAX = 80;
-// A registered name: what the relay allows (REACH_NAME_RE in /shared/reach.js).
 var MT_NAME_RE = /^[A-Za-z0-9_-]{1,24}$/;
 // A public key as the relay holds it: lowercase hex (a Dilithium3 key is 3904 characters).
 var MT_KEY_RE = /^[0-9a-f]{64,}$/;
@@ -141,7 +138,7 @@ function mtSay(text, opts) {
   }
 }
 
-/** The page's socket changed (market-app.js passes relay-session.js's state): say so, and show
+/** The page's socket changed (market-session.js passes relay-session.js's state): say so, and show
  *  what needs the signed-in socket only while it is signed in. */
 function mtSessionState(st) {
   var bound = st.status === 'bound';
@@ -523,43 +520,7 @@ async function sendTradeRequest() {
   }
 }
 
-/** The note an offer on a listing carries: it names the listing, in one short line. */
-function mtOfferNote(title) {
-  var full = i18n.t('market.trades.offer_note', { title: title || '' });
-  return full.length <= MT_OFFER_NOTE_MAX ? full : full.slice(0, MT_OFFER_NOTE_MAX - 3) + '...';
-}
-
-/** Make an offer on a listing: ask its seller to trade, with a note naming the listing. The trade
- *  opens in the trade box when the server sends it back. */
-async function mtOfferOnListing(listingId) {
-  var l = (typeof marketListings !== 'undefined' ? marketListings : []).find(function(x) { return x.id === listingId; });
-  if (!l || !l.seller_key || l.seller_key === marketMyKey) return;
-  var open = mtInProgressWith(l.seller_key);
-  if (open) { closeListingDetail(); viewTrade(open.id); return; }
-  if (!await mtRequest(l.seller_key, mtOfferNote(l.title))) { mtSay(i18n.t('market.trades.not_signed_in'), { warn: true }); return; }
-  closeListingDetail();
-  mtSay(i18n.t('market.trades.offer_sent'));
-}
-
-/** The trade part of a listing's box: Make an offer, or Open the trade when one with this seller
- *  is under way. Nothing on your own listing, or before the page is signed in. */
-function mtListingTradeSection(l) {
-  var sec = mtEl('div', 'detail-section');
-  if (!l || !mtSignedIn() || !l.seller_key || l.seller_key === marketMyKey) return sec;
-  var open = mtInProgressWith(l.seller_key);
-  if (open) {
-    sec.appendChild(mtEl('div', 'detail-empty', i18n.t('market.trades.with_seller')));
-    sec.appendChild(mtButton('btn btn-clickable btn-sm', 'market.trades.open_with_seller', 'market.trades.open_with_seller_hint', function() {
-      closeListingDetail();
-      viewTrade(open.id);
-    }));
-  } else {
-    sec.appendChild(mtButton('btn btn-clickable btn-sm', 'market.trades.make_offer', 'market.trades.make_offer_hint', function() { mtOfferOnListing(l.id); }));
-  }
-  return sec;
-}
-
-// ── Sell orders (the order book, /api/trade/*): a listing view of game items ──
+// ── Sell orders (the order book, /api/trade/*): game items at a price per unit ──
 
 /**
  * Sign an order book request the way the relay checks it (src/relay/signed_request.rs): a signed
@@ -721,7 +682,7 @@ async function cancelOrder(orderId) {
   } catch (e) { alert(i18n.t('market.orders.network_error')); }
 }
 
-/** What the person bought and sold from sell orders: into their trade history, under the band. */
+/** What the person bought and sold from sell orders, folded under the sell orders. */
 function loadOrderHistory() {
   if (!mtSignedIn() || !marketMyKey) return;
   fetch('/api/trade/history?key=' + encodeURIComponent(marketMyKey) + '&limit=20')
@@ -760,3 +721,36 @@ function renderOrderHistory(history) {
   table.appendChild(body);
   box.appendChild(table);
 }
+
+/** The sell-order form's currencies from data/market/order_currencies.json (the desktop reads the
+ *  same file, game_market/orders.rs): what an order carries, and its words by key, or the id as it
+ *  is (SOL is a name). The page's own options stay when the file does not load. */
+function fillOrderCurrencies() {
+  fetch('/data/market/order_currencies.json', { cache: 'no-cache' })
+    .then(function(r) { return r.json(); })
+    .then(function(j) {
+      var list = j && Array.isArray(j.currencies) ? j.currencies.filter(function(c) { return c && typeof c.id === 'string'; }) : [];
+      var select = document.getElementById('ob-create-currency');
+      if (!list.length || !select) return;
+      select.textContent = '';
+      list.forEach(function(c) {
+        var opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = c.label ? i18n.t(c.label) : c.id;
+        select.appendChild(opt);
+      });
+    })
+    .catch(function() { /* the page's own options stay */ });
+}
+
+// ── The page's start ──
+
+// What Play's Market does with the one signed-in socket (/shared/market-session.js): reads the trade
+// frames, asks for this person's trades and sales once signed in, and says how signing in goes.
+marketOn('frame', handleTradeMessage);
+marketOn('bound', mtSignedInNow);
+marketOn('state', mtSessionState);
+document.addEventListener('DOMContentLoaded', function() {
+  fillOrderCurrencies();
+  marketConnect();
+});
