@@ -1,5 +1,8 @@
 # Water rendering: how the sea, lakes and the view underwater are drawn
 
+**Checked against the data 2026-12-21:** Agartha's lines (2.6, the known gaps) follow
+`data/planets/agartha.ron`, a desert since 2026-12-20; the rest stands as of the status below.
+
 **Status (2026-12-11):** Built: Earth's connected oceans as two shells of their own (v0.876,
 2026-07-17), waves that move the surface from six height trains (the default) or from a two-cascade
 ocean spectrum (Settings > Graphics > Experimental > "Ocean wave spectrum (experimental)", off by
@@ -160,8 +163,9 @@ depth; 1 keeps the old unlimited view. The refraction cap in `water.rs` (test
 
 ### 2.6 The sea without shells, and lakes
 
-- **From far away, and on planets with no mask** (Agartha has `has_water: true` and no mask), terrain
-  faces below sea level are clamped to the sea surface and flagged as water
+- **From far away, and on planets with no mask** (none ships: Agartha has been a desert with
+  `has_water: false` since 2026-12-20, so this path draws Earth's sea far away and any modded world
+  with `has_water: true` and no mask), terrain faces below sea level are clamped to the sea surface and flagged as water
   (`planet_chunks.rs:1931`), and `fs_terrain` shades them with the three analytic slope octaves and a
   Fresnel sky mirror. Mars, the Moon and Pluto have no water.
 - **Lakes, ponds and river banks** come only from the two shipped map packs
@@ -216,9 +220,12 @@ depth; 1 keeps the old unlimited view. The refraction cap in `water.rs` (test
   (water-fft.md increment 3b).
 - **The spectrum costs main-thread time** and its cost row in the graphics settings names only the
   GPU stage `gpu.celestial_t`, not the CPU work.
-- **One sea.** Only Earth has the shells; Agartha's sea is the clamped one.
+- **One sea.** Only Earth has the shells, and since 2026-12-20 it is the only shipped world with a
+  sea (Agartha became a desert); a modded world's sea is the clamped one.
 - **Lakes are flat and still**; rivers do not fall downstream.
-- **Stale comments in code** (not editable from this document): `ocean_waves.rs:4` and the comment
+- **Stale comments in code** (not editable from this document): `frame_planet_walk.rs:791` says
+  Agartha's seas are as wet as the Pacific (it has had none since 2026-12-20; the `has_water` gate
+  it explains still holds); `ocean_waves.rs:4` and the comment
   at `00-bindings-vertex.wgsl:956` say "four" trains (six run); `frame_water.rs:13` says the vertex
   shader adds "the Gerstner height" (plain cosines); `atmosphere.rs`, `water.rs` and
   `ocean_waves.rs` cite `pbr_simple.wgsl`, deleted when the megashader was split into
