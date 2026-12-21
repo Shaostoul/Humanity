@@ -3987,7 +3987,7 @@ window.HOS_I18N_EN = {
       "publish_offering_hint": "Puts this offering up on this server, signed with your identity. Publishing the same SKU again updates it."
     },
     "page_title": "Market, HumanityOS",
-    "eli5_simple": "Buy and sell things with other players, like a flea market for everyone.",
+    "eli5_simple": "Buy, sell and give away real things with other people, like a flea market for everyone.",
     "eli5_expert": "Directory entries are signed objects: a provider and its offerings are published under your own key and verified by anyone, so no server vouches for them. Signing uses Dilithium3 (ML-DSA-65), the post-quantum scheme this platform uses for identity. Categories span physical goods, digital assets, services and in-game items. The platform never handles payment: it lists and introduces, and you settle directly.",
     "orders": {
       "bad_quantity": "That is not a quantity you can buy.",
@@ -15826,17 +15826,17 @@ window.HOS_I18N_EN = {
   },
   "game_market": {
     "eli5_expert": "Play's Market: trades between two signed-in players over the relay (request, accept, each side's offer, both confirming; the relay holds no one's items, so each desktop game settles its own side), and the order book of game items at a price per unit (/api/trade/*, which keeps only the record of a sale).",
-    "eli5_simple": "Trade game items with other players. The trades themselves happen in the desktop app, where the items are.",
+    "eli5_simple": "Swap things your character carries for things another player's character carries, like swapping cards with a friend.",
     "how_confirm": "Confirm: once you both confirm, the server marks the trade done and each game hands its side over: what you offered leaves your backpack and what they offered arrives in it.",
     "how_hint": "Shows or hides what two players need to trade game items, and the steps.",
-    "how_need": "What you both need: this desktop app (items move only in the game), signed in to the same server, and both online. A trade request reaches someone only if they gave you their [[friendship pass]] (become friends in Chat first), or if they set Trades to Anyone under Safety in Chat.",
+    "how_need": "What you both need: the desktop app (items move only in the game), signed in to the same server, and both online. A trade request reaches someone only if they gave you their [[friendship pass]] (become friends in Chat first), or if they set Trades to Anyone under Safety in Chat.",
     "how_offer": "Offer: each of you opens the trade and adds what you give from your backpack, item by item. You can change your offer until you confirm.",
     "how_start": "Start: press Trade with someone and paste their public key (their profile in Chat shows it), with a note saying what you are after. They accept it here, on their own Market.",
     "how_title": "How a trade works",
     "lead": "Trade game items with other players: what you carry in the game for what they carry. Real things you own are offered and found on Life's Market.",
     "life_link": "Real things you own: Life's Market",
     "life_link_hint": "Opens Life's Market, where people offer and find real things and services.",
-    "page_hint": "Trade game items with other players, and find or post sell orders for them. Real things are on Life's Market.",
+    "page_hint": "Your trades with other players, and sell orders for game items. Real things you own are on Life's Market.",
     "title": "Market",
     "web_note": "On the website you can ask someone to trade, write what you offer as text, and use sell orders. Items move only when a trade is confirmed in the desktop app, where the game is."
   },

@@ -122,17 +122,17 @@
 <script src="/shared/settings.js"></script>
 <script src="/shared/eli5.js"></script>
 <div class="eli5-block">
-  <div class="eli5-simple" data-i18n="game_market.eli5_simple">Trade game items with other players. The trades themselves happen in the desktop app, where the items are.</div>
+  <div class="eli5-simple" data-i18n="game_market.eli5_simple">Swap things your character carries for things another player's character carries, like swapping cards with a friend.</div>
   <div class="eli5-expert" data-i18n="game_market.eli5_expert">Play's Market: trades between two signed-in players over the relay (request, accept, each side's offer, both confirming; the relay holds no one's items, so each desktop game settles its own side), and the order book of game items at a price per unit (/api/trade/*, which keeps only the record of a sale).</div>
 </div>
-<p class="page-hint" data-i18n="game_market.page_hint">Trade game items with other players, and find or post sell orders for them. Real things are on Life's Market.</p>
+<p class="page-hint" data-i18n="game_market.page_hint">Your trades with other players, and sell orders for game items. Real things you own are on Life's Market.</p>
 <div id=page-app><div id="tab-market" class="tab-content" style="padding:var(--space-xl);overflow-y:auto;">
   <h1 data-i18n="game_market.title">Market</h1>
   <p data-i18n="game_market.lead">Trade game items with other players: what you carry in the game for what they carry. Real things you own are offered and found on Life's Market.</p>
   <!-- How a trade works (native: game_market.rs how_to). -->
   <details class="panel gm-how" open>
    <summary data-i18n="game_market.how_title" data-i18n-tip="game_market.how_hint" data-tip-desc="Shows or hides what two players need to trade game items, and the steps.">How a trade works</summary>
-   <p data-i18n="game_market.how_need">What you both need: this desktop app (items move only in the game), signed in to the same server, and both online. A trade request reaches someone only if they gave you their <span data-term="friendship pass">friendship pass</span> (become friends in Chat first), or if they set Trades to Anyone under Safety in Chat.</p>
+   <p data-i18n="game_market.how_need">What you both need: the desktop app (items move only in the game), signed in to the same server, and both online. A trade request reaches someone only if they gave you their <span data-term="friendship pass">friendship pass</span> (become friends in Chat first), or if they set Trades to Anyone under Safety in Chat.</p>
    <p data-i18n="game_market.how_start">Start: press Trade with someone and paste their public key (their profile in Chat shows it), with a note saying what you are after. They accept it here, on their own Market.</p>
    <p data-i18n="game_market.how_offer">Offer: each of you opens the trade and adds what you give from your backpack, item by item. You can change your offer until you confirm.</p>
    <p data-i18n="game_market.how_confirm">Confirm: once you both confirm, the server marks the trade done and each game hands its side over: what you offered leaves your backpack and what they offered arrives in it.</p>
