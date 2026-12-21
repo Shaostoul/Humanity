@@ -278,7 +278,7 @@ fn an_echo_of_a_pass_this_device_is_withdrawing_is_ignored() {
 }
 
 /// R6. ONE REQUEST OR PASS ON ITS WAY PER FRIEND, AND UNFOLLOW OR BLOCK DROPS ONE STILL WAITING: a
-/// second Send request while the first waits is refused with the web's sentence and sends nothing,
+/// second contact request while the first waits is refused with the web's sentence and sends nothing,
 /// as is a request to a friend whose pass is on its way. Unfollow drops the waiting request: its
 /// late `dm_put_ok` records nothing and follows no one, and a new request goes at once. Block
 /// drops a waiting pass the same way.

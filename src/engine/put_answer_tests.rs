@@ -254,8 +254,9 @@ fn a_refused_or_unanswered_pass_records_nothing_and_goes_again_with_the_same_may
 /// A CONTACT REQUEST'S PASS COUNTS ONLY ONCE THE SERVER TOOK THE REQUEST (10l): the request goes
 /// out with a ref and nothing recorded; on `dm_put_ok` its pass is recorded and our self-copy goes
 /// out. A refused request records nothing and forgets its pass; one with no answer in 30 seconds
-/// records nothing either; after either, the conversation's notice offers Send request again and
-/// says the server did not confirm it. AND ASKING COUNTS AS FOLLOWING ONLY THEN (10m R1, as on the
+/// records nothing either; after either, the conversation's notice goes back to saying the next
+/// message sends a request (no button since 2026-12-20), and the status says the server did not
+/// confirm it. AND ASKING COUNTS AS FOLLOWING ONLY THEN (10m R1, as on the
 /// web): not while the request waits, and never for one refused or unanswered.
 /// Seen red 2026-10-10 with `send_held` (which the request goes out through) recording the pass as
 /// it was written to the socket, the old behaviour: "nothing recorded until the server took it"
@@ -300,12 +301,13 @@ fn a_contact_requests_pass_counts_only_once_the_server_took_it() {
     for (who, key) in [("refused", &cy.1), ("unanswered", &dee.1)] {
         assert!(store.passes_sent_to(key).is_empty(), "{who}: nothing recorded");
         assert!(!store.is_following(key), "{who}: not following");
-        assert_eq!(gs.chat.reach.refused.get(key), Some(&Refusal::Refused), "{who}: the notice offers Send request again");
+        assert_eq!(gs.chat.reach.refused.get(key), Some(&Refusal::Refused), "{who}: the notice says the next message sends one again");
     }
     assert!(store.passes_unanswered_to(&cy.1).is_empty(), "the refused request's pass is forgotten");
     assert_eq!(store.passes_unanswered_to(&dee.1).len(), 1, "the unanswered one is kept aside, to be withdrawn with the rest");
     assert!(store.pending_withdrawals().is_empty(), "nothing withdrawn");
-    assert_eq!(gs.chat.reach.status, REQUEST_NOT_CONFIRMED);
+    // The last not confirmed was Dee's: her start of key names her (she is not on the member list).
+    assert_eq!(gs.chat.reach.status, request_not_confirmed(&crate::engine::dm::dm_display_name(&gs, &dee.1)));
     assert!(puts_to(&frames(&sent), &me).is_empty(), "and no self-copy for either");
     tidy(&gs);
 }

@@ -606,6 +606,10 @@ function settlePassPut(ref, outcome, reason) {
   passPutAnswer(p, { taken, outcome, reason: outcome === 'refused' ? (reason || 'other') : null });
   updateFriendIndicators();
   if (typeof renderSafetyPanel === 'function') renderSafetyPanel();
+  // Nothing to them is on its way now: a contact request the person's own Follow asked for, held
+  // back while this waited (10m R6), goes (chat-privacy.js reachAskIfWanted; nothing unless asked).
+  // Follow back sends a pass beside its follow notice, and their gate refuses both together.
+  if (!taken && typeof reachAskIfWanted === 'function') reachAskIfWanted(p.peer);
   return true;
 }
 
@@ -1003,10 +1007,15 @@ async function setFollowLocal(peer, on) {
   if (on) {
     // A follow replaces an Unfollow still waiting to go (10n N3).
     if (store) store.dropQueuedUnfollow(peer);
-    await sendDmControl(peer, CTL_FOLLOW);
+    const followSent = await sendDmControl(peer, CTL_FOLLOW);
+    // Following is asking to be in touch: if their gate refuses the follow notice, the contact
+    // request goes by itself (chat-privacy.js reachAskIfWanted, 2026-12-20).
+    if (followSent && typeof reachWantRequest === 'function') reachWantRequest(peer);
     // Mutual now: complete the friendship with our pass.
     if (myFollowers.has(peer)) await sendFriendCertTo(peer);
   } else {
+    // An Unfollow asks for nothing, so its own refusal never sends a contact request.
+    if (typeof reachForgetWant === 'function') reachForgetWant(peer);
     // 10n N3: the Unfollow goes to them and to my own mailbox (both copies) now
     // when connected, otherwise on the next connection, so my other devices
     // unfollow them too. Its time is the one my choice for them is cleared as

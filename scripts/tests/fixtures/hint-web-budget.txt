@@ -4,7 +4,7 @@
 # Controls without a hint: 708 of 1468
 1 page accord
 2 page backups-admin
-267 page chat
+266 page chat
 35 page dev
 19 page download
 12 page files

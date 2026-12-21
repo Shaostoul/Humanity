@@ -929,6 +929,14 @@ pub(crate) fn set_follow(gui_state: &mut GuiState, peer: &str, on: bool) {
     }
     let text = if on { crate::net::dm_pq::CTL_FOLLOW } else { crate::net::dm_pq::CTL_UNFOLLOW };
     let sent = send_dm_control_at(gui_state, peer, text, None, at);
+    // Following is asking to be in touch: if their gate refuses the follow notice, the contact
+    // request goes by itself (engine/reach.rs `ask_by_itself`, 2026-12-20). An Unfollow asks for
+    // nothing, so its own refusal never sends one.
+    if on && sent {
+        crate::engine::reach::wants_request(gui_state, peer);
+    } else if !on {
+        gui_state.chat.reach.wants_request.remove(peer);
+    }
     if !on && !sent {
         // 10n N3: an Unfollow that cannot go out now (nothing connected, or no DM key for them)
         // waits, both its copies, and goes on the next connection (engine/choice.rs `flush`);

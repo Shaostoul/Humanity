@@ -5206,6 +5206,36 @@ fn snapshot_chat_warning() {
     });
 }
 
+/// The contact request that goes by itself (docs/design/blocking-and-safe-mode.md 10c, "Changed
+/// 2026-12-20"): Ben's "Who can reach me" refused the message written to him, so the request went
+/// with nothing pressed; the notice above the conversation says so, with no button, and says what
+/// becomes of the message, which stays in the conversation marked Not sent (with Edit and send
+/// again on its row). Built in memory; nothing is sent.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_chat_reach_refused() {
+    render_page_png("chat_reach_refused", 1280, 700, |ctx, theme, state| {
+        if state.chat.chat_active_channel != "dm:ben0" {
+            state.profile.profile_public_key = "me".into();
+            state.profile.user_name = "Ann".into();
+            state.chat.chat_users.push(crate::gui::ChatUser { name: "Ben".into(), public_key: "ben0".into(), role: String::new(), status: "online".into() });
+            state.chat.chat_messages.push(ChatMessage {
+                sender_name: "Ann".into(),
+                sender_key: "me".into(),
+                content: "Hello! Are you the Ben from the community garden?".into(),
+                timestamp: "12:40".into(),
+                timestamp_ms: 1_791_500_000_000,
+                channel: "dm:ben0".into(),
+                send_state: crate::gui::pages::chat::line_limit::LineSend::NotSent { reason: "dm_reach".into(), limit: None },
+                ..Default::default()
+            });
+            state.chat.reach.refused.insert("ben0".into(), crate::net::reach::Refusal::RequestSent);
+            state.chat.chat_active_channel = "dm:ben0".into();
+        }
+        crate::gui::pages::chat::draw(ctx, theme, state);
+    });
+}
+
 /// 10k of docs/design/blocking-and-safe-mode.md: files in a P2P group. Our own photo, encrypted
 /// and then decrypted from its ciphertext in this fixture (there is no server), drawn inline
 /// with its name, size and Save under it; a photo from someone who is not a friend waiting for a

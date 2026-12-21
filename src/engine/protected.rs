@@ -6,8 +6,8 @@
 //! does (web/shared/protected.js, web/chat/chat-protected.js), so both apps behave alike.
 //!
 //! THE GATE (`allows`): every locked action's own entry point asks it first (the "Who can reach
-//! me" row and tick in engine/reach.rs, Follow in engine/dm.rs, Accept and Send request in
-//! engine/reach.rs, the friend-code and group-ticket and voice-room joins on the chat page, making
+//! me" row and tick in engine/reach.rs, Follow in engine/dm.rs, Accept and sending a contact
+//! request in engine/reach.rs, the friend-code and group-ticket and voice-room joins on the chat page, making
 //! a friend code in engine/friend_code.rs, starting a group and making a group's invite ticket on
 //! the chat page, and the setup's own switches through `perform`). With the setup off, or for an action that never
 //! needs the PIN, it says yes. Otherwise it opens the PIN prompt for that action and says no; a

@@ -1201,8 +1201,39 @@ as a signed setting (10a) comes with federation work.
   my groups", "Anyone"), and a "People who may call me" list: choosing a friend re-issues their
   pass with `call` added (withdraw the old serial, mint a new one), removing them re-issues
   without it. Show a short line under each row saying what it means.
-- On `reach_refused` for a message: "This person only accepts messages from people they know. You
-  can send a contact request: they will see only your name." with a Send request button.
+- On `reach_refused` for a message: a notice in the conversation saying it was not delivered and
+  why. Until 2026-12-20 it read "This person only accepts messages from people they know. You
+  can send a contact request: they will see only your name." with a Send request button; since
+  then it has no button and the request goes by itself (below).
+- **Changed 2026-12-20: the contact request goes by itself.** The operator, on the notice that
+  followed his Follow: "Hey, when I click follow I get this prompt about not delivered. Can we just skip the "click to send" button and have it send anyways? Obviously he'll only accept/follow/friend me back if he wants but, it seems silly to have this extra step. Obviously I want to send the request."
+  - **When:** when the person's own act is what the gate refused: their Follow (the card's Follow
+    back, a friend code, and on the web also the member list's menu and `/follow`), or a message
+    they wrote. The act marks the person (native `ReachUi.wants_request`, web `reachWanted`) for
+    60 seconds, twice the 30 s wait for a put's answer; the refusal that follows sends the request
+    (native `engine/reach.rs` `ask_by_itself`, web `chat-privacy.js` `reachAskIfWanted`). A pass
+    the member-list sweep sends, a permit and an Unfollow notice never mark anyone, so their
+    refusals send nothing (R7 below holds).
+  - **Once per person:** never while a pass or request to them waits for its answer (R6: Follow
+    back's pass is still on its way when the follow notice's refusal arrives, so the request goes
+    when that pass's refusal comes back, from `put_answer.rs` `not_taken` and `settlePassPut`);
+    never once one went (`RequestSent`, web `reachAsked`); never to someone not taking requests
+    (`request: true`). A request the server does not confirm (rate, no answer) is not counted, and
+    the person's next message sends it again; the 5-a-day budget is the relay's, unchanged. With
+    the protected setup on, the request opens the PIN prompt as the button did.
+  - **The notice's words** (data/i18n/en.json `chat.reach.refused`, `request_sent`,
+    `not_taking_requests`, `request_not_confirmed`) say what happened and what becomes of the
+    message: a refused message is kept only on the sender's own device, in their conversation,
+    marked Not sent (the desktop app's row offers "Edit and send again"); no server keeps it and
+    nothing sends it once they accept, so the notice says it can be sent again then. Holding it
+    (on the sender's device, sent by itself when acceptance arrives) is a separate decision.
+  - **Proof:** `src/gui/pages/chat/reach_tests.rs` and `scripts/tests/reach-web.test.js`: a Follow
+    toward a gated person sends exactly one request, a refused message sends one and a second
+    none, "not taking requests" sends none, and the notice holds no button; each seen red against
+    the code before the change.
+  - **Checked against the code 2026-12-20** (`src/engine/reach.rs`, `src/engine/dm.rs`
+    `set_follow`, `src/engine/put_answer.rs`, `src/gui/pages/chat/reach.rs`,
+    `web/chat/chat-privacy.js`, `web/chat/chat-social.js`).
 - Contact requests appear in a Requests list with Accept and Ignore.
 - `reach_settings` from the relay is the source of truth for what the Safety page shows.
 
@@ -1968,7 +1999,9 @@ takes effect now (desktop `reissue_pass`, web `reissuePassTo`, both through `gra
 allow strangers, and stays on the "People I choose" list. An added tick simply waits. My own
 self-copy echoing back for a pass already recorded changes nothing. A contact request whose put
 is not taken puts the conversation's notice back to Send request, with "The server did not
-confirm the request. You can send it again." On the desktop the message pump reaches the answers
+confirm the request. You can send it again." (Since 2026-12-20 there is no button: the notice
+goes back to saying the next message sends a request, and the status says the server did not
+confirm it, 10c "Changed 2026-12-20".) On the desktop the message pump reaches the answers
 through `src/engine/put_answer.rs`, and the held sends live in `src/net/put_answers.rs`.
 
 **Proof:** relay tests: `dm_put_ok` for a stored put with a ref, `dm_put_refused` with the right
@@ -1985,7 +2018,8 @@ failing first.
 
 **R1. A contact request counts as following only once the server took it.** The desktop followed
 the moment the request was written to the socket; the web follows on `dm_put_ok`. Both follow on
-`dm_put_ok` only. Refused or unanswered: not following, and the notice offers Send request again.
+`dm_put_ok` only. Refused or unanswered: not following, and the notice offers Send request again
+(since 2026-12-20: the person's next message sends it again, 10c "Changed 2026-12-20").
 
 **R2. A re-issue that takes something away sends its self-copy at once.** 10l holds a pass's
 self-copy until `dm_put_ok`, so my other devices never adopt a pass the friend does not hold and
@@ -2016,14 +2050,16 @@ on the desktop too.
 
 **R6. One pass or request on its way per friend, on the desktop too** (a second Send request while
 one waits is refused with the web's sentence), and Unfollow drops a send still waiting for its
-answer, as on the web.
+answer, as on the web. Since 2026-12-20 the request that goes by itself waits for the answer to
+what is on its way, then goes (10c "Changed 2026-12-20").
 
 **R7. A pass refused for "reach" is not resent on its own.** Two friends whose settings both say
 Friends and who hold no pass from each other cannot give each other one: each pass is refused by
 the other's setting. Re-sending on every member list repeated a "Not delivered" offer every minute.
 Now a pass refused with reason `reach` is not sent again automatically for the rest of the session,
 until their pass reaches us or the person follows, accepts, or changes ticks for them; the offer
-shows once.
+shows once. Since 2026-12-20 the notice has no button, and a sweep's pass never sends a contact
+request by itself: only the person's own Follow or message does (10c "Changed 2026-12-20").
 
 **R8. Group membership in the app's own checks is the server's call.** For a DM's text and a call's
 ring, each app checked its own list of groups, which goes stale (the web loads it on connect; the

@@ -436,35 +436,45 @@ pub fn chosen_in_use_line(settings: &ReachSettings) -> String {
     line
 }
 
-/// The Safety page's state that lives only in this run: what we asked the relay for and are
-/// waiting to hear back about, and which people refused our messages (for the notice in their
-/// conversation). Reset with the other per-server transients on a server switch.
-/// Where a refused message to someone stands, for the notice in our conversation with them.
+/// Where a refused message to someone stands, for the notice in our conversation with them. The
+/// notice has no button since 2026-12-20: the contact request goes by itself when the person's own
+/// Follow or message is refused (engine/reach.rs `ask_by_itself`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Refusal {
-    /// Their gate refused a message: the notice offers a contact request.
+    /// Their gate refused a message and no contact request has gone: the notice says the next
+    /// message written to them sends one.
     Refused,
-    /// We sent them a contact request.
+    /// We sent them a contact request (by itself after a refusal, or the card's Add).
     RequestSent,
     /// Our contact request was refused too, which only "Nobody" does (the relay marks it
-    /// `request: true`, 2026-10-10): the notice says so and offers nothing more.
+    /// `request: true`, 2026-10-10): the notice says so and no request goes to them again.
     NotTakingRequests,
     /// Their voice-message setting refused a voice message (2026-12-08): the notice says so and
     /// points at typing instead, with no contact request (their message setting may well take us).
     VoiceRefused,
 }
 
-/// The notice's words when someone is not taking contact requests (the web chat says the same).
-pub fn not_taking_requests() -> &'static str {
-    humanity_core::i18n::t("chat.reach.not_taking_requests")
+/// The notice's words when `name` is not taking contact requests (the web chat says the same).
+pub fn not_taking_requests(name: &str) -> String {
+    humanity_core::i18n::tf("chat.reach.not_taking_requests", &[("name", &name)])
 }
 
+/// The Safety page's state that lives only in this run: what we asked the relay for and are
+/// waiting to hear back about, and which people refused our messages (for the notice in their
+/// conversation). Reset with the other per-server transients on a server switch.
 #[derive(Debug, Default)]
 pub struct ReachUi {
     /// A `reach_set` sent and not yet answered by a `reach_settings`, and when.
     pub asked: Option<(ReachSettings, std::time::Instant)>,
     /// People whose gate refused a message from us (`reach_refused`), by key, and where that stands.
     pub refused: std::collections::HashMap<String, Refusal>,
+    /// People the person just did something toward that their gate may refuse, and when: followed
+    /// them (Follow back, a friend code), or wrote them a message whose refusal has come
+    /// (operator, 2026-12-20). A refusal for one of them within engine/reach.rs `ACT_WAIT` sends
+    /// the contact request by itself (`ask_by_itself`), once; the entry goes when it does, and on
+    /// Unfollow. Nothing the app sends on its own (a pass, a permit, an Unfollow notice) puts
+    /// anyone here.
+    pub wants_request: std::collections::HashMap<String, std::time::Instant>,
     /// A one-line result to show on the Safety page or in the notice (e.g. why a request could
     /// not be sent).
     pub status: String,

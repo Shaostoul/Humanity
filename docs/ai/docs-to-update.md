@@ -152,6 +152,19 @@ field in the home's food a day, its garden card or the planned gardens. Updated 
 data/garden/grow_media.ron's header, BUGS.md. Out of date: none found (no doc outside BUGS.md
 and the history describes the "_bed" suffix); listed so the cloud project knows the matching changed.
 
+### 2026-12-20, "The contact request goes by itself" (blocking-and-safe-mode.md 10c, "Changed 2026-12-20")
+
+What a person sees: when someone's "Who can reach me" refuses their Follow or a message they
+wrote, a contact request goes to that person by itself, once, carrying only their name; the notice
+in the conversation has no Send request button any more and says the request went, and that the
+refused message stays in their conversation marked Not sent, to send again once they accept.
+Nothing is sent to someone not taking requests. Both apps. Updated in the commit: 10c, 10l and 10m
+of blocking-and-safe-mode.md, FEATURES.md's Safety entry, and the how-to "Send a direct message"
+(`data/how_to/humanityos/send_a_direct_message.json`, its fix and source). Out of date: none found
+(grepped docs/user, docs/admin, data/help, docs/OVERVIEW.md and the glossary for "Send request",
+"contact request", "only accepts messages" and "Who can reach me"); a cloud thread may delete this
+entry once it agrees.
+
 ### 2026-12-20, "A new home's car parks at its kerb, not in its garden" (BUG-578)
 
 What a person sees: a brand-new homestead's car (the 1975 Nova) stands on the street beside the

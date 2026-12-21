@@ -12,7 +12,7 @@
 1 web/chat/chat-key-cards.js
 23 web/chat/chat-messages.js
 90 web/chat/chat-onboarding.js
-47 web/chat/chat-privacy.js
+41 web/chat/chat-privacy.js
 147 web/chat/chat-profile.js
 35 web/chat/chat-reports.js
 16 web/chat/chat-social.js

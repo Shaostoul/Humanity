@@ -299,23 +299,40 @@ setTimeout(injectAccountDataButtons, 500);
 // row shows the relay's answer, not our guess. Also here: the "People I
 // choose" list (10c-ii: each friend with a Message, Call and Trade tick; a
 // change re-issues their pass with the `may` the ticks give, chat-social.js
-// setFriendTick), the refusal sentence with a Send request
-// button (`reach_refused`), and the Requests list (contact requests, and
-// DMs from people these settings refuse, shown by name only).
+// setFriendTick), the refusal notice (`reach_refused`) with the contact request
+// that goes by itself when the person's own Follow or message was refused
+// (2026-12-20), and the Requests list (contact requests, and DMs from people
+// these settings refuse, shown by name only).
 
 let reachKnown = null;   // the last `reach_settings` from the relay; null until it says
 let reachSaving = null;  // {kind, audience, timer} while a `reach_set` awaits its answer
 const REACH_SAVE_WAIT_MS = 8000;
-// One refusal offer per person a minute: one refused send is often several
-// puts (a follow notice, then the message), and each is refused.
-const reachOfferShown = new Map();
+// One refusal notice per person a minute: one refused send is often several
+// puts (a follow notice, then the message), and each is refused. A contact
+// request that goes by itself always draws one.
+const reachNoticeShown = new Map();
+const REACH_NOTICE_QUIET_MS = 60000;
+// People whose gate refused a message from me this session (`reach_refused`): the desktop app's
+// `Refusal::Refused`, without which no contact request goes by itself.
+const reachRefused = new Set();
 // People whose contact request was refused this session (`reach_refused` with `request: true`):
-// they are not taking requests, so no Send request button is offered to them again.
+// they are not taking requests, so none goes to them again.
 const reachNotTaking = new Set();
-// The Send request offers drawn this session, by person ({text, btn, retired}),
-// so a later "not taking requests" can take their buttons away.
-const reachOffers = new Map();
-const REACH_OFFER_QUIET_MS = 60000;
+// The refusal notices drawn this session, by person (their elements), so what became of the
+// contact request (sent, not confirmed, not taking requests) changes their words in place.
+const reachNotices = new Map();
+// THE CONTACT REQUEST GOES BY ITSELF (operator, 2026-12-20; the desktop app's engine/reach.rs
+// ask_by_itself, which says why): people the person just did something toward that their gate
+// may refuse (followed them, or wrote them a message that was refused), and when. A refusal for
+// one of them within REACH_ACT_WAIT_MS sends the contact request, once (reachAskIfWanted). Twice
+// the 30 s a pass put waits for its answer (chat-social.js PASS_ANSWER_WAIT_MS), as the desktop's
+// ACT_WAIT, so a pass on its way when the refusal came still finds the mark when it settles.
+const reachWanted = new Map();
+const REACH_ACT_WAIT_MS = 60000;
+// The contact requests sent this session, by person: 'sending' until the server answers, then
+// 'sent'. One not taken is forgotten, so the person's next message sends it again (the desktop
+// app's `Refusal::RequestSent`).
+const reachAsked = new Map();
 // A refused voice message's notice (2026-12-08), once a minute per person and counted apart from
 // the offer above, so a refused text after it still offers a contact request (the desktop app's
 // engine/reach.rs on_reach_refused: VoiceRefused, then Refused).
@@ -333,6 +350,11 @@ function reachEsc(s) {
 
 function reachSay(text) {
   if (typeof addSystemMessage === 'function') addSystemMessage(text);
+}
+
+/** A word from data/i18n/en.json (web/shared/i18n.js), its {{placeholders}} filled from `vars`. */
+function reachT(key, vars) {
+  return (window.i18n && typeof i18n.t === 'function') ? i18n.t(key, vars) : key;
 }
 
 function reachPeers() {
@@ -532,14 +554,80 @@ function ignoreContactRequest(id) {
 }
 
 /**
+ * The person just did something toward `peer` that their gate may refuse: followed them
+ * (chat-social.js setFollowLocal: Follow, Follow back, a friend code), or wrote them a message that
+ * was refused (onReachRefused). A refusal for `peer` within REACH_ACT_WAIT_MS sends the contact
+ * request by itself (reachAskIfWanted). The desktop app's engine/reach.rs wants_request.
+ */
+function reachWantRequest(peer) {
+  if (peer && peer !== myKey) reachWanted.set(peer, Date.now());
+}
+
+/** An Unfollow asks for nothing: a refusal after it sends no contact request. */
+function reachForgetWant(peer) {
+  reachWanted.delete(peer);
+}
+
+/** The refusal notice's words for `to` as things stand: not taking requests, a request sent, or none yet. */
+function reachNoticeWords(to) {
+  const name = reachDisplayName(to);
+  if (reachNotTaking.has(to)) return reachT('chat.reach.not_taking_requests', { name });
+  return reachT(reachAsked.has(to) ? 'chat.reach.request_sent' : 'chat.reach.refused', { name });
+}
+
+/** Every refusal notice drawn for `to` says what stands now. */
+function reachNoticesSay(to) {
+  for (const el of reachNotices.get(to) || []) el.textContent = reachNoticeWords(to);
+}
+
+/**
+ * THE CONTACT REQUEST GOES BY ITSELF (operator, 2026-12-20: "it seems silly to have this extra
+ * step. Obviously I want to send the request."; docs/design/blocking-and-safe-mode.md 10c,
+ * "Changed 2026-12-20"; the desktop app's engine/reach.rs ask_by_itself). When `peer`'s gate
+ * refused something and the person's own act is behind it (reachWantRequest, fresh), the request
+ * goes, as the card's Add sends it: only my name and a pass, which they accept or ignore, so
+ * nothing about their protection changes. Once per person: never while a pass or request to them
+ * waits for its answer (10m R6; chat-social.js settlePassPut runs this again when it comes), never
+ * once one was sent this session, never to someone not taking requests. With the protected setup
+ * on, the request needs the PIN, so the prompt opens as the old button's tap did. True when one
+ * went now.
+ */
+function reachAskIfWanted(peer) {
+  const at = reachWanted.get(peer);
+  const fresh = !!at && Date.now() - at < REACH_ACT_WAIT_MS;
+  // One went already, or none may: the person's act is answered, and nothing is kept for later
+  // (so a request the server then does not confirm waits for their next message, as the notice
+  // says, instead of going again on an older act).
+  if (!fresh || reachAsked.has(peer) || reachNotTaking.has(peer)) {
+    reachWanted.delete(peer);
+    return false;
+  }
+  if (!reachRefused.has(peer)) return false; // nothing of theirs refused yet: kept for the refusal
+  if (typeof passPutInFlight === 'function' && passPutInFlight(peer)) return false; // kept for settlePassPut
+  reachWanted.delete(peer);
+  // Marked before the first await, so a second refusal arriving meanwhile sends no second request.
+  reachAsked.set(peer, 'sending');
+  reachNoticesSay(peer);
+  Promise.resolve(sendContactRequest(peer)).then((ok) => {
+    const onItsWay = typeof passPutInFlight === 'function' && passPutInFlight(peer);
+    if (ok !== true && reachAsked.get(peer) === 'sending' && !onItsWay) {
+      reachAsked.delete(peer); // it did not go: the next message tries again
+      reachNoticesSay(peer);
+    }
+  });
+  return true;
+}
+
+/**
  * Send `peer` a contact request (crypto.js pqBuildContactRequest): a signed,
  * sealed DM flagged `contact_request`, carrying my name and my pass for them
  * with the default `may`, plus the self-copy that tells my other devices. Once
  * the server takes it (10l: `dm_put_ok` for its ref, chat-social.js
  * holdPassPut) I follow them and they hold my pass, so their acceptance gets
- * through and completes the friendship; the self-copy goes then too. Returns
- * true when it was sent; `opts.onAnswer({taken, outcome, reason})` hears how
- * it went (the Send request button uses it).
+ * through and completes the friendship; the self-copy goes then too. The card's
+ * Add (chat-people.js) and reachAskIfWanted send it. Returns true when it was
+ * sent; `opts.onAnswer({taken, outcome, reason})` hears how it went (the card's
+ * Add uses it).
  */
 async function sendContactRequest(peer, opts) {
   if (!peer || peer === myKey) return false;
@@ -575,15 +663,21 @@ async function sendContactRequest(peer, opts) {
     return false;
   }
   ws.send(JSON.stringify(built.recipientPut));
+  // Sent, by Add or by itself: no refusal sends another while it waits (the desktop app's
+  // RequestSent, which its notice reads).
+  reachAsked.set(peer, 'sending');
+  reachNoticesSay(peer);
   return true;
 }
 
 /**
  * The server's answer to my contact request (10l). Taken: the pass I gave
- * them is recorded (chat-social.js settlePassPut) and from here I follow them.
- * Refused or unanswered: nothing is recorded and I do not follow them; the
- * person is told, except for a reach refusal, which onReachRefused already
- * explains (they are not taking requests).
+ * them is recorded (chat-social.js settlePassPut) and from here I follow them;
+ * the refusal notice already says it went, so only a request from the card's
+ * Add, with no notice, says so here. Refused or unanswered: nothing is recorded
+ * and I do not follow them, the notice goes back to saying the next message
+ * sends one, and the person is told, except for a reach refusal, which
+ * onReachRefused already explains (they are not taking requests).
  */
 function contactRequestAnswered(peer, answer, opts) {
   if (answer && answer.taken) {
@@ -591,16 +685,21 @@ function contactRequestAnswered(peer, answer, opts) {
     if (store) store.setFollowing(peer, true);
     if (typeof myFollowing !== 'undefined') myFollowing.add(peer);
     if (typeof updateFriendIndicators === 'function') updateFriendIndicators();
-    reachSay('Contact request sent. They will see only your name; if they accept, you become friends.');
-  } else if (answer && answer.outcome === 'refused' && answer.reason !== 'reach') {
-    reachSay(`Your contact request to ${reachDisplayName(peer)} was not delivered. Try again later.`);
-  } else if (answer && answer.outcome === 'timeout') {
-    reachSay(`This server did not say whether your contact request to ${reachDisplayName(peer)} arrived, so it was not counted as sent. Try again later.`);
+    if (!reachNotices.has(peer)) reachSay('Contact request sent. They will see only your name; if they accept, you become friends.');
+    reachAsked.set(peer, 'sent');
+  } else {
+    reachAsked.delete(peer);
+    reachNoticesSay(peer);
+    const unconfirmed = answer && ((answer.outcome === 'refused' && answer.reason !== 'reach') || answer.outcome === 'timeout');
+    if (unconfirmed) reachSay(reachT('chat.reach.request_not_confirmed', { name: reachDisplayName(peer) }));
   }
   if (opts && typeof opts.onAnswer === 'function') opts.onAnswer(answer);
 }
 
-/** The relay refused a send: for a message, the sentence and a Send request button. */
+/**
+ * The relay refused a send. A message: the notice, and the contact request by itself when the
+ * person's own Follow or message was what their gate refused (reachAskIfWanted, 2026-12-20).
+ */
 function onReachRefused(msg) {
   const to = msg && msg.to;
   if (!to) return;
@@ -608,90 +707,47 @@ function onReachRefused(msg) {
     reachSay(REACH_REFUSED_TRADE);
     return;
   }
-  // A refused voice message (2026-12-08): its own words, with no offer of a contact request (they
-  // may well take my texts) and the way that does work, typing.
+  // A refused voice message (2026-12-08): its own words, with no contact request (they may well
+  // take my texts) and the way that does work, typing.
   if (msg.kind === 'voice_message') {
     const last = reachVoiceRefusedShown.get(to) || 0;
-    if (Date.now() - last < REACH_OFFER_QUIET_MS) return;
+    if (Date.now() - last < REACH_NOTICE_QUIET_MS) return;
     reachVoiceRefusedShown.set(to, Date.now());
-    reachSay(window.i18n && typeof i18n.t === 'function' ? i18n.t('voice_note.refused') : 'voice_note.refused');
+    reachSay(reachT('voice_note.refused'));
     return;
   }
   if (msg.kind !== 'message') return;
   // A refused contact request (only "Nobody" refuses one; the relay marks it `request: true`,
-  // 2026-10-10): say they are not taking requests, once, and never offer one to them again
-  // this session, where the offer used to come back each minute (the desktop app does the same).
+  // 2026-10-10): say they are not taking requests, once, and never send one to them again this
+  // session (the desktop app does the same).
   if (msg.request === true) {
-    // Every offer already on screen for them goes too: its Send request
-    // button would only ask again (the desktop app replaces its one notice
-    // with these words the same way).
-    reachRetireOffers(to);
-    if (reachNotTaking.has(to)) return;
+    reachWanted.delete(to);
+    const first = !reachNotTaking.has(to);
     reachNotTaking.add(to);
-    reachSay(`Not delivered to ${reachDisplayName(to)}. ${REACH_NOT_TAKING_REQUESTS}`);
+    // Every notice already on screen for them says so too (the desktop app replaces its one
+    // notice with these words the same way).
+    reachNoticesSay(to);
+    if (first) reachSay(reachNoticeWords(to));
     return;
   }
   if (reachNotTaking.has(to)) return;
-  const last = reachOfferShown.get(to) || 0;
-  if (Date.now() - last < REACH_OFFER_QUIET_MS) return;
-  reachOfferShown.set(to, Date.now());
+  reachRefused.add(to);
+  // A message I wrote to them on its way (chat-outbox.js, waiting for its answer, which comes
+  // right after this): this refusal is that message's.
+  if (window.hosOutbox && Array.isArray(hosOutbox.went) && hosOutbox.went.some((w) => w.peer === to)) reachWantRequest(to);
+  const asked = reachAskIfWanted(to);
+  const last = reachNoticeShown.get(to) || 0;
+  if (!asked && Date.now() - last < REACH_NOTICE_QUIET_MS) return;
+  reachNoticeShown.set(to, Date.now());
+  // No button since 2026-12-20: the notice only says what happened and what becomes of what the
+  // person writes (a refused message stays on this device, marked Not sent, chat-outbox.js).
   const el = document.createElement('div');
   el.className = 'message system reach-refused';
-  el.style.cssText = 'padding:var(--space-sm) var(--space-md);border-left:3px solid var(--warning);';
-  const status = document.createElement('div');
-  status.style.cssText = 'font-weight:600;color:var(--text);';
-  status.textContent = `Not delivered to ${reachDisplayName(to)}.`;
-  const text = document.createElement('div');
-  text.style.cssText = 'color:var(--text-muted);margin:var(--space-xs) 0;';
-  text.textContent = REACH_REFUSED_MESSAGE;
-  const btn = document.createElement('button');
-  btn.className = 'vr-btn';
-  btn.textContent = 'Send request';
-  const offer = { text, btn };
-  btn.onclick = async () => {
-    // They said no to requests since this was drawn: nothing is sent.
-    if (reachNotTaking.has(to) || offer.retired) return;
-    btn.disabled = true;
-    // "Request sent" only once the server took it (10l); a request it refused
-    // or never answered can be sent again from here.
-    const ok = await sendContactRequest(to, {
-      onAnswer: (answer) => {
-        if (offer.retired) return; // a refusal of the request took the button away
-        btn.textContent = answer && answer.taken ? 'Request sent' : 'Send request';
-        btn.disabled = !!(answer && answer.taken);
-      },
-    });
-    if (offer.retired) return; // a refusal of the request arrived while it was on its way
-    if (!ok) {
-      btn.textContent = 'Send request';
-      btn.disabled = false;
-    } else if (btn.disabled && btn.textContent === 'Send request') {
-      btn.textContent = 'Sending...';
-    }
-  };
-  el.appendChild(status);
-  el.appendChild(text);
-  el.appendChild(btn);
-  if (!reachOffers.has(to)) reachOffers.set(to, []);
-  reachOffers.get(to).push(offer);
+  el.style.cssText = 'padding:var(--space-sm) var(--space-md);border-left:3px solid var(--warning);color:var(--text);';
+  el.textContent = reachNoticeWords(to);
+  if (!reachNotices.has(to)) reachNotices.set(to, []);
+  reachNotices.get(to).push(el);
   if (typeof appendMessage === 'function') appendMessage(el);
-}
-
-/**
- * They are not taking contact requests (a `reach_refused` with `request:
- * true`): every Send request offer drawn for them earlier says so instead, and
- * its button goes, so it cannot ask again.
- */
-function reachRetireOffers(to) {
-  const list = reachOffers.get(to) || [];
-  for (const offer of list) {
-    offer.retired = true;
-    offer.text.textContent = REACH_NOT_TAKING_REQUESTS;
-    offer.btn.disabled = true;
-    offer.btn.style.display = 'none';
-    offer.btn.onclick = null;
-  }
-  reachOffers.delete(to);
 }
 
 // ── Drawing ──
@@ -1558,6 +1614,9 @@ window.reachScreenDm = reachScreenDm;
 window.acceptContactRequest = acceptContactRequest;
 window.ignoreContactRequest = ignoreContactRequest;
 window.sendContactRequest = sendContactRequest;
+window.reachWantRequest = reachWantRequest; // chat-social.js setFollowLocal
+window.reachForgetWant = reachForgetWant; // chat-social.js setFollowLocal (Unfollow)
+window.reachAskIfWanted = reachAskIfWanted; // chat-social.js settlePassPut
 window.chooseReachAudience = chooseReachAudience;
 window.blockKey = blockKey;
 window.unblockKey = unblockKey;

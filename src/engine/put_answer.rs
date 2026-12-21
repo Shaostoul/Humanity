@@ -22,9 +22,12 @@
 //! leave a friend alone while one waits for its answer.
 //!
 //! A contact request's pass is settled the same way, and only once it is taken do we follow them
-//! (10m R1); one not taken also puts the conversation's notice back to offering Send request,
-//! saying the server did not confirm it. A pass refused for the friend's own settings (`reach`)
-//! is not sent again on its own this run (10m R7).
+//! (10m R1); one not taken also puts the conversation's notice back to saying the next message
+//! sends one, and that the server did not confirm it. A pass refused for the friend's own settings
+//! (`reach`) is not sent again on its own this run (10m R7). Once a pass to someone is settled
+//! without being taken, a contact request the person's own Follow asked for and that waited for it
+//! goes now (engine/reach.rs `ask_by_itself`, 2026-12-20): Follow back sends a pass beside its
+//! follow notice, and both are refused together.
 //!
 //! The message pump (frame_ws_poll.rs) reaches this file through one call in its catch-all chain,
 //! `on_frame`; it sits at its file-size budget.
@@ -32,9 +35,12 @@
 use crate::gui::GuiState;
 use crate::net::put_answers::{Answer, Held, PendingPut};
 
-/// What the conversation's notice says when the server did not confirm a contact request (refused
-/// for a reason other than their settings, or no answer): the request may not have arrived.
-pub(crate) const REQUEST_NOT_CONFIRMED: &str = "The server did not confirm the request. You can send it again.";
+/// What the conversation's notice says when the server did not confirm a contact request to
+/// `name` (refused for a reason other than their settings, or no answer): the request may not have
+/// arrived, and the next message to them sends it again (engine/reach.rs `ask_by_itself`).
+pub(crate) fn request_not_confirmed(name: &str) -> String {
+    humanity_core::i18n::tf("chat.reach.request_not_confirmed", &[("name", &name)])
+}
 
 /// `dm_put_ok` / `dm_put_refused` from the relay. True when the frame was one of them (handled
 /// here, even when its send was already settled), so the pump logs nothing for it.
@@ -160,8 +166,11 @@ fn not_taken(gs: &mut GuiState, put: PendingPut, reason: Option<&str>) {
     // Turned away by their settings: `reach_refused` says so in the conversation already.
     if put.held == Held::Request && reason != Some("reach") && sent_line {
         gs.chat.reach.refused.insert(put.peer.clone(), crate::net::reach::Refusal::Refused);
-        gs.chat.reach.status = REQUEST_NOT_CONFIRMED.to_string();
+        gs.chat.reach.status = request_not_confirmed(&crate::engine::dm::dm_display_name(gs, &put.peer));
     }
+    // Nothing to them is on its way now: a contact request the person's own Follow asked for, held
+    // back while this waited (R6), goes (engine/reach.rs `ask_by_itself`; nothing unless asked).
+    crate::engine::reach::ask_by_itself(gs, &put.peer);
 }
 
 #[cfg(test)]

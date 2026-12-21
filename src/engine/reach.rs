@@ -23,12 +23,6 @@ use crate::net::reach::{Audience, ContactRequest, ReachKind, ReachSettings};
 /// How long Settings > Safety waits for the server to answer a change before saying it has not.
 pub(crate) const REACH_ANSWER_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
 
-/// What a sender sees in their conversation when the person's gate refused a message (10c,
-/// word for word). The same for everyone refused, so it never singles anyone out (4.7).
-pub(crate) fn refused_sentence() -> &'static str {
-    humanity_core::i18n::t("chat.reach.refused")
-}
-
 /// The relay's step B frames, from the message pump: `reach_settings` and `reach_refused`.
 pub(crate) fn on_frame(gs: &mut GuiState, frame: &serde_json::Value) {
     match frame.get("type").and_then(|t| t.as_str()) {
@@ -57,9 +51,10 @@ fn on_reach_settings(gs: &mut GuiState, frame: &serde_json::Value) {
 }
 
 /// `reach_refused`: the person's gate turned away something we sent. A message: their
-/// conversation (and their profile card) shows the sentence and a Send request button. A trade
-/// request: the Trade page's status line, and a notice. A call is never answered at all (10c),
-/// so nothing arrives for one.
+/// conversation (and their profile card) shows the notice, and when the person's own Follow or
+/// message was what they turned away, the contact request goes by itself (`ask_by_itself`,
+/// 2026-12-20). A trade request: the Trade page's status line, and a notice. A call is never
+/// answered at all (10c), so nothing arrives for one.
 fn on_reach_refused(gs: &mut GuiState, frame: &serde_json::Value) {
     let Some(to) = frame.get("to").and_then(|v| v.as_str()).filter(|t| !t.is_empty()) else { return };
     // The play journal's net kind: what kind of reach was refused, never who (the never-in-it list).
@@ -71,18 +66,25 @@ fn on_reach_refused(gs: &mut GuiState, frame: &serde_json::Value) {
         // conversation shows it where a message was written.
         Some(ReachKind::Message) => {
             // A report to a group's creator that their server did not let through (10j) is said
-            // as such, not turned into an offer of a contact request. A refused contact request
-            // (only "Nobody" refuses one) says they are not taking requests, and the notice stops
-            // offering another; a refused message offers one.
+            // as such, never answered with a contact request. A refused contact request (only
+            // "Nobody" refuses one) says they are not taking requests, and none goes to them
+            // again; a refused message sends one by itself when it was the person's own doing.
             if crate::engine::group_report::refused(gs, to) {
             } else if frame.get("request").and_then(|v| v.as_bool()) == Some(true) {
                 gs.chat.reach.refused.insert(to.to_string(), crate::net::reach::Refusal::NotTakingRequests);
+                gs.chat.reach.wants_request.remove(to);
             } else {
                 let at = gs.chat.reach.refused.entry(to.to_string()).or_insert(crate::net::reach::Refusal::Refused);
-                // A refused text after a refused voice message: the offer of a contact request now.
+                // A refused text after a refused voice message: a contact request may go now.
                 if *at == crate::net::reach::Refusal::VoiceRefused {
                     *at = crate::net::reach::Refusal::Refused;
                 }
+                // A message the person wrote to them is on its way (the outbox's, waiting for its
+                // answer, which comes right after this): this refusal is that message's.
+                if gs.chat.chat_outbox.went.iter().any(|(_, peer, _)| peer == to) {
+                    wants_request(gs, to);
+                }
+                ask_by_itself(gs, to);
             }
         }
         // A refused voice message (2026-12-08): its own notice in their conversation, with no offer
@@ -360,15 +362,65 @@ pub(crate) fn contact_request_puts(gs: &GuiState, peer: &str) -> Result<(serde_j
     Ok((theirs, ours, sent))
 }
 
-/// What Send request says while a request or pass to that person still waits for the server's
+/// What a contact request says while a request or pass to that person still waits for the server's
 /// answer (10m R6, word for word as the web chat says it): one on its way per friend at a time.
 pub(crate) const STILL_WAITING: &str = "A request or pass to them is still waiting for this server to answer. Try again in a moment.";
 
-/// Send `peer` a contact request (the Send request button). The pass in it counts as given, and
-/// asking counts as following them, only once the server took the request (10l; 10m R1, as on the
-/// web: engine/put_answer.rs), and from then Unfollow withdraws it like any other; one not taken
-/// records nothing, follows no one, and the notice offers Send request again. Refused while a
-/// request or pass to them still waits for its answer (R6).
+/// How long after the person's own Follow, or the refusal of a message they wrote, a refusal still
+/// counts as theirs (`ReachUi::wants_request`). The relay refuses a put the moment it arrives, so
+/// a refusal that is the person's comes within a second; a pass put to them that was on its way
+/// then is answered within `ANSWER_WAIT` (30 s), when `ask_by_itself` runs again. Twice that, so
+/// such a pass's silence still finds the mark.
+pub(crate) const ACT_WAIT: std::time::Duration = std::time::Duration::from_secs(2 * crate::net::put_answers::ANSWER_WAIT.as_secs());
+
+/// The person just did something toward `peer` that their gate may refuse: followed them (Follow
+/// back, a friend code: engine/dm.rs `set_follow`), or wrote them a message that was refused. A
+/// refusal for `peer` within `ACT_WAIT` sends the contact request by itself (`ask_by_itself`).
+pub(crate) fn wants_request(gs: &mut GuiState, peer: &str) {
+    gs.chat.reach.wants_request.insert(peer.to_string(), std::time::Instant::now());
+}
+
+/// THE CONTACT REQUEST GOES BY ITSELF (operator, 2026-12-20: "it seems silly to have this extra
+/// step. Obviously I want to send the request."; docs/design/blocking-and-safe-mode.md 10c,
+/// "Changed 2026-12-20"). Until then a refusal offered a Send request button, a second step after
+/// the person had already chosen to follow or write. Now, when `peer`'s gate refused something and
+/// the person's own act is behind it (`wants_request`, fresh), the request goes, exactly as the
+/// card's Add sends it: only their name and a pass, which they accept or ignore, so nothing about
+/// their protection changes. Once per person: never while a request or pass to them waits for its
+/// answer (R6; this runs again when that answer comes, engine/put_answer.rs), never once one was
+/// sent this run (`Refusal::RequestSent`), and never to someone not taking requests. With the
+/// protected setup on, the request needs the PIN, so the prompt opens as the button's tap did.
+/// Why one could not go is the notice's status line; the person's next message tries again.
+pub(crate) fn ask_by_itself(gs: &mut GuiState, peer: &str) {
+    use crate::net::reach::Refusal;
+    let fresh = gs.chat.reach.wants_request.get(peer).is_some_and(|at| at.elapsed() < ACT_WAIT);
+    let state = gs.chat.reach.refused.get(peer).copied();
+    // One went already, or none may: the person's act is answered, and nothing is kept for later
+    // (so a request the server then does not confirm waits for their next message, as the notice
+    // says, instead of going again on an older act).
+    if !fresh || matches!(state, Some(Refusal::RequestSent | Refusal::NotTakingRequests)) {
+        gs.chat.reach.wants_request.remove(peer);
+        return;
+    }
+    // Nothing of theirs refused yet (the refusal comes right after), or only a voice message: kept.
+    if state != Some(Refusal::Refused) {
+        return;
+    }
+    if gs.chat.pending_puts.has_peer(peer) {
+        return; // kept: the answer to what is on its way brings this back (put_answer.rs)
+    }
+    gs.chat.reach.wants_request.remove(peer);
+    if let Err(why) = send_contact_request(gs, peer) {
+        gs.chat.reach.status = why;
+    }
+}
+
+/// Send `peer` a contact request: the card's Add, and by itself after the person's own Follow or
+/// message was refused (`ask_by_itself`). The pass in it counts as given, and asking counts as
+/// following them, only once the server took the request (10l; 10m R1, as on the web:
+/// engine/put_answer.rs), and from then Unfollow withdraws it like any other; one not taken
+/// records nothing, follows no one, and the notice says the next message sends it again. Refused
+/// while a request or pass to them still waits for its answer (R6).
 pub(crate) fn send_contact_request(gs: &mut GuiState, peer: &str) -> Result<(), String> {
     // Step G: asking is following and gives them a pass, so with the protected setup on it
     // needs the PIN; nothing is sent until it has been entered (the prompt is open now).

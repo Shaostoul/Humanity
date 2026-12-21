@@ -57,7 +57,7 @@
       "id": "refused",
       "sign": "A notice says this person only accepts messages from people they know.",
       "why": "Everyone chooses who can reach them. By default people you have not been in contact with need to ask first.",
-      "fix": "Press Send request beside the notice. They see only your name and choose whether to accept; once they do, send your message again.",
+      "fix": "Nothing to press: a contact request went to them by itself, and the notice says so. They see only your name and choose whether to accept. Your message stays in the conversation marked Not sent; once they accept, send it again.",
       "cites": ["reach"]
     },
     {
@@ -98,11 +98,11 @@
     {
       "key": "reach",
       "in_project": "src/gui/pages/chat/reach.rs",
-      "title": "Who can reach me: the refused notice and Send request",
+      "title": "Who can reach me: the refused notice, and the contact request that goes by itself",
       "dated": "undated",
-      "read": "2026-12-16",
-      "quote": "This person only accepts messages from people they know. You can send a contact request: they will see only your name.",
-      "note": "The notice shown where a message was refused, with Send request (chat.reach.*)."
+      "read": "2026-12-20",
+      "quote": "so a contact request went to them: they will see only your name, and can accept or ignore it.",
+      "note": "The notice shown where a message was refused. Since 2026-12-20 it has no button: the contact request goes by itself, once per person, and the refused message stays on the sender's device marked Not sent (chat.reach.request_sent and the other chat.reach.* words; src/engine/reach.rs ask_by_itself)."
     },
     {
       "key": "crypto",
@@ -113,7 +113,7 @@
       "note": "Every seal to a person uses only a key from a key card the sealing app checked itself, never a server's list."
     }
   ],
-  "review": { "status": "sourced", "hash": "d7aa2b2ffb6edb2ae8633ee65a14f37797983b4f5cede62579648b3476f69371", "checked": "2026-12-16", "by": "written from the code (AI)", "person": null },
+  "review": { "status": "sourced", "hash": "be5091f8ec17228d2940fd087eafc36d7d859851efe694b679bc1f5ac76725b3", "checked": "2026-12-20", "by": "written from the code (AI)", "person": null },
   "written_by": "ai",
-  "updated": "2026-12-16"
+  "updated": "2026-12-20"
 }

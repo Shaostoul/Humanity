@@ -906,13 +906,12 @@ window.HOS_I18N_EN = {
     },
     "quote_reply": "↩ Quote / reply",
     "reach": {
-      "not_taking_requests": "They are not taking contact requests right now, so nothing was sent.",
-      "refused": "This person only accepts messages from people they know. You can send a contact request: they will see only your name.",
-      "request_sent": "Contact request sent. They will see only your name, and can accept or ignore it.",
+      "not_taking_requests": "Not delivered to {{name}}. They are not taking contact requests right now, so nothing was sent.",
+      "refused": "Not delivered to {{name}}. This person only accepts messages from people they know. Your next message to them sends a contact request too: they will see only your name.",
+      "request_not_confirmed": "The server did not confirm your contact request to {{name}}, so it was not counted as sent. Your next message to them sends it again.",
+      "request_sent": "Not delivered to {{name}}. This person only accepts messages from people they know, so a contact request went to them: they will see only your name, and can accept or ignore it. Messages you send before they accept are not kept for them; each stays here, marked Not sent, to send again once they accept.",
       "requests_body": "They asked to be in contact. You see only a name.",
-      "requests_section": "Requests ({{count}})",
-      "send_request": "Send request",
-      "send_request_hint": "Send them a request that carries only your name. They choose whether to accept it."
+      "requests_section": "Requests ({{count}})"
     },
     "reply": "Reply",
     "reply_preview": {

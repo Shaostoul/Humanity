@@ -1928,7 +1928,12 @@ Design: `docs/design/blocking-and-safe-mode.md` (steps A to G, sections 10b to 1
 Safety on both clients. **Who can reach me** (v0.1467): one audience per kind (messages, calls,
 trades: Nobody, People I choose, Friends, Friends and people in my groups, Anyone), safe by
 default, enforced by the relay for everyone, admins included; strangers can send a contact
-request that shows only their name. **People I choose** (v0.1472): a Message, Call and Trade tick
+request that shows only their name. Since 2026-12-20 it goes by itself (operator: "it seems silly
+to have this extra step"): when someone's gate refuses your Follow or a message you wrote, the
+request is sent once per person with nothing to press (never to someone not taking requests), and
+the notice in the conversation, with no button, says so and that the message stays here marked
+Not sent (`src/engine/reach.rs` `ask_by_itself`, web `chat-privacy.js` `reachAskIfWanted`; 10c
+"Changed 2026-12-20"). **People I choose** (v0.1472): a Message, Call and Trade tick
 per friend, carried in the friendship pass (v2, never expires, withdrawn on Unfollow or Block).
 **Block** (v0.1468): hides everything from that person, withdraws the pass, they are not told,
 synced to your own devices. **Reports the admins can check** (v0.1469): signed reports with the

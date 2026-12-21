@@ -26,8 +26,8 @@ pub(crate) fn draw_open(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, 
 /// other pages (`place`, gui/chat_box.rs): a direct message's notices, the message list and the
 /// input bar.
 fn draw_conversation(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place: composer::Place) {
-    // A message to this person was refused by their "who can reach me" (step B): say so, with
-    // Send request, above the conversation.
+    // A message to this person was refused by their "who can reach me" (step B): say so above the
+    // conversation, and whether a contact request went (chat/reach.rs).
     org_chat::draw_strip(ui, theme, state); // an organisation's newest announcement (rung 3g)
     if let Some(peer) = state.chat.chat_active_channel.strip_prefix("dm:").map(str::to_string) {
         key_change::draw_key_change_notice(ui, theme, state, &peer); // their key changed: accept first

@@ -19,8 +19,11 @@
 //  1. `reach_settings` from the relay is what the Safety page shows; before it arrives the rows
 //     show the safe defaults and cannot be changed.
 //  2. Changing a row sends `reach_set` with only that kind, and the row shows the relay's answer.
-//  3. A `reach_refused` for a message shows the spec's sentence and a Send request button, once a
-//     minute per person; the button sends a contact request.
+//  3. A `reach_refused` for a message shows the notice, once a minute per person, with no button
+//     (2026-12-20): when the person's own Follow or message was what the gate refused, the contact
+//     request goes by itself, exactly once per person, never while a pass or request to them waits
+//     for its answer, never once one was sent, never to someone not taking requests (the desktop
+//     app's src/gui/pages/chat/reach_tests.rs holds the same four cases).
 //  4. A contact request goes out as an ordinary signed, sealed, padded DM flagged
 //     `contact_request`, carrying my name and my pass for them (the default `may`, this server),
 //     with a self-copy; from then on they hold my pass and I follow them.
@@ -145,6 +148,16 @@ const WEB = process.env.HOS_WEB_DIR || path.join(__dirname, "..", "..", "web");
 const ROOT = path.join(__dirname, "..", "..");
 const reach = require(path.join(WEB, "shared", "reach.js"));
 const fp = require(path.join(WEB, "shared", "friend-pass.js"));
+// The app's words (data/i18n/en.json), as both apps read them.
+const EN = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8"));
+function word(key) {
+  return key.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : undefined), EN);
+}
+function wordFilled(key, vars) {
+  const w = word(key);
+  if (typeof w !== "string") return key;
+  return w.replace(/\{\{(\w+)\}\}/g, (all, name) => (vars && vars[name] !== undefined ? String(vars[name]) : all));
+}
 
 function anything() {
   const fn = function () {};
@@ -276,7 +289,7 @@ async function answerPuts(t, type = "dm_put_ok", reason = "rate") {
   await settle();
 }
 
-async function loadChat() {
+async function loadChat(opts = {}) {
   const appended = [];
   const notified = [];
   const ctx = {
@@ -309,6 +322,9 @@ async function loadChat() {
   };
   ctx.window = ctx;
   ctx.self = ctx;
+  // The page's words, from data/i18n/en.json with {{placeholders}} filled (web/shared/i18n.js's
+  // `t`, which shell.js brings in on the real page).
+  ctx.i18n = { t: (key, vars) => wordFilled(key, vars), has: (key) => typeof word(key) === "string" };
   vm.createContext(ctx);
   const run = (rel) => vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   run("shared/safe-markup.js"); // as the pages load it in their <head> (hosArg, hosNum, hosOn; 2026-11-20)
@@ -329,6 +345,10 @@ async function loadChat() {
     if (typeof ctx[name] !== "function") ctx[name] = () => "";
   }
   ctx.notifyNewMessage = (...args) => { notified.push(args); };
+  // A message I write waits in chat-outbox.js for its answer (web/chat/index.html loads it before
+  // chat-social.js). Only for the tests that write messages: with it the pass sweep paces itself
+  // through the outbox's timers, which the older tests here hold still.
+  if (opts.outbox) run("chat/chat-outbox.js");
   run("chat/chat-social.js");
   run("chat/chat-privacy.js");
   // Record what is drawn into the message area (system lines and the refusal offer).
@@ -534,49 +554,182 @@ test("a changed row sends reach_set with only that kind, and shows the answer", 
   assert.equal(sock.sent.length, 1);
 });
 
-test("a refusal offers a contact request, and the button sends one", async () => {
-  const t = await loadChat();
-  const { sock, appended, handle } = t;
+// THE CONTACT REQUEST GOES BY ITSELF (operator, 2026-12-20: "it seems silly to have this extra
+// step. Obviously I want to send the request."; docs/design/blocking-and-safe-mode.md 10c,
+// "Changed 2026-12-20"). The desktop app's src/gui/pages/chat/reach_tests.rs holds the same four
+// cases. Red first, 2026-12-20: each was run against web/ as at HEAD 339e71ef2 (a copy named by
+// HOS_WEB_DIR, this file as it is now) and failed at the assertion its comment names.
+
+/** The contact requests the page sent to `to`. */
+function requestsTo(sock, to) {
+  return sock.sent.filter((m) => m.type === "dm_put" && m.to === to && m.contact_request === true);
+}
+/** The relay's word that `to`'s gate turned away one of my puts (a message, a follow notice, a pass). */
+async function refusedBy(t, to) {
+  await t.handle({ type: "reach_refused", kind: "message", to });
+  await settle();
+}
+let writeClock = 1760000100000;
+/**
+ * Write `words` to `to` as the chat page does (crypto.js pqBuildDmPuts, then chat-outbox.js keepDm
+ * and flush), and have their gate turn it away: `reach_refused`, then `dm_put_refused` (reach) for
+ * the message's put.
+ */
+async function writeRefused(t, to, words) {
+  writeClock += 10000;
+  const built = await t.fn("pqBuildDmPuts")(words, to, writeClock);
+  assert.ok(built, "the message is sealed");
+  const outbox = t.fn("hosOutbox");
+  assert.equal(await outbox.keepDm(to, built), true, "kept in the outbox");
+  outbox.flush((frame) => t.sock.send(frame), { now: writeClock });
+  const put = t.sock.sent.filter((m) => m.type === "dm_put" && m.to === to && typeof m.ref === "string" && !m.contact_request).pop();
+  assert.ok(put, "the message went to them");
+  answeredRefs.add(put.ref); // answered here, so answerPuts leaves it
+  await refusedBy(t, to);
+  await t.handle({ type: "dm_put_refused", ref: put.ref, reason: "reach" });
+  await settle();
+  return put;
+}
+/** The refusal notices drawn for the person called `name`. */
+function noticesFor(appended, name) {
+  return appended.filter((el) => el.className === "message system reach-refused" && textOf(el).includes(`Not delivered to ${name}.`));
+}
+/** How many buttons an element holds, itself included. */
+function buttonsIn(el) {
+  if (!el) return 0;
+  return (el.tag === "button" ? 1 : 0) + (el.children || []).reduce((n, c) => n + buttonsIn(c), 0);
+}
+
+// Following a gated person: Ben follows me and his gate is the safe default (Friends, and I hold
+// no pass from him), so Follow back sends my follow notice and my pass and his gate turns both
+// away. The request waits for the pass's answer (one put on its way per person, 10m R6), then
+// goes, once. Cy, followed with no follow from him (the member list's menu, /follow, a friend
+// code), gets his the moment his gate turns the follow away.
+// Seen red: "Follow back toward a gated person sends one contact request" (0 !== 1).
+test("following a gated person sends exactly one contact request, by itself", async () => {
+  const t = await loadChat({ outbox: true });
+  const { sock, store, fn } = t;
+  store.setFollower(BEN, true);
+  vm.runInContext("(k) => { myFollowers.add(k); }", t.ctx)(BEN);
+  await fn("setFollowLocal")(BEN, true);
+  await settle();
+  const pass = sock.sent.find((m) => m.type === "dm_put" && m.to === BEN && typeof m.ref === "string");
+  assert.ok(pass, "Follow back sends my pass");
+  assert.equal(requestsTo(sock, BEN).length, 0, "nothing is asked before his gate says no");
+  await refusedBy(t, BEN); // the follow notice
+  await refusedBy(t, BEN); // the pass
+  assert.equal(requestsTo(sock, BEN).length, 0, "not while my pass waits for its answer (10m R6)");
+  answeredRefs.add(pass.ref);
+  await t.handle({ type: "dm_put_refused", ref: pass.ref, reason: "reach" });
+  await settle();
+  assert.equal(requestsTo(sock, BEN).length, 1, "Follow back toward a gated person sends one contact request");
+  await refusedBy(t, BEN);
+  await refusedBy(t, BEN);
+  assert.equal(requestsTo(sock, BEN).length, 1, "and no second");
+
+  await fn("setFollowLocal")(CY, true);
+  await settle();
+  assert.equal(requestsTo(sock, CY).length, 0, "following Cy sends his follow notice, no request yet");
+  await refusedBy(t, CY);
+  assert.equal(requestsTo(sock, CY).length, 1, "his gate turned the follow away: one contact request, at once");
+  await refusedBy(t, CY);
+  assert.equal(requestsTo(sock, CY).length, 1, "and only one");
+});
+
+// A refused message sends one request with nothing pressed; a second refused message sends none
+// while it waits for the server's answer, a third none once the server took it, and a Follow after
+// them none either. The notice says the request went, once a minute, in en.json's words.
+// Seen red: "a refused message sends one contact request" (0 !== 1).
+test("a refused message sends one contact request, and a second refused message sends none", async () => {
+  const t = await loadChat({ outbox: true });
+  const { sock, appended, fn } = t;
+  await writeRefused(t, BEN, "hello, are you the Ben from the garden?");
+  assert.equal(requestsTo(sock, BEN).length, 1, "a refused message sends one contact request");
+  const notices = noticesFor(appended, "Ben");
+  assert.equal(notices.length, 1, "and the notice says so");
+  assert.equal(textOf(notices[0]).trim(), wordFilled("chat.reach.request_sent", { name: "Ben" }), "in the words both apps read");
+  await writeRefused(t, BEN, "it's Ann");
+  assert.equal(requestsTo(sock, BEN).length, 1, "a second refused message sends none while the first request waits");
+  await answerPuts(t); // the server takes the request
+  await writeRefused(t, BEN, "talk soon");
+  assert.equal(requestsTo(sock, BEN).length, 1, "nor once the server took it");
+  await fn("setFollowLocal")(BEN, true);
+  await settle();
+  await refusedBy(t, BEN);
+  assert.equal(requestsTo(sock, BEN).length, 1, "nor a Follow after the messages");
+  assert.equal(noticesFor(appended, "Ben").length, 1, "and the notice shows once a minute, not at every refusal");
+});
+
+// Not taking requests (only "Nobody" refuses a contact request; the relay marks it
+// `request: true`): it says so, once, the notice drawn earlier says so too, and nothing sends
+// another: not a second message, not a Follow.
+// Seen red: "the first refused message sends one" (0 !== 1).
+test("not taking requests sends none", async () => {
+  const t = await loadChat({ outbox: true });
+  const { sock, appended, fn } = t;
+  await writeRefused(t, BEN, "hello");
+  assert.equal(requestsTo(sock, BEN).length, 1, "the first refused message sends one");
+  const asked = requestsTo(sock, BEN)[0];
+  await t.handle({ type: "reach_refused", kind: "message", to: BEN, request: true });
+  answeredRefs.add(asked.ref);
+  await t.handle({ type: "dm_put_refused", ref: asked.ref, reason: "reach" });
+  await settle();
+  const notTaking = wordFilled("chat.reach.not_taking_requests", { name: "Ben" });
+  assert.equal(appended.filter((el) => textOf(el).includes(notTaking) && el.className !== "message system reach-refused").length, 1, "it says he is not taking requests, once");
+  assert.ok(noticesFor(appended, "Ben").every((el) => textOf(el).trim() === notTaking), "and the notice drawn earlier says so too");
+  await t.handle({ type: "reach_refused", kind: "message", to: BEN, request: true });
+  await writeRefused(t, BEN, "hello again");
+  assert.equal(requestsTo(sock, BEN).length, 1, "a second refused message sends none");
+  await fn("setFollowLocal")(BEN, true);
+  await settle();
+  await refusedBy(t, BEN);
+  assert.equal(requestsTo(sock, BEN).length, 1, "nor a Follow");
+  assert.equal(appended.filter((el) => textOf(el).includes(notTaking) && el.className !== "message system reach-refused").length, 1, "and it was said once");
+});
+
+// The notice holds no button in any state: nothing of mine behind the refusal (no request goes,
+// and it says the next message sends one), a request sent, not taking requests, a voice message.
+// Seen red: "no button in the notice" (1 !== 0): the Send request button.
+test("the notice holds no button, in any state", async () => {
+  const t = await loadChat({ outbox: true });
+  const { appended, handle } = t;
   await handle({ type: "reach_refused", kind: "message", to: CY });
-  const offer = appended.find((el) => textOf(el).includes(reach.REACH_REFUSED_MESSAGE));
-  assert.ok(offer, "the spec's sentence is shown");
-  assert.ok(textOf(offer).includes("Not delivered to Cy."), "it says who it did not reach");
-  const button = findButton(offer, "Send request");
-  assert.ok(button, "with a Send request button");
+  await settle();
+  const cy = noticesFor(appended, "Cy");
+  assert.equal(cy.length, 1, "a notice for Cy");
+  assert.equal(buttonsIn(cy[0]), 0, "no button in the notice");
+  assert.equal(requestsTo(t.sock, CY).length, 0, "nothing of mine was behind it, so no request went");
+  assert.equal(textOf(cy[0]).trim(), wordFilled("chat.reach.refused", { name: "Cy" }), "it says his next message sends one");
 
-  await handle({ type: "reach_refused", kind: "message", to: CY });
-  assert.equal(appended.filter((el) => textOf(el).includes(reach.REACH_REFUSED_MESSAGE)).length, 1, "once a minute per person");
+  await writeRefused(t, BEN, "hello");
+  const ben = noticesFor(appended, "Ben");
+  assert.equal(ben.length, 1, "a notice for Ben, his request sent");
+  assert.equal(buttonsIn(ben[0]), 0, "no button with a request sent");
+  await handle({ type: "reach_refused", kind: "message", to: BEN, request: true });
+  assert.equal(buttonsIn(ben[0]), 0, "nor once he is not taking requests");
 
-  await button.onclick();
-  const put = sock.sent.find((m) => m.type === "dm_put" && m.contact_request === true);
-  assert.ok(put && put.to === CY, "pressing it sends a contact request to them");
-  // "Request sent" once the server took it (10l); refused, the button can send again.
-  assert.ok(button.disabled && button.textContent !== "Request sent", "not called sent before the server says so");
-  await answerPuts(t, "dm_put_refused", "rate");
-  assert.ok(!button.disabled && button.textContent === "Send request", "refused: it can be sent again");
-  await button.onclick();
-  await answerPuts(t);
-  assert.equal(button.textContent, "Request sent");
-  assert.ok(button.disabled);
-
+  await handle({ type: "reach_refused", kind: "voice_message", to: ANN });
+  const voice = appended.filter((el) => textOf(el).includes(word("voice_note.refused")));
+  assert.equal(voice.length, 1, "a refused voice message has its own line");
+  assert.equal(buttonsIn(voice[0]), 0, "with no button either");
   await handle({ type: "reach_refused", kind: "trade", to: ANN });
   assert.ok(appended.some((el) => textOf(el).includes(reach.REACH_REFUSED_TRADE)), "a refused trade says so");
 });
 
 // A refused contact request (only "Nobody" refuses one; the relay marks it `request: true`,
-// 2026-10-10) says they are not taking requests, once, and no Send request button is offered to
-// them again, where the offer used to return each minute. Seen red with the `request` branch
-// taken out of onReachRefused: "says they are not taking requests".
-test("a refused contact request says they are not taking requests, and no offer comes back", async () => {
+// 2026-10-10) says they are not taking requests, once, and no request goes to them again. Seen red
+// with the `request` branch taken out of onReachRefused: "says they are not taking requests".
+test("a refused contact request says they are not taking requests, and none goes again", async () => {
   const { appended, handle } = await loadChat();
+  const notTaking = wordFilled("chat.reach.not_taking_requests", { name: "Cy" });
   await handle({ type: "reach_refused", kind: "message", to: CY, request: true });
-  const said = appended.filter((el) => textOf(el).includes(reach.REACH_NOT_TAKING_REQUESTS));
+  const said = appended.filter((el) => textOf(el).includes(notTaking));
   assert.equal(said.length, 1, "says they are not taking requests");
   assert.ok(textOf(said[0]).includes("Not delivered to Cy."), "and who it did not reach");
   await handle({ type: "reach_refused", kind: "message", to: CY, request: true });
-  assert.equal(appended.filter((el) => textOf(el).includes(reach.REACH_NOT_TAKING_REQUESTS)).length, 1, "once");
+  assert.equal(appended.filter((el) => textOf(el).includes(notTaking)).length, 1, "once");
   await handle({ type: "reach_refused", kind: "message", to: CY });
-  assert.ok(!appended.some((el) => textOf(el).includes(reach.REACH_REFUSED_MESSAGE)), "and a later refused message offers no request");
+  assert.ok(!appended.some((el) => textOf(el).includes(wordFilled("chat.reach.refused", { name: "Cy" }))), "and a later refused message draws no new notice");
 });
 
 test("a contact request goes out as a signed DM, flagged, carrying my name and my pass for them", async () => {
@@ -1044,18 +1197,17 @@ test("each row's help sentence is the desktop app's, read out of en.json", () =>
   assert.equal(reach.reachExplain("message", "everyone"), "", "nothing for an audience it does not know");
 });
 
-test("a refused contact request takes the Send request button off every earlier offer for that person", async () => {
+// The notice has no button since 2026-12-20; a refused contact request changes the words of every
+// earlier notice for that person (the desktop app replaces its one notice the same way).
+test("a refused contact request turns every earlier notice for that person to not taking requests", async () => {
   const { sock, appended, handle } = await loadChat();
   await handle({ type: "reach_refused", kind: "message", to: CY });
-  const offer = appended.find((el) => textOf(el).includes(reach.REACH_REFUSED_MESSAGE));
-  const button = findButton(offer, "Send request");
-  assert.ok(button && !button.disabled, "an offer with a live Send request button");
+  const notice = appended.find((el) => el.className === "message system reach-refused");
+  assert.ok(notice, "a notice for Cy");
+  assert.equal(textOf(notice).trim(), wordFilled("chat.reach.refused", { name: "Cy" }), "nothing of mine was behind it: it says his next message sends a request");
   await handle({ type: "reach_refused", kind: "message", to: CY, request: true });
-  assert.ok(button.disabled, "the earlier offer's button is turned off");
-  assert.ok(textOf(offer).includes(reach.REACH_NOT_TAKING_REQUESTS), "and the offer says they are not taking requests");
-  sock.sent.length = 0;
-  if (typeof button.onclick === "function") await button.onclick();
-  assert.deepEqual(sock.sent, [], "pressing it anyway sends nothing");
+  assert.equal(textOf(notice).trim(), wordFilled("chat.reach.not_taking_requests", { name: "Cy" }), "the earlier notice says he is not taking requests");
+  assert.ok(!sock.sent.some((m) => m.contact_request === true), "and no request went");
 });
 
 // A DM self-copy from another of my devices (from me, to `to`), sealed to my DM key.
@@ -1244,7 +1396,8 @@ test("10l: a contact request's pass, and the follow, count only once the server 
   assert.deepEqual(store.certsSent[BEN] || [], [], "refused: nothing is given");
   assert.ok(!store.following.has(BEN), "nor followed");
   assert.equal(selfCopiesOf(sock).length, 1, "nor told to my other devices");
-  assert.ok(said().includes("Your contact request to Ben was not delivered."), "and it says so");
+  // The words both apps read since 2026-12-20 (data/i18n/en.json), as engine/put_answer.rs says them.
+  assert.ok(said().includes(wordFilled("chat.reach.request_not_confirmed", { name: "Ben" })), "and it says so");
   assert.ok(!sock.sent.some((m) => m.type === "cert_revoke"), "nothing is withdrawn");
 
   // Unanswered.
@@ -1253,7 +1406,7 @@ test("10l: a contact request's pass, and the follow, count only once the server 
   await settle();
   assert.deepEqual(store.certsSent[CY] || [], [], "unanswered: nothing is given");
   assert.ok(!store.following.has(CY), "nor followed");
-  assert.ok(said().includes("This server did not say whether your contact request to Cy arrived"), "and it says so");
+  assert.ok(said().includes(wordFilled("chat.reach.request_not_confirmed", { name: "Cy" })), "and it says so");
   await handle({ type: "dm_put_ok", ref: requestTo(CY)[0].ref });
   await settle();
   assert.deepEqual(store.certsSent[CY] || [], [], "a late answer records nothing");
@@ -1504,7 +1657,9 @@ test("10m R3: the mark clears when the person ticks, follows or accepts on this 
   assert.ok(!fn("safetyModel")().chosen.some((c) => c.key === ANN), "and she leaves the list");
 });
 
-test("10m R7: a pass refused for reach is not sent again by itself; the offer shows once", async () => {
+// Since 2026-12-20 the contact request goes by itself only after the person's own Follow or
+// message; a pass the member-list sweep sends is neither, so none goes here.
+test("10m R7: a pass refused for reach is not sent again by itself; the notice shows once, and no request goes", async () => {
   const t = await loadChat();
   const { ctx, sock, store, appended, handle, fn } = t;
   await befriendBoth(t, ANN);
@@ -1514,7 +1669,7 @@ test("10m R7: a pass refused for reach is not sent again by itself; the offer sh
   const RealDate = Date;
   ctx.Date = class extends RealDate { static now() { return RealDate.now() + shift; } };
   const putsTo = (peer) => sock.sent.filter((m) => m.type === "dm_put" && m.to === peer && JSON.parse(opened(m).plain).text === CTL_FRIEND_CERT);
-  const offersFor = (name) => appended.filter((el) => textOf(el).includes(reach.REACH_REFUSED_MESSAGE) && textOf(el).includes(`Not delivered to ${name}.`)).length;
+  const offersFor = (name) => appended.filter((el) => el.className === "message system reach-refused" && textOf(el).includes(`Not delivered to ${name}.`)).length;
   // Ann's and Ben's settings say Friends and neither has given me a pass: the relay refuses each
   // pass by their setting, saying `reach_refused` and then `dm_put_refused` with reason "reach".
   const answered = new Set();
@@ -1541,6 +1696,7 @@ test("10m R7: a pass refused for reach is not sent again by itself; the offer sh
   await memberList();
   assert.equal(putsTo(ANN).length, 1, "it is not sent again by itself");
   assert.equal(offersFor("Ann"), 1, "and the offer shows once, not on every member list");
+  assert.ok(!sock.sent.some((m) => m.contact_request === true), "the sweep's pass sends no contact request by itself");
 
   // Her pass reaches me: mine goes on the next member list, presenting hers.
   const hers = passFrom(ANN);
@@ -1681,17 +1837,14 @@ test("10: a permit note is never stored, listed, notified or made a contact requ
 // never stored, whatever flag the sender's app put on it; someone my message row lets in is not
 // listed as a request for it (they can write to me already); a stranger my message row refuses
 // too is listed, name only; under Nobody nothing is listed. A `reach_refused` for a voice message
-// says so in its own words, once a minute per person, with no Send request button, and a refused
-// text after it still offers a contact request.
+// says so in its own words, once a minute per person, sending no contact request, and a refused
+// text after it draws the message notice.
 // Seen red 2026-12-08 against a copy of web/ (HOS_WEB_DIR) whose chat-privacy.js had the voice
 // check taken out of reachScreenDm: "a friend's voice message under Nobody is not stored" failed;
 // and with the voice_message branch taken out of onReachRefused: "a refused voice message has its
 // own notice" failed.
 test("voice messages meet their own row; a refused voice message has its own notice", async () => {
-  const { ctx, store, appended, handle, fn } = await loadChat();
-  const words = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8"));
-  const word = (key) => key.split(".").reduce((o, p) => (o && typeof o === "object" ? o[p] : undefined), words);
-  ctx.i18n = { t: (key) => (typeof word(key) === "string" ? word(key) : key), has: (key) => typeof word(key) === "string" };
+  const { sock, store, appended, handle, fn } = await loadChat();
   assert.equal(typeof word("voice_note.refused"), "string", "the refused words are in data/i18n/en.json");
   store.recordPassSent(ANN, "aa".repeat(16), "invite,message,trade,voice_message"); // Ann is a friend
   const voice = fn("pqBuildVoiceMarker")({ url: "/uploads/v.bin", k: "k", n: "n", size: 4000 }, 2500);
@@ -1736,10 +1889,11 @@ test("voice messages meet their own row; a refused voice message has its own not
   const said = () => appended.filter((el) => textOf(el).includes(word("voice_note.refused")));
   await handle({ type: "reach_refused", kind: "voice_message", to: ANN });
   assert.equal(said().length, 1, "a refused voice message has its own notice");
-  assert.ok(!findButton(said()[0], "Send request"), "with no offer of a contact request");
+  assert.ok(!findButton(said()[0], "Send request"), "with no button");
+  assert.ok(!sock.sent.some((m) => m.contact_request === true), "and no contact request goes for it");
   await handle({ type: "reach_refused", kind: "voice_message", to: ANN });
   assert.equal(said().length, 1, "once a minute per person");
   await handle({ type: "reach_refused", kind: "message", to: ANN });
-  const offer = appended.find((el) => textOf(el).includes(reach.REACH_REFUSED_MESSAGE));
-  assert.ok(offer && findButton(offer, "Send request"), "a refused text after it offers a contact request");
+  const notice = appended.find((el) => el.className === "message system reach-refused");
+  assert.ok(notice && textOf(notice).includes("Not delivered to Ann."), "a refused text after it draws the message notice");
 });
