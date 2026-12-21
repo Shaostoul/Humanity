@@ -445,7 +445,7 @@
       "what": "Sets how many people can connect at once (default 500), how many recent messages the server keeps in fast memory (default 500), and the internal delivery buffer size (default 256).",
       "where": "config-file",
       "audience": "owner",
-      "how": "Add max_connections / max_history / broadcast_capacity to data/server-config.json, then restart the relay (src/relay/relay.rs:28-32 defaults, 256-264 read; file read once at boot, relay.rs:239-264)."
+      "how": "Add max_connections / broadcast_capacity to data/server-config.json, then restart the relay (src/relay/relay.rs:28-32 defaults, 256-264 read; file read once at boot, relay.rs:239-264)."
     },
     {
       "name": "Configure the donations/funding panel",
@@ -806,8 +806,8 @@
     },
     {
       "name": "Boot-default config editor (capacity knobs + donations panel)",
-      "today": "max_connections, max_history, broadcast_capacity, and the entire donations/funding section are hand-edits to data/server-config.json plus a restart (src/relay/relay.rs:239-264).",
-      "proposal": "Extend the existing Server policy editor with the three capacity fields and a Donations form (goal, addresses, links), written through an admin endpoint to the same file or its DB override.",
+      "today": "max_connections, broadcast_capacity, and the entire donations/funding section are hand-edits to data/server-config.json plus a restart (src/relay/relay.rs:239-264).",
+      "proposal": "Extend the existing Server policy editor with the two capacity fields and a Donations form (goal, addresses, links), written through an admin endpoint to the same file or its DB override.",
       "effort": "small"
     },
     {

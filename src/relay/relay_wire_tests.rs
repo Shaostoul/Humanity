@@ -306,3 +306,25 @@ fn admin_erase_messages_have_the_exact_shapes_the_clients_read() {
     let before: RelayMessage = serde_json::from_str(r#"{"type":"account_erased","to":"abc","partial":false}"#).expect("an older account_erased parses");
     assert!(matches!(before, RelayMessage::AccountErased { by_admin: false, earlier: false, .. }), "a missing by_admin did not read as false");
 }
+
+// ── One place a chat message is kept: the database (BUG-614, 2026-12-20) ──
+// RelayState kept a second copy of the last 500 chat messages in memory (`history`: loaded from
+// the database at start, pushed on every message, emptied by /wipe and /wipe-all), and nothing
+// ever read it. Every client reads a room from the database (storage/channels.rs
+// load_channel_page). It cost a write lock on every message and up to 500 messages of memory, and
+// its setting, `max_history` in data/server-config.json, told an owner it limited something that
+// limited nothing. The ring has no behaviour to test, being unread, so this holds its absence: the
+// state has no such field and the shipped config offers no such setting.
+// Red first, 2026-12-20, before the ring went:
+//   RelayState holds an in-memory copy of chat again
+#[test]
+fn bug_614_the_relay_keeps_no_second_copy_of_chat_in_memory() {
+    let relay = include_str!("relay.rs");
+    assert!(
+        !relay.contains("pub history:"),
+        "RelayState holds an in-memory copy of chat again: a client reads a room from the database (load_channel_page)"
+    );
+    let config: serde_json::Value =
+        serde_json::from_str(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/server-config.json"))).expect("data/server-config.json parses");
+    assert!(config.get("max_history").is_none(), "data/server-config.json offers max_history, a setting nothing reads");
+}
