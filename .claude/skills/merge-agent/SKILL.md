@@ -37,8 +37,21 @@ In `C:\Humanity` on main (never in another agent's worktree):
 ```bash
 git merge --squash $B                        # stages exactly the branch's changes
 git commit -F <msg-file>                     # the agent's why, condensed; Co-Authored-By line last
+just bug-numbers                             # the branch's new bugs get their numbers, now
 just record-merge $B                         # the ledger line: $B landed as this commit
 ```
+
+<!-- bug-numbers:off (explains the placeholder; scripts/bug-numbers.js leaves it alone) -->
+`just bug-numbers` (2026-12-20): an agent never picks a BUG number. It writes `BUG-NEW` (then
+`BUG-NEW-2`) for each new bug, its `## BUG-NEW:` entry in `docs/BUGS.md` included, and your merge
+gives it the next free number from main as fetched now, in this commit's files and message,
+printing `BUG-NEW -> BUG-582` (keep the agent's message as it was: the script rewrites it). Run it
+after EACH merge commit, before merging the next branch: two branches that each wrote `BUG-NEW`
+mean two bugs, and the script refuses to number two merged changes in one run. A branch that took
+a number by hand and found main took it meanwhile is moved too, on its own lines only. Run it
+before `just record-merge`, so the ledger names the numbered commit; that line then says "partial",
+because the numbers differ from the branch's placeholders: expected, and harmless.
+<!-- bug-numbers:on -->
 
 `just record-merge` is what lets `just clean-worktrees` remove the worktree later: a squash merge
 leaves none of the branch's commits in main's history, so without the ledger line the cleanup
@@ -72,7 +85,8 @@ their files. A shared file holding both: the hunk-selective recipe in
 ## 5. Push and tidy
 
 ```bash
-git push origin main
+git push origin main                         # after step 3's just bug-numbers; refused (main moved)?
+                                             # bring it onto main, just bug-numbers again, then push
 rm -rf $WT/target                            # frees 8-10 GB; worktree and branch stay
 ```
 

@@ -48,6 +48,12 @@ For the session the operator talks to directly (it orients, dispatches, merges, 
 - **plan or re-plan work**: search `docs/STATUS.md` (built vs planned). Page counts: the heading of
   `docs/PAGES.md`, the page registry; never trust a copy.
 - **fix a bug**: grep `docs/BUGS.md` for the symptom, file or BUG number. Never re-fix a fixed bug.
+  <!-- bug-numbers:off (explains the placeholder; scripts/bug-numbers.js leaves it alone) -->
+  A NEW bug never takes a number while you work (2026-12-20: 570, 571 and 578 were each taken two
+  or three times): write `BUG-NEW` (then `BUG-NEW-2`; `BUG_NEW`, `bug_new` in names) with its
+  `## BUG-NEW:` entry, and the push numbers it: `just ship`, or `just bug-numbers` before a `git
+  push` by hand; an agent's branch at its merge. Rules: the top of `docs/BUGS.md`.
+  <!-- bug-numbers:on -->
 - **touch a widget, page, visual code or the words people read**: `docs/design/ui-system.md` (Words,
   Hints, the glossary, the account words). Symbols or emoji in UI text and the theme lints:
   `docs/ai/code-patterns.md`.
