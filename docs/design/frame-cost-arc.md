@@ -1296,6 +1296,12 @@ folding it into a perf claim. Do the backface cull in the same increment.
    behind all four above, and behind a decision the measurement cannot make:
    whether the interior should have hundreds of lights at all once P1 has
    repriced a wall pixel.
+   Checked against the code 2026-12-22: the generated ship made this loop two
+   thirds of the graphics time at home, since its roof and far side fill the
+   screen outside every lamp's reach. One box round all the lamps' ranges now
+   lets those pixels leave the loop out (`light::reach_rows`, BUG-631). It
+   changes no pixel and drops no light; what the grid would still save is
+   inside the box.
 6. **Interior frustum and portal culling, and a near-tree LOD ladder with
    impostors.** Both larger pieces of work that want P1's answer first,
    because the right amount of geometry to cull depends on what a fragment

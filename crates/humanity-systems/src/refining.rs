@@ -69,7 +69,8 @@ pub struct RockKind {
 impl RockKind {
     /// What an asteroid of this kind and this many metres across weighs, in tonnes.
     pub fn tonnes(&self, diameter_m: f64) -> f64 {
-        std::f64::consts::PI / 6.0 * diameter_m.max(0.0).powi(3) * self.density_t_m3
+        let d = diameter_m.max(0.0);
+        std::f64::consts::PI / 6.0 * d * d * d * self.density_t_m3
     }
 }
 

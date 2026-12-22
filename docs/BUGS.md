@@ -10444,7 +10444,25 @@ he noticed the "2+ hour task".
 - **Fix**: a number counts as taken twice only when the push heads it more often than the commit it started from. When one of the two is main's own entry with its heading changed, the script cannot tell which is new, and says so instead of guessing.
 - **Tests**: 6b and 6c in `scripts/tests/bug-numbers.test.js`, both seen failing first ("BUG-579 -> BUG-580 (origin/main took BUG-579 meanwhile)").
 
-## BUG-630: 21 recipes gave something else than their name, and 53 made more than went in (FIXED 2026-12-22, found 2026-12-22)
+## BUG-630: the generated ship worked out every patch's size and error again each frame, so its choosing took five times as long as it needed to (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the ship generator's session, looking for why the far side's glass took about 20 s to sharpen after a quarter turn on Main Street (the roof commit's rig pictures).
+- **Cause**: `select` (`crates/humanity-core/src/surface_patches.rs`) asked the ship's shell for each patch's bound and error afresh every frame, the bound twice, for every patch it considered. Both need the true surface's points (sines, cosines and arcs), and neither changes while the ship does not.
+- **Fix (2026-12-22)**: `PatchCache` keeps each patch's measure (bound, error, whether it draws) from the first time it meets it. `clear` and the new `rekey` (the zone view's reload of an edited ship file) drop every measure with the surface it was taken from; with the reuse switch off each frame measures afresh; measures no frame asks for go once they outnumber the ones asked for. The time allowed for building patches (2 ms a frame) now starts at the first build, not before the choosing.
+- **Measured** (one optimised run of the steel ship's shell, a still camera at the home, the whole ship in view): 8.6 ms a frame measuring afresh, 1.7 ms through the cache. In the running game (2026-12-22, a busy PC, 24 to 30 frames a second) the zone view's whole share of a frame is 1.6 to 2.0 ms. After a quarter turn on Main Street, at three spots, the picture is the settled one within 1 to 2 s; what still changes after that is the usual flicker along edges.
+- **Why it had taken 20 s and more**: the time allowed for building patches started before the patches were chosen, so choosing alone used it up and one patch was built a frame. On the same roof before the fix, the rig pictures showed coarse blocks at 8 s, few at 20 s and none at 40 s. A build from before the roof was turned, timed the same way as the fix, spent 10.6 to 12.1 ms a frame on the zone view; it was still changing at about 28 s at one spot and when the 45 s ended at the other two. It has a different roof, so it shows the same fault but is not an exact comparison.
+- **Held by**: `surface_patch_cache_measures_each_patch_once` (before the fix a still camera's frame measured 1,322 patches again) and `surface_patch_cache_forgets_its_measures_with_its_surface` (seen red with `rekey` keeping the measures).
+
+## BUG-631: every pixel of the ship was checked against every lamp, two thirds of the graphics card's time at home (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the ship generator's session, asking why the ship draws at 25 to 30 frames a second: parts of the shader switched off one at a time in one running game (`scripts/probe-hot-ab.js`), at three views.
+- **Cause**: the light loop (`frag_tail`, `assets/shaders/pbr/80-fragment-shared.wgsl`) reads every lamp in the scene for every pixel and leaves out, one by one, those too far away to matter. That is cheap for a room; the ship's roof, floor and far side fill the screen, the glass several layers deep, nearly all of it out of every lamp's reach. Without the loop on the ship's own surfaces, the graphics time fell from 35.6 to 10.8 ms (looking up), 35.9 to 14.4 (across the ring) and 42.3 to 22.2 (down the street).
+- **Fix**: one box round the reach of every lamp is worked out when the lamps are sent to the graphics card (`light::reach_rows`), and a pixel outside it leaves the loop out. A lamp already gave nothing past its range, so no pixel changes.
+- **Measured** (one PC, a busy one, the build before and the build with it, graphics milliseconds a frame): across the ring 35.9 to 17.8, down the street 35.0 to 18.6, straight up 34.9 to 11.1, toward the bow 29.2 to 16.5, from 60 m above the home 27.0 to 14.2. The same again in one running game with the box switched off and on: 35.6 and 17.1 across the ring, 37.9 and 10.8 straight up, the glass overhead alone 19.3 and 2.6.
+- **Left**: a pixel inside the box still asks every lamp. The lasting answer is the light grid with depth (docs/design/frame-cost-arc.md, item 5 of its order).
+- **Held by**: `the_lamps_reach_holds_every_point_a_light_touches` (`src/renderer/light.rs`), seen red 2026-12-22 on two broken copies compiled on their own outside the engine: with a strip light's far end left out of the box, "[-24, 2, 9] toward [1, 0, 0] is lit and must not be skipped", and with the check for a number that is not one left out, the rows holding (left 1.0, right 0.0).
+
+## BUG-632: 21 recipes gave something else than their name, and 53 made more than went in (FIXED 2026-12-22, found 2026-12-22)
 
 **What a player met.** "Draw Optical Fiber" gave copper wire, "Synthesize Aerogel" plastic sheets,
 "Assemble Grenade" flares, "Build Reinforced Wall" two of the four concrete blocks it had just taken, and
@@ -10467,7 +10485,7 @@ and the ceramic composite now give ceramic plates. A real one comes back when it
 does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), enchanting with
 `data/enchantments.csv`, which nothing reads yet.
 
-## BUG-631: the trading post pays next to nothing for good work on small things (OPEN, found 2026-12-22)
+## BUG-633: the trading post pays next to nothing for good work on small things (OPEN, found 2026-12-22)
 
 - **Found**: by GitHub's check of the real ore amounts (rung 1 of `docs/design/ore-to-parts.md`): `a_masterwork_still_fetches_more_than_a_standard_good` counted 46 goods that pay for skill where it wanted 75. Then measured over the two versions of the data.
 - **What a person meets**: selling a masterwork hammer brings 3 credits, the same as a plain one. 38 of the 90 lasting goods the trading post buys pay no premium for skill any more, and a processor or a circuit board brings 0.

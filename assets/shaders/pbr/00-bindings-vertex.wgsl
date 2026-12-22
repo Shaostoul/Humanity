@@ -83,6 +83,10 @@ struct CameraUniforms {
     // point of a ring's axis nearest the camera (render frame), w = 1 while the camera is inside a
     // ring of the world ship; row 1 = the axis's direction. 80-fragment-shared.wgsl `key_light_dir`.
     ring_light: array<vec4<f32>, 2>,
+    // THE LAMPS' REACH (2026-12-22; renderer/light.rs `reach_rows`): one box round every scene
+    // light's range, row 0 = its centre, w = 1 while it holds, row 1 = its half size. A fragment
+    // outside it leaves the light loop out (80-fragment-shared.wgsl `frag_tail`).
+    lamp_reach: array<vec4<f32>, 2>,
 };
 
 struct ObjectUniforms {
@@ -497,6 +501,12 @@ struct ShadowUniforms {
 // that render identically to the pre-texture look.
 @group(3) @binding(9) var ground_tex: texture_2d_array<f32>;
 @group(3) @binding(10) var ground_samp: sampler;
+// The far homes seen from above (ship generator rung 3b, 2026-12-22): three layers a garden, its
+// colour (square-rooted, with the share of sky each spot sees), its surface (normal x and z,
+// roughness) and its own lamps' light (square-rooted, rung 3d). Carried by the ring floors' materials alone, whose albedo_texture is
+// then their table of which garden each cell shows (renderer/plot_pictures.rs); every other
+// material has the ground array here, unread.
+@group(3) @binding(11) var plot_pictures: texture_2d_array<f32>;
 // Sky-view LUT (stage 3c): per-frame distant-sky radiance, sampled by the
 // near-surface sky hybrid in atmosphere_scattering.
 @group(3) @binding(13) var sky_view_tex: texture_2d<f32>;

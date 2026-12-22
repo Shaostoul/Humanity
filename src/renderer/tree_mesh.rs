@@ -657,10 +657,7 @@ impl TreeParts {
 //
 // One RGBA8 sRGB image per species, generated on the CPU at world entry and
 // handed to the EXISTING per-material albedo slot - the same slot cluster
-// cards use. No new @group(3) binding: bindings 11 and 12 look free in the
-// WGSL but are the atmosphere LUTs in the Rust layout (pipeline.rs), and a
-// new texture_2d<f32> there would type-match, raise no validation error and
-// silently sample a 256x64 atmosphere LUT as bark.
+// cards use, so no new @group(3) binding.
 //
 // CHANNELS. RGB is `trunk_color` modulated by the plate field. ALPHA is that
 // same field as a LINEAR height/ambient-occlusion scalar (0 = deepest fissure,

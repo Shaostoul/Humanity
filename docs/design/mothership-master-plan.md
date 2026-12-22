@@ -929,6 +929,10 @@ percentage is the share of the view that comes through.
   vaults is the generator's roof rule, a data field so both ways can be seen, and moves columns
   into the homestead lane's streets if it stays. The front wall and the observatory wait for the
   discs' and the mast's pass. Question 40, decided.
+- **Built 2026-12-22: the front wall and its promenade** (ship-generator.md rung 4). With the vaults
+  turned, the wall reaches the gutters, 30 m up, not the crown at 66 m, so its figures are smaller
+  than item 3's: it bows out 4.5 m on 15 cm bars, and its glass and bars weigh 0.34 Mt (derived).
+  Its share of the view back in the ring shrinks with it: 17 degrees up from 100 m, not 33.
 
 ### 1.22 Direction 2026-12-22: animals in sections, a gene vault in every ring and disc, and a ship that seals
 

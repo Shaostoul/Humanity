@@ -27,6 +27,39 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "The ship's surfaces no longer ask every lamp about every pixel" (BUG-631)
+
+What a person sees: the same picture, drawn in about half the time at home on the ship (the graphics card's work a frame, down from 27 to 36 ms to 11 to 19).
+Updated in the commit: BUGS.md, frame-cost-arc.md, ship-generator.md's costs. Out of date: nothing
+known.
+
+### 2026-12-22, "The underside's ways: fire walls, roads, lanes, the round tram line, the edge wall's lifts" (ship generator, home-grid.md 12.5 to 12.9)
+
+What a person sees: on the Maps page's ship lineup, five new parts named on the underside and at the
+rings' hub ends. Nothing of them can be walked or driven yet. New for modders: `gen_rules.ron`'s
+`underside_ways`. Updated in the commit: ship-generator.md, home-grid.md sections 12.7 and 14,
+FEATURES.md, the modder guide ship-and-home.md and its Library copy. Out of date: nothing known.
+
+### 2026-12-22, "The ring's far side shows its homes and gardens" (ship generator rung 3b)
+
+What a person sees: looking up and round the ring from home, the far side is a town of homes and
+gardens, where it was bare grass, and at night a town of small lights; the plots near you that are not drawn
+show theirs on the ground from 60 m away. New for modders: `drums.ron`'s `far_plots` and `looks.ron`'s pattern `Homes` and row
+`homes_from_above`. Updated in the commit: ship-generator.md, FEATURES.md, the modder guide
+ship-and-home.md and its Library copy, renderer.md, materials-and-pipelines.md and
+renderer-roadmap.md (14 of 16 sampled textures). Out of date: anything that says the ring's far side
+is empty grass, and simready-props.md's count of sampled textures (13 of 16, an older reading).
+
+### 2026-12-22, "The first ring's front wall is glass, with a promenade" (ship generator, master plan 1.21, question 40)
+
+What a person sees: the wall at the steel ship's open front is glass, bowed out, with a paved street
+along it; on the Maps page the ship lineup has a "Front wall" choice, Glass or Steel. Nobody can walk
+there yet (1.3 km from the homes that are drawn). Updated in the commit: ship-generator.md,
+FEATURES.md, the modder guide ship-and-home.md and its Library copy, and a dated line in
+mothership-master-plan.md 1.21. Out of date: that plan's 1.19 and item 3 of 1.21 give the wall's
+figures at 66 m tall (0.38 to 0.76 Mt, 33 degrees up from 100 m back); built, it is 30 m tall
+(0.34 Mt, 17 degrees). A story or guide that lists places worth visiting can name the promenade.
+
 ### 2026-12-22, the ship's shared places breathe the ring's own air
 
 "The Commons and the streets breathe the ring's air" (fleet design lane). The Commons, the streets and the
@@ -56,7 +89,7 @@ Docs it leaves out of date (`docs/design/ore-to-parts.md` section 4 has the fact
   which burns nothing)
 - any other guide in `docs/user/` or `data/help/` that sends a person to a drone for ore, graphite or coal
 
-### 2026-12-22, "Real ore amounts, rung 1: materials are counted in grams" (BUG-630)
+### 2026-12-22, "Real ore amounts, rung 1: materials are counted in grams" (BUG-632)
 
 What a person sees now: metal, plastic, rubber, glass and copper wire are weighed, not counted. The
 smelter gives 5 kg of Iron Beads instead of an ingot; a gold ring takes 21 g of gold; a pickup truck
