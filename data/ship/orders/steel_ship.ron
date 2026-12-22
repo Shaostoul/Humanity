@@ -17,7 +17,11 @@
     // roof's bars run toward the open ends (master plan 1.21, question 40, 2026-12-20: "I guess we
     // can see how it looks this way."). Along(blocks_per_vault: 1) turns them back to run along
     // the ring, one vault a block round (226 m and more), to compare.
-    shape: Band(roof: Vaults(runs: Round(streets_per_vault: 3), rise_m: 36.0, spring_m: 30.0)),
+    // front: what faces the open bow. Glazed: the first ring's front wall is glass from the grass to
+    // the roof, bowed out 4.5 m, with a promenade along it, the ring's one view of the planet or
+    // star the ship faces (master plan 1.21, question 40, 2026-12-20: "I definitely want to keep
+    // this. Great idea."). Steel: a wall like every other end of a ring.
+    shape: Band(roof: Vaults(runs: Round(streets_per_vault: 3), rise_m: 36.0, spring_m: 30.0), front: Glazed),
     gravity_g: 1.0,
     shield: Bare,
     // Master plan 1.13 and 1.14: S690QL at its widest ring, the hull as heavy as what it carries.

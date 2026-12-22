@@ -65,18 +65,17 @@ four corrections (marked).
   branch costs every pixel of every pipeline that compiles it, so each new lobe gets its own
   `override` switch and lives in one class entry (renderer.md). Measure each new term with the rig's
   hot-reload A/B, compiled in and switched off against compiled out.
-- **Sampled textures: 15 of the 16 a shader stage may use** (recounted 2026-12-11. wgpu counts the
+- **Sampled textures: 14 of the 16 a shader stage may use** (recounted 2026-12-22. wgpu counts the
   pipeline LAYOUT's entries, not the shader's declarations; the class pipelines' layout,
   `pipeline.rs` "PBR-lite Pipeline Layout", has four in group 0: the room light atlas, the shadow
-  atlas, `shadow_transmit` and `film_behind`; and eleven in group 3: albedo, two cloud volumes, the
-  weather map, the sun shadow map, the ground array, the two atmosphere tables, the sky view, the
-  tree atlas, the ocean spectrum. The two atmosphere tables, group 3 bindings 11 and 12, are still
-  in the layout although the megashader no longer declares them (`00-bindings-vertex.wgsl` jumps
-  from binding 10 to 13), so taking them out of the layout would give two back. The emission depth
+  atlas, `shadow_transmit` and `film_behind`; and ten in group 3: albedo, two cloud volumes, the
+  weather map, the sun shadow map, the ground array, the ring floor's far homes, the sky view, the
+  tree atlas, the ocean spectrum. The two atmosphere tables left the layout that day: no
+  megashader code read them, and the sky-view pass has a layout of its own. The emission depth
   is group 1 of the emission pass's own layout and does not count here). The limit is
   `wgpu::Limits::default()` (still 16 in wgpu 30), kept deliberately since v0.782 to v0.784 shipped
-  unbootable on a limit. **One binding is left for every future feature that samples inside the
-  megashader** (three if the two stale table slots go), so this plan puts most new work in passes
+  unbootable on a limit. **Two bindings are left for every future feature that samples inside the
+  megashader**, so this plan puts most new work in passes
   of its own and spends what is left on decals and (later) one more.
 - **Storage buffers: 6 of 8 a stage** (lights, tile counts, tile indices, regions, room GI, the shadow
   table). **Colour attachments: 32 bytes a pixel** across all targets of a pass (the default).

@@ -23,6 +23,12 @@ const REFUSED_WALL_M: f64 = 0.1;
 /// far its top stands over the grass (crates/humanity-ship/src/ring_plots.rs stands the homes on it).
 pub const PATH_DEPTH_M: f64 = 0.3;
 
+/// How deep the underside's ways are drawn on its floor in the side view, metres.
+const WAY_DEPTH_M: f64 = 1.0;
+
+/// The gap between a lift to the axis and the edge wall's lift beside it, metres.
+const LIFTS_APART_M: f64 = 0.5;
+
 /// Collects parts with ids under one prefix.
 struct Parts<'a> {
     out: &'a mut Vec<Part>,
@@ -70,6 +76,16 @@ pub(super) fn build(order: &Order, rules: &GenRules, fig: &Figures, radius_m: f6
         x = len + gap;
     }
 
+    // A glazed front wall bows out ahead of the first ring: the ring starts that much farther aft.
+    let front = match (order.shape.glazed_front(), order.shape.vaults()) {
+        (true, Some(v)) => {
+            let layout = sizing::vault_layout(v.runs, rules, &RingGrid::new(rules, radius_m, length), 0.0, 0.0, length);
+            Some(sizing::front_wall(rules, radius_m - sizing::edge_wall_top(v, layout, radius_m)))
+        }
+        _ => None,
+    };
+    x += front.map(|f| f.depth_m(rules)).unwrap_or(0.0);
+
     for c in 0..order.cars {
         let car = format!("car{c}");
         if still {
@@ -90,7 +106,7 @@ pub(super) fn build(order: &Order, rules: &GenRules, fig: &Figures, radius_m: f6
                 order,
                 rules,
                 fig,
-                RingAt { index: ring_index, x0, x1, radius_m, hull_r, wall, fore_is_outer, aft_is_outer },
+                RingAt { index: ring_index, x0, x1, radius_m, hull_r, wall, fore_is_outer, aft_is_outer, front: front.filter(|_| ring_index == 0) },
                 &grid,
             );
             rings.push(RingPlan {
@@ -161,11 +177,13 @@ struct RingAt {
     wall: f64,
     fore_is_outer: bool,
     aft_is_outer: bool,
+    /// The train's first ring, its front wall glazed.
+    front: Option<sizing::FrontWall>,
 }
 
 /// The parts of one ring.
 fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Figures, at: RingAt, grid: &RingGrid) {
-    let RingAt { index, x0, x1, radius_m: r, hull_r, wall, fore_is_outer, aft_is_outer } = at;
+    let RingAt { index, x0, x1, radius_m: r, hull_r, wall, fore_is_outer, aft_is_outer, front } = at;
     let st = &rules.stack;
     let s = &rules.structure;
     let water = rules.loads.shield_water_m;
@@ -206,7 +224,8 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
     // hold the homes' pods, back to back.
     let lines = grid.tram_lines(rules);
     if lines > 0 {
-        p.add(id, "tram_lines", "ways", Shape::BarsAround { x0, x1, r_in: underside_floor - 1.0, r_out: underside_floor, count: lines, width_m: rules.trams.width_m });
+        p.add(id, "tram_lines", "ways", Shape::BarsAround { x0, x1, r_in: underside_floor - WAY_DEPTH_M, r_out: underside_floor, count: lines, width_m: rules.trams.width_m });
+        underside_ways(p, id, rules, grid, (x0, x1), (underside_top, underside_floor));
     }
 
     // The support structure (ship-generator.md 4.2): hoop ribs under every round path, stringers
@@ -275,20 +294,15 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
             // columns (master plan 3.21.3, question 39). Which way the vaults run is the order's
             // `runs` (question 40): along the axis, the valleys over the cross paths; round the
             // ring, over every third street (master plan 1.21).
-            let crown = r - v.spring_m - v.rise_m;
             let gutter = r - v.spring_m;
             let layout = sizing::vault_layout(v.runs, rules, grid, x0, x0 + wall, x1 - wall);
-            // The edge walls reach in to the crown where the vaults run along the axis (a vault's
-            // end is its whole arch), to the gutters where they run round (an end vault springs from
-            // its wall's top, which carries it as a gutter does).
-            let wall_top = match layout {
-                VaultLayout::Along { .. } => crown,
-                VaultLayout::Round { .. } => gutter,
-            };
+            let wall_top = sizing::edge_wall_top(v, layout, r);
             for (end, cx0, cx1) in [("fore", x0, x0 + wall), ("aft", x1 - wall, x1)] {
                 let eid = format!("{id}.{end}");
-                p.add(&eid, "edge_wall", "hull", Shape::Ring { x0: cx0, x1: cx1, r_in: wall_top, r_out: hull_r + wall });
-                if on_ring {
+                // A glazed front is steel below the grass alone, with no shield over its glass.
+                let glazed = end == "fore" && front.is_some();
+                p.add(&eid, "edge_wall", "hull", Shape::Ring { x0: cx0, x1: cx1, r_in: if glazed { r } else { wall_top }, r_out: hull_r + wall });
+                if on_ring && !glazed {
                     let (sx0, sx1) = if end == "fore" { (cx1, cx1 + water) } else { (cx0 - water, cx0) };
                     p.add(&eid, "edge_wall_shield", "hull", Shape::Ring { x0: sx0, x1: sx1, r_in: wall_top, r_out: r });
                 }
@@ -377,6 +391,9 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
                     }
                 }
             }
+            if let Some(f) = front {
+                front_parts(p, &format!("{id}.fore"), rules, grid, (x0, r, wall_top, gutter), layout, f);
+            }
             // The band joins its hub at its inner end: spokes and spoke lifts from the edge wall's
             // top to the bearing (judgement: master plan 3.21 leaves how the band meets its hub open).
             let inner_fore = !fore_is_outer;
@@ -385,8 +402,84 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
             p.add(&eid, "spokes", "structure", Shape::BarsAround { x0: bx0, x1: bx1, r_in: bearing, r_out: wall_top, count: spokes, width_m: s.spoke_width_m });
             p.add(&eid, "spoke_lifts", "ways", Shape::BarsAround { x0: bx0, x1: bx1, r_in: bearing, r_out: wall_top, count: spoke_lifts, width_m: s.spoke_lift_width_m });
             p.add(&eid, "bearing", "structure", Shape::Ring { x0: bx0, x1: bx1, r_in: bearing - 2.0, r_out: bearing + 2.0 });
+            if lines > 0 {
+                // A lift up the wall's inside from the underside to the foot of each lift to the axis,
+                // beside it (home-grid.md 12.7), in the end street.
+                let lift = rules.underside_ways.edge_lift_m;
+                let at = if inner_fore { x0 + wall + lift / 2.0 } else { x1 - wall - lift / 2.0 };
+                let beside = (s.spoke_lift_width_m + lift) / 2.0 + LIFTS_APART_M;
+                p.add(&eid, "edge_wall_lifts", "ways", Shape::Posts {
+                    x0: at,
+                    pitch_m: lift,
+                    count_along: 1,
+                    count_around: spoke_lifts,
+                    phase: beside / wall_top,
+                    width_m: lift,
+                    r_in: wall_top,
+                    r_out: underside_floor,
+                });
+            }
         }
     }
+}
+
+/// The underside's ways besides the tram's lines along the ring (home-grid.md sections 12.5 to
+/// 12.9): the fire walls along both edges of every hangar hall; the round tram line's strip along
+/// the middle hall's fore edge, under the town's street; a road along an edge of every hall (its
+/// aft one, and the last hall's fore one, whose aft edge is the ring's end); and a lane under every
+/// cross path without a tram, half of them running aft and half fore. All on the underside's
+/// floor, `(top, floor)` being the radii of the deck's underside and that floor. A ring whose
+/// halls meet, or that has none, has no strips between them to wall off, so none of it but the
+/// lanes.
+fn underside_ways(p: &mut Parts, id: &str, rules: &GenRules, grid: &RingGrid, (x0, x1): (f64, f64), (top, floor): (f64, f64)) {
+    let u = &rules.underside_ways;
+    let on_floor = floor - WAY_DEPTH_M;
+    let (halls, strips) = (grid.underside_bands(rules.stack.hangar_m, true), grid.underside_bands(rules.stack.hangar_m, false));
+    if let (Some(&strip), Some(&last), true) = (strips.first(), halls.last(), halls.len() == strips.len() + 1) {
+        let every_pair = |first_m: f64, width_m: f64, r_in: f64| Shape::RingsAlong { x0: x0 + first_m, pitch_m: grid.pair_pitch_m, count: strips.len() as u64, width_m, r_in, r_out: floor };
+        p.add(&format!("{id}.strips_fore"), "fire_walls", "structure", every_pair(strip.0, u.fire_wall_m, top));
+        p.add(&format!("{id}.strips_aft"), "fire_walls", "structure", every_pair(strip.1 - u.fire_wall_m, u.fire_wall_m, top));
+        let once = |at_m: f64, width_m: f64| Shape::RingsAlong { x0: x0 + at_m, pitch_m: width_m, count: 1, width_m, r_in: on_floor, r_out: floor };
+        p.add(&format!("{id}.halls"), "hall_roads", "ways", every_pair(strip.0 - u.hall_road_m, u.hall_road_m, on_floor));
+        p.add(&format!("{id}.last_hall"), "hall_roads", "ways", once(last.0, u.hall_road_m));
+        // The hall under the street between the two middle row pairs (hall k is under street k).
+        if let Some(&middle) = halls.get(grid.mid_pair() as usize + 1) {
+            p.add(id, "round_line", "ways", once(middle.0, u.round_line_m));
+        }
+    }
+    let lanes = grid.axis_lanes(rules);
+    for (end, aft) in [("aftward", true), ("foreward", false)] {
+        let paths: Vec<u64> = lanes.iter().filter(|l| l.1 == aft).map(|l| l.0).collect();
+        if !paths.is_empty() {
+            let width_m = u.axis_lane_m + u.axis_footway_m;
+            p.add(&format!("{id}.{end}"), "axis_lanes", "ways", Shape::UnderPaths { x0, x1, r_in: on_floor, r_out: floor, width_m, of: grid.blocks, paths });
+        }
+    }
+}
+
+/// The first ring's glazed front (master plan 1.19 and 1.21, question 40): the glass from the grass
+/// to the wall's top, bowed out ahead of the ring; its upright bars outside it, one every 2 m round
+/// where the glass's own lines run; the beam round its top, which the end vault springs from as it
+/// did from the steel wall's, on a column at every place the roof's columns stand round; and the
+/// promenade, the end street paved from the glass to the first homes' gates.
+/// `(x0, r, top, gutter)`: the ring's fore end, and the radii of the grass, the wall's top and the
+/// roof's gutters.
+fn front_parts(p: &mut Parts, id: &str, rules: &GenRules, grid: &RingGrid, (x0, r, top, gutter): (f64, f64, f64, f64), layout: VaultLayout, f: sizing::FrontWall) {
+    let s = &rules.structure;
+    p.add(id, "front_glass", "hull", Shape::FrontGlass { x: x0, r_in: top, r_out: r, bow_m: f.bow_m });
+    let count = ((2.0 * PI * r - f.bar_m) / s.roof_rib_every_m).floor() as u64 + 1;
+    p.add(id, "front_bars", "structure", Shape::FrontBars { x: x0, r_in: top, r_out: r, bow_m: f.bow_m, pitch_m: s.roof_rib_every_m, count, width_m: f.bar_m, gap_m: s.roof_panes_m });
+    let gw = s.gutter_width_m;
+    p.add(id, "gutters", "ways", Shape::RingsAlong { x0, pitch_m: gw, count: 1, width_m: gw, r_in: top - s.gutter_depth_m, r_out: top });
+    let (count_around, phase) = match layout {
+        VaultLayout::Along { count } => (count, 0.0),
+        VaultLayout::Round { .. } => {
+            let (around, first_s, _) = sizing::round_columns(rules, grid);
+            (around, first_s / grid.radius_m)
+        }
+    };
+    p.add(id, "roof_columns", "structure", Shape::Posts { x0: x0 + gw / 2.0, pitch_m: gw, count_along: 1, count_around, phase, width_m: s.roof_column_width_m, r_in: gutter, r_out: r });
+    p.add(id, "promenade", "ways", Shape::Ring { x0, x1: x0 + grid.round_path_x(0) + rules.grid.path_min_m, r_in: r - PATH_DEPTH_M, r_out: r });
 }
 
 /// A shape's extent: along the axis from, to, and its outermost radius.
@@ -396,7 +489,7 @@ pub(super) fn shape_extent(shape: &Shape, rings: &[RingPlan]) -> (f64, f64, f64)
         Shape::RingsAlong { x0, pitch_m, count, width_m, r_out, .. } => {
             (x0, x0 + pitch_m * count.saturating_sub(1) as f64 + width_m, r_out)
         }
-        Shape::BarsAround { x0, x1, r_out, .. } => (x0, x1, r_out),
+        Shape::BarsAround { x0, x1, r_out, .. } | Shape::UnderPaths { x0, x1, r_out, .. } => (x0, x1, r_out),
         Shape::Posts { x0, pitch_m, count_along, width_m, r_out, .. } => {
             (x0 - width_m / 2.0, x0 + pitch_m * count_along.saturating_sub(1) as f64 + width_m / 2.0, r_out)
         }
@@ -405,6 +498,8 @@ pub(super) fn shape_extent(shape: &Shape, rings: &[RingPlan]) -> (f64, f64, f64)
             None => (0.0, 0.0, 0.0),
         },
         Shape::Vaults { x0, x1, spring_r, .. } => (x0, x1, spring_r),
+        Shape::FrontGlass { x, r_out, bow_m, .. } => (x - bow_m, x, r_out),
+        Shape::FrontBars { x, r_out, bow_m, width_m, gap_m, .. } => (x - bow_m - gap_m - width_m, x, r_out),
         // Arches standing along the axis reach from the first to the last; arches standing round
         // the ring each run from edge wall to edge wall.
         Shape::Arches { first_m, pitch_m, count, width_m, spring_r, layout, .. } => match layout {

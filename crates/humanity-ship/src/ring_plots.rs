@@ -103,6 +103,30 @@ pub fn shared_cell_plot(id: &str) -> Option<(&str, u64)> {
     Some((kind, row.parse().ok()?))
 }
 
+/// The cells of the first ring whose homes, parks and shared places `ship` (`world_ship`) stands there
+/// as themselves, (row, column): every other cell shows its home from above (`plot_floor`).
+pub fn drawn_cells(ship: &ShipStructure, rules: &GenRules, cells_around: u64) -> std::collections::BTreeSet<(u64, u64)> {
+    let pair = |street: &str| street.strip_prefix("street-").and_then(|n| n.parse::<u64>().ok());
+    let mut out = std::collections::BTreeSet::new();
+    for p in &ship.plots {
+        match shared_cell_plot(&p.id) {
+            Some((_, row)) => out.insert((row, cells_around.saturating_sub(1))),
+            None => pair(&p.door.zone).is_some_and(|k| out.insert((k * 2, 0))),
+        };
+    }
+    // The shared places, each as many rows and columns as it covers.
+    let cells = |m: f32, cell: f64| (f64::from(m) / cell - 1e-3).ceil().max(1.0) as u64;
+    for c in &ship.corridors {
+        let (Some(k), Some(place)) = (pair(&c.from_zone), ship.zones.iter().find(|z| z.id == c.to_zone)) else { continue };
+        for row in 0..cells(place.body.width, rules.grid.cell_along_m) {
+            for col in 0..cells(place.body.depth, rules.grid.cell_around_m) {
+                out.insert((k * 2 + row, col));
+            }
+        }
+    }
+    out
+}
+
 /// The kind of home a plot here takes (`Plot::kind`, the design file `data/homes/<kind>.ron`).
 pub const PLOT_KIND: &str = "homestead";
 
