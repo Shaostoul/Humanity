@@ -272,7 +272,7 @@ type Way = (usize, usize, f64, Option<(f64, f64)>);
 
 /// A step is cut into slices, each this share of the time the quickest part would take to lose its air through
 /// everything it touches: small enough that two joined rooms empty in the same time at every frame rate.
-const SLICE: f64 = 0.02;
+const SLICE: f64 = 0.01;
 /// The most of them, for a step of many minutes: with more to do than that they are longer.
 const SLICES: f64 = 2000.0;
 
@@ -411,53 +411,74 @@ impl Hull {
     /// `seconds` of air going through `ways`. Gives back how fast each part's pressure was changing at the
     /// end, kPa a second.
     ///
-    /// Each slice, a part gives what it would lose through all its ways at the speeds they have now, worked
-    /// out exactly, so a room with one hole to space empties right whatever the step; and no two parts pass
-    /// each other, so what is even stays even. What leaves one part arrives in the other.
+    /// Each slice, every way lets through by the pressures there will be at the slice's END, all of them worked out
+    /// together. So two parts come even and never pass each other, and a part fed as fast as it leaks stands where it
+    /// should however long the slice is. What leaves one part arrives in the other.
     fn flow(&mut self, ways: &[Way], seconds: f64) -> Vec<f64> {
         let out = out_m3_s_m2();
         let n = self.parts.len();
-        // The ways each part has, and their size, m2.
-        let (mut touching, mut wide) = (vec![0.0f64; n], vec![0.0f64; n]);
+        // The size of all the ways each part has, m2.
+        let mut wide = vec![0.0f64; n];
         for (i, m2) in ways.iter().flat_map(|w| [(w.0, w.2), (w.1, w.2)]) {
-            touching[i] += 1.0;
             wide[i] += m2;
         }
         let quickest = self.parts.iter().zip(&wide).filter(|(_, m2)| **m2 > 0.0).map(|(p, m2)| p.m3 / (out * m2)).fold(f64::INFINITY, f64::min);
         let slices = (seconds / (SLICE * quickest)).ceil().clamp(1.0, SLICES);
         let step = seconds / slices;
-        // For each way: which side gives, which takes, m3 a second, and the difference it can still even out.
+        // One equation for each part whose pressure can move; a ring's and space's stay as they are.
+        let moving: Vec<usize> = (0..n).filter(|&i| wide[i] > 0.0 && self.parts[i].m3.is_finite()).collect();
+        let row: Vec<Option<usize>> = (0..n).map(|i| moving.iter().position(|&m| m == i)).collect();
+        let last = moving.len();
+        let mut eq = vec![vec![0.0f64; last + 1]; last];
+        // For each way: which side gives, which takes, m3 a second for each kPa between them, and the difference
+        // it opens at.
         let mut going: Vec<(usize, usize, f64, f64)> = Vec::with_capacity(ways.len());
         let (mut leaving, mut change) = (vec![0.0f64; n], vec![Air::NONE; n]);
         for _ in 0..slices as usize {
             going.clear();
             leaving.fill(0.0);
             change.fill(Air::NONE);
+            for (r, &i) in moving.iter().enumerate() {
+                eq[r].fill(0.0);
+                eq[r][r] = self.parts[i].m3 / step;
+                eq[r][last] = eq[r][r] * self.parts[i].air.pressure_kpa();
+            }
             for &(from, to, m2, flap) in ways {
                 let (a, b) = (self.parts[from].air.pressure_kpa(), self.parts[to].air.pressure_kpa());
                 let (give, take, high, low) = if a > b { (from, to, a, b) } else { (to, from, b, a) };
-                let (share, over) = match flap {
+                let (share, opens) = match flap {
                     _ if high <= low => continue,
-                    None => (1.0, high - low),
+                    None => (1.0, 0.0),
                     Some((opens, _)) if a >= b || b - a <= opens => continue,
-                    Some((opens, wide)) => (((b - a - opens) / (wide - opens)).min(1.0), b - a - opens),
+                    Some((opens, wide)) => (((b - a - opens) / (wide - opens)).min(1.0), opens),
                 };
-                let m3_s = out * m2 * share * flow_share(low / high);
-                if m3_s <= 0.0 {
-                    continue;
+                let eased = out * m2 * share * flow_share(low / high) * high / (high - low - opens);
+                for (this, other, opens) in [(give, take, opens), (take, give, -opens)] {
+                    let Some(r) = row[this] else { continue };
+                    eq[r][r] += eased;
+                    eq[r][last] += eased * opens;
+                    match row[other] {
+                        Some(c) => eq[r][c] -= eased,
+                        None => eq[r][last] += eased * self.parts[other].air.pressure_kpa(),
+                    }
                 }
-                leaving[give] += m3_s;
-                going.push((give, take, m3_s, over));
+                going.push((give, take, eased, opens));
             }
-            for &(give, take, m3_s, over) in &going {
-                let (g, t) = (&self.parts[give], &self.parts[take]);
-                // The air that goes, as m3 of what this part holds now.
-                let all = if g.m3.is_finite() { g.m3 * -crate::det_math::exp_m1(-leaving[give] * step / g.m3) } else { leaving[give] * step };
-                // Each side shares its room out among its ways; a ring's pressure does not move, so it has no say.
-                let evens = 0.5 * over / (touching[give] / g.m3 + touching[take] / t.m3) / g.air.pressure_kpa();
-                let m3 = (all * m3_s / leaving[give]).min(evens);
-                change[give] = change[give].plus(g.air, -m3 / g.m3);
-                change[take] = change[take].plus(g.air, m3 / t.m3);
+            solve(&mut eq);
+            let then = |i: usize| row[i].map_or(self.parts[i].air.pressure_kpa(), |r| eq[r][last]);
+            // What goes each way, as m3 of what its giver holds now.
+            let m3 = |&(give, take, eased, opens): &(usize, usize, f64, f64)| {
+                (eased * (then(give) - then(take) - opens)).max(0.0) * step / self.parts[give].air.pressure_kpa()
+            };
+            for g in &going {
+                leaving[g.0] += m3(g) / self.parts[g.0].m3;
+            }
+            for g in &going {
+                let (give, take) = (&self.parts[g.0], &self.parts[g.1]);
+                // Only in a slice so long that a room is swept right through: no more of its old air than it has.
+                let went = m3(g) / leaving[g.0].max(1.0);
+                change[g.0] = change[g.0].plus(give.air, -went / give.m3);
+                change[g.1] = change[g.1].plus(give.air, went / take.m3);
             }
             for (p, c) in self.parts.iter_mut().zip(&change) {
                 p.air = p.air.plus(*c, 1.0);
@@ -482,6 +503,20 @@ impl Hull {
         let speeds = self.flow(&self.ways(holes), seconds);
         for (i, p) in self.parts.iter_mut().enumerate().filter(|(_, p)| p.m3.is_finite()) {
             p.still = speeds[i] <= STILL_KPA_S && !holed.contains(&i);
+        }
+    }
+}
+
+/// Solve `eq`, each row its numbers and then what they come to; the answers are left in the last column. In each
+/// row its own number is the largest, so none has to change places.
+fn solve(eq: &mut [Vec<f64>]) {
+    for i in 0..eq.len() {
+        let own = eq[i][i];
+        eq[i].iter_mut().for_each(|v| *v /= own);
+        let lead = eq[i].clone();
+        for (_, r) in eq.iter_mut().enumerate().filter(|(j, r)| *j != i && r[i] != 0.0) {
+            let times = r[i];
+            r.iter_mut().zip(&lead).for_each(|(v, l)| *v -= times * l);
         }
     }
 }

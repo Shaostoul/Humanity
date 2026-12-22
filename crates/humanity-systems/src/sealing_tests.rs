@@ -195,10 +195,12 @@ fn doors_keep_rooms_apart_and_no_air_is_made_or_lost() {
 }
 
 /// HOWEVER LONG A STEP IS, THE AIR GOES AS FAST: two rooms joined by an open door and one of them holed hold
-/// the same after the same time at 240, 60 and 30 steps a second and at one step of all of it, and the hall of a
-/// ring settles alike at 4 seconds a step and at ten minutes. Seen red 2026-12-22 with slices of a tenth of the
+/// the same after the same time at 240, 60 and 30 steps a second and at one step of all of it, and a hall or a
+/// strip, fed by its ring as fast as it leaks, settles alike at 2 seconds a step and at ten minutes. Seen red 2026-12-22 with slices of a tenth of the
 /// emptying room's own time and at most 64: "1 m2 at 0.016666666666666666 s a step: (32.114857739650695,
 /// 29.817218910081586), not (30.999251029284217, 29.425173101287246)".
+/// And by a real fault, each way held to a share of the difference it could even out: "1 m2 in hall-1-18:
+/// [101.3199953397941, 101.29692637348415, 101.2612245467829] kPa" at 0.5, 4 and 600 seconds a step.
 #[test]
 fn the_air_goes_as_fast_whatever_the_step() {
     let after = |m2: f64, seconds: f64, step: f64| {
@@ -219,15 +221,20 @@ fn the_air_goes_as_fast_whatever_the_step() {
             assert!((got.0 / fine.0 - 1.0).abs() < 0.01 && (got.1 / fine.1 - 1.0).abs() < 0.02, "{m2} m2 at {step} s a step: {got:?}, not {fine:?}");
         }
     }
-    let hall = |step: f64| {
+    // Fed from the ring as fast as it leaks, a hall or a strip settles where it does at any step.
+    let settled = |part: &str, m2: f64, step: f64| {
         let mut s = with_hull(SHIP, ship());
-        s.open(SHIP, "hall-1-18", SPACE, 16.0, Cause::Attack, 0.0).unwrap();
+        s.open(SHIP, part, SPACE, m2, Cause::Attack, 0.0).unwrap();
         for _ in 0..(7200.0 / step) as u32 {
             s.step(step);
         }
-        kpa(&s, SHIP, "hall-1-18")
+        kpa(&s, SHIP, part)
     };
-    assert!((hall(4.0) - hall(600.0)).abs() < 0.05, "{} and {} kPa", hall(4.0), hall(600.0));
+    for (part, m2) in [("hall-1-18", 1.0), ("hall-1-18", 16.0), ("hall-1-18", 100.0), ("strip-1-18", 1.0), ("strip-1-18", 16.0), ("strip-1-18", 100.0)] {
+        let at = [2.0, 600.0].map(|step| settled(part, m2, step));
+        println!("{m2} m2 in {part}, at 2 and 600 s a step: {at:.3?} kPa");
+        assert!((at[0] - at[1]).abs() < 0.01, "{m2} m2 in {part}: {at:?} kPa");
+    }
 }
 
 /// A HALL WITH NO HOLE KEEPS ITS RING'S AIR while another has one: the ring's gases change with the hours, and

@@ -181,13 +181,14 @@ fn a_person_in_the_commons_breathes_the_rings_air() {
 /// UNDER THE HOMES A PERSON BREATHES THE HALL'S AIR (2026-12-22, docs/design/ship-life-support.md 13): in the
 /// hangar halls, which are none of the ship's zones, it is the ring's while the hall is whole, and the hall's own
 /// once something holes it; the street over it keeps the ring's. The hole outlasts a data file saved while the
-/// game runs. Seen red 2026-12-22 with the halls read as outside the hull, where there is none: RED20
+/// game runs. Seen red 2026-12-22 with the halls read as outside the hull, where there is none: "hall-1-14, whole:
+/// EnvironmentContext { ... pressure_kpa: 0.0, co2_ppm: 420.0, o2_pct: 0.0 ... }".
 #[test]
 fn a_person_under_the_homes_breathes_the_halls_air() {
     use humanity_core::ecs::components::EnvironmentContext;
     use humanity_systems::sealing;
     let mut home = crate::engine::sim_home::enter(&data_dir(), scratch_saves("hall-air"));
-    let mut tick = |home: &mut crate::engine::sim_home::Homestead, dt: f32| home.sim.system_runner.tick(&mut home.sim.game_world.world, dt, &home.sim.data_store);
+    let tick = |home: &mut crate::engine::sim_home::Homestead, dt: f32| home.sim.system_runner.tick(&mut home.sim.game_world.world, dt, &home.sim.data_store);
     tick(&mut home, 0.02);
     let commons = home.gui.build.ship_structure.as_ref().and_then(|s| s.guest_spawn()).expect("the ship has a Commons");
     let breathe = |home: &mut crate::engine::sim_home::Homestead, eye: glam::Vec3| {
