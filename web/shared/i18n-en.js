@@ -9810,7 +9810,7 @@ window.HOS_I18N_EN = {
       "obs_about": "Enter your RTMP stream keys for each platform. Stored locally only, never synced to the relay. Enable the toggle to include a platform in your multistream output.",
       "server": "RTMP Server",
       "server_tiktok": "rtmp:// (varies by region)",
-      "title_example": "Humanity Dev Stream | {date}",
+      "title_example": "Humanity Dev Stream",
       "title_template": "Stream Title Template",
       "where_facebook": "Get your key from Meta Business Suite → Live → Create Live Video.",
       "where_tiktok": "TikTok RTMP server varies, get it from TikTok LIVE Studio.",
