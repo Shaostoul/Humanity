@@ -1330,8 +1330,12 @@ pub struct StudioState {
     pub is_afk: bool,
     pub afk_start_time: f64,
     pub live_start_time: f64,
+    /// One of data/studio/streaming_config.json's; only `SENDS_TO` is built (pages/studio_live.rs).
     pub stream_platform: String,
-    pub stream_key: String,
+    /// The stream's title, which the server shows to everyone. Nothing secret is ever typed into this
+    /// field: until 2026-12-22 the box for another platform's stream key wrote it too, and Go Live sent
+    /// the key out as the title (BUG-622).
+    pub stream_title: String,
     pub stream_server_url: String,
     pub stream_resolution: String,
     pub stream_bitrate: u32,
@@ -1384,8 +1388,8 @@ impl Default for StudioState {
             is_afk: false,
             afk_start_time: 0.0,
             live_start_time: 0.0,
-            stream_platform: "HumanityOS Server".into(),
-            stream_key: String::new(),
+            stream_platform: crate::gui::pages::studio_live::SENDS_TO.into(),
+            stream_title: String::new(),
             stream_server_url: "wss://united-humanity.us/ws".into(),
             stream_resolution: "1920x1080".into(),
             stream_bitrate: 3500,

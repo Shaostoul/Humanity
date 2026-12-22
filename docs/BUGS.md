@@ -10377,14 +10377,15 @@ he noticed the "2+ hour task".
 - **The website's Settings, Security, had two more (words corrected the same day)**: a green "Protected" light under "Passphrase Lock" that turns on when a backup FILE is downloaded (`hos_key_protected`, set in `web/pages/settings-app.js`), and an "Auto-Lock Timer" that is saved (`auto-lock`) and read by nothing. Fix wanted: the light reads `isKeyWrapped()`, and the timer locks the key or goes away.
 - **Beside it**: the red "Your identity is not backed up" notice (`identity.backup.missing_notice`, `web/chat/app.js`) looks at three browser settings, not at whether the phrase was written down or a backup file downloaded, so people with a backup see it too.
 
-## BUG-622: the Studio shows a person's secret stream key to everyone as the stream's title (OPEN, found 2026-12-21)
+## BUG-622: the Studio shows a person's secret stream key to everyone as the stream's title (FIXED 2026-12-22, found 2026-12-21)
 
 - **Found by**: the second reading of the Chinese translation, which compared the words with the code. Read in the code, not run.
 - **What happens**: on the Studio page, choose a platform other than HumanityOS Server (Twitch, say), type its stream key in the box the page then shows, and press Go Live. The app broadcasts the whole window to the HumanityOS server, with the key as the stream's title, which the server shows to everyone. Whoever has a stream key can stream as that person. The page said "Not broadcasting yet" and "do not send anything yet".
 - **Cause**: the stream key box and the stream title box write the same field, `studio.stream_key` (`src/gui/pages/studio.rs`), `pump_live_broadcast` (`src/engine/ipc.rs`) sends that field as `LiveConfig.title`, and nothing on the way looks at `stream_platform`.
 - **Done so far (2026-12-21)**: the words only. The page, its hints and the help topics now say that Go Live always sends to the HumanityOS server, that the whole window is sent, both Studio sides included, and not to type a stream key there. The help had said "rehearsal-only: nothing is actually sent anywhere yet".
-- **Fix wanted**: take the stream key box away until sending to another platform is built (nothing uses it), give the title a field of its own (`stream_title`), and refuse Go Live for a platform that is not built, with a line that says so. A test that sets a key, chooses another platform and asks to go live must find no publisher started.
-- **Beside it**: Pause and AFK only set a mark; the picture keeps going out. That is worth its own look when this is fixed.
+- **Fix**: there is no stream key box until sending to another platform is built, because nothing would use the key. The title has a field of its own (`stream_title`). Go Live with a platform that is not built starts nothing and says so, on the page (`StudioState::go_live`) and again where the broadcast would start (`live_config`, `src/gui/pages/studio_live.rs`, asked by `pump_live_broadcast`).
+- **Held by**: `src/gui/pages/studio_live.rs` `bug_622_a_platform_that_is_not_built_starts_no_broadcast` and `go_live_to_the_server_sends_the_title_as_typed`. The first seen red without the platform check (2026-12-22): "Twitch: nothing is asked for", with a broadcast asked for and live. The key's field and its box are gone, so nothing can mix them up again.
+- **Beside it, still so**: Pause and AFK only set a mark; the picture keeps going out, as their hints say. A pause that stops the picture is worth building.
 
 ## BUG-623: Reading Comfort can bring the website's lines closer together (OPEN, found 2026-12-22)
 
