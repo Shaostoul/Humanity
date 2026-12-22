@@ -158,7 +158,7 @@ its column and the exact English words:
 {
   "words": {
     "name/Iron Ingot": "Lingote de ferro",
-    "description/A sturdy rope": "Uma corda resistente"
+    "description/Smelted iron bar": "Barra de ferro fundido"
   }
 }
 ```
