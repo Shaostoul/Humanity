@@ -189,7 +189,15 @@ fn a_person_in_the_commons_breathes_the_rings_air() {
 fn the_homesteads_three_hens_live_in_their_run() {
     use humanity_core::ecs::components::{Creature, Transform};
     let mut home = crate::engine::sim_home::enter(&data_dir(), scratch_saves("hens"));
-    let run = home.gui.world.room_bounds.iter().find(|r| r.id == "room-coop").cloned().expect("the homestead's coop");
+    // The run as the design draws it, whose edges ARE its fences. The game's own room box is found on
+    // a half-metre grid and stops short of them.
+    let (min, max) = {
+        let ship = home.gui.build.ship_structure.as_ref().expect("the ship");
+        let plot = &ship.zones[ship.home_zone_index()];
+        let run = plot.body.zones.iter().find(|z| z.id == "room-coop").expect("the homestead's coop");
+        let min = Vec3::from(plot.origin) + Vec3::from(run.origin);
+        (min, min + Vec3::from(run.size))
+    };
     let composter = home.built.machines.as_ref().expect("the household's machines").world_pos["composter_1"];
     let hens = |home: &crate::engine::sim_home::Homestead| -> Vec<(Vec3, f32)> {
         home.sim
@@ -208,13 +216,11 @@ fn the_homesteads_three_hens_live_in_their_run() {
     let mut walked = 0.0f32;
     for s in 0..120 {
         for (at, side) in hens(&home) {
-            // Half her length and the half of a fence that stands inside the room's edge.
+            // Her body and the half of a fence that stands inside the run's edge.
             let clear = side + 0.1;
             assert!(
-                (run.min.x + clear..=run.max.x - clear).contains(&at.x) && (run.min.z + clear..=run.max.z - clear).contains(&at.z),
-                "after {s} s a hen stands at {at:?}, at or through the fence of {:?} to {:?}",
-                run.min,
-                run.max
+                (min.x + clear..=max.x - clear).contains(&at.x) && (min.z + clear..=max.z - clear).contains(&at.z),
+                "after {s} s a hen stands at {at:?}, at or through the fence of {min:?} to {max:?}"
             );
             assert!((at.y - composter.y).abs() < 0.05, "a hen at height {}, the coop's floor at {}", at.y, composter.y);
             assert!(Vec3::new(at.x - composter.x, 0.0, at.z - composter.z).length() > 0.6, "a hen stands in the composter at {at:?}");
