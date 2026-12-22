@@ -210,6 +210,9 @@
         return id ? id.dilithiumPublicHex : '';
       },
     }).mount();
+    // My own key's fingerprint (2026-11-21, the owner branch's fifth review, H1): the groups an owner
+    // who names me asks me to read out, from here (/shared/own-fingerprint.js).
+    pageIdentity().then((id) => { if (id && root.HosOwnFingerprint) root.HosOwnFingerprint.showOnSettings(); });
     if (root.sessionStorage.getItem('settings_new_account')) {
       root.sessionStorage.removeItem('settings_new_account');
       root.settingsOpenSeed();

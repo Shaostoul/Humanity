@@ -63,9 +63,6 @@ function applyPrefs() {
     if (el.type === 'checkbox') el.checked = !!prefs[k];
     else el.value = prefs[k] !== undefined ? prefs[k] : DEFAULTS[k];
   });
-  // My own key's fingerprint (2026-11-21, the owner branch's fifth review, H1): the groups an owner
-  // who names me asks me to read out, from here (/shared/own-fingerprint.js).
-  if (window.HosOwnFingerprint) window.HosOwnFingerprint.showOnSettings();
   // Load ELI5 prefs
   var es = document.getElementById('pref-show-simple');
   var ee = document.getElementById('pref-show-expert');

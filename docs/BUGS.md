@@ -10270,7 +10270,8 @@ he noticed the "2+ hour task".
 - **Found by**: Grok (2026-12-21), with Chat connected and sending.
 - **Cause**: the row read `hos_identity` from the browser's storage, a name nothing writes. The bug report page read two more such names, so a report never carried the reporter's name.
 - **Fix**: the row shows this account's own key, with Copy (`web/pages/settings-account.js`); `web/pages/bugs-app.js` reads the name the chat keeps.
-- **Held by**: `scripts/tests/settings-account-web.test.js` test 1.
+- **Then**: on a first visit the page asked for the key's fingerprint before it had made the key, so that row stayed blank until the next visit; it waits for the key now (2026-12-22, seen on the live site).
+- **Held by**: `scripts/tests/settings-account-web.test.js` tests 1 and 3b.
 
 ## BUG-608: a command looked like a public post, the commands listed were not the ones that work, and a mistyped one was sent to people as a message (FIXED 2026-12-21, found 2026-12-21, GitHub #91)
 

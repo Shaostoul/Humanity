@@ -41,6 +41,7 @@ async function settings(opts = {}) {
   const sockets = [];
   const ready = [];
   const calls = [];
+  const fingerprints = [];
   let made = false;
   const ctx = {
     console: { log() {}, warn() {}, error() {} },
@@ -66,6 +67,7 @@ async function settings(opts = {}) {
     mnemonicFromSeed: async (seed) => { assert.strictEqual(seed.length, 32); return "new words"; },
     restoreIdentityFromMnemonic: async (w) => calls.push("restored " + w),
     settingsOpenSeed: () => calls.push("phrase shown"),
+    HosOwnFingerprint: { showOnSettings: () => fingerprints.push(!opts.firstVisit || made) },
   };
   ctx.window = ctx;
   if (opts.firstVisit) ctx.settingsIdentityReady = new Promise((r) => setTimeout(() => { made = true; r(); }, 20));
@@ -85,7 +87,7 @@ async function settings(opts = {}) {
   };
   const save = async (typed) => { els["account-name"].value = typed; await els["account-name-save"].on.click(); await settle(); };
   const asked = () => sockets.flatMap((w) => w.sent).filter((m) => m.type === "name_change").map((m) => m.name);
-  return { ctx, els, sockets, calls, signIn, save, asked, said: () => els["account-name-said"].textContent, box: els["account-name"] };
+  return { ctx, els, fingerprints, sockets, calls, signIn, save, asked, said: () => els["account-name-said"].textContent, box: els["account-name"] };
 }
 
 test("1. Account shows my key and the name this server knows me by", async () => {
@@ -154,6 +156,7 @@ test("3b. on a first visit the page makes the key as it loads: Account waits for
   const page = await settings({ firstVisit: true, stored: { humanity_name: "" } });
   await new Promise((r) => setTimeout(r, 60));
   assert.strictEqual(page.els["pubkey-display"].textContent, ME.slice(0, 16) + "…" + ME.slice(-8));
+  assert.deepStrictEqual(page.fingerprints, [true], "the key's fingerprint is shown once, and only when there is a key");
   await page.signIn(null);
   assert.strictEqual(page.said(), WORDS.t("names.none_here"));
 });
