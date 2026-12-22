@@ -26,7 +26,8 @@ the project's tests stop that from shipping.)
 
 That is the rule for every word a person reads, and most of the app follows it. Not all of it yet:
 some older pages still have words written into the program (the project counts them, and the count
-may only go down), and the help topics in `help/topics.json` are not in the word files yet.
+may only go down). The longer texts, such as the dictionary and the how-tos, have files of their own
+("The longer texts", below).
 
 ## Where the files live
 
@@ -38,7 +39,7 @@ may only go down), and the help topics in `help/topics.json` are not in the word
 | `es.json` | Español | 39 lines so far. |
 | `fr.json` | Français | 39 lines so far. |
 | `ja.json` | 日本語 | 39 lines so far. |
-| `zh.json` | 简体中文 | Being translated by AI since 2026-12-21. Corrections are welcome. |
+| `zh.json` | 简体中文 | Every key, translated by AI in December 2026. Corrections are welcome. |
 
 Each file is JSON. It begins with a `meta` block, and then groups of keys:
 
@@ -130,6 +131,28 @@ computer's own already chosen.
   two plural forms are not supported yet.
 - **Only keys English has.** A key English does not have is never shown.
 
+### The longer texts
+
+The dictionary, the help beside each page, the how-tos and the Library's documents are not in
+`en.json`: each is a file of its own in your data folder. A translation of one goes under your
+language's folder in `i18n`, by the same path. `help/topics.json` in Portuguese is
+`i18n/pt/help/topics.json`:
+
+```json
+{
+  "words": {
+    "topics/identity/title": "A sua identidade"
+  }
+}
+```
+
+Each line's name is the way to the English words: the group, the entry, the field. In a list, use the
+entry's own `id` where it has one, and otherwise its place, counting from 0. What you leave out shows in
+English. On the desktop the longer texts are read again when you change the language.
+
+A Library document is translated a section at a time, in `i18n/pt/library/` under the document's own file
+name. The easiest way to start one is the project's tool (below) with `--texts`.
+
 ### Letters from other scripts
 
 The app ships fonts for every living writing system, Chinese, Japanese and Korean among them, so a
@@ -157,7 +180,8 @@ To translate many lines at once, from the source code's folder:
 4. `node scripts/i18n-translate.js merge zh my-batch/batch-01.zh.txt` checks each line and puts the good
    ones in. It names any line that lost a placeholder or a mark.
 
-Put your language's code in place of `zh`.
+Put your language's code in place of `zh`. For the longer texts, add `--texts all` to each command, or one
+of the names in `data/i18n/translating/texts.json`, such as `--texts dictionary`.
 
 ## Checking your file
 
