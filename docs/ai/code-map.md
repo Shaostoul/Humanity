@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2140 Rust files (1,015,224 lines) under `src/` and `crates/*/src/`; 228 JavaScript files (132,639 lines) under `web/`.
+2140 Rust files (1,015,210 lines) under `src/` and `crates/*/src/`; 228 JavaScript files (132,643 lines) under `web/`.
 
 ## Folders
 
@@ -692,7 +692,7 @@
 ## src/
 
 - `android.rs` (363): The phone build's entry point (Android rung A1, 2026-11-14; docs/design/platforms.md, android/README.md).
-- `config.rs` (3968): Persistent configuration for the native desktop app. Main items: WindowMode, HudVitals, PlayMode, Capability, SavedServer, AppConfig, DonateAddressConfig, SettingsPatch (+23 more).
+- `config.rs` (3969): Persistent configuration for the native desktop app. Main items: WindowMode, HudVitals, PlayMode, Capability, SavedServer, AppConfig, DonateAddressConfig, SettingsPatch (+23 more).
 - `lib.rs` (1234): HumanityOS Game Engine Main items: drone_dock_visible, run, run_here, run_android, start_logging.
 - `log_files.rs` (236): The app's log files and where they are (2026-12-05). Main items: LogNames, log_dir, start_log, init, RUN, PREVIOUS, CRASH, APP_LOGS (+1 more).
 - `main.rs` (356): HumanityOS, One binary to rule them all.
@@ -1456,7 +1456,7 @@
 - `crumbs.rs` (69): The breadcrumb's path (docs/design/navigation-redesign.md section 2, rung 1, 2026-11-30): the H (Home), the parent page and the page on screen, worked out from `data/gui/navigation.json` and nothin... Main items: Role, Crumb, crumbs, path_words.
 - `door.rs` (62): THE DOOR INTO THE WORLD (docs/design/navigation-redesign.md 13.14, 2026-12-15): with the four corners, a band along the slanted end of the bottom-left corner's section (Play's) with a door on it; p... Main items: band, draw.
 - `mod.rs` (595): THE MENU PAGE (docs/design/navigation-redesign.md section 4, rung 2, 2026-11-30): every page of the app in one list, from the operator's words on his phone: "Let's turn the main menu into a hamburg... Main items: open, take_return_focus, choose, phone_back, draw, group_heading, bar_choices.
-- `parts_strip.rs` (119): THE STRIP ACROSS A PAGE OTHER PAGES ARE FOLDED INTO (docs/design/navigation-redesign.md 13.23, 2026-12-21). Main items: parts_of, here, part_id, draw, STRIP_ID.
+- `parts_strip.rs` (120): THE STRIP ACROSS A PAGE OTHER PAGES ARE FOLDED INTO (docs/design/navigation-redesign.md 13.23, 2026-12-21). Main items: parts_of, here, part_id, draw, STRIP_ID.
 - `prefs.rs` (174): What a person chose about the top menu, and the room they last had open on each server (2026-11-30; docs/design/navigation-redesign.md sections 2, 4 and 10). Main items: TopBar, NavPrefs, corner_display, top_bar, menu_bar_on, corners_on, realms_on, separator_text (+4 more).
 - `realm_buttons.rs` (415): A CORNER'S PAGES AS BUTTONS, AND WHAT ITS CORNER OPENS (docs/design/navigation-redesign.md 13.22, 2026-12-21, which replaces 13.18's "a realm holding few pages"). Main items: Opens, Slot, Block, Widths, Pressed, set_display, display, pages (+13 more).
 - `wip_badge.rs` (185): THE WIP BADGE (docs/design/navigation-redesign.md 13.11, 2026-12-14): with the four corners, the unfinished-software warning (gui/bottom_strip.rs) stands as a yellow band on the slanted end of the... Main items: shown, width, slant, band, is_open, open_for_snapshot, draw.
@@ -1596,7 +1596,7 @@
 - `help_modal.rs` (312): Universal help modal. Main items: HelpTopic, HelpRegistry, load_help_registry, strip_html, help_button, draw.
 - `hint.rs` (336): A plain-language hint on every control (the ELI5 mandate, docs/PRIORITIES.md TIER 3, 2026-10-22): what this button, box or slider does, in words a person new to computers understands, shown when th... Main items: Hint, set_mode, mode, shown, below, show_words, show_on_focus, with_name (+7 more).
 - `how_it_works.rs` (91): "How this page works" (2026-10-20): a page's explanations folded behind one small toggle, so a page shows its things first and its reasons one click away. Main items: toggle, panel, part_heading, line, LABEL, TIP.
-- `icons.rs` (1521): Painter-drawn icons for egui. Main items: paint_moon, paint_bell, paint_door, paint_bell_off, paint_cog, paint_bolt, paint_droplet, paint_flame (+71 more).
+- `icons.rs` (1501): Painter-drawn icons for egui. Main items: paint_moon, paint_bell, paint_door, paint_bell_off, paint_cog, paint_bolt, paint_droplet, paint_flame (+70 more).
 - `identity_restore.rs` (188): THE START SCREEN OFFERS A KEPT IDENTITY BACK (2026-12-01, after BUG-443). Main items: Offer, on_start, on_start_in, draw, restore, start_fresh.
 - `image_cache_view.rs` (242): Full-screen image viewer for chat attachments. Main items: draw.
 - `image_cache.rs` (1016): Chat image cache and fetcher. Main items: ImageStatus, ImageCache, ImageRoute, image_kept, download_bytes, download_bytes_with, download_to, hide_token (+11 more).
@@ -2315,7 +2315,7 @@
 - `hold-confirm.js` (168): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (144): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: readOpen, writeOpen, createFold.
 - `how-to-logic.js` (523): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+34 more).
-- `i18n-en.js` (17056): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (17060): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (372): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, segments, plain, fillVars, lookup, fetchLang, matchLanguage, storedLanguage (+6 more).
 - `icons.js` (173): HumanityOS Shared Icon System
 - `kept-files.js` (364): ── kept-files.js ───────────────────────────────────────────────────────── Main items: cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req, openDb (+15 more).

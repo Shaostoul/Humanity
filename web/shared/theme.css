@@ -789,6 +789,34 @@ input[type="range"]:focus-visible {
    section gap above and the row gap below (an h2 of the page looks the same). */
 .hos-section-header { margin: var(--section-gap) 0 var(--row-gap); font-size: var(--text-xl); font-weight: 400; color: var(--text); }
 
+/* .hos-section-nav: widgets::section_nav, a page's parts down its side. Each group its dot (8 across)
+   and its heading, small, in the group's colour (.danger, .success, .info; the accent else), then
+   its rows: the body size in the muted colour, 28 tall in the 4 px corner; the one open white in the
+   group's colour, 30 of 255 filled and 100 of 255 edged, mixed in linear light as the app mixes.
+   On a phone the rows are chips across (section_nav_wrapped). */
+.hos-section-nav { --nav-tint: var(--accent); display: flex; flex-direction: column; margin-bottom: var(--space-sm); }
+.hos-section-nav.danger { --nav-tint: var(--nav-red); }
+.hos-section-nav.success { --nav-tint: var(--success); }
+.hos-section-nav.info { --nav-tint: var(--info); }
+.hos-section-nav-group { display: flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--row-gap); font-size: var(--text-sm); color: var(--nav-tint); }
+.hos-section-nav-group::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--nav-tint); }
+.hos-section-nav > button {
+  box-sizing: border-box; min-height: 28px; margin-bottom: var(--space-sm); padding: var(--button-pad-y) var(--button-pad-x);
+  border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--text-muted);
+  font: inherit; font-size: var(--text-base); line-height: normal; text-align: left; cursor: pointer;
+}
+.hos-section-nav > button:hover { background: var(--bg-hover); color: var(--text-strong); }
+.hos-section-nav > button.active {
+  color: var(--text-strong);
+  background: color-mix(in srgb-linear, var(--nav-tint) 11.8%, var(--bg-sidebar));
+  border-color: color-mix(in srgb-linear, var(--nav-tint) 39.2%, var(--bg-sidebar));
+}
+@media (pointer: coarse) { .hos-section-nav > button { min-height: var(--touch-target); } }
+@media (max-width: 700px) {
+  .hos-section-nav { flex-direction: row; flex-wrap: wrap; gap: 0 var(--space-xs); }
+  .hos-section-nav-group { flex-basis: 100%; }
+}
+
 /* .hos-badge: widgets::badge, a pill of colour in the badge corner and padding, its words in the
    small size in the ink that reads on it (Theme::ink_on, which is the accent's ink for every state
    colour in both themes). The accent unless .success, .danger, .warning or .info; .sm is badge_sm,

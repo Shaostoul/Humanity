@@ -27,6 +27,18 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-21, "The website's Profile looks like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/profile: the app's Profile. A list down the left in three
+coloured groups (PRIVATE, PERSONAL, PUBLIC), then the part it opens across the rest of the window,
+its boxes in rows. Pronouns, Location and Website each have a "Friends only" box beside them where a
+button said "Public" or "Friends". Network Profile is one card. Streaming lists the links marked "I
+stream here". Nothing a person had saved changes.
+
+Check: any guide or help text that tells a person to press the Public or Friends button, or the
+lock, on the website's Profile page (grep "Network Profile" and "friends only" in `docs/user/` and
+`data/help/`).
+
 ### 2026-12-21, "The corners' pages fold together, 45 buttons to 27, with a strip to go between them" (navigation-redesign.md 13.23)
 
 What a person sees, in the desktop app with the four corners and on the website (a phone's too): fewer

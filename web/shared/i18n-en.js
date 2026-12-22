@@ -7912,6 +7912,9 @@ window.HOS_I18N_EN = {
     "toggle_hint": "Turns the sample on and off. Nothing else happens.",
     "toggle_why": "The app's on and off control for a setting: its words, then a box that fills with the accent and shows a check mark when it is on. A click on the words flips it too."
   },
+  "widgets_page.side_group": "A group",
+  "widgets_page.side_hint": "A sample of a page's side list. Pressing it does nothing.",
+  "widgets_page.side_list": "A page's parts, down its side",
   "wip": {
     "line": "Unfinished software: it can be wrong, break, or lose your work. Do not rely on it for health, safety, food or water. It comes as is, with no [[warranty]].",
     "more": "What this means",
@@ -16245,6 +16248,7 @@ window.HOS_I18N_EN = {
     "slot_empty_hint": "Nothing worn here. Equip something from its card in your pack to wear it.",
     "slot_unequip_hint": "Takes this off and puts it back in your pack."
   },
+  "profile.friends_field_hint": "Ticked: only people holding a friendship pass from you see this. Unticked: everyone on the server sees it.",
   "profile_links": {
     "add": "Add",
     "add_heading": "Add a link",

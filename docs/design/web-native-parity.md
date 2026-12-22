@@ -432,6 +432,28 @@ here and built in rungs, each checked side by side before the next: the app's sn
      has not; on the board, the projects are the server's (the app's board offers the same names as
      My tasks), and Created and the test votes are the website's alone. Tests:
      `scripts/tests/tasks-look-web.test.js`, five, each seen red on main at 7e1b727d7.
+   - **Profile, 2026-12-21** (before Calendar and Files: since that day Life's corner opens it). As the
+     app's (`profile_page.rs`, `profile.rs`, `profile_links.rs`): a side panel 210 points wide in the
+     side panel colour, "Profile" at the heading size, then the parts in their groups, PRIVATE in the
+     app's red, PERSONAL in the accent, PUBLIC in green, each a dot and small words over its rows. The
+     row open is white, filled and edged in its group's colour (30 and 100 of 255, linear light).
+     That list is a new shared widget, `.hos-section-nav` in theme.css, the twin of
+     `widgets::section_nav`, on the Widget Playground too. Then the part: its title at the title size,
+     where its words go small and muted, its cards (`.hos-card`) of rows as `widgets::form_row`, the
+     words 140 wide and the box 220. Body & Measurements sits in two columns from 760 wide. Network
+     Profile is one card in the app's order, and pronouns, location and website each have the app's
+     Friends only box where the website had a button saying Public or Friends with an emoji. Social
+     links and Streaming draw a link as the app does, Streaming listing the links marked I stream here.
+     Before, the website's was a column 1,400 wide in the middle, its list boxed buttons, its parts'
+     titles in tinted bands, its labels uppercase over boxes edged red, green or blue, and its Height
+     hint cut at a backslash. The website's own parts wear the same widgets: Personal details, the
+     Skills tab (its families the shared side list, its skills shared cards; who has a skill is a
+     dialog) and the stream keys. Kept apart: the page hint and eli5 words; Save All, though the page
+     also saves as you type; the app's Identity part, which the website has not (its Network Profile
+     holds the name); the character picker above the app's list; Market and Organisations in it, which
+     the website reaches from their own corners' buttons. The stream platforms are still written into
+     the page, not a data file (infinite-of-x). Tests: `scripts/tests/profile-look-web.test.js`, five,
+     each seen red on main at b14c3e8c8.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused
