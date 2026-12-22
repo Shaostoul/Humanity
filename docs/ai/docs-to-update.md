@@ -27,6 +27,22 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-21, "A channel the desktop could not read says so, and loads by itself after the server's wait" (BUG-613)
+
+What a person sees: when the desktop app cannot read a channel's messages, the top of the channel
+says so, with the server's own words and Try again; when the server asked this address to wait, it
+says for how many seconds and then loads by itself. Until now the channel stood empty.
+docs/design/chat-access.md was updated in the commit. To update: data/help/topics.json, if a topic
+about channels should say what the message means.
+
+### 2026-12-21, "The desktop refreshes an open private group with two reads and waits when the server asks" (BUG-612)
+
+What a person sees: when a private group cannot be read, the desktop app keeps what it showed, and
+a group that could not be read when it was opened says "This group's messages could not be read
+just now. Trying again…". docs/design/p2p-groups.md was updated in the commit. To update:
+docs/design/desktop-network-client.md, if it should name `src/net/read_wait.rs` (the server's
+`Retry-After` on group reads) beside the other waits.
+
 ### 2026-12-18, the home and ship design docs: fold the overlaps (the operator's ask)
 
 Not a code landing: a cleanup the operator asked for. When the home pod landing (3ee6b2c90) had to
@@ -59,10 +75,11 @@ branch, landing after review). The rest is yours, ranked by how often it is read
 
 1. **`docs/PRIORITIES.md` TIER 0:** done 2026-12-19 (144 KB to about 6 KB, and the fenced arcs to a
    line each; the old text word for word in `docs/history/priorities-archive-2026-12.md`).
-2. **The agent docs local sessions read on every compile or release:** `docs/ai/builds.md`
-   (47 KB), `docs/ai/release.md` (41 KB) and `docs/ai/orchestrator.md` (33 KB). Cut repetition
-   and move incident stories to `docs/history/gotcha-incidents.md`, keeping every command, path,
-   number and rule. Start after the CLAUDE.md trim lands, since it may move text into them.
+2. **The agent docs local sessions read on every compile or release:** done 2026-12-22 for
+   `docs/ai/builds.md` and `docs/ai/orchestrator.md` (the stories and measurements word for word at
+   the end of `docs/history/gotcha-incidents.md`). Left: `docs/ai/release.md` (41 KB), the same way:
+   cut repetition and move incident stories to that file, keeping every command, path, number and
+   rule.
 3. **Superseded design docs:** done 2026-12-19 for the twelve `docs/design/README.md` listed as
    superseded (each successor ends with "Earlier documents this replaces" and the commit). Then 29 more
    outside docs/design (docs/game, network, native, contributor, reference), the same way. Left

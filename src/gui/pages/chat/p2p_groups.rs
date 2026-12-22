@@ -18,12 +18,8 @@
 //!
 //!   1. `refresh_p2p_groups` / `spawn_groups_list_refresh` fill the left rail's
 //!      Groups section from the relay's `/api/v2/groups` projection.
-//!   2. `spawn_group_load` + `apply_group_load` + `replace_p2p_messages` open
-//!      one group: rekey if we are the creator, unseal the epoch key, fetch the
-//!      roster name map, decrypt the history, and project it into
-//!      `state.chat_messages` tagged with the `p2pgroup:<id>` channel so the
-//!      standard message renderer handles it (identicons, sender grouping,
-//!      theme: all reused, zero parallel UI).
+//!   2. Opening one group and keeping it fresh is the sibling
+//!      `p2p_group_load.rs` (its own file since 2026-12-22).
 //!   3. `drain_p2p_loaders` collects those worker threads on the UI thread.
 //!   4. `send_p2p_group_message` posts, `mint_and_copy_p2p_invite` invites,
 //!      `leave_p2p_group` and `disband_p2p_group` end a membership.
@@ -36,6 +32,7 @@
 //! the theme handle) without widening a single one of them.
 
 use super::*;
+use super::p2p_group_load::apply_group_load;
 
 /// Synchronous (ureq) refresh of `state.p2p_groups` from the relay's
 /// /api/v2/groups projection. Matches the existing blocking upload
@@ -60,230 +57,12 @@ pub(crate) fn refresh_p2p_groups(state: &mut GuiState) {
     state.chat.p2p_groups_last_fetch = Some(std::time::Instant::now());
 }
 
-// ─────────────────────────── P2P Group (inline chat) ─────────────────────
-// A P2P group opens like a channel: clicking it sets the active channel to
-// "p2pgroup:<id>" and its decrypted messages render in the SAME center panel
-// as channels and DMs (no modal — operator: switching to a group should feel
-// like switching from #global to #announcements). These helpers do the
-// network + crypto work (blocking ureq, same pattern as image upload):
-//   enter_p2p_group — full sync on open: rekey-if-creator, fetch+unseal the
-//                      epoch key, load the roster name map, decrypt history.
-//   poll_p2p_group  — light 4s refresh: re-decrypt the log with the cached
-//                      key (skips the key exchange + roster fetch).
-// Both project decrypted GroupMessages into state.chat_messages tagged with
-// the "p2pgroup:<id>" channel so the standard message renderer handles them
-// (identicons, sender grouping, theme — all reused, zero parallel UI).
-
-/// Format an epoch-ms timestamp as HH:MM:SS (UTC) for the message row.
-/// Replace cached messages for `channel` with the freshly-decrypted set, while
-/// preserving any of my just-sent local echoes the reload hasn't indexed yet.
-/// Repaints from the relay's authoritative log (the source of truth) so edits/
-/// removals elsewhere converge.
-fn replace_p2p_messages(
-    state: &mut GuiState,
-    channel: &str,
-    msgs: Vec<crate::net::api_v2::GroupMessage>,
-) {
-    let my_key = state.profile.profile_public_key.clone();
-    // My author fingerprint = BLAKE3(my Dilithium pubkey)[..16]. profile_public_key
-    // IS the Dilithium pubkey hex (set in mod.rs from the PQ identity), so we
-    // compute it with a cheap hex-decode + hash instead of derive_pq_identity —
-    // which ran a full Dilithium + Kyber KEYGEN on every poll-apply (~ every 4s)
-    // purely to recover a value we already have. Same result, no keygen churn.
-    let my_fp = hex::decode(&my_key)
-        .ok()
-        .map(|b| crate::net::api_v2::author_fingerprint_hex(&b))
-        .unwrap_or_default();
-
-    // Preserve very-recent messages the reload hasn't indexed yet — so a poll
-    // that races the relay (the author's POST, or a peer's mesh push that the
-    // relay hasn't stored yet) doesn't blink a just-shown message out (the
-    // "briefly disappeared then reappeared" the operator saw). Two sources:
-    //   (a) my own optimistic local echoes (sender_key == my_key), and
-    //   (b) inc-2 peer messages rendered from a WebRTC mesh push (handle_p2p_
-    //       group_obj), which the 2s relay poll may not have indexed yet.
-    // A pending message is kept only until the reload includes it (matched by
-    // author fingerprint + content) and at most ~20s (a never-stored message
-    // then falls off instead of lingering forever). For a peer message we map
-    // its sender_key (pubkey hex) → fingerprint to compare against the reload.
-    let now_ms = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis() as u64)
-        .unwrap_or(0);
-    let pending: Vec<ChatMessage> = state
-        .chat.chat_messages
-        .iter()
-        .filter(|m| {
-            if m.channel != channel || now_ms.saturating_sub(m.timestamp_ms) >= 20_000 {
-                return false;
-            }
-            // Fingerprint for this message's author: cheap hex-decode + hash of
-            // the sender_key (== my_fp for my own echoes; the peer's fp for a
-            // pushed peer message). Falls back to empty (never matches) on a
-            // non-hex sender_key, which just means we keep it until it ages out.
-            let author_fp = if m.sender_key == my_key {
-                my_fp.clone()
-            } else {
-                hex::decode(&m.sender_key)
-                    .ok()
-                    .map(|b| crate::net::api_v2::author_fingerprint_hex(&b))
-                    .unwrap_or_default()
-            };
-            // Keep it only if the reload doesn't already contain it.
-            !msgs.iter().any(|lm| lm.author_fp == author_fp && lm.text == m.content)
-        })
-        .cloned()
-        .collect();
-
-    state.chat.chat_messages.retain(|m| m.channel != channel);
-    for m in msgs {
-        // inc-2: mark every poll-loaded object_id seen so a mesh push that
-        // arrives AFTER the poll already rendered this object (peer's relay POST
-        // beat their push to us) is deduped by handle_p2p_group_obj instead of
-        // double-rendering. The poll itself rebuilds from the authoritative relay
-        // log and never consults the seen-set, so this can't suppress the poll.
-        #[cfg(feature = "native")]
-        if !m.object_id.is_empty() {
-            state.chat.p2p_group_seen_obj_ids.insert(m.object_id.clone());
-        }
-        let is_me = !my_fp.is_empty() && m.author_fp == my_fp;
-        let sender_key = if is_me {
-            my_key.clone()
-        } else {
-            state
-                .chat.p2p_group_fp_to_key
-                .get(&m.author_fp)
-                .cloned()
-                .unwrap_or_else(|| m.author_fp.clone())
-        };
-        let sender_name = if is_me {
-            if !state.profile.user_name.is_empty() { state.profile.user_name.clone() } else { "You".to_string() }
-        } else {
-            state
-                .chat.p2p_group_fp_to_name
-                .get(&m.author_fp)
-                .cloned()
-                .unwrap_or_else(|| format!("{}…", humanity_core::text::prefix(&m.author_fp, 12)))
-        };
-        // Use the app-standard "HH:MM UTC" formatter (same as chrono_now_str,
-        // which the local send-echo uses) so a message keeps ONE timestamp
-        // format — fixes the echo's HH:MM flipping to HH:MM:SS on reconcile.
-        let ts_str = format_timestamp(m.created_at as u64);
-        state.chat.chat_messages.push(ChatMessage {
-            sender_name,
-            sender_key,
-            content: m.text,
-            timestamp: ts_str,
-            timestamp_ms: m.created_at as u64,
-            channel: channel.to_string(),
-            server: norm_server_url(&state.servers.server_url),
-            group_object_id: m.object_id, // a report to the creator names it (10j)
-            ..Default::default()
-        });
-    }
-    // Re-add my preserved local echoes (just-sent, not yet in the reload).
-    for p in pending {
-        state.chat.chat_messages.push(p);
-    }
-    // Global sort by ms keeps each channel's relative order correct (the
-    // renderer filters by channel + iterates in vec order). Cross-channel
-    // interleave is irrelevant since only one channel renders at a time.
-    state.chat.chat_messages.sort_by_key(|m| m.timestamp_ms);
-    crate::gui::pages::chat::room_history::trim(&mut state.chat, 400); // the bound, sparing the room read back (BUG-552)
-
-    // inc-2: bound the dedup set so a very long single-group session can't grow
-    // it without limit. HashSet has no ordering to evict by, and the poll just
-    // re-inserted every currently-loaded (authoritative) object_id above, so if
-    // it has ballooned far past the message cap we simply clear it. The only
-    // cost is that a push which raced THIS exact rebuild could re-render once;
-    // the next 2s poll collapses it. (In practice this branch ~never fires —
-    // the set is reset on every group switch.)
-    #[cfg(feature = "native")]
-    if state.chat.p2p_group_seen_obj_ids.len() > 4000 {
-        state.chat.p2p_group_seen_obj_ids.clear();
-    }
-}
-
-/// Spawn a BACKGROUND load of `group_id` (rekey/epoch/roster/messages) and
-/// stash the receiver. The UI never blocks: `drain_p2p_loaders` applies the
-/// result when the worker returns. `fresh` = true for a click (resets cached
-/// state + shows "Loading…"); false for a periodic refresh (keeps the current
-/// view until new data arrives, so polling doesn't flicker).
-pub(crate) fn spawn_group_load(state: &mut GuiState, group_id: &str, fresh: bool) {
-    let server_url = state.servers.server_url.clone();
-    let keys = match state.identity.identity_keys.clone() {
-        Some(s) => s,
-        _ => {
-            state.chat.p2p_group_invite_status = humanity_core::i18n::t("chat.p2p_groups.connect_first").to_string();
-            return;
-        }
-    };
-    state.chat.p2p_group_active_id = group_id.to_string();
-    state.chat.p2p_group_last_fetch = Some(std::time::Instant::now());
-    if fresh {
-        // Clear cached state so a stale prior group's key/maps can't leak into
-        // the loading view; show the spinner hint until the worker returns.
-        state.chat.p2p_group_chat_epoch = 0;
-        state.chat.p2p_group_chat_epoch_key = None;
-        state.chat.p2p_group_fp_to_key.clear();
-        state.chat.p2p_group_fp_to_name.clear();
-        state.chat.p2p_group_loading = true;
-        // inc-2: fresh dedup set per opened group (mirror web's clear on switch),
-        // so object_ids from a prior group can't suppress a new group's messages.
-        #[cfg(feature = "native")]
-        state.chat.p2p_group_seen_obj_ids.clear();
-    }
-    let (tx, rx) = std::sync::mpsc::channel();
-    let gid = group_id.to_string();
-    std::thread::spawn(move || {
-        let load = crate::net::api_v2::load_group_blocking(&server_url, &keys, &gid);
-        let _ = tx.send(load); // receiver may be gone if the user switched away
-    });
-    state.chat.p2p_group_loader = Some((group_id.to_string(), rx));
-}
-
-/// Apply a finished background `GroupLoad` to state (main thread): cache the
-/// epoch key + roster maps and repaint the message log. Ignored if the user
-/// has since switched to a different group.
-// `pub(super)` only because its caller (the left rail's Groups section) stayed
-// in `chat.rs`; it was private when the two lived in one file.
-pub(super) fn apply_group_load(state: &mut GuiState, load: crate::net::api_v2::GroupLoad) {
-    if state.chat.p2p_group_active_id != load.group_id {
-        return; // stale — user switched away before this returned
-    }
-    let channel = format!("p2pgroup:{}", load.group_id);
-    state.chat.p2p_group_chat_epoch = load.epoch;
-    state.chat.p2p_group_chat_epoch_key = load.epoch_key;
-    // Rebuild the fp → pubkey / name maps (name resolved here on the main
-    // thread, where chat_users is available).
-    state.chat.p2p_group_fp_to_key.clear();
-    state.chat.p2p_group_fp_to_name.clear();
-    for (fp, pubkey_hex) in &load.members {
-        let name = state
-            .chat.chat_users
-            .iter()
-            .find(|u| u.public_key == *pubkey_hex)
-            .map(|u| u.name.clone())
-            .unwrap_or_else(|| format!("{}…", humanity_core::text::prefix(&pubkey_hex, 8)));
-        state.chat.p2p_group_fp_to_name.insert(fp.clone(), name);
-        state.chat.p2p_group_fp_to_key.insert(fp.clone(), pubkey_hex.clone());
-    }
-    replace_p2p_messages(state, &channel, load.messages);
-    state.chat.p2p_group_loading = false;
-    // inc-2: now that the roster is known, open/maintain DataChannels to every
-    // member so subsequent messages arrive P2P (low-latency). Runs on every load
-    // (initial + each 2s refresh) so the mesh tracks roster changes; offer_to is
-    // idempotent for already-connected peers.
-    #[cfg(feature = "native")]
-    ensure_group_mesh(state);
-}
-
 /// Spawn a BACKGROUND refresh of the whole P2P-group list (left rail + member
 /// counts). Keeps the list fresh when membership changes on another client and
 /// lets us detect when the open group was disbanded/left elsewhere.
 pub(crate) fn spawn_groups_list_refresh(state: &mut GuiState) {
-    if state.chat.p2p_groups_list_loader.is_some() {
-        return; // one in flight already
+    if state.chat.p2p_groups_list_loader.is_some() || crate::net::read_wait::held(&state.servers.server_url).is_some() {
+        return; // one in flight already, or the server asked this app to wait
     }
     let server_url = state.servers.server_url.clone();
     let keys = match state.identity.identity_keys.clone() {
@@ -334,6 +113,7 @@ pub(crate) fn drain_p2p_loaders(state: &mut GuiState) {
                         state.chat.chat_messages.retain(|m| m.channel != channel);
                         state.chat.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
                         state.chat.p2p_group_active_id.clear();
+                        state.chat.p2p_group_epoch_keys.clear();
                         state.chat.p2p_group_chat_epoch_key = None;
                         state.chat.p2p_group_loading = false;
                     }
@@ -454,6 +234,7 @@ pub(crate) fn leave_p2p_group(state: &mut GuiState, group_id: &str) {
             state.chat.chat_messages.retain(|m| m.channel != channel);
             state.chat.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
             state.chat.p2p_group_active_id.clear();
+            state.chat.p2p_group_epoch_keys.clear();
             state.chat.p2p_group_chat_epoch_key = None;
             state.chat.p2p_group_loader = None; // cancel any in-flight load for the left group
             state.chat.p2p_group_loading = false;
@@ -485,6 +266,7 @@ pub(super) fn disband_p2p_group(state: &mut GuiState, group_id: &str) {
             state.chat.chat_messages.retain(|m| m.channel != channel);
             state.chat.chat_active_channel = humanity_protocol::chat_access::MAIN_CHANNEL.to_string();
             state.chat.p2p_group_active_id.clear();
+            state.chat.p2p_group_epoch_keys.clear();
             state.chat.p2p_group_chat_epoch_key = None;
             state.chat.p2p_group_loader = None; // cancel any in-flight load for the disbanded group
             state.chat.p2p_group_loading = false;
@@ -761,4 +543,3 @@ pub(crate) fn handle_p2p_group_obj(state: &mut GuiState, _peer: &str, frame_text
     crate::gui::pages::chat::room_history::trim(&mut state.chat, 400); // the bound, sparing the room read back (BUG-552)
     true
 }
-

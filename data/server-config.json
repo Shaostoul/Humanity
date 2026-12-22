@@ -3,7 +3,6 @@
   "server_description": "Open-source cooperative platform to end poverty and unite humanity.",
   "owner_key": "",
   "max_connections": 500,
-  "max_history": 500,
   "broadcast_capacity": 256,
   "_comment_reconnect": "reconnect_grace_secs: how long a player keeps their place in the game world after their connection drops. They keep their position and in-progress state, and resume exactly where they were if they get back in time. Sized against the client's own reconnect ladder (0.75s doubling to 60s), so 90 covers several attempts and most home-internet hiccups. Raise it for players on bad connections; 0 restores the old behaviour of dropping them the instant the socket dies.",
   "reconnect_grace_secs": 90,

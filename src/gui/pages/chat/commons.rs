@@ -229,6 +229,7 @@ pub(crate) fn first_read_pending(state: &GuiState, room: &str) -> bool {
     active_connected(state)
         && super::room_history::history_channel(state).as_deref() == Some(room)
         && (!state.chat.history_fetched || state.chat.history_rx.is_some())
+        && state.chat.room_failed.is_none() // read again after a failure: what shows stays
         && !state.chat.read_back.as_ref().is_some_and(|r| r.channel == room && r.server == server)
 }
 

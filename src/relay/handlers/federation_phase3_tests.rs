@@ -259,8 +259,8 @@ async fn everything_reaches_the_other_server() {
     assert!(refusal["message"].as_str().unwrap().contains("own rooms are still open"), "{refusal}");
     tokio::time::sleep(Duration::from_millis(1_100)).await; // the chat limiter's one second
     post(&mut msock, 43, "local", "mallory in B's own room").await;
-    within("her post in B's own room goes", || b.state.db.load_recent_messages(50).unwrap().iter().any(|m| matches!(m, crate::relay::relay::RelayMessage::Chat { content, .. } if content == "mallory in B's own room"))).await;
-    assert!(!b.state.db.load_recent_messages(50).unwrap().iter().any(|m| matches!(m, crate::relay::relay::RelayMessage::Chat { content, .. } if content == "mallory in the shared room")), "her post in the shared room was stored on B");
+    within("her post in B's own room goes", || b.state.db.load_channel_page("local", crate::relay::storage::Page::Newest, 50, 0).unwrap().messages.iter().any(|m| matches!(m, crate::relay::relay::RelayMessage::Chat { content, .. } if content == "mallory in B's own room"))).await;
+    assert!(!b.state.db.load_channel_page("global", crate::relay::storage::Page::Newest, 50, 0).unwrap().messages.iter().any(|m| matches!(m, crate::relay::relay::RelayMessage::Chat { content, .. } if content == "mallory in the shared room")), "her post in the shared room was stored on B");
     // A server that does not honour the ban sends her words anyway: A, which banned her, refuses.
     federation::forward_to_federation(&b.state, "global", &mallory, "Mallory", "sent by a server that ignores bans", now).await;
     tokio::time::sleep(Duration::from_millis(500)).await;

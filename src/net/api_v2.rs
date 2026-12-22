@@ -397,7 +397,14 @@ pub const GROUP_READ_PURPOSE: &str = "p2p_group_read";
 /// an address would pass nginx's 8 KB limit on a request line).
 /// `target` is the group or object read, or "mine" for one's own groups (the relay's
 /// `group_read_purpose`, 2026-11-21: a signature to read one group reads no other).
+///
+/// A server that answers 429 has asked this address to wait (its `Retry-After`): until then every
+/// conversation read to it is refused here, unsent (net/read_wait.rs).
 fn group_read(url: &str, target: &str, keys: &crate::net::keys::IdentityKeys) -> Result<crate::net::http::Response, ureq::Error> {
+    use crate::net::http::RequestExt;
+    if crate::net::read_wait::held(url).is_some() {
+        return Err(ureq::Error::StatusCode(429));
+    }
     let key = keys.pq_identity().map(|i| i.dilithium_hex).unwrap_or_default();
     let ts = crate::net::identity::next_request_timestamp();
     let body = serde_json::json!({
@@ -405,7 +412,10 @@ fn group_read(url: &str, target: &str, keys: &crate::net::keys::IdentityKeys) ->
         "timestamp": ts,
         "sig": keys.sign_request(url, &format!("{GROUP_READ_PURPOSE}\n{target}"), ts),
     });
-    crate::net::http::post(url).header("Content-Type", "application/json").send(&body.to_string())
+    let resp = crate::net::http::post(url).keep_refusals().header("Content-Type", "application/json").send(&body.to_string())?;
+    crate::net::read_wait::note(url, &resp);
+    let status = resp.status().as_u16();
+    if status >= 400 { Err(ureq::Error::StatusCode(status)) } else { Ok(resp) }
 }
 
 /// POST /api/v2/objects/{id}, a member's signed read (a group's object answers only its members,
@@ -593,16 +603,62 @@ pub fn fetch_and_decrypt_group_messages(
 /// Everything the chat view needs to render an open P2P group, gathered in one
 /// blocking call so it can run on a BACKGROUND THREAD (the UI never freezes).
 /// The GUI applies this on the main thread when the worker returns.
+///
+/// Each part is None when it was not read this time (a light refresh leaves the roster and the key
+/// set alone; a read that failed gave nothing), and the view keeps what it has for it.
 #[derive(Debug, Clone, Default)]
 pub struct GroupLoad {
     pub group_id: String,
-    pub epoch: u64,
-    pub epoch_key: Option<Vec<u8>>,
-    pub messages: Vec<GroupMessage>,
+    /// Every epoch key read (epoch → key). The highest is the one new messages are sent under.
+    pub keys: Option<std::collections::HashMap<u64, Vec<u8>>>,
+    pub messages: Option<Vec<GroupMessage>>,
     /// (author_fp, dilithium_pubkey_hex) for each active member — lets the GUI
     /// map a message's fingerprint to a pubkey (identicon) + name on the main
     /// thread (where it can consult the peer/user list).
-    pub members: Vec<(String, String)>,
+    pub members: Option<Vec<(String, String)>>,
+    /// The roster and the key set were asked for (not a light refresh).
+    pub full: bool,
+}
+
+/// A LIGHT refresh of an open group, with the epoch keys already `held`: the message log, and
+/// whether there is a newer key (after the creator removes someone, everyone else must send under
+/// the new key at once), opened here and added to the held ones. Two reads, where a full load
+/// ([`load_group_blocking`]) makes four to six and opens every epoch key again. A newer key not
+/// sealed to this person changes nothing. The website's twin: `_p2pRefresh` with a key in hand,
+/// and its `_adoptNewerEpoch` (web/chat/chat-groups-p2p.js).
+pub fn refresh_group_blocking(
+    server_url: &str,
+    keys: &crate::net::keys::IdentityKeys,
+    group_id: &str,
+    held: &std::collections::HashMap<u64, Vec<u8>>,
+) -> GroupLoad {
+    let (raw, newest) = std::thread::scope(|s| {
+        let r = s.spawn(|| fetch_group_messages_raw(server_url, keys, group_id));
+        let e = s.spawn(|| fetch_group_epoch_payload(server_url, keys, group_id));
+        (r.join().unwrap_or_else(|_| Err("the reader stopped".into())), e.join().unwrap_or_else(|_| Err("the reader stopped".into())))
+    });
+    let adopted = newest.ok().flatten().and_then(|p| newer_epoch_key(&p, keys, held));
+    let mut held = held.clone();
+    let grew = adopted.is_some();
+    held.extend(adopted);
+    let messages = match raw {
+        Ok(raw) => Some(decrypt_group_messages_raw(raw, &held)),
+        Err(e) => {
+            log::warn!("refresh_group: {e}");
+            None
+        }
+    };
+    GroupLoad { group_id: group_id.to_string(), keys: grew.then_some(held), messages, members: None, full: false }
+}
+
+/// The epoch key in `payload` when it is newer than every one `held` and sealed to me.
+fn newer_epoch_key(payload: &[u8], keys: &crate::net::keys::IdentityKeys, held: &std::collections::HashMap<u64, Vec<u8>>) -> Option<(u64, Vec<u8>)> {
+    let parsed = parse_group_epoch_key_payload(payload).ok()?;
+    if held.keys().any(|k| *k >= parsed.epoch) {
+        return None;
+    }
+    let my_fp = author_fingerprint_hex(&hex::decode(&keys.pq_identity().ok()?.dilithium_hex).ok()?);
+    open_epoch_key(&parsed, &my_fp, &keys.dm_keypair().ok()?).ok()
 }
 
 /// Full blocking load for a P2P group: fetch ALL my epoch keys + roster + the
@@ -636,25 +692,29 @@ pub fn load_group_blocking(server_url: &str, keys: &crate::net::keys::IdentityKe
         // fresh rotation is merged into the key set below.
         let rk = s.spawn(|| rekey_if_creator_needs(server_url, keys, group_id));
         (
-            k.join().unwrap_or_else(|_| Ok(std::collections::HashMap::new())),
-            m.join().unwrap_or_else(|_| Ok(Vec::new())),
-            r.join().unwrap_or_else(|_| Ok(Vec::new())),
+            k.join().unwrap_or_else(|_| Err("the reader stopped".into())),
+            m.join().unwrap_or_else(|_| Err("the reader stopped".into())),
+            r.join().unwrap_or_else(|_| Err("the reader stopped".into())),
             rk.join().unwrap_or_else(|_| Ok(None)),
         )
     });
 
     // (1) Epoch key set (epoch → key) for decrypting the full multi-epoch log.
     let mut keys = match keys_res {
-        Ok(m) => m,
+        Ok(m) => Some(m),
         Err(e) => {
             log::warn!("load_group: fetch_all_epoch_keys: {e}");
-            std::collections::HashMap::new()
+            None
         }
     };
     // Merge a fresh creator rotation (seals a new epoch to newly-joined members).
     match &rekey_res {
         Ok(Some((e, k, added))) => {
-            keys.insert(*e, k.clone());
+            // Only beside the keys read: alone it would take the place of every key the view holds,
+            // and the next refresh finds it anyway.
+            if let Some(keys) = keys.as_mut() {
+                keys.insert(*e, k.clone());
+            }
             if *added > 0 {
                 log::info!("load_group: rotated epoch key for {added} new member(s) (epoch {e})");
             }
@@ -662,38 +722,36 @@ pub fn load_group_blocking(server_url: &str, keys: &crate::net::keys::IdentityKe
         Ok(None) => {}
         Err(e) => log::warn!("load_group: rekey_if_creator_needs: {e}"),
     }
-    // Latest epoch + its key drive sending new messages (GroupLoad.epoch/.epoch_key).
-    let epoch = keys.keys().copied().max().unwrap_or(0);
-    let epoch_key = keys.get(&epoch).cloned();
-
     // (2) Roster → (fp, pubkey_hex).
     let members = match members_res {
-        Ok(roster) => roster
-            .into_iter()
-            .filter_map(|(pubkey_hex, _kyber)| {
-                hex::decode(&pubkey_hex)
-                    .ok()
-                    .map(|bytes| (author_fingerprint_hex(&bytes), pubkey_hex))
-            })
-            .collect(),
+        Ok(roster) => Some(
+            roster
+                .into_iter()
+                .filter_map(|(pubkey_hex, _kyber)| {
+                    hex::decode(&pubkey_hex)
+                        .ok()
+                        .map(|bytes| (author_fingerprint_hex(&bytes), pubkey_hex))
+                })
+                .collect(),
+        ),
         Err(e) => {
             log::warn!("load_group: fetch_group_members: {e}");
-            Vec::new()
+            None
         }
     };
 
     // (3) Decrypt the (concurrently-fetched) log — each message under the key for
-    //     its own epoch.
-    let messages = match raw_res {
-        Ok(raw) if !keys.is_empty() => decrypt_group_messages_raw(raw, &keys),
-        Ok(_) => Vec::new(),
-        Err(e) => {
+    //     its own epoch. Without the key set nothing can be opened: not read, never "no messages".
+    let messages = match (raw_res, &keys) {
+        (Ok(raw), Some(keys)) => Some(decrypt_group_messages_raw(raw, keys)),
+        (Ok(_), None) => None,
+        (Err(e), _) => {
             log::warn!("load_group: fetch_group_messages_raw: {e}");
-            Vec::new()
+            None
         }
     };
 
-    GroupLoad { group_id: group_id.to_string(), epoch, epoch_key, messages, members }
+    GroupLoad { group_id: group_id.to_string(), keys, messages, members, full: true }
 }
 
 /// POST /api/v2/groups/{id}/members (a member's signed read) → roster with each member's key card.
