@@ -30,6 +30,17 @@
 (function (root) {
   'use strict';
 
+  /** A key's words (data/i18n/en.json), its {{name}}s filled: the page's i18n (/shared/i18n.js), or
+      English under Node, where the tests run this file. */
+  function say(key, vars) {
+    if (root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key, vars);
+    let cur = root.HOS_I18N_EN;
+    if (!cur && typeof module === 'object' && module && module.exports) cur = require('../../data/i18n/en.json');
+    for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? cur[part] : undefined;
+    if (typeof cur !== 'string') return key;
+    return cur.replace(/\{\{(\w+)\}\}/g, (m, name) => (vars && vars[name] !== undefined ? String(vars[name]) : m));
+  }
+
   const LIST_URL = '/data/safety/file_risks.json';
   let list = null;
   let loading = null;
@@ -138,7 +149,7 @@
     const lower = plainName(name).toLowerCase();
     const shown = shownEnding(lower);
     const end = shown.startsWith('.') ? shown : '';
-    if (!data) return { id: 'unknown', label: 'File', icon: 'unknown', level: 'unknown', ending: end, disguised: false };
+    if (!data) return { id: 'unknown', label: say('files.item_view.file'), icon: 'unknown', level: 'unknown', ending: end, disguised: false };
     const ofKind = (k, disguised) => ({ id: k.id, label: k.label, icon: k.icon, level: disguised ? 'danger' : k.level, ending: end, disguised });
     let byName = null;
     for (const k of data.kinds) {
@@ -157,7 +168,7 @@
     if (claimed) return { id: claimed.named.id, label: claimed.named.label, icon: claimed.named.icon, level: claimed.named.level, ending: end, disguised: false };
     if (actual) return ofKind(actual, false);
     const u = data.unknown || {};
-    return { id: u.id || 'unknown', label: u.label || 'File', icon: u.icon || 'unknown', level: u.level || 'unknown', ending: end, disguised: false };
+    return { id: u.id || 'unknown', label: u.label || say('files.item_view.file'), icon: u.icon || 'unknown', level: u.level || 'unknown', ending: end, disguised: false };
   }
 
   const escText = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -194,7 +205,7 @@
     const t = fileType(name, head, d);
     const hex = head && head.length ? Array.from(head.slice(0, 16), (b) => (b & 255).toString(16).padStart(2, '0')).join('') : '';
     const end = t.ending ? '<span class="file-badge-ending">' + escText(t.ending) + '</span>' : '';
-    const title = t.disguised ? t.label + ', pretending to be something else' : t.label;
+    const title = t.disguised ? say('files.web.disguised_type', { type: t.label }) : t.label;
     return '<span class="file-badge level-' + escText(t.level) + (t.disguised ? ' disguised' : '') + '" data-file-badge="' + escText(name) + '"' + (hex ? ' data-file-head="' + hex + '"' : '') + ' data-file-type="' + escText(t.id) + '" title="' + escText(title) + '">'
       + iconSvg(t.icon, 16, d) + '<span class="file-badge-label">' + escText(t.label) + '</span>' + end + '</span>';
   }

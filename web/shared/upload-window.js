@@ -83,15 +83,26 @@
 (function (root) {
   'use strict';
 
+  /** A key's words (data/i18n/en.json), its {{name}}s filled: the page's i18n (/shared/i18n.js), or
+      English under Node, where the tests run this file. */
+  function say(key, vars) {
+    if (root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key, vars);
+    let cur = root.HOS_I18N_EN;
+    if (!cur && typeof module === 'object' && module && module.exports) cur = require('../../data/i18n/en.json');
+    for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? cur[part] : undefined;
+    if (typeof cur !== 'string') return key;
+    return cur.replace(/\{\{(\w+)\}\}/g, (m, name) => (vars && vars[name] !== undefined ? String(vars[name]) : m));
+  }
+
   /** Every message between the two halves carries this. */
   const KIND = 'hos-upload-window';
   /** The Files page (the Media page until 2026-10-19, still at /files) in its upload-window form. */
   const PAGE = '/files?window=upload';
   const WORDS = Object.freeze({
-    title: 'Add to Files',
-    itemTitle: 'Item on the Files page',
-    close: 'Close',
-    closeTip: 'Close this window. An upload under way carries on, and what happens to it is said in the chat.',
+    get title() { return say('files.page.add'); },
+    get itemTitle() { return say('files.item_view.window_title'); },
+    get close() { return say('common.close'); },
+    get closeTip() { return say('files.web.window_close_hint'); },
   });
 
   // What a host signs for the page in its frame: one of the Media page's purposes (files-app.js

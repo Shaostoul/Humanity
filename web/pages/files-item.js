@@ -78,6 +78,8 @@
   'use strict';
 
   const ED = typeof module === 'object' && module && module.exports ? require('./files-edit.js') : root.FilesEdit;
+  // Words by key (data/i18n/en.json): files-edit.js's helpers.
+  const { words, wordsN } = ED;
   // The 3D viewer (/shared/model-view.js, loaded before this file). Without it, no View in 3D.
   const MV = typeof module === 'object' && module && module.exports ? require('../shared/model-view.js') : root.HosModelView;
   // The protected setup's state and pictures rule (/shared/protected.js, loaded before this file,
@@ -93,7 +95,7 @@
   // What an item hidden by the protected setup for its content label says (the desktop's
   // tiles.rs LABEL_HIDDEN_LINE). The pictures rule's own line is the preset's
   // (data/gui/safety_presets.json, `picture_hidden_line`).
-  const LABEL_HIDDEN_LINE = 'Hidden: the protected setup leaves out items with a content label.';
+  const labelHiddenLine = () => words('files.tiles.label_hidden_line');
 
   /**
    * Does the protected setup (`state`: protected.js's state, null when it is off) leave `item` out?
@@ -112,7 +114,7 @@
       ? PR.protectedHidesPictures(state, { isMe: own, isFriend: false })
       : true; // the rule could not be loaded: hidden (fail safe)
     if (key && !own && hidesPictures) return pictureLine || '';
-    if (Array.isArray(item.labels) && item.labels.length && !own) return LABEL_HIDDEN_LINE;
+    if (Array.isArray(item.labels) && item.labels.length && !own) return labelHiddenLine();
     return null;
   }
 
@@ -124,58 +126,53 @@
   const CARD_LINE_MAX = 120;
 
   const WORDS = Object.freeze({
-    copyLink: 'Copy link',
-    copyTip: "Copy this item's own address, to share it.",
-    edit: 'Edit',
-    editTip: 'Change its words, licence, files and cover.',
-    download: 'Download',
-    downloadTip: 'Save it in your downloads folder.',
-    editHint: 'Add or remove files and the cover in Edit.',
+    get copyLink() { return words('files.item_view.copy_link'); },
+    get copyTip() { return words('files.web.copy_link_hint'); },
+    get edit() { return words('common.edit'); },
+    get editTip() { return words('files.web.edit_hint'); },
+    get download() { return words('files.item_view.download'); },
+    get downloadTip() { return words('files.web.download_hint'); },
+    get editHint() { return words('files.web.edit_files_note'); },
     // Plain status words only: what the offer allows is the licence's, in the server's own words.
-    offeredForGame: 'Offered for the game.',
-    removedFromItem: 'Removed from the item.',
+    get offeredForGame() { return words('files.item_view.offered_for_game'); },
+    get removedFromItem() { return words('files.item_view.file_removed'); },
     // The copyright form's button (files-takedown.js holds the same words as WORDS.button).
-    takedown: 'Report a copyright problem',
-    takedownTip: 'Is this your work, put here without your permission? Tell the admins.',
-    saved: 'Saved.',
+    get takedown() { return words('files.takedown.button'); },
+    get takedownTip() { return words('files.web.takedown_hint'); },
+    get saved() { return words('files.item_view.saved'); },
     // The two panes (2026-10-19; the desktop's viewer.rs VIEW_FULL, item_view.rs DISCARD_TITLE,
     // DISCARD_THEM, KEEP_EDITING and discard_words).
-    close: 'Close',
-    closeTip: 'Close this item.',
-    viewFull: 'View full size',
-    viewFullTip: 'Open it at its own size, in a new tab.',
-    discardTitle: 'Unsaved changes',
-    discardThem: 'Discard the changes',
-    keepEditing: 'Keep editing',
-    faceLabel: 'The item',
-    detailsLabel: 'Its details',
+    get close() { return words('common.close'); },
+    get closeTip() { return words('files.web.close_item_hint'); },
+    get viewFull() { return words('files.viewer.view_full'); },
+    get viewFullTip() { return words('files.web.view_full_hint'); },
+    get discardTitle() { return words('files.item_view.discard_title'); },
+    get discardThem() { return words('files.item_view.discard_them'); },
+    get keepEditing() { return words('files.item_view.keep_editing'); },
+    get faceLabel() { return words('files.web.face_label'); },
+    get detailsLabel() { return words('files.web.details_label'); },
   });
 
   /** The question when an edit with changes would be left (the desktop's discard_words). */
   function discardWords(title) {
-    return 'Your changes to "' + title + '" are not saved.';
+    return words('files.item_view.discard_words', { title });
   }
 
   /** "On the Files page since 9 October 2025" (UTC), from the server's time in milliseconds; '' when it gave none (the desktop's since_line). */
-  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   function sinceLine(item) {
     const ms = Number(item && item.published_at) > 0 ? Number(item.published_at) : Number(item && item.uploaded_at) || 0;
     if (!(ms > 0)) return '';
     const d = new Date(ms);
     if (Number.isNaN(d.getTime())) return '';
-    return 'On the Files page since ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+    const day = words('files.item_view.day', { day: d.getUTCDate(), month: words('calendar.month_' + (d.getUTCMonth() + 1)), year: d.getUTCFullYear() });
+    return words('files.item_view.since', { day });
   }
 
   // ── What the item's page and its card say (the desktop's words) ──
 
-  /** A count in words, singular when it is one: "1 pick", "4 picks". */
-  function counted(n, one) {
-    const k = Number(n) || 0;
-    return k === 1 ? '1 ' + one : k + ' ' + one + 's';
-  }
   /** "4 picks, 12 views, 3 downloads". */
   function countsLine(item) {
-    return [counted(item.picks, 'pick'), counted(item.views, 'view'), counted(item.downloads, 'download')].join(', ');
+    return [wordsN('files.tiles.picks', Number(item.picks) || 0), wordsN('files.item_view.views', Number(item.views) || 0), wordsN('files.tiles.downloads', Number(item.downloads) || 0)].join(words('common.list_separator'));
   }
   /**
    * "by Ann in Fire flow arts" (the category left out when the server named none). The name
@@ -183,9 +180,8 @@
    */
   function byLine(item) {
     const name = item && typeof item.uploader_name === 'string' ? item.uploader_name.trim() : '';
-    const by = 'by ' + (name || 'someone');
     const cat = item && item.category && typeof item.category.name === 'string' ? item.category.name.trim() : '';
-    return cat ? by + ' in ' + cat : by;
+    return words(cat ? 'files.item_view.by_in' : 'files.tiles.by', { name: name || words('files.api.someone'), category: cat });
   }
   /**
    * What a card shows of a description: its first line, at most 120 characters, cut at a word
@@ -202,7 +198,7 @@
   /** "3 files" when an item holds several (its own and the added ones, not the cover), else ''. */
   function filesBadge(item) {
     const n = Number(item && item.file_count) || 0;
-    return n > 1 ? n + ' files' : '';
+    return n > 1 ? wordsN('files.tiles.files_badge', n) : '';
   }
   /** The item's own page on the server at `origin`: what Copy link copies, never /files?id=. */
   function itemLink(origin, id) {
@@ -369,7 +365,7 @@
      * own name when nothing is left of it.
      */
     function shownName(item, f) {
-      return plainName(fileName(item, f)) || plainName(lib.itemName(item, st.kinds)) || 'This item';
+      return plainName(fileName(item, f)) || plainName(lib.itemName(item, st.kinds)) || words('files.web.this_item');
     }
 
     // ── Tickets (the relay's R3-8): a members-only video or Download, streamed by the browser ──
@@ -436,7 +432,7 @@
         // afresh when it comes).
         if (tokenUnknown(err) && !c.token()) { tickets.delete(item.id); renderIfChanged(); return; }
         e.state = 'error';
-        e.why = W.fileFailed + (err && err.message ? err.message : String(err));
+        e.why = words('files.web.file_failed', { why: err && err.message ? err.message : String(err) });
         renderIfChanged();
       });
       return e;
@@ -466,7 +462,7 @@
         if (tickets.get(item.id) !== e) return;
         // The token gone and none to take its place yet: waiting for one (ticketFor's rule).
         if (tokenUnknown(err) && !c.token()) { tickets.delete(item.id); renderIfChanged(); return; }
-        Object.assign(e, { state: 'error', token: t, why: W.fileFailed + (err && err.message ? err.message : String(err)) });
+        Object.assign(e, { state: 'error', token: t, why: words('files.web.file_failed', { why: err && err.message ? err.message : String(err) }) });
         renderIfChanged();
       });
     }
@@ -497,7 +493,7 @@
       try {
         got = (await ticketWith(item, t, f.file)).got;
       } catch (err) {
-        downloadErrors.set(key, W.fileFailed + (err && err.message ? err.message : String(err)));
+        downloadErrors.set(key, words('files.web.file_failed', { why: err && err.message ? err.message : String(err) }));
       }
       asking.delete(key);
       // The page closed (or another item opened) meanwhile: nothing is saved.
@@ -546,7 +542,7 @@
       if (!route.members) res = await once('');
       else {
         const t = c.token();
-        if (!t) throw new Error('this page is not signed in to this server yet');
+        if (!t) throw new Error(words('files.web.not_signed_in_yet'));
         try {
           res = await once(t);
         } catch (err) {
@@ -887,7 +883,7 @@
       const own = filesOf(item)[0];
       const ownName = shownName(item, own);
       const typed = FR && typeof FR.fileType === 'function' && typesReady() ? FR.fileType(ownName, null) : null;
-      const kind = item.kind === 'file' ? (typed ? typed.label : 'File') : lib.kindWords(item.kind, st.kinds).one;
+      const kind = item.kind === 'file' ? (typed ? typed.label : words('files.item_view.file')) : lib.kindWords(item.kind, st.kinds).one;
       const ownAt = lib.fileRoute(own, env.origin);
       const as = modelName(own);
       const risk = riskOf(ownName);
@@ -906,7 +902,7 @@
       return [h('div', { className: 'files-viewer-file files-face-file' }, [
         coverImg || h('div', { className: 'files-face-mark' }, [ED.fileBadge(h, env.document, ownName)]),
         h('div', { className: 'files-face-kind', text: kind }),
-        h('div', { className: 'files-viewer-name', text: ownName + ', ' + lib.sizeWords(own.size_bytes || item.size_bytes) }),
+        h('div', { className: 'files-viewer-name', text: words('files.web.name_size', { name: ownName, size: lib.sizeWords(own.size_bytes || item.size_bytes) }) }),
         risk ? h('p', { className: 'file-caution' + (risk.disguised ? ' disguised' : ''), id: 'files-face-caution', text: risk.words }) : null,
         h('div', { className: 'files-form-buttons files-face-buttons' }, buttons),
       ])];
@@ -984,8 +980,8 @@
       const L = st.licences || {};
       const badges = lib.labelsOf(item, st.labels).map((l) => h('span', { className: 'files-badge files-badge-label', text: l.label }));
       if (item.kept) badges.push(h('span', { className: 'files-badge files-badge-kept', text: W.keptBadge }));
-      if (item.visibility === 'members') badges.push(h('span', { className: 'files-badge', text: 'Members only' }));
-      if (item.featured === 'main' || item.featured === 'category') badges.push(h('span', { className: 'files-badge files-badge-kept', text: item.featured === 'main' ? 'Featured' : 'Featured in its category' }));
+      if (item.visibility === 'members') badges.push(h('span', { className: 'files-badge', text: words('files.tiles.members_only') }));
+      if (item.featured === 'main' || item.featured === 'category') badges.push(h('span', { className: 'files-badge files-badge-kept', text: item.featured === 'main' ? words('files.filters.featured') : words('files.filters.featured_in_category') }));
       const kids = [
         h('h2', { className: 'files-viewer-title', text: lib.itemName(item, st.kinds) }),
         h('p', { className: 'files-viewer-meta', id: 'files-item-by', text: byLine(item) }),
@@ -1001,7 +997,7 @@
       const known = ED.offeredLicence(L, id);
       const name = (known && known.name) || id;
       kids.push(h('p', { className: 'files-licence-line', id: 'files-item-licence' }, [
-        'Licence: ',
+        words('files.item_view.licence') + ' ',
         known && /^https:\/\//.test(known.url || '')
           ? h('a', { href: known.url, target: '_blank', rel: 'noopener noreferrer', text: name })
           : h('span', { text: name }),
@@ -1013,7 +1009,7 @@
       }
       // The files, the item's own first, then the cover, each with its counted Download.
       const files = filesOf(item);
-      const list = h('div', { id: 'files-item-files', className: 'files-item-files' }, [h('h3', { text: files.length === 1 ? 'File' : 'Files' })]);
+      const list = h('div', { id: 'files-item-files', className: 'files-item-files' }, [h('h3', { text: files.length === 1 ? words('files.item_view.file') : words('files.item_view.files') })]);
       const rows = files.map((f) => [f, false]).concat(item.cover ? [[item.cover, true]] : []);
       const may = !route.why && !veiled(item);
       const hidden = hiddenLine(item);
@@ -1030,7 +1026,7 @@
         const named = shownName(item, f);
         list.appendChild(h('div', { className: 'files-item-file-row', dataset: { file: f.file } }, [
           ED.fileBadge(h, env.document, named),
-          h('span', { className: 'files-item-file-name', text: named + (cover ? ', cover picture, ' : ', ') + lib.sizeWords(f.size_bytes) }),
+          h('span', { className: 'files-item-file-name', text: words(cover ? 'files.item_view.cover_line' : 'files.web.name_size', { name: named, size: lib.sizeWords(f.size_bytes) }) }),
           may ? h('button', {
             type: 'button', className: 'files-btn files-btn-small files-btn-primary', id: f.file ? 'files-download-' + f.file : 'files-download',
             dataset: { download: f.file }, title: WORDS.downloadTip, text: busy ? W.loadingFile : WORDS.download,
@@ -1080,7 +1076,7 @@
           if (clip && typeof clip.writeText === 'function') { Promise.resolve(clip.writeText(link)).catch(() => {}); copied = true; }
         }
       } catch (e) { copied = false; }
-      page.copied = (copied ? 'Copied: ' : "This item's address: ") + link;
+      page.copied = words(copied ? 'files.item_view.copied' : 'files.web.item_address', { link });
       renderInfo();
     }
 
@@ -1132,7 +1128,7 @@
     return view;
   }
 
-  const api = { WORDS, LABEL_HIDDEN_LINE, hiddenBy, CARD_LINE_MAX, countsLine, byLine, plainName, firstLine, filesBadge, itemLink, downloadPath, filesOf, coverOf, createItemView, discardWords, sinceLine };
+  const api = { WORDS, get LABEL_HIDDEN_LINE() { return labelHiddenLine(); }, hiddenBy, CARD_LINE_MAX, countsLine, byLine, plainName, firstLine, filesBadge, itemLink, downloadPath, filesOf, coverOf, createItemView, discardWords, sinceLine };
   if (typeof module === 'object' && module && module.exports) module.exports = api;
   else root.FilesItem = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

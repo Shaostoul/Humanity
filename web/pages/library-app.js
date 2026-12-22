@@ -85,7 +85,7 @@
 
   function contentEl() { return document.getElementById('lib-content'); }
   /** Words by key from data/i18n/en.json (shell.js loads i18n; until it has, the key). */
-  function libWord(key) { return window.i18n && window.i18n.t ? window.i18n.t(key) : key; }
+  function libWord(key, vars) { return window.i18n && window.i18n.t ? window.i18n.t(key, vars) : key; }
 
   /* Deep links: /library#the-five-adversaries opens that doc directly.
      Slugs match the /accord convention (filename minus .md, _ -> -), so the
@@ -200,7 +200,7 @@
 
     if (tagFilter) {
       html += '<div class="lib-tag-group"><button class="lib-tag" data-clear="1">' +
-        'Clear filter</button></div>';
+        esc(libWord('library.clear_filter')) + '</button></div>';
     }
     bar.innerHTML = html;
 
@@ -298,16 +298,16 @@
     if (tree) tree.hidden = true;   // results replace the tree while searching
 
     if (searchLoading) {
-      box.innerHTML = '<div class="lib-search-note">Loading the index...</div>';
+      box.innerHTML = '<div class="lib-search-note">' + esc(libWord('library.search_loading')) + '</div>';
       return;
     }
     var hits = searchDocs(searchQuery);
     if (!hits.length) {
-      box.innerHTML = '<div class="lib-search-note">Nothing matches "' + esc(searchQuery) + '".</div>';
+      box.innerHTML = '<div class="lib-search-note">' + esc(libWord('library.search_none', { query: searchQuery })) + '</div>';
       return;
     }
-    box.innerHTML = '<div class="lib-search-note">' + hits.length +
-      (hits.length === 25 ? '+' : '') + ' result' + (hits.length === 1 ? '' : 's') + '</div>' +
+    box.innerHTML = '<div class="lib-search-note">' +
+      esc(libWord(hits.length === 1 ? 'library.search_count.one' : 'library.search_count.other', { n: hits.length + (hits.length === 25 ? '+' : '') })) + '</div>' +
       hits.map(function(h) {
         // The index already knew which section the match was in and could only
         // open the document at the top, which on the Constitution is not an
@@ -427,12 +427,12 @@
     if (!rail) return;
 
     if (!manifest) {
-      rail.innerHTML = '<div class="lib-empty">Loading...</div>';
+      rail.innerHTML = '<div class="lib-empty">' + esc(libWord('common.loading')) + '</div>';
       return;
     }
     var cats = manifest.categories || [];
     if (!cats.length) {
-      rail.innerHTML = '<div class="lib-empty">No documents found. Run scripts/build-library.js.</div>';
+      rail.innerHTML = '<div class="lib-empty">' + esc(libWord('library.none_built')) + '</div>';
       return;
     }
 
@@ -503,12 +503,12 @@
       };
     }
     if (!shown && tagFilter) {
-      html += '<div class="lib-empty">No documents carry that tag yet.</div>';
+      html += '<div class="lib-empty">' + esc(libWord('library.none_tagged')) + '</div>';
     }
 
     html += '<div class="lib-special">' +
       '<button class="lib-doc' + (current === 'dictionary' ? ' active" aria-current="page' : '') +
-      '" data-dict="1" style="padding-left:0;font-weight:600;">Dictionary</button>' +
+      '" data-dict="1" style="padding-left:0;font-weight:600;">' + esc(libWord('library.dictionary')) + '</button>' +
       // Things (2026-12-08): its words and its hint by key.
       '<button class="lib-doc lib-special-doc' + (current === 'things' ? ' active" aria-current="page' : '') +
       '" data-things="1" data-i18n-tip="library.things_hint" data-tip-desc="' + esc(libWord('library.things_hint')) + '">' +
@@ -525,20 +525,22 @@
     var orderChip = function(value, label, tip) {
       var on = (value === 'suggested') === suggestedOrder;
       return '<button type="button" class="lib-tag' + (on ? ' active' : '') + '" data-order="' + value +
-        '" aria-pressed="' + on + '" title="' + esc(tip) + '">' + label + '</button>';
+        '" aria-pressed="' + on + '" title="' + esc(tip) + '">' + esc(label) + '</button>';
     };
-    html = '<div class="lib-order" role="group" aria-label="Order">' +
-        '<span class="lib-tag-label">Order</span>' +
-        orderChip('az', 'A to Z', LibOrder.ORDER_TIP_AZ) +
-        orderChip('suggested', 'Suggested', LibOrder.ORDER_TIP_SUGGESTED) +
+    html = '<div class="lib-order" role="group" aria-label="' + esc(libWord('library.order')) + '">' +
+        '<span class="lib-tag-label">' + esc(libWord('library.order')) + '</span>' +
+        orderChip('az', libWord('library.order_az'), LibOrder.ORDER_TIP_AZ) +
+        orderChip('suggested', libWord('library.order_suggested'), LibOrder.ORDER_TIP_SUGGESTED) +
       '</div>' + html;
 
     // With a tag filter on, say so INSIDE the rail: the rail is sticky, the tag
     // bar scrolls away with the page, and a filtered tree with no sign of the
     // filter reads as missing documents.
     if (tagFilter) {
-      html = '<div class="lib-filter-note">Showing only <b>' + esc(tagLabel(tagFilter)) +
-        '</b> <button type="button" class="lib-filter-clear" data-clear-filter="1">show all</button></div>' + html;
+      // The tag stands bold where the sentence puts it.
+      var only = esc(libWord('library.showing_only', { tag: '\n' })).split('\n');
+      html = '<div class="lib-filter-note">' + only[0] + '<b>' + esc(tagLabel(tagFilter)) + '</b>' + (only[1] || '') +
+        ' <button type="button" class="lib-filter-clear" data-clear-filter="1">' + esc(libWord('library.show_all')) + '</button></div>' + html;
     }
     // Rebuilding the rail destroys the button that was just pressed, which drops
     // keyboard focus to the page. If focus was in the rail, put it back on the
@@ -799,7 +801,7 @@
     var hs = (window.hosMarkdown && window.hosMarkdown.headings)
       ? window.hosMarkdown.headings(text) : [];
     if (hs.length < 3) return '';
-    return '<details class="lib-toc"><summary>Contents (' + hs.length + ' sections)</summary>' +
+    return '<details class="lib-toc"><summary>' + esc(libWord('library.contents_sections', { n: hs.length })) + '</summary>' +
       hs.map(function(h) {
         return '<a class="lib-toc-h' + h.level + '" href="#" data-anchor="' + esc(h.slug) + '">' +
           esc(h.text) + '</a>';
@@ -821,13 +823,13 @@
       return (t.reading || []).indexOf(slug) >= 0;
     });
     if (!hits.length) return '';
-    return '<div class="cur-teaches"><span class="cur-teaches-label">Teaches</span>' +
+    return '<div class="cur-teaches"><span class="cur-teaches-label">' + esc(libWord('library.teaches')) + '</span>' +
       hits.map(function(t) {
         var subj = (syllabus.subjects || []).filter(function(s) { return s.id === t.subject; })[0];
-        return esc(t.title) + ' (' + esc(subj ? subj.title : t.subject) + ')' +
+        return esc(libWord('library.topic_in', { topic: t.title, subject: subj ? subj.title : t.subject })) +
           (t.hazard === 'lethal'
-            ? '<span class="cur-lethal">&#9888; can kill you if taught wrong</span>' : '');
-      }).join(', ') + '</div>';
+            ? '<span class="cur-lethal">&#9888; ' + esc(libWord('library.lethal')) + '</span>' : '');
+      }).join(esc(libWord('common.list_separator'))) + '</div>';
   }
 
   /** Where to go next. A document used to end at its last full stop and offer
@@ -847,10 +849,10 @@
         esc(docs[di - 1].title) + '</button>';
     }
     if (di + 1 < docs.length) {
-      html += '<button class="lib-step lib-step-next" data-step="' + (di + 1) + '">Next: ' +
-        esc(docs[di + 1].title) + ' &rsaquo;</button>';
+      html += '<button class="lib-step lib-step-next" data-step="' + (di + 1) + '">' +
+        esc(libWord('library.next_document', { title: docs[di + 1].title })) + ' &rsaquo;</button>';
     } else {
-      html += '<span class="lib-step-end">That is the last one on this shelf.</span>';
+      html += '<span class="lib-step-end">' + esc(libWord('library.last_on_shelf')) + '</span>';
     }
     return html + '</div>';
   }
@@ -929,7 +931,7 @@
       if (reveal && !anchor && !keepPosition) revealReader();   // an anchor jump already brings the reader into view; revealing after it would undo the jump on phones
       return;
     }
-    el.innerHTML = '<div class="lib-empty">Loading ' + esc(doc.title) + '...</div>';
+    el.innerHTML = '<div class="lib-empty">' + esc(libWord('library.doc_loading', { title: doc.title })) + '</div>';
     fetch(DOC_BASE + encodeURIComponent(doc.file), { cache: 'no-cache' })
       .then(function(r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -947,8 +949,7 @@
       })
       .catch(function(err) {
         console.error('library: could not load ' + doc.file, err);
-        el.innerHTML = '<div class="lib-empty">Could not load "' + esc(doc.title) +
-          '". Reload the page, or report it on the Bugs page.</div>';
+        el.innerHTML = '<div class="lib-empty">' + esc(libWord('library.doc_failed', { title: doc.title })) + '</div>';
       });
   }
 
@@ -1044,18 +1045,17 @@
     var graded = topics.filter(function(t) { return t.status === 'verified'; }).length;
 
     var chips = [
-      ['Everything', ''], ['Written', 'written'], ['Not yet written', 'absent'],
-      ['Can kill you if taught wrong', 'lethal'], ['Depends where you are', 'locale'],
+      ['library.filter_everything', ''], ['library.filter_written', 'written'], ['library.filter_absent', 'absent'],
+      ['library.filter_lethal', 'lethal'], ['library.filter_locale', 'locale'],
     ].map(function(c) {
       return '<button class="lib-tag' + (curFilter === c[1] ? ' active' : '') +
-        '" data-curfilter="' + esc(c[1]) + '">' + esc(c[0]) + '</button>';
+        '" data-curfilter="' + esc(c[1]) + '">' + esc(libWord(c[0])) + '</button>';
     }).join('');
 
     var html = '<h2 class="cur-title">' + esc(libWord('library.curriculum')) + '</h2>' +
-      '<p class="cur-lede">' + topics.length + ' topics across ' + subjects.length +
-      ' subjects. ' + written + ' have something written, ' + graded +
-      ' have been checked by a second pass. The rest are named so the gap is' +
-      ' countable rather than invisible.</p>' +
+      '<p class="cur-lede">' + esc(libWord('library.curriculum_count', {
+        topics: topics.length, subjects: subjects.length, written: written, checked: graded,
+      })) + '</p>' +
       '<div class="lib-tag-group">' + chips + '</div>';
 
     subjects.forEach(function(subj) {
@@ -1070,11 +1070,11 @@
           : t.status === 'absent' ? '<span class="cur-gap"></span>'
           : '<span class="cur-part">&middot;</span>';
         var badges = '';
-        if (t.hazard === 'lethal') badges += '<span class="cur-lethal">&#9888; can kill you if taught wrong</span>';
-        else if (t.hazard === 'serious') badges += '<span class="cur-serious">&#9888; serious</span>';
-        if (t.locale_dependent) badges += '<span class="cur-locale">depends where you are</span>';
+        if (t.hazard === 'lethal') badges += '<span class="cur-lethal">&#9888; ' + esc(libWord('library.lethal')) + '</span>';
+        else if (t.hazard === 'serious') badges += '<span class="cur-serious">&#9888; ' + esc(libWord('library.serious')) + '</span>';
+        if (t.locale_dependent) badges += '<span class="cur-locale">' + esc(libWord('library.locale')) + '</span>';
         var reading = (t.reading || []).map(function(slug) {
-          return '<a class="cur-read" href="#' + esc(slug) + '">Read: ' + esc(slug) + '</a>';
+          return '<a class="cur-read" href="#' + esc(slug) + '">' + esc(libWord('library.read_doc', { doc: slug })) + '</a>';
         }).join('');
         html += '<div class="cur-topic' + (t.status === 'absent' ? ' cur-topic-gap' : '') + '">' +
           mark + '<div><div class="cur-topic-head">' + esc(t.title) + badges + '</div>' +
@@ -1165,7 +1165,7 @@
   function renderDictionary() {
     var el = contentEl();
     if (!glossary) {
-      el.innerHTML = '<div class="lib-empty">Loading dictionary...</div>';
+      el.innerHTML = '<div class="lib-empty">' + esc(libWord('library.dictionary_loading')) + '</div>';
       return;
     }
     var terms = glossary.terms || {};
@@ -1180,11 +1180,10 @@
       return (terms[a].term || a).localeCompare(terms[b].term || b);
     });
 
-    var html = '<input type="text" id="dict-search" placeholder="Search every term..." value="' +
+    var html = '<input type="text" id="dict-search" placeholder="' + esc(libWord('library.dictionary_search')) + '" value="' +
       esc(dictQuery) + '">';
     if (!keys.length) {
-      html += '<div class="lib-empty">No matches. Missing a word we should define? ' +
-        'Tell us in chat, the dictionary grows from exactly that.</div>';
+      html += '<div class="lib-empty">' + esc(libWord('library.dictionary_none')) + '</div>';
     } else {
       html += keys.map(function(k) {
         var t = terms[k];
@@ -1256,7 +1255,7 @@
       .catch(function(err) {
         console.error('library: could not load ' + MANIFEST_URL, err);
         var rail = document.getElementById('lib-rail');
-        if (rail) rail.innerHTML = '<div class="lib-empty">Could not load the library.</div>';
+        if (rail) rail.innerHTML = '<div class="lib-empty">' + esc(libWord('library.failed')) + '</div>';
       });
   });
 })();

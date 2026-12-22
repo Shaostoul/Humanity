@@ -91,33 +91,33 @@
 <body>
   <div id="wg" class="hos-page">
     <div>
-      <h1>Widget Playground</h1>
-      <p class="lead">A sandbox for the interface's building blocks - the ones the real app uses, and experimental ones we're trying out. <strong>Everything here is inert</strong> - nothing you click, hold, or toggle triggers a real action, so it's a safe place to test that the effects work, prototype new widgets, and learn how each one behaves and why.</p>
+      <h1 data-i18n="nav.widgets">Widget Playground</h1>
+      <p class="lead"><span data-i18n="widgets_page.lead">A sandbox for the interface's building blocks - the ones the real app uses, and experimental ones we're trying out.</span> <strong data-i18n="widgets_page.lead_inert">Everything here is inert</strong> <span data-i18n="widgets_page.lead_after">- nothing you click, hold, or toggle triggers a real action, so it's a safe place to test that the effects work, prototype new widgets, and learn how each one behaves and why.</span></p>
     </div>
 
     <div class="hos-card">
-      <h2>Press-and-hold confirm</h2>
-      <p class="why">Actions you can't take back - erasing your server mailbox, disbanding a group, deleting all your data - are guarded by a press-and-HOLD instead of a single click. A stray tap does nothing; you have to hold until the meter fills. Releasing early cancels. This is the one thing that turns a fat-fingered misclick from a disaster into a non-event.</p>
+      <h2 data-i18n="settings.widgets.bench_hold">Press-and-hold confirm</h2>
+      <p class="why" data-i18n="widgets_page.hold_why">Actions you can't take back - erasing your server mailbox, disbanding a group, deleting all your data - are guarded by a press-and-HOLD instead of a single click. A stray tap does nothing; you have to hold until the meter fills. Releasing early cancels. This is the one thing that turns a fat-fingered misclick from a disaster into a non-event.</p>
       <div class="wg-row">
-        <button class="hos-button danger" id="wg-modal-3">Hold-confirm dialog (3s)</button>
-        <button class="hos-button danger" id="wg-modal-5">Hold-confirm dialog (5s)</button>
-        <div class="hos-hold" id="wg-inline"><span class="hold-ring" aria-hidden="true"></span><span>Hold me (3s)</span></div>
+        <button class="hos-button danger" id="wg-modal-3" data-i18n="widgets_page.hold_dialog_3">Hold-confirm dialog (3s)</button>
+        <button class="hos-button danger" id="wg-modal-5" data-i18n="widgets_page.hold_dialog_5">Hold-confirm dialog (5s)</button>
+        <div class="hos-hold" id="wg-inline"><span class="hold-ring" aria-hidden="true"></span><span data-i18n="widgets_page.hold_inline">Hold me (3s)</span></div>
       </div>
-      <div class="wg-note" id="wg-hold-note">Try the buttons or the inline control. Nothing real happens.</div>
+      <div class="wg-note" id="wg-hold-note" data-i18n="widgets_page.hold_try">Try the buttons or the inline control. Nothing real happens.</div>
     </div>
 
     <div class="hos-card">
-      <h2>Channeling (RGB) border</h2>
-      <p class="why">The cycling rainbow border marks something that is live or active - the current nav tab, or the Download button when a new version is ready. It's decorative signal, not noise: it only appears on the one thing that's "on". It also respects accessibility: turning on Reduce Motion / No RGB in Settings holds it to a steady colour.</p>
+      <h2 data-i18n="widgets_page.channeling">Channeling (RGB) border</h2>
+      <p class="why" data-i18n="widgets_page.channeling_why">The cycling rainbow border marks something that is live or active - the current nav tab, or the Download button when a new version is ready. It's decorative signal, not noise: it only appears on the one thing that's &quot;on&quot;. It also respects accessibility: turning on Reduce Motion / No RGB in Settings holds it to a steady colour.</p>
       <div class="wg-row">
-        <div class="wg-fx channeling">active</div>
-        <div class="wg-fx">inactive</div>
+        <div class="wg-fx channeling" data-i18n="widgets_page.sample_active">active</div>
+        <div class="wg-fx" data-i18n="widgets_page.sample_inactive">inactive</div>
       </div>
     </div>
 
     <div class="hos-card">
-      <h2>Attention badge</h2>
-      <p class="why">A gently pulsing badge draws the eye to something new without stealing focus - an unread count, or an available update. The pulse is slow on purpose; a fast flash would be stressful and hurt accessibility.</p>
+      <h2 data-i18n="widgets_page.badge_attention">Attention badge</h2>
+      <p class="why" data-i18n="widgets_page.badge_attention_why">A gently pulsing badge draws the eye to something new without stealing focus - an unread count, or an available update. The pulse is slow on purpose; a fast flash would be stressful and hurt accessibility.</p>
       <div class="wg-row">
         <span class="wg-badge">3</span>
         <span class="wg-badge">!</span>
@@ -125,8 +125,8 @@
     </div>
 
     <div class="hos-card">
-      <h2>Buttons</h2>
-      <p class="why">The button roles used across the app: a primary/accent action, a neutral action, a quiet ghost action, and a danger action for destructive things (which, when they're truly irreversible, also get the hold gate above).</p>
+      <h2 data-i18n="settings.widgets.bench_buttons">Buttons</h2>
+      <p class="why" data-i18n="widgets_page.buttons_why">The button roles used across the app: a primary/accent action, a neutral action, a quiet ghost action, and a danger action for destructive things (which, when they're truly irreversible, also get the hold gate above).</p>
       <div class="wg-row">
         <button type="button" class="hos-button primary" data-i18n="settings.widgets.bench_primary" data-i18n-tip="widgets_page.button_hint" data-tip-desc="A sample button. Pressing it does nothing.">Primary</button>
         <button type="button" class="hos-button secondary" data-i18n="settings.widgets.bench_secondary" data-i18n-tip="widgets_page.button_hint" data-tip-desc="A sample button. Pressing it does nothing.">Secondary</button>
@@ -202,17 +202,17 @@
     </div>
 
     <div class="hos-card">
-      <h2>Cistercian numerals (experimental)</h2>
-      <p class="why">A medieval monk's shorthand: one glyph encodes 0 to 9999 on a single vertical stave, one digit per corner (units top-right, tens top-left, hundreds bottom-right, thousands bottom-left; 0 draws nothing). We push it further here: past 9999 it chains glyphs in base-10000, so any number fits. The idea is learning by comparison, the same number shown at once as the glyph(s), as the decimal you already read, and in binary, with a key to all nine symbols. Drag the slider or type a number and watch them rebuild together.</p>
+      <h2 data-i18n="settings.widgets.cistercian">Cistercian numerals (experimental)</h2>
+      <p class="why" data-i18n="widgets_page.numerals_why">A medieval monk's shorthand: one glyph encodes 0 to 9999 on a single vertical stave, one digit per corner (units top-right, tens top-left, hundreds bottom-right, thousands bottom-left; 0 draws nothing). We push it further here: past 9999 it chains glyphs in base-10000, so any number fits. The idea is learning by comparison, the same number shown at once as the glyph(s), as the decimal you already read, and in binary, with a key to all nine symbols. Drag the slider or type a number and watch them rebuild together.</p>
 
       <div class="cis-controls-row">
-        <label for="cis-input">Number: <input type="number" id="cis-input" min="0" value="1988"></label>
-        <input type="range" id="cis-range" min="0" max="9999" value="1988" aria-label="Number 0 to 9999">
+        <label for="cis-input"><span data-i18n="settings.widgets.cistercian_number">Number:</span> <input type="number" id="cis-input" min="0" value="1988"></label>
+        <input type="range" id="cis-range" min="0" max="9999" value="1988" aria-label="Number 0 to 9999" data-i18n-aria-label="widgets_page.numerals_range">
       </div>
       <div class="cis-toggles">
-        <label><input type="checkbox" id="cis-t-dec" checked> Show decimal</label>
-        <label><input type="checkbox" id="cis-t-bin" checked> Show binary</label>
-        <label><input type="checkbox" id="cis-t-key" checked> Show symbol key (0-9)</label>
+        <label><input type="checkbox" id="cis-t-dec" checked> <span data-i18n="widgets_page.numerals_show_decimal">Show decimal</span></label>
+        <label><input type="checkbox" id="cis-t-bin" checked> <span data-i18n="widgets_page.numerals_show_binary">Show binary</span></label>
+        <label><input type="checkbox" id="cis-t-key" checked> <span data-i18n="widgets_page.numerals_show_key">Show symbol key (0-9)</span></label>
       </div>
 
       <div class="cis-main">
@@ -228,6 +228,8 @@
     </div>
   </div>
 
+  <script src="/shared/i18n-en.js"></script>
+  <script src="/shared/i18n.js"></script>
   <script src="/shared/events.js?v=1"></script>
   <script src="/shared/i18n-en.js"></script>
   <script src="/shared/i18n.js"></script>

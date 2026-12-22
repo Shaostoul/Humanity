@@ -727,6 +727,7 @@ async function loadPage(relay, me, opts = {}) {
   };
   // In index.html's order.
   for (const rel of [
+    "shared/i18n-en.js", // the words by key: the shared scripts' own come from it (2026-12-21)
     "shared/safe-markup.js", "shared/events.js", "shared/roles.js", "chat/bip39-english.js", "shared/friend-pass.js", "shared/reach.js", "shared/block.js",
     "shared/report.js", "shared/group-report.js", "shared/warnings.js", "shared/protected.js", "shared/strip-metadata.js",
     "shared/upload-clean.js", "shared/files-in-messages.js", "shared/kept-files.js", "shared/file-risk.js", "shared/blake3.js",

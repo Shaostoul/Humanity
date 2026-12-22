@@ -126,7 +126,7 @@ test("1c. the same server error ten times running stops with its words and Retry
   const entry = entries(doc)[0];
   assert.equal(relay.pieces.filter((p) => p.offset === 8 * MIB).length, 10, "ten times running");
   assert.ok(text(entryPart(entry, "words")).startsWith("The relay is restarting."), "ten times running stops with the server's words");
-  assert.ok(text(entryPart(entry, "words")).endsWith(media.FILES_WORDS.uploadServerErrorTail.trim()));
+  assert.ok(text(entryPart(entry, "words")).endsWith(media.FILES_WORDS.uploadServerErrorTail));
   assert.ok(entryButton(entry, "retry"), "and Retry");
   assert.ok(entryButton(entry, "cancel"), "and Cancel");
   broken = false;
