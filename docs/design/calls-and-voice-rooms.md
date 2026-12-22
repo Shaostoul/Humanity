@@ -28,7 +28,10 @@ Two kinds of live voice, in both apps:
 - **A 1:1 call** between two people (ring, accept, reject, hang up).
 - **A voice room**: voice switched on for a text channel (`voice_enabled`), where everyone in the
   room hears everyone else. A room is a full mesh: one WebRTC connection from each person to each
-  other person, no mixing server.
+  other person, no mixing server. Whoever may read the channel may be in it
+  (`handlers/voice_access.rs`; [chat-access.md](chat-access.md) section 8), and both apps hang up on
+  whoever has been off the room's list for 15 seconds (`chat-voice-rooms.js`,
+  `src/engine/voice_roster.rs`).
 
 The design goal is address privacy. WebRTC normally shows each person's network address (roughly
 where they are, and their internet provider) to everyone they talk to, and asking a public STUN

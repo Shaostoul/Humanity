@@ -29,6 +29,13 @@ make sure you inform the duet to update docs as you develop them."
 
 
 
+### 2026-12-22, voice rooms: who may be in one, and a lost connection made again (BUG-659, BUG-660)
+
+What a person sees: whoever may read a channel may be in its voice room, and someone who loses that is taken out
+and told why (servers from v0.1596.0 on). In the desktop app, a voice connection lost while both people are still
+in the room is made again by itself, as on the website. Updated in the commits: BUGS.md, chat-access.md,
+blocking-and-safe-mode.md, calls-and-voice-rooms.md. Out of date: nothing known.
+
 ### 2026-12-22, eight small things that said the wrong thing (BUG-658)
 
 What a person sees: an order's amount column is headed "How many", in the app and on the website; a server's

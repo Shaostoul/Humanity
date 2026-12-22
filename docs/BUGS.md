@@ -10708,3 +10708,11 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `src/engine/voice_roster.rs` dials again while both are still in the room, one of the two first and the other only if that did not reach it. `src/net/webrtc.rs` lets a new offer take the place of a room's connection that has heard nothing for 7 seconds, and never of one still heard from. docs/design/calls-and-voice-rooms.md section 2.5.
 - **Held by**: `voice_roster.rs` `a_lost_connection_is_made_again_by_one_of_the_two_first`, `only_someone_still_in_the_room_and_not_back_is_dialled_again` and `the_calls_pump_dials_the_lost`; `src/net/webrtc_call_mode_tests.rs` `a_new_offer_takes_the_place_of_a_connection_gone_quiet` (two apps on one computer) and `a_quiet_call_is_not_taken_over`. Twelve parts, each taken out in turn, and each time its own test failed (GitHub, run 51081451740).
 - **Not checked**: two real computers with a network that drops between them.
+
+## BUG-660: voice rooms follow the channel's reading rule (FIXED 2026-12-22)
+
+- **Found by**: the orchestrator, reading the code.
+- **What was wrong**: a channel's voice room, and the list of who is in it, did not go by the rule the channel's messages go by, which is who may read the channel.
+- **Now**: whoever may read a channel may be in its voice room and see who is there, and nobody else. Someone who loses that is taken out of the room and told why. A server has this from v0.1596.0 on, so an older one should be updated.
+- **Fix**: `src/relay/handlers/voice_access.rs`, one rule asked on joining, on each signal in a room, before the call port's credentials, for each socket's own copy of the voice list, and again every two seconds for everyone seated. `read_refusal` in `src/relay/chat_access.rs` holds the words, shared with a signed read. Both apps hang up on whoever has been off the room's list for 15 seconds (`web/chat/chat-voice-rooms.js`, `src/engine/voice_roster.rs`). How it works: `docs/design/chat-access.md` section 8.
+- **Tests**, each seen failing without its part: `src/relay/handlers/voice_access_tests.rs`, `each_person_is_sent_only_the_voice_rooms_they_may_join` in `src/relay/features.rs`, `scripts/tests/voice-room-list-web.test.js`, and those in `src/engine/voice_roster.rs`.
