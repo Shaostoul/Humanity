@@ -4053,9 +4053,9 @@
     },
     {
       "id": "home-pod-workshop",
-      "_staged": "Staged 2026-12-18 with the home pod (the ship generator's goal 3, the furnishing; data/ship/home_pod.ron): the pod stands 18 m under the home's plot, its corner at (4, -18, 20) in the home's metres.",
+      "_staged": "Staged 2026-12-18 with the home pod (the ship generator's goal 3, the furnishing; data/ship/home_pod.ron): the pod stands 18 m under the home's plot, its corner at (26, -18, 38) in the home's metres.",
       "desc": "The home pod under the homestead, 18 m down, from the west end of its workshop at eye height, looking east along the fore wall, at 12:00 station time.",
-      "expect": "A concrete room lit by its ceiling panels: along the left-hand (fore) wall the workbench, the smelter, the electronics bench and the mushroom cabinet; the lift's concrete shaft on the right with its 1.3 m door; the shut roller door in the far wall. The battery and the CO2 scrubber stand behind the viewer's left shoulder. Placeholder boxes are fine; nothing floats or stands in a wall.",
+      "expect": "A concrete room lit by its ceiling panels: along the left-hand (fore) wall, from near to far, the workbench, the refinery, the electronics bench, the mushroom rack and the ceramic printer; the lift's concrete shaft on the right with its 1.3 m door; the shut roller door in the far wall. The battery and the CO2 scrubber stand behind the viewer's left shoulder. Placeholder boxes are fine; nothing floats or stands in a wall.",
       "regressions": [
         "the home pod's machines stand on its floor against its walls",
         "panics=0"
@@ -4073,8 +4073,50 @@
       "settle_s": 10
     },
     {
+      "id": "home-pod-printers",
+      "_staged": "Staged 2026-12-22 with the pod's printers' area (docs/design/ore-to-parts.md): the pod's corner is at (26, -18, 38) in the home's metres (data/ship/home_pod.ron).",
+      "desc": "The home pod's printers' area from in front of the rolling mill at eye height, looking at the wall the printers stand on, at 12:00 station time.",
+      "expect": "Ahead, side by side against the wall, the plastic printer, the metal printer and the recycler, with the trunk's shaft to the right. Placeholder boxes are fine; nothing floats, overlaps its neighbour or stands in a wall.",
+      "regressions": [
+        "the home pod's printers and recycler stand on its floor, clear of each other",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "29.0,-16.4,41.0,0,-0.35",
+        "time": 20.15
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear"
+      },
+      "settle_s": 10
+    },
+    {
+      "id": "home-pod-mill",
+      "_staged": "Staged 2026-12-22 with the pod's printers' area (docs/design/ore-to-parts.md): the pod's corner is at (26, -18, 38) in the home's metres (data/ship/home_pod.ron).",
+      "desc": "The home pod's rolling mill from beside the plastic printer at eye height, at 12:00 station time.",
+      "expect": "The rolling mill in front of the viewer, standing on the floor with room to walk round it, and the lift's concrete shaft behind it. Placeholder boxes are fine.",
+      "regressions": [
+        "the home pod's rolling mill stands on its floor with a way round it",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "27.6,-16.4,39.3,2.50,-0.3",
+        "time": 20.15
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear"
+      },
+      "settle_s": 10
+    },
+    {
       "id": "home-pod-stores",
-      "_staged": "Staged 2026-12-18 with the home pod (the ship generator's goal 3, the furnishing; data/ship/home_pod.ron): the pod stands 18 m under the home's plot, its corner at (4, -18, 20) in the home's metres.",
+      "_staged": "Staged 2026-12-18 with the home pod (the ship generator's goal 3, the furnishing; data/ship/home_pod.ron): the pod stands 18 m under the home's plot, its corner at (26, -18, 38) in the home's metres.",
       "desc": "The home pod's stores from between the trunk's shaft and the lift's, looking south at the far wall, at 12:00 station time.",
       "expect": "Ahead, along the far wall, the stores (the Barn) with the household's stock; on the right, in its corner, the cistern, a tall blue cylinder; on the left the lift shaft's concrete corner. Placeholder boxes are fine.",
       "regressions": [
@@ -4095,7 +4137,7 @@
     },
     {
       "id": "home-lift-shaft",
-      "_staged": "Staged 2026-12-18 with the home pod (the ship generator's goal 3, the furnishing; data/ship/home_pod.ron): the pod stands 18 m under the home's plot, its corner at (4, -18, 20) in the home's metres.",
+      "_staged": "Staged 2026-12-18 with the home pod (the ship generator's goal 3, the furnishing; data/ship/home_pod.ron): the pod stands 18 m under the home's plot, its corner at (26, -18, 38) in the home's metres.",
       "desc": "Standing in the home lift's car at the bottom, in the home pod, looking straight up the 18 m shaft to the house, at 12:00 station time.",
       "expect": "The lift's concrete shaft walls rising on all four sides from the car, its frame posts in the corners running up them, unbroken to where the deck's underside closes the shaft 13 m up. (The deck's opening over each shaft is not cut yet: the ship shell cuts only the end caps' discs so far, docs/design/ship-generator.md, still to build. When it is, the house's lift room shows at the top and this text changes.)",
       "regressions": [
@@ -4116,7 +4158,7 @@
     },
     {
       "id": "home-lift-landing",
-      "_staged": "Staged 2026-12-18 with the home pod (the ship generator's goal 3, the furnishing; data/ship/home_pod.ron): the pod stands 18 m under the home's plot, its corner at (4, -18, 20) in the home's metres.",
+      "_staged": "Staged 2026-12-18 with the home pod (the ship generator's goal 3, the furnishing; data/ship/home_pod.ron): the pod stands 18 m under the home's plot, its corner at (26, -18, 38) in the home's metres.",
       "desc": "The home lift's landing in the warm greenhouse, 2.7 m in front of the shaft, at 12:00 station time. The car starts in the pod 18 m down (it comes when called, 18 seconds at 1 m/s; a vantage's flying body may not call it, so the view holds what stands either way).",
       "expect": "The lift's concrete shaft rising out of the floor beside the house, its opening on this side barred by the landing's gate while the car is away below; the greenhouse's glass and beds round it. No hole in the floor beside the shaft.",
       "regressions": [
