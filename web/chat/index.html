@@ -87,7 +87,7 @@
   <script src="/shared/shell.js?v=2026122150" data-active="chat"></script>
   <!-- Which server this page is on, held under the nav (media-round-5-plan.md 3.11). Needs nothing
        from the chat scripts; asks Chat's protectedHidesRooms only when Switch opens, long after load. -->
-  <script src="/shared/server-strip.js?v=2026121901"></script>
+  <script src="/shared/server-strip.js?v=2026122201"></script>
   <script src="/shared/defaults.js"></script>
   <script src="/shared/settings.js?v=9"></script>
   <!-- What volume a video posted in chat starts at (Settings > Audio & Video > Videos, 2026-11-06). -->
@@ -731,33 +731,33 @@
   <script src="/shared/reach.js?v=2026122152"></script>
   <!-- block.js: Block's note markers and words (step C, 2026-10-09), shared with Node
        tests that pin them to the desktop app. Before chat-privacy.js, which keeps the list. -->
-  <script src="/shared/block.js?v=2"></script>
+  <script src="/shared/block.js?v=3"></script>
   <!-- report.js: the words a report signs, its evidence and the Report dialog's words
        (step D, 2026-10-09), shared with Node tests that pin it to the relay. Before
        crypto.js (pqBuildReport) and chat-reports.js. -->
-  <script src="/shared/report.js?v=5"></script>
+  <script src="/shared/report.js?v=6"></script>
   <!-- group-report.js: a report about a group reaches the group's creator (10j, 2026-10-10): the
        marker, the limits, the dialog's choices and words, and the creator's checks against their
        own copy of the group, shared with Node tests. After report.js (its file rule), before
        crypto.js (pqBuildGroupReport) and chat-reports.js. -->
-  <script src="/shared/group-report.js?v=2"></script>
+  <script src="/shared/group-report.js?v=3"></script>
   <!-- warnings.js: the message-warning matcher, the words on screen and the rule that holds a
        stranger's links (step F, 2026-10-10), shared with Node tests that run it over the cases the
        desktop app also runs. Before chat-warnings.js. -->
-  <script src="/shared/warnings.js?v=3"></script>
+  <script src="/shared/warnings.js?v=4"></script>
   <!-- protected.js: the protected setup's rules (step G, 2026-10-10): the preset reader, the PIN
        verifier, which action needs the PIN, the public-rooms filter and the words test, shared with
        Node tests. After reach.js (it builds the one reach_set), before chat-privacy.js and every
        other chat script that asks it before a locked action. -->
-  <script src="/shared/protected.js?v=5"></script>
+  <script src="/shared/protected.js?v=6"></script>
   <!-- phrase-cover.js: the recovery phrase and the device-link code start covered wherever they
        appear, until the person shows them (2026-10-16: livestreams, signing up in public). Before
        crypto.js (the device-link code), chat-profile.js and chat-onboarding.js. -->
-  <script src="/shared/phrase-cover.js?v=2"></script>
+  <script src="/shared/phrase-cover.js?v=3"></script>
   <!-- admin-erase.js: an admin erases another person's data (10i, 2026-10-10): who is offered
        it, the name check, the frame, the receipt and the erased person's words, shared with Node
        tests. Before app.js (account_erased) and chat-ui.js (the member menu and its confirm). -->
-  <script src="/shared/admin-erase.js?v=20261127"></script>
+  <script src="/shared/admin-erase.js?v=2026122201"></script>
   <!-- roles.js: who counts as an admin or a moderator (BUG-332's sweep, 2026-11-20); the owner
        is an admin everywhere. Every chat script's role gate asks it: before app.js. -->
   <script src="/shared/roles.js?v=1"></script>
@@ -769,8 +769,8 @@
        rules; kept-files.js keeps an encrypted copy of each private file opened. All before
        chat-dm-store.js, chat-messages.js, chat-dms.js and chat-privacy.js, which use them. -->
   <script src="/shared/strip-metadata.js?v=6"></script>
-  <script src="/shared/upload-clean.js?v=6"></script>
-  <script src="/shared/files-in-messages.js?v=2"></script>
+  <script src="/shared/upload-clean.js?v=7"></script>
+  <script src="/shared/files-in-messages.js?v=3"></script>
   <!-- person-controls.js: what a person chose for one other person on their profile card
        (2026-11-03, docs/design/per-person-controls.md): notifications from them and files from
        them, kept by identity in this browser. Before chat-dms.js, notify-rules.js, chat-notify.js,
@@ -792,13 +792,13 @@
   <!-- The sign-in puzzle a busy server may ask a newcomer for (docs/design/flood-defense.md):
        app.js's identify_challenge hands it to puzzle.js, which solves in /shared/puzzle-worker.js. -->
   <script src="/shared/puzzle.js?v=2"></script>
-  <script src="/shared/file-transfer.js?v=20261122"></script>
+  <script src="/shared/file-transfer.js?v=2026122201"></script>
   <!-- call-connection.js: how this person's calls and voice rooms connect (10p, 2026-10-22):
        Private (the default, the server's call relay only), Direct, or Direct also asking a public
        service, with their words from /data/net/call_connection.json (the desktop app reads the
        same file), shared with Node tests. Before chat-voice-rooms.js, chat-voice-calls.js and
        chat-privacy.js, which use it. -->
-  <script src="/shared/call-connection.js?v=2026120844"></script>
+  <script src="/shared/call-connection.js?v=2026122201"></script>
   <!-- profile-changes.js: which profile fields were changed in this browser and not yet on the
        server (BUG-195), before chat-profile.js and chat-privacy.js, which use it. -->
   <script src="/shared/profile-changes.js?v=3"></script>
@@ -821,7 +821,7 @@
   <!-- key-card.js: key cards (2026-10-22): a person's Kyber768 key signed by their own identity,
        the words signed, the check, and the pin rule, held to the relay's builder. Before crypto.js,
        which signs my own card, and chat-key-cards.js, which checks everyone else's. -->
-  <script src="/shared/key-card.js?v=2026121501"></script>
+  <script src="/shared/key-card.js?v=2026122201"></script>
   <!-- own-fingerprint.js: my own key's fingerprint in words (2026-11-21), for the Account and
        Identity menu and the owner change's check prompt. -->
   <script src="/shared/own-fingerprint.js?v=2"></script>
@@ -871,7 +871,7 @@
   <!-- chat-files-card.js: a Media item posted in chat as a card under the words (2026-10-17), its
        Open bringing up the item's own page in the upload window's frame. Before app.js and
        chat-dms.js, which ask it while they draw a message. -->
-  <script src="/chat/chat-files-card.js?v=20261121"></script>
+  <script src="/chat/chat-files-card.js?v=2026122201"></script>
   <!-- Who can read and post in a channel (2026-11-02): the twin of the relay's rules; before app.js. -->
   <script src="/shared/chat-access.js?v=2026121101"></script>
   <!-- Links to channels (2026-11-03): which channel /chat#<channel> names, and a channel's address. -->
@@ -886,13 +886,13 @@
   <!-- Chat that respects prepaid data (2026-11-30, docs/design/chat-data-saving.md): pictures at
        phone size and on mobile data, the outbox and the sent mark. Before app.js, chat-messages.js,
        chat-dms.js, chat-ui.js and chat-privacy.js, which call them. -->
-  <script src="/chat/chat-data-saving.js?v=2026120901"></script>
+  <script src="/chat/chat-data-saving.js?v=2026122201"></script>
   <script src="/chat/chat-outbox.js?v=2026113022"></script>
   <!-- Voice messages (2026-12-08, docs/design/voice-messages.md): the one format's reader, writer
        and the browser recording's rewrap, then the Voice button, the recording bar and the player
        row. Before app.js, chat-messages.js, chat-dms.js and chat-privacy.js, which call them. -->
   <script src="/shared/ogg-opus.js?v=1"></script>
-  <script src="/chat/chat-voice-notes.js?v=1"></script>
+  <script src="/chat/chat-voice-notes.js?v=2"></script>
   <script src="/chat/app.js?v=2026122154"></script>
   <script src="/chat/chat-messages.js?v=2026122154"></script>
   <!-- The open room read again when the relay says this socket fell behind, or on a new socket
@@ -906,7 +906,7 @@
        keeps and sends; chat-orgs.js draws the Groups rows and the conversation. After
        chat-groups-p2p.js (its view closes when a group opens) and before chat-ui.js (whose send
        wrapper hands an organisation's line on to this one). -->
-  <script src="/shared/relay-session.js?v=2026112951"></script>
+  <script src="/shared/relay-session.js?v=2026122201"></script>
   <script src="/shared/org-engine.js?v=2026121421"></script>
   <script src="/chat/chat-orgs.js?v=2026121901"></script>
   <script src="/shared/over-limit.js?v=1"></script>
@@ -948,13 +948,13 @@
   <!-- chat-privacy.js: privacy tiers (2026-08-23) — first-connect chooser
        (default: maximum privacy) + tier application. Needs chat-profile.js
        (profile privacy merge) and /shared/privacy-tiers.js loaded first. -->
-  <script src="/chat/chat-privacy.js?v=2026122154"></script>
+  <script src="/chat/chat-privacy.js?v=2026122201"></script>
   <!-- Game Admin: game-world bans (separate from chat moderation), admin-only -->
   <script src="/chat/chat-funding-admin.js?v=1"></script>
   <script src="/chat/chat-game-admin.js?v=6"></script>
   <!-- Reports (step D, 2026-10-09): the Report dialog and the Reports view for admins
        and moderators. After chat-privacy.js (Block, which the dialog can run). -->
-  <script src="/chat/chat-reports.js?v=2026122154"></script>
+  <script src="/chat/chat-reports.js?v=2026122201"></script>
   <!-- Hide and keep (2026-11-20, docs/design/hide-and-keep.md rung 5): the signed decision on a
        report and Held copies for admins, built as DOM. After chat-reports.js, which it decorates. -->
   <script src="/chat/chat-held.js?v=20261127"></script>
@@ -965,17 +965,17 @@
   <!-- Warnings on messages and the recovery-phrase guard (step F, 2026-10-10): warnings under
        received DMs and group messages, the stranger link line, the Safety switch, and the check
        every send path runs before anything I wrote leaves. -->
-  <script src="/chat/chat-warnings.js?v=6"></script>
+  <script src="/chat/chat-warnings.js?v=7"></script>
   <!-- Device-to-device big files (2026-10-11): a file over my private limit in a DM goes straight to
        the other person's device once they say yes; the offer, the question, the rows and the
        connection. Wraps the frame handler, so before chat-protected.js, which stays the last. -->
-  <script src="/chat/chat-file-transfer.js?v=20261122"></script>
+  <script src="/chat/chat-file-transfer.js?v=2026122201"></script>
   <!-- The protected setup (step G, 2026-10-10): the Safety section, its steps, the PIN prompt, the
        always-visible line, public rooms hidden and pictures from non-friends not shown. After
        chat-privacy.js (the Safety page it draws into) and chat-warnings.js (the recovery phrase
        behind "Forgot the PIN?"); last of the scripts that wrap the frame handler, so a hidden
        room's post is dropped before any of them sees it. -->
-  <script src="/chat/chat-protected.js?v=5"></script>
+  <script src="/chat/chat-protected.js?v=6"></script>
   <!-- Your fleet ledger: the player's own used/given ledger from the server, read-only (command palette) -->
   <script src="/chat/chat-fleet.js?v=2"></script>
   <!-- Where you live (ship homes increment 6): your own home on this server's ship, or the kinds of
@@ -986,7 +986,7 @@
   <script src="/chat/chat-onboarding.js?v=2026122154"></script>
   <!-- qrcode-generator (public domain, ~18 KB), used by chat-p2p.js (the device link) and chat-people.js (My code) -->
   <script src="/shared/qrcode.js?v=4"></script>
-  <script src="/chat/chat-p2p.js?v=2026121901"></script>
+  <script src="/chat/chat-p2p.js?v=2026122201"></script>
 
   <!-- The chat on a phone (2026-11-27): the room bar's one row, its menu, and the message tools
        under the box (phone.css holds the layout; the desktop app's chat/phone_header.rs). -->
