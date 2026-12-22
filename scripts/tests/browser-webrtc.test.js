@@ -101,6 +101,17 @@ test("the page loads the website's own scripts in index.html's order, and no sta
   const order = theirs.map((s) => site.indexOf(s));
   assert.deepStrictEqual(order, [...order].sort((x, y) => x - y), `in index.html's order: ${theirs.join(', ')}`);
 
+  // A script that says its words by key needs the words and their reader first. The website's calls
+  // took theirs from en.json on 2026-12-21 and this page did not follow: every call threw "i18n is
+  // not defined" in the real run of 2026-12-22, a gap the release check found hours later.
+  const byKey = theirs.filter((s) => /\bi18n\.t\(/.test(fs.readFileSync(path.join(ROOT, 'web', s.replace(/^\//, '')), 'utf8')) && !s.startsWith('/shared/i18n'));
+  assert.ok(byKey.length > 0, 'the calls say their words by key');
+  for (const s of byKey) {
+    for (const need of ['/shared/i18n-en.js', '/shared/i18n.js']) {
+      assert.ok(theirs.includes(need) && theirs.indexOf(need) < theirs.indexOf(s), `${s} says its words by key, so the page loads ${need} before it`);
+    }
+  }
+
   // Top-level names: functions, and let / const / var (a second `let` of one name is a SyntaxError
   // that stops the whole later script from loading: seen on the first real run, 2026-11-07, when
   // stand-ins.js declared chat-voice-rooms.js's own `allUsersSnapshot`).

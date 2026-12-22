@@ -7,6 +7,8 @@ on the 22nd), `data/market/earth.json` (38 goods), and the lanes' reports. The g
 11 ms are BUG-631's measurement on his PC. This is not the full public update: the list in
 [since-last-update.md](../since-last-update.md) still runs.
 
+The "built since" part was reworded the same afternoon, when v0.1597.0 was tagged.
+
 For Discord, leave off the last paragraph.
 
 ---
@@ -30,10 +32,10 @@ AFTER I WENT TO BED
 • "Guide me" arrived: pick a place on the map and the game leads you there turn by turn, lifts and stairs included.
 • The advice on canning, first aid and poisons was checked against official sources and corrected.
 
-BUILT SINCE, COMING IN THE NEXT RELEASE
+BUILT SINCE, OUT NOW IN VERSION 0.1597.0
 • Mining is real now. Drones bring home actual rock, a refinery takes it apart, and 3D printers in your home turn it into tools and parts. Everything adds up by weight.
 • A town centre with a town hall and a square, and the first part of a mall.
-• The first alien attacker is in final testing. It runs in and bites, and a shut front door keeps it out.
+• The first alien attacker. You call it in yourself from the Cheats page, it runs in and bites, and a shut front door keeps it out.
 
 And 70 bugs were fixed over the two days.
 
