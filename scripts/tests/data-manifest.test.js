@@ -42,6 +42,11 @@ test("the data manifest marks the world's and the program's files and carries no
   assert.ok(m.files.every((f) => !("url" in f)) && !("base_url" in m), "the manifest still carries addresses");
   const sample = byPath.get("LICENSE");
   assert.strictEqual(sample.sha256, crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, "LICENSE"))).digest("hex"));
+  // The commit's own date, never the clock (BUG-656, 2026-12-22): a retried release run makes this file
+  // again, and with the clock in it the copy no longer had the SHA-256 the server had already
+  // published. Seen red against `new Date().toISOString()`.
+  const committed = new Date(execFileSync("git", ["log", "-1", "--format=%cI"], { cwd: ROOT, encoding: "utf8" }).trim()).toISOString();
+  assert.strictEqual(m.generated_at, committed, "the manifest carries the time it was made, so making it twice gives two different files");
   assert.ok(fs.statSync(out).size < 1.6 * 1024 * 1024, `the manifest is ${fs.statSync(out).size} bytes, larger than a phone should fetch with each update`);
   fs.rmSync(path.dirname(out), { recursive: true, force: true });
 });

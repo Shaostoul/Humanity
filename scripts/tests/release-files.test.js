@@ -169,7 +169,7 @@ test("the workflow's bundle copy and data archive are both made from the list", 
   assert.match(bundle, /node scripts\/lib\/release-files\.js --copy dist\/HumanityOS/, "the bundle step copies the list");
   const archive = step("Create data archive");
   assert.match(archive, /node scripts\/lib\/release-files\.js --list > "\$RUNNER_TEMP\/release-files\.txt"/, "the archive step writes the list");
-  assert.match(archive, /tar czf HumanityOS-data-[^\n]*\\\r?\n\s*--verbatim-files-from -T "\$RUNNER_TEMP\/release-files\.txt"/, "and hands it to tar");
+  assert.match(archive, /tar -I 'gzip -n' -cf HumanityOS-data-[^\n]*\\\r?\n\s*--mtime="@\$\(git log -1 --format=%ct\)"[^\n]*\\\r?\n\s*--verbatim-files-from -T "\$RUNNER_TEMP\/release-files\.txt"/, "and hands it to tar, dated by the commit and not the clock (BUG-656): a retried run must make the same archive");
   assert.ok(!/^\s*(data|assets\/\w+)\/ \\\r?$/m.test(archive), "the archive step names folders of its own beside the list");
 });
 

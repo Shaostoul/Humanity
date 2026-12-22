@@ -45,6 +45,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { execFileSync } = require('child_process');
 const release = require('./lib/release-files');
 
 const args = process.argv.slice(2);
@@ -101,6 +102,17 @@ const entries = release.releaseFiles(ROOT).map(rel => {
   return entry;
 });
 
+// The commit's own date (BUG-656, 2026-12-22), so making this file twice for one tag gives the same
+// bytes: a release run that is retried makes it again, and the server's copy and the release's signed
+// manifest both hold its SHA-256. The clock only where there is no git to ask (a source archive).
+function commitDate() {
+  try {
+    const iso = execFileSync('git', ['log', '-1', '--format=%cI'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    if (iso) return new Date(iso).toISOString();
+  } catch { /* no git, or no commit here */ }
+  return new Date().toISOString();
+}
+
 const totalBytes = entries.reduce((s, e) => s + e.size, 0);
 
 const manifest = {
@@ -113,7 +125,7 @@ const manifest = {
   source_dirs: release.ROOTS,
   source_files: release.FILES,
   excluded: release.EXCLUDED.map(r => `${r.what}: ${r.why}`),
-  generated_at: new Date().toISOString(),
+  generated_at: commitDate(),
   file_count: entries.length,
   total_bytes: totalBytes,
   files: entries,

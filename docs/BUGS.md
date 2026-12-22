@@ -10659,3 +10659,11 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: one set of rules, written twice: `src/gui/pages/calculator/sums.rs` and `web/shared/sums.js`. Brackets, then powers, then times and divide, then plus and minus; what cannot be worked out says so instead of guessing. The app's pad has the website's twelve functions, and both show the sum over its answer. On a phone the app's history is under the pad, whose keys are the screen's width, and the page scrolls: it had 16 faults there and has none (`tests/fixtures/phone-path-budget.txt`).
 - **Held by**: `tests/fixtures/calculator_sums.txt`, the sums, slips and runs of keys that both must answer alike, read by `calculator::sums::tests` and `scripts/tests/calculator-sums-web.test.js`. On the code as it was: the app wrong on 17 of the 30 sums it could be given, the website on 23 of 86.
 - **Found by**: the four corners lane, comparing the two while moving the website's page into the app's look.
+
+## BUG-656: retrying a release run made the data archive a different file, and the server refused its copy (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the hourly check, after v0.1596.0's Intel Mac build was retried (GitHub had dropped it three times for want of a machine).
+- **Seen**: the retry built the Mac version, then "Mirror binaries to VPS" failed four times with exit 7: the server's published folder did not match the release. Three files were the new Mac ones. The other two were the data archive and its list of files, which the retry had made again.
+- **Cause**: both carried the time they were made (the list in `generated_at`, the archive in every file's date), so a second making is never the same file. All 7,418 files inside were identical. Had the release's manifest been signed in between, its SHA-256 for the list would have stopped matching too.
+- **Fix**: both take the commit's date (`scripts/gen-data-manifest.js`, and `--mtime` with `gzip -n` in build-desktop.yml), so making them again gives the same bytes. `docs/ai/release.md` says how to repair a server copy without taking the downloads offline.
+- **Tests**: `scripts/tests/data-manifest.test.js` and `release-files.test.js`, both seen red against the old lines.
