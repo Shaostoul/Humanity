@@ -76,7 +76,7 @@ fn folded(menu: &Menu) -> Vec<NavButton> {
 /// app's 45 corner buttons down to 27, "Fold them all"). Life 9, System 5 (and More), Play 4, Society
 /// 9; what folds into what as he was shown it; each page still in the realms, the button's own page the
 /// first of its parts, by its own name.
-/// Seen red 2026-12-21 with `desktop_realms` leaving the parts out: "what folds into what".
+/// Seen red 2026-12-22 with `desktop_realms` leaving the parts out: "what folds into what".
 #[test]
 fn the_operators_folds_lose_no_page() {
     let menu = navigation::menu();
@@ -110,7 +110,7 @@ fn the_operators_folds_lose_no_page() {
 /// inside the window, with the names where they fit; the page on screen is marked in the realm's colour
 /// and it alone, the corner's button of the fold with it; and a press on another opens that page, with
 /// the strip still there. A page that stands alone has none.
-/// Seen red 2026-12-21 with the call taken out of dispatch.rs `draw_tool_page`: "library: a button for
+/// Seen red 2026-12-22 with `draw` drawing nothing: "library: a button for
 /// each page"; and with `here` reading the page without its Dev part: "ai alone is marked".
 #[test]
 fn the_strip_goes_between_the_pages_folded_together() {
@@ -171,8 +171,7 @@ fn filled(out: &egui::FullOutput, r: Rect, colour: egui::Color32) -> bool {
 /// finger tall, since its Menu lists the buttons alone; the two rows and a phone with its own bar have
 /// none (their menus still list every page); and a page drawn while another is on screen (a screen in
 /// the world) has none, as its buttons would move the person's own window.
-/// Seen red 2026-12-21 with the page-on-screen test taken out of `draw`: "a screen in the world has no
-/// strip".
+/// The last part draws the same page both ways, on screen and beside it, so its count can fail.
 #[test]
 fn the_strip_shows_only_where_the_realms_do() {
     let menu = navigation::menu();
@@ -187,8 +186,9 @@ fn the_strip_shows_only_where_the_realms_do() {
         assert!(!phone || at.iter().all(|(_, r)| r.height() >= theme.touch_target - 0.5 && r.right() <= PHONE.x), "a finger tall on a phone, inside it: {at:?}");
     }
     // More pages than a phone is wide keep their names and slide, the page on screen in view (an icon
-    // alone says nothing to a finger, which rests on nothing). Seen red 2026-12-21 with `slides` false:
-    // "their names shown".
+    // alone says nothing to a finger, which rests on nothing). Seen red 2026-12-22 with `slides` false:
+    // "their names shown"; and as first written, sliding there by egui's animation: "the page on screen
+    // is in view: [[605.1 45.0] - [708.8 89.0]]" on a phone 412 across.
     let (ctx, mut theme, _p) = app(true);
     let dev = menu.realm_button(GuiPage::Testing, "").expect("Testing is in a realm").1.clone();
     let testing = dev.parts.iter().find(|p| p.page == GuiPage::Testing).expect("Testing is folded into Dev").clone();
@@ -200,20 +200,24 @@ fn the_strip_shows_only_where_the_realms_do() {
     assert!(at.left() >= -0.5 && at.right() <= PHONE.x + 0.5, "the page on screen is in view: {at:?}");
     let word = place_of(&out, humanity_core::i18n::t_dyn(&testing.label));
     assert!(word.is_some_and(|p| at.contains(p)), "their names shown: {word:?} in {at:?}");
-    let (ctx, theme, _p) = app(false);
-    let mut state = on(TopBar::Corners, &calendar);
-    state.go(GuiPage::Settings, How::Beside);
-    for _ in 0..2 {
-        let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, TV)), ..Default::default() };
-        let _ = ctx.run_pass(input, |ctx| draw(ctx, &theme, &mut state, GuiPage::Calendar));
+    for (beside, buttons) in [(false, 3), (true, 0)] {
+        let (ctx, theme, _p) = app(false);
+        let mut state = on(TopBar::Corners, &calendar);
+        if beside {
+            state.go(GuiPage::Settings, How::Beside);
+        }
+        for _ in 0..2 {
+            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, TV)), ..Default::default() };
+            let _ = ctx.run_pass(input, |ctx| draw(ctx, &theme, &mut state, GuiPage::Calendar));
+        }
+        assert_eq!(drawn(&ctx, &planner.parts).len(), buttons, "a screen in the world has no strip (another page on screen: {beside})");
     }
-    assert!(drawn(&ctx, &planner.parts).is_empty(), "a screen in the world has no strip");
 }
 
 /// "HOW BUTTONS SHOW" SETS THE CORNERS' OWN CHOICE WHILE THE CORNERS ARE ON (13.23), and the other
 /// bars' while they are not, so neither changes the other: the corners' icons alone stay the look for
 /// someone who had icon and text in the two rows.
-/// Seen red 2026-12-21 with `bar_choices` setting `display` always: "the corners' own choice".
+/// Seen red 2026-12-22 with `bar_choices` setting `display` always: "the corners' own choice".
 #[test]
 fn how_buttons_show_sets_the_bar_in_force() {
     for (bar, corners) in [(TopBar::Corners, true), (TopBar::Rows, false)] {

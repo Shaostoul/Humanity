@@ -2891,6 +2891,7 @@ mod play_mode_tests {
         // other bars show; a choice is kept.
         use crate::gui::pages::menu::prefs::corner_display;
         assert_eq!((cfg.corner_display_mode, corner_display(None)), (None, NavDisplayMode::IconOnly));
+        use crate::gui::GuiState;
         let mut state = GuiState::default();
         for mode in [NavDisplayMode::Both, NavDisplayMode::IconOnly, NavDisplayMode::TextOnly] {
             state.shell.nav.corner_display = Some(mode);

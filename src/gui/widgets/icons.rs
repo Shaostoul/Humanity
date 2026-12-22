@@ -806,25 +806,6 @@ pub fn paint_hammer(painter: &egui::Painter, rect: Rect, color: Color32) {
     );
 }
 
-/// Building / city — Civilization.
-pub fn paint_building(painter: &egui::Painter, rect: Rect, color: Color32) {
-    let c = rect.center();
-    let w = rect.width().min(rect.height());
-    let stroke = Stroke::new((w * 0.08).max(1.0), color);
-    // Three vertical bars of varying height (skyline)
-    let bar_w = w * 0.18;
-    let positions = [-0.3, 0.0, 0.3];
-    let heights = [0.5, 0.7, 0.55];
-    for (i, &dx) in positions.iter().enumerate() {
-        let h = w * heights[i];
-        let bar = Rect::from_min_size(
-            Pos2::new(c.x + dx * w - bar_w * 0.5, c.y + w * 0.35 - h),
-            Vec2::new(bar_w, h),
-        );
-        painter.rect_stroke(bar, egui::CornerRadius::same(1), stroke, egui::StrokeKind::Inside);
-    }
-}
-
 /// Palette — Studio.
 pub fn paint_palette(painter: &egui::Painter, rect: Rect, color: Color32) {
     let c = rect.center();
@@ -1018,8 +999,7 @@ pub fn nav_icon(page: crate::gui::GuiPage) -> Option<fn(&egui::Painter, Rect, Co
         P::Market      => paint_bag,
         // 2026-12-19: the Crafting page became Avatar's Crafting column; paint_hammer stays for
         // the website's "crafting" icon name below.
-        // v0.1147: Civilization variant merged into Humanity (paint_building
-        // stays for future use).
+        // v0.1147: Civilization variant merged into Humanity.
         P::Studio      => paint_palette,
         // Watch had no arm, so its nav button was an empty square in the
         // icon-only bar and a gap before the label in the others (2026-09-27

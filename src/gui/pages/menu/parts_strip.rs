@@ -81,12 +81,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, page: GuiP
                     let icon = crate::gui::widgets::icons::named(&b.icon);
                     let here = marked == Some(b.id.as_str());
                     let resp = rb::paint_button(ui, theme, b, part_id(&b.id), rect, icon, names, here, colour, &font, None);
-                    // Sliding: the page on screen comes into view when it opens, and a button the
+                    // Sliding: the page on screen is in view as it opens (at once: egui's own slide took a
+                    // third of a second, so the strip opened on the wrong end first), and a button the
                     // keyboard reaches does.
                     let shown = Id::unique((STRIP_ID, "shown"));
                     let new = here && ctx.data(|d| d.get_temp::<String>(shown)).as_deref() != marked;
                     if slides && (new || resp.gained_focus()) {
-                        ui.scroll_to_rect(rect, Some(egui::Align::Center));
+                        ui.scroll_to_rect_animation(rect, Some(egui::Align::Center), egui::style::ScrollAnimation::none());
                     }
                     if new {
                         ctx.data_mut(|d| d.insert_temp(shown, b.id.clone()));

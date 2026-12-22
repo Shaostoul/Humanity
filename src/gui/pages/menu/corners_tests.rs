@@ -190,7 +190,7 @@ fn a_file_that_loses_or_doubles_a_page_or_a_corner_is_refused() {
     let e = parse(&twice).err().expect("a page in two groups is refused");
     assert!(e.contains("`wallet`") && e.contains("already"), "it names the page and its first place: {e}");
     // 13.23: a page folded into another keeps the same rules, and a button's own icon has a picture.
-    // Seen red 2026-12-21 with the parts left out of `check_realms`: "a page folded in twice is refused".
+    // Seen red 2026-12-22 with the parts left out of `check_realms`: "a page folded in twice is refused".
     let folded_twice = text.replacen(r#""parts": ["wallet"]"#, r#""parts": ["wallet", "calendar"]"#, 1);
     assert_ne!(folded_twice, text, "the test's edit applies");
     let e = parse(&folded_twice).err().expect("a page folded in twice is refused");
