@@ -159,6 +159,7 @@ function build() {
   const plant = parseRon(read('data', 'ship_power.ron'));
   if (typeof plant.reactor !== 'string' || !(plant.electric_watts > 0)) throw new Error('data/ship_power.ron: no reactor name or electric_watts');
   const colonyPlant = { reactor: plant.reactor, mw: Math.round(plant.electric_watts / 1e6) };
+  colonyLayout.wide = shownColony.filter((w) => w.wide === true).map((w) => w.id);
   const colonies = colonyList(colonyLayout.widgets);
 
   // The default start.
@@ -294,12 +295,13 @@ function build() {
   };
 }
 
-// Whether a Colony widget fits a colony of this kind: the desktop's rule, `colony::fits` in
+// Whether a Colony widget fits a colony: the desktop's rule, `colony::fits` in
 // src/gui/pages/colony.rs (what a widget can draw depends on what it reads). The engine test
 // `the_website_example_fits_as_the_desktop_does` holds the two to the same answers.
-function colonyFits(id, kind) {
-  if (['power', 'captain', 'crew', 'hangars'].includes(id)) return kind === 'ship';
-  if (id === 'planet') return kind === 'planet';
+function colonyFits(id, colony) {
+  if (['power', 'captain', 'crew', 'hangars'].includes(id)) return colony.kind === 'ship';
+  if (id === 'planet') return colony.kind === 'planet';
+  if (id === 'market') return Boolean(colony.market);
   return true;
 }
 
@@ -333,7 +335,9 @@ function colonyList(shown) {
         hours: Math.abs(hours - Math.round(hours)) < 0.05 ? hours.toFixed(0) : hours.toFixed(1),
       };
     }
-    return { id, name: c.name, about: c.about, kind: c.kind, first_home: c.first_home === true, widgets: shown.filter((w) => colonyFits(w, c.kind)), planet };
+    // The market file itself is on the website under /data/, so only its path goes in the example.
+    if (c.market && !fs.existsSync(path.join(ROOT, 'data', ...c.market.split('/')))) throw new Error(`data/colonies/${n}: there is no data/${c.market}`);
+    return { id, name: c.name, about: c.about, kind: c.kind, first_home: c.first_home === true, widgets: shown.filter((w) => colonyFits(w, c)), planet, market: c.market || null };
   });
   const yours = all.findIndex((c) => c.first_home);
   const rest = all.filter((_, i) => i !== yours).sort((a, b) => word(a.name).toLowerCase().localeCompare(word(b.name).toLowerCase()));

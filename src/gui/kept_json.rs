@@ -2,8 +2,9 @@
 //! 2026-12-17 for the Humanity row's pages: the Roadmap, Rules and Humanity pages read their words
 //! and lists from `data/` this way, each once rather than as three copies of the same twenty lines).
 //! [`KeptJson`] reads a JSON file, [`KeptRon`] a RON file (2026-12-21, the Colony page reading the
-//! in-game Earth's `planets/earth.ron`), and [`KeptJsonDir`] every JSON file in a folder, one thing
-//! per file (2026-12-21, `data/colonies/`: a new colony is a new file, docs/design/colonies.md).
+//! in-game Earth's `planets/earth.ron`), [`KeptJsonAt`] a JSON file whose path data names (the same
+//! day, a colony's market), and [`KeptJsonDir`] every JSON file in a folder, one thing per file
+//! (the same day, `data/colonies/`: a new colony is a new file, docs/design/colonies.md).
 //!
 //! Moddable with a text editor (CLAUDE.md): an edit saved in Notepad shows on the next frame. The
 //! reuse rule: what was read is kept only while the modified time matches (`reuse::keeps`; for a
@@ -61,8 +62,25 @@ impl<T: DeserializeOwned> KeptRon<T> {
     }
 }
 
-/// The shared body of [`KeptJson::get`] and [`KeptRon::get`]: the file read again with `parse`
-/// unless it is the file kept, its modified time is the one kept, and reuse is on.
+/// One JSON data file at a time whose path data names (a colony's `market`): [`KeptRon`] for JSON.
+pub struct KeptJsonAt<T> {
+    /// The last file asked for, its modified time when it was read, and what it gave.
+    kept: Kept<T>,
+}
+
+impl<T: DeserializeOwned> KeptJsonAt<T> {
+    pub const fn new() -> Self {
+        KeptJsonAt { kept: Mutex::new((String::new(), None, None)) }
+    }
+
+    /// The data folder's file `rel`, as [`KeptJson::get`].
+    pub fn get(&self, rel: &str) -> Option<Arc<T>> {
+        read_kept(rel, &self.kept, |s| serde_json::from_str::<T>(s).map_err(|e| e.to_string()))
+    }
+}
+
+/// The shared body of [`KeptJson::get`], [`KeptRon::get`] and [`KeptJsonAt::get`]: the file read
+/// again with `parse` unless it is the file kept, its modified time is the one kept, and reuse is on.
 fn read_kept<T>(rel: &str, kept: &Kept<T>, parse: impl Fn(&str) -> Result<T, String>) -> Option<Arc<T>> {
     let path = humanity_core::storage::data_dir().join(rel);
     let mtime = std::fs::metadata(&path).and_then(|m| m.modified()).ok();

@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2137 Rust files (1,012,267 lines) under `src/` and `crates/*/src/`; 227 JavaScript files (132,042 lines) under `web/`.
+2138 Rust files (1,012,935 lines) under `src/` and `crates/*/src/`; 228 JavaScript files (132,298 lines) under `web/`.
 
 ## Folders
 
@@ -72,6 +72,7 @@
 - `src/gui/pages/calculator/` (1 files): Calculator page, full calculator with expression display, result line, button grid with scientific functions, history panel, keyboard input.
 - `src/gui/pages/chat/` (89 files): 3-panel chat page matching the website layout.
 - `src/gui/pages/chat/people/` (6 files): PEOPLE ON A PHONE (2026-11-30; docs/design/chat-layout.md, "Finding and adding people"; gap C6 of docs/design/mobile-pilot.md).
+- `src/gui/pages/colony/` (1 files): COLONY (2026-12-20, docs/design/top-menu-and-game-pages.md section 10, the third of Play's four pages): the place your home stands in, an...
 - `src/gui/pages/construction/` (6 files): Construction editor (v0.455+).
 - `src/gui/pages/dev_agents/` (4 files): Dev > Claude: what Claude is doing (operator, 2026-10-22, the integrations between HumanityOS and Claude Code).
 - `src/gui/pages/files/` (52 files): The Files page (called the Media page until 2026-10-19; increment 2 of docs/design/files-showcase.md, 2026-10-11): the pictures, videos,...
@@ -116,7 +117,7 @@
 - `web/` (1 files)
 - `web/chat/` (46 files)
 - `web/chat/view/` (4 files)
-- `web/pages/` (73 files)
+- `web/pages/` (74 files)
 - `web/shared/` (103 files)
 
 ## Files
@@ -1037,7 +1038,7 @@
 - `headless.rs` (65): A context with no painter, for the tests that draw headless (2026-12-07, the egui 0.36 step). Main items: context, no_painter.
 - `history.rs` (560): HISTORY: Back and Forward on the desktop, the way a web browser has them (navigation rung 4, 2026-11-04; docs/design/navigation.md section 10). Main items: How, At, Place, History, close_popup, ask_back, frame, MAX_STEPS.
 - `home_acts.rs` (375): THE HOME'S ACTIONS ON THE GUI SIDE (companion play rung 2, 2026-11-29; docs/design/companion-play.md sections 3, 4.3 and 4.6): what the walk-up card, the Mining panel and the Your home page set, qu... Main items: Surface, Pending, CardControls, HomeActs, act_words, refusal_words, draw_refusal, keep_step (+6 more).
-- `kept_json.rs` (235): A data file a page reads, read again whenever the file's modified time changes (written 2026-12-17 for the Humanity row's pages: the Roadmap, Rules and Humanity pages read their words and lists fro... Main items: KeptJson, KeptRon, DirRead, KeptJsonDir.
+- `kept_json.rs` (253): A data file a page reads, read again whenever the file's modified time changes (written 2026-12-17 for the Humanity row's pages: the Roadmap, Rules and Humanity pages read their words and lists fro... Main items: KeptJson, KeptRon, KeptJsonAt, DirRead, KeptJsonDir.
 - `laws.rs` (321): Location-aware rules ("Laws") loader (v0.496). Main items: Jurisdiction, Rule, Verified, Laws, install.
 - `layers.rs` (523): THE LAYERS: what is drawn over what, one order for the whole app (navigation rung 3, 2026-11-04; docs/design/navigation.md section 6). Main items: Layer, Close, Shade, area, window, painter, urgent_top, shade (+8 more).
 - `loaders.rs` (1541): Every `data/` file the GUI reads, and the shapes it reads them into. Main items: StudioScenePreset, StudioSourcePreset, Place, HomesteadDesign, DesignRoom, Size3, RoomRequirements, DesignTier (+53 more).
@@ -1065,7 +1066,7 @@
 - `text_input.rs` (568): THE PHONE'S KEYBOARD, TYPED THROUGH A REAL TEXT CONNECTION (2026-12-04, BUG-461; docs/design/platforms.md rung A1 "The keyboard", android/README.md "The Java in the APK"). Main items: KeyboardText, Report, Ask, Bridge, utf16_to_char, char_to_utf16, events_between, key_events (+5 more).
 - `theme.rs` (1557): Theme system loaded from data/gui/theme.ron. Main items: Theme, translucent, unmultiplied, load_theme, default_theme.
 - `trade_types.rs` (81): The P2P trade value types (moved out of `state_types.rs` 2026-09-29, when an offer line gained the item id a finished trade moves, and that file was at its size budget). Main items: GuiTradeItem, GuiTrade.
-- `ui_snapshots.rs` (9114): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+2 more).
+- `ui_snapshots.rs` (9127): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+2 more).
 - `visible_area.rs` (327): The part of the window a person can see (2026-11-22, the phone; android/README.md, "What the code does differently on a phone"). Main items: CoveredPx, Covered, covered_px, in_points, before_frame, apply, covered, keep_in_view (+8 more).
 - `wake_view.rs` (40): What the death screen shows of where you can wake, and what it asked for (docs/design/game-setting-and-intro.md 5.6, rung 2, 2026-11-21). Main items: WakeEntry, WakeView.
 - `world_entry.rs` (94): Whether the person is in a world, and the world held still and quiet until they are (BUG-253, 2026-11-06).
@@ -1152,7 +1153,7 @@
 - `chat.rs` (2829): 3-panel chat page matching the website layout. Main items: follow_volume_settings_link, draw, before, windows, hold_to_confirm_button, channel_display_label, dm_recency_order, draw_ingame_chat (+16 more).
 - `cheats.rs` (549): The Cheats page (2026-12-11, docs/design/cheats.md): every cheat in one place. Main items: GuiSpecies, mode_words, unavailable_reason, draw, species_of, draw_creature_editor.
 - `cloud_dev.rs` (1026): F10 cloud dev panel (v0.1254.4, operator request). Main items: DevTest, dev_tests, test_mark, draw.
-- `colony.rs` (564): COLONY (2026-12-20, docs/design/top-menu-and-game-pages.md section 10, the third of Play's four pages): the place your home stands in, and the other colonies there are. Main items: Colony, Kind, Layout, Slot, fits, ordered, refused, choose (+2 more).
+- `colony.rs` (594): COLONY (2026-12-20, docs/design/top-menu-and-game-pages.md section 10, the third of Play's four pages): the place your home stands in, and the other colonies there are. Main items: Colony, Kind, Layout, Slot, fits, ordered, refused, choose (+2 more).
 - `construction.rs` (4101): Construction editor (v0.455+). Main items: draw, sync_ship_machine_lock, exec_construction_command.
 - `cooking_panel.rs` (160): THE COOKING CARD on the Crafting page (cooking rung 1, 2026-11-21; docs/design/cooking.md). Main items: mode, choice_for, set_choice, dish_words, draw.
 - `crafting.rs` (908): The recipe book: the Avatar page's Crafting column (2026-12-19, docs/design/top-menu-and-game-pages.md sections 7 and 8; the Avatar page's column earlier that day, and until then the Crafting page,... Main items: pretty_id, draw_column.
@@ -1335,6 +1336,10 @@
 - `group_invite.rs` (101): AN INVITATION TO A GROUP, sent from a person's card (2026-11-30; people/card_actions.rs). Main items: Invite, text_for, parse, preview, draw, join, MARKER.
 - `my_code.rs` (154): MY CODE (2026-11-30; docs/design/chat-layout.md, "Finding and adding people"): the window that lets someone add you. Main items: open, close, is_open, button, draw.
 - tests: `add_link_tests.rs`, `tests.rs`
+
+## src/gui/pages/colony/
+
+- `market.rs` (428): THE MARKET CARD of the Colony page (2026-12-21, docs/design/colonies.md rung 3): what things cost in a colony and how much of each is made in a year, from the market file the colony names (Earth: `... Main items: Market, Good, Price, Amount, Origin, Printed, big, dollars (+7 more).
 
 ## src/gui/pages/construction/
 
@@ -1575,7 +1580,7 @@
 - `cards.rs` (451): Cards that use the width (operator, 2026-10-30, of the Home page: "everything is left aligned. Main items: Grid, columns_for, detail_heading, status_badge, plain_badge, gauge, fold, fold_is_open (+6 more).
 - `chat_button.rs` (228): The chat button (2026-12-18, docs/design/navigation-redesign.md 13.17; the notice bell before it, notifications rung 2, 2026-10-31): a square button with the chat's icon and, when some notices are... Main items: Shown, count_text, chat_button, chat_button_on, paint_pill, label_for, notices_label, label_with.
 - `cover_tile.rs` (185): A cover slot and the small pieces of a library shelf (2026-10-19, first used by the Games page; the Apps page's since, pages/apps.rs): Main items: fill_uv, paint_cover, paint_cover_without_letter, thin_bar, fixed_cell, choice_pills.
-- `data_table.rs` (125): A compact table, spreadsheet-like (operator, 2026-10-30: "Like an excel spreadsheet for compact detail"): a heading row, then one striped row per thing, every column the same width from row to row. Main items: Column, widths, show, text_cell, dot.
+- `data_table.rs` (287): A compact table, spreadsheet-like (operator, 2026-10-30: "Like an excel spreadsheet for compact detail"): a heading row, then one striped row per thing, every column the same width from row to row. Main items: Column, Opening, widths, show, show_with_details, row_words, text_cell, dot.
 - `dialog.rs` (382): Themed dialog (Window) wrapper, replaces the dozens of bare `egui::Window::new(...)` calls scattered across pages with a consistent frame, padding, title styling, and close behaviour. Main items: dialog, dialog_scrolling, body_room, dialog_anchored.
 - `drop_down.rs` (27): A list that drops down under (or up over) the button that opens it (2026-12-06, the egui 0.32 step of the 0.31 to 0.38 upgrade). Main items: drop_down.
 - `file_badge.rs` (183): A file's type, always shown beside its name (2026-10-17): a drawing, a word and a colour, so that someone who reads little or nothing still knows what kind of file they are looking at (the operator... Main items: level_color, hover_words, show, measure, paint, folder, paint_icon.
@@ -2207,7 +2212,8 @@
 - `bugs-app.js` (335): HumanityOS Bug Reporter, Client logic Main items: wordsFor, fillMenus, getBrowserInfo, getVersion, getPublicKey, getDisplayName, showStatus, filters (+5 more).
 - `calculator-app.js` (503): ══════════════════════════════════════════════ Main items: setMode, getExprEl, getResultEl, updateDisplay, inputNum, inputConst, inputOp, inputFn (+30 more).
 - `calendar-app.js` (1071): The Calendar, the website's page (web/pages/calendar.html): the mirror of the desktop's Main items: clockOf, cleanWords, calendars, occurrenceView, daysFrom, eventsOn, dayName, monthName (+60 more).
-- `colony-app.js` (111): THE WEBSITE'S COLONY PAGE: an example of the desktop app's Colony page (2026-12-20, the third of Main items: note, card, show.
+- `colony-app.js` (113): THE WEBSITE'S COLONY PAGE: an example of the desktop app's Colony page (2026-12-20, the third of Main items: note, card, show.
+- `colony-market.js` (232): THE MARKET CARD of the website's Colony page (2026-12-21, docs/design/colonies.md rung 3): what Main items: commas, figures, big, dollars, printedNumber, said, originLines, newestYear (+7 more).
 - `crafting-app.js` (111): Moved out of web/pages/crafting.html (2026-11-20) so the site's Content-Security-Policy can refuse
 - `dev-app.js` (723): Moved out of web/pages/dev.html (2026-11-20) so the site's Content-Security-Policy can refuse
 - `dev-claude.js` (263): The website's Dev > Claude (2026-10-22): the web twin of the desktop app's Dev > Claude Main items: oneLine, journalTail, tier0Headings, ago, fill, T, getJson, getText (+7 more).
@@ -2308,7 +2314,7 @@
 - `hold-confirm.js` (168): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (144): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: readOpen, writeOpen, createFold.
 - `how-to-logic.js` (523): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+34 more).
-- `i18n-en.js` (17011): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (17033): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (372): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, segments, plain, fillVars, lookup, fetchLang, matchLanguage, storedLanguage (+6 more).
 - `icons.js` (170): HumanityOS Shared Icon System
 - `kept-files.js` (364): ── kept-files.js ───────────────────────────────────────────────────────── Main items: cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req, openDb (+15 more).

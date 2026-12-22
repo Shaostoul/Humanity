@@ -75,7 +75,8 @@
       "ways",
       "captain",
       "crew",
-      "hangars"
+      "hangars",
+      "market"
     ],
     "icons": {
       "where": "📍",
@@ -84,8 +85,12 @@
       "ways": "🧭",
       "captain": "⭐",
       "crew": "👥",
-      "hangars": "🛬"
-    }
+      "hangars": "🛬",
+      "market": "🛒"
+    },
+    "wide": [
+      "market"
+    ]
   },
   "colony_plant": {
     "reactor": "KLT-40S (Akademik Lomonosov class)",
@@ -106,6 +111,7 @@
         "hangars"
       ],
       "planet": null,
+      "market": null,
       "yours": true
     },
     {
@@ -116,7 +122,8 @@
       "widgets": [
         "where",
         "planet",
-        "ways"
+        "ways",
+        "market"
       ],
       "planet": {
         "km": "12,742",
@@ -124,6 +131,7 @@
         "times": "1.00",
         "hours": "24"
       },
+      "market": "market/earth.json",
       "yours": false
     }
   ],

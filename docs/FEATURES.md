@@ -3462,6 +3462,21 @@ and names the lines that need the 3D world. The folder is read by `KeptJsonDir` 
   `which_widgets_fit_each_kind`, `the_website_example_fits_as_the_desktop_does`,
   `with_no_first_home_none_is_yours`; `scripts/tests/game-example.test.js` (the colonies).
 
+**What things really cost, the market card on Colony (2026-12-21, docs/design/colonies.md rung 3).** The
+operator: "we want to present all of that info in a nice clean fashion." Choose Earth on Colony (under
+Play): a table for each kind of good (building materials, energy, food, metals and ores, vehicles), A to
+Z, side by side where they fit, each row a good, its real price in US dollars and what the world and the
+United States produce in a year, in words a person reads ("$1.07 a liter", "686 million tonnes").
+Pressing a row opens what each number counts, how its source prints it, the source, its table, the day
+it was read and a button to open it. Any colony whose file names a `market` gets the card; the website's
+/colony draws the same one from the same file (`web/pages/colony-market.js`). A table whose rows open is a
+shared widget: `data_table::show_with_details`, and `.data-table tr.row-opens` on the website.
+- Tests: `colony/market.rs` (`a_number_is_said_as_the_website_says_it`,
+  `every_good_of_earths_market_reads_in_words`, `steel_milk_and_a_car_read_plainly`,
+  `tables_go_under_the_shortest_column`), `data_table.rs`
+  (`a_row_that_opens_is_pressed_anywhere_and_shows_its_details_under_it`), the phone check's
+  `page_colony_earth`, and `scripts/tests/market-data.test.js` (the website's half).
+
 **Earth's real market, the data (2026-12-21, docs/design/colonies.md section 3.2).** The operator: "how
 to provide real market data on things like steel and milk and automobiles and everything ... filling
 in data with whatever we can actually find." `data/market/earth.json`: 38 goods (food, metals and ores,

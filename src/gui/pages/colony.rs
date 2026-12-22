@@ -17,6 +17,8 @@
 //!   address the Map's Find gives your home (`humanity_ship::finds::address`).
 //! - "planet": a planet colony's size, gravity and day, read from the planet file the game draws
 //!   it from (`data/planets/earth.ron` for Earth), never copied into the colony's file.
+//! - "market": what things cost there and how much of each is made in a year, in a colony whose file
+//!   names a market file (`colony/market.rs`; Earth's is the real world's). A `wide` card.
 //! - "power": the colony's power plant and your home's tie to it. The Ship status page showed it
 //!   until that page folded into Your home on 2026-12-18. It moved out of Your home to here the
 //!   day this page was built. The rows are the plant (data/ship_power.ron), whether your home is on
@@ -30,23 +32,24 @@
 //!   nothing is yet; the crew and logistics lanes fill them.
 //!
 //! WHAT IT READS: the colonies from `data/colonies/` (`KeptJsonDir`, read again when a file is
-//! added, removed or saved); a planet's file (`KeptRon`, the one asked for last); the plant from
-//! `GuiState.world.colony_plant`, which engine/frame_cards.rs copies from the data store on the
-//! frames that draw this page; the feed from `world.power_ship` (every frame, for the HUD as well);
-//! the address from the ship's structure (`build.ship_structure`). The colony chosen is kept in
-//! egui's memory while the app runs; it starts at yours.
+//! added, removed or saved); a planet's file (`KeptRon`, the one asked for last) and a market's
+//! (`KeptJsonAt`, the same way); the plant from `GuiState.world.colony_plant`, which
+//! engine/frame_cards.rs copies from the data store on the frames that draw this page; the feed
+//! from `world.power_ship` (every frame, for the HUD as well); the address from the ship's structure
+//! (`build.ship_structure`). The colony chosen is kept in egui's memory while the app runs; it
+//! starts at yours.
 //!
 //! ON A PHONE: the 3D world does not run there yet, so the page says which of its lines need it
 //! (the address and the power meter) and shows the rest, which read only data files.
 //!
 //! THE WEBSITE: /colony (web/pages/colony.html, colony-app.js) is an example of this page, read
 //! only, from data/game_example.json (scripts/gen-game-example.js writes its `colonies` from the
-//! same files): the switch, the widgets in this file's order, the plant, the planet, and the spaces
-//! with their words.
+//! same files): the switch, the widgets in this file's order, the plant, the planet, the market
+//! (from the same market file) and the spaces with their words.
 //!
-//! COST: a few cards of a few lines on frames the app draws anyway; the files are read again only
-//! when saved; the address is one search of the ship's zones for your home's street, only while
-//! this page shows the colony your home is in.
+//! COST: a few cards of a few lines, and on Earth a table of some forty rows, on frames the app
+//! draws anyway; the files are read again only when saved; the address is one search of the ship's
+//! zones for your home's street, only while this page shows the colony your home is in.
 
 use egui::{Align2, FontId, RichText, Sense, Ui, Vec2};
 use humanity_core::i18n::{fill, t, t_dyn, t_marked, tf};
@@ -61,9 +64,11 @@ use crate::gui::widgets::tint_section::{self, Tint};
 use crate::gui::widgets::{self, cards};
 use crate::gui::{GuiPage, GuiState, How};
 
+pub(crate) mod market;
+
 /// The widgets this page can draw, by the id `data/gui/colony.json` names them with: the code's own
 /// list of kinds, like Your home's; which show, and in what order, is the file's.
-pub const KINDS: &[&str] = &["where", "planet", "power", "ways", "captain", "crew", "hangars"];
+pub const KINDS: &[&str] = &["where", "planet", "power", "ways", "captain", "crew", "hangars", "market"];
 
 /// One colony, as its file in `data/colonies/` gives it (its id is the file's name).
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -80,6 +85,9 @@ pub struct Colony {
     /// A planet colony's planet file under `data/`, the one the game draws it from.
     #[serde(default)]
     pub planet: Option<String>,
+    /// The market file under `data/` the colony keeps, if it has one (`colony/market.rs`).
+    #[serde(default)]
+    pub market: Option<String>,
 }
 
 /// What kind of place a colony is.
@@ -92,14 +100,16 @@ pub enum Kind {
     Planet,
 }
 
-/// Whether the widget `id` fits a colony of `kind`: what a widget can draw depends on what it reads,
-/// so this is the code's rule, not the files'. The power card reads the mothership's plant
+/// Whether the widget `id` fits `colony`: what a widget can draw depends on what it reads, so this
+/// is the code's rule, not the files'. The power card reads the mothership's plant
 /// (`world.colony_plant`, from data/ship_power.ron) and the captain, crew and hangars are a ship's;
-/// the planet card reads a planet file; where your home is and the way to the Map fit any colony.
-pub fn fits(id: &str, kind: Kind) -> bool {
+/// the planet card reads a planet file and the market card the colony's market file; where your home
+/// is and the way to the Map fit any colony.
+pub fn fits(id: &str, colony: &Colony) -> bool {
     match id {
-        "power" | "captain" | "crew" | "hangars" => kind == Kind::Ship,
-        "planet" => kind == Kind::Planet,
+        "power" | "captain" | "crew" | "hangars" => colony.kind == Kind::Ship,
+        "planet" => colony.kind == Kind::Planet,
+        "market" => colony.market.is_some(),
         _ => true,
     }
 }
@@ -141,6 +151,9 @@ pub struct Slot {
     /// none.
     #[serde(default)]
     pub icon: String,
+    /// True gives its card the page's whole width, under the cards listed before it.
+    #[serde(default)]
+    pub wide: bool,
 }
 
 fn shown() -> bool {
@@ -169,6 +182,7 @@ fn words(id: &str) -> (&'static str, &'static str, Option<&'static str>) {
         "planet" => ("colony.planet", "colony.planet_hint", None),
         "power" => ("colony.power", "colony.power_hint", None),
         "ways" => ("colony.ways", "colony.ways_hint", None),
+        "market" => ("colony.market", "colony.market_hint", None),
         "captain" => ("colony.captain", "colony.captain_hint", Some("colony.captain_empty")),
         "crew" => ("colony.crew", "colony.crew_hint", Some("colony.crew_empty")),
         _ => ("colony.hangars", "colony.hangars_hint", Some("colony.hangars_empty")),
@@ -278,23 +292,26 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &GuiState) -> Option<Press> {
         .filter(|s| {
             let first = !seen.contains(&s.id.as_str());
             seen.push(&s.id);
-            s.show && first && KINDS.contains(&s.id.as_str()) && fits(&s.id, colony.kind)
+            s.show && first && KINDS.contains(&s.id.as_str()) && fits(&s.id, colony)
         })
         .collect();
     if shown.is_empty() {
         return press;
     }
     let gap = theme.spacing_md;
-    let across = cards::columns_for(ui.available_width().max(1.0), layout.card_width, gap, shown.len()).clamp(1, shown.len());
-    ui.columns(across, |cols| {
-        for (i, slot) in shown.iter().enumerate() {
-            let ui = &mut cols[i % across];
-            if let Some(p) = widget(ui, theme, state, slot, colony, yours) {
-                press = Some(p);
+    // The cards side by side, as many as fit, and each wide one on a line of its own.
+    for run in shown.chunk_by(|a, b| !a.wide && !b.wide) {
+        let across = if run[0].wide { 1 } else { cards::columns_for(ui.available_width().max(1.0), layout.card_width, gap, run.len()).clamp(1, run.len()) };
+        ui.columns(across, |cols| {
+            for (i, slot) in run.iter().enumerate() {
+                let ui = &mut cols[i % across];
+                if let Some(p) = widget(ui, theme, state, slot, colony, yours) {
+                    press = Some(p);
+                }
+                ui.add_space(gap);
             }
-            ui.add_space(gap);
-        }
-    });
+        });
+    }
     press
 }
 
@@ -308,7 +325,7 @@ fn widget(ui: &mut Ui, theme: &Theme, state: &GuiState, slot: &Slot, colony: &Co
         "planet" => Tint::Magenta,
         "power" => Tint::Red,
         "ways" => Tint::Blue,
-        "captain" | "crew" => Tint::Yellow,
+        "captain" | "crew" | "market" => Tint::Yellow,
         _ => Tint::Cyan,
     };
     let mut press = None;
@@ -334,6 +351,11 @@ fn widget(ui: &mut Ui, theme: &Theme, state: &GuiState, slot: &Slot, colony: &Co
                 ui.add_space(theme.spacing_xs);
                 if widgets::Button::primary(t("colony.ways_open")).hint("colony.ways_open_hint").show(ui, theme) {
                     press = Some(Press::Map);
+                }
+            }
+            "market" => {
+                if let Some(rel) = colony.market.as_deref() {
+                    market::draw(ui, theme, rel);
                 }
             }
             // The spaces other lanes fill: what will be here, and that nothing is yet.
@@ -438,8 +460,9 @@ mod tests {
     #[test]
     fn an_unknown_or_repeated_widget_is_refused() {
         let mut layout = shipped();
-        layout.widgets.push(Slot { id: "power".into(), show: true, icon: String::new() });
-        layout.widgets.push(Slot { id: "harbour".into(), show: true, icon: String::new() });
+        for id in ["power", "harbour"] {
+            layout.widgets.push(Slot { id: id.into(), show: true, icon: String::new(), wide: false });
+        }
         assert_eq!(refused(&layout), vec!["power".to_string(), "harbour".to_string()]);
     }
 
@@ -471,6 +494,8 @@ mod tests {
         let earth = &order[1].1;
         assert_eq!(earth.kind, Kind::Planet);
         assert_eq!(earth.planet.as_deref(), Some("planets/earth.ron"), "the in-game Earth's file");
+        assert_eq!(earth.market.as_deref(), Some("market/earth.json"), "the real world's market");
+        assert_eq!(order[0].1.market, None, "the mothership keeps no market yet");
         assert_eq!(order[0].1.kind, Kind::Ship);
     }
 
@@ -507,12 +532,17 @@ mod tests {
     /// A ship's cards are its own and a planet's its own; where your home is and the Map fit both.
     #[test]
     fn which_widgets_fit_each_kind() {
+        let of = |kind, market: Option<&str>| Colony { name: String::new(), about: String::new(), kind, first_home: false, planet: None, market: market.map(str::to_string) };
+        let (ship, planet) = (of(Kind::Ship, None), of(Kind::Planet, None));
         for id in ["power", "captain", "crew", "hangars"] {
-            assert!(fits(id, Kind::Ship) && !fits(id, Kind::Planet), "{id} is a ship's");
+            assert!(fits(id, &ship) && !fits(id, &planet), "{id} is a ship's");
         }
-        assert!(fits("planet", Kind::Planet) && !fits("planet", Kind::Ship));
+        assert!(fits("planet", &planet) && !fits("planet", &ship));
         for id in ["where", "ways"] {
-            assert!(fits(id, Kind::Ship) && fits(id, Kind::Planet), "{id} fits any colony");
+            assert!(fits(id, &ship) && fits(id, &planet), "{id} fits any colony");
+        }
+        for kind in [Kind::Ship, Kind::Planet] {
+            assert!(fits("market", &of(kind, Some("market/earth.json"))) && !fits("market", &of(kind, None)), "the market card needs a market file");
         }
     }
 
@@ -531,7 +561,7 @@ mod tests {
         for ((id, c, yours), e) in order.iter().zip(listed) {
             assert_eq!(e["id"].as_str(), Some(*id), "the example's order is this page's");
             assert_eq!(e["yours"].as_bool(), Some(*yours), "{id}: marked yours the same");
-            let want: Vec<&str> = layout.widgets.iter().filter(|s| s.show && fits(&s.id, c.kind)).map(|s| s.id.as_str()).collect();
+            let want: Vec<&str> = layout.widgets.iter().filter(|s| s.show && fits(&s.id, c)).map(|s| s.id.as_str()).collect();
             let got: Vec<&str> = e["widgets"].as_array().expect("widgets").iter().filter_map(|w| w.as_str()).collect();
             assert_eq!(got, want, "{id}: the example shows the widgets this page shows");
         }

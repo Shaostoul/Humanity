@@ -103,7 +103,7 @@ window.HOS_I18N_EN = {
     "library": "Library",
     "library_hint": "Everything to read, and the step-by-step how-tos: the Humanity Accord, guides and the dictionary.",
     "colony": "Colony",
-    "colony_hint": "The colonies, chosen by the buttons at the top: the mothership, where your home stands (its address, its power and your home's tie to it, its captain, crew and hangars), and Earth (how big it is, its gravity and its day); for each, the way to the Map.",
+    "colony_hint": "The colonies, chosen by the buttons at the top: the mothership, where your home stands (its address, its power and your home's tie to it, its captain, crew and hangars), and Earth (how big it is, its gravity and its day, and what steel, milk, cars and other things really cost there); for each, the way to the Map.",
     "dev": "Dev",
     "dev_hint": "The developer's tools: bugs, testing, performance, and what Claude is doing.",
     "settings_hint": "Everything you can change about this app, and the settings of a server you are on.",
@@ -233,7 +233,7 @@ window.HOS_I18N_EN = {
     "crew_hint": "The people who live and work in the colony beside you.",
     "eli5_expert": "A read-only mirror of the desktop's Colony page: the widgets of data/gui/colony.json in its order, filled from data/game_example.json, which scripts/gen-game-example.js writes from that file and data/ship_power.ron. Nothing is saved.",
     "eli5_simple": "An example of the game's Colony page, filled in from the game's own files. The game itself runs in the desktop app.",
-    "example_lead": "This is the desktop app's Colony page as a new character finds it: the colonies there are, each with what it is, the way to the Map, and for the mothership its power plant and the spaces its people will fill. The game runs in the desktop app, not in a browser.",
+    "example_lead": "This is the desktop app's Colony page as a new character finds it: the colonies there are, each with what it is and the way to the Map; for the mothership its power plant and the spaces its people will fill, and for Earth the planet's facts and what things really cost there. The game runs in the desktop app, not in a browser.",
     "example_planet": "The desktop app reads these from the same planet file.",
     "example_power": "In the desktop app this card also shows whether your home is tied to the plant, what it draws and gives back now, and the totals of its meter.",
     "example_title": "An example of Colony",
@@ -243,7 +243,9 @@ window.HOS_I18N_EN = {
     "hangars_hint": "What comes and goes through the colony's hangars.",
     "layout_refused": "data/gui/colony.json names {{ids}}, which this version cannot draw or lists twice. The rest is shown.",
     "layout_unread": "The page's layout file, data/gui/colony.json, could not be read, so nothing is shown. Fix it in a text editor, or put back the copy that came with the app.",
-    "lead": "The places people live: your home's colony first, then the others. Choose one at the top to see what it is, where your home is, its power, the way around it, and the people who live and work there.",
+    "lead": "The places people live: your home's colony first, then the others. Choose one at the top to see what it is, whether your home is there, the way around it, and what its cards say of it: the mothership's power and people, and what things really cost on Earth.",
+    "market": "What things really cost",
+    "market_hint": "What steel, milk, cars and other things cost on the real Earth, and how much of each is produced in a year.",
     "name_earth": "Earth",
     "name_mothership": "The mothership",
     "phone": "Some of this page reads the 3D world running on this device, which does not run on phones yet: your home's address and its power meter. Those show in the desktop app on Windows, macOS or Linux.",
@@ -9673,6 +9675,9 @@ window.HOS_I18N_EN = {
     "folder": "Folder"
   },
   "earth_market": {
+    "about": "about {{line}}",
+    "billion": "{{n}} billion",
+    "from": "From {{source}}. {{table}}. Read {{read}}.",
     "good": {
       "aluminum": "Aluminum",
       "beef": "Beef",
@@ -9713,6 +9718,7 @@ window.HOS_I18N_EN = {
       "wheat": "Wheat",
       "zinc": "Zinc"
     },
+    "in_year": "{{line}} ({{year}})",
     "kind": {
       "building": "Building materials",
       "energy": "Energy",
@@ -9720,6 +9726,13 @@ window.HOS_I18N_EN = {
       "metals": "Metals and ores",
       "vehicles": "Vehicles"
     },
+    "lead": "Real prices in US dollars, and how much of each thing the world and the United States produce in a year. The numbers are for {{year}} unless another year is beside them, and \"about\" marks one its source calls an estimate. Press a row to see exactly what its numbers count and where they come from.",
+    "million": "{{n}} million",
+    "months": "This is the average of {{n}} of the year's 12 months: the source has no number for the rest.",
+    "none": "not found",
+    "none_why": "None of the free sources read for this page prints this number.",
+    "open_source": "Open the source",
+    "open_source_hint": "Opens the table this number was read from, in your web browser.",
     "per": {
       "bbl": "a barrel",
       "dozen": "a dozen",
@@ -9731,6 +9744,8 @@ window.HOS_I18N_EN = {
       "m3": "a cubic meter",
       "t": "a tonne"
     },
+    "price": "Price",
+    "price_of": "${{n}} {{per}}",
     "printed": {
       "billion_ft3": "{{n}} billion cubic feet",
       "billion_kwh": "{{n}} billion kilowatt-hours",
@@ -9758,6 +9773,9 @@ window.HOS_I18N_EN = {
       "usd_thousand_ft3": "${{n}} a thousand cubic feet",
       "usd_wheat_bushel": "${{n}} a bushel (60 pounds)"
     },
+    "printed_as": "The source prints it as {{printed}}.",
+    "row_hint": "Shows what each number counts and where it comes from. Press it again to close.",
+    "trillion": "{{n}} trillion",
     "unit": {
       "bbl": "{{n}} barrels",
       "each": "{{n}} vehicles",
@@ -9765,6 +9783,9 @@ window.HOS_I18N_EN = {
       "m3": "{{n}} cubic meters",
       "t": "{{n}} tonnes"
     },
+    "unread": "The market file, {{file}}, could not be read, so its prices are not shown. Fix it in a text editor, or put back the copy that came with the app.",
+    "unread_web": "The prices could not be loaded just now. Load the page again to try once more.",
+    "usa": "United States, each year",
     "what": {
       "assembled": "Put together in factories in the United States, whoever they were sold to.",
       "at_the_mine": "What mines in the United States sell it for, before it is shipped anywhere.",
@@ -9804,7 +9825,8 @@ window.HOS_I18N_EN = {
       "us_market": "What it trades for in the United States.",
       "used": "Used in the year. We found no count of how much is made, and the two are close.",
       "used_diesel": "Diesel and the heating oil made with it, used in the year. We found no count of how much is made, and the two are close."
-    }
+    },
+    "world": "World, each year"
   },
   "emoji": {
     "credit": "All emojis designed by {{openmoji}} – the open-source emoji and icon project. License: {{licence}}",
@@ -14901,7 +14923,7 @@ window.HOS_I18N_EN = {
     "calendar": "Your own calendar for the day, the week or the month, kept in this browser.",
     "chat": "Talk with people on HumanityOS in open rooms, in direct messages sealed end to end, and on calls, with no sign-up.",
     "civilization": "Live numbers from the HumanityOS community: people, resources, infrastructure and decisions at a glance.",
-    "colony": "The game's Colony page, shown as an example: the colony a new character's home stands in, its power plant and the way around it (the game runs in the desktop app).",
+    "colony": "The game's Colony page, shown as an example: Earth, with what steel, milk, cars and more really cost there, and the mothership, where a new character's home stands (the game runs in the desktop app).",
     "dev": "Tools for the people building HumanityOS: the asset browser, icon tests, the component showcase and the theme's colours.",
     "donate": "Ways to support HumanityOS: give money to the maintainer or to the nonprofit Sponsor-a-Can, where a gift can be tax-deductible, or give something you made.",
     "download": "Download the free HumanityOS desktop app: one program that holds the everyday tools, the game and the server.",

@@ -10,8 +10,9 @@
 // (whether your home is in this colony; its address is the desktop's, read from the world), the
 // planet (a planet colony's size, gravity and day, from its planet file), the colony's power (the
 // mothership's plant, from data/ship_power.ron; your home's meter on it is the desktop's), the way to
-// the Map (the website's own Map page), and the spaces for the captain, the crew and the hangars,
-// which say what will be there. The figures come from data/game_example.json
+// the Map (the website's own Map page), what things cost in a colony that keeps a market (Earth's is
+// the real world's, drawn by colony-market.js), and the spaces for the captain, the crew and the
+// hangars, which say what will be there. The figures come from data/game_example.json
 // (scripts/gen-game-example.js `colonies`, `colony_layout` and `colony_plant`). It saves nothing.
 (function () {
   'use strict';
@@ -22,7 +23,7 @@
   var aboutEl = document.getElementById('colony-about');
 
   // Each widget's tint, the desktop's (colony.rs `widget`).
-  var TINT = { where: 'green', planet: 'magenta', power: 'red', ways: 'blue', captain: 'yellow', crew: 'yellow', hangars: 'cyan' };
+  var TINT = { where: 'green', planet: 'magenta', power: 'red', ways: 'blue', captain: 'yellow', crew: 'yellow', hangars: 'cyan', market: 'yellow' };
 
   function note(parent, words) {
     parent.appendChild(G.el('p', 'game-note', words));
@@ -59,6 +60,7 @@
       a.href = '/maps';
       b.appendChild(i18n.hint(a, 'colony.ways_open_web_hint'));
     },
+    market: function (b, data, c) { ColonyMarket.card(b, c.market); },
     captain: function (b) { note(b, i18n.t('colony.captain_empty')); },
     crew: function (b) { note(b, i18n.t('colony.crew_empty')); },
     hangars: function (b) { note(b, i18n.t('colony.hangars_empty')); },
@@ -68,7 +70,7 @@
   function card(id, lay, data, c) {
     var fill = FILL[id];
     if (!fill) return null;
-    var d = G.el('section', 'game-tint tint-' + (TINT[id] || 'cyan'));
+    var d = G.el('section', 'game-tint tint-' + (TINT[id] || 'cyan') + (lay.wide.indexOf(id) >= 0 ? ' game-wide' : ''));
     d.id = 'sec-' + id;
     var h = G.el('h2', 'game-card-title', (lay.icons[id] ? lay.icons[id] + ' ' : '') + i18n.t('colony.' + id));
     d.appendChild(i18n.hint(h, 'colony.' + id + '_hint'));

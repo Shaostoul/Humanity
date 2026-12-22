@@ -1,7 +1,8 @@
 # The colonies: Earth and the mothership, Earth's real market, and what drones mine
 
-Code: `src/gui/pages/colony.rs` (the Colony page), `src/gui/kept_json.rs` (the files it reads, read
-again when saved), `web/pages/colony.html` and `colony-app.js` (the website's example),
+Code: `src/gui/pages/colony.rs` (the Colony page), `src/gui/pages/colony/market.rs` (its market card),
+`src/gui/kept_json.rs` (the files it reads, read again when saved), `web/pages/colony.html`,
+`colony-app.js` and `colony-market.js` (the website's example),
 `scripts/gen-game-example.js` (writes the example's colonies). Data: `data/colonies/*.json` (one file
 per colony), `data/gui/colony.json` (the page's widgets), `data/planets/earth.ron` (the in-game
 Earth), `data/ship_power.ron` (the mothership's plant), `data/market/earth.json` (Earth's real
@@ -67,7 +68,7 @@ The colony's id is the file's name (`earth`, `mothership`).
 | `kind` | `ship` or `planet` (more as they come). A ship shows the power, captain, crew and hangars cards; a planet the planet card; both show where your home is and the way to the Map, in `data/gui/colony.json`'s order with its pictures. |
 | `first_home` | True for the colony new homes start in (one colony): shown first and marked "(your home)". |
 | `planet` | A planet colony's planet file under `data/` (`planets/earth.ron`): the page reads its radius, gravity and day there (`PlanetDef`), never a copy. |
-| `market` | (Rung 2.) The market file under `data/` it keeps (Earth: `market/earth.json`). |
+| `market` | The market file under `data/` it keeps, if it has one (Earth: `market/earth.json`): the market card shows it. |
 
 The page reads the folder with `KeptJsonDir` (`src/gui/kept_json.rs`): every `.json` file, read
 again when one is added, removed or saved, and all of them every frame with the "turn off all reuse"
@@ -76,7 +77,8 @@ is read with `KeptRon`, the one asked for last.
 
 ### 3.2 Earth's market (`data/market/earth.json`)
 
-`kinds` gives the groups in order (food, metals, energy, building, vehicles); `goods` has one row per
+`kinds` names the groups (food, metals, energy, building, vehicles; the page puts them A to Z);
+`sources` gives the name of each source the numbers name, from the registry; `goods` has one row per
 good: `id`, `name` (a key), `kind`, and up to three numbers, each left out where no free source has it:
 
 | Number | What it is |
@@ -124,7 +126,19 @@ Each is checked working before the next.
    lumber, glass, potatoes, a price for coffee, and the world's eggs, uranium, vehicles, sand and
    gravel, and crushed stone.
    **Built 2026-12-21.**
-3. **The market widget**, egui first, the website mirroring it.
+3. **The market card, "What things really cost"**, in the app and on the website, from the same file.
+   A table for each kind of good, goods and kinds A to Z, as many tables side by side as fit, each next
+   one under the shortest column. A row: the good, its price ("$1.07 a liter"), what the world and what
+   the United States produce in a year ("686 million tonnes"). Three figures, in words from a million up;
+   "about" before a number its source calls an estimate; the year beside a number only when it is not
+   the file's newest, which the card names once; "not found" where no free source prints it. Pressing a
+   row opens its details right under it, one at a time: for each number, what it counts, how the source
+   prints it, the source, its table, the day it was read, and a button that opens it. On a phone the
+   tables leave the United States to the details. The card takes the page's whole width (`wide` in
+   `data/gui/colony.json`). New shared parts: `data_table::show_with_details` (a table whose rows open;
+   the website's `.data-table tr.row-opens`) and `KeptJsonAt`. One list of cases
+   (`scripts/tests/fixtures/market/shown.json`) holds the app and the website to the same words for a
+   number. **Built 2026-12-21.** Checked against the code 2026-12-21.
 4. **The drone note**: section 5 filled with the numbers.
 5. Later, each its own rung: the mothership's market (item 6 above); the in-app refresh; more
    colonies; and, if he chooses, game prices or yields that follow real ones.

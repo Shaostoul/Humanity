@@ -106,5 +106,23 @@
 /* Across the whole width of the cards' grid: the home where the desktop's full-width status band
    stands, and a widget's heading (Your home's Your things). */
 #game-cards > .game-wide, #game-cards > .game-widget-title { grid-column: 1 / -1; }
+/* Colony's market card (colony-market.js, the desktop's colony/market.rs): the tables in as many
+   columns as fit, a good's details in three parts, and on a narrow table no United States column. */
+.market-tables { display: grid; gap: 0 var(--space-lg); grid-template-columns: repeat(var(--across, 1), minmax(0, 1fr)); align-items: start; }
+.market-column { min-width: 0; }
+/* One set of widths for every table, so the columns line up from one to the next. */
+.market-tables .data-table { table-layout: fixed; }
+.market-tables .data-table th:nth-child(2) { width: 24%; }
+.market-tables .data-table th:nth-child(n+3) { width: 28%; }
+.market-tables.narrow .data-table th:nth-child(n+2) { width: 34%; }
+/* A finger has no hover to read a cut line with, so a narrow table wraps its words. */
+.market-tables.narrow .data-table td, .market-tables.narrow .data-table th { white-space: normal; }
+.market-none { color: var(--text-muted); }
+.market-tables.narrow .market-usa { display: none; }
+.market-details { display: grid; gap: var(--space-md); grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); color: var(--text-secondary); line-height: 1.45; }
+.market-details p { margin: 0 0 var(--space-xs); overflow-wrap: anywhere; }
+.market-details a { color: var(--accent); }
+.market-part { font-weight: 700; }
+.market-line { font-size: var(--text-base); font-weight: 700; color: var(--text); margin: 2px 0 var(--space-xs); }
 .game-card-title { margin: 0 0 var(--space-xs); font-size: var(--text-xl); font-weight: 600; color: var(--text); }
 .game-widget-title { margin: var(--space-sm) 0 0; font-size: var(--text-2xl); color: var(--text); }

@@ -4,11 +4,13 @@
     "name, about: the keys of the colony's name and its one line in data/i18n/en.json.",
     "kind: ship or planet. Which of the page's widgets fit it follows from this: a ship has its power plant, captain, crew and hangars; a planet has its planet's facts. Where your home is, and the way to the Map, fit both.",
     "first_home: true for the colony every new home starts in (one colony). It is shown first, marked as your home's.",
-    "planet: a planet colony's planet file under data/, the one the game draws it from (its size, gravity and day are read there, never copied here)."
+    "planet: a planet colony's planet file under data/, the one the game draws it from (its size, gravity and day are read there, never copied here).",
+    "market: the market file under data/ the colony keeps, if it has one: what things cost there and how much of each is made in a year. Earth's is the real world's, refreshed by node scripts/market-data.js."
   ],
   "name": "colony.name_earth",
   "about": "colony.about_earth",
   "kind": "planet",
   "first_home": false,
-  "planet": "planets/earth.ron"
+  "planet": "planets/earth.ron",
+  "market": "market/earth.json"
 }

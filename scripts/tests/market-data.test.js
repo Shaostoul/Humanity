@@ -10,6 +10,8 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
 
+const vm = require("node:vm");
+
 const R = require("../lib/market-read.js");
 const M = require("../market-data.js");
 
@@ -186,4 +188,30 @@ test("the file is written so Notepad shows it plainly, and says the same when re
   const text = M.text({ ...data, _comment: M.COMMENT });
   assert.deepStrictEqual(JSON.parse(text), { ...data, _comment: M.COMMENT });
   assert.strictEqual(fs.readFileSync(path.join(ROOT, "data/market/earth.json"), "utf8").replace(/\r\n/g, "\n"), text, "run node scripts/market-data.js: the file is not as the script writes it");
+});
+
+/** web/pages/colony-market.js as /colony loads it, with the shipped English. */
+function marketPage() {
+  const en = json("data/i18n/en.json");
+  const t = (key, vars) => String(key.split(".").reduce((o, k) => (o || {})[k], en)).replace(/\{\{(\w+)\}\}/g, (_, v) => vars[v]);
+  const context = vm.createContext({ window: {}, i18n: { t }, console });
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "web/pages/colony-market.js"), "utf8"), context);
+  return context.window.ColonyMarket;
+}
+
+// The app's half is `a_number_is_said_as_the_website_says_it` in src/gui/pages/colony/market.rs.
+test("the website says a number as the app does: both are held to one list", () => {
+  const page = marketPage();
+  const shown = json("scripts/tests/fixtures/market/shown.json");
+  for (const [n, want] of shown.amounts) assert.strictEqual(page.big(n), want);
+  for (const [n, want] of shown.dollars) assert.strictEqual(page.dollars(n), want);
+  for (const [n, want] of shown.printed) assert.strictEqual(page.printedNumber(n), want);
+});
+
+// The app's half is `tables_go_under_the_shortest_column`, with the same answers.
+test("the website puts each table under the shortest column, as the app does", () => {
+  const columns = (...a) => JSON.parse(JSON.stringify(marketPage().columns(...a)));
+  assert.deepStrictEqual(columns([4, 7, 11, 14, 2], 1), [[0, 1, 2, 3, 4]]);
+  assert.deepStrictEqual(columns([4, 7, 11, 14, 2], 2), [[0, 2, 4], [1, 3]]);
+  assert.deepStrictEqual(columns([4, 7, 11, 14, 2], 3), [[0, 3], [1, 4], [2]]);
 });

@@ -78,7 +78,11 @@ test("the example's colonies are data/colonies/, the mothership first and Earth 
   assert.deepStrictEqual(built.colonies.map((c) => c.yours), [true, false]);
   const [ship, earth] = built.colonies;
   assert.deepStrictEqual(ship.widgets, ["where", "power", "ways", "captain", "crew", "hangars"]);
-  assert.deepStrictEqual(earth.widgets, ["where", "planet", "ways"]);
+  assert.deepStrictEqual(earth.widgets, ["where", "planet", "ways", "market"]);
+  // The market card takes the page's whole width, and its file is one the website can fetch.
+  assert.deepStrictEqual(built.colony_layout.wide, ["market"]);
+  assert.strictEqual(ship.market, null, "the mothership names no market");
+  assert.ok(fs.existsSync(path.join(ROOT, "data", earth.market)), `data/${earth.market} is there`);
   assert.deepStrictEqual(earth.planet, { km: "12,742", g: "9.81", times: "1.00", hours: "24" });
   for (const c of built.colonies) for (const id of c.widgets) assert.ok(built.colony_layout.widgets.includes(id), `${c.id}'s '${id}' is a shown widget`);
 });
