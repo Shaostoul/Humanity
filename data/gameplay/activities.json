@@ -442,9 +442,9 @@
       "note": "ore-to-parts.md: a recycler takes any bar, tool or broken thing back to its weight in material (its rung 4). Today no recipe takes a finished item apart. closed-loop-test.md and the one-person home (home_solo.ron) recycle water and air, not goods."
     },
     {
-      "id": "fabrication_printing", "family": "materials", "name": "Fabrication and 3D printing", "skills": ["machining", "drafting"], "status": "designed",
-      "evidence": ["data/recipes.csv"],
-      "features_heading": null,
+      "id": "fabrication_printing", "family": "materials", "name": "Fabrication and 3D printing", "skills": ["machining", "drafting"], "status": "partial",
+      "evidence": ["data/printing/printers.ron", "crates/humanity-systems/src/printing.rs"],
+      "features_heading": "The home's 3D printers",
       "design_doc": "docs/design/ore-to-parts.md", "levels_setting": null, "tier": "T2",
       "real_life_twin": "The Files page can hold 3D models; printing is not linked",
       "real_life_twin_path": null,

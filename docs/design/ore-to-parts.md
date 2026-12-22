@@ -2,8 +2,8 @@
 
 <!-- planned files: data/feedstock/materials.ron data/feedstock/forms.ron data/recipe_mass_notes.ron data/mining/drones.ron -->
 
-**Status (2026-12-22): rungs 1 and 2 are built** (true weights in grams; real rock and the refinery);
-the rest is the plan. Section 9 lists the rungs in order. **Owns:** how rock becomes material, how material moves, what prints it, and the rule that no
+**Status (2026-12-22): rungs 1 to 3 are built** (true weights in grams; real rock and the refinery; the
+home's metal and plastic printers); the rest is the plan. Section 9 lists the rungs in order. **Owns:** how rock becomes material, how material moves, what prints it, and the rule that no
 recipe makes matter from nothing. **Beside it:** [crafting.md](crafting.md) (recipes, hand tools,
 grades, the queue), [drone-mining.md](drone-mining.md) (the trip to the rock), [slag.md](slag.md)
 (what is left), [minimum-home.md](minimum-home.md) section 7 and [home-grid.md](home-grid.md) section 3
@@ -216,6 +216,10 @@ source beside the game's**, so the card can show both. All proposed:
 - **Each size prints the next.** Pod printers make the workshop printer's parts, and so on up. Vehicles
   are printed at the docks, because a truck does not fit in a pod.
 - **A part bigger than the printer** is refused with the reason and the printer that can.
+- **As built (rung 3):** `printers.ron` holds the metal and the plastic printer; the others come with their
+  rungs. The metal printer smooths its own parts in the same frame, which no real machine this small does:
+  the one real printer that mills is 3.2 x 4.65 m ([minimum-home.md](minimum-home.md) section 7). The plan's
+  guess is that the ship's day has shrunk it; the frame, 0.61 x 0.61 x 1.3 m, is a real powder printer's.
 
 ### What a print costs, and how long
 
@@ -229,6 +233,11 @@ source beside the game's**, so the card can show both. All proposed:
 - **The queue:** a printer works down a list a person puts together from the Crafting column's own list of
   things to make, or keeps so many of something in stock, as machines do today. It runs while they are away on the
   power the home can spare.
+- **As built (rung 3):** every machine that works by itself has a list, the refinery and the mill as well as the
+  printers. A press asks for how many are still to be made, so a press sent twice never doubles it. The list
+  is done first, in order; an entry whose material is short is passed over until there is some; then the
+  machine goes back to what it keeps in stock. A print is made by a machine and never by hand
+  (`Recipe::by_machine`), and one thing at a time.
 
 ## 6. What is not printed, and why
 
@@ -306,7 +315,12 @@ Each one works in the game and is checked before the next.
    box), and the nitrogen and oxygen it frees going to the ship's air (with rung 5).
 3. **The home's printers.** `printers.ron`, `made_how.ron`, the metal and the plastic printer as machines, the
    list of things to print in Crafting with a search, the queue. *Done when:* a hammer, a pot and a chair
-   leg are printed from rock mined that day, in the home and while away.
+   leg are printed from rock mined that day, in the home and while away. **Built 2026-12-22.** The two
+   printers offer 128 things (computed), stand in the pod and in both older homes, and a test takes 85 kg of
+   stony rock through the refinery and the printer to those three, both ways. The chair leg goes into a
+   chair at the workbench. Plastic can be made from rock now, from its carbon and water. The trading post
+   counts a maker's time as well as the material (BUG-631), so hand work still pays beside a printer.
+   Still to come: the printers' own models (they are plain boxes).
 4. **Forms and the recycler.** Wire, rod and strip, powder, fibre; the drawing die and the rolling mill; the
    recycler takes anything back to its material; Full mode's forms; the test's second rule reaches zero.
 5. **Lines and the freight door.** The bead pipe in the pod, drums and rock through the freight door, the

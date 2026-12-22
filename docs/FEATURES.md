@@ -7007,6 +7007,16 @@ The operator: "We're not really concerned about dollar value. We need sheer volu
 - Native: `crates/humanity-core/src/amount.rs`, `crates/humanity-systems/src/refining.rs`, `crates/humanity-systems/src/mining.rs`, `src/engine/machine_speed.rs`; web: `scripts/lib/rock.js` (the recipe book's rows)
 - Tests: `a_trip_to_m12_leaves_the_refinery_as_metal`, `a_tonne_of_rock_comes_apart_into_a_tonne` (refining_tests.rs), `scripts/tests/rock-web.test.js`
 
+### The home's 3D printers (2026-12-22)
+The operator: "We'll have really advanced 3D printers in the future so let's make sure we design around that." Rung 3 of docs/design/ore-to-parts.md.
+- **Two printers**, metal and plastic, stand in the pod beside the refinery (and in the forge room of both older homes); each can be built at a workbench and placed from the Construction page.
+- **A print needs no recipe**: it takes the part's own weight of its own material and 3% more. The game works out one for everything `data/printing/made_how.ron` calls printed: 128 tools, pots, knives, buckets and parts. `data/printing/printers.ron` says what each printer melts, how fast and how big a part.
+- **A list for every machine that works by itself**: put things on it from Crafting (On your machine), the machine's own card or Your home; it works through them in order, at home and while you are away, and then goes back to what it keeps in stock.
+- **Every item's card says how it is made**: printed, put together, forged, grown, found and so on. No printer offers weapons or armor.
+- **The trading post pays for skill again** (BUG-631): a hand-made thing is worth its material and its maker's time.
+- Native: `crates/humanity-systems/src/printing.rs`, `crates/humanity-systems/src/home_actions/` (the lists), `src/gui/home_acts.rs`, `src/gui/pages/crafting.rs`; web: the recipe book lists the prints (`scripts/lib/print.js`)
+- Tests: `crates/humanity-systems/src/printing_tests.rs` (`a_hammer_a_pot_and_a_chair_leg_from_a_days_rock_at_home`, and the same while away)
+
 ### Economy Automation Phase 2, Stage 1: Vehicle Kits (v0.677)
 The operator's staged vehicle pipeline (decision 2026-07-02: BOTH item and world-spawn
 models, staged). Stage 1 makes big end-products CRAFTABLE as an oversized flat-pack

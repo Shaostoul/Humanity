@@ -37,6 +37,21 @@ own air. No page shows it yet: a card on Colony comes next. Out of date:
   change what the ring's air does (its comments explain every number, the card's `lines` included);
 - docs/STATUS.md: the ship's own air is not listed.
 
+### 2026-12-22, "Real ore amounts, rung 3: the home's metal and plastic printers"
+
+What a person sees now: two printers stand by the refinery. In Crafting, a tool, a pot or a plastic box shows
+"On your machine" with a number and **Print**: it goes on the printer's list, and the printer makes it from
+its own weight of beads or pellets, one after another, also while you are away. Every machine that works by
+itself has such a list (on its card and on Your home). Every item's card says how it is made. A better hand-made
+thing sells for more at the trading post again, because the post counts your time. The old "3D Printer" item,
+which printed nothing, is gone: there is a Metal Printer and a Plastic Printer.
+
+Docs it leaves out of date (`docs/design/ore-to-parts.md` sections 5 and 6 have the facts):
+
+- any guide in `docs/user/` or `data/help/` that sends a person to the workbench or the forge for a plain tool
+  could say the printer makes one, and that a person's hands make a better one
+- any guide on selling crafts (what a better grade fetches: `data/manufacturing.ron`)
+
 ### 2026-12-22, "Real ore amounts, rung 2: the drone brings home rock, and the refinery takes it apart"
 
 What a person sees now: an asteroid is a lump of one kind of rock (metallic, stony or carbon-rich) that

@@ -79,7 +79,7 @@ here.
 | The body and health | Built: vitals and their real-scale meters, every frame | Wounds by region (loadouts rung 7), the body's load (rung 9) | [body-and-health.md](design/body-and-health.md) |
 | Creatures and combat | Built and registered, little reachable in ordinary play | PvP arenas first, then PvE | [creatures-and-combat.md](design/creatures-and-combat.md) |
 | Vehicles | Ground vehicles built (kits that deploy) | Getting down to a planet (undecided proposal); the gravity arc | [vehicles-and-flight.md](design/vehicles-and-flight.md), [leaving-the-ship.md](design/leaving-the-ship.md) |
-| Ore to parts (real amounts, the refinery, 3D printers) | Rungs 1 and 2 (2026-12-22): materials by weight; real rock and the refinery | Rungs 3 to 7: the home's printers, forms and recycler, lines, volume, the yard | [ore-to-parts.md](design/ore-to-parts.md) |
+| Ore to parts (real amounts, the refinery, 3D printers) | Rungs 1 to 3 (2026-12-22): materials by weight; real rock and the refinery; the home's two printers | Rungs 4 to 7: forms and recycler, lines, volume, the yard | [ore-to-parts.md](design/ore-to-parts.md) |
 | Drone mining | Design only (2026-11-06) | Its first rung | [drone-mining.md](design/drone-mining.md) |
 | Characters | Rungs 0 and 1 of animation (2026-11-08) with real bodies; body shape sliders | Later rungs | [character-animation.md](design/character-animation.md) |
 | Saves | Built: a home's save with its backpack and systems | A saved position and a save version | [world-save-format.md](design/world-save-format.md) |
