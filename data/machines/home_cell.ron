@@ -507,7 +507,7 @@
         (id: "pod_metal_printer", machine: "metal_printer", room: "pod-printers", offset: (2.97, 0.0, 0.52), rotation: 0.0, zone: "home-pod"),
         (id: "pod_plastic_printer", machine: "plastic_printer", room: "pod-printers", offset: (2.34, 0.0, 0.52), rotation: 0.0, zone: "home-pod"),
         // The recycler beside them, so what they mill off has a short way back.
-        (id: "pod_recycler", machine: "recycler", room: "pod-printers", offset: (3.66, 0.0, 0.585), rotation: 0.0, zone: "home-pod"),
+        (id: "pod_recycler", machine: "recycler", room: "pod-printers", offset: (3.66, 0.0, 0.565), rotation: 0.0, zone: "home-pod"),
         (id: "pod_rolling_mill", machine: "rolling_mill", room: "pod-printers", offset: (3.15, 0.0, 3.61), rotation: 180.0, zone: "home-pod"),
         (id: "pod_air", machine: "air_recycler", room: "pod-works", offset: (5.5, 0.0, 0.42), rotation: 0.0, zone: "home-pod"),
         (id: "pod_tank", machine: "water_tank", room: "pod-water", offset: (1.1, 0.0, 1.1), rotation: 270.0, zone: "home-pod"),

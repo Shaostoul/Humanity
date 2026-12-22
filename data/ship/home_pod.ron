@@ -15,9 +15,9 @@
 // Not here yet: the backup stair's own shaft (a spiral, 75 steps), which comes with the stair.
 //
 // Coordinates: `at` is the pod's corner from its plot's corner (x along the ring's axis, y up, z
-// round the floor); the body's own are from the pod's corner. The plot's lift shaft is centred
-// on (9.28, 24.445) and its trunk on (5.5, 24.35), so the pod's corner at (4.0, 20.0) puts the
-// shaft's middle at (5.28, 4.445) and the trunk at (1.5, 4.35) in the pod. The car (1.4 x 2.4 m)
+// round the floor); the body's own are from the pod's corner. The plot's lift stands on
+// (29.555, 43.28) and its trunk on (30.65, 39.5) (data/homes/homestead.ron), so the pod's corner at
+// (26.0, 38.0) puts the lift at (3.555, 5.28) and the trunk at (4.65, 1.5) in the pod. The car (1.4 x 2.4 m)
 // runs in the middle of its shaft's depth, 0.27 m from the wall at each end: narrower than a
 // body (0.3 m round), so nobody stands in the shaft off the car at either end, at a stop or
 // between them (the car has no walls of its own; the frame's posts close its sides). The
@@ -80,9 +80,9 @@
                 thickness: Some(0.1),
                 layers: [],
             ),
-            (a: (4.0, 2.0), b: (3.3, 2.0), height: 3.0, material: 2, openings: [], thickness: Some(0.1), layers: []),
-            (a: (3.3, 2.0), b: (3.3, 1.0), height: 3.0, material: 2, openings: [], thickness: Some(0.1), layers: []),
-            (a: (3.3, 1.0), b: (4.0, 1.0), height: 3.0, material: 2, openings: [], thickness: Some(0.1), layers: []),
+            (a: (5.0, 2.0), b: (4.3, 2.0), height: 3.0, material: 2, openings: [], thickness: Some(0.1), layers: []),
+            (a: (4.3, 2.0), b: (4.3, 1.0), height: 3.0, material: 2, openings: [], thickness: Some(0.1), layers: []),
+            (a: (4.3, 1.0), b: (5.0, 1.0), height: 3.0, material: 2, openings: [], thickness: Some(0.1), layers: []),
         ],
         // The pod's ceiling: a 0.25 m slab at its 3 m top (a slab at a body's top is its roof, no
         // storey of its own), in four pieces round the lift's shaft, which rises through it: a slab
