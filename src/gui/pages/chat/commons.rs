@@ -184,7 +184,8 @@ pub(crate) fn commons_description(state: &GuiState, room: &str) -> String {
 /// carrier's oldest line in the room while its server holds older posts the app has not read yet
 /// (the room's read back, room_history.rs, says `older` above 0); None, every line of every carrier,
 /// when it has none to read (its first post is shown), when its server never says what is older,
-/// or when the active server is not a carrier. A parked carrier's lines older than the horizon wait
+/// or when the active server is not a carrier. While the active carrier's first read of the room is
+/// still to come, `u64::MAX`: no parked carrier's line at all ([`first_read_pending`], GitHub #84). A parked carrier's lines older than the horizon wait
 /// until reading back reaches their time (rows.rs `in_conversation`).
 ///
 /// WHY. A parked carrier keeps its newest lines of the room (engine/bg_connections.rs, fifty a read),
@@ -199,11 +200,36 @@ pub(crate) fn commons_horizon(state: &GuiState, room: &str, linked: &CommonsCarr
     if !linked.active {
         return None;
     }
+    if first_read_pending(state, room) {
+        return Some(u64::MAX);
+    }
     let r = state.chat.read_back.as_ref()?;
     if r.channel != room || r.server != super::norm_server_url(&state.servers.server_url) || !r.older.is_some_and(|o| o > 0) {
         return None;
     }
     state.chat.chat_messages.iter().filter(|m| m.channel == room).map(|m| m.timestamp_ms).min()
+}
+
+/// Is the active server's first read of the open Commons `room` still to come: connected, its read
+/// of the room not yet asked or on its way, and no answer taken yet (no read back of the room on
+/// this server, which the first answer makes: room_history.rs `note_newest`)? (GitHub #84,
+/// 2026-12-21.) Until then the view shows no parked carrier's line and says it is loading
+/// (rows.rs `draw`).
+///
+/// WHY. A parked carrier keeps its newest lines of the room (engine/bg_connections.rs), which may be
+/// old ones, and with no read back yet there was no horizon, so for the second the active read took
+/// (three requests in a row) the view was the parked carrier's kept lines alone; then the read came
+/// and the list was swapped for the newest page. The operator, opening Commons #global
+/// (2026-12-21): "it starts with old messages seen here, then after a second or so it switches to
+/// the current but, flickers a bunch as it is doing so." A read that failed (asked, no answer
+/// taken) or an active server that is not connected is not waited for: the parked carriers' lines
+/// show, so a room never stands empty because one of its servers did not answer.
+pub(crate) fn first_read_pending(state: &GuiState, room: &str) -> bool {
+    let server = super::norm_server_url(&state.servers.server_url);
+    active_connected(state)
+        && super::room_history::history_channel(state).as_deref() == Some(room)
+        && (!state.chat.history_fetched || state.chat.history_rx.is_some())
+        && !state.chat.read_back.as_ref().is_some_and(|r| r.channel == room && r.server == server)
 }
 
 /// Is `room` on `server` (normalised, `norm_server_url`) one Commons room with another of my

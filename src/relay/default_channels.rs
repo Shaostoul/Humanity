@@ -53,6 +53,11 @@ pub struct DefaultChannel {
     pub local_only: bool,
     pub federated: bool,
     pub voice: bool,
+    /// The longest line anyone may post here, replacing each poster's role limit (GitHub #85,
+    /// 2026-12-21); 0 or left out: the role's own. #feedback's is the Bugs page's 10,000, so a
+    /// first-time visitor can send several paragraphs.
+    #[serde(default)]
+    pub max_chars: u32,
     pub made: Made,
 }
 
@@ -144,6 +149,7 @@ fn make(db: &Storage, ch: &DefaultChannel) -> bool {
     let _ = db.set_channel_access(&ch.id, ch.read(), ch.post());
     let _ = db.set_channel_position(&ch.id, ch.position);
     let _ = db.set_channel_voice_enabled(&ch.id, ch.voice);
+    let _ = db.set_channel_max_chars(&ch.id, ch.max_chars);
     if ch.local_only {
         let _ = db.set_channel_local_only(&ch.id, true);
     } else {

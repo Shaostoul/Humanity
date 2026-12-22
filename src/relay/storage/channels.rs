@@ -187,6 +187,22 @@ impl Storage {
         })
     }
 
+    /// A channel's own longest line, in characters, or 0 when it has none (each poster's role limit
+    /// applies) or there is no such channel (GitHub #85, 2026-12-21). Asked for every line posted
+    /// (handlers/chat_gate.rs), so it is one primary-key read on the read pool.
+    pub fn channel_max_chars(&self, id: &str) -> u32 {
+        self.with_read_conn(|conn| conn.query_row("SELECT max_chars FROM channels WHERE id = ?1", params![id], |row| row.get::<_, i64>(0)))
+            .ok()
+            .map_or(0, |n| n.clamp(0, humanity_protocol::chat_access::CHANNEL_LINE_CEILING as i64) as u32)
+    }
+
+    /// Set a channel's own longest line (0: none, each poster's role limit), kept at most
+    /// `CHANNEL_LINE_CEILING`. Returns false when there is no such channel.
+    pub fn set_channel_max_chars(&self, id: &str, max_chars: u32) -> Result<bool, rusqlite::Error> {
+        let n = (max_chars as usize).min(humanity_protocol::chat_access::CHANNEL_LINE_CEILING) as i64;
+        self.with_conn(|conn| Ok(conn.execute("UPDATE channels SET max_chars = ?1 WHERE id = ?2", params![n, id])? > 0))
+    }
+
     /// Delete a channel.
     pub fn delete_channel(&self, id: &str) -> Result<bool, rusqlite::Error> {
         self.with_conn(|conn| {

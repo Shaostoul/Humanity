@@ -126,11 +126,13 @@
        picker as wide as its longest choice) and each lines up under its title. The one Save sits
        at the end of the titles' row (server-settings-console.js renderChannels). */
     .channel-access-grid {
-      display: grid; grid-template-columns: repeat(4, max-content); gap: var(--space-sm) var(--space-md);
+      display: grid; grid-template-columns: repeat(5, max-content); gap: var(--space-sm) var(--space-md);
       align-items: center; overflow-x: auto; margin-bottom: var(--space-md);
     }
     .channel-access-row { display: contents; }
     .channel-access-head { font-size: var(--text-sm); color: var(--text-muted); font-weight: 600; }
+    /* A channel's own longest line (GitHub #85): a number box wide enough for 10000. */
+    .channel-access-grid input.channel-max-chars { width: 7em; }
     .channel-access-grid select {
       width: 100%; background: var(--pg-raised); border: 1px solid var(--border); color: var(--text);
       padding: var(--space-sm) var(--space-md); border-radius: 6px; font-size: var(--text-sm);
@@ -598,7 +600,7 @@
 <!-- The action registry (2026-10-22): BLAKE3 for the signed purpose, the shared rules, the panels. -->
 <script src="/shared/blake3.js?v=3"></script>
 <script src="/shared/admin-actions.js?v=2026121101"></script>
-<script src="/pages/server-settings-console.js?v=2026121901"></script>
+<script src="/pages/server-settings-console.js?v=2026122101"></script>
 <script src="/pages/server-settings-app.js?v=2026121101"></script>
 <script src="/pages/backups-admin.js?v=2026121101"></script>
 </body>

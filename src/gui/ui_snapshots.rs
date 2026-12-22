@@ -285,6 +285,7 @@ pub(crate) fn demo_state() -> GuiState {
         local_only: false,
         voice_participants: vec![],
         unread: false,
+        max_chars: 0,
     };
     s.chat.chat_channels = vec![
         mk_channel("global", "global", true, false),

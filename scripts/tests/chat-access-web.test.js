@@ -271,8 +271,8 @@ test("5. the Server settings page's Channels panel: one Save at the end of the t
       ran.push([action, inputs]);
       if (inputs.channel === "news") throw new Error("There is no channel #news.");
       const c = view.channels.find((x) => x.id === inputs.channel);
-      c.read_level = inputs.read;
-      c.post_level = inputs.post;
+      if (action === "channels.length") c.max_chars = inputs.max_chars;
+      else { c.read_level = inputs.read; c.post_level = inputs.post; }
       return { message: "done", data: JSON.parse(JSON.stringify(view)) };
     },
   };
@@ -293,7 +293,7 @@ test("5. the Server settings page's Channels panel: one Save at the end of the t
   assert.strictEqual(save.getAttribute("data-i18n-tip"), "admin.channels_save_hint", "with its hint");
   assert.strictEqual(save.disabled, true, "Save is greyed while nothing has changed");
   const cells = (row) => row.children.length;
-  assert.ok(rows.every((r) => cells(r) === 4), "every row, the titles' included, has the same four cells");
+  assert.ok(rows.every((r) => cells(r) === 5), "every row, the titles' included, has the same five cells");
 
   const rowOf = (id) => rows.find((r) => r.getAttribute("data-channel") === id);
   const lounge = rowOf("lounge");
@@ -311,19 +311,26 @@ test("5. the Server settings page's Channels panel: one Save at the end of the t
   selects(lounge)[1].dispatch("change");
   selects(rowOf("news"))[1].value = "verified";
   selects(rowOf("news"))[1].dispatch("change");
+  // A channel's own longest line (GitHub #85, BUG-602): its number box, saved by channels.length.
+  const lengthBox = (row) => all(row).find((e) => e.tagName === "INPUT" && e.className.includes("channel-max-chars"));
+  assert.ok(lengthBox(lounge), "each row has its Longest line box");
+  assert.strictEqual(lengthBox(lounge).value, "0", "0: each poster's role limit");
+  assert.strictEqual(lengthBox(lounge).getAttribute("data-i18n-tip"), "server_settings.page.channel_max_chars_box_hint", "with its hint");
+  lengthBox(lounge).value = "10000";
+  lengthBox(lounge).dispatch("input");
   save.click();
   await H.settle();
   // Compared as JSON: the inputs objects were made in the page's own realm.
   assert.strictEqual(
     JSON.stringify(ran),
-    JSON.stringify([["channels.access", { channel: "lounge", read: "anyone", post: "mods" }], ["channels.access", { channel: "news", read: "members", post: "verified" }]]),
+    JSON.stringify([["channels.access", { channel: "lounge", read: "anyone", post: "mods" }], ["channels.length", { channel: "lounge", max_chars: 10000 }], ["channels.access", { channel: "news", read: "members", post: "verified" }]]),
     "one Save sends every changed row, and only those, with what was picked"
   );
   const lines = all(statusEl).filter((e) => e.tagName === "P");
   assert.deepStrictEqual(
     lines.map((l) => [l.className, l.textContent]),
     [
-      ["ok", tp("server_settings.page.channels_saved_row", { name: "lounge", what: t("chat.level_read_label") + ", " + t("chat.level_post_label") })],
+      ["ok", tp("server_settings.page.channels_saved_row", { name: "lounge", what: t("chat.level_read_label") + ", " + t("chat.level_post_label") + ", " + t("server_settings.page.col_max_chars") })],
       ["err", tp("server_settings.page.channels_not_saved_row", { name: "news", why: "There is no channel #news." })],
     ],
     "a line per row: what it saved, or what failed and why"
@@ -337,7 +344,7 @@ test("5. the Server settings page's Channels panel: one Save at the end of the t
 
   const adminHtml = fs.readFileSync(path.join(WEB, "pages", "server-settings.html"), "utf8");
   assert.ok(adminHtml.includes('id="channels-panel"') && adminHtml.includes('id="channels-list"'), "server-settings.html has the panel");
-  assert.match(adminHtml, /\.channel-access-grid\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*repeat\(4, max-content\)/, "the table is one grid of four columns, each as wide as its widest cell");
+  assert.match(adminHtml, /\.channel-access-grid\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*repeat\(5, max-content\)/, "the table is one grid of five columns, each as wide as its widest cell");
   assert.match(adminHtml, /\.channel-access-row\s*\{\s*display:\s*contents;/, "each row lays its cells into the grid's columns");
   assert.ok(adminHtml.indexOf('src="/shared/i18n.js"') < adminHtml.indexOf("/shared/shell.js"), "the words load before the shell");
 });
