@@ -47,8 +47,8 @@ fn makes(r: &Recipe) -> BTreeMap<String, f64> {
 /// NOTHING IS MADE OUT OF NOTHING: a tonne of every kind of rock comes apart into exactly a tonne of
 /// metals, water, slag and gas, with the light metals and without, and every product is an item.
 ///
-/// Seen red 2026-12-22 with the slag's oxygen counted twice: "stony, light false: 1000000 g of rock
-/// came apart into 1202814 g".
+/// Seen red 2026-12-22 with what stays in the slag counted as gas too: "stony, light false: 1000000 g of
+/// rock came apart into 1656092 g".
 #[test]
 fn a_tonne_of_rock_comes_apart_into_a_tonne() {
     let data = store(SIMPLIFIED);
