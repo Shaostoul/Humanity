@@ -2607,7 +2607,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
 ///
 /// When nothing is being broadcast this is a single `Option` check.
 pub(crate) fn pump_live_broadcast(state: &mut EngineState, frame_texture: &wgpu::Texture) {
-    use crate::net::live::{LiveConfig, LivePublisher};
+    use crate::net::live::LivePublisher;
     use std::sync::atomic::Ordering;
 
     // --- 1. Start / stop, requested by the Studio page.
@@ -2626,44 +2626,19 @@ pub(crate) fn pump_live_broadcast(state: &mut EngineState, frame_texture: &wgpu:
                 return;
             }
             // Step F's recovery-phrase guard on the stream title, which the server shows to everyone.
-            if crate::engine::warnings::holds_own_phrase(&state.gui_state, &[&state.gui_state.world_dev.studio.stream_key]) {
+            if crate::engine::warnings::holds_own_phrase(&state.gui_state, &[&state.gui_state.world_dev.studio.stream_title]) {
                 state.gui_state.world_dev.studio.broadcast_error = crate::net::warnings::guard_line().to_string();
                 state.gui_state.world_dev.studio.is_live = false;
                 return;
             }
 
-            // The Studio server field is a chat WS URL ("wss://host/ws"); the live
-            // publisher wants the plain origin.
-            let server = state
-                .gui_state
-                .world_dev.studio
-                .stream_server_url
-                .trim_end_matches('/')
-                .trim_end_matches("/ws")
-                .replace("wss://", "https://")
-                .replace("ws://", "http://");
-
-            // Parse the height out of the "WIDTHxHEIGHT" picker value rather than
-            // prefix-matching a fixed list (the old match silently mapped 1080p,
-            // 1440p, and 4K all to 720). See LiveConfig::height_from_resolution.
-            let target_height = crate::net::live::LiveConfig::height_from_resolution(
-                &state.gui_state.world_dev.studio.stream_resolution,
-            );
-            // MJPEG has no rate controller: you set image quality and the bitrate
-            // falls out of it. So map the operator's kbps target onto a JPEG
-            // quality, clamped to a sane band (below ~45 it looks like a fax, above
-            // ~92 the file size explodes for no visible gain). A real rate
-            // controller comes with the H.264 encoder.
-            let quality = (40 + state.gui_state.world_dev.studio.stream_bitrate / 120).clamp(45, 92) as u8;
-            let cfg = LiveConfig {
-                server,
-                title: state.gui_state.world_dev.studio.stream_key.clone(),
-                // Empty = the relay binds the default #live-<name> room. A
-                // picker at Go Live is the next rung of the studio-watch plan.
-                chat: String::new(),
-                target_height,
-                quality,
-                fps: state.gui_state.world_dev.studio.stream_fps.clamp(5, 30),
+            let cfg = match state.gui_state.world_dev.studio.live_config() {
+                Ok(cfg) => cfg,
+                Err(why) => {
+                    state.gui_state.world_dev.studio.broadcast_error = why;
+                    state.gui_state.world_dev.studio.is_live = false;
+                    return;
+                }
             };
             state.live_publisher = Some(LivePublisher::start(cfg, &keys));
         }

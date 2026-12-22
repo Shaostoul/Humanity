@@ -897,6 +897,13 @@ enum Gate {
     Refuse,
 }
 
+/// How long a voice room's connection may go without a datagram before a new offer from the same person
+/// takes its place. One that works hears something at least every 3 s (str0m's checks and the answers
+/// to them), and one that is dead is called dead only after about 21 s: until then the offer of
+/// someone who noticed sooner, a browser after about 10 s, was refused as "a connection already
+/// exists", and nothing dialled them again.
+const QUIET_FOR: Duration = Duration::from_secs(7);
+
 /// Per-peer connection state.
 struct PeerConn {
     /// The sans-IO WebRTC engine for this peer.
@@ -944,6 +951,8 @@ struct PeerConn {
     /// trickled candidate names (`emit_ice_candidate`): str0m picks random mids
     /// when it offers, and a browser refuses a candidate for a mid it lacks.
     first_mid: Option<String>,
+    /// When a datagram last came in on this connection (when it was made, until one does).
+    last_heard: Instant,
 }
 
 impl PeerConn {
@@ -963,6 +972,7 @@ impl PeerConn {
             remote_addrs: Vec::new(),
             has_relayed: false,
             first_mid: None,
+            last_heard: Instant::now(),
         }
     }
 }
@@ -1375,6 +1385,7 @@ impl WebrtcManager {
                             // path. For relayed traffic this records the PEER
                             // address (recv_source), not the TURN server.
                             p.remote_addr = Some(recv_source);
+                            p.last_heard = Instant::now();
                             if let Err(e) = p.rtc.handle_input(input) {
                                 log::warn!("WebRTC: handle_input(Receive) error for {}: {e}", short(&key));
                                 p.rtc.disconnect();
@@ -2190,9 +2201,19 @@ impl WebrtcManager {
         // PRIORITIES with the call follow-ups.
         // If we already have a live connection to this peer, keep it (avoids a
         // glare overwrite). The web guards the same way (one PC per peer).
-        if self.peers.get(&from).map(|p| p.rtc.is_alive()).unwrap_or(false) {
-            log::debug!("WebRTC: voice offer from {} but a connection already exists", short(&from));
-            return;
+        // But a connection of this room that has gone quiet is one they have given up, and this
+        // is the new one (`QUIET_FOR`). One still heard from stays: the same person's second
+        // device would otherwise take the connection from their first, which would dial again and
+        // take it back, and so on without end. A 1:1 call is left to its own signals.
+        if let Some(p) = self.peers.get(&from).filter(|p| p.rtc.is_alive()) {
+            let this_room = room_id != CALL_ROOM_ID && p.voice_room_id.as_deref() == Some(room_id.as_str());
+            if !this_room || p.last_heard.elapsed() < QUIET_FOR {
+                log::debug!("WebRTC: voice offer from {} but a connection already exists", short(&from));
+                return;
+            }
+            log::info!("WebRTC: {} dials again, in place of a connection gone quiet", short(&from));
+            self.peers.remove(&from);
+            let _ = self.tx_event.send(WebrtcEvent::Closed { peer: from.clone() });
         }
         // Step E: in the Private mode answered only through the server. Hold it
         // until the call or room's allocation is live, or drop it when that

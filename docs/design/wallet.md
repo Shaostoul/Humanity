@@ -13,7 +13,7 @@ status; what each app has today, read from the code:
 | 1, view | Address, QR, SOL and token balances, history (`getSignaturesForAddress`) | Derived address and QR. No balance is fetched: nothing outside the snapshot test sets `wallet_balance` |
 | 2, send | `sendSOL`, `sendSPLToken` | None: the send card says the desktop cannot send yet and names the website's Wallet page on this app's server. (Until 2026-12-17 a send form stood there whose Send button only added a "Sent" line to the local list and lowered the shown balance; removed as BUG-541, GitHub issue 24, held by `src/gui/pages/wallet_tests.rs`.) |
 | 3, swaps | Jupiter (`getSwapQuote`, `executeSwap`) | None |
-| 4, staking | `stakeSOL`, stake accounts, unstake | None |
+| 4, staking | Shows the stakes and the validators. Staking and unstaking are **not built**, and the page says so (BUG-619, 2026-12-22) | None |
 | 5, NFTs | An NFTs tab (`getNFTs`, Metaplex metadata) | None |
 
 **Checked against the code 2026-12-17** (BUG-541): the desktop's phase 2 row above.

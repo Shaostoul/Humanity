@@ -659,10 +659,10 @@
     },
     {
       "name": "Verify a deploy (smoke check, drift detector, last-deploy report)",
-      "what": "Three read-only checks: that the service is running and served files are healthy, that deployed files byte-match the repo (catches silent drift), and what the last deploy actually did. Caution: the smoke check still greps a pre-v0.90 path and that step fails as written.",
+      "what": "Three read-only checks: that the service is running and served files are healthy, that deployed files byte-match the repo (catches silent drift), and what the last deploy actually did.",
       "where": "vps-shell",
       "audience": "owner",
-      "how": "ssh humanity-vps 'bash /opt/Humanity/scripts/humanity-smoke-check.sh' (stale path at line 14); '/usr/local/bin/humanity-verify-runtime-sync' (scripts/humanity-verify-runtime-sync.sh:1-29); 'bash /opt/Humanity/scripts/humanity-deploy-last-report.sh' (lines 1-9)."
+      "how": "ssh humanity-vps 'bash /opt/Humanity/scripts/humanity-smoke-check.sh'; '/usr/local/bin/humanity-verify-runtime-sync' (scripts/humanity-verify-runtime-sync.sh:1-29); 'bash /opt/Humanity/scripts/humanity-deploy-last-report.sh' (lines 1-9)."
     },
     {
       "name": "First-time production install",

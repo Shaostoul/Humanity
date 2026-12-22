@@ -5,7 +5,7 @@
 //! WHO MAY. An admin or a moderator, by the same moderation rules as every other decision
 //! (msg_handlers.rs `mod_action_refusal`: only an admin acts on an admin). Refused, with nothing
 //! changed, when the server cannot seal a copy to its owner ([`crate::relay::storage::held::OwnerCard`]):
-//! the admin is told why in words and what works instead ("Delete the post", which keeps nothing).
+//! the admin is told why in words and what works instead ("Delete post", which keeps nothing).
 //!
 //! WHAT IT DOES, for each of the reported person's posts the report names: the post leaves every
 //! view (storage/held.rs `hide_post_in`), every client is told to drop it (the `Delete` broadcast),

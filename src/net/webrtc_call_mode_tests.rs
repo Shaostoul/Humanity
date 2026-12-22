@@ -343,3 +343,76 @@ fn two_direct_people_connect_device_to_device_without_the_relay() {
     assert_eq!(frame_from(&eb, "aa"), Some(payload), "voice crossed device to device");
     assert!(candidate_lines(&sa).iter().all(|l| !l.contains("typ relay")), "no relay was involved");
 }
+
+/// Two people in a voice room, connected; then a device that lost its connection dials again under
+/// the same key. While the connection is still heard from, the new offer is refused (it could be the
+/// same person's second device), however long the two have been connected; once the first device is
+/// gone and its connection has been quiet for `QUIET_FOR`, the new offer takes its place at once,
+/// long before str0m calls the old one dead (about 21 s).
+///
+/// Seen red 2026-12-22 with every new offer refused, as before: "the new offer takes the quiet one's
+/// place", left (false, false); and with `last_heard` never moved on: "a connection still heard from
+/// stays", left (true, true).
+#[test]
+fn a_new_offer_takes_the_place_of_a_connection_gone_quiet() {
+    let start = |key: &str| {
+        let m = WebrtcManager::start_on(key.into(), String::new(), "127.0.0.1:0");
+        m.set_call_connection(CallConnection::Direct, Vec::new());
+        m
+    };
+    let (a, b) = (start("aa"), start("bb"));
+    thread::sleep(Duration::from_millis(50));
+    a.offer_to_voice("bb".into(), "r1".into());
+    let (_, _, ea, eb) = pump(&a, &b, |ea, eb| connected(ea) && connected(eb), |_, _| {});
+    assert!(connected(&ea) && connected(&eb), "both connected: a {ea:?} / b {eb:?}");
+
+    // Connected and saying nothing (both muted) for longer than QUIET_FOR: still heard from.
+    thread::sleep(QUIET_FOR + Duration::from_secs(1));
+    let second = start("aa");
+    let hears = |from: &WebrtcHandle, wait: Duration| {
+        from.offer_to_voice("bb".into(), "r1".into());
+        let until = Instant::now() + wait;
+        let mut closed = false;
+        while Instant::now() < until {
+            for (from, to, key) in [(from, &b, "aa"), (&b, from, "bb")] {
+                for json in from.poll_outbound() {
+                    let v: Value = serde_json::from_str(&json).unwrap();
+                    to.submit_voice_signal(key.into(), "r1".into(), v["signal_type"].as_str().unwrap().into(), v["data"].clone());
+                }
+            }
+            let events = b.poll_events();
+            closed |= events.iter().any(|e| matches!(e, WebrtcEvent::Closed { .. }));
+            if connected(&events) {
+                return (closed, true);
+            }
+            thread::sleep(Duration::from_millis(5));
+        }
+        (closed, false)
+    };
+    assert_eq!(hears(&second, Duration::from_secs(1)), (false, false), "a connection still heard from stays");
+
+    // The first device is gone, and says nothing about it.
+    drop(a);
+    drop(second);
+    thread::sleep(QUIET_FOR + Duration::from_millis(500));
+    let back = start("aa");
+    assert_eq!(hears(&back, Duration::from_secs(5)), (true, true), "the new offer takes the quiet one's place");
+}
+
+/// A 1:1 call's connection is never replaced by an offer, however quiet: the call has its own signals.
+/// Seen red 2026-12-22 with the call's room not told apart: "__call__: a new offer while the
+/// connection is quiet", left true.
+#[test]
+fn a_quiet_call_is_not_taken_over() {
+    let (mut mgr, outbound, _events) = test_manager("bb");
+    direct(&mut mgr);
+    for (room, answered) in [("r1", true), (CALL_ROOM_ID, false)] {
+        let key = format!("from {room}");
+        mgr.cmd_voice_signal(key.clone(), room.into(), "offer".into(), a_voice_offer());
+        assert!(outbound.try_iter().any(|s| s.contains("answer")), "{room}: the first offer is answered");
+        let Some(long_ago) = Instant::now().checked_sub(QUIET_FOR) else { return };
+        mgr.peers.get_mut(&key).unwrap().last_heard = long_ago;
+        mgr.cmd_voice_signal(key, room.into(), "offer".into(), a_voice_offer());
+        assert_eq!(outbound.try_iter().any(|s| s.contains("answer")), answered, "{room}: a new offer while the connection is quiet");
+    }
+}

@@ -865,16 +865,17 @@ turning music off keeps the hum, and turning the hum off keeps the music.
   fades out over about 3 seconds; those places get their own beds later (wind on a planet, a suit's
   fans and breathing outside the hull), as data chosen by place.
 - **Louder and lower near the engines**: hum sources are data (`data/audio/hum_sources.ron`: kind,
-  position in ship metres, strength, colour), so any number can exist (a drive, a reactor, life
+  the ship's part it stands at, strength, colour), so any number can exist (a drive, a reactor, life
   support fans). Each source's contribution falls with distance (about 6 dB per doubling past 4 m,
   plus `wall_db`, 6 dB, per room boundary crossed), and all of them together add at most
   `max_boost_db`, 12 dB. Near a strong source the low-pass drops (420 Hz toward 250 Hz) and the lowest
   resonances rise.
-- **The two sources stand where the removed seed ship had its stern** (the drive at z 1,215 m, the
-  reactor pair at z 1,195 m). On the generated ship ([ship-generator.md](ship-generator.md)) z runs
-  round the ring, so that is no stern and is about 1.2 km from the home, where they add almost
-  nothing: the hum is the same everywhere aboard today. They move to the engine space when a person
-  can walk into one.
+- **A source names a part of the ship, never a place** (2026-12-22, BUG-616): the game generates the
+  ship ([ship-generator.md](ship-generator.md)) and finds where that part stands each time it reads
+  the music data (`place_hum`, `src/engine/music.rs`), so a change to the ship moves the hum. The
+  drive and the reactor pair both stand at the disc at the stern (`stern_disc.disc_frame`), about
+  4.8 km from the home, so at home only the everywhere-hum is heard. When the ship has parts of their
+  own for them, only the ids in the file change. A part the ship lacks is silent and named in the log.
 - **Softer in small rooms**: level from the room's volume (its `RoomBounds`), from about -4 dB in a
   cabin-sized room (25 m3) to 0 dB at 2,000 m3 and over.
 - **Smooth between spaces**: every target is approached with a 2.5 second time constant, so walking

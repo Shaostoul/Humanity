@@ -443,7 +443,7 @@ pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
                 return;
             }
             egui::Grid::new("game_market_sales").striped(true).spacing([theme.spacing_md, theme.row_gap]).show(ui, |ui| {
-                for k in ["market.orders.col_date", "market.orders.col_item", "market.orders.col_qty", "market.orders.col_price", "market.orders.col_total", "market.orders.col_role"] {
+                for k in ["market.orders.col_date", "market.orders.col_item", "market.orders.col_count", "market.orders.col_price", "market.orders.col_total", "market.orders.col_role"] {
                     ui.label(RichText::new(t(k)).strong().size(theme.font_size_small));
                 }
                 ui.end_row();

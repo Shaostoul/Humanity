@@ -328,6 +328,51 @@ pub fn makes_of<'a>(data: &'a DataStore, kind: &str, grams: f64) -> Option<(&'a 
     Some((kind, all.map(|(id, g)| (id.clone(), g * grams / 1e6 / grams_of(items, &id).max(1e-9))).collect()))
 }
 
+/// Where the asteroids a new world starts with are listed, under data/.
+pub const BELT_FILE: &str = "asteroids/belt.ron";
+
+/// The asteroids a NEW world starts with (data/asteroids/belt.ron, disk first, else the copy built
+/// into the exe; ship homes increment 6 moved them there from lib.rs's startup, so a server's
+/// fresh save starts with the same belt). None at all when neither copy reads, which is logged:
+/// the world then has nothing to mine, and everything else goes on. Each says which kind of rock it is
+/// (data/asteroids/rock.ron) and how many metres across; its tonnes follow from the kind's density.
+pub fn asteroid_belt(data_dir: &std::path::Path) -> Vec<humanity_core::ecs::components::AsteroidBody> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Row {
+        id: String,
+        name: String,
+        kind: String,
+        diameter_m: f64,
+        position: [f32; 3],
+    }
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Belt {
+        asteroids: Vec<Row>,
+    }
+    let Some(book) = RockBook::load(data_dir) else { return Vec::new() };
+    humanity_core::embedded_data::load_data_or_embedded(data_dir, BELT_FILE, |bytes| {
+        let belt: Belt = humanity_core::data_parse::parse_ron(bytes)?;
+        let mut ids = std::collections::HashSet::new();
+        if let Some(a) = belt.asteroids.iter().find(|a| a.id.trim().is_empty() || !ids.insert(a.id.as_str())) {
+            return Err(format!("the asteroid '{}' has an empty or repeated id", a.name));
+        }
+        belt.asteroids
+            .into_iter()
+            .map(|a| {
+                let kind = book.kind(&a.kind).ok_or_else(|| format!("the asteroid '{}' is made of '{}', which asteroids/rock.ron does not have", a.name, a.kind))?;
+                let rock_t = kind.tonnes(a.diameter_m);
+                Ok(humanity_core::ecs::components::AsteroidBody { id: a.id, name: a.name, kind: a.kind, diameter_m: a.diameter_m, rock_t, position: a.position })
+            })
+            .collect()
+    })
+    .unwrap_or_else(|e| {
+        log::warn!("{e}; a new world starts with no asteroids to mine");
+        Vec::new()
+    })
+}
+
 /// Put the rock table in the store, and the refinery's recipes (at their real pace) in the recipe
 /// registry, which must be loaded first. Run where the registries load; `set_pace` then follows the
 /// person's level.

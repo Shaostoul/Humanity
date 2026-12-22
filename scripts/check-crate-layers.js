@@ -36,7 +36,7 @@
 // hold a [workspace] table of its own, and no crate of the plan may list it in `uses`. Its own
 // dependencies on the plan's crates are held to the plan like any member's.
 //
-//   node scripts/check-crate-layers.js            the check (in `just lints`)
+//   node scripts/check-crate-layers.js            the check (in `just lints` and GitHub's Verify)
 //   node scripts/check-crate-layers.js --write    set every budget, code and tests, to today's count
 
 const fs = require('fs');

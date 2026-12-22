@@ -581,8 +581,11 @@ function main() {
     const keys = wanted.filter((k) => (!o.pick || inside(k, o.pick)) && !inside(k, o.skip));
     split(keys, en, Number(o.words) || 4500).forEach((run, i) => {
       const stem = (o.name || (cmd === 'batch' ? 'batch' : 'pairs')) + '-' + String(i + 1).padStart(2, '0');
+      // One form for the whole file: a file in both was answered in both, and the answer to a short line
+      // became the end of the document's section before it (issue 104).
+      const asBlocks = run.some((k) => isDoc(groupOf(k)));
       writeBatch(o.out, stem, run, en, (k, n) => {
-        if (isDoc(groupOf(k))) {
+        if (asBlocks) {
           const was = lang.words.get(k);
           const theirs = cmd === 'pairs' ? '\n<!-- ' + n + ' = -->\n' + was + '\n' : was ? '\n<!-- ' + n + ' was translated, before the English changed -->\n' + was + '\n' : '';
           return '<!-- ' + n + ' | ' + k + ' -->\n' + en.get(k) + '\n' + theirs;

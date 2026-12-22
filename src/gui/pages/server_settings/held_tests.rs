@@ -131,7 +131,7 @@ fn hide_and_keep_shows_why_not_or_sends_a_signed_decision() {
     assert!(shows(&out, NO_OWNER), "the relay's sentence is shown");
     assert!(shows(&out, t("held.instead")) && shows(&out, t("held.no_owner_today")), "with what works instead and what to do today");
     assert!(!exact(&out, t("held.decide_label")), "no Hide and keep button when nothing could be kept");
-    assert!(exact(&out, "Delete post"), "Delete the post is still there");
+    assert!(exact(&out, "Delete post"), "Delete post is still there");
 
     gs.chat.reports.held.keep = Some((true, String::new()));
     let out = page.draw(&mut gs, reports_page);

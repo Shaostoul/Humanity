@@ -11,7 +11,7 @@ echo "[smoke] checking runtime/repo asset sync"
 /usr/local/bin/humanity-verify-runtime-sync
 
 echo "[smoke] checking command handlers in source"
-SRC="/opt/Humanity/crates/humanity-relay/src/relay.rs"
+SRC="/opt/Humanity/src/relay/relay.rs"
 for needle in '"/channel-edit"' '"/channel-delete"'; do
   if ! grep -q "$needle" "$SRC"; then
     echo "[smoke] ERROR: missing command handler in source: $needle"

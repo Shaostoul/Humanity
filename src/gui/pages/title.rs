@@ -788,6 +788,7 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             ui.vertical(|ui| {
                 let phrase_box = ui.add(egui::TextEdit::multiline(&mut state.prefs.settings.seed_phrase_input).touch(ui)
                     .id(egui::Id::unique(PHRASE_BOX_ID))
+                    .font(egui::FontId::monospace(theme.font_size_body)) // read letter by letter, as Settings' box (BUG-624)
                     .desired_width(field_width(ui))
                     .desired_rows(2)
                     .hint_text(t("onboarding.identity.phrase_box")));

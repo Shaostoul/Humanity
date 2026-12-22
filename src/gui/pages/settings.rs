@@ -1161,7 +1161,8 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 } else {
                     theme.success()
                 };
-                ui.label(RichText::new(&state.prefs.settings.seed_phrase_recovery_status).color(color).size(theme.font_size_small));
+                // Fixed-width: it names the key just restored, to be compared letter by letter (BUG-624).
+                ui.label(RichText::new(&state.prefs.settings.seed_phrase_recovery_status).monospace().color(color).size(theme.font_size_small));
             }
         }
     });

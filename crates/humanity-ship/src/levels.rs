@@ -52,7 +52,7 @@ pub struct ShipLevel {
 }
 
 /// A level's name by its ordinal: "Storey 1 (ground)", "Storey 2", ..., "Basement 1" under the
-/// ground. The build editor names a home's storeys by the same rule (`storey_name`).
+/// ground. The build editor names a home's storeys by the same rule (`storey_name`), and a room's.
 pub fn level_name(ordinal: i32) -> String {
     match ordinal {
         0 => words::t("construction.storeys.name_ground").to_string(),

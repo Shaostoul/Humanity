@@ -6,7 +6,7 @@
 //      chat-reports.js, calls heldDecorateReports after drawing). It sends the decision with the
 //      decider's own signed mod_action_v1 (/shared/pq-object.js). When the server cannot keep a
 //      sealed copy (no owner, or no checked key card for the owner) the button is not offered: the
-//      relay's own sentence says why, then what works instead ("Delete the post").
+//      relay's own sentence says why, then what works instead ("Delete post").
 //   2. Held copies (admins; /held, or the button the Reports view gains): how many items are held,
 //      each one's dates and sizes and the signed action log. Never contents, never package names,
 //      and no button that shows an item, for anyone. The OWNER alone gets Legal hold, Destroy now

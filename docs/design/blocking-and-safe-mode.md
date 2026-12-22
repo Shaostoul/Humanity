@@ -197,8 +197,9 @@ The path is [direct-messages.md](direct-messages.md). What matters here:
 
 1. The sender's app signs the message inside the seal and sends it (`dm_put`) over its signed-in
    socket, with the pass the recipient gave it when it holds one.
-2. The relay refuses anything that is not sealed, refuses bots and muted members, then asks who can
-   reach the recipient (10c). A stranger who is let in spends one of their 20 knocks for the day
+2. The relay refuses anything that is not sealed, refuses bots, and refuses muted members unless they
+   write to one of the server's admins or moderators (their way to appeal, BUG-620, 2026-12-22; the
+   steps below still hold), then asks who can reach the recipient (10c). A stranger who is let in spends one of their 20 knocks for the day
    (`DM_KNOCKS_PER_DAY`, shared with trade requests). Sending is paced per sender
    (`src/relay/handlers/dm_rate.rs`), slower for new accounts.
 3. The recipient's app opens it, checks the signature inside, drops it if that key is blocked, and
@@ -235,7 +236,7 @@ says and how it is taken back: section 5 and 10b.
 | A mention | As a post. The relay also pushes "X mentioned you" to someone offline | `relay.rs`, around `mention_re` | Hidden in the app. The push cannot be filtered per person without telling the server; turn mention notifications off |
 | A call | Your Calls setting: people you choose | `call_may_pass` | Never rings; nothing is answered |
 | A direct-connection offer | Someone with a pass from you, in a group or voice room with you, or your own devices; and both apps answer only their own devices | `dc_offer_may_pass`; `dc_offer_reason` (desktop), `mayLinkDirectly` (web) | Never answered |
-| A voice room | Anyone may join a channel with voice on. Everyone's sound goes through the forwarder | `handle_voice_room` | On the website you can mute them for yourself; on either app, leave, or ask an admin |
+| A voice room | Whoever may read a channel with voice on may join ([chat-access.md](chat-access.md) section 8). Everyone's sound goes through the forwarder | `handle_voice_room` | On the website you can mute them for yourself; on either app, leave, or ask an admin |
 | A group (peer-to-peer, signed) | People holding an invite ticket who join themselves; the creator removes members | `src/relay/storage/groups_p2p.rs` | Their messages are hidden for you; leave, or the creator removes them |
 | Group invite | A ticket passed by hand or in a DM | 10c | As the message it came in |
 | Your profile | Anyone may ask for your public fields; fields you keep for friends need a pass from you | `handle_profile_request` | Friends-only fields close, since the pass is gone |

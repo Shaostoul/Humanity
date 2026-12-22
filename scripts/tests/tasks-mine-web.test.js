@@ -247,13 +247,13 @@ function chatContext(storage, idb) {
   return ctx;
 }
 
-// Chat's own crypto.js writes the seed backup the Tasks page reads (pq-relay-auth.js).
+// Chat's own store writes the key the Tasks page reads (key-store.js, pq-relay-auth.js).
 function chatSaves(storage, idb, me) {
   const ctx = chatContext(storage, idb);
-  for (const rel of ["shared/friend-pass.js", "shared/strict-json.js", "chat/crypto.js"]) {
+  for (const rel of ["shared/friend-pass.js", "shared/strict-json.js", "shared/key-store.js", "chat/crypto.js"]) {
     vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   }
-  vm.runInContext("(s) => { saveSeedBackup(s); mySeed32 = s; }", ctx)(me.seed);
+  vm.runInContext("(s) => { HosKey.store(s); mySeed32 = s; }", ctx)(me.seed);
   return ctx;
 }
 
@@ -315,6 +315,7 @@ async function loadTasksPage({ storage, idb }) {
   run("shared/i18n-en.js");
   run("shared/i18n.js");
   run("chat/pq.js", (s) => s.replace(/\bimport\(/g, "__testImport("));
+  run("shared/key-store.js");
   run("shared/pq-relay-auth.js");
   run("shared/strict-json.js");
   if (fs.existsSync(path.join(WEB, "shared", "mine-tasks.js"))) run("shared/mine-tasks.js");

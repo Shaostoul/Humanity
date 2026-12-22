@@ -19,6 +19,13 @@ fn a_copy_is_sealed_only_to_the_one_owners_own_checked_card() {
     let db = Storage::open_temp("held_owner_card");
     assert_eq!(db.owner_card(), OwnerCard::NoOwner);
     assert_eq!(OwnerCard::NoOwner.refusal(), Some(NO_OWNER));
+    // Each names the button to press instead as both apps show it (BUG-658). Read from the file: the
+    // server's build has no `humanity_core::i18n`.
+    let en: serde_json::Value = serde_json::from_str(humanity_core::embedded_data::I18N_EN_JSON).unwrap();
+    let button = format!("\"{}\"", en["report"]["decision"]["delete_post"].as_str().unwrap());
+    for words in [NO_OWNER, MANY_OWNERS, NO_CARD, BAD_CARD] {
+        assert!(words.contains(&button), "the button is {button}: {words}");
+    }
     let (own, other) = ([9u8; 32], [8u8; 32]);
     let (own_key, other_key) = (key_of(&own), key_of(&other));
     db.claim_owner(&own_key, 0).unwrap();

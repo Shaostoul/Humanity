@@ -198,3 +198,24 @@ test('a batch goes out, its answers come back, and a wrong answer is refused by 
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('a batch holding a document gives every line in the one form', () => {
+  // A document's section and "2|..." lines in one file were answered so too (issue 104).
+  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'hos-i18n-'));
+  try {
+    const dir = path.join(data, 'i18n');
+    const put = (file, text) => {
+      fs.mkdirSync(path.dirname(path.join(data, file)), { recursive: true });
+      fs.writeFileSync(path.join(data, file), typeof text === 'string' ? text : JSON.stringify(text));
+    };
+    put('library/w.md', '# Water\n\nBoil it.\n');
+    put('list.json', { a: 'Cover it.' });
+    put('i18n/translating/texts.json', { texts: { library: { documents: ['library/w.md'] }, list: { files: 'list.json', fields: ['a'] } } });
+    put('i18n/zh.json', { meta: { language: '简体中文', code: 'zh' } });
+    execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'i18n-translate.js'), 'batch', 'zh', '--out', path.join(data, 'out'), '--texts', 'all'], { env: { ...process.env, HOS_I18N_DIR: dir } });
+    assert.strictEqual(fs.readFileSync(path.join(data, 'out', 'batch-01.en.txt'), 'utf8').replace(/\n+/g, '\n'),
+      '<!-- 1 | library/w.md#top -->\n# Water\nBoil it.\n<!-- 2 | list.json#a -->\nCover it.\n');
+  } finally {
+    fs.rmSync(data, { recursive: true, force: true });
+  }
+});

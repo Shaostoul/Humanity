@@ -597,7 +597,7 @@ impl GuiState {
         // (Shaostoul → key-with-no-kyber), and every subsequent
         // generate / restart bounces to a new DesktopUser_NNNN.
         // Refuse to connect until the identity is unlocked (identity_keys):
-        // Settings, Security, Unlock, a restore from the
+        // Settings, Account, Unlock Key, a restore from the
         // recovery phrase, or a new identity.
         let unlocked = self.identity.identity_keys.is_some();
         let locked_words = i18n::t("chat.status_identity_locked");

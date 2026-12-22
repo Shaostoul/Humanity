@@ -118,6 +118,7 @@ function loadPqRelayAuth(clock) {
   const pq = fs.readFileSync(path.join(WEB, "chat", "pq.js"), "utf8");
   const start = pq.indexOf("const PQ_REQUEST_DOMAIN");
   if (start >= 0) vm.runInContext(pq.slice(start, pq.indexOf("// Exposed globally", start)), ctx, { filename: "pq.js#requests" });
+  vm.runInContext(fs.readFileSync(path.join(WEB, "shared", "key-store.js"), "utf8"), ctx, { filename: "key-store.js" });
   vm.runInContext(fs.readFileSync(path.join(WEB, "shared", "pq-relay-auth.js"), "utf8"), ctx, { filename: "pq-relay-auth.js" });
   return ctx;
 }

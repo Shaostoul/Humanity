@@ -29,7 +29,7 @@ edit here re-checks all of the code: keep it small, stable and free of anything 
 - **Size:** 28,902 lines in 85 files, 1,763 of them in 8 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 78, `test-support` 15, `wasm` 4.
 - **May use** (the plan): nothing; it is the bottom of the stack. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, relay, net, renderer, gui, engine, base, app. **Used today by:** gui 1,825, engine 971, systems 559, net 118, ship 110, renderer 99, relay 71, animation 21, base 19, terrain 6.
+- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, relay, net, renderer, gui, engine, base, app. **Used today by:** gui 1,827, engine 967, systems 563, net 118, ship 110, renderer 99, relay 71, animation 21, base 19, terrain 6.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 345 tests, and this runs exactly them, checked against every test's name:
 
@@ -43,11 +43,11 @@ just test-lib --crate humanity-core
 |---|---:|---|
 | `i18n::t` | 406 | gui 347, engine 40, net 10, ship 5, base 4 |
 | `i18n` | 321 | gui 281, engine 24, net 15, renderer 1 |
-| `i18n::tf` | 248 | gui 200, engine 29, ship 11, net 7, renderer 1 |
+| `i18n::tf` | 249 | gui 201, engine 29, ship 11, net 7, renderer 1 |
 | `hot_reload::data_store::DataStore` | 164 | systems 95, engine 64, gui 3, net 1, ship 1 |
 | `storage::data_dir` | 138 | gui 83, systems 25, engine 15, relay 6, ship 5, net 3, base 1 |
 | `reuse::enabled` | 110 | gui 47, engine 42, renderer 16, systems 3, relay 2 |
-| `text::prefix` | 91 | gui 60, relay 15, net 12, base 2, engine 1, systems 1 |
+| `text::prefix` | 92 | gui 61, relay 15, net 12, base 2, engine 1, systems 1 |
 | `ecs::components` | 83 | systems 63, engine 19, ship 1 |
 | `debug::push_debug` | 79 | gui 44, net 25, engine 10 |
 | `embedded_data::note_builtin_copy` | 70 | gui 17, relay 15, systems 15, ship 14, renderer 5, net 2, engine 1, terrain 1 |

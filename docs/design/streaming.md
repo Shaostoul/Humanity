@@ -8,6 +8,10 @@
 > Foundation code, `src/media/system.rs`, decodes video for playback and encodes nothing. The
 > Studio and Watch pages' own increments are recorded in [studio-watch.md](studio-watch.md).
 >
+> **Checked against the code 2026-12-22:** Go Live sends to the HumanityOS server only. With another
+> platform chosen it starts nothing and says so, and the Studio has no box for that platform's stream
+> key until sending there is built (BUG-622: the key used to go out as the stream's title).
+>
 > **Checked against the code 2026-12-11:** the old status line said Go Live was still a
 > rehearsal; the TURN security finding at the end is fixed (noted there); str0m is 0.26 since
 > 2026-12-06 (root `Cargo.toml`).

@@ -291,6 +291,26 @@ pub fn frame(plan: &ShipPlan, drums: &Drums, rules: &GenRules, shared: &SharedPl
     Ok(at + glam::DVec3::new(hx - f64::from(o.0), hy - f64::from(o.1), hz - f64::from(o.2)))
 }
 
+/// The world ship as it is generated from `data_dir`, the data it came from, and its ring frame's place
+/// in the world ([`frame`]: world = ring + this).
+pub fn world_plan(data_dir: &Path) -> Result<(ShipPlan, GenData, glam::DVec3), String> {
+    let drums = Drums::load(data_dir)?;
+    let data = GenData::load(data_dir)?;
+    let order = &data.orders.iter().find(|(id, _)| *id == drums.world_ship).ok_or_else(|| format!("no order for the world ship '{}'", drums.world_ship))?.1;
+    let plan = ship_gen::generate(&drums.world_ship, order, &data.rules, &data.bow);
+    let frame = frame(&plan, &drums, &data.rules, &SharedPlaces::load(data_dir)?)?;
+    Ok((plan, data, frame))
+}
+
+/// Where the part `id` of `plan` has its middle on the spin axis, in ship metres (`frame`: [`frame`]).
+/// None for a part the plan does not have, or one that is not a ring or a disc.
+pub fn part_centre(plan: &ShipPlan, frame: glam::DVec3, id: &str) -> Option<glam::DVec3> {
+    match plan.parts.iter().find(|p| p.id == id)?.shape {
+        ship_gen::Shape::Ring { x0, x1, .. } => Some(frame + glam::DVec3::new((x0 + x1) / 2.0, 0.0, 0.0)),
+        _ => None,
+    }
+}
+
 /// The places on `plan`'s first ring with its ring frame at `at` (world = ring + at), not yet
 /// checked (`of_plan` checks them where they stand).
 fn layout(plan: &ShipPlan, at: glam::DVec3, rules: &GenRules, door: (f32, f32), shared: &SharedPlaces, designs: &[Option<CellDesign>]) -> Result<ShipStructure, String> {

@@ -149,8 +149,7 @@ async function maybeShowPrivacyTierModal() {
     // malicious extension is the likeliest real-world attack on a user;
     // the passphrase wrap is the defense.
     try {
-      if (typeof isKeyWrapped === 'function' && !isKeyWrapped()
-          && typeof openKeyProtectionModal === 'function') {
+      if (!HosKey.isProtected() && typeof openKeyProtectionModal === 'function') {
         openKeyProtectionModal();
       }
     } catch {}

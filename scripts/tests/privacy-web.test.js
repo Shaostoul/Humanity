@@ -148,6 +148,7 @@ async function settingsPage(opts = {}) {
     },
     WebSocket: fakeWebSocketClass(sockets),
     location: { protocol: "https:", host: "united-humanity.us" },
+    settingsIdentity: async () => null,
     getPqIdentity: async () => (opts.noIdentity ? null : { dilithiumPublicHex: ME, dilithiumSecret: new Uint8Array(4) }),
     pqSignMessage: async () => new Uint8Array([1, 2, 3]),
     addEventListener: (t, f) => { if (t === "storage") storageListeners.push(f); },

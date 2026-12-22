@@ -2420,7 +2420,7 @@ impl AppConfig {
     #[cfg(feature = "native")]
     fn open_identity(&self, state: &mut crate::gui::GuiState) {
         // Key handling: default to limited mode (no passphrase prompt on startup).
-        // Users can unlock their key later from Settings > Security.
+        // Users can unlock their key later from Settings > Account.
         // This ensures zero-friction startup for new and returning users.
         if self.needs_key_migration() {
             // Parse the legacy hex key into bytes silently (available in memory)

@@ -3659,7 +3659,7 @@ Everything above is rows, not code (Proposal for the shapes):
 | `data/fleet/ships.ron`, `data/fleet/drive.ron` | a ship of the fleet (its drums by class and seed, its position, its jump state); the jump drive's reach, charge time and the manoeuvring cap (3.14) | 204 ships for a billion (3.16) |
 | ship file (data/blueprints/ship_structure.ron) | the authored or generated instances: neighbourhoods placed by (drum, sector, s, a), the ground layer, zones, plots with stable ids | plot `d1-s1-n1-h03` |
 | `data/blueprints/zone_types.ron` | each zone type's colour, its default hum source and `thermal_output` | |
-| `data/audio/hum_sources.ron` (music.md) | a hum source: kind, position in ship metres, strength, colour | the sector's reactor pair |
+| `data/audio/hum_sources.ron` (music.md) | a hum source: kind, the ship's part it stands at, strength, colour | the sector's reactor pair |
 | `data/homes/starts.ron`, `data/homes/shipped/*.ron` | home kinds and their designs | existing |
 | `data/ship/space_program.toml` (built 2026-11-06, the sector and the scale study 2026-11-07) | a kind of space: its zone, area per person or per unit, storeys, source; the home mix; the sector of 500 and its layers; the drum it is checked against; the materials and drum classes of the scale study | `streets`: 12 m2 a person, SP-413 |
 | `data/ship/blocks/*.toml` (built 2026-11-06) | a building TEMPLATE: storeys, unit kinds and counts, atrium, cores, common rooms, the rules a design from it keeps | `apartment_atrium` |
