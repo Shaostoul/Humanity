@@ -39,6 +39,7 @@
     "known_as": "This server already knows you as {{name}}, so that is the name people see. To change it, open Settings, then Account, or type /nick and the new name.",
     "menu_hint": "The name people see on this server. Opens your profile, key, contact card, devices and security.",
     "no_account": "You have not started an account in this browser yet. Open Chat and choose a name.",
+    "no_answer": "The server has not answered yet. If an answer comes, it shows here. If not, reload this page to ask again.",
     "none": "No name yet",
     "none_here": "You have no name on this server yet. Type one and press Save.",
     "not_signed_in": "This server did not sign you in: {{why}}",

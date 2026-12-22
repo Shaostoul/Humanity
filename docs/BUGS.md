@@ -10764,3 +10764,11 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Cause**: two in `web/pages/index-app.js`. With the homepage already open in the tab, going to `/#start` loads nothing, only the address's end changes, and nothing listened for that. On a fresh load it opened only once every feed had answered, so a slow one kept it shut and a failed data file kept it shut for good.
 - **Fix**: `startByAddress` opens it before anything is fetched, scrolls to it again once its choices are drawn, and answers the browser's `hashchange`.
 - **Tests**: "13b" in `scripts/tests/front-door-web.test.js` (a feed down, and no feed answering) and "the address /#start opens the question" in `scripts/tests/front-door-look-web.test.js` (loaded fresh and typed with the page open, on a desktop window and a phone's), each seen red on the page before it.
+
+## BUG-669: Settings on the website could say "Asking the server…" beside your name for good (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the orchestrator, after Grok read that line in Settings, Account. Grok most likely looked before the answer came: the server sends the name straight after every sign-in and closes a socket that has not signed in within its window, and a refusal, a dropped connection and a browser with no account each had their words already.
+- **Cause**: the wait itself had no end (`web/pages/settings-account.js`). On a connection that goes quiet without closing, or after a Save nobody answers, nothing ever changed the line. It also said "Asking" while a locked key was still waiting for its passphrase, before any server was asked.
+- **Fix**: after ten seconds the line says the server has not answered yet (`names.no_answer`), and an answer that comes later still shows. "Asking" is said only once there is a key to ask with.
+- **Tests**: "3c" in `scripts/tests/settings-account-web.test.js`, seen red on the page before it.
+- **The desktop app**: `src/gui/pages/own_name.rs` says "Asking" only after Save, lists only servers it is signed in to, and clears it at the next sign-in, so only a link that goes quiet without dropping could hold it there. Not changed.
