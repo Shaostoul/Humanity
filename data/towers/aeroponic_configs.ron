@@ -156,7 +156,7 @@
                 (plant: "valerian", slots: 1, role: "Medicinal (sedative)", note: "Traditionally for sleep. Caution: sedative."),
                 (plant: "feverfew", slots: 1, role: "Medicinal", note: "Traditionally for migraines. Not in pregnancy."),
                 (plant: "calendula", slots: 1, role: "Medicinal (topical)", note: "Skin-healing salve. Topical."),
-                (plant: "st_johns_wort", slots: 1, role: "Medicinal (mood)", note: "Traditionally for mood. Weakens many medicines, birth control pills included: ask a doctor first."),
+                (plant: "st_johns_wort", slots: 1, role: "Medicinal (mood)", note: "Traditionally for mood. Weakens many medicines, birth control pills included, and taken with some antidepressants it can raise serotonin to a life-threatening level: ask a doctor first."),
                 (plant: "comfrey", slots: 1, role: "Medicinal (topical)", note: "For bruises, as a shop-bought cream and not the leaf: adults only, unbroken skin, 10 days at most, not while pregnant or breastfeeding. Never eat or drink it: it harms the liver."),
                 (plant: "aloe_vera", slots: 1, role: "Medicinal (succulent)", note: "Skin gel. Partial fit."),
             ],

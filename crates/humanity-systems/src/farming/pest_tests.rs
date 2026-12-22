@@ -827,8 +827,9 @@ fn encarsia_works_in_the_greenhouse_over_days_and_is_refused_outdoors() {
     assert!(notices(&data).iter().any(|n| n.contains("for greenhouses")));
 }
 
-/// Cucumeris mites are hung before the thrips build up and live on the bran
-/// in their sachets and on pollen while there are none (UMass), so a
+/// Cucumeris mites are hung before the thrips build up and live on the food
+/// in their sachets and on pollen while there are none (UMass: the sachets
+/// "contain food"; the note said "bran" until 2026-12-22), so a
 /// release lasts its weeks with no thrips about, where the spider mites'
 /// predators leave when their prey is gone; blue cards catch more thrips
 /// than yellow (UMass: "more effective in detecting thrips"); and soap

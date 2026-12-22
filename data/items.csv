@@ -1129,7 +1129,7 @@ grain_teff_0,Teff Grain,food,grain,plant_fiber,0.5,20,0,Threshed teff seed 500g,
 legume_cowpea_0,Cowpea,food,legume,plant_fiber,0.3,20,0,Dry cowpeas (black-eyed peas) shelled and dried for storage: soak then boil until soft before eating,solid,0.39
 legume_fava_bean_0,Fava Bean,food,legume,plant_fiber,0.3,20,0,Dry fava beans shelled and dried for storage: never for anyone with G6PD deficiency (favism); everyone else soaks then boils them until soft,solid,0.39
 legume_pigeon_pea_0,Pigeon Pea,food,legume,plant_fiber,0.3,20,0,Dry pigeon peas shelled and dried for storage: soak then boil until soft before eating,solid,0.39
-vegetable_cassava_0,Cassava,food,vegetable,plant_fiber,0.3,20,0,Fresh harvested cassava root: poisonous raw; peel sweet kinds and cut them small and soak them then boil until soft and pour the water away; bitter kinds or any you are not sure of need days of soaking or fermenting first,solid,0.45
+vegetable_cassava_0,Cassava,food,vegetable,plant_fiber,0.3,20,0,Fresh harvested cassava root: poisonous raw; peel sweet kinds and cut them small and soak them then boil until soft and pour the water away; bitter kinds or any you are not sure of need six days of soaking then grating and four days of fermenting (or three days soaking and three days drying) and then cooking: cooking alone is not reliable,solid,0.45
 vegetable_taro_0,Taro,food,vegetable,plant_fiber,0.3,20,0,Fresh harvested taro corm: burns the mouth raw; boil it until soft which can take an hour,solid,0.45
 vegetable_yam_0,Yam,food,vegetable,plant_fiber,0.3,20,0,Fresh harvested yam tuber,solid,0.45
 vegetable_jerusalem_artichoke_0,Jerusalem Artichoke,food,vegetable,plant_fiber,0.3,20,0,Fresh harvested jerusalem artichoke,solid,0.45

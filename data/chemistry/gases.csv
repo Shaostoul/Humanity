@@ -14,7 +14,7 @@ acetylene,C2H2,Acetylene,1.097,true,2.5,100.0,false,true,colorless,garlic-like,5
 ammonia,NH3,Ammonia,0.730,true,15.0,28.0,true,false,colorless,pungent,924,Refrigerant; fertilizer feedstock; detectable at 5 ppm; corrosive to lungs
 chlorine,Cl2,Chlorine,3.214,false,0,0,true,false,yellow-green,pungent,,Highly toxic; water disinfectant; used as WWI chemical weapon
 fluorine,F2,Fluorine,1.696,false,0,0,true,false,pale_yellow,pungent,,Most reactive element; toxic; reacts with almost everything including glass
-hydrogen_sulfide,H2S,Hydrogen Sulfide,1.363,true,4.0,44.0,true,false,colorless,rotten_eggs,533,Can kill within a few breaths at high concentration; smells of rotten eggs but numbs the sense of smell so no smell does not mean safe; get out and call for help and never go in after someone without breathing gear and training; produced by decomposition
+hydrogen_sulfide,H2S,Hydrogen Sulfide,1.363,true,4.0,44.0,true,false,colorless,rotten_eggs,533,Can kill within a few breaths at high concentration; smells of rotten eggs but numbs the sense of smell so no smell does not mean safe; get out and call for help and never go in after someone yourself: only trained rescuers with full self-contained breathing apparatus can go in; produced by decomposition
 sulfur_dioxide,SO2,Sulfur Dioxide,2.619,false,0,0,true,false,colorless,pungent,,Volcanic gas; acid rain precursor; preservative (E220); respiratory irritant
 nitrogen_dioxide,NO2,Nitrogen Dioxide,1.880,false,0,0,true,false,brown,pungent,,Smog component; forms nitric acid with water; toxic oxidizer
 ozone,O3,Ozone,2.14,false,0,0,true,false,pale_blue,sharp_metallic,,Stratospheric UV shield; ground-level pollutant; powerful oxidizer
