@@ -248,10 +248,35 @@ fn the_shipped_data_folder_is_watched_whole_and_reads() {
         "manufacturing.ron",
         "crafting/tools.ron",
         "vehicles/kits.ron",
+        "printing/made_how.ron",
+        "printing/put_together.ron",
         "trade_goods.ron",
     ] {
         assert!(report.files.iter().any(|f| f == rel), "{rel} is read by the registry load but not in its set: {:?}", report.files);
     }
     assert!(report.folders.iter().any(|f| f == "quests"), "the quest folder is read whole");
     assert!(report.refused.is_empty(), "the shipped data reads in full: {:?}", report.refused);
+}
+
+/// Crafting's search finds a thing by its kind (2026-12-22): "weapon" lists every weapon and round the game
+/// has and "armor" every piece of armor, whether it is forged, printed or put together, though a musket ball
+/// or a cuirass says neither in its name. The website's twin is in scripts/tests/rock-web.test.js.
+#[test]
+fn a_search_by_kind_finds_every_weapon_and_piece_of_armor() {
+    let (game, _) = load(&Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
+    let items = game.store.get::<ItemRegistry>("item_registry").expect("an item registry");
+    let found = |word: &str| -> std::collections::HashSet<&str> {
+        let rows = game.craft_recipes.iter().filter(|r| !r.choice && !r.takes_apart() && r.find.contains(word));
+        rows.flat_map(|r| r.outputs.iter().map(|(id, _)| id.as_str())).collect()
+    };
+    let (weapons, armor) = (found("weapon"), found("armor"));
+    let is_armor = |sub: &str| sub.ends_with("_armor");
+    let mut missing: Vec<&str> = items.items.values()
+        .filter(|i| i.category == "weapon" && !weapons.contains(i.id.as_str()) || is_armor(&i.subcategory) && !armor.contains(i.id.as_str()))
+        .map(|i| i.id.as_str())
+        .collect();
+    missing.sort_unstable();
+    assert!(missing.is_empty(), "{} that a search by kind does not find: {missing:?}", missing.len());
+    assert!(weapons.contains("musket_ball_0") && armor.contains("cuirass_plate_0"), "the two named above");
+    assert!(!armor.contains("musket_ball_0") && !weapons.contains("cuirass_plate_0"), "and the search tells one kind from the other");
 }
