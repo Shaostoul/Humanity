@@ -297,7 +297,7 @@ how-to has a hash of its reviewed text, a glossary entry has links, a document i
   `terms/sheave/definition`, `steps/heat/text`. A thing in a list goes by its own `id` (or `file`)
   where it has one, so adding a step above another moves nothing.
 - For a document it holds the translated sections, one for each `## ` heading, each under a comment
-  naming the English section it was made from (`<!-- made_from a1b2c3 -->`).
+  naming the English section it was made from (`<!-- made_from a1b2c3 Its heading -->`).
 
 **Laid over the English as it is read**, by section 9's rule: a string or section whose English has
 changed shows in English. The desktop app's `humanity_core::i18n_texts` (`json`, `markdown`) and the
@@ -309,17 +309,21 @@ reviewer read, and a translated one says beside its review that the translation 
 
 **What is translatable is data**: `data/i18n/translating/texts.json` names each file and which of its
 fields are words. Every command of section 9 takes `--texts dictionary` (or `help`, `how-to`,
-`how-to page`, `all`). Another data file with words in it (item, plant and quest names are the ones a
+`how-to page`, `library`, `library names`, `all`). A document is translated once it is in `library`'s list,
+a section at a time: `batch` writes each section as Markdown under a line with its number, and `merge`
+refuses one that lost a heading, a link, a list item, a table row or a code sample. The Library shows
+the titles of translated documents in the reader's language and the others in English, so a reader
+sees from the shelf which are translated. Another data file with words in it (item, plant and quest names are the ones a
 player meets most) needs a line there and one call where it is read. `loaders.rs`
 `read_data_json` already makes that call for every file it reads.
 
 **The Library: which documents.** It holds 305 documents, 1.6 million words, and most should not be
 translated. The proposal, in order:
 
-1. **What a person agrees to or relies on, and what this is** (about 30,000 words): the privacy
-   policy, what is protected, who can read your messages, the content policy, unfinished software,
-   the overview, getting started, the Humanity Accord and its absolute prohibitions, the mission, how
-   HumanityOS helps, what to expect playing.
+1. **What a person agrees to or relies on, and what this is** (12 documents, 22,000 words, being
+   translated since 2026-12-21): the privacy policy, what is protected, who can read your messages, the
+   content policy, unfinished software, the overview, getting started, the Humanity Accord and its
+   absolute prohibitions, the mission, how HumanityOS helps, what to expect playing.
 2. **Real-life guides that hold anywhere** (about 150,000 words): safe water, first aid, wounds,
    burns, heat and cold, hygiene, food keeping, growing food. Each needs more than a translation. They
    name American agencies, telephone numbers and rules, so the Chinese must say which country a rule

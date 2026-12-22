@@ -155,7 +155,8 @@ fn sections(text: &str) -> Vec<String> {
 }
 
 /// What stands above each section of a translated document: the fingerprint of the English section
-/// it was made from, in a comment no reader sees.
+/// it was made from, then that section's heading for whoever translates it, in a comment no reader
+/// sees.
 const MADE_FROM: &str = "<!-- made_from ";
 
 /// The English document's sections in the English order, each in the translation where one was made
@@ -164,7 +165,7 @@ fn lay_markdown(translated: &str, english: &str) -> String {
     let mut made: HashMap<&str, String> = HashMap::new();
     for part in translated.split(MADE_FROM).skip(1) {
         if let Some((print, words)) = part.split_once("-->") {
-            made.insert(print.trim(), words.trim().replace("\r\n", "\n"));
+            made.insert(print.split_whitespace().next().unwrap_or_default(), words.trim().replace("\r\n", "\n"));
         }
     }
     let mut out = String::with_capacity(english.len());

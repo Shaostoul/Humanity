@@ -1,6 +1,7 @@
-//! The How-to page's own words, from data/how_to/words.json: the one file both apps read. `w(key)` is a word; `wf(key, &[..])` fills
-//! its {name} marks. A key the file does not have reads as the key itself, so a gap shows on the
-//! page instead of an empty space, and the test in tests.rs fails on it first.
+//! The How-to page's own words, from data/how_to/words.json: the one file both apps read. `w(key)`
+//! is a word; `wf(key, &[..])` fills its {name} marks. A key the file does not have reads as the key
+//! itself, so a gap shows on the page instead of an empty space, and the test in tests.rs fails on
+//! it first.
 
 use std::collections::HashMap;
 

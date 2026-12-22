@@ -151,12 +151,12 @@
   }
 
   /** A translated document over the English one: the English order, each section in the translation
-   *  where one was made from exactly these words (`<!-- made_from a1b2c3 -->` above it). */
+   *  where one was made from exactly these words (`<!-- made_from a1b2c3 Its heading -->` above it). */
   function layMarkdown(translated, english) {
     var made = {};
     String(translated).split('<!-- made_from ').slice(1).forEach(function (part) {
       var end = part.indexOf('-->');
-      if (end >= 0) made[part.slice(0, end).trim()] = part.slice(end + 3).trim().replace(/\r\n/g, '\n');
+      if (end >= 0) made[part.slice(0, end).trim().split(/\s/)[0]] = part.slice(end + 3).trim().replace(/\r\n/g, '\n');
     });
     return sections(english).map(function (s) { return made[fingerprint(s)] || s; }).join('\n\n') + '\n';
   }

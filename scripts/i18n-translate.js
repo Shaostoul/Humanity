@@ -29,7 +29,9 @@
  * THE LONGER TEXTS (the dictionary, the help, the how-tos: words that live in a data file of their
  * own) are listed in data/i18n/translating/texts.json. Every command takes `--texts <name>` for one of
  * them, or `--texts all`: a line's key is then `<file>#<the way to it>`, and the translation of
- * data/<file> is data/i18n/<code>/<file> (docs/design/words-i18n.md, section 10).
+ * data/<file> is data/i18n/<code>/<file> (docs/design/words-i18n.md, section 10). A Library document goes
+ * by sections: its key is `library/water.md#Boiling`, and a batch or an answer file holds each section
+ * as Markdown under a line `<!-- 3 -->` with its number, in place of `3|...`.
  *
  * WHAT `check` FAILS ON (scripts/tests/i18n-translate.test.js runs it): a translation whose English
  * is unchanged and that lost, gained or altered a {{placeholder}}, a [[term]] mark, an HTML tag or a
@@ -40,7 +42,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { fingerprint, places } = require('../web/shared/i18n.js');
+const { fingerprint, places, sections } = require('../web/shared/i18n.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const DIR = process.env.HOS_I18N_DIR || path.join(ROOT, 'data', 'i18n');
@@ -113,6 +115,20 @@ function filesLike(pattern) {
 /** A field of texts.json as a test of a place: * is one step of the way, ** any number of them. */
 const fieldRe = (f) => new RegExp('^' + f.split('/').map((p) => (p === '**' ? '(?:.*)' : p === '*' ? '.+' : escapeRe(p))).join('/') + '$');
 
+const isDoc = (file) => file.endsWith('.md');
+
+/** A document's sections by name: the heading's words, or "top" for what stands before the first. */
+function docSections(text) {
+  const out = new Map();
+  for (const s of sections(text)) {
+    const name = s.startsWith('## ') ? s.slice(3).split('\n')[0].trim() : 'top';
+    let key = name;
+    for (let n = 2; out.has(key); n++) key = name + ' (' + n + ')';
+    out.set(key, s);
+  }
+  return out;
+}
+
 /** The longer texts called `name` ("all" for every one) in the shape of the words' file:
  *  { en: Map(file#place -> English), files }. */
 function textsEnglish(name) {
@@ -122,6 +138,11 @@ function textsEnglish(name) {
   const files = [];
   for (const [n, t] of Object.entries(list)) {
     if (name !== 'all' && n !== name) continue;
+    for (const file of t.documents || []) {
+      files.push(file);
+      for (const [at, s] of docSections(fs.readFileSync(path.join(DATA, file), 'utf8'))) en.set(file + '#' + at, s);
+    }
+    if (!t.files) continue;
     const fields = t.fields.map(fieldRe);
     const not = t.not ? new RegExp(t.not) : null;
     for (const file of filesLike(t.files)) {
@@ -135,12 +156,21 @@ function textsEnglish(name) {
   return { en, files };
 }
 
-/** Their translation, every file's together, as `load` gives the words' file. */
-function textsLoad(code, files) {
+/** Their translation (under `dir`), every file's together, as `load` gives the words' file. */
+function textsLoad(code, files, dir = DIR) {
   const lang = { meta: load(code).meta, words: new Map(), made: new Map(), keepsMade: true };
   for (const file of files) {
-    const f = path.join(DIR, code, file);
+    const f = path.join(dir, code, file);
     if (!fs.existsSync(f)) continue;
+    if (isDoc(file)) {
+      for (const part of fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n').split('<!-- made_from ').slice(1)) {
+        const end = part.indexOf('-->');
+        const [, made, at] = /^(\S+) ?(.*)$/.exec(part.slice(0, end).trim());
+        lang.words.set(file + '#' + at, part.slice(end + 3).trim());
+        lang.made.set(file + '#' + at, made);
+      }
+      continue;
+    }
     const data = read(f);
     for (const [at, s] of Object.entries(data.words || {})) lang.words.set(file + '#' + at, s);
     for (const [at, s] of Object.entries(data.made_from || {})) lang.made.set(file + '#' + at, s);
@@ -149,7 +179,7 @@ function textsLoad(code, files) {
 }
 
 /** Write each file that has a translated line. */
-function textsSave(code, lang, en, files) {
+function textsSave(code, lang, en, files, dir = DIR) {
   for (const file of files) {
     const out = { words: {}, made_from: {} };
     for (const key of en.keys()) {
@@ -159,9 +189,11 @@ function textsSave(code, lang, en, files) {
       if (lang.made.has(key)) out.made_from[at] = lang.made.get(key);
     }
     if (!Object.keys(out.words).length) continue;
-    const f = path.join(DIR, code, file);
+    const f = path.join(dir, code, file);
     fs.mkdirSync(path.dirname(f), { recursive: true });
-    fs.writeFileSync(f, JSON.stringify(out, null, 2) + '\n');
+    fs.writeFileSync(f, isDoc(file)
+      ? Object.entries(out.words).map(([at, s]) => '<!-- made_from ' + out.made_from[at] + ' ' + at + ' -->\n' + s + '\n').join('\n')
+      : JSON.stringify(out, null, 2) + '\n');
   }
 }
 
@@ -179,11 +211,33 @@ function terms(s) {
   return (s.match(/\[\[[^[\]]*\]\]/g) || []).map((m) => m.slice(2, -2).split('|').pop()).sort();
 }
 
+const list = (a) => (a.length ? a.join(' ') : 'none');
+
+/** What is wrong with a translated section of a document: it keeps the shape the page draws, and
+ *  every link, picture and code sample. */
+function sectionProblems(en, text) {
+  if (!text.trim()) return ['it is empty'];
+  const out = [];
+  const keep = (what, re) => {
+    const a = [...en.matchAll(re)].map((m) => m[1]).sort();
+    const b = [...text.matchAll(re)].map((m) => m[1]).sort();
+    if (!same(a, b)) out.push(what + ': the English has ' + list(a.filter((x) => !b.includes(x))) + ', this has ' + list(b.filter((x) => !a.includes(x))) + ' (' + a.length + ' and ' + b.length + ')');
+  };
+  keep('headings', /^(#{1,6}) /gm);
+  keep('links', /\]\(([^)\s]+)/g);
+  keep('code samples', /```([\s\S]*?)```/g);
+  keep('list items', /^( *(?:[-*]|\d+\.)) /gm);
+  keep('table rows', /^(\|)/gm);
+  keep('quotes', /^(> )/gm);
+  if (/<!--/.test(text)) out.push('a comment mark <!--');
+  return out;
+}
+
 /** What is wrong with `text` as a translation of `en`: a list of plain sentences, empty when fine. */
-function problems(en, text) {
+function problems(en, text, key = '') {
+  if (isDoc(key.split('#')[0])) return sectionProblems(en, text);
   const out = [];
   if (!text.trim() && en.trim()) return ['it is empty'];
-  const list = (a) => (a.length ? a.join(' ') : 'none');
   const ph = /\{\{[^{}]*\}\}/g;
   const a = all(en, ph);
   const b = all(text, ph);
@@ -217,7 +271,7 @@ function checkLanguage(en, lang) {
     if (st === 'unknown' && lang.keepsMade) {
       bad.push({ key, why: 'it does not say which English it was made from: write it with `node scripts/i18n-translate.js set ' + lang.meta.code + ' ' + key + ' "..."`' });
     }
-    for (const why of problems(en.get(key), text)) bad.push({ key, why });
+    for (const why of problems(en.get(key), text, key)) bad.push({ key, why });
     const pair = /\.(one|other)$/.exec(key);
     if (pair) {
       const twin = key.slice(0, -pair[1].length) + (pair[1] === 'one' ? 'other' : 'one');
@@ -280,6 +334,11 @@ function split(keys, en, limit) {
 /** An answer file's lines as Map(number -> text). */
 function readAnswers(text) {
   const out = new Map();
+  if (/^<!-- \d+ -->\s*$/m.test(text)) {
+    const parts = text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').split(/^<!-- (\d+) -->[ \t]*$/m);
+    for (let i = 1; i < parts.length; i += 2) out.set(Number(parts[i]), parts[i + 1].trim());
+    return out;
+  }
   for (const line of text.replace(/^﻿/, '').split(/\r?\n/)) {
     const m = /^\s*(\d+)\|(.*)$/.exec(line);
     if (m) out.set(Number(m[1]), m[2].replace(/\\n/g, '\n'));
@@ -293,7 +352,7 @@ function mergeAnswers(lang, batch, answers) {
   batch.forEach((row, i) => {
     const text = answers.get(i + 1);
     if (text === undefined) { res.absent.push(row.key); return; }
-    const why = problems(row.en, text);
+    const why = problems(row.en, text, row.key);
     if (why.length) { res.refused.push({ key: row.key, line: i + 1, why: why.join('; ') }); return; }
     lang.words.set(row.key, text);
     lang.made.set(row.key, fingerprint(row.en));
@@ -434,6 +493,11 @@ function main() {
     split(keys, en, Number(o.words) || 4500).forEach((run, i) => {
       const stem = (o.name || (cmd === 'batch' ? 'batch' : 'pairs')) + '-' + String(i + 1).padStart(2, '0');
       writeBatch(o.out, stem, run, en, (k, n) => {
+        if (isDoc(groupOf(k))) {
+          const was = lang.words.get(k);
+          const theirs = cmd === 'pairs' ? '\n<!-- ' + n + ' = -->\n' + was + '\n' : was ? '\n<!-- ' + n + ' was translated, before the English changed -->\n' + was + '\n' : '';
+          return '<!-- ' + n + ' | ' + k + ' -->\n' + en.get(k) + '\n' + theirs;
+        }
         const line = n + '|' + k + '|' + oneLine(en.get(k));
         if (cmd === 'pairs') return line + '\n   = ' + oneLine(lang.words.get(k));
         return lang.words.has(k) ? line + '\n   (was translated, before the English changed: ' + oneLine(lang.words.get(k)) + ')' : line;
@@ -461,7 +525,7 @@ function main() {
     const [, key, text] = o._;
     if (!en.has(key)) throw new Error('English has no key ' + key);
     const value = String(text).replace(/\\n/g, '\n');
-    const why = problems(en.get(key), value);
+    const why = problems(en.get(key), value, key);
     if (why.length) { console.error('NOT WRITTEN: ' + why.join('; ')); return 1; }
     lang.words.set(key, value);
     lang.made.set(key, fingerprint(en.get(key)));
@@ -490,4 +554,4 @@ function main() {
 if (require.main === module) {
   try { process.exitCode = main(); } catch (e) { console.error(e.message); process.exitCode = 2; }
 }
-module.exports = { textsEnglish, textsLoad, flatten, load, serialize, problems, state, checkLanguage, statusOf, split, readAnswers, mergeAnswers, termReport, labelReport, inside, codes, DIR };
+module.exports = { textsEnglish, textsLoad, textsSave, docSections, flatten, load, serialize, problems, state, checkLanguage, statusOf, split, readAnswers, mergeAnswers, termReport, labelReport, inside, codes, DIR };

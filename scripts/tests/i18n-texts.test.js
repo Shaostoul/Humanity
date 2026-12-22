@@ -32,6 +32,25 @@ test('every translated text keeps its placeholders, tags and line breaks', () =>
   assert.deepStrictEqual(bad, [], 'broken translations (node scripts/i18n-translate.js check --texts all):\n' + bad.join('\n'));
 });
 
+test('a document is translated a section at a time, and one that lost a link is refused', () => {
+  const doc = '# Water\n\nBoil it: [how](/library#boil).\n\n## Store\n\n- Cover it.\n';
+  const at = [...tool.docSections(doc)].map(([name, s]) => ({ key: 'library/w.md#' + name, en: s }));
+  assert.deepStrictEqual(at.map((r) => r.key), ['library/w.md#top', 'library/w.md#Store']);
+  const lang = { meta: { code: 'zh' }, words: new Map(), made: new Map(), keepsMade: true };
+  const answers = tool.readAnswers('<!-- 1 -->\n# 水\n\n煮开：[方法](/library#boil)。\n\n<!-- 2 -->\n## 保存\n\n- 盖好。\n');
+  assert.strictEqual(tool.mergeAnswers(lang, at, answers).merged, 2);
+  assert.strictEqual(tool.mergeAnswers(lang, at.slice(0, 1), new Map([[1, '# 水\n\n煮开。']])).refused.length, 1, 'its link is gone');
+  // What the tool writes is what the page lays over the English, and what the tool reads back.
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'hos-i18n-'));
+  const en = new Map(at.map((r) => [r.key, r.en]));
+  tool.textsSave('zh', lang, en, ['library/w.md'], dir);
+  const written = fs.readFileSync(path.join(dir, 'zh', 'library', 'w.md'), 'utf8');
+  assert.strictEqual(i18n.layMarkdown(written, doc).trim(), '# 水\n\n煮开：[方法](/library#boil)。\n\n## 保存\n\n- 盖好。');
+  assert.strictEqual(i18n.layMarkdown(written, doc.replace('Cover', 'Always cover')).trim(), '# 水\n\n煮开：[方法](/library#boil)。\n\n## Store\n\n- Always cover it.');
+  assert.deepStrictEqual([...tool.textsLoad('zh', ['library/w.md'], dir).words], [...lang.words]);
+  fs.rmSync(dir, { recursive: true });
+});
+
 test('a translated text belongs to an English file that is there', () => {
   // A translation left behind when its English file moved would never show, and no one would know.
   for (const l of gen.languageList()) {
