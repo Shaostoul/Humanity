@@ -486,7 +486,7 @@ pub fn below_words(lp: &LevelPlan) -> Option<String> {
         return None;
     }
     let count: usize = lp.below.iter().map(|(_, n)| n).sum();
-    let list = lp.below.iter().map(|(px, n)| humanity_core::i18n::tf("garment_textures.below_part", &[("count", &n.to_string()), ("size", &px_name(*px))])).collect::<Vec<_>>().join(", ");
+    let list = lp.below.iter().map(|(px, n)| humanity_core::i18n::tf("garment_textures.below_part", &[("count", &n.to_string()), ("size", &px_name(*px))])).collect::<Vec<_>>().join(humanity_core::i18n::t("common.list_separator"));
     Some(humanity_core::i18n::tf("garment_textures.below", &[("level", &level_name(&lp.id)), ("count", &count.to_string()), ("list", &list)]))
 }
 

@@ -5,7 +5,7 @@
  *
  *  - NAMES (WCAG 4.1.2): every control (scripts/i18n-web.js's list: button, link, input,
  *    select, textarea, summary, a control role, a data-on-click, a tabindex) has an accessible
- *    name: its own text, aria-label / aria-labelledby, title, an <img alt> inside, a
+ *    name: its own text (written, or by key: data-i18n), aria-label / aria-labelledby, title, an <img alt> inside, a
  *    <label for> or a wrapping <label>, a button-type input's value, or (the browser's last
  *    resort) a placeholder.
  *  - KEYBOARD (2.1.1): an element made clickable with data-on-click that is not itself a control
@@ -41,6 +41,8 @@ function markupProblems(src, baseLine = 1, opts = {}) {
         out.push({ line: ev.line, rule: 'zoom', what: a.content });
       }
       const isCtl = isControl(ev.name, a);
+      // Words by key (data-i18n) are words: they name the control they are in, or are on (2026-12-21).
+      if (a['data-i18n']) for (const o of open) o.named = true;
       // A dialog's own backdrop closes it on a click outside the box: a mouse shortcut,
       // where the keyboard has Escape and the close button.
       const backdrop = a.role === 'dialog' || /overlay|backdrop/i.test((a.id || '') + ' ' + (a.class || ''));
@@ -52,7 +54,7 @@ function markupProblems(src, baseLine = 1, opts = {}) {
         if (ev.name === 'img' && a.alt) for (const o of open) o.named = true;
         return;
       }
-      let named = !!(a['aria-label'] || a['aria-labelledby'] || a['data-i18n-aria-label'] || a.title || a['data-i18n-title'] || a['data-native-title']);
+      let named = !!(a['aria-label'] || a['aria-labelledby'] || a['data-i18n-aria-label'] || a.title || a['data-i18n-title'] || a['data-native-title'] || (a['data-i18n'] && !['input', 'select', 'textarea'].includes(ev.name)));
       if (ev.name === 'input' || ev.name === 'select' || ev.name === 'textarea') {
         if (a.id && labelsFor.has(a.id)) named = true;
         if (ev.stack.some((e) => e.name === 'label')) named = true;

@@ -201,7 +201,8 @@
   /** A size in plain words (the desktop app's attach_view.rs size_words). */
   function sizeWords(bytes) {
     const n = Number(bytes) || 0;
-    if (n < 1024) return n + ' bytes';
+    // The English is for a page (or a test) with no words loaded.
+    if (n < 1024) return root.i18n && typeof root.i18n.tn === 'function' ? root.i18n.tn('files.api.size_bytes', n) : n + ' bytes';
     if (n < 1024 * 1024) return Math.round(n / 1024) + ' KB';
     return (n / 1024 / 1024).toFixed(1) + ' MB';
   }

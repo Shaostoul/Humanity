@@ -35,7 +35,7 @@
         var text = "hosIcon('" + name + "')";
         navigator.clipboard.writeText(text).then(function() {
           cell.classList.add('copied');
-          cell.querySelector('.icon-label').textContent = 'Copied!';
+          cell.querySelector('.icon-label').textContent = i18n.t('dev.asset_path_copied');
           setTimeout(function() {
             cell.classList.remove('copied');
             cell.querySelector('.icon-label').textContent = name;
@@ -109,9 +109,10 @@
       var currentlyPlayingPath = null;
 
       // ── Sub-filter definitions per category (file-type splits) ──
+      // (SVG and PNG are the same in every language.)
       var SUB_FILTERS = {
-        'icons': { 'all': 'All', 'svg': 'SVG', 'png': 'PNG' },
-        'audio': { 'all': 'All', 'sfx': 'SFX', 'music': 'Music', 'dialog': 'Dialog' },
+        'icons': { 'all': i18n.t('tasks.all'), 'svg': 'SVG', 'png': 'PNG' },
+        'audio': { 'all': i18n.t('tasks.all'), 'sfx': i18n.t('dev.workbench.sub_sfx'), 'music': i18n.t('dev.music.title'), 'dialog': i18n.t('dev.workbench.sub_dialog') },
       };
 
       // ── Helpers ──
@@ -144,7 +145,7 @@
 
       function copyToClipboard(text) {
         navigator.clipboard.writeText(text).then(function() {
-          showToast('Copied: ' + text);
+          showToast(i18n.t('dev.workbench.copied_text', { text: text }));
         });
       }
 
@@ -211,7 +212,7 @@
         var counts = catCounts();
         var filterEl = document.getElementById('asset-filter');
         var html = '<button class="filter-pill' + (activeCat === 'all' ? ' active' : '') +
-          '" data-cat="all">All <span class="pill-count">' + ASSETS.length + '</span></button>';
+          '" data-cat="all">' + hosEsc(i18n.t('tasks.all')) + ' <span class="pill-count">' + ASSETS.length + '</span></button>';
 
         var catIds = Object.keys(assetCategories);
         catIds.forEach(function(catId) {
@@ -238,7 +239,7 @@
         var html = '';
         Object.keys(subs).forEach(function(key) {
           html += '<button class="sub-pill' + (key === activeSubFilter ? ' active' : '') +
-            '" data-sub="' + key + '">' + subs[key] + '</button>';
+            '" data-sub="' + key + '">' + hosEsc(subs[key]) + '</button>';
         });
         container.innerHTML = html;
       }
@@ -253,7 +254,7 @@
 
         if (isAudioExt(ext)) {
           var playing = currentlyPlayingPath === asset.p;
-          return '<button class="audio-play-btn" data-audio-path="' + asset.p + '" title="Play audio">' +
+          return '<button class="audio-play-btn" data-audio-path="' + asset.p + '" title="' + hosEsc(i18n.t('dev.workbench.play_audio')) + '">' +
             (playing ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'
                      : '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>') +
             '</button>';
@@ -263,14 +264,14 @@
           return '<div class="model-icon">' +
             '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
             '<path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>' +
-            '<span>3D Model</span></div>';
+            '<span>' + hosEsc(i18n.t('dev.workbench.model_3d')) + '</span></div>';
         }
 
         if (isShaderExt(ext)) {
-          return '<div class="code-icon" data-shader-path="' + asset.p + '" style="cursor:pointer" title="Click to view source">' +
+          return '<div class="code-icon" data-shader-path="' + asset.p + '" style="cursor:pointer" title="' + hosEsc(i18n.t('dev.workbench.view_source')) + '">' +
             '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
             '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>' +
-            '<span>Shader</span></div>';
+            '<span>' + hosEsc(i18n.t('dev.workbench.shader')) + '</span></div>';
         }
 
         if (isFontExt(ext)) {
@@ -282,7 +283,7 @@
             style.textContent = '@font-face { font-family: "' + fontId + '"; src: url("' + asset.p + '"); }';
             document.head.appendChild(style);
           }
-          return '<span class="font-preview" style="font-family:\'' + fontId + '\',sans-serif">AaBb</span>';
+          return '<span class="font-preview" style="font-family:\'' + fontId + '\',sans-serif">AaBb</span>'; // i18n-exempt: letters that show what the font looks like
         }
 
         return '<span style="font-size:0.7rem;color:var(--text-muted)">' + ext.toUpperCase() + '</span>';
@@ -294,7 +295,7 @@
         var filtered = getFiltered();
 
         document.getElementById('asset-stats').textContent =
-          filtered.length + ' assets / ' + formatSize(totalSize(filtered));
+          i18n.tn('dev.workbench.assets_total', filtered.length, { size: formatSize(totalSize(filtered)) });
 
         grid.className = 'asset-grid' + (viewMode === 'list' ? ' list-view' : '');
         if (viewMode === 'grid') {
@@ -316,9 +317,9 @@
 
           // Actions overlay
           html += '<div class="asset-actions">' +
-            '<button class="asset-act-btn" data-action="copy" title="Copy path">C</button>' +
-            '<button class="asset-act-btn" data-action="download" title="Download">D</button>' +
-            '<button class="asset-act-btn del" data-action="delete" title="Delete">X</button>' +
+            '<button class="asset-act-btn" data-action="copy" title="' + hosEsc(i18n.t('dev.workbench.copy_path')) + '">C</button>' +
+            '<button class="asset-act-btn" data-action="download" title="' + hosEsc(i18n.t('files.item_view.download')) + '">D</button>' +
+            '<button class="asset-act-btn del" data-action="delete" title="' + hosEsc(i18n.t('common.delete')) + '">X</button>' +
             '</div>';
 
           // Preview
@@ -335,7 +336,7 @@
             '</div></div></div>';
         });
 
-        grid.innerHTML = html || '<p style="color:var(--text-muted);font-size:0.85rem;padding:16px">No assets match your search.</p>';
+        grid.innerHTML = html || '<p style="color:var(--text-muted);font-size:0.85rem;padding:16px">' + hosEsc(i18n.t('dev.workbench.none_match')) + '</p>';
 
         renderSubFilters();
       }
@@ -348,7 +349,7 @@
 
         var html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">' +
           '<h2 style="margin:0;font-size:1.1rem">' + asset.n + '</h2>' +
-          '<button class="demo-btn" ' + hosOn.attr('click', 'hosOn.byId(\'asset-detail-overlay\').classList.remove(\'open\')') + ' style="padding:4px 12px;font-size:0.8rem">Close</button>' +
+          '<button class="demo-btn" ' + hosOn.attr('click', 'hosOn.byId(\'asset-detail-overlay\').classList.remove(\'open\')') + ' style="padding:4px 12px;font-size:0.8rem">' + hosEsc(i18n.t('common.close')) + '</button>' +
           '</div>';
 
         if (isImageExt(ext)) {
@@ -357,29 +358,29 @@
           html += '<div class="detail-preview"><audio controls src="' + asset.p + '" style="width:100%"></audio></div>';
         } else if (isFontExt(ext)) {
           var fontId = 'font-preview-' + asset.n.replace(/[^a-zA-Z0-9]/g, '_');
-          html += '<div class="detail-preview"><p style="font-family:\'' + fontId + '\',sans-serif;font-size:2rem">AaBbCcDdEeFf 0123456789</p>' +
+          html += '<div class="detail-preview"><p style="font-family:\'' + fontId + '\',sans-serif;font-size:2rem">AaBbCcDdEeFf 0123456789</p>' + // i18n-exempt: letters that show what the font looks like
             '<p style="font-family:\'' + fontId + '\',sans-serif;font-size:1rem">The quick brown fox jumps over the lazy dog.</p></div>';
         } else if (isShaderExt(ext)) {
-          html += '<div class="detail-preview" id="shader-detail-code" style="text-align:left;font-family:monospace;font-size:0.75rem;white-space:pre-wrap;max-height:300px;overflow-y:auto;color:var(--text-muted)">Loading shader source...</div>';
+          html += '<div class="detail-preview" id="shader-detail-code" style="text-align:left;font-family:monospace;font-size:0.75rem;white-space:pre-wrap;max-height:300px;overflow-y:auto;color:var(--text-muted)">' + hosEsc(i18n.t('dev.workbench.shader_loading')) + '</div>';
           fetch(asset.p).then(function(r) { return r.text(); }).then(function(code) {
             var el = document.getElementById('shader-detail-code');
             if (el) el.textContent = code;
           }).catch(function() {
             var el = document.getElementById('shader-detail-code');
-            if (el) el.textContent = 'Could not load shader source.';
+            if (el) el.textContent = i18n.t('dev.workbench.shader_failed');
           });
         }
 
-        html += '<div class="detail-row"><span class="detail-label">Filename</span><span class="detail-val">' + asset.n + '</span></div>';
-        html += '<div class="detail-row"><span class="detail-label">Path</span><span role="button" tabindex="0" class="detail-val" style="cursor:pointer;color:var(--accent)" ' + hosOn.attr('click', 'devCopyPath(this, ' + hosArg(asset.p) + ', true)') + '>' + asset.p + '</span></div>';
-        html += '<div class="detail-row"><span class="detail-label">Category</span><span class="detail-val">' + (assetCategories[asset.c] || asset.c) + '</span></div>';
-        html += '<div class="detail-row"><span class="detail-label">File Size</span><span class="detail-val">' + formatSize(asset.s) + ' (' + asset.s.toLocaleString() + ' bytes)</span></div>';
-        html += '<div class="detail-row"><span class="detail-label">Type</span><span class="detail-val">' + ext.toUpperCase() + '</span></div>';
+        html += '<div class="detail-row"><span class="detail-label">' + hosEsc(i18n.t('dev.workbench.detail_filename')) + '</span><span class="detail-val">' + asset.n + '</span></div>';
+        html += '<div class="detail-row"><span class="detail-label">' + hosEsc(i18n.t('dev.workbench.detail_path')) + '</span><span role="button" tabindex="0" class="detail-val" style="cursor:pointer;color:var(--accent)" ' + hosOn.attr('click', 'devCopyPath(this, ' + hosArg(asset.p) + ', true)') + '>' + asset.p + '</span></div>';
+        html += '<div class="detail-row"><span class="detail-label">' + hosEsc(i18n.t('bugs.category')) + '</span><span class="detail-val">' + (assetCategories[asset.c] || asset.c) + '</span></div>';
+        html += '<div class="detail-row"><span class="detail-label">' + hosEsc(i18n.t('dev.workbench.detail_size')) + '</span><span class="detail-val">' + hosEsc(i18n.tn('dev.workbench.detail_size_value', asset.s, { size: formatSize(asset.s), bytes: asset.s.toLocaleString() })) + '</span></div>';
+        html += '<div class="detail-row"><span class="detail-label">' + hosEsc(i18n.t('governance.type_label')) + '</span><span class="detail-val">' + ext.toUpperCase() + '</span></div>';
 
         html += '<div class="detail-actions">' +
-          '<button class="demo-btn primary" ' + hosOn.attr('click', 'devOpenFullSize(' + hosArg(asset.p) + ')') + '>Open Full Size</button>' +
-          '<a class="demo-btn" href="' + asset.p + '" download="' + asset.n + '">Download</a>' +
-          '<button class="demo-btn" ' + hosOn.attr('click', 'devCopyPath(this, ' + hosArg(asset.p) + ', false)') + '>Copy Path</button>' +
+          '<button class="demo-btn primary" ' + hosOn.attr('click', 'devOpenFullSize(' + hosArg(asset.p) + ')') + '>' + hosEsc(i18n.t('dev.workbench.open_full_size')) + '</button>' +
+          '<a class="demo-btn" href="' + asset.p + '" download="' + asset.n + '">' + hosEsc(i18n.t('files.item_view.download')) + '</a>' +
+          '<button class="demo-btn" ' + hosOn.attr('click', 'devCopyPath(this, ' + hosArg(asset.p) + ', false)') + '>' + hosEsc(i18n.t('dev.workbench.copy_path_button')) + '</button>' +
           '</div>';
 
         panel.innerHTML = html;
@@ -465,17 +466,17 @@
         Array.from(files).forEach(function(file) {
           var formData = new FormData();
           formData.append('file', file);
-          showToast('Uploading ' + file.name + '...');
+          showToast(i18n.t('dev.workbench.uploading', { name: file.name }));
           fetch('/api/upload', { method: 'POST', body: formData })
             .then(function(r) {
-              if (!r.ok) throw new Error('Upload failed: ' + r.status);
+              if (!r.ok) throw new Error('HTTP ' + r.status);
               return r.json();
             })
             .then(function(data) {
-              showToast('Uploaded: ' + file.name);
+              showToast(i18n.t('dev.workbench.uploaded', { name: file.name }));
             })
             .catch(function(err) {
-              showToast('Upload failed: ' + err.message);
+              showToast(i18n.t('dev.workbench.upload_failed', { error: err.message }));
             });
         });
       }
@@ -534,13 +535,13 @@
             a.click();
             document.body.removeChild(a);
           } else if (action === 'delete') {
-            if (await holdConfirm('Delete ' + asset.n + '? This removes the asset record from the server.', { seconds: 3 })) {
+            if (await holdConfirm(i18n.t('dev.workbench.delete_confirm', { name: asset.n }), { seconds: 3 })) {
               fetch('/api/assets/' + encodeURIComponent(asset.n) + '?key=local', { method: 'DELETE' })
                 .then(function(r) {
-                  if (r.ok) showToast('Deleted: ' + asset.n);
-                  else showToast('Delete failed (may need auth)');
+                  if (r.ok) showToast(i18n.t('dev.workbench.deleted', { name: asset.n }));
+                  else showToast(i18n.t('dev.workbench.delete_refused'));
                 })
-                .catch(function() { showToast('Delete failed'); });
+                .catch(function() { showToast(i18n.t('dev.workbench.delete_failed')); });
             }
           }
           return;
@@ -580,12 +581,12 @@
         var sortedDirs = Object.keys(dirs).sort();
         sortedDirs.forEach(function(dir) {
           var files = dirs[dir];
-          treeHTML += '<div><span class="tree-folder">' + dir + '</span> <span class="tree-count">(' + files.length + ' files)</span></div>';
+          treeHTML += '<div><span class="tree-folder">' + dir + '</span> <span class="tree-count">' + hosEsc(i18n.tn('dev.workbench.tree_files', files.length)) + '</span></div>';
           files.forEach(function(f) {
             treeHTML += '<div class="tree-file">' + f + '</div>';
           });
         });
-        tree.innerHTML = treeHTML || '<p style="color:var(--text-muted)">No assets loaded.</p>';
+        tree.innerHTML = treeHTML || '<p style="color:var(--text-muted)">' + hosEsc(i18n.t('dev.workbench.none_loaded')) + '</p>';
       }
 
       // ── Fetch manifest from API ──
@@ -601,7 +602,7 @@
         })
         .catch(function() {
           document.getElementById('asset-grid').innerHTML =
-            '<p style="color:var(--text-muted);padding:var(--space-xl)">Could not load asset manifest. Is the server running?</p>';
+            '<p style="color:var(--text-muted);padding:var(--space-xl)">' + hosEsc(i18n.t('dev.workbench.manifest_failed')) + '</p>';
           document.getElementById('asset-count').textContent = '(0)';
         });
     })();
@@ -622,7 +623,7 @@
       spacingVars.forEach(function(v) {
         var val = cs.getPropertyValue(v[0]).trim();
         var px = parseFloat(val) * 16;
-        spacingHTML += '<div class="spacing-row">' +
+        spacingHTML += '<div class="spacing-row">' + // i18n-exempt: CSS names and their values
           '<span class="spacing-label">' + v[1] + '</span>' +
           '<div class="spacing-bar" style="width:' + (px * 3) + 'px"></div>' +
           '<span class="spacing-val">' + val + ' (' + px.toFixed(1) + 'px)</span></div>';
@@ -649,7 +650,7 @@
       var typeHTML = '';
       typeVars.forEach(function(v) {
         var val = cs.getPropertyValue(v[0]).trim();
-        typeHTML += '<div style="font-size:' + val + ';margin-bottom:4px;display:flex;align-items:baseline;gap:12px">' +
+        typeHTML += '<div style="font-size:' + val + ';margin-bottom:4px;display:flex;align-items:baseline;gap:12px">' + // i18n-exempt: letters that show each size
           '<span style="min-width:80px;font-size:0.7rem;color:var(--text-muted)">' + v[1] + ' (' + val + ')</span>' +
           '<span>The quick brown fox jumps over the lazy dog</span></div>';
       });
@@ -679,31 +680,31 @@
       });
       document.getElementById('palette-grid').innerHTML = paletteHTML;
 
-      // Variable coverage table
+      // Variable coverage table (`widget`: the words for its control in Settings, by key)
       var coverage = [
-        { name: '--accent', widget: 'Color picker + presets', has: true },
-        { name: '--accent-hover', widget: 'Auto-derived from accent', has: true },
-        { name: '--accent-dim', widget: 'Auto-derived from accent', has: true },
-        { name: '--icon-weight', widget: 'Icon Weight slider', has: true },
-        { name: '--icon-size', widget: 'Icon Size slider', has: true },
-        { name: '--radius / sm / lg', widget: 'Border Radius slider', has: true },
-        { name: '--content-width', widget: 'Content Width slider', has: true },
-        { name: '--line-height', widget: 'Line Height slider', has: true },
-        { name: '--space-* (all 7)', widget: 'UI Spacing slider (50-200%)', has: true },
-        { name: '--font-size-base', widget: 'Font Size pills', has: true },
-        { name: '--success', widget: 'Success Color override', has: true },
-        { name: '--danger', widget: 'Danger Color override', has: true },
-        { name: '--warning', widget: 'Warning Color override', has: true },
-        { name: '--bg', widget: 'Theme toggle (dark/light)', has: false },
-        { name: '--bg-secondary', widget: 'Theme toggle', has: false },
-        { name: '--bg-card', widget: 'Theme toggle', has: false },
-        { name: '--bg-card-hover', widget: 'Theme toggle', has: false },
-        { name: '--bg-input', widget: 'Theme toggle', has: false },
-        { name: '--bg-hover', widget: 'Theme toggle', has: false },
-        { name: '--text', widget: 'Theme toggle', has: false },
-        { name: '--text-muted', widget: 'Theme toggle', has: false },
-        { name: '--border', widget: 'Theme toggle', has: false },
-        { name: '--text-xs to --text-3xl', widget: 'Proportional to --font-size-base', has: false },
+        { name: '--accent', widget: 'dev.workbench.control_accent', has: true },
+        { name: '--accent-hover', widget: 'dev.workbench.control_from_accent', has: true },
+        { name: '--accent-dim', widget: 'dev.workbench.control_from_accent', has: true },
+        { name: '--icon-weight', widget: 'dev.workbench.control_icon_weight', has: true },
+        { name: '--icon-size', widget: 'dev.workbench.control_icon_size', has: true },
+        { name: '--radius / sm / lg', widget: 'dev.workbench.control_radius', has: true },
+        { name: '--content-width', widget: 'dev.workbench.control_width', has: true },
+        { name: '--line-height', widget: 'dev.workbench.control_line_height', has: true },
+        { name: '--space-* (all 7)', widget: 'dev.workbench.control_spacing', has: true },
+        { name: '--font-size-base', widget: 'dev.workbench.control_font_size', has: true },
+        { name: '--success', widget: 'dev.workbench.control_success', has: true },
+        { name: '--danger', widget: 'dev.workbench.control_danger', has: true },
+        { name: '--warning', widget: 'dev.workbench.control_warning', has: true },
+        { name: '--bg', widget: 'dev.workbench.control_theme_modes', has: false },
+        { name: '--bg-secondary', widget: 'dev.workbench.control_theme', has: false },
+        { name: '--bg-card', widget: 'dev.workbench.control_theme', has: false },
+        { name: '--bg-card-hover', widget: 'dev.workbench.control_theme', has: false },
+        { name: '--bg-input', widget: 'dev.workbench.control_theme', has: false },
+        { name: '--bg-hover', widget: 'dev.workbench.control_theme', has: false },
+        { name: '--text', widget: 'dev.workbench.control_theme', has: false },
+        { name: '--text-muted', widget: 'dev.workbench.control_theme', has: false },
+        { name: '--border', widget: 'dev.workbench.control_theme', has: false },
+        { name: '--text-xs to --text-3xl', widget: 'dev.workbench.control_font_scaled', has: false },
       ];
 
       var tbody = document.getElementById('var-table-body');
@@ -716,7 +717,7 @@
           '<span class="swatch-inline" style="background:' + val + '"></span>' : '';
         tbodyHTML += '<tr><td><code>' + v.name + '</code></td>' +
           '<td>' + swatchColor + (val || '-') + '</td>' +
-          '<td class="' + (v.has ? 'has-widget' : 'no-widget') + '">' + (v.has ? '✓ ' : '') + v.widget + '</td></tr>';
+          '<td class="' + (v.has ? 'has-widget' : 'no-widget') + '">' + (v.has ? '✓ ' : '') + hosEsc(i18n.t(v.widget)) + '</td></tr>';
       });
       tbody.innerHTML = tbodyHTML;
     })();

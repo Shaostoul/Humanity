@@ -92,7 +92,7 @@ function repWhen(ms) {
 /** What a message's text looks like in a list: an attachment by its name, never its key. */
 function repTextLabel(text) {
   const fm = (typeof pqParseFileMarker === 'function') ? pqParseFileMarker(text) : null;
-  if (fm) return 'An encrypted file: ' + (fm.name || 'file');
+  if (fm) return i18n.t('chat.report_web.encrypted_file', { name: fm.name || i18n.t('files.resumable.file_fallback') });
   return String(text == null ? '' : text);
 }
 
@@ -112,6 +112,8 @@ function loadReportReasons() {
     reportReasonsLoading = Promise.resolve()
       .then(() => fetch(REPORT_REASONS_URL, { cache: 'no-cache' }))
       .then((r) => (r && r.ok ? r.json() : null))
+      // Its words in the person's language, where there is a translation (docs/design/words-i18n.md, section 10).
+      .then((j) => (window.i18n && window.i18n.texts ? window.i18n.texts('safety/report_reasons.json', j) : j))
       .then((j) => reportReasonsFrom(j))
       .catch(() => [])
       .then((list) => {
@@ -138,6 +140,8 @@ function loadOutsideHelp() {
     outsideHelpLoading = Promise.resolve()
       .then(() => fetch(OUTSIDE_HELP_URL, { cache: 'no-cache' }))
       .then((r) => (r && r.ok ? r.json() : null))
+      // Its words in the person's language, where there is a translation (docs/design/words-i18n.md, section 10).
+      .then((j) => (window.i18n && window.i18n.texts ? window.i18n.texts('safety/outside_help.json', j) : j))
       .then((j) => outsideHelpFrom(j))
       .catch(() => null)
       .then((help) => {
@@ -206,8 +210,8 @@ function reportDmCandidates(target) {
 async function openReportDialog(opts) {
   const o = opts || {};
   const target = reportKeyNorm(o.target);
-  if (!target) { repSay('This person cannot be reported from here: their key is not known here yet.'); return null; }
-  if (typeof myKey === 'string' && repSameKey(target, myKey)) { repSay("You can't report yourself."); return null; }
+  if (!target) { repSay(i18n.t('chat.report_web.no_key')); return null; }
+  if (typeof myKey === 'string' && repSameKey(target, myKey)) { repSay(i18n.t('chat.report_web.self')); return null; }
   const context = REPORT_CONTEXTS.includes(o.context) ? o.context : 'profile';
   const alreadyBlocked = typeof isBlockedKey === 'function' && isBlockedKey(target);
   const state = {
@@ -355,7 +359,7 @@ function reportDialogToggle(i, on) {
   const p = st && st.picks[i];
   if (!p) return false;
   if (on && !p.picked && st.picks.filter((x) => x.picked).length >= REPORT_MAX_ITEMS) {
-    st.error = `At most ${REPORT_MAX_ITEMS} messages can be included.`;
+    st.error = i18n.t('chat.report_web.too_many', { max: REPORT_MAX_ITEMS });
     renderReportDialog();
     return false;
   }
@@ -385,17 +389,23 @@ function reportDialogSetCountry(code) {
   return true;
 }
 
-/** The outside help block's HTML for a view (outsideHelpView); pure. */
-function outsideHelpHtml(v) {
+/**
+ * The outside help block's HTML for a view (outsideHelpView); pure. The numbers, the bodies' names
+ * and the notes are the data file's; the block's own words are keys (outside_help in en.json).
+ * `checkedOn`: the date the file says its numbers were checked, or ''.
+ */
+function outsideHelpHtml(v, checkedOn) {
+  const t = (key, vars) => repEsc(i18n.t(key, vars));
+  const childName = v.child && v.child.name === OUTSIDE_HELP_FIND_HOTLINE ? i18n.t('outside_help.find_hotline') : (v.child ? v.child.name : '');
   const muted = 'color:var(--text-muted);font-size:var(--text-xs);line-height:1.4;margin:var(--space-xs) 0 0;';
   let html = `<div class="report-outside-help" data-outside-help="${repEsc(v.code)}" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-sm) var(--space-md);margin:var(--space-sm) 0;color:var(--text);">`
-    + `<div style="font-weight:600;font-size:0.9rem;">${repEsc(v.title)}</div>`
-    + '<label style="display:flex;align-items:center;gap:var(--space-sm);margin:var(--space-xs) 0;color:var(--text);font-size:0.85rem;">Country:'
-    + '<select data-report-country aria-label="Country" style="background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:2px var(--space-xs);">'
-    + v.choices.map((c) => `<option value="${repEsc(c.code)}"${c.code === v.code ? ' selected' : ''}>${repEsc(c.name)}</option>`).join('')
+    + `<div style="font-weight:600;font-size:0.9rem;">${t('outside_help.title')}</div>`
+    + `<label style="display:flex;align-items:center;gap:var(--space-sm);margin:var(--space-xs) 0;color:var(--text);font-size:0.85rem;">${t('chat.report_dialog.country')}`
+    + `<select data-report-country aria-label="${t('chat.report_web.country')}" style="background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:2px var(--space-xs);">`
+    + v.choices.map((c) => `<option value="${repEsc(c.code)}"${c.code === v.code ? ' selected' : ''}>${c.code === OUTSIDE_HELP_OTHER ? t('outside_help.other') : repEsc(c.name)}</option>`).join('')
     + '</select></label>';
   html += v.emergency
-    ? `<div class="report-outside-emergency" style="font-size:var(--text-lg);font-weight:700;margin:var(--space-xs) 0;">Emergency: ${repEsc(v.emergency)}</div>`
+    ? `<div class="report-outside-emergency" style="font-size:var(--text-lg);font-weight:700;margin:var(--space-xs) 0;">${t('outside_help.emergency', { number: v.emergency })}</div>`
     : `<div class="report-outside-emergency-text" style="font-size:1rem;font-weight:600;margin:var(--space-xs) 0;">${repEsc(v.emergencyText)}</div>`;
   for (const a of v.also) {
     html += `<div class="report-outside-also" style="font-size:0.85rem;"><strong>${repEsc(a.number)}</strong>${a.for ? ': ' + repEsc(a.for) : ''}</div>`;
@@ -404,57 +414,57 @@ function outsideHelpHtml(v) {
     // Opens in a new tab and tells that site nothing about this page.
     const size = v.childSmall ? 'var(--text-xs)' : '0.9rem';
     html += `<div class="report-outside-child${v.childSmall ? ' report-outside-child-small' : ''}" style="font-size:${size};margin-top:var(--space-sm);line-height:1.4;">`
-      + `${repEsc(v.childLead)} <a href="${repEsc(v.child.url)}" target="_blank" rel="noopener noreferrer"${v.child.title ? ` title="${repEsc(v.child.title)}"` : ''} style="color:var(--accent);">${repEsc(v.child.name)}</a></div>`;
+      + `${t('outside_help.child_lead')} <a href="${repEsc(v.child.url)}" target="_blank" rel="noopener noreferrer"${v.child.title ? ` title="${repEsc(v.child.title)}"` : ''} style="color:var(--accent);">${repEsc(childName)}</a></div>`;
   }
   if (v.note) html += `<p class="report-outside-note" style="${muted}">${repEsc(v.note)}</p>`;
-  if (v.dateLine) html += `<p class="report-outside-checked" style="${muted}">${repEsc(v.dateLine)}</p>`;
+  // Shown only when the file says when its numbers were checked; the date is the file's.
+  if (checkedOn) html += `<p class="report-outside-checked" style="${muted}">${t('outside_help.date_line', { date: checkedOn })}</p>`;
   return html + '</div>';
 }
 
 /** The dialog's first line: who reads the report (10j adds the group's creator). */
 function reportDialogLead(st) {
-  const tail = ` ${st.name} is not told who reported them.`;
   const dest = reportDialogDestination(st);
-  if (dest === 'creator') return "This goes to the group's creator." + tail;
-  if (dest === 'both') return "This goes to the group's creator and to this server's admins and moderators." + tail;
-  return "This goes to this server's admins and moderators." + tail;
+  const key = dest === 'creator' ? 'group_report.lead_creator' : dest === 'both' ? 'group_report.lead_both' : 'chat.report_web.lead_admins';
+  return i18n.t(key, { name: st.name });
 }
 
 /** The dialog's HTML for a state (pure, so it can be checked without a browser). */
 function reportDialogHtml(st) {
+  const t = (key, vars) => repEsc(i18n.t(key, vars));
   const muted = 'color:var(--text-muted);font-size:var(--text-sm);line-height:1.4;margin:0 0 var(--space-sm);';
   const h3 = 'font-size:0.85rem;margin:var(--space-lg) 0 var(--space-xs);color:var(--text);';
   let html = '<div style="display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm);">'
-    + `<h2 style="margin:0;">Report ${repEsc(st.name)}</h2>`
-    + '<button class="vr-btn" data-report-cancel style="font-size:0.75rem;">Close</button></div>'
+    + `<h2 style="margin:0;">${t('chat.report_dialog.title', { name: st.name })}</h2>`
+    + `<button class="vr-btn" data-report-cancel style="font-size:0.75rem;">${t('common.close')}</button></div>`
     + `<p class="report-lead" style="${muted}margin-top:var(--space-sm);">${repEsc(reportDialogLead(st))}</p>`;
 
   // A group message (10j): who the report goes to, and why when only the admins remain.
   const dest = reportDialogDestination(st);
   const choices = reportGroupChoices(st);
   if (choices) {
-    html += `<h3 style="${h3}">${repEsc(GROUP_REPORT_SEND_TO)}</h3>`;
+    html += `<h3 style="${h3}">${t('group_report.send_to')}</h3>`;
     if (choices.finding) {
       html += `<p class="report-send-to-finding" style="${muted}">${repEsc(choices.line)}</p>`;
     } else {
-      html += '<div role="radiogroup" aria-label="' + repEsc(GROUP_REPORT_SEND_TO) + '">'
+      html += '<div role="radiogroup" aria-label="' + t('group_report.send_to') + '">'
         + choices.choices.map((d) =>
           '<label class="report-send-to" style="display:flex;align-items:center;gap:var(--space-sm);margin:0;padding:var(--space-xs) 0;cursor:pointer;color:var(--text);font-size:0.9rem;">'
           + `<input type="radio" name="report-send-to" value="${d}" data-report-send-to="${d}"${d === dest ? ' checked' : ''}>`
-          + `<span>${repEsc(GROUP_REPORT_DESTINATION_LABELS[d])}</span></label>`).join('')
+          + `<span>${t('group_report.dest.' + d)}</span></label>`).join('')
         + '</div>';
       if (choices.line) html += `<p class="report-send-to-why" style="${muted}margin-top:var(--space-xs);">${repEsc(choices.line)}</p>`;
       if (dest === 'creator' || dest === 'both') {
-        html += `<p class="report-creator-sees" style="border-left:3px solid var(--info);padding-left:var(--space-sm);color:var(--text);font-size:var(--text-sm);line-height:1.4;margin:var(--space-xs) 0 0;">${repEsc(GROUP_REPORT_CREATOR_SEES)}</p>`;
+        html += `<p class="report-creator-sees" style="border-left:3px solid var(--info);padding-left:var(--space-sm);color:var(--text);font-size:var(--text-sm);line-height:1.4;margin:var(--space-xs) 0 0;">${t('group_report.creator_sees')}</p>`;
       }
     }
   }
 
-  html += `<h3 style="${h3}">What happened</h3>`;
+  html += `<h3 style="${h3}">${t('chat.report_web.what_happened')}</h3>`;
   if (st.reasons === null) {
-    html += `<p class="report-reasons-loading" style="${muted}">Loading the reasons...</p>`;
+    html += `<p class="report-reasons-loading" style="${muted}">${t('chat.report_web.reasons_loading')}</p>`;
   } else if (!st.reasons.length) {
-    html += `<p class="report-reasons-failed" style="${muted}color:var(--danger);">The list of reasons could not be loaded from this server, so a report cannot be sent yet. Close this and try again in a moment.</p>`;
+    html += `<p class="report-reasons-failed" style="${muted}color:var(--danger);">${t('chat.report_web.reasons_failed')}</p>`;
   } else {
     html += st.reasons.map((r) =>
       // margin:0 and the font size: .profile-modal label (modals.css) spaces form labels apart.
@@ -467,16 +477,16 @@ function reportDialogHtml(st) {
     }
     // Under the reason's help, for the two danger reasons only (10e-ii).
     const outside = chosen ? outsideHelpView(st.outsideHelp, chosen.id, st.country) : null;
-    if (outside) html += outsideHelpHtml(outside);
+    if (outside) html += outsideHelpHtml(outside, st.outsideHelp.researched);
   }
 
   if (st.context === 'dm') {
     const n = st.picks.filter((p) => p.picked).length;
-    html += `<h3 style="${h3}">Their messages to include</h3>`
-      + `<p style="${muted}">${repEsc(REPORT_DM_EVIDENCE_HELP)}</p>`
-      + `<p class="report-no-files" style="${muted}">${repEsc(REPORT_NO_FILES)}</p>`;
+    html += `<h3 style="${h3}">${t('chat.report_web.include_title')}</h3>`
+      + `<p style="${muted}">${t('chat.report_web.include_help')}</p>`
+      + `<p class="report-no-files" style="${muted}">${t('report.files_not_included')}</p>`;
     if (!st.picks.length) {
-      html += `<p class="report-no-evidence" style="${muted}">None of their messages in this conversation can be included: only messages they sent you that this device keeps with their signature can be.</p>`;
+      html += `<p class="report-no-evidence" style="${muted}">${t('chat.report_web.include_none')}</p>`;
     } else {
       html += st.picks.map((p, i) =>
         `<label class="report-evidence" style="display:flex;align-items:flex-start;gap:var(--space-sm);margin:0;padding:var(--space-xs) 0;border-top:1px solid var(--border);cursor:pointer;font-size:0.9rem;">`
@@ -485,42 +495,41 @@ function reportDialogHtml(st) {
         + `<span style="display:block;color:var(--text-muted);font-size:var(--text-xs);">${repEsc(repWhen(p.item.ts))}</span>`
         + `<span style="display:block;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere;">${repEsc(repTextLabel(p.item.text))}</span>`
         + '</span></label>').join('')
-        + `<p class="report-evidence-count" style="${muted}margin-top:var(--space-xs);">${n} of at most ${REPORT_MAX_ITEMS} chosen.</p>`;
+        + `<p class="report-evidence-count" style="${muted}margin-top:var(--space-xs);">${t('chat.report_web.include_count', { n, max: REPORT_MAX_ITEMS })}</p>`;
     }
   } else if (st.fixed) {
-    const label = st.context === 'post' ? 'The post' : 'The group message';
-    html += `<h3 style="${h3}">${label}</h3>`
+    html += `<h3 style="${h3}">${t(st.context === 'post' ? 'chat.report_dialog.the_post' : 'chat.report_web.the_group_message')}</h3>`
       + `<div class="report-fixed" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-sm) var(--space-md);color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere;">${repEsc(repTextLabel(st.fixed.text))}</div>`;
     if (st.context === 'post') {
-      html += `<p style="${muted}margin-top:var(--space-xs);">The server finds this post itself, so the admins see it as it was posted.</p>`;
+      html += `<p style="${muted}margin-top:var(--space-xs);">${t('chat.report_web.post_found')}</p>`;
     } else {
       // The admins cannot check a group's words (step D); the creator can (10j).
-      if (dest === null || dest === 'admins' || dest === 'both') html += `<p class="report-group-unproven" style="${muted}margin-top:var(--space-xs);">${repEsc(REPORT_GROUP_UNPROVEN)}</p>`;
-      if (dest === 'creator' || dest === 'both') html += `<p class="report-creator-checks" style="${muted}margin-top:var(--space-xs);">${repEsc(GROUP_REPORT_CREATOR_CHECKS)}</p>`;
+      if (dest === null || dest === 'admins' || dest === 'both') html += `<p class="report-group-unproven" style="${muted}margin-top:var(--space-xs);">${t('chat.report_web.group_not_proven')}</p>`;
+      if (dest === 'creator' || dest === 'both') html += `<p class="report-creator-checks" style="${muted}margin-top:var(--space-xs);">${t('group_report.creator_checks')}</p>`;
     }
   } else if (st.fileLeftOut) {
-    html += `<h3 style="${h3}">The group message</h3>`
-      + `<p class="report-no-files" style="${muted}">${repEsc(REPORT_NO_FILES)} Describe what happened in the note instead.</p>`;
+    html += `<h3 style="${h3}">${t('chat.report_web.the_group_message')}</h3>`
+      + `<p class="report-no-files" style="${muted}">${t('chat.report_web.file_left_out')}</p>`;
   }
 
-  const noteFor = { creator: ["A note for the group's creator", "What the group's creator should know"], both: ["A note for the group's creator and the admins", 'What they should know'] }[dest]
-    || ['A note for the admins', 'What the admins should know'];
-  html += `<h3 style="${h3}">Anything to add (optional)</h3>`
-    + `<textarea data-report-note maxlength="${REPORT_NOTE_MAX}" rows="3" aria-label="${repEsc(noteFor[0])}" placeholder="${repEsc(noteFor[1])}" style="width:100%;box-sizing:border-box;background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-sm);">${repEsc(st.note)}</textarea>`;
+  const noteFor = { creator: ['chat.report_web.note_creator_label', 'chat.report_web.note_creator'], both: ['chat.report_web.note_both_label', 'chat.report_web.note_both'] }[dest]
+    || ['chat.report_web.note_admins_label', 'chat.report_web.note_admins'];
+  html += `<h3 style="${h3}">${t('chat.report_web.note_title')}</h3>`
+    + `<textarea data-report-note maxlength="${REPORT_NOTE_MAX}" rows="3" aria-label="${t(noteFor[0])}" placeholder="${t(noteFor[1])}" style="width:100%;box-sizing:border-box;background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-sm);">${repEsc(st.note)}</textarea>`;
 
   if (st.alreadyBlocked) {
-    html += `<p style="${muted}margin-top:var(--space-sm);">You have blocked them.</p>`;
+    html += `<p style="${muted}margin-top:var(--space-sm);">${t('group_report.blocked')}</p>`;
   } else {
     html += '<label class="report-also-block" style="display:flex;align-items:flex-start;gap:var(--space-sm);margin:var(--space-md) 0 0;cursor:pointer;color:var(--text);font-size:0.9rem;">'
       + `<input type="checkbox" data-report-block${st.alsoBlock ? ' checked' : ''} style="margin-top:3px;">`
-      + `<span>Also block them<span style="display:block;${muted}margin:0;">You will not see anything from them, and they are not told.</span></span></label>`;
+      + `<span>${t('chat.report_dialog.also_block')}<span style="display:block;${muted}margin:0;">${t('chat.report_web.also_block_note')}</span></span></label>`;
   }
 
   if (st.error) html += `<p class="report-error" role="alert" style="color:var(--danger);font-size:var(--text-sm);margin:var(--space-sm) 0 0;">${repEsc(st.error)}</p>`;
   const canSend = !st.sending && !!st.reason && !!(st.reasons && st.reasons.length) && dest !== null;
   html += '<div style="display:flex;justify-content:flex-end;gap:var(--space-sm);margin-top:var(--space-lg);">'
-    + '<button class="vr-btn" data-report-cancel style="font-size:0.8rem;">Cancel</button>'
-    + `<button class="vr-btn" data-report-send${canSend ? '' : ' disabled'} style="font-size:0.8rem;color:var(--danger);">${st.sending ? 'Sending...' : 'Send report'}</button>`
+    + `<button class="vr-btn" data-report-cancel style="font-size:0.8rem;">${t('common.cancel')}</button>`
+    + `<button class="vr-btn" data-report-send${canSend ? '' : ' disabled'} style="font-size:0.8rem;color:var(--danger);">${t(st.sending ? 'chat.line_sending' : 'chat.report_dialog.send')}</button>`
     + '</div>';
   return html;
 }
@@ -546,7 +555,7 @@ function renderReportDialog() {
     card.id = 'report-card';
     card.className = 'profile-modal';
     card.setAttribute('role', 'dialog');
-    card.setAttribute('aria-label', 'Report');
+    card.setAttribute('aria-label', i18n.t('chat.report'));
     card.onclick = (e) => { if (e) e.stopPropagation(); };
     overlay.appendChild(card);
     if (document.body) document.body.appendChild(overlay);
@@ -587,10 +596,10 @@ async function submitReportDialog() {
   const st = reportDialog;
   if (!st || st.sending) return false;
   const fail = (msg) => { st.sending = false; st.error = msg; if (reportDialog === st) renderReportDialog(); return false; };
-  if (!st.reason) return fail('Choose a reason first.');
+  if (!st.reason) return fail(i18n.t('report.problem.no_reason'));
   const dest = reportDialogDestination(st);
-  if (dest === null) return fail('Still finding out who created this group. Try again in a moment.');
-  if (!repSocketOpen()) return fail('Not connected to the server, so the report was not sent. Try again once connected.');
+  if (dest === null) return fail(i18n.t('group_report.still_finding'));
+  if (!repSocketOpen()) return fail(i18n.t('chat.report_web.not_connected'));
   st.sending = true;
   st.error = '';
   renderReportDialog();
@@ -603,21 +612,21 @@ async function submitReportDialog() {
         creator: st.creator, group_id: st.group.id, group_name: st.group.name, target: st.target,
         reason: st.reason, note: st.note, items: st.groupItem ? [st.groupItem] : [],
       })
-      : { error: 'Reporting is not loaded on this page.' };
-    if (!toCreator || !toCreator.put) return fail((toCreator && toCreator.error) || 'Your report could not be built.');
+      : { error: i18n.t('chat.report_web.not_loaded') };
+    if (!toCreator || !toCreator.put) return fail((toCreator && toCreator.error) || i18n.t('chat.report_web.not_built'));
   }
   let toAdmins = null;
   if (dest === 'admins' || dest === 'both') {
     toAdmins = typeof pqBuildReport === 'function'
       ? await pqBuildReport({ target: st.target, context: st.context, reason: st.reason, note: st.note, evidence: reportDialogEvidence(st) })
-      : { error: 'Reporting is not loaded on this page.' };
-    if (!toAdmins || !toAdmins.frame) return fail((toAdmins && toAdmins.error) || 'Your report could not be built.');
+      : { error: i18n.t('chat.report_web.not_loaded') };
+    if (!toAdmins || !toAdmins.frame) return fail((toAdmins && toAdmins.error) || i18n.t('chat.report_web.not_built'));
   }
-  if (!repSocketOpen()) return fail('Not connected to the server, so the report was not sent. Try again once connected.');
+  if (!repSocketOpen()) return fail(i18n.t('chat.report_web.not_connected'));
   if (toCreator) {
     ws.send(JSON.stringify(toCreator.put));
     groupReportsSent.set(st.creator, Date.now());
-    repSay(GROUP_REPORT_SENT_LINE);
+    repSay(i18n.t('group_report.sent'));
   }
   if (toAdmins) ws.send(JSON.stringify(toAdmins.frame));
   if (reportDialog === st) closeReportDialog();
@@ -638,7 +647,7 @@ function groupReportRefused(msg) {
   const at = groupReportsSent.get(to);
   if (!at || Date.now() - at > GROUP_REPORT_REFUSAL_WINDOW_MS) return false;
   groupReportsSent.delete(to);
-  repSay(GROUP_REPORT_REFUSED_LINE);
+  repSay(i18n.t('group_report.refused'));
   return true;
 }
 
@@ -651,7 +660,7 @@ function reportActiveDm() {
 /** `/report <name>`: the member list's name (letter case aside) or a whole key. */
 function reportByName(name) {
   const key = typeof blockKeyForName === 'function' ? blockKeyForName(name, false) : null;
-  if (!key) { repSay(`No one called "${name}" is in the member list.`); return Promise.resolve(null); }
+  if (!key) { repSay(i18n.t('chat.report_web.not_in_list', { name })); return Promise.resolve(null); }
   return openReportDialog({ target: key, context: 'profile' });
 }
 
@@ -687,12 +696,12 @@ function requestReports(state) {
 /** Open the Reports view (the command palette, /reports). */
 function openReportsView() {
   if (!reportsAmStaff()) {
-    repSay("Reports are for this server's admins and moderators.");
+    repSay(i18n.t('chat.report_web.staff_only'));
     return false;
   }
   reportsView.open = true;
   renderReportsView();
-  if (!requestReports(reportsView.tab)) repSay('Not connected to the server, so the reports cannot be listed yet.');
+  if (!requestReports(reportsView.tab)) repSay(i18n.t('chat.report_web.list_not_connected'));
   return true;
 }
 
@@ -731,12 +740,35 @@ function onReportsFrame(msg) {
 function decideReport(id, decision) {
   // Hide and keep carries the decider's signed action: chat-held.js builds and sends it.
   if (!REPORT_DECISIONS.includes(decision) || decision === 'hide_and_keep') return false;
-  if (!repSocketOpen()) { repSay('Not connected to the server, so nothing was decided.'); return false; }
+  if (!repSocketOpen()) { repSay(i18n.t('chat.report_web.decide_not_connected')); return false; }
   const note = reportNoteNorm(reportsView.notes[String(id)] || '');
   ws.send(JSON.stringify({ type: 'report_decide', id, decision, note }));
   delete reportsView.notes[String(id)];
   requestReports(reportsView.tab);
   return true;
+}
+
+// The words of a report's context and of each decision (/shared/report.js lists the ids).
+const REPORT_CONTEXT_KEYS = {
+  dm: 'server_settings.reports.context_dm', post: 'chat.report_web.context_post', group: 'chat.report_web.a_group',
+  profile: 'chat.report_web.context_profile', media: 'chat.report_web.context_media',
+};
+const REPORT_DECISION_KEYS = {
+  dismiss: 'report.decision.dismiss', warn: 'report.decision.warn', mute: 'report.decision.mute', kick: 'report.decision.kick',
+  ban: 'report.decision.ban', delete_post: 'chat.report_web.delete_the_post', hide_and_keep: 'held.decide_label',
+};
+/** An id's words by such a table; an id it does not list is shown as the relay sent it. */
+function repKeyed(keys, id) {
+  return Object.prototype.hasOwnProperty.call(keys, id) ? i18n.t(keys[id]) : id;
+}
+
+/** The badge on one item of evidence: what the server checked about it, or that nothing is proven. */
+function repEvidenceBadge(ev, name) {
+  const checked = reportEvidenceBadge(ev, name).checked;
+  const key = !checked ? 'report.badge.not_proven'
+    : ev.kind === 'post' ? 'chat.report_web.badge_post'
+      : ev.kind === 'media' ? 'chat.report_web.badge_media' : 'report.badge.dm';
+  return { checked, text: i18n.t(key, { name }) };
 }
 
 /** What the Reports view shows: names, labels and badges worked out (pure apart from the member list). */
@@ -754,18 +786,18 @@ function reportsViewModel() {
       return {
         ...v,
         targetLabel,
-        reporterLabel: v.reporter ? (v.reporterName || repName(v.reporter)) : 'a member',
+        reporterLabel: v.reporter ? (v.reporterName || repName(v.reporter)) : i18n.t('server_settings.reports.a_member'),
         reviewerLabel: v.reviewer ? (v.reviewerName || repName(v.reviewer)) : (v.reviewerName || ''),
         reasonLabel: reasonLabel(v.reason),
-        contextLabel: REPORT_CONTEXT_LABELS[v.context] || v.context,
+        contextLabel: repKeyed(REPORT_CONTEXT_KEYS, v.context),
         createdLabel: repWhen(v.created),
         decidedLabel: repWhen(v.decided),
-        decisionLabel: REPORT_DECISION_LABELS[v.decision] || v.decision,
+        decisionLabel: repKeyed(REPORT_DECISION_KEYS, v.decision),
         // Hide and keep is drawn by chat-held.js (heldDecorateReports), with its signed action.
         decisions: REPORT_DECISIONS.filter((d) => d !== 'hide_and_keep' && (d !== 'delete_post' || v.context === 'post')),
         evidence: v.evidence.map((ev) => {
           const fromLabel = repSameKey(ev.from, v.target) ? targetLabel : (ev.from ? repName(ev.from) : targetLabel);
-          const shown = { ...ev, fromLabel, badge: reportEvidenceBadge(ev, fromLabel), timeLabel: repWhen(ev.ts), textLabel: repTextLabel(ev.text) };
+          const shown = { ...ev, fromLabel, badge: repEvidenceBadge(ev, fromLabel), timeLabel: repWhen(ev.ts), textLabel: repTextLabel(ev.text) };
           if (ev.kind === 'media') Object.assign(shown, reportFilesEvidenceView(ev));
           return shown;
         }),
@@ -806,12 +838,13 @@ function loadReportFilesWords() {
 function reportFilesEvidenceView(ev) {
   if (!reportFilesWords) loadReportFilesWords();
   const w = reportFilesWords || { kinds: {}, labels: {} };
-  const visibility = ev.visibility === 'members' ? 'Members only' : ev.visibility === 'public' ? 'Public' : '';
+  const visibility = ev.visibility === 'members' ? i18n.t('files.tiles.members_only') : ev.visibility === 'public' ? i18n.t('files.add.public') : '';
   return {
-    mediaTitle: ev.title || (ev.checked ? 'Untitled' : 'Item ' + (ev.mediaId == null ? '' : ev.mediaId + ' ') + 'on the Files page'),
+    mediaTitle: ev.title || (ev.checked ? i18n.t('notes.untitled')
+      : ev.mediaId == null ? i18n.t('server_settings.reports.context_media') : i18n.t('server_settings.reports.media_item', { id: ev.mediaId })),
     mediaFacts: [
       ev.mediaKind ? (w.kinds[ev.mediaKind] || ev.mediaKind) : '',
-      ev.labels.length ? 'Labels: ' + ev.labels.map((l) => w.labels[l] || l).join(', ') : '',
+      ev.labels.length ? i18n.t('chat.report_web.media_labels', { labels: ev.labels.map((l) => w.labels[l] || l).join(', ') }) : '',
       visibility,
     ].filter(Boolean).join(' · '),
     mediaHref: ev.mediaId == null ? '' : reportFilesHref(ev.mediaId),
@@ -820,24 +853,25 @@ function reportFilesEvidenceView(ev) {
 
 /** The Reports view's HTML for a model (pure, so it can be checked without a browser). */
 function reportsViewHtml(model) {
+  const t = (key, vars) => repEsc(i18n.t(key, vars));
   const muted = 'color:var(--text-muted);font-size:var(--text-sm);line-height:1.4;margin:0 0 var(--space-sm);';
   const tabBtn = (tab, label) => `<button class="vr-btn" data-reports-tab="${tab}" aria-pressed="${model.tab === tab}" style="font-size:0.75rem;${model.tab === tab ? 'border-color:var(--accent);color:var(--accent);' : ''}">${label}</button>`;
   let html = '<div style="display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm);">'
-    + '<h2 style="margin:0;">Reports</h2>'
-    + '<button class="vr-btn" data-reports-close style="font-size:0.75rem;">Close</button></div>'
-    + `<p style="${muted}margin-top:var(--space-sm);">Reports members sent to this server's admins and moderators. The reported person is never told who reported them.</p>`
-    + `<p class="reports-limits" style="${muted}border-left:3px solid var(--info);padding-left:var(--space-sm);">${repEsc(REPORT_SIGNATURE_LIMITS)}</p>`
+    + `<h2 style="margin:0;">${t('server_settings.reports.title')}</h2>`
+    + `<button class="vr-btn" data-reports-close style="font-size:0.75rem;">${t('common.close')}</button></div>`
+    + `<p style="${muted}margin-top:var(--space-sm);">${t('chat.report_web.intro')}</p>`
+    + `<p class="reports-limits" style="${muted}border-left:3px solid var(--info);padding-left:var(--space-sm);">${t('chat.report_web.signature_limits')}</p>`
     + '<div style="display:flex;gap:var(--space-sm);margin:var(--space-sm) 0;">'
-    + tabBtn('open', 'Open') + tabBtn('decided', 'Decided')
-    + '<button class="vr-btn" data-reports-refresh style="font-size:0.75rem;margin-left:auto;">Refresh</button></div>';
-  if (model.loading) return html + `<p style="${muted}">Asking the server...</p>`;
-  if (!model.items.length) return html + `<p style="${muted}">${model.tab === 'open' ? 'No open reports.' : 'No decided reports.'}</p>`;
+    + tabBtn('open', t('server_settings.reports.tab_open')) + tabBtn('decided', t('server_settings.reports.tab_decided'))
+    + `<button class="vr-btn" data-reports-refresh style="font-size:0.75rem;margin-left:auto;">${t('common.refresh')}</button></div>`;
+  if (model.loading) return html + `<p style="${muted}">${t('files.admin.asking')}</p>`;
+  if (!model.items.length) return html + `<p style="${muted}">${t(model.tab === 'open' ? 'server_settings.reports.no_open' : 'server_settings.reports.no_decided')}</p>`;
   for (const it of model.items) {
     const id = repEsc(String(it.id));
     html += `<div class="report-item" data-report-id="${id}" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-md);margin-bottom:var(--space-md);">`
-      + `<div style="font-weight:600;color:var(--text);">${repEsc(it.targetLabel)}: ${repEsc(it.reasonLabel)}</div>`
-      + `<div style="${muted}margin:var(--space-xs) 0;">${repEsc(it.contextLabel)} · reported by ${repEsc(it.reporterLabel)}${it.createdLabel ? ' · ' + repEsc(it.createdLabel) : ''}</div>`;
-    if (it.note) html += `<div style="color:var(--text);margin:var(--space-xs) 0;white-space:pre-wrap;overflow-wrap:anywhere;"><span style="color:var(--text-muted);">Their note: </span>${repEsc(it.note)}</div>`;
+      + `<div style="font-weight:600;color:var(--text);">${t('chat.report_web.about_line', { name: it.targetLabel, reason: it.reasonLabel })}</div>`
+      + `<div style="${muted}margin:var(--space-xs) 0;">${t(it.createdLabel ? 'chat.report_web.by_line_when' : 'chat.report_web.by_line', { context: it.contextLabel, name: it.reporterLabel, when: it.createdLabel })}</div>`;
+    if (it.note) html += `<div style="color:var(--text);margin:var(--space-xs) 0;white-space:pre-wrap;overflow-wrap:anywhere;"><span style="color:var(--text-muted);">${t('group_report.their_note')} </span>${repEsc(it.note)}</div>`;
     if (it.evidence.length) {
       html += it.evidence.map((ev) =>
         `<div class="report-evidence-item" data-checked="${ev.badge.checked}" style="border-top:1px solid var(--border);padding:var(--space-xs) 0;">`
@@ -848,11 +882,11 @@ function reportsViewHtml(model) {
           // number on the Media page (in a new tab, so this view stays as it is).
           ? `<div class="report-media" style="margin-top:2px;"><div class="report-files-title" style="color:var(--text);font-weight:600;overflow-wrap:anywhere;">${repEsc(ev.mediaTitle)}</div>`
             + (ev.mediaFacts ? `<div class="report-files-facts" style="color:var(--text-muted);font-size:var(--text-xs);">${repEsc(ev.mediaFacts)}</div>` : '')
-            + (ev.mediaHref ? `<a class="vr-btn report-files-open" data-report-files-open="${repEsc(String(ev.mediaId))}" href="${repEsc(ev.mediaHref)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:var(--space-xs);font-size:0.75rem;text-decoration:none;">Open</a>` : '')
+            + (ev.mediaHref ? `<a class="vr-btn report-files-open" data-report-files-open="${repEsc(String(ev.mediaId))}" href="${repEsc(ev.mediaHref)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:var(--space-xs);font-size:0.75rem;text-decoration:none;">${t('chat.warnings.open')}</a>` : '')
             + '</div></div>'
           : `<div style="color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px;">${repEsc(ev.textLabel)}</div></div>`)).join('');
     } else {
-      html += `<div style="${muted}">No messages were included.</div>`;
+      html += `<div style="${muted}">${t('group_report.no_items')}</div>`;
     }
     if (model.tab === 'open' && (it.held > 0 || it.decisionNote)) {
       // An earlier hide and keep stopped part-way on it (the owner branch's ninth review, M2): how
@@ -866,19 +900,21 @@ function reportsViewHtml(model) {
         + '</div>';
     }
     if (model.tab === 'open') {
-      html += `<input type="text" data-report-decide-note="${id}" maxlength="${REPORT_NOTE_MAX}" placeholder="A note on your decision (optional)" aria-label="A note on your decision" style="width:100%;box-sizing:border-box;margin:var(--space-sm) 0;background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-xs) var(--space-sm);">`
+      html += `<input type="text" data-report-decide-note="${id}" maxlength="${REPORT_NOTE_MAX}" placeholder="${t('chat.report_web.decide_note')}" aria-label="${t('chat.report_web.decide_note_label')}" style="width:100%;box-sizing:border-box;margin:var(--space-sm) 0;background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-xs) var(--space-sm);">`
         + '<div style="display:flex;flex-wrap:wrap;gap:var(--space-xs);">'
-        + it.decisions.map((d) => `<button class="vr-btn" data-report-decide="${id}" data-decision="${d}" style="font-size:0.75rem;${d === 'dismiss' ? '' : 'color:var(--danger);'}">${repEsc(REPORT_DECISION_LABELS[d])}</button>`).join('')
+        + it.decisions.map((d) => `<button class="vr-btn" data-report-decide="${id}" data-decision="${d}" style="font-size:0.75rem;${d === 'dismiss' ? '' : 'color:var(--danger);'}">${repEsc(repKeyed(REPORT_DECISION_KEYS, d))}</button>`).join('')
         + '</div>'
         // What Dismiss (or any decision but Hide and keep) does with the posts already held.
         + (it.held > 0 ? `<div class="report-dismiss-held" style="${muted}margin-top:var(--space-xs);">${repEsc(i18n.t('held.dismiss_keeps_held'))}</div>` : '');
     } else {
       // pre-wrap: a part-way hide's words and the decider's note after them are kept on lines of
       // their own (round 10).
-      html += `<div class="report-decision" style="${muted}margin-top:var(--space-sm);white-space:pre-wrap;overflow-wrap:anywhere;">Decided: ${repEsc(it.decisionLabel || 'unknown')}`
-        + (it.reviewerLabel ? ` by ${repEsc(it.reviewerLabel)}` : '')
-        + (it.decidedLabel ? `, ${repEsc(it.decidedLabel)}` : '')
-        + (it.decisionNote ? `. ${repEsc(it.decisionNote)}` : '') + '</div>';
+      const how = it.reviewerLabel
+        ? (it.decidedLabel ? 'chat.report_web.decided_by_at' : 'server_settings.reports.decided_by')
+        : (it.decidedLabel ? 'chat.report_web.decided_at' : 'server_settings.reports.decided');
+      const decided = i18n.t(how, { decision: it.decisionLabel || i18n.t('chat.report_web.decision_unknown'), name: it.reviewerLabel, when: it.decidedLabel });
+      html += `<div class="report-decision" style="${muted}margin-top:var(--space-sm);white-space:pre-wrap;overflow-wrap:anywhere;">`
+        + (it.decisionNote ? t('chat.report_web.decided_note', { decided, note: it.decisionNote }) : repEsc(decided)) + '</div>';
     }
     html += '</div>';
   }
@@ -904,7 +940,7 @@ function renderReportsView() {
     card.id = 'reports-card';
     card.className = 'profile-modal';
     card.setAttribute('role', 'dialog');
-    card.setAttribute('aria-label', 'Reports');
+    card.setAttribute('aria-label', i18n.t('server_settings.reports.title'));
     card.onclick = (e) => { if (e) e.stopPropagation(); };
     overlay.appendChild(card);
     if (document.body) document.body.appendChild(overlay);
@@ -992,8 +1028,8 @@ async function ingestGroupReport(inner) {
     removed: false,
   };
   if (store.addGroupReport(rec)) {
-    repSay(groupReportArrivedLine(repName(rec.from), repName(rec.target), rec.group_name));
-    if (typeof notifyNewMessage === 'function') notifyNewMessage(repName(rec.from), 'A report about ' + rec.group_name, true);
+    repSay(i18n.t('group_report.arrived', { reporter: repName(rec.from), target: repName(rec.target), group: rec.group_name }));
+    if (typeof notifyNewMessage === 'function') notifyNewMessage(repName(rec.from), i18n.t('chat.report_web.notify_about', { group: rec.group_name }), true);
     loadReportReasons().then(() => renderSafetyPanelIfOpen());
   }
   renderGroupReportsEverywhere();
@@ -1038,7 +1074,7 @@ function groupReportsModel() {
       const inGroup = !!(group && Array.isArray(group.members) && group.members.some((m) => repSameKey(m, r.target)));
       return {
         id: r.id,
-        groupName: r.group_name || 'A group',
+        groupName: r.group_name || i18n.t('chat.report_web.a_group'),
         targetName: repName(r.target),
         reporterName: repName(r.from),
         reasonLabel: reasonLabel(r.reason),
@@ -1047,12 +1083,16 @@ function groupReportsModel() {
         removed: !!r.removed,
         inGroup,
         blocked: typeof isBlockedKey === 'function' && isBlockedKey(r.target),
-        items: (r.items || []).map((it) => ({
-          ...it,
-          badge: groupReportItemBadge(it, repName(it.signer || it.from)),
-          timeLabel: repWhen(it.ts),
-          textLabel: repTextLabel(it.text),
-        })),
+        items: (r.items || []).map((it) => {
+          const name = repName(it.signer || it.from);
+          const found = groupReportItemBadge(it, name).found;
+          return {
+            ...it,
+            badge: { found, text: i18n.t(found ? 'group_report.found_badge' : 'group_report.not_found', { name }) },
+            timeLabel: repWhen(it.ts),
+            textLabel: repTextLabel(it.text),
+          };
+        }),
       };
     }),
   };
@@ -1061,18 +1101,19 @@ function groupReportsModel() {
 /** The Safety section's HTML for a model (pure, so it can be checked without a browser). */
 function groupReportsSafetyHtml(model) {
   if (!model) return '';
+  const t = (key, vars) => repEsc(i18n.t(key, vars));
   const h3 = 'font-size:0.85rem;margin:var(--space-lg) 0 var(--space-xs);color:var(--text);';
   const muted = 'color:var(--text-muted);font-size:var(--text-sm);line-height:1.4;margin:0 0 var(--space-sm);';
   const btn = 'font-size:0.7rem;';
-  let html = `<h3 style="${h3}">${repEsc(GROUP_REPORTS_TITLE)}</h3>`
-    + `<p style="${muted}">${repEsc(GROUP_REPORTS_HELP)}</p>`;
-  if (!model.items.length) return html + `<p class="group-reports-none" style="${muted}">${repEsc(GROUP_REPORTS_NONE)}</p>`;
+  let html = `<h3 style="${h3}">${t('group_report.title')}</h3>`
+    + `<p style="${muted}">${t('group_report.help')}</p>`;
+  if (!model.items.length) return html + `<p class="group-reports-none" style="${muted}">${t('group_report.none')}</p>`;
   for (const it of model.items) {
     const id = repEsc(it.id);
     html += `<div class="group-report" data-group-report-id="${id}" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-sm) var(--space-md);margin-bottom:var(--space-sm);">`
-      + `<div style="font-weight:600;color:var(--text);overflow-wrap:anywhere;">${repEsc(it.targetName)}: ${repEsc(it.reasonLabel)}</div>`
-      + `<div style="${muted}margin:var(--space-xs) 0;overflow-wrap:anywhere;">In ${repEsc(it.groupName)} · reported by ${repEsc(it.reporterName)}${it.when ? ' · ' + repEsc(it.when) : ''}</div>`;
-    if (it.note) html += `<div style="color:var(--text);margin:var(--space-xs) 0;white-space:pre-wrap;overflow-wrap:anywhere;"><span style="color:var(--text-muted);">Their note: </span>${repEsc(it.note)}</div>`;
+      + `<div style="font-weight:600;color:var(--text);overflow-wrap:anywhere;">${t('chat.report_web.about_line', { name: it.targetName, reason: it.reasonLabel })}</div>`
+      + `<div style="${muted}margin:var(--space-xs) 0;overflow-wrap:anywhere;">${t(it.when ? 'group_report.report_line' : 'chat.report_web.group_line', { group: it.groupName, name: it.reporterName, when: it.when })}</div>`;
+    if (it.note) html += `<div style="color:var(--text);margin:var(--space-xs) 0;white-space:pre-wrap;overflow-wrap:anywhere;"><span style="color:var(--text-muted);">${t('group_report.their_note')} </span>${repEsc(it.note)}</div>`;
     if (it.items.length) {
       html += it.items.map((ev) =>
         `<div class="group-report-item" data-found="${ev.badge.found}" style="border-top:1px solid var(--border);padding:var(--space-xs) 0;">`
@@ -1080,15 +1121,15 @@ function groupReportsSafetyHtml(model) {
         + (ev.timeLabel ? ` <span style="color:var(--text-muted);font-size:var(--text-xs);">${repEsc(ev.timeLabel)}</span>` : '')
         + `<div style="color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px;">${repEsc(ev.textLabel)}</div></div>`).join('');
     } else {
-      html += `<div style="${muted}">${repEsc(GROUP_REPORT_NO_ITEMS)}</div>`;
+      html += `<div style="${muted}">${t('group_report.no_items')}</div>`;
     }
     html += '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-xs) var(--space-sm);margin-top:var(--space-sm);">';
-    if (it.removed) html += `<span class="group-report-removed" style="${muted}margin:0;">${repEsc(GROUP_REPORT_REMOVED)}</span>`;
-    else if (it.inGroup) html += `<button class="vr-btn" data-group-report-remove="${id}" style="${btn}color:var(--danger);">${repEsc(GROUP_REPORT_ACTION_LABELS.remove)}</button>`;
-    else html += `<span class="group-report-not-in" style="${muted}margin:0;">${repEsc(GROUP_REPORT_NOT_IN_GROUP)}</span>`;
-    if (it.blocked) html += `<span class="group-report-blocked" style="${muted}margin:0;">${repEsc(GROUP_REPORT_BLOCKED)}</span>`;
-    else html += `<button class="vr-btn" data-group-report-block="${id}" style="${btn}color:var(--danger);">${repEsc(GROUP_REPORT_ACTION_LABELS.block)}</button>`;
-    html += `<button class="vr-btn" data-group-report-dismiss="${id}" style="${btn}">${repEsc(GROUP_REPORT_ACTION_LABELS.dismiss)}</button>`;
+    if (it.removed) html += `<span class="group-report-removed" style="${muted}margin:0;">${t('group_report.removed')}</span>`;
+    else if (it.inGroup) html += `<button class="vr-btn" data-group-report-remove="${id}" style="${btn}color:var(--danger);">${t('group_report.remove')}</button>`;
+    else html += `<span class="group-report-not-in" style="${muted}margin:0;">${t('group_report.not_in_group')}</span>`;
+    if (it.blocked) html += `<span class="group-report-blocked" style="${muted}margin:0;">${t('group_report.blocked')}</span>`;
+    else html += `<button class="vr-btn" data-group-report-block="${id}" style="${btn}color:var(--danger);">${t('group_report.block')}</button>`;
+    html += `<button class="vr-btn" data-group-report-dismiss="${id}" style="${btn}">${t('group_report.dismiss')}</button>`;
     html += '</div></div>';
   }
   return html;
@@ -1119,7 +1160,7 @@ async function groupReportRemove(id) {
   const rec = store && store.groupReports[id];
   if (!rec) return false;
   const name = repName(rec.target);
-  if (typeof holdConfirm === 'function' && !await holdConfirm(groupReportRemoveConfirm(name, rec.group_name), { seconds: 3 })) {
+  if (typeof holdConfirm === 'function' && !await holdConfirm(i18n.t('group_report.remove_confirm', { name, group: rec.group_name }), { seconds: 3 })) {
     renderGroupReportsEverywhere();
     return false;
   }
@@ -1127,15 +1168,15 @@ async function groupReportRemove(id) {
   try {
     ok = typeof removeP2pMember === 'function' ? await removeP2pMember(rec.group_id, rec.target) : false;
   } catch (e) {
-    // One of the two reasons removeP2pMember gives (a new group key could not
-    // be made, or the server refused the removal); never the server's own
-    // words ("HTTP 500"), which say nothing to the person reading them.
-    const why = (e && e.removeReason) || 'the server refused it';
-    repSay(`Could not remove ${name} from ${rec.group_name}: ${why}.`);
+    // One of the two reasons removeP2pMember gives ('no_key': a new group key
+    // could not be made, or 'refused': the server refused the removal); never
+    // the server's own words ("HTTP 500"), which say nothing to the reader.
+    const key = e && e.removeReason === 'no_key' ? 'group_report.remove_failed_no_key' : 'group_report.remove_failed_refused';
+    repSay(i18n.t(key, { name, group: rec.group_name }));
   }
   if (ok) {
     store.setGroupReportRemoved(id);
-    repSay(`${name} was removed from ${rec.group_name}.`);
+    repSay(i18n.t('group_report.removed_line', { name, group: rec.group_name }));
   }
   renderGroupReportsEverywhere();
   return ok;
@@ -1162,7 +1203,7 @@ function groupReportDismiss(id) {
 // The relay's frames for this file.
 const _origHandleMessageReports = handleMessage;
 handleMessage = function (msg) {
-  if (msg && msg.type === 'report_received') { repSay(REPORT_RECEIVED_LINE); return; }
+  if (msg && msg.type === 'report_received') { repSay(i18n.t('chat.report_web.received')); return; }
   if (msg && msg.type === 'reports') { onReportsFrame(msg); return; }
   // A report to a group's creator the server did not let through (10j).
   if (msg && msg.type === 'reach_refused' && groupReportRefused(msg)) return;

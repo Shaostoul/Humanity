@@ -1,18 +1,20 @@
-//! The How-to page's own words, from data/how_to/words.json: the one file both apps read, and the
-//! one a translation copies (English only for now). `w(key)` is a word; `wf(key, &[..])` fills
-//! its {name} marks. A key the file does not have reads as the key itself, so a gap shows on the
-//! page instead of an empty space, and the test in tests.rs fails on it first.
+//! The How-to page's own words, from data/how_to/words.json: the one file both apps read. `w(key)`
+//! is a word; `wf(key, &[..])` fills its {name} marks. A key the file does not have reads as the key
+//! itself, so a gap shows on the page instead of an empty space, and the test in tests.rs fails on
+//! it first.
 
 use std::collections::HashMap;
-use std::sync::OnceLock;
 
-static WORDS: OnceLock<HashMap<String, String>> = OnceLock::new();
+use humanity_core::i18n_texts::{self, PerLanguage};
 
-/// The words, read once: the data folder's file, else the copy built into the exe.
+static WORDS: PerLanguage<HashMap<String, String>> = PerLanguage::new();
+
+/// The words, read once for each language asked for: the data folder's file, else the copy built
+/// into the exe, with the person's language laid over it (data/i18n/<code>/how_to/words.json).
 fn words() -> &'static HashMap<String, String> {
-    WORDS.get_or_init(|| {
+    WORDS.get(|| {
         let text = humanity_core::embedded_data::read_data_or_embedded(&humanity_core::storage::data_dir(), "how_to/words.json").unwrap_or_default();
-        parse(&text)
+        parse(&String::from_utf8_lossy(&i18n_texts::json("how_to/words.json", text.as_bytes())))
     })
 }
 

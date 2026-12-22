@@ -297,24 +297,26 @@
 </head>
 <body>
 <script src="/shared/events.js?v=1"></script>
+<script src="/shared/i18n-en.js"></script>
+<script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="websites"></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/settings.js"></script>
 <script src="/shared/eli5.js"></script>
 <div class="eli5-block">
-  <div class="eli5-simple">Websites to explore! Click any card to visit. Use the + button to save your own bookmarks.</div>
-  <div class="eli5-expert">The websites database (data/web/sites.json, one file shared with the desktop Websites page) rendered as cards, plus your own bookmarks from localStorage (key: hos_bookmarks_v1). On the website a card opens in a new window; in the desktop app, with "Read websites inside HumanityOS" turned on under Settings > Privacy, the same card opens in the app's readable web view (no scripts, no trackers). Each record carries whether the site's pages may be shown inside HumanityOS; hover a card to see its review state.</div>
+  <div class="eli5-simple" data-i18n="websites.web.eli5_simple">Websites to explore! Click any card to visit. Use the + button to save your own bookmarks.</div>
+  <div class="eli5-expert" data-i18n="websites.web.eli5_expert">The websites database (data/web/sites.json, one file shared with the desktop Websites page) rendered as cards, plus your own bookmarks from localStorage (key: hos_bookmarks_v1). On the website a card opens in a new window; in the desktop app, with &quot;Read websites inside HumanityOS&quot; turned on under Settings &gt; Privacy, the same card opens in the app's readable web view (no scripts, no trackers). Each record carries whether the site's pages may be shown inside HumanityOS; hover a card to see its review state.</div>
 </div>
-<p class="page-hint">Your bookmarked websites, click to visit, + to add your own</p>
+<p class="page-hint" data-i18n="websites.web.page_hint">Your bookmarked websites, click to visit, + to add your own</p>
 
 <div id="page-app">
-  <div class="platform-note">
+  <div class="platform-note" data-i18n="websites.web.platform_note">
     On the website these open in a new window. In the desktop app they can open inside HumanityOS as readable pages (Settings &gt; Privacy &gt; Read websites inside HumanityOS, off by default).
   </div>
 
   <div class="web-search">
-    <input type="text" id="site-search" placeholder="Search bookmarks..." data-on-input="filterSites()">
+    <input type="text" id="site-search" data-i18n-placeholder="websites.web.search_placeholder" placeholder="Search bookmarks..." data-on-input="filterSites()">
   </div>
 
   <div class="category-filters" id="cat-filters"></div>
@@ -322,25 +324,25 @@
 </div>
 
 <!-- Floating add button -->
-<button class="fab-add" id="fab-add" title="Add bookmark" data-tip="Add Bookmark" data-tip-desc="Save a new website to your bookmarks.">+</button>
+<button class="fab-add" id="fab-add" data-i18n-title="websites.web.add_title" title="Add bookmark" data-i18n-tip="websites.web.add_hint" data-tip-desc="Save a new website to your bookmarks.">+</button>
 
 <!-- Add bookmark modal -->
 <div class="modal-overlay" id="add-modal">
   <div class="modal-box">
-    <h3>Add Bookmark</h3>
-    <label for="bm-name">Name</label>
-    <input type="text" id="bm-name" placeholder="My Site">
-    <label for="bm-url">URL</label>
+    <h3 data-i18n="websites.web.add_heading">Add Bookmark</h3>
+    <label for="bm-name" data-i18n="server_settings.page.member_col_name">Name</label>
+    <input type="text" id="bm-name" data-i18n-placeholder="websites.web.name_placeholder" placeholder="My Site">
+    <label for="bm-url" data-i18n="websites.web.url">URL</label>
     <input type="url" id="bm-url" placeholder="https://example.com">
-    <label for="bm-desc">Description (optional)</label>
-    <input type="text" id="bm-desc" placeholder="A short description">
-    <label for="bm-cat">Category</label>
+    <label for="bm-desc" data-i18n="files.add.description_field">Description (optional)</label>
+    <input type="text" id="bm-desc" data-i18n-placeholder="websites.web.description_placeholder" placeholder="A short description">
+    <label for="bm-cat" data-i18n="market.form_category">Category</label>
     <select id="bm-cat">
-      <option value="custom" selected>Custom</option>
+      <option value="custom" selected data-i18n="gameplay.preset.custom">Custom</option>
     </select>
     <div class="modal-actions">
-      <button class="btn-cancel" data-on-click="closeAddModal()">Cancel</button>
-      <button class="btn-save" data-on-click="saveBookmark()">Save</button>
+      <button class="btn-cancel" data-on-click="closeAddModal()" data-i18n="common.cancel">Cancel</button>
+      <button class="btn-save" data-on-click="saveBookmark()" data-i18n="common.save">Save</button>
     </div>
   </div>
 </div>

@@ -27,6 +27,8 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::{Duration, Instant};
 
+use humanity_core::i18n::{t, t_dyn, tf, tn};
+
 use crate::games::{self, AddedApp, Found, Game, Launch, Sources, State, Store};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::file_browser::{file_picker_modal, FilePickerResult, FilePickerState};
@@ -35,9 +37,13 @@ use crate::gui::{GuiPage, GuiState};
 use super::Picked;
 
 /// The line about the stores (a platform holder's rule, said plainly).
-pub const STORES_LINE: &str = "HumanityOS starts your games through each store's own app. Downloads and updates stay with the store, because the stores' terms keep those for their own software. That is a platform holder's rule, not a law.";
+pub fn stores_line() -> &'static str {
+    t("apps_shelf.stores_line")
+}
 /// What the page never does by itself.
-pub const NOTHING_BY_ITSELF: &str = "Nothing here signs in to a store or does anything by itself: a store is asked to start a game only when you press Play.";
+pub fn nothing_by_itself() -> &'static str {
+    t("apps_shelf.nothing_by_itself")
+}
 /// The finding's Library slug (data/library/catalog.json, "Research Findings").
 pub const FINDING_SLUG: &str = "2026-10-13-game-stores-and-a-games-library";
 /// Where the finding is in the project's files, said when the Library does not have it.
@@ -45,26 +51,16 @@ pub const FINDING_PATH: &str = "docs/reference/findings/2026-10-13-game-stores-a
 /// What the pictures are, why the stores' logos are not shown, and what stays on this computer
 /// (the 2026-10-19 finding, said on the screen as the project's rule asks: a platform holder's
 /// rule, named).
-pub const PICTURES_LINE: &str = "Covers are the pictures each store's own app keeps on this computer. Store names are shown without their logos, because the stores have not licensed their logos to us: a platform holder's rule. Nothing about your games leaves this computer, except when you open one of a game's web links or turn on Epic's covers below.";
+pub fn pictures_line() -> &'static str {
+    t("apps_shelf.pictures_line")
+}
 /// Said once, quietly.
-pub const NOT_AFFILIATED: &str = "HumanityOS is not affiliated with Valve, Epic Games or GOG.";
+pub fn not_affiliated() -> &'static str {
+    t("apps_shelf.stores_not_affiliated")
+}
 /// The second finding's Library slug, and where it is in the project's files.
 pub const PICTURES_FINDING_SLUG: &str = "2026-10-19-games-page-art-stats-and-links";
 pub const PICTURES_FINDING_PATH: &str = "docs/reference/findings/2026-10-19-games-page-art-stats-and-links.md";
-/// Add anything by its own program: a game or any other program (Added by you).
-pub const ADD: &str = "Add a program";
-pub const PICKER_TITLE: &str = "Add a program: choose it";
-/// Launch, on what was added: a game or any other program, started as its own program.
-pub const LAUNCH: &str = "Launch";
-pub const READING: &str = "Looking for the games on this computer...";
-pub const NO_STORES: &str = "No game store was found on this computer. Steam, the Epic Games Store and GOG are looked for.";
-pub const ADDED_NONE: &str = "Any game or program on this computer, such as one downloaded from its maker's own website, can be added here by its program: press Add a program.";
-pub const PLAY: &str = "Play";
-pub const RENAME: &str = "Rename";
-pub const SAVE: &str = "Save";
-pub const REMOVE: &str = "Remove";
-pub const FOLDER_GONE: &str = "Its folder is not there: it may have been moved or deleted, or be on a drive that is not plugged in.";
-pub const PROGRAM_GONE: &str = "Its program is not in its folder, so it cannot be started from here.";
 /// At most this many things can be added by hand.
 pub const MAX_ADDED: usize = 500;
 /// A second Play on the same game this soon after the first is the same press (a double-click).
@@ -250,7 +246,7 @@ pub(crate) fn start_reading(state: &mut GuiState) {
             state.tools.apps.games.reading = Some(rx);
             state.tools.apps.games.reads_started += 1;
         }
-        Err(e) => state.tools.apps.say(format!("The games could not be looked for: {e}."), true),
+        Err(e) => state.tools.apps.say(tf("apps_shelf.games_not_read", &[("why", &e)]), true),
     }
 }
 
@@ -302,18 +298,18 @@ pub(super) fn same_file(a: &Path, b: &Path) -> bool {
 pub(crate) fn add_added(state: &mut GuiState, exe: &Path) {
     let name = games::other::name_from_file(exe);
     if state.prefs.settings.apps_added.iter().any(|a| same_file(&a.exe, exe)) {
-        state.tools.apps.say(format!("{name} is already on the list."), false);
+        state.tools.apps.say(tf("apps_shelf.already_added", &[("name", &name)]), false);
         return;
     }
     if state.prefs.settings.apps_added.len() >= MAX_ADDED {
-        state.tools.apps.say(format!("At most {MAX_ADDED} programs can be added here. Remove one first."), true);
+        state.tools.apps.say(tf("apps_shelf.too_many", &[("max", &MAX_ADDED)]), true);
         return;
     }
     let mut list = state.prefs.settings.apps_added.clone();
     list.push(AddedApp { name: name.clone(), exe: exe.to_path_buf() });
     state.prefs.settings.apps_added = list;
     state.prefs.settings_dirty = true;
-    state.tools.apps.say(format!("Added {name}."), false);
+    state.tools.apps.say(tf("apps_shelf.added", &[("name", &name)]), false);
     recheck_added(state);
     super::select(&mut state.tools.apps, Picked::Game(Store::Added, exe.display().to_string()));
 }
@@ -346,9 +342,9 @@ pub(crate) fn rename_added(state: &mut GuiState, exe: &Path, name: &str) {
 /// What the status line says once Play has asked for `game`.
 fn started_words(game: &Game) -> String {
     match game.store {
-        Store::Steam => format!("Asked Steam to start {}.", game.name),
-        Store::Epic => format!("Asked the Epic Games Store to start {}.", game.name),
-        Store::Gog | Store::Added => format!("Started {}.", game.name),
+        Store::Steam => tf("apps_shelf.asked_steam", &[("name", &game.name)]),
+        Store::Epic => tf("apps_shelf.asked_epic", &[("name", &game.name)]),
+        Store::Gog | Store::Added => tf("apps_shelf.started", &[("name", &game.name)]),
     }
 }
 
@@ -356,19 +352,19 @@ fn started_words(game: &Game) -> String {
 /// any other program).
 pub(crate) fn play_words(store: Store) -> &'static str {
     if store == Store::Added {
-        LAUNCH
+        t("apps_shelf.launch")
     } else {
-        PLAY
+        t("apps_shelf.play")
     }
 }
 
 /// Play's hover words.
 pub(crate) fn play_tip(store: Store) -> &'static str {
     match store {
-        Store::Steam => "Asks Steam to start it.",
-        Store::Epic => "Asks the Epic Games Store to start it.",
-        Store::Gog => "Starts its own program, as its desktop shortcut does.",
-        Store::Added => "Starts its program.",
+        Store::Steam => t("apps_shelf.start_steam_hint"),
+        Store::Epic => t("apps_shelf.start_epic_hint"),
+        Store::Gog => t("apps_shelf.start_gog_hint"),
+        Store::Added => t("apps_shelf.start_program_hint"),
     }
 }
 
@@ -382,7 +378,7 @@ pub(crate) fn play(state: &mut GuiState, game: &Game) {
     state.tools.apps.games.last_play = Some((key, Instant::now()));
     match games::launch(&what) {
         Ok(()) => state.tools.apps.say(started_words(game), false),
-        Err(e) => state.tools.apps.say(format!("{} did not start: {e}.", game.name), true),
+        Err(e) => state.tools.apps.say(tf("apps_shelf.not_started", &[("name", &game.name), ("why", &e)]), true),
     }
 }
 
@@ -391,15 +387,15 @@ pub(super) fn open_web(ctx: &egui::Context, state: &mut GuiState, url: &str) {
     if games::links::web_allowed(url) {
         ctx.open_url(egui::OpenUrl::new_tab(url));
     } else {
-        state.tools.apps.say("That page is not one this page opens.", true);
+        state.tools.apps.say(t("apps_shelf.page_not_allowed"), true);
     }
 }
 
 /// A store's name in a sentence ("the Epic Games Store").
-fn store_in_words(store: Store) -> String {
+fn store_in_words(store: Store) -> &'static str {
     match store {
-        Store::Epic => "the Epic Games Store".to_string(),
-        other => other.name().to_string(),
+        Store::Epic => t("apps_shelf.epic_store"),
+        other => other.name(),
     }
 }
 
@@ -407,70 +403,65 @@ fn store_in_words(store: Store) -> String {
 pub(crate) fn why_not_words(game: &Game) -> Option<String> {
     let store = store_in_words(game.store);
     match game.state {
-        State::Ready if game.play.is_none() => Some(format!("Start it from {store}'s own app.")),
+        State::Ready if game.play.is_none() => Some(tf("apps_shelf.start_from_own_app", &[("store", &store)])),
         State::Ready => None,
-        State::BeingInstalled => Some(format!("Being installed by {store}")),
-        State::BeingRemoved => Some(format!("Being removed by {store}")),
-        State::FolderGone => Some(FOLDER_GONE.to_string()),
-        State::ProgramGone => Some(PROGRAM_GONE.to_string()),
+        State::BeingInstalled => Some(tf("apps_shelf.being_installed", &[("store", &store)])),
+        State::BeingRemoved => Some(tf("apps_shelf.being_removed", &[("store", &store)])),
+        State::FolderGone => Some(t("apps_shelf.folder_gone").to_string()),
+        State::ProgramGone => Some(t("apps_shelf.program_gone").to_string()),
     }
 }
 
 /// The few words for it on a tile, where there is no room for the sentence (its hover words).
 pub(crate) fn why_not_short(game: &Game) -> Option<String> {
     let store = match game.store {
-        Store::Epic => "Epic",
+        Store::Epic => "Epic", // i18n-exempt: brand name
         other => other.name(),
     };
     match game.state {
-        State::Ready if game.play.is_none() => Some(format!("Start it from {store}")),
+        State::Ready if game.play.is_none() => Some(tf("apps_shelf.start_from", &[("store", &store)])),
         State::Ready => None,
-        State::BeingInstalled => Some(format!("Being installed by {store}")),
-        State::BeingRemoved => Some(format!("Being removed by {store}")),
-        State::FolderGone => Some("Its folder is not there".to_string()),
-        State::ProgramGone => Some("Its program is not there".to_string()),
+        State::BeingInstalled => Some(tf("apps_shelf.being_installed", &[("store", &store)])),
+        State::BeingRemoved => Some(tf("apps_shelf.being_removed", &[("store", &store)])),
+        State::FolderGone => Some(t("apps_shelf.folder_gone_short").to_string()),
+        State::ProgramGone => Some(t("apps_shelf.program_gone_short").to_string()),
     }
 }
 
 /// One or two words for it in a list row's Play cell (the sentence is their hover words).
 pub(crate) fn why_not_tag(game: &Game) -> Option<&'static str> {
     match game.state {
-        State::Ready if game.play.is_none() => Some("In its store"),
+        State::Ready if game.play.is_none() => Some(t("apps_shelf.tag_in_store")),
         State::Ready => None,
-        State::BeingInstalled => Some("Installing"),
-        State::BeingRemoved => Some("Removing"),
-        State::FolderGone => Some("Folder missing"),
-        State::ProgramGone => Some("Program missing"),
+        State::BeingInstalled => Some(t("apps_shelf.tag_installing")),
+        State::BeingRemoved => Some(t("apps_shelf.tag_removing")),
+        State::FolderGone => Some(t("apps_shelf.tag_folder")),
+        State::ProgramGone => Some(t("apps_shelf.tag_program")),
     }
 }
 
 /// Time played in words: "45 minutes", "12.6 hours", "233 hours".
 pub(crate) fn played_words(minutes: u64) -> String {
     if minutes < 60 {
-        return if minutes == 1 { "1 minute".to_string() } else { format!("{minutes} minutes") };
+        return tn("apps_shelf.minutes", minutes as i64, &[]);
     }
     let tenths = (minutes * 10 + 30) / 60;
     if tenths == 10 {
-        "1 hour".to_string()
+        tn("apps_shelf.hours", 1, &[])
     } else if minutes < 100 * 60 && tenths % 10 != 0 {
-        format!("{}.{} hours", tenths / 10, tenths % 10)
+        tf("apps_shelf.hours_decimal", &[("hours", &format!("{}.{}", tenths / 10, tenths % 10))])
     } else {
-        format!("{} hours", (minutes + 30) / 60)
+        tn("apps_shelf.hours", ((minutes + 30) / 60) as i64, &[])
     }
 }
-
-const MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 /// A Unix time as a date, "21 September 2026" (`short`: "21 Sep 2026"). The stores record these
 /// in UTC, and the app writes its other dates in UTC too.
 pub(crate) fn day_words(unix: u64, short: bool) -> String {
     let (y, m, d) = humanity_systems::persistence::civil_from_days((unix / 86_400) as i64);
-    let month = MONTHS[(m as usize).clamp(1, 12) - 1];
-    if short {
-        format!("{d} {} {y}", humanity_core::text::prefix(&month, 3))
-    } else {
-        format!("{d} {month} {y}")
-    }
+    let m = (m as usize).clamp(1, 12);
+    let month = t_dyn(&if short { format!("calendar.month_short_{m}") } else { format!("calendar.month_{m}") });
+    tf("files.item_view.day", &[("day", &d), ("month", &month), ("year", &y)])
 }
 
 /// A size in the words the app uses elsewhere ("412 MB", "31.2 GB").
@@ -481,16 +472,15 @@ pub(crate) fn size_words(bytes: u64) -> String {
 /// "3 of 5 achievements", or "5 achievements" when which are unlocked is not known.
 pub(crate) fn achievements_words(a: &games::achievements::Achievements) -> String {
     match a.unlocked() {
-        Some(n) => format!("{n} of {} achievements", a.total()),
-        None if a.total() == 1 => "1 achievement".to_string(),
-        None => format!("{} achievements", a.total()),
+        Some(n) => tf("apps_shelf.achievements_of", &[("n", &n), ("total", &a.total())]),
+        None => tn("apps_shelf.achievements_n", a.total() as i64, &[]),
     }
 }
 
 /// Send a store's link, or Show in folder.
 pub(super) fn open(state: &mut GuiState, what: &Launch) {
     if let Err(e) = games::launch(what) {
-        state.tools.apps.say(format!("That did not open: {e}."), true);
+        state.tools.apps.say(tf("apps_shelf.not_opened", &[("why", &e)]), true);
     }
 }
 
@@ -503,13 +493,13 @@ pub(super) const EXE_EXTS: &[&str] = &[];
 
 /// Open "Add a program"'s file picker.
 pub(super) fn open_picker(state: &mut GuiState) {
-    state.tools.apps.games.picker = Some(FilePickerState::new(EXE_EXTS, 0).with_pick_verb("Add"));
+    state.tools.apps.games.picker = Some(FilePickerState::new(EXE_EXTS, 0).with_pick_verb(t("files.edit.add_verb")));
 }
 
 /// "Add a program"'s file picker, while open (drawn over the page).
 pub(super) fn draw_picker(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let Some(mut picker) = state.tools.apps.games.picker.take() else { return };
-    match file_picker_modal(ctx, theme, &mut picker, PICKER_TITLE) {
+    match file_picker_modal(ctx, theme, &mut picker, t("apps_shelf.add_title")) {
         FilePickerResult::Open => state.tools.apps.games.picker = Some(picker),
         FilePickerResult::Cancelled => {}
         FilePickerResult::Picked(paths) => {
@@ -525,6 +515,6 @@ pub(crate) fn open_why(state: &mut GuiState, slug: &str, path: &str) {
     if crate::gui::pages::library::show_doc(state, slug) {
         state.go(GuiPage::Library, crate::gui::How::From);
     } else {
-        state.tools.apps.say(format!("The Library on this computer does not have that document. It is {path} in the project's files."), true);
+        state.tools.apps.say(tf("apps_shelf.no_document", &[("path", &path)]), true);
     }
 }

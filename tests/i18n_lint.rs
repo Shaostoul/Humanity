@@ -979,6 +979,17 @@ fn every_key_the_code_asks_for_is_in_english() {
     );
 }
 
+/// The fingerprint a translation keeps of the English it was made from: the same sum as
+/// humanity_core::i18n::fingerprint (this test compiles without the crate).
+fn fingerprint(english: &str) -> String {
+    let h = english.bytes().fold(0x811c_9dc5_u32, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193));
+    format!("{:06x}", (h >> 24) ^ (h & 0x00ff_ffff))
+}
+
+/// A translation is made of English's keys and placeholders. One that says which English it was
+/// made from (`made_from`, 2026-12-21) is held to that only while the English stands: English
+/// changes and drops lines many times a day, and an outdated translation shows in English until it
+/// is made again (`node scripts/i18n-translate.js status`), never failing the push that changed it.
 #[test]
 fn every_language_file_is_a_subset_of_english() {
     let en = language_file("en");
@@ -1007,7 +1018,10 @@ fn every_language_file_is_a_subset_of_english() {
             continue;
         }
         for (k, v) in &m {
-            if k.starts_with("meta.") {
+            if k.starts_with("meta.") || k.starts_with("made_from.") {
+                continue;
+            }
+            if m.get(&format!("made_from.{k}")).is_some_and(|made| en.get(k).is_none_or(|e| fingerprint(e) != *made)) {
                 continue;
             }
             match en.get(k) {

@@ -23,6 +23,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use egui::RichText;
+use humanity_core::i18n::{t, tf};
 use kira::sound::streaming::{StreamingSoundData, StreamingSoundHandle};
 use kira::sound::{FromFileError, PlaybackState};
 use kira::Tween;
@@ -31,17 +32,9 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::widgets::waveform::{self, Analysis, Builder};
 
-/// The view's buttons and lines.
-pub const PLAY_HERE: &str = "Play here";
-pub const PLAY_HERE_TIP: &str = "Fetch the sound and play it in the app, with its waveform.";
-pub const FETCHING: &str = "Fetching the sound...";
-pub const READING: &str = "Reading the sound for its waveform...";
-pub const WAITING_FOR_SOUND: &str = "Waiting for the app's sound output...";
-pub const START_AGAIN: &str = "Start again";
-
 /// What it says when the file will not play: the decoder's reason, then what to do.
 pub fn cannot_play_words(why: &str) -> String {
-    format!("This sound cannot play in the app: {why}. Download it to hear it in another player.")
+    tf("player.sound_cannot", &[("why", &why)])
 }
 
 /// What the worker sends back.
@@ -261,7 +254,7 @@ impl SoundView {
                 ui.add(egui::Label::new(RichText::new(&self.problem).size(theme.font_size_small).color(theme.danger())).wrap());
                 return false;
             }
-            return widgets::Button::primary(PLAY_HERE).tooltip(PLAY_HERE_TIP).show(ui, theme);
+            return widgets::Button::primary(t("player.play_here")).tooltip(t("player.sound_hint")).show(ui, theme);
         }
         let controls = theme.button_height + theme.spacing_sm * 2.0 + theme.font_size_small;
         let area = egui::vec2(size.x.max(1.0), (size.y - controls).max(theme.button_height * 2.0));
@@ -277,7 +270,7 @@ impl SoundView {
             None => {
                 let (rect, _) = ui.allocate_exact_size(area, egui::Sense::hover());
                 ui.painter().rect_filled(rect, egui::CornerRadius::same(theme.border_radius as u8), theme.bg_tertiary());
-                let words = if self.fetching() { FETCHING } else if self.rx.is_some() { READING } else { "" };
+                let words = if self.fetching() { t("player.sound_fetching") } else if self.rx.is_some() { t("player.sound_reading") } else { "" };
                 ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, words, egui::FontId::proportional(theme.font_size_small), theme.text_muted());
             }
         }
@@ -287,21 +280,21 @@ impl SoundView {
         }
         ui.horizontal(|ui| {
             if self.playing() {
-                if widgets::Button::secondary("Pause").show(ui, theme) {
+                if widgets::Button::secondary(t("chat_video.pause")).show(ui, theme) {
                     self.pause();
                 }
-            } else if widgets::Button::secondary("Play").show(ui, theme) {
+            } else if widgets::Button::secondary(t("chat_video.play")).show(ui, theme) {
                 self.play();
             }
-            if widgets::Button::ghost(START_AGAIN).show(ui, theme) {
+            if widgets::Button::ghost(t("player.start_again")).show(ui, theme) {
                 self.seek_to(0.0);
             }
-            if widgets::Button::ghost(if self.muted { widgets::video_view::UNMUTE } else { widgets::video_view::MUTE }).show(ui, theme) {
+            if widgets::Button::ghost(if self.muted { t("chat_video.unmute") } else { t("chat_video.mute") }).show(ui, theme) {
                 self.muted = !self.muted;
             }
-            ui.label(small(&format!("{} of {}", widgets::video_view::clock(self.position_s()), widgets::video_view::clock(self.duration_s()))));
+            ui.label(small(&tf("chat_video.time", &[("at", &widgets::video_view::clock(self.position_s())), ("length", &widgets::video_view::clock(self.duration_s()))])));
             if self.want_play && self.handle.is_none() && self.pending.is_some() {
-                ui.label(small(WAITING_FOR_SOUND));
+                ui.label(small(t("player.sound_waiting")));
             }
         });
         false
@@ -388,7 +381,7 @@ pub fn analyse(path: &Path) -> Result<Analysis, String> {
     #[cfg(test)]
     tests::note("decode", path);
 
-    let file = std::fs::File::open(path).map_err(|e| format!("The sound could not be opened ({e})."))?;
+    let file = std::fs::File::open(path).map_err(|e| tf("player.sound_not_opened", &[("error", &e)]))?;
     let stream = MediaSourceStream::new(Box::new(file), Default::default());
     let mut hint = Hint::new();
     if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
@@ -398,10 +391,10 @@ pub fn analyse(path: &Path) -> Result<Analysis, String> {
         .probe(&hint, stream, Default::default(), Default::default())
         .map_err(|e| cannot_play_words(&e.to_string()))?;
     let (track_id, params) = {
-        let track = format.default_track(TrackType::Audio).ok_or_else(|| cannot_play_words("it holds no sound"))?;
+        let track = format.default_track(TrackType::Audio).ok_or_else(|| cannot_play_words(t("player.sound_none")))?;
         match track.codec_params.as_ref() {
             Some(CodecParameters::Audio(p)) => (track.id, p.clone()),
-            _ => return Err(cannot_play_words("it holds no sound")),
+            _ => return Err(cannot_play_words(t("player.sound_none"))),
         }
     };
     let rate = params.sample_rate.unwrap_or(44_100);

@@ -157,7 +157,7 @@ pub fn shared_line(shared: &[String]) -> Option<String> {
             tf("where_you_live.shared_place", &[("place", &mid_sentence(&label))])
         })
         .collect();
-    Some(tf("where_you_live.shared", &[("places", &names.join(", "))]))
+    Some(tf("where_you_live.shared", &[("places", &names.join(t("common.list_separator")))]))
 }
 
 /// One plain line from a start's engagement: "Food: free crew meals in the mess hall. Water and

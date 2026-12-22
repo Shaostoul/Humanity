@@ -195,13 +195,19 @@ fn a_fleet_store_is_in_reach_only_on_your_floor() {
 #[test]
 fn the_web_window_offers_the_same_fleet_supply_control() {
     let js = std::fs::read_to_string("web/chat/chat-game-admin.js").expect("web/chat/chat-game-admin.js");
+    // The window's words are keys of data/i18n/en.json (2026-12-21): the script asks for the key,
+    // and the key's English is the panel's.
+    let en = humanity_core::i18n::t_dyn;
     for mode in ["unlimited", "stocked"] {
-        let entry = format!("['{mode}', '{}']", mode_name(mode));
+        let key = format!("chat.game_admin.fleet_{mode}");
+        let entry = format!("['{mode}', '{key}']");
         assert!(js.contains(&entry), "the web window offers {} too: {entry} in FLEET_MODES", mode_name(mode));
+        assert_eq!(en(&key), mode_name(mode), "{key} names the mode as the panel does");
     }
     assert!(js.contains("type: 'server_settings_update', fleet_supply_mode: chosen"), "the web sends the same update");
     assert!(js.contains("type: 'game_fleet_totals_request'"), "and asks for the same totals");
-    assert!(js.contains("t.withheld") && js.contains("The totals are shown once at least "), "the web says when the totals are held back");
+    assert!(js.contains("t.withheld") && js.contains("'chat.game_admin.totals_withheld'"), "the web says when the totals are held back");
+    assert!(en("chat.game_admin.totals_withheld.other").contains("The totals are shown once at least "), "in the panel's words");
     let app = std::fs::read_to_string("web/chat/app.js").expect("web/chat/app.js");
     assert!(app.contains("msg.settings.fleet_supply_mode") && app.contains("case 'game_fleet_totals':"), "app.js keeps the mode and the totals");
 }
@@ -218,28 +224,30 @@ fn the_web_window_offers_the_same_fleet_supply_control() {
 fn the_web_shows_the_players_ledger_in_the_same_words() {
     let raw = std::fs::read_to_string("web/chat/chat-fleet.js").unwrap_or_else(|e| panic!("web/chat/chat-fleet.js: {e}"));
     assert!(raw.contains("type: 'game_fleet_ledger_request'"), "it asks for the ledger the way the game does");
-    // The JavaScript's text as it reads: white space flattened, its strings joined ('a ' + 'b'),
-    // its quotes unescaped.
-    let flat = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
-    let js = flat(&raw).replace("' + '", "").replace("\\'", "'");
-    for words in [
-        "In the black: you have given the fleet ",
-        " more than you have used from it.",
-        "In the red: you have used ",
-        " more from the fleet than you have given it.",
-        "Even: you have given the fleet as much as you have used from it.",
-        "Nothing yet: you have not used anything from the fleet or given it anything.",
-        "Used from the fleet: ",
-        "Given to the fleet: ",
-        "Of which power: ",
-        "in the game, at a fleet store",
+    // Its words are keys of data/i18n/en.json, chat.fleet_ledger (2026-12-21): the script asks for
+    // each key (quoted, in the script or in its markup), and the key's English is the panel's.
+    let en = |key: &str| {
+        let full = format!("chat.fleet_ledger.{key}");
+        assert!(raw.contains(&format!("{full}'")) || raw.contains(&format!("{full}\"")), "the web asks for {full}");
+        humanity_core::i18n::t_dyn(&full)
+    };
+    for (key, words) in [
+        ("black", "In the black: you have given the fleet {{amount}} more than you have used from it."),
+        ("red", "In the red: you have used {{amount}} more from the fleet than you have given it."),
+        ("even", "Even: you have given the fleet as much as you have used from it."),
+        ("nothing_yet", "Nothing yet: you have not used anything from the fleet or given it anything."),
+        ("totals", "Used from the fleet: "),
+        ("totals", "Given to the fleet: "),
+        ("power", "Of which power: "),
+        ("in_game_note", "in the game, at a fleet store"),
     ] {
-        assert!(js.contains(words), "the web says {words:?} as the panel does");
+        assert!(en(key).contains(words), "the web says {words:?} as the panel does");
     }
-    for s in [supply_sentence("unlimited"), supply_sentence("stocked")] {
-        assert!(js.contains(s), "the web says {s:?}");
+    for mode in ["unlimited", "stocked"] {
+        assert_eq!(en(mode), supply_sentence(mode), "the web says the {mode} mode as the panel does");
     }
-    assert!(js.contains(&flat(INTRO)) && js.contains(&flat(POWER_NOTE)), "and the same intro and power note");
+    assert_eq!(en("intro"), intro(), "and the same intro");
+    assert_eq!(en("power_note"), power_note(), "and the same power note");
     let app = std::fs::read_to_string("web/chat/app.js").unwrap();
     assert!(app.contains("case 'game_fleet_ledger':"), "app.js hands the answer to it");
     let index = std::fs::read_to_string("web/chat/index.html").unwrap();

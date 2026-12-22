@@ -1,16 +1,32 @@
 /**
  * HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate,
  * docs/PRIORITIES.md TIER 3; operator 2026-10-22: English now, every other
- * language ready). The web twin of src/gui/i18n.rs: the same files, the same
+ * language ready). The web twin of crates/humanity-core/src/i18n.rs: the same files, the same
  * keys, the same {{name}} placeholders and the same [[term]] glossary marks.
  *
  * ENGLISH IS HERE AT ONCE. web/shared/i18n-en.js (generated from
  * data/i18n/en.json by `node scripts/gen-i18n.js`) sets window.HOS_I18N_EN; a
  * page that loads it and this file before its own script can call i18n.t()
- * while it builds. Another language is fetched, and `languagechange` fires
- * when it arrives so a page can redraw. Any key a language lacks shows the
- * English words; a key English lacks shows the key (scripts/tests/i18n-web.test.js
- * fails the build on any key written in a page that en.json does not have).
+ * while it builds. A person who chose another language has its words here at once
+ * too (2026-12-21): this file, loaded by a page's own <script>, reads that one
+ * language file before the page's scripts run (`preload`), so a page that builds
+ * with i18n.t() builds in their language. Someone reading English fetches none of
+ * it. Choosing a language later fetches it, and `languagechange` fires when it
+ * arrives so a page can redraw. Any key a language lacks shows the English words; a
+ * key English lacks shows the key (scripts/tests/i18n-web.test.js fails the build on
+ * any key written in a page that en.json does not have).
+ *
+ * A TRANSLATION KNOWS ITS ENGLISH (2026-12-21, docs/design/words-i18n.md section 9).
+ * A language file may hold `made_from`: for each key, the fingerprint of the English
+ * its words were made from. When the English has changed since, the old translation
+ * may say something no longer true, so that key shows the English until it is
+ * translated again (`current`; `node scripts/i18n-translate.js status` counts them).
+ *
+ * THE LONGER TEXTS (the dictionary, the help, the how-tos, a Library document) live in
+ * data files of their own; data/<file> in Chinese is /data/i18n/zh/<file>. A page that
+ * fetched one passes it through `i18n.texts(file, english)` before drawing it: a promise
+ * of the same thing in the reader's language, each line whose English has changed left in
+ * English (section 10; the desktop app's twin is humanity_core::i18n_texts).
  *
  * IN HTML (a static page keeps its English in the markup, so it reads with or
  * without script; scripts/i18n-web.js --html-write keeps it equal to en.json
@@ -37,12 +53,17 @@
 (function () {
   'use strict';
 
+  // The shell adds this file to every page, and a page that builds with words loads it
+  // itself first (web-shell.md 2.1): the second copy keeps the first, whose words are in use.
+  if (typeof window !== 'undefined' && window.i18n && window.i18n.fingerprint) return;
+
   var STORAGE_KEY = 'humanity_language';
   var DEFAULT_LANG = 'en';
 
   var fallback = {};
   var strings = {};
   var currentLang = DEFAULT_LANG;
+  var loaded = null; // the code of the language `strings` holds, once one is read
 
   function resolve(obj, key) {
     var parts = String(key).split('.');
@@ -52,6 +73,101 @@
       cur = cur[parts[i]];
     }
     return cur;
+  }
+
+  /** The fingerprint of an English string: FNV-1a (32 bits) over its UTF-8 bytes, folded
+   *  to 24 bits, as six hex digits. A translation records the one of the English it was made
+   *  from. Not for security: it only answers "is this still the same sentence?". The desktop
+   *  app's twin is humanity_core::i18n::fingerprint; both tests read the cases in
+   *  scripts/tests/fixtures/i18n-fingerprint.json. */
+  function fingerprint(s) {
+    var bytes = unescape(encodeURIComponent(String(s)));
+    var h = 0x811c9dc5;
+    for (var i = 0; i < bytes.length; i++) h = Math.imul(h ^ bytes.charCodeAt(i), 0x01000193);
+    h = ((h >>> 24) ^ (h & 0xffffff)) >>> 0;
+    return ('00000' + h.toString(16)).slice(-6);
+  }
+
+  /** A language file's words that still say what the English `en` says: a key whose English
+   *  has changed since (its `made_from` fingerprint differs), or is gone, is left out, so the
+   *  English shows. A key with no fingerprint (a person's own edit, a file that keeps none) stays. */
+  function current(data, en) {
+    function walk(words, english, made) {
+      var out = {};
+      Object.keys(words).forEach(function (k) {
+        var v = words[k];
+        var e = english && typeof english === 'object' ? english[k] : undefined;
+        var m = made && typeof made === 'object' ? made[k] : undefined;
+        if (typeof v === 'string') {
+          if (typeof m !== 'string' || (typeof e === 'string' && fingerprint(e) === m)) out[k] = v;
+        } else if (v && typeof v === 'object') out[k] = walk(v, e, m);
+      });
+      return out;
+    }
+    var words = {};
+    Object.keys(data || {}).forEach(function (k) { if (k !== 'made_from') words[k] = data[k]; });
+    return walk(words, en, data && data.made_from);
+  }
+
+  /** Every string of a data file with its place: the names on the way to it joined by `/`, and for a
+   *  thing in a list its own `id` (or `file`) where it has one, its number otherwise. `each(place,
+   *  text)` may return other words, which take the string's place. */
+  function places(value, each, at) {
+    if (!value || typeof value !== 'object') return;
+    Object.keys(value).forEach(function (k) {
+      var child = value[k];
+      var own = Array.isArray(value) && child && typeof child === 'object' ? child.id : null;
+      if (Array.isArray(value) && child && typeof child === 'object' && typeof own !== 'string') own = child.file;
+      var here = (at ? at + '/' : '') + (typeof own === 'string' ? own : k);
+      if (typeof child === 'string') {
+        var words = each(here, child);
+        if (typeof words === 'string') value[k] = words;
+      } else places(child, each, here);
+    });
+  }
+
+  /** A translated data file laid over the English one, in place. */
+  function layJson(over, english) {
+    var words = (over && over.words) || {};
+    var made = (over && over.made_from) || {};
+    places(english, function (at, text) {
+      if (typeof words[at] !== 'string') return undefined;
+      // No fingerprint: words someone wrote themselves, which always show.
+      return typeof made[at] !== 'string' || made[at] === fingerprint(text) ? words[at] : undefined;
+    });
+    return english;
+  }
+
+  /** A document cut at its `## ` headings, never inside a code fence. */
+  function sections(text) {
+    var out = [''];
+    var fenced = false;
+    String(text).split(/\r?\n/).forEach(function (line) {
+      if (/^\s*```/.test(line)) fenced = !fenced;
+      if (!fenced && line.indexOf('## ') === 0) out.push('');
+      out[out.length - 1] += line + '\n';
+    });
+    return out.map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+
+  /** A translated document over the English one: the English order, each section in the translation
+   *  where one was made from exactly these words (`<!-- made_from a1b2c3 Its heading -->` above it). */
+  function layMarkdown(translated, english) {
+    var made = {};
+    String(translated).split('<!-- made_from ').slice(1).forEach(function (part) {
+      var end = part.indexOf('-->');
+      if (end >= 0) made[part.slice(0, end).trim().split(/\s/)[0]] = part.slice(end + 3).trim().replace(/\r\n/g, '\n');
+    });
+    return sections(english).map(function (s) { return made[fingerprint(s)] || s; }).join('\n\n') + '\n';
+  }
+
+  /** `laid` with `note` as a quote under its title, unless every section still shows in English.
+   *  The desktop app's twin is humanity_core::i18n_texts with_note. */
+  function withNote(laid, english, note) {
+    if (laid.trim() === sections(english).join('\n\n')) return laid;
+    var end = laid.indexOf('\n');
+    if (end > 0 && laid.slice(0, 2) === '# ') return laid.slice(0, end) + '\n\n> ' + note + '\n' + laid.slice(end + 1);
+    return '> ' + note + '\n\n' + laid;
   }
 
   /** Split a marked string into text and glossary terms:
@@ -140,6 +256,32 @@
 
   function storedLanguage() {
     try { return localStorage.getItem(STORAGE_KEY) || DEFAULT_LANG; } catch (_) { return DEFAULT_LANG; }
+  }
+
+  /** Say on the page which language it is in and which way it reads. */
+  function markPage() {
+    var dir = (strings.meta && strings.meta.direction) || 'ltr';
+    document.documentElement.setAttribute('dir', dir);
+    document.documentElement.setAttribute('lang', currentLang);
+  }
+
+  /** The chosen language's words before the page's own scripts run: read in step with the page
+   *  (a synchronous request), because the 70-odd pages that build with i18n.t() ask for their
+   *  words as they load. Only for a person who chose another language, and only from the page's own
+   *  <script> tag; one the shell adds loads through `load`. English stays when it cannot be read. */
+  function preload(lang) {
+    try {
+      var req = new XMLHttpRequest();
+      req.open('GET', '/data/i18n/' + lang + '.json', false);
+      req.send();
+      if (req.status !== 200) return;
+      strings = current(JSON.parse(req.responseText), fallback);
+    } catch (_) { return; }
+    currentLang = loaded = lang;
+    markPage();
+    // The markup holds English: translate it once it is all there.
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { apply(document); });
+    else apply(document);
   }
 
   // ── Translating the page ────────────────────────────────────────────
@@ -244,19 +386,19 @@
 
       if (lang === DEFAULT_LANG) {
         strings = fallback;
-      } else {
+        loaded = lang;
+      } else if (lang !== loaded) {
         var data = await fetchLang(lang);
-        strings = data || fallback;
+        strings = data ? current(data, fallback) : fallback;
         if (!data) lang = DEFAULT_LANG;
+        loaded = lang;
       }
 
       currentLang = lang;
       try { localStorage.setItem(STORAGE_KEY, lang); } catch (_) { /* private window */ }
 
       if (typeof document !== 'undefined') {
-        var dir = (strings.meta && strings.meta.direction) || 'ltr';
-        document.documentElement.setAttribute('dir', dir);
-        document.documentElement.setAttribute('lang', lang);
+        markPage();
         // English is already in the markup, its glossary marks as [data-term]
         // spans (scripts/i18n-web.js --html-write); another language replaces it.
         if (lang !== DEFAULT_LANG) apply(document);
@@ -348,6 +490,43 @@
     },
 
     matchLanguage: matchLanguage,
+    fingerprint: fingerprint,
+    current: current,
+    places: places,
+    layJson: layJson,
+    layMarkdown: layMarkdown,
+    withNote: withNote,
+    sections: sections,
+
+    /** Is there a translation of this data file in the reader's language? */
+    hasText(file) {
+      var list = (typeof window !== 'undefined' && window.HOS_I18N_LANGUAGES) || [];
+      var row = list.filter(function (l) { return l.code === currentLang; })[0];
+      return currentLang !== DEFAULT_LANG && !!(row && row.texts && row.texts.indexOf(file) >= 0);
+    },
+
+    /** A data file this page has fetched (`file` is its path under data/: its JSON, or a
+     *  document's text) in the reader's language, as a promise. Asks the site for a
+     *  translation only when gen-i18n.js listed one (`texts` in window.HOS_I18N_LANGUAGES),
+     *  so English costs nothing and no page asks for a file that is not there. A document AI
+     *  translated says so under its title, and that the English original is the one that counts. */
+    texts(file, english) {
+      if (!english || !this.hasText(file)) return Promise.resolve(english);
+      var doc = typeof english === 'string';
+      return fetch('/data/i18n/' + currentLang + '/' + file, { cache: 'no-cache' })
+        .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return doc ? r.text() : r.json(); })
+        .then(function (over) {
+          if (!doc) return layJson(over, english);
+          var laid = layMarkdown(over, english);
+          return i18n.madeBy() === 'ai' ? withNote(laid, english, i18n.t('library.translated_by_ai')) : laid;
+        })
+        .catch(function () { return english; });
+    },
+
+    /** Who made the words now showing: the language file's `meta.made_by` ('ai'), or null. */
+    madeBy() {
+      return (currentLang !== DEFAULT_LANG && strings.meta && strings.meta.made_by) || null;
+    },
 
     /** The language file that best fits the browser's languages (navigator.languages,
      *  most wanted first), as its code, or null when none fits. The first run's
@@ -364,6 +543,8 @@
   if (typeof window !== 'undefined' && window.HOS_I18N_EN) {
     fallback = window.HOS_I18N_EN;
     strings = fallback;
+    var self = typeof document !== 'undefined' ? document.currentScript : null;
+    if (self && !self.async && storedLanguage() !== DEFAULT_LANG) preload(storedLanguage());
   }
 
   if (typeof window !== 'undefined') window.i18n = i18n;

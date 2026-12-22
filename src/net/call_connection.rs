@@ -22,8 +22,7 @@
 //! has no socket and no GUI: src/net/webrtc.rs acts on the mode, src/engine/call_relay.rs hands
 //! it over every frame, and src/gui/pages/settings/calls.rs draws the choice.
 
-use std::sync::OnceLock;
-
+use humanity_core::i18n_texts::PerLanguage;
 use serde::Deserialize;
 
 /// Where the words and the public STUN list live, next to the exe like the rest of `data/`.
@@ -150,23 +149,21 @@ impl Words {
     /// The line said when a Direct call cannot use the server's relay.
     pub fn direct_without_server_line(&self) -> &str {
         if self.direct_without_server.is_empty() {
-            DIRECT_WITHOUT_SERVER_FALLBACK
+            humanity_core::i18n::t("settings.calls.direct_without_server")
         } else {
             &self.direct_without_server
         }
     }
 }
 
-/// The line for a Direct call the server cannot relay, when the data file is missing.
-const DIRECT_WITHOUT_SERVER_FALLBACK: &str =
-    "This server cannot carry calls yet, so this one connects device to device where your networks allow it. The people in it can see your network address.";
-
-/// The data file, read once for the run (`Words::default()` when it is missing or damaged: the
+/// The data file in the person's language, read once for each language (`Words::default()` when it is missing or damaged: the
 /// choice still works, Private needs no words, and the Direct modes fall back to their ids).
 pub fn words() -> &'static Words {
-    static WORDS: OnceLock<Words> = OnceLock::new();
-    WORDS.get_or_init(|| {
-        std::fs::read_to_string(DATA_FILE).ok().and_then(|t| Words::parse(&t)).unwrap_or_else(|| {
+    static WORDS: PerLanguage<Words> = PerLanguage::new();
+    WORDS.get(|| {
+        let bytes = std::fs::read(DATA_FILE).ok();
+        let text = bytes.map(|b| String::from_utf8_lossy(&humanity_core::i18n_texts::json("net/call_connection.json", &b)).into_owned());
+        text.and_then(|t| Words::parse(&t)).unwrap_or_else(|| {
             log::warn!("{DATA_FILE} is missing or damaged: the call connection choice shows its ids only");
             Words::default()
         })

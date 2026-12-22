@@ -268,7 +268,7 @@ pub(crate) fn say_unshown_scripts(ui: &mut egui::Ui, theme: &crate::gui::theme::
     ui.painter().text(
         egui::pos2(rect.left() + 40.0, rect.center().y),
         egui::Align2::LEFT_CENTER,
-        humanity_core::i18n::tf("chat.script_unshown", &[("scripts", &unshown.join(", "))]),
+        humanity_core::i18n::tf("chat.script_unshown", &[("scripts", &unshown.join(humanity_core::i18n::t("common.list_separator")))]),
         egui::FontId::proportional(theme.font_size_small),
         theme.text_muted(),
     );

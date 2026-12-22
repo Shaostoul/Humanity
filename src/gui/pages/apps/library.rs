@@ -13,6 +13,7 @@
 //! fact; then a small button with, at its right, one more fact.
 
 use egui::{Color32, Rect, RichText, Sense, Stroke, Ui, Vec2};
+use humanity_core::i18n::{t, tf};
 
 use super::{games, own_tools, programs, Act, AppsState, Picked, Section, SortBy, View};
 use crate::games::{Game, Store};
@@ -155,7 +156,7 @@ pub(super) fn toolbar(ui: &mut Ui, theme: &Theme, state: &mut GuiState) -> Vec<A
     let sorts = sorts_for(&view);
     let shown = if sorts.contains(&view.sort) { view.sort } else { SortBy::Name };
     let pills: Vec<(SortBy, &str, &str)> = sorts.iter().map(|s| (*s, s.words(), s.tip())).collect();
-    let picked = shelf::toolbar(ui, theme, &mut state.tools.apps.search, super::SEARCH_HINT, &pills, shown, view.layout, ["A tile for each.", "A row for each, its facts in columns."]);
+    let picked = shelf::toolbar(ui, theme, &mut state.tools.apps.search, t("apps_shelf.search"), &pills, shown, view.layout, [t("apps_shelf.grid_hint"), t("apps_shelf.list_hint")]);
     if let Some(sort) = picked.sort {
         view.sort = sort;
     }
@@ -165,7 +166,7 @@ pub(super) fn toolbar(ui: &mut Ui, theme: &Theme, state: &mut GuiState) -> Vec<A
     ui.add_space(theme.spacing_xs);
     ui.horizontal_wrapped(|ui| {
         let total: usize = Section::ALL.iter().map(|s| count(state, *s)).sum();
-        if chip(ui, theme, &format!("{} {total}", super::ALL), view.section.is_none(), None, "Every part.") {
+        if chip(ui, theme, &format!("{} {total}", t("things.all")), view.section.is_none(), None, t("apps_shelf.every_part")) {
             view.section = None;
         }
         for s in Section::ALL {
@@ -174,7 +175,7 @@ pub(super) fn toolbar(ui: &mut Ui, theme: &Theme, state: &mut GuiState) -> Vec<A
             }
         }
         ui.add_space(theme.spacing_md);
-        if chip(ui, theme, super::INSTALLED_ONLY, view.installed_only, None, "Leave out the help and services, and the other programs not found on this computer. Games, HumanityOS's own tools and what you added always are.") {
+        if chip(ui, theme, t("apps_shelf.installed_only"), view.installed_only, None, t("apps_shelf.installed_only_hint")) {
             view.installed_only = !view.installed_only;
         }
     });
@@ -201,7 +202,7 @@ fn categories(catalog: &[CatalogEntry], section: Section) -> Vec<(String, String
 fn category_pills(ui: &mut Ui, theme: &Theme, categories: &[(String, String)], chosen: Option<&str>) -> Option<Option<String>> {
     let mut out = None;
     ui.horizontal_wrapped(|ui| {
-        let mut labels = vec![super::ALL.to_string()];
+        let mut labels = vec![t("things.all").to_string()];
         labels.extend(categories.iter().map(|(_, name)| name.clone()));
         let at = chosen.and_then(|c| categories.iter().position(|(id, _)| id == c)).map_or(0, |p| p + 1);
         if let Some(i) = cover_tile::choice_pills(ui, theme, &labels, at, &[]) {
@@ -237,7 +238,7 @@ fn band(ui: &mut Ui, theme: &Theme, section: Section, count: usize, right: impl 
 fn line_with_why(ui: &mut Ui, theme: &Theme, text: &str, tip: &str, why: (&'static str, &'static str), acts: &mut Vec<Act>) {
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(text).size(theme.font_size_small).color(theme.text_secondary()));
-        if widgets::Button::secondary(super::WHY).size(widgets::ButtonSize::Small).tooltip(tip).show(ui, theme) {
+        if widgets::Button::secondary(t("apps_shelf.why")).size(widgets::ButtonSize::Small).tooltip(tip).show(ui, theme) {
             acts.push(Act::Why(why.0, why.1));
         }
     });
@@ -272,7 +273,7 @@ fn games_part(ui: &mut Ui, theme: &Theme, state: &GuiState, acts: &mut Vec<Act>)
     let page = &state.tools.apps;
     band(ui, theme, Section::Games, count(state, Section::Games), |_| {});
     let Some(found) = &page.games.found else {
-        ui.label(RichText::new(games::READING).size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(t("apps_shelf.games_reading")).size(theme.font_size_small).color(theme.text_muted()));
         return;
     };
     // A pill per store found with its count (a store not installed has none).
@@ -285,7 +286,7 @@ fn games_part(ui: &mut Ui, theme: &Theme, state: &GuiState, acts: &mut Vec<Act>)
     if !stores.is_empty() {
         ui.horizontal_wrapped(|ui| {
             let n = |store: Option<Store>| page.games.all.iter().filter(|g| g.store != Store::Added && store.is_none_or(|s| g.store == s)).count();
-            let mut options = vec![(None, format!("{} {}", super::ALL, n(None)))];
+            let mut options = vec![(None, format!("{} {}", t("things.all"), n(None)))];
             options.extend(stores.iter().map(|s| (Some(*s), format!("{} {}", s.name(), n(Some(*s))))));
             let labels: Vec<String> = options.iter().map(|(_, l)| l.clone()).collect();
             let chosen = options.iter().position(|(s, _)| *s == page.games.store).unwrap_or(0);
@@ -295,7 +296,7 @@ fn games_part(ui: &mut Ui, theme: &Theme, state: &GuiState, acts: &mut Vec<Act>)
         });
         ui.add_space(theme.spacing_xs);
     } else {
-        ui.label(RichText::new(games::NO_STORES).size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(t("apps_shelf.no_stores")).size(theme.font_size_small).color(theme.text_muted()));
     }
     let order = &page.orders.games;
     if order.is_empty() {
@@ -309,15 +310,15 @@ fn games_part(ui: &mut Ui, theme: &Theme, state: &GuiState, acts: &mut Vec<Act>)
     // affiliated with the stores, and the covers switch with its words, when there is an Epic game.
     // The lines about what may be done and why, with their Whys, are in the fold.
     ui.add_space(theme.spacing_xs);
-    ui.label(RichText::new(games::NOT_AFFILIATED).size(theme.font_size_small).color(theme.text_muted()));
+    ui.label(RichText::new(games::not_affiliated()).size(theme.font_size_small).color(theme.text_muted()));
     if page.games.all.iter().any(super::covers::EpicCovers::has_covers) {
         let mut on = state.prefs.settings.apps_epic_covers;
-        let resp = ui.checkbox(&mut on, RichText::new(super::covers::SWITCH).size(theme.font_size_small).color(theme.text_secondary())).on_hover_text(super::covers::SWITCH_TIP);
+        let resp = ui.checkbox(&mut on, RichText::new(super::covers::switch()).size(theme.font_size_small).color(theme.text_secondary())).on_hover_text(super::covers::switch_tip());
         if resp.changed() {
             acts.push(Act::EpicCovers(on));
         }
         if on && page.covers.failed > 0 {
-            ui.label(RichText::new(format!("{} of the covers could not be fetched.", page.covers.failed)).size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(tf("apps_shelf.covers_failed", &[("n", &page.covers.failed)])).size(theme.font_size_small).color(theme.text_muted()));
         }
     }
 }
@@ -338,12 +339,12 @@ fn games_shelf(ui: &mut Ui, theme: &Theme, state: &GuiState, order: &[usize], ac
 /// What the games say when none is shown.
 fn games_empty_words(page: &AppsState) -> Option<String> {
     if !page.search.trim().is_empty() {
-        return Some(format!("No game's name holds \"{}\".", page.search.trim()));
+        return Some(tf("apps_shelf.no_game_holds", &[("search", &page.search.trim())]));
     }
     match page.games.store {
-        Some(Store::Steam) => Some("No Steam games are installed on this computer.".to_string()),
-        Some(Store::Epic) => Some("No games from the Epic Games Store are installed on this computer.".to_string()),
-        Some(Store::Gog) => Some("No GOG games are installed on this computer.".to_string()),
+        Some(Store::Steam) => Some(t("apps_shelf.no_steam_games").to_string()),
+        Some(Store::Epic) => Some(t("apps_shelf.no_epic_games").to_string()),
+        Some(Store::Gog) => Some(t("apps_shelf.no_gog_games").to_string()),
         _ => None,
     }
 }
@@ -356,13 +357,13 @@ fn games_empty_words(page: &AppsState) -> Option<String> {
 fn added_part(ui: &mut Ui, theme: &Theme, state: &GuiState, acts: &mut Vec<Act>) {
     let page = &state.tools.apps;
     band(ui, theme, Section::Added, count(state, Section::Added), |ui| {
-        if widgets::Button::primary(games::ADD).size(widgets::ButtonSize::Small).tooltip("Add any game or program on this computer by its program, such as one downloaded from its maker's own website.").show(ui, theme) {
+        if widgets::Button::primary(t("apps_shelf.add")).size(widgets::ButtonSize::Small).tooltip(t("apps_shelf.add_hint")).show(ui, theme) {
             acts.push(Act::Add);
         }
     });
     let order = &page.orders.added;
     if order.is_empty() {
-        let words = if page.games.added.is_empty() { games::ADDED_NONE.to_string() } else { format!("Nothing you added holds \"{}\".", page.search.trim()) };
+        let words = if page.games.added.is_empty() { t("apps_shelf.added_none").to_string() } else { tf("apps_shelf.no_added_holds", &[("search", &page.search.trim())]) };
         ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_muted()));
     } else {
         games_shelf(ui, theme, state, order, acts);
@@ -374,7 +375,7 @@ fn added_part(ui: &mut Ui, theme: &Theme, state: &GuiState, acts: &mut Vec<Act>)
 fn tile_number(game: &Game, sort: SortBy) -> Option<String> {
     let d = &game.details;
     match sort {
-        SortBy::RecentlyPlayed => d.last_played.map(|t| format!("Played {}", games::day_words(t, true))),
+        SortBy::RecentlyPlayed => d.last_played.map(|at| tf("apps_shelf.played_on", &[("day", &games::day_words(at, true))])),
         SortBy::MostPlayed => d.played_minutes.filter(|m| *m > 0).map(games::played_words),
         SortBy::Size => d.size.map(games::size_words),
         _ => d.played_minutes.filter(|m| *m > 0).map(games::played_words).or_else(|| d.size.map(games::size_words)),
@@ -513,11 +514,11 @@ enum GameColumn {
 impl GameColumn {
     fn heading(self) -> &'static str {
         match self {
-            GameColumn::Store => "Store",
-            GameColumn::Played => "Played",
-            GameColumn::LastPlayed => "Last played",
-            GameColumn::Size => "Size",
-            GameColumn::Achievements => "Achievements",
+            GameColumn::Store => t("apps_shelf.store"),
+            GameColumn::Played => t("apps_shelf.played"),
+            GameColumn::LastPlayed => t("characters.last_played"),
+            GameColumn::Size => t("apps_shelf.size"),
+            GameColumn::Achievements => t("apps_shelf.achievements"),
         }
     }
 
@@ -551,7 +552,7 @@ impl GameColumn {
                 .achievements
                 .as_ref()
                 .map(|a| match a.unlocked() {
-                    Some(n) => format!("{n} of {}", a.total()),
+                    Some(n) => tf("apps_shelf.n_of", &[("n", &n), ("total", &a.total())]),
                     None => format!("{}", a.total()),
                 })
                 .unwrap_or_default(),
@@ -591,7 +592,7 @@ fn games_list(ui: &mut Ui, theme: &Theme, page: &AppsState, view: &View, order: 
     let fixed: f32 = PLAY_W + columns.iter().map(|c| c.width()).sum::<f32>() + STORE_BUTTON_W + gap * (columns.len() as f32 + 3.0);
     let name_w = (width - fixed).max(NAME_MIN * 0.6);
     let row_h = row_height(theme);
-    let mut cells = vec![Heading { text: "", width: PLAY_W, sorts: false, on: false }, Heading { text: "Name", width: name_w, sorts: true, on: sort == SortBy::Name }];
+    let mut cells = vec![Heading { text: "", width: PLAY_W, sorts: false, on: false }, Heading { text: t("things.col_name"), width: name_w, sorts: true, on: sort == SortBy::Name }];
     cells.extend(columns.iter().map(|c| Heading { text: c.heading(), width: c.width(), sorts: c.sort().is_some(), on: c.sort() == Some(sort) }));
     if let Some(clicked) = shelf::list_headings(ui, theme, &cells) {
         let chosen = if clicked == 1 { Some(SortBy::Name) } else { clicked.checked_sub(2).and_then(|c| columns.get(c)).and_then(|c| c.sort()) };
@@ -645,7 +646,7 @@ fn tools_part(ui: &mut Ui, theme: &Theme, state: &GuiState, acts: &mut Vec<Act>)
     band(ui, theme, Section::Tools, page.own_tools.len(), |_| {});
     let order = &page.orders.tools;
     if order.is_empty() {
-        ui.label(RichText::new(format!("No HumanityOS tool holds \"{}\".", page.search.trim())).size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(tf("apps_shelf.no_tool_holds", &[("search", &page.search.trim())])).size(theme.font_size_small).color(theme.text_muted()));
         return;
     }
     match state.prefs.settings.apps_view.layout {
@@ -658,11 +659,11 @@ fn tools_part(ui: &mut Ui, theme: &Theme, state: &GuiState, acts: &mut Vec<Act>)
 fn open_button(ui: &mut Ui, theme: &Theme, tool: &own_tools::OwnTool, size: widgets::ButtonSize, acts: &mut Vec<Act>) {
     match tool.gui_page() {
         Some(page) => {
-            if widgets::Button::primary(own_tools::OPEN).size(size).tooltip("Opens its page here.").show(ui, theme) {
+            if widgets::Button::primary(t("settings.data.open")).size(size).tooltip(t("apps_shelf.tool_open_hint")).show(ui, theme) {
                 acts.push(Act::OpenPage(page));
             }
         }
-        None => in_buttons_place(ui, theme, "Not in this version", Some(format!("This version of HumanityOS has no page named \"{}\".", tool.page)), theme.text_muted()),
+        None => in_buttons_place(ui, theme, t("apps_shelf.not_in_version"), Some(tf("apps_shelf.no_such_page", &[("page", &tool.page)])), theme.text_muted()),
     }
 }
 
@@ -706,7 +707,7 @@ fn tools_list(ui: &mut Ui, theme: &Theme, page: &AppsState, order: &[usize], act
     let gap = ui.spacing().item_spacing.x;
     let name_w = 200.0;
     let line_w = (width - ACTION_W - name_w - gap * 3.0).max(120.0);
-    let _ = shelf::list_headings(ui, theme, &[Heading { text: "", width: ACTION_W, sorts: false, on: false }, Heading { text: "Name", width: name_w, sorts: false, on: false }, Heading { text: "What it is", width: line_w, sorts: false, on: false }]);
+    let _ = shelf::list_headings(ui, theme, &[Heading { text: "", width: ACTION_W, sorts: false, on: false }, Heading { text: t("things.col_name"), width: name_w, sorts: false, on: false }, Heading { text: t("apps_shelf.what_it_is"), width: line_w, sorts: false, on: false }]);
     for (n, &i) in order.iter().enumerate() {
         let tool = &page.own_tools[i];
         shelf::list_row(ui, theme, n, width, row_h, page.selected == Some(Picked::Tool(i)), |ui| {
@@ -742,7 +743,7 @@ fn catalog_part(ui: &mut Ui, theme: &Theme, state: &GuiState, section: Section, 
         ui.add_space(theme.spacing_xs);
     }
     if section == Section::Programs && page.programs.found.is_none() {
-        ui.label(RichText::new(programs::READING).size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(t("apps_shelf.programs_reading")).size(theme.font_size_small).color(theme.text_muted()));
     }
     entries(ui, theme, state, section, page.orders.of(section), acts);
     ui.add_space(theme.spacing_xs);
@@ -752,10 +753,10 @@ fn catalog_part(ui: &mut Ui, theme: &Theme, state: &GuiState, section: Section, 
     // programs come from, how what is installed is found, and Services' line are in the fold.
     match section {
         Section::Programs => {
-            ui.label(RichText::new(programs::SAFETY_LINE).size(theme.font_size_small).color(theme.text_primary()));
-            ui.label(RichText::new(programs::NOT_AFFILIATED).size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(programs::safety_line()).size(theme.font_size_small).color(theme.text_primary()));
+            ui.label(RichText::new(programs::not_affiliated()).size(theme.font_size_small).color(theme.text_muted()));
         }
-        Section::Help => widgets::body_hint(ui, theme, programs::HELP_LINE),
+        Section::Help => widgets::body_hint(ui, theme, programs::help_line()),
         _ => {}
     }
 }
@@ -781,19 +782,19 @@ pub(super) fn how_it_works(ui: &mut Ui, theme: &Theme, state: &GuiState) -> Vec<
                 Section::Games => {
                     heading(ui);
                     let acts = &mut acts;
-                    line_with_why(ui, theme, games::STORES_LINE, "What Steam's, Epic's and GOG's own terms say, as researched on 13 October 2026, in the Library.", (games::FINDING_SLUG, games::FINDING_PATH), acts);
-                    line_with_why(ui, theme, games::PICTURES_LINE, "What the stores and the law say about game pictures, store names and logos, play records and links, as researched on 19 October 2026, in the Library.", (games::PICTURES_FINDING_SLUG, games::PICTURES_FINDING_PATH), acts);
-                    how::line(ui, theme, games::NOTHING_BY_ITSELF);
+                    line_with_why(ui, theme, games::stores_line(), t("apps_shelf.why_stores_hint"), (games::FINDING_SLUG, games::FINDING_PATH), acts);
+                    line_with_why(ui, theme, games::pictures_line(), t("apps_shelf.why_pictures_hint"), (games::PICTURES_FINDING_SLUG, games::PICTURES_FINDING_PATH), acts);
+                    how::line(ui, theme, games::nothing_by_itself());
                 }
                 Section::Programs => {
                     heading(ui);
                     let acts = &mut acts;
-                    line_with_why(ui, theme, programs::WHERE_FROM, "What Microsoft, the makers and the law say about finding, installing and starting programs, their licences and their logos, as researched on 19 October 2026, in the Library.", (programs::FINDING_SLUG, programs::FINDING_PATH), acts);
-                    how::line(ui, theme, if cfg!(windows) { programs::FOUND_LINE } else { programs::WINDOWS_ONLY });
+                    line_with_why(ui, theme, programs::where_from(), t("apps_shelf.why_programs_hint"), (programs::FINDING_SLUG, programs::FINDING_PATH), acts);
+                    how::line(ui, theme, if cfg!(windows) { programs::found_line() } else { t("apps_shelf.windows_only") });
                 }
                 Section::Services => {
                     heading(ui);
-                    how::line(ui, theme, programs::SERVICES_LINE);
+                    how::line(ui, theme, programs::services_line());
                 }
                 Section::Help | Section::Tools | Section::Added => {}
             }
@@ -807,7 +808,7 @@ pub(super) fn how_it_works(ui: &mut Ui, theme: &Theme, state: &GuiState) -> Vec<
 fn entries(ui: &mut Ui, theme: &Theme, state: &GuiState, section: Section, order: &[usize], acts: &mut Vec<Act>) {
     let page = &state.tools.apps;
     if order.is_empty() {
-        let words = if page.search.trim().is_empty() { "Nothing here matches the filters.".to_string() } else { format!("Nothing here matches \"{}\".", page.search.trim()) };
+        let words = if page.search.trim().is_empty() { t("apps_shelf.none_match_filters").to_string() } else { tf("apps_shelf.none_match", &[("search", &page.search.trim())]) };
         ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_muted()));
         return;
     }
@@ -851,8 +852,8 @@ fn entry_fact(state: &GuiState, theme: &Theme, i: usize) -> Option<(String, Colo
     if let Some(found) = state.tools.apps.programs.installed(i) {
         let words = match (&found.version, found.via) {
             (Some(v), _) => v.clone(),
-            (None, crate::software::Via::Steam) => "Through Steam".to_string(),
-            (None, _) => programs::INSTALLED.to_string(),
+            (None, crate::software::Via::Steam) => t("apps_shelf.through_steam").to_string(),
+            (None, _) => t("apps_shelf.installed").to_string(),
         };
         return Some((words, theme.success()));
     }
@@ -860,7 +861,7 @@ fn entry_fact(state: &GuiState, theme: &Theme, i: usize) -> Option<(String, Colo
         return Some((e.host(), theme.text_secondary()));
     }
     if e.web_only() {
-        return Some(("In browser".to_string(), theme.text_secondary()));
+        return Some((t("apps_shelf.in_browser").to_string(), theme.text_secondary()));
     }
     (!e.size.is_empty()).then(|| (e.size.clone(), theme.text_secondary()))
 }
@@ -902,7 +903,7 @@ fn entry_tile(ui: &mut Ui, theme: &Theme, state: &GuiState, i: usize, width: f32
 /// "Installed", small, at a cover's top left.
 fn installed_mark(ui: &Ui, theme: &Theme, cover: Rect) {
     let pad = theme.spacing_xs + 1.0;
-    let galley = ui.painter().layout_no_wrap(programs::INSTALLED.to_string(), egui::FontId::proportional(theme.font_size_small), theme.text_on_accent());
+    let galley = ui.painter().layout_no_wrap(t("apps_shelf.installed").to_string(), egui::FontId::proportional(theme.font_size_small), theme.text_on_accent());
     let size = galley.size() + Vec2::new(2.0 * theme.spacing_sm, theme.spacing_xs * 2.0);
     let rect = Rect::from_min_size(cover.min + Vec2::splat(pad), size);
     let corners = egui::CornerRadius::same(theme.pill_radius.round().clamp(0.0, 255.0) as u8);
@@ -920,26 +921,26 @@ fn main_button(ui: &mut Ui, theme: &Theme, e: &CatalogEntry, i: usize, page: &pr
     let installed = page.installed(i);
     if page.installing(i) {
         ui.add(egui::Spinner::new().size(theme.font_size_small));
-        ui.label(RichText::new("Installing...").size(theme.font_size_small).color(theme.text_secondary()));
+        ui.label(RichText::new(t("model_packs.stage.installing")).size(theme.font_size_small).color(theme.text_secondary()));
         return;
     }
     match installed {
         Some(found) if found.launch.is_some() => {
-            if widgets::Button::primary(programs::LAUNCH).size(size).tooltip(programs::launch_tip(found)).show(ui, theme) {
+            if widgets::Button::primary(t("apps_shelf.launch")).size(size).tooltip(programs::launch_tip(found)).show(ui, theme) {
                 acts.push(Act::Launch(i));
             }
         }
-        Some(_) => in_buttons_place(ui, theme, programs::NO_PROGRAM_SHORT, Some(programs::NO_PROGRAM.to_string()), theme.text_muted()),
+        Some(_) => in_buttons_place(ui, theme, t("apps_shelf.no_program_short"), Some(programs::no_program().to_string()), theme.text_muted()),
         None if programs::tile_installs(page, e, i) => {
-            if widgets::Button::primary(programs::INSTALL).size(size).tooltip(programs::TILE_INSTALL_TIP).show(ui, theme) {
+            if widgets::Button::primary(t("app_update.install")).size(size).tooltip(t("apps_shelf.tile_install_hint")).show(ui, theme) {
                 acts.push(Act::InstallFromTile(i));
             }
         }
         None => {
-            let label = programs::web_button(e);
-            let tip = if label == programs::DOWNLOAD { "Opens the project's own download page in your browser." } else { "Opens its website in your browser." };
-            if widgets::Button::secondary(label).size(size).tooltip(tip).show(ui, theme) {
-                let url = if label == programs::DOWNLOAD { e.download_page() } else { e.url.as_str() };
+            let downloads = programs::downloads(e);
+            let tip = if downloads { t("apps_shelf.download_page_hint") } else { t("apps_shelf.website_hint") };
+            if widgets::Button::secondary(programs::web_button(e)).size(size).tooltip(tip).show(ui, theme) {
+                let url = if downloads { e.download_page() } else { e.url.as_str() };
                 acts.push(Act::Web(url.to_string()));
             }
         }
@@ -960,12 +961,12 @@ enum EntryColumn {
 impl EntryColumn {
     fn heading(self) -> &'static str {
         match self {
-            EntryColumn::Category => "Category",
-            EntryColumn::Installed => "Installed",
-            EntryColumn::License => "Licence",
-            EntryColumn::Platforms => "Runs on",
-            EntryColumn::Size => "Size",
-            EntryColumn::Website => "Website",
+            EntryColumn::Category => t("bugs.category"),
+            EntryColumn::Installed => t("apps_shelf.installed"),
+            EntryColumn::License => t("files.edit.licence"),
+            EntryColumn::Platforms => t("apps_shelf.runs_on"),
+            EntryColumn::Size => t("apps_shelf.size"),
+            EntryColumn::Website => t("profile.website_label"),
         }
     }
 
@@ -998,8 +999,8 @@ impl EntryColumn {
                 .installed(i)
                 .map(|f| match (&f.version, f.via) {
                     (Some(v), _) => v.clone(),
-                    (None, crate::software::Via::Steam) => "Through Steam".to_string(),
-                    (None, _) => "Yes".to_string(),
+                    (None, crate::software::Via::Steam) => t("apps_shelf.through_steam").to_string(),
+                    (None, _) => t("apps_shelf.installed_yes").to_string(),
                 })
                 .unwrap_or_default(),
             EntryColumn::License => e.license.clone(),
@@ -1040,7 +1041,7 @@ fn entries_list(ui: &mut Ui, theme: &Theme, state: &GuiState, section: Section, 
     let fixed: f32 = ACTION_W + columns.iter().map(|c| c.width()).sum::<f32>() + gap * (columns.len() as f32 + 2.0);
     let name_w = (width - fixed).max(NAME_MIN * 0.6);
     let row_h = row_height(theme);
-    let mut cells = vec![Heading { text: "", width: ACTION_W, sorts: false, on: false }, Heading { text: "Name", width: name_w, sorts: true, on: view.sort == SortBy::Name }];
+    let mut cells = vec![Heading { text: "", width: ACTION_W, sorts: false, on: false }, Heading { text: t("things.col_name"), width: name_w, sorts: true, on: view.sort == SortBy::Name }];
     cells.extend(columns.iter().map(|c| Heading { text: c.heading(), width: c.width(), sorts: c.sort().is_some(), on: c.sort() == Some(view.sort) }));
     if let Some(clicked) = shelf::list_headings(ui, theme, &cells) {
         let sort = if clicked == 1 { Some(SortBy::Name) } else { clicked.checked_sub(2).and_then(|c| columns.get(c)).and_then(|c| c.sort()) };

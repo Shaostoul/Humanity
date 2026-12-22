@@ -13,6 +13,7 @@
 //! `web/shared/level-picker.js`, whose `pickerRows` is the same rule.
 
 use egui::{Pos2, Rect, RichText, Vec2};
+use humanity_core::i18n::{t, tf};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
@@ -49,8 +50,8 @@ pub fn picker_rows(levels: &[PickerLevel], you: Option<i32>, shown: Option<i32>)
             let you_here = you == Some(l.ordinal);
             PickerRow {
                 ordinal: Some(l.ordinal),
-                label: if you_here { format!("{}  · you", l.short) } else { l.short.clone() },
-                tooltip: if you_here { format!("{} (you are on this level)", l.name) } else { l.name.clone() },
+                label: if you_here { tf("level_picker.you", &[("level", &l.short)]) } else { l.short.clone() },
+                tooltip: if you_here { tf("level_picker.you_hint", &[("level", &l.name)]) } else { l.name.clone() },
                 selected: shown == Some(l.ordinal),
                 you: you_here,
             }
@@ -58,8 +59,8 @@ pub fn picker_rows(levels: &[PickerLevel], you: Option<i32>, shown: Option<i32>)
         .collect();
     rows.push(PickerRow {
         ordinal: None,
-        label: "Whole".to_string(),
-        tooltip: "The whole place, nothing cut away".to_string(),
+        label: t("level_picker.whole").to_string(),
+        tooltip: t("level_picker.whole_hint").to_string(),
         selected: shown.is_none(),
         you: false,
     });
@@ -102,10 +103,10 @@ pub fn show(ui: &mut egui::Ui, theme: &Theme, top_right: Pos2, title: &str, rows
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner).layout(egui::Layout::top_down(egui::Align::Min)));
     child.spacing_mut().item_spacing.y = 2.0;
     child.label(RichText::new(title).size(theme.font_size_small).color(theme.text_secondary()).strong());
-    let plan_label = if plan { "Plan: on" } else { "Plan: off" };
+    let plan_label = if plan { t("level_picker.plan_on") } else { t("level_picker.plan_off") };
     if widgets::Button::secondary(plan_label)
         .active(plan)
-        .tooltip("The level shown straight down, as a floor plan.")
+        .tooltip(t("level_picker.plan_hint"))
         .show(&mut child, theme)
     {
         click = Some(PickerClick::Plan(!plan));

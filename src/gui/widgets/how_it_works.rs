@@ -14,20 +14,21 @@
 //! Web twin: web/shared/how-it-works.js (+ .css), used by web/pages/apps-app.js and files-app.js.
 
 use egui::{Rect, RichText, Sense, Stroke, Ui, Vec2};
+use humanity_core::i18n::t;
 
 use super::icons;
 use crate::gui::theme::Theme;
 
 /// The toggle's words.
-pub const LABEL: &str = "How this page works";
-/// Its hover words.
-pub const TIP: &str = "What this page does and does not do, and why, with the research behind each reason.";
+pub fn label() -> &'static str {
+    t("how_it_works.label")
+}
 
 /// The toggle: its triangle and its words, small. True when it was pressed this frame.
 pub fn toggle(ui: &mut Ui, theme: &Theme, open: bool) -> bool {
     let font = egui::FontId::proportional(theme.font_size_small);
     let text_colour = if open { theme.text_primary() } else { theme.text_secondary() };
-    let galley = ui.painter().layout_no_wrap(LABEL.to_string(), font, text_colour);
+    let galley = ui.painter().layout_no_wrap(label().to_string(), font, text_colour);
     let mark = theme.font_size_small;
     let pad = Vec2::new(theme.spacing_sm, theme.button_pad_y.max(2.0));
     // At least a finger's size on a phone (widgets/touch.rs); its own size elsewhere.
@@ -51,7 +52,7 @@ pub fn toggle(ui: &mut Ui, theme: &Theme, open: bool) -> bool {
     if resp.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
-    resp.on_hover_text(TIP).clicked()
+    resp.on_hover_text(t("how_it_works.label_hint")).clicked()
 }
 
 /// The box the explanations are drawn in, the page's full width.

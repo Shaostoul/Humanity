@@ -12,6 +12,7 @@
 //!   5. Local status updates so the operator can see at a glance what's done.
 
 use egui::{Frame, RichText, ScrollArea, Stroke};
+use humanity_core::i18n::{t, tf};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
@@ -43,28 +44,23 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_xl);
     ui.label(
-        RichText::new("QA TESTING")
+        RichText::new(t("testing.eyebrow"))
             .size(theme.font_size_small)
             .color(theme.accent())
             .strong(),
     );
     ui.add_space(theme.spacing_sm);
     ui.label(
-        RichText::new("Verify features Claude shipped")
+        RichText::new(t("testing.title"))
             .size(theme.font_size_title)
             .color(theme.text_primary())
             .strong(),
     );
     ui.add_space(theme.spacing_sm);
     ui.label(
-        RichText::new(
-            "Each card describes a feature, what to do, and what to expect. \
-             Click Mark Passed if it works, or Report Issue with a note if it's broken. \
-             Results are posted to the active chat channel as [QA] tagged messages so Claude \
-             can read them next session.",
-        )
-        .size(theme.font_size_body)
-        .color(theme.text_secondary()),
+        RichText::new(t("testing.intro"))
+            .size(theme.font_size_body)
+            .color(theme.text_secondary()),
     );
 
     // Stats
@@ -74,10 +70,10 @@ fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let pending = total.saturating_sub(passed).saturating_sub(issues);
     ui.add_space(theme.spacing_sm);
     ui.horizontal(|ui| {
-        ui.label(RichText::new(format!("{} total", total)).color(theme.text_muted()));
-        ui.label(RichText::new(format!("· {} passed", passed)).color(theme.success()));
-        ui.label(RichText::new(format!("· {} reported", issues)).color(theme.danger()));
-        ui.label(RichText::new(format!("· {} pending", pending)).color(theme.text_secondary()));
+        ui.label(RichText::new(tf("testing.total", &[("n", &total)])).color(theme.text_muted()));
+        ui.label(RichText::new(tf("testing.passed_n", &[("n", &passed)])).color(theme.success()));
+        ui.label(RichText::new(tf("testing.reported_n", &[("n", &issues)])).color(theme.danger()));
+        ui.label(RichText::new(tf("testing.pending_n", &[("n", &pending)])).color(theme.text_secondary()));
     });
 }
 
@@ -96,24 +92,20 @@ fn draw_screenshot_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         .inner_margin(theme.card_padding)
         .show(ui, |ui| {
             ui.label(
-                RichText::new("SCREENSHOTS")
+                RichText::new(t("testing.shots_title"))
                     .size(theme.font_size_small)
                     .color(theme.accent())
                     .strong(),
             );
             ui.add_space(theme.spacing_xs);
             ui.label(
-                RichText::new(
-                    "Saves to debug/screenshot_N.png. Window captures this frame as shown \
-                     (GUI included). 4K, 8K, and Custom re-render the current 3D view at that \
-                     exact resolution without the GUI -- independent of the window size.",
-                )
-                .size(theme.font_size_small)
-                .color(theme.text_secondary()),
+                RichText::new(t("testing.shots_intro"))
+                    .size(theme.font_size_small)
+                    .color(theme.text_secondary()),
             );
             ui.add_space(theme.spacing_sm);
             ui.horizontal_wrapped(|ui| {
-                if widgets::Button::secondary("Window").show(ui, theme) {
+                if widgets::Button::secondary(t("testing.shot_window")).show(ui, theme) {
                     state.world_dev.screenshot_capture_request = Some((0, 0));
                 }
                 if widgets::Button::secondary("4K (3840x2160)").show(ui, theme) {
@@ -126,22 +118,22 @@ fn draw_screenshot_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
             ui.add_space(theme.spacing_sm);
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new("Custom")
+                    RichText::new(t("testing.shot_custom"))
                         .size(theme.font_size_small)
                         .color(theme.text_muted()),
                 );
                 ui.add(
                     egui::TextEdit::singleline(&mut state.world_dev.screenshot_custom_width)
                         .desired_width(64.0)
-                        .hint_text("width"),
+                        .hint_text(t("testing.shot_width")),
                 );
                 ui.label(RichText::new("x").color(theme.text_muted()));
                 ui.add(
                     egui::TextEdit::singleline(&mut state.world_dev.screenshot_custom_height)
                         .desired_width(64.0)
-                        .hint_text("height"),
+                        .hint_text(t("testing.shot_height")),
                 );
-                if widgets::Button::primary("Capture").show(ui, theme) {
+                if widgets::Button::primary(t("testing.shot_capture")).show(ui, theme) {
                     let w = state.world_dev.screenshot_custom_width.trim().parse::<u32>();
                     let h = state.world_dev.screenshot_custom_height.trim().parse::<u32>();
                     match (w, h) {
@@ -149,15 +141,14 @@ fn draw_screenshot_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                             state.world_dev.screenshot_capture_request = Some((w, h));
                         }
                         _ => {
-                            state.world_dev.screenshot_last_result = Some(
-                                "Enter a positive whole number for width and height".to_string(),
-                            );
+                            state.world_dev.screenshot_last_result = Some(t("testing.shot_size_wrong").to_string());
                         }
                     }
                 }
             });
             if let Some(msg) = &state.world_dev.screenshot_last_result {
                 ui.add_space(theme.spacing_xs);
+                // The engine's own line (engine/ipc.rs), which is English: "Saved ..." when it worked.
                 let ok = msg.starts_with("Saved");
                 ui.label(
                     RichText::new(msg)
@@ -178,7 +169,7 @@ fn draw_filter_bar(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     categories.dedup();
 
     ui.horizontal_wrapped(|ui| {
-        if widgets::Button::secondary("All")
+        if widgets::Button::secondary(t("library.dict_all"))
             .active(state.tools.qa_test_filter == "all")
             .show(ui, theme)
         {
@@ -196,7 +187,7 @@ fn draw_filter_bar(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 fn draw_tasks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if state.tools.qa_test_tasks.is_empty() {
         ui.label(
-            RichText::new("No QA tasks loaded. Check data/testing/qa_tasks.json.")
+            RichText::new(t("testing.none"))
                 .size(theme.font_size_small)
                 .color(theme.text_muted())
                 .italics(),
@@ -255,8 +246,8 @@ fn draw_tasks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                             );
                         }
                         let badge = match status.as_str() {
-                            "passed" => Some(("✓ Passed", theme.success())),
-                            "issue"  => Some(("⚠ Reported", theme.danger())),
+                            "passed" => Some((t("testing.badge_passed"), theme.success())),
+                            "issue"  => Some((t("testing.badge_reported"), theme.danger())),
                             _ => None,
                         };
                         if let Some((label, color)) = badge {
@@ -266,10 +257,10 @@ fn draw_tasks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 });
                 ui.add_space(theme.spacing_sm);
 
-                ui.label(RichText::new("What to test").size(theme.font_size_small).color(theme.text_muted()));
+                ui.label(RichText::new(t("testing.what_to_test")).size(theme.font_size_small).color(theme.text_muted()));
                 ui.label(RichText::new(&task.what_to_test).color(theme.text_primary()));
                 ui.add_space(theme.spacing_xs);
-                ui.label(RichText::new("Expected").size(theme.font_size_small).color(theme.text_muted()));
+                ui.label(RichText::new(t("testing.expected")).size(theme.font_size_small).color(theme.text_muted()));
                 ui.label(RichText::new(&task.expected).color(theme.text_secondary()));
                 if let Some(note) = &task.note {
                     ui.add_space(theme.spacing_xs);
@@ -280,12 +271,12 @@ fn draw_tasks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
                 // Mark Passed / Report Issue buttons.
                 ui.horizontal(|ui| {
-                    if widgets::Button::primary("✓ Mark Passed").show(ui, theme) {
+                    if widgets::Button::primary(t("testing.mark_passed")).show(ui, theme) {
                         let body = format!("[QA ✓] {}: passed", task.feature);
                         pending_sends.push((task.id.clone(), body));
                     }
                     ui.add_space(theme.spacing_sm);
-                    if widgets::Button::danger("⚠ Report Issue").show(ui, theme) {
+                    if widgets::Button::danger(t("testing.report_issue")).show(ui, theme) {
                         // Move to "issue" status; the note field below appears next render.
                         state.tools.qa_test_status.insert(task.id.clone(), "issue_pending_note".to_string());
                     }
@@ -299,12 +290,12 @@ fn draw_tasks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     // Render the note field — borrow scoped to this row.
                     {
                         let draft = state.tools.qa_test_note.entry(task.id.clone()).or_insert_with(String::new);
-                        widgets::form_row(ui, theme, "Issue note", |ui| {
+                        widgets::form_row(ui, theme, t("testing.note"), |ui| {
                             ui.add(
                                 egui::TextEdit::multiline(draft)
                                     .desired_width(500.0)
                                     .desired_rows(2)
-                                    .hint_text("What went wrong?"),
+                                    .hint_text(t("testing.note_placeholder")),
                             );
                         });
                     }
@@ -313,7 +304,7 @@ fn draw_tasks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     let note_text = state.tools.qa_test_note.get(&task.id).cloned().unwrap_or_default();
                     let mut cancel_clicked = false;
                     ui.horizontal(|ui| {
-                        if widgets::Button::primary("Send report").show(ui, theme)
+                        if widgets::Button::primary(t("testing.send")).show(ui, theme)
                             && !note_text.trim().is_empty()
                         {
                             let body = format!(
@@ -323,7 +314,7 @@ fn draw_tasks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                             );
                             pending_sends.push((task.id.clone(), body));
                         }
-                        if widgets::Button::secondary("Cancel").show(ui, theme) {
+                        if widgets::Button::secondary(t("common.cancel")).show(ui, theme) {
                             cancel_clicked = true;
                         }
                     });
@@ -338,6 +329,8 @@ fn draw_tasks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     // Apply pending sends after the loop.
     for (task_id, body) in pending_sends {
+        // The message's own words stay English in every language: it is sent to the channel, where
+        // the developer looks for "[QA", and this reads it back.
         let is_issue = body.starts_with("[QA ⚠]");
         // Send chat message to active channel.
         if let Some(ref client) = state.chat.ws_client {
@@ -369,7 +362,7 @@ fn draw_tasks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     ui.add_space(theme.spacing_xl);
     ui.label(
-        RichText::new("Tip: switch to the chat tab to see your reports queued for the developer.")
+        RichText::new(t("testing.tip"))
             .size(theme.font_size_small)
             .color(theme.text_muted())
             .italics(),

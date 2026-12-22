@@ -69,6 +69,8 @@ test("the download page takes the platform's file from this server's list and li
     fetch: (u) => { asked.push(u); return Promise.resolve({ json: () => Promise.resolve(manifest) }); },
     Math, encodeURIComponent,
   });
+  ctx.window = ctx;
+  for (const f of ['i18n-en.js', 'i18n.js']) vm.runInContext(read('web/shared/' + f), ctx); // the button's words, by key
   vm.runInContext(html.slice(start, end) + '\n;globalThis.__d = { newestRelease, releaseFileUrl, fetchDirectDownload };', ctx);
   const btn = { href: '' };
   const sub = { textContent: '' };

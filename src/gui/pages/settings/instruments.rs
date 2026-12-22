@@ -31,7 +31,7 @@ fn instrument_name(id: &str) -> &'static str {
 
 /// The names of a set's instruments, joined.
 fn names(refs: &[InstrumentRef]) -> String {
-    refs.iter().map(|r| instrument_name(&r.id)).collect::<Vec<_>>().join(", ")
+    refs.iter().map(|r| instrument_name(&r.id)).collect::<Vec<_>>().join(t("common.list_separator"))
 }
 
 fn muted(ui: &mut egui::Ui, theme: &Theme, text: impl Into<String>) {

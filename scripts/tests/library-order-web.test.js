@@ -253,6 +253,8 @@ async function bootPage(manifest, ls, search) {
     },
   };
   ctx.window = ctx;
+  // The words library.html loads first (web/shared/i18n-en.js), which the order chips' hover notes ask for.
+  ctx.HOS_I18N_EN = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8"));
   vm.createContext(ctx);
   for (const f of ["library-order.js", "library-app.js"]) {
     vm.runInContext(fs.readFileSync(path.join(WEB, "pages", f), "utf8"), ctx, { filename: f });

@@ -35,40 +35,9 @@ use crate::gui::widgets::{self, Button};
 use crate::gui::GuiState;
 use crate::net::household::{self as hh, Lengths, Verdict};
 use humanity_core::build_permission::Why;
+use humanity_core::i18n::{t, tf, tn};
 
-// ── The words ────────────────────────────────────────────────────────────────────────────────────
-
-/// What a household permit is, first on the card (amendment A1: it can be taken back).
-pub const INTRO: &str = "A household permit lets a friend build on your plot on this server, and walk into your home, \
-     until the date you choose. Permits are kept on your devices; the server checks each one when it is used. \
-     You can take a permit back at any time.";
-/// The identity is locked.
-pub const LOCKED: &str = "Unlock your identity to see your household permits.";
-/// No server connected.
-pub const NOT_CONNECTED: &str = "Connect to a server to see its household permits.";
-/// Connected, but not in the server's shared world, so no plot is known this session.
-pub const NOT_IN_WORLD: &str =
-    "Step into this server's shared world to give permits: the server says which plot is yours when you arrive.";
-/// In the shared world, the server's welcome not here yet (it names the plot, or none).
-pub const JOINING: &str = "Joining this server's shared world...";
-/// In the shared world with no plot of one's own.
-pub const GUEST: &str = "You have no plot on this ship (the server had none free), so there is nothing to give a permit for.";
-/// Nobody to list.
-pub const NO_FRIENDS: &str = "No friends here yet: people you follow who follow you back on this server are listed here.";
-/// A permit on its way to the server.
-pub const SENDING: &str = "Sending the permit...";
-/// A permit taken back that the server has not confirmed yet.
-pub const TAKING_BACK: &str = "Taking it back...";
-/// Nothing held.
-pub const NONE_HELD: &str = "Nobody has given you a permit on this server.";
-/// A held permit asked about, no answer yet.
-pub const CHECKING: &str = "Checking it with the server...";
-/// A held permit while not in the shared world (the server is asked when you arrive). It used to
-/// say "It works in this server's shared world.", even for a permit the server had just said was
-/// taken back (what it said is forgotten when you leave; 2026-10-12 review).
-pub const WORKS_OUTSIDE: &str = "The server checks it when you step into its shared world.";
-/// A held permit for the plot that is now your own here: nothing to check.
-pub const YOUR_OWN_PLOT: &str = "That plot is your own on this ship now, so you need no permit for it.";
+// ── The words (data/i18n, `household.*`) ───────────────────────────────────────────────────────
 
 /// How long the card may go undrawn, seconds, before the lengths are read from the data file
 /// again: once each time the card comes into view, never once per frame (an installed game whose
@@ -83,34 +52,23 @@ fn now_s() -> u64 {
 
 /// "1 day", "30 days".
 pub fn days_words(days: u64) -> String {
-    if days == 1 {
-        "1 day".to_string()
-    } else {
-        format!("{days} days")
-    }
+    tn("your_home.span_days", days as i64, &[])
 }
 
 /// "(29 days left)", "(1 day left)".
 fn left_words(expiry: u64, now_s: u64) -> String {
-    format!("({} left)", days_words(eh::days_left(expiry, now_s)))
+    tf("household.days_left", &[("days", &days_words(eh::days_left(expiry, now_s)))])
 }
 
 /// The question asked before giving `name` a permit for `plot` running out at `expiry` (plan 3.9,
 /// amendment A1: the no-take-back sentence is gone).
 pub fn give_question(name: &str, plot: &str, expiry: u64) -> String {
-    format!(
-        "Give {name} a household permit for your plot {plot} until {}? {name} can build there and take down only \
-         what {name} builds. You can take down anything on your plot. You can take it back at any time.",
-        hh::date_words(expiry)
-    )
+    tf("household.give_question", &[("name", &name), ("plot", &plot), ("date", &hh::date_words(expiry))])
 }
 
 /// The question asked before taking back `name`'s permit for `plot` (amendment A1).
 pub fn take_back_question(name: &str, plot: &str) -> String {
-    format!(
-        "Take back {name}'s household permit for plot {plot}? {name} can no longer build there or walk in. \
-         What {name} built stays; you can take it down."
-    )
+    tf("household.take_back_question", &[("name", &name), ("plot", &plot)])
 }
 
 // ── The page's own state ─────────────────────────────────────────────────────────────────────────
@@ -188,7 +146,7 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 pub(crate) fn draw_card_from(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, data_dir: &Path) {
     widgets::card(ui, theme, |ui| {
         ui.set_min_width(ui.available_width());
-        if widgets::section_disclosure(ui, theme, ("homes_sec", "household"), "Household", None) {
+        if widgets::section_disclosure(ui, theme, ("homes_sec", "household"), t("household.title"), None) { // i18n-exempt: a section id, never shown
             let lengths = lengths(data_dir, ui.input(|i| i.time));
             draw_body(ui, theme, state, &lengths);
         }
@@ -202,21 +160,21 @@ fn say(ui: &mut egui::Ui, theme: &Theme, text: &str, color: Color32) {
 
 /// The card's body: the intro, then "Your plot" and "Plots you may build on".
 fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, lengths: &Lengths) {
-    widgets::body_hint(ui, theme, INTRO);
+    widgets::body_hint(ui, theme, t("household.intro"));
     ui.add_space(theme.spacing_xs);
     if state.identity.identity_keys.is_none() || state.profile.profile_public_key.is_empty() {
-        say(ui, theme, LOCKED, theme.text_secondary());
+        say(ui, theme, t("household.locked"), theme.text_secondary());
         return;
     }
     // Permits are kept per server, so with no server there is nothing to list.
     if !state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected()) || !crate::engine::dm::ensure_dm_store(state) {
-        say(ui, theme, NOT_CONNECTED, theme.text_secondary());
+        say(ui, theme, t("household.not_connected"), theme.text_secondary());
         return;
     }
-    widgets::subsection_label(ui, theme, "Your plot");
+    widgets::subsection_label(ui, theme, t("household.your_plot"));
     draw_your_plot(ui, theme, state, lengths);
     ui.add_space(theme.spacing_sm);
-    widgets::subsection_label(ui, theme, "Plots you may build on");
+    widgets::subsection_label(ui, theme, t("household.may_build_on"));
     draw_held(ui, theme, state);
 }
 
@@ -258,11 +216,11 @@ fn draw_your_plot(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, length
     let giving = in_world && my_plot.is_some() && !protected;
     match (&my_plot, in_world) {
         (Some(p), true) => {
-            ui.label(RichText::new(format!("Your plot on this server: {p}.")).size(theme.font_size_small).color(theme.text_primary()));
+            ui.label(RichText::new(tf("household.your_plot_here", &[("plot", p)])).size(theme.font_size_small).color(theme.text_primary()));
         }
-        (None, true) if !state.homes.household.welcomed => say(ui, theme, JOINING, theme.text_muted()),
-        (None, true) => say(ui, theme, GUEST, theme.text_muted()),
-        (_, false) => say(ui, theme, NOT_IN_WORLD, theme.text_muted()),
+        (None, true) if !state.homes.household.welcomed => say(ui, theme, t("household.joining"), theme.text_muted()),
+        (None, true) => say(ui, theme, t("household.guest"), theme.text_muted()),
+        (_, false) => say(ui, theme, t("household.not_in_world"), theme.text_muted()),
     }
     if protected && in_world && my_plot.is_some() {
         say(ui, theme, eh::PROTECTED, theme.text_muted());
@@ -271,7 +229,7 @@ fn draw_your_plot(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, length
 
     let rows = eh::friends(state);
     if rows.is_empty() {
-        say(ui, theme, NO_FRIENDS, theme.text_muted());
+        say(ui, theme, t("household.no_friends"), theme.text_muted());
     }
     let shown: Vec<FriendRow> = rows.into_iter().filter(|r| giving || says_something(r)).collect();
     // In a giving session every row's permit is for my plot; outside one, Take back names the plot
@@ -312,7 +270,7 @@ fn draw_friend(ui: &mut egui::Ui, theme: &Theme, row: &FriendRow, cx: &RowCx, da
     ui.label(RichText::new(n).size(theme.font_size_body).strong().color(theme.text_primary()));
     // Give and Renew go only to a friend, never to someone blocked, and only in a giving session.
     let may_give = cx.giving && row.friend && !row.blocked;
-    let not_online = format!("{n} has not been online on this server since you started the app, so a permit cannot be sealed for them yet.");
+    let not_online = tf("household.not_online", &[("name", &n)]);
     // A permit that might stand can be taken back.
     let standing = matches!(row.permit, Standing::Sending { .. } | Standing::Stands { .. } | Standing::Unconfirmed { .. });
     // Which give the row offers once its line is said: the lengths and a button with this label.
@@ -320,29 +278,29 @@ fn draw_friend(ui: &mut egui::Ui, theme: &Theme, row: &FriendRow, cx: &RowCx, da
     // One press, no question: Renew for N days, or Give again.
     let mut again: Option<String> = None;
     match &row.permit {
-        Standing::None => offer = Some("Give a permit"),
-        Standing::Sending { .. } => say(ui, theme, SENDING, theme.text_muted()),
+        Standing::None => offer = Some(t("household.give_permit")),
+        Standing::Sending { .. } => say(ui, theme, t("household.sending"), theme.text_muted()),
         Standing::Stands { expiry, days } => {
-            let text = format!("Can build on your plot until {} {}.", hh::date_words(*expiry), left_words(*expiry, cx.now));
+            let text = tf("household.can_build_until", &[("date", &hh::date_words(*expiry)), ("left", &left_words(*expiry, cx.now))]);
             say(ui, theme, &text, theme.text_primary());
-            again = Some(format!("Renew for {}", days_words(*days)));
+            again = Some(tf("household.renew_for", &[("days", &days_words(*days))]));
         }
         Standing::Unconfirmed { .. } => {
-            say(ui, theme, &format!("The server did not say whether {n} got the permit. Give it again to be sure."), theme.text_secondary());
-            again = Some("Give again".to_string());
+            say(ui, theme, &tf("household.unconfirmed", &[("name", &n)]), theme.text_secondary());
+            again = Some(t("household.give_again").to_string());
         }
         Standing::Refused { reason } => {
             say(ui, theme, &eh::refused_words(n, reason), theme.danger());
-            offer = Some("Give a permit");
+            offer = Some(t("household.give_permit"));
         }
         Standing::RanOut { expiry } => {
-            say(ui, theme, &format!("Their permit ran out on {}.", hh::date_words(*expiry)), theme.text_secondary());
-            offer = Some("Give a new one");
+            say(ui, theme, &tf("household.ran_out", &[("date", &hh::date_words(*expiry))]), theme.text_secondary());
+            offer = Some(t("household.give_new"));
         }
-        Standing::TakingBack { .. } => say(ui, theme, TAKING_BACK, theme.text_muted()),
+        Standing::TakingBack { .. } => say(ui, theme, t("household.taking_back"), theme.text_muted()),
         Standing::TakenBack { .. } => {
-            say(ui, theme, "You took their permit back.", theme.text_secondary());
-            offer = Some("Give a new one");
+            say(ui, theme, t("household.taken_back"), theme.text_secondary());
+            offer = Some(t("household.give_new"));
         }
     }
     let can_seal = may_give && row.sealable;
@@ -361,10 +319,10 @@ fn draw_friend(ui: &mut egui::Ui, theme: &Theme, row: &FriendRow, cx: &RowCx, da
             let plot = cx.my_plot.unwrap_or_default();
             say(ui, theme, &give_question(n, plot, cx.now + days * DAY), theme.text_primary());
             ui.horizontal_wrapped(|ui| {
-                if Button::primary("Give").show(ui, theme) {
+                if Button::primary(t("fleet.give_label")).show(ui, theme) {
                     *act = Some(Act::Give(row.key.clone(), *days));
                 }
-                if Button::secondary("Cancel").show(ui, theme) {
+                if Button::secondary(t("common.cancel")).show(ui, theme) {
                     *act = Some(Act::Cancel);
                 }
             });
@@ -372,10 +330,10 @@ fn draw_friend(ui: &mut egui::Ui, theme: &Theme, row: &FriendRow, cx: &RowCx, da
         Some(Confirm::TakeBack { plot, .. }) => {
             say(ui, theme, &take_back_question(n, plot), theme.text_primary());
             ui.horizontal_wrapped(|ui| {
-                if Button::danger("Take back").show(ui, theme) {
+                if Button::danger(t("household.take_back")).show(ui, theme) {
                     *act = Some(Act::TakeBack(row.key.clone()));
                 }
-                if Button::secondary("Cancel").show(ui, theme) {
+                if Button::secondary(t("common.cancel")).show(ui, theme) {
                     *act = Some(Act::Cancel);
                 }
             });
@@ -403,7 +361,7 @@ fn draw_friend(ui: &mut egui::Ui, theme: &Theme, row: &FriendRow, cx: &RowCx, da
                             *act = Some(Act::Renew(row.key.clone()));
                         }
                     }
-                    if standing && Button::secondary("Take back").show(ui, theme) {
+                    if standing && Button::secondary(t("household.take_back")).show(ui, theme) {
                         let plot = cx.my_plot.or(plot).unwrap_or_default().to_string();
                         *act = Some(Act::AskTakeBack(row.key.clone(), plot));
                     }
@@ -412,16 +370,13 @@ fn draw_friend(ui: &mut egui::Ui, theme: &Theme, row: &FriendRow, cx: &RowCx, da
         }
     }
     for (old, _) in &row.other_plots {
-        say(ui, theme, &format!("For plot {old}, which is no longer yours here: it does not work any more."), theme.text_muted());
+        say(ui, theme, &tf("household.old_plot", &[("plot", old)]), theme.text_muted());
     }
     if row.blocked {
         say(
             ui,
             theme,
-            &format!(
-                "You blocked {n}: that takes back every permit you gave them, and none can be given until you unblock them. \
-                 What {n} built stays; you can take it down."
-            ),
+            &tf("household.blocked", &[("name", &n)]),
             theme.text_muted(),
         );
     }
@@ -476,33 +431,36 @@ enum Tone {
 fn held_line(r: &HeldRow, in_world: bool, on_ship: bool, my_plot: Option<&str>) -> (String, Tone) {
     let (n, p) = (r.name.as_str(), r.plot.as_str());
     if !on_ship {
-        return (format!("Plot {p} is not on this ship any more."), Tone::Plain);
+        return (tf("household.not_on_ship", &[("plot", &p)]), Tone::Plain);
     }
     // Never asked about (engine/household.rs `tick` skips my own plot), so it said "Checking it
     // with the server..." for ever (2026-10-12 review).
     if in_world && my_plot == Some(p) {
-        return (YOUR_OWN_PLOT.to_string(), Tone::Plain);
+        return (t("household.your_own_plot").to_string(), Tone::Plain);
     }
     if r.ran_out || r.verdict == Some(Verdict::Refused(Why::PermitExpired)) {
-        return (format!("Ran out on {}. Ask {n} for a new one.", hh::date_words(r.expiry)), Tone::Plain);
+        return (tf("household.held_ran_out", &[("date", &hh::date_words(r.expiry)), ("name", &n)]), Tone::Plain);
     }
     match r.verdict {
-        Some(Verdict::Refused(Why::PermitNotFromHolder)) => (format!("It no longer works: {n} does not hold plot {p} any more."), Tone::Bad),
-        Some(Verdict::Refused(Why::PermitWithdrawn)) => (format!("{n} took this permit back."), Tone::Bad),
-        Some(Verdict::Refused(_)) => (format!("It does not check out. Ask {n} for a new one."), Tone::Bad),
-        _ if !in_world => (WORKS_OUTSIDE.to_string(), Tone::Plain),
+        Some(Verdict::Refused(Why::PermitNotFromHolder)) => (tf("household.not_the_holder", &[("name", &n), ("plot", &p)]), Tone::Bad),
+        Some(Verdict::Refused(Why::PermitWithdrawn)) => (tf("household.withdrawn", &[("name", &n)]), Tone::Bad),
+        Some(Verdict::Refused(_)) => (tf("household.bad", &[("name", &n)]), Tone::Bad),
+        // Not in the shared world: the server is asked when you arrive. It used to say "It works in
+        // this server's shared world.", even for a permit the server had just said was taken back
+        // (what it said is forgotten when you leave; 2026-10-12 review).
+        _ if !in_world => (t("household.works_outside").to_string(), Tone::Plain),
         Some(Verdict::Works) => (
-            format!("The server says it works: plot {p}'s door opens for you, and you can build there and take down what you build."),
+            tf("household.works", &[("plot", &p)]),
             Tone::Good,
         ),
-        Some(Verdict::Checking | Verdict::Later) | None => (CHECKING.to_string(), Tone::Plain),
+        Some(Verdict::Checking | Verdict::Later) | None => (t("household.checking").to_string(), Tone::Plain),
     }
 }
 
 fn draw_held(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     let rows = eh::held_rows(state);
     if rows.is_empty() {
-        say(ui, theme, NONE_HELD, theme.text_muted());
+        say(ui, theme, t("household.none_held"), theme.text_muted());
         return;
     }
     let now = now_s();
@@ -515,13 +473,16 @@ fn draw_held(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
             ui.add_space(theme.spacing_xs);
         }
         let heading = if r.ran_out {
-            format!("{}'s plot {}.", r.name, r.plot)
+            tf("household.held_plot", &[("name", &r.name), ("plot", &r.plot)])
         } else {
-            format!("{}'s plot {}, until {} {}.", r.name, r.plot, hh::date_words(r.expiry), left_words(r.expiry, now))
+            tf(
+                "household.held_plot_until",
+                &[("name", &r.name), ("plot", &r.plot), ("date", &hh::date_words(r.expiry)), ("left", &left_words(r.expiry, now))],
+            )
         };
         ui.label(RichText::new(heading).size(theme.font_size_small).strong().color(theme.text_primary()));
         let (line, tone) = held_line(r, in_world, on_ship(&r.plot), state.homes.household.my_plot.as_deref());
-        checking |= line == CHECKING;
+        checking |= line == t("household.checking");
         let color = match tone {
             Tone::Plain => theme.text_secondary(),
             Tone::Good => theme.success(),

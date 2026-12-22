@@ -16,9 +16,10 @@
 //! surface. See docs/design/in-app-ops.md "Relay Control Center".
 
 use egui::{Align, Color32, Frame, Layout, RichText, CornerRadius, Stroke, Vec2};
+use humanity_core::i18n::{t, tf};
 
 use crate::gui::theme::Theme;
-use crate::gui::widgets;
+use crate::gui::widgets::{self, Hint};
 use crate::gui::{GuiPage, GuiState, RelayAdminStats};
 
 use super::host_node;
@@ -78,9 +79,9 @@ fn fmt_duration(secs: u64) -> String {
     let d = secs / 86_400;
     let h = (secs % 86_400) / 3_600;
     let m = (secs % 3_600) / 60;
-    if d > 0 { format!("{d}d {h}h {m}m") }
-    else if h > 0 { format!("{h}h {m}m") }
-    else { format!("{m}m {}s", secs % 60) }
+    if d > 0 { tf("server_settings.page.uptime_days", &[("d", &d), ("h", &h), ("m", &m)]) }
+    else if h > 0 { tf("server_settings.page.uptime_hours", &[("h", &h), ("m", &m)]) }
+    else { tf("server_settings.page.uptime_minutes", &[("m", &m), ("s", &(secs % 60))]) }
 }
 
 /// Human byte sizes: 1.4 GB / 812 MB / 47 KB.
@@ -105,13 +106,13 @@ fn spawn_admin_stats_fetch(state: &mut GuiState, base: &str) {
     let keys = state.identity.identity_keys.clone();
     let (tx, rx) = std::sync::mpsc::channel();
     state.servers.relay_admin_stats_rx = Some(rx);
-    state.servers.relay_admin_stats_status = "Loading…".to_string();
+    state.servers.relay_admin_stats_status = t("relay_control.loading").to_string();
 
     std::thread::spawn(move || {
         let fetch = || -> Result<RelayAdminStats, String> {
-            let keys = keys.ok_or_else(|| "No identity loaded - sign in first.".to_string())?;
+            let keys = keys.ok_or_else(|| t("relay_control.err_no_identity").to_string())?;
             if key.is_empty() {
-                return Err("No identity loaded - sign in first.".to_string());
+                return Err(t("relay_control.err_no_identity").to_string());
             }
             let ts = crate::net::identity::next_request_timestamp();
             // Signed as a request for this server (hum/request/v2, its address, admin_stats, the time).
@@ -131,17 +132,17 @@ fn spawn_admin_stats_fetch(state: &mut GuiState, base: &str) {
                 .header("Content-Type", "application/json")
                 .send(&body);
             let body = match resp {
-                Ok(r) => r.into_body().read_to_string().map_err(|e| format!("read: {e}"))?,
+                Ok(r) => r.into_body().read_to_string().map_err(|e| tf("relay_control.err_read", &[("error", &e)]))?,
                 Err(ureq::Error::StatusCode(403)) =>
-                    return Err("You are not an admin on this relay.".to_string()),
+                    return Err(t("relay_control.err_not_admin").to_string()),
                 Err(ureq::Error::StatusCode(401)) =>
-                    return Err("Signature rejected - is your identity registered on this relay?".to_string()),
+                    return Err(t("relay_control.err_signature").to_string()),
                 Err(ureq::Error::StatusCode(code)) =>
-                    return Err(format!("Relay returned HTTP {code}.")),
-                Err(e) => return Err(format!("Unreachable: {e}")),
+                    return Err(tf("relay_control.err_http", &[("code", &code)])),
+                Err(e) => return Err(tf("relay_control.err_unreachable", &[("error", &e)])),
             };
             let v: serde_json::Value = serde_json::from_str(&body)
-                .map_err(|e| format!("parse: {e}"))?;
+                .map_err(|e| tf("relay_control.err_parse", &[("error", &e)]))?;
             let sys = &v["system"];
             Ok(RelayAdminStats {
                 user_count: v["user_count"].as_u64().unwrap_or(0),
@@ -151,7 +152,7 @@ fn spawn_admin_stats_fetch(state: &mut GuiState, base: &str) {
                 db_size_bytes: v["db_size_bytes"].as_u64().unwrap_or(0),
                 upload_size_bytes: v["upload_size_bytes"].as_u64().unwrap_or(0),
                 uptime_seconds: v["uptime_seconds"].as_u64().unwrap_or(0),
-                version: sys["version"].as_str().unwrap_or("unknown").to_string(),
+                version: sys["version"].as_str().unwrap_or(t("server_settings.page.health_unknown")).to_string(),
                 watchdog_state: sys["watchdog_state"].as_str().unwrap_or("unknown").to_string(),
                 disk_used_pct: sys["disk"]["used_pct"].as_u64().map(|x| x as u32),
                 disk_total_bytes: sys["disk"]["total_bytes"].as_u64(),
@@ -182,7 +183,7 @@ fn drain_admin_stats(ui: &mut egui::Ui, state: &mut GuiState) {
                 ui.ctx().request_repaint_after(std::time::Duration::from_millis(300));
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                state.servers.relay_admin_stats_status = "Fetch thread died.".to_string();
+                state.servers.relay_admin_stats_status = t("relay_control.err_thread").to_string();
                 state.servers.relay_admin_stats_rx = None;
             }
         }
@@ -225,14 +226,14 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         .show(root, |ui| {
             // "Servers" is the user-facing word everywhere (the chat rail
             // header, the add dialog); "relay" stays internal jargon.
-            ui.label(RichText::new("SERVERS")
+            ui.label(RichText::new(t("relay_control.rail_title"))
                 .size(theme.font_size_small)
                 .color(theme.text_muted())
                 .strong());
             ui.add_space(theme.spacing_sm);
 
             if relays.is_empty() {
-                ui.label(RichText::new("No relays yet. Connect to one from Chat.")
+                ui.label(RichText::new(t("relay_control.none_yet"))
                     .size(theme.font_size_small)
                     .color(theme.text_muted()));
             }
@@ -273,9 +274,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             }
 
             ui.add_space(theme.spacing_md);
-            if widgets::Button::secondary("+ Add relay")
+            if widgets::Button::secondary(t("relay_control.add"))
                 .full_width()
-                .tooltip("Connect to another relay from the Chat server sidebar; it appears here.")
+                .hint("relay_control.add_hint")
                 .show(ui, theme)
             {
                 // The add-server modal lives on the Chat page; open it there.
@@ -295,7 +296,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             // machine, so it gets its own rail entry, always present, with
             // the dot reflecting whether the node is serving right now.
             ui.add_space(theme.spacing_lg);
-            ui.label(RichText::new("THIS PC")
+            ui.label(RichText::new(t("relay_control.this_pc"))
                 .size(theme.font_size_small)
                 .color(theme.text_muted())
                 .strong());
@@ -312,10 +313,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         ui.horizontal(|ui| {
                             status_dot(ui, if running { theme.success() } else { theme.text_muted() });
                             ui.vertical(|ui| {
-                                ui.label(RichText::new("Host a node on this PC")
+                                ui.label(RichText::new(t("relay_control.host"))
                                     .size(theme.font_size_body)
                                     .color(theme.text_primary()));
-                                ui.label(RichText::new(if running { "serving" } else { "not running" })
+                                ui.label(RichText::new(if running { t("relay_control.serving") } else { t("relay_control.not_running") })
                                     .size(theme.font_size_small)
                                     .color(theme.text_muted()));
                             });
@@ -344,15 +345,15 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // dead end. It is the exact moment "host one yourself" is the most
                 // useful thing on the page, so lead with it.
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-                    ui.label(RichText::new("No relay selected")
+                    ui.label(RichText::new(t("relay_control.none_selected"))
                         .size(theme.font_size_title)
                         .color(theme.text_primary())
                         .strong());
-                    ui.label(RichText::new("Connect to one from Chat to manage it here, or run your own below.")
+                    ui.label(RichText::new(t("relay_control.none_selected_intro"))
                         .size(theme.font_size_body)
                         .color(theme.text_muted()));
                     ui.add_space(theme.spacing_xl);
-                    ui.label(RichText::new("Host a node on this PC")
+                    ui.label(RichText::new(t("relay_control.host"))
                         .size(theme.font_size_heading)
                         .color(theme.text_primary())
                         .strong());
@@ -365,14 +366,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             // Its own machine, its own page; no SSH console, no VPS controls.
             if sel_url == LOCAL_NODE_SEL {
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-                    ui.label(RichText::new("Host a node on this PC")
+                    ui.label(RichText::new(t("relay_control.host"))
                         .size(theme.font_size_title)
                         .color(theme.text_primary())
                         .strong());
-                    ui.label(RichText::new(
-                        "Your own server, running on this computer for as long as the app is \
-                         open. Friends on your network join by address; other servers federate \
-                         with it by key, no port forward needed.")
+                    ui.label(RichText::new(t("relay_control.host_intro"))
                         .size(theme.font_size_body)
                         .color(theme.text_muted()));
                     ui.add_space(theme.spacing_md);
@@ -393,7 +391,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     .color(theme.text_primary())
                     .strong());
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.label(RichText::new(if sel_connected { "connected" } else { "offline" })
+                    ui.label(RichText::new(if sel_connected { t("chat.page.connected") } else { t("chat.page.offline") })
                         .size(theme.font_size_small)
                         .color(if sel_connected { theme.success() } else { theme.text_muted() }));
                 });
@@ -409,8 +407,8 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                 drain_admin_stats(ui, state);
 
-                let heading = |ui: &mut egui::Ui, t: &str| {
-                    ui.label(RichText::new(t).size(theme.font_size_heading).color(theme.text_primary()).strong());
+                let heading = |ui: &mut egui::Ui, words: &str| {
+                    ui.label(RichText::new(words).size(theme.font_size_heading).color(theme.text_primary()).strong());
                     ui.add_space(theme.spacing_xs);
                 };
                 let divider = |ui: &mut egui::Ui| {
@@ -419,16 +417,16 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     ui.add_space(theme.spacing_md);
                 };
 
-                heading(ui, "Health");
+                heading(ui, t("relay_control.heading_health"));
                 draw_health_tab(ui, theme, state, &sel_url, sel_connected);
                 divider(ui);
-                heading(ui, "Control");
+                heading(ui, t("relay_control.heading_control"));
                 draw_control_tab(ui, theme, state, &sel_url);
                 divider(ui);
-                heading(ui, "Console");
+                heading(ui, t("relay_control.heading_console"));
                 draw_console_section(ui, theme, state);
                 divider(ui);
-                heading(ui, "Config");
+                heading(ui, t("relay_control.heading_config"));
                 draw_config_tab(ui, theme, state);
                 // The local node no longer trails every remote relay's page:
                 // it lives behind the permanent THIS PC rail entry.
@@ -446,9 +444,7 @@ fn draw_health_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sel_u
         spawn_admin_stats_fetch(state, sel_url);
     }
 
-    widgets::body_hint(ui, theme,
-        "Live admin snapshot from this relay's signed /api/admin/stats - the \
-         numbers you used to SSH for. Only visible to an admin of the relay.");
+    widgets::body_hint(ui, theme, t("relay_control.health_intro"));
     ui.add_space(theme.spacing_sm);
 
     if let Some(s) = state.servers.relay_admin_stats.clone() {
@@ -461,25 +457,25 @@ fn draw_health_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sel_u
                     ui.label(RichText::new(value).size(theme.font_size_body).color(color));
                     ui.end_row();
                 };
-                row(ui, "Deployed build", s.version.clone(), theme.text_primary());
-                row(ui, "Uptime", fmt_duration(s.uptime_seconds), theme.text_primary());
-                row(ui, "Users", format!("{} total · {} online", s.user_count, s.online_count), theme.text_primary());
-                row(ui, "Messages", format!("{} total · {} in 24h", s.total_messages, s.message_count_24h), theme.text_primary());
-                row(ui, "Database", fmt_bytes(s.db_size_bytes), theme.text_primary());
-                row(ui, "Uploads", fmt_bytes(s.upload_size_bytes), theme.text_primary());
+                row(ui, t("server_settings.page.health_build"), s.version.clone(), theme.text_primary());
+                row(ui, t("diagnostics.uptime"), fmt_duration(s.uptime_seconds), theme.text_primary());
+                row(ui, t("relay_control.row_users"), tf("relay_control.users_value", &[("total", &s.user_count), ("online", &s.online_count)]), theme.text_primary());
+                row(ui, t("relay_control.row_messages"), tf("relay_control.messages_value", &[("total", &s.total_messages), ("day", &s.message_count_24h)]), theme.text_primary());
+                row(ui, t("relay_control.row_database"), fmt_bytes(s.db_size_bytes), theme.text_primary());
+                row(ui, t("relay_control.row_uploads"), fmt_bytes(s.upload_size_bytes), theme.text_primary());
                 if let Some(pct) = s.disk_used_pct {
                     let dc = if pct >= 90 { theme.danger() } else if pct >= 75 { theme.warning() } else { theme.text_primary() };
                     let detail = match (s.disk_avail_bytes, s.disk_total_bytes) {
-                        (Some(a), Some(t)) => format!("{pct}% used · {} free of {}", fmt_bytes(a), fmt_bytes(t)),
-                        _ => format!("{pct}% used"),
+                        (Some(free), Some(total)) => tf("relay_control.disk_value", &[("pct", &pct), ("free", &fmt_bytes(free)), ("total", &fmt_bytes(total))]),
+                        _ => tf("relay_control.disk_used", &[("pct", &pct)]),
                     };
-                    row(ui, "Disk", detail, dc);
+                    row(ui, t("relay_control.row_disk"), detail, dc);
                 }
                 let (wtxt, wcolor) = watchdog_display(theme, &s.watchdog_state);
-                row(ui, "Watchdog", wtxt, wcolor);
+                row(ui, t("relay_control.row_watchdog"), wtxt, wcolor);
                 if let Some(age) = s.backup_age_secs {
                     let cnt = s.backup_count.unwrap_or(0);
-                    row(ui, "Last backup", format!("{} ago · {} kept", fmt_duration(age), cnt), theme.text_primary());
+                    row(ui, t("relay_control.row_backup"), tf("relay_control.backup_value", &[("age", &fmt_duration(age)), ("n", &cnt)]), theme.text_primary());
                 }
             });
         ui.add_space(theme.spacing_sm);
@@ -492,8 +488,8 @@ fn draw_health_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sel_u
         ui.add_space(theme.spacing_sm);
     }
 
-    if widgets::Button::secondary("Refresh")
-        .tooltip("Re-poll this relay's signed admin stats now.")
+    if widgets::Button::secondary(t("common.refresh"))
+        .hint("relay_control.refresh_hint")
         .show(ui, theme)
     {
         spawn_admin_stats_fetch(state, sel_url);
@@ -503,34 +499,32 @@ fn draw_health_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, sel_u
 /// Map a watchdog state string to a label + color.
 fn watchdog_display(theme: &Theme, s: &str) -> (String, Color32) {
     match s {
-        "up" => ("Up".to_string(), theme.success()),
-        "suspect" => ("Suspect (probing)".to_string(), theme.warning()),
-        "healing" => ("Healing (restarting)".to_string(), theme.warning()),
-        "down-critical" => ("Down (critical)".to_string(), theme.danger()),
-        _ => ("Unknown".to_string(), theme.text_muted()),
+        "up" => (t("relay_control.watchdog_up").to_string(), theme.success()),
+        "suspect" => (t("relay_control.watchdog_suspect").to_string(), theme.warning()),
+        "healing" => (t("relay_control.watchdog_healing").to_string(), theme.warning()),
+        "down-critical" => (t("relay_control.watchdog_down").to_string(), theme.danger()),
+        _ => (t("relay_control.watchdog_unknown").to_string(), theme.text_muted()),
     }
 }
 
 fn draw_control_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, _sel_url: &str) {
-    widgets::body_hint(ui, theme,
-        "Lifecycle control for this relay. The watchdog auto-restarts a dead \
-         relay; the actions below cover the rest.");
+    widgets::body_hint(ui, theme, t("relay_control.control_intro"));
     ui.add_space(theme.spacing_sm);
 
     // Watchdog state chip (from the last Health fetch).
     if let Some(s) = state.servers.relay_admin_stats.clone() {
         let (wtxt, wcolor) = watchdog_display(theme, &s.watchdog_state);
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Watchdog:").size(theme.font_size_body).color(theme.text_secondary()));
+            ui.label(RichText::new(tf("common.label_colon", &[("label", &t("relay_control.row_watchdog"))])).size(theme.font_size_body).color(theme.text_secondary()));
             status_dot(ui, wcolor);
             ui.label(RichText::new(wtxt).size(theme.font_size_body).color(wcolor));
         });
         if let Some(age) = s.backup_age_secs {
-            ui.label(RichText::new(format!("Newest backup {} ago.", fmt_duration(age)))
+            ui.label(RichText::new(tf("relay_control.newest_backup", &[("age", &fmt_duration(age))]))
                 .size(theme.font_size_small).color(theme.text_muted()));
         }
     } else {
-        ui.label(RichText::new("Open the Health tab first to load the watchdog state.")
+        ui.label(RichText::new(t("relay_control.watchdog_unread"))
             .size(theme.font_size_small).color(theme.text_muted()));
     }
     ui.add_space(theme.spacing_md);
@@ -539,21 +533,19 @@ fn draw_control_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, _sel
     // operator never has to leave the app for a second terminal. The buttons queue
     // the command into the Console section, where the output appears.
     ui.horizontal(|ui| {
-        if widgets::Button::secondary("Restart relay")
-            .tooltip("Runs `sudo systemctl restart humanity-relay` on the server over SSH. \
-                      Output appears in the Console below.")
+        if widgets::Button::secondary(t("relay_control.restart"))
+            .hint("relay_control.restart_hint")
             .disabled(state.servers.vps_console_running)
             .show(ui, theme)
         {
-            run_vps_command(state, "Restart relay", "sudo systemctl restart humanity-relay");
+            run_vps_command(state, t("relay_control.restart"), "sudo systemctl restart humanity-relay");
         }
-        if widgets::Button::secondary("Tail logs")
-            .tooltip("Runs `journalctl -u humanity-relay -n 100 --no-pager` on the server. \
-                      Output appears in the Console below.")
+        if widgets::Button::secondary(t("relay_control.logs"))
+            .hint("relay_control.logs_hint")
             .disabled(state.servers.vps_console_running)
             .show(ui, theme)
         {
-            run_vps_command(state, "Tail logs", "journalctl -u humanity-relay -n 100 --no-pager");
+            run_vps_command(state, t("relay_control.logs"), "journalctl -u humanity-relay -n 100 --no-pager");
         }
     });
     ui.add_space(theme.spacing_md);
@@ -561,13 +553,13 @@ fn draw_control_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, _sel
     // The helper programs beside the relay (BUG-555): the release seeder is the only one since
     // coturn (TURN, voice) was banned on 2026-08-07; Server settings, Services, starts and stops it
     // and says when a server does not have it.
-    ui.label(RichText::new(humanity_core::i18n::t("relay_control.helpers_title"))
+    ui.label(RichText::new(t("relay_control.helpers_title"))
         .size(theme.font_size_small).color(theme.text_secondary()).strong());
     ui.add_space(theme.spacing_xs);
-    ui.label(RichText::new(humanity_core::i18n::t("relay_control.helpers_body"))
+    ui.label(RichText::new(t("relay_control.helpers_body"))
         .size(theme.font_size_small).color(theme.text_muted()));
     ui.add_space(theme.spacing_xs);
-    if widgets::Button::secondary(humanity_core::i18n::t("relay_control.open_server_settings")).hint("relay_control.open_server_settings_hint").show(ui, theme) {
+    if widgets::Button::secondary(t("relay_control.open_server_settings")).hint("relay_control.open_server_settings_hint").show(ui, theme) {
         state.go(GuiPage::ServerSettings, crate::gui::How::From);
     }
 }
@@ -581,22 +573,19 @@ fn draw_control_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, _sel
 fn draw_console_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     drain_vps_console(state);
 
-    widgets::body_hint(ui, theme,
-        "Run commands on the server over SSH, without leaving the app. Uses your saved \
-         SSH key for the 'humanity-vps' host, so this only works on a machine that has it. \
-         Commands run as configured (root), so double-check before you run anything destructive.");
+    widgets::body_hint(ui, theme, t("relay_control.console_intro"));
     ui.add_space(theme.spacing_sm);
 
     // One-click common operations. Each is a plain, readable command so there is no
     // hidden behavior, and the operator can see exactly what runs.
-    ui.label(RichText::new("Common tasks").size(theme.font_size_small).color(theme.text_secondary()).strong());
+    ui.label(RichText::new(t("relay_control.common_tasks")).size(theme.font_size_small).color(theme.text_secondary()).strong());
     ui.add_space(theme.spacing_xs);
     let quick: [(&str, &str); 5] = [
-        ("Relay status", "systemctl status humanity-relay --no-pager -n 5"),
-        ("Disk usage", "df -h /"),
-        ("Memory", "free -h"),
-        ("nginx test", "nginx -t"),
-        ("Uptime", "uptime"),
+        (t("relay_control.quick_status"), "systemctl status humanity-relay --no-pager -n 5"),
+        (t("relay_control.quick_disk"), "df -h /"),
+        (t("relay_control.quick_memory"), "free -h"),
+        (t("relay_control.quick_nginx"), "nginx -t"),
+        (t("diagnostics.uptime"), "uptime"),
     ];
     ui.horizontal_wrapped(|ui| {
         for (label, cmd) in quick {
@@ -612,16 +601,17 @@ fn draw_console_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     ui.add_space(theme.spacing_md);
 
     // Free command entry. Enter or Run submits.
-    ui.label(RichText::new("Run a command").size(theme.font_size_small).color(theme.text_secondary()).strong());
+    ui.label(RichText::new(t("relay_control.run_command")).size(theme.font_size_small).color(theme.text_secondary()).strong());
     ui.add_space(theme.spacing_xs);
     ui.horizontal(|ui| {
         let resp = ui.add(
             egui::TextEdit::singleline(&mut state.servers.vps_console_input)
                 .desired_width(ui.available_width() - 90.0)
-                .hint_text("e.g. ls /opt/Humanity"),
-        );
+                .hint_text(t("relay_control.command_placeholder")),
+        )
+        .hint("relay_control.command_hint");
         let submit = (resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)))
-            || widgets::Button::primary("Run").disabled(state.servers.vps_console_running).show(ui, theme);
+            || widgets::Button::primary(t("server_settings.all_actions.run")).hint("relay_control.run_hint").disabled(state.servers.vps_console_running).show(ui, theme);
         if submit && !state.servers.vps_console_running {
             let cmd = state.servers.vps_console_input.trim().to_string();
             if !cmd.is_empty() {
@@ -635,7 +625,7 @@ fn draw_console_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     if state.servers.vps_console_running {
         ui.horizontal(|ui| {
             ui.spinner();
-            ui.label(RichText::new("Running...").size(theme.font_size_small).color(theme.text_muted()));
+            ui.label(RichText::new(t("relay_control.running")).size(theme.font_size_small).color(theme.text_muted()));
         });
         ui.ctx().request_repaint();
         ui.add_space(theme.spacing_xs);
@@ -644,12 +634,12 @@ fn draw_console_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     // Output transcript. Monospace, scrollable, newest at the bottom.
     if !state.servers.vps_console_output.is_empty() {
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Output").size(theme.font_size_small).color(theme.text_secondary()).strong());
+            ui.label(RichText::new(t("relay_control.output")).size(theme.font_size_small).color(theme.text_secondary()).strong());
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if widgets::Button::ghost("Clear").show(ui, theme) {
+                if widgets::Button::ghost(t("notifications.list_clear")).hint("relay_control.clear_hint").show(ui, theme) {
                     state.servers.vps_console_output.clear();
                 }
-                if widgets::Button::ghost("Copy").show(ui, theme) {
+                if widgets::Button::ghost(t("common.copy")).hint("relay_control.copy_hint").show(ui, theme) {
                     ui.ctx().copy_text(state.servers.vps_console_output.clone());
                 }
             });
@@ -709,15 +699,12 @@ fn run_vps_command(state: &mut GuiState, label: &str, command: &str) {
                     s.push_str(&err);
                 }
                 if s.trim().is_empty() {
-                    s = "(no output)\n".to_string();
+                    s = format!("{}\n", t("relay_control.no_output"));
                 }
                 (s, o.status.success())
             }
             Err(e) => (
-                format!(
-                    "Could not run ssh: {e}\nThis machine may not have the 'humanity-vps' SSH \
-                     key/host configured.\n"
-                ),
+                format!("{}\n", tf("relay_control.ssh_failed", &[("error", &e)])),
                 false,
             ),
         };
@@ -734,7 +721,8 @@ fn drain_vps_console(state: &mut GuiState) {
                 state.servers.vps_console_output.push('\n');
             }
             if !ok {
-                state.servers.vps_console_output.push_str("[command exited non-zero]\n");
+                state.servers.vps_console_output.push_str(t("relay_control.exited_nonzero"));
+                state.servers.vps_console_output.push('\n');
             }
             state.servers.vps_console_output.push('\n');
             state.servers.vps_console_rx = None;
@@ -744,17 +732,15 @@ fn drain_vps_console(state: &mut GuiState) {
 }
 
 fn draw_config_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::body_hint(ui, theme,
-        "Change how this relay behaves - no terminal required. These open the \
-         existing Server Settings editors for the connected relay.");
+    widgets::body_hint(ui, theme, t("relay_control.config_intro"));
     ui.add_space(theme.spacing_sm);
 
     let items = [
-        ("Roles & permissions", "Who can stream, upload, moderate; create custom roles."),
-        ("Channels", "Create, rename, and remove channels."),
-        ("Server policy & limits", "Registration mode, per-role limits, image/file sharing."),
-        ("Announcements", "Post to #announcements; pin server-wide notices."),
-        ("Federation", "Add, trust, and defederate peer relays."),
+        (t("relay_control.config_roles"), t("relay_control.config_roles_desc")),
+        (t("server_settings.page.channels_title"), t("relay_control.config_channels_desc")),
+        (t("relay_control.config_policy"), t("relay_control.config_policy_desc")),
+        (t("relay_control.config_announcements"), t("relay_control.config_announcements_desc")),
+        (t("server_settings.federation.title"), t("relay_control.config_federation_desc")),
     ];
     for (title, desc) in items {
         Frame::NONE
@@ -769,7 +755,7 @@ fn draw_config_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         ui.label(RichText::new(desc).size(theme.font_size_small).color(theme.text_muted()));
                     });
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if widgets::Button::secondary("Open").show(ui, theme) {
+                        if widgets::Button::secondary(t("server_settings.all_actions.open")).hint("relay_control.config_open_hint").show(ui, theme) {
                             state.go(GuiPage::ServerSettings, crate::gui::How::From);
                             state.servers.server_settings_tab = 0;
                         }
