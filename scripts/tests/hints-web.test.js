@@ -253,6 +253,17 @@ test('a press closes the hint, and the focus a click or a tap gives opens none (
   assert.ok(finger.shown(), 'a mouse moving again has its hints back');
 });
 
+// Found 2026-12-22 in a picture of the welcome step on a phone: the page puts the cursor in its name
+// box, the hint opened at once and covered Join the community. Red before the fix.
+test('a box the page itself puts the cursor in opens no hint until a key is pressed', () => {
+  const box = tipEvents({ 'data-tip-desc': 'The name other members see.' }, 'INPUT');
+  box.fire('focusin');
+  assert.ok(!box.shown(), 'nobody pressed anything yet');
+  box.fire('keydown', { key: 'Tab' });
+  box.fire('focusin');
+  assert.ok(box.shown(), 'the keyboard landing on it shows its hint');
+});
+
 test('shell.js never makes up a sentence for a control with no hint', () => {
   const t = tipFor('full', { 'aria-label': 'Frobnicate' }, '');
   assert.ok(!/Tap or click to use this control/.test(t.html), t.html);

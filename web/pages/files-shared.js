@@ -92,7 +92,7 @@
     const st = { files: [], q: '', selected: null, loaded: false, failed: false };
     const els = {};
     els.uploadRoot = h('div', { id: SF + '-upload', className: 'sf-upload' });
-    els.search = h('input', { type: 'search', id: SF + '-q', className: 'files-search', placeholder: WORDS.search, attrs: { 'aria-label': WORDS.search, autocomplete: 'off' } });
+    els.search = h('input', { type: 'search', id: SF + '-q', className: 'hos-text files-search', placeholder: WORDS.search, attrs: { 'aria-label': WORDS.search, autocomplete: 'off' } });
     els.search.addEventListener('input', () => { st.q = els.search.value || ''; renderList(); });
     els.list = h('div', { id: SF + '-list', className: 'sf-list' });
     const left = h('div', { id: PANE + '-list', className: 'files-shared-list' }, [
@@ -154,7 +154,7 @@
       }
       middle.replaceChildren(h('div', { className: 'sf-file' }, [
         h('p', { className: 'sf-file-name' }, [badge(f.name), h('span', { text: f.name || '' })]),
-        h('a', { className: 'files-btn files-btn-primary sf-dl', href: f.url, text: WORDS.download, attrs: { download: '' } }),
+        h('a', { className: 'hos-button primary sf-dl', href: f.url, text: WORDS.download, attrs: { download: '' } }),
       ]));
       const own = !!key() && f.uploader_key === key();
       const stored = storedOf(f.url);
@@ -164,9 +164,9 @@
         own ? h('p', { className: 'files-hint', text: WORDS.yours }) : null,
         h('p', { className: 'files-hint', text: WORDS.how }),
         h('p', { className: 'sf-actions' }, [
-          h('a', { className: 'files-btn sf-dl', href: f.url, text: WORDS.download, attrs: { download: '' } }),
+          h('a', { className: 'hos-button secondary sf-dl', href: f.url, text: WORDS.download, attrs: { download: '' } }),
           own && stored && typeof env.onPut === 'function' ? h('button', {
-            type: 'button', id: SF + '-put', className: 'files-btn sf-put', text: WORDS.put, title: WORDS.putTip,
+            type: 'button', id: SF + '-put', className: 'hos-button secondary sf-put', text: WORDS.put, title: WORDS.putTip,
             on: { click: () => env.onPut({ filename: stored, name: f.name || '' }) },
           }) : null,
         ]),

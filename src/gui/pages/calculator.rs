@@ -134,22 +134,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     for row in rows {
                         ui.horizontal(|ui| {
                             for &label in *row {
-                                let is_op = matches!(label, "+" | "-" | "*" | "/" | "=");
-                                let is_special = matches!(label, "C" | "BS");
-                                let text_color = if is_op || is_special {
-                                    theme.text_on_accent()
-                                } else {
-                                    theme.text_primary()
-                                };
-                                let fill = if label == "=" {
-                                    theme.accent()
-                                } else if is_op {
-                                    theme.bg_secondary()
-                                } else if is_special {
-                                    theme.danger()
-                                } else {
-                                    theme.bg_card()
-                                };
+                                let (text_color, fill) = key_colours(theme, label);
                                 let display_label = if label == "BS" { "<-" } else { label };
                                 let resp = ui.add(
                                     egui::Button::new(
@@ -242,6 +227,17 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 });
             });
         }));
+}
+
+/// A keypad key's ink and its fill: = the accent, C and backspace the danger colour, each in the ink
+/// made for it; + - * / the accent on the secondary fill; the rest plain.
+fn key_colours(theme: &Theme, label: &str) -> (Color32, Color32) {
+    match label {
+        "=" => (theme.text_on_accent(), theme.accent()),
+        "C" | "BS" => (theme.text_on_accent(), theme.danger()),
+        "+" | "-" | "*" | "/" => (theme.accent(), theme.bg_secondary()),
+        _ => (theme.text_primary(), theme.bg_card()),
+    }
 }
 
 /// The hint key for a keypad key, by what the key does. The key labels are
@@ -408,4 +404,21 @@ fn evaluate_expression(expr: &str) -> String {
     }
 
     format_result(result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// EVERY KEY CAN BE READ (BUG-632): its ink on its fill at least 4.5 to 1, the contrast of WCAG
+    /// 1.4.3, in the theme as shipped. + - * / were drawn near black on near black.
+    #[test]
+    fn every_key_can_be_read() {
+        let theme = crate::gui::theme::load_theme();
+        for label in ["0", ".", "(", ")", "+", "-", "*", "/", "=", "C", "BS"] {
+            let (ink, fill) = key_colours(&theme, label);
+            let ratio = Theme::contrast(ink, fill);
+            assert!(ratio >= 4.5, "{label}: {ratio:.2} to 1");
+        }
+    }
 }

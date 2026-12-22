@@ -1414,7 +1414,6 @@
     },
     {
       "name": "The Accord",
-      "accord": true,
       "docs": [
         {
           "title": "The Humanity Accord",
@@ -1437,7 +1436,6 @@
     },
     {
       "name": "Your Rights and Consent",
-      "accord": true,
       "docs": [
         {
           "title": "Rights and Responsibilities",
@@ -1508,7 +1506,6 @@
     },
     {
       "name": "How We Decide",
-      "accord": true,
       "docs": [
         {
           "title": "Ethical Principles",
@@ -1563,7 +1560,6 @@
     },
     {
       "name": "Safety and Care",
-      "accord": true,
       "docs": [
         {
           "title": "Human Needs",
@@ -1624,7 +1620,6 @@
     },
     {
       "name": "Reference",
-      "accord": true,
       "docs": [
         {
           "title": "Glossary",

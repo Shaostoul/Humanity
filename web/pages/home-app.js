@@ -11,7 +11,7 @@
     if (!res.ok) throw new Error(res.status);
     o = await i18n.texts('home_outline.json', await res.json()); // in the person's language
   } catch (e) {
-    document.getElementById('o-loops').innerHTML = '<p class="load-err">' + T('home.load_error', { error: e.message }) + '</p>';
+    document.getElementById('o-loops').innerHTML = '<p class="words">' + T('home.load_error', { error: e.message }) + '</p>';
     return;
   }
   const loops = o.loops || [];
@@ -33,11 +33,11 @@
   const pill = l => l.closes
     ? '<span class="status-badge tone-success">' + T('home.outline_closes') + '</span>'
     : '<span class="status-badge tone-warning">' + T('home.outline_open') + '</span>';
-  const list = lines => '<ul>' + lines.map(s => '<li>' + esc(s) + '</li>').join('') + '</ul>';
+  const list = lines => '<ul class="dashed">' + lines.map(s => '<li>' + esc(s) + '</li>').join('') + '</ul>';
 
   function reqRow(r) {
     return '<div class="req"><span class="qty">' + esc(r.qty) + ' ' + esc(r.item) + '</span> ' +
-      (r.game_id ? '<span class="gid">' + esc(r.game_id) + '</span>' : '<span class="status-badge tone-warning">' + T('home.not_in_game') + '</span>') +
+      (r.game_id ? '' : '<span class="status-badge tone-warning">' + T('home.not_in_game') + '</span>') +
       '<span class="why">' + esc(r.why) + '</span></div>';
   }
 
@@ -58,7 +58,7 @@
     return '<div class="card-cell" id="loop-' + id + '">' +
       '<div class="card-head"><span class="card-name">' + esc(l.name) + '</span>' + pill(l) + '</div>' +
       '<div class="card-meta">' + parts((l.requirements || []).length) +
-        (gap ? ' <span class="status-badge tone-warning">' + T('home.not_in_game_count', { n: gap }) + '</span>' : '') + '</div>' +
+        (gap ? ' <span class="missing">' + T('home.not_in_game_count', { n: gap }) + '</span>' : '') + '</div>' +
       '<div class="labelled"><span class="label">' + T('home.demand') + '</span><span class="clamp-3" title="' + esc(l.demand) + '">' + esc(l.demand) + '</span></div>' +
       '<button type="button" class="fold-btn" aria-expanded="false" aria-controls="how-' + id + '" data-i18n="home.how_worked_out" data-i18n-tip="home.how_worked_out_hint">' + T('home.how_worked_out') + '</button>' +
       (takes ? '<button type="button" class="fold-btn" aria-expanded="false" aria-controls="takes-' + id + '" data-i18n="home.what_it_takes" data-i18n-tip="home.what_it_takes_hint">' + T('home.what_it_takes') + '</button>' : '') +
@@ -73,7 +73,7 @@
     const rows = loops.map(l => {
       const gap = missing(l);
       const tone = l.closes ? 'tone-success' : 'tone-warning';
-      return '<tr><td><strong>' + esc(l.name) + '</strong></td>' +
+      return '<tr><td class="name">' + esc(l.name) + '</td>' +
         '<td class="' + tone + '"><span class="dot"></span>' + T(l.closes ? 'home.outline_closes' : 'home.outline_open') + '</td>' +
         '<td title="' + esc(l.demand) + '">' + esc(l.demand) + '</td>' +
         '<td>' + parts(tier(l, 'baseline').length) + '</td>' +

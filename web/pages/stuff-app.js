@@ -2,7 +2,8 @@
 // src/gui/pages/stuff.rs. What you own, how many, and where each thing is kept, grouped by place;
 // a search; the filters All, Lasts, Runs out and Lent out; a tap on a thing opens it to change.
 // The list is kept encrypted in this browser only (web/shared/stuff-store.js), never sent.
-// Built with DOM calls and textContent, so no words a person typed are ever read as markup.
+// Built with DOM calls and textContent, so no words a person typed are ever read as markup. It looks like
+// the app's (2026-12-22) on the shared widgets of web/shared/theme.css.
 'use strict';
 
 (function () {
@@ -51,6 +52,9 @@
     else if (p && p.kind === 'unreadable') words = t('stuff.unreadable', { why: 'IndexedDB' });
     else if (failed) words = t('stuff.not_saved', { why: failed });
     box.textContent = words;
+    // A list kept aside is a warning, one that cannot be read or saved an error, as in the app.
+    box.classList.toggle('warning', !!p && p.kind === 'kept');
+    box.classList.toggle('danger', !(p && p.kind === 'kept'));
     box.hidden = !words;
   }
 
@@ -59,20 +63,30 @@
     return store.items.filter((it) => it.id === openId || (S.keeps(filter, it) && S.matches(it, needle)));
   }
 
-  function render() {
+  /** Draw the list again. `held` names the control the keyboard goes on to (each has its id): the one
+   *  pressed is drawn anew, or gone, and the keyboard fell out of the page with it. */
+  function render(held) {
+    draw();
+    const next = held && $(held);
+    if (next) next.focus();
+  }
+
+  function draw() {
     for (const b of document.querySelectorAll('#sf-filters [data-filter]')) {
-      b.classList.toggle('active', b.getAttribute('data-filter') === filter);
+      const on = b.getAttribute('data-filter') === filter;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
     const list = $('sf-list');
     list.textContent = '';
     const items = shown();
     $('sf-count').textContent = tn('stuff.count', items.length);
     if (store.items.length === 0) {
-      list.appendChild(el('p', 'muted', t('stuff.empty')));
+      list.appendChild(el('p', null, t('stuff.empty')));
       return;
     }
     if (items.length === 0) {
-      list.appendChild(el('p', 'muted', t('stuff.none_match')));
+      list.appendChild(el('p', null, t('stuff.none_match')));
       return;
     }
     const places = S.places(store.items);
@@ -85,15 +99,16 @@
   /** One thing: its line, and when it is open, its fields. */
   function thing(item, places) {
     const isOpen = openId === item.id;
-    const box = el('div', isOpen ? 'thing open' : 'thing');
+    const box = el('div', isOpen ? 'hos-card thing open' : 'hos-card thing');
     const line = el('div', 'row');
-    const name = el('button', 'name', null, 'stuff.open_hint');
+    const name = el('button', 'hos-button ghost name', null, 'stuff.open_hint');
+    name.id = `sf-open-${item.id}`;
     name.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
     name.addEventListener('click', () => {
       openId = isOpen ? null : item.id;
       openPlace = item.place.trim();
       confirmId = null;
-      render();
+      render(name.id);
     });
     line.appendChild(name);
     // The line's words, painted again in place as fields change (no rebuild under the pointer).
@@ -119,7 +134,7 @@
     const id = `sf-${field}-${item.id}`;
     const label = el('label', null, t(labelKey));
     label.htmlFor = id;
-    const input = el('input', null, null, hintKey);
+    const input = el('input', 'hos-text', null, hintKey);
     input.type = 'text';
     input.id = id;
     input.maxLength = max;
@@ -140,16 +155,16 @@
     textField(wrap, item, 'name', 'stuff.name', 'stuff.name_hint', S.NAME_MAX, null, paint);
 
     // How many: fewer, the number, more.
-    wrap.appendChild(el('label', null, t('stuff.how_many')));
+    wrap.appendChild(el('span', 'label', t('stuff.how_many')));
     const counter = el('div', 'row');
-    const fewer = el('button', null, '-', 'stuff.fewer_hint');
-    const num = el('input', null, null, 'stuff.how_many_hint');
+    const fewer = el('button', 'hos-button secondary', '-', 'stuff.fewer_hint');
+    const num = el('input', 'hos-text', null, 'stuff.how_many_hint');
     num.type = 'number';
     num.min = '0';
     num.max = String(S.COUNT_MAX);
     num.value = String(item.count);
     num.setAttribute('aria-label', t('stuff.how_many'));
-    const more = el('button', null, '+', 'stuff.more_hint');
+    const more = el('button', 'hos-button secondary', '+', 'stuff.more_hint');
     const setCount = (n) => {
       item.count = Math.max(0, Math.min(S.COUNT_MAX, Math.floor(Number(n) || 0)));
       num.value = String(item.count);
@@ -172,22 +187,24 @@
     if (others.length) {
       const picks = el('div', 'row');
       for (const p of others) {
-        const b = el('button', null, p, 'stuff.place_pick_hint');
-        b.addEventListener('click', () => { item.place = p; changed(item); render(); });
+        const b = el('button', 'hos-button ghost', p, 'stuff.place_pick_hint');
+        b.addEventListener('click', () => { item.place = p; changed(item); render(`sf-place-${item.id}`); });
         picks.appendChild(b);
       }
       wrap.appendChild(picks);
     }
 
     // Does it last?
-    wrap.appendChild(el('label', null, t('stuff.kind')));
+    wrap.appendChild(el('span', 'label', t('stuff.kind')));
     const kind = el('div', 'row');
-    const lasts = el('button', item.runs_out ? null : 'active', t('stuff.lasts'), 'stuff.lasts_hint');
-    const runs = el('button', item.runs_out ? 'active' : null, t('stuff.runs_out'), 'stuff.runs_out_hint');
+    const lasts = el('button', `hos-button secondary${item.runs_out ? '' : ' active'}`, t('stuff.lasts'), 'stuff.lasts_hint');
+    const runs = el('button', `hos-button secondary${item.runs_out ? ' active' : ''}`, t('stuff.runs_out'), 'stuff.runs_out_hint');
+    lasts.id = 'sf-lasts';
+    runs.id = 'sf-runs-out';
     lasts.setAttribute('aria-pressed', item.runs_out ? 'false' : 'true');
     runs.setAttribute('aria-pressed', item.runs_out ? 'true' : 'false');
-    lasts.addEventListener('click', () => { if (item.runs_out) { item.runs_out = false; changed(item); } render(); });
-    runs.addEventListener('click', () => { if (!item.runs_out) { item.runs_out = true; changed(item); } render(); });
+    lasts.addEventListener('click', () => { if (item.runs_out) { item.runs_out = false; changed(item); } render(lasts.id); });
+    runs.addEventListener('click', () => { if (!item.runs_out) { item.runs_out = true; changed(item); } render(runs.id); });
     kind.append(lasts, runs);
     wrap.appendChild(kind);
 
@@ -197,7 +214,8 @@
     const notesId = `sf-notes-${item.id}`;
     const notesLabel = el('label', null, t('stuff.notes'));
     notesLabel.htmlFor = notesId;
-    const notes = el('textarea', null, null, 'stuff.notes_hint');
+    const notes = el('textarea', 'hos-text', null, 'stuff.notes_hint');
+    notes.rows = 3;
     notes.id = notesId;
     notes.maxLength = S.NOTES_MAX;
     notes.value = item.notes;
@@ -209,22 +227,24 @@
     if (confirmId === item.id) {
       const name = item.name.trim() || t('stuff.unnamed');
       wrap.appendChild(el('p', null, t('stuff.confirm_delete', { name })));
-      const yes = el('button', 'danger', t('stuff.delete_yes'), 'stuff.delete_yes_hint');
+      const yes = el('button', 'hos-button danger', t('stuff.delete_yes'), 'stuff.delete_yes_hint');
       yes.addEventListener('click', () => {
         store.items = store.items.filter((it) => it.id !== item.id);
         openId = null;
         confirmId = null;
         changed(null);
-        render();
+        render('sf-new');
       });
-      const keep = el('button', null, t('stuff.keep'), 'stuff.keep_hint');
-      keep.addEventListener('click', () => { confirmId = null; render(); });
+      const keep = el('button', 'hos-button secondary', t('stuff.keep'), 'stuff.keep_hint');
+      keep.id = 'sf-keep';
+      keep.addEventListener('click', () => { confirmId = null; render('sf-delete'); });
       actions.append(yes, keep);
     } else {
-      const done = el('button', 'primary', t('stuff.done'), 'stuff.done_hint');
-      done.addEventListener('click', () => { openId = null; render(); });
-      const del = el('button', 'danger', t('stuff.delete'), 'stuff.delete_hint');
-      del.addEventListener('click', () => { confirmId = item.id; render(); });
+      const done = el('button', 'hos-button primary', t('stuff.done'), 'stuff.done_hint');
+      done.addEventListener('click', () => { openId = null; render(`sf-open-${item.id}`); });
+      const del = el('button', 'hos-button danger', t('stuff.delete'), 'stuff.delete_hint');
+      del.id = 'sf-delete';
+      del.addEventListener('click', () => { confirmId = item.id; render('sf-keep'); });
       actions.append(done, del);
     }
     wrap.appendChild(actions);
@@ -268,7 +288,7 @@
     input.addEventListener('input', () => { $('sf-add').disabled = !input.value.trim(); });
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
     $('sf-add').addEventListener('click', add);
-    $('sf-search').addEventListener('input', render);
+    $('sf-search').addEventListener('input', () => render());
     for (const b of document.querySelectorAll('#sf-filters [data-filter]')) {
       b.addEventListener('click', () => { filter = b.getAttribute('data-filter'); render(); });
     }

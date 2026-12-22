@@ -1,96 +1,95 @@
-// Moved out of web/pages/ops.html (2026-11-20) so the site's Content-Security-Policy can refuse
-// inline script (docs/PRIORITIES.md item 6b). It runs at the same place in the page as before.
+// The website's Ops (/ops, docs/design/dev-pages.md section 2.5): what this server and this browser
+// are, every owner's action and where it is done (the app's Server settings draws the same file,
+// data/admin/ops_registry.json, in the same words), and the repository's own commands
+// (data/admin/dev_commands.json). Only the website has this page; Servers holds the app's.
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var T = function (key, vars) { return window.i18n.t('ops_page.' + key, vars); };
+  var MAP = function (key, vars) { return window.i18n.t('server_settings.page.map_' + key, vars); };
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function read(url) {
+    return fetch(url).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
 
-(function() {
-  // Populate system info
-  const el = id => document.getElementById(id);
-  // The connection's line. Its "Checking…" is in the page by key; what replaces it is not that key's
-  // words any more, so the key goes, or the next translation of the page would put it back.
-  const connection = words => {
-    const dd = el('debug-connection');
-    if (!dd) return;
-    dd.removeAttribute('data-i18n');
-    dd.textContent = words;
-  };
-  if (el('debug-version')) el('debug-version').textContent = 'v0.1595.0';
-  if (el('debug-server'))  el('debug-server').textContent  = window.location.origin;
-  if (el('debug-ua'))      el('debug-ua').textContent      = navigator.userAgent.slice(0, 120);
-  if (el('debug-screen'))  el('debug-screen').textContent  = i18n.t('ops.screen_value', { width: screen.width, height: screen.height, ratio: window.devicePixelRatio || 1 });
-  if (el('debug-loaded'))  el('debug-loaded').textContent  = new Date().toISOString();
-  fetch('/api/stats').then(r => r.ok ? r.json() : null).then(data => {
-    if (!data) { connection('⚠️ ' + i18n.t('ops.connection_server_down')); return; }
-    connection('✅ ' + i18n.t('ops.connection_ok', { n: data.online_users || 0 }));
-    if(el('debug-version') && data.version) el('debug-version').textContent = data.version;
-  }).catch(() => { connection('❌ ' + i18n.t('ops.connection_failed')); });
+  // ── This server and this browser ──
+  var opened = new Date(), facts = [];
+  function runningFor(seconds) {
+    var units = [['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]];
+    var u = units.filter(function (x) { return seconds >= x[1]; })[0] || units[3];
+    return new Intl.NumberFormat(document.documentElement.lang || 'en', { style: 'unit', unit: u[0], unitDisplay: 'long' }).format(Math.floor(seconds / u[1]));
+  }
+  function drawFacts(state, stats, health) {
+    facts = [
+      [T('site_version'), 'v' + (window.__HOS_WEB_VERSION || '')],
+      [T('server'), location.origin],
+      [T('server_version'), (stats && stats.version) || T('not_said')],
+      [T('connection'), state === 'asking' ? T('checking') : stats ? T('connected', { n: stats.connected_peers || 0 }) : T('unreachable'), state === 'asking' ? '' : stats ? 'success' : 'danger'],
+      [T('running_for'), health && health.uptime_seconds != null ? runningFor(health.uptime_seconds) : T('not_said')],
+      [T('browser'), navigator.userAgent],
+      [T('screen'), screen.width + ' × ' + screen.height + ' × ' + (window.devicePixelRatio || 1)],
+      [T('opened'), opened.toLocaleString()],
+    ];
+    var box = $('ops-facts');
+    box.textContent = '';
+    facts.forEach(function (f) {
+      var dd = el('dd', '', f[2] ? null : f[1]);
+      if (f[2]) dd.appendChild(el('span', 'hos-badge ' + f[2], f[1]));
+      box.append(el('dt', '', f[0]), dd);
+    });
+  }
+  function ask() {
+    drawFacts('asking');
+    var none = function () { return null; };
+    Promise.all([read('/api/stats').catch(none), read('/health').catch(none)]).then(function (got) { drawFacts('', got[0], got[1]); });
+  }
+  $('ops-refresh').addEventListener('click', ask);
+  $('ops-copy').addEventListener('click', function () {
+    var words = facts.map(function (f) { return f[0] + ': ' + f[1]; }).join('\n');
+    navigator.clipboard.writeText(words).then(function () { $('ops-said').textContent = T('copied'); }, function () { $('ops-said').textContent = T('copy_failed'); });
+  });
+  ask();
+
+  // ── The admin map, as the app's Server settings draws it (server_settings.rs draw_admin_map) ──
+  function fold(box, title, intro, rows) {
+    if (!rows.length) return;
+    var d = el('details', 'hos-fold'), s = el('summary', '', title), body = el('div');
+    window.i18n.hint(s, 'ops_page.map_row_hint');
+    if (intro) body.appendChild(el('p', '', intro));
+    rows.forEach(function (r) {
+      body.appendChild(el('h3', '', r.name));
+      r.lines.forEach(function (l) { body.appendChild(el('p', l[1] || '', l[0])); });
+    });
+    d.append(s, body);
+    box.appendChild(d);
+  }
+  read('/data/admin/ops_registry.json').then(function (reg) { return window.i18n.texts('admin/ops_registry.json', reg); }).then(function (reg) {
+    var box = $('ops-map');
+    box.textContent = '';
+    Object.keys(reg.surfaces).forEach(function (where) {
+      var acts = reg.actions.filter(function (a) { return a.where === where; });
+      fold(box, MAP('where_' + where.replace(/-/g, '_')) + ' (' + acts.length + ')', reg.surfaces[where], acts.map(function (a) {
+        return { name: a.name, lines: [[a.what], [MAP('how', { how: a.how }), 'how']].concat((a.also_available || []).map(function (alt) { return [MAP('also', { alt: alt })]; })) };
+      }));
+    });
+    fold(box, MAP('planned', { n: reg.planned.length }), MAP('planned_intro'), reg.planned.map(function (p) {
+      return { name: p.name + ' [' + p.effort + ']', lines: [[MAP('today', { today: p.today, planned: p.proposal })]] };
+    }));
+    fold(box, MAP('vps', { n: reg.vps_only.length }), MAP('vps_intro'), reg.vps_only.map(function (v) { return { name: v.name, lines: [[v.reason]] }; }));
+  }).catch(function (e) { $('ops-map').textContent = T('map_failed', { error: e.message }); });
+
+  // ── The repository's commands ──
+  read('/data/admin/dev_commands.json').then(function (list) {
+    list.groups.forEach(function (g) {
+      var part = el('div'), dl = el('dl');
+      g.commands.forEach(function (c) { dl.append(el('dt', '', c.run), el('dd', '', c.what)); });
+      part.append(el('h3', '', g.name), dl);
+      $('ops-commands').appendChild(part);
+    });
+  }).catch(function (e) { $('ops-commands').textContent = T('commands_failed', { error: e.message }); });
 })();
-
-  const states = ['btn-clickable','btn-channeling','btn-activated','btn-cooldown'];
-
-  function testBtnClick(btn) {
-   const orig = btn.textContent;
-   btn.textContent = i18n.t('ops.clicked');
-   setTimeout(() => { btn.textContent = orig; }, 800);
-  }
-  function cycleState(btn) {
-   const current = states.find(s => btn.classList.contains(s)) || 'btn-clickable';
-   const idx = states.indexOf(current);
-   const next = states[(idx + 1) % states.length];
-   states.forEach(s => btn.classList.remove(s));
-   btn.classList.add(next);
-   btn.querySelectorAll('.btn-cooldown-timer').forEach(t => t.remove());
-   if (next === 'btn-cooldown') {
-    btn.innerHTML = btn.textContent.replace(/[\d.]+s/g, '').trim();
-    const topT = document.createElement('span');
-    topT.className = 'btn-cooldown-timer top';
-    topT.textContent = '∞';
-    const botT = document.createElement('span');
-    botT.className = 'btn-cooldown-timer bottom';
-    botT.textContent = '∞';
-    btn.appendChild(topT);
-    btn.appendChild(botT);
-   }
-  }
-  function toggleChannel(btn) {
-   if (btn.classList.contains('btn-channeling')) {
-    btn.classList.remove('btn-channeling');
-    btn.classList.add('btn-clickable');
-   } else {
-    btn.classList.remove('btn-clickable');
-    btn.classList.add('btn-channeling');
-   }
-  }
-
-  function startCooldown(btn, seconds) {
-   if (btn.classList.contains('btn-cooldown')) return;
-   const originalText = btn.textContent;
-   btn.classList.remove('btn-clickable');
-   btn.classList.add('btn-cooldown');
-
-   const topT = document.createElement('span');
-   topT.className = 'btn-cooldown-timer top';
-   const botT = document.createElement('span');
-   botT.className = 'btn-cooldown-timer bottom';
-   btn.appendChild(topT);
-   btn.appendChild(botT);
-
-   let remaining = seconds;
-   const update = () => {
-    topT.textContent = remaining.toFixed(1) + 's';
-    botT.textContent = remaining.toFixed(1) + 's';
-   };
-   update();
-
-   const interval = setInterval(() => {
-    remaining -= 0.1;
-    if (remaining <= 0) {
-     clearInterval(interval);
-     btn.classList.remove('btn-cooldown');
-     btn.classList.add('btn-clickable');
-     topT.remove();
-     botT.remove();
-     btn.textContent = originalText;
-    } else {
-     update();
-    }
-   }, 100);
-  }

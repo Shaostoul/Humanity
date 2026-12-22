@@ -41,7 +41,7 @@ const CSS = read(path.join(WEB, 'shared', 'theme.css'));
 const RULES_CSS = CSS.replace(/\/\*[\s\S]*?\*\//g, ''); // its rules without their comments
 const GEN = require(path.join(ROOT, 'scripts', 'gen-theme-css.js'));
 
-const CLASSES = ['.hos-page', '.hos-card', '.hos-badge', '.hos-tabs', '.hos-check', '.hos-radio', '.hos-toggle', '.hos-slider', '.hos-text', '.hos-row', '.hos-section-header'];
+const CLASSES = ['.hos-page', '.hos-card', '.hos-badge', '.hos-alert', '.hos-fold', '.hos-tabs', '.hos-check', '.hos-radio', '.hos-toggle', '.hos-slider', '.hos-text', '.hos-row', '.hos-section-header', '.hos-section-nav', '.hos-select', '.hos-progress', '.hos-form-row', '.hos-check-row'];
 
 /** Every rule of theme.css whose selector names `cls` (as itself, not a longer class name). */
 function rulesOf(cls) {
@@ -65,6 +65,8 @@ test('theme.css has a shared class for each of the app widgets, in theme colours
       assert.ok(!literal, r.selector + ' names a colour of its own: ' + (literal && literal[0]));
       for (const v of r.body.matchAll(/var\((--[\w-]+)/g)) {
         if (v[1] === '--p') continue; // the slider's own place, set by widgets.js
+        if (v[1] === '--alert') continue; // a notice's kind, set by its own rules from theme colours
+        if (v[1] === '--nav-tint') continue; // the side list's group colour, set by its own rules from theme colours
         assert.ok(rootVars.has(v[1]), r.selector + ' takes ' + v[1] + ', which theme.css does not define');
       }
     }

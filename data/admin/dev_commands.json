@@ -1,0 +1,36 @@
+{
+  "_purpose": "The repository's commands a developer reaches for most, as the website's Ops page shows them (web/pages/ops.html). Each `run` is a recipe of the justfile at the top of the repository; scripts/tests/ops-look-web.test.js fails when one is no longer there. `just --list` prints every one. Leave out any that opens a running server's database: that is never done (CLAUDE.md, relay.db).",
+  "groups": [
+    { "name": "Every day", "commands": [
+      { "run": "just brief", "what": "One screen: the version, the last checks, the disk, what is next." },
+      { "run": "just lanes", "what": "Who is working on which files right now." },
+      { "run": "just mine <files>", "what": "Stage your own files, and only those." },
+      { "run": "just verify-changed", "what": "The checks your change touches, before a push." },
+      { "run": "just ship \"message\"", "what": "Commit what is staged and push it. The push deploys the website and the server." }
+    ] },
+    { "name": "The app", "commands": [
+      { "run": "just check", "what": "Find Rust mistakes fast, without building the app." },
+      { "run": "just test-lib", "what": "The app's own tests." },
+      { "run": "just validate-data", "what": "Read every data file as the game does, and say which it would refuse." },
+      { "run": "just snapshot <name>", "what": "A picture of one of the app's pages." },
+      { "run": "just launch-bg", "what": "Start the built app behind your work." }
+    ] },
+    { "name": "The live server", "commands": [
+      { "run": "just status", "what": "The last commits, the last checks, and whether the server answers." },
+      { "run": "just ping", "what": "Is the website up?" },
+      { "run": "just ci", "what": "The last deploys." },
+      { "run": "just logs", "what": "The server's log as it is written." },
+      { "run": "just vps-health", "what": "The server's disk and memory." },
+      { "run": "just server", "what": "A terminal on the server." },
+      { "run": "just restart", "what": "Restart the server program. It takes a moment, and everyone connects again." },
+      { "run": "just sync-web", "what": "Copy the website's files alone, when a deploy cannot run." },
+      { "run": "just sync", "what": "Build and install on the server itself, when a deploy cannot run." }
+    ] },
+    { "name": "Looking things up", "commands": [
+      { "run": "just tasks", "what": "The task list, from the server." },
+      { "run": "just grep \"words\"", "what": "Find words in the code." },
+      { "run": "just loc", "what": "How many lines of code, by kind." },
+      { "run": "just open", "what": "Open the website in your browser." }
+    ] }
+  ]
+}

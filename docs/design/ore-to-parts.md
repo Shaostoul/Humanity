@@ -279,7 +279,7 @@ Each one works in the game and is checked before the next.
    ores by true weight; **every recipe that takes a whole bar takes grams**, and every recipe that makes
    matter from nothing is corrected. *Done when:* the ring takes 21 g, the truck 2,000 kg, and the
    test's first rule holds for every recipe with no exceptions. **Built 2026-12-22**, for all 373: 21 of
-   the 393 were removed because they gave something else than their name (BUG-632), and one was added
+   the 393 were removed because they gave something else than their name (BUG-642), and one was added
    (glass beads, from sand). What it left for later: gold, silver and platinum still pour far too much for
    real ore (rung 2), stainless steel has no chromium until the refinery gives some (rung 2), and 113
    recipes still lose over half without saying where it went (the test's second rule, rung 4).

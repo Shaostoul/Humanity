@@ -130,10 +130,10 @@ HumanityOS 还在早期，我们有意在众人面前建设它。很多功能已
 
 ---
 
-<!-- made_from 5157c0 Be part of it -->
+<!-- made_from ca0934 Be part of it -->
 ## 加入进来
 
-- 熟悉环境：https://united-humanity.us/onboarding
+- 熟悉环境：https://united-humanity.us/tasks
 - 下载应用：https://united-humanity.us/download
 - 资助这项工作：https://united-humanity.us/donate
 - 参与制定规则：https://united-humanity.us/governance

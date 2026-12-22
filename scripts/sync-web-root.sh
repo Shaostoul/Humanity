@@ -81,8 +81,13 @@ rm -f "$DST/pages/settings-icons.js"
 # Retired 2026-12-20: Play names the realm now, and the page it opens is Avatar (avatar.html,
 # pages/avatar-app.js; the desktop's pages/avatar.rs); /play went with no redirect (CLAUDE.md 2026-10-19).
 rm -f "$DST/play.html" "$DST/pages/play-app.js" "$DST/data/play_example.json"
+# Retired 2026-12-22: the Onboarding page folded into Tasks (tasks.html, "My tasks"), which shows the
+# learn-by-doing guides without a sign-up too; /onboarding went with no redirect (CLAUDE.md 2026-10-19).
+rm -f "$DST/onboarding.html" "$DST/pages/onboarding-app.js" "$DST/pages/onboarding-icons.js"
 # Retired 2026-07-30: three catalogs merged into data/external/catalog.json.
 rm -f "$DST/data/resources.json" "$DST/data/resources/catalog.json" "$DST/data/tools/catalog.json"
+# Ops draws the admin map itself since 2026-12-21 (ops-app.js).
+rm -f "$DST/pages/ops-admin-map.js"
 
 # Standalone pages: HTML flattened to the root (the site's URLs are
 # /profile.html style), their JS under pages/.

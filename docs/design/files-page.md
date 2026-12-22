@@ -184,8 +184,8 @@ move and map packs, Server Settings' held files, the update offer and more
 `web/pages/files.html` loads `files-app.js` (the list, filters and actions), `files-places.js`,
 `files-panes.js`, `files-item.js` (the item's own page at `/files/<id>`), `files-edit.js`,
 `files-add.js` and `files-upload.js` (the resumable upload), `files-shared.js` (Shared files),
-`files-admin.js`, `files-takedown.js`, `files-sound.js` and `files-space.js`. Two differences are on
-purpose:
+`files-admin.js`, `files-takedown.js`, `files-sound.js`, `files-space.js` and `files-names.js` (what
+an item, its kind and its file are called). Two differences are on purpose:
 
 - **No Your folders**: the operator, 2026-10-13, no website version, because a web page cannot look
   through a folder the same way in every browser.

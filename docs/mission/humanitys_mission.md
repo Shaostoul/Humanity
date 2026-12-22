@@ -254,7 +254,7 @@ Every person who joins and every contribution moves the needle.
 
 ## Be part of it
 
-- Get oriented: https://united-humanity.us/onboarding
+- Get oriented: https://united-humanity.us/tasks
 - Download the app: https://united-humanity.us/download
 - Fund the work: https://united-humanity.us/donate
 - Shape the rules: https://united-humanity.us/governance

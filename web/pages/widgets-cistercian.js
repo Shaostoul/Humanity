@@ -89,7 +89,7 @@
       }
 
       function render(n) {
-        n = Math.max(0, Math.min(MAX, n | 0));
+        n = Math.max(0, Math.min(MAX, Math.floor(n)));
         // Glyph chain (base-10000, most-significant first).
         clear(glyphsEl);
         var g = groups10000(n);
@@ -104,18 +104,15 @@
           }
           glyphsEl.appendChild(wrap);
         });
-        // Same number, other systems.
-        decEl.innerHTML = i18n.html('settings.widgets.cistercian_decimal') + ' <b>' + fmt(n) + '</b>';
-        binEl.innerHTML = i18n.html('settings.widgets.cistercian_binary') + ' <b>' + n.toString(2) + '</b>';
-        // Per-place breakdown of the lowest glyph.
+        // Same number, other systems, and the digits of the lowest glyph: the app's words.
+        var W = function (key, vars) { return window.i18n.t('settings.widgets.' + key, vars); };
+        decEl.textContent = W('cistercian_decimal_value', { n: fmt(n) });
+        binEl.textContent = W('cistercian_binary_value', { n: n.toString(2) });
         var low = n % 10000;
-        partsEl.innerHTML =
-          '<span class="cis-part">' + i18n.html('widgets_page.numerals_thousands') + ' <b>' + ((low / 1000 | 0) % 10) + '</b></span>' +
-          '<span class="cis-part">' + i18n.html('widgets_page.numerals_hundreds') + ' <b>' + ((low / 100 | 0) % 10) + '</b></span>' +
-          '<span class="cis-part">' + i18n.html('widgets_page.numerals_tens') + ' <b>' + ((low / 10 | 0) % 10) + '</b></span>' +
-          '<span class="cis-part">' + i18n.html('widgets_page.numerals_units') + ' <b>' + (low % 10) + '</b></span>';
+        partsEl.textContent = W('cistercian_digits', { thousands: (low / 1000 | 0) % 10, hundreds: (low / 100 | 0) % 10, tens: (low / 10 | 0) % 10, units: low % 10 });
         input.value = n;
         range.value = Math.min(9999, n);
+        window.HosWidgets.sliderFill(range);
         applyToggles();
       }
 

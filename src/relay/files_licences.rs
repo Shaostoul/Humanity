@@ -391,7 +391,7 @@ mod tests {
         let flat = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
         let page = flat(&rules);
         let shipped = parse_licences(&shipped_text()).expect("the shipped file parses");
-        let rule = flat(&format!("<b data-i18n=\"rules.rule_7_title\">7. {}</b> <span data-i18n=\"rules.rule_7\">{}</span>", shipped.hosting.heading, shipped.hosting.text));
+        let rule = flat(&format!("<h3 data-i18n=\"rules.rule_7_title\">7. {}</h3> <p data-i18n=\"rules.rule_7\">{}</p>", shipped.hosting.heading, shipped.hosting.text));
         assert!(page.contains(&rule), "rule 7 of web/pages/rules.html is not the hosting paragraph of data/files/licences.json");
     }
 }

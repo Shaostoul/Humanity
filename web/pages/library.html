@@ -18,20 +18,21 @@
   <meta name="twitter:card" content="summary_large_image">
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
+  <link rel="stylesheet" href="/shared/document.css">
   <link rel="stylesheet" href="/shared/list-views.css">
   <style>
-    /* Web mirror of the native Library page (src/gui/pages/library.rs): a
-       document tree on the left, the reader on the right, and a Dictionary
-       entry under the tree. Reads the SAME data/library/ manifest and markdown
-       the native app reads, so the two cannot drift. */
+    /* The Library, as the app draws it (src/gui/pages/library.rs): the tag filter across the top,
+       the shelves down the left, what you opened on the right, and one of the two at a time on a
+       phone. Reads the SAME data/library/ manifest and markdown the native app reads, so the two
+       cannot drift. Nothing is bold: what egui calls strong is the brighter text colour. */
     body { background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; }
-    #page-app { flex:1; display:flex; flex-direction:column; padding:var(--space-xl) var(--space-2xl); max-width:1300px; width:100%; margin:0 auto; min-height:0; }
+    #page-app { flex:1; min-height:0; }
 
-    .lib-header h1 { font-size:var(--text-2xl); font-weight:700; margin-bottom:var(--space-xs); }
-    .lib-header p { color:var(--text-muted); font-size:var(--text-sm); margin-bottom:var(--space-lg); }
-    .lib-header a { color:var(--accent); }
+    .lib-lead { margin:0; padding-bottom:var(--space-md); border-bottom:1px solid var(--border); color:var(--text-muted); font-size:var(--text-sm); }
+    .lib-lead a { color:var(--accent); }
+    .lib-panes { display:none; margin-bottom:var(--space-md); }
 
-    .lib-main { display:flex; gap:var(--space-xl); align-items:flex-start; min-height:0; }
+    .lib-main { display:flex; gap:var(--space-sm); align-items:flex-start; min-height:0; padding-top:var(--space-md); }
 
     /* ── Left rail: nested document tree ──
        ONE scrollbar, the page's (2026-09-25). The rail and the reader used to
@@ -46,18 +47,20 @@
        except the one holding the open document, so the rail usually fits on
        screen and simply stays put. --lib-top and --lib-bottom are kept in step
        with the fixed top bar and footer by library-app.js. */
-    .lib-rail { flex:0 0 280px; position:sticky; top:var(--lib-top, 64px); border-right:1px solid var(--border); padding-right:var(--space-md); }
-    /* A section heading folds like a category (native: a CollapsingHeader). */
-    .lib-section { display:flex; align-items:center; gap:var(--space-sm); cursor:pointer; user-select:none; font-size:var(--text-sm); font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text); margin:var(--space-lg) 0 var(--space-xs); padding-bottom:4px; border-bottom:1px solid var(--border); }
-    .lib-section:first-child { margin-top:0; }
-    .lib-section:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:var(--radius); }
-    .lib-cat { margin-bottom:var(--space-xs); }
-    .lib-cat-head { display:flex; align-items:center; gap:var(--space-sm); cursor:pointer; padding:6px 0; user-select:none; font-weight:600; color:var(--accent); font-size:var(--text-sm); }
-    .lib-cat-head:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:var(--radius); }
-    .lib-cat-arrow { color:var(--text-muted); transition:transform 0.2s; font-size:11px; }
+    .lib-rail { flex:0 0 260px; box-sizing:border-box; position:sticky; top:var(--lib-top, 64px); padding-right:var(--space-xl); }
+    .lib-rail .hos-text { width:100%; box-sizing:border-box; }
+    @media (pointer:fine) { #lib-search, #dict-search, .things-search { font-size:var(--text-sm); } }
+    /* A section and a shelf fold as egui's CollapsingHeader: a small arrow, the name, and a line
+       down the left of what is inside. */
+    .lib-section, .lib-cat-head { display:flex; align-items:center; gap:8px; min-height:30px; padding:0 4px; cursor:pointer; user-select:none; border-radius:var(--radius); font-size:var(--text-sm); color:var(--accent); }
+    .lib-section { min-height:34px; font-size:var(--text-base); color:var(--text); }
+    .lib-section:hover, .lib-cat-head:hover { background:var(--bg-hover); }
+    .lib-section:focus-visible, .lib-cat-head:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+    .lib-cat-arrow { flex:none; color:var(--text-muted); transition:transform 0.2s; font-size:8px; line-height:1; }
     .lib-cat-arrow.collapsed { transform:rotate(-90deg); }
-    .lib-doc { display:block; width:100%; text-align:left; background:none; border:none; font-family:inherit; color:var(--text-muted); font-size:var(--text-sm); padding:5px 0 5px 20px; cursor:pointer; border-radius:var(--radius); }
-    .lib-doc:hover { color:var(--text); }
+    .lib-sec-body, .lib-cat-docs { margin-left:8px; padding-left:10px; border-left:1px solid var(--border); }
+    .lib-doc { display:block; width:fit-content; max-width:100%; box-sizing:border-box; min-height:24px; margin:3px 0; padding:3px 8px; text-align:left; background:none; border:none; border-radius:4px; font-family:inherit; font-size:var(--text-sm); color:var(--text); cursor:pointer; }
+    .lib-doc:hover { background:var(--bg-hover); }
     /* The open document cycles through the same six colours as the active tab
        in the top bar (the "channeling" effect), with a bar of the same colour
        on its left edge, so it is easy to spot in a long tree. The literal stops
@@ -84,7 +87,7 @@
       83%  { color:var(--lib-cycle-purple); }
       100% { color:var(--lib-cycle-red); }
     }
-    .lib-doc.active { color:var(--accent); font-weight:600; box-shadow:inset 3px 0 0 currentColor; background:color-mix(in srgb, currentColor 12%, transparent); animation:lib-channeling-text 3s linear infinite; }
+    .lib-doc.active { color:var(--accent); box-shadow:inset 3px 0 0 currentColor; background:color-mix(in srgb, currentColor 12%, transparent); animation:lib-channeling-text 3s linear infinite; }
     /* Light theme: no tint behind the row, only the cycling text and its bar. */
     [data-theme="light"] .lib-doc.active { background:none; }
     /* The site's own Reduced motion switch stops the cycling. The OS-level
@@ -97,144 +100,124 @@
        behind the row keeps the static entry distinct from the category headings,
        which are also drawn in the accent. */
     [data-reduced-motion] .lib-doc.active, [data-no-rgb] .lib-doc.active { animation:none; color:var(--accent); box-shadow:inset 3px 0 0 var(--accent); background:color-mix(in srgb, var(--accent) 14%, transparent); }
-    /* Sticky under the top bar, so the notice stays in view while a tall rail
-       has travelled up with the page to show its lower entries. */
     .lib-filter-note { position:sticky; top:var(--lib-top, 64px); z-index:calc(var(--z-page) + 1); font-size:var(--text-sm); color:var(--text-muted); margin:0 0 var(--space-sm); padding:6px 8px; border:1px solid var(--border); border-radius:var(--radius); background:var(--bg-card); }
-    .lib-filter-note b { color:var(--text); }
+    .lib-filter-note b { font-weight:400; color:var(--text); }
     .lib-filter-clear { background:none; border:none; color:var(--accent); font-family:inherit; font-size:inherit; cursor:pointer; text-decoration:underline; padding:0 0 0 4px; }
-    .lib-special { margin-top:var(--space-lg); padding-top:var(--space-md); border-top:1px solid var(--border); }
+    .lib-special { margin-top:var(--space-md); }
 
     /* ── Right pane: the reader ── */
-    .lib-content { flex:1; min-width:0; scroll-margin-top:var(--lib-top, 64px); }
+    .lib-content { flex:1; min-width:0; scroll-margin-top:var(--lib-top, 64px); padding-left:var(--space-md); border-left:1px solid var(--border); }
     /* Headings jumped to from the contents list stop below the fixed top bar. */
     .md-viewer h1, .md-viewer h2, .md-viewer h3, .md-viewer h4, .md-viewer h5, .md-viewer h6 { scroll-margin-top:var(--lib-top, 64px); }
+    .lib-reader-bar { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-sm) var(--space-md); margin-bottom:var(--space-sm); }
+    .lib-small { color:var(--text-muted); font-size:var(--text-sm); }
     /* Contents: one collapsed line until the reader wants it, then an indented
        outline of the document's own headings. */
-    .lib-toc { margin:0 0 var(--space-md); border:1px solid var(--border); border-radius:var(--radius); background:var(--bg-secondary); }
-    .lib-toc summary { cursor:pointer; padding:8px 12px; font-size:var(--text-sm); color:var(--text-muted); user-select:none; }
-    .lib-toc summary:hover { color:var(--text); }
-    .lib-toc a { display:block; padding:3px 12px; font-size:var(--text-sm); color:var(--text-secondary); text-decoration:none; }
-    .lib-toc a:hover { color:var(--accent); background:var(--bg); }
-    .lib-toc a:last-child { padding-bottom:10px; }
-    .lib-toc-h1 { font-weight:600; color:var(--text); }
-    .lib-toc-h2 { padding-left:24px !important; }
-    .lib-toc-h3 { padding-left:40px !important; }
-    .lib-toc-h4, .lib-toc-h5, .lib-toc-h6 { padding-left:56px !important; }
+    .lib-toc { margin:0 0 var(--space-sm); }
+    .lib-toc summary, .cur-subject > summary { display:flex; align-items:center; gap:8px; min-height:26px; padding:0 4px; list-style:none; cursor:pointer; user-select:none; border-radius:var(--radius); font-size:var(--text-sm); color:var(--text-muted); }
+    .lib-toc summary::-webkit-details-marker, .cur-subject > summary::-webkit-details-marker { display:none; }
+    .lib-toc summary::before, .cur-subject > summary::before { content:'\25BC'; color:var(--text-muted); font-size:8px; line-height:1; transform:rotate(-90deg); }
+    .lib-toc[open] summary::before, .cur-subject[open] > summary::before { transform:none; }
+    .lib-toc summary:hover, .cur-subject > summary:hover { background:var(--bg-hover); }
+    .lib-toc a { display:block; padding:3px 18px; font-size:var(--text-sm); color:var(--text-secondary); text-decoration:none; border-radius:var(--radius); }
+    .lib-toc a:hover { background:var(--bg-hover); }
+    .lib-toc a.lib-toc-h1 { color:var(--text); }
+    .lib-toc a.lib-toc-h2 { padding-left:24px; }
+    .lib-toc a.lib-toc-h3 { padding-left:30px; }
+    .lib-toc a.lib-toc-h4, .lib-toc a.lib-toc-h5, .lib-toc a.lib-toc-h6 { padding-left:36px; }
     /* A jumped-to heading flashes, so a reader who lands mid-document can see
        WHERE they landed instead of guessing which line the scroll stopped on. */
     .lib-jumped { animation:lib-flash 1.2s ease-out; }
     @keyframes lib-flash { from { background:var(--accent); color:var(--bg); } to { background:transparent; } }
     @media (prefers-reduced-motion: reduce) { .lib-jumped { animation:none; outline:2px solid var(--accent); } }
 
-    /* Curriculum: the Library's map of itself. Unwritten topics are dimmed
+    /* What there is to learn: the Library's map of itself. Unwritten topics are dimmed
        rather than hidden, because the gap is the information. */
-    .cur-title { font-size:var(--text-xl); font-weight:700; color:var(--text); margin-bottom:var(--space-xs); }
-    .cur-lede { color:var(--text-muted); font-size:var(--text-sm); margin-bottom:var(--space-md); max-width:70ch; }
-    .cur-subject { border-top:1px solid var(--border); padding:var(--space-sm) 0; }
-    .cur-subject > summary { cursor:pointer; font-weight:600; color:var(--text); user-select:none; padding:4px 0; }
-    .cur-count { color:var(--text-muted); font-weight:400; font-size:var(--text-sm); margin-left:var(--space-sm); }
-    .cur-topic { display:flex; gap:10px; align-items:flex-start; padding:6px 0 6px 12px; }
-    .cur-topic-gap { opacity:0.62; }
-    .cur-topic-head { font-weight:600; color:var(--text); font-size:var(--text-sm); }
+    .cur-title { margin:0 0 var(--space-xs); font-size:var(--text-xl); font-weight:400; color:var(--text); }
+    .cur-lede { margin:0 0 var(--space-sm); color:var(--text-muted); font-size:var(--text-sm); }
+    .cur-list { margin-top:var(--space-sm); padding-top:var(--space-sm); border-top:1px solid var(--border); }
+    .cur-subject > summary { min-height:34px; font-size:var(--text-base); color:var(--text); }
+    .cur-topic { display:flex; gap:10px; align-items:flex-start; margin-left:8px; padding:6px 0 6px 12px; border-left:1px solid var(--border); }
+    .cur-topic-head { color:var(--text); font-size:var(--text-sm); }
+    .cur-topic-gap .cur-topic-head { color:var(--text-muted); }
     .cur-summary { color:var(--text-secondary); font-size:var(--text-sm); }
     .cur-ok { color:var(--success); }
     .cur-part { color:var(--accent); }
     .cur-gap { display:inline-block; width:1ch; }
-    .cur-lethal { color:var(--danger); font-size:var(--text-sm); font-weight:400; margin-left:8px; }
-    .cur-serious { color:var(--warning); font-size:var(--text-sm); font-weight:400; margin-left:8px; }
-    .cur-locale { color:var(--text-muted); font-size:var(--text-sm); font-weight:400; margin-left:8px; }
+    .cur-lethal, .cur-serious, .cur-locale { margin-left:8px; font-size:var(--text-sm); }
+    .cur-lethal { color:var(--danger); }
+    .cur-serious { color:var(--warning); }
+    .cur-locale { color:var(--text-muted); }
     .cur-read { display:inline-block; color:var(--accent); font-size:var(--text-sm); text-decoration:underline; margin-top:2px; margin-right:12px; cursor:pointer; }
-    .cur-teaches { margin-bottom:var(--space-md); font-size:var(--text-sm); color:var(--text-secondary); }
+    .cur-teaches { margin-bottom:var(--space-sm); font-size:var(--text-sm); color:var(--text-secondary); }
     .cur-teaches-label { color:var(--text-muted); margin-right:8px; }
     /* Where to go next: the ladder's own order, at the foot of the page. */
-    .lib-nextprev { display:flex; flex-wrap:wrap; gap:var(--space-sm); align-items:center; justify-content:space-between; margin-top:var(--space-xl); padding-top:var(--space-md); border-top:1px solid var(--border); }
-    .lib-step { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); color:var(--text-secondary); font-family:inherit; font-size:var(--text-sm); padding:8px 14px; cursor:pointer; }
-    .lib-step:hover { color:var(--text); border-color:var(--accent); }
-    .lib-step-next { margin-left:auto; color:var(--text); font-weight:600; }
-    .lib-step-end { margin-left:auto; color:var(--text-muted); font-size:var(--text-sm); font-style:italic; }
-    .md-viewer { line-height:1.7; color:var(--text-secondary); }
-    .md-viewer h1 { font-size:1.5rem; color:var(--text); margin:var(--space-xl) 0 var(--space-lg); border-bottom:1px solid var(--bg-secondary); padding-bottom:var(--space-md); }
-    .md-viewer h2 { font-size:1.2rem; color:var(--text); margin:var(--space-xl) 0 var(--space-md); }
-    .md-viewer h3 { font-size:1rem; color:var(--text); margin:var(--space-lg) 0 var(--space-sm); }
-    .md-viewer p { margin:var(--space-md) 0; }
-    .md-viewer ul, .md-viewer ol { margin:var(--space-md) 0; padding-left:var(--space-xl); }
-    .md-viewer li { margin:4px 0; }
-    .md-viewer a { color:var(--accent); }
-    /* Long unbroken strings (source URLs, file paths, inline code) wrap instead
-       of widening the column, which is what put a sideways scrollbar under the
-       reader. Ordinary words only break when a single word cannot fit. Tables
-       and code blocks keep their own sideways scroll below. */
-    .md-viewer p, .md-viewer li, .md-viewer blockquote, .md-viewer td, .md-viewer th { overflow-wrap:break-word; }
-    .md-viewer a, .md-viewer code { overflow-wrap:anywhere; }
-    .md-viewer img { max-width:100%; height:auto; }
-    .md-viewer code { background:var(--bg-secondary); padding:2px 6px; border-radius:3px; font-size:0.9em; }
-    .md-viewer pre { background:var(--bg-secondary); padding:var(--space-md); border-radius:var(--radius); overflow-x:auto; }
-    .md-viewer pre code { background:none; padding:0; }
-    .md-viewer blockquote { border-left:3px solid var(--accent); padding-left:var(--space-md); margin:var(--space-md) 0; color:var(--text-muted); }
-    .md-viewer table { border-collapse:collapse; margin:var(--space-md) 0; display:block; overflow-x:auto; }
-    .md-viewer th, .md-viewer td { border:1px solid var(--border); padding:6px 10px; text-align:left; }
+    .lib-nextprev { display:flex; flex-wrap:wrap; gap:var(--space-sm) var(--space-md); align-items:center; margin-top:var(--space-md); padding-top:var(--space-md); border-top:1px solid var(--border); }
+    .lib-nextprev .hos-button { white-space:normal; text-align:left; }
+
+    .things .data-table th, .things-entry .data-table th { font-weight:400; color:var(--text); }
 
     /* ── Dictionary view ── */
-    #dict-search { width:100%; padding:10px 16px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); color:var(--text); font-size:var(--text-base); margin-bottom:var(--space-md); }
-    #dict-search:focus { outline:none; border-color:var(--accent); }
-    .dict-term { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-lg); padding:var(--space-md) var(--space-lg); margin-bottom:var(--space-sm); }
-    .dict-word { font-weight:700; color:var(--text); margin-bottom:4px; }
-    .dict-def { color:var(--text-muted); font-size:var(--text-sm); line-height:1.6; }
+    .dict-bar { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-sm); margin-bottom:var(--space-sm); }
+    #dict-search { width:320px; max-width:100%; }
+    .dict-list { margin-top:var(--space-sm); padding-top:var(--space-md); border-top:1px solid var(--border); }
+    .dict-term { background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); padding:10px 14px; margin-bottom:8px; }
+    .dict-word { font-size:var(--text-base); color:var(--text); }
+    .dict-cat { font-size:var(--text-sm); color:var(--accent); }
+    .dict-def { color:var(--text-secondary); font-size:var(--text-sm); }
 
-    .lib-empty { color:var(--text-muted); font-style:italic; padding:var(--space-xl); }
+    .lib-empty { color:var(--text-muted); font-size:var(--text-sm); padding:var(--space-sm) 0; }
 
-    /* Tag filter: mirrors the native chip row (src/gui/pages/library.rs).
+    /* Tag filter: mirrors the native chip row (tag_chip in src/gui/pages/library.rs).
        Tags cross-cut the categories, so this sits full width above both panes
        rather than inside the rail, which is too narrow for four groups. */
-    .lib-tags { margin-bottom:var(--space-md); padding-bottom:var(--space-md); border-bottom:1px solid var(--border); }
-    .lib-tag-group { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:6px; }
-    .lib-tag-label { color:var(--text-muted); font-size:var(--text-sm); margin-right:var(--space-xs); }
-    .lib-tag { background:var(--bg-card); color:var(--text-muted); border:1px solid var(--border); border-radius:10px; padding:3px 10px; font-family:inherit; font-size:var(--text-sm); cursor:pointer; }
+    .lib-tags { padding:var(--space-sm) 0; border-bottom:1px solid var(--border); }
+    .lib-tag-group { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin-bottom:6px; }
+    .lib-tag-label { color:var(--text-muted); font-size:var(--text-sm); margin-right:-4px; }
+    .lib-tag { background:var(--bg-card); color:var(--text-secondary); border:1px solid var(--border); border-radius:10px; padding:3px 10px; font-family:inherit; font-size:var(--text-sm); cursor:pointer; }
     .lib-tag:hover { color:var(--text); }
-    .lib-tag.active { background:var(--accent); color:var(--bg); border-color:var(--accent); font-weight:600; }
+    .lib-tag.active { background:var(--accent); color:var(--text-on-accent); }
     .lib-tag:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-    .lib-doc-tags { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:var(--space-md); }
+    .lib-doc-tags { display:flex; flex-wrap:wrap; gap:6px 10px; margin-bottom:var(--space-sm); }
     /* The rail's order choice, A to Z or Suggested: the same chips at the top of
        the tree, mirroring the native rail (library-order.js has the rule). */
-    .lib-order { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:var(--space-sm); }
+    .lib-order { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin:var(--space-sm) 0; }
 
-    /* Document search. The Library had none: both clients searched only the
-       Dictionary. Browsing a 17-category rail works at 83 docs and not at 500. */
-    .lib-search { width:100%; padding:9px 14px; background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius); color:var(--text); font-family:inherit; font-size:var(--text-sm); margin-bottom:var(--space-md); }
-    .lib-search:focus { outline:none; border-color:var(--accent); }
-    .lib-results { margin-bottom:var(--space-md); }
-    .lib-result { display:block; width:100%; text-align:left; background:none; border:none; border-left:2px solid var(--accent); padding:7px 0 7px 10px; margin-bottom:8px; cursor:pointer; font-family:inherit; }
-    .lib-result:hover { background:var(--bg-card); }
-    .lib-result-title { color:var(--text); font-size:var(--text-sm); font-weight:600; }
-    .lib-result-where { color:var(--accent); font-size:var(--text-sm); }
-    .lib-result-snip { color:var(--text-muted); font-size:var(--text-sm); line-height:1.5; margin-top:2px; }
-    .lib-result-snip mark { background:var(--accent); color:var(--bg); padding:0 2px; border-radius:2px; }
+    /* Document search: its results take the tree's place while there are words in the box. */
+    .lib-results { margin:var(--space-sm) 0; }
+    .lib-result { display:block; width:100%; text-align:left; background:none; border:none; border-radius:4px; padding:5px 8px; margin-bottom:4px; cursor:pointer; font-family:inherit; }
+    .lib-result:hover { background:var(--bg-hover); }
+    .lib-result-title { color:var(--text); font-size:var(--text-sm); }
+    .lib-result-where { color:var(--text); }
+    .lib-result-snip { color:var(--text-muted); font-size:var(--text-sm); margin-top:2px; }
+    .lib-result-snip mark { background:none; color:var(--accent); }
     /* Keyboard-highlighted search result: arrow keys move this, Enter opens it. */
-    .lib-result-on { background:var(--bg-secondary); border-left-color:var(--text); }
-    .lib-search-note { color:var(--text-muted); font-size:var(--text-sm); font-style:italic; margin-bottom:var(--space-sm); }
+    .lib-result-on { background:var(--bg-tertiary); }
+    .lib-search-note { color:var(--text-muted); font-size:var(--text-sm); margin-bottom:var(--space-sm); }
 
+    /* A phone shows the shelves or the reading, never both (widgets/one_pane.rs): the row of two
+       buttons picks, and opening anything goes to the reading. The filter is the shelves'. */
     @media (max-width:820px) {
-      /* align-items:stretch, not the desktop flex-start: in a column flex-start
-         sizes the reader to its widest content (a wide table measured 824px on
-         a 375px phone), which widened the whole page and put a sideways
-         scrollbar under everything. Stretched, the reader is the screen's width
-         and a wide table scrolls inside itself. */
+      .lib-panes { display:flex; }
       .lib-main { flex-direction:column; align-items:stretch; }
-      .lib-content { width:100%; }
-      .lib-rail { flex:none; width:100%; position:static; border-right:none; border-bottom:1px solid var(--border); padding-right:0; padding-bottom:var(--space-md); }
+      .lib-rail { flex:none; width:100%; position:static; padding-right:0; }
+      .lib-content { width:100%; padding-left:0; border-left:none; }
+      #page-app[data-pane="reading"] :is(.lib-rail, .lib-tags), #page-app[data-pane="shelves"] .lib-content { display:none; }
     }
+    @media (pointer:coarse) { .lib-section, .lib-cat-head, .lib-doc, .lib-tag, .lib-toc summary, .cur-subject > summary { min-height:var(--touch-target); } }
     @media (prefers-reduced-motion: reduce) { .lib-cat-arrow { transition:none; } }
 
     /* ── Things: the catalog of every thing the data holds (2026-12-08) ──
        web/pages/library-things.js draws it; the native twin is src/gui/pages/library/things_view.rs
        and things_entry.rs. The tiles, the table, the badges and the folds are list-views.css's. */
-    .lib-special-doc { padding-left:0 !important; font-weight:600; }
-    .things-head { display:flex; align-items:center; gap:var(--space-md); flex-wrap:wrap; margin-bottom:var(--space-xs); }
-    .things-title { font-size:var(--text-xl); font-weight:700; color:var(--text); margin:0; }
-    .things-intro { color:var(--text-muted); font-size:var(--text-sm); max-width:72ch; margin:0 0 var(--space-sm); }
-    .things-search { max-width:420px; }
-    .things-bar { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-sm); margin:var(--space-sm) 0 var(--space-md); }
-    .things-sort { background:var(--bg-card); color:var(--text); border:1px solid var(--border); border-radius:var(--radius); padding:5px 8px; font-family:inherit; font-size:var(--text-sm); }
+    .things .card-name { font-weight:400; }
+    .things-head { display:flex; align-items:center; gap:var(--space-sm); flex-wrap:wrap; margin-bottom:var(--space-sm); }
+    .things-title { font-size:var(--text-xl); font-weight:400; color:var(--text); margin:0; }
+    .things-intro { color:var(--text-muted); font-size:var(--text-sm); margin:0 0 var(--space-sm); }
+    .things-search { width:420px; max-width:100%; box-sizing:border-box; margin-bottom:var(--space-sm); }
+    .things-bar { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-sm); margin:var(--space-sm) 0; }
+    /* egui's ComboBox: the widget outline and corner, the small size. */
+    .things-sort { padding:2px 6px; border:1px solid var(--text-muted); border-radius:var(--widget-radius); background:var(--bg-card); color:var(--text); font:inherit; font-size:var(--text-sm); cursor:pointer; }
     .things-count { color:var(--text-muted); font-size:var(--text-sm); }
     .things-problem { color:var(--warning); font-size:var(--text-sm); }
     .things-tiles { --card-min:200px; }
@@ -248,22 +231,22 @@
     .things-row-top { display:flex; align-items:center; gap:var(--space-sm); flex-wrap:wrap; }
     .things-row .things-fact { color:var(--text-muted); }
     .things-table-box { overflow-x:auto; }
-    .things-th { background:none; border:none; font:inherit; font-weight:700; color:var(--text-secondary); cursor:pointer; padding:0; text-align:left; }
+    .things-th { background:none; border:none; font:inherit; font-weight:400; color:var(--text-secondary); cursor:pointer; padding:0; text-align:left; }
     th .things-th.on { color:var(--accent); }
     .things-table td.num { text-align:right; font-variant-numeric:tabular-nums; }
-    .things-name { background:none; border:none; font:inherit; font-weight:700; color:var(--text); cursor:pointer; padding:0; text-align:left; margin-right:var(--space-xs); }
+    .things-name { background:none; border:none; font:inherit; font-weight:400; color:var(--text); cursor:pointer; padding:0; text-align:left; margin-right:var(--space-xs); }
     .things-name:hover { color:var(--accent); }
-    .things-entry { max-width:80ch; }
-    .things-entry-name { font-size:var(--text-2xl); font-weight:700; color:var(--text); margin:var(--space-md) 0 2px; }
+    .things-entry { max-width:720px; }
+    .things-entry-name { font-size:var(--text-3xl); font-weight:400; color:var(--text); margin:var(--space-sm) 0 var(--space-xs); }
     .things-made-up-note { color:var(--warning); font-size:var(--text-sm); }
-    .things-text-big { color:var(--text); line-height:1.6; }
-    .things-section { font-size:var(--text-base); color:var(--text); border-bottom:1px solid var(--border); padding-bottom:4px; margin:var(--space-lg) 0 var(--space-sm); }
+    .things-text-big { margin:var(--space-sm) 0; color:var(--text); font-size:var(--text-sm); }
+    .things-section { font-size:var(--text-base); font-weight:400; color:var(--text); border-bottom:1px solid var(--border); padding-bottom:4px; margin:var(--space-lg) 0 var(--space-sm); }
     .things-field { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-xs) var(--space-sm); margin:4px 0; }
     .things-label { color:var(--text-muted); font-size:var(--text-sm); }
     .things-value { color:var(--text); }
     .things-unlisted { color:var(--text-secondary); font-size:var(--text-sm); }
     .things-range { display:flex; align-items:center; gap:var(--space-sm); color:var(--text-muted); font-size:var(--text-sm); margin:0 0 6px; }
-    .things-range-track { display:inline-block; width:120px; height:4px; border-radius:2px; background:var(--bg-tertiary); }
+    .things-range-track { display:inline-block; width:120px; height:3px; border-radius:2px; background:var(--slider-track); }
     .things-range-fill { display:block; height:100%; min-width:4px; border-radius:2px; background:var(--accent); }
     .things-muted { color:var(--text-muted); font-size:var(--text-sm); margin:var(--space-xs) 0; }
   </style>
@@ -281,27 +264,24 @@
 <script src="/shared/settings.js"></script>
 <script src="/shared/markdown.js"></script>
 
-<p class="page-hint" data-i18n="library.web_line">Everything we have written, in one place. Free software and help services live on the Apps page.</p>
+<div id="page-app" class="hos-page" data-pane="reading">
+  <h1 data-i18n="library.title">Library</h1>
+  <p class="lib-lead"><span data-i18n="library.lead">The Humanity Accord, the reference it rests on, and a dictionary for every term. Looking for software or help services? Those are on the</span> <a href="/apps" data-i18n="library.lead_apps" data-i18n-tip="library.lead_apps_hint" data-tip-desc="Opens Apps: free software, tools and help services.">Apps page.</a></p>
 
-<div id="page-app">
-  <div class="lib-header">
-    <h1 data-i18n="nav.library">Library</h1>
-    <p><span data-i18n="library.web_lead">The Humanity Accord, the reference it rests on, and a dictionary for every term. Looking for software or real-world help services? Those live on the</span> <a href="/apps" data-i18n="nav.apps">Apps</a> <span data-i18n="library.web_lead_after">page.</span></p>
+  <div class="lib-panes hos-tabs" role="tablist">
+    <button type="button" class="hos-button ghost" role="tab" data-lib-pane="shelves" data-i18n="library.pane_shelves" data-i18n-tip="library.pane_shelves_hint" data-tip-desc="The Library's shelves: its documents, the Dictionary and Things.">Shelves</button>
+    <button type="button" class="hos-button ghost" role="tab" data-lib-pane="reading" aria-selected="true" data-i18n="library.pane_reading" data-i18n-tip="library.pane_reading_hint" data-tip-desc="What you opened from the shelves.">Reading</button>
   </div>
 
   <div class="lib-tags" id="lib-tags" hidden></div>
 
   <div class="lib-main">
-    <nav class="lib-rail" id="lib-rail-wrap" aria-label="Documents" data-i18n-aria-label="library.documents_label">
-      <input type="search" id="lib-search" class="lib-search" placeholder="Search all documents  (press /)" data-i18n-placeholder="library.search_box" autocomplete="off">
+    <nav class="lib-rail" id="lib-rail-wrap" data-i18n-aria-label="library.pane_shelves" aria-label="Shelves">
+      <input type="search" id="lib-search" class="hos-text" placeholder="Search all documents  (press /)" data-i18n-placeholder="library.search" data-i18n-tip="library.search_hint" autocomplete="off" data-tip-desc="Type a word to find every document that uses it, titles first. Press / to come here from anywhere on the page, and Escape to clear it.">
       <div id="lib-results" class="lib-results" hidden></div>
-      <div id="lib-rail">
-      <div class="lib-empty" data-i18n="common.loading">Loading...</div>
-      </div>
+      <div id="lib-rail"><div class="lib-empty" data-i18n="common.loading">Loading...</div></div>
     </nav>
-    <div class="lib-content" id="lib-content">
-      <div class="md-viewer"><p data-i18n="library.choose_line">Select a document to read.</p></div>
-    </div>
+    <div class="lib-content" id="lib-content"></div>
   </div>
 </div>
 

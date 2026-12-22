@@ -1058,8 +1058,9 @@ fn where_you_start(state: &GuiState) -> &'static str {
 ///   where two columns fit (Life top left, System top right, Play bottom left, Society bottom right,
 ///   each row as tall as its taller realm, so the screen reads as a map of the corners), each realm's
 ///   groups across its side's share of the file's columns (two a realm on the TV), one column in the
-///   same order otherwise. Each realm's heading, its colour bar beside it, is the button for
-///   its table of contents (`corners::open_realm`, as its corner); its groups follow A to Z as
+///   same order otherwise. Each realm's heading, its colour bar beside it, opens what its
+///   corner does: the realm's own page (13.22, 2026-12-21; menu/realm_buttons.rs `opens`), or its
+///   table of contents with the words slanted; its groups follow A to Z as
 ///   sub-headings over a thin line in its colour, each with its pages A to Z, as the Menu page lists
 ///   them. Enter World, Quit and the version stay where they are. The two rows and the one-row bar keep
 ///   the categories (a phone never has the corners: `corners::on`).
@@ -1206,7 +1207,12 @@ fn draw_hub(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         crate::gui::pages::escape_menu::open(state, &b);
     }
     if let Some(id) = realm_chosen {
-        crate::gui::pages::menu::corners::open_realm(state, &id);
+        // As the realm's corner (13.22): its own page, whose pages are all listed under the heading.
+        use crate::gui::pages::menu::realm_buttons::{opens, Opens};
+        match menu.realms.iter().find(|r| r.id == id).map(|r| opens(&menu, r)) {
+            Some(Opens::Page(b)) => crate::gui::pages::escape_menu::open(state, b),
+            _ => crate::gui::pages::menu::corners::open_realm(state, &id),
+        }
     }
 }
 
@@ -1232,14 +1238,15 @@ fn by_corner(realms: &[crate::gui::navigation::NavRealm]) -> Vec<&crate::gui::na
 }
 
 /// One realm's block of the title's table of contents (13.20): its heading across the block, the
-/// button for its table of contents, its colour bar beside it; then its groups A to Z under the Menu
+/// button for its own page (13.22), its colour bar beside it; then its groups A to Z under the Menu
 /// page's group headings, each with its pages A to Z (`corners::sorted`), filling `columns` (how many,
 /// how wide, the gap) down one, then the next. True when its heading was pressed; a page pressed goes
 /// in `chosen`.
 fn realm_block(ui: &mut egui::Ui, theme: &Theme, r: &crate::gui::navigation::NavRealm, columns: (usize, f32, f32), show_icon: bool, world: bool, chosen: &mut Option<crate::gui::navigation::NavButton>) -> bool {
     use crate::gui::pages::menu::corners;
     let colour = corners::colour(theme, r);
-    let opened = toc_row(ui, theme, egui::Id::unique(("title_toc_realm", r.id.as_str())), &r.id, &r.label, &r.hint, &r.icon, false, Some(colour), show_icon, world);
+    let hint = crate::gui::pages::menu::realm_buttons::hint(&crate::gui::navigation::menu(), r);
+    let opened = toc_row(ui, theme, egui::Id::unique(("title_toc_realm", r.id.as_str())), &r.id, &r.label, hint, &r.icon, false, Some(colour), show_icon, world);
     let (count, col_w, gap) = columns;
     let groups = corners::sorted(r);
     let weights: Vec<usize> = groups.iter().map(|(_, items)| items.len() + 1).collect();

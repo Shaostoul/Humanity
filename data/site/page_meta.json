@@ -38,7 +38,6 @@
     { "file": "web/pages/menu.html", "path": "/menu", "description": "page_meta.menu" },
     { "file": "web/pages/mission.html", "path": "/mission", "description": "page_meta.mission" },
     { "file": "web/pages/notes.html", "path": "/notes", "description": "page_meta.notes" },
-    { "file": "web/pages/onboarding.html", "path": "/onboarding", "description": "page_meta.onboarding" },
     { "file": "web/pages/ops.html", "path": "/ops", "description": "page_meta.ops" },
     { "file": "web/pages/people.html", "path": "/people", "description": "page_meta.people" },
     { "file": "web/pages/profile.html", "path": "/profile", "description": "page_meta.profile" },
