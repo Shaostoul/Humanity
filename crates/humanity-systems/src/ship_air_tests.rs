@@ -533,7 +533,9 @@ fn the_ring_counts_its_animals_by_the_head() {
     let all = |of: fn(&Herd) -> f64| m.herds.iter().filter(|h| h.creature != "chicken").map(|h| h.heads * of(h) / 1000.0).sum::<f64>();
     let (co2, methane) = (all(|h| h.co2_g_day), all(|h| h.methane_g_day));
     println!("the herds give off {co2:.0} kg of carbon dioxide and {methane:.1} kg of methane a day");
-    assert!((1000.0..1400.0).contains(&co2) && (25.0..40.0).contains(&methane), "{co2} and {methane} kg a day");
+    let year = m.methane_ppm(&RingAir { ch4_g_m3: methane * 365.0 * 1000.0 / m.size.volume_m3, ..RingAir::default() });
+    println!("which is {year:.2} ppm of methane a year");
+    assert!((1000.0..1400.0).contains(&co2) && (methane - 35.0).abs() < 0.2 && (year - 9.2).abs() < 0.1, "{co2} and {methane} kg a day, {year} ppm a year");
     // Every hen lost: the air a year later, against the same ring with them.
     let mut with = Run::new(Working::default());
     let mut without = Run::new(Working { animals: BTreeMap::from([("chicken".to_string(), 0.0)]), ..Working::default() });
@@ -541,6 +543,16 @@ fn the_ring_counts_its_animals_by_the_head() {
     without.to(365.0);
     let less = with.ppm() - without.ppm();
     assert!((3.0..30.0).contains(&less), "without the hens the air holds {less:.1} ppm less");
+}
+
+/// A failure of an animal the ring has none of takes nothing, and the ring keeps its air: a person may take the
+/// cows off the belt and leave the row that loses them. Seen red 2026-12-22 with such a row refused:
+/// "failures row flock_lost takes 'duck', and the ring has none".
+#[test]
+fn a_failure_of_an_animal_nobody_keeps_leaves_the_air_alone() {
+    let edited = crate::crossing_tests::EditedShip::new(SHIP_AIR_FILE, "takes: Animals(\"chicken\")", "takes: Animals(\"duck\")");
+    let model = ShipAirModel::load(&edited.0).expect("the ring keeps its air");
+    assert!(model.data.failures.iter().any(|f| f.takes == Takes::Animals("duck".into())), "read from the edited file");
 }
 
 /// 600 sheep and no other herd, the design's example: their methane builds up by about 4 ppm a year with nothing

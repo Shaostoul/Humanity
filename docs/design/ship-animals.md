@@ -133,8 +133,9 @@ A park could still ask for a visiting flock, as an event.
   goats, tested founders, kidding in the Yard.
 - **The air flows from the homes to the belt**, and leaves through intakes in the edge wall (J). In a ring
   this size the herds change the air very little: 1.2 t of CO2 a day beside the 710 t the plants catch (285 t
-  after what they burn again themselves, the figure Colony shows), and methane that would
-  reach 77 ppm in ten years if nothing removed it.
+  after what they burn again themselves, the figure Colony shows), and 35 kg of
+  methane, which would reach 92 ppm in ten years if nothing removed it. (77 without the cows' young, as this said until
+  2026-12-22. An animal's methane goes by what it eats, and they eat 38% as much as the cows.)
 - **Water:** no manure within 10 m (33 ft) of open water, and 5 m of bank left untrodden.
 - **After touching animals, wash your hands.** Taps stand at the gates, and the game says why.
 
@@ -159,7 +160,10 @@ Two files, both edited in Notepad and read live. A modder's animal, or an alien 
   worm groups, with the longest stay and the shortest rest.
 - `data/ship/animal_sections.ron` (`ship_herds.rs`): the sections of a ring, by where they are on the grid, which
   herds are in them, and how they walk. One that breaks the sharing table, or stays longer on a block than the
-  worms allow, or comes back too soon, is refused with the reason.
+  worms allow, or comes back too soon, is refused with the reason, and the ring keeps the herds it had. The worms are
+  counted by the block, whichever herd brings them: sheep in one herd and goats in another, half a ring apart, would
+  leave each block 40 days and not 90. Every herd of a section goes round in the same time, so none ever catches
+  another up.
 
 **Cost.** Where a herd stands is worked out from the world's clock and never simulated: the block is the
 day divided by the stay. So every player sees the same flock in the same place with nothing sent. A herd is

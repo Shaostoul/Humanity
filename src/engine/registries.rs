@@ -180,8 +180,11 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
         Err(e) => log::warn!("the ship's air: {e}; the ship's shared places keep ordinary air"),
     }
     // The parts under the ship's homes, for when something makes a hole in one (2026-12-22, its section 13).
-    match humanity_systems::sealing::load_ship(store, data_dir) {
-        Ok(n) => log::info!("The ship's parts: {n} under its homes"),
+    match humanity_systems::sealing::Hull::of_ship(data_dir) {
+        Ok(hull) => {
+            log::info!("The ship's parts: {} under its homes", hull.below());
+            store.insert(humanity_systems::sealing::SHIP_KEY, hull);
+        }
         Err(e) => log::warn!("the ship's parts: {e}; a hole in the ship does nothing"),
     }
     // How each kind of life is kept in the gene vault (2026-12-22, gene-vault.md rung 2).

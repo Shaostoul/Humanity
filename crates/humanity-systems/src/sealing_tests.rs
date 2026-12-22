@@ -26,6 +26,10 @@ fn kpa(s: &Sealing, hull: &str, part: &str) -> f64 {
     air(s, hull, part).pressure_kpa()
 }
 
+fn at_rest(s: &Sealing, hull: &str) -> bool {
+    s.hull(hull).expect("the hull").parts.iter().all(|p| p.still)
+}
+
 /// Real seconds until a shut room of `m3` with a hole of `m2` to space is down to `to_kpa`.
 fn seconds_to(m3: f64, m2: f64, to_kpa: f64) -> f64 {
     let mut s = with_hull("wreck", hull(&format!("(id: \"room\", size: M3({m3:?}))")));
@@ -129,7 +133,7 @@ fn a_holed_hall_stays_near_its_rings_air() {
             s.step(4.0);
         }
         let left = full - kpa(&s, SHIP, part);
-        assert!(left.abs() < 1.0e-6 && !s.hull(SHIP).unwrap().awake, "{part} mended, and {left} kPa under");
+        assert!(left.abs() < 1.0e-6 && at_rest(&s, SHIP), "{part} mended, and {left} kPa under");
     }
     let mut alone = ship();
     alone.openings.clear();
@@ -186,8 +190,71 @@ fn doors_keep_rooms_apart_and_no_air_is_made_or_lost() {
         assert!((theirs - ours).abs() < 0.05 && (theirs - 180.265).abs() < 0.05, "{theirs} and {ours}");
         let mix = air(&s, "wreck", "ours");
         assert!((mix.o2_kpa - 21.228).abs() < 0.1 && mix.co2_kpa > 30.0, "their air came in over ours: {mix:?}");
-        assert!(!s.hull("wreck").unwrap().awake, "even, so nothing moves");
+        assert!(at_rest(&s, "wreck"), "even, so nothing moves");
     }
+}
+
+/// HOWEVER LONG A STEP IS, THE AIR GOES AS FAST: two rooms joined by an open door and one of them holed hold
+/// the same after the same time at 240, 60 and 30 steps a second and at one step of all of it, and the hall of a
+/// ring settles alike at 4 seconds a step and at ten minutes. Seen red 2026-12-22 with slices of a tenth of the
+/// emptying room's own time and at most 64: "1 m2 at 0.016666666666666666 s a step: (32.114857739650695,
+/// 29.817218910081586), not (30.999251029284217, 29.425173101287246)".
+#[test]
+fn the_air_goes_as_fast_whatever_the_step() {
+    let after = |m2: f64, seconds: f64, step: f64| {
+        let mut s = with_hull("wreck", hull("(id: \"lock\", size: M3(50.0), openings: [(to: \"hall\", area_m2: 2.0, kind: Door(open: true, works: true))]), (id: \"hall\", size: M3(1000.0))"));
+        s.open("wreck", "lock", SPACE, m2, Cause::Raid, 0.0).unwrap();
+        for _ in 0..(seconds / step).round() as u32 {
+            s.step(step);
+        }
+        (kpa(&s, "wreck", "hall"), kpa(&s, "wreck", "lock"))
+    };
+    // To 30% of normal in about 11.2 and 6.5 seconds.
+    for (m2, seconds) in [(1.0, 11.0), (2.0, 6.5)] {
+        let fine = after(m2, seconds, 1.0 / 960.0);
+        println!("{m2} m2 for {seconds} s: {fine:?} kPa in the hall and the lock");
+        assert!((0.27..0.33).contains(&(fine.0 / f64::from(SEA_LEVEL_KPA))), "{m2} m2: {fine:?}");
+        for step in [1.0 / 240.0, 1.0 / 60.0, 1.0 / 30.0, 0.25, 0.5, seconds] {
+            let got = after(m2, seconds, step);
+            assert!((got.0 / fine.0 - 1.0).abs() < 0.01 && (got.1 / fine.1 - 1.0).abs() < 0.02, "{m2} m2 at {step} s a step: {got:?}, not {fine:?}");
+        }
+    }
+    let hall = |step: f64| {
+        let mut s = with_hull(SHIP, ship());
+        s.open(SHIP, "hall-1-18", SPACE, 16.0, Cause::Attack, 0.0).unwrap();
+        for _ in 0..(7200.0 / step) as u32 {
+            s.step(step);
+        }
+        kpa(&s, SHIP, "hall-1-18")
+    };
+    assert!((hall(4.0) - hall(600.0)).abs() < 0.05, "{} and {} kPa", hall(4.0), hall(600.0));
+}
+
+/// A HALL WITH NO HOLE KEEPS ITS RING'S AIR while another has one: the ring's gases change with the hours, and
+/// only the holed hall, and any it opens to, are on their own. Seen red 2026-12-22 with every part of a holed
+/// hull on its own: "hall-1-1, with no hole in it", its carbon dioxide 0.043 kPa and the ring's 0.091.
+#[test]
+fn only_the_holed_hall_leaves_its_rings_air() {
+    let mut s = with_hull(SHIP, ship());
+    let id = s.open(SHIP, "hall-1-18", SPACE, 1.0, Cause::Attack, 0.0).unwrap();
+    s.step(1.0);
+    let evening = Air::at(f64::from(SEA_LEVEL_KPA), 20.9, 900.0);
+    let h = s.hulls.get_mut(SHIP).unwrap();
+    let ring = h.part("ring-1").unwrap();
+    h.parts[ring].air = evening;
+    s.step(1.0);
+    for part in ["hall-1-1", "strip-1-18"] {
+        assert_eq!(air(&s, SHIP, part), evening, "{part}, with no hole in it");
+    }
+    assert!(air(&s, SHIP, "hall-2-18") != evening, "the other ring's air is its own");
+    let holed = air(&s, SHIP, "hall-1-18");
+    assert!(holed.co2_kpa < 0.7 * evening.co2_kpa, "a second of the ring's air in ten million m3: {holed:?}");
+    // One between two halls puts both on their own.
+    s.mend(id, 1.0);
+    s.open(SHIP, "hall-1-3", "strip-1-3", 1.0, Cause::Debris, 1.0).unwrap();
+    s.step(1.0);
+    let own = |s: &Sealing, part: &str| s.hull(SHIP).unwrap().parts.iter().any(|p| p.id == part && !p.still);
+    assert!(own(&s, "hall-1-3") && own(&s, "strip-1-3") && !own(&s, "hall-1-4"));
 }
 
 /// NOBODY OF THE FLEET HOLES A FLEET SHIP: the one way a hole is made refuses it, whoever asks, and makes one
@@ -215,14 +282,25 @@ fn the_fleet_does_not_hole_its_own() {
     assert!(s.hull("wreck").is_none() && s.holes.len() == 3, "its holes go with it");
 }
 
-/// THROUGH THE GAME'S OWN SYSTEM: the shipped file loads with the registries; a person standing in a holed
-/// hall breathes that hall's air and one in the street over it the ring's; the parts file read again keeps
-/// the hall as it is.
+/// THROUGH THE GAME'S OWN SYSTEM: a hall holed has its own air where a person stands in it, and nothing here
+/// speaks for the street over it. And A FILE SAVED WHILE THE GAME RUNS KEEPS THE HOLE and the hall as it is: the
+/// registries are read into a fresh store, whose every entry replaces the game's. Seen red 2026-12-22 with
+/// the holes put in the store where the parts are read: "left: Some(BreathedAir { .. pressure_kpa: 101.325 ..
+/// right: Some(BreathedAir { .. pressure_kpa: 94.9533".
 #[test]
-fn a_person_breathes_the_hall_they_stand_in() {
+fn a_hole_stays_while_the_ships_files_are_read_again() {
+    // As the game does it: what lasts, once at boot; what is read, with the registries, each time.
+    let read = || {
+        let mut fresh = DataStore::new();
+        let hull = ship();
+        assert_eq!(hull.below(), 2 * (37 + 36));
+        fresh.insert(SHIP_KEY, hull);
+        fresh
+    };
     let mut data = DataStore::new();
-    let parts = load_ship(&mut data, &data_dir()).expect("the ship's parts");
-    assert_eq!(parts, 2 * (1 + 37 + 36));
+    register(&mut data);
+    assert_eq!(air_below(&data, glam::DVec3::ZERO), None, "no ship is read yet");
+    data.absorb(read());
     let (below, above) = with(&data, |s| {
         let h = s.hull(SHIP).unwrap();
         let b = h.bands.iter().find(|b| h.parts[b.part].id == "hall-1-18").unwrap();
@@ -230,20 +308,23 @@ fn a_person_breathes_the_hall_they_stand_in() {
         (at((b.out.0 + b.out.1) / 2.0), at(b.out.0 - 10.0))
     })
     .unwrap();
-    let whole = air_at(&data, below).expect("the hall's air");
+    let whole = air_below(&data, below).expect("the hall's air");
     assert!((whole.pressure_kpa - SEA_LEVEL_KPA).abs() < 0.01 && (whole.o2_pct - 20.95).abs() < 0.01, "{whole:?}");
-    assert_eq!(air_at(&data, above), None, "the street's is the ring's, and none is read yet");
+    assert_eq!(air_below(&data, above), None, "the street over it");
     with(&data, |s| s.open(SHIP, "hall-1-18", SPACE, 100.0, Cause::Attack, 0.0)).unwrap().unwrap();
     let mut world = hecs::World::new();
     for _ in 0..600 {
         SealingSystem.tick(&mut world, 1.0, &data);
     }
-    let hall = air_at(&data, below).expect("the hall's air");
+    let hall = air_below(&data, below).expect("the hall's air");
     assert!((90.0..97.0).contains(&hall.pressure_kpa) && (hall.o2_pct - 20.95).abs() < 0.01, "{hall:?}");
     assert_eq!(part_air(&data, SHIP, "hall-1-18"), Some(hall));
-    assert_eq!(air_at(&data, above), None, "the street over it still breathes the ring's");
-    load_ship(&mut data, &data_dir()).unwrap();
-    assert_eq!(air_at(&data, below), Some(hall), "the file read again");
+    data.absorb(read());
+    assert_eq!(air_below(&data, below), Some(hall), "the hall, its file read again");
+    assert_eq!(with(&data, |s| s.holes.len()), Some(1), "and the hole in it");
+    SealingSystem.tick(&mut world, 1.0, &data);
+    let on = air_below(&data, below).unwrap();
+    assert!((on.pressure_kpa - hall.pressure_kpa).abs() < 0.1, "a second later: {on:?}");
 }
 
 /// What a tick costs with one hole open in the ship, printed, and held loosely for a busy computer.
@@ -270,4 +351,10 @@ fn a_bad_parts_file_is_refused() {
     }
     let lost = HullData::parse("(fleet: false, parts: [(id: \"a\", size: M3(1.0), openings: [(to: \"b\", area_m2: 1.0, kind: Open)])])").unwrap();
     assert!(Hull::of(&lost).unwrap_err().contains("opens to 'b'"));
+    // One that reads well and could not be the ship's: said, and the one built in used.
+    let edited = crate::crossing_tests::EditedShip::new(PARTS_FILE, "to: \"ring\"", "to: \"strip\"");
+    let (hull, report) = humanity_core::embedded_data::reporting(|| Hull::of_ship(&edited.0));
+    assert!(hull.is_ok_and(|h| h == ship()));
+    let said = report.refused.iter().find(|(file, _)| file == PARTS_FILE).map(|(_, why)| why.as_str());
+    assert!(said.is_some_and(|s| s.contains("part 'hall' opens to 'strip'")), "{said:?}");
 }

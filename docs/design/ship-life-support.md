@@ -1063,6 +1063,10 @@ time suffer. At sea level's pressure they are 17% and 15% oxygen.
 seconds at 9,100 m, 10 at 12,200 m. Under 6.1 kPa, at about 8,000 m, nobody lives however slowly they climbed; above
 it the meter settles at a quarter and stays. In good air it is full again in about eight seconds.
 
+On a mountain the air is the weather's own, so on a cold day a summit is a little worse than its height says: at
+3,000 m, 13.1 kPa of oxygen where a standard day has 13.4. Until 2026-12-22 the game took everywhere above 8,000 m for
+space. Now the wind and the cold go on up there, as they do on a real peak, and only the oxygen decides who breathes.
+
 So with the ring's lamps all out (about 5 weeks to the headache line, 12.1), a person has weeks of
 warning on the card first. Nothing is sent: each game works out its own person's body.
 
@@ -1464,10 +1468,16 @@ is found there is the raid plan's (alien-invasions.md section 13).
   never calls it: a match keeps its own damage.
 - **Air goes through by the pressure's own law:** 119 m3 a second for each m2 until the far side holds 53% of the
   near side's pressure, then less until they are even. Every gas goes by its share, and what leaves one part
-  arrives in the other.
+  arrives in the other. It comes out the same whatever the frame rate, so a slow computer empties no room later
+  than a fast one.
+- **Only the holed part is on its own.** Every other hall and strip goes on holding its ring's air as the hours
+  change it. A part mended comes back to its ring's as soon as its air stops moving.
 - **Real seconds, whatever the game clock's speed,** because a person has to get out of it.
 - **A person breathes the hall they stand in** (`survival_env.rs`), and in the Realistic level gets a short breath,
-  then a light head, as 12.6 says.
+  then a light head, as 12.6 says. The halls and strips are in none of the ship's zones, so the hull is asked for
+  anyone aboard who is in none.
+- **A data file saved while the game runs keeps every hole.** The ship's parts are read again with the other lists;
+  the holes and the air are kept apart from them, from the start of the program.
 - **Not yet:** nothing in the game makes a hole. A hole is not saved or sent, and the ring does not run down: that
   is rung 3. A hall is even all through, so the wind near a hole is known (`wind_m_s`) and nothing is pushed.
 

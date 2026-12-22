@@ -237,7 +237,16 @@ pub(crate) fn publish(world: &hecs::World, data: &mut DataStore, gui: &mut crate
         // sightseeing during a 5 g evasion does not quietly kill the operator.
         EnvironmentContext::default()
     } else {
-        match whereabouts(place.air.as_ref(), place.view.aboard, pos) {
+        // The hangar halls and works strips under the homes are none of the ship's zones: their air is the
+        // hull's (`systems::sealing`), and a person in one is in the ship.
+        let (at, below) = match whereabouts(place.air.as_ref(), place.view.aboard, pos) {
+            Whereabouts::Outside if place.view.aboard => match humanity_systems::sealing::air_below(data, pos.as_dvec3()) {
+                Some(air) => (Whereabouts::InShip, Some(air)),
+                None => (Whereabouts::Outside, None),
+            },
+            at => (at, None),
+        };
+        match at {
             Whereabouts::InsideHome => {
                 // Inside the homestead: sealed, still air at the home's own
                 // temperature and humidity, holding the oxygen the life support
@@ -263,11 +272,12 @@ pub(crate) fn publish(world: &hecs::World, data: &mut DataStore, gui: &mut crate
                     None => inside,
                 }
             }
-            // The ship's shared spaces (the Commons, First Street, the corridors, a neighbour's
-            // plot, the hangar halls): the air of the ring they stand on, or of the hall with a hole in it, as its plants, people and machines have
-            // made it (`systems::ship_air`, 2026-12-22; until then a fixed good air).
+            // The ship's shared spaces (the Commons, First Street, the corridors, a neighbour's plot): the
+            // air of the home ring, as its plants, people and machines have made it (`systems::ship_air`,
+            // 2026-12-22; until then a fixed good air). Under the homes it is the hall's or the strip's.
             Whereabouts::InShip => {
-                in_ship_context(humanity_systems::sealing::air_at(data, pos.as_dvec3()), activity, felt_g_now)
+                use humanity_systems::ship_air::{ring_air, HOME_RING};
+                in_ship_context(below.or_else(|| ring_air(data, HOME_RING)), activity, felt_g_now)
             }
             Whereabouts::Outside => {
                 // Outside the hull, under whatever the player has built over
@@ -323,7 +333,8 @@ pub(crate) fn publish(world: &hecs::World, data: &mut DataStore, gui: &mut crate
 pub(crate) enum Whereabouts {
     /// In their own home's sealed air.
     InsideHome,
-    /// In the ship's shared air (its zones, corridors and the other plots, increment 4).
+    /// In the ship's shared air (its zones, corridors and the other plots, increment 4; the halls and strips
+    /// under the homes).
     InShip,
     /// Out in the weather (or in space), under whatever they built.
     Outside,
@@ -686,11 +697,12 @@ mod tests {
         assert!(summit.pressure_kpa < 0.72 * shore.pressure_kpa, "summit air is thin: {summit:?}");
         assert!(shore.pressure_kpa > 100.0, "the shore is at sea level: {shore:?}");
         // The summit's air holds as much oxygen as the shore's, and brings a third less of it to the lungs
-        // (2026-12-22): enough to go on for good, and less than thinking stays sharp on. In space there is none.
+        // (2026-12-22): enough to go on for good, and less than thinking stays sharp on. It is under a standard day's
+        // 13.4 kPa, for this air is colder. In space there is none.
         let o2 = |air: ExposedAir, open_air: bool| outside_context(air, open_air, uses::ShelterCheck::default(), 1.0, 1.0).o2_kpa();
         let none = DataStore::new();
         let numbers = humanity_systems::bad_air::numbers(&none);
-        assert!((o2(shore, true) - 19.9).abs() < 0.1 && (o2(summit, true) - 13.4).abs() < 0.2, "{} and {}", o2(shore, true), o2(summit, true));
+        assert!((o2(shore, true) - 19.9).abs() < 0.1 && (o2(summit, true) - 13.1).abs() < 0.1, "{} and {}", o2(shore, true), o2(summit, true));
         assert!(f64::from(o2(summit, true)) > numbers.no_oxygen.enough_kpa && o2(ExposedAir::UNKNOWN, false) == 0.0);
 
         // And the body feels it: an hour standing in each, same clothes.

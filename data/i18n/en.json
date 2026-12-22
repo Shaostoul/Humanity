@@ -13911,7 +13911,7 @@
     "apply_curve": "Apply gravity curve",
     "apply_curve_hint": "Writes the curve above into this planet's data file. One that would not load is refused, and the file stays as it was.",
     "breathable": "Breathable air",
-    "breathable_hint": "Whether an unsuited human can breathe the open surface air (below the 8 km ceiling). Off means suit rules outside the hull.",
+    "breathable_hint": "Whether a person can breathe the open air with no suit. Over about 5 km up it is too thin to go on in for long, and over 8 km nobody lives without one. Off means suit rules everywhere outside the hull.",
     "cheats_off": "Cheats are switched off.",
     "cheats_off_line": "Turn on the cheats switch on the Cheats page to use the tuner; it edits the same data files mods use.",
     "cloud_coverage": "Cloud coverage",

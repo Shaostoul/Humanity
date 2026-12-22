@@ -73,14 +73,20 @@ impl Herd {
         blocks as f64 / self.flocks as f64 * self.stay_days
     }
 
+    /// The day of each lap on which a flock of it comes to `block`.
+    fn comes(&self, blocks: u64, block: u64) -> f64 {
+        let first = (self.starts * blocks as f64).floor() as u64;
+        ((block + blocks - first) % blocks / self.flocks) as f64 * self.stay_days
+    }
+
     /// The block each of its flocks stands on, `days` after the world began.
     pub fn stands(&self, blocks: u64, days: f64) -> Vec<u64> {
         let first = (self.starts * blocks as f64).floor() as u64 + (days.max(0.0) / self.stay_days).floor() as u64 % blocks * self.flocks;
         (0..self.flocks).map(|f| (first + f) % blocks).collect()
     }
 
-    fn holds(&self, creature: &str) -> bool {
-        self.animals.iter().any(|a| a.creature == creature && a.heads > 0.0)
+    fn kinds(&self) -> impl Iterator<Item = &String> {
+        self.animals.iter().filter(|a| a.heads > 0.0).map(|a| &a.creature)
     }
 }
 
@@ -93,11 +99,24 @@ pub struct ShipHerds {
 
 impl ShipHerds {
     pub fn load(data_dir: &Path) -> Result<Self, String> {
-        let data: Sections = humanity_core::embedded_data::load_text_or_embedded(data_dir, SECTIONS_FILE, |t| ron::from_str(t).map_err(|e| e.to_string()))?;
         let sharing = humanity_core::embedded_data::load_text_or_embedded(data_dir, SHARING_FILE, Sharing::parse)?;
+        let creatures = humanity_core::embedded_data::load_data_or_embedded(data_dir, "creatures.csv", CreatureRegistry::from_csv)?;
+        let care = CareData::load(data_dir);
         let (plan, gen, _) = humanity_ship::ring_plots::world_plan(data_dir)?;
         let ring = plan.rings.first().ok_or("the ship has no ring")?;
-        let (grid, rules) = (&ring.grid, &gen.rules);
+        humanity_core::embedded_data::load_text_or_embedded(data_dir, SECTIONS_FILE, |text| {
+            let data: Sections = ron::from_str(text).map_err(|e| e.to_string())?;
+            let herds = Self::on_ring(data, &ring.grid, &gen.rules)?;
+            if let Some(a) = herds.animals().find(|a| !care.species.contains_key(&a.creature) || creatures.get(&a.creature).is_none()) {
+                return Err(format!("'{}' has no row in data/livestock/care.ron or none in data/creatures.csv", a.creature));
+            }
+            herds.check(&sharing)?;
+            Ok(herds)
+        })
+    }
+
+    /// `data`'s sections and the ground they have.
+    fn on_ring(data: Sections, grid: &humanity_ship::ship_gen::sizing::RingGrid, rules: &humanity_ship::ship_gen::GenRules) -> Result<Self, String> {
         let cell_ha = rules.grid.cell_along_m * rules.grid.cell_around_m / 1.0e4;
         let mut ground = Vec::new();
         for s in &data.sections {
@@ -115,43 +134,70 @@ impl ShipHerds {
             }
             ground.push(g);
         }
-        let herds = Self { data, ground };
-        herds.check(&sharing)?;
-        Ok(herds)
+        Ok(Self { data, ground })
     }
 
-    /// The rules the sections must keep: a whole number of stops round the ring, no longer on a block than the
-    /// worms allow and no sooner back, and no two kinds on one block that may not be there together or follow
-    /// each other.
+    /// The rules the sections must keep. Every herd of one makes a whole number of stops round the ring in the
+    /// same time, so none ever catches another up. No two kinds stand on one block that may not, nor follow each
+    /// other there. And every block rests from the worms: the kinds that share them, whichever herds they are in,
+    /// are gone from it within the worms' stay and none is back before their rest is over.
     fn check(&self, sharing: &Sharing) -> Result<(), String> {
+        const NEAR: f64 = 1.0e-6;
         for (s, g) in self.data.sections.iter().zip(&self.ground) {
+            let bad = |h: &Herd, why: String| Err(format!("section '{}', herd '{}': {why}", s.id, h.id));
             for h in &s.herds {
-                let bad = |why: String| Err(format!("section '{}', herd '{}': {why}", s.id, h.id));
                 if h.flocks == 0 || h.stay_days <= 0.0 || g.blocks % h.flocks != 0 || !(0.0..1.0).contains(&h.starts) {
-                    return bad(format!("its flocks must share the ring's {} blocks out evenly, stay_days be above 0, and starts be from 0 to under 1", g.blocks));
+                    return bad(h, format!("its flocks must share the ring's {} blocks out evenly, stay_days be above 0, and starts be from 0 to under 1", g.blocks));
                 }
-                for w in sharing.worms.iter().filter(|w| w.kinds.iter().any(|k| h.holds(k))) {
-                    if h.stay_days > w.stay_days || h.rest_days(g.blocks) < w.rest_days {
-                        return bad(format!(
-                            "it stays {} days and is back after {}; the worms of {:?} allow {} and need {}",
-                            h.stay_days,
-                            h.rest_days(g.blocks),
-                            w.kinds,
-                            w.stay_days,
-                            w.rest_days
-                        ));
-                    }
+                let (lap, first) = (h.lap_days(g.blocks), s.herds[0].lap_days(g.blocks));
+                if (lap - first).abs() > NEAR {
+                    return bad(h, format!("it is round the ring in {lap} days and '{}' in {first}, so one would catch the other up", s.herds[0].id));
                 }
-                let kinds = |h: &Herd| h.animals.iter().map(|a| a.creature.clone()).collect::<Vec<_>>();
-                let mine = kinds(h);
-                for (a, b) in mine.iter().enumerate().flat_map(|(i, a)| mine[i + 1..].iter().map(move |b| (a, b))) {
+                for (a, b) in h.kinds().flat_map(|a| h.kinds().map(move |b| (a, b))) {
                     if a != b && sharing.pair(a, b).is_none_or(|p| p.together == May::No) {
-                        return bad(format!("{a} and {b} may not be on the same grass"));
+                        return bad(h, format!("{a} and {b} may not be on the same grass"));
                     }
                 }
-                for (a, b) in s.herds.iter().filter(|o| o.id != h.id).flat_map(|o| kinds(o)).flat_map(|b| mine.iter().map(move |a| (a.clone(), b.clone()))) {
-                    if a != b && sharing.pair(&a, &b).is_none_or(|p| p.in_turn == May::No) {
-                        return bad(format!("{a} may not follow {b} on the same ground"));
+            }
+            for (i, h) in s.herds.iter().enumerate() {
+                for o in &s.herds[..i] {
+                    let lap = h.lap_days(g.blocks);
+                    // Days from one's coming to the other's, on any block: less than its stay and they meet.
+                    let meet = (0..g.blocks).any(|b| {
+                        let after = (h.comes(g.blocks, b) - o.comes(g.blocks, b)).rem_euclid(lap);
+                        after < o.stay_days - NEAR || lap - after < h.stay_days - NEAR
+                    });
+                    for (a, b) in h.kinds().flat_map(|a| o.kinds().map(move |b| (a, b))).filter(|(a, b)| a != b) {
+                        let pair = sharing.pair(a, b);
+                        if pair.is_none_or(|p| p.in_turn == May::No) {
+                            return bad(h, format!("{a} may not follow {b} on the same ground"));
+                        }
+                        if meet && pair.is_none_or(|p| p.together == May::No) {
+                            return bad(h, format!("{a} would stand on the block the {b} of '{}' are on", o.id));
+                        }
+                    }
+                }
+            }
+            for w in &sharing.worms {
+                let theirs: Vec<&Herd> = s.herds.iter().filter(|h| h.kinds().any(|k| w.kinds.contains(k))).collect();
+                let Some(h) = theirs.first() else { continue };
+                let lap = h.lap_days(g.blocks);
+                for block in 0..g.blocks {
+                    // Two laps of comings and goings, so the last of one is held against the first of the next.
+                    let mut stays: Vec<(f64, f64)> = theirs.iter().map(|h| (h.comes(g.blocks, block), h.stay_days)).flat_map(|(at, d)| [(at, at + d), (at + lap, at + lap + d)]).collect();
+                    stays.sort_by(|a, b| a.0.total_cmp(&b.0));
+                    let (mut came, mut left) = stays[0];
+                    for (comes, leaves) in stays {
+                        if comes <= left + NEAR {
+                            left = left.max(leaves);
+                        } else if comes - left < w.rest_days - NEAR {
+                            return bad(h, format!("{:?} share worms, and are back on a block after {} days; it needs {}", w.kinds, comes - left, w.rest_days));
+                        } else {
+                            (came, left) = (comes, leaves);
+                        }
+                        if left - came > w.stay_days + NEAR {
+                            return bad(h, format!("{:?} share worms, and are on a block for {} days; it allows {}", w.kinds, left - came, w.stay_days));
+                        }
                     }
                 }
             }
@@ -240,8 +286,10 @@ mod tests {
     }
 
     /// A SECTION THAT BREAKS THE RULES IS REFUSED: a stay longer than the worms allow, too short a rest, pigs on
-    /// the sheep's grass, turkeys behind hens, an animal nobody has written about. Seen red 2026-12-22 with
-    /// the worms' rule left out: "called `Result::unwrap_err()` on an `Ok` value".
+    /// the sheep's grass, turkeys behind hens, an animal nobody has written about. And between herds of their
+    /// own: pigs walking on the sheep's block, goats half a ring behind the sheep (whose worms wait 40 days there
+    /// and not 90), a herd that would catch another up. Seen red 2026-12-22 with the worms' rule left out, and
+    /// again with each herd held to it alone: "called `Result::unwrap_err()` on an `Ok` value".
     #[test]
     fn a_section_that_breaks_the_rules_is_refused() {
         let h = shipped();
@@ -252,9 +300,29 @@ mod tests {
             h.check(&sharing()).unwrap_err()
         };
         let head = |creature: &str| Heads { creature: creature.into(), heads: 5.0, young: 0.0 };
-        assert!(with(&|v| v[0].stay_days = 6.0).contains("stays 6 days"));
-        assert!(with(&|v| v[0].flocks = 7).contains("worms"), "seven flocks are round in 40 days");
+        let one = |f: &dyn Fn(&mut Herd)| {
+            with(&|v| {
+                v.truncate(1);
+                f(&mut v[0]);
+            })
+        };
+        let said = one(&|h| h.stay_days = 6.0);
+        assert!(said.contains("on a block for 6 days; it allows 5"), "{said}");
+        let said = one(&|h| h.flocks = 7);
+        assert!(said.contains("back on a block after 36 days; it needs 90"), "seven flocks: {said}");
         assert!(with(&|v| v[0].flocks = 4).contains("evenly"));
+        assert!(with(&|v| v[1].stay_days = 1.4).contains("catch the other up"));
+        let own = |v: &mut Vec<Herd>, creature: &str, starts: f64| v.push(Herd { id: "own".into(), starts, animals: vec![head(creature)], ..v[0].clone() });
+        let said = with(&|v| own(v, "pig", 0.0));
+        assert!(said.contains("pig would stand on the block the sheep of 'flock' are on"), "{said}");
+        let said = with(&|v| {
+            v[0].animals.pop();
+            own(v, "goat", 0.5);
+        });
+        assert!(said.contains("share worms, and are back on a block after"), "{said}");
+        let mut pigs_behind = h.clone();
+        own(&mut pigs_behind.data.sections[0].herds, "pig", 0.25);
+        assert_eq!(pigs_behind.check(&sharing()), Ok(()), "a quarter of the ring behind, on ground of their own");
         assert!(with(&|v| v[0].animals.push(head("pig"))).contains("may not be on the same grass"));
         assert!(with(&|v| v[0].animals.push(head("their_beast"))).contains("may not be on the same grass"));
         assert!(with(&|v| {
@@ -262,5 +330,20 @@ mod tests {
             v[1].animals.push(head("turkey"));
         })
         .contains("may not follow"));
+    }
+
+    /// A FILE THAT READS WELL AND BREAKS A RULE IS REFUSED TOO: the person is told which and why, as for one that
+    /// does not read, and the ring keeps the herds built into the game. Seen red 2026-12-22 with the rules looked
+    /// at after the file was taken: "left: Err("section 'belt', herd 'cows': it is round the ring in 94.5 days and
+    /// 'flock' in 84, so one would catch the other up")".
+    #[test]
+    fn a_herds_file_that_breaks_a_rule_is_said_and_not_used() {
+        for (was, now, why) in [("stay_days: 4.5", "stay_days: 4.0", "so one would catch the other up"), ("creature: \"cow\"", "creature: \"cwo\"", "'cwo' has no row in data/livestock/care.ron")] {
+            let edited = crate::crossing_tests::EditedShip::new(SECTIONS_FILE, was, now);
+            let (herds, report) = humanity_core::embedded_data::reporting(|| ShipHerds::load(&edited.0));
+            assert_eq!(herds.map(|h| h.data), Ok(shipped().data), "the herds built in");
+            let said = report.refused.iter().find(|(file, _)| file == SECTIONS_FILE).map(|(_, why)| why.as_str());
+            assert!(said.is_some_and(|s| s.contains(why)), "{now}: {said:?}");
+        }
     }
 }

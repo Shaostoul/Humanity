@@ -7821,14 +7821,14 @@ docs/design/ship-life-support.md section 12.
 What happens when something opens a hole in the ship: the hangar hall or works strip it is in loses air by the hole's
 area and the pressure on both sides, in real seconds, and the ring's air comes down to it through the ramps and through
 flaps in the deck that open by themselves. A 16 m2 hole leaves a hall within 5 kPa of the ring; the same hall with
-nothing to feed it would be down to thin air in 33 minutes. A person breathes the hall they stand in. A derelict
-station uses the same thing with a file of its own: rooms by size, and doors that may no longer work. One function
+nothing to feed it would be down to thin air in 33 minutes. A person breathes the hall they stand in, and every hall
+with no hole keeps its ring's air. A data file saved while the game runs keeps the holes. A derelict station uses the same thing with a file of its own: rooms by size, and doors that may no longer work. One function
 makes a hole, and it refuses one that people of the fleet would make in a fleet ship. **Nothing in the game makes a
 hole yet**, a hole is not saved or sent, and the ring itself does not run down (rung 3).
 docs/design/ship-life-support.md section 13.
-- Native: `crates/humanity-systems/src/sealing.rs` (`Sealing`, `Hull`, `Hole`, `SealingSystem`, `air_at`, `wind_m_s`), `src/engine/registries.rs` (loads the ship's parts), `src/engine/survival_env.rs` (who breathes it)
+- Native: `crates/humanity-systems/src/sealing.rs` (`Sealing`, `Hull`, `Hole`, `SealingSystem`, `air_below`, `wind_m_s`), `src/engine/registries.rs` (loads the ship's parts), `src/engine/sim_boot.rs` (keeps the holes), `src/engine/survival_env.rs` (who breathes it)
 - Data: `data/ship/parts.ron`
-- Tests: `crates/humanity-systems/src/sealing_tests.rs`
+- Tests: `crates/humanity-systems/src/sealing_tests.rs`, `src/engine/world_sim_tests.rs` (`a_person_under_the_homes_breathes_the_halls_air`)
 
 ### Which Farm Animals Can Share, and the Ring's Herds (2026-12-22)
 A table of all 55 pairs of eleven kinds says who may live in one house, stand on one field, or follow each other on
@@ -7836,7 +7836,8 @@ the same ground, each with its reason; a pair nobody has written is kept apart, 
 start. A home's starting animals obey it: ducks written into the hens' run are left out and the game says why. The
 ring's own herds, 440 sheep, 60 goats and 40 cows with their young, are counts: the grass they have, the block each
 flock stands on by the world's clock, about 900 L of milk a day and 3.5 t of wool a year, and their breath in the ring's
-air. A herd that stays longer than its worms allow, or comes back too soon, is refused. **Nobody can see the herds yet,
+air. A herd that stays longer than its worms allow, or whose worms come back too soon with it or another herd, is refused
+and the game says why. **Nobody can see the herds yet,
 and nobody receives the milk or wool.** docs/design/ship-animals.md.
 - Native: `crates/humanity-systems/src/animal_sharing.rs` (`Sharing`), `crates/humanity-systems/src/ship_herds.rs` (`ShipHerds`), `src/engine/world_sim.rs` (`spawn_herd`), `crates/humanity-systems/src/ship_air.rs` (`herds`)
 - Data: `data/livestock/sharing.ron`, `data/ship/animal_sections.ron`; the reasons are `animals.share.*` in `data/i18n/en.json`

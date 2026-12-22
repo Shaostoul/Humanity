@@ -95,7 +95,7 @@
     //                    short and no carbon is thrown away.
     scrubbers: (rated_kg_day: 19000.0, on_above_ppm: 1000.0, give_back_below_ppm: 300.0),
 
-    // THE METHANE BURNER: how much of the ring's air passes it an hour. None yet: the herds add about 8 ppm a
+    // THE METHANE BURNER: how much of the ring's air passes it an hour. None yet: the herds add about 9 ppm a
     // year, and it takes 50,000 to burn.
     methane_burner_air_changes_h: 0.0,
 

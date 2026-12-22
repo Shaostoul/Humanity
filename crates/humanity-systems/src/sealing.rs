@@ -13,12 +13,15 @@
 //! losing its air keeps 21% oxygen to the end, and what a person breathes is told by the oxygen's own
 //! pressure (`bad_air`).
 //!
+//! AT REST. A part under a ring with no hole in it and no air moving holds its ring's air, whatever the
+//! ring's plants and people make of it (`Part::still`).
+//!
 //! CLOCKS. A room empties in real seconds, whatever the game clock's speed: a person has to get out of
 //! it. A ring's own air is `ship_air`'s, on the game clock; what it loses through a hole is the next
 //! rung's, so a ring here is a place without end.
 //!
-//! COST. While every hull is whole and still, reading the two rings' air. With one open hole in the ship,
-//! all its parts are worked out each tick; the tests print what that costs. Nothing is sent yet: the server keeps the
+//! COST. While every hull is whole and still, reading the two rings' air. With a hole open, the flow through
+//! what touches the parts it disturbs, each tick; the tests print what that costs. Nothing is sent yet: the server keeps the
 //! holes from the next rung on, a few dozen bytes each, when they change.
 
 use std::collections::BTreeMap;
@@ -41,7 +44,11 @@ pub const SHIP: &str = "ship";
 /// What is outside every hull, as a part: a hole with this for `to` lets the air out for good.
 pub const SPACE: &str = "";
 
-/// DataStore key of the hulls and their holes (`Mutex<Sealing>`), put there by `load_ship`.
+/// DataStore key of the ship's hull as its files give it (`Hull`), put there with the registries.
+pub const SHIP_KEY: &str = "ship_hull";
+
+/// DataStore key of the hulls and their holes (`Mutex<Sealing>`), put there once at boot (`register`): the
+/// registries are read into a fresh store, so anything kept with them is lost when a file is saved.
 pub const STATE_KEY: &str = "sealing";
 
 // -- The flow --------------------------------------------------------------------------
@@ -225,8 +232,11 @@ pub struct Part {
     /// m3; without end for space and a ring, whose air no hole here changes.
     pub m3: f64,
     pub air: Air,
-    /// The ring whose air it holds while nothing disturbs it.
+    /// The ring it is under.
     ring: Option<usize>,
+    /// No open hole in it, and no air moving. One under a ring holds that ring's air meanwhile. (A strip's
+    /// flaps shut with it 2 kPa short of its ring; the rest seeps in, and is not followed.)
+    still: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -248,29 +258,31 @@ struct Band {
 /// A hull: its parts, the first of them space, and what joins them.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Hull {
+    /// One of the fleet's own.
     pub fleet: bool,
     parts: Vec<Part>,
     openings: Vec<Opening>,
     bands: Vec<Band>,
     /// Where the ship's own frame stands in the world.
     frame: glam::DVec3,
-    /// Something is moving its air, or a hole is open in it.
-    awake: bool,
 }
 
 /// One way through for the air this step: from, to, m2 and a flap's two differences.
 type Way = (usize, usize, f64, Option<(f64, f64)>);
 
-/// The most slices one step is cut into.
-const SLICES: usize = 64;
+/// A step is cut into slices, each this share of the time the quickest part would take to lose its air through
+/// everything it touches: small enough that two joined rooms empty in the same time at every frame rate.
+const SLICE: f64 = 0.02;
+/// The most of them, for a step of many minutes: with more to do than that they are longer.
+const SLICES: f64 = 2000.0;
 
 /// Below this, in kPa a second, nothing is moving any more.
 const STILL_KPA_S: f64 = 1.0e-4;
 
 impl Hull {
     fn new(fleet: bool) -> Self {
-        let space = Part { id: SPACE.to_string(), m3: f64::INFINITY, air: Air::NONE, ring: None };
-        Self { fleet, parts: vec![space], openings: Vec::new(), bands: Vec::new(), frame: glam::DVec3::ZERO, awake: false }
+        let space = Part { id: SPACE.to_string(), m3: f64::INFINITY, air: Air::NONE, ring: None, still: true };
+        Self { fleet, parts: vec![space], openings: Vec::new(), bands: Vec::new(), frame: glam::DVec3::ZERO }
     }
 
     /// The hull of a file that gives every size itself: a derelict.
@@ -278,7 +290,8 @@ impl Hull {
         let mut hull = Self::new(data.fleet);
         for row in &data.parts {
             let Size::M3(m3) = row.size else { return Err(format!("part '{}': only the ship's own halls and strips take their size from the ship", row.id)) };
-            hull.parts.push(Part { id: row.id.clone(), m3, air: row.air.unwrap_or_else(Air::good), ring: None });
+            // Rooms that do not start with the same air begin to even out at once.
+            hull.parts.push(Part { id: row.id.clone(), m3, air: row.air.unwrap_or_else(Air::good), ring: None, still: false });
         }
         for (i, row) in data.parts.iter().enumerate() {
             for o in &row.openings {
@@ -286,16 +299,17 @@ impl Hull {
                 hull.openings.push(Opening { from: i + 1, to, m2: o.area_m2, kind: o.kind });
             }
         }
-        // Rooms that do not start with the same air begin to even out at once.
-        hull.awake = true;
         Ok(hull)
     }
 
     /// The world ship's, from the data folder: a part for each hall and strip under each ring, named
     /// by ring and number from the bow ("hall-1-18"), as the hangars on the map are.
     pub fn of_ship(data_dir: &Path) -> Result<Self, String> {
-        let data = humanity_core::embedded_data::load_text_or_embedded(data_dir, PARTS_FILE, HullData::parse)?;
         let (plan, gen, frame) = humanity_ship::ring_plots::world_plan(data_dir)?;
+        humanity_core::embedded_data::load_text_or_embedded(data_dir, PARTS_FILE, |text| Self::under_rings(&HullData::parse(text)?, &plan, &gen, frame))
+    }
+
+    fn under_rings(data: &HullData, plan: &humanity_ship::ship_gen::ShipPlan, gen: &humanity_ship::ship_gen::GenData, frame: glam::DVec3) -> Result<Self, String> {
         let mut hull = Self::new(data.fleet);
         hull.frame = frame;
         let stack = &gen.rules.stack;
@@ -304,7 +318,7 @@ impl Hull {
         let ramps_share = cells.iter().filter(|c| c.id == "ramp").map(|c| f64::from(c.weight)).sum::<f64>() / all.max(1.0);
         for (r, ring) in plan.rings.iter().enumerate() {
             let over = hull.parts.len();
-            hull.parts.push(Part { id: format!("{RING}-{}", r + 1), m3: f64::INFINITY, air: Air::good(), ring: Some(r) });
+            hull.parts.push(Part { id: format!("{RING}-{}", r + 1), m3: f64::INFINITY, air: Air::good(), ring: Some(r), still: true });
             let out = (ring.radius_m + stack.deck_m, ring.radius_m + stack.deck_m + stack.underside_m);
             let end_m2 = std::f64::consts::PI * (out.1 * out.1 - out.0 * out.0);
             for row in &data.parts {
@@ -316,7 +330,7 @@ impl Hull {
                 let bands = ring.grid.underside_bands(stack.hangar_m, halls);
                 for (n, &(a, b)) in bands.iter().enumerate() {
                     let part = hull.parts.len();
-                    hull.parts.push(Part { id: format!("{}-{}-{}", row.id, r + 1, n + 1), m3: end_m2 * (b - a), air: Air::good(), ring: Some(r) });
+                    hull.parts.push(Part { id: format!("{}-{}-{}", row.id, r + 1, n + 1), m3: end_m2 * (b - a), air: Air::good(), ring: Some(r), still: true });
                     hull.bands.push(Band { part, along: (ring.x0 + a, ring.x0 + b), out });
                     for o in &row.openings {
                         let to = match o.to.as_str() {
@@ -339,6 +353,11 @@ impl Hull {
         Ok(hull)
     }
 
+    /// How many halls and strips it has under its rings.
+    pub fn below(&self) -> usize {
+        self.bands.len()
+    }
+
     fn part(&self, id: &str) -> Option<usize> {
         self.parts.iter().position(|p| p.id == id)
     }
@@ -356,8 +375,25 @@ impl Hull {
         self.bands.iter().find(|b| within(p.x, b.along) && within(out, b.out)).map(|b| b.part)
     }
 
-    /// Everything that lets air through now, and this hull's open holes.
+    /// The air in part `i` now: its own, or its ring's while it is at rest under one.
+    fn air_of(&self, i: usize) -> Air {
+        let own = &self.parts[i];
+        match own.ring {
+            Some(r) if own.still => self.parts.iter().find(|p| p.ring == Some(r)).map_or(own.air, |ring| ring.air),
+            _ => own.air,
+        }
+    }
+
+    /// Part `i` is at rest no more: what it holds is its own from here on.
+    fn disturb(&mut self, i: usize) {
+        self.parts[i].air = self.air_of(i);
+        self.parts[i].still &= self.parts[i].m3.is_infinite();
+    }
+
+    /// Everything that lets air through now, and this hull's open holes; but nothing between a part at rest and
+    /// its ring, whose air it has.
     fn ways(&self, holes: &[Hole]) -> Vec<Way> {
+        let follows = |i: usize| self.parts[i].still && self.parts[i].ring.is_some();
         let mut ways: Vec<Way> = self
             .openings
             .iter()
@@ -367,31 +403,36 @@ impl Hull {
                 Kind::Flap { opens_at_kpa, wide_at_kpa } => Some((o.from, o.to, o.m2, Some((opens_at_kpa, wide_at_kpa)))),
             })
             .collect();
-        ways.extend(holes.iter().filter(|h| h.mended.is_none()).filter_map(|h| Some((self.part(&h.part)?, self.part(&h.to)?, h.m2, None))));
+        ways.retain(|w| !(follows(w.0) && follows(w.1)));
+        ways.extend(holes.iter().filter_map(|h| Some((self.part(&h.part)?, self.part(&h.to)?, h.m2, None))));
         ways
     }
 
-    /// `seconds` of air going through `ways`. Gives back the fastest any part's pressure changed, kPa a
-    /// second.
+    /// `seconds` of air going through `ways`. Gives back how fast each part's pressure was changing at the
+    /// end, kPa a second.
     ///
-    /// Each slice, a part gives what it would lose through all its ways at the speeds they have now,
-    /// worked out exactly, so a room with one hole to space empties right whatever the step; and no
-    /// two parts pass each other, so what is even stays even. What leaves one part arrives in the other.
-    fn flow(&mut self, ways: &[Way], seconds: f64) -> f64 {
+    /// Each slice, a part gives what it would lose through all its ways at the speeds they have now, worked
+    /// out exactly, so a room with one hole to space empties right whatever the step; and no two parts pass
+    /// each other, so what is even stays even. What leaves one part arrives in the other.
+    fn flow(&mut self, ways: &[Way], seconds: f64) -> Vec<f64> {
         let out = out_m3_s_m2();
-        let mut touching = vec![0.0f64; self.parts.len()];
-        for w in ways {
-            touching[w.0] += 1.0;
-            touching[w.1] += 1.0;
+        let n = self.parts.len();
+        // The ways each part has, and their size, m2.
+        let (mut touching, mut wide) = (vec![0.0f64; n], vec![0.0f64; n]);
+        for (i, m2) in ways.iter().flat_map(|w| [(w.0, w.2), (w.1, w.2)]) {
+            touching[i] += 1.0;
+            wide[i] += m2;
         }
-        let (mut left, mut fastest) = (seconds, 0.0f64);
-        for slice in 0..SLICES {
-            if left <= 0.0 {
-                break;
-            }
-            // For each way: which side gives, which takes, m3 a second, and the difference it can still even out.
-            let mut going: Vec<(usize, usize, f64, f64)> = Vec::new();
-            let mut leaving = vec![0.0f64; self.parts.len()];
+        let quickest = self.parts.iter().zip(&wide).filter(|(_, m2)| **m2 > 0.0).map(|(p, m2)| p.m3 / (out * m2)).fold(f64::INFINITY, f64::min);
+        let slices = (seconds / (SLICE * quickest)).ceil().clamp(1.0, SLICES);
+        let step = seconds / slices;
+        // For each way: which side gives, which takes, m3 a second, and the difference it can still even out.
+        let mut going: Vec<(usize, usize, f64, f64)> = Vec::with_capacity(ways.len());
+        let (mut leaving, mut change) = (vec![0.0f64; n], vec![Air::NONE; n]);
+        for _ in 0..slices as usize {
+            going.clear();
+            leaving.fill(0.0);
+            change.fill(Air::NONE);
             for &(from, to, m2, flap) in ways {
                 let (a, b) = (self.parts[from].air.pressure_kpa(), self.parts[to].air.pressure_kpa());
                 let (give, take, high, low) = if a > b { (from, to, a, b) } else { (to, from, b, a) };
@@ -408,11 +449,7 @@ impl Hull {
                 leaving[give] += m3_s;
                 going.push((give, take, m3_s, over));
             }
-            let quickest = self.parts.iter().zip(&leaving).filter(|(_, l)| **l > 0.0).map(|(p, l)| p.m3 / l).fold(f64::INFINITY, f64::min);
-            let step = left.min((0.1 * quickest).max(left / (SLICES - slice) as f64));
-            left -= step;
-            let mut change = vec![Air::NONE; self.parts.len()];
-            for (give, take, m3_s, over) in going {
+            for &(give, take, m3_s, over) in &going {
                 let (g, t) = (&self.parts[give], &self.parts[take]);
                 // The air that goes, as m3 of what this part holds now.
                 let all = if g.m3.is_finite() { g.m3 * -crate::det_math::exp_m1(-leaving[give] * step / g.m3) } else { leaving[give] * step };
@@ -422,12 +459,30 @@ impl Hull {
                 change[give] = change[give].plus(g.air, -m3 / g.m3);
                 change[take] = change[take].plus(g.air, m3 / t.m3);
             }
-            for (p, c) in self.parts.iter_mut().zip(change) {
-                p.air = p.air.plus(c, 1.0);
-                fastest = fastest.max(c.pressure_kpa().abs() / step);
+            for (p, c) in self.parts.iter_mut().zip(&change) {
+                p.air = p.air.plus(*c, 1.0);
             }
         }
-        fastest
+        change.iter().map(|c| c.pressure_kpa().abs() / step).collect()
+    }
+
+    /// `seconds` with `holes` open in it.
+    fn step(&mut self, holes: &[Hole], seconds: f64) {
+        let holed: Vec<usize> = holes.iter().flat_map(|h| [self.part(&h.part), self.part(&h.to)]).flatten().collect();
+        for &i in &holed {
+            self.disturb(i);
+        }
+        if self.parts.iter().all(|p| p.still) {
+            return;
+        }
+        // A part at rest that the air now reaches starts from its ring's.
+        for i in 0..self.parts.len() {
+            self.parts[i].air = self.air_of(i);
+        }
+        let speeds = self.flow(&self.ways(holes), seconds);
+        for (i, p) in self.parts.iter_mut().enumerate().filter(|(_, p)| p.m3.is_finite()) {
+            p.still = speeds[i] <= STILL_KPA_S && !holed.contains(&i);
+        }
     }
 }
 
@@ -477,17 +532,20 @@ pub struct Sealing {
     hulls: BTreeMap<String, Hull>,
     pub holes: Vec<Hole>,
     last: u32,
+    /// The stamp of the ship's hull (`SHIP_KEY`) this follows.
+    ship_read: u64,
 }
 
 impl Sealing {
-    /// Follow a hull's air: the ship's when the world loads, a derelict's while somebody is near it. One
+    /// Follow a hull's air: the ship's as its files are read, a derelict's while somebody is near it. One
     /// followed already, its file read again, keeps the air its parts have.
     pub fn put(&mut self, id: &str, mut hull: Hull) {
         if let Some(was) = self.hulls.get(id) {
             for p in &mut hull.parts {
-                p.air = was.part(&p.id).map_or(p.air, |i| was.parts[i].air);
+                if let Some(old) = was.part(&p.id).map(|i| &was.parts[i]) {
+                    (p.air, p.still) = (old.air, old.still);
+                }
             }
-            hull.awake = was.awake;
         }
         self.hulls.insert(id.to_string(), hull);
     }
@@ -502,13 +560,10 @@ impl Sealing {
         self.hulls.get(id)
     }
 
-    /// Before anything in a still hull moves, each part under a ring holds that ring's air.
-    fn wake(&mut self, id: &str) {
-        let Some(h) = self.hulls.get_mut(id).filter(|h| !h.awake) else { return };
-        for i in 0..h.parts.len() {
-            h.parts[i].air = h.air_of(i);
-        }
-        h.awake = true;
+    /// The part of a hull that point `pos` of the world is in.
+    pub fn part_name(&self, hull: &str, pos: glam::DVec3) -> Option<String> {
+        let h = self.hulls.get(hull)?;
+        Some(h.parts[h.part_at(pos)?].id.clone())
     }
 
     /// Make a hole of `m2` in `part`, open to `to`. THE ONE WAY a hole is made: a hull of the fleet's
@@ -524,7 +579,6 @@ impl Sealing {
         if !(m2 > 0.0 && m2.is_finite()) {
             return Err(NoHole::NoSize);
         }
-        self.wake(hull);
         self.last += 1;
         let (hull, part, to) = (hull.to_string(), part.to_string(), to.to_string());
         self.holes.push(Hole { id: self.last, hull, part, to, m2, cause, began: today, mended: None });
@@ -550,51 +604,42 @@ impl Sealing {
             }
         }
         if moved {
-            self.wake(hull);
+            h.disturb(a);
+            h.disturb(b);
         }
         moved
     }
 
     /// `seconds` in every hull that something is moving in.
     pub fn step(&mut self, seconds: f64) {
-        for (id, h) in self.hulls.iter_mut().filter(|(_, h)| h.awake) {
-            let holed = self.holes.iter().any(|x| x.hull == *id && x.mended.is_none());
-            let holes: Vec<Hole> = if holed { self.holes.iter().filter(|x| x.hull == *id).cloned().collect() } else { Vec::new() };
-            let ways = h.ways(&holes);
-            h.awake = h.flow(&ways, seconds) > STILL_KPA_S || holed;
+        if !(seconds > 0.0) {
+            return;
         }
-    }
-}
-
-impl Hull {
-    /// The air in part `i` now: its own, or its ring's while nothing is moving here. (A strip's flaps shut
-    /// with it 2 kPa short of its ring; the rest seeps in, and is not followed.)
-    fn air_of(&self, i: usize) -> Air {
-        let own = &self.parts[i];
-        match own.ring {
-            Some(r) if !self.awake => self.parts.iter().find(|p| p.ring == Some(r)).map_or(own.air, |ring| ring.air),
-            _ => own.air,
+        for (id, h) in &mut self.hulls {
+            let holes: Vec<Hole> = self.holes.iter().filter(|x| x.hull == *id && x.mended.is_none()).cloned().collect();
+            h.step(&holes, seconds);
         }
     }
 }
 
 // -- In the game -----------------------------------------------------------------------
 
-/// Read the ship's parts and follow its air. Called with the registries, so again when a data file is saved
-/// while the game runs.
-pub fn load_ship(store: &mut DataStore, data_dir: &Path) -> Result<usize, String> {
-    let hull = Hull::of_ship(data_dir)?;
-    let parts = hull.parts.len() - 1;
-    if store.get::<Mutex<Sealing>>(STATE_KEY).is_none() {
-        store.insert(STATE_KEY, Mutex::new(Sealing::default()));
-    }
-    with(store, |s| s.put(SHIP, hull));
-    Ok(parts)
+/// Put an empty state in the store at boot, before the world runs.
+pub fn register(store: &mut DataStore) {
+    store.insert(STATE_KEY, Mutex::new(Sealing::default()));
 }
 
-/// Do `f` to the hulls, None where none are followed.
+/// Do `f` to the hulls, the ship's as its files were last read. None where none are followed.
 pub fn with<R>(data: &DataStore, f: impl FnOnce(&mut Sealing) -> R) -> Option<R> {
-    data.get::<Mutex<Sealing>>(STATE_KEY)?.lock().ok().map(|mut s| f(&mut s))
+    let mut s = data.get::<Mutex<Sealing>>(STATE_KEY)?.lock().ok()?;
+    let read = data.stamp(SHIP_KEY);
+    if s.ship_read != read {
+        if let Some(hull) = data.get::<Hull>(SHIP_KEY) {
+            s.put(SHIP, hull.clone());
+        }
+        s.ship_read = read;
+    }
+    Some(f(&mut s))
 }
 
 /// The air in part `part` of `hull` as a person there breathes it; None with no such part. Its warmth
@@ -608,18 +653,14 @@ pub fn part_air(data: &DataStore, hull: &str, part: &str) -> Option<BreathedAir>
     Some(breathed(data, air, ring))
 }
 
-/// The air where a person stands in the ship's shared places, `pos` in the world: the hall's or the
-/// strip's they are in, else the home ring's. None with no ship, or before its first step.
-pub fn air_at(data: &DataStore, pos: glam::DVec3) -> Option<BreathedAir> {
-    let here = with(data, |s| {
+/// The air under the ship's homes at `pos` in the world: the hall's or the strip's it is in. None anywhere else.
+pub fn air_below(data: &DataStore, pos: glam::DVec3) -> Option<BreathedAir> {
+    let (air, ring) = with(data, |s| {
         let h = s.hulls.get(SHIP)?;
         let i = h.part_at(pos)?;
         Some((h.air_of(i), h.parts[i].ring))
-    });
-    match here.flatten() {
-        Some((air, ring)) => Some(breathed(data, air, ring)),
-        None => ship_air::ring_air(data, ship_air::HOME_RING),
-    }
+    })??;
+    Some(breathed(data, air, ring))
 }
 
 fn breathed(data: &DataStore, air: Air, ring: Option<usize>) -> BreathedAir {
@@ -651,9 +692,7 @@ impl System for SealingSystem {
                     p.air = Air::at(f64::from(a.pressure_kpa), f64::from(a.o2_pct), f64::from(a.co2_ppm));
                 }
             }
-            if dt > 0.0 {
-                s.step(f64::from(dt));
-            }
+            s.step(f64::from(dt));
         });
     }
 }

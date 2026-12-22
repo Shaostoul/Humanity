@@ -77,7 +77,8 @@ fn a_home_that_carries_none_of_the_homesteads_world_spawns_none_of_it() {
 
 /// TWO KINDS THAT MAY NOT SHARE A HOUSE ARE NOT PUT IN ONE (ship-animals.md rung 1): ducks written into the hens'
 /// run are left out, and the person is told why; in a room of their own they are let in; and a herd whose table
-/// is not there is placed as it is written. Seen red 2026-12-22 with the rule taken out of `spawn_herd`: RED7.
+/// is not there is placed as it is written. Seen red 2026-12-22 with the rule taken out of `spawn_herd`:
+/// "left: ["chicken", "chicken", "duck", "duck"]".
 #[test]
 fn a_kind_that_may_not_share_the_coop_is_left_out() {
     use humanity_systems::livestock::{HerdPlace, LivestockPlacement, LivestockSpawnList};

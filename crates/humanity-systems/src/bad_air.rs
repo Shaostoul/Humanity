@@ -126,11 +126,10 @@ impl BadAirData {
     }
 }
 
-/// The numbers in force: the game's (`DATA_KEY`), else the ones built into the exe.
+/// The numbers in force: the game's (`DATA_KEY`), else, in a store without the registries, the file's own.
 pub fn numbers(data: &DataStore) -> &BadAirData {
-    static BUILT_IN: OnceLock<BadAirData> = OnceLock::new();
-    data.get::<BadAirData>(DATA_KEY)
-        .unwrap_or_else(|| BUILT_IN.get_or_init(|| BadAirData::parse(humanity_core::embedded_data::MEDICAL_BAD_AIR_RON).expect(BAD_AIR_FILE)))
+    static READ: OnceLock<BadAirData> = OnceLock::new();
+    data.get::<BadAirData>(DATA_KEY).unwrap_or_else(|| READ.get_or_init(|| BadAirData::load(&humanity_core::storage::data_dir()).expect(BAD_AIR_FILE)))
 }
 
 /// Is there oxygen enough in this air to go on breathing it for good?

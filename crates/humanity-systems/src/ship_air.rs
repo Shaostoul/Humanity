@@ -436,8 +436,8 @@ pub struct Herd {
 
 /// The animals on a ring of `size`: the homes' own (`data`) and the ring's herds
 /// (data/ship/animal_sections.ron, whose young count as so many more breaths), each kind's breath from
-/// data/livestock/care.ron at its weight in data/creatures.csv. A kind either file does not know is said in
-/// the log and left out, and so are all the herds when their file breaks its own rules.
+/// data/livestock/care.ron at its weight in data/creatures.csv. One of the homes' animals either file does not
+/// know is said in the log and left out. A herds file that breaks its own rules is refused for the copy built in.
 pub fn herds(data: &ShipAirData, size: RingSize, data_dir: &Path) -> Result<Vec<Herd>, String> {
     let care = crate::animal_care::CareData::load(data_dir);
     let creatures = humanity_core::embedded_data::load_data_or_embedded(data_dir, "creatures.csv", crate::livestock::CreatureRegistry::from_csv)?;
@@ -491,7 +491,7 @@ impl ShipAirModel {
         for f in &data.failures {
             if let Takes::Animals(id) = &f.takes {
                 if !herds.iter().any(|h| h.creature == *id) {
-                    return Err(format!("{SHIP_AIR_FILE}: failures row {} takes '{id}', and the ring has none", f.id));
+                    log::warn!("{SHIP_AIR_FILE}: failures row {} takes '{id}', and the ring has none, so it takes nothing", f.id);
                 }
             }
         }

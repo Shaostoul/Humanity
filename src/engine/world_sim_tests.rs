@@ -178,6 +178,46 @@ fn a_person_in_the_commons_breathes_the_rings_air() {
     assert!(home_air.o2_pct > 20.0 && (100.0..3000.0).contains(&home_air.co2_ppm), "and its own gases: {home_air:?}");
 }
 
+/// UNDER THE HOMES A PERSON BREATHES THE HALL'S AIR (2026-12-22, docs/design/ship-life-support.md 13): in the
+/// hangar halls, which are none of the ship's zones, it is the ring's while the hall is whole, and the hall's own
+/// once something holes it; the street over it keeps the ring's. The hole outlasts a data file saved while the
+/// game runs. Seen red 2026-12-22 with the halls read as outside the hull, where there is none: RED20
+#[test]
+fn a_person_under_the_homes_breathes_the_halls_air() {
+    use humanity_core::ecs::components::EnvironmentContext;
+    use humanity_systems::sealing;
+    let mut home = crate::engine::sim_home::enter(&data_dir(), scratch_saves("hall-air"));
+    let mut tick = |home: &mut crate::engine::sim_home::Homestead, dt: f32| home.sim.system_runner.tick(&mut home.sim.game_world.world, dt, &home.sim.data_store);
+    tick(&mut home, 0.02);
+    let commons = home.gui.build.ship_structure.as_ref().and_then(|s| s.guest_spawn()).expect("the ship has a Commons");
+    let breathe = |home: &mut crate::engine::sim_home::Homestead, eye: glam::Vec3| {
+        let place = home.place(eye);
+        crate::engine::survival_env::publish(&home.sim.game_world.world, &mut home.sim.data_store, &mut home.gui, &place);
+        home.sim.data_store.get::<EnvironmentContext>("environment_context").expect("published").clone()
+    };
+    // Straight down through the Commons' deck to the first place under it that is a hall or a strip.
+    let below = (1..60).map(|m| commons - glam::Vec3::Y * m as f32).find(|p| sealing::air_below(&home.sim.data_store, p.as_dvec3()).is_some()).expect("something under the Commons");
+    let part = sealing::with(&home.sim.data_store, |s| s.part_name(sealing::SHIP, below.as_dvec3())).flatten().expect("its name");
+    let (street, whole) = (breathe(&mut home, commons), breathe(&mut home, below));
+    assert!(whole.sealed && whole.o2_kpa() > 19.0, "{part}, whole: {whole:?}");
+    assert!((whole.co2_ppm / street.co2_ppm - 1.0).abs() < 1.0e-3 && whole.ambient_temp_c == street.ambient_temp_c, "the ring's air: {whole:?} and {street:?}");
+    let far_below = breathe(&mut home, commons - glam::Vec3::Y * 200.0);
+    assert!(far_below.pressure_kpa == 0.0, "outside the hull there is none: {far_below:?}");
+    sealing::with(&home.sim.data_store, |s| s.open(sealing::SHIP, &part, sealing::SPACE, 100.0, sealing::Cause::Attack, 0.0)).unwrap().expect("a hole");
+    for _ in 0..600 {
+        sealing::with(&home.sim.data_store, |s| s.step(1.0));
+    }
+    let holed = breathe(&mut home, below);
+    println!("{part} with 100 m2 open for ten minutes: {:.1} kPa", holed.pressure_kpa);
+    assert!((85.0..100.0).contains(&holed.pressure_kpa) && holed.o2_kpa() < whole.o2_kpa(), "{holed:?}");
+    assert!((breathe(&mut home, commons).pressure_kpa - street.pressure_kpa).abs() < 0.01, "the street over it");
+    let mut fresh = humanity_core::hot_reload::data_store::DataStore::new();
+    crate::engine::registries::load_data_registries(&mut fresh, &data_dir());
+    home.sim.data_store.absorb(fresh);
+    let after = breathe(&mut home, below);
+    assert_eq!(after.pressure_kpa, holed.pressure_kpa, "a data file was saved: {after:?}");
+}
+
 /// THE HOMESTEAD'S THREE HENS LIVE IN THEIR RUN (2026-12-22, data/entities/livestock.ron's
 /// `Room("room-coop")`): a new home has three, standing on the coop's own floor, and two minutes of
 /// their wandering keeps each one inside the run's fences, clear of them by a hen's width, and clear
