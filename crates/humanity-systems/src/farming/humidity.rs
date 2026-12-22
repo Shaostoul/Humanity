@@ -568,6 +568,8 @@ pub struct AirMap {
     pub home_warmed_k: f64,
     pub home_volume_m3: f64,
     pub home_kcal: f64,
+    /// What the home's animals breathe a day (2026-12-21, `animal_care::herd_breath`).
+    pub home_animals: life_support::Breath,
     pub modules: f64,
 }
 
@@ -714,6 +716,7 @@ impl AirMap {
         map.home_co2 = f64::from(atmo.gas_percent("CO2")).max(0.0) / 100.0
             * crate::life_support::pure_g_m3(d, d.co2_molar_mass, map.home_temp_c);
         map.home_kcal = f64::from(kcal).max(0.0);
+        map.home_animals = crate::animal_care::herd_breath(world, data);
         if let Some(ld) = data.get::<LifeSupportData>(life_support::DATA_KEY) {
             map.home_o2 = f64::from(atmo.gas_percent("O2")).max(0.0) / 100.0
                 * life_support::pure_g_m3(d, ld.o2_molar_mass, map.home_temp_c);
@@ -1448,6 +1451,7 @@ pub fn step_rooms(
             home_in.volume_m3 = map.home_volume_m3;
             home_in.temp_c = map.home_own_c + home_k;
             home_in.kcal_per_day = map.home_kcal;
+            home_in.animals = map.home_animals;
             home_in.modules = map.modules;
             home_in.breathed_l_day = home_litres;
             home_in.photo_co2_g_day = home_photo.0;

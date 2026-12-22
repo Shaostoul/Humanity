@@ -39,7 +39,7 @@ here.
 | Voice messages | Rung 1 built in both apps (2026-12-08) | Later rungs | [voice-messages.md](design/voice-messages.md) |
 | Notifications | Rungs 1 and 2: the in-app list, mutes, levels, kinds and exceptions, the tray icon | Later rungs in the plan | [notifications.md](design/notifications.md) |
 | Identity and recovery | A key on your own device from a 24-word recovery phrase; no sign-up; key cards (2026-10-22); recovery through trusted people (2026-10-21) | | [identity.md](design/identity.md), [key-cards.md](design/key-cards.md), [recovery-through-trusted-people.md](design/recovery-through-trusted-people.md) |
-| Blocking and safety | Mostly built: blocking (also hides a blocked person in the game), safety settings, reports, who can see your address | The passages still marked proposed | [blocking-and-safe-mode.md](design/blocking-and-safe-mode.md) |
+| Blocking and safety | Mostly built: blocking (also hides a blocked person in the game), safety settings, reports, who can see your address | Section 9 of the design lists what is not built | [blocking-and-safe-mode.md](design/blocking-and-safe-mode.md) |
 | Hide and keep | Rungs 1 to 5 built (2026-11-20) | Rung 6 decided, not built | [hide-and-keep.md](design/hide-and-keep.md) |
 | Tasks | Rung 1, Mine, in both apps (2026-11-02) | Later rungs | [tasks.md](design/tasks.md) |
 | Stuff | Rung 1 (2026-12-10): your things, kept encrypted on the device | Later rungs | [stuff.md](design/stuff.md) |
@@ -92,7 +92,7 @@ here.
 | Clouds | Built, at "High" by default: a per-pixel volumetric march; weather as a positioned region | The parts built but off | [clouds.md](design/clouds.md) |
 | The rest of the renderer | See its roadmap: each missing piece with the 2030 technique and the order | | [renderer-roadmap.md](design/renderer-roadmap.md) |
 | In-world screens | Native pages on screens in the world; video through our own player; websites through our own reader | Later rungs of the screens ladder | [in-world-screens.md](design/in-world-screens.md), [media-player.md](design/media-player.md), [readable-web.md](design/readable-web.md) |
-| Maps | One Maps page (the Cosmos page joined it in v0.1145); into the ship deck by deck (2026-10-22); Find and Directions aboard on the deck, on foot, in both apps (2026-12-20) | The maps ladder's next rungs; aboard: the lifts and stairs as legs, Guide me, people, the rest of the ship as it gets doors, rail | [maps-ladder.md](design/maps-ladder.md), [maps-zoom-to-anything.md](design/maps-zoom-to-anything.md) |
+| Maps | One Maps page (the Cosmos page joined it in v0.1145); into the ship deck by deck (2026-10-22); Find and Directions aboard, on foot, by lift and by stairs, in both apps (2026-12-22) | The maps ladder's next rungs; aboard: Guide me, people, the rest of the ship as it gets doors, rail | [maps-ladder.md](design/maps-ladder.md), [maps-zoom-to-anything.md](design/maps-zoom-to-anything.md) |
 
 ## The server, the network and the computer it runs on
 

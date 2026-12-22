@@ -159,7 +159,7 @@ pub struct StructureType {
     #[serde(default)]
     pub anchors: Vec<String>,
     /// How fast an Elevator's car travels, metres a second; None for the game's default
-    /// (engine/footing.rs `ELEVATOR_SPEED_M_S`). The home's lift names its own, 1.0, the 1,600 kg
+    /// (lifts.rs `ELEVATOR_SPEED_M_S`). The home's lift names its own, 1.0, the 1,600 kg
     /// lift's (docs/design/home-grid.md section 4; 2026-12-18).
     #[serde(default)]
     pub speed_m_s: Option<f32>,

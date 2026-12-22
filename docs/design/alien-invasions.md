@@ -91,7 +91,7 @@ A species is one choice from each of twelve lists, in this order. Each list is a
 | Body | two legs, six low legs, limbless, shell dome, wheel, floating bag, a cloud of small ones | size, which doors and ducts it fits, where to aim |
 | Skin | hide, fur, horn plate, slime, metal plate, crystal, bark, embers | armour, and what hurts it |
 | Moves by | walking, running, climbing, leaping, burrowing, rolling, drifting | speed, and where it can reach |
-| Breathes | our air, its own air from a tank, nothing (it runs on power), heat, light | whether venting, chilling or cutting power stops it |
+| Breathes | our air, its own air from a tank, nothing (it runs on power), heat, light | whether an emptied lock, a cold room or a cut cable stops it |
 | Senses most | sight, light, radio, smell, sound, shaking of the ground | how to hide from it or mislead it (the six channels of [detection-sensing.md](detection-sensing.md)) |
 | Gets in by | the door, cutting, acid, digging, drop pods, hidden in cargo, a tear, the ship's network | what the warning looks like and what must be repaired |
 | Weapon | bite, claws, ram, sting, acid, spines, shock, cutter, bolts, beam, dust | one of today's five kinds of damage, near or far |
@@ -145,7 +145,7 @@ printed. Their parts, sizes and speeds are exactly what came out; a person made 
 | the signal walkers (3, machine-like) | Walks on two legs in metal plate, comes in by the door, fires a beam, follows orders | 57 kg, 5 m/s | It came to stop a radio noise. Switch the noise off and it goes. Radios off hides you; cutting the power it feeds on slows it. |
 | the drillers (17, fungus-like) | A bark-covered dome that digs in from below and chokes the air with dust; a swarm | 180 kg, 4 m/s | It lives on light and wants water: lamps out, a line of fire, or a tank of water opened outside. |
 | the glass mites (21, crystal-like) | Six low legs, crystal shell, drops in pods, settles in and fires a beam | 7 kg, 2 m/s | Brittle, so blunt blows. Radio noise drives it off. It wants metal: give it scrap. |
-| the cold sparks (26, demon-like) | A flying cloud of embers that drinks warmth, through a tear | 43 kg, 5 m/s | Weapons hardly matter. Fire hoses, a chilled section, darkness, or a lamp as a lure. |
+| the cold sparks (26, demon-like) | A flying cloud of embers that drinks warmth, through a tear | 43 kg, 5 m/s | Weapons hardly matter. Fire hoses, a chilled room, darkness, or a lamp as a lure. |
 | the lamp runners (41, animal-like) | Six low legs, scales, hidden in cargo, shocks what it touches | 110 kg, 15 m/s | Nobody outruns it, so doors matter. It runs to light and hates cold. It is only hungry. |
 
 ### 2.3 "Infinite", said honestly
@@ -171,9 +171,16 @@ or four.
 
 - **Fight:** what hurts it more (blunt blows on brittle shells, the joints of plate, its leader).
 - **Hide or mislead:** how to defeat its main sense (stay still, stay dark, lure it with a lamp).
-- **Use the place:** vent or chill the section, cut the power, floodlights, sirens, fire hoses, a
-  shut door.
+- **Use the place:** a shut door, cut the power, floodlights, sirens, fire hoses, or draw it into a
+  craft lock and pump the lock down.
 - **End it:** give it what it wants, give back what it lost, let it pass, stop what drew it.
+
+**A hall is never emptied to stop them.** The homes stand on its roof. With the ring's air above that
+deck and none below, the deck would come down, homes and all
+([ship-life-support.md](ship-life-support.md) 13.3). What can be emptied, or chilled, is a room built for
+it: a craft lock, or a room of the still disc. Such a room is not always near, so it never counts as one
+of a species' two kinds of answer. In the test, 279 of 100,000 had nothing better for their second, and
+those are thrown away and drawn again.
 
 The sheet stores the answers, and people discover them. The Simplified mode shows them outright
 (section 6).
@@ -388,7 +395,7 @@ with its own defence.
 | Way in | Why there | The warning | What holds it |
 |---|---|---|---|
 | The still disc: docks, hangars, the gateway | It does not turn, so it is the easy place to come alongside | Long: seen on approach | Turrets, fighter craft, dock doors |
-| The hangar locks under the rings | Doors in the underside's floor, for craft that match the rim's speed | Long, then seconds | Locks shut, turrets handing the target round the rim |
+| The hangar locks under the rings | Doors in the underside's floor, for craft that match the rim's speed. Nobody can force one: both doors lift inward, and the air holds a shut one with about 16,000 tonnes. They follow one of our own craft in | Long, then seconds | Do not work the lock while anything unknown is near, turrets handing the target round the rim. Once they are in the lock, keep the inner door shut and let no air in |
 | The roof's glass | Panes, not armour; a fall of 54.5 m to the ground | The approach, then breaking glass | Crews on the roof walks, nets, lights. Only over shared ground: parks, squares, Main Street |
 | The bow ring's glass front wall | Glass, facing open space at the train's open end; it moves at the rim's speed | Long | Shutters, turrets, the promenade cleared |
 | Hidden in cargo or salvage, or as eggs | People bring it in themselves | None outside; signs inside: sounds, missing stores, a sick animal | Inspection, quarantine, trackers |
@@ -417,13 +424,21 @@ single hangar has so little that it is a run for the door.
 | One 55 x 55 x 13 m hangar, if it were shut off by itself | 3.4 hours | 2 minutes | 8 seconds |
 | A lock and hangar as big as the base's (20 x 60 x 15 m), on an airless world | 1.5 hours | 1 minute | 4 seconds |
 
-These are times to thin air with nobody patching. As drawn today, hangars open onto a hall that runs
-right round the ring between fire walls. So with the largest hole there is a real choice. Leave the
-hall open, and everyone in it has half an hour. Shut off the holed hangar, and the hall is saved,
-but whoever is inside has seconds. **How the ship seals itself is not designed here.** The fleet
-design lane is writing the sealing layers (home, hangars, a section of a ring, the ring, the disc),
-and this plan uses them (section 9). Agartha's own air can be breathed, so a hole in the base lets
-in the storm and its grit, not a vacuum.
+These are times to thin air with nobody patching and nothing feeding the space. **How the ship really
+answers a hole** is [ship-life-support.md](ship-life-support.md) section 13 (a plan, written the same day;
+the operator has still to decide its three open points). This plan follows it:
+
+- **A holed hall is left open.** The ring's air comes down into it through flaps in the deck, so nobody
+  has seconds to run. They walk 10 m from the hole, where the wind is a breeze, and the hole is patched.
+  Shutting the hall airtight would thin the holed hangar in 8 seconds and bring the homes down (2.4).
+- **Shutters across a hall are for intruders and smoke,** not for air. There is one every 228 m. It gives
+  5 to 10 seconds of warning, then takes 20 to 40 to close. A person can shut it, crank it or weld it, and
+  each has a small door in it. So the fight inside a hall is a fight for the next shutter and its small
+  door. A shutter holds a species' breakers for about 3 minutes, and a welded one for 6 (J).
+- **Airtight doors are for small rooms:** the craft locks, the refuges and the still disc. The disc is
+  where a hole is truly dangerous, because its rooms are small and nothing feeds them.
+
+Agartha's own air can be breathed, so a hole in the base lets in the storm and its grit, not a vacuum.
 
 ### 3.4 The seven steps
 
@@ -466,9 +481,9 @@ naming its skill, and it pays the same as fighting (J).
 | Clean up and study | Handle acid, spores and sharp waste, wash down, sort salvage, keep notes | sanitation, chemistry, radiation_safety |
 
 A person can also do none of it. Homes are never the target (section 8), so your own home is a safe
-place in every mode, and sitting it out there costs nothing. The storm refuge planned under each
-home ([mothership-master-plan.md](mothership-master-plan.md) 1.16) is on the underside, beside the
-hangars, so it is the place to go only when the attack comes from above.
+place in every mode, and sitting it out there costs nothing. The refuge planned at
+the foot of each home's lift ([ship-life-support.md](ship-life-support.md) 13.4) is for storms and lost
+air. It is not for hiding from attackers, because those who come from outside come up through that level.
 
 ### 3.6 Ending it without a fight
 
@@ -683,12 +698,16 @@ And three rules about being away:
 
 **Needed from other plans**
 
-- **The ship's sealing layers** (the fleet design lane, not landed on 2026-12-22):
-  - which doors shut by themselves and how fast, and which a person can shut, force or weld;
-  - how long each closed part's air lasts with a hole of a given size;
-  - how a part is marked held, lost, sealed or open, in a few bytes;
-  - a way for people to get out of a part that has just shut;
-  - where a hangar's people go in the first 8 seconds of a large hole.
+- **The ship's sealing layers,** planned in [ship-life-support.md](ship-life-support.md) section 13, none
+  built. Its 13.7 answers what this plan asked:
+  - shutters close on smoke, on an alarm or by hand. The deck's flaps open by themselves. The refuges'
+    and the disc's doors are shut by people, or are already shut;
+  - a space with nothing feeding it has thin air (70 kPa) after 0.0031 x its volume / the hole, and air
+    that clouds thinking (37.6 kPa) after 0.0083 x, in seconds, m3 and m2;
+  - a part's state is 8 bytes, sent when it changes: which part, open, shut, held or lost, who may open
+    it, the hole and the pressure;
+  - people get out by the small door in every shutter and by the protected stairs;
+  - nobody has to be anywhere in the first 8 seconds, because the hall stays open.
 - **Damage and repair** as records: [ship-geometry.md](ship-geometry.md) section 6.
 - **Walls and doors that bodies respect:** [crowd-navigation.md](crowd-navigation.md) rung 1 is
   built, for people. Attackers use the same.
@@ -709,7 +728,7 @@ Each works by itself and is checked before the next. The first five use one atta
 | 4 | **A turret**, from the turret design's first slice, fed with power and looked after | It stops a set wave when powered and not when unpowered |
 | 5 | **On a server.** The server runs the attackers, in the short binary form | Two players see the same attacker within half a metre. Bytes and frame times are measured against section 7 |
 | 6 | **Species from parts.** The generator and one family, animal-like, with one body plan properly modelled | 100,000 seeds: none stuck, all with two kinds of answer. Two computers agree. A part added in Notepad appears |
-| 7 | **Sections held and lost**, crew holding the ones without players, on top of the ship's sealing layers | A section is lost and taken back. A player away the whole time finds their home untouched |
+| 7 | **Sections held and lost**, crew holding the ones without players, on top of the ship's sealing layers (rungs 1, 2 and 5 of [ship-life-support.md](ship-life-support.md) 13.9) | A section is lost and taken back. A player away the whole time finds their home untouched |
 | 8 | **Machine-like, then demon-like, then fungus-like and crystal-like**, each with its own way in: the network, the tear | Each family has one attack that is won without weapons |
 | 9 | **The base's constant fight** on its schedule, storm side first and the dark tube later | A week of the schedule on a test server: no zone is lost for good, no player's lot is touched |
 | 10 | **Fighter craft**, once flight is ready | A wave is thinned before it lands |
@@ -928,8 +947,8 @@ where nothing moves is finished by these alone, and pays the same (J).
 - **Built already:** creatures (rung 1 has them find their way), breathing (no air harms you), a spacesuit as
   an item, and ordinary rooms from data.
 - **Not built:** holes in walls, moving without weight ([gravity-and-movement.md](gravity-and-movement.md)),
-  flying ([vehicles-and-flight.md](vehicles-and-flight.md)), and air pressure kept room by room (today a
-  home has one air, and only its damp is followed for each room).
+  flying ([vehicles-and-flight.md](vehicles-and-flight.md)), and a hole that empties a room by its size
+  ([ship-life-support.md](ship-life-support.md) 13.9, rung 1; today any unsealed room loses 5% a second).
 - **Sent to each player:** each hole once, a few hundred bytes (ship-geometry.md section 6), and up to 50
   loose pieces big enough to hurt, as 12-byte entries inside section 7's ceiling of 8 KB/s (J). Dust,
   sparks and small scraps are each computer's own.

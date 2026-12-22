@@ -115,6 +115,28 @@
 //     of milk a day eats 42 lb of dry matter (19.1 kg) and drinks 22.0
 //     gallons (83.3 L) at a 60 F mean minimum temperature. Going without: the
 //     game's figures; water short shows in a cow's milk within a day.
+//
+//   THEIR BREATH (2026-12-21, docs/design/ship-life-support.md section 12.4),
+//   `breath`: what one animal breathes a day, read by animal_care.rs for the
+//   home's air and by ship_air.rs for the ring's herds.
+//     co2_l_day        litres of carbon dioxide out, measured on an animal of
+//                      `at_kg`; another size breathes by weight to the power
+//                      0.75, the usual rule for how animals burn food. Litres
+//                      at 0 C, 1.96 g each (the paper does not say; its hen's
+//                      43 L, ratio 0.88 and 1,012 kJ of heat agree only there).
+//     rq               carbon dioxide out over oxygen in, by volume.
+//     methane_kg_year  what its gut gives off, at the size the source is for,
+//                      never scaled.
+//   Carbon dioxide and ratio: Pedersen et al. 2008, "Carbon Dioxide Production
+//     in Animal Houses: A literature Review", CIGR Ejournal BC 08 008,
+//     https://cigrjournal.org/index.php/Ejounral/article/view/1205, its tables
+//     of animals measured in chambers: a 2.4 kg layer 43 L, 0.88; a 77.8 kg
+//     sheep 471 L, 0.92; cows of 553 to 584 kg 5,856 to 6,148 L, 1.02 to 1.08.
+//     No goat or duck was found: the goat is scaled from the sheep, the duck
+//     from the hen.
+//   Methane: US EPA, Inventory 1990-2020, Annex 3 Part B: sheep 9 and goats 9 kg
+//     a head a year (Table A-154), dairy cows 150 (Table A-149, 2020). It counts
+//     none for poultry.
 (
     // Feed items: the share of each item's mass that is dry matter.
     feeds: {
@@ -132,6 +154,7 @@
     species: {
         "chicken": (
             plural: "chickens",
+            breath: (co2_l_day: 43.0, at_kg: 2.4, rq: 0.88, methane_kg_year: 0.0),
             dry_matter_kg_day: 0.096,
             water_l_day: 0.25,
             // Scratch grain. A real laying ration adds protein and calcium,
@@ -143,6 +166,7 @@
         ),
         "duck": (
             plural: "ducks",
+            breath: (co2_l_day: 43.0, at_kg: 2.4, rq: 0.88, methane_kg_year: 0.0),
             dry_matter_kg_day: 0.104,
             water_l_day: 0.36,
             eats: ["grain_corn_0", "grain_wheat_0", "grain_rice_0", "grain_barley_0", "grain_oat_0", "grain_sorghum_0", "grain_millet_0"],
@@ -152,6 +176,7 @@
         ),
         "goat": (
             plural: "goats",
+            breath: (co2_l_day: 471.0, at_kg: 77.8, rq: 0.92, methane_kg_year: 9.0),
             dry_matter_kg_day: 2.1,
             water_l_day: 8.4,
             // Hay first: forage is the bulk of a ruminant's diet. Grain is what
@@ -164,6 +189,7 @@
         ),
         "sheep": (
             plural: "sheep",
+            breath: (co2_l_day: 471.0, at_kg: 77.8, rq: 0.92, methane_kg_year: 9.0),
             dry_matter_kg_day: 1.6,
             water_l_day: 3.5,
             eats: ["hay_0", "grain_oat_0", "grain_barley_0", "grain_corn_0", "grain_wheat_0"],
@@ -173,6 +199,7 @@
         ),
         "cow": (
             plural: "cows",
+            breath: (co2_l_day: 6002.0, at_kg: 568.5, rq: 1.05, methane_kg_year: 150.0),
             dry_matter_kg_day: 19.1,
             water_l_day: 83.3,
             eats: ["hay_0", "grain_corn_0", "grain_barley_0", "grain_oat_0", "grain_wheat_0"],

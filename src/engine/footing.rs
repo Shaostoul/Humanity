@@ -43,9 +43,6 @@ pub const STEP_UP_M: f32 = 0.6;
 /// floor, and 5 cm is no step anyone sees taken.
 pub const LEVEL_M: f32 = 0.05;
 
-/// How fast an elevator car travels, metres a second: v0.590's half of its 3 m travel a second.
-pub const ELEVATOR_SPEED_M_S: f32 = 1.5;
-
 /// Within this of an elevator stop's floor (metres), a body stands at that landing: on the car
 /// when it is over the car (it rides), else at the landing door (it calls the car). v0.590's
 /// riding margin.
@@ -404,8 +401,8 @@ fn to_world(pos: Vec3, yaw: f32, lx: f32, lz: f32) -> (f32, f32) {
 }
 
 /// One frame of every elevator aboard (lib.rs, before the footing): each car runs toward the stop
-/// it is heading for at its type's speed (`StructureType::speed_m_s`, else
-/// [`ELEVATOR_SPEED_M_S`]), and is sent somewhere by the one body there is.
+/// it is heading for at its speed (`Lift::speed_m_s`), and is sent somewhere by the one body there
+/// is.
 /// `feet`: where the body's feet are (world metres). `press`: the elevator's keys this frame
 /// (`CameraController::take_lift_press`): +1 for Space, -1 for Shift, 0 for neither.
 ///
@@ -446,7 +443,7 @@ pub fn elevator_tick(ship: &ShipStructure, cars: &mut ElevatorCars, feet: Vec3, 
                 }
             }
         }
-        let step = lift.ty.speed_m_s.unwrap_or(ELEVATOR_SPEED_M_S) * dt.max(0.0);
+        let step = lift.speed_m_s() * dt.max(0.0);
         *e = (y + (target - y).clamp(-step, step), target, riding);
         // A car with nowhere to go (one stop, a home of one storey) leaves Space a jump.
         rides |= riding && lift.stops.len() > 1;

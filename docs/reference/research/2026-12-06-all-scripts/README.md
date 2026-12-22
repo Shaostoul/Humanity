@@ -9,7 +9,8 @@ with today's before acting on them.
 This is a comparison scan, not a legal finding. The font licence is quoted from the source repository
 below; adopting a font family still gets its own dated finding in
 [`docs/reference/findings/`](../../findings/README.md). It builds on, and does not redo,
-[`docs/design/typography.md`](../../../design/typography.md) (why Noto Sans, the 0.31 engine limits) and
+[`docs/design/typography.md`](../../../design/typography.md) (why Noto Sans; the 0.31 engine limits are in
+[its record](../../../history/2026-09-typography.md)) and
 [`src/gui/fonts.rs`](../../../../src/gui/fonts/mod.rs) (today's fallback chains; since 2026-12-07 the folder `src/gui/fonts/`).
 
 **How claims are marked.** **[source]**: I read it in the code or on the primary page and quote it.
@@ -98,7 +99,8 @@ browsers already do all of it, so this is the native app catching up to its own 
 loop walks `for chr in job.text[byte_range.clone()].chars()`, looks up one glyph per character with
 `font.font_impl_and_glyph_info(chr)`, and adds only `font_impl.pair_kerning(last_glyph_id,
 glyph_info.id)` between neighbours. `src/text/font.rs` line 504: `// TODO(emilk): heed bidi characters`.
-This matches the main session's measurement and `docs/design/typography.md`.
+This matches the main session's measurement and `docs/design/typography.md` (that part is in its record
+since 2026-12-22, `docs/history/2026-09-typography.md`).
 
 ### 1.2 In 0.38, whole runs are shaped with harfrust
 

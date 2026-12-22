@@ -10361,6 +10361,7 @@ he noticed the "2+ hour task".
   - The loader's only other users, two federation tests in src/relay/handlers/federation_phase3_tests.rs and tests/federation_two_relays.rs, now read each room through `load_channel_page`.
   - The Admin map's capacity entries (data/admin/ops_registry.json) and docs/design/relay-architecture.md no longer name `max_history`.
   - A server-config.json that still has the key is read as before: the relay reads its settings by name, and no longer asks for that one.
+  - **Then (2026-12-22, GitHub #92, from Grok)**: the same Admin map entry's name and description still offered the message history. It now names the three limits the relay reads: connections, the messages a slow connection may fall behind by, and the seconds a dropped player keeps their place.
 - **Held by**: `relay::relay::wire_tests::bug_614_the_relay_keeps_no_second_copy_of_chat_in_memory` (src/relay/relay_wire_tests.rs). It checks that `RelayState` has no `history` field and the shipped config offers no `max_history`. A list nothing reads has no behaviour to test, so the test holds its absence. Red before the removal: "RelayState holds an in-memory copy of chat again". The two federation tests that read through the removed loader pass reading each room.
 
 ## BUG-615: a test run renamed the repository's own home design while someone was editing it (FIXED 2026-12-21, found 2026-12-20)
@@ -10446,3 +10447,40 @@ he noticed the "2+ hour task".
 - **Done so far (2026-12-21)**: the words only. The page, its hints and the help topics now say that Go Live always sends to the HumanityOS server, that the whole window is sent, both Studio sides included, and not to type a stream key there. The help had said "rehearsal-only: nothing is actually sent anywhere yet".
 - **Fix wanted**: take the stream key box away until sending to another platform is built (nothing uses it), give the title a field of its own (`stream_title`), and refuse Go Live for a platform that is not built, with a line that says so. A test that sets a key, chooses another platform and asks to go live must find no publisher started.
 - **Beside it**: Pause and AFK only set a mark; the picture keeps going out. That is worth its own look when this is fixed.
+
+## BUG-623: Reading Comfort can bring the website's lines closer together (OPEN, found 2026-12-22)
+
+- **Found**: by the pass that split `docs/design/typography.md`. Read in the code, not measured in a browser.
+- **Cause**: `web/shared/theme.css`, about line 663, forces a line height of 1.5 when Reading Comfort is on. The page's own is 1.6, and a person can choose up to 2.5, so the switch meant to open the text up can close it.
+- **Fix (planned)**: Reading Comfort only ever raises the line height, never below the page's or the person's own choice, with a test in a browser at 1.6 and at 2.5. Check the desktop's Reading Comfort for the same.
+
+## BUG-624: keys and recovery words meant to be in fixed-width letters are not (OPEN, found 2026-12-22)
+
+- **Found**: by the same pass. Read in the code, not seen on a screen.
+- **Where**: on the website, the public key in Settings (`web/pages/settings.html`, about line 1414) and your own fingerprint (`web/shared/own-fingerprint.js`, line 43) use `--font-mono`, which no stylesheet defines. On the desktop, the title screen's restore box (`src/gui/pages/title.rs`, about line 810) and the restored-key line (`src/gui/pages/settings.rs`, about line 1164).
+- **Why it matters**: these are read letter by letter and compared, where l, I and 1 must look different.
+- **Fix (planned)**: one token for the fixed-width face in `data/gui/theme.ron`, generated into `theme.css` and used in all four places, and a check that every `var(--...)` the website uses is defined.
+
+## BUG-625: the Scratch Pad said "Anyone can read this, even without signing up." (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: Grok, in its pass after a push (GitHub #93). Website only: the desktop app asks which room is open each time it draws the line, and says nothing for the scratchpad.
+- **Never true**: the notes were private throughout. They are kept encrypted in the browser and never sent to the server. Only the line was wrong, and it could have made someone think their notes were public.
+- **Cause**: the line above the box says who can read the room that is open. Opening the scratch pad left `updateInputForChannel` (web/chat/app.js) before the line was drawn again, so the line of the room before stayed. Direct messages, groups and an organisation's chat never asked for it either, so each kept it the same way.
+- **The same root, fixed with it**, each a part of the room left behind that showed in a private view:
+  - the scratch pad kept the room's pins, and the #rules banner stayed above any private view opened from #rules;
+  - the server's channel list, sent again on every reconnect, put the room's header and the room's box (closed, in a room only moderators post in) over an open direct message or group;
+  - in a private group, a link from someone below verified was plain words, because the group was taken for the channel under it.
+- **Fix**: one function, `leaveRoomForPrivateView` (web/chat/chat-messages.js), takes the room's parts away, and all four private views call it. The line, the banner and the link rule ask `roomViewOpen`, which knows every kind of private view.
+- **Held by**: scripts/tests/message-links-web.test.js test 6 (seen red with each part put back: "the scratch pad: no line about who can read", "a group: no line about who can read", "a group: ann's link is a link"), and for the desktop `the_line_above_the_box_says_who_reads_and_its_word_opens_the_card` (src/gui/pages/chat/access_tests.rs), which now opens the scratchpad too.
+
+## BUG-626: a link written with words showed as typed, and its address did not open (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: Grok (GitHub #94), on the release posts in #announcements: `[Release notes](<https://github.com/...>)` showed with its brackets, and the link in it ended in `>)`, a page that is not there. The desktop app showed the same and kept the `>`.
+- **Cause**: neither app knew the form. Both looked only for `http`, and took everything up to the next space.
+- **Fix**: one set of rules in both apps, `web/shared/message-links.js` and `src/gui/widgets/msg_links.rs`. The posts are unchanged.
+  - A named link shows its words, then the site it opens beside them: "Release notes (github.com)". Words can hide where a link goes, so the site is always there to read.
+  - Words that are themselves an address of another site make no named link. The message shows as typed and each address links to itself.
+  - Where links stay plain words (a poster below verified, the website's read-only view), the whole address stands beside the words.
+  - An address on its own ends before an angle bracket and the sentence's marks, and keeps a closing bracket that was opened inside it (`.../Mercury_(planet)`), which the desktop used to cut.
+- **Fixed with it**: on the website a `@name`, `*` or `__` inside an address was drawn as a mention or as bold inside the link and broke it; a site named like a picture kind (`www.webpages.example`) became a broken picture. A long quote's short preview was cut from its markup, so bold that opened in it ran on over the rest of the message; the preview is now the quote's words. The desktop's Open button for a stranger's links named what stood before an `@` in the address as if it were the site.
+- **Held by**: scripts/tests/fixtures/message-links-v1.json, 22 messages with the words and links both apps must give, read by scripts/tests/message-links-web.test.js (seen red with the form unknown: "the server's own release post: its links") and by the tests in src/gui/widgets/msg_links.rs; `a_named_link_shows_its_words_and_its_site` (src/gui/pages/chat/access_tests.rs) draws the real chat page.

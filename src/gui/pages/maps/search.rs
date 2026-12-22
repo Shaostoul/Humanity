@@ -1,4 +1,4 @@
-//! FIND AND DIRECTIONS ABOARD (Maps increment 4, rung 1, 2026-12-20; docs/design/maps-zoom-to-anything.md,
+//! FIND AND DIRECTIONS ABOARD (Maps increment 4, rungs 1 and 2, 2026-12-20; docs/design/maps-zoom-to-anything.md,
 //! "Increment 4: finding your way aboard"). The operator, 2026-12-19: "Then we could work on the map
 //! for looking for people/places/things on the mother ship. Like a GPS or whatever we'd call it."
 //!
@@ -6,9 +6,10 @@
 //! lists what matches aboard (places, streets, homes by address, rooms, lifts, hangars, machines and
 //! stores: `humanity_ship::finds`, from the ship's own data), the nearest first; choosing one flies
 //! the map to it, shows its level, and draws Directions on the decks from where you stand, with the
-//! distance and the minutes on foot (`humanity_ship::route`: through the ship's doors, along its
-//! streets, round its walls and furniture). Where no walk reaches it yet (your home pod and the
-//! hangars, on the deck below; rung 2 adds the lifts) it says so instead of drawing one.
+//! distance and the minutes (`humanity_ship::route`: through the ship's doors, along its streets,
+//! round its walls and furniture, by lift and by stairs from one level to another, each ride with its
+//! time). The part of the way on the level shown is drawn full, the rest faint. Where no way reaches
+//! it yet (the hangars) it says so instead of drawing one.
 //!
 //! The website mirrors it in the ship plan's dialog (web/shared/ship-find.js), from the same lists
 //! and ways written into data/maps/ship_find.json.
@@ -17,10 +18,11 @@ use egui::{Pos2, Rect, RichText, Shape, Stroke, Vec2};
 use glam::{DVec3, Vec3};
 use humanity_core::i18n::{t, tf};
 use humanity_ship::finds::{self, Find, FindInputs, MOST_RESULTS};
-use humanity_ship::route::{Goal, Ways, WALK_MPS};
+use humanity_ship::levels::ShipLevel;
+use humanity_ship::route::{By, Goal, Leg, Ways};
 use humanity_ship::ship_structure::ShipStructure;
 
-use crate::gui::state_types::{MapDirections, MapsState};
+use crate::gui::state_types::{FindAboard, MapDirections, MapsState};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, hint::Hint};
 use crate::gui::GuiState;
@@ -37,6 +39,8 @@ const ROW_H: f32 = 24.0;
 const NEAR_M: f32 = 2.0;
 /// A walk shorter than this, metres, is no walk: you are there.
 const ARRIVED_M: f32 = 2.0;
+/// How far over a floor its level is looked up, metres: over the hair a floor's height rounds by.
+const ON_FLOOR_M: f32 = 0.1;
 /// How far above its floor the route is drawn, metres: over the rooms' fills.
 const ROUTE_LIFT_M: f64 = 0.06;
 
@@ -74,13 +78,41 @@ pub fn distance_words(m: f32) -> String {
     }
 }
 
-/// A walk's length and its time on foot at `WALK_MPS`, rounded up to the minute.
-pub fn walk_words(length_m: f32) -> String {
-    let minutes = (length_m / WALK_MPS / 60.0).ceil() as i64;
-    if minutes <= 1 {
-        tf("maps.find.walk_short", &[("distance", &distance_words(length_m))])
-    } else {
-        tf("maps.find.walk", &[("distance", &distance_words(length_m)), ("minutes", &minutes)])
+/// A way's metres on foot and its time, rounded up to the minute, saying so when some of it is by
+/// lift.
+pub fn walk_words(length_m: f32, time_s: f32, rides: bool) -> String {
+    let distance = distance_words(length_m);
+    let minutes = (time_s / 60.0).ceil() as i64;
+    match (minutes <= 1, rides) {
+        (true, false) => tf("maps.find.walk_short", &[("distance", &distance)]),
+        (false, false) => tf("maps.find.walk", &[("distance", &distance), ("minutes", &minutes)]),
+        (true, true) => tf("maps.find.walk_lift_short", &[("distance", &distance)]),
+        (false, true) => tf("maps.find.walk_lift", &[("distance", &distance), ("minutes", &minutes)]),
+    }
+}
+
+/// What a person reads for one leg: "Main Street, 285 m"; a floor over a place's own first one by its
+/// level too ("Your home, Storey 2, 6 m"); "Lift down to Your home pod, 18 s"; "Stairs up to Storey 2,
+/// 6 m". A ride or a climb inside one place names the level it ends on, one into another place that
+/// place. `from` is the place the leg starts in. The website's twin: ship-find.js `legWords`.
+pub fn leg_words(ship: &ShipStructure, ways: &Ways, levels: &[ShipLevel], leg: &Leg, from: usize) -> String {
+    let place = &ways.places[leg.place];
+    let words = finds::place_words(ship, &place.id);
+    let level = finds::level_words(levels, place.floors[leg.floor].y);
+    let to = if leg.place == from { level.clone() } else { words.clone() };
+    let distance = distance_words(leg.length_m);
+    let seconds = leg.time_s.ceil() as i64;
+    match (leg.by, leg.up) {
+        (By::Lift, true) => tf("maps.find.lift_up", &[("place", &to), ("seconds", &seconds)]),
+        (By::Lift, false) => tf("maps.find.lift_down", &[("place", &to), ("seconds", &seconds)]),
+        (By::Stairs, true) => tf("maps.find.stairs_up", &[("place", &to), ("distance", &distance)]),
+        (By::Stairs, false) => tf("maps.find.stairs_down", &[("place", &to), ("distance", &distance)]),
+        (By::Ladder, true) => tf("maps.find.ladder_up", &[("place", &to), ("distance", &distance)]),
+        (By::Ladder, false) => tf("maps.find.ladder_down", &[("place", &to), ("distance", &distance)]),
+        (By::Across | By::Door, _) => {
+            let on = if leg.floor == 0 { words } else { tf("maps.find.on_level", &[("place", &words), ("level", &level)]) };
+            tf("maps.find.leg", &[("place", &on), ("distance", &distance)])
+        }
     }
 }
 
@@ -89,8 +121,7 @@ pub fn walk_words(length_m: f32) -> String {
 /// navigation meshes the walk built, which are the ship's.
 pub fn directions(ship: &ShipStructure, ways: &mut Ways, from: Vec3, find: &Find) -> MapDirections {
     let Some((place, at)) = find.goal.clone() else { return MapDirections::Not("maps.find.below") };
-    let below = |id: &str| id.strip_prefix("zone:").and_then(humanity_ship::ring_plots::pod_plot).is_some();
-    let Some(here) = ways.place_near(from, NEAR_M).filter(|&i| !below(&ways.places[i].id)) else { return MapDirections::Not("maps.find.not_on_deck") };
+    let Some(here) = ways.place_near(from, NEAR_M) else { return MapDirections::Not("maps.find.not_on_deck") };
     let Some(there) = ways.place_index(&place) else { return MapDirections::Not("maps.find.no_way") };
     if find.whole_place && there == here {
         return MapDirections::Not("maps.find.arrived");
@@ -101,54 +132,71 @@ pub fn directions(ship: &ShipStructure, ways: &mut Ways, from: Vec3, find: &Find
     let route = ways.route(you, goal);
     ways.rewind(mark);
     match route {
-        Some(r) if r.length_m < ARRIVED_M => MapDirections::Not("maps.find.arrived"),
-        Some(r) => MapDirections::Walk {
-            legs: r.legs.iter().map(|(p, m)| (finds::place_words(ship, &ways.places[*p].id), *m)).collect(),
-            line: r.line,
-            length_m: r.length_m,
-        },
+        Some(r) if r.length_m < ARRIVED_M && !r.rides() => MapDirections::Not("maps.find.arrived"),
+        Some(r) => {
+            let levels = humanity_ship::levels::ship_levels(ship);
+            let level = |p: &Vec3| humanity_ship::levels::level_at(&levels, p.y + ON_FLOOR_M).map_or(0, |i| levels[i].ordinal);
+            let mut at = here;
+            let legs = r
+                .legs
+                .iter()
+                .map(|l| {
+                    let words = leg_words(ship, ways, &levels, l, at);
+                    at = l.place;
+                    words
+                })
+                .collect();
+            MapDirections::Walk { legs, rides: r.rides(), line: r.line.iter().map(|p| (*p, level(p))).collect(), length_m: r.length_m, time_s: r.time_s }
+        }
         None => MapDirections::Not("maps.find.no_way"),
     }
 }
 
-/// What can be found aboard, made for the ship as it stands (and kept while it stands, with reuse
-/// on: the hash says when it changed).
+/// The ship as it stands and every machine in it: your household's as you have arranged it, with the
+/// ship's merged in, or the ship's alone when you have none loaded.
+fn aboard(state: &GuiState, ship: &ShipStructure) -> FindAboard {
+    let (things, footprints) = match state.homes.home_machines.as_ref() {
+        Some(home) => finds::things_of(home, ship),
+        None => finds::ship_things(&humanity_core::storage::data_dir(), ship),
+    };
+    FindAboard { ship: ship.ship_hash(), things, footprints }
+}
+
+/// What can be found aboard, made for the ship and the machines as they stand (and kept while they
+/// do, with reuse on: `FindAboard` says when any of it changed).
 fn refresh_list(state: &mut GuiState) {
     let Some(ship) = state.build.ship_structure.as_ref() else {
         state.tools.maps.find.list.clear();
         return;
     };
-    let hash = ship.ship_hash();
+    let now = aboard(state, ship);
     let find = &mut state.tools.maps.find;
-    if humanity_core::reuse::enabled() && find.list_ship.as_deref() == Some(hash.as_str()) {
+    if humanity_core::reuse::enabled() && find.list_of.as_ref() == Some(&now) {
         return;
     }
-    let data = humanity_core::storage::data_dir();
-    let (things, _) = finds::ship_things(&data, ship);
-    let hangars = finds::hangars(&data).unwrap_or_else(|e| {
+    let hangars = finds::hangars(&humanity_core::storage::data_dir()).unwrap_or_else(|e| {
         log::warn!("Find aboard: no hangars ({e})");
         Vec::new()
     });
-    find.list = finds::finds(&FindInputs { ship, rooms: &state.world.room_bounds, things: &things, hangars: &hangars });
-    find.list_ship = Some(hash);
+    find.list = finds::finds(&FindInputs { ship, rooms: &state.world.room_bounds, things: &now.things, hangars: &hangars });
+    find.list_of = Some(now);
 }
 
-/// The ship's ways (`humanity_ship::route`), for the ship as it stands: kept while its hash holds,
-/// with the navigation meshes the walks so far have built, unless the Dev page's "turn off all
-/// reuse" is on, when they are built again for every request (the reuse rule).
+/// The ship's ways (`humanity_ship::route`), for the ship and the machines as they stand: kept while
+/// they do, with the navigation meshes the walks so far have built, unless the Dev page's "turn off
+/// all reuse" is on, when they are built again for every request (the reuse rule).
 fn refresh_ways(state: &mut GuiState) {
     let Some(ship) = state.build.ship_structure.as_ref() else {
         state.tools.maps.find.ways = None;
         return;
     };
-    let hash = ship.ship_hash();
+    let now = aboard(state, ship);
     let find = &mut state.tools.maps.find;
-    if humanity_core::reuse::enabled() && find.ways.is_some() && find.ways_ship.as_deref() == Some(hash.as_str()) {
+    if humanity_core::reuse::enabled() && find.ways.is_some() && find.ways_of.as_ref() == Some(&now) {
         return;
     }
-    let (_, prints) = finds::ship_things(&humanity_core::storage::data_dir(), ship);
-    find.ways = Some(Ways::build(ship, &prints, &[]).0);
-    find.ways_ship = Some(hash);
+    find.ways = Some(Ways::build(ship, &now.footprints, &[]).0);
+    find.ways_of = Some(now);
 }
 
 /// Your feet, ship metres: where you stand across the deck, on the floor of the level you are on.
@@ -248,10 +296,9 @@ fn draw_directions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, find:
     });
     ui.label(RichText::new(t("maps.find.directions")).strong().color(theme.accent())).hint("maps.find.directions_hint");
     match dirs {
-        MapDirections::Walk { length_m, legs, .. } => {
-            ui.label(RichText::new(walk_words(*length_m)).color(theme.text_primary()));
-            for (place, m) in legs {
-                let leg = tf("maps.find.leg", &[("place", place), ("distance", &distance_words(*m))]);
+        MapDirections::Walk { length_m, time_s, rides, legs, .. } => {
+            ui.label(RichText::new(walk_words(*length_m, *time_s, *rides)).color(theme.text_primary()));
+            for leg in legs {
                 ui.label(RichText::new(leg).size(theme.font_size_small).color(theme.text_secondary()));
             }
         }
@@ -264,15 +311,25 @@ fn draw_directions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, find:
     }
 }
 
-/// THE ROUTE on the decks, from where you stood to the find, and a pin where the find is.
+/// THE ROUTE on the decks, from where you stood to the find, and a pin where the find is. The part of
+/// it on the level shown is drawn full and the rest faint and thin, so a way that goes down in a lift
+/// reads as going on below; with the whole ship shown it is all full.
 pub(super) fn draw_route(paint: &egui::Painter, theme: &Theme, proj: &MapProjector, maps: &MapsState) {
     let (Some(me), Some(find)) = (maps.me.as_ref().filter(|_| shown(maps)), maps.find.chosen.as_ref()) else { return };
     let on_screen = |p: Vec3, lift: f64| proj.project(me.ship_to_world(DVec3::new(p.x as f64, p.y as f64 + lift, p.z as f64))).map(|(q, _)| q);
     if let Some(MapDirections::Walk { line, .. }) = &maps.find.directions {
-        let pts: Vec<Pos2> = line.iter().filter_map(|p| on_screen(*p, ROUTE_LIFT_M)).collect();
-        if pts.len() >= 2 {
-            paint.add(Shape::line(pts.clone(), Stroke::new(7.0_f32, theme.bg_panel())));
-            paint.add(Shape::line(pts, Stroke::new(4.0_f32, theme.accent())));
+        let shown = super::ship_view::shown_level(maps);
+        for (full, run) in route_runs(line, shown) {
+            let pts: Vec<Pos2> = run.iter().filter_map(|p| on_screen(*p, ROUTE_LIFT_M)).collect();
+            if pts.len() < 2 {
+                continue;
+            }
+            if full {
+                paint.add(Shape::line(pts.clone(), Stroke::new(7.0_f32, theme.bg_panel())));
+                paint.add(Shape::line(pts, Stroke::new(4.0_f32, theme.accent())));
+            } else {
+                paint.add(Shape::line(pts, Stroke::new(2.0_f32, theme.accent().gamma_multiply(0.45))));
+            }
         }
     }
     if let Some(at) = on_screen(find.at, ROUTE_LIFT_M) {
@@ -280,6 +337,21 @@ pub(super) fn draw_route(paint: &egui::Painter, theme: &Theme, proj: &MapProject
         paint.circle_stroke(at, 10.0, Stroke::new(2.0_f32, theme.bg_panel()));
         super::labels::paint_with_halo(paint, theme, at + Vec2::new(12.0, -8.0), find.name.clone(), theme.map_label_size, theme.map_label());
     }
+}
+
+/// A route's line in runs, each with whether it is on the level `shown` (a stretch is when both its
+/// ends are; with no level shown, the whole ship, every stretch is). Consecutive runs share the point
+/// they meet at, so the line has no gap. The website's twin: ship-find.js `runs`.
+fn route_runs(line: &[(Vec3, i32)], shown: Option<i32>) -> Vec<(bool, Vec<Vec3>)> {
+    let mut out: Vec<(bool, Vec<Vec3>)> = Vec::new();
+    for w in line.windows(2) {
+        let full = shown.is_none_or(|s| w[0].1 == s && w[1].1 == s);
+        match out.last_mut() {
+            Some((f, run)) if *f == full => run.push(w[1].0),
+            _ => out.push((full, vec![w[0].0, w[1].0])),
+        }
+    }
+    out
 }
 
 #[cfg(test)]

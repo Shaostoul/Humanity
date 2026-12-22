@@ -269,11 +269,16 @@ function togglePinList() {
 }
 
 /**
- * A DM or a P2P group has no pins (a pin would carry its words to the server, BUG-178): the pin
- * bar goes, the list closes, and the composer's pin button shows no count from the channel left
- * behind (seen 2026-10-22: "📌 1" from #global in a DM with Ada).
+ * A DM, a group, an organisation's chat or the scratch pad opens: what belongs to the room left
+ * behind goes. Its line above the box saying who can read it (GitHub #93: the scratch pad, opened
+ * from #global, said "Anyone can read this, even without signing up."), the #rules banner, and its
+ * pins, which a private view has none of (a pin would carry its words to the server, BUG-178): the
+ * bar, the list and the composer's count (seen 2026-10-22: "📌 1" from #global in a DM with Ada).
+ * Called once the new view is the one open (app.js roomViewOpen, isScratchPad).
  */
-function hidePinsForPrivateView() {
+function leaveRoomForPrivateView() {
+  renderAudienceLine(); // app.js, and the next
+  updateRulesBanner();
   const bar = document.getElementById('pin-bar');
   if (bar) bar.style.display = 'none';
   const list = document.getElementById('pin-list');
@@ -287,7 +292,7 @@ function hidePinsForPrivateView() {
   const empty = document.getElementById('pins-empty');
   if (empty) empty.style.display = 'block';
 }
-window.hidePinsForPrivateView = hidePinsForPrivateView;
+window.leaveRoomForPrivateView = leaveRoomForPrivateView;
 
 function renderPinBar() {
   const bar = document.getElementById('pin-bar');

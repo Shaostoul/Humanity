@@ -140,8 +140,8 @@ In `CameraController::update_first_person` (`camera.rs:1459`):
   there. A ladder through a slab has a hatch whose gate is shut to a walk and open to a climber
   (`ladder_gates`, the gap `HATCH_SIDE_CLEAR_M` wider than the ladder each side).
 - **Elevators** (`crates/humanity-ship/src/lifts.rs` lists each lift and the stops its shaft spans;
-  `footing::elevator_tick` runs the cars, keyed by zone id and piece id): a car travels at
-  `ELEVATOR_SPEED_M_S` (1.5 m/s). On the car, Space sends it up a stop and Shift down; a body within
+  `footing::elevator_tick` runs the cars, keyed by zone id and piece id): a car travels at its
+  type's speed, else `ELEVATOR_SPEED_M_S` (1.5 m/s; the home lift's is 1.0). On the car, Space sends it up a stop and Shift down; a body within
   `LANDING_M` (0.45 m) of a landing and `CALL_REACH_M` (1.0 m) of the shaft calls it. A landing's
   door (`GATE_HEIGHT_M` 2.2 m) stays shut while the car is elsewhere, so nobody walks into the
   shaft. Car state is not saved.
@@ -216,7 +216,7 @@ change in a Notepad-editable file the running app reloads. Today it is split:
 | Ladder | `camera.rs` (0.6 x walk speed, inline), `LADDER_GRAB_M_S` | 1.0 m/s |
 | Step up | `footing.rs` and `wall_collision.rs` `STEP_UP_M` (written twice, a test holds them equal) | 0.6 m |
 | Body | `wall_collision.rs` `PLAYER_RADIUS`, `EYE_HEIGHT_M`, `KNEE_M`, `GUARD_CLEAR_M` | 0.3, 1.7, 0.4, 0.3 m |
-| Elevators | `footing.rs` `ELEVATOR_SPEED_M_S`, `LANDING_M`, `CALL_REACH_M`, `GATE_HEIGHT_M` | 1.5 m/s, 0.45, 1.0, 2.2 m |
+| Elevators | `lifts.rs` `ELEVATOR_SPEED_M_S` (humanity-ship); `footing.rs` `LANDING_M`, `CALL_REACH_M`, `GATE_HEIGHT_M` | 1.5 m/s, 0.45, 1.0, 2.2 m |
 | Storey and standing room | `moves.rs` `STOREY_M`, `STANDING_ROOM_M`; `storey_edits.rs` `NEW_STOREY_M` | 3.0, 2.0, 3.0 m |
 | Landing threshold | `landing.rs` `LANDING_M_S` | 1.0 m/s |
 | Planet fall | `surface_walk.rs` `TERMINAL_FALL_MPS` | 55 m/s |

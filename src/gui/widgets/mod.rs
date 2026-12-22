@@ -41,6 +41,7 @@ pub mod body_pill;
 pub mod level_picker;
 pub mod markdown;
 pub mod msg_format;
+pub mod msg_links;
 pub mod file_browser;
 // The file picker's favorite folders and last folder, on this computer (2026-10-16).
 pub mod file_picker_memory;

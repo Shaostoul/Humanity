@@ -43,7 +43,17 @@ pub struct Lift {
 /// its car, sliding open onto an empty shaft.
 pub const LANDING_DOOR_REACH_M: f32 = 0.45;
 
+/// How fast an elevator car travels, metres a second, when its type names no speed of its own
+/// (`StructureType::speed_m_s`): v0.590's half of its 3 m travel a second.
+pub const ELEVATOR_SPEED_M_S: f32 = 1.5;
+
 impl Lift {
+    /// How fast its car travels, metres a second: its type's speed, else `ELEVATOR_SPEED_M_S`. The
+    /// game runs the car at it (engine/footing.rs `elevator_tick`) and a route times a ride by it.
+    pub fn speed_m_s(&self) -> f32 {
+        self.ty.speed_m_s.unwrap_or(ELEVATOR_SPEED_M_S)
+    }
+
     /// True when the floor point (x, z) is within `margin` metres of the shaft's footprint (0:
     /// in it), in the shaft's own frame, so a turned shaft reaches as far each way.
     pub fn reaches(&self, x: f32, z: f32, margin: f32) -> bool {
