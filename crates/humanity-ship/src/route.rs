@@ -452,12 +452,28 @@ impl Ways {
         self.nodes.truncate(mark.nodes);
     }
 
-    /// Add a node at `at` in place `place` (where you stand), joined to every node on its floor.
+    /// Add a node at `at` in place `place` (where you stand), joined to every node on its floor, and in a
+    /// door's way to both its ends: straight on through it, not back to the step inside it first.
     pub fn add_point(&mut self, place: usize, at: Vec3) -> usize {
         let n = self.push_node(at, place);
         let here: Vec<usize> = (0..n).filter(|&k| self.nodes[k].place == place).collect();
         for k in here {
             self.join(n, k);
+        }
+        let p = self.nodes[n].at;
+        for e in 0..self.edges.len() {
+            let door = &self.edges[e];
+            let Some((d2, i, _)) = nearest_on(&door.line, f32::INFINITY, p) else { continue };
+            if door.by != By::Door || d2 > IN_A_DOOR_M * IN_A_DOOR_M || door.a == n || door.b == n {
+                continue;
+            }
+            let (back, on) = (door.line[..=i].iter().rev(), door.line[i + 1..].iter());
+            let ends = [(door.a, back.copied().collect::<Vec<Vec3>>()), (door.b, on.copied().collect())];
+            for (end, rest) in ends {
+                let line: Vec<Vec3> = std::iter::once(p).chain(rest).collect();
+                let length_m = line_length(&line);
+                self.edges.push(WayEdge { a: n, b: end, by: By::Door, length_m, time_s: length_m / WALK_MPS, line });
+            }
         }
         n
     }
@@ -585,31 +601,40 @@ impl Ways {
     }
 }
 
+/// The point of `line` nearest `p` within its first `ahead` metres: how far off it is, squared, the piece
+/// of the line it is on and where. The first of equals; none for a line of no pieces.
+fn nearest_on(line: &[Vec3], ahead: f32, p: Vec3) -> Option<(f32, usize, Vec3)> {
+    let mut gone = 0.0;
+    let mut nearest: Option<(f32, usize, Vec3)> = None;
+    for (i, w) in line.windows(2).enumerate() {
+        if gone > ahead {
+            break;
+        }
+        let along = w[1] - w[0];
+        let on = w[0] + along * ((p - w[0]).dot(along) / along.length_squared().max(1e-9)).clamp(0.0, 1.0);
+        let d2 = on.distance_squared(p);
+        if nearest.is_none_or(|n| d2 < n.0) {
+            nearest = Some((d2, i, on));
+        }
+        gone += along.length();
+    }
+    nearest
+}
+
+/// How far to the side of a door's middle line a person is still in its way, metres (`Ways::add_point`):
+/// anywhere a body fits between a door's posts.
+const IN_A_DOOR_M: f32 = 0.3;
 /// How far a person may be from a way and still be on it, metres (`go_on`): anywhere in a lift's car.
 const OFF_WAY_M: f32 = 1.0;
 /// How far ahead along a way `go_on` looks for where a person now is, metres, so a way that comes back
 /// past itself is not cut short.
 const LOOK_AHEAD_M: f32 = 2.0;
 
-/// Take the part of `line` a person whose feet are at `feet` has passed off its start, for someone going
-/// along it between two floors (on a stair, in a lift's moving car), where no way can be asked for
-/// afresh. False, with the line as it was, when they are not on it.
+/// Take the part of `line` a person whose feet are at `feet` has passed off its start: between two steps,
+/// and between two floors (on a stair, in a lift's moving car), where no way can be asked for afresh.
+/// False, with the line as it was, when they are not on it.
 pub fn go_on(line: &mut Vec<Vec3>, feet: Vec3) -> bool {
-    let mut gone = 0.0;
-    let mut nearest: Option<(f32, usize, Vec3)> = None;
-    for (i, w) in line.windows(2).enumerate() {
-        if gone > LOOK_AHEAD_M {
-            break;
-        }
-        let along = w[1] - w[0];
-        let p = w[0] + along * ((feet - w[0]).dot(along) / along.length_squared().max(1e-9)).clamp(0.0, 1.0);
-        let d2 = p.distance_squared(feet);
-        if nearest.is_none_or(|n| d2 < n.0) {
-            nearest = Some((d2, i, p));
-        }
-        gone += along.length();
-    }
-    match nearest {
+    match nearest_on(line, LOOK_AHEAD_M, feet) {
         Some((d2, i, p)) if d2 <= OFF_WAY_M * OFF_WAY_M => {
             line.splice(..=i, [p]);
             true
@@ -618,18 +643,33 @@ pub fn go_on(line: &mut Vec<Vec3>, feet: Vec3) -> bool {
     }
 }
 
-/// Where a person going along `line` heads now (Guide me, rung 3): its first corner at least `reach`
-/// metres along it, else its end. A line is straight and clear to walk between its corners, so walking
-/// at this one never meets a wall, and passing a corner by `reach` moves it on to the next. A lift's
-/// far end is the corner after its near one. None for no line.
+/// How far a corner may lie off a straight stretch and still be no turn, metres (`next_turn`).
+const STRAIGHT_M: f32 = 0.05;
+
+/// Where a person at the start of `line` heads now (Guide me, rung 3): the end of the straight stretch
+/// they are on, where the way turns. Nearer than `reach` metres to it, the point `reach` metres along the
+/// line, so it leads them round the corner and never at what stands inside it; and where the line goes
+/// to another floor (a lift, a flight), that ride's far end. The line's end when it is nearer than all
+/// of these; none for no line.
 pub fn next_turn(line: &[Vec3], reach: f32) -> Option<Vec3> {
-    let mut gone = 0.0;
-    line.windows(2)
-        .find_map(|w| {
-            gone += w[0].distance(w[1]);
-            (gone >= reach).then_some(w[1])
-        })
-        .or(line.last().copied())
+    let from = *line.first()?;
+    let straight = |to: usize| line[1..to].iter().all(|p| nearest_on(&[from, line[to]], 0.0, *p).is_some_and(|(d2, ..)| d2 <= STRAIGHT_M * STRAIGHT_M));
+    let turn = (1..line.len()).take_while(|&i| straight(i)).last().unwrap_or(0);
+    let mut left = reach - from.distance(line[turn]);
+    if left <= 0.0 {
+        return Some(line[turn]);
+    }
+    for w in line[turn..].windows(2) {
+        let long = w[0].distance(w[1]);
+        if (w[1].y - w[0].y).abs() > STANDS_M {
+            return Some(w[1]);
+        }
+        if long >= left {
+            return Some(w[0] + (w[1] - w[0]) * (left / long));
+        }
+        left -= long;
+    }
+    line.last().copied()
 }
 
 /// The leg a person going along `legs` is told of next: the ride or climb they are at, else the one

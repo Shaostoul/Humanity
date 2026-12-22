@@ -2961,7 +2961,7 @@ mod marker_and_mode_tests {
     /// for where it leads with the metres left along the way, and under that what comes next; on the last
     /// walk nothing comes next and nothing is said of it.
     ///
-    /// Seen red SEEN_RED_HUD
+    /// Seen red 2026-12-22 with the leg not drawn: "what comes next is said".
     #[test]
     fn the_guide_marks_the_next_turn_and_says_what_comes_next() {
         use crate::gui::{Guide, GuideTo, GuideWay};

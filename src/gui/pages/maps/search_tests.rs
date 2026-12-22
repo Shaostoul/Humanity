@@ -149,7 +149,8 @@ fn moving_one_of_your_machines_makes_the_list_and_the_ways_again() {
 /// out of your home to the Commons, the next way there is longer, round its end. The ways were kept by
 /// the ship's hash, which is the shared ship file's and says nothing of your home.
 ///
-/// Seen red SEEN_RED_WALL
+/// Seen red 2026-12-22 with `ship_rev` not looked at: "the way goes round the new wall: 346.38803 m,
+/// 346.38803 m before it was built".
 #[test]
 fn bug_627_a_wall_built_at_home_is_gone_round_by_the_next_way() {
     let (ship, rooms, _, list) = shipped();
@@ -246,7 +247,7 @@ fn choosing_a_find_flies_the_map_to_it_shows_its_level_and_draws_the_way() {
 /// the page the same card's button stops it, and nothing guides you. What a crew member guides you to is
 /// named above the card, with its own way to stop.
 ///
-/// Seen red SEEN_RED_BUTTON
+/// Seen red 2026-12-22 with `guide_me` setting no guide: "led to the Commons: None".
 #[test]
 fn guide_me_leads_into_the_world_and_one_button_stops_it() {
     use crate::gui::GuiPage;

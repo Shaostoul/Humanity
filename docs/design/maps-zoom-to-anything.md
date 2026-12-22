@@ -1089,13 +1089,15 @@ working before the next:
   member's card. When you arrive it ends and a notice says "You are there".
 - **The ring stands on the next turn, not on the place** (`src/engine/guide.rs`, once a step of the
   world). The plan put the destination itself in `target_markers`; across a ship of walls that
-  points through them. The ring is on the first corner of the way at least 0.6 m along it
-  (`route::next_turn`), always in a clear straight line from you, with the name of where it leads and
-  the metres left on foot. Under it, what comes next: "Next: Lift down to Your home pod, 18 s"
+  points through them, and a body that walks at it stops at the first wall. The ring is at the end
+  of the straight stretch you are on, where the way turns; nearer than 0.6 m to that turn it slides
+  round it ahead of you (`route::next_turn`). It carries the name of where it leads and the metres
+  left on foot. Under it, what comes next: "Next: Lift down to Your home pod, 18 s"
   (`route::next_leg`). In a lift's car the ring is at the other stop, and the room card already says
   which keys send the car. The way also lies on the floor as a thin accent line, hidden by walls.
 - **Worked out again as you walk**: at every step of 0.25 m, from your feet, over the ways Directions
-  use (`search::way_to`). So leaving the way finds a new one, and a turn is never behind you. On a
+  use (`search::way_to`). So leaving the way finds a new one, and a turn is never behind you: in a doorway the way goes
+  straight on through it (`Ways::add_point`), not back to the step inside first. On a
   stair or in a moving car, where a fresh way would lead back to where the climb began, you go on
   along the one you had (`Ways::stands_on_a_floor`, `route::go_on`). Where no way runs (outdoors, or a
   place no door reaches), the ring stands on the place itself, as the crew's marker always did.
@@ -1104,7 +1106,10 @@ working before the next:
   `src/engine/sim_walk.rs`), run by GitHub on every push. The body only ever faces the ring and
   walks at it, and presses the lift's key when the ring is over or under it: from your front door
   to the Commons, down your lift to the pod's workbench, and back up to your home.
-  GUIDED_FIGURES Also `route_tests.rs`
+  GUIDED_FIGURES Its first run stuck twice, and both were faults a person would have met: in your
+  own doorway the ring stood behind you, and past a corner nearer than 0.6 m it stood beyond the wall.
+  `route_tests.rs` `heading_only_for_the_next_turn_gets_you_there` now walks a body the same way to
+  every machine of your household in the house and the pod, to the Commons and back up. Also
   (`a_person_going_along_a_way_heads_for_its_next_turn_and_hears_of_its_next_ride`,
   `between_two_floors_a_person_goes_on_along_the_way_they_had`), `search_tests.rs`
   (`guide_me_leads_into_the_world_and_one_button_stops_it`) and `hud.rs`

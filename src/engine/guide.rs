@@ -4,7 +4,7 @@
 //!
 //! ON FOOT ABOARD it is the Map's own way (`humanity_ship::route`, through the doors, by lift and by
 //! stairs), worked out again from your feet each time you have moved a step: the HUD's ring stands on
-//! the way's next turn, which is always in a clear straight line from you, with the metres left and
+//! the way's next turn and leads you round it (`route::next_turn`), with the metres left and
 //! what comes next ("Next: Lift down to Your home pod, 18 s"), and the way lies on the floor as a thin
 //! line. Where no way runs (outdoors, off the ship, or none joins) the ring stands on the place itself.
 //! Between two floors, on a stair or in a lift's moving car, you go on along the way you had
@@ -29,7 +29,7 @@ use humanity_systems::quests::{player_position, Aboard, DestinationList};
 const MARK_HEIGHT_M: f32 = 1.2;
 /// How far over the floor the way's line lies, metres: clear of the floor's own surface.
 const LINE_HEIGHT_M: f32 = 0.04;
-/// How near a turn is passed, metres: the ring moves on to the one after it.
+/// How far ahead of you the ring keeps, metres: nearer a turn than this, it goes on round it.
 const TURN_REACH_M: f32 = 0.6;
 /// How far you move before the way is worked out again, metres: a step.
 const STEP_M: f32 = 0.25;
@@ -75,8 +75,8 @@ fn there(state: &mut EngineState, guide: &mut Guide) -> bool {
     } else {
         let g = &mut state.gui_state;
         let on_a_floor = g.tools.maps.find.ways.as_ref().is_some_and(|w| w.stands_on_a_floor(feet));
-        let between_floors = !on_a_floor && guide.way.as_mut().is_some_and(|w| route::go_on(&mut w.line, feet));
-        if !between_floors && guide.asked.is_none_or(|(from, to)| from.distance(feet) > STEP_M || to != at) {
+        let on_the_way = guide.way.as_mut().is_some_and(|w| route::go_on(&mut w.line, feet));
+        if (on_a_floor || !on_the_way) && guide.asked.is_none_or(|(from, to)| from.distance(feet) > STEP_M || to != at) {
             if guide.steps % CHECK_STEPS == 0 || !humanity_core::reuse::enabled() {
                 search::refresh_ways(g);
             }
