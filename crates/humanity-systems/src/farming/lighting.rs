@@ -78,7 +78,7 @@ impl LightingData {
             },
             Err(e) => format!("{} could not be read ({e})", path.display()),
         };
-        humanity_core::embedded_data::note_builtin_copy("garden/lighting.ron", why);
+        humanity_core::embedded_data::note_unreadable("garden/lighting.ron", why);
         Self::parse(LIGHTING_RON).expect("the shipped data/garden/lighting.ron parses")
     }
 

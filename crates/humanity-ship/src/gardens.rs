@@ -192,7 +192,7 @@ impl GardenPlan {
     }
 
     /// Every plan in `data_dir`'s gardens folder, by id (the file name without `.ron`), sorted by
-    /// id. A plan that does not parse is said in the log and left out.
+    /// id. A plan this version cannot read is the copy built into the exe (`load`).
     pub fn load_all(data_dir: &Path) -> Vec<(String, GardenPlan)> {
         let dir = data_dir.join(GARDENS_DIR);
         let Ok(entries) = std::fs::read_dir(&dir) else { return Vec::new() };
@@ -202,32 +202,23 @@ impl GardenPlan {
             .filter(|p| p.extension().is_some_and(|x| x == "ron"))
             .filter_map(|p| {
                 let id = p.file_stem()?.to_string_lossy().into_owned();
-                let text = std::fs::read_to_string(&p).ok()?;
-                match Self::parse(&text) {
-                    Ok(plan) => Some((id, plan)),
-                    Err(e) => {
-                        log::warn!("gardens: {} does not parse, so it is not drawn: {e}", p.display());
-                        None
-                    }
-                }
+                Self::load(data_dir, &id).map(|plan| (id, plan))
             })
             .collect();
         out.sort_by(|a, b| a.0.cmp(&b.0));
         out
     }
 
-    /// Plan `id` from `data_dir` (`data/homes/gardens/<id>.ron`), None with no such file or one
-    /// that does not parse (said in the log).
+    /// Plan `id` from `data_dir` (`data/homes/gardens/<id>.ron`), None with no such file: a plan taken
+    /// out of the folder is a garden taken out of the ship. One this version cannot read is the copy
+    /// built into the exe, and the log and the screen say so (BUG-673); a person's own plan, which has
+    /// no such copy, is left out and said the same way.
     pub fn load(data_dir: &Path, id: &str) -> Option<Self> {
-        let path = data_dir.join(GARDENS_DIR).join(format!("{id}.ron"));
-        let text = std::fs::read_to_string(&path).ok()?;
-        match Self::parse(&text) {
-            Ok(plan) => Some(plan),
-            Err(e) => {
-                log::warn!("gardens: {} does not parse, so it is not drawn: {e}", path.display());
-                None
-            }
+        let rel = format!("{GARDENS_DIR}/{id}.ron");
+        if !data_dir.join(&rel).is_file() {
+            return None;
         }
+        humanity_core::embedded_data::load_text_or_embedded(data_dir, &rel, Self::parse).ok()
     }
 
     /// The garden of design kind `kind` by default (a plot its kind's recipe deals none): the first

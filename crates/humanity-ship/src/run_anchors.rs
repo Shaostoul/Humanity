@@ -162,7 +162,7 @@ fn load_anchors() -> Anchors {
     match std::fs::read_to_string(&path) {
         Ok(text) => match Anchors::parse(&text) {
             Ok(a) => return a,
-            Err(e) => humanity_core::embedded_data::note_builtin_copy(
+            Err(e) => humanity_core::embedded_data::note_unreadable(
                 "piping/anchors.ron",
                 format_args!("{} does not parse ({e})", path.display()),
             ),

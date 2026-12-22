@@ -21,7 +21,7 @@ const REAL_SECONDS_PER_GAME_DAY: f32 = crate::time::EARTH_DAY_S as f32;
 
 /// Top-level RON schema for `data/manufacturing.ron`.
 /// (Field name is `production_stages` in the data file, not `stages`.)
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Default, Deserialize)]
 pub struct ManufacturingData {
     #[serde(default)] pub production_stages: Vec<ron::Value>,
     #[serde(default)] pub assembly_lines: Vec<ron::Value>,
@@ -39,20 +39,9 @@ pub struct ManufacturingSystem {
 
 impl ManufacturingSystem {
     pub fn new(data_dir: &Path) -> Self {
-        let path = data_dir.join("manufacturing.ron");
-        let text = std::fs::read_to_string(&path).unwrap_or_else(|e| {
-            log::warn!("Failed to read {}: {e}", path.display());
-            "(production_stages:[],assembly_lines:[],quality_levels:[],waste_products:[])".to_string()
-        });
-        let data: ManufacturingData = ron::from_str(&text).unwrap_or_else(|e| {
-            log::warn!("Failed to parse manufacturing.ron: {e}");
-            ManufacturingData {
-                production_stages: vec![],
-                assembly_lines: vec![],
-                quality_levels: vec![],
-                waste_products: vec![],
-            }
-        });
+        // The file, or the copy built into the exe when it is absent or does not read.
+        let data: ManufacturingData =
+            humanity_core::embedded_data::load_data_or_embedded(data_dir, "manufacturing.ron", humanity_core::data_parse::parse_ron).unwrap_or_default();
         log::info!(
             "Loaded manufacturing data: {} stages, {} assembly lines",
             data.production_stages.len(), data.assembly_lines.len()

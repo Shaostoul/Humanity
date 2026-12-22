@@ -673,7 +673,7 @@ fn load_run_rules() -> RunRules {
     match std::fs::read_to_string(&path) {
         Ok(text) => match RunRules::parse(&text) {
             Ok(r) => return r,
-            Err(e) => humanity_core::embedded_data::note_builtin_copy(
+            Err(e) => humanity_core::embedded_data::note_unreadable(
                 "piping/run_rules.ron",
                 format_args!("{} does not parse ({e})", path.display()),
             ),

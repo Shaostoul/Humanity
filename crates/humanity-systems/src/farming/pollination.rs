@@ -258,7 +258,7 @@ impl PollinationData {
             },
             Err(e) => format!("{} could not be read ({e})", path.display()),
         };
-        humanity_core::embedded_data::note_builtin_copy("garden/pollination.ron", why);
+        humanity_core::embedded_data::note_unreadable("garden/pollination.ron", why);
         Self::parse(POLLINATION_RON).expect("the shipped data/garden/pollination.ron parses")
     }
 

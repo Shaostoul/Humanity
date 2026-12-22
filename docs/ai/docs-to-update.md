@@ -27,6 +27,19 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, a data file the game cannot read (BUG-673)
+
+- **What changed**: a data file with a typo, or one newer than the app, no longer leaves its things
+  out of the game (one had emptied a home). The game uses its own copy of the file, a message at the
+  corner of the screen names the file, the line and what is wrong, and Settings > Data lists it. A
+  file the game has no copy of (a mod's own, a character's) is said as missing.
+- **Already fixed with it**: `docs/user/creating/modding-basics.md` (section 4),
+  `docs/user/creating/characters.md`, `docs/design/infinite-of-x.md`,
+  `docs/design/data-folder-updates.md`.
+- **To check**: the other guides in `docs/user/creating/` that say what happens "if you break it" for
+  the machines, the gardens, the rooms, the credits or the drives (they came back empty before), and
+  `docs/FEATURES.md`'s lines on the data folder and hot reload.
+
 ### 2026-12-22, the Wallet's history on a slow day (BUG-672)
 
 What a person sees on united-humanity.us/wallet: when Solana is slow, the history still lists its rows; one whose

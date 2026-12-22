@@ -173,21 +173,12 @@ fn chains() -> &'static [Chain] {
     CHAINS.get(|| load_chains(&humanity_core::storage::data_dir()))
 }
 
-/// Read the chains from `<data>/onboarding/quests.json`. Empty, with a warning
-/// in the log, when the file is missing or does not parse, so the board still
-/// draws.
+/// Read the chains from `<data>/onboarding/quests.json`, or the copy built into the exe when the
+/// file is missing or does not read.
 pub(crate) fn load_chains(data_dir: &Path) -> Vec<Chain> {
-    let path = data_dir.join("onboarding").join("quests.json");
-    let parsed = std::fs::read_to_string(&path)
-        .map_err(|e| e.to_string())
-        .and_then(|s| serde_json::from_str::<ChainFile>(&humanity_core::data_words::text("onboarding/quests.json", s)).map_err(|e| e.to_string()));
-    match parsed {
-        Ok(f) => f.chains,
-        Err(e) => {
-            log::warn!("[tasks] no suggested cards: could not read {}: {e}", path.display());
-            Vec::new()
-        }
-    }
+    humanity_core::embedded_data::load_data_or_embedded(data_dir, "onboarding/quests.json", humanity_core::data_parse::parse_json::<ChainFile>)
+        .map(|f| f.chains)
+        .unwrap_or_default()
 }
 
 /// A step's key in `onboarding_quest_progress` (and the website's localStorage).

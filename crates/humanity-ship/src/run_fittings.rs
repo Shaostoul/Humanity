@@ -174,7 +174,7 @@ fn load_fittings() -> Fittings {
     match std::fs::read_to_string(&path) {
         Ok(text) => match Fittings::parse(&text) {
             Ok(f) => return f,
-            Err(e) => humanity_core::embedded_data::note_builtin_copy(
+            Err(e) => humanity_core::embedded_data::note_unreadable(
                 "piping/fittings.ron",
                 format_args!("{} does not parse ({e})", path.display()),
             ),
