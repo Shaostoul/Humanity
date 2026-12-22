@@ -8,6 +8,8 @@ ban message quoted in step 6, and the `/ban` and `/unban` commands are as this p
 titles (`src/gui/pages/server_settings.rs` `draw_channels_admin`), and the website's own box for
 each channel in its federation panel (`web/pages/server-settings-console.js`, `fed-channels`).
 **Again 2026-12-21:** the earlier posts in step 2 (`src/relay/handlers/federation_history.rs`).
+**Again 2026-12-22:** what a server's row says on the Server settings page (`adminPeerState` and
+`adminPeerLink` in `web/shared/admin-actions.js`).
 
 Written 2026-10-22 for the operator's pair, united-humanity.us (called A below) and public.guide
 (B), which already share #global and #announcements. It runs on the live servers the same check
@@ -25,9 +27,9 @@ nothing here lands in a room people read. Allow about 20 minutes.
    `curl -s https://united-humanity.us/api/server-info` and
    `curl -s https://public.guide/api/server-info`, and compare `version`.
 2. **The link is up.** On each server, the Server settings page's federation list (or Server Settings >
-   Federation in the desktop app) shows the other at trust tier 2 and online. Each row now carries
-   a `link` object (the admin console's federation panel shows it): `sending.mode` should read
-   `live` and `flow.state` `ok`. Until the panel shows it, the same data is in the answer to the
+   Federation in the desktop app) shows the other at trust tier 2 and online. Its row
+   should say `linked`, and the line under it `Link: flowing normally`. The whole `link` object
+   (`sending.mode` should read `live`, `flow.state` `ok`) is in the answer to the
    panel's own request (the browser's developer tools, Network tab, the
    `/api/admin/actions/run` request for a `federation.*` action; the older
    `/api/admin/federation` route was deleted 2026-11-21).
@@ -66,7 +68,8 @@ Do each step in a room both servers share; the first step makes one.
      which has banned you, so you cannot post in it. This server's own rooms are still open to
      you." The post appears nowhere.
    - On B, as fedtest, post in a room of B's own (not federated): it works.
-   - On B, the Server settings page's row for A lists fedtest under `link.bans`.
+   - On B, A's `link` object (step 2 of "Before you start" says where to read it) lists fedtest under
+     `bans`.
 7. **The ban lifted.** On A, type `/unban fedtest`. On B, fedtest posts in #fed-test: it appears
    on both servers.
 8. **Nothing lost while one is away.** On B, run `sudo systemctl restart humanity-relay`. While

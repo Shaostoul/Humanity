@@ -696,7 +696,7 @@ carbon monoxide this guide is about.
   space loses, and one space heater cannot heat a big room. Flat out it
   uses 36 kWh a day, three times what the family home's panels make: under
   the default Station-supplied setting the ship's reactor makes up the
-  rest and the Home page meters it, and under Realistic a heater left
+  rest and the Home plans page meters it, and under Realistic a heater left
   running in a big room drains the batteries (Settings > Gameplay, Ship
   life support).
 - **A heat pump gives more heat than it draws.** The Avatar page's Crafting section's

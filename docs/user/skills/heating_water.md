@@ -526,7 +526,7 @@ has no thermostat or setpoint, and draws its daily average steadily around
 the clock; there is no scalding, no Legionella and no relief valve, and
 nothing in the tank can overheat or burst; every water heater is electric,
 so there is no gas, flue or carbon monoxide; there are no heat pump, solar
-or tankless heaters to choose between (the Home page lists a heat pump water
+or tankless heaters to choose between (the Home plans page lists a heat pump water
 heater as a luxury item not yet in the game); there is no heating water on
 the stove, and no boiling to make water safe, because drinking water comes
 from the water purifier.

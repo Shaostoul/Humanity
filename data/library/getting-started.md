@@ -8,11 +8,10 @@ Settings > Account's Recovery through trusted people, Settings > Privacy's Pictu
 Settings > Notifications' Stay connected while HumanityOS is closed) are where it says.*
 
 (Finding your way around and the icon beside the clock checked against the code on 2026-12-16, and
-the four corners again on 2026-12-19 (version 0.1593.0):
-the words come from the app's own word list, `data/i18n/en.json`. Checked against the code again
-2026-12-19: with the four corners the top bar has no Menu button, so where to choose the top bar and
-find each page's help now names System's corner, `src/gui/pages/menu/bar.rs` and `mod.rs`. Again
-2026-12-21: Play's four pages, `data/gui/navigation.json`.)
+the four corners again on 2026-12-22: the page each corner opens, the buttons beside it, the pages
+that share a button, and System's **More** with each page's help and the choice of top bar in it
+(`data/gui/navigation.json`, `src/gui/pages/menu/`, `web/shared/shell.js`). The words come from the
+app's own word list, `data/i18n/en.json`.)
 
 ---
 
@@ -132,7 +131,8 @@ Everything in HumanityOS sits in one of four groups:
 
 The bar at the top of the window can show these three ways. Pick one in Settings > Appearance,
 under **Top bar**, or under **How buttons show** at the end of the Menu (with the four corners there
-is no Menu button: press System's corner, top right, and it is at the end of the list that opens):
+is no Menu button: press **More**, the last button beside System, top right, and it is at the end of
+the list that opens):
 
 - **Two rows** (what the desktop app starts with on a computer): every group along the top, and the pages of the
   one you are in under it. It needs a wide screen.
@@ -141,17 +141,22 @@ is no Menu button: press System's corner, top right, and it is at the end of the
 - **Four corners** (what the website starts with on a computer): Life top left, System top right, Play bottom left and
   Society bottom right, each in its own colour, with Back and Forward beside Life. Just after
   Forward sit the date and time (press them to open the Calendar on the day they show; with
-  Settings > Appearance > Time zone set to UTC, the clock writes UTC after the time). Play's corner,
-  like Life's, opens a list of everything in Play; after its word stands a button for each of
-  Play's pages (on a narrow window, their pictures alone), and at its end a door takes you straight
-  into the world, as the character you played last.
+  Settings > Appearance > Time zone set to UTC, the clock writes UTC after the time). Each corner
+  opens a page of its own: Life opens your Profile, System opens Settings, Play opens Avatar and
+  Society opens Humanity. The part's other pages are the buttons beside it. They show their pictures
+  alone: rest the pointer on one to read what it is, or bring the names back under
+  **How buttons show**. Pages that belong together share one button, and a row across the top of the
+  page goes between them: for your notes press Planner, then Notes; for your wallet, Profile, then
+  Wallet. On a window too narrow for all of a part's buttons, the last one is **More**, which lists
+  every page of that part. At the end of Play's buttons a door takes you straight
+  into the world, as the character you played last (on the website it opens the Download page).
   Beside Society, the chat button opens the chat in a box at the bottom right of whatever page you
   are on (Alt+C does the same): its red number counts the notices you have not opened, and a small
   dot means a conversation is unread. Buttons light up with an outline under the pointer, and Tab
   goes round the bars from left to right, the top bar first. The small yellow **WIP** band beside
-  System is the unfinished-software warning: press it to read what that means. System's corner
-  also holds **Help** for the page you were on and **How buttons show**, where you can choose
-  another top bar. On a phone (the app or the website) the bar stays one row, but each part keeps its colour: the Menu opens on four big buttons, Life, System, Play and Society, placed as the corners stand on a computer, and each page shows its part's colour at the screen's edges.
+  System is the unfinished-software warning: press it to read what that means. System's buttons
+  always end in **More**: its list closes with **Help** for the page you were on and
+  **How buttons show**, where you can choose another top bar. On a phone (the app or the website) the bar stays one row, but each part keeps its colour: the Menu opens on four big buttons, Life, System, Play and Society, placed as the corners stand on a computer, and each page shows its part's colour at the screen's edges.
 
 ## The icon beside the clock (computers)
 
@@ -215,8 +220,8 @@ The whole story, line by line: [The icon beside the clock](/library#the-icon-bes
 ## Next steps
 
 - Find your way around: **[every page of HumanityOS](/library#every-page)**, what each is for and where
-  it is. Each page's own help is in the Menu, under Help (with the four corners, at the end of
-  System's corner).
+  it is. Each page's own help is in the Menu, under Help (with the four corners, under **More**, the
+  last button beside System).
 - Read the fuller story in **[ONBOARDING.md](/library#onboarding)**.
 - See what is coming in **[the roadmap](/library#roadmap)**.
 - Want to run this for your own community? **[Self-hosting](/library#self-hosting)**

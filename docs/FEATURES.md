@@ -2142,7 +2142,7 @@ seven-screen picture-book page: the mission in a line, what HumanityOS is (the t
 search box that reads plain words, "New here? Start here", eight buttons to the in-depth areas, one row
 of update cards (as many as fit at 220 px, at most nine; a swipe row on a phone), and Start here's one
 question, "What brought you here?", with one first thing to open for each answer and its quest chain
-sharing the Onboarding page's ticks. The standard 1,100 px column. No chat on the page (the operator:
+sharing the ticks of the Tasks page's suggested cards. The standard 1,100 px column. No chat on the page (the operator:
 "Let's exclude it from the front page"); the Chat button opens the chat. The welcome step for a
 visitor the chat sent here (`?welcome=1`) is part of it, and follows only a `?return=` of this site
 (BUG-227).
@@ -4495,7 +4495,7 @@ Quests = gameplay (sim quests, auto-tracked, native-only). Tasks = real
 life: the kanban plus the learn-by-doing tutorial chains, since 2026-10-30
 as suggested cards at the top of the Todo column (see "Suggested cards on
 the Tasks page"; until then a collapsible guide panel beside the board). Web
-nav entry renamed Onboarding; /quests redirects to /onboarding.
+nav entry renamed Onboarding, then folded into Tasks on 2026-12-22; /quests redirects to /tasks.
 - Native: src/gui/pages/quests.rs, tasks.rs (draw_suggestion). `onboarding.rs` (the chains' old
   drawing and loading) was removed 2026-10-30: the Tasks page reads the chains itself.
 

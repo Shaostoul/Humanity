@@ -17,7 +17,7 @@
       "title": "People",
       "body": [
         "People shows who is on this server: how many are in its member directory, connected now and in the world, who runs it, and which admins and moderators chose to be listed.",
-        "The member directory lists only members who chose to be listed. To put yourself in it or take yourself out, use Settings > Privacy, \"List me in the public member directory\". A name opens that person's card, where you can add them, follow them or send them a message.",
+        "The member directory lists only members who chose to be listed. To put yourself in it or take yourself out, use Settings > Privacy, \"List me in the public member directory\". In the desktop app a name opens that person's card, where you can add them, follow them or send them a message; on the website, Look up beside a name shows what this server knows of them.",
         "Look someone up asks this server what it knows of a DID: its key, its trust score, the credentials others gave it, and whether it says it is a person or an AI. Your own DID is shown there too, ready to copy.",
         "Who builds HumanityOS lists the things people gave to HumanityOS, each with the name they chose, and opens the full Credits and Thanks in the Library."
       ]
@@ -177,9 +177,9 @@
     "maps": {
       "title": "Maps",
       "body": [
-        "Every map in one place, with five views: Planet, Solar System, Galaxy, Night Sky and Compare ships. Drag to move around and scroll to zoom.",
+        "Every map in one place. The desktop app has five views: Planet, Solar System, Galaxy, Night Sky and Compare ships. The website has four: Planet, Solar System, Galaxy and Your ship. Drag to move around and scroll to zoom.",
         "<strong>Compare ships</strong> (in the desktop app) shows the ships the game builds side by side (the sector car, the Drum 1 train and the steel ship you live on), cut in half along the axis it spins round and coloured by what each part is for, with each ship's figures under it. Click a kind in the legend to show only that kind, click a part to name it, and press Change to edit a ship's order in place. In the world, Z cuts the ships open the same way and X switches between these colours and their materials.",
-        "<strong>Find aboard</strong>: while you are aboard the ship, the Map page has a Find box at its top left. Type a home (\"Home 3, Street 16\"), a park (\"Park 1, Main Street\"), a street, a shared place, a room, a lift, your home pod, a hangar or a machine, yours at home too; the list shows what matches, the nearest first. Choose one and the map flies to it and draws <strong>Directions</strong> from where you stand: the distance, the minutes, and each leg of the way, with every place you walk through, every lift with the seconds it rides, and every stair. Your home's lift takes you down to your home pod. The part of the way on the level you are looking at is drawn full, the rest faint. The hangars have no way down from the street yet, and it says so. On the website the Ship plan has the same Find box and Directions, with a <strong>From</strong> choice for where the walk starts. <strong>Guide me</strong> (in the desktop app) takes you into the world and leads you there: a ring on your screen marks the next turn, with the metres left and what comes next, and a line on the floor shows the way. Stop showing the way ends it.",
+        "<strong>Find aboard</strong>: while you are aboard the ship, the Maps page has a Find box at its top left. Type a home (\"Home 3, Street 16\"), a park (\"Park 1, Main Street\"), a street, a shared place, a room, a lift, your home pod, a hangar or a machine, yours at home too; the list shows what matches, the nearest first. Choose one and the map flies to it and draws <strong>Directions</strong> from where you stand: the distance, the minutes, and each leg of the way, with every place you walk through, every lift with the seconds it rides, and every stair. Your home's lift takes you down to your home pod. The part of the way on the level you are looking at is drawn full, the rest faint. The hangars have no way down from the street yet, and it says so. On the website <strong>Your ship</strong> has the same Find box and Directions, with a <strong>From</strong> choice for where the walk starts. <strong>Guide me</strong> (in the desktop app) takes you into the world and leads you there: a ring on your screen marks the next turn, with the metres left and what comes next, and a line on the floor shows the way. Stop showing the way ends it.",
         "The maps are worked out from real data about the Earth, the planets and the stars, so what you see is where things really are."
       ]
     },
@@ -196,14 +196,14 @@
       "body": [
         "Files has places down the left, coloured by who can see them. <strong>Red</strong> is private, on this computer: the HumanityOS folder and, in the desktop app, Your folders. <strong>Green</strong> is what you share. <strong>Blue</strong> is what everyone on the server shares, and Admin for the server's admins.",
         "The page opens on what people on this server chose to show: pictures, videos, 3D models, sounds and other files. Filter by category, kind or person, and pick one to see it and its details.",
-        "To share something, use the page's add button or drop a file on it. You choose its licence and who may see it before it is published, and you can edit or remove it later."
+        "To share something, press <strong>Add to Files</strong> or drop a file on the page. You choose its licence and who may see it before it is published, and you can edit or remove it later."
       ]
     },
     "market": {
       "title": "Market",
       "body": [
         "Life's Market is like a flea market everyone can use: people offer real things and services, and you find what you need.",
-        "Pick a category, search or sort the listings, and open one to see it. <strong>Message the seller</strong> starts a conversation; <strong>Create Listing</strong> offers something of your own.",
+        "Pick a category, search or sort the listings, and open one to see it. <strong>Message Seller</strong> starts a conversation; <strong>Create Listing</strong> offers something of your own.",
         "Trading game items with other players is on Play's Market, under Play.",
         "HumanityOS never handles payment: it lists and introduces, and the two of you settle directly."
       ]
@@ -288,7 +288,7 @@
     "library": {
       "title": "The Library",
       "body": [
-        "Everything HumanityOS has written, in one place: the Humanity Accord, guides for real life and for the app, and the stories behind the game. Browse the shelves on the left and pick a document to read it.",
+        "Everything HumanityOS has written, in one place: the Humanity Accord, guides for real life and for the app, and the stories behind the game. Browse the shelves on the left and pick a document to read it. On a phone, <strong>Shelves</strong> and <strong>Reading</strong> at the top switch between the two.",
         "The <strong>Dictionary</strong> explains every term the app uses. A word underlined in colour anywhere in the app shows what it means when you rest the pointer on it.",
         "The Library also shows its own map: every subject a person needs, and honestly how far each one has got.",
         "The Library is what you read; the How-to page is what you do, step by step."
@@ -340,7 +340,7 @@
       "body": [
         "The Menu lists every page of HumanityOS in one place. Pick one to go there; Back returns you to the page you were on.",
         "After the pages come <strong>Help</strong> (guidance for the page you were on, the keys, and how to report a problem) and <strong>How buttons show</strong>: pictures, names or both on the buttons, what goes between the parts of the path at the top, and which top bar to use.",
-        "With the four corners (on a computer; the website starts with them) there is no Menu button: each corner opens its own pages, and Help and How buttons show are at the end of System's corner, top right. On a phone the Menu opens on four big buttons, Life, System, Play and Society, one for each part, the one you are in lit."
+        "With the four corners (on a computer; the website starts with them) there is no Menu button. Each corner opens a page of its own: Life your Profile, System Settings, Play Avatar and Society Humanity. Its other pages are the buttons beside it, and pages that belong together share one button, with a row across the top of the page to go between them: Planner holds Tasks, Calendar and Notes. Help and How buttons show are under <strong>More</strong>, the last button beside System, top right. On a phone with the four corners, the Menu opens on four big buttons, Life, System, Play and Society, one for each part, the one you are in lit."
       ]
     },
     "settings": {
@@ -356,7 +356,7 @@
       "title": "Humanity",
       "body": [
         "The shared civic side of HumanityOS, one card for each page of the Humanity row: Mission (why it exists, with live numbers from this server), Governance (decide together), Laws (the rules where you live), Rules (this server's rules and appeals), People (who is on this server, the member directory and Look someone up), Donate, the Roadmap, the Devlog and the Humanity Accord.",
-        "Press a card to open its page. The same pages are in the Humanity row of the menu."
+        "Press a card to open its page. The same pages are in the Humanity row of the menu. With the four corners they are buttons beside Society: Humanity also holds Mission, Rules holds Laws and Roadmap holds the Devlog."
       ]
     },
     "watch": {
@@ -369,7 +369,7 @@
     "dev": {
       "title": "Dev",
       "body": [
-        "Tools for the people building HumanityOS: Bugs, Testing, Performance (where this computer's graphics card, processor and memory go), Planet Tuner, Claude (what the AI agents building HumanityOS are doing), Journal and the AI engine. They are permanent: you are welcome to look around."
+        "Tools for the people building HumanityOS: Bugs, Testing, Performance (where this computer's graphics card, processor and memory go), Planet Tuner, Claude (what the AI agents building HumanityOS are doing), Journal and the AI engine. The website's Dev page has Icons, Files, Shared pieces, Colours and Claude instead. They are permanent: you are welcome to look around."
       ]
     },
     "testing": {
@@ -444,9 +444,9 @@
       "title": "The Download page",
       "body": [
         "The Download page gets you the free HumanityOS app. The website has the everyday pages; the app on a computer also has the 3D game and can host a server.",
-        "Choose your platform: Windows, macOS or Linux on a computer, or the phone app for Android, which you install yourself from its file (Google Play is not used). The page lists what the phone app does not have yet, such as the 3D world. On Linux, one line pasted into the Terminal sets everything up, and a guide in the Library walks you through it.",
-        "The app updates itself. The page also explains the warnings Windows and macOS show the first time, how to add the website to your home screen instead, and why the downloads come straight from the project.",
-        "The same program is a server: run it with --headless to host chat, the market or the game for others. A smaller server-only download is listed for a Raspberry Pi or a cheap rented server. The code is free and open source, and the page links to it."
+        "The page starts with the device you are on: one button, and the steps from the downloaded file to the running program, with what to press when Windows or macOS warns you the first time. Under it is a card for every computer and phone: Windows, macOS, Linux, and the phone app for Android, which you install yourself from its file (Google Play is not used). The page lists what the phone app does not have yet, such as the 3D world. On Linux, one line pasted into the Terminal sets everything up, and a guide in the Library walks you through it.",
+        "The questions at the end fold open: how to add the website to your home screen instead, how the program gets its updates, why it is not in an app store, how to run your own server and how to build it from the code.",
+        "The same program is a server: run it with --headless to host chat, the market or the game for others. Every release also has the server alone, a much smaller file, for a small computer that is always on, such as a Raspberry Pi; the guide the page links to says how to set it up. The code is free and open source, and the page links to it."
       ]
     },
     "colony": {

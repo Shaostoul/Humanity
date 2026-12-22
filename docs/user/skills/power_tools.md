@@ -723,7 +723,7 @@ regulations were read in the eCFR's text in force on 1 October 2026.
   `src/gui/pages/cheats.rs`; the starting kit,
   `data/world/player.ron`.
 - The Electric Drill and Circular Saw rows in `data/items.csv`; the home
-  outline, `data/home_outline.json`, shown on the Home page.
+  outline, `data/home_outline.json`, shown on the Home plans page.
 - The electric stations and the sawmill: `data/machines/home.ron`; the
   power check for a station, `station_unpowered_at` in
   `crates/humanity-systems/src/crafting/mod.rs`.
