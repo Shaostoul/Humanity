@@ -475,7 +475,7 @@ build_ladder,Build Ladder,assembly,aluminum_beads_g:7600|bolt_box_0:1,ladder_0:1
 craft_bandage,Craft Bandage,chemistry,cloth_bolt_0:1,bandage_0:5,5,,first_aid,0,Cut and roll sterile wound dressings
 craft_medkit,Assemble Medkit,chemistry,bandage_0:5|antiseptic_0:2|splint_0:1|painkillers_0:3|plastic_pellets_g:350,medkit_0:1,15,workbench_0,first_aid,2,Pack a complete first-aid kit
 craft_splint,Craft Splint,chemistry,aluminum_beads_g:200|cloth_bolt_0:1,splint_0:3,8,workbench_0,first_aid,1,Bend and pad fracture immobilizers
-craft_antiseptic,Brew Antiseptic,chemistry,water_purified_0:2|salt_food_0:1,antiseptic_0:3,10,chemistry_set_0,medicine,1,An electric current through salt water makes a weak bleach that kills germs on skin: in life buy it ready made because the current also gives off chlorine gas which is poisonous and hydrogen which can explode
+craft_antiseptic,Brew Antiseptic,chemistry,water_purified_0:2|salt_food_0:1,antiseptic_0:3,10,chemistry_set_0,medicine,1,An electric current through salt water makes a weak bleach that kills germs on skin: in life buy a ready made skin antiseptic because the current also gives off chlorine gas which is poisonous and hydrogen which can explode
 # Oral rehydration solution (BUG-162, 2026-10-05): the packet's own instruction, "Dissolve entire content of
 # packet in one litre of drinking water" (WHO/FCH/CAH/06.1, 2006). By hand, no skill: a litre of drinking
 # water from the backpack or the home's tap (data/containers/fluids.ron). There is no recipe for the salts
