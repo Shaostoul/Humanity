@@ -160,7 +160,7 @@ impl Rocket {
     pub fn brings_kg(&self, km: f64) -> f64 {
         let cruise = km.max(0.0) * 1000.0 / (self.leg_minutes * 60.0);
         // Mass before over mass after, for one leg's two changes of speed.
-        let k = (2.0 * cruise / self.exhaust_m_s).exp();
+        let k = crate::det_math::exp(2.0 * cruise / self.exhaust_m_s);
         let at_the_rock = (self.dry_kg + self.propellant_kg) / k;
         let home = self.dry_kg + self.propellant_kg * self.reserve;
         ((at_the_rock - k * home) / (k - 1.0).max(1e-9)).max(0.0)

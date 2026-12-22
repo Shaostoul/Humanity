@@ -1346,13 +1346,13 @@ fn draw_craft(ui: &mut egui::Ui, theme: &Theme, r: &humanity_systems::mining::Dr
     if r.craft.len() > 1 {
         ui.horizontal_wrapped(|ui| {
             for c in &r.craft {
-                let button = if c.flies { widgets::Button::primary(&c.name) } else { widgets::Button::secondary(&c.name) };
-                let hint = match (c.owned, c.built) {
-                    (true, _) => "mining.craft.fly_hint",
-                    (false, true) => "mining.craft.new_hint",
-                    (false, false) => "mining.craft.build_hint",
+                let pressed = match (c.flies, c.owned, c.built) {
+                    (true, ..) => widgets::Button::primary(&c.name).hint("mining.craft.fly_hint").show(ui, theme),
+                    (_, true, _) => widgets::Button::secondary(&c.name).hint("mining.craft.fly_hint").show(ui, theme),
+                    (_, _, true) => widgets::Button::secondary(&c.name).hint("mining.craft.new_hint").show(ui, theme),
+                    _ => widgets::Button::secondary(&c.name).hint("mining.craft.build_hint").show(ui, theme),
                 };
-                if button.hint(hint).show(ui, theme) && !c.flies {
+                if pressed && !c.flies {
                     req = Some(DroneRequest::Fly(c.id.clone()));
                 }
             }
@@ -1371,18 +1371,22 @@ fn draw_share(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let Some(s) = state.homes.drone_readout.as_ref().and_then(|r| r.share.clone()) else { return };
     ui.add_space(theme.spacing_sm);
     ui.label(RichText::new(t("mining.share.title")).size(theme.font_size_small).strong().color(theme.text_primary()));
-    let mut pick = |ui: &mut egui::Ui, name: &str, hint: &'static str, chosen: bool, rock: Option<&str>| {
-        let button = if chosen { widgets::Button::primary(name) } else { widgets::Button::secondary(name) };
-        if button.hint(hint).show(ui, theme) && !chosen {
-            state.acting.pending_drone_request = Some(DroneRequest::Share(rock.map(str::to_string)));
-        }
-    };
+    let style = |chosen: bool| if chosen { widgets::ButtonVariant::Primary } else { widgets::ButtonVariant::Secondary };
+    let mut picked = None;
     ui.horizontal_wrapped(|ui| {
         for (id, name, chosen) in &s.kinds {
-            pick(ui, name, "mining.share.rock_hint", *chosen, Some(id));
+            if widgets::Button::new(name).variant(style(*chosen)).hint("mining.share.rock_hint").show(ui, theme) && !chosen {
+                picked = Some(DroneRequest::Share(Some(id.clone())));
+            }
         }
-        pick(ui, t("mining.share.none"), "mining.share.none_hint", s.kinds.iter().all(|(_, _, c)| !c), None);
+        let none = s.kinds.iter().all(|(_, _, c)| !c);
+        if widgets::Button::new(t("mining.share.none")).variant(style(none)).hint("mining.share.none_hint").show(ui, theme) && !none {
+            picked = Some(DroneRequest::Share(None));
+        }
     });
+    if picked.is_some() {
+        state.acting.pending_drone_request = picked;
+    }
     ui.add(egui::Label::new(RichText::new(&s.line).size(theme.font_size_small).color(theme.text_muted())).wrap());
 }
 
