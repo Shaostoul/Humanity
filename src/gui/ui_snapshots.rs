@@ -6818,6 +6818,18 @@ fn snapshot_colony() {
     });
 }
 
+/// The Colony page with Earth chosen (2026-12-21, docs/design/colonies.md rung 1): the switch with
+/// Earth lit, where your home is (not here), the planet card from the in-game Earth's file, and the
+/// way to the Map in a planet's words.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_colony_earth() {
+    render_page_png("colony_earth", 1280, 900, |ctx, theme, state| {
+        crate::gui::pages::colony::choose(ctx, "earth".to_string());
+        crate::gui::pages::colony::draw(ctx, theme, state);
+    });
+}
+
 /// The Profile page's Social links with the real logos (2026-11-29,
 /// docs/reference/findings/2026-11-29-brand-logos-for-profile-links.md): every mark on the same tile,
 /// logos in their brands' colours on white (Twitch, a YouTube channel, Facebook with no word beside

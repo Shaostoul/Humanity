@@ -21,6 +21,10 @@
 //   colony_layout  data/gui/colony.json: the widgets shown, in order, with their pictures, and the
 //              least width of a card, as the desktop lays out its Colony page (src/gui/pages/colony.rs)
 //   colony_plant   data/ship_power.ron: the colony's power plant, its name and megawatts
+//   colonies   data/colonies/*.json (2026-12-21, docs/design/colonies.md): every colony in the
+//              desktop switch's order, each with its name and line keys, its kind, whether it is
+//              yours, the shown widgets that fit it, and a planet colony's facts read from its
+//              planet file (data/planets/earth.ron for Earth)
 //   start      data/homes/starts.ron, the default start: its name, its sentence, its household
 //   vitals     a new body's needs (crates/humanity-core/src/ecs/components.rs, `Health` and
 //              `Vitals` defaults: Rust, so read out of the source and refused loudly if not found)
@@ -155,6 +159,7 @@ function build() {
   const plant = parseRon(read('data', 'ship_power.ron'));
   if (typeof plant.reactor !== 'string' || !(plant.electric_watts > 0)) throw new Error('data/ship_power.ron: no reactor name or electric_watts');
   const colonyPlant = { reactor: plant.reactor, mw: Math.round(plant.electric_watts / 1e6) };
+  const colonies = colonyList(colonyLayout.widgets);
 
   // The default start.
   const starts = parseRon(read('data', 'homes', 'starts.ron'));
@@ -272,6 +277,7 @@ function build() {
     your_home_layout: yourHomeLayout,
     colony_layout: colonyLayout,
     colony_plant: colonyPlant,
+    colonies,
     start: { id: start.id, name: start.name, sentence: start.sentence, household: household.name },
     vitals,
     carry,
@@ -286,6 +292,53 @@ function build() {
     fleet,
     skills,
   };
+}
+
+// Whether a Colony widget fits a colony of this kind: the desktop's rule, `colony::fits` in
+// src/gui/pages/colony.rs (what a widget can draw depends on what it reads). The engine test
+// `the_website_example_fits_as_the_desktop_does` holds the two to the same answers.
+function colonyFits(id, kind) {
+  if (['power', 'captain', 'crew', 'hangars'].includes(id)) return kind === 'ship';
+  if (id === 'planet') return kind === 'planet';
+  return true;
+}
+
+// `12742` as `12,742`, as the desktop's `thousands`.
+function thousands(n) {
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+// Every colony in data/colonies/, in the desktop switch's order (`colony::ordered`): yours (the
+// first file, A to Z, that new homes start in) first, then the rest A to Z by name. Each with the
+// widgets of `shown` that fit it, and a planet colony's facts as its planet card words them
+// (`colony::planet_lines`): across in km, gravity and its times Earth's, the day in hours.
+function colonyList(shown) {
+  const en = JSON.parse(read('data', 'i18n', 'en.json'));
+  const word = (key) => key.split('.').reduce((o, k) => (o ? o[k] : undefined), en);
+  const dir = path.join(ROOT, 'data', 'colonies');
+  const files = fs.readdirSync(dir).filter((n) => n.endsWith('.json')).sort();
+  const all = files.map((n) => {
+    const c = JSON.parse(read('data', 'colonies', n));
+    const id = n.replace(/\.json$/, '');
+    if (!['ship', 'planet'].includes(c.kind)) throw new Error(`data/colonies/${n}: kind '${c.kind}' is neither ship nor planet`);
+    for (const k of [c.name, c.about]) if (typeof word(k) !== 'string') throw new Error(`data/colonies/${n}: '${k}' has no words in data/i18n/en.json`);
+    let planet = null;
+    if (c.planet) {
+      const def = parseRon(read('data', ...c.planet.split('/')));
+      const hours = def.rotation_period / 3600;
+      planet = {
+        km: thousands(Math.round((def.radius * 2) / 1000)),
+        g: def.gravity.toFixed(2),
+        times: (def.gravity / 9.80665).toFixed(2),
+        hours: Math.abs(hours - Math.round(hours)) < 0.05 ? hours.toFixed(0) : hours.toFixed(1),
+      };
+    }
+    return { id, name: c.name, about: c.about, kind: c.kind, first_home: c.first_home === true, widgets: shown.filter((w) => colonyFits(w, c.kind)), planet };
+  });
+  const yours = all.findIndex((c) => c.first_home);
+  const rest = all.filter((_, i) => i !== yours).sort((a, b) => word(a.name).toLowerCase().localeCompare(word(b.name).toLowerCase()));
+  const out = (yours >= 0 ? [all[yours]] : []).concat(rest);
+  return out.map(({ first_home, ...c }, i) => ({ ...c, yours: i === 0 && yours >= 0 }));
 }
 
 function text() {

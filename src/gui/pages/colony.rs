@@ -1,13 +1,22 @@
 //! COLONY (2026-12-20, docs/design/top-menu-and-game-pages.md section 10, the third of Play's four
-//! pages): the place your home stands in. The mothership today; later the launch's desert outpost,
-//! a station or a town on Earth. The brief: "Word it so it fits any colony, not only a ship", so
-//! every word on this page names the colony, never a ship.
+//! pages): the place your home stands in, and the other colonies there are. The brief: "Word it so
+//! it fits any colony, not only a ship", so every word on this page names the colony, never a ship.
+//!
+//! THE COLONIES ARE DATA (2026-12-21, docs/design/colonies.md; the operator: "let's start with 2
+//! colonies. The first one is Earth and the other is the mothership"). Each file in
+//! `data/colonies/` is one colony (`Colony`): its name and line by key, its kind (a ship or a
+//! planet), whether new homes start there, and a planet colony's planet file. A switch at the top
+//! names every colony, yours first and marked, then the rest A to Z; the cards below are the chosen
+//! one's. Which widgets fit a colony follows from its kind ([`fits`]): what a widget can draw
+//! depends on what it reads (the power card reads the mothership's plant), so that rule is code.
 //!
 //! WHAT IT HOLDS, as `data/gui/colony.json` lists its widgets (Notepad; read again when saved,
 //! `KeptJson`). The page has no Arrange control yet: the file is edited in a text editor, a gap
 //! logged in docs/design/in-app-ops.md.
-//! - "where": which colony your home is in and where in it, by the address the Map's Find gives your
-//!   home (`humanity_ship::finds::address`).
+//! - "where": whether your home is in the colony shown and, in a ship colony, where in it, by the
+//!   address the Map's Find gives your home (`humanity_ship::finds::address`).
+//! - "planet": a planet colony's size, gravity and day, read from the planet file the game draws
+//!   it from (`data/planets/earth.ron` for Earth), never copied into the colony's file.
 //! - "power": the colony's power plant and your home's tie to it. The Ship status page showed it
 //!   until that page folded into Your home on 2026-12-18. It moved out of Your home to here the
 //!   day this page was built. The rows are the plant (data/ship_power.ron), whether your home is on
@@ -20,23 +29,33 @@
 //!   hangars' comings and goings. Spaces today, which say plainly what will be there and that
 //!   nothing is yet; the crew and logistics lanes fill them.
 //!
-//! WHAT IT READS: the plant from `GuiState.world.colony_plant`, which engine/frame_cards.rs copies
-//! from the data store on the frames that draw this page; the feed from `world.power_ship` (every
-//! frame, for the HUD as well); the address from the ship's structure (`build.ship_structure`).
+//! WHAT IT READS: the colonies from `data/colonies/` (`KeptJsonDir`, read again when a file is
+//! added, removed or saved); a planet's file (`KeptRon`, the one asked for last); the plant from
+//! `GuiState.world.colony_plant`, which engine/frame_cards.rs copies from the data store on the
+//! frames that draw this page; the feed from `world.power_ship` (every frame, for the HUD as well);
+//! the address from the ship's structure (`build.ship_structure`). The colony chosen is kept in
+//! egui's memory while the app runs; it starts at yours.
+//!
+//! ON A PHONE: the 3D world does not run there yet, so the page says which of its lines need it
+//! (the address and the power meter) and shows the rest, which read only data files.
 //!
 //! THE WEBSITE: /colony (web/pages/colony.html, colony-app.js) is an example of this page, read
-//! only, from data/game_example.json (scripts/gen-game-example.js writes its `colony` from the same
-//! files): the widgets in this file's order, the plant, and the spaces with their words.
+//! only, from data/game_example.json (scripts/gen-game-example.js writes its `colonies` from the
+//! same files): the switch, the widgets in this file's order, the plant, the planet, and the spaces
+//! with their words.
 //!
-//! COST: six cards of a few lines on frames the app draws anyway; the address is one search of the
-//! ship's zones for your home's street, only while this page is drawn.
+//! COST: a few cards of a few lines on frames the app draws anyway; the files are read again only
+//! when saved; the address is one search of the ship's zones for your home's street, only while
+//! this page shows the colony your home is in.
 
 use egui::{Align2, FontId, RichText, Sense, Ui, Vec2};
-use humanity_core::i18n::{fill, t, t_marked, tf};
+use humanity_core::i18n::{fill, t, t_dyn, t_marked, tf};
 use humanity_core::platform::device::{self, Capability};
+use humanity_terrain::planet::PlanetDef;
 use serde::Deserialize;
 
-use crate::gui::kept_json::KeptJson;
+use crate::gui::kept_json::{KeptJson, KeptJsonDir, KeptRon};
+use crate::gui::model_view::load::thousands;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::tint_section::{self, Tint};
 use crate::gui::widgets::{self, cards};
@@ -44,7 +63,62 @@ use crate::gui::{GuiPage, GuiState, How};
 
 /// The widgets this page can draw, by the id `data/gui/colony.json` names them with: the code's own
 /// list of kinds, like Your home's; which show, and in what order, is the file's.
-pub const KINDS: &[&str] = &["where", "power", "ways", "captain", "crew", "hangars"];
+pub const KINDS: &[&str] = &["where", "planet", "power", "ways", "captain", "crew", "hangars"];
+
+/// One colony, as its file in `data/colonies/` gives it (its id is the file's name).
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Colony {
+    /// The key of its name in `data/i18n/en.json`.
+    pub name: String,
+    /// The key of its one line, which is also its button's hint.
+    pub about: String,
+    /// What kind of place it is: which widgets fit it ([`fits`]).
+    pub kind: Kind,
+    /// True for the colony every new home starts in.
+    #[serde(default)]
+    pub first_home: bool,
+    /// A planet colony's planet file under `data/`, the one the game draws it from.
+    #[serde(default)]
+    pub planet: Option<String>,
+}
+
+/// What kind of place a colony is.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Kind {
+    /// A ship, like the mothership: its power plant, captain, crew and hangars.
+    Ship,
+    /// A planet, like Earth: its planet's facts.
+    Planet,
+}
+
+/// Whether the widget `id` fits a colony of `kind`: what a widget can draw depends on what it reads,
+/// so this is the code's rule, not the files'. The power card reads the mothership's plant
+/// (`world.colony_plant`, from data/ship_power.ron) and the captain, crew and hangars are a ship's;
+/// the planet card reads a planet file; where your home is and the way to the Map fit any colony.
+pub fn fits(id: &str, kind: Kind) -> bool {
+    match id {
+        "power" | "captain" | "crew" | "hangars" => kind == Kind::Ship,
+        "planet" => kind == Kind::Planet,
+        _ => true,
+    }
+}
+
+/// The colonies in the switch's order: yours (the first file, A to Z, that new homes start in)
+/// first, then the rest A to Z by name. The bool says which is yours.
+pub fn ordered(items: &[(String, Colony)]) -> Vec<(&str, &Colony, bool)> {
+    let yours = items.iter().position(|(_, c)| c.first_home);
+    let mut rest: Vec<(&str, &Colony, bool)> = items
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| Some(*i) != yours)
+        .map(|(_, (id, c))| (id.as_str(), c, false))
+        .collect();
+    rest.sort_by_key(|(_, c, _)| t_dyn(&c.name).to_lowercase());
+    let mut out: Vec<(&str, &Colony, bool)> = yours.map(|i| (items[i].0.as_str(), &items[i].1, true)).into_iter().collect();
+    out.extend(rest);
+    out
+}
 
 /// The page's layout file, as written.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -92,6 +166,7 @@ pub fn refused(layout: &Layout) -> Vec<String> {
 fn words(id: &str) -> (&'static str, &'static str, Option<&'static str>) {
     match id {
         "where" => ("colony.where", "colony.where_hint", None),
+        "planet" => ("colony.planet", "colony.planet_hint", None),
         "power" => ("colony.power", "colony.power_hint", None),
         "ways" => ("colony.ways", "colony.ways_hint", None),
         "captain" => ("colony.captain", "colony.captain_hint", Some("colony.captain_empty")),
@@ -104,10 +179,33 @@ fn words(id: &str) -> (&'static str, &'static str, Option<&'static str>) {
 // off all reuse" switch off, read every frame (gui/kept_json.rs).
 static LAYOUT: KeptJson<Layout> = KeptJson::new("gui/colony.json");
 
+// reuse: site: the colonies' files, read again when one is added, removed or saved; with the "turn
+// off all reuse" switch off, read every frame (gui/kept_json.rs).
+static COLONIES: KeptJsonDir<Colony> = KeptJsonDir::new("colonies");
+
+// reuse: site: the planet file of the colony shown, read again when it is saved or another colony's
+// is asked for; with the "turn off all reuse" switch off, read every frame (gui/kept_json.rs).
+static PLANET: KeptRon<PlanetDef> = KeptRon::new();
+
+/// Where egui's memory keeps the id of the colony chosen at the top, while the app runs.
+fn chosen_id() -> egui::Id {
+    egui::Id::unique("colony_page_chosen")
+}
+
+/// Show the colony whose file is `id`.json, as pressing its button does.
+pub(crate) fn choose(ctx: &egui::Context, id: String) {
+    ctx.data_mut(|d| d.insert_temp(chosen_id(), id));
+}
+
+/// Earth's standard gravity, m/s² (defined by the CGPM in 1901): what "times Earth's" compares to.
+const EARTH_G: f32 = 9.80665;
+
 /// What a press on the page asked for, done after the panel is drawn.
 enum Press {
     /// Open the Map, whose Find and Directions find the colony's places.
     Map,
+    /// Show this colony.
+    Choose(String),
 }
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
@@ -123,6 +221,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     });
     match press {
         Some(Press::Map) => state.go(GuiPage::Maps, How::From),
+        Some(Press::Choose(id)) => choose(ctx, id),
         None => {}
     }
 }
@@ -131,12 +230,39 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &GuiState) -> Option<Press> {
     widgets::section_header(ui, theme, t("colony.title"));
     widgets::glossary_note(ui, theme, "colony.lead");
     ui.add_space(theme.spacing_sm);
-    // Everything here reads the 3D world running on this device, which phones do not run yet (the
-    // hardware-notice rule: say what it needs and what works instead).
+    // The address and the power meter read the 3D world running on this device, which phones do not
+    // run yet (the hardware-notice rule: say what it needs and what works instead); the rest reads
+    // data files and shows.
     if !device::has(Capability::World3d) {
         widgets::alert(ui, theme, widgets::AlertKind::Info, t("colony.phone"));
+    }
+    let colonies = COLONIES.get();
+    if !colonies.unread.is_empty() {
+        widgets::alert(ui, theme, widgets::AlertKind::Warning, &tf("colony.colonies_unread", &[("files", &colonies.unread.join("; "))]));
+    }
+    let order = ordered(&colonies.items);
+    if order.is_empty() {
+        widgets::alert(ui, theme, widgets::AlertKind::Error, t("colony.colonies_none"));
         return None;
     }
+    // The colony chosen, kept while the app runs; yours (the first) until another is pressed, and
+    // again if the one chosen is gone.
+    let kept: Option<String> = ui.ctx().data(|d| d.get_temp(chosen_id()));
+    let (chosen, colony, yours) = kept.and_then(|k| order.iter().find(|(id, _, _)| *id == k).copied()).unwrap_or(order[0]);
+    let mut press = None;
+    // The switch: every colony, yours marked, each button's hint its line.
+    ui.horizontal_wrapped(|ui| {
+        for (id, c, is_yours) in &order {
+            let name = t_dyn(&c.name);
+            let label = if *is_yours { fill(t("colony.switch_yours"), &[("name", &name)]) } else { name.to_string() };
+            if widgets::Button::tab(&label, *id == chosen).hint_dyn(&c.about).show(ui, theme) && *id != chosen {
+                press = Some(Press::Choose(id.to_string()));
+            }
+        }
+    });
+    ui.add_space(theme.spacing_xs);
+    line(ui, theme, t_dyn(&colony.about));
+    ui.add_space(theme.spacing_sm);
     let Some(layout) = LAYOUT.get() else {
         widgets::alert(ui, theme, widgets::AlertKind::Error, t("colony.layout_unread"));
         return None;
@@ -152,19 +278,18 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &GuiState) -> Option<Press> {
         .filter(|s| {
             let first = !seen.contains(&s.id.as_str());
             seen.push(&s.id);
-            s.show && first && KINDS.contains(&s.id.as_str())
+            s.show && first && KINDS.contains(&s.id.as_str()) && fits(&s.id, colony.kind)
         })
         .collect();
     if shown.is_empty() {
-        return None;
+        return press;
     }
-    let mut press = None;
     let gap = theme.spacing_md;
     let across = cards::columns_for(ui.available_width().max(1.0), layout.card_width, gap, shown.len()).clamp(1, shown.len());
     ui.columns(across, |cols| {
         for (i, slot) in shown.iter().enumerate() {
             let ui = &mut cols[i % across];
-            if let Some(p) = widget(ui, theme, state, slot) {
+            if let Some(p) = widget(ui, theme, state, slot, colony, yours) {
                 press = Some(p);
             }
             ui.add_space(gap);
@@ -173,12 +298,14 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &GuiState) -> Option<Press> {
     press
 }
 
-/// One widget's card: its tint, its heading with its picture and hint, then its body.
-fn widget(ui: &mut Ui, theme: &Theme, state: &GuiState, slot: &Slot) -> Option<Press> {
+/// One widget's card: its tint, its heading with its picture and hint, then its body. `colony` is
+/// the colony shown and `yours` whether your home is in it.
+fn widget(ui: &mut Ui, theme: &Theme, state: &GuiState, slot: &Slot, colony: &Colony, yours: bool) -> Option<Press> {
     let id = slot.id.as_str();
     let (title, hint, empty) = words(id);
     let tint = match id {
         "where" => Tint::Green,
+        "planet" => Tint::Magenta,
         "power" => Tint::Red,
         "ways" => Tint::Blue,
         "captain" | "crew" => Tint::Yellow,
@@ -199,10 +326,11 @@ fn widget(ui: &mut Ui, theme: &Theme, state: &GuiState, slot: &Slot) -> Option<P
         });
         ui.add_space(theme.spacing_xs);
         match id {
-            "where" => where_you_live(ui, theme, state),
+            "where" => where_you_live(ui, theme, state, colony, yours),
+            "planet" => planet(ui, theme, colony),
             "power" => power(ui, theme, state),
             "ways" => {
-                line(ui, theme, t("colony.ways_lead"));
+                line(ui, theme, t(if colony.kind == Kind::Planet { "colony.ways_lead_planet" } else { "colony.ways_lead" }));
                 ui.add_space(theme.spacing_xs);
                 if widgets::Button::primary(t("colony.ways_open")).hint("colony.ways_open_hint").show(ui, theme) {
                     press = Some(Press::Map);
@@ -215,9 +343,17 @@ fn widget(ui: &mut Ui, theme: &Theme, state: &GuiState, slot: &Slot) -> Option<P
     press
 }
 
-/// Which colony your home is in, and its address there.
-fn where_you_live(ui: &mut Ui, theme: &Theme, state: &GuiState) {
-    line(ui, theme, t("colony.where_mothership"));
+/// Whether your home is in the colony shown, and in a ship colony its address there (a home on a
+/// planet has no address until homes can stand on one).
+fn where_you_live(ui: &mut Ui, theme: &Theme, state: &GuiState, colony: &Colony, yours: bool) {
+    if !yours {
+        line(ui, theme, t("colony.where_elsewhere"));
+        return;
+    }
+    line(ui, theme, t("colony.where_here"));
+    if colony.kind != Kind::Ship {
+        return;
+    }
     let Some(ship) = state.build.ship_structure.as_ref() else {
         line(ui, theme, t("colony.where_unknown"));
         return;
@@ -227,6 +363,34 @@ fn where_you_live(ui: &mut Ui, theme: &Theme, state: &GuiState) {
         None if ship.home_is_away() => line(ui, theme, t("colony.where_away")),
         None => line(ui, theme, t("colony.where_unknown")),
     }
+}
+
+/// A planet colony's size, gravity and day, read from the planet file the game draws it from.
+fn planet(ui: &mut Ui, theme: &Theme, colony: &Colony) {
+    let Some(rel) = colony.planet.as_deref() else {
+        line(ui, theme, t("colony.planet_none"));
+        return;
+    };
+    let Some(def) = PLANET.get(rel) else {
+        line(ui, theme, &tf("colony.planet_unread", &[("file", &format!("data/{rel}"))]));
+        return;
+    };
+    for words in planet_lines(&def) {
+        line(ui, theme, &words);
+    }
+}
+
+/// The planet card's lines, from a planet's file: across in km, gravity against Earth's, the day in
+/// hours.
+fn planet_lines(def: &PlanetDef) -> [String; 3] {
+    let km = thousands((def.radius * 2.0 / 1000.0).round() as usize);
+    let hours = def.rotation_period / 3600.0;
+    let hours = if (hours - hours.round()).abs() < 0.05 { format!("{:.0}", hours) } else { format!("{:.1}", hours) };
+    [
+        tf("colony.planet_size", &[("km", &km)]),
+        tf("colony.planet_gravity", &[("g", &format!("{:.2}", def.gravity)), ("times", &format!("{:.2}", def.gravity / EARTH_G))]),
+        tf("colony.planet_day", &[("hours", &hours)]),
+    ]
 }
 
 /// The colony's power plant and your home's tie to it: the plant, then the meter.
@@ -258,7 +422,7 @@ mod tests {
         serde_json::from_str(&text).expect("data/gui/colony.json reads")
     }
 
-    /// The shipped file lists every widget once, so the page draws all six as it comes.
+    /// The shipped file lists every widget once, so the page draws every one that fits a colony as it comes.
     #[test]
     fn the_shipped_layout_lists_every_widget_once() {
         let layout = shipped();
@@ -277,6 +441,112 @@ mod tests {
         layout.widgets.push(Slot { id: "power".into(), show: true, icon: String::new() });
         layout.widgets.push(Slot { id: "harbour".into(), show: true, icon: String::new() });
         assert_eq!(refused(&layout), vec!["power".to_string(), "harbour".to_string()]);
+    }
+
+    /// The shipped colonies, each file in data/colonies/ read as the page reads it.
+    fn colonies() -> Vec<(String, Colony)> {
+        let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/colonies");
+        let mut names: Vec<String> = std::fs::read_dir(&dir).expect("data/colonies/").map(|e| e.expect("entry").file_name().to_string_lossy().to_string()).filter(|n| n.ends_with(".json")).collect();
+        names.sort();
+        names
+            .iter()
+            .map(|n| {
+                let text = std::fs::read_to_string(dir.join(n)).expect("read a colony file");
+                let c: Colony = serde_json::from_str(&text).unwrap_or_else(|e| panic!("data/colonies/{n} reads: {e}"));
+                (n.trim_end_matches(".json").to_string(), c)
+            })
+            .collect()
+    }
+
+    /// The operator's two colonies (2026-12-21): Earth, a planet read from the game's own Earth file,
+    /// and the mothership, a ship, the one new homes start in, shown first.
+    #[test]
+    fn earth_and_the_mothership_ship_as_colonies_with_the_mothership_first() {
+        let all = colonies();
+        let order = ordered(&all);
+        let ids: Vec<&str> = order.iter().map(|(id, _, _)| *id).collect();
+        assert_eq!(ids, vec!["mothership", "earth"], "yours first, then the rest A to Z");
+        assert!(order[0].2 && !order[1].2, "the mothership is marked as yours, Earth not");
+        assert_eq!(all.iter().filter(|(_, c)| c.first_home).count(), 1, "one colony new homes start in");
+        let earth = &order[1].1;
+        assert_eq!(earth.kind, Kind::Planet);
+        assert_eq!(earth.planet.as_deref(), Some("planets/earth.ron"), "the in-game Earth's file");
+        assert_eq!(order[0].1.kind, Kind::Ship);
+    }
+
+    /// Every colony's name and line have words, and a planet colony's planet file reads as the game
+    /// reads it, so the planet card shows its facts.
+    #[test]
+    fn every_colony_has_its_words_and_its_planet_file_reads() {
+        for (id, c) in colonies() {
+            for key in [&c.name, &c.about] {
+                assert_ne!(t_dyn(key), key.as_str(), "{id}: {key} has words in data/i18n/en.json");
+            }
+            assert_eq!(c.kind == Kind::Planet, c.planet.is_some(), "{id}: a planet colony names its planet file, a ship none");
+            if let Some(rel) = &c.planet {
+                let text = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join(rel)).unwrap_or_else(|e| panic!("{id}: data/{rel}: {e}"));
+                let def: PlanetDef = ron::from_str(&text).unwrap_or_else(|e| panic!("{id}: data/{rel} reads as a planet: {e}"));
+                let lines = planet_lines(&def);
+                assert!(lines.iter().all(|l| !l.contains("{{")), "{id}: every planet line is filled: {lines:?}");
+            }
+        }
+    }
+
+    /// Earth's card says what the game's Earth file says: 12,742 km across, gravity 1.00 times
+    /// Earth's, a 24-hour day.
+    #[test]
+    fn earths_card_reads_the_games_earth() {
+        let text = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/planets/earth.ron")).expect("read data/planets/earth.ron");
+        let def: PlanetDef = ron::from_str(&text).expect("earth.ron reads");
+        let [size, gravity, day] = planet_lines(&def);
+        assert!(size.contains("12,742 km"), "{size}");
+        assert!(gravity.contains("1.00 times") && gravity.contains("9.81"), "{gravity}");
+        assert!(day.contains("24 hours"), "{day}");
+    }
+
+    /// A ship's cards are its own and a planet's its own; where your home is and the Map fit both.
+    #[test]
+    fn which_widgets_fit_each_kind() {
+        for id in ["power", "captain", "crew", "hangars"] {
+            assert!(fits(id, Kind::Ship) && !fits(id, Kind::Planet), "{id} is a ship's");
+        }
+        assert!(fits("planet", Kind::Planet) && !fits("planet", Kind::Ship));
+        for id in ["where", "ways"] {
+            assert!(fits(id, Kind::Ship) && fits(id, Kind::Planet), "{id} fits any colony");
+        }
+    }
+
+    /// The website's example (data/game_example.json, scripts/gen-game-example.js) lists the
+    /// colonies in this page's order, each with the shown widgets this page's `fits` gives it: the
+    /// generator's copy of the rule says what this one says.
+    #[test]
+    fn the_website_example_fits_as_the_desktop_does() {
+        let text = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/game_example.json")).expect("read data/game_example.json");
+        let example: serde_json::Value = serde_json::from_str(&text).expect("game_example.json reads");
+        let layout = shipped();
+        let all = colonies();
+        let order = ordered(&all);
+        let listed = example["colonies"].as_array().expect("the example lists its colonies");
+        assert_eq!(listed.len(), order.len(), "one entry per colony");
+        for ((id, c, yours), e) in order.iter().zip(listed) {
+            assert_eq!(e["id"].as_str(), Some(*id), "the example's order is this page's");
+            assert_eq!(e["yours"].as_bool(), Some(*yours), "{id}: marked yours the same");
+            let want: Vec<&str> = layout.widgets.iter().filter(|s| s.show && fits(&s.id, c.kind)).map(|s| s.id.as_str()).collect();
+            let got: Vec<&str> = e["widgets"].as_array().expect("widgets").iter().filter_map(|w| w.as_str()).collect();
+            assert_eq!(got, want, "{id}: the example shows the widgets this page shows");
+        }
+    }
+
+    /// With no colony new homes start in, none is marked yours and all stand A to Z.
+    #[test]
+    fn with_no_first_home_none_is_yours() {
+        let mut all = colonies();
+        for (_, c) in &mut all {
+            c.first_home = false;
+        }
+        let order = ordered(&all);
+        assert!(order.iter().all(|(_, _, yours)| !yours));
+        assert_eq!(order.iter().map(|(id, _, _)| *id).collect::<Vec<_>>(), vec!["earth", "mothership"], "Earth before The mothership, A to Z");
     }
 
     /// Every widget has its heading, its hint and, for a space, its line, all in the word file.

@@ -1,40 +1,60 @@
 // THE WEBSITE'S COLONY PAGE: an example of the desktop app's Colony page (2026-12-20, the third of
-// Play's pages, docs/design/top-menu-and-game-pages.md section 10): the place your home stands in, the
-// mothership today, later an outpost, a station or a town on Earth.
+// Play's pages, docs/design/top-menu-and-game-pages.md section 10): the colonies there are, Earth and
+// the mothership since 2026-12-21 (docs/design/colonies.md), each a file in data/colonies/.
 //
-// No game runs in a browser, so this page shows what a new character finds, in the order of
-// data/gui/colony.json's widgets (the ones shown), each a tinted card with its picture, its heading
-// and its hint, as the desktop's src/gui/pages/colony.rs draws them: where you live (which colony;
-// your home's address is the desktop's, read from the world), the colony's power (its plant, from
-// data/ship_power.ron; your home's meter on it is the desktop's), the way to the Map (the website's
-// own Map page), and the spaces for the captain, the crew and the hangars, which say what will be
-// there. The figures come from data/game_example.json (scripts/gen-game-example.js `colony_layout`
-// and `colony_plant`). It saves nothing.
+// No game runs in a browser, so this page shows what a new character finds. At the top, the switch:
+// every colony in the desktop's order (yours first, marked, then the rest A to Z), each button's hint
+// its line. Below, the chosen colony's widgets, the ones of data/gui/colony.json shown that fit its
+// kind (the desktop's `colony::fits`; the generator lists them per colony), each a tinted card with
+// its picture, its heading and its hint, as src/gui/pages/colony.rs draws them: where you live
+// (whether your home is in this colony; its address is the desktop's, read from the world), the
+// planet (a planet colony's size, gravity and day, from its planet file), the colony's power (the
+// mothership's plant, from data/ship_power.ron; your home's meter on it is the desktop's), the way to
+// the Map (the website's own Map page), and the spaces for the captain, the crew and the hangars,
+// which say what will be there. The figures come from data/game_example.json
+// (scripts/gen-game-example.js `colonies`, `colony_layout` and `colony_plant`). It saves nothing.
 (function () {
   'use strict';
 
   var G = GameExample;
   var cardsEl = document.getElementById('game-cards');
+  var switchEl = document.getElementById('colony-switch');
+  var aboutEl = document.getElementById('colony-about');
 
   // Each widget's tint, the desktop's (colony.rs `widget`).
-  var TINT = { where: 'green', power: 'red', ways: 'blue', captain: 'yellow', crew: 'yellow', hangars: 'cyan' };
+  var TINT = { where: 'green', planet: 'magenta', power: 'red', ways: 'blue', captain: 'yellow', crew: 'yellow', hangars: 'cyan' };
 
   function note(parent, words) {
     parent.appendChild(G.el('p', 'game-note', words));
   }
 
-  // What each widget holds here, by its id in colony.json.
+  // What each widget holds here, by its id in colony.json, for the colony `c`.
   var FILL = {
-    where: function (b) {
-      note(b, i18n.t('colony.where_mothership'));
-      note(b, i18n.t('colony.example_where'));
+    where: function (b, data, c) {
+      if (!c.yours) {
+        note(b, i18n.t('colony.where_elsewhere'));
+        return;
+      }
+      note(b, i18n.t('colony.where_here'));
+      if (c.kind === 'ship') note(b, i18n.t('colony.example_where'));
+    },
+    planet: function (b, data, c) {
+      var p = c.planet;
+      if (!p) {
+        note(b, i18n.t('colony.planet_none'));
+        return;
+      }
+      note(b, i18n.t('colony.planet_size', { km: p.km }));
+      note(b, i18n.t('colony.planet_gravity', { g: p.g, times: p.times }));
+      note(b, i18n.t('colony.planet_day', { hours: p.hours }));
+      note(b, i18n.t('colony.example_planet'));
     },
     power: function (b, data) {
       note(b, i18n.t('colony.power_plant', { plant: data.colony_plant.reactor, mw: data.colony_plant.mw }));
       note(b, i18n.t('colony.example_power'));
     },
-    ways: function (b) {
-      note(b, i18n.t('colony.ways_lead'));
+    ways: function (b, data, c) {
+      note(b, i18n.t(c.kind === 'planet' ? 'colony.ways_lead_planet' : 'colony.ways_lead'));
       var a = G.el('a', 'game-get', i18n.t('colony.ways_open'));
       a.href = '/maps';
       b.appendChild(i18n.hint(a, 'colony.ways_open_web_hint'));
@@ -45,26 +65,46 @@
   };
 
   // One widget's card: its tint, its heading with its picture and hint, then what it holds.
-  function card(id, lay, data) {
+  function card(id, lay, data, c) {
     var fill = FILL[id];
     if (!fill) return null;
     var d = G.el('section', 'game-tint tint-' + (TINT[id] || 'cyan'));
     d.id = 'sec-' + id;
     var h = G.el('h2', 'game-card-title', (lay.icons[id] ? lay.icons[id] + ' ' : '') + i18n.t('colony.' + id));
     d.appendChild(i18n.hint(h, 'colony.' + id + '_hint'));
-    fill(d, data);
+    fill(d, data, c);
     return d;
+  }
+
+  // The switch, the chosen colony's line, and its cards.
+  function show(data, chosen) {
+    var lay = data.colony_layout;
+    switchEl.textContent = '';
+    data.colonies.forEach(function (c) {
+      var name = i18n.t(c.name);
+      var b = G.el('button', 'hos-button ghost', c.yours ? i18n.t('colony.switch_yours', { name: name }) : name);
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', c.id === chosen.id ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        if (c.id !== chosen.id) show(data, c);
+      });
+      switchEl.appendChild(i18n.hint(b, c.about));
+    });
+    aboutEl.textContent = i18n.t(chosen.about);
+    cardsEl.textContent = '';
+    chosen.widgets.forEach(function (id) {
+      var d = card(id, lay, data, chosen);
+      if (d) cardsEl.appendChild(d);
+    });
   }
 
   G.load()
     .then(function (data) {
       document.getElementById('game-lead').textContent = i18n.t('colony.example_lead');
-      var lay = data.colony_layout;
-      cardsEl.style.setProperty('--card-least', lay.card_width + 'px');
-      lay.widgets.forEach(function (id) {
-        var d = card(id, lay, data);
-        if (d) cardsEl.appendChild(d);
-      });
+      cardsEl.style.setProperty('--card-least', data.colony_layout.card_width + 'px');
+      if (!data.colonies.length) throw new Error('no colonies');
+      show(data, data.colonies[0]);
     })
     .catch(function () { G.failed(cardsEl); });
 })();

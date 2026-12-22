@@ -27,6 +27,20 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-21, "Colony shows two colonies, Earth and the mothership, each a file in data/colonies/" (colonies.md rung 1)
+
+What a person sees: buttons at the top of Colony (under Play) name the colonies, the mothership
+first and marked (your home), then Earth. The mothership's cards are as before; Earth's are where
+your home is (not here), the planet (12,742 km across, gravity 1.00 times Earth's, a 24-hour day,
+read from the game's own data/planets/earth.ron) and the way to the Map. On a phone the page now
+shows what reads only data files instead of a notice alone. The website's /colony has the same
+buttons. A new colony is a new file in data/colonies/ and its words (Notepad). Updated in the
+commit: docs/design/colonies.md (new), top-menu-and-game-pages.md section 10, in-app-ops.md, the
+design README, FEATURES.md, the in-app help's Colony topic and docs/user/every-page.md (with its
+Library copy). Out of date: none found (a search of docs/user, docs/admin, data/help and
+docs/OVERVIEW.md for the Colony page found no other page that describes it). Rungs 2 to 4 (Earth's
+real market data, its presentation, the drone note) follow.
+
 ### 2026-12-21, "The server holds your name, both apps show and change it, and a command is never a message" (BUG-606 to BUG-610, GitHub #87 to #91)
 
 What a person sees, in both apps: in a room the empty message box says the name a line goes out

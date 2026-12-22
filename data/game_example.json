@@ -70,6 +70,7 @@
     "card_width": 340,
     "widgets": [
       "where",
+      "planet",
       "power",
       "ways",
       "captain",
@@ -78,6 +79,7 @@
     ],
     "icons": {
       "where": "📍",
+      "planet": "🌍",
       "power": "⚡",
       "ways": "🧭",
       "captain": "⭐",
@@ -89,6 +91,42 @@
     "reactor": "KLT-40S (Akademik Lomonosov class)",
     "mw": 30
   },
+  "colonies": [
+    {
+      "id": "mothership",
+      "name": "colony.name_mothership",
+      "about": "colony.about_mothership",
+      "kind": "ship",
+      "widgets": [
+        "where",
+        "power",
+        "ways",
+        "captain",
+        "crew",
+        "hangars"
+      ],
+      "planet": null,
+      "yours": true
+    },
+    {
+      "id": "earth",
+      "name": "colony.name_earth",
+      "about": "colony.about_earth",
+      "kind": "planet",
+      "widgets": [
+        "where",
+        "planet",
+        "ways"
+      ],
+      "planet": {
+        "km": "12,742",
+        "g": "9.81",
+        "times": "1.00",
+        "hours": "24"
+      },
+      "yours": false
+    }
+  ],
   "start": {
     "id": "homestead",
     "name": "Homestead",

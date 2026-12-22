@@ -20,11 +20,13 @@
   <link rel="stylesheet" href="/shared/theme.css">
   <link rel="stylesheet" href="/shared/game-example.css?v=2">
   <!-- THE WEBSITE'S COLONY PAGE: an example of the desktop app's Colony page (2026-12-20,
-       docs/design/top-menu-and-game-pages.md section 10, the third of Play's pages): the place your home
-       stands in, the mothership today. No game runs in a browser, so it shows what a new character finds:
-       the widgets of data/gui/colony.json in its order, the colony's power plant from
-       data/ship_power.ron, the way to the Map, and the spaces for the captain, the crew and the hangars,
-       filled from data/game_example.json (pages/colony-app.js lays them out). Nothing here is saved. -->
+       docs/design/top-menu-and-game-pages.md section 10, the third of Play's pages): the colonies there
+       are, Earth and the mothership since 2026-12-21 (docs/design/colonies.md), the switch at the top
+       choosing which is shown. No game runs in a browser, so it shows what a new character finds: the
+       widgets of data/gui/colony.json in its order that fit the colony chosen, the mothership's power
+       plant from data/ship_power.ron, Earth's size, gravity and day from data/planets/earth.ron, the way
+       to the Map, and the spaces for the captain, the crew and the hangars, filled from
+       data/game_example.json (pages/colony-app.js lays them out). Nothing here is saved. -->
 <script src="/shared/safe-markup.js"></script>
 </head>
 <body>
@@ -57,10 +59,15 @@
     </div>
   </section>
 
+  <!-- The colonies, yours first (the app's switch, src/gui/pages/colony.rs; the shared tab row), and the
+       chosen one's line. -->
+  <div id="colony-switch" class="hos-tabs" role="tablist"></div>
+  <p id="colony-about" class="game-note"></p>
+
   <div id="game-cards" aria-live="polite"></div>
 </main>
 
 <script src="/shared/game-example.js?v=2"></script>
-<script src="/pages/colony-app.js?v=1"></script>
+<script src="/pages/colony-app.js?v=2"></script>
 </body>
 </html>

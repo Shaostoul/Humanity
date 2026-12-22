@@ -100,7 +100,7 @@ so it always matches the app. (Contributors: `node scripts/gen-every-page.js` af
 |---|---|---|---|
 | **Play** (the category's own page) | Play: the game. Opens Avatar, your character, with the world you go into and its Enter the world button. It never starts the game by itself. | Desktop and website | `/avatar` |
 | Your home | Your home in the game, all of it on one page: crops, animals, water, power, air, the machines, what needs you in the world, and Your things: the storage, the garden, mining and your vehicles. | Desktop and website | `/your-home` |
-| Colony | The place your home stands in, the mothership today: where your home is, the colony's power and your home's tie to it, the way to the Map, and its captain, crew and hangars. | Desktop and website | `/colony` |
+| Colony | The colonies, chosen by the buttons at the top: the mothership, where your home stands (its address, its power and your home's tie to it, its captain, crew and hangars), and Earth (how big it is, its gravity and its day); for each, the way to the Map. | Desktop and website | `/colony` |
 | Market | Trade game items with other players, and find or post sell orders for game items. | Desktop and website | `/game-market` |
 
 Planned, not built yet: Worlds, Servers.

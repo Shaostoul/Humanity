@@ -449,10 +449,11 @@
     "colony": {
       "title": "Colony",
       "body": [
-        "The place your home stands in: today the mothership, later an outpost, a station or a town on Earth. <strong>Where you live</strong> says which colony your home is in and gives its address, the one the Map's Find knows it by.",
+        "The places people live. The buttons at the top name every colony: yours first, marked (your home), then the others, today Earth. Press one to see it. <strong>Where you live</strong> says whether your home is in the colony shown and, in the mothership, gives its address, the one the Map's Find knows it by.",
+        "<strong>The planet</strong> (on a planet, such as Earth) says how big it is, how strongly it pulls and how long its day is, read from the same file the game draws the planet from.",
         "<strong>The colony's power</strong> shows its power plant, whether your home is tied to it, what your home draws from it and gives back now, and the totals of its meter. Your home's own power (what it makes, uses and stores) is on the Your home page.",
         "<strong>Find your way</strong> opens the Map, which finds anything in the colony (places, streets, homes, rooms, lifts and hangars) and shows the way there on foot. <strong>The captain</strong>, <strong>The crew</strong> and <strong>The hangars</strong> will show who leads the colony, who lives and works in it, and what comes and goes; nothing is there yet.",
-        "Which widgets show, and in what order, is the file data/gui/colony.json: edit it in any text editor and the page follows when it is saved. On the website this page is an example of it."
+        "Each colony is a file in data/colonies/, and which widgets show, and in what order, is the file data/gui/colony.json: edit them in any text editor and the page follows when they are saved. On the website this page is an example of it."
       ]
     },
     "game-market": {

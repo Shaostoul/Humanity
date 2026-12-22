@@ -3447,6 +3447,21 @@ totals: these rows left Your home's power widget), Find your way (opens the Map,
 Directions), and spaces for the captain, the crew and the hangars. The website's `/colony`
 (`colony.html`, `colony-app.js`) is a read-only example from `data/game_example.json`.
 
+**Two colonies, as data (2026-12-21, docs/design/colonies.md rung 1).** The operator: "let's start
+with 2 colonies. The first one is Earth and the other is the mothership." Each colony is a file in
+`data/colonies/` (`mothership.json`, `earth.json`: name and line by key, kind `ship` or `planet`,
+`first_home`, a planet's file); a switch at the top of Colony names them, yours first and marked "(your
+home)", and the cards below are the chosen one's, those that fit its kind (`colony::fits`). Earth's
+new planet card reads the in-game Earth's own file, `data/planets/earth.ron` (12,742 km across,
+gravity 1.00 times Earth's, a 24-hour day). On a phone the page now shows what reads only data files
+and names the lines that need the 3D world. The folder is read by `KeptJsonDir` and the planet by
+`KeptRon` (`src/gui/kept_json.rs`), both kept by modified time under the reuse switch. The website's
+`/colony` has the same switch (`colonies` in `data/game_example.json`).
+- Tests: `colony.rs` `earth_and_the_mothership_ship_as_colonies_with_the_mothership_first`,
+  `every_colony_has_its_words_and_its_planet_file_reads`, `earths_card_reads_the_games_earth`,
+  `which_widgets_fit_each_kind`, `the_website_example_fits_as_the_desktop_does`,
+  `with_no_first_home_none_is_yours`; `scripts/tests/game-example.test.js` (the colonies).
+
 ### Your things: what your home keeps, on Your home (2026-12-20)
 The brief of 2026-12-20, Play's second page: "Home is where you wake and keep your things." The home's storage (every room and container with what is in it, Stash to and Take to backpack), the garden (its grow areas and towers, with its sow, harvest and hoe buttons), the asteroids the mining drone can reach and the vehicles moved from the Avatar page's Your home column to a **Your things** widget on the Your home page, under its own heading, side by side as many as fit at the layout's card width (all four on his TV, two in a 1280 window). Which sections it holds, in what order, is `data/gui/your_home.ron`'s `things` (Notepad); the widget itself shows, hides and moves with the others in Arrange. It is drawn even before the home's view is built, since the places come from the save. What opened Avatar at one of these (a chest's Open storage, an asteroid on the Maps page) opens Your home there, scrolled to it and outlined (`GuiState::go_your_home_at`); the inventory wall screen (`wall_screen_1`) shows Your home, and the Garden data is built only while Your home is drawn. The website's `/your-home` (new) is a read-only example: the home as the default start gives it (who lives there, what stands in each room) and Your things, from `data/game_example.json`, drawn by `web/shared/game-example.js` and `.css`, which the website's Avatar now shares. Open for the operator: the garden's own hand-job buttons beside the dashboard's crops view, which only lists them (docs/design/top-menu-and-game-pages.md section 10).
 - Native: `src/gui/pages/your_home.rs` (`draw`, `draw_page`, `dashboard`, `things`), `src/gui/pages/your_home/layout.rs` (`THINGS`, `Layout::things`), `src/gui/pages/inventory.rs` (`section`, `before`, `after`), `src/gui/history.rs` (`go_your_home_at`), `src/engine/built_uses.rs`, `src/gui/pages/maps/system_view.rs`, `src/engine/home_view.rs` (`read_this_frame`), `src/engine/frame_ui_run.rs` and `src/engine/screens.rs` (the Garden data)
