@@ -79,6 +79,28 @@ fn now() -> i64 {
     crate::relay::storage::now_millis() as i64
 }
 
+/// Five files of `len` bytes named `name`, sent at once by `token` and all held (`files::hold`) with
+/// both early looks at the allowance behind them and none counted yet, then let go together: the
+/// moment at which every one of them could pass on the same allowance, on any machine.
+async fn five_at_once(state: &Arc<RelayState>, d: &Dirs, token: &str, name: &str, len: usize) -> Vec<Result<axum::Json<serde_json::Value>, Refused>> {
+    let gate = files::hold::gate(name);
+    let watch = async {
+        let mut held = 0;
+        for _ in 0..2_400 {
+            held = gate.arrivals();
+            if held == 5 {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+        }
+        gate.open();
+        held
+    };
+    let (sent, held) = tokio::join!(futures::future::join_all((0..5).map(|_| send(state, d, token, name, len))), watch);
+    assert_eq!(held, 5, "all five pass the early looks before one is counted: {sent:?}");
+    sent
+}
+
 /// R3-1 (a). SINGLE REQUESTS SENT AT ONCE CANNOT ALL PASS ON ONE ALLOWANCE: five 1 MB files sent
 /// together against a day of 3 MB: three are stored and two refused (429, the day's words), and
 /// the day's count is the three. The same with the hour's count: five at once against two uploads
@@ -88,10 +110,18 @@ fn now() -> i64 {
 /// Seen red 2026-10-11 with the allowance check and the count taken back out of `store_upload`
 /// and the count put back after the store's await, as merged: "three 1 MB files fit a 3 MB day:
 /// [] / left: 5 / right: 3".
+///
+/// The five are held together since 2026-12-22 (`five_at_once`), and the clock stands at noon UTC.
+/// Before, on a busy machine (GitHub, run 51008800296), three were stored before the others began,
+/// so those were refused at their start, in that look's own words, and the test failed on the words
+/// though the allowance had held. Seen red again 2026-12-22, all five held together, with the allowance
+/// left out of the look that counts: the same words, "left: 5"; and green ten times in a row with it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn requests_sent_at_once_cannot_all_pass_one_allowance() {
     let state = relay("r31_once");
     let d = dirs("r31_once");
+    let noon = 20_000 * DAY_MS + DAY_MS / 2;
+    assert!(state.upload_clock.set(Box::new(move || noon)).is_ok(), "a new relay has no test clock yet");
     uploader(&state, "ann", "tok_ann", |r| {
         r.max_upload_mb = 25;
         r.max_upload_mb_per_day = 3;
@@ -99,8 +129,7 @@ async fn requests_sent_at_once_cannot_all_pass_one_allowance() {
         r.max_uploads_kept = 50;
     })
     .await;
-    let names: Vec<String> = (0..5).map(|i| format!("day{i}.mp4")).collect();
-    let sent = futures::future::join_all(names.iter().map(|n| send(&state, &d, "tok_ann", n, MIB as usize))).await;
+    let sent = five_at_once(&state, &d, "tok_ann", "held-r31-day.mp4", MIB as usize).await;
     let stored = sent.iter().filter(|s| s.is_ok()).count();
     let refusals: Vec<_> = sent.iter().filter_map(|s| s.as_ref().err()).collect();
     assert_eq!(stored, 3, "three 1 MB files fit a 3 MB day: {refusals:?}");
@@ -108,15 +137,18 @@ async fn requests_sent_at_once_cannot_all_pass_one_allowance() {
         assert_eq!(refused.0, StatusCode::TOO_MANY_REQUESTS, "{}", refused.1);
         assert!(refused.1.contains("3 MB a day") && refused.1.contains("this file would pass that"), "{}", refused.1);
     }
-    assert_eq!(state.db.upload_count("ann", Span::Day, now()), 3 * MIB as i64, "the day's count is the three stored");
+    assert_eq!(state.db.upload_count("ann", Span::Day, noon), 3 * MIB as i64, "the day's count is the three stored");
     assert_eq!(d.stored(), 3, "and only they are on disk");
+    // One that starts once the day is used up is refused at its start, in that look's words.
+    let late = send(&state, &d, "tok_ann", "late-r31-day.mp4", MIB as usize).await.expect_err("the day is used up");
+    assert_eq!(late.0, StatusCode::TOO_MANY_REQUESTS, "{}", late.1);
+    assert!(late.1.contains("3 MB a day") && late.1.contains("uploaded 3.0 MB today. "), "{}", late.1);
 
     // The hour's count of uploads, the same way, by someone else (each person has their own).
     uploader(&state, "bob", "tok_bob", |r| r.max_uploads_per_hour = 2).await;
-    let names: Vec<String> = (0..5).map(|i| format!("hour{i}.mp4")).collect();
-    let sent = futures::future::join_all(names.iter().map(|n| send(&state, &d, "tok_bob", n, 1000))).await;
+    let sent = five_at_once(&state, &d, "tok_bob", "held-r31-hour.mp4", 1000).await;
     assert_eq!(sent.iter().filter(|s| s.is_ok()).count(), 2, "two uploads an hour: {sent:?}");
-    assert_eq!(state.db.upload_count("bob", Span::Hour, now()), 2);
+    assert_eq!(state.db.upload_count("bob", Span::Hour, noon), 2);
 }
 
 /// R3-1 (b). A CONNECTION CLOSED DURING THE STORE STILL COUNTS ITS FILE: the request's future is
