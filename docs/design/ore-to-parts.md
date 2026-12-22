@@ -1,6 +1,6 @@
 # Ore to parts: real rock, feedstock, and 3D printing as the way most things are made
 
-<!-- planned files: data/feedstock/materials.ron data/feedstock/forms.ron data/printing/printers.ron data/printing/made_how.ron data/recipe_mass_notes.ron data/mining/drones.ron -->
+<!-- planned files: data/feedstock/materials.ron data/feedstock/forms.ron data/recipe_mass_notes.ron data/mining/drones.ron -->
 
 **Status (2026-12-22): rungs 1 and 2 are built** (true weights in grams; real rock and the refinery);
 the rest is the plan. Section 9 lists the rungs in order. **Owns:** how rock becomes material, how material moves, what prints it, and the rule that no

@@ -33,6 +33,7 @@ pub(crate) fn carry(gui: &mut GuiState, data: &DataStore, world: &mut hecs::Worl
     home_actions::enforce(world, data);
     let pending = std::mem::take(&mut gui.homes.home_acts.queue);
     if pending.is_empty() {
+        gui.homes.makers = humanity_systems::home_view::machines(world, data);
         return;
     }
     let version = gui.homes.home_view.as_ref().map(|v| v.version);
@@ -43,6 +44,7 @@ pub(crate) fn carry(gui: &mut GuiState, data: &DataStore, world: &mut hecs::Worl
         let answer = home_actions::act_here(world, data, &me, &action, now, version);
         gui.homes.home_acts.answered(p.from, p.act, answer);
     }
+    gui.homes.makers = humanity_systems::home_view::machines(world, data);
 }
 
 /// The Keep mining box's edges as the standing order to set: ticked, the last trip launched; unticked

@@ -137,6 +137,7 @@ bullet_rifle_0,Rifle Ammo,weapon,ammo,brass,0.02,100,0,Long-arm cartridge,solid,
 #
 # === FURNITURE ===
 chair_0,Chair,furniture,seating,oak,5.0,1,200,Four-leg wooden chair,solid,55.6
+chair_leg_0,Chair Leg,furniture,part,aluminum,0.4,20,0,A printed leg with a honeycomb inside: light and stiff,solid,0.37
 table_dining_0,Dining Table,furniture,table,oak,20.0,1,250,Six-seat family table,solid,222.2
 table_work_0,Work Table,furniture,table,pine,15.0,1,200,Reinforced utility table,solid,245.1
 desk_0,Desk,furniture,table,oak,18.0,1,220,Writing and computer desk,solid,200.0
@@ -407,7 +408,8 @@ microscope_0,Microscope,machine,science,steel,3.0,1,150,Optical magnification in
 telescope_0,Telescope,machine,science,aluminum,5.0,1,150,Celestial observation instrument,solid,4.63
 radio_0,Radio,machine,communication,abs_plastic,1.5,1,120,Two-way voice transceiver,solid,3.57
 computer_terminal_0,Computer Terminal,machine,computing,aluminum,8.0,1,200,Networked computing workstation,solid,7.41
-printer_3d_0,3D Printer,machine,fabrication,steel,15.0,1,200,Additive manufacturing device,solid,4.78
+metal_printer_0,Metal Printer,machine,fabrication,steel,205.0,1,500,Melts metal beads with a laser and mills the part true: tools and pots and brackets,solid,65.3
+plastic_printer_0,Plastic Printer,machine,fabrication,steel,120.0,1,500,Melts plastic pellets and lays them down in a thin bead: boxes and handles and buckets,solid,38.2
 sawmill_0,Sawmill,machine,processing,steel,80.0,1,400,Powered lumber cutting station,solid,25.5
 smelter_0,Smelter,machine,processing,brick,70.0,1,400,Furnace that melts metal out of ore,solid,92.1
 refinery_0,Refinery,machine,processing,steel,300.0,1,500,The home's machine that takes asteroid rock apart into metals and water and slag,solid,95.5

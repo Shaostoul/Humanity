@@ -50,8 +50,9 @@
 // rise with it. Done the same day: see the VEHICLES section below.
 //
 // A hand-made good of a better grade (data/manufacturing.ron) fetches its
-// grade's multiple of the 0.5x price, but never more than its parts cost at
-// the vendor (BUG-146, 2026-10-05, crates/humanity-systems/src/economy/parts.rs), so no grade
+// grade's multiple of the 0.5x price, but never more than its parts and the
+// work in it cost (the work: data/manufacturing.ron making_pays_per_second;
+// BUG-146, 2026-10-05, and BUG-631, crates/humanity-systems/src/economy/parts.rs), so no grade
 // loops either; the test no_grade_sells_back_for_more_than_its_parts_cost
 // checks every recipe at every grade. A base value here can therefore rise to
 // the BUG-145 limit without opening a loop at any grade.
@@ -334,7 +335,8 @@
     (id: "stove_0",           name: "Stove",              category: "machine",         base_value: 60,   weight_kg: 20.0,  description: "Four-burner cooking range"),
     (id: "chemistry_set_0",   name: "Chemistry Set",      category: "machine",         base_value: 90,   weight_kg: 5.0,   description: "Laboratory glassware for chemical processing"),
     (id: "electronics_bench_0",name: "Electronics Bench", category: "machine",         base_value: 50,   weight_kg: 25.0,  description: "Precision workstation for circuit assembly"),
-    (id: "printer_3d_0",      name: "3D Printer",         category: "machine",         base_value: 220,  weight_kg: 15.0,  description: "Additive manufacturing for complex parts"),
+    (id: "metal_printer_0",   name: "Metal Printer",      category: "machine",         base_value: 900,  weight_kg: 205.0, description: "Prints tools and pots and brackets from metal beads"),
+    (id: "plastic_printer_0", name: "Plastic Printer",    category: "machine",         base_value: 450,  weight_kg: 120.0, description: "Prints boxes and handles and buckets from plastic pellets"),
     (id: "water_purifier_0",  name: "Water Purifier",     category: "machine",         base_value: 80,   weight_kg: 15.0,  description: "Filters and sterilizes water for safe drinking"),
 
     // =========================================================================

@@ -307,11 +307,18 @@
 
         // --- Machines (500-5000W) ---
         (
-            id: "3d_printer",
-            name: "3D Printer",
+            id: "metal_printer",
+            name: "Metal Printer",
             category: "machines",
-            power_draw_watts: 500,
-            description: "Additive manufacturing from plastic, metal, or ceramic feedstock",
+            power_draw_watts: 5000,
+            description: "Prints tools and parts from metal beads",
+        ),
+        (
+            id: "plastic_printer",
+            name: "Plastic Printer",
+            category: "machines",
+            power_draw_watts: 2000,
+            description: "Prints boxes and handles from plastic pellets",
         ),
         (
             id: "cnc_mill",

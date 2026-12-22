@@ -1080,6 +1080,7 @@ pub fn auto_words(m: &AutoMachine) -> (Standing, String) {
         Some(AutoState::NoHome) => (Standing::Watch, t("your_home.auto_no_home").to_string()),
         Some(AutoState::UnknownRecipe) => (Standing::Act, t("your_home.auto_unknown").to_string()),
         Some(AutoState::SwitchedOff) => (Standing::Good, t("your_home.auto_off").to_string()),
+        Some(AutoState::NothingListed) => (Standing::Good, t("your_home.auto_nothing_listed").to_string()),
         None => (Standing::Good, t("your_home.machines_unreported").to_string()),
     }
 }

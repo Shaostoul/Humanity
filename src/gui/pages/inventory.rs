@@ -927,6 +927,9 @@ fn draw_item_card(
             }
             widgets::detail_row(ui, theme, t("inventory.card_stack_size"), &d.max_stack.to_string());
             widgets::detail_row(ui, theme, t("inventory.card_material"), &d.base_material);
+            if !d.made.is_empty() {
+                widgets::detail_row(ui, theme, t("made_how.label"), humanity_core::i18n::t_dyn(&d.made));
+            }
             if d.durability > 0 {
                 // Tools wear one use per craft and break at 0; the grade sets
                 // how many uses a tool has (2026-09-26).

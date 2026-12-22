@@ -910,7 +910,9 @@ fn storage(data: &DataStore) -> Storage {
     }
 }
 
-fn machines(world: &hecs::World, data: &DataStore) -> Vec<AutoMachine> {
+/// The home's automated machines, like ones together: for the view, and each step for the pages that
+/// set them (`GuiState.homes.makers`).
+pub fn machines(world: &hecs::World, data: &DataStore) -> Vec<AutoMachine> {
     let recipes = data.get::<crate::crafting::RecipeRegistry>("recipe_registry");
     let lines = auto_lines::lines(data);
     let mut lists = crate::home_actions::orders(data);

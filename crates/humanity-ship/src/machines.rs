@@ -3569,6 +3569,8 @@ mod tests {
             ("smelter", "iron ore has no other use, and iron is what the home works with"),
             ("refinery", "rock has no other use, and everything comes out of it together"),
             ("fuel_refinery", "crude oil has no other use than refining"),
+            ("metal_printer", "it makes only what a person puts on its list"),
+            ("plastic_printer", "it makes only what a person puts on its list"),
         ];
         let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));
         let mut automatic = 0usize;

@@ -586,6 +586,10 @@ pub struct ItemDef {
     pub base_material: String,
     #[serde(default)]
     pub description: String,
+    /// The key of the line that says how it is made ("made_how.printed"), from data/printing/made_how.ron
+    /// (`refining::load_into`); "" until that is read.
+    #[serde(default)]
+    pub made: String,
 }
 
 /// Registry of all item definitions, keyed by item ID.
@@ -670,6 +674,7 @@ impl ItemRegistry {
                     subcategory: row.subcategory,
                     base_material: row.base_material,
                     description: row.description,
+                    made: String::new(),
                 },
             );
         }

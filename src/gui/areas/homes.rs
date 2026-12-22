@@ -41,6 +41,9 @@ pub struct HomesArea {
     /// The crosshair prompt for the targeted control panel (v0.567), precomputed each frame
     /// (the HUD can't see the door's open/locked state, which lives in EngineState). Empty = none.
     pub control_panel_prompt: String,
+    /// The home's automated machines, what each is doing and what is on its list, each step
+    /// (engine/home_acts.rs): what Crafting, the walk-up card and Your home put things on a list by.
+    pub makers: Vec<humanity_systems::home_view::AutoMachine>,
     /// What the walk-up card, the Mining panel and Your home set, on its way to the one judge, and its answers (gui/home_acts.rs).
     pub home_acts: crate::gui::home_acts::HomeActs,
     /// Seeded entities (You, your home, a vehicle, …) — each a container with its

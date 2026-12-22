@@ -7004,7 +7004,7 @@ The operator: "We're not really concerned about dollar value. We need sheer volu
 - **Asteroids are rock.** Each is a lump of one kind (stony, carbonaceous, metallic) and weighs what its size says; a drone brings home 85 kg of it, and its window says what that makes. What a tonne of each kind holds is real, with its source (`data/asteroids/rock.ron`).
 - **The refinery** takes any of it apart: iron, nickel, water, carbon, sulfur, a trace of copper, tin, silver, gold and platinum, and slag; aluminum, chromium and titanium too. What is less than a gram is kept in the machine until it makes one. It smelts as well, and stands where the smelter did.
 - **Settings > Gameplay > Machine speed**: Simplified (60 times faster, one number in `data/gameplay/levels.json`) or Realistic.
-- Native: `crates/humanity-core/src/amount.rs`, `crates/humanity-systems/src/refining.rs`, `crates/humanity-systems/src/mining.rs`, `src/engine/refinery.rs`; web: `scripts/lib/rock.js` (the recipe book's rows)
+- Native: `crates/humanity-core/src/amount.rs`, `crates/humanity-systems/src/refining.rs`, `crates/humanity-systems/src/mining.rs`, `src/engine/machine_speed.rs`; web: `scripts/lib/rock.js` (the recipe book's rows)
 - Tests: `a_trip_to_m12_leaves_the_refinery_as_metal`, `a_tonne_of_rock_comes_apart_into_a_tonne` (refining_tests.rs), `scripts/tests/rock-web.test.js`
 
 ### Economy Automation Phase 2, Stage 1: Vehicle Kits (v0.677)

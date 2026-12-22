@@ -45,6 +45,7 @@
 //!     items.csv (the vendor catalog in src/lib.rs filters to exactly that);
 //!   * the rock of an asteroid a new world starts with (data/asteroids/belt.ron), and what the refinery
 //!     makes of it (data/asteroids/rock.ron);
+//!   * what the home's printers print (data/printing/, as data/recipes.json lists it);
 //!   * what a new character carries: every start's kit in data/homes/starts.ron.
 //!
 //! Standalone by design: std only, imports nothing from the crate, reads the
@@ -386,6 +387,9 @@ fn load() -> Data {
     for item in asteroid_items() {
         add(&item, "asteroid rock, or what the refinery makes of it (asteroids/rock.ron)".to_string());
     }
+    for item in printed() {
+        add(&item, "printed at home (data/printing/)".to_string());
+    }
 
     // What a new character carries: every start's `kit` (ship homes increment 6 moved the
     // starting kit there from data/world/player.ron's `starting_items`).
@@ -694,11 +698,14 @@ fn every_recipe_category_has_exactly_one_sidebar_entry() {
         "parsed no sidebar categories from data/crafting/categories.json"
     );
 
-    let recipe_cats: BTreeMap<String, usize> =
+    let mut recipe_cats: BTreeMap<String, usize> =
         d.recipes.iter().fold(BTreeMap::new(), |mut m, r| {
             *m.entry(r.category.to_ascii_lowercase()).or_default() += 1;
             m
         });
+    // The prints, a kind of their own (printing.rs `CATEGORY`).
+    recipe_cats.insert("printing".to_string(), printed().len());
+    assert!(recipe_cats["printing"] > 100, "data/recipes.json lists the prints");
 
     let mut problems = Vec::new();
     for (cat, n) in &recipe_cats {
@@ -823,6 +830,13 @@ fn showcase_bed_crops_name_real_machines_and_plants() {
         "\n\n[FAIL] data/world/showcase.ron bed_crops entries that can never be planted:\n\n{}\n",
         problems.join("\n")
     );
+}
+
+/// What the home's printers print: the recipes data/recipes.json lists as `print_<item>`, which
+/// crates/humanity-systems/src/printing_tests.rs holds to the app's own.
+fn printed() -> Vec<String> {
+    let ids = quoted_after_key(&read("data/recipes.json"), "id");
+    ids.iter().filter_map(|id| id.strip_prefix("print_")).map(str::to_string).collect()
 }
 
 /// The rock items and everything the refinery takes out of them, its slag included: the `item:` and

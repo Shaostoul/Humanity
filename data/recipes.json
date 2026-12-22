@@ -1,5 +1,5 @@
 {
-  "count": 376,
+  "count": 507,
   "categories": [
     "assembly",
     "chemistry",
@@ -7,6 +7,7 @@
     "cooking",
     "crafting",
     "electronics",
+    "printing",
     "refining",
     "smelting",
     "textile"
@@ -1287,6 +1288,38 @@
       "skill": "Chemistry",
       "skill_level": 2,
       "description": "Polymerize crude oil into HDPE pellets",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "make_plastic_from_rock",
+      "name": "Make Plastic from Carbon and Water",
+      "category": "refining",
+      "inputs": [
+        {
+          "id": "graphite_g",
+          "label": "Graphite",
+          "qty": 4667
+        },
+        {
+          "id": "water_purified_0",
+          "label": "Water Purified",
+          "qty": 7
+        }
+      ],
+      "outputs": [
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 5452
+        }
+      ],
+      "craft_time_sec": 260,
+      "station": "Refinery",
+      "skill": "Chemistry",
+      "skill_level": 2,
+      "description": "Join the carbon out of rock with the hydrogen out of water into polyethylene; the oxygen goes to the air",
       "tools": [],
       "dish": null,
       "preserve": null
@@ -3041,6 +3074,52 @@
       "skill": "Woodworking",
       "skill_level": 1,
       "description": "Assemble a four-leg wooden chair",
+      "tools": [
+        {
+          "id": "hammer_0",
+          "label": "Hammer"
+        },
+        {
+          "id": "saw_hand_0",
+          "label": "Saw Hand"
+        }
+      ],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "build_chair_printed_legs",
+      "name": "Build Chair on Printed Legs",
+      "category": "construction",
+      "inputs": [
+        {
+          "id": "wood_plank_0",
+          "label": "Wood Plank",
+          "qty": 2
+        },
+        {
+          "id": "chair_leg_0",
+          "label": "Chair Leg",
+          "qty": 4
+        },
+        {
+          "id": "nail_box_0",
+          "label": "Nail Box",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "id": "chair_0",
+          "label": "Chair",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 10,
+      "station": "Workbench",
+      "skill": "Woodworking",
+      "skill_level": 1,
+      "description": "A wooden seat and back on four printed legs",
       "tools": [
         {
           "id": "hammer_0",
@@ -8133,51 +8212,107 @@
       "preserve": null
     },
     {
-      "id": "build_3d_printer",
-      "name": "Build 3D Printer",
+      "id": "build_metal_printer",
+      "name": "Build Metal Printer",
       "category": "assembly",
       "inputs": [
         {
           "id": "steel_beads_g",
           "label": "Steel Beads",
-          "qty": 10000
+          "qty": 160000
         },
         {
           "id": "aluminum_beads_g",
           "label": "Aluminum Beads",
-          "qty": 2500
-        },
-        {
-          "id": "plastic_pellets_g",
-          "label": "Plastic Pellets",
-          "qty": 2250
+          "qty": 27000
         },
         {
           "id": "copper_wire_g",
           "label": "Copper Wire",
-          "qty": 1000
+          "qty": 14000
+        },
+        {
+          "id": "circuit_board_0",
+          "label": "Circuit Board",
+          "qty": 4
+        },
+        {
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 3600
         }
       ],
       "outputs": [
         {
-          "id": "printer_3d_0",
-          "label": "Printer 3d",
+          "id": "metal_printer_0",
+          "label": "Metal Printer",
           "qty": 1
         }
       ],
-      "craft_time_sec": 50,
-      "station": "Electronics Bench",
+      "craft_time_sec": 90,
+      "station": "Workbench",
       "skill": "Electronics",
       "skill_level": 4,
-      "description": "Assemble an additive manufacturing device",
+      "description": "Build the printer that melts metal beads with a laser",
       "tools": [
         {
-          "id": "soldering_iron_0",
-          "label": "Soldering Iron"
+          "id": "wrench_adjustable_0",
+          "label": "Wrench Adjustable"
         },
         {
-          "id": "pliers_0",
-          "label": "Pliers"
+          "id": "screwdriver_flat_0",
+          "label": "Screwdriver Flat"
+        }
+      ],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "build_plastic_printer",
+      "name": "Build Plastic Printer",
+      "category": "assembly",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 94000
+        },
+        {
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 18000
+        },
+        {
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 7800
+        },
+        {
+          "id": "circuit_board_0",
+          "label": "Circuit Board",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "id": "plastic_printer_0",
+          "label": "Plastic Printer",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 60,
+      "station": "Workbench",
+      "skill": "Electronics",
+      "skill_level": 3,
+      "description": "Build the printer that lays down melted plastic",
+      "tools": [
+        {
+          "id": "wrench_adjustable_0",
+          "label": "Wrench Adjustable"
+        },
+        {
+          "id": "screwdriver_flat_0",
+          "label": "Screwdriver Flat"
         }
       ],
       "dish": null,
@@ -16870,6 +17005,3590 @@
       "dish": null,
       "preserve": null,
       "kept": true
+    },
+    {
+      "id": "print_wrench_adjustable_0",
+      "name": "Print Adjustable Wrench",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 515
+        }
+      ],
+      "outputs": [
+        {
+          "id": "wrench_adjustable_0",
+          "label": "Wrench Adjustable",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 6,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_anvil_0",
+      "name": "Print Anvil",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 30900
+        }
+      ],
+      "outputs": [
+        {
+          "id": "anvil_0",
+          "label": "Anvil",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 371,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_axe_0",
+      "name": "Print Axe",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1854
+        }
+      ],
+      "outputs": [
+        {
+          "id": "axe_0",
+          "label": "Axe",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 22,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_whisk_0",
+      "name": "Print Balloon Whisk",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 83
+        }
+      ],
+      "outputs": [
+        {
+          "id": "whisk_0",
+          "label": "Whisk",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_bench_scraper_0",
+      "name": "Print Bench Scraper",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 155
+        }
+      ],
+      "outputs": [
+        {
+          "id": "bench_scraper_0",
+          "label": "Bench Scraper",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 2,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_billy_can_0",
+      "name": "Print Billy Can",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 309
+        }
+      ],
+      "outputs": [
+        {
+          "id": "billy_can_0",
+          "label": "Billy Can",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 4,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_biscuit_cutters_0",
+      "name": "Print Biscuit Cutters",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 155
+        }
+      ],
+      "outputs": [
+        {
+          "id": "biscuit_cutters_0",
+          "label": "Biscuit Cutters",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 2,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_water_bath_canner_0",
+      "name": "Print Boiling-Water Canner",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 3090
+        }
+      ],
+      "outputs": [
+        {
+          "id": "water_bath_canner_0",
+          "label": "Water Bath Canner",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 37,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_bolt_box_0",
+      "name": "Print Bolt Box",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 824
+        }
+      ],
+      "outputs": [
+        {
+          "id": "bolt_box_0",
+          "label": "Bolt Box",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 10,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_bolt_cutter_0",
+      "name": "Print Bolt Cutter",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 3090
+        }
+      ],
+      "outputs": [
+        {
+          "id": "bolt_cutter_0",
+          "label": "Bolt Cutter",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 37,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_boning_knife_0",
+      "name": "Print Boning Knife",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 83
+        }
+      ],
+      "outputs": [
+        {
+          "id": "boning_knife_0",
+          "label": "Boning Knife",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_box_grater_0",
+      "name": "Print Box Grater",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 309
+        }
+      ],
+      "outputs": [
+        {
+          "id": "box_grater_0",
+          "label": "Box Grater",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 4,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_bread_knife_0",
+      "name": "Print Bread Knife",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 134
+        }
+      ],
+      "outputs": [
+        {
+          "id": "bread_knife_0",
+          "label": "Bread Knife",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 2,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_bread_lame_0",
+      "name": "Print Bread Lame",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 21
+        }
+      ],
+      "outputs": [
+        {
+          "id": "bread_lame_0",
+          "label": "Bread Lame",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_brooch_0",
+      "name": "Print Brooch",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "silver_beads_g",
+          "label": "Silver Beads",
+          "qty": 42
+        }
+      ],
+      "outputs": [
+        {
+          "id": "brooch_0",
+          "label": "Brooch",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_bucket_0",
+      "name": "Print Bucket",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 464
+        }
+      ],
+      "outputs": [
+        {
+          "id": "bucket_0",
+          "label": "Bucket",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 6,
+      "station": "Plastic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The plastic printer melts pellets and lays them down in a thin bead. It makes a sound standard part from the part's own weight of plastic. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_bump_cap_0",
+      "name": "Print Bump Cap",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 258
+        }
+      ],
+      "outputs": [
+        {
+          "id": "bump_cap_0",
+          "label": "Bump Cap",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 3,
+      "station": "Plastic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The plastic printer melts pellets and lays them down in a thin bead. It makes a sound standard part from the part's own weight of plastic. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_camp_grill_grate_0",
+      "name": "Print Campfire Grill Grate",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 2060
+        }
+      ],
+      "outputs": [
+        {
+          "id": "camp_grill_grate_0",
+          "label": "Camp Grill Grate",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 25,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_campfire_kit_0",
+      "name": "Print Campfire Kit",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 824
+        }
+      ],
+      "outputs": [
+        {
+          "id": "campfire_kit_0",
+          "label": "Campfire Kit",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 10,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_can_opener_0",
+      "name": "Print Can Opener",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 165
+        }
+      ],
+      "outputs": [
+        {
+          "id": "can_opener_0",
+          "label": "Can Opener",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 2,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_canning_funnel_0",
+      "name": "Print Canning Funnel",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 103
+        }
+      ],
+      "outputs": [
+        {
+          "id": "canning_funnel_0",
+          "label": "Canning Funnel",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_frying_pan_carbon_steel_0",
+      "name": "Print Carbon Steel Pan",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1545
+        }
+      ],
+      "outputs": [
+        {
+          "id": "frying_pan_carbon_steel_0",
+          "label": "Frying Pan Carbon Steel",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 19,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_square_0",
+      "name": "Print Carpenter Square",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 412
+        }
+      ],
+      "outputs": [
+        {
+          "id": "square_0",
+          "label": "Square",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 5,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_chisel_set_carving_0",
+      "name": "Print Carving Chisel Set",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1236
+        }
+      ],
+      "outputs": [
+        {
+          "id": "chisel_set_carving_0",
+          "label": "Chisel Set Carving",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 15,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_carving_knife_0",
+      "name": "Print Carving Knife",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 124
+        }
+      ],
+      "outputs": [
+        {
+          "id": "carving_knife_0",
+          "label": "Carving Knife",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_chair_leg_0",
+      "name": "Print Chair Leg",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 412
+        }
+      ],
+      "outputs": [
+        {
+          "id": "chair_leg_0",
+          "label": "Chair Leg",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 5,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_chakmak_0",
+      "name": "Print Chakmak",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 62
+        }
+      ],
+      "outputs": [
+        {
+          "id": "chakmak_0",
+          "label": "Chakmak",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_chef_knife_0",
+      "name": "Print Chef's Knife",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 186
+        }
+      ],
+      "outputs": [
+        {
+          "id": "chef_knife_0",
+          "label": "Chef Knife",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 2,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_chisel_0",
+      "name": "Print Chisel",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 309
+        }
+      ],
+      "outputs": [
+        {
+          "id": "chisel_0",
+          "label": "Chisel",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 4,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_citrus_squeezer_0",
+      "name": "Print Citrus Squeezer",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 309
+        }
+      ],
+      "outputs": [
+        {
+          "id": "citrus_squeezer_0",
+          "label": "Citrus Squeezer",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 4,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_clamp_0",
+      "name": "Print Clamp",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 618
+        }
+      ],
+      "outputs": [
+        {
+          "id": "clamp_0",
+          "label": "Clamp",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 7,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_percolator_0",
+      "name": "Print Coffee Percolator",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 1030
+        }
+      ],
+      "outputs": [
+        {
+          "id": "percolator_0",
+          "label": "Percolator",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 12,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_colander_0",
+      "name": "Print Colander",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 464
+        }
+      ],
+      "outputs": [
+        {
+          "id": "colander_0",
+          "label": "Colander",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 6,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_cooking_pot_0",
+      "name": "Print Cooking Pot",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1545
+        }
+      ],
+      "outputs": [
+        {
+          "id": "cooking_pot_0",
+          "label": "Cooking Pot",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 19,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_cooling_rack_0",
+      "name": "Print Cooling Rack",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 412
+        }
+      ],
+      "outputs": [
+        {
+          "id": "cooling_rack_0",
+          "label": "Cooling Rack",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 5,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_crimping_tool_0",
+      "name": "Print Crimping Tool",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 412
+        }
+      ],
+      "outputs": [
+        {
+          "id": "crimping_tool_0",
+          "label": "Crimping Tool",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 5,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_crowbar_0",
+      "name": "Print Crowbar",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 2060
+        }
+      ],
+      "outputs": [
+        {
+          "id": "crowbar_0",
+          "label": "Crowbar",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 25,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_dinner_fork_0",
+      "name": "Print Dinner Fork",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 47
+        }
+      ],
+      "outputs": [
+        {
+          "id": "dinner_fork_0",
+          "label": "Dinner Fork",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_dish_basin_0",
+      "name": "Print Dish Basin",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 515
+        }
+      ],
+      "outputs": [
+        {
+          "id": "dish_basin_0",
+          "label": "Dish Basin",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 6,
+      "station": "Plastic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The plastic printer melts pellets and lays them down in a thin bead. It makes a sound standard part from the part's own weight of plastic. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_fillet_knife_0",
+      "name": "Print Fillet Knife",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 93
+        }
+      ],
+      "outputs": [
+        {
+          "id": "fillet_knife_0",
+          "label": "Fillet Knife",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_fine_mesh_sieve_0",
+      "name": "Print Fine-Mesh Sieve",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 206
+        }
+      ],
+      "outputs": [
+        {
+          "id": "fine_mesh_sieve_0",
+          "label": "Fine Mesh Sieve",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 2,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_fish_spatula_0",
+      "name": "Print Fish Spatula",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 73
+        }
+      ],
+      "outputs": [
+        {
+          "id": "fish_spatula_0",
+          "label": "Fish Spatula",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_screwdriver_flat_0",
+      "name": "Print Flat Screwdriver",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 206
+        }
+      ],
+      "outputs": [
+        {
+          "id": "screwdriver_flat_0",
+          "label": "Screwdriver Flat",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 2,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_flour_sifter_0",
+      "name": "Print Flour Sifter",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 258
+        }
+      ],
+      "outputs": [
+        {
+          "id": "flour_sifter_0",
+          "label": "Flour Sifter",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 3,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_food_mill_0",
+      "name": "Print Food Mill",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 1545
+        }
+      ],
+      "outputs": [
+        {
+          "id": "food_mill_0",
+          "label": "Food Mill",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 19,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_food_grade_bucket_0",
+      "name": "Print Food-Grade Bucket",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 1030
+        }
+      ],
+      "outputs": [
+        {
+          "id": "food_grade_bucket_0",
+          "label": "Food Grade Bucket",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 12,
+      "station": "Plastic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The plastic printer melts pellets and lays them down in a thin bead. It makes a sound standard part from the part's own weight of plastic. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_forge_hammer_0",
+      "name": "Print Forge Hammer",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 3090
+        }
+      ],
+      "outputs": [
+        {
+          "id": "forge_hammer_0",
+          "label": "Forge Hammer",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 37,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_garlic_press_0",
+      "name": "Print Garlic Press",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 258
+        }
+      ],
+      "outputs": [
+        {
+          "id": "garlic_press_0",
+          "label": "Garlic Press",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 3,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_necklace_gold_0",
+      "name": "Print Gold Necklace",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "gold_beads_g",
+          "label": "Gold Beads",
+          "qty": 52
+        }
+      ],
+      "outputs": [
+        {
+          "id": "necklace_gold_0",
+          "label": "Necklace Gold",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_ring_gold_0",
+      "name": "Print Gold Ring",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "gold_beads_g",
+          "label": "Gold Beads",
+          "qty": 21
+        }
+      ],
+      "outputs": [
+        {
+          "id": "ring_gold_0",
+          "label": "Ring Gold",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_sheet_pan_0",
+      "name": "Print Half Sheet Pan",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 752
+        }
+      ],
+      "outputs": [
+        {
+          "id": "sheet_pan_0",
+          "label": "Sheet Pan",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 9,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_hammer_0",
+      "name": "Print Hammer",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 824
+        }
+      ],
+      "outputs": [
+        {
+          "id": "hammer_0",
+          "label": "Hammer",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 10,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_drill_manual_0",
+      "name": "Print Hand Drill",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 824
+        }
+      ],
+      "outputs": [
+        {
+          "id": "drill_manual_0",
+          "label": "Drill Manual",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 10,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_saw_hand_0",
+      "name": "Print Hand Saw",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 618
+        }
+      ],
+      "outputs": [
+        {
+          "id": "saw_hand_0",
+          "label": "Saw Hand",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 7,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_helmet_hard_0",
+      "name": "Print Hard Hat",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 412
+        }
+      ],
+      "outputs": [
+        {
+          "id": "helmet_hard_0",
+          "label": "Helmet Hard",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 5,
+      "station": "Plastic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The plastic printer melts pellets and lays them down in a thin bead. It makes a sound standard part from the part's own weight of plastic. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_hatchet_0",
+      "name": "Print Hatchet",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 824
+        }
+      ],
+      "outputs": [
+        {
+          "id": "hatchet_0",
+          "label": "Hatchet",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 10,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_headspace_tool_0",
+      "name": "Print Headspace Tool",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 11
+        }
+      ],
+      "outputs": [
+        {
+          "id": "headspace_tool_0",
+          "label": "Headspace Tool",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Plastic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The plastic printer melts pellets and lays them down in a thin bead. It makes a sound standard part from the part's own weight of plastic. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_hoe_0",
+      "name": "Print Hoe",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1236
+        }
+      ],
+      "outputs": [
+        {
+          "id": "hoe_0",
+          "label": "Hoe",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 15,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_honing_steel_0",
+      "name": "Print Honing Steel",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 258
+        }
+      ],
+      "outputs": [
+        {
+          "id": "honing_steel_0",
+          "label": "Honing Steel",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 3,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_jar_lifter_0",
+      "name": "Print Jar Lifter",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 206
+        }
+      ],
+      "outputs": [
+        {
+          "id": "jar_lifter_0",
+          "label": "Jar Lifter",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 2,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_karda_0",
+      "name": "Print Karda",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 52
+        }
+      ],
+      "outputs": [
+        {
+          "id": "karda_0",
+          "label": "Karda",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_funnel_0",
+      "name": "Print Kitchen Funnel",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 73
+        }
+      ],
+      "outputs": [
+        {
+          "id": "funnel_0",
+          "label": "Funnel",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_kitchen_shears_0",
+      "name": "Print Kitchen Shears",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 124
+        }
+      ],
+      "outputs": [
+        {
+          "id": "kitchen_shears_0",
+          "label": "Kitchen Shears",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_tongs_0",
+      "name": "Print Kitchen Tongs",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 176
+        }
+      ],
+      "outputs": [
+        {
+          "id": "tongs_0",
+          "label": "Tongs",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 2,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_kitchen_utility_knife_0",
+      "name": "Print Kitchen Utility Knife",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 73
+        }
+      ],
+      "outputs": [
+        {
+          "id": "kitchen_utility_knife_0",
+          "label": "Kitchen Utility Knife",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_ladle_0",
+      "name": "Print Ladle",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 155
+        }
+      ],
+      "outputs": [
+        {
+          "id": "ladle_0",
+          "label": "Ladle",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 2,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_lockpick_0",
+      "name": "Print Lockpick",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 21
+        }
+      ],
+      "outputs": [
+        {
+          "id": "lockpick_0",
+          "label": "Lockpick",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_mandoline_0",
+      "name": "Print Mandoline Slicer",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 618
+        }
+      ],
+      "outputs": [
+        {
+          "id": "mandoline_0",
+          "label": "Mandoline",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 7,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_measuring_cups_0",
+      "name": "Print Measuring Cups",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 309
+        }
+      ],
+      "outputs": [
+        {
+          "id": "measuring_cups_0",
+          "label": "Measuring Cups",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 4,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_measuring_jug_0",
+      "name": "Print Measuring Jug (1 L)",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 206
+        }
+      ],
+      "outputs": [
+        {
+          "id": "measuring_jug_0",
+          "label": "Measuring Jug",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 2,
+      "station": "Plastic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The plastic printer melts pellets and lays them down in a thin bead. It makes a sound standard part from the part's own weight of plastic. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_measuring_spoons_0",
+      "name": "Print Measuring Spoons",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 83
+        }
+      ],
+      "outputs": [
+        {
+          "id": "measuring_spoons_0",
+          "label": "Measuring Spoons",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_meat_cleaver_0",
+      "name": "Print Meat Cleaver",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 464
+        }
+      ],
+      "outputs": [
+        {
+          "id": "meat_cleaver_0",
+          "label": "Meat Cleaver",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 6,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_meat_mallet_0",
+      "name": "Print Meat Mallet",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 361
+        }
+      ],
+      "outputs": [
+        {
+          "id": "meat_mallet_0",
+          "label": "Meat Mallet",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 4,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_mess_kit_0",
+      "name": "Print Mess Kit",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 618
+        }
+      ],
+      "outputs": [
+        {
+          "id": "mess_kit_0",
+          "label": "Mess Kit",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 7,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_file_metal_0",
+      "name": "Print Metal File",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 412
+        }
+      ],
+      "outputs": [
+        {
+          "id": "file_metal_0",
+          "label": "File Metal",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 5,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_mixing_bowl_0",
+      "name": "Print Mixing Bowl",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 361
+        }
+      ],
+      "outputs": [
+        {
+          "id": "mixing_bowl_0",
+          "label": "Mixing Bowl",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 4,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_nail_box_0",
+      "name": "Print Nail Box",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 515
+        }
+      ],
+      "outputs": [
+        {
+          "id": "nail_box_0",
+          "label": "Nail Box",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 6,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_nakiri_knife_0",
+      "name": "Print Nakiri Knife",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 155
+        }
+      ],
+      "outputs": [
+        {
+          "id": "nakiri_knife_0",
+          "label": "Nakiri Knife",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 2,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_paring_knife_0",
+      "name": "Print Paring Knife",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 52
+        }
+      ],
+      "outputs": [
+        {
+          "id": "paring_knife_0",
+          "label": "Paring Knife",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_pastry_blender_0",
+      "name": "Print Pastry Blender",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 124
+        }
+      ],
+      "outputs": [
+        {
+          "id": "pastry_blender_0",
+          "label": "Pastry Blender",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_screwdriver_phillips_0",
+      "name": "Print Phillips Screwdriver",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 206
+        }
+      ],
+      "outputs": [
+        {
+          "id": "screwdriver_phillips_0",
+          "label": "Screwdriver Phillips",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 2,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_pickaxe_0",
+      "name": "Print Pickaxe",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 2575
+        }
+      ],
+      "outputs": [
+        {
+          "id": "pickaxe_0",
+          "label": "Pickaxe",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 31,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_pipe_wrench_0",
+      "name": "Print Pipe Wrench",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1545
+        }
+      ],
+      "outputs": [
+        {
+          "id": "pipe_wrench_0",
+          "label": "Pipe Wrench",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 19,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_cutting_board_plastic_0",
+      "name": "Print Plastic Cutting Board",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 1185
+        }
+      ],
+      "outputs": [
+        {
+          "id": "cutting_board_plastic_0",
+          "label": "Cutting Board Plastic",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 14,
+      "station": "Plastic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The plastic printer melts pellets and lays them down in a thin bead. It makes a sound standard part from the part's own weight of plastic. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_pliers_0",
+      "name": "Print Pliers",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 309
+        }
+      ],
+      "outputs": [
+        {
+          "id": "pliers_0",
+          "label": "Pliers",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 4,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_potato_masher_0",
+      "name": "Print Potato Masher",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 206
+        }
+      ],
+      "outputs": [
+        {
+          "id": "potato_masher_0",
+          "label": "Potato Masher",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 2,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_amulet_protective_0",
+      "name": "Print Protective Amulet",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "silver_beads_g",
+          "label": "Silver Beads",
+          "qty": 52
+        }
+      ],
+      "outputs": [
+        {
+          "id": "amulet_protective_0",
+          "label": "Amulet Protective",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_pruning_shears_0",
+      "name": "Print Pruning Shears",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 309
+        }
+      ],
+      "outputs": [
+        {
+          "id": "pruning_shears_0",
+          "label": "Pruning Shears",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 4,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_rake_0",
+      "name": "Print Rake",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1030
+        }
+      ],
+      "outputs": [
+        {
+          "id": "rake_0",
+          "label": "Rake",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 12,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_rasp_grater_0",
+      "name": "Print Rasp Grater",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 83
+        }
+      ],
+      "outputs": [
+        {
+          "id": "rasp_grater_0",
+          "label": "Rasp Grater",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_roasting_pan_0",
+      "name": "Print Roasting Pan",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 2369
+        }
+      ],
+      "outputs": [
+        {
+          "id": "roasting_pan_0",
+          "label": "Roasting Pan",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 28,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_egg_beater_0",
+      "name": "Print Rotary Egg Beater",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 309
+        }
+      ],
+      "outputs": [
+        {
+          "id": "egg_beater_0",
+          "label": "Egg Beater",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 4,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_cake_pan_0",
+      "name": "Print Round Cake Pan",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 361
+        }
+      ],
+      "outputs": [
+        {
+          "id": "cake_pan_0",
+          "label": "Cake Pan",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 4,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_salad_spinner_0",
+      "name": "Print Salad Spinner",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 927
+        }
+      ],
+      "outputs": [
+        {
+          "id": "salad_spinner_0",
+          "label": "Salad Spinner",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 11,
+      "station": "Plastic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The plastic printer melts pellets and lays them down in a thin bead. It makes a sound standard part from the part's own weight of plastic. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_santoku_knife_0",
+      "name": "Print Santoku Knife",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 114
+        }
+      ],
+      "outputs": [
+        {
+          "id": "santoku_knife_0",
+          "label": "Santoku Knife",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_saucepan_0",
+      "name": "Print Saucepan",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 1236
+        }
+      ],
+      "outputs": [
+        {
+          "id": "saucepan_0",
+          "label": "Saucepan",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 15,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_saute_pan_0",
+      "name": "Print Saute Pan",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 1751
+        }
+      ],
+      "outputs": [
+        {
+          "id": "saute_pan_0",
+          "label": "Saute Pan",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 21,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_screw_box_0",
+      "name": "Print Screw Box",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 515
+        }
+      ],
+      "outputs": [
+        {
+          "id": "screw_box_0",
+          "label": "Screw Box",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 6,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_scythe_0",
+      "name": "Print Scythe",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 2060
+        }
+      ],
+      "outputs": [
+        {
+          "id": "scythe_0",
+          "label": "Scythe",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 25,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_shovel_0",
+      "name": "Print Shovel",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 2060
+        }
+      ],
+      "outputs": [
+        {
+          "id": "shovel_0",
+          "label": "Shovel",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 25,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_bracelet_silver_0",
+      "name": "Print Silver Bracelet",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "silver_beads_g",
+          "label": "Silver Beads",
+          "qty": 31
+        }
+      ],
+      "outputs": [
+        {
+          "id": "bracelet_silver_0",
+          "label": "Bracelet Silver",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_ring_silver_0",
+      "name": "Print Silver Ring",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "silver_beads_g",
+          "label": "Silver Beads",
+          "qty": 21
+        }
+      ],
+      "outputs": [
+        {
+          "id": "ring_silver_0",
+          "label": "Ring Silver",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_crown_simple_0",
+      "name": "Print Simple Crown",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "gold_beads_g",
+          "label": "Gold Beads",
+          "qty": 618
+        }
+      ],
+      "outputs": [
+        {
+          "id": "crown_simple_0",
+          "label": "Crown Simple",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 7,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_slotted_spoon_0",
+      "name": "Print Slotted Spoon",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 93
+        }
+      ],
+      "outputs": [
+        {
+          "id": "slotted_spoon_0",
+          "label": "Slotted Spoon",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_wrench_socket_set_0",
+      "name": "Print Socket Wrench Set",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 2060
+        }
+      ],
+      "outputs": [
+        {
+          "id": "wrench_socket_set_0",
+          "label": "Wrench Socket Set",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 25,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_soup_spoon_0",
+      "name": "Print Soup Spoon",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 52
+        }
+      ],
+      "outputs": [
+        {
+          "id": "soup_spoon_0",
+          "label": "Soup Spoon",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_spider_strainer_0",
+      "name": "Print Spider Strainer",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 155
+        }
+      ],
+      "outputs": [
+        {
+          "id": "spider_strainer_0",
+          "label": "Spider Strainer",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 2,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_frying_pan_0",
+      "name": "Print Stainless Frying Pan",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 1030
+        }
+      ],
+      "outputs": [
+        {
+          "id": "frying_pan_0",
+          "label": "Frying Pan",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 12,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_steak_knife_0",
+      "name": "Print Steak Knife",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 73
+        }
+      ],
+      "outputs": [
+        {
+          "id": "steak_knife_0",
+          "label": "Steak Knife",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_steamer_basket_0",
+      "name": "Print Steamer Basket",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 206
+        }
+      ],
+      "outputs": [
+        {
+          "id": "steamer_basket_0",
+          "label": "Steamer Basket",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 2,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_stockpot_0",
+      "name": "Print Stockpot",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 2472
+        }
+      ],
+      "outputs": [
+        {
+          "id": "stockpot_0",
+          "label": "Stockpot",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 30,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_stovetop_kettle_0",
+      "name": "Print Stovetop Kettle",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 1133
+        }
+      ],
+      "outputs": [
+        {
+          "id": "stovetop_kettle_0",
+          "label": "Stovetop Kettle",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 14,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_table_knife_0",
+      "name": "Print Table Knife",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 73
+        }
+      ],
+      "outputs": [
+        {
+          "id": "table_knife_0",
+          "label": "Table Knife",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_tackle_box_0",
+      "name": "Print Tackle Box",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 1545
+        }
+      ],
+      "outputs": [
+        {
+          "id": "tackle_box_0",
+          "label": "Tackle Box",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 19,
+      "station": "Plastic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The plastic printer melts pellets and lays them down in a thin bead. It makes a sound standard part from the part's own weight of plastic. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_spoon_0",
+      "name": "Print Teaspoon",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 21
+        }
+      ],
+      "outputs": [
+        {
+          "id": "spoon_0",
+          "label": "Spoon",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_spork_0",
+      "name": "Print Titanium Spork",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "titanium_beads_g",
+          "label": "Titanium Beads",
+          "qty": 19
+        }
+      ],
+      "outputs": [
+        {
+          "id": "spork_0",
+          "label": "Spork",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_toolbox_0",
+      "name": "Print Toolbox",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 3090
+        }
+      ],
+      "outputs": [
+        {
+          "id": "toolbox_0",
+          "label": "Toolbox",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 37,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_toothbrush_0",
+      "name": "Print Toothbrush",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 21
+        }
+      ],
+      "outputs": [
+        {
+          "id": "toothbrush_0",
+          "label": "Toothbrush",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Plastic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The plastic printer melts pellets and lays them down in a thin bead. It makes a sound standard part from the part's own weight of plastic. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_trophy_0",
+      "name": "Print Trophy",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "gold_beads_g",
+          "label": "Gold Beads",
+          "qty": 515
+        }
+      ],
+      "outputs": [
+        {
+          "id": "trophy_0",
+          "label": "Trophy",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 6,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_trowel_0",
+      "name": "Print Trowel",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 515
+        }
+      ],
+      "outputs": [
+        {
+          "id": "trowel_0",
+          "label": "Trowel",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 6,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_turner_0",
+      "name": "Print Turner",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 103
+        }
+      ],
+      "outputs": [
+        {
+          "id": "turner_0",
+          "label": "Turner",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_vegetable_peeler_0",
+      "name": "Print Vegetable Peeler",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 42
+        }
+      ],
+      "outputs": [
+        {
+          "id": "vegetable_peeler_0",
+          "label": "Vegetable Peeler",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_vise_0",
+      "name": "Print Vise",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 5150
+        }
+      ],
+      "outputs": [
+        {
+          "id": "vise_0",
+          "label": "Vise",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 62,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_water_bottle_empty_0",
+      "name": "Print Water Bottle (empty)",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 31
+        }
+      ],
+      "outputs": [
+        {
+          "id": "water_bottle_empty_0",
+          "label": "Water Bottle Empty",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 1,
+      "station": "Plastic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The plastic printer melts pellets and lays them down in a thin bead. It makes a sound standard part from the part's own weight of plastic. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_water_jerrycan_empty_0",
+      "name": "Print Water Jerrycan (empty)",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 1236
+        }
+      ],
+      "outputs": [
+        {
+          "id": "water_jerrycan_empty_0",
+          "label": "Water Jerrycan Empty",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 15,
+      "station": "Plastic Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The plastic printer melts pellets and lays them down in a thin bead. It makes a sound standard part from the part's own weight of plastic. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_watering_can_0",
+      "name": "Print Watering Can",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1545
+        }
+      ],
+      "outputs": [
+        {
+          "id": "watering_can_0",
+          "label": "Watering Can",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 19,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_wire_stripper_0",
+      "name": "Print Wire Stripper",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 206
+        }
+      ],
+      "outputs": [
+        {
+          "id": "wire_stripper_0",
+          "label": "Wire Stripper",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 2,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "print_wok_0",
+      "name": "Print Wok",
+      "category": "printing",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1648
+        }
+      ],
+      "outputs": [
+        {
+          "id": "wok_0",
+          "label": "Wok",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 20,
+      "station": "Metal Printer",
+      "by_machine": true,
+      "skill": "",
+      "skill_level": 1,
+      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
+      "tools": [],
+      "dish": null,
+      "preserve": null
     }
   ]
 }

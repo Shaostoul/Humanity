@@ -41,13 +41,13 @@ pub struct TradeGood {
 #[derive(Debug, Default)]
 pub struct TradeGoodsRegistry {
     pub goods: HashMap<String, TradeGood>,
-    /// The parts price of each good some recipe makes from goods the post
-    /// sells: the least its parts cost bought there (BUG-146,
+    /// What each good some recipe makes from goods the post sells costs to make:
+    /// its parts bought there, and the work (BUG-146, BUG-631,
     /// `parts::parts_prices`). It caps what a better grade fetches
     /// (`vendor_buy_price_graded`). Empty until `with_parts_prices` fills it,
     /// as `engine::registries` does at load; empty, every grade is paid its
     /// full multiple, the pricing that looped.
-    pub parts: HashMap<String, f64>,
+    pub parts: HashMap<String, parts::Making>,
 }
 
 impl TradeGoodsRegistry {
@@ -61,39 +61,43 @@ impl TradeGoodsRegistry {
         Ok(Self { goods, parts: HashMap::new() })
     }
 
-    /// Work out every good's parts price from the items and recipes the game
+    /// Work out what every good costs to make from the items and recipes the game
     /// loaded (BUG-146). Call once all three are loaded; `engine::registries`
     /// does, so the trading post never pays a grade more than its parts cost.
     /// Tap water is counted at nothing, as a craft draws it from the home's
     /// tanks (`parts::tap_water`, 2026-10-05): its items come from the same
     /// data/containers/fluids.ron the crafts read (disk first, the copy built
     /// into the game when it is missing), read here because the loader reaches
-    /// the trade goods before the fluid table.
+    /// the trade goods before the fluid table. What the work is worth, and which
+    /// stations a machine runs with nobody there, are read the same way
+    /// (`parts::Work`, BUG-631).
     pub fn with_parts_prices(
         self,
         items: &crate::inventory::ItemRegistry,
         recipes: &crate::crafting::RecipeRegistry,
     ) -> Self {
         let fluids = crate::fluids::FluidTable::load(&humanity_core::storage::data_dir());
-        self.with_parts_prices_and_tap(items, recipes, &parts::tap_water(&fluids))
+        let work = parts::Work::load(&humanity_core::storage::data_dir(), recipes);
+        self.with_parts_prices_from(items, recipes, &parts::tap_water(&fluids), &work)
     }
 
-    /// `with_parts_prices` with the tap water items given (`parts::tap_water`).
-    pub fn with_parts_prices_and_tap(
+    /// `with_parts_prices` with the tap water items and the work given.
+    pub fn with_parts_prices_from(
         mut self,
         items: &crate::inventory::ItemRegistry,
         recipes: &crate::crafting::RecipeRegistry,
         tap: &[String],
+        work: &parts::Work,
     ) -> Self {
-        self.parts = parts::parts_prices(items, &self, recipes, tap);
+        self.parts = parts::parts_prices(items, &self, recipes, tap, work);
         self
     }
 
-    /// The least the parts of one `id` cost at the post (of one kilogram, for a
-    /// material), bought or made from goods bought there; None when nothing it
-    /// sells can be made into `id`.
-    pub fn parts_price(&self, id: &str) -> Option<f64> {
-        self.parts.get(id).map(|each| each * f64::from(humanity_core::amount::price_unit(id)))
+    /// What making one `id` (one kilogram, for a material) costs from goods bought
+    /// at the post, or made from goods bought there; None when nothing it sells
+    /// can be made into `id`.
+    pub fn parts_price(&self, id: &str) -> Option<parts::Making> {
+        self.parts.get(id).map(|each| each.times(f64::from(humanity_core::amount::price_unit(id))))
     }
 
     pub fn get(&self, id: &str) -> Option<&TradeGood> {
@@ -117,7 +121,7 @@ impl TradeGoodsRegistry {
     /// craft grade `quality` (0 = ungraded), by `parts::graded_pay`: the
     /// standard price for ungraded and standard goods, a lower grade's multiple
     /// of it below standard, the grade's multiple above, and never more than
-    /// the parts cost (BUG-146). None when the vendor does not trade `id`, or
+    /// it costs to make, the work included (BUG-146, BUG-631). None when the vendor does not trade `id`, or
     /// does not buy that grade at all (defective). `levels` None: everything is
     /// ungraded.
     pub fn vendor_buy_price_graded(
@@ -510,6 +514,11 @@ mod tests {
         crate::crafting::RecipeRegistry::from_csv(&std::fs::read(path).unwrap()).unwrap()
     }
 
+    /// What the work of making a thing is worth, as the shipped data has it (BUG-631).
+    fn shipped_work(recipes: &crate::crafting::RecipeRegistry) -> parts::Work {
+        parts::Work::load(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"), recipes)
+    }
+
     // What the vendor charges for an item it stocks, and what a recipe's
     // inputs cost at a set of prices: the walk's own helpers, shared with the
     // game's parts prices since BUG-146 (2026-10-05).
@@ -538,7 +547,7 @@ mod tests {
         use crate::fluids::FluidTable;
         let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join(FluidTable::FILE);
         let tap = parts::tap_water(&FluidTable::from_ron(&std::fs::read(path).unwrap()).unwrap());
-        let walk = parts::cheapest_costs(items, goods, recipes, &tap, &|id: &str| vendor_pays(goods, id));
+        let walk = parts::cheapest_costs(items, goods, recipes, &tap, &shipped_work(recipes), &|id: &str| vendor_pays(goods, id));
         assert!(walk.settled, "item costs never settle: a cycle of recipes makes goods from nothing");
         (parts::recipe_book(recipes), walk.costs)
     }
@@ -646,11 +655,13 @@ mod tests {
         let goods = shipped_goods().with_parts_prices(&items, &recipes);
         assert!(recipes.recipes.len() >= 300, "expected the full recipe book, got {}", recipes.recipes.len());
         let (book, cheapest) = cheapest_costs(&items, &goods, &recipes);
+        let work = shipped_work(&recipes);
 
         let mut checked = 0;
         let mut loops = Vec::new();
         for r in &book {
-            let Some(cost) = inputs_cost(r, &cheapest) else { continue };
+            // The work of a recipe no machine makes is paid for, and nothing more (BUG-631).
+            let Some(cost) = inputs_cost(r, &cheapest).map(|c| c + work.least(r)) else { continue };
             checked += 1;
             let sells = r.outputs.iter().filter_map(|(id, q)| goods.pay(id, *q, 0, None)).sum::<i64>() as f64;
             if sells > cost + 1e-9 {
@@ -799,8 +810,8 @@ mod tests {
     /// A sale is priced by grade (2026-09-26): a good tool fetches more than
     /// an ungraded one, a defective one nothing. Since BUG-146 the price above
     /// standard is `vendor_buy_price_graded`'s (the grade's multiple, capped by
-    /// the parts price), on the registry as the game loads it. The tool is the
-    /// first durable good whose parts cost well over what a standard one
+    /// what it costs to make), on the registry as the game loads it. The tool is
+    /// the first durable good whose parts cost well over what a standard one
     /// fetches (a hammer's no longer do, now its iron is weighed truly).
     #[test]
     fn a_sale_is_priced_by_grade() {
@@ -813,7 +824,7 @@ mod tests {
         let items = shipped_items();
         let mut tools: Vec<&str> = goods.goods.keys().map(String::as_str).filter(|id| items.durability_for(id) > 0).collect();
         tools.sort_unstable();
-        let dear = |id: &str| goods.vendor_buy_price(id).is_some_and(|b| b >= 5 && goods.parts_price(id).is_some_and(|p| p > 2.0 * b as f64));
+        let dear = |id: &str| goods.vendor_buy_price(id).is_some_and(|b| b >= 5 && goods.parts_price(id).is_some_and(|p| p.least > 2.0 * b as f64));
         let tool = tools.into_iter().find(|id| dear(id)).expect("a durable good whose parts cost more than twice what it fetches");
         let base = goods.vendor_buy_price(tool).unwrap();
         let graded = |q: u8| goods.vendor_buy_price_graded(tool, q, Some(&levels)).unwrap();

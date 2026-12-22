@@ -58,6 +58,7 @@
             '<span class="io-arrow" aria-label="'+esc(i18n.t('crafting.makes_label'))+'">→</span>'+
             itemsHtml(r.outputs,'io-out')+'</div>'+
           (r.kept?'<p class="recipe-desc">'+esc(i18n.t('crafting.parts_kept'))+'</p>':'')+
+          (r.by_machine?'<p class="recipe-desc">'+esc(i18n.t('crafting.by_machine'))+'</p>':'')+
           dishHtml+
           (meta.length?('<div class="recipe-meta">'+meta.map(function(m){return '<span>'+m+'</span>';}).join('')+'</div>'):'')+
         '</div>';

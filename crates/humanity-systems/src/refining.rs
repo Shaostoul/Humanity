@@ -334,6 +334,12 @@ pub fn load_into(data: &mut DataStore, data_dir: &std::path::Path) {
         data.insert(printing::BOOK_KEY, book);
     }
     if let Some(made) = printing::MadeHow::load(data_dir) {
+        if let Some(mut items) = data.get::<crate::inventory::ItemRegistry>("item_registry").cloned() {
+            for item in items.items.values_mut() {
+                item.made = made.way_of(item).map(|w| w.words.clone()).unwrap_or_default();
+            }
+            data.insert("item_registry", items);
+        }
         data.insert(printing::MADE_KEY, made);
     }
     set_pace(data, Pace::Realistic);

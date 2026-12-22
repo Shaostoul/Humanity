@@ -184,6 +184,7 @@ make_concrete,Pour Concrete,refining,cement_0:2|sand_0:5|gravel_0:6|water_purifi
 # slag + 1.8 kg of gravel: slag is 53% of the aggregate.
 make_concrete_slag,Pour Slag Concrete,refining,cement_0:2|sand_0:5|gravel_0:3|slag_g:5000|water_purified_0:2,concrete_block_0:2,15,,masonry,2,Mix concrete with smelter slag standing in for half the gravel
 make_plastic,Make Plastic Pellets,refining,oil_crude_0:1,plastic_pellets_g:800,12,fuel_refinery_0,chemistry,2,Polymerize crude oil into HDPE pellets
+make_plastic_from_rock,Make Plastic from Carbon and Water,refining,graphite_g:4667|water_purified_0:7,plastic_pellets_g:5452,260,refinery_0,chemistry,2,Join the carbon out of rock with the hydrogen out of water into polyethylene; the oxygen goes to the air
 weave_cloth,Weave Cloth,refining,fiber_bundle_0:4,cloth_bolt_0:1,15,loom_0,textiles,1,Weave raw fiber into cotton fabric
 spin_thread,Spin Thread,refining,fiber_bundle_0:2,cloth_bolt_0:1,20,,textiles,1,Hand-spin fiber into thread and fabric
 make_glue,Make Glue,refining,bone_0:3|water_purified_0:1,glue_0:2,10,stove_0,chemistry,0,Boil bones into adhesive glue
@@ -258,6 +259,7 @@ craft_ammo_pouch,Craft Ammo Pouch,crafting,cloth_bolt_0:1|leather_0:1,ammo_pouch
 #
 # === FURNITURE CONSTRUCTION ===
 build_chair,Build Chair,construction,wood_plank_0:4|nail_box_0:1,chair_0:1,15,workbench_0,woodworking,1,Assemble a four-leg wooden chair
+build_chair_printed_legs,Build Chair on Printed Legs,construction,wood_plank_0:2|chair_leg_0:4|nail_box_0:1,chair_0:1,10,workbench_0,woodworking,1,A wooden seat and back on four printed legs
 build_table_dining,Build Dining Table,construction,wood_plank_0:8|nail_box_0:2,table_dining_0:1,30,workbench_0,woodworking,2,Assemble a six-seat table
 build_table_work,Build Work Table,construction,wood_plank_0:6|nail_box_0:2|bolt_box_0:1,table_work_0:1,25,workbench_0,woodworking,2,Assemble a reinforced work table
 build_desk,Build Desk,construction,wood_plank_0:7|nail_box_0:3,desk_0:1,25,workbench_0,woodworking,2,Assemble a writing desk
@@ -427,7 +429,8 @@ build_sawmill,Build Sawmill,assembly,steel_beads_g:64200|wood_plank_0:6|bolt_box
 build_grain_mill,Build Grain Mill,assembly,stone_raw_0:4|wood_plank_0:4|bolt_box_0:2,grain_mill_0:1,40,workbench_0,construction,2,Construct a seed-to-flour grinding mill
 build_fuel_refinery,Build Fuel Refinery,assembly,steel_beads_g:90000|copper_beads_g:10000|copper_wire_g:3000|rubber_pellets_g:2000,fuel_refinery_0:1,90,workbench_0,mechanics,5,Construct a crude oil distillation unit
 build_battery_bank,Build Battery Bank,assembly,iron_beads_g:26000|steel_beads_g:14000|copper_beads_g:8000|copper_wire_g:3000|battery_pack_0:5,battery_bank_0:1,60,electronics_bench_0,electrical,4,Wire a large-scale energy storage array
-build_3d_printer,Build 3D Printer,assembly,steel_beads_g:10000|aluminum_beads_g:2500|plastic_pellets_g:2250|copper_wire_g:1000,printer_3d_0:1,50,electronics_bench_0,electronics,4,Assemble an additive manufacturing device
+build_metal_printer,Build Metal Printer,assembly,steel_beads_g:160000|aluminum_beads_g:27000|copper_wire_g:14000|circuit_board_0:4|glass_beads_g:3600,metal_printer_0:1,90,workbench_0,electronics,4,Build the printer that melts metal beads with a laser
+build_plastic_printer,Build Plastic Printer,assembly,steel_beads_g:94000|aluminum_beads_g:18000|copper_wire_g:7800|circuit_board_0:2,plastic_printer_0:1,60,workbench_0,electronics,3,Build the printer that lays down melted plastic
 build_microscope,Build Microscope,assembly,steel_beads_g:1850|aluminum_beads_g:1000|glass_beads_g:300,microscope_0:1,25,electronics_bench_0,machining,3,Assemble an optical magnification instrument
 build_telescope,Build Telescope,assembly,aluminum_beads_g:2500|steel_beads_g:1550|glass_beads_g:1200,telescope_0:1,30,workbench_0,machining,3,Assemble a celestial observation instrument
 build_chemistry_set,Build Chemistry Set,assembly,glass_beads_g:3500|steel_beads_g:1250|rubber_pellets_g:500,chemistry_set_0:1,20,workbench_0,chemistry,2,Assemble laboratory reaction apparatus

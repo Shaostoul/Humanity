@@ -1222,6 +1222,7 @@ pub fn load_crafting_recipes(data_dir: &std::path::Path) -> Vec<GuiRecipe> {
             outputs,
             parts,
             choice: false,
+            by_machine: false,
             craft_time_sec: r.craft_time_sec,
             station_required: r.station_required,
             skill_required: {

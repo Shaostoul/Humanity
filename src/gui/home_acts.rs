@@ -19,7 +19,8 @@
 
 use egui::{RichText, Ui};
 use humanity_core::i18n::{t, tf, tn};
-use humanity_systems::home_actions::{max_keep, Act, Answer, Controls, Machines, Reason};
+use humanity_systems::home_actions::{max_keep, Act, Answer, Controls, Machines, Reason, MAX_KEEP};
+use humanity_systems::home_view::{AutoMachine, Listed};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, Hint};
@@ -34,6 +35,8 @@ pub enum Surface {
     Page,
     /// The Inventory's Mining panel.
     Mining,
+    /// The recipe book (pages/crafting.rs).
+    Crafting,
 }
 
 /// A press waiting for the judge: where it was made, what it sets, and the view version it was made
@@ -125,6 +128,7 @@ fn machine_kind_of(state: &GuiState, id: &str) -> String {
         .as_ref()
         .filter(|c| c.machine == id)
         .map(|c| c.kind.clone())
+        .or_else(|| state.homes.makers.iter().find(|m| m.ids.iter().any(|i| i == id)).map(|m| m.machine.clone()))
         .or_else(|| state.homes.home_view.as_ref().and_then(|v| v.machines.iter().find(|m| m.ids.iter().any(|i| i == id)).map(|m| m.machine.clone())));
     kind.map_or_else(|| id.to_string(), |k| machine_name(state, &k))
 }
@@ -138,6 +142,13 @@ pub fn act_words(act: &Act, state: &GuiState) -> String {
                 None => tf("home_acts.makes", &[("recipe", &recipe_name(state, recipe))]),
             };
             format!("{}: {what}", machines_words(state, machines))
+        }
+        Act::Order { machine, recipe, count } => {
+            let what = match count {
+                0 => tf("home_acts.order_off", &[("recipe", &recipe_name(state, recipe))]),
+                n => tf("home_acts.order_n", &[("recipe", &recipe_name(state, recipe)), ("n", n)]),
+            };
+            format!("{}: {what}", machine_kind_of(state, machine))
         }
         Act::Power { machines, on } => format!("{}: {}", machines_words(state, machines), t(if *on { "home_acts.on" } else { "home_acts.off" })),
         Act::Setpoint { machines, celsius } => format!("{}: {}", machines_words(state, machines), tf("home_acts.set_to", &[("n", &format!("{celsius:.0}"))])),
@@ -176,6 +187,7 @@ pub fn refusal_words(reason: &Reason, state: &GuiState) -> String {
         Reason::NotItsRecipe { recipe } => tf(key, &[("recipe", &recipe_name(state, recipe))]),
         Reason::KeepOutOfRange { item, max } => tf(key, &[("max", &humanity_core::amount::amount(item, *max))]),
         Reason::SetpointOutOfRange { min, max } => tf(key, &[("min", &format!("{min:.0}")), ("max", &format!("{max:.0}"))]),
+        Reason::ListFull { max } => tf(key, &[("max", max)]),
         Reason::NoSuchAsteroid { target } => tf(key, &[("target", target)]),
         Reason::DroneBusy { target } => tf(key, &[("target", &asteroid_name(state, target))]),
         Reason::NotYours | Reason::AdminsDoNotAct | Reason::BadShape | Reason::RateLimited => humanity_core::i18n::t_dyn(key).to_string(),
@@ -274,6 +286,76 @@ pub fn keep_control(ui: &mut Ui, theme: &Theme, salt: &str, item: &str, current:
     send
 }
 
+/// How much a press of − or + changes a count on a list: 1 under 10, 5 under 100, 50 above.
+fn count_step(n: u32, up: bool) -> u32 {
+    let step = if n < 10 || (!up && n == 10) { 1 } else if n < 100 || (!up && n == 100) { 5 } else { 50 };
+    if up { (n + step).min(MAX_KEEP) } else { n.saturating_sub(step) }
+}
+
+/// A machine's list (`home_actions::Act::Order`): each thing on it, how many are still to be made, a −
+/// and + and a button that takes it off. Returns what was pressed.
+pub fn list_control(ui: &mut Ui, theme: &Theme, machine: &str, list: &[Listed]) -> Option<Act> {
+    let mut send = None;
+    if list.is_empty() {
+        return None;
+    }
+    ui.label(RichText::new(t("home_acts.list")).size(theme.font_size_small).color(theme.text_secondary()));
+    for o in list {
+        let order = |count: u32| Act::Order { machine: machine.to_string(), recipe: o.recipe.clone(), count };
+        ui.horizontal_wrapped(|ui| {
+            if step_button(ui, theme, "-", o.left > 1, "home_acts.fewer_hint") {
+                send = Some(order(count_step(o.left, false).max(1)));
+            }
+            ui.label(RichText::new(o.left.to_string()).size(theme.font_size_body).strong().color(theme.text_primary()));
+            if step_button(ui, theme, "+", o.left < MAX_KEEP, "home_acts.more_hint") {
+                send = Some(order(count_step(o.left, true)));
+            }
+            ui.add(egui::Label::new(RichText::new(&o.name).size(theme.font_size_body).color(theme.text_primary())).wrap());
+            if widgets::Button::secondary(t("home_acts.take_off")).hint("home_acts.take_off_hint").show(ui, theme) {
+                send = Some(order(0));
+            }
+        });
+    }
+    send
+}
+
+/// The home's machine that would make `recipe`: of those whose station it is, the one that has it on
+/// its list already, else the one with the least on it. Its instance id and its row.
+pub fn maker_of<'a>(state: &'a GuiState, station: &str, recipe: &str) -> Option<(&'a str, &'a AutoMachine)> {
+    let kind = station.strip_suffix("_0").unwrap_or(station);
+    state
+        .homes
+        .makers
+        .iter()
+        .filter(|m| m.machine == kind)
+        .min_by_key(|m| (!m.list.iter().any(|o| o.recipe == recipe), m.list.iter().map(|o| o.left).sum::<u32>()))
+        .and_then(|m| Some((m.ids.first()?.as_str(), m)))
+}
+
+/// How many of a recipe to put on its machine's list, and the button that does it. Returns the act.
+pub fn order_control(ui: &mut Ui, theme: &Theme, machine: &str, recipe: &str, listed: u32, by_machine: bool) -> Option<Act> {
+    let id = ui.make_persistent_id(("home_acts_order", recipe));
+    let mut n: u32 = ui.data(|d| d.get_temp(id)).unwrap_or(1);
+    let mut send = None;
+    ui.horizontal_wrapped(|ui| {
+        if step_button(ui, theme, "-", n > 1, "home_acts.fewer_hint") {
+            n = count_step(n, false).max(1);
+        }
+        ui.label(RichText::new(n.to_string()).size(theme.font_size_body).strong().color(theme.text_primary()));
+        if step_button(ui, theme, "+", n < MAX_KEEP, "home_acts.more_hint") {
+            n = count_step(n, true);
+        }
+        // The one way to make a print; beside the Craft button for what a person can make too.
+        let button = if by_machine { widgets::Button::primary(t("home_acts.order_print")) } else { widgets::Button::secondary(t("home_acts.order")) };
+        if button.hint("home_acts.order_hint").show(ui, theme) {
+            send = Some(Act::Order { machine: machine.to_string(), recipe: recipe.to_string(), count: listed.saturating_add(n).min(MAX_KEEP) });
+            n = 1;
+        }
+    });
+    ui.data_mut(|d| d.insert_temp(id, n));
+    send
+}
+
 /// The thermostat: − and + by a degree on a draft within its range, then Set. Returns the setpoint to
 /// send.
 pub fn setpoint_control(ui: &mut Ui, theme: &Theme, salt: &str, current: f32, lo: f32, hi: f32) -> Option<f32> {
@@ -330,7 +412,8 @@ pub fn station_options(state: &GuiState, kind: &str) -> Vec<(String, String)> {
         return Vec::new();
     };
     let mut out: Vec<(String, String)> = state.acting.craft_recipes.iter().filter(|r| r.station_required == station).map(|r| (r.id.clone(), r.name.clone())).collect();
-    out.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
+    // What its data runs it on is first: a printer's "Print to Order", before everything it prints.
+    out.sort_by(|a, b| (a.0 != default).cmp(&(b.0 != default)).then_with(|| a.1.cmp(&b.1)).then_with(|| a.0.cmp(&b.0)));
     out
 }
 
@@ -341,8 +424,18 @@ pub fn draw_card_controls(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
     let Some(card) = state.homes.home_acts.card.clone() else { return };
     let one = || Machines::Ids(vec![card.machine.clone()]);
     if let Some((recipe, keep)) = &card.controls.makes {
-        if let Some(k) = keep_control(ui, theme, &card.machine, &made_by(state, recipe), *keep) {
-            state.homes.home_acts.send(Surface::Card, Act::Makes { machines: one(), recipe: recipe.clone(), keep: k }, None);
+        // A machine that only works through its list keeps nothing in stock.
+        let item = made_by(state, recipe);
+        if !item.is_empty() {
+            if let Some(k) = keep_control(ui, theme, &card.machine, &item, *keep) {
+                state.homes.home_acts.send(Surface::Card, Act::Makes { machines: one(), recipe: recipe.clone(), keep: k }, None);
+            }
+        }
+        let list = state.homes.makers.iter().find(|m| m.ids.contains(&card.machine)).map(|m| m.list.clone()).unwrap_or_default();
+        if list.is_empty() {
+            ui.label(RichText::new(t("home_acts.list_empty")).size(theme.font_size_small).color(theme.text_muted()));
+        } else if let Some(act) = list_control(ui, theme, &card.machine, &list) {
+            state.homes.home_acts.send(Surface::Card, act, None);
         }
     }
     if let Some(on) = card.controls.on {

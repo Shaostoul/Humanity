@@ -451,7 +451,7 @@
       "engagement_modes": ["direct", "trade", "automation"],
       "consumes": ["beads, wire, powder or pellets", "power"], "produces": ["parts"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
-      "note": "ore-to-parts.md: a printer makes a part from its own weight of its own material (its rung 3). Today build_3d_printer makes a printer item and nothing prints with it."
+      "note": "ore-to-parts.md: a printer makes a part from its own weight of its own material: the home's metal and plastic printers print tools, pots and parts from beads and pellets, each from its own list. Wire, powder and scrap come next (its rung 4)."
     },
     {
       "id": "electronics", "family": "materials", "name": "Electronics", "skills": ["electronics"], "status": "partial",

@@ -9,6 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const { rockBook, makes } = require('./lib/rock.js');
+const { printBook, prints } = require('./lib/print.js');
 
 const CSV = path.join('data', 'recipes.csv');
 const OUT = path.join('data', 'recipes.json');
@@ -156,6 +157,28 @@ for (const k of book.kinds) {
     dish: null,
     preserve: null,
     kept: true,
+  });
+}
+
+// What the home's printers can print, each from its own weight of beads or pellets.
+const itemRows = fs.readFileSync(path.join('data', 'items.csv'), 'utf8').split(/\r?\n/).filter((l) => l.trim() && !l.startsWith('#')).map((l) => l.split(','));
+const itemObjects = itemRows.slice(1).map((f) => Object.fromEntries(itemRows[0].map((name, i) => [name, f[i]])));
+for (const p of prints(printBook(), itemObjects)) {
+  recipes.push({
+    id: `print_${p.item}`,
+    name: p.name,
+    category: 'printing',
+    inputs: [{ id: p.feed, label: pretty(p.feed), qty: p.grams }],
+    outputs: [{ id: p.item, label: pretty(p.item), qty: 1 }],
+    craft_time_sec: Math.max(1, Math.round((p.hours * 3600) / book.faster)),
+    station: pretty(p.station),
+    by_machine: true,
+    skill: '',
+    skill_level: 1,
+    description: p.about,
+    tools: [],
+    dish: null,
+    preserve: null,
   });
 }
 

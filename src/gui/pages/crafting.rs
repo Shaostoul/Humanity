@@ -5,6 +5,7 @@
 //! kind picker over the recipe list, the chosen recipe under it, then the queue.
 
 use egui::{Color32, RichText, CornerRadius, ScrollArea, Stroke};
+use crate::gui::home_acts::{self, Surface};
 use crate::gui::{GuiState, GuiRecipe};
 use humanity_core::i18n::{t, tf};
 use crate::gui::theme::Theme;
@@ -187,11 +188,13 @@ fn kind_picker(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
 }
 
-/// The craft queue: each craft under way with its time left, and the last craft's status line.
-fn queue_rows(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
+/// The craft queue: each craft under way with its time left, the last craft's status line, then what
+/// is on the home's machines' lists.
+fn queue_rows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.label(RichText::new(t("crafting.craft_queue")).size(theme.font_size_body).strong().color(theme.text_primary()));
+    let makers: Vec<_> = state.homes.makers.iter().filter(|m| !m.list.is_empty()).cloned().collect();
     with_local(|local| {
-        if local.queue.is_empty() {
+        if local.queue.is_empty() && makers.is_empty() {
             ui.label(RichText::new(t("crafting.no_active_crafts")).size(theme.font_size_small).color(theme.text_muted()));
         } else {
             for item in &local.queue {
@@ -211,6 +214,50 @@ fn queue_rows(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     if !state.acting.craft_status.is_empty() {
         ui.label(RichText::new(&state.acting.craft_status).size(theme.font_size_small).color(theme.success()));
     }
+    for m in &makers {
+        let Some(id) = m.ids.first() else { continue };
+        ui.add_space(theme.spacing_xs);
+        machine_line(ui, theme, state, m);
+        if let Some(act) = home_acts::list_control(ui, theme, id, &m.list) {
+            state.homes.home_acts.send(Surface::Crafting, act, None);
+        }
+    }
+}
+
+/// One of the home's machines and what it is doing: "Metal Printer: Working: 40%, Print Hammer".
+fn machine_line(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, m: &humanity_systems::home_view::AutoMachine) {
+    use crate::gui::pages::your_home::{auto_words, machine_name};
+    let (_, mut words) = auto_words(m);
+    if !m.doing.is_empty() {
+        words = format!("{words}{}{}", t("common.list_separator"), m.doing);
+    }
+    ui.add(egui::Label::new(RichText::new(format!("{}: {words}", machine_name(state, &m.machine))).size(theme.font_size_small).color(theme.text_secondary())).wrap());
+}
+
+/// Making a recipe on the home's own machine: which machine, what it is doing, how many are on its
+/// list, and the button that puts more there. Nothing for a recipe no machine of this home runs by
+/// itself, but the reason where only a machine could make it.
+fn draw_on_machine(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, recipe: &GuiRecipe) {
+    let maker = home_acts::maker_of(state, &recipe.station_required, &recipe.id).map(|(id, m)| (id.to_string(), m.clone()));
+    let Some((id, m)) = maker else {
+        if recipe.by_machine {
+            let station = pretty_id(&recipe.station_required);
+            ui.add(egui::Label::new(RichText::new(tf("crafting.needs_printer", &[("station", &station)])).size(theme.font_size_small).color(theme.danger())).wrap());
+        }
+        return;
+    };
+    widgets::card_with_header(ui, theme, t("crafting.on_machine"), |ui| {
+        machine_line(ui, theme, state, &m);
+        let listed = m.list.iter().find(|o| o.recipe == recipe.id).map_or(0, |o| o.left);
+        if listed > 0 {
+            ui.label(RichText::new(tf("crafting.on_list", &[("n", &listed)])).size(theme.font_size_small).color(theme.text_secondary()));
+        }
+        if let Some(act) = home_acts::order_control(ui, theme, &id, &recipe.id, listed, recipe.by_machine) {
+            state.homes.home_acts.send(Surface::Crafting, act, None);
+        }
+        home_acts::draw_refusal(ui, theme, state, Surface::Crafting);
+    });
+    ui.add_space(theme.spacing_md);
 }
 
 /// The recipe list: the filter box, then the chosen kind's recipes (or the blueprints, for
@@ -636,7 +683,9 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
     let too_big = !recipe.rolls_out && recipe.output_volume_l > free_l && state.world.carry.input.volume_capacity_l > 0.0;
     let size = format!("{:.0}", recipe.output_volume_l);
     let free = format!("{:.0}", free_l);
-    let destination = if recipe.rolls_out {
+    let destination = if recipe.by_machine {
+        t("crafting.into_home_storage").to_string()
+    } else if recipe.rolls_out {
         t("crafting.rolls_out").to_string()
     } else if too_big && not_here.is_none() {
         tf("crafting.too_big_home", &[("size", &size), ("free", &free)])
@@ -645,7 +694,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
     } else {
         t("crafting.into_backpack").to_string()
     };
-    let no_room = too_big && not_here.is_some();
+    let no_room = too_big && not_here.is_some() && !recipe.by_machine;
     widgets::card_with_header(ui, theme, t("crafting.produces"), |ui| {
         for (item_id, qty) in &recipe.makes() {
             ui.horizontal(|ui| {
@@ -672,6 +721,11 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
     crate::gui::pages::preserving_panel::draw(ui, theme, state, recipe);
 
     ui.add_space(theme.spacing_md);
+
+    draw_on_machine(ui, theme, state, recipe);
+    if recipe.by_machine {
+        return;
+    }
 
     // Craft button — gated by ingredients AND (#8b tech-unlock) the recipe's skill.
     let has_ingredients = draws.iter().all(|(_, _, d)| d.short == 0);

@@ -12,6 +12,19 @@
 
 (
     // =========================================================================
+    // WHAT WORK IS WORTH (BUG-631)
+    // =========================================================================
+    // What the trading post counts a second of a recipe's making time as, in
+    // credits, when it works out what a thing costs to make. data/trade_goods.ron
+    // has it that 1 CR is about a minute of a person's work, and a second at the
+    // bench stands for a minute of it, as at the home's machines
+    // (data/gameplay/levels.json, making: 60 times faster). So making things by
+    // hand to sell earns up to this, and a home's machines, which work for
+    // nothing, earn only what their materials are worth. 0 pays for materials alone.
+
+    making_pays_per_second: 1.0,
+
+    // =========================================================================
     // PRODUCTION STAGES
     // =========================================================================
     // Each stage transforms materials from one form to another.
@@ -321,6 +334,7 @@
     // divided by the multiple (crates/humanity-systems/src/economy/parts.rs). Paid on the
     // whole price, a masterwork made from bought parts sold back for more than
     // the parts cost, an endless money loop. Other players' prices are free.
+    // "Cost" is the materials AND THE WORK (BUG-631): see making_pays_per_second.
 
     quality_levels: [
         (
