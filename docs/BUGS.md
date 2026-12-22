@@ -10436,3 +10436,10 @@ he noticed the "2+ hour task".
 - **Cause**: the test, not the servers, in two places. Since 2026-11-03 (BUG-241) a person is listed only once they choose to be, and only a listed person's profile is copied to a linked server; the test never made that choice. And since 2026-11-22 a sign-in is signed for the server it is meant for; the test signed the older form, was refused, and waited on without saying what the server had answered. The sibling tests in `src/relay/handlers/federation_phase3_tests.rs` were updated both times; this file is an integration test, which neither the lib tests, the lints nor GitHub ran.
 - **Fix**: the test's people choose to be listed and sign in to the server they name, a wait that ends in nothing prints what the server said, and GitHub's Verify runs the file on every push, in the job that builds the app on Linux (`.github/workflows/verify.yml`).
 - **Checked**: all three tests pass (GitHub, run 51044556763); with only the listing put right, two still failed (run 51042339767), now that Verify ran them.
+
+## BUG-629: numbering a push gave an old bug a new number when the push marked it FIXED (FIXED 2026-12-22)
+
+- **Found by**: the bug lane, landing the fixes of BUG-601 and BUG-605: `just bug-numbers` had made them BUG-625 and BUG-626 in the list, the code and the commit messages. Nothing of it landed, and main has lost no number this way.
+- **Cause**: `scripts/bug-numbers.js` took a heading on a changed line, whose number main also heads, for a second bug under a number main took meanwhile. Marking an entry FIXED changes its heading's line.
+- **Fix**: a number counts as taken twice only when the push heads it more often than the commit it started from. When one of the two is main's own entry with its heading changed, the script cannot tell which is new, and says so instead of guessing.
+- **Tests**: 6b and 6c in `scripts/tests/bug-numbers.test.js`, both seen failing first ("BUG-579 -> BUG-580 (origin/main took BUG-579 meanwhile)").

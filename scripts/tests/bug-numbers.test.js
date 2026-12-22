@@ -54,6 +54,8 @@
 //     main as fetched -> G4 ("the next free number is BUG-580" with 580 on main; a real defect,
 //     found by running --check --ref HEAD on this branch, fixed the same day)
 //   the push guard never warning -> 11
+//   a changed heading counted as a new one, as it was until 2026-12-22 -> 6b ("BUG-579 -> BUG-580
+//     (origin/main took BUG-579 meanwhile)", which main had all along), 6c (it guessed, and exited 0)
 
 // bug-numbers:off (this whole file is fixtures; scripts/bug-numbers.js also exempts it by name)
 'use strict';
@@ -390,6 +392,37 @@ test('6. an existing numbered entry is never changed, even when the session edit
   for (const line of bugs0.split('\n')) assert.ok(bugs.split('\n').includes(line), `main's line is kept: ${line}`);
   assert.match(bugs, /^- \*\*Follow-up\*\*: the rest is BUG-580\.$/m);
   assert.strictEqual(a.msg(), 'The rest of BUG-579 (BUG-580)', 'the numbered reference in the message is kept');
+});
+
+test('6b. marking an open entry FIXED keeps its number, in the list, the code and the message', () => {
+  const w = world();
+  const a = w.clone('a');
+  const bugs0 = a.read('docs/BUGS.md');
+  const open = bugs0.match(/^## (BUG-579: .*)$/m)[1];
+  a.write('docs/BUGS.md', bugs0.replace(open, `${open} (FIXED)`) + entry('BUG-NEW: found on the way', 'y'));
+  a.write('src/lib.rs', 'fn main() {}\n// BUG-579: fixed here, by bug_579_stays_fixed.\n');
+  a.commit('Fix it (BUG-579)', 'docs/BUGS.md', 'src/lib.rs');
+
+  const r = a.run();
+  assert.strictEqual(r.status, 0, r.out);
+  assert.match(r.out, /BUG-NEW -> BUG-580/);
+  assert.deepStrictEqual(headings(a.show('HEAD:docs/BUGS.md')), ['BUG-046', 'BUG-578', 'BUG-579', 'BUG-580'], 'the fixed bug keeps its number');
+  assert.strictEqual(a.show('HEAD:src/lib.rs'), 'fn main() {}\n// BUG-579: fixed here, by bug_579_stays_fixed.\n');
+  assert.strictEqual(a.msg(), 'Fix it (BUG-579)');
+  assert.match(a.run().out, /nothing to number/);
+});
+
+test('6c. an entry marked FIXED beside a second entry under its number is refused, not guessed at', () => {
+  const w = world();
+  const a = w.clone('a');
+  const bugs0 = a.read('docs/BUGS.md');
+  const open = bugs0.match(/^## (BUG-579: .*)$/m)[1];
+  a.write('docs/BUGS.md', bugs0.replace(open, `${open} (FIXED)`) + entry('BUG-579: another bug', 'y'));
+  const before = a.commit('Two at once', 'docs/BUGS.md');
+  const r = a.run();
+  assert.notStrictEqual(r.status, 0, r.out);
+  assert.match(r.out, /BUG-579/);
+  assert.strictEqual(a.head(), before, 'nothing is changed');
 });
 
 test('7. refusals change nothing and say what to do', () => {
