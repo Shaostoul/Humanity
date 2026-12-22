@@ -961,14 +961,19 @@ fn ship_srgb(c: f32) -> f32 {
 
 // The share of a pixel covering [x - f/2, x + f/2] (in periods) that falls on a line occupying
 // [0, w) of every period: the integral of the line's indicator, L(x) = floor(x) w + min(fract(x), w),
-// differenced over the footprint.
+// differenced over the footprint. A pixel that wide still lets a grid through at lines under two
+// pixels apart (by 40% of its contrast at two pixels, 27% at one and a third), and no picture can
+// hold lines that close, so the leftover beats against the pixels as wide moving bands (moire). So as the
+// lines close from about three pixels apart to two they fade to their average, the line's share of
+// its period (ship generator rung 3e, 2026-12-22). LOCKSTEP with `line_share` in
+// crates/humanity-ship/src/ship_looks.rs, whose test measures what is left.
 fn ship_line(x: f32, w: f32, f: f32) -> f32 {
     let ff = max(f, 1e-5);
     let a = x + 0.5 * ff;
     let b = x - 0.5 * ff;
     let la = floor(a) * w + min(fract(a), w);
     let lb = floor(b) * w + min(fract(b), w);
-    return clamp((la - lb) / ff, 0.0, 1.0);
+    return mix(clamp((la - lb) / ff, 0.0, 1.0), w, smoothstep(0.3, 0.5, f));
 }
 
 // Value noise on an integer lattice that repeats every `period` cells each way (the lattice hash of
@@ -1012,8 +1017,9 @@ fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>,
         ship_srgb(f32((packed >> 8u) & 255u) / 255.0),
         ship_srgb(f32(packed & 255u) / 255.0),
     );
-    // Metres one pixel covers, each way.
-    let fw = max(abs(uv_dx), abs(uv_dy));
+    // Metres one pixel covers, each way: both screen steps together, since a line that crosses the
+    // screen at a slant is crossed by both.
+    let fw = abs(uv_dx) + abs(uv_dy);
     var albedo = base;
     var rough = rough_in;
     var cover = 0.0;

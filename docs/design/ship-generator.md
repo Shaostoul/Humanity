@@ -769,9 +769,11 @@ cells across and along, never one size in code. Rung 2 below waits for the third
    - **3d, lights and variety:** windows, greenhouse and street lights in the bake's light layer at
      night; each plot's own tone; the mirrored design for the odd rows.
    - **3e, the glass and the lines:** the near roof's panes reflecting the lit town (28% of it), a
-     mirror at night; the ship look's lines faded to their average cover once closer together than
-     about 2 pixels (`|dx| + |dy|`, not each axis alone), so the near mullions and the far plot grid
-     stop beating against each other (the moiré seen in `roof-floor-up`).
+     mirror at night. The ship look's lines fade to their average as they close from about 3 pixels
+     apart to 2 (built 2026-12-22, `ship_line` and its twin `ship_looks::line_share`; a pixel is
+     measured by `|dx| + |dy|`, not each axis alone): a box filter one pixel wide still let 27 to 40%
+     of the grid's contrast through there, and that beat against the pixels as bands (the moiré seen
+     in `roof-floor-up`).
    - **Acceptance:** `far-side-up` shows every plot round the ring, about 7 x 11 pixels each, a
      green garden with a pale strip of house and greenhouses, thin streets, neighbouring plots
      differing in tone, faint gutter lines; crisp, never black, no moiré, no visible tiling; window

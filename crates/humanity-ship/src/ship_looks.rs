@@ -189,9 +189,42 @@ impl ShipLooks {
     }
 }
 
+/// The share of a pixel its look's lines cover: lines `w` of a period wide, one a period, the pixel `f`
+/// periods across and centred on `x`. LOCKSTEP with `ship_line` in assets/shaders/pbr/90-fragment-main.wgsl,
+/// which says why it fades to `w` as the lines close to two pixels apart. The game itself draws by the shader; this
+/// is its twin for the test below.
+pub fn line_share(x: f64, w: f64, f: f64) -> f64 {
+    let up_to = |a: f64| a.floor() * w + (a - a.floor()).min(w);
+    let ff = f.max(1e-5);
+    let share = ((up_to(x + 0.5 * ff) - up_to(x - 0.5 * ff)) / ff).clamp(0.0, 1.0);
+    let t = ((f - 0.3) / 0.2).clamp(0.0, 1.0);
+    share + (w - share) * t * t * (3.0 - 2.0 * t)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// LINES TOO CLOSE FOR THE PICTURE LEAVE NO BANDS (rung 3e, 2026-12-22). Along a row of 4,000
+    /// pixels over a grid like the roof's panes (lines a fifth of their period): from two pixels a
+    /// period down, every pixel shows the average; four pixels apart and more they are drawn as they
+    /// were, most of their contrast kept; and the average over the row is the same near and far.
+    #[test]
+    fn ship_looks_far_lines_fade_to_their_average() {
+        let w = 0.2;
+        for f in [0.02, 0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.503, 0.6, 0.75, 0.97, 1.03, 1.5, 7.3] {
+            let row: Vec<f64> = (0..4000).map(|i| line_share(i as f64 * f + 0.123, w, f)).collect();
+            let (lo, hi) = row.iter().fold((f64::MAX, f64::MIN), |(l, h), v| (l.min(*v), h.max(*v)));
+            let mean = row.iter().sum::<f64>() / row.len() as f64;
+            assert!((mean - w).abs() < 0.012, "{f} periods a pixel: {mean} of the light on average, not {w}");
+            if f >= 0.5 {
+                assert!(hi - lo < 1e-9, "{f} periods a pixel: {} left to beat against the pixels", hi - lo);
+            }
+            if f <= 0.25 {
+                assert!(hi - lo > 0.75, "{f} periods a pixel: only {} of the lines' contrast is left", hi - lo);
+            }
+        }
+    }
     use crate::drums::Drums;
     use crate::ship_gen::shell::UV_WRAP_M;
     use crate::ship_gen::GenData;
