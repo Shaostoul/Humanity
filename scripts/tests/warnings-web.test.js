@@ -109,6 +109,7 @@ function anything() {
       if (prop === Symbol.toPrimitive) return () => "";
       if (prop === Symbol.iterator) return function* () {};
       if (prop === "then") return undefined;
+      if (prop === "firstChild") return null; // nothing inside: i18n.fill empties an element first
       if (prop === "length") return 0;
       return anything();
     },
@@ -155,6 +156,7 @@ function fakeDom(state) {
     const p = new Proxy(own, {
       get(t, prop) {
         if (prop === "then") return undefined;
+        if (prop === "firstChild") return null; // nothing inside: i18n.fill empties an element first
         if (prop === "innerHTML") return "innerHTML" in t ? t.innerHTML : escapeText(t.textContent);
         if (prop in t) return t[prop];
         return anything();
@@ -356,8 +358,6 @@ async function loadChat(opts = {}) {
     Notification: anything(),
     innerWidth: 1280,
     innerHeight: 800,
-    // The page's word lookup (web/shared/i18n.js), not loaded here: a key reads as itself.
-    i18n: { t: (k) => k },
     crypto: countedCrypto,
     btoa: globalThis.btoa,
     atob: globalThis.atob,
@@ -380,7 +380,11 @@ async function loadChat(opts = {}) {
     vm.runInContext(src, ctx, { filename: rel });
   };
   // In index.html's order.
+  run("shared/i18n-en.js");
+  run("shared/i18n.js");
   run("shared/safe-markup.js"); // as the pages load it in their <head> (hosArg, hosNum, hosOn; 2026-11-20)
+  run("shared/i18n-en.js"); // the words, which app.js and the chat's scripts ask for as they load
+  run("shared/i18n.js");
   run("shared/events.js");
   run("shared/roles.js"); // who counts as an admin, as web/chat/index.html loads it before app.js (BUG-332)
   run("chat/bip39-english.js");
@@ -401,6 +405,7 @@ async function loadChat(opts = {}) {
   run("chat/chat-files-card.js"); // a Media item's address in a message, as a card (2026-10-17)
   run("shared/chat-access.js"); // who can read and post (2026-11-02), as web/chat/index.html loads it before app.js
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
+  run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   vm.runInContext(fs.readFileSync(path.join(__dirname, "key-pins-shim.js"), "utf8"), ctx, { filename: "key-pins-shim.js" }); // stand-in keys pinned as checked cards (key cards, 2026-10-22)
@@ -773,6 +778,118 @@ test("Settings > Safety: Warnings on messages, On by default, kept in the local 
 });
 
 // ── 8: the guard ─────────────────────────────────────────────────────────
+
+// The guard's sentence is asked for by key when it is shown (2026-12-21), so it reads in the
+// person's language; and it is the one sentence that must be there whatever happens to the words:
+// a page without them, a language whose sentence is missing, blank or not text, a lookup that
+// throws. Then it is the English one, never an empty line and never "chat.warnings.guard_line".
+//
+// Seen red 2026-12-21: with the constant, "in Chinese"; with a getter that only asks i18n.t, the
+// bare key and the blank ones.
+test("the guard's sentence follows the language, and is never empty and never a bare key", () => {
+  const src = fs.readFileSync(path.join(WEB, "shared", "warnings.js"), "utf8");
+  const EN = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "data", "i18n", "en.json"), "utf8"));
+  const ZH = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "data", "i18n", "zh.json"), "utf8"));
+  const english = EN.chat.warnings.guard_line;
+  assert.equal(english, "This is your recovery phrase. Anyone who has it owns your identity and everything in it. Nobody legitimate will ever ask for it. Remove it to send the rest.", "10g's sentence");
+  /** warnings.js as a page runs it (its names land on window), with these words. */
+  const page = (extra) => {
+    const ctx = vm.createContext(Object.assign({}, extra));
+    vm.runInContext(src, ctx, { filename: "shared/warnings.js" });
+    return ctx;
+  };
+  const at = (t) => page({ i18n: { t } });
+
+  assert.equal(at((k) => (k === "chat.warnings.guard_line" ? ZH.chat.warnings.guard_line : k)).PHRASE_GUARD_SENTENCE, ZH.chat.warnings.guard_line, "in Chinese");
+  // Read when it is shown: a language chosen after the page loaded changes it, both ways.
+  let lang = EN;
+  const live = at((k) => k.split(".").reduce((o, p) => o[p], lang));
+  assert.equal(live.PHRASE_GUARD_SENTENCE, english);
+  lang = ZH;
+  assert.equal(live.PHRASE_GUARD_SENTENCE, ZH.chat.warnings.guard_line, "after the language changed");
+  lang = EN;
+  assert.equal(live.PHRASE_GUARD_SENTENCE, english, "and back");
+
+  for (const [what, ctx] of [
+    ["no words on the page", page({})],
+    ["words without t", page({ i18n: {} })],
+    ["the bare key", at((k) => k)],
+    ["an empty translation", at(() => "")],
+    ["a blank translation", at(() => " \u3000\n\u200b")],
+    ["no answer", at(() => undefined)],
+    ["not text", at(() => ({}))],
+    ["a lookup that throws", at(() => { throw new Error("no words"); })],
+    ["an English table without it", page({ HOS_I18N_EN: { chat: {} } })],
+    ["an English table where it is blank", page({ HOS_I18N_EN: { chat: { warnings: { guard_line: "  " } } } })],
+  ]) assert.equal(ctx.PHRASE_GUARD_SENTENCE, english, what);
+});
+
+// The other modules a page's safety words live in: each word is a getter that asks by key when it is
+// shown. A constant read once at load fails the second language here, and the hardcoded-word scan
+// never counts one. (Seen red 2026-12-21 with protected.js and key-card.js as they were before.)
+test("every word of the shared modules follows the language, and is the English with no page", () => {
+  const modules = {
+    "shared/warnings.js": ["WARNINGS_SWITCH_LABEL", "WARNINGS_SWITCH_HELP", "WARNINGS_ON_DEVICE_SENTENCE", "WARNING_GOT_IT", "LINK_OPEN"],
+    "shared/upload-clean.js": ["WORDS"], "shared/files-in-messages.js": ["WORDS"], "shared/protected.js": ["PROTECTED_LABELS"],
+    "shared/call-connection.js": ["DIRECT_WITHOUT_SERVER_FALLBACK"], "shared/file-transfer.js": ["WORDS"],
+    "shared/admin-erase.js": ["ADMIN_ERASE_LABEL", "ADMIN_ERASE_BUTTON", "ADMIN_ERASE_TYPE_LABEL", "ERASED_BY_ADMIN_WORDS", "ERASED_BY_ADMIN_NOTE"],
+    "shared/block.js": ["BLOCKED_LINE", "UNBLOCKED_LINE"],
+    "shared/server-strip.js": ["STRIP_WORDS"], "shared/phrase-cover.js": ["WORDS"],
+    "shared/report.js": ["REPORT_PRIVACY_SENTENCE", "REPORT_RECEIVED_LINE", "OUTSIDE_HELP_FIND_HOTLINE"],
+    "shared/group-report.js": ["GROUP_REPORT_DESTINATION_LABELS", "GROUP_REPORT_ACTION_LABELS", "GROUP_REPORT_SENT_LINE"],
+    "chat/chat-files-card.js": ["WORDS"], "pages/shared-files-upload.js": ["WORDS"],
+  };
+  /** Every plain word under these names, by name (skipped: a word that takes values, a function; and
+   *  the dots over a covered word, the same in every language). */
+  const isWord = (w) => typeof w === "string" && !/^\u2022+$/.test(w);
+  const read = () => {
+    const out = {};
+    for (const [file, names] of Object.entries(modules)) {
+      const m = require(path.join(WEB, file));
+      for (const name of names) {
+        const v = m[name];
+        if (isWord(v)) out[file + " " + name] = v;
+        else for (const [k, w] of Object.entries(v)) if (isWord(w)) out[file + " " + name + "." + k] = w;
+      }
+    }
+    return out;
+  };
+  const english = read();
+  assert.ok(Object.keys(english).length > 60, "the words are found: " + Object.keys(english).length);
+  for (const [where, w] of Object.entries(english)) {
+    assert.ok(w.trim() !== "", where + " is empty");
+    assert.ok(!/^[a-z_]+(\.[a-z0-9_]+)+$/.test(w), where + " is a bare key: " + w);
+  }
+  const had = Object.getOwnPropertyDescriptor(globalThis, "i18n");
+  try {
+    globalThis.i18n = { t: (key) => "zh:" + key, tn: (key) => "zh:" + key };
+    for (const [where, w] of Object.entries(read())) assert.ok(w.startsWith("zh:"), where + " stays: " + w);
+  } finally {
+    if (had) Object.defineProperty(globalThis, "i18n", had); else delete globalThis.i18n;
+  }
+  assert.deepEqual(read(), english, "and back");
+  // key-card.js reads the page's window, so it is asked on one.
+  const ctx = vm.createContext({ i18n: { t: (key) => "zh:" + key } });
+  ctx.window = ctx;
+  vm.runInContext(fs.readFileSync(path.join(WEB, "shared", "key-card.js"), "utf8"), ctx, { filename: "shared/key-card.js" });
+  assert.equal(ctx.HosKeyCard.ACCEPT_LABEL, "zh:chat.key_change.accept");
+});
+
+test("a stopped send says so in every state of the words, the words of what was not sent before it", async () => {
+  const chat = await loadChat();
+  const english = W.PHRASE_GUARD_SENTENCE;
+  const say = chat.fn("showPhraseGuardStop");
+  assert.equal(say(), english);
+  assert.equal(say("Your profile was not sent."), "Your profile was not sent. " + english, "one sentence, then the other");
+  const real = chat.ctx.i18n.t;
+  try {
+    for (const t of [(k) => k, () => "", () => { throw new Error("no words"); }]) {
+      chat.ctx.i18n.t = t;
+      assert.equal(say(), english);
+      assert.equal(say("Your profile was not sent."), "Your profile was not sent. " + english);
+    }
+  } finally { chat.ctx.i18n.t = real; }
+});
 
 test("the recovery-phrase guard: 4 words in a row stop every kind of send; 3, or out of order, go; locked sends", async () => {
   const chat = await loadChat();

@@ -50,6 +50,33 @@ async fn bug_602_a_channels_own_longest_line_lets_a_newcomer_post_several_paragr
     assert!(!state.db.set_channel_max_chars("nowhere", 100).unwrap(), "no such channel");
 }
 
+/// A NEW ACCOUNT'S FIRST MINUTE HOLDS ITS WORDS, NOT ITS COMMANDS (BUG-609, 2026-12-22). A command is
+/// answered to the sender alone and never posted, so `/nick` works at once; words wait, a path and a
+/// slash with nothing after it included, and a command still meets the length limit and the send
+/// limiter.
+///
+/// Seen red 2026-12-22 with commands held to the wait as before: "a first /nick is answered at once";
+/// and with every line starting with a slash let past it: "/home/me waits".
+#[tokio::test]
+async fn a_new_accounts_first_minute_holds_its_words_and_not_its_commands() {
+    let state = Arc::new(RelayState::new(Storage::open_temp("chat_gate_first_minute")));
+    crate::relay::default_channels::make_missing(&state.db, false);
+    let key = "ef".repeat(32);
+    state.db.register_name("Ada", &key).unwrap();
+    let mut rx = state.broadcast_tx.subscribe();
+    for words in ["Hello", "/home/me", "/", "/ nick Ada", "see /help"] {
+        assert!(refused(&state, &key, "", "global", words, 1).await, "{words} waits");
+        assert_eq!(refusals(&mut rx), vec![("new_account_wait".to_string(), None, false)], "{words}");
+    }
+    assert!(!refused(&state, &key, "", "global", "/nick Grok-Bot", 2).await, "a first /nick is answered at once");
+    assert!(refusals(&mut rx).is_empty(), "and nothing is refused");
+    assert!(refused(&state, &key, "", "global", "/users", 3).await, "a second one straight after meets the send limiter");
+    assert_eq!(refusals(&mut rx), vec![("too_fast".to_string(), None, false)]);
+    state.rate_limits.write().await.clear();
+    assert!(refused(&state, &key, "", "global", &format!("/hello {}", "x".repeat(280)), 4).await, "past the role's limit");
+    assert_eq!(refusals(&mut rx), vec![("too_long".to_string(), Some(280), false)]);
+}
+
 /// #FEEDBACK MADE BEFORE ROOMS HAD A LIMIT OF THEIR OWN TAKES THE FILE'S WHEN THE COLUMN COMES
 /// (GitHub #85, BUG-602). A default channel's settings are set only when it is made, and the live
 /// servers made #feedback before `max_chars` existed, so the column's one-time step gives it the

@@ -62,9 +62,9 @@ fn names(list: &[String]) -> String {
     let shown: Vec<&str> = list.iter().take(5).map(String::as_str).collect();
     let more = list.len().saturating_sub(shown.len());
     if more == 0 {
-        shown.join(", ")
+        shown.join(t("common.list_separator"))
     } else {
-        format!("{} (+{more})", shown.join(", "))
+        format!("{} (+{more})", shown.join(t("common.list_separator")))
     }
 }
 

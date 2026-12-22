@@ -144,7 +144,7 @@ fn one_passphrase_unlocks_it_and_shows_the_cover() {
     let after = type_and_unlock(&ctx, &mut state, "correct horse");
     assert_eq!(state.identity.identity_keys.as_ref(), Some(&crate::net::keys::IdentityKeys::from_seed(&seed[..]).unwrap()), "the right passphrase unlocks this identity");
     assert_eq!(state.identity.encrypted_private_key, enc, "the vault is left as it was");
-    assert!(after.contains(crate::gui::widgets::phrase_cover::SHOW), "after the passphrase the words' cover is drawn:\n{after}");
+    assert!(after.contains(crate::gui::widgets::phrase_cover::show_words()), "after the passphrase the words' cover is drawn:\n{after}");
     assert!(!after.contains(t("settings.identity_locked")), "it no longer says locked:\n{after}");
 }
 
@@ -162,14 +162,14 @@ fn the_words_copy_is_there_only_while_they_are_shown() {
     state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]);
     let copies = |t: &[(String, egui::Rect)]| t.iter().filter(|(s, _)| s == "Copy").count();
     let covered = account(&ctx, &theme, &mut state, Vec::new());
-    assert!(all_text(&covered).contains(crate::gui::widgets::phrase_cover::SHOW), "the words are covered");
+    assert!(all_text(&covered).contains(crate::gui::widgets::phrase_cover::show_words()), "the words are covered");
     // Held for the cover's 3 seconds and a little more, at egui's 1/60 s a pass.
-    let at = covered.iter().find(|(s, _)| s == crate::gui::widgets::phrase_cover::SHOW).map(|(_, r)| r.center()).expect("the show button");
+    let at = covered.iter().find(|(s, _)| s == crate::gui::widgets::phrase_cover::show_words()).map(|(_, r)| r.center()).expect("the show button");
     let button = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
     let mut frames = vec![vec![egui::Event::PointerMoved(at), button(true)]];
     frames.extend((0..((crate::gui::widgets::phrase_cover::HOLD_SECONDS + 0.3) * 60.0).ceil() as usize).map(|_| Vec::new()));
     frames.push(vec![button(false)]);
     let shown = account(&ctx, &theme, &mut state, frames);
-    assert!(all_text(&shown).contains(crate::gui::widgets::phrase_cover::HIDE), "held, the words are shown:\n{}", all_text(&shown));
+    assert!(all_text(&shown).contains(crate::gui::widgets::phrase_cover::hide_words()), "held, the words are shown:\n{}", all_text(&shown));
     assert_eq!(copies(&shown), copies(&covered) + 1, "covered, the phrase box draws no Copy; shown, it does");
 }

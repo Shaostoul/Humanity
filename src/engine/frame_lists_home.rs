@@ -509,6 +509,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // (engine/doors.rs `tick`, the stage before this one, every frame since 2026-11-15);
         // windows are fixed glass (transparent pass). (v0.537)
         render_door_panels(state, &mut f.all_objects, &mut f.transparent_objects, &mut f.ring_lines, dt);
+        // The way you are guided along, a thin line on the floor (engine/guide.rs).
+        crate::engine::guide::push_line(state, &mut f.ring_lines);
 
         // Elevator CARS (v0.590): a moving floor slab per elevator at its animated
         // height, so you see + stand on the lift. Cached unit box, scaled/posed per car.

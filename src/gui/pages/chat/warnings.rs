@@ -22,12 +22,6 @@ pub(super) fn hold_links(spans: Vec<FormatSpan>, held: bool) -> Vec<FormatSpan> 
     spans.into_iter().filter(|s| !matches!(s.kind, SpanKind::Link(_))).collect()
 }
 
-/// The web address's site, for an Open button when a message holds more than one link.
-fn site_of(url: &str) -> &str {
-    let rest = url.split_once("://").map_or(url, |(_, r)| r);
-    rest.split(['/', '?', '#']).next().unwrap_or(rest)
-}
-
 /// A click under a message, applied by `apply` once the drawing is done (the drawing reads the
 /// app state, which the message list holds borrowed).
 pub(super) enum UnderAct {
@@ -103,7 +97,7 @@ pub(super) fn draw_under_message(
                 let line = crate::net::warnings::link_line(&msg.sender_name);
                 ui.label(RichText::new(line).size(theme.font_size_small).color(theme.warning()));
                 for url in &unique {
-                    let label = if unique.len() == 1 { t("chat.warnings.open").to_string() } else { tf("chat.warnings.open_site", &[("site", &site_of(url))]) };
+                    let label = if unique.len() == 1 { t("chat.warnings.open").to_string() } else { tf("chat.warnings.open_site", &[("site", &crate::gui::widgets::msg_links::site_of(url).unwrap_or_else(|| url.to_string()))]) };
                     if widgets::Button::secondary(&label).tooltip(url.as_str()).show(ui, theme) {
                         ui.ctx().open_url(egui::OpenUrl::new_tab(url.as_str()));
                         act = Some(UnderAct::Opened(crate::engine::warnings::message_key(msg)));
@@ -122,7 +116,7 @@ pub(super) fn compact_line(state: &GuiState, msg: &ChatMessage) -> Option<String
     let titles: Vec<&str> = crate::engine::warnings::shown_under(state, msg).into_iter().map(|w| w.title.as_str()).collect();
     match titles.len() {
         0 => None,
-        n => Some(tn("chat.warnings.compact", n as i64, &[("titles", &titles.join(", "))])),
+        n => Some(tn("chat.warnings.compact", n as i64, &[("titles", &titles.join(t("common.list_separator")))])),
     }
 }
 
@@ -141,8 +135,6 @@ mod tests {
         let held = hold_links(spans, true);
         assert_eq!(held.len(), 1, "held: the link span is gone");
         assert!(matches!(held[0].kind, SpanKind::Bold), "and the rest of the formatting stays");
-        assert_eq!(site_of("https://example.com/pay?x=1"), "example.com");
-        assert_eq!(site_of("http://a.example#top"), "a.example");
     }
 
     /// The guard on the chat's one send path (`send_composed_content`: channel posts, replies,

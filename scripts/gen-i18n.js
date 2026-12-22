@@ -29,6 +29,14 @@ const I18N_DIR = path.join(ROOT, 'data', 'i18n');
 const EN_PATH = path.join(I18N_DIR, 'en.json');
 const OUT_PATH = path.join(ROOT, 'web', 'shared', 'i18n-en.js');
 
+/** The longer texts a language has (data/i18n/<code>/...), by their path under data/, so the
+ *  website asks only for a translation that is there (web/shared/i18n.js `texts`). */
+function textsOf(dir, at = '') {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)).flatMap((e) =>
+    e.isDirectory() ? textsOf(path.join(dir, e.name), at + e.name + '/') : [at + e.name]);
+}
+
 /** Every language file's code and own name, English first, then by code. */
 function languageList(dir) {
   dir = dir || I18N_DIR;
@@ -37,7 +45,10 @@ function languageList(dir) {
     let meta;
     try { meta = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')).meta || {}; } catch (_) { continue; }
     const code = file.slice(0, -'.json'.length);
-    out.push({ code, name: meta.language || code });
+    const row = { code, name: meta.language || code };
+    const texts = textsOf(path.join(dir, code));
+    if (texts.length) row.texts = texts;
+    out.push(row);
   }
   return out.filter((l) => l.code === 'en').concat(out.filter((l) => l.code !== 'en'));
 }

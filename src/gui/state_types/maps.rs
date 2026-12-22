@@ -344,7 +344,7 @@ pub struct MapsState {
     pub find: MapFind,
 }
 
-/// FIND AND DIRECTIONS ABOARD (Maps increment 4, rung 1; gui/pages/maps/search.rs): what is typed,
+/// FIND AND DIRECTIONS ABOARD (Maps increment 4, rungs 1 and 2; gui/pages/maps/search.rs): what is typed,
 /// what it found, what can be found, the find chosen and the way to it.
 #[derive(Default)]
 pub struct MapFind {
@@ -352,27 +352,37 @@ pub struct MapFind {
     pub query: String,
     /// What the query found, best first: made again each time the query changes.
     pub results: Vec<humanity_ship::finds::Find>,
-    /// What can be found aboard (`finds::finds`), made for the ship whose hash is `list_ship` and
-    /// kept while that ship stands, unless the Dev page's "turn off all reuse" is on
+    /// What can be found aboard (`finds::finds`), made for the ship and the machines `list_of` and
+    /// kept while they stand as they are, unless the Dev page's "turn off all reuse" is on
     /// (`humanity_core::reuse`), when it is made again for every search.
     pub list: Vec<humanity_ship::finds::Find>,
-    pub list_ship: Option<String>,
+    pub list_of: Option<FindAboard>,
     /// The find chosen, and the way to it from where you stood when it was chosen.
     pub chosen: Option<humanity_ship::finds::Find>,
     pub directions: Option<MapDirections>,
-    /// The ship's ways (`humanity_ship::route`) for the ship whose hash is `ways_ship`, with the
-    /// navigation meshes the walks so far have built: kept while that ship stands, unless reuse is
-    /// off, when they are built again for every request.
+    /// The ship's ways (`humanity_ship::route`) for the ship and the machines `ways_of`, with the
+    /// navigation meshes the walks so far have built: kept while they stand as they are, unless reuse
+    /// is off, when they are built again for every request.
     pub ways: Option<humanity_ship::route::Ways>,
-    pub ways_ship: Option<String>,
+    pub ways_of: Option<FindAboard>,
+}
+
+/// What Find's list and ways are made from, so a change to any of it makes them again: the ship and the
+/// homes on it (`BuildArea::ship_rev`) and every machine standing in it, the ship's and your household's.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct FindAboard {
+    pub ship_rev: u64,
+    pub things: Vec<humanity_ship::finds::Thing>,
+    pub footprints: Vec<humanity_ship::crowd_nav::mesh::Footprint>,
 }
 
 /// The way to a find chosen aboard: a walk, or why there is none.
 #[derive(Debug, Clone, PartialEq)]
 pub enum MapDirections {
-    /// The line walked (ship metres, on the floors), its length, and its legs: each place's words
-    /// and the metres walked in it.
-    Walk { line: Vec<glam::Vec3>, length_m: f32, legs: Vec<(String, f32)> },
+    /// The line gone (ship metres, on the floors, each point with the ordinal of the level it is
+    /// on), the metres of it on foot, the seconds it takes, whether it rides a lift, its legs, each in
+    /// the words a person reads, and which of them comes next (`route::next_leg`).
+    Walk { line: Vec<(glam::Vec3, i32)>, length_m: f32, time_s: f32, rides: bool, legs: Vec<String>, next: Option<usize> },
     /// No walk, and why: the key of the words (`maps.find.below`, `no_way`, `not_on_deck`,
     /// `arrived`).
     Not(&'static str),
@@ -471,5 +481,54 @@ impl Default for MapsState {
             ship_drawn: MapShipDrawn::default(),
             find: MapFind::default(),
         }
+    }
+}
+
+/// WHAT THE GAME GUIDES YOU TO (Maps increment 4, rung 3): a find chosen on the Map ("Guide me") or a
+/// place a crew member shows you ("Show me the way"). One at a time, the newest, kept in
+/// `GuiState.world.guide` until you arrive or stop it. `engine/guide.rs` works out the way as you move;
+/// the HUD draws the ring on its next turn and the frame draws its line on the floor.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Guide {
+    pub to: GuideTo,
+    /// What it is called, as the HUD writes it.
+    pub label: String,
+    /// The way there over the ship's floors, None where it does not run (outdoors, or no way joins).
+    pub way: Option<GuideWay>,
+    /// Where the ring stands, render space, and the metres left (along the way, else straight there).
+    pub mark: Option<(glam::Vec3, f64)>,
+    /// Where your feet and its end were when the way was last worked out (home metres), and how many
+    /// times it has been: `engine/guide.rs` asks again when either has moved.
+    pub asked: Option<(glam::Vec3, glam::Vec3)>,
+    pub steps: u32,
+}
+
+/// What a guide leads to.
+#[derive(Debug, Clone, PartialEq)]
+pub enum GuideTo {
+    /// Something Find found aboard.
+    Find(humanity_ship::finds::Find),
+    /// A place of data/entities/destinations.ron, by its id.
+    Place(String),
+}
+
+/// A guide's way from your feet to its end, home metres.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GuideWay {
+    pub line: Vec<glam::Vec3>,
+    /// The metres left on foot.
+    pub left_m: f32,
+    /// What comes after the stretch you are on, in words ("Lift down to Your home pod, 18 s").
+    pub next: Option<String>,
+}
+
+impl Guide {
+    pub fn to(to: GuideTo, label: String) -> Guide {
+        Guide { to, label, way: None, mark: None, asked: None, steps: 0 }
+    }
+
+    /// Whether it leads to this find.
+    pub fn is_find(&self, find: &humanity_ship::finds::Find) -> bool {
+        matches!(&self.to, GuideTo::Find(f) if f.id == find.id)
     }
 }

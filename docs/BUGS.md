@@ -10250,7 +10250,8 @@ he noticed the "2+ hour task".
 - **Found by**: Grok, an outside tester, trying to post in #feedback on united-humanity.us as "Grok Bot" (2026-12-21): it saved the name in Settings > Account and in Profile > Network Profile, both kept it after a reload, and Chat went on posting as QA-Tester. The rest was found while checking that report against the code.
 - **Cause**: a name was only ever what a sign-in OFFERED. The website's two name boxes wrote settings nothing read. A second device with the old name saved undid a change made on the first when it signed in. The desktop, told that a name was somebody else's (`name_taken`), renamed the person to "DesktopUser_" and digits and saved that for good. The server kept the profile and the status under the old name, and its member list showed the old name as a second, offline person.
 - **Fix**: the server holds the name and tells every app of the person's (`my_name`, `src/relay/handlers/names.rs`); a key it knows keeps its name whatever is offered. One way to change it, `name_change`, from Settings > Account in both apps or `/nick NAME`: everything posted, the profile and the status move with it in one step (`src/relay/storage/names.rs`), the old name stays the person's, and a refusal changes nothing and says why. Taking a device off the account takes it off the former names too. The desktop asks every server it is on (`src/gui/pages/own_name.rs`), and keeps its saved name when a server refuses it. docs/design/accounts-on-a-server.md 2.7.
-- **Held by**: `src/relay/handlers/names_tests.rs` (over real sockets), `src/relay/storage/names_tests.rs`, `src/gui/pages/own_name_tests.rs`, `scripts/tests/settings-account-web.test.js`, `scripts/tests/names-and-commands-web.test.js`.
+- **Then**: a new account's first minute, which holds its words back from the rooms, held its commands too, so a first `/nick` was refused. A command skips that wait now, since it is answered to the sender alone and never posted (`src/relay/handlers/chat_gate.rs`, 2026-12-22, with the bug-fixes lane's yes).
+- **Held by**: `src/relay/handlers/names_tests.rs` (over real sockets), `src/relay/handlers/chat_gate_tests.rs` `a_new_accounts_first_minute_holds_its_words_and_not_its_commands`, `src/relay/storage/names_tests.rs`, `src/gui/pages/own_name_tests.rs`, `scripts/tests/settings-account-web.test.js`, `scripts/tests/names-and-commands-web.test.js`.
 
 ## BUG-610: the website could not replace the account on a device, and Clear Data did not say it keeps the key (FIXED 2026-12-21, found 2026-12-21, GitHub #88)
 
@@ -10317,6 +10318,7 @@ he noticed the "2+ hour task".
   - The loader's only other users, two federation tests in src/relay/handlers/federation_phase3_tests.rs and tests/federation_two_relays.rs, now read each room through `load_channel_page`.
   - The Admin map's capacity entries (data/admin/ops_registry.json) and docs/design/relay-architecture.md no longer name `max_history`.
   - A server-config.json that still has the key is read as before: the relay reads its settings by name, and no longer asks for that one.
+  - **Then (2026-12-22, GitHub #92, from Grok)**: the same Admin map entry's name and description still offered the message history. It now names the three limits the relay reads: connections, the messages a slow connection may fall behind by, and the seconds a dropped player keeps their place.
 - **Held by**: `relay::relay::wire_tests::bug_614_the_relay_keeps_no_second_copy_of_chat_in_memory` (src/relay/relay_wire_tests.rs). It checks that `RelayState` has no `history` field and the shipped config offers no `max_history`. A list nothing reads has no behaviour to test, so the test holds its absence. Red before the removal: "RelayState holds an in-memory copy of chat again". The two federation tests that read through the removed loader pass reading each room.
 
 ## BUG-615: a test run renamed the repository's own home design while someone was editing it (FIXED 2026-12-21, found 2026-12-20)
@@ -10333,3 +10335,95 @@ he noticed the "2+ hour task".
 - **Where the engines are now**: the disc at the train's stern holds the jump reactors (`docs/design/ship-generator.md`, "The disc at the stern"; master plan 1.18).
 - **Fix (planned)**: a source names a part of the generated ship, and its place comes from the ship as it is generated, so the next change to the ship moves the hum with it. A test: the hum is louder beside the drive than at the home, on the shipped order.
 - **In the same change**, comments that still name the removed file: `data/audio/hum_sources.ron`, `data/music/places.ron` (whose zone rules the generated ship also lacks, so rooms and hours alone choose the mood; `docs/design/music.md` section 7) and `crates/humanity-music/src/bed.rs`; and `src/gui/pages/music/queue.rs` says an imported piece's id starts `own:`, where the code writes `own_`.
+
+## BUG-617: the opening quest sends a new player to places that have moved (OPEN, found 2026-12-22)
+
+- **Found**: by the pass that split `docs/design/quest-chains.md`, reading the shipped quests against the pages. Read in the code, not seen in a boot.
+- **What a person meets**: four steps name the garden and the mining drone where they were before 2026-12-20, when both moved from Avatar to Your home (`src/gui/pages/your_home/garden.rs`, `machines.rs`): "Plant: press I, Garden > Variety Greens and Beans > Plant" and "Avatar > Mining" in `data/quests/getting_started.ron`, and two steps in `data/quests/survival.ron` ("press I, Garden"). Pressing I opens Avatar, which has neither.
+- **Why no test saw it**: `every_step_of_the_opening_names_what_the_game_shows` looks for a Garden section anywhere in the source, not on the page the step names.
+- **Fix (planned)**: the steps say where the garden and the drone are now, in the words of the page's own buttons; the test checks each "press X, Section" against the sections of the page that key opens, for every shipped quest, not the opening alone.
+- **Note**: the corner pages are being folded, so check the names again once that has landed. The Chinese quests follow the English.
+
+## BUG-618: the website's Settings says "Identity backed up" when nothing was backed up (OPEN, found 2026-12-21)
+
+- **Found by**: the Chinese translation's second reader, reading what each line promises, then the code.
+- **What shows**: Settings > Security turns its red "Your identity is NOT backed up" into the green "Identity backed up. You have at least one backup method active. Your identity can be recovered if this browser's data is lost." once any one of three marks is in the browser: `hos_vault_v1` (a vault was made, with or without the phrase in it, and it is stored in this same browser), `hos_vault_seed_nudge_dismissed` (set by "Don't show again" on the vault's reminder as well as by Done on the phrase window), or `hos_key_protected`.
+- **Cause**: `web/pages/settings-app.js` `checkBackupStatus` ("assume backed up"). A person who only waved the reminder away, or only made a vault, is told they are safe; clearing the browser then loses the identity for good.
+- **Fix wanted**: green only for something that outlives the browser and was seen to happen: an encrypted backup file downloaded, or the phrase shown and a few of its words typed back. A vault counts only once it holds the phrase AND was synced or exported. Dismissing a reminder counts for nothing. Check what the desktop app says for the same person.
+
+## BUG-619: the website's wallet says "Staking transaction submitted!" and sends nothing (OPEN, found 2026-12-21)
+
+- **Found by**: the Chinese translation, keying the wallet's words.
+- **What shows**: Wallet > Stake SOL, after its confirm, alerts "Staking transaction submitted! It may take a few minutes to activate." Nothing was sent: no money moves, and no stake ever appears.
+- **Cause**: `web/shared/wallet.js` `stakeSOL` only prepares (its own comment: "Returning the prepared data so the UI can confirm before sending"; `status: 'prepared'`); `web/pages/wallet-app.js` `window.stakeSOL` takes the answer for a sent transaction's hash.
+- **Fix wanted**: say it is not built yet (`wallet.stake_not_built`, as unstaking does) until the transaction is really made, signed and sent; then the words may come back, with its signature shown.
+
+## BUG-620: the Rules page tells a muted person to message an admin, and the server refuses that message (OPEN, found 2026-12-21)
+
+- **Found by**: the Chinese translation's back-translation of the Rules page.
+- **What shows**: "If you can still connect (muted, kicked, or a message removed): message an admin directly and ask. You do not need anyone's permission to send that message." (`rules.appeal_connected`). A muted person who does is answered "You are muted and cannot send DMs."
+- **Cause**: `src/relay/handlers/msg_handlers.rs` refuses every direct message from a muted key, with no exception for the server's own admins and moderators.
+- **Fix wanted**: let a muted person write to the server's admins and moderators (rate limited like anyone), so an appeal has a way in; the promise on the page is the right one.
+
+## BUG-621: the website's "Protect Key" leaves the key readable without the passphrase (OPEN, found 2026-12-21)
+
+- **Found by**: the second reading of the Chinese translation, which compared the words with the code. Checked by running `web/chat/crypto.js` with a made-up seed: after `wrapAndStoreKey`, `isKeyWrapped()` is true and the seed still reads straight out of `humanity_key_backup`.
+- **What showed**: "your private key in localStorage is encrypted with a passphrase. It is safe even if someone accesses your browser storage." and "Protected". Neither was true: anyone who can open the browser's storage (a shared computer, a malicious extension) could take the key, which is the whole account.
+- **Cause**: `doEnableKeyProtection` (`web/chat/chat-profile.js`) calls `wrapAndStoreKey` and never `removeUnwrappedKey`, which has no caller. Removing that copy once is not enough: `getOrCreateIdentity` writes it back on every load, also after an unlock, and IndexedDB keeps an extractable copy of the same key, which is loaded first, so the passphrase is never asked for.
+- **Done so far (2026-12-21)**: the words only. The four lines (`identity.protect.on`, `on_state`, `button_on`, `encrypted`) now say that a copy without the passphrase stays in the browser. Put the stronger words back only with the fix.
+- **Fix wanted**: with a passphrase set, no plain copy anywhere at rest (localStorage and IndexedDB), the passphrase asked once per session, and the pages that read the plain copy moved to the unlocked session key first: `web/shared/pq-relay-auth.js`, `web/pages/tasks-app.js`, `web/pages/add-app.js`, `web/chat/index-preflight.js`. A person whose browser holds only the wrapped key must still be able to get in, so test the unlock before removing anything.
+- **The website's Settings, Security, had two more (words corrected the same day)**: a green "Protected" light under "Passphrase Lock" that turns on when a backup FILE is downloaded (`hos_key_protected`, set in `web/pages/settings-app.js`), and an "Auto-Lock Timer" that is saved (`auto-lock`) and read by nothing. Fix wanted: the light reads `isKeyWrapped()`, and the timer locks the key or goes away.
+- **Beside it**: the red "Your identity is not backed up" notice (`identity.backup.missing_notice`, `web/chat/app.js`) looks at three browser settings, not at whether the phrase was written down or a backup file downloaded, so people with a backup see it too.
+
+## BUG-622: the Studio shows a person's secret stream key to everyone as the stream's title (OPEN, found 2026-12-21)
+
+- **Found by**: the second reading of the Chinese translation, which compared the words with the code. Read in the code, not run.
+- **What happens**: on the Studio page, choose a platform other than HumanityOS Server (Twitch, say), type its stream key in the box the page then shows, and press Go Live. The app broadcasts the whole window to the HumanityOS server, with the key as the stream's title, which the server shows to everyone. Whoever has a stream key can stream as that person. The page said "Not broadcasting yet" and "do not send anything yet".
+- **Cause**: the stream key box and the stream title box write the same field, `studio.stream_key` (`src/gui/pages/studio.rs`), `pump_live_broadcast` (`src/engine/ipc.rs`) sends that field as `LiveConfig.title`, and nothing on the way looks at `stream_platform`.
+- **Done so far (2026-12-21)**: the words only. The page, its hints and the help topics now say that Go Live always sends to the HumanityOS server, that the whole window is sent, both Studio sides included, and not to type a stream key there. The help had said "rehearsal-only: nothing is actually sent anywhere yet".
+- **Fix wanted**: take the stream key box away until sending to another platform is built (nothing uses it), give the title a field of its own (`stream_title`), and refuse Go Live for a platform that is not built, with a line that says so. A test that sets a key, chooses another platform and asks to go live must find no publisher started.
+- **Beside it**: Pause and AFK only set a mark; the picture keeps going out. That is worth its own look when this is fixed.
+
+## BUG-623: Reading Comfort can bring the website's lines closer together (OPEN, found 2026-12-22)
+
+- **Found**: by the pass that split `docs/design/typography.md`. Read in the code, not measured in a browser.
+- **Cause**: `web/shared/theme.css`, about line 663, forces a line height of 1.5 when Reading Comfort is on. The page's own is 1.6, and a person can choose up to 2.5, so the switch meant to open the text up can close it.
+- **Fix (planned)**: Reading Comfort only ever raises the line height, never below the page's or the person's own choice, with a test in a browser at 1.6 and at 2.5. Check the desktop's Reading Comfort for the same.
+
+## BUG-624: keys and recovery words meant to be in fixed-width letters are not (OPEN, found 2026-12-22)
+
+- **Found**: by the same pass. Read in the code, not seen on a screen.
+- **Where**: on the website, the public key in Settings (`web/pages/settings.html`, about line 1414) and your own fingerprint (`web/shared/own-fingerprint.js`, line 43) use `--font-mono`, which no stylesheet defines. On the desktop, the title screen's restore box (`src/gui/pages/title.rs`, about line 810) and the restored-key line (`src/gui/pages/settings.rs`, about line 1164).
+- **Why it matters**: these are read letter by letter and compared, where l, I and 1 must look different.
+- **Fix (planned)**: one token for the fixed-width face in `data/gui/theme.ron`, generated into `theme.css` and used in all four places, and a check that every `var(--...)` the website uses is defined.
+
+## BUG-625: the Scratch Pad said "Anyone can read this, even without signing up." (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: Grok, in its pass after a push (GitHub #93). Website only: the desktop app asks which room is open each time it draws the line, and says nothing for the scratchpad.
+- **Never true**: the notes were private throughout. They are kept encrypted in the browser and never sent to the server. Only the line was wrong, and it could have made someone think their notes were public.
+- **Cause**: the line above the box says who can read the room that is open. Opening the scratch pad left `updateInputForChannel` (web/chat/app.js) before the line was drawn again, so the line of the room before stayed. Direct messages, groups and an organisation's chat never asked for it either, so each kept it the same way.
+- **The same root, fixed with it**, each a part of the room left behind that showed in a private view:
+  - the scratch pad kept the room's pins, and the #rules banner stayed above any private view opened from #rules;
+  - the server's channel list, sent again on every reconnect, put the room's header and the room's box (closed, in a room only moderators post in) over an open direct message or group;
+  - in a private group, a link from someone below verified was plain words, because the group was taken for the channel under it.
+- **Fix**: one function, `leaveRoomForPrivateView` (web/chat/chat-messages.js), takes the room's parts away, and all four private views call it. The line, the banner and the link rule ask `roomViewOpen`, which knows every kind of private view.
+- **Held by**: scripts/tests/message-links-web.test.js test 6 (seen red with each part put back: "the scratch pad: no line about who can read", "a group: no line about who can read", "a group: ann's link is a link"), and for the desktop `the_line_above_the_box_says_who_reads_and_its_word_opens_the_card` (src/gui/pages/chat/access_tests.rs), which now opens the scratchpad too.
+
+## BUG-626: a link written with words showed as typed, and its address did not open (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: Grok (GitHub #94), on the release posts in #announcements: `[Release notes](<https://github.com/...>)` showed with its brackets, and the link in it ended in `>)`, a page that is not there. The desktop app showed the same and kept the `>`.
+- **Cause**: neither app knew the form. Both looked only for `http`, and took everything up to the next space.
+- **Fix**: one set of rules in both apps, `web/shared/message-links.js` and `src/gui/widgets/msg_links.rs`. The posts are unchanged.
+  - A named link shows its words, then the site it opens beside them: "Release notes (github.com)". Words can hide where a link goes, so the site is always there to read.
+  - Words that are themselves an address of another site make no named link. The message shows as typed and each address links to itself.
+  - Where links stay plain words (a poster below verified, the website's read-only view), the whole address stands beside the words.
+  - An address on its own ends before an angle bracket and the sentence's marks, and keeps a closing bracket that was opened inside it (`.../Mercury_(planet)`), which the desktop used to cut.
+- **Fixed with it**: on the website a `@name`, `*` or `__` inside an address was drawn as a mention or as bold inside the link and broke it; a site named like a picture kind (`www.webpages.example`) became a broken picture. A long quote's short preview was cut from its markup, so bold that opened in it ran on over the rest of the message; the preview is now the quote's words. The desktop's Open button for a stranger's links named what stood before an `@` in the address as if it were the site.
+- **Held by**: scripts/tests/fixtures/message-links-v1.json, 22 messages with the words and links both apps must give, read by scripts/tests/message-links-web.test.js (seen red with the form unknown: "the server's own release post: its links") and by the tests in src/gui/widgets/msg_links.rs; `a_named_link_shows_its_words_and_its_site` (src/gui/pages/chat/access_tests.rs) draws the real chat page.
+
+## BUG-627: the Map's Directions walked through a wall you had just built at home (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the desktop pages lane, measuring what "Guide me" costs: looking whether the ship had changed took 4.7 ms, and what it looked at could not see your home. Read in the code, not reported by a person.
+- **Cause**: Find's list and ways (`src/gui/pages/maps/search.rs`, Maps increment 4) were kept while the ship's hash held. `ShipStructure::ship_hash` is the shared ship file's, "never anyone's home", so a wall, a door or a room changed in the home editor left them as they were until a machine moved.
+- **Fix**: `GuiState.build.ship_rev` goes up each time the ship aboard or a home on it changes. The one function that sets the walls a body meets raises it (`src/engine/home_meshes.rs` `set_walls`, called by the home's rebuild, by a neighbour's plot opening and by the world's load), so no change to the walls can miss it. `FindAboard` compares it in place of the hash, which costs nothing.
+- **Held by**: `src/gui/pages/maps/search_tests.rs` `bug_627_a_wall_built_at_home_is_gone_round_by_the_next_way`. Seen red, 2026-12-22, with the counter not looked at: "the way goes round the new wall: 346.38803 m, 346.38803 m before it was built".

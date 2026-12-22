@@ -163,6 +163,15 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
         }
         Err(e) => log::warn!("{e}; blueprint_registry unavailable (ConstructionSystem idle)"),
     }
+    // The ship's air (2026-12-21, ship-life-support.md section 12): each ring's size from the ship
+    // generator, and what its plants, people and machines do to its air (data/ship/air.ron).
+    match humanity_systems::ship_air::ShipAirModel::load(data_dir) {
+        Ok(m) => {
+            log::info!("The ship's air: {} rings of {:.0} homes, {:.2e} m3 of air each", m.rings, m.size.homes, m.size.volume_m3);
+            store.insert(humanity_systems::ship_air::MODEL_KEY, m);
+        }
+        Err(e) => log::warn!("the ship's air: {e}; the ship's shared places keep ordinary air"),
+    }
     // LivestockSpawnList (v0.751, ladder rung 7): which starter animals the
     // homestead gets and near which field. Read by load_world's spawn pass.
     match load_data_or_embedded(data_dir, "entities/livestock.ron", humanity_systems::livestock::LivestockSpawnList::from_ron) {

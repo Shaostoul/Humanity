@@ -391,13 +391,12 @@ impl Household {
 
 // ── Dates ─────────────────────────────────────────────────────────────────
 
-/// The month names a date is written with (English, as every other word on the page is).
-const MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-
-/// A Unix time as the page writes a date: "10 November 2026" (UTC).
+/// A Unix time as the page writes a date: "10 November 2026" (UTC), in the person's language
+/// (files.item_view.day, with the month's name from calendar.month_1 .. calendar.month_12).
 pub fn date_words(unix_s: u64) -> String {
     let (y, m, d) = humanity_core::civil_date::epoch_days_to_ymd((unix_s / 86_400) as i64);
-    format!("{d} {} {y}", MONTHS[(m as usize).clamp(1, 12) - 1])
+    let month = humanity_core::i18n::t_dyn(&format!("calendar.month_{m}"));
+    humanity_core::i18n::tf("files.item_view.day", &[("day", &d), ("month", &month), ("year", &y)])
 }
 
 // ── The lengths a permit may be given for ─────────────────────────────────
@@ -557,7 +556,7 @@ pub(crate) mod tests {
     }
 
     /// A DATE AS THE PAGE WRITES IT: day, month name, year, in UTC.
-    /// Seen red 2026-10-12 with the month taken one too far (`MONTHS[(m as usize).clamp(0, 11)]`):
+    /// Seen red 2026-10-12 with the month taken one too far, in the table of English months it read then:
     /// left "1 February 1970", right "1 January 1970".
     #[test]
     fn date_words_write_the_day_the_month_and_the_year() {

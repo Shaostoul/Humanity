@@ -155,7 +155,9 @@ fn read_data_json<T: serde::de::DeserializeOwned>(
     data_dir: &std::path::Path,
     relative: &str,
 ) -> Option<T> {
-    humanity_core::embedded_data::load_data_or_embedded(data_dir, relative, humanity_core::data_parse::parse_json::<T>)
+    // In the person's language where the file is translated (humanity_core::i18n_texts).
+    let parse = |bytes: &[u8]| humanity_core::data_parse::parse_json::<T>(&humanity_core::i18n_texts::json(relative, bytes));
+    humanity_core::embedded_data::load_data_or_embedded(data_dir, relative, parse)
         .map_err(|e| log::warn!("{e}"))
         .ok()
 }
@@ -1042,6 +1044,8 @@ pub fn load_library(data_dir: &std::path::Path) -> LibraryData {
                         .filter_map(|d| {
                             std::fs::read_to_string(dir.join(&d.file))
                                 .ok()
+                                // Its translated sections, where someone made them.
+                                .map(|body| humanity_core::i18n_texts::markdown(&format!("library/{}", d.file), body))
                                 .map(|body| LibraryEntry {
                                     slug: library_slug_of_file(&d.file),
                                     title: d.title,

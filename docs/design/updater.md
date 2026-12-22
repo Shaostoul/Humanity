@@ -82,7 +82,7 @@ bottom of every page, never a window that interrupts, and Settings > Updates say
    lists their hash, else the release's own text marked unsigned.
 
 The new version starts the next time HumanityOS opens; the app never restarts by itself.
-"Restart to update" on the line starts it at once (`restart_into_update`: on Windows a small batch
+"Restart to apply" on the line starts it at once (`restart_into_update`: on Windows a small batch
 file waits two seconds for this process to end, starts the exe and deletes itself; it carries the
 focus state forward, so a background launch comes back in the background). A start deletes the
 `.old` exe and part files of versions not newer than the running one (`cleanup_old_versions`).
@@ -224,9 +224,9 @@ an Android app cannot go back). Installing an older version goes through the sam
 
 ## 7. What is next
 
-The written plan is [platforms.md](platforms.md): the rungs marked "waiting on the phone" are built
-and wait on a first real phone run; "The rest of the approved list" is built (charging, how often,
-what's new, our own servers, the desktop). Peer-to-peer seeding of updates is designed in
+The written plan is [platforms.md](platforms.md), rung A2. It is built except S6 (a smaller program
+download) and the rest of S7 (single files, the release list and the hold from our own servers); its
+"Not yet recorded on a phone" lists what only a phone can show. Peer-to-peer seeding of updates is designed in
 [staged_download_and_trusted_seeding.md](staged_download_and_trusted_seeding.md) and not built.
 
 [update_distribution_architecture.md](update_distribution_architecture.md) is a March 2026 proposal,

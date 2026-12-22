@@ -359,6 +359,7 @@ async function loadChat(opts = {}) {
   run("chat/view/messageRow.js");
   run("shared/chat-access.js"); // who can read and post (2026-11-02), as web/chat/index.html loads it before app.js
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
+  run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   vm.runInContext(fs.readFileSync(path.join(__dirname, "key-pins-shim.js"), "utf8"), ctx, { filename: "key-pins-shim.js" }); // stand-in keys pinned as checked cards (key cards, 2026-10-22)
@@ -764,6 +765,28 @@ test("the member list and /report report a profile; a group message is sent as s
   assert.equal(await fn("openReportDialog")({ target: "fed:someone", context: "post" }), null);
   assert.equal(dialog(), null);
   void ctx;
+});
+
+// The shared report modules answer with sentences the dialog shows as they come, so each is asked
+// for by its key when it is said: in the reader's language on a page, and in English without one.
+test("the shared report rules speak the reader's language, and change with it", () => {
+  const EN = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "data", "i18n", "en.json"), "utf8"));
+  const groupReport = require(path.join(WEB, "shared", "group-report.js"));
+assert.equal(report.REPORT_RECEIVED_LINE, EN.chat.report_web.received, "the English, with no page");
+  const had = Object.getOwnPropertyDescriptor(globalThis, "i18n");
+  try {
+    globalThis.i18n = { t: (key, vars) => "zh:" + key + (vars ? JSON.stringify(vars) : ""), tn: (key, n) => "zh:" + key + ":" + n };
+    assert.equal(report.REPORT_PRIVACY_SENTENCE, "zh:privacy.web_modal_signed");
+    assert.equal(report.REPORT_RECEIVED_LINE, "zh:chat.report_web.received");
+    assert.equal(report.outsideHelpDateLine("2031-02-03"), 'zh:outside_help.date_line{"date":"2031-02-03"}');
+    assert.equal(report.reportEvidenceProblem(null), "zh:report.problem.web_not_a_list");
+    assert.equal(groupReport.GROUP_REPORT_DESTINATION_LABELS.creator, "zh:group_report.dest.creator");
+    assert.equal(groupReport.GROUP_REPORT_ACTION_LABELS.block, "zh:group_report.block");
+    assert.equal(groupReport.groupReportCountTitle(2), "zh:group_report.count:2");
+  } finally {
+    if (had) Object.defineProperty(globalThis, "i18n", had); else delete globalThis.i18n;
+  }
+  assert.equal(report.REPORT_RECEIVED_LINE, EN.chat.report_web.received, "and back");
 });
 
 test("the reasons file not loading means no report can be sent, and says so", async () => {

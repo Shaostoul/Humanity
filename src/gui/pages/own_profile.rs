@@ -143,7 +143,7 @@ pub(crate) fn other_devices_words(state: &GuiState) -> Option<String> {
     if names.is_empty() || *server != current_server(state) {
         return None;
     }
-    Some(humanity_core::i18n::tf("person.other_devices_note", &[("devices", &names.join(", "))]))
+    Some(humanity_core::i18n::tf("person.other_devices_note", &[("devices", &names.join(humanity_core::i18n::t("common.list_separator")))]))
 }
 
 /// Whether each of `profile_copy::FIELDS_FOR_FRIENDS` (pronouns, location, website, in that order)
@@ -541,7 +541,7 @@ fn field_name(field: &str) -> &'static str {
 
 /// The names of the fields a save went without, joined for a sentence, or None.
 fn left_out_words(fields: &[&'static str]) -> Option<String> {
-    (!fields.is_empty()).then(|| fields.iter().map(|f| field_name(f)).collect::<Vec<_>>().join(", "))
+    (!fields.is_empty()).then(|| fields.iter().map(|f| field_name(f)).collect::<Vec<_>>().join(humanity_core::i18n::t("common.list_separator")))
 }
 
 /// What this device's save may send: `Mine::of(state)` with each field the server would refuse as

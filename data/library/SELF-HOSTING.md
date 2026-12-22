@@ -863,7 +863,9 @@ gzip_types text/css text/plain text/xml text/javascript application/javascript a
 ```
 
 JSON is left out on purpose: API answers carry per-person data, and compressing a secret beside text
-a visitor controls can leak it a byte at a time (the attack class called BREACH).
+a visitor controls can leak it a byte at a time (the attack class called BREACH). The one place it is
+compressed is `location /data/` in `scripts/nginx/humanity.conf`: the public data files, the same for
+every visitor, where a translation of the website is over 1 MB plain and about a third of that packed.
 
 **nginx serves the website from disk; the relay is not a web server.** The relay
 only falls back to a `client/` directory that no build step populates, so a vhost

@@ -1507,7 +1507,7 @@ pub(crate) fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut 
         } else if peers.is_empty() {
             t("server_settings.page.peers_none").to_string()
         } else {
-            tf("server_settings.page.peers_list", &[("peers", &peers.join(", "))])
+            tf("server_settings.page.peers_list", &[("peers", &peers.join(t("common.list_separator")))])
         };
         ui.add_space(theme.spacing_xs);
         widgets::body_hint(ui, theme, &line);
@@ -1798,7 +1798,7 @@ fn save_channel_rows(state: &mut GuiState, channels: &[crate::gui::ChatChannel])
             client.send(&msg.to_string());
         }
         state.servers.server_settings_channel_drafts.remove(&ch.id);
-        lines.push(StatusLine::done(tf("server_settings.page.channels_saved_row", &[("name", &name), ("what", &changed.join(", "))])));
+        lines.push(StatusLine::done(tf("server_settings.page.channels_saved_row", &[("name", &name), ("what", &changed.join(t("common.list_separator")))])));
     }
     state.servers.server_settings_channel_lines = lines;
 }

@@ -95,7 +95,7 @@ function chatPage(answers, opts) {
   if (opts && opts.protectedOn) ctx.protectedIsOn = () => true;
   ctx.window = ctx;
   vm.createContext(ctx);
-  for (const rel of ['shared/blake3.js', 'shared/strip-metadata.js', 'shared/upload-clean.js', 'chat/chat-messages.js']) {
+  for (const rel of ['shared/i18n-en.js', 'shared/i18n.js', 'shared/blake3.js', 'shared/strip-metadata.js', 'shared/upload-clean.js', 'chat/chat-messages.js']) {
     vm.runInContext(read(rel), ctx, { filename: rel });
   }
   // The network: each upload answered in turn from `answers`, its form kept.
@@ -162,9 +162,9 @@ test('the server\'s 422: the question appears, "Send anyway" sends it again sign
   let overlay = page.document.body.children.find((c) => c.attrs.role === 'dialog' || all(c).some((x) => x.attrs.role === 'dialog'));
   assert.ok(overlay, 'the question appears');
   let els = all(overlay);
-  assert.ok(els.some((x) => x.textContent === 'upload_keep.question_picture'), 'with the question\'s words');
+  assert.ok(els.some((x) => x.textContent === page.ctx.i18n.t('upload_keep.question_picture')), 'with the question\'s words');
   const buttons = els.filter((x) => x.tagName === 'button');
-  assert.deepStrictEqual(buttons.map((b) => b.textContent), ['upload_keep.dont_send', 'upload_keep.send_anyway'], '"Don\'t send" first');
+  assert.deepStrictEqual(buttons.map((b) => b.textContent), ['upload_keep.dont_send', 'upload_keep.send_anyway'].map((k) => page.ctx.i18n.t(k)), '"Don\'t send" first');
   assert.strictEqual(page.document.focused, buttons[0], 'and holding the focus');
   assert.ok(buttons.every((b) => b.attrs['data-tip-desc']), 'each says what it does');
   buttons[1].onclick();
@@ -189,7 +189,7 @@ test('the server\'s 422: the question appears, "Send anyway" sends it again sign
   els.filter((x) => x.tagName === 'button')[0].onclick();
   assert.strictEqual(await sending, null, 'nothing is stored');
   assert.strictEqual(page.posts.length, 1, 'and nothing more is sent');
-  assert.ok(page.said.includes('upload_keep.not_sent'), 'the conversation says it was not sent');
+  assert.ok(page.said.includes(page.ctx.i18n.t('upload_keep.not_sent')), 'the conversation says it was not sent');
 });
 
 // THE PROTECTED SETUP IS NOT ASKED (2026-11-07, BUG-276): its promise is that a file goes only with

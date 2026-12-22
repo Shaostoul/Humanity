@@ -2673,11 +2673,34 @@ system"; the website's side: `docs/design/ui-system.md`, "Every writing system o
   (`a_caret_in_a_right_to_left_word_stands_between_its_letters`), the snapshot `chat_scripts`
 
 ### Localization (i18n)
-5 languages (English, Spanish, French, Chinese, Japanese; one file each in `data/i18n/`) with fallback.
-As of 2026-10-22 every word of a converted page (both apps) comes from
-`data/i18n/en.json` by key, a missing word falls back to English then to the
+5 languages (one file each in `data/i18n/`): English complete, Simplified Chinese (简体中文) translated
+by AI since 2026-12-21, Spanish, French and Japanese only started. Every word of a page (both apps)
+comes from `data/i18n/en.json` by key (about 20,000 lines; since 2026-12-21 the pages that still held
+words in the code have them there too, but for the menu, the title screen and the Tasks pages), a missing word falls back to English then to the
 key, and ratchets keep the hardcoded words shrinking (`tests/i18n_lint.rs`,
 `scripts/tests/i18n-web.test.js`). The language picker is in Settings.
+- Translations that stay true (2026-12-21, docs/design/words-i18n.md section 9): each line of
+  `data/i18n/zh.json` remembers the English it was made from (`made_from`), both apps show the
+  English where that English has changed since, and `node scripts/i18n-translate.js status` counts
+  what is outdated or missing. The same script writes batches to translate, checks and merges the
+  answers (placeholders, glossary marks, tags, plural pairs), and lists lines that stray from the
+  terms list (`data/i18n/translating/zh-terms.json`). Tests `scripts/tests/i18n-translate.test.js`,
+  `i18n.rs`, `tests/i18n_lint.rs`.
+- The longer texts translate too (2026-12-21, words-i18n.md section 10): the dictionary, the help
+  beside each page, the how-tos and the Library's documents, each a file of its own at
+  `data/i18n/<code>/<the English file's path>`, laid over the English as it is read
+  (`humanity_core::i18n_texts`, `src/gui/texts.rs`; web `i18n.texts`). A document goes section by
+  section, and one AI translated says so under its title, and that the English original counts
+  (`library.translated_by_ai`). A translated how-to says its translation was not checked. The chat's
+  command list (`data/commands.json`) is one of them. The safety words translate too (report
+  reasons, warnings about scams and files, help outside the server, the protected setup) in
+  both apps. Which files:
+  `data/i18n/translating/texts.json`. Tests `i18n_texts.rs`, `scripts/tests/i18n-texts.test.js`.
+- Task labels and note tags split on the Chinese and Japanese commas as well (2026-12-21).
+- A language AI translated says so beside the choice (`meta.made_by`), in the first run and in
+  Settings on both apps, with a button to the Bugs page for corrections.
+- A language's words are read when it is chosen, not at start; the website reads the chosen one
+  before the page builds itself (`web/shared/i18n.js` `preload`).
 - The first run's language step (2026-12-08, gap C10 (b) of docs/design/mobile-pilot.md): the
   first thing both apps show, every language file by its own name, read from the files
   (`humanity_core::i18n::languages`; web `i18n.languages()` from `window.HOS_I18N_LANGUAGES`,
@@ -3702,28 +3725,39 @@ orbits, v0.647.0).
   "Ship" button on `web/pages/maps.html` opens the ship's plan level by level
   (`web/shared/level-picker.js`, `web/shared/ship-plan.js`) from `data/maps/ship_plan.json`,
   which the app writes (`the_web_ship_plan_is_current`).
-- **Find and Directions aboard (Maps increment 4, rung 1, 2026-12-20).** The operator's "GPS"
+- **Find and Directions aboard (Maps increment 4, rungs 1 and 2, 2026-12-20 and 22).** The operator's "GPS"
   for the mothership. A Find box at the Map page's top left while you are aboard lists what
   matches aboard, the nearest first: the shared places, the streets and Main Street, every home by
   its address ("Home 3, Street 16", yours "Your home"), the parks and commons across Main Street by
   their kind ("Park 1, Main Street", walked into), the named rooms of the shared places and
-  your home, the lifts, your home pod, every hangar (numbered like the street above it) and the
-  ship's machines and stores. A name standing many times in one place is one find with its count
+  your home, the lifts at each of their landings, your home pod, every hangar (numbered like the
+  street above it), and the machines and stores, the ship's and your own at home and in your pod. A name standing many times in one place is one find with its count
   ("Chair (16)" in the Commons, "Hydroponics Bay (4)" in your home), and each result says what it
   is and where ("Machine, The Commons"). All of it is made from the ship's own data
   (`crates/humanity-ship/src/finds.rs`). Choosing one flies the map to it
   (`MapAnchor::Aboard`) and shows its level. Directions are drawn on the decks from where you
-  stand, with the distance, the minutes on foot at 1.4 m/s and each place walked through; where
-  no walk reaches yet (your pod and the hangars, on the underside) the card says why. The walk
-  is the shortest over the ship's doors (`door_points`): straight across open places like the
+  stand, with the distance, the minutes and each leg in words: a place walked through at 1.4 m/s, a
+  ride in a lift with its seconds ("Lift down to Your home pod, 18 s"), a flight of stairs or a
+  ladder. The part on the level shown is drawn full, the rest faint. A hangar has no way down from
+  the street yet, and the card says so. No route enters a neighbour's home or pod. The way is the
+  quickest over the ship's doors (`door_points`), lifts, stairs and ladders: straight across open places like the
   streets, round the walls and furniture of walled ones over the crowd's navigation mesh
   (`crates/humanity-ship/src/route.rs`). Page code: `src/gui/pages/maps/search.rs`; words
-  `maps.find.*`; snapshot `maps_find`. Web: the ship plan's dialog on `web/pages/maps.html` has
+  `maps.find.*`; snapshots `maps_find`, `maps_find_lift`. Web: the ship plan's dialog on `web/pages/maps.html` has
   the same Find and Directions, with a "From" choice since the web cannot know where you stand
   (`web/shared/ship-find.js`, from `data/maps/ship_find.json`, which the app writes:
   `the_web_ship_plan_finds_are_current`; `scripts/tests/ship-find-web.test.js` holds it to the
-  app's answers). Next rungs (lifts as legs, Guide me, people, the rest of the ship, rail):
+  app's answers). Next rungs (people, the rest of the ship, rail):
   `docs/design/maps-zoom-to-anything.md`, increment 4.
+- **Guide me (Maps increment 4, rung 3, 2026-12-22).** A button on the Directions card that takes you
+  into the world and leads you there. A ring on the HUD stands on the way's next turn, with the
+  place's name, the metres left and what comes next ("Next: Lift down to Your home pod, 18 s"), and
+  the way lies on the floor as a thin line. It is worked out again at every step, so wandering off
+  finds a new way, and it ends with a notice when you are there. A crew member's "Show me the way"
+  is the same guide; the newest replaces the last, and "Stop showing the way" ends either. Code:
+  `src/engine/guide.rs`, `Guide` in `src/gui/state_types/maps.rs`, `crates/humanity-ship/src/route.rs`
+  (`next_turn`, `next_leg`, `go_on`); words `maps.find.guide*`, `talk.guide_*`. Proven on every push by
+  the headless walk's guided legs. The website has no world to be guided in, so it has none.
 
 ### Profile Page
 Your own page: a section_nav over the profile's privacy-tiered sections plus Wallet, Market and
@@ -5534,8 +5568,8 @@ The card the operator approved on 2026-11-11 (`docs/design/embeddable-ai.md`, se
 built). Walk up to a crew member, look, press E: their name, job and what they are doing; their line;
 and WRITTEN choices from data per role and person: Talk about (the ship, their job, the cause,
 directions), Work (the quests they offer, with their state, and Take it on), Trade (only someone who
-trades), Show me the way (the HUD's tracked-marker ring on the place, with its name and distance,
-until you arrive), Goodbye. Works whole with no AI installed. With a brain installed (Granite or
+trades), Show me the way (the game guides you there, the Map's Guide me: a ring on the next turn,
+with the place's name and the metres left, until you arrive), Goodbye. Works whole with no AI installed. With a brain installed (Granite or
 Ministral) and "Written lines and Say anything" chosen in Settings > AI, a "Say anything" box: the
 character answers in its persona from the project's own prompt, in the fixed shape (the line and at
 most one action the card grants, offered as a button the player clicks), through the filter on every
@@ -6109,7 +6143,8 @@ Placeholder block bodies sized from real species mass.
   Short of either it makes less, then nothing; Settings > Gameplay > Farm animals: Realistic
   (it then sickens and dies, and stays dead across restarts: `WorldSave::herd_lost`) or
   Forgiving (production only). Yields are per real day at 1x (a hen every 26 h, a goat 3 L a
-  day, a sheep's fleece a year), timed in f64. The walk-up prompt says how the animal is and
+  day, a sheep's fleece a year), timed in f64. Each living animal breathes the home's air, its
+  carbon dioxide and oxygen by its weight (2026-12-22, `herd_breath`). The walk-up prompt says how the animal is and
   what it needs; Home > Animals lists the herd. Feed is drawn while the player is away, and
   nothing sickens then. Native: `crates/humanity-systems/src/animal_care.rs` (+ `_tests.rs`),
   `src/gui/pages/herd.rs`; data: `data/livestock/care.ron`, `hay_0` (items.csv, trade_goods.ron,
@@ -7584,6 +7619,17 @@ ledger"; designed in docs/design/ship-life-support.md section 8).
 - Native: `crates/humanity-systems/src/ship_power.rs` (`ShipFeed`, `ShipSupplyLedger`, `feed_watts`, `site_island`), `crates/humanity-systems/src/electrical.rs` (`ShipFeedReading`), `crates/humanity-systems/src/construction/mod.rs` (`wire_built_generators`), `src/engine/home_spawn.rs` (`spawn_home_feed_taps`), `crates/humanity-systems/src/crafting/away.rs` (`meter_away_reactor`)
 - Data: `data/ship_power.ron`, `data/blueprints/basic.ron` (`solar_panel`)
 - Tests: `crates/humanity-systems/src/ship_power_tests.rs`
+
+### The ship's own air: each ring's plants, people and machines in one balance (2026-12-21)
+Each ring of the ship keeps its own carbon dioxide, oxygen and humidity, worked out on the game clock from
+what grows, burns, rots and is eaten there, with condensers for the water and scrubbers as the backup.
+Everything is counted by area and by head, never plant by plant. It is saved with the game and starts a new
+one settled. The ring's animals are in it by count, three hens a home, with their methane. Rungs a and b:
+nothing on the ship reads it yet (its places still have ordinary air) and no page shows it; those are rungs c
+and d of docs/design/ship-life-support.md section 12.
+- Native: `crates/humanity-systems/src/ship_air.rs` (`ShipAirModel`, `ShipAir`, `ShipAirSystem`, `world_ship_rings`), `src/engine/registries.rs` (loads it with the registries, so saving the file in a running game reads it again)
+- Data: `data/ship/air.ron`
+- Tests: `crates/humanity-systems/src/ship_air_tests.rs`
 
 ### Home Machine Layout
 The data-driven machine layout for the 3D home: a catalog of machine types, placed instances + arrays

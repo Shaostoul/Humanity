@@ -46,7 +46,7 @@
 // 11. A hue is the FNV-1a hash the app's swatch_color uses.
 // 12. HOW THIS PAGE WORKS (2026-10-20, the app's widgets/how_it_works.rs, apps.rs draw_head and
 //     apps/library.rs how_it_works; web/shared/how-it-works.js): one small toggle beside the
-//     heading, a real button whose words and hover words are the app's LABEL and TIP, closed by
+//     heading, a real button whose words and hover words are the app's, closed by
 //     default; closed, where the programs come from and Services' line are nowhere on the page
 //     while the safety line, both not-affiliated lines and Help's line stay in their parts; open,
 //     the fold holds those two under their parts' names and colours, the Why with them;
@@ -82,6 +82,25 @@ const RUST = [APPS_RS, rust("apps", "programs.rs"), rust("apps", "games.rs")].jo
 
 const unescapeRust = (s) => s.replace(/\\"/g, '"').replace(/\\\\/g, "\\");
 
+/** The app's words, by key: the English its Rust code asks `t("...")` for (data/i18n/en.json). */
+const EN = (() => {
+  const out = {};
+  (function walk(o, at) {
+    for (const [k, v] of Object.entries(o)) {
+      if (typeof v === "string") out[at + k] = v;
+      else if (v && typeof v === "object") walk(v, at + k + ".");
+    }
+  })(JSON.parse(readText(path.join(ROOT, "data", "i18n", "en.json"))), "");
+  return out;
+})();
+
+/** The English of `key`, which the app's Apps page (`from`: one file) draws with `t("key")`. */
+function appWord(key, from) {
+  assert.ok((from || RUST).includes('t("' + key + '")'), "the Apps page draws " + key);
+  assert.ok(EN[key], "en.json has " + key);
+  return EN[key];
+}
+
 /** A `pub const NAME: &str = "...";` string out of the app's Apps page (`from`: one file). */
 function rustConst(name, from) {
   const m = (from || RUST).match(new RegExp("pub const " + name + ': &str = "((?:[^"\\\\]|\\\\.)*)";'));
@@ -89,7 +108,8 @@ function rustConst(name, from) {
   return unescapeRust(m[1]);
 }
 
-/** The arms of `fn <name>(self)` in apps.rs's `impl <type>`: { Variant: value as written }. */
+/** The arms of `fn <name>(self)` in apps.rs's `impl <type>`: { Variant: value as written, or the
+ *  English of a `t("key")` }. */
 function rustArms(type, fnName) {
   const impl = APPS_RS.indexOf("impl " + type + " {");
   const start = APPS_RS.indexOf("pub fn " + fnName + "(self)", impl);
@@ -97,11 +117,13 @@ function rustArms(type, fnName) {
   const body = APPS_RS.slice(start, APPS_RS.indexOf("\n    }\n", start));
   const out = {};
   // An arm: one to three variants, then a quoted string (commas and all), a `Some((...))`, or a
-  // value up to its comma.
+  // value up to its comma (a `t("key")` among them).
   const arm = type + "::(\\w+)(?: \\| " + type + "::(\\w+))?(?: \\| " + type + "::(\\w+))? => (\"(?:[^\"\\\\]|\\\\.)*\"|Some\\(\\(.*?\\)\\)|[^,\\n]+),";
   for (const m of body.matchAll(new RegExp(arm, "g"))) {
     const value = m[4].trim();
-    for (const v of [m[1], m[2], m[3]].filter(Boolean)) out[v] = value.startsWith('"') ? unescapeRust(value.slice(1, -1)) : value;
+    const key = value.match(/^t\("([^"]+)"\)$/);
+    const words = key ? appWord(key[1], APPS_RS) : value.startsWith('"') ? unescapeRust(value.slice(1, -1)) : value;
+    for (const v of [m[1], m[2], m[3]].filter(Boolean)) out[v] = words;
   }
   return out;
 }
@@ -826,24 +848,25 @@ test("8d. a data file that will not load says so in its own parts, and the other
 test("9. the page's lines are the app's, word for word, and it says what only the desktop app can do", async () => {
   const programs = rust("apps", "programs.rs");
   const games = rust("apps", "games.rs");
-  assert.strictEqual(apps.LINES.safety, rustConst("SAFETY_LINE", programs), "the app's SAFETY_LINE");
-  assert.strictEqual(apps.LINES.notAffiliated, rustConst("NOT_AFFILIATED", programs));
-  assert.strictEqual(apps.LINES.gamesNotAffiliated, rustConst("NOT_AFFILIATED", games));
-  assert.strictEqual(apps.LINES.help, rustConst("HELP_LINE", programs));
-  assert.strictEqual(apps.LINES.services, rustConst("SERVICES_LINE", programs));
+  assert.strictEqual(apps.LINES.safety, appWord("apps_shelf.safety_line", programs), "the app's safety_line");
+  assert.strictEqual(apps.LINES.notAffiliated, appWord("apps_shelf.makers_not_affiliated", programs));
+  assert.strictEqual(apps.LINES.gamesNotAffiliated, appWord("apps_shelf.stores_not_affiliated", games));
+  assert.strictEqual(apps.LINES.help, appWord("apps_shelf.help_line", programs));
+  assert.strictEqual(apps.LINES.services, appWord("apps_shelf.services_line", programs));
   // Where programs come from: the app's line up to the Install a web page does not have.
-  const where = rustConst("WHERE_FROM", programs);
+  const where = appWord("apps_shelf.where_from", programs);
   assert.strictEqual(apps.WORDS.whereFrom, where.split(", and Install")[0] + ".");
   assert.strictEqual(apps.WHY.slug, rustConst("FINDING_SLUG", programs), "the Why opens the app's finding");
-  const tip = LIBRARY_RS.match(/line_with_why\(ui, theme, programs::WHERE_FROM, "((?:[^"\\]|\\.)*)"/);
+  const tip = LIBRARY_RS.match(/line_with_why\(ui, theme, programs::where_from\(\), t\("([^"]+)"\)/);
   assert.ok(tip);
-  assert.strictEqual(apps.WHY.tip, unescapeRust(tip[1]), "the Why's hover words");
-  assert.strictEqual(apps.WHY.words, rustConst("WHY", APPS_RS));
-  assert.strictEqual(apps.WORDS.searchHint, rustConst("SEARCH_HINT", APPS_RS));
-  for (const [k, name] of [["download", "DOWNLOAD"], ["openWebsite", "OPEN_WEBSITE"], ["website", "WEBSITE"], ["downloadPage", "DOWNLOAD_PAGE"], ["close", "CLOSE"], ["all", "ALL"]]) {
-    assert.strictEqual(apps.WORDS[k], rustConst(name), name);
+  assert.strictEqual(apps.WHY.tip, appWord(tip[1], LIBRARY_RS), "the Why's hover words");
+  assert.strictEqual(apps.WHY.words, appWord("apps_shelf.why", LIBRARY_RS));
+  assert.strictEqual(apps.WORDS.searchHint, appWord("apps_shelf.search", LIBRARY_RS));
+  const details = rust("apps", "entry_detail.rs");
+  for (const [k, key, from] of [["download", "nav.download", programs], ["openWebsite", "apps_shelf.open_website", programs], ["website", "profile.website_label", details], ["downloadPage", "apps_shelf.download_page", details], ["close", "common.close", details], ["all", "things.all", LIBRARY_RS]]) {
+    assert.strictEqual(apps.WORDS[k], appWord(key, from), key);
   }
-  assert.strictEqual(apps.WORDS.open, rustConst("OPEN", rust("apps", "own_tools.rs")));
+  assert.strictEqual(apps.WORDS.open, appWord("settings.data.open", LIBRARY_RS));
   // The sorts and Grid or List: the app's words and hover words.
   const words = rustArms("SortBy", "words");
   const tips = rustArms("SortBy", "tip");
@@ -852,7 +875,7 @@ test("9. the page's lines are the app's, word for word, and it says what only th
     assert.strictEqual(s.words, words[v]);
     assert.strictEqual(s.tip, tips[v]);
   }
-  assert.ok(LIBRARY_RS.includes('["' + apps.LAYOUTS[0].tip + '", "' + apps.LAYOUTS[1].tip + '"]'), "Grid's and List's hover words");
+  assert.deepStrictEqual(apps.LAYOUTS.map((l) => l.tip), [appWord("apps_shelf.grid_hint", LIBRARY_RS), appWord("apps_shelf.list_hint", LIBRARY_RS)], "Grid's and List's hover words");
 
   // The page draws them where the app does: under Other programs and Help, what the app keeps
   // outside "How this page works" (the safety line, not affiliated, Help's line); where the
@@ -867,8 +890,8 @@ test("9. the page's lines are the app's, word for word, and it says what only th
 
   // The page's head: the app's title and intro.
   const text = (s) => s.replace(/<[^>]+>/g, "").replace(/&#39;/g, "'").replace(/\s+/g, " ");
-  assert.ok(text(HTML).includes(rustConst("INTRO", APPS_RS)), "apps.html says the app's INTRO");
-  assert.match(HTML, /<h1>Apps<\/h1>/);
+  assert.ok(text(HTML).includes(appWord("apps_shelf.intro", APPS_RS)), "apps.html says the app's INTRO");
+  assert.match(HTML, /<h1 data-i18n="nav\.apps">Apps<\/h1>/);
   // The title carries its key since 2026-11-07 (page_titles.apps), so the share preview is by key too.
   assert.match(HTML, /<title[^>]*>Apps, HumanityOS<\/title>/);
   assert.ok(HTML.includes('<script src="/pages/apps-app.js'), "apps.html loads apps-app.js");
@@ -928,7 +951,7 @@ test("10. the nav: Apps beside Play with the four squares, in the phone menu, li
   // The Library page points people here. (So did the Platform page, until it was retired with
   // the app's Platform tab on 2026-10-20.)
   for (const f of ["library.html"]) {
-    assert.match(readText(path.join(WEB, "pages", f)), /<a href="\/apps">Apps<\/a> page/, f + " links to the Apps page");
+    assert.match(readText(path.join(WEB, "pages", f)), /<a href="\/apps" data-i18n="nav\.apps">Apps<\/a> <span[^>]*>page/, f + " links to the Apps page");
   }
   // rig-tests DISCOVERS its files since 2026-11-14 (scripts/rig-tests.js): ask it, not the Justfile.
   const D = require(path.join(ROOT, "scripts", "lib", "test-discovery.js"));
@@ -972,7 +995,7 @@ async function bootWithHead(ls, catalog, tools) {
   title.appendChild(h1);
   const intro = doc.createElement("p");
   intro.className = "apps-intro";
-  intro.textContent = rustConst("INTRO", APPS_RS);
+  intro.textContent = appWord("apps_shelf.intro", APPS_RS);
   head.append(title, intro);
   const host = doc.createElement("div");
   host.setAttribute("id", "apps-app");
@@ -1013,8 +1036,8 @@ function foldParts(fold) {
 // (actual 4, expected 0); with render's aria-expanded line taken out, "closed by default" failed
 // (actual null).
 test("12a. How this page works: a toggle beside the heading, closed by default, the must-see lines in their parts; opened, the folded lines under their parts' names", async () => {
-  assert.strictEqual(HOW.LABEL, rustConst("LABEL", WIDGET_RS), "the app's LABEL");
-  assert.strictEqual(HOW.TIP, rustConst("TIP", WIDGET_RS), "the app's TIP");
+  assert.strictEqual(HOW.LABEL, appWord("how_it_works.label", WIDGET_RS), "the app's label");
+  assert.strictEqual(HOW.TIP, appWord("how_it_works.label_hint", WIDGET_RS), "the app's hover words");
   const ls = storage();
   const { doc, head, toggle, fold } = await bootWithHead(ls, SAMPLE, SAMPLE_TOOLS);
   assert.ok(toggle && fold, "the toggle and its fold are on the page");
@@ -1109,7 +1132,7 @@ test("12c. the fold follows the parts shown; its styles are linked, loaded befor
   assert.match(HTML, /<link rel="stylesheet" href="\/shared\/how-it-works\.css\?v=\d+">/, "apps.html links how-it-works.css");
   const s = HTML.indexOf('<script src="/shared/how-it-works.js'), a = HTML.indexOf('<script src="/pages/apps-app.js');
   assert.ok(s > 0 && s < a, "how-it-works.js loads before apps-app.js");
-  assert.match(HTML, /<header class="apps-head" id="apps-head">\s*<div class="apps-title"><h1>Apps<\/h1><\/div>/, "the header the toggle goes beside");
+  assert.match(HTML, /<header class="apps-head" id="apps-head">\s*<div class="apps-title"><h1 data-i18n="nav\.apps">Apps<\/h1><\/div>/, "the header the toggle goes beside");
   // Theme variables only: no hand-written colour; a hidden fold takes no room; a visible focus ring.
   assert.ok(!/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(HOW_CSS), "no hand-written colour in how-it-works.css");
   assert.match(HOW_CSS, /\.how-panel\[hidden\]\s*\{\s*display:\s*none;/);

@@ -123,6 +123,7 @@ function loadChat({ confirmAnswer = true, notes: keeps = null } = {}) {
   run("shared/events.js");
   run("shared/chat-access.js"); // who can read and post (2026-11-02), as web/chat/index.html loads it before app.js
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
+  run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   for (const name of ["updateUserList", "updateStats", "renderServerList", "hosIcon", "shortKey", "esc", "renderMessage"]) {
@@ -168,7 +169,7 @@ test("a stranger's sync request gets nothing back and changes nothing", async ()
 
   await handle(ctx, { type: "sync_data", data: foreignEvent }, STRANGER);
   assert.deepStrictEqual(todosOf(ctx).map((e) => e.id), ["dentist"], "a stranger's data is not merged");
-  assert.ok(notes.some((n) => n.startsWith("Ignored a data-sync request")), "the person is told it was ignored");
+  assert.ok(notes.includes("chat.p2p_sync_ignored"), "the person is told it was ignored (by key)");
 });
 
 test("your own device's offer is answered with a two-way sync", async () => {

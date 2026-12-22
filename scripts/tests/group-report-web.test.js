@@ -200,6 +200,7 @@ function anything() {
       if (prop === Symbol.toPrimitive) return () => "";
       if (prop === Symbol.iterator) return function* () {};
       if (prop === "then") return undefined;
+      if (prop === "firstChild") return null; // nothing inside: i18n.fill empties an element first
       if (prop === "length") return 0;
       return anything();
     },
@@ -246,6 +247,7 @@ function fakeDom(state) {
     return new Proxy(own, {
       get(t, prop) {
         if (prop === "then") return undefined;
+        if (prop === "firstChild") return null; // nothing inside: i18n.fill empties an element first
         if (prop === "innerHTML") return "innerHTML" in t ? t.innerHTML : escapeText(t.textContent);
         if (prop in t) return t[prop];
         return anything();
@@ -447,8 +449,6 @@ async function loadChat(me, opts = {}) {
     Notification: anything(),
     innerWidth: 1280,
     innerHeight: 800,
-    // The page's word lookup (web/shared/i18n.js), not loaded here: a key reads as itself.
-    i18n: { t: (k) => k },
     crypto: countedCrypto,
     btoa: globalThis.btoa,
     atob: globalThis.atob,
@@ -471,6 +471,8 @@ async function loadChat(me, opts = {}) {
     vm.runInContext(src, ctx, { filename: rel });
   };
   // In index.html's order.
+  run("shared/i18n-en.js");
+  run("shared/i18n.js");
   run("shared/safe-markup.js"); // as the pages load it in their <head> (hosArg, hosNum, hosOn; 2026-11-20)
   run("shared/events.js");
   run("shared/roles.js"); // who counts as an admin, as web/chat/index.html loads it before app.js (BUG-332)
@@ -494,6 +496,7 @@ async function loadChat(me, opts = {}) {
   run("chat/view/messageRow.js");
   run("shared/chat-access.js"); // who can read and post (2026-11-02), as web/chat/index.html loads it before app.js
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
+  run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   vm.runInContext(fs.readFileSync(path.join(__dirname, "key-pins-shim.js"), "utf8"), ctx, { filename: "key-pins-shim.js" }); // stand-in keys pinned as checked cards (key cards, 2026-10-22)

@@ -441,11 +441,11 @@
       "how": "Open /pages/ops.html; its only network call is an unauthenticated fetch of /api/stats (web/pages/ops.html:65-263)."
     },
     {
-      "name": "Tune connection and history capacity",
-      "what": "Sets how many people can connect at once (default 500), how many recent messages the server keeps in fast memory (default 500), and the internal delivery buffer size (default 256).",
+      "name": "Tune the connection limits",
+      "what": "Sets how many people can connect at once (default 500), how many messages wait for a connection that has fallen behind before it skips ahead (default 256), and how many seconds a player keeps their place in the game after their connection drops (default 90).",
       "where": "config-file",
       "audience": "owner",
-      "how": "Add max_connections / broadcast_capacity to data/server-config.json, then restart the relay (src/relay/relay.rs:28-32 defaults, 256-264 read; file read once at boot, relay.rs:239-264)."
+      "how": "Set max_connections, broadcast_capacity and reconnect_grace_secs in data/server-config.json, then restart the relay: the file is read once, when it starts (src/relay/relay.rs). Its log then says the limits it took, in a line that begins \"Limits:\"."
     },
     {
       "name": "Configure the donations/funding panel",

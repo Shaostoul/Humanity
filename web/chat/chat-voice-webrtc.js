@@ -51,10 +51,10 @@ async function startDmVideo() {
     }
     dmVideoActive = true;
     document.getElementById('video-btn').classList.add('active');
-    document.getElementById('video-btn').innerHTML = hosIcon('video', 16) + ' On';
+    document.getElementById('video-btn').innerHTML = hosIcon('video', 16) + ' ' + i18n.html('chat.stream_web.on');
     showLocalVideo(dmVideoStream, 'dm-self');
   } catch (e) {
-    addSystemMessage('⚠️ Camera access denied.');
+    addSystemMessage('⚠️ ' + i18n.t('chat.stream_web.camera_denied'));
   }
 }
 
@@ -70,7 +70,7 @@ function stopDmVideo() {
   }
   dmVideoActive = false;
   document.getElementById('video-btn').classList.remove('active');
-  document.getElementById('video-btn').innerHTML = hosIcon('video', 16) + ' Video';
+  document.getElementById('video-btn').innerHTML = hosIcon('video', 16) + ' ' + i18n.html('chat.stream_web.video');
   removeVideoElement('dm-self');
   updateVideoPanel();
 }
@@ -99,7 +99,7 @@ async function startDmScreenShare() {
     }
     dmScreenActive = true;
     document.getElementById('screen-btn').classList.add('active');
-    document.getElementById('screen-btn').innerHTML = hosIcon('monitor', 16) + ' On';
+    document.getElementById('screen-btn').innerHTML = hosIcon('monitor', 16) + ' ' + i18n.html('chat.stream_web.on');
     showLocalVideo(dmScreenStream, 'dm-screen');
   } catch (e) {
     // User cancelled the screen share picker
@@ -117,7 +117,7 @@ function stopDmScreenShare() {
   }
   dmScreenActive = false;
   const btn = document.getElementById('screen-btn');
-  if (btn) { btn.classList.remove('active'); btn.innerHTML = hosIcon('monitor', 16) + ' Screen'; }
+  if (btn) { btn.classList.remove('active'); btn.innerHTML = hosIcon('monitor', 16) + ' ' + i18n.html('chat.stream_web.screen'); }
   removeVideoElement('dm-screen');
   updateVideoPanel();
 }
@@ -138,9 +138,9 @@ const _origResetCallState = resetCallState;
 resetCallState = function() {
   _origResetCallState();
   const vb = document.getElementById('video-btn');
-  if (vb) { vb.classList.remove('active'); vb.innerHTML = hosIcon('video', 16) + ' Video'; }
+  if (vb) { vb.classList.remove('active'); vb.innerHTML = hosIcon('video', 16) + ' ' + i18n.html('chat.stream_web.video'); }
   const sb = document.getElementById('screen-btn');
-  if (sb) { sb.classList.remove('active'); sb.innerHTML = hosIcon('monitor', 16) + ' Screen'; }
+  if (sb) { sb.classList.remove('active'); sb.innerHTML = hosIcon('monitor', 16) + ' ' + i18n.html('chat.stream_web.screen'); }
 };
 
 // Patch peerConnection.ontrack to handle video tracks
@@ -151,7 +151,7 @@ setupPeerConnection = async function(isCaller) {
   const origOnTrack = peerConnection.ontrack;
   peerConnection.ontrack = function(event) {
     if (event.track.kind === 'video') {
-      showRemoteVideo(event.streams[0], 'dm-remote-' + event.track.id, callPeerName || 'Peer');
+      showRemoteVideo(event.streams[0], 'dm-remote-' + event.track.id, callPeerName || i18n.t('chat.stream_web.peer'));
     } else {
       if (origOnTrack) origOnTrack.call(this, event);
     }
@@ -190,12 +190,12 @@ async function startVrVideo() {
       btn.classList.add('active');
       btn.classList.remove('vc-muted');
       // Show the active camera's label if known, otherwise just "On".
-      const camLabel = localStorage.getItem('humanity-preferred-camera-label') || 'On';
-      btn.innerHTML = hosIcon('video', 16) + ' Camera, ' + esc(camLabel);
+      const camLabel = localStorage.getItem('humanity-preferred-camera-label') || i18n.t('chat.stream_web.on');
+      btn.innerHTML = hosIcon('video', 16) + ' ' + i18n.html('chat.stream_web.camera_now', { camera: camLabel });
     }
     showLocalVideo(vrVideoStream, 'vr-self');
   } catch (e) {
-    addSystemMessage('⚠️ Camera access denied.');
+    addSystemMessage('⚠️ ' + i18n.t('chat.stream_web.camera_denied'));
   }
 }
 
@@ -211,7 +211,7 @@ function stopVrVideo() {
   }
   vrVideoActive = false;
   const btn = document.getElementById('vc-video-btn');
-  if (btn) { btn.classList.remove('active', 'vc-muted'); btn.innerHTML = hosIcon('video', 16) + ' Camera, Off'; }
+  if (btn) { btn.classList.remove('active', 'vc-muted'); btn.innerHTML = hosIcon('video', 16) + ' ' + i18n.html('chat.stream_web.camera_off'); }
   removeVideoElement('vr-self');
   updateStudioLayout();
   updateStudioPreviewPanel();
@@ -237,7 +237,7 @@ async function startVrScreenShare() {
     }
     vrScreenActive = true;
     const btn = document.getElementById('vc-screen-btn');
-    if (btn) { btn.classList.add('active'); btn.classList.remove('vc-muted'); btn.innerHTML = hosIcon('monitor', 16) + ' Screen, Active'; }
+    if (btn) { btn.classList.add('active'); btn.classList.remove('vc-muted'); btn.innerHTML = hosIcon('monitor', 16) + ' ' + i18n.html('chat.stream_web.screen_active'); }
     showLocalVideo(vrScreenStream, 'vr-screen');
   } catch (e) {
     // User cancelled
@@ -256,7 +256,7 @@ function stopVrScreenShare() {
   }
   vrScreenActive = false;
   const btn = document.getElementById('vc-screen-btn');
-  if (btn) { btn.classList.remove('active', 'vc-muted'); btn.innerHTML = hosIcon('monitor', 16) + ' Screen, Off'; }
+  if (btn) { btn.classList.remove('active', 'vc-muted'); btn.innerHTML = hosIcon('monitor', 16) + ' ' + i18n.html('chat.stream_web.screen_off'); }
   removeVideoElement('vr-screen');
   updateStudioLayout();
   updateStudioPreviewPanel();
@@ -385,7 +385,8 @@ function ensureStreamChatOverlay() {
     panel.appendChild(ov);
     makeStudioDragResize(ov, 'humanity-studio-chat-overlay');
   }
-  ov.innerHTML = `<div class="video-label">Chat Overlay · #${esc(streamChatOverlayChannel)}</div><div class="stream-chat-overlay-body">Chat overlay enabled for #${esc(streamChatOverlayChannel)}. (Live channel feed integration in progress)</div>`;
+  const inChannel = { channel: streamChatOverlayChannel };
+  ov.innerHTML = `<div class="video-label">${i18n.html('chat.stream_web.overlay_title', inChannel)}</div><div class="stream-chat-overlay-body">${i18n.html('chat.stream_web.overlay_body', inChannel)}</div>`;
 }
 
 function updateStudioPreviewPanel() {
@@ -394,7 +395,7 @@ function updateStudioPreviewPanel() {
   panel.innerHTML = '';
 
   if (!vrVideoStream && !vrScreenStream) {
-    panel.textContent = 'No active local feed';
+    panel.textContent = i18n.t('chat.stream_web.no_feed');
     return;
   }
 
@@ -405,7 +406,7 @@ function updateStudioPreviewPanel() {
     panel.appendChild(s);
     const label = document.createElement('div');
     label.className = 'studio-label';
-    label.textContent = 'Screen';
+    label.textContent = i18n.t('chat.stream_web.screen');
     panel.appendChild(label);
   }
 
@@ -421,7 +422,7 @@ function updateStudioPreviewPanel() {
     if (!vrScreenStream) {
       const label = document.createElement('div');
       label.className = 'studio-label';
-      label.textContent = 'Camera';
+      label.textContent = i18n.t('chat.stream_web.camera');
       panel.appendChild(label);
     }
   }
@@ -429,7 +430,7 @@ function updateStudioPreviewPanel() {
   if (streamChatOverlayEnabled) {
     const ov = document.createElement('div');
     ov.className = 'studio-chat-overlay';
-    ov.textContent = `Chat Overlay: #${streamChatOverlayChannel}`;
+    ov.textContent = i18n.t('chat.stream_web.overlay_preview', { channel: streamChatOverlayChannel });
     panel.appendChild(ov);
   }
 }
@@ -448,7 +449,7 @@ try {
 window.toggleStreamChatOverlay = function() {
   if (!streamChatOverlayEnabled && !streamChatOverlayChannel) {
     // First enable: prompt for channel name.
-    const ch = prompt('Enter channel for chat overlay:', 'global');
+    const ch = prompt(i18n.t('chat.stream_web.overlay_prompt'), 'global');
     if (!ch) return;
     streamChatOverlayChannel = ch.trim();
     localStorage.setItem('humanity-stream-chat-channel', streamChatOverlayChannel);
@@ -461,23 +462,24 @@ window.toggleStreamChatOverlay = function() {
   if (btn) {
     if (streamChatOverlayEnabled) {
       btn.classList.add('active');
-      btn.innerHTML = hosIcon('chat', 16) + ' Overlay, #' + esc(streamChatOverlayChannel || 'global');
+      const channel = streamChatOverlayChannel || 'global'; // a channel's name
+      btn.innerHTML = hosIcon('chat', 16) + ' ' + i18n.html('chat.stream_web.overlay_on', { channel });
     } else {
       btn.classList.remove('active');
-      btn.innerHTML = hosIcon('chat', 16) + ' Overlay, Off';
+      btn.innerHTML = hosIcon('chat', 16) + ' ' + i18n.html('chat.stream_web.overlay_off');
     }
   }
 };
 
 window.selectStreamChatChannel = function() {
-  const ch = prompt('Enter channel id/name for stream chat overlay:', streamChatOverlayChannel || 'global');
+  const ch = prompt(i18n.t('chat.stream_web.overlay_prompt_change'), streamChatOverlayChannel || 'global');
   if (!ch) return;
   streamChatOverlayChannel = ch.trim();
   localStorage.setItem('humanity-stream-chat-channel', streamChatOverlayChannel);
   ensureStreamChatOverlay();
   updateStudioPreviewPanel();
   const btn = document.getElementById('vc-chat-overlay-btn');
-  if (btn && streamChatOverlayEnabled) btn.innerHTML = hosIcon('chat', 16) + ' Overlay, #' + esc(streamChatOverlayChannel);
+  if (btn && streamChatOverlayEnabled) btn.innerHTML = hosIcon('chat', 16) + ' ' + i18n.html('chat.stream_web.overlay_on', { channel: streamChatOverlayChannel });
 };
 
 function showLocalVideo(stream, id) {
@@ -503,7 +505,7 @@ function showLocalVideo(stream, id) {
   if (id.includes('screen')) wrapper.classList.add('local-screen-view');
   const label = document.createElement('div');
   label.className = 'video-label';
-  label.textContent = id.includes('screen') ? 'You (Screen)' : 'You (Camera)';
+  label.textContent = i18n.t(id.includes('screen') ? 'chat.stream_web.you_screen' : 'chat.stream_web.you_camera');
   wrapper.appendChild(video);
   wrapper.appendChild(label);
   panel.appendChild(wrapper);
@@ -527,7 +529,7 @@ function showRemoteVideo(stream, id, name) {
   const pipBtn = document.createElement('button');
   pipBtn.className = 'video-pip-btn';
   pipBtn.innerHTML = hosIcon('pin', 14);
-  pipBtn.title = 'Pin/Unpin stream';
+  pipBtn.title = i18n.t('chat.stream_web.pin_hint');
   pipBtn.onclick = () => {
     wrapper.classList.toggle('pinned-inapp');
     pipBtn.innerHTML = wrapper.classList.contains('pinned-inapp') ? '🗗' : hosIcon('pin', 14);
@@ -569,11 +571,11 @@ function togglePiP() {
   // In-app pin mode avoids browser PiP settings-page issues in desktop wrappers.
   const wrapper = document.querySelector('#video-panel .video-wrapper:not(.self-view)');
   if (!wrapper) {
-    addSystemMessage('ℹ️ No remote video to display.');
+    addSystemMessage('ℹ️ ' + i18n.t('chat.stream_web.no_remote'));
     return;
   }
   wrapper.classList.toggle('pinned-inapp');
-  addSystemMessage(wrapper.classList.contains('pinned-inapp') ? '📌 Stream pinned in-app.' : '📌 Stream unpinned.');
+  addSystemMessage('📌 ' + i18n.t(wrapper.classList.contains('pinned-inapp') ? 'chat.stream_web.pinned' : 'chat.stream_web.unpinned'));
 }
 
 // ── Camera Selection ──
@@ -617,17 +619,18 @@ async function showCameraSelector(context) {
   if (devices.length === 0) {
     const opt = document.createElement('div');
     opt.className = 'cam-option';
-    opt.textContent = 'No cameras found';
+    opt.textContent = i18n.t('chat.stream_web.no_cameras');
     selector.appendChild(opt);
   } else {
     const preferred = getPreferredCamera();
     devices.forEach((d, i) => {
       const opt = document.createElement('div');
       opt.className = 'cam-option' + (d.deviceId === preferred ? ' selected' : '');
-      opt.textContent = d.label || `Camera ${i + 1}`;
+      const camName = d.label || i18n.t('chat.stream_web.camera_n', { n: i + 1 });
+      opt.textContent = camName;
       opt.onclick = async () => {
         setPreferredCamera(d.deviceId);
-        localStorage.setItem('humanity-preferred-camera-label', d.label || `Camera ${i + 1}`);
+        localStorage.setItem('humanity-preferred-camera-label', camName);
         selector.classList.remove('open');
         // If video is active, switch to new camera
         if (context === 'dm' && dmVideoActive) {
@@ -787,7 +790,7 @@ window.populateMicDevices = async function() {
   sel.innerHTML = '';
   if (devices.length === 0) {
     const opt = document.createElement('option');
-    opt.value = ''; opt.textContent = '🎙️ No microphones found';
+    opt.value = ''; opt.textContent = '🎙️ ' + i18n.t('chat.stream_web.no_mics');
     sel.appendChild(opt);
     return;
   }
@@ -795,8 +798,8 @@ window.populateMicDevices = async function() {
     const opt = document.createElement('option');
     opt.value = d.deviceId;
     // Simplify "Default - Realtek HD Audio..." → just "Default" for the virtual entry.
-    let label = d.label || `Microphone ${i + 1}`;
-    if (d.deviceId === 'default') label = 'Default';
+    let label = d.label || i18n.t('chat.stream_web.mic_n', { n: i + 1 });
+    if (d.deviceId === 'default') label = i18n.t('characters.wear_default');
     else label = label.replace(/^default\s*[-–]\s*/i, '');
     opt.textContent = '🎙️ ' + label;
     if (d.deviceId === preferred) opt.selected = true;
@@ -826,7 +829,7 @@ window.setStudioMic = async function(deviceId) {
       // Apply current mute state to new track
       if (typeof isMuted !== 'undefined') newTrack.enabled = !isMuted;
     } catch (e) {
-      addSystemMessage('⚠️ Could not switch microphone: ' + e.message);
+      addSystemMessage('⚠️ ' + i18n.t('chat.stream_web.mic_switch_failed', { error: e.message }));
     }
   }
 };

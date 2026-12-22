@@ -312,11 +312,11 @@ fn epic_covers_only_when_turned_on() {
     assert!(epic::recorded().is_empty(), "switch off, nothing is asked");
     assert!(!state.prefs.settings.apps_epic_covers, "off unless turned on");
     let out = settled(&ctx, &theme, &mut state);
-    assert!(exact(&out, covers::SWITCH), "the switch, saying what it tells Epic");
+    assert!(exact(&out, covers::switch()), "the switch, saying what it tells Epic");
     assert_eq!(count(&out, "Lantern Valley"), 1, "no cover yet: its name on its plain cover");
 
     state.prefs.settings_dirty = false;
-    click(&ctx, &theme, &mut state, covers::SWITCH);
+    click(&ctx, &theme, &mut state, covers::switch());
     assert!(state.prefs.settings.apps_epic_covers && state.prefs.settings_dirty, "turned on, and kept");
     for _ in 0..10 {
         frame(&ctx, &theme, &mut state, 0.0, Vec::new());
@@ -330,7 +330,7 @@ fn epic_covers_only_when_turned_on() {
     serde_json::from_str::<crate::config::AppConfig>(&json).unwrap().apply_to_gui_state(&mut fresh);
     assert!(fresh.prefs.settings.apps_epic_covers, "the switch survives a restart");
 
-    click(&ctx, &theme, &mut state, covers::SWITCH);
+    click(&ctx, &theme, &mut state, covers::switch());
     for _ in 0..10 {
         frame(&ctx, &theme, &mut state, 0.0, Vec::new());
     }
@@ -369,7 +369,7 @@ fn humanityos_tools_open_their_pages() {
     for t in ["Maps", "Tasks", "Library", "Studio", "Watch", "Files", "Avatar"] {
         assert!(exact(&out, t), "{t} is listed");
     }
-    let open = on_tile(&out, "Maps", own_tools::OPEN).expect("Open on Maps' tile");
+    let open = on_tile(&out, "Maps", t("settings.data.open")).expect("Open on Maps' tile");
     click_at(&ctx, &theme, &mut state, open.center());
     assert_eq!(state.shell.active_page, GuiPage::Maps, "Open goes to the Maps page");
 
@@ -380,7 +380,7 @@ fn humanityos_tools_open_their_pages() {
     let line = state.tools.apps.own_tools[studio.unwrap()].line.clone();
     let out = settled(&ctx, &theme, &mut state);
     assert!(count(&out, &line) >= 2, "its line, on its tile and in its details");
-    let opens: Vec<egui::Rect> = texts(&out).into_iter().filter(|(t, _)| t == own_tools::OPEN).map(|(_, r)| r).collect();
+    let opens: Vec<egui::Rect> = texts(&out).into_iter().filter(|(t, _)| t == humanity_core::i18n::t("settings.data.open")).map(|(_, r)| r).collect();
     let details_open = opens.iter().max_by(|a, b| a.left().total_cmp(&b.left())).unwrap();
     click_at(&ctx, &theme, &mut state, details_open.center());
     assert_eq!(state.shell.active_page, GuiPage::Studio, "its details' Open goes to its page");
@@ -411,28 +411,28 @@ fn how_this_page_works_is_folded() {
         }
         frame_sized(ctx, &theme, state, 0.0, Vec::new(), egui::vec2(1400.0, 9000.0))
     };
-    let folded = [games::STORES_LINE, games::PICTURES_LINE, games::NOTHING_BY_ITSELF, programs::WHERE_FROM, if cfg!(windows) { programs::FOUND_LINE } else { programs::WINDOWS_ONLY }, programs::SERVICES_LINE];
-    let outside = [programs::SAFETY_LINE, programs::NOT_AFFILIATED, games::NOT_AFFILIATED, programs::HELP_LINE, covers::SWITCH];
+    let folded = [games::stores_line(), games::pictures_line(), games::nothing_by_itself(), programs::where_from(), if cfg!(windows) { programs::found_line() } else { t("apps_shelf.windows_only") }, programs::services_line()];
+    let outside = [programs::safety_line(), programs::not_affiliated(), games::not_affiliated(), programs::help_line(), covers::switch()];
 
     assert!(!state.prefs.settings.apps_how_open, "closed as the page starts");
     let out = tall(&ctx, &mut state);
-    assert!(exact(&out, how_it_works::LABEL), "the toggle, by the heading");
+    assert!(exact(&out, how_it_works::label()), "the toggle, by the heading");
     for line in folded {
         assert!(!exact(&out, line), "closed, no explanation is drawn: {line}");
     }
-    assert_eq!(count(&out, WHY), 0, "and no Why");
+    assert_eq!(count(&out, t("apps_shelf.why")), 0, "and no Why");
     for line in outside {
         assert!(exact(&out, line), "what a person must see before acting stays: {line}");
     }
 
     state.prefs.settings_dirty = false;
-    click(&ctx, &theme, &mut state, how_it_works::LABEL);
+    click(&ctx, &theme, &mut state, how_it_works::label());
     assert!(state.prefs.settings.apps_how_open && state.prefs.settings_dirty, "opened, and kept");
     let out = tall(&ctx, &mut state);
     for line in folded.iter().chain(outside.iter()) {
         assert_eq!(count(&out, line), 1, "open, every line once, word for word: {line}");
     }
-    assert_eq!(count(&out, WHY), 3, "the stores', the pictures' and the programs' Whys");
+    assert_eq!(count(&out, t("apps_shelf.why")), 3, "the stores', the pictures' and the programs' Whys");
 
     let json = serde_json::to_string(&crate::config::AppConfig::from_gui_state(&state)).unwrap();
     let mut fresh = GuiState::default();
@@ -443,14 +443,14 @@ fn how_this_page_works_is_folded() {
     assert!(!serde_json::from_value::<crate::config::AppConfig>(old).unwrap().apps_how_open, "a config without it has it closed");
 
     let out = settled(&ctx, &theme, &mut state);
-    let mut whys: Vec<egui::Rect> = texts(&out).into_iter().filter(|(t, _)| t == WHY).map(|(_, r)| r).collect();
+    let mut whys: Vec<egui::Rect> = texts(&out).into_iter().filter(|(t, _)| t == humanity_core::i18n::t("apps_shelf.why")).map(|(_, r)| r).collect();
     whys.sort_by(|a, b| a.center().y.total_cmp(&b.center().y));
     click_at(&ctx, &theme, &mut state, whys[2].center());
     assert_eq!(state.shell.active_page, GuiPage::Library, "the programs' Why opens the Library: {:?}", state.tools.apps.status);
     assert_eq!(crate::gui::pages::library::shown_doc(&state).as_deref(), Some(programs::FINDING_SLUG), "at their finding");
 
     state.shell.active_page = GuiPage::Apps;
-    click(&ctx, &theme, &mut state, how_it_works::LABEL);
+    click(&ctx, &theme, &mut state, how_it_works::label());
     assert!(!state.prefs.settings.apps_how_open, "pressed again, it closes");
-    assert!(!exact(&tall(&ctx, &mut state), games::STORES_LINE));
+    assert!(!exact(&tall(&ctx, &mut state), games::stores_line()));
 }

@@ -86,12 +86,12 @@ mod tests {
         let mut state = page_state(demo_answer(), true);
         assert!(!state.prefs.settings.files_how_open, "closed as the page starts");
         let out = settled(&ctx, &theme, &mut state);
-        assert_eq!(count(&out, how::LABEL), 1, "the toggle, by the heading");
+        assert_eq!(count(&out, how::label()), 1, "the toggle, by the heading");
         assert_eq!(count(&out, page_line()), 0, "closed, the page's line is not drawn");
 
         state.tools.files.place = Place::YourFolders;
         let out = settled(&ctx, &theme, &mut state);
-        assert_eq!((count(&out, how::LABEL), count(&out, your_folders::hint_line())), (1, 0), "on Your folders, the toggle and not the promise");
+        assert_eq!((count(&out, how::label()), count(&out, your_folders::hint_line())), (1, 0), "on Your folders, the toggle and not the promise");
         state.tools.files.place = Place::SharedFiles;
         let out = settled(&ctx, &theme, &mut state);
         assert!(count(&out, shared_files::hint_line()) >= 1, "Shared files' line stays where its files are: they are public");
@@ -101,7 +101,7 @@ mod tests {
 
         state.tools.files.place = Place::Shared;
         state.prefs.settings_dirty = false;
-        click(&ctx, &theme, &mut state, how::LABEL);
+        click(&ctx, &theme, &mut state, how::label());
         assert!(state.prefs.settings.files_how_open && state.prefs.settings_dirty, "opened, and kept");
         let out = settled(&ctx, &theme, &mut state);
         for line in [page_line(), shared_files::hint_line(), app_folder::caution(), your_folders::hint_line(), line_of(Place::Yours), line_of(Place::YourSharedFiles)] {
@@ -116,7 +116,7 @@ mod tests {
         old.as_object_mut().unwrap().retain(|k, _| k != "files_how_open");
         assert!(!serde_json::from_value::<crate::config::AppConfig>(old).unwrap().files_how_open, "a config without it has it closed");
 
-        click(&ctx, &theme, &mut state, how::LABEL);
+        click(&ctx, &theme, &mut state, how::label());
         assert!(!state.prefs.settings.files_how_open, "pressed again, it closes");
         assert_eq!(count(&settled(&ctx, &theme, &mut state), page_line()), 0);
     }

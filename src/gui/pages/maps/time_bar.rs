@@ -4,6 +4,7 @@
 //! Moved out of `gui/pages/cosmos.rs` in Maps increment 0 (2026-10-20).
 
 use egui::RichText;
+use humanity_core::i18n::{t, tf};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
@@ -79,29 +80,28 @@ fn days_to_ymd(days_since_epoch: i64) -> (i32, u32, u32) {
 /// Format a sim_speed value (multiplier) into a human-readable label
 /// like "1 day/sec", "1 year/sec", "paused", "REWIND 1 month/sec".
 fn format_sim_speed(speed: f64) -> String {
-    if speed == 0.0 { return "paused".to_string(); }
+    if speed == 0.0 { return t("maps.time.paused").to_string(); }
     let abs = speed.abs();
-    let prefix = if speed < 0.0 { "REW " } else { "" };
     let unit = if abs >= 365.25 * 86_400.0 {
         let years = abs / (365.25 * 86_400.0);
-        format!("{:.1} years/s", years)
+        tf("maps.time.years_per_s", &[("n", &format!("{:.1}", years))])
     } else if abs >= 30.0 * 86_400.0 {
         let mo = abs / (30.0 * 86_400.0);
-        format!("{:.1} mo/s", mo)
+        tf("maps.time.months_per_s", &[("n", &format!("{:.1}", mo))])
     } else if abs >= 86_400.0 {
         let d = abs / 86_400.0;
-        format!("{:.1} d/s", d)
+        tf("maps.time.days_per_s", &[("n", &format!("{:.1}", d))])
     } else if abs >= 3_600.0 {
         let h = abs / 3_600.0;
-        format!("{:.1} h/s", h)
+        tf("maps.time.hours_per_s", &[("n", &format!("{:.1}", h))])
     } else if abs >= 60.0 {
-        format!("{:.1} min/s", abs / 60.0)
+        tf("maps.time.minutes_per_s", &[("n", &format!("{:.1}", abs / 60.0))])
     } else if abs >= 1.0 {
-        format!("{:.0}× real-time", abs)
+        tf("maps.time.times_real", &[("n", &format!("{:.0}", abs))])
     } else {
-        format!("{:.2}× real-time", abs)
+        tf("maps.time.times_real", &[("n", &format!("{:.2}", abs))])
     };
-    format!("{}{}", prefix, unit)
+    if speed < 0.0 { tf("maps.time.rewinding", &[("speed", &unit)]) } else { unit }
 }
 
 /// Render the time controls bar at the top of the Solar System view.
@@ -125,10 +125,9 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
             // ── Live (Maps increment 1; was "Now"): back on the game's own
             //    clock, the ship and the planets where the game has them. Any
             //    scrub, skip or speed change below takes the clock off it. ──
-            if widgets::Button::secondary("Live")
+            if widgets::Button::secondary(t("maps.time.live"))
                 .active(state.tools.maps.live)
-                .tooltip("Show the ship and the planets exactly where the game has them, right now. \
-                          Scrubbing or changing the speed leaves Live; press this to come back.")
+                .tooltip(t("maps.time.live_hint"))
                 .show(ui, theme)
             {
                 state.tools.maps.live = true;
@@ -141,23 +140,22 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
             // « » jump by 1 month at a time; ⏪ ⏩ jump by 1 day. Operator
             // can combine with play/pause to scrub the orbits visually.
             if widgets::Button::secondary("«")
-                .tooltip("Skip back 1 month")
+                .tooltip(t("maps.time.back_month"))
                 .show(ui, theme)
             {
                 state.tools.maps.sim_time_seconds -= 30.0 * 86_400.0;
             }
             if widgets::Button::secondary("⏪")
-                .tooltip("Skip back 1 day")
+                .tooltip(t("maps.time.back_day"))
                 .show(ui, theme)
             {
                 state.tools.maps.sim_time_seconds -= 86_400.0;
             }
             // Play / Pause: toggle between sim_speed = 0 and the last used speed.
             let playing = state.tools.maps.sim_speed != 0.0;
-            let label = if playing { "Pause" } else { "Play" };
+            let label = if playing { t("maps.time.pause") } else { t("maps.time.play") };
             if widgets::Button::primary(label)
-                .tooltip(if playing { "Pause the simulation." }
-                         else { "Resume / start the simulation at the current speed (default 1 day/sec)." })
+                .tooltip(if playing { t("maps.time.pause_hint") } else { t("maps.time.play_hint") })
                 .show(ui, theme)
             {
                 if playing {
@@ -168,13 +166,13 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                 }
             }
             if widgets::Button::secondary("⏩")
-                .tooltip("Skip forward 1 day")
+                .tooltip(t("maps.time.forward_day"))
                 .show(ui, theme)
             {
                 state.tools.maps.sim_time_seconds += 86_400.0;
             }
             if widgets::Button::secondary("»")
-                .tooltip("Skip forward 1 month")
+                .tooltip(t("maps.time.forward_month"))
                 .show(ui, theme)
             {
                 state.tools.maps.sim_time_seconds += 30.0 * 86_400.0;
@@ -182,19 +180,19 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
             ui.separator();
 
             // ── Speed preset buttons ──
-            ui.label(RichText::new("Speed:").color(theme.text_secondary()).size(theme.font_size_small));
+            ui.label(RichText::new(t("maps.time.speed")).color(theme.text_secondary()).size(theme.font_size_small));
             for &(label, speed) in &[
-                ("1 h/s",   3_600.0_f64),
-                ("1 d/s",   86_400.0),
-                ("1 mo/s",  30.0 * 86_400.0),
-                ("1 y/s",   365.25 * 86_400.0),
-                ("10 y/s",  10.0 * 365.25 * 86_400.0),
+                (t("maps.time.preset_hour"), 3_600.0_f64),
+                (t("maps.time.preset_day"), 86_400.0),
+                (t("maps.time.preset_month"), 30.0 * 86_400.0),
+                (t("maps.time.preset_year"), 365.25 * 86_400.0),
+                (t("maps.time.preset_ten_years"), 10.0 * 365.25 * 86_400.0),
             ] {
                 let is_active = (state.tools.maps.sim_speed - speed).abs() < 1e-3;
                 let is_active_neg = (state.tools.maps.sim_speed + speed).abs() < 1e-3;
                 if widgets::Button::secondary(label)
                     .active(is_active)
-                    .tooltip("Forward at this speed")
+                    .tooltip(t("maps.time.speed_hint"))
                     .show(ui, theme)
                 {
                     state.tools.maps.sim_speed = speed;
@@ -203,8 +201,8 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                 let _ = is_active_neg;
             }
             // Rewind toggle: flip the sign of sim_speed.
-            if widgets::Button::secondary("Reverse")
-                .tooltip("Flip the simulation direction (forward/backward).")
+            if widgets::Button::secondary(t("maps.time.reverse"))
+                .tooltip(t("maps.time.reverse_hint"))
                 .show(ui, theme)
             {
                 state.tools.maps.sim_speed = -state.tools.maps.sim_speed;
@@ -213,7 +211,7 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
             // ── Current speed label ──
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.label(
-                    RichText::new(if state.tools.maps.live { "· live, the game's own clock".to_string() } else { format!("· {}", format_sim_speed(state.tools.maps.sim_speed)) })
+                    RichText::new(if state.tools.maps.live { t("maps.time.live_clock").to_string() } else { format!("· {}", format_sim_speed(state.tools.maps.sim_speed)) })
                         .size(theme.font_size_small)
                         .color(theme.text_muted())
                         .italics(),
@@ -235,7 +233,7 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
             ui,
             theme,
             egui::Slider::new(&mut offset_days, -(365.25 * 10.0)..=(365.25 * 10.0))
-                .text("Days from today")
+                .text(t("maps.time.days_from_today"))
                 .show_value(true),
         );
         if scrubbed.changed() {

@@ -1,0 +1,187 @@
+{
+  "about": "What a translated data file laid over the English one gives, the same in both apps: crates/humanity-core/src/i18n_texts.rs and web/shared/i18n.js (layJson, layMarkdown). docs/design/words-i18n.md, section 10.",
+  "json": [
+    {
+      "why": "a line made from this English shows, one made from other English stays English, a name with a slash is found, null is left alone",
+      "english": {
+        "categories": {
+          "space": "Space"
+        },
+        "terms": {
+          "tcp/ip": {
+            "term": "TCP/IP",
+            "definition": "How computers talk.",
+            "link": null
+          },
+          "sheave": {
+            "term": "Sheave",
+            "definition": "A grooved wheel."
+          }
+        }
+      },
+      "translated": {
+        "words": {
+          "terms/tcp/ip/definition": "计算机之间怎样通信。",
+          "terms/sheave/term": "滑轮",
+          "terms/sheave/definition": "旧的说法"
+        },
+        "made_from": {
+          "terms/tcp/ip/definition": "d5c0c8",
+          "terms/sheave/term": "d79fb0",
+          "terms/sheave/definition": "9df64f"
+        }
+      },
+      "shown": {
+        "categories": {
+          "space": "Space"
+        },
+        "terms": {
+          "tcp/ip": {
+            "term": "TCP/IP",
+            "definition": "计算机之间怎样通信。",
+            "link": null
+          },
+          "sheave": {
+            "term": "滑轮",
+            "definition": "A grooved wheel."
+          }
+        }
+      }
+    },
+    {
+      "why": "a thing in a list is found by its id wherever it stands, a plain list by number; words with no fingerprint always show",
+      "english": {
+        "steps": [
+          {
+            "id": "new",
+            "text": "Added above."
+          },
+          {
+            "id": "heat",
+            "text": "Heat the water.",
+            "why": [
+              "Germs die.",
+              "It is quick."
+            ]
+          }
+        ]
+      },
+      "translated": {
+        "words": {
+          "steps/heat/text": "把水加热。",
+          "steps/heat/why/0": "杀死病菌。",
+          "steps/gone/text": "没有了"
+        },
+        "made_from": {
+          "steps/heat/text": "d60e41"
+        }
+      },
+      "shown": {
+        "steps": [
+          {
+            "id": "new",
+            "text": "Added above."
+          },
+          {
+            "id": "heat",
+            "text": "把水加热。",
+            "why": [
+              "杀死病菌。",
+              "It is quick."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "why": "an empty translation changes nothing",
+      "english": {
+        "title": "A"
+      },
+      "translated": {},
+      "shown": {
+        "title": "A"
+      }
+    }
+  ],
+  "markdown": [
+    {
+      "why": "each section in the translation made from it, the English order kept, a changed section in English, a heading inside a code fence no heading",
+      "english": [
+        "# Water",
+        "",
+        "Boil it.",
+        "",
+        "## New",
+        "",
+        "Changed today.",
+        "",
+        "## Store",
+        "",
+        "```",
+        "## not a heading",
+        "```",
+        "Keep it covered."
+      ],
+      "translated": [
+        "<!-- made_from 120aed Store -->",
+        "## 保存",
+        "",
+        "盖好。",
+        "",
+        "<!-- made_from 09c1ec -->",
+        "# 水",
+        "",
+        "煮开。",
+        "",
+        "<!-- made_from 000000 -->",
+        "## 新的",
+        "",
+        "旧话。"
+      ],
+      "shown": [
+        "# 水",
+        "",
+        "煮开。",
+        "",
+        "## New",
+        "",
+        "Changed today.",
+        "",
+        "## 保存",
+        "",
+        "盖好。"
+      ],
+      "noted": [
+        "# 水",
+        "",
+        "> By AI.",
+        "",
+        "煮开。",
+        "",
+        "## New",
+        "",
+        "Changed today.",
+        "",
+        "## 保存",
+        "",
+        "盖好。"
+      ]
+    },
+    {
+      "why": "a document with no translated section is the English",
+      "english": [
+        "Only this."
+      ],
+      "translated": [
+        "nothing marked"
+      ],
+      "shown": [
+        "Only this."
+      ],
+      "noted": [
+        "Only this."
+      ]
+    }
+  ]
+}

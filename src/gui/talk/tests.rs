@@ -107,7 +107,7 @@ fn the_cards_choices_come_from_data_and_work_with_no_ai() {
     gs.world_people.talk.view = View::Main;
     click(&ctx, &theme, &mut gs, humanity_core::i18n::t("talk.show_way"));
     click(&ctx, &theme, &mut gs, "the mess hall");
-    assert_eq!(gs.world_people.talk.guide.as_ref().map(|g| g.dest_id.as_str()), Some("mess_hall"), "the way is marked for the HUD");
+    assert_eq!(gs.world.guide.as_ref().map(|g| g.to.clone()), Some(crate::gui::GuideTo::Place("mess_hall".into())), "the way is marked for the HUD");
     assert!(matches!(&gs.world_people.talk.said, Some(Said::Written(l)) if l.to_lowercase().contains("the mess hall")), "and she says where: {:?}", gs.world_people.talk.said);
 
     let offer = humanity_core::i18n::t("talk.ai.offer_dismiss");

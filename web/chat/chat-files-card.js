@@ -80,24 +80,44 @@
   // What ends a sentence after an address: not part of it (the desktop's `links`).
   const LINK_TAIL = '.,;:!?)]}\'"';
 
+  /** A word by its key: the page's own i18n, or the English table where there is none (the tests). */
+  function say(key, vars) {
+    if (root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key, vars);
+    let cur = root.HOS_I18N_EN;
+    if (!cur && typeof module === 'object' && module && module.exports) cur = require('../../data/i18n/en.json');
+    for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? cur[part] : undefined;
+    if (typeof cur !== 'string') return key;
+    return cur.replace(/\{\{(\w+)\}\}/g, (m, name) => (vars && vars[name] !== undefined ? String(vars[name]) : m));
+  }
+
+  /** A counted line by its key: `.one` for exactly one, else `.other`. */
+  function sayN(key, n, vars) {
+    if (root.i18n && typeof root.i18n.tn === 'function') return root.i18n.tn(key, n, vars);
+    return say(key + (n === 1 ? '.one' : '.other'), Object.assign({ n }, vars));
+  }
+
   // The card's words (the desktop's chat_card.rs, item_view.rs NOT_THERE, tiles.rs LABEL_HIDDEN_LINE).
+  // Each by key (data/i18n/en.json, the desktop app's own where it says the same), read when it is
+  // shown, never once at load, so choosing another language changes it.
   const WORDS = Object.freeze({
-    open: 'Open',
-    openTip: 'See everything about it, with a Download for each file.',
-    moreTip: 'Show more',
-    lessTip: 'Show less',
-    loading: 'Loading the item from the Files page...',
-    loadingPicture: 'Loading the picture...',
-    notThere: 'That item is not on the Files page, or you may not see it.',
-    failed: 'This item from the Files page could not be loaded: ',
-    showPicture: 'Show the picture',
-    labelHidden: 'Hidden: the protected setup leaves out items with a content label.',
+    get open() { return say('files.chat_card.open'); },
+    get openTip() { return say('files.chat_card.web_open_hint'); },
+    get moreTip() { return say('files.chat_card.web_more_hint'); },
+    get lessTip() { return say('files.chat_card.web_less_hint'); },
+    get loading() { return say('files.chat_card.loading'); },
+    get loadingPicture() { return say('files.chat_card.loading_picture'); },
+    get notThere() { return say('files.item_view.not_there'); },
+    get showPicture() { return say('files.chat_card.show_picture'); },
+    get labelHidden() { return say('files.tiles.label_hidden_line'); },
     // The Files page's own words for a members-only picture (web/pages/files-app.js FILES_WORDS).
-    waitingToken: 'This members-only file shows once this page is signed in to the server.',
-    fileFailed: 'This file could not be loaded: ',
+    get waitingToken() { return say('files.web.page.waiting_sign_in'); },
+    get thisItem() { return say('files.web.this_item'); },
+    get unreachable() { return say('files.web.upload.unreachable'); },
   });
-  const labelled = (names) => 'Labelled: ' + names.join(', ') + '.';
-  const picturesFrom = (name) => 'Pictures from ' + name + ' show only when you choose.';
+  const failed = (why) => say('files.chat_card.not_loaded', { why });
+  const fileFailed = (why) => say('files.web.file_failed', { why });
+  const labelled = (names) => say('files.viewer.labelled', { labels: names.join(say('common.list_separator')) });
+  const picturesFrom = (name) => say('files.chat_card.pictures_from', { name });
 
   // ── What a message links to ──
 
@@ -197,7 +217,7 @@
     if (b >= 1024 * MIB) return oneDecimal(b / (1024 * MIB)) + ' GB';
     if (b >= MIB) return (b / MIB >= 100 ? String(Math.round(b / MIB)) : oneDecimal(b / MIB)) + ' MB';
     if (b >= 1024) return Math.round(b / 1024) + ' KB';
-    return b + (b === 1 ? ' byte' : ' bytes');
+    return sayN('files.api.size_bytes', b);
   }
   const num = (x) => (Number.isFinite(Number(x)) ? Number(x) : 0);
   const trimmed = (x) => (typeof x === 'string' ? x.trim() : '');
@@ -206,7 +226,7 @@
   function countLine(item) {
     const n = Math.max(1, Math.floor(num(item && item.file_count)));
     const total = num(item && item.total_bytes) > 0 ? num(item.total_bytes) : num(item && item.size_bytes);
-    return n + (n === 1 ? ' file, ' : ' files, ') + sizeWords(total);
+    return sayN('files.chat_card.count', n, { size: sizeWords(total) });
   }
   /** The stored name in an /uploads/ address, or ''. */
   function uploadName(url) {
@@ -240,17 +260,16 @@
    */
   function displayTitle(item, kinds) {
     return trimmed(item && item.title) || trimmed(item && item.original_name) || uploadName(item && item.url)
-      || kindWord(item && item.kind, kinds) || 'This item';
+      || kindWord(item && item.kind, kinds) || WORDS.thisItem;
   }
   /** Who put it there, by name, trimmed ("someone" when the server knows no name; the desktop's by_name). */
   function byName(item) {
-    return trimmed(item && item.uploader_name) || 'someone';
+    return trimmed(item && item.uploader_name) || say('files.api.someone');
   }
   /** "by Ann in Fire flow arts" (the Files page's by-line, files-item.js byLine; the desktop's by_line). */
   function byLine(item) {
-    const by = 'by ' + byName(item);
     const cat = item && item.category && typeof item.category.name === 'string' ? item.category.name.trim() : '';
-    return cat ? by + ' in ' + cat : by;
+    return say(cat ? 'files.item_view.by_in' : 'files.tiles.by', { name: byName(item), category: cat });
   }
   /**
    * A file's name as it is shown (2026-10-17): /shared/file-risk.js plainName, so a direction mark
@@ -278,14 +297,14 @@
   }
   /** The name file `f` is shown by: plain (plainName), else the item's own name (files-item.js shownName). */
   function shownName(item, f, kinds) {
-    return plainName(fileName(item, f, kinds)) || plainName(displayTitle(item, kinds)) || 'This item';
+    return plainName(fileName(item, f, kinds)) || plainName(displayTitle(item, kinds)) || WORDS.thisItem;
   }
   /** Every line of the expanded card's file list: [{name, line}], its own first, then the others, then the cover. */
   function fileLines(item, kinds) {
     const rows = filesOf(item).map((f) => [f, false]).concat(item && item.cover ? [[item.cover, true]] : []);
     return rows.map(([f, cover]) => {
       const name = shownName(item, f, kinds);
-      return { name, line: name + (cover ? ', cover picture, ' : ', ') + sizeWords(f.size_bytes) };
+      return { name, line: say(cover ? 'files.item_view.cover_line' : 'files.web.name_size', { name, size: sizeWords(f.size_bytes) }) };
     });
   }
 
@@ -344,7 +363,7 @@
     let json = null;
     if (text.startsWith('{')) { try { json = JSON.parse(text); } catch (e) { json = null; } }
     if (json && typeof json.error === 'string' && json.error) return json.error;
-    if (!text || text.startsWith('<') || json) return 'The server answered ' + res.status + '.';
+    if (!text || text.startsWith('<') || json) return say('server_settings.admin_api.answered', { code: res.status });
     return text;
   }
 
@@ -447,7 +466,7 @@
         }
         if (!res) res = await env.fetch('/api/files?id=' + encodeURIComponent(String(id)) + '&limit=1');
         if (!res || !res.ok) {
-          entry = { state: 'failed', why: res ? await refusalWords(res) : 'The server could not be reached.' };
+          entry = { state: 'failed', why: res ? await refusalWords(res) : WORDS.unreachable };
         } else {
           const a = await res.json();
           const item = a && Array.isArray(a.items) ? a.items.find((i) => i && String(i.id) === String(id)) : null;
@@ -490,7 +509,7 @@
       Promise.resolve()
         .then(() => env.fetch(path, { headers: { 'X-Upload-Token': t } }))
         .then(async (res) => {
-          if (!res || !res.ok) throw new Error(res ? await refusalWords(res) : 'The server could not be reached.');
+          if (!res || !res.ok) throw new Error(res ? await refusalWords(res) : WORDS.unreachable);
           const blob = await res.blob();
           const U = env.URL || (typeof URL !== 'undefined' ? URL : null);
           p.url = U.createObjectURL(blob);
@@ -528,7 +547,7 @@
       if (d.members) {
         const p = memberPicture(d.path, item.id);
         if (p.state === 'waiting') return el('p', 'files-card-note', WORDS.waitingToken);
-        if (p.state === 'error') return el('p', 'files-card-note files-card-failed', WORDS.fileFailed + p.why);
+        if (p.state === 'error') return el('p', 'files-card-note files-card-failed', fileFailed(p.why));
         if (p.state !== 'ready') return el('p', 'files-card-note', WORDS.loadingPicture);
         src = p.url;
       }
@@ -552,7 +571,7 @@
       box.dataset.mediaItem = String(card.id);
       if (entry.state !== 'ready') {
         box.className = 'files-card files-card-wait';
-        const words = entry.state === 'missing' ? WORDS.notThere : entry.state === 'failed' ? WORDS.failed + entry.why : WORDS.loading;
+        const words = entry.state === 'missing' ? WORDS.notThere : entry.state === 'failed' ? failed(entry.why) : WORDS.loading;
         box.appendChild(el('div', 'files-card-note' + (entry.state === 'failed' ? ' files-card-failed' : ''), words));
         return;
       }

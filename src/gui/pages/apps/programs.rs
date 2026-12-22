@@ -24,44 +24,52 @@ use std::collections::HashMap;
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::{Duration, Instant};
 
+use humanity_core::i18n::{t, tf};
+
 use crate::games;
 use crate::gui::GuiState;
 use crate::software::{self, install, Found, Installed, CatalogEntry, Via};
 
 /// Where the programs come from.
-pub const WHERE_FROM: &str = "Each program comes from its maker: Download and Website open the maker's own pages in your browser, and Install uses the maker's own installer through winget, Windows' own package manager, after you agree to its licence.";
+pub fn where_from() -> &'static str {
+    t("apps_shelf.where_from")
+}
 /// The safety line (the 2026-10-19 finding, section 6 and judgement call 7: Microsoft, the FTC and
 /// the makers say the same).
-pub const SAFETY_LINE: &str = "Get programs from their makers, never from an advert, even a top search result. The programs here are free from their makers' own sites; some makers also sell store copies to fund their work, and anyone else asking you to pay for one is not the maker.";
+pub fn safety_line() -> &'static str {
+    t("apps_shelf.safety_line")
+}
 /// How what is installed is found, and what the pictures are.
-pub const FOUND_LINE: &str = "Which programs are installed is read from Windows' own list of installed programs, its Start menu and Steam, on this computer only, and never sent anywhere; Windows has no sure way to find every program, so one not found may still be there. An installed program shows the icon in its own file; no logo is fetched from any website, because each maker sets its own rules for its logo.";
+pub fn found_line() -> &'static str {
+    t("apps_shelf.found_line")
+}
 /// Said once, quietly (the finding's judgement call 6).
-pub const NOT_AFFILIATED: &str = "HumanityOS is not made by, or affiliated with, the makers of these programs.";
+pub fn not_affiliated() -> &'static str {
+    t("apps_shelf.makers_not_affiliated")
+}
 /// Help's line (the cyan part): urgent and protective needs.
-pub const HELP_LINE: &str = "Help when it is urgent or you need protecting: crisis lines, health, emergencies and legal aid. Each opens its own website in your browser; in danger, call your local emergency number first.";
+pub fn help_line() -> &'static str {
+    t("apps_shelf.help_line")
+}
 /// Services' line (the magenta part): everyday needs.
-pub const SERVICES_LINE: &str = "Services for everyday needs: water, food, housing, money, work and learning. Each opens its own website in your browser. Everything here is external: we point, you choose.";
+pub fn services_line() -> &'static str {
+    t("apps_shelf.services_line")
+}
 /// Said for a program not found (never "not installed": Windows has no sure way to find every one).
-pub const NOT_FOUND: &str = "Not found on this computer";
+pub fn not_found() -> &'static str {
+    t("apps_shelf.not_found")
+}
 /// The finding's Library slug, and where it is in the project's files.
 pub const FINDING_SLUG: &str = "2026-10-19-tools-page-install-launch-and-icons";
 pub const FINDING_PATH: &str = "docs/reference/findings/2026-10-19-tools-page-install-launch-and-icons.md";
 /// The consent step's button: it says what it does.
-pub const AGREE_INSTALL: &str = "I agree, install";
-/// Said where finding what is installed does not work.
-pub const WINDOWS_ONLY: &str = "Finding which programs are installed works on Windows for now.";
-pub const READING: &str = "Looking for the programs installed on this computer...";
-pub const LAUNCH: &str = "Launch";
-pub const DOWNLOAD: &str = "Download";
-pub const OPEN_WEBSITE: &str = "Open website";
-pub const WEBSITE: &str = "Website";
-pub const DOWNLOAD_PAGE: &str = "Download page";
-pub const INSTALL: &str = "Install";
-pub const INSTALLED: &str = "Installed";
+pub fn agree_install() -> &'static str {
+    t("apps_shelf.agree_install")
+}
 /// Said for an installed program whose program file was not found.
-pub const NO_PROGRAM: &str = "Windows has no record of where its program is, and no Start-menu shortcut to it was found, so start it from wherever you usually do.";
-/// A tile's few words for the same.
-pub const NO_PROGRAM_SHORT: &str = "Start it from its shortcut";
+pub fn no_program() -> &'static str {
+    t("apps_shelf.no_program")
+}
 /// A second Launch on the same program this soon after the first is the same press.
 const AGAIN_AFTER: Duration = Duration::from_secs(2);
 
@@ -225,7 +233,7 @@ pub(crate) fn start_reading(state: &mut GuiState) {
             state.tools.apps.programs.reading = Some(rx);
             state.tools.apps.programs.reads_started += 1;
         }
-        Err(e) => state.tools.apps.say(format!("The installed programs could not be looked for: {e}."), true),
+        Err(e) => state.tools.apps.say(tf("apps_shelf.programs_not_read", &[("why", &e)]), true),
     }
 }
 
@@ -253,9 +261,9 @@ fn took(state: &mut GuiState, found: Found) {
     if let Some(i) = state.tools.apps.programs.after_install.take() {
         let name = state.tools.external_catalog.get(i).map(|e| e.name.clone()).unwrap_or_default();
         let words = if state.tools.apps.programs.installed(i).is_some() {
-            format!("{name} is installed.")
+            tf("apps_shelf.is_installed", &[("name", &name)])
         } else {
-            format!("winget finished, but {name} was not found on this computer yet. Refresh looks again.")
+            tf("apps_shelf.installed_not_found", &[("name", &name)])
         };
         state.tools.apps.programs.install_note = Some((i, words.clone(), false));
         state.tools.apps.say(words, false);
@@ -281,33 +289,38 @@ pub(crate) fn platform_words(p: &str) -> String {
         "windows" => "Windows".to_string(),
         "mac" => "Mac".to_string(),
         "linux" => "Linux".to_string(),
-        "web" => "Web browser".to_string(),
+        "web" => t("apps_shelf.web_browser").to_string(),
         other => other.to_string(),
     }
 }
 
 /// An entry's platforms in words ("Windows, Mac, Linux").
 pub(crate) fn platforms_words(e: &CatalogEntry) -> String {
-    e.platforms.iter().map(|p| platform_words(p)).collect::<Vec<_>>().join(", ")
+    e.platforms.iter().map(|p| platform_words(p)).collect::<Vec<_>>().join(t("common.list_separator"))
+}
+
+/// Whether an entry is a program to download: not one that runs in the browser, nor a help service.
+pub(crate) fn downloads(e: &CatalogEntry) -> bool {
+    e.is_software() && !e.web_only()
 }
 
 /// What the main button says for an entry not installed (or not startable): Download for a program
 /// to download, Open website for one that runs in the browser and for a help service.
 pub(crate) fn web_button(e: &CatalogEntry) -> &'static str {
-    if e.is_software() && !e.web_only() {
-        DOWNLOAD
+    if downloads(e) {
+        t("nav.download")
     } else {
-        OPEN_WEBSITE
+        t("apps_shelf.open_website")
     }
 }
 
 /// Launch's hover words for `found`.
 pub(crate) fn launch_tip(found: &Installed) -> &'static str {
     match (found.via, &found.launch) {
-        (Via::Steam, _) => "Asks Steam to start it.",
-        (Via::Store, _) => "Starts it as the Start menu starts a Microsoft Store app.",
-        (_, Some(games::Launch::Shortcut(_))) => "Opens its Start-menu shortcut, as a click on it in the Start menu does.",
-        _ => "Starts its program.",
+        (Via::Steam, _) => t("apps_shelf.start_steam_hint"),
+        (Via::Store, _) => t("apps_shelf.start_store_hint"),
+        (_, Some(games::Launch::Shortcut(_))) => t("apps_shelf.start_shortcut_hint"),
+        _ => t("apps_shelf.start_program_hint"),
     }
 }
 
@@ -321,9 +334,9 @@ pub(crate) fn launch(state: &mut GuiState, i: usize) {
     }
     state.tools.apps.programs.last_launch = Some((i, Instant::now()));
     match games::launch(&what) {
-        Ok(()) if installed.via == Via::Steam => state.tools.apps.say(format!("Asked Steam to start {}.", entry.name), false),
-        Ok(()) => state.tools.apps.say(format!("Started {}.", entry.name), false),
-        Err(e) => state.tools.apps.say(format!("{} did not start: {e}.", entry.name), true),
+        Ok(()) if installed.via == Via::Steam => state.tools.apps.say(tf("apps_shelf.asked_steam", &[("name", &entry.name)]), false),
+        Ok(()) => state.tools.apps.say(tf("apps_shelf.started", &[("name", &entry.name)]), false),
+        Err(e) => state.tools.apps.say(tf("apps_shelf.not_started", &[("name", &entry.name), ("why", &e)]), true),
     }
 }
 
@@ -332,7 +345,7 @@ pub(super) fn open_web(ctx: &egui::Context, state: &mut GuiState, url: &str) {
     if url.starts_with("https://") || url.starts_with("http://") {
         ctx.open_url(egui::OpenUrl::new_tab(url));
     } else {
-        state.tools.apps.say("That is not a web address this page opens.", true);
+        state.tools.apps.say(t("apps_shelf.not_web_address"), true);
     }
 }
 
@@ -347,7 +360,7 @@ fn start_job(plan: install::Plan) -> Receiver<install::Event> {
     {
         let failed = tx.clone();
         if let Err(e) = std::thread::Builder::new().name("apps-winget".into()).spawn(move || install::run(&plan, &tx)) {
-            let _ = failed.send(install::Event::Done(Err(install::Failure { code: None, words: format!("winget could not be started ({e}).") })));
+            let _ = failed.send(install::Event::Done(Err(install::Failure { code: None, words: tf("apps_shelf.winget_not_started", &[("why", &e)]) })));
         }
     }
     rx
@@ -362,19 +375,17 @@ pub(crate) fn install_pressed(state: &mut GuiState, i: usize) {
     }
     if let Some(busy) = &state.tools.apps.programs.install {
         let name = state.tools.external_catalog.get(busy.entry()).map(|e| e.name.clone()).unwrap_or_default();
-        state.tools.apps.say(format!("One install at a time: {name} first."), false);
+        state.tools.apps.say(tf("apps_shelf.one_install", &[("name", &name)]), false);
         return;
     }
     let Some(plan) = entry.winget.as_deref().and_then(install::show_plan) else {
-        state.tools.apps.programs.install_note = Some((i, "Its package id in the catalog is not one winget can use.".to_string(), true));
+        state.tools.apps.programs.install_note = Some((i, t("apps_shelf.bad_package_id").to_string(), true));
         return;
     };
     state.tools.apps.programs.install_note = None;
     state.tools.apps.programs.install = Some(Installing::Reading { entry: i, rx: start_job(plan) });
 }
 
-/// Install's hover words on a tile.
-pub const TILE_INSTALL_TIP: &str = "Opens its details with its licence and agreements, for you to agree to first. Nothing is installed until you press I agree, install.";
 
 /// Whether entry `i`'s tile (and its List row) has Install as its main button (2026-10-20): on
 /// Windows, a program not found on this computer that winget has and that is not website only, on
@@ -413,13 +424,13 @@ pub(crate) fn agree(state: &mut GuiState, i: usize) {
     let agreed = install::Agreed { id, interactive: e.install_interactive };
     let Some(plan) = install::install_plan(&agreed) else { return };
     state.tools.apps.programs.install = Some(Installing::Running { entry: i, rx: start_job(plan), line: String::new() });
-    state.tools.apps.say(format!("Installing {} with winget.", e.name), false);
+    state.tools.apps.say(tf("apps_shelf.installing_with_winget", &[("name", &e.name)]), false);
 }
 
 /// Cancel in the consent step: nothing is installed.
 pub(super) fn cancel_install(state: &mut GuiState) {
     if let Some(Installing::Asking { entry, .. } | Installing::Reading { entry, .. }) = &state.tools.apps.programs.install {
-        state.tools.apps.programs.install_note = Some((*entry, "Cancelled. Nothing was installed.".to_string(), false));
+        state.tools.apps.programs.install_note = Some((*entry, t("apps_shelf.cancelled").to_string(), false));
         state.tools.apps.programs.install = None;
     }
 }
@@ -446,7 +457,7 @@ pub(super) fn poll_install(ctx: &egui::Context, state: &mut GuiState) {
                 break;
             }
             Err(TryRecvError::Disconnected) => {
-                done = Some(Err(install::Failure { code: None, words: "winget stopped without saying how it ended.".to_string() }));
+                done = Some(Err(install::Failure { code: None, words: t("apps_shelf.winget_stopped").to_string() }));
                 break;
             }
         }
@@ -462,14 +473,14 @@ pub(super) fn poll_install(ctx: &egui::Context, state: &mut GuiState) {
     match (reading, done) {
         (true, Ok(text)) => match install::parse_show(&id, &text) {
             Some(package) => state.tools.apps.programs.install = Some(Installing::Asking { entry, package }),
-            None => state.tools.apps.programs.install_note = Some((entry, format!("winget did not find the package {id}. Download opens the maker's own page."), true)),
+            None => state.tools.apps.programs.install_note = Some((entry, tf("apps_shelf.no_package", &[("id", &id)]), true)),
         },
         (true, Err(f)) => state.tools.apps.programs.install_note = Some((entry, f.words, true)),
-        (false, Ok(_)) => installed_now(state, entry, format!("winget installed {name}. Looking for it on this computer...")),
+        (false, Ok(_)) => installed_now(state, entry, tf("apps_shelf.winget_installed", &[("name", &name)])),
         (false, Err(f)) if f.code == Some(install::ALREADY_INSTALLED) => installed_now(state, entry, f.words),
         (false, Err(f)) => {
             state.tools.apps.programs.install_note = Some((entry, f.words.clone(), true));
-            state.tools.apps.say(format!("{name} did not install: {}", f.words), true);
+            state.tools.apps.say(tf("apps_shelf.not_installed", &[("name", &name), ("why", &f.words)]), true);
         }
     }
 }

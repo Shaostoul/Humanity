@@ -41,6 +41,7 @@ pub mod body_pill;
 pub mod level_picker;
 pub mod markdown;
 pub mod msg_format;
+pub mod msg_links;
 pub mod file_browser;
 // The file picker's favorite folders and last folder, on this computer (2026-10-16).
 pub mod file_picker_memory;
@@ -206,9 +207,9 @@ pub fn draw_underwater_tint(ctx: &egui::Context, state: &super::GuiState) {
     // Depth readout: divers get one number they actually want. Top-center,
     // clear of both the vitals HUD (left) and compass strip (right).
     let txt = if d >= 1000.0 {
-        format!("Depth {:.2} km", d / 1000.0)
+        humanity_core::i18n::tf("underwater.depth_km", &[("n", &format!("{:.2}", d / 1000.0))])
     } else {
-        format!("Depth {:.0} m", d)
+        humanity_core::i18n::tf("underwater.depth_m", &[("n", &format!("{d:.0}"))])
     };
     painter.text(
         egui::pos2(r.center().x, r.top() + 54.0),
@@ -809,7 +810,7 @@ pub fn definition_text(ui: &mut Ui, display: &str, term: &str) -> egui::Response
                 ui.label(&entry_def);
                 if !entry_link.is_empty() {
                     ui.add_space(4.0);
-                    ui.label(RichText::new(format!("More: {}", &entry_link)).italics().small());
+                    ui.label(RichText::new(humanity_core::i18n::tf("glossary_card.more", &[("link", &entry_link)])).italics().small());
                 }
             });
         }
@@ -1902,7 +1903,7 @@ pub fn lockable_gate(
         ui.horizontal(|ui| {
             ui.label(RichText::new(title).strong().color(theme.text_primary()));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button("Lock").clicked() {
+                if ui.button(humanity_core::i18n::t("lock_gate.lock")).clicked() {
                     lock.unlocked = false;
                     lock.input.clear();
                     lock.error = false;
@@ -1916,15 +1917,15 @@ pub fn lockable_gate(
     ui.horizontal(|ui| {
         ui.label(RichText::new(title).strong().color(theme.text_primary()));
         ui.add_space(8.0);
-        let show_label = if lock.show { "Hide" } else { "Show" };
+        let show_label = if lock.show { humanity_core::i18n::t("secret_field.hide") } else { humanity_core::i18n::t("secret_field.show") };
         if ui.button(show_label).clicked() {
             lock.show = !lock.show;
         }
-        let unlock_clicked = ui.button("Unlock").clicked();
+        let unlock_clicked = ui.button(humanity_core::i18n::t("passphrase.unlock")).clicked();
         let resp = ui.add(
             egui::TextEdit::singleline(&mut lock.input)
                 .password(!lock.show)
-                .hint_text("passphrase")
+                .hint_text(humanity_core::i18n::t("lock_gate.passphrase"))
                 .desired_width(ui.available_width()),
         );
         // On a phone, a password keyboard with no suggestions and no learning (BUG-461).
@@ -1943,7 +1944,7 @@ pub fn lockable_gate(
     });
     if lock.error {
         ui.label(
-            RichText::new("Wrong passphrase")
+            RichText::new(humanity_core::i18n::t("lock_gate.wrong"))
                 .size(theme.font_size_small)
                 .color(theme.danger()),
         );

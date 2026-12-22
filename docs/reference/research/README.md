@@ -59,3 +59,7 @@ you add a folder.
 - [`2026-12-19-home-items/`](2026-12-19-home-items/README.md): The home's linens, bathroom and cleaning things: real masses (2026-12-19)
 - [`2026-12-21-real-market-data/`](2026-12-21-real-market-data/README.md): Earth's real market: machine-readable sources for prices and production (read 2026-12-21)
 - [`2026-12-22-alien-invasions/`](2026-12-22-alien-invasions/README.md): Alien invasions: the species test and the sums (2026-12-22)
+- [`2026-12-22-animal-sections/`](2026-12-22-animal-sections/README.md): Which farm animals can share ground, and which cannot (2026-12-22)
+- [`2026-12-22-gene-vault/`](2026-12-22-gene-vault/README.md): The gene vault: what it must hold, how big it is, and what keeps it alive (2026-12-22)
+- [`2026-12-22-ore-and-printing/`](2026-12-22-ore-and-printing/README.md): Ore and printing: the sums (2026-12-22)
+- [`2026-12-22-ship-sealing/`](2026-12-22-ship-sealing/README.md): What a hole does to the ship's air, and what should shut (2026-12-22)

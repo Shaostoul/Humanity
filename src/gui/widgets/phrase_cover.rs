@@ -14,32 +14,53 @@
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use egui::{RichText, Ui};
+use humanity_core::i18n::t;
 
 /// The line beside covered words.
-pub const WARNING: &str = "Only show these when nobody can see your screen: not while streaming, recording or sharing your screen, and not where people can look over your shoulder.";
+pub fn warning() -> &'static str {
+    t("phrase_cover.warning")
+}
 /// The button that shows the words: held for `HOLD_SECONDS`, so a stray click never shows them
 /// (operator, 2026-10-16: "a 3 second hold", like the app's other hold-to-confirm buttons).
-pub const SHOW: &str = "Hold to show the words";
+pub fn show_words() -> &'static str {
+    t("phrase_cover.show")
+}
 /// What a show button says while it is held.
-pub const HOLDING: &str = "Keep holding...";
+pub fn holding() -> &'static str {
+    t("phrase_cover.holding")
+}
 /// How long a show button is held before it shows.
 pub const HOLD_SECONDS: f32 = 3.0;
 /// The show buttons' tooltip.
-pub const HOLD_TIP: &str = "Press and hold for 3 seconds, so a stray click never shows them.";
+pub fn hold_tip() -> &'static str {
+    t("phrase_cover.hold_hint")
+}
 /// The button that covers them again.
-pub const HIDE: &str = "Hide the words";
+pub fn hide_words() -> &'static str {
+    t("phrase_cover.hide")
+}
 /// The line under shown words or a shown code.
-pub const COVERS_ITSELF: &str = "They cover themselves again when you switch to another window.";
+pub fn covers_itself() -> &'static str {
+    t("phrase_cover.covers_itself")
+}
 /// The line beside a covered device-link code.
-pub const CODE_WARNING: &str = "Only show this code when nobody can see your screen or record it: anyone who scans it, even from a recording, gets your account.";
-/// The button that shows the code, held like `SHOW`.
-pub const SHOW_CODE: &str = "Hold to show the code";
+pub fn code_warning() -> &'static str {
+    t("phrase_cover.code_warning")
+}
+/// The button that shows the code, held like `show_words`.
+pub fn show_code() -> &'static str {
+    t("phrase_cover.show_code")
+}
 /// The button that covers it again.
-pub const HIDE_CODE: &str = "Hide the code";
+pub fn hide_code() -> &'static str {
+    t("phrase_cover.hide_code")
+}
 /// What a covered word shows: as wide as the longest word on the list (8 letters).
 pub const COVERED_WORD: &str = "\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}";
 /// What a covered code shows.
-pub const CODE_HIDDEN: &str = "Code hidden";
+pub fn code_hidden() -> &'static str {
+    t("phrase_cover.code_hidden")
+}
 
 /// Whether the cover `id` is lifted on this pass. It goes down again when the window is not the
 /// one in front, and when it was not drawn on the pass before (its screen was left and is back).
@@ -55,7 +76,7 @@ fn lifted(ui: &Ui, id: egui::Id) -> bool {
 fn hold_to_show(ui: &mut Ui, theme: &Theme, id: egui::Id, label: &str) -> bool {
     ui.scope(|ui| {
         ui.set_max_width(280.0);
-        crate::gui::pages::chat::hold_to_confirm_button(ui, theme, id.with("hold"), label, HOLDING, HOLD_SECONDS, HOLD_TIP)
+        crate::gui::pages::chat::hold_to_confirm_button(ui, theme, id.with("hold"), label, holding(), HOLD_SECONDS, hold_tip())
     })
     .inner
 }
@@ -112,14 +133,14 @@ pub fn words(ui: &mut Ui, theme: &Theme, id_salt: &str, phrase: &str) -> bool {
         });
     ui.add_space(theme.spacing_xs);
     if up {
-        if widgets::secondary_button(ui, theme, HIDE) {
+        if widgets::secondary_button(ui, theme, hide_words()) {
             up = false;
         }
-        ui.label(RichText::new(COVERS_ITSELF).size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(covers_itself()).size(theme.font_size_small).color(theme.text_muted()));
     } else {
-        ui.label(RichText::new(WARNING).size(theme.font_size_small).color(theme.warning()));
+        ui.label(RichText::new(warning()).size(theme.font_size_small).color(theme.warning()));
         ui.add_space(theme.spacing_xs);
-        if hold_to_show(ui, theme, id, SHOW) {
+        if hold_to_show(ui, theme, id, show_words()) {
             up = true;
         }
     }
@@ -135,18 +156,18 @@ pub fn code(ui: &mut Ui, theme: &Theme, id_salt: &str, side: f32, draw: impl FnO
     if up {
         draw(ui);
         ui.add_space(theme.spacing_xs);
-        if widgets::secondary_button(ui, theme, HIDE_CODE) {
+        if widgets::secondary_button(ui, theme, hide_code()) {
             up = false;
         }
-        ui.label(RichText::new(COVERS_ITSELF).size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(covers_itself()).size(theme.font_size_small).color(theme.text_muted()));
     } else {
         let (rect, _) = ui.allocate_exact_size(egui::vec2(side, side), egui::Sense::hover());
         ui.painter().rect_filled(rect, egui::CornerRadius::same(theme.border_radius as u8), theme.bg_tertiary());
-        ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, CODE_HIDDEN, egui::FontId::proportional(theme.font_size_small), theme.text_muted());
+        ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, code_hidden(), egui::FontId::proportional(theme.font_size_small), theme.text_muted());
         ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new(CODE_WARNING).size(theme.font_size_small).color(theme.warning()));
+        ui.label(RichText::new(code_warning()).size(theme.font_size_small).color(theme.warning()));
         ui.add_space(theme.spacing_xs);
-        if hold_to_show(ui, theme, id, SHOW_CODE) {
+        if hold_to_show(ui, theme, id, show_code()) {
             up = true;
         }
     }

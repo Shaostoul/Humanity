@@ -53,6 +53,7 @@ function anything() {
       if (prop === Symbol.toPrimitive) return () => "";
       if (prop === Symbol.iterator) return function* () {};
       if (prop === "then") return undefined;
+      if (prop === "firstChild") return null; // nothing inside: i18n.fill empties an element first
       if (prop === "length") return 0;
       return anything();
     },
@@ -68,6 +69,7 @@ function fakeElement(tag) {
   return new Proxy(own, {
     get(t, prop) {
       if (prop === "then") return undefined;
+      if (prop === "firstChild") return null; // nothing inside: i18n.fill empties an element first
       if (prop in t) return t[prop];
       return anything();
     },
@@ -149,6 +151,8 @@ async function loadChat() {
   ctx.self = ctx;
   vm.createContext(ctx);
   const run = (rel) => vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
+  run("shared/i18n-en.js");
+  run("shared/i18n.js");
   run("shared/events.js");
   run("shared/friend-pass.js");
   run("shared/reach.js");
@@ -160,6 +164,7 @@ async function loadChat() {
   run("chat/chat-key-cards.js");
   run("shared/chat-access.js"); // who can read and post (2026-11-02), as web/chat/index.html loads it before app.js
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
+  run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   run("chat/chat-dms.js");

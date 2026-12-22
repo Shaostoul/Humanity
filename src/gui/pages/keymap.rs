@@ -11,6 +11,7 @@ use serde::Deserialize;
 
 use crate::gui::theme::Theme;
 use crate::gui::{GuiPage, GuiState};
+use humanity_core::i18n::{t, tf};
 use humanity_core::input::bindings::{GameAction, Keybinds};
 
 /// One row: a human action and the keys that trigger it, `{action_id}` standing for that action's
@@ -90,6 +91,16 @@ pub(crate) fn current_context(state: &GuiState) -> &'static str {
     }
 }
 
+/// A context's name as a person reads it. [`current_context`]'s own words are the data file's ids.
+fn context_word(context: &'static str) -> &'static str {
+    match context {
+        "Construction editor" => t("controls.group.construction"),
+        "Showroom" => t("keymap.showroom"),
+        "Menu" => t("nav.menu"),
+        _ => t("controls.group.world"),
+    }
+}
+
 /// The key rows for one context, falling back to "Menu" when the data file has no
 /// block for this screen, each row's keys the live keymap's ([`live_keys`]). Pulled out of `draw`
 /// so the panel and the button share one lookup (there is exactly one place that decides which
@@ -165,7 +176,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     // (pinned). One closure so there is one definition of the content.
                     let body = |ui: &mut egui::Ui| {
                             ui.label(
-                                RichText::new(format!("Keys -- {name}"))
+                                RichText::new(tf("keymap.title", &[("name", &context_word(name))]))
                                     .strong()
                                     .size(theme.font_size_body)
                                     .color(theme.text_primary()),
@@ -264,9 +275,9 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     // "press Esc to close" hint is useless.
                     ui.add_space(theme.spacing_xs);
                     let footer = if pinned {
-                        "Click X (top right) or press Esc to close. Hold F1 anywhere for a quick look."
+                        t("keymap.close_hint")
                     } else {
-                        "Hold F1 to show; release to hide."
+                        t("keymap.hold_hint")
                     };
                     ui.label(
                         RichText::new(footer)
@@ -331,7 +342,7 @@ pub fn draw_help_toggle_as(ctx: &Context, theme: &Theme, state: &mut GuiState, p
     // "?" and "X" are plain ASCII, so both are safe for the icon glyph lint (the font
     // has patchy coverage of the symbol blocks; see tests/icon_glyph_lint.rs).
     let glyph = if pinned { "X" } else { "?" };
-    let tooltip = if pinned { "Close help" } else { "Help: keys and guidance for this screen" };
+    let tooltip = if pinned { t("keymap.close_help") } else { t("keymap.help_hint") };
 
     // A top-anchored Area rather than a widget inside the nav bar: the nav row WRAPS
     // when the window is narrow, so a button placed in it would move. This one cannot.

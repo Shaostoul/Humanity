@@ -1,0 +1,195 @@
+# The ship's animals: who can share ground, and a pasture belt round each ring
+
+<!-- planned files: data/livestock/sharing.ron data/ship/animal_sections.ron -->
+
+**Status: plan, 2026-12-22. Nothing here is built, and nothing is placed in the world.** The operator
+decides section 10 first. What works today: an animal at home eats, drinks, gives eggs, milk or wool,
+and breathes (`data/livestock/care.ron`, `crates/humanity-systems/src/animal_care.rs`), and the ring's
+air can count a herd by the head (`data/ship/air.ron`, all but the hens at 0).
+
+**His words, 2026-12-22:** "Maybe we should grid the drum and assign sections to various animals? What
+livestock animals can share a living area and which can't?" His standing rule for them (master plan
+1.3): "How might we include animals but, provide them good enjoyable living conditions. We can't force
+them to live in tiny cages."
+
+**Related:** [home-grid.md](home-grid.md) (the ring's plots, blocks and shared cells),
+[ship-life-support.md](ship-life-support.md) section 12 (the air they breathe),
+[gene-vault.md](gene-vault.md) (how a lost kind comes back),
+[alien-invasions.md](alien-invasions.md) (what an attack may do to them). Every figure's source is in the
+[animal sections research](../reference/research/2026-12-22-animal-sections/README.md), whose `belt.js`
+works the sums of section 3. (J) marks a judgement.
+
+## 1. The answer in short
+
+1. **Four kinds can share grass:** sheep, goats, cattle, and horses or donkeys. Better still, they take
+   turns on it.
+2. **Three never share:** pigs with anything, chickens with turkeys, rabbits with birds. Turkeys cannot
+   even follow chickens onto ground years later.
+3. **Yes, grid the drum. One row of blocks right round the ring becomes a pasture belt.** The herds walk
+   it slowly, and come back to each block after its worms have died off. It costs 474 homes a ring, 2.8%.
+4. **No barns, slurry or manure heaps among the homes.** The one barn, "the Yard", is under the belt with
+   its own air.
+5. **Start with hens, sheep, goats, a few cows, and bees.** Pigs, ducks and rabbits come later; turkeys
+   only where no hen has ever been.
+
+## 2. Who can share
+
+**Together** means on the same grass at the same time. **In turn** means one follows the other. All 55
+pairs, with reasons and conditions, are in the research; these are the ones that shape the plan.
+
+| | Together | In turn | Why |
+|---|---|---|---|
+| Sheep + goats | Yes, with their own minerals | No gain | They share worms, so they count as one flock. Goat mineral has copper that poisons sheep |
+| Sheep or goats + cattle | Yes, with care | **Best pair** | Each eats the other's worm larvae, which then die. Keep lambs of 6 to 10 months away from cattle: they shed a virus that sometimes kills them |
+| Sheep, goats or cattle + horses or donkeys | Yes, with care | Good | Few worms shared. Horse and cattle feeds kept apart |
+| Hens + any grazer | With their feed shut away | **Hens second**, 2 to 3 days behind | They scratch the dung apart. Their own litter never goes on grazed grass: it kills sheep and cattle by botulism |
+| Ducks + fish | Yes | | An old working system, with people kept out of that pond |
+| Bees + anything | Yes, fenced | Yes | Hives need a clear 3 m (10 ft) in front |
+| **Chickens + turkeys** | **Never** | **Never, for years** | Blackhead: chickens carry it and look well, and 80 to 100% of turkeys die |
+| **Pigs + any other land animal** | **No** | After a long rest, and never before ducks or turkeys | Flu passes between pigs, birds and people. Pig feed and slurry carry copper that poisons sheep |
+| Ducks + chickens or turkeys | No | After a rest | Ducks carry bird flu without looking ill |
+| Rabbits + birds, or + hoofed animals | No | After a rest | Trampling, and droppings in their food |
+
+**Sharing grass is not sharing a building.** Each kind is housed apart (J).
+
+**A clean ship keeps some of this out for good.** There are no wild ducks, foxes or ticks, and no old
+farm soil. Birds that come aboard as eggs, hatched here, need never bring blackhead. Worms, though, come
+with every sheep, whatever is done.
+
+## 3. The pasture belt
+
+**Where:** the last row pair at each ring's disc end, all the way round (J). The edge wall is on one side,
+so it has half the neighbours a belt in the middle would have. It is a street to walk beside, with
+animals on it.
+
+| One belt | |
+|---|---|
+| Size | 14.4 km round, 68 m (223 ft) of grass deep, 63 blocks |
+| Grass | 92 ha (227 acres), once the stairs, ramps and air shafts in it keep their cells |
+| Homes given up | 474 of 17,055 |
+| Animals | 440 sheep, 60 goats, and 40 cows with their young, eating 93% of what may be eaten |
+| Gives | about 900 L of milk a day, 53 mL a person, and 3.5 t of wool a year |
+| In food | about 260 people's worth, 1.5% of the ring |
+
+**So the belt is not what feeds the ring; the gardens and the hens do that.** It is the reserve he asked
+for ("an additional layer of resiliency that plants alone can't offer"), a breeding herd, wool, cheese,
+and a place to be near animals. A glass of milk each a day would take five belts.
+
+**How they walk it.** Sheep's worms hatch in about 6 days and then starve in the grass. So a flock must
+leave within about 5 days and stay away about 90.
+
+- Three flocks of about 165 stand in three blocks side by side. Every 4.5 days all three move on.
+- They are back where they began after **94.5 days**, and the ground has rested 90.
+- The cows are half a ring behind, on a new block every day and a half, eating the sheep's worms.
+- Between the two, each block grows for about 43 days with nothing on it.
+
+**Why 90 days and not the 35 often quoted:** 35 is for hot countries, where larvae burn out fast. At the
+ring's 20 C (68 F) a model leaves 41% alive after 35 days, 19% after 65 and 10% after 90. Farm advice for
+mild climates says more than 65. **That is a model, not a measurement at a steady 20 C**, so a keeper
+still counts eggs in dung.
+
+**Shelter.** The ring has no winter, so they live out (J), with carts that move with them: a roof for
+shade and a dry bed, water, a milking stand.
+
+**The Yard** is the one building: under the belt, at one of its ramps, with its own air and a methane
+burner on the outlet. It holds newcomers in quarantine, the sick, and mothers near birth. That keeps
+birth fluids, which carry Q fever, out of the ring's air.
+
+## 4. Every kind and its place
+
+| Kind | Where | What a good life needs | When |
+|---|---|---|---|
+| **Hens** | Every home's coop, three. A flock may follow the cows on the belt | Scratch, dust-bathe, perch; 10 m2 each, over twice the standard's 4 | now |
+| **Sheep, goats** | The belt | A flock, dry lying. Goats climb and browse, so they get cut branches and something to stand on. Not the orchard parks: half a goat's diet can be trees | first |
+| **Cows** | The belt | A herd; grass all year; calves kept with it | first |
+| **Bees** | Hives in the orchard parks and gardens | Flowers and water within about 3 km | first |
+| **Horses, donkeys** | The belt, a few | Company of their own kind; 0.5 to 1 ha a horse | later |
+| **Ducks, carp** | Park cells with a pond, away from coops | Ducks need water to get their whole body into | when ponds hold water |
+| **Rabbits** | A home's own run, away from the coop | A pair, never one; 3 x 2 m and 1 m high, always open | later |
+| **Pigs** | Two blocks of their own, off the belt | Root, wallow, shade; six months' rest between groups | last |
+| **Turkeys** | Nowhere on a ring, since every home has hens. The disc, or not at all | | not planned |
+
+**At home:** one kind of bird, rabbits in their own run, and hives. Not a sheep: a home's open grass
+feeds less than half of one.
+
+## 5. Parks stay for people
+
+The first idea (ship-life-support.md 12.4) was 500 sheep on the parks. It does not work as well as it
+sounded:
+
+- The parks as now designed have fruit trees and vegetable beds. Their open lawns are 37.7 ha, not 78.
+  That feeds about 260 sheep on half the parks, or 516 if every park is grazed.
+- A grazed lawn must stay shut to children and picnics for **3 weeks afterwards**, because healthy animals
+  shed a dangerous kind of E. coli. A park would be shut 27% of the time.
+- 436 parks need 436 fences, and a flock would be walked through the streets every four days.
+
+A park could still ask for a visiting flock, as an event.
+
+## 6. The homes next door
+
+- **England asks for a closer look at any new animal building within 400 m (1,300 ft) of a home.** In the
+  middle of a ring 224 people live that close, so no spot among the homes passes. Hence no buildings.
+- **Goats need the most care.** In the Netherlands, people within 2 km of a goat farm that had Q fever were
+  31 times likelier to catch it than people over 5 km away, and pneumonia is commoner near goat farms in
+  general. Those are large housed herds, not 60 goats on grass, but a ring's air is shared. So: few
+  goats, tested founders, kidding in the Yard.
+- **The air flows from the homes to the belt**, and leaves through intakes in the edge wall (J). In a ring
+  this size the herds change the air very little: 1.2 t of CO2 a day beside the plants' 710 t, and methane
+  that would reach 77 ppm in ten years if nothing removed it.
+- **Water:** no manure within 10 m (33 ft) of open water, and 5 m of bank left untrodden.
+- **After touching animals, wash your hands.** Taps stand at the gates, and the game says why.
+
+## 7. When animals come aboard, and when something goes wrong
+
+- **Quarantine in the Yard:** 30 days for every kind, 60 for cattle (J, from real rules of 7 to 60 days).
+- **The two rings keep separate flocks.** Nothing moves between them without quarantine, so a sickness in
+  one leaves the other to restock from.
+- **A herd is lost only from a cause**, the same rule as the air (his answer, 2026-12-22): an animal let in
+  without quarantine, a broken sharing rule, feed or water cut off, a holed section, an attack. Never a
+  roll of the dice.
+- **A whole kind can come back** from the other ring, or from the [gene vault](gene-vault.md).
+- **Two modes.** Realistic has worms, sickness and death. Forgiving has none of them: the wrong neighbours
+  are refused with the reason, and the animals are always well.
+
+## 8. In data
+
+Two files, both edited in Notepad and read live. A modder's animal, or an alien one, needs rows and no code.
+
+- `data/livestock/sharing.ron` (planned): each pair, with `building`, `together`, `in_turn` and a key for
+  the reason. **A pair nobody has written is kept apart**, so a new animal is safe by default. It also has the
+  worm groups, with the longest stay and the shortest rest.
+- `data/ship/animal_sections.ron` (planned): the sections of a ring, by where they are on the grid, which
+  herds are in them, and how they walk.
+
+**Cost.** Where a herd stands is worked out from the world's clock and never simulated: the block is the
+day divided by the stay. So every player sees the same flock in the same place with nothing sent. A herd is
+a head count, a few numbers a section; single animals are drawn only near you. Only events are sent: a birth,
+a loss, a gate left open.
+
+## 9. The rungs
+
+| Rung | What | Checked by |
+|---|---|---|
+| 1 | The sharing table, and the home obeys it: put a turkey where hens live and the game says why not | all 55 pairs load; an unwritten pair is refused |
+| 2 | The herds as counts: they eat the belt's grass, their milk and wool go to General Services, their breath to the ring's air | grass eaten stays under what grew; carbon still adds up |
+| 3 | The belt in the ship generator, with its gates, lane and stairs (ship-gen's files) | every stair still reached; homes counted again |
+| 4 | The animals on it, near you, walking on as the days pass | two players see one flock in one block |
+| 5 | The Yard: arrivals, births, the vault's restored animals | nothing reaches the belt before its days are up |
+| 6 | Trouble from a cause, in Realistic | one ring's flock can be lost and restocked from the other |
+
+Rungs 1 and 2 need nothing drawn. Rungs 3 and 4 wait for his answer below.
+
+## 10. For the operator
+
+1. **The belt.** *Recommendation:* one at each ring's disc end, for 474 homes a ring. The other choices: more
+   belts (each gives about 53 mL of milk a person a day), or none, with half the parks grazed by 260 sheep.
+2. **Which animals first.** *Recommendation:* hens, sheep, goats, cows and bees. Pigs last, because of flu in
+   shared air.
+
+## 11. What a vet or a person must still settle
+
+- How founder flocks are tested for Q fever, and how worm-light flocks are raised. The search tool refused
+  both questions, so nothing is known here.
+- Bees free of varroa mites: no source found for a way to board them clean.
+- What level of ammonia is right for homes. The limits read (20 to 25 ppm) are for barns.
+- Whether sheep strip the bark of fruit trees.

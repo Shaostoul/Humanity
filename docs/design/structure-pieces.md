@@ -91,7 +91,8 @@ the light diamond) are always shown so you never lose the ability to edit.
   `EngineState.elevator_state`, an `ElevatorCars` map keyed by `LiftKey`, the zone id and the
   piece's own id (not the structure index, which handed one elevator's car to the next when an
   earlier piece was taken out), still not saved. `src/engine/footing.rs` `elevator_tick` runs
-  every car toward its stop at `ELEVATOR_SPEED_M_S` (1.5 m/s): a rider's Space sends it up a stop
+  every car toward its stop at its own speed (`Lift::speed_m_s`: its type's, else `lifts.rs`
+  `ELEVATOR_SPEED_M_S`, 1.5 m/s; Directions on the Map page time a ride by it): a rider's Space sends it up a stop
   and Shift down a stop, and someone at any landing near the shaft calls it there. There is no
   `ELEVATOR_TRAVEL` constant: a car's travel is its stops.
 - LADDER CLIMB (v0.589): standing within a ladder's reach, holding Space climbs up (Shift

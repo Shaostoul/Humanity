@@ -1,4 +1,4 @@
-//! DIRECTIONS ABOARD (Maps increment 4, rung 1, 2026-12-20; docs/design/maps-zoom-to-anything.md,
+//! DIRECTIONS ABOARD (Maps increment 4, rungs 1 and 2, 2026-12-20; docs/design/maps-zoom-to-anything.md,
 //! "Increment 4: finding your way aboard"). The operator, 2026-12-19: "Then we could work on the map
 //! for looking for people/places/things on the mother ship. Like a GPS or whatever we'd call it."
 //!
@@ -11,12 +11,23 @@
 //! and no furniture in it) that edge is a straight line. Inside a WALLED place (a home, the Commons)
 //! it is the crowd's own walk: the shortest path over the place's navigation mesh, built from the
 //! walls and furniture the walk collides with (`crowd_nav`: Recast-style cells, A* and the funnel),
-//! so a route never goes through a wall or a table. The route is the shortest walk over the graph
-//! (Dijkstra, 1959), and its time is its length at a walking pace.
+//! so a route never goes through a wall or a table.
 //!
-//! ONE DECK. Rung 1 walks the deck a person stands on: the places `door_points` gives are the deck's
-//! (the home pods 18 m down join by the home's lift, and the hangars by nothing yet). The lifts and
-//! stairs as legs of a route are rung 2 (the design's section 6, increment 4's rungs).
+//! FROM ONE LEVEL TO ANOTHER (rung 2, 2026-12-22). A place has its FLOORS (its body's storeys), and
+//! a walk across it stays on one of them, over that floor's own navigation mesh. What joins two
+//! floors, of one place or of two, is what a person climbs or rides there:
+//! - a LIFT (`lifts`): a node in the car at every stop, and a ride between every two of them, timed
+//!   at the car's own speed (`Lift::speed_m_s`, the speed the game runs it at). A ride is no metres
+//!   on foot. The wait for the car is not counted: nobody knows where it stands until they call it,
+//!   and your own home's is where you left it.
+//! - STAIRS and ramps (pieces of kind Stairs): a node a step before the foot and one a step past the
+//!   head, the metres up the slope, at the walking pace.
+//! - a LADDER (kind Ladder), the same, its climb at `LADDER_MPS`.
+//! A neighbour's home and their pod are theirs: no route goes in at their door or rides their lift.
+//! The hangars have no way down from the street yet (the design's rung 5).
+//!
+//! THE BEST WAY IS THE QUICKEST (Dijkstra, 1959, over each edge's seconds): on one floor that is the
+//! shortest walk, and a ride counts for the time it takes.
 //!
 //! KEPT WHILE THE SHIP STANDS. Building a walled place's navigation mesh is nearly all of a request's
 //! cost (your home's, 34 x 55 m with its walls and furniture, is 242 of 248 ms in a test build), and
@@ -34,26 +45,45 @@ use glam::{Vec2, Vec3};
 use crate::crowd_nav::mesh::{FloorRect, Footprint, NavInput, NavMesh};
 use crate::crowd_nav::path::find_path;
 use crate::door_points::door_points;
-use crate::ship_structure::ShipStructure;
-use crate::wall_collision::{everyones_walls, WallSegment};
+use crate::lifts::{lifts, Lift, LANDING_DOOR_REACH_M};
+use crate::ring_plots::pod_plot;
+use crate::ship_structure::{ShipStructure, HOME_ZONE_ID};
+use crate::structure::{structure_type, StructureKind};
+use crate::wall_collision::{everyones_walls, WallSegment, STEP_UP_M};
 
 /// The walking pace a route's time is counted at, metres a second: the design's 1.4 m/s
 /// (docs/design/maps-zoom-to-anything.md, increment 4), an adult's comfortable walk.
 pub const WALK_MPS: f32 = 1.4;
 
+/// How fast a ladder is climbed, metres a second: 0.6 of the walking pace, the share the game climbs
+/// at (`renderer::camera`'s ladder climb).
+pub const LADDER_MPS: f32 = WALK_MPS * 0.6;
+
 /// How far from a point the walkable floor is looked for inside a walled place, metres: from a
 /// machine's middle to the floor beside it, or from a room's middle past the bed standing there.
 pub const SNAP_M: f32 = 3.0;
 
+/// How far before a stair's foot and past its head a walk joins it, metres: a body's radius and one
+/// cell of the navigation mesh, so the point is on floor a body stands on beside the slab's edge.
+const STAIR_STEP_M: f32 = crate::crowd_nav::BODY_RADIUS_M + crate::crowd_nav::CELL_M;
+
+/// One floor of a place: its height, ship metres, and whether it is open (nothing on it to walk
+/// round, so a walk across it is a straight line).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WayFloor {
+    pub y: f32,
+    pub open: bool,
+}
+
 /// One place a walk crosses: a `door_points` place (a shared zone or a plot), its box in ship metres
-/// (y: its floor and its top), and whether it is open (nothing in it to walk round).
+/// (y: its lowest floor and its top), and its floors, bottom up (never none).
 #[derive(Debug, Clone, PartialEq)]
 pub struct WayPlace {
     /// "zone:<zone id>" or "plot:<plot id>", as `door_points` names it.
     pub id: String,
     pub min: Vec3,
     pub max: Vec3,
-    pub open: bool,
+    pub floors: Vec<WayFloor>,
 }
 
 impl WayPlace {
@@ -63,29 +93,51 @@ impl WayPlace {
         p.x >= self.min.x - 1e-3 && p.x <= self.max.x + 1e-3 && p.z >= self.min.z - 1e-3 && p.z <= self.max.z + 1e-3 && p.y >= self.min.y - 0.5 && p.y <= self.max.y
     }
 
+    /// The floor a body whose feet are at `y` stands on: the highest no more than a step over them.
+    pub fn floor_at(&self, y: f32) -> usize {
+        self.floors.iter().rposition(|f| f.y <= y + STEP_UP_M).unwrap_or(0)
+    }
+
     /// Its floor's area, square metres: the smaller of two places holding a point is the one meant.
     fn area(&self) -> f32 {
         (self.max.x - self.min.x) * (self.max.z - self.min.z)
     }
 }
 
-/// A point a walk can reach: where it is (ship metres, on its place's floor) and its place (an index
-/// into `Ways::places`).
+/// A point a walk can reach: where it is (ship metres, on its floor), its place (an index into
+/// `Ways::places`) and the floor of that place it stands on (an index into `WayPlace::floors`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct WayNode {
     pub at: Vec3,
     pub place: usize,
+    pub floor: usize,
 }
 
-/// A walk between two nodes: the line walked (ship metres, on the floor), its length, and the place
-/// it crosses (None for a door, from one place into the next).
+/// How a person goes from one node to the next.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum By {
+    /// On foot across one floor of a place.
+    Across,
+    /// On foot through a door, from one place into the next.
+    Door,
+    /// Riding a lift.
+    Lift,
+    /// Up or down a flight of stairs or a ramp.
+    Stairs,
+    /// Up or down a ladder.
+    Ladder,
+}
+
+/// The way between two nodes: how it is gone, its line (ship metres, on the floors), the metres of it
+/// on foot (none in a lift) and the seconds it takes.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WayEdge {
     pub a: usize,
     pub b: usize,
+    pub by: By,
     pub line: Vec<Vec3>,
     pub length_m: f32,
-    pub place: Option<usize>,
+    pub time_s: f32,
 }
 
 /// The ship's ways (see the module doc): kept while the ship stands, each request's points added
@@ -94,12 +146,13 @@ pub struct Ways {
     pub places: Vec<WayPlace>,
     pub nodes: Vec<WayNode>,
     pub edges: Vec<WayEdge>,
-    /// Each walled place's navigation mesh, built when it first had two nodes to join (None for an
-    /// open place, and for a walled one no walk crosses).
-    meshes: Vec<Option<NavMesh>>,
+    /// Each walled floor's navigation mesh, by place and floor, built when it first had two nodes to
+    /// join (None for an open floor, and for a walled one no walk crosses).
+    meshes: Vec<Vec<Option<NavMesh>>>,
     walls: Vec<WallSegment>,
     footprints: Vec<Footprint>,
-    floors: Vec<Vec<FloorRect>>,
+    /// What each floor's walk stands on, by place and floor.
+    ground: Vec<Vec<Vec<FloorRect>>>,
 }
 
 /// How many nodes and edges the ways had before a request (`Ways::mark`).
@@ -116,19 +169,35 @@ pub enum Goal {
     Place(usize),
 }
 
-/// A route: the line walked from its start to its end (ship metres, on the floors), its length, and
-/// its legs (each place it crosses, in order, with the metres walked in it).
+/// One leg of a route: a walk across one floor of a place (its doors' metres count to the place they
+/// lead into, so a walk's `by` is always `Across`), a ride, or a climb.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Leg {
+    pub by: By,
+    /// The place and its floor walked across, or where the ride or the climb ends.
+    pub place: usize,
+    pub floor: usize,
+    /// Whether a ride or a climb goes up (false for a walk).
+    pub up: bool,
+    /// The metres on foot, and the seconds.
+    pub length_m: f32,
+    pub time_s: f32,
+}
+
+/// A route: its line from its start to its end (ship metres, on the floors), the metres on foot, the
+/// seconds it takes, and its legs in order.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Route {
     pub line: Vec<Vec3>,
     pub length_m: f32,
-    pub legs: Vec<(usize, f32)>,
+    pub time_s: f32,
+    pub legs: Vec<Leg>,
 }
 
 impl Route {
-    /// How long the walk takes at `WALK_MPS`, seconds.
-    pub fn walk_s(&self) -> f32 {
-        self.length_m / WALK_MPS
+    /// Whether any of it rides a lift.
+    pub fn rides(&self) -> bool {
+        self.legs.iter().any(|l| l.by == By::Lift)
     }
 }
 
@@ -159,6 +228,69 @@ fn segment_hits_box(a: Vec2, b: Vec2, min: Vec2, max: Vec2) -> bool {
     true
 }
 
+/// Whether zone `zone`'s lifts, stairs and ladders are ones you may use: a shared place's, or your own
+/// home's and its pod's, never a neighbour's pod's.
+pub fn shared_or_yours(ship: &ShipStructure, zone: &str) -> bool {
+    pod_plot(zone).is_none_or(|p| ship.home_plot().is_some_and(|own| own.id == p))
+}
+
+/// The lifts a route may ride (`shared_or_yours`).
+fn open_lifts(ship: &ShipStructure) -> Vec<Lift> {
+    lifts(ship).into_iter().filter(|l| shared_or_yours(ship, &l.key.0)).collect()
+}
+
+/// A way up or down on foot: its line from a step before its foot to a step past its head (ship
+/// metres), the metres of it and the seconds.
+struct Climb {
+    by: By,
+    line: Vec<Vec3>,
+    length_m: f32,
+    time_s: f32,
+}
+
+/// Every flight of stairs, ramp and ladder a route may climb (`shared_or_yours`; not a home put
+/// away). A piece rises from its low end (local -z) to its high end (+z), as `structure::local_mesh`
+/// builds a flight; a ladder is climbed from its -z side and stepped off on its +z side.
+fn climbs(ship: &ShipStructure) -> Vec<Climb> {
+    let mut out = Vec::new();
+    for (zi, zone) in ship.zones.iter().enumerate() {
+        if ship.is_away_home(zi) || !shared_or_yours(ship, &zone.id) {
+            continue;
+        }
+        let o = zone.origin_vec();
+        for ps in &zone.body.structures {
+            let Some(ty) = structure_type(&ps.type_id) else { continue };
+            let by = match ty.kind {
+                StructureKind::Stairs => By::Stairs,
+                StructureKind::Ladder => By::Ladder,
+                _ => continue,
+            };
+            let (s, c) = crate::det_math::sin_cos(ps.rot_deg.to_radians());
+            let foot = o + Vec3::new(ps.pos.0, ps.pos.1, ps.pos.2);
+            // The point `z` along the run and `up` over the foot (`structure::structure_mesh`'s turn).
+            let at = |z: f32, up: f32| foot + Vec3::new(z * s, up, z * c);
+            let (hd, h) = (ty.size.2 * 0.5, ty.size.1);
+            let line = vec![at(-hd - STAIR_STEP_M, 0.0), at(-hd, 0.0), at(hd, h), at(hd + STAIR_STEP_M, h)];
+            let length_m = line_length(&line);
+            let time_s = if by == By::Ladder { 2.0 * STAIR_STEP_M / WALK_MPS + line[1].distance(line[2]) / LADDER_MPS } else { length_m / WALK_MPS };
+            out.push(Climb { by, line, length_m, time_s });
+        }
+    }
+    out
+}
+
+/// The heights of the floors of the place `door_points` names `id`, bottom up from `base`: its body's
+/// storeys, for a shared zone and for your own home on its plot. A neighbour's home has the one a
+/// walk reaches its gate on: what is upstairs in it is theirs.
+fn floor_heights(ship: &ShipStructure, id: &str, base: f32) -> Vec<f32> {
+    let zone = match id.split_once(':') {
+        Some(("zone", z)) => ship.zones.iter().find(|q| q.id == z),
+        Some(("plot", p)) if ship.home_plot().is_some_and(|own| own.id == p) => ship.zones.iter().enumerate().find(|(i, q)| q.id == HOME_ZONE_ID && !ship.is_away_home(*i)).map(|(_, q)| q),
+        _ => None,
+    };
+    zone.map(|z| z.body.storeys().iter().map(|s| z.origin.1 + s.floor).collect()).unwrap_or_else(|| vec![base])
+}
+
 /// The length of a line, metres.
 pub fn line_length(line: &[Vec3]) -> f32 {
     line.windows(2).map(|w| w[0].distance(w[1])).sum()
@@ -171,8 +303,8 @@ impl Ways {
     pub fn build(ship: &ShipStructure, footprints: &[Footprint], points: &[(String, Vec3)]) -> (Ways, Vec<Option<usize>>) {
         let report = door_points(ship);
         let walls = everyones_walls(ship);
-        let mut places = Vec::new();
-        let mut floors = Vec::new();
+        let mut places: Vec<WayPlace> = Vec::new();
+        let mut ground: Vec<Vec<Vec<FloorRect>>> = Vec::new();
         for p in &report.places {
             let (min, max) = (Vec3::from_array(p.min), Vec3::from_array(p.max));
             // The floor the place's walk stands on: every zone and corridor deck there, and the place's
@@ -188,10 +320,18 @@ impl Ways {
                     let (x0, z0, x1, z1) = f.bounds();
                     x1 > inner.0.x && x0 < inner.1.x && z1 > inner.0.y && z0 < inner.1.y
                 });
-            places.push(WayPlace { id: p.id.clone(), min, max, open });
-            floors.push(floor);
+            // The floors over it: each stands on its slabs, and is always walked over its mesh.
+            let mut floors = vec![WayFloor { y: min.y, open }];
+            let mut grounds = vec![floor];
+            for y in floor_heights(ship, &p.id, min.y).into_iter().filter(|y| *y > min.y + STEP_UP_M) {
+                floors.push(WayFloor { y, open: false });
+                grounds.push(crate::crowd_nav::floor::floor_rects(ship, y));
+            }
+            places.push(WayPlace { id: p.id.clone(), min, max, floors });
+            ground.push(grounds);
         }
-        let mut ways = Ways { meshes: (0..places.len()).map(|_| None).collect(), places, nodes: Vec::new(), edges: Vec::new(), walls, footprints: footprints.to_vec(), floors };
+        let meshes = places.iter().map(|p| p.floors.iter().map(|_| None).collect()).collect();
+        let mut ways = Ways { meshes, places, nodes: Vec::new(), edges: Vec::new(), walls, footprints: footprints.to_vec(), ground };
         // Through every door: a step a metre inside each end, on the floor, and the line between them
         // through the door's two mouths.
         for d in &report.doors {
@@ -202,17 +342,48 @@ impl Ways {
             let a = ways.push_node(sa, pa);
             let b = ways.push_node(sb, pb);
             let line = vec![sa, ma, mb, sb];
-            ways.edges.push(WayEdge { a, b, length_m: line_length(&line), line, place: None });
+            let length_m = line_length(&line);
+            ways.edges.push(WayEdge { a, b, by: By::Door, length_m, time_s: length_m / WALK_MPS, line });
+        }
+        // In every lift's car at every stop, and a ride between every two stops. The car's floor, and
+        // the gap between it and its landing's door, is floor to walk there (a slab upstairs stops at
+        // the shaft).
+        for l in open_lifts(ship) {
+            let (hw, hd) = (l.ty.size.0 * 0.5 + LANDING_DOOR_REACH_M, l.ty.size.2 * 0.5 + LANDING_DOOR_REACH_M);
+            let car = Footprint { centre: (l.base.x, l.base.z), half: (hw, hd), yaw: l.yaw, y0: 0.0, y1: 0.0 }.bounds();
+            let mut stops: Vec<usize> = Vec::new();
+            for s in &l.stops {
+                let at = l.base + Vec3::Y * *s;
+                let Some(i) = ways.place_at(at) else { continue };
+                let n = ways.push_node(at, i);
+                let f = ways.nodes[n].floor;
+                ways.ground[i][f].push(FloorRect { min: (car.0, car.1), max: (car.2, car.3) });
+                for &m in &stops {
+                    let (p, q) = (ways.nodes[m].at, ways.nodes[n].at);
+                    ways.edges.push(WayEdge { a: m, b: n, by: By::Lift, line: vec![p, q], length_m: 0.0, time_s: (q.y - p.y).abs() / l.speed_m_s() });
+                }
+                stops.push(n);
+            }
+        }
+        // Up every flight and ladder that joins two floors (a ramp onto a low platform joins none).
+        for c in climbs(ship) {
+            let (Some(pa), Some(pb)) = (ways.place_at(c.line[0]), ways.place_at(c.line[3])) else { continue };
+            if pa == pb && ways.places[pa].floor_at(c.line[0].y) == ways.places[pb].floor_at(c.line[3].y) {
+                continue;
+            }
+            let a = ways.push_node(c.line[0], pa);
+            let b = ways.push_node(c.line[3], pb);
+            ways.edges.push(WayEdge { a, b, by: c.by, line: c.line, length_m: c.length_m, time_s: c.time_s });
         }
         // The points to reach.
         let wanted: Vec<Option<usize>> = points
             .iter()
             .map(|(place, at)| {
                 let i = ways.place_index(place)?;
-                Some(ways.push_node(Vec3::new(at.x, ways.places[i].min.y, at.z), i))
+                Some(ways.push_node(*at, i))
             })
             .collect();
-        // Every two nodes of a place joined across it.
+        // Every two nodes on one floor of a place joined across it.
         for i in 0..ways.places.len() {
             let here: Vec<usize> = (0..ways.nodes.len()).filter(|&n| ways.nodes[n].place == i).collect();
             for (k, &a) in here.iter().enumerate() {
@@ -234,6 +405,15 @@ impl Ways {
         (0..self.places.len()).filter(|&i| self.places[i].holds(p)).min_by(|&a, &b| self.places[a].area().total_cmp(&self.places[b].area()))
     }
 
+    /// Whether feet at `p` stand on a floor of the place they are in, not on a stair, in a lift's moving
+    /// car or in the air: where a way can be asked for afresh.
+    pub fn stands_on_a_floor(&self, p: Vec3) -> bool {
+        self.place_at(p).is_some_and(|i| {
+            let place = &self.places[i];
+            (place.floors[place.floor_at(p.y)].y - p.y).abs() <= STANDS_M
+        })
+    }
+
     /// The place `p` stands in, or else the nearest within `reach` metres across the floor of its
     /// level: a person in a doorway between two places (a plot's 1 m door corridor) is at one of them.
     pub fn place_near(&self, p: Vec3, reach: f32) -> Option<usize> {
@@ -253,8 +433,10 @@ impl Ways {
         })
     }
 
+    /// A node at `at` in place `place`, put on the floor of it `at` stands on.
     fn push_node(&mut self, at: Vec3, place: usize) -> usize {
-        self.nodes.push(WayNode { at, place });
+        let floor = self.places[place].floor_at(at.y);
+        self.nodes.push(WayNode { at: Vec3::new(at.x, self.places[place].floors[floor].y, at.z), place, floor });
         self.nodes.len() - 1
     }
 
@@ -270,38 +452,59 @@ impl Ways {
         self.nodes.truncate(mark.nodes);
     }
 
-    /// Add a node at `at` in place `place` (where you stand), joined to every node of that place.
+    /// Add a node at `at` in place `place` (where you stand), joined to every node on its floor, and in a
+    /// door's way to both its ends: straight on through it, not back to the step inside it first.
     pub fn add_point(&mut self, place: usize, at: Vec3) -> usize {
-        let n = self.push_node(Vec3::new(at.x, self.places[place].min.y, at.z), place);
+        let n = self.push_node(at, place);
         let here: Vec<usize> = (0..n).filter(|&k| self.nodes[k].place == place).collect();
         for k in here {
             self.join(n, k);
         }
+        let p = self.nodes[n].at;
+        for e in 0..self.edges.len() {
+            let door = &self.edges[e];
+            let Some((d2, i, _)) = nearest_on(&door.line, f32::INFINITY, p) else { continue };
+            if door.by != By::Door || d2 > IN_A_DOOR_M * IN_A_DOOR_M || door.a == n || door.b == n {
+                continue;
+            }
+            let (back, on) = (door.line[..=i].iter().rev(), door.line[i + 1..].iter());
+            let ends = [(door.a, back.copied().collect::<Vec<Vec3>>()), (door.b, on.copied().collect())];
+            for (end, rest) in ends {
+                let line: Vec<Vec3> = std::iter::once(p).chain(rest).collect();
+                let length_m = line_length(&line);
+                self.edges.push(WayEdge { a: n, b: end, by: By::Door, length_m, time_s: length_m / WALK_MPS, line });
+            }
+        }
         n
     }
 
-    /// Join nodes `a` and `b` of one place: a straight line across an open place, the walk over its
-    /// navigation mesh across a walled one (no edge when no walk joins them there).
+    /// Join nodes `a` and `b` of one place when they stand on one floor of it: a straight line across
+    /// an open floor, the walk over its navigation mesh across a walled one (no edge when no walk
+    /// joins them there).
     fn join(&mut self, a: usize, b: usize) {
-        let place = self.nodes[a].place;
+        let (place, floor) = (self.nodes[a].place, self.nodes[a].floor);
+        if self.nodes[b].floor != floor {
+            return;
+        }
         let (pa, pb) = (self.nodes[a].at, self.nodes[b].at);
-        let line = if self.places[place].open { Some(vec![pa, pb]) } else { self.walk_inside(place, pa, pb) };
+        let line = if self.places[place].floors[floor].open { Some(vec![pa, pb]) } else { self.walk_inside(place, floor, pa, pb) };
         if let Some(line) = line {
-            self.edges.push(WayEdge { a, b, length_m: line_length(&line), line, place: Some(place) });
+            let length_m = line_length(&line);
+            self.edges.push(WayEdge { a, b, by: By::Across, length_m, time_s: length_m / WALK_MPS, line });
         }
     }
 
-    /// The walk from `a` to `b` inside the walled place `place`, over its navigation mesh (built on
-    /// first use): each end put on the walkable floor nearest it (a machine's middle to the floor
-    /// beside it), the corners of the path between, at the place's floor.
-    fn walk_inside(&mut self, place: usize, a: Vec3, b: Vec3) -> Option<Vec<Vec3>> {
-        if self.meshes[place].is_none() {
+    /// The walk from `a` to `b` on the walled floor `floor` of place `place`, over its navigation mesh
+    /// (built on first use): each end put on the walkable floor nearest it (a machine's middle to the
+    /// floor beside it), the corners of the path between, at that floor's height.
+    fn walk_inside(&mut self, place: usize, floor: usize, a: Vec3, b: Vec3) -> Option<Vec<Vec3>> {
+        let y = self.places[place].floors[floor].y;
+        if self.meshes[place][floor].is_none() {
             let p = &self.places[place];
-            let input = NavInput { min: (p.min.x, p.min.z), max: (p.max.x, p.max.z), feet_y: p.min.y, walls: &self.walls, footprints: &self.footprints, floor: &self.floors[place], radius: crate::crowd_nav::BODY_RADIUS_M };
-            self.meshes[place] = Some(NavMesh::build(&input));
+            let input = NavInput { min: (p.min.x, p.min.z), max: (p.max.x, p.max.z), feet_y: y, walls: &self.walls, footprints: &self.footprints, floor: &self.ground[place][floor], radius: crate::crowd_nav::BODY_RADIUS_M };
+            self.meshes[place][floor] = Some(NavMesh::build(&input));
         }
-        let mesh = self.meshes[place].as_ref()?;
-        let y = self.places[place].min.y;
+        let mesh = self.meshes[place][floor].as_ref()?;
         let (fa, fb) = (Vec2::new(a.x, a.z), Vec2::new(b.x, b.z));
         // Each end on the walkable floor nearest it; when the two are on floors no walk joins (a
         // chair tucked under a table, its nearest floor a pocket among the chairs), the far end on
@@ -318,7 +521,7 @@ impl Ways {
         Some(line)
     }
 
-    /// The shortest walk from node `from` to `goal` (Dijkstra over the edges), None when no walk
+    /// The quickest way from node `from` to `goal` (Dijkstra over the edges' seconds), None when none
     /// reaches it.
     pub fn route(&self, from: usize, goal: Goal) -> Option<Route> {
         let n = self.nodes.len();
@@ -331,14 +534,14 @@ impl Ways {
             Goal::Node(g) => k == g,
             Goal::Place(p) => self.nodes[k].place == p,
         };
-        let mut dist = vec![f32::INFINITY; n];
+        let mut time = vec![f32::INFINITY; n];
         let mut came: Vec<Option<usize>> = vec![None; n];
         let mut heap = BinaryHeap::new();
-        dist[from] = 0.0;
-        heap.push(Open { d: 0.0, node: from });
+        time[from] = 0.0;
+        heap.push(Open { s: 0.0, node: from });
         let mut end = None;
-        while let Some(Open { d, node }) = heap.pop() {
-            if d > dist[node] {
+        while let Some(Open { s, node }) = heap.pop() {
+            if s > time[node] {
                 continue;
             }
             if done(node) {
@@ -348,11 +551,11 @@ impl Ways {
             for &e in &adj[node] {
                 let edge = &self.edges[e];
                 let next = if edge.a == node { edge.b } else { edge.a };
-                let nd = d + edge.length_m;
-                if nd < dist[next] {
-                    dist[next] = nd;
+                let there = s + edge.time_s;
+                if there < time[next] {
+                    time[next] = there;
                     came[next] = Some(e);
-                    heap.push(Open { d: nd, node: next });
+                    heap.push(Open { s: there, node: next });
                 }
             }
         }
@@ -367,7 +570,8 @@ impl Ways {
         }
         path.reverse();
         let mut line = vec![self.nodes[from].at];
-        let mut legs: Vec<(usize, f32)> = Vec::new();
+        let mut legs: Vec<Leg> = Vec::new();
+        let mut length_m = 0.0;
         let mut cursor = from;
         for e in path {
             let edge = &self.edges[e];
@@ -377,23 +581,112 @@ impl Ways {
                 pts.reverse();
             }
             line.extend(pts.into_iter().skip(1));
+            let was = self.nodes[cursor].at.y;
             cursor = if forward { edge.b } else { edge.a };
-            // A door's metres count to the place it leads into.
-            let place = edge.place.unwrap_or(self.nodes[cursor].place);
+            length_m += edge.length_m;
+            // Where it ends: a door's metres count to the place it leads into, so a walk goes on in
+            // one leg until it changes place or floor.
+            let WayNode { at, place, floor } = self.nodes[cursor];
+            let by = if edge.by == By::Door { By::Across } else { edge.by };
             match legs.last_mut() {
-                Some((p, m)) if *p == place => *m += edge.length_m,
-                _ => legs.push((place, edge.length_m)),
+                Some(l) if by == By::Across && l.by == by && (l.place, l.floor) == (place, floor) => {
+                    l.length_m += edge.length_m;
+                    l.time_s += edge.time_s;
+                }
+                _ => legs.push(Leg { by, place, floor, up: by != By::Across && at.y > was, length_m: edge.length_m, time_s: edge.time_s }),
             }
         }
         line.dedup_by(|q, p| q.distance(*p) < 1e-4);
-        Some(Route { length_m: dist[end], line, legs })
+        Some(Route { length_m, time_s: time[end], line, legs })
     }
 }
 
-/// A node in Dijkstra's open set, the nearest first.
+/// The point of `line` nearest `p` within its first `ahead` metres: how far off it is, squared, the piece
+/// of the line it is on and where. The first of equals; none for a line of no pieces.
+fn nearest_on(line: &[Vec3], ahead: f32, p: Vec3) -> Option<(f32, usize, Vec3)> {
+    let mut gone = 0.0;
+    let mut nearest: Option<(f32, usize, Vec3)> = None;
+    for (i, w) in line.windows(2).enumerate() {
+        if gone > ahead {
+            break;
+        }
+        let along = w[1] - w[0];
+        let on = w[0] + along * ((p - w[0]).dot(along) / along.length_squared().max(1e-9)).clamp(0.0, 1.0);
+        let d2 = on.distance_squared(p);
+        if nearest.is_none_or(|n| d2 < n.0) {
+            nearest = Some((d2, i, on));
+        }
+        gone += along.length();
+    }
+    nearest
+}
+
+/// How far to the side of a door's middle line a person is still in its way, metres (`Ways::add_point`):
+/// anywhere a body fits between a door's posts.
+const IN_A_DOOR_M: f32 = 0.3;
+/// How far a person may be from a way and still be on it, metres (`go_on`): anywhere in a lift's car.
+const OFF_WAY_M: f32 = 1.0;
+/// How far ahead along a way `go_on` looks for where a person now is, metres, so a way that comes back
+/// past itself is not cut short.
+const LOOK_AHEAD_M: f32 = 2.0;
+
+/// Take the part of `line` a person whose feet are at `feet` has passed off its start: between two steps,
+/// and between two floors (on a stair, in a lift's moving car), where no way can be asked for afresh.
+/// False, with the line as it was, when they are not on it.
+pub fn go_on(line: &mut Vec<Vec3>, feet: Vec3) -> bool {
+    match nearest_on(line, LOOK_AHEAD_M, feet) {
+        Some((d2, i, p)) if d2 <= OFF_WAY_M * OFF_WAY_M => {
+            line.splice(..=i, [p]);
+            true
+        }
+        _ => false,
+    }
+}
+
+/// How far a corner may lie off a straight stretch and still be no turn, metres (`next_turn`).
+const STRAIGHT_M: f32 = 0.05;
+
+/// Where a person at the start of `line` heads now (Guide me, rung 3): the end of the straight stretch
+/// they are on, where the way turns. Nearer than `reach` metres to it, the point `reach` metres along the
+/// line, so it leads them round the corner and never at what stands inside it; and where the line goes
+/// to another floor (a lift, a flight), that ride's far end. The line's end when it is nearer than all
+/// of these; none for no line.
+pub fn next_turn(line: &[Vec3], reach: f32) -> Option<Vec3> {
+    let from = *line.first()?;
+    let straight = |to: usize| line[1..to].iter().all(|p| nearest_on(&[from, line[to]], 0.0, *p).is_some_and(|(d2, ..)| d2 <= STRAIGHT_M * STRAIGHT_M));
+    let turn = (1..line.len()).take_while(|&i| straight(i)).last().unwrap_or(0);
+    let mut left = reach - from.distance(line[turn]);
+    if left <= 0.0 {
+        return Some(line[turn]);
+    }
+    for w in line[turn..].windows(2) {
+        let long = w[0].distance(w[1]);
+        if (w[1].y - w[0].y).abs() > STANDS_M {
+            return Some(w[1]);
+        }
+        if long >= left {
+            return Some(w[0] + (w[1] - w[0]) * (left / long));
+        }
+        left -= long;
+    }
+    line.last().copied()
+}
+
+/// The leg a person going along `legs` is told of next: the ride or climb they are at, else the one
+/// after the walk they are on. None on the last walk.
+pub fn next_leg(legs: &[Leg]) -> Option<usize> {
+    let i = usize::from(legs.first()?.by == By::Across);
+    (i < legs.len()).then_some(i)
+}
+
+/// How far over or under a floor feet still stand on it, metres (`Ways::stands_on_a_floor`): less than a
+/// stair's lowest tread.
+const STANDS_M: f32 = 0.1;
+
+/// A node in Dijkstra's open set, the soonest reached first.
 #[derive(Clone, Copy, PartialEq)]
 struct Open {
-    d: f32,
+    s: f32,
     node: usize,
 }
 
@@ -401,7 +694,7 @@ impl Eq for Open {}
 
 impl Ord for Open {
     fn cmp(&self, o: &Self) -> Ordering {
-        o.d.total_cmp(&self.d).then_with(|| o.node.cmp(&self.node))
+        o.s.total_cmp(&self.s).then_with(|| o.node.cmp(&self.node))
     }
 }
 

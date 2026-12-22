@@ -189,6 +189,7 @@ function anything() {
       if (prop === Symbol.toPrimitive) return () => "";
       if (prop === Symbol.iterator) return function* () {};
       if (prop === "then") return undefined;
+      if (prop === "firstChild") return null; // nothing inside: i18n.fill empties an element first
       if (prop === "length") return 0;
       return anything();
     },
@@ -232,6 +233,7 @@ function fakeDom(state) {
     const p = new Proxy(own, {
       get(t, prop) {
         if (prop === "then") return undefined;
+        if (prop === "firstChild") return null; // nothing inside: i18n.fill empties an element first
         if (prop === "innerHTML") return "innerHTML" in t ? t.innerHTML : escapeText(t.textContent);
         if (prop in t) return t[prop];
         return anything();
@@ -727,11 +729,11 @@ async function loadPage(relay, me, opts = {}) {
   };
   // In index.html's order.
   for (const rel of [
-    "shared/safe-markup.js", "shared/events.js", "shared/roles.js", "chat/bip39-english.js", "shared/friend-pass.js", "shared/reach.js", "shared/block.js",
+    "shared/i18n-en.js", "shared/i18n.js", "shared/safe-markup.js", "shared/events.js", "shared/roles.js", "chat/bip39-english.js", "shared/friend-pass.js", "shared/reach.js", "shared/block.js",
     "shared/report.js", "shared/group-report.js", "shared/warnings.js", "shared/protected.js", "shared/strip-metadata.js",
     "shared/upload-clean.js", "shared/files-in-messages.js", "shared/kept-files.js", "shared/file-risk.js", "shared/blake3.js",
     "shared/file-transfer.js", "shared/profile-changes.js", "shared/profile-links.js", "shared/profile-copy.js", "shared/key-card.js", "shared/strict-json.js", "chat/crypto.js", "chat/chat-dm-store.js", "chat/chat-key-cards.js",
-    "chat/view/timestampPill.js", "chat/view/messageRow.js", "shared/chat-access.js", "shared/chat-commands.js", "chat/app.js", "chat/chat-my-name.js", "chat/chat-messages.js", "chat/chat-dms.js",
+    "chat/view/timestampPill.js", "chat/view/messageRow.js", "shared/chat-access.js", "shared/chat-commands.js", "shared/message-links.js", "chat/app.js", "chat/chat-my-name.js", "chat/chat-messages.js", "chat/chat-dms.js",
     "chat/chat-social.js",
   ]) run(rel);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "key-pins-shim.js"), "utf8"), ctx, { filename: "key-pins-shim.js" }); // stand-in keys pinned as checked cards (key cards, 2026-10-22)

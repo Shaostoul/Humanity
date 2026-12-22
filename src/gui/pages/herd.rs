@@ -31,7 +31,7 @@ pub fn draw_card(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
         let mut open = false;
         let mut view = view_toggle::ListView::Cards;
         ui.horizontal(|ui| {
-            open = widgets::section_disclosure(ui, theme, ("homes_sec", "animals"), t("home.animals"), None);
+            open = widgets::section_disclosure(ui, theme, ("homes_sec", "animals"), t("home.animals"), None); // i18n-exempt: a section id, never shown
             if open {
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     view = view_toggle::remembered(ui, theme, VIEW_ID, view_toggle::ListView::Cards);

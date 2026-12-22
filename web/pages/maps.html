@@ -387,22 +387,22 @@ button { font-family: inherit; cursor: pointer; }
 <script src="/shared/ship-plan.js"></script>
 <script src="/shared/ship-find.js"></script>
 <div class="eli5-block">
-  <div class="eli5-simple">Zoom from your own street out to the whole galaxy. Scroll in past the Sun to land on the real Earth, or click any planet to visit it. This is the real cosmos for looking up. Your in-game ship and character live in the desktop app.</div>
-  <div class="eli5-expert">Multi-scale seamless zoom from galaxy to street level on a single HTML5 Canvas. 3D perspective orbit with tilt/rotation, real orbital mechanics, planet globe rendering, and OpenStreetMap tile-based surface maps.</div>
+  <div class="eli5-simple" data-i18n="maps.eli5_simple">Zoom from your own street out to the whole galaxy. Scroll in past the Sun to land on the real Earth, or click any planet to visit it. This is the real cosmos for looking up. Your in-game ship and character live in the desktop app.</div>
+  <div class="eli5-expert" data-i18n="maps.eli5_expert">Multi-scale seamless zoom from galaxy to street level on a single HTML5 Canvas. 3D perspective orbit with tilt/rotation, real orbital mechanics, planet globe rendering, and OpenStreetMap tile-based surface maps.</div>
 </div>
 
 <div id=page-app>
   <div id="breadcrumb-bar">
-    <span class="crumb current" id="bc-galaxy">Galaxy</span>
+    <span class="crumb current" id="bc-galaxy" data-i18n="maps.galaxy">Galaxy</span>
     <span id="scale-readout"></span>
   </div>
   <div id="toolbar">
-    <label>Galaxy</label>
+    <label data-i18n="maps.galaxy">Galaxy</label>
     <input type="range" id="zoom-slider" min="0" max="60" step="0.1" value="0">
-    <label>Street</label>
+    <label data-i18n="maps.street">Street</label>
     <div class="mode-toggle">
-      <button id="btn-sim" class="active" data-on-click="setMode('sim')">Sim</button>
-      <button id="btn-real" data-on-click="setMode('real')">Real</button>
+      <button id="btn-sim" class="active" data-on-click="setMode('sim')" data-i18n="common.sim">Sim</button>
+      <button id="btn-real" data-on-click="setMode('real')" data-i18n="common.real">Real</button>
     </div>
   </div>
 
@@ -413,24 +413,24 @@ button { font-family: inherit; cursor: pointer; }
     <div id="attribution"></div>
 
     <div id="map-controls">
-      <button data-on-click="zoomIn()" title="Zoom in">+</button>
-      <button data-on-click="zoomOut()" title="Zoom out">&minus;</button>
-      <button data-on-click="resetView()" title="Reset to galaxy view">&#x2302;</button>
-      <button data-on-click="openShipPlan()" title="Your ship's plan, level by level" class="map-btn-text">Ship</button>
+      <button data-on-click="zoomIn()" title="Zoom in" data-i18n-title="maps.zoom_in">+</button>
+      <button data-on-click="zoomOut()" title="Zoom out" data-i18n-title="maps.zoom_out">&minus;</button>
+      <button data-on-click="resetView()" title="Reset to galaxy view" data-i18n-title="maps.reset_view">&#x2302;</button>
+      <button data-on-click="openShipPlan()" title="Your ship's plan, level by level" class="map-btn-text" data-i18n="maps.ship" data-i18n-title="maps.ship_hint">Ship</button>
     </div>
 
     <!-- Named by a hidden label, not aria-label: the shell's hover hints take any element with an
          aria-label, so the whole plan showed a generic "Tap or click to use this control" hint
          under the pointer. -->
     <div id="ship-plan" role="dialog" aria-labelledby="ship-plan-label">
-      <span id="ship-plan-label" hidden>The ship's plan</span>
+      <span id="ship-plan-label" hidden data-i18n="maps.ship_plan">The ship's plan</span>
       <canvas id="ship-plan-canvas"></canvas>
-      <button id="ship-plan-close" data-on-click="closeShipPlan()">Back to the map</button>
+      <button id="ship-plan-close" data-on-click="closeShipPlan()" data-i18n="maps.back_to_map">Back to the map</button>
       <div class="level-picker" id="ship-plan-picker"></div>
       <div id="ship-find">
         <div class="ship-find-row">
           <label for="ship-find-box" data-i18n="maps.find.title">Find</label>
-          <input type="search" id="ship-find-box" data-i18n-placeholder="maps.find.box" data-i18n-aria-label="maps.find.box" data-i18n-tip="maps.find.box_hint" autocomplete="off" placeholder="Find aboard" aria-label="Find aboard" data-tip-desc="Type a home, a park, a street, a hangar, a lift or a machine aboard your ship. The list shows what matches, the nearest first.">
+          <input type="search" id="ship-find-box" data-i18n-placeholder="maps.find.box" data-i18n-aria-label="maps.find.box" data-i18n-tip="maps.find.box_hint" autocomplete="off" placeholder="Find aboard" aria-label="Find aboard" data-tip-desc="Type a home, a park, a street, a hangar, a lift or a machine aboard your ship, yours at home too. The list shows what matches, the nearest first.">
         </div>
         <div class="ship-find-row">
           <label for="ship-find-from" data-i18n="maps.find.from">From</label>
@@ -439,13 +439,13 @@ button { font-family: inherit; cursor: pointer; }
         <div id="ship-find-results"></div>
         <div id="ship-find-card" hidden>
           <div><strong id="ship-find-name"></strong> <span id="ship-find-kind"></span></div>
-          <div class="ship-find-title" data-i18n="maps.find.directions" data-i18n-tip="maps.find.directions_hint" data-tip-desc="The walk there: along the streets, through the doors and round the walls, at a walking pace.">Directions</div>
+          <div class="ship-find-title" data-i18n="maps.find.directions" data-i18n-tip="maps.find.directions_hint" data-tip-desc="The way there: along the streets, through the doors and round the walls, by lift and by stairs where it changes level. A lift's time is its ride, without any wait for the car.">Directions</div>
           <div id="ship-find-walk"></div>
           <ul id="ship-find-legs"></ul>
           <button id="ship-find-clear" data-on-click="clearShipFind()" data-i18n="maps.find.clear" data-i18n-tip="maps.find.clear_hint" data-tip-desc="Take the route and the search away.">Clear</button>
         </div>
       </div>
-      <div id="ship-plan-note">The ship as built, level by level: the rooms named as the game names them, your home outlined. The desktop app shows where you are and draws it for real.</div>
+      <div id="ship-plan-note" data-i18n="maps.ship_plan_note">The ship as built, level by level: the rooms named as the game names them, your home outlined. The desktop app shows where you are and draws it for real.</div>
     </div>
 
     <div id="info-panel">

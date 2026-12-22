@@ -339,6 +339,7 @@ async function loadChat(opts = {}) {
   run("chat/chat-key-cards.js");
   run("shared/chat-access.js"); // who can read and post (2026-11-02), as web/chat/index.html loads it before app.js
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
+  run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   vm.runInContext(fs.readFileSync(path.join(__dirname, "key-pins-shim.js"), "utf8"), ctx, { filename: "key-pins-shim.js" }); // stand-in keys pinned as checked cards (key cards, 2026-10-22)
@@ -951,6 +952,9 @@ test("10c-ii: the lines above the list, and each row's help sentence", () => {
   // Every one of the 625 mixes: each row named once, a chosen one under "In use now", any
   // other beside its audience's name. ("Voice messages" holds "messages", never "Messages".)
   const A = reach.REACH_AUDIENCES;
+  // Who gets through a row on each audience: the sentence's end after the row's name.
+  const others = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8")).reach.others;
+  const through = Object.fromEntries(A.map((a) => [a, others[a].replace("{{rows}}", "")]));
   for (const m of A) for (const v of A) for (const c of A) for (const t of A) {
     const s = S(m, v, c, t);
     const line = use(s);
@@ -963,7 +967,7 @@ test("10c-ii: the lines above the list, and each row's help sentence", () => {
       assert.equal(head.includes(label), s[k] === "chosen", `${JSON.stringify(s)}: ${label} is in use exactly when chosen`);
     }
     for (const a of new Set(reach.REACH_KINDS.map((k) => s[k]).filter((x) => x !== "chosen"))) {
-      assert.ok(line.includes(`set to ${reach.REACH_AUDIENCE_LABELS[a]}, so ${reach.REACH_THROUGH[a]} for those.`), `${JSON.stringify(s)}: says what ${a} lets through`);
+      assert.ok(line.includes(through[a]), `${JSON.stringify(s)}: says what ${a} lets through`);
     }
   }
 

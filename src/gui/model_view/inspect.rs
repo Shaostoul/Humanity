@@ -482,11 +482,11 @@ fn buffers(gltf: &gltf::Gltf, dir: Option<&Path>) -> Result<Vec<Vec<u8>>, String
     let mut out = Vec::new();
     for b in gltf.document.buffers() {
         let data = match b.source() {
-            gltf::buffer::Source::Bin => gltf.blob.clone().ok_or("its binary part is missing")?,
-            gltf::buffer::Source::Uri(uri) => load::data_uri(uri).or_else(|| dir.and_then(|d| load::outside_file(d, uri))).ok_or_else(|| format!("its file {uri} is not beside it"))?,
+            gltf::buffer::Source::Bin => gltf.blob.clone().ok_or(humanity_core::i18n::t("model_view.why.no_binary"))?,
+            gltf::buffer::Source::Uri(uri) => load::data_uri(uri).or_else(|| dir.and_then(|d| load::outside_file(d, uri))).ok_or_else(|| humanity_core::i18n::tf("model_view.why.no_outside_file", &[("file", &uri)]))?,
         };
         if data.len() < b.length() {
-            return Err("a buffer is shorter than it says".into());
+            return Err(humanity_core::i18n::t("model_view.why.short_buffer").into());
         }
         out.push(data);
     }
@@ -742,7 +742,7 @@ fn inspect_gltf(bytes: &[u8], model: &Model, ctx: &Context, out: &mut Inspection
                         add_edges(&mesh, &bufs, Mat4::IDENTITY, &mut wire, &mut room, &mut out.edges_left_out);
                         out.colliders.push(wire);
                     }
-                    None => out.findings.push(Finding::new(Level::Problem, "physics_bad", &[("why", format!("collider {} names mesh {h}, which this file does not have", c.part))])),
+                    None => out.findings.push(Finding::new(Level::Problem, "physics_bad", &[("why", humanity_core::i18n::tf("model_view.why.collider_mesh", &[("collider", &c.part), ("mesh", &h)]))])),
                 }
             }
         }
