@@ -425,9 +425,9 @@ here and built in rungs, each checked side by side before the next: the app's sn
      cards, check boxes, badges and buttons (their types' colours are theme colours; the website had
      its own). While My tasks cannot open (no identity in this browser), the title, the kinds, who sees
      them and the locked words are all that show, as the app's (added the same day, after the live check).
-     On a phone the columns stand one under another in both; the app's details take the board's place
-     until X (BUG-601, 2026-12-22: it squeezed the columns beside them), and the website's still sit
-     under the board, to change the same way. No bold, no page colour, no style in the
+     On a phone the columns stand one under another in both, and in both a task's details take the
+     board's place until X or Back, which returns to the board where it was scrolled to (BUG-601,
+     2026-12-22: the app squeezed the columns beside them, the website put them under the board). No bold, no page colour, no style in the
      markup. Kept apart: the website's eli5 words and page hint stay; the Quests tab, which the app
      has not; on the board, the projects are the server's (the app's board offers the same names as
      My tasks), and Created and the test votes are the website's alone. Tests:

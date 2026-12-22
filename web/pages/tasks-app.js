@@ -913,8 +913,43 @@ function drawDetail() {
   put('detail-actions', actions);
 
   put('detail-test-panel', !isMine && (t.status === 'testing' || t.status === 'done') ? renderTestPanel(t) : '');
-  document.getElementById('detail-panel').hidden = false;
+  showDetailPanel();
 }
+
+/* On a phone, or a window as narrow, the details take the board's place until X or the browser's own
+   Back, as the app's do (tasks.rs `details_panel`, BUG-601); wider, they stand beside the board and
+   Back leaves the page. tasks.html hides the rest of the page then (body.task-open). */
+let detailInHistory = false;
+let boardScroll = null; // where the board was scrolled to when a phone's details covered it
+
+function showDetailPanel() {
+  const panel = document.getElementById('detail-panel');
+  if (!panel.hidden) return;
+  const narrow = !!window.matchMedia && window.matchMedia('(max-width: 600px)').matches;
+  if (narrow) boardScroll = [window.scrollY, document.getElementById('kanban-content').scrollTop];
+  panel.hidden = false;
+  document.body.classList.add('task-open');
+  if (!narrow) return;
+  history.pushState(null, ''); // before the scroll: the browser keeps the board's place with the step it leaves
+  detailInHistory = true;
+  window.scrollTo(0, 0);
+  document.getElementById('kanban-content').scrollTop = 0;
+}
+
+/** Put the details away, and the board back where it was. */
+function hideDetail() {
+  document.getElementById('detail-panel').hidden = true;
+  document.body.classList.remove('task-open');
+  openDetailId = null;
+  detailEditing = false;
+  detailInHistory = false;
+  if (!boardScroll) return;
+  window.scrollTo(0, boardScroll[0]);
+  document.getElementById('kanban-content').scrollTop = boardScroll[1];
+  boardScroll = null;
+}
+
+if (window.addEventListener) window.addEventListener('popstate', () => { if (detailInHistory) hideDetail(); });
 
 /** View on one of the board's cards. */
 function openDetail(id) {
@@ -1014,9 +1049,9 @@ async function submitComment(taskId) {
 }
 
 function closeDetail() {
-  document.getElementById('detail-panel').hidden = true;
-  openDetailId = null;
-  detailEditing = false;
+  const back = detailInHistory;
+  hideDetail();
+  if (back) history.back(); // the step showDetailPanel took, so Back still leaves the page
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1873,6 +1908,7 @@ function switchView(view) {
   document.getElementById('quests-content').style.display = view === 'quests' ? '' : 'none';
   document.getElementById('hint-kanban').style.display = view === 'kanban' ? '' : 'none';
   document.getElementById('hint-quests').style.display = view === 'quests' ? '' : 'none';
+  document.body.classList.toggle('task-open', view === 'kanban' && !document.getElementById('detail-panel').hidden);
 }
 
 /* ═══════════════════════════════════════════════════════════════

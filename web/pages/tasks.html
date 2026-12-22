@@ -284,14 +284,16 @@
       z-index: var(--z-tooltip); max-width: 340px; text-align: center; border-color: var(--accent); transition: opacity 0.3s;
     }
 
-    /* Narrow windows: the columns two, then one, under each other; the details take the width. */
+    /* Narrow windows: the columns two, then one, under each other; the details take the board's place
+       (tasks.rs, BUG-601: tasks-app.js showDetailPanel). */
     @media (max-width: 800px) {
       .kanban, body.kind-mine .kanban { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 600px) {
       #kanban-content { flex-direction: column; overflow-y: auto; }
       #board-area { overflow: visible; }
-      #detail-panel { flex: 0 0 auto; max-width: none; min-width: 0; border-left: 0; border-top: 1px solid var(--border); }
+      #detail-panel { flex: 1 0 auto; max-width: none; min-width: 0; border-left: 0; }
+      body.task-open :is(.eli5-block, .page-hint, .view-tabs, #board-area) { display: none; }
       .kanban, body.kind-mine .kanban { grid-template-columns: minmax(0, 1fr); }
       #quests-app { flex-direction: column; overflow-y: auto; }
       #quest-sidebar { width: auto; border-right: 0; border-bottom: 1px solid var(--border); }

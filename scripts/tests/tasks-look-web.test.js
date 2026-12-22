@@ -28,6 +28,8 @@
 //  5. The website's own parts (Kanban and Quests, the scope tabs, the project picker, the new task
 //     form, the quests) wear the same shared widgets, and the page has no bold, no colour of its
 //     own and no style written into its markup.
+//  6. On a phone the details take the board's place, as the app's (BUG-601), and X or the browser's
+//     Back brings the board back where it was scrolled to; on a wide window Back is left alone.
 //
 // HOS_WEB_DIR points the web checks at another copy of web/ (used to see each one red).
 
@@ -400,6 +402,48 @@ test("the website's own parts wear the shared widgets, and the page has no bold,
   // or the data's, carried as a custom property), and the old priority colours are gone.
   assert.doesNotMatch(APP, /style="[^"]*#[0-9a-fA-F]{3,6}|\.style\.(background|color|borderColor)\s*=|cssText|priorityColor/, 'the script writes no colours of its own');
   assert.doesNotMatch(APP, /font-weight|text-transform/, 'and draws no bold or capitals');
+});
+
+const PW = require(path.join(ROOT, 'scripts', 'phone-web.js'));
+const skip = require(path.join(ROOT, 'scripts', 'browser-webrtc.js')).findBrowser() ? false : 'no browser found here';
+
+test("on a phone a task's details take the board's place, and X or Back returns to it where it was", { skip }, async () => {
+  const server = await PW.serve(), browser = await PW.openBrowser();
+  try {
+    const at = async (width) => {
+      const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
+      const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
+      await browser.cdp('Page.enable', {}, sessionId);
+      await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
+      await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/tasks` }, sessionId);
+      return PW.run(browser.cdp, sessionId, async () => {
+        const until = async (f, what) => { for (let i = 0; i < 300; i++) { let ok = false; try { ok = f(); } catch { /* not there yet */ } if (ok) return; await new Promise((r) => setTimeout(r, 50)); } throw new Error('never came: ' + what); };
+        const panel = () => document.getElementById('detail-panel'), tall = (q) => document.querySelector(q).offsetHeight;
+        const now = () => ({ details: tall('#detail-panel') > 0, board: tall('#board-area') > 0, tabs: tall('.view-tabs') > 0, y: Math.round(scrollY), steps: history.length });
+        await until(() => typeof setTaskKind === 'function' && window.i18n && document.querySelector('.nav-parts, .hub-nav, nav'), 'the page');
+        setTaskKind('board');
+        allTasks = Array.from({ length: 14 }, (_, i) => ({ id: i + 1, title: 'Task ' + (i + 1), description: '', status: 'backlog', priority: 'high', assignee: '', labels: '[]', created_at: Date.now() }));
+        renderBoard();
+        await until(() => document.documentElement.scrollHeight > 1500 || innerWidth > 600, 'the cards');
+        const d = {}; scrollTo(0, 400); d.before = now();
+        openDetail(3); d.open = now(); d.wide = Math.round(panel().getBoundingClientRect().width);
+        if (innerWidth <= 600) { history.back(); await until(() => panel().hidden && scrollY > 0, 'the board, by Back'); d.back = now(); openDetail(3); }
+        document.getElementById('detail-close').click();
+        await until(() => panel().hidden && (innerWidth > 600 || scrollY > 0), 'the board, by X'); await new Promise((r) => setTimeout(r, 200));
+        d.closed = now(); d.path = location.pathname;
+        return d;
+      });
+    };
+    const p = await at(412);
+    assert.deepEqual([p.before.details, p.before.board, p.before.y], [false, true, 400], 'the board, scrolled down');
+    assert.deepEqual([p.open.details, p.open.board, p.open.tabs, p.open.y, p.wide], [true, false, false, 0, 412], 'the details alone, from their top, at the full width');
+    assert.deepEqual([p.back.details, p.back.board, p.back.y], [false, true, 400], "Back: the board where it was, and still on this page");
+    assert.deepEqual([p.closed.details, p.closed.board, p.closed.y, p.path], [false, true, 400, '/tasks'], 'X: the same');
+    const w = await at(1280);
+    assert.deepEqual([w.open.details, w.open.board, w.open.tabs], [true, true, true], 'on a wide window they stand beside the board');
+    assert.equal(w.open.steps, w.before.steps, 'and Back is left alone');
+    assert.ok(w.closed.board && !w.closed.details, 'X closes them');
+  } finally { await browser.close(); server.close(); }
 });
 
 test('the checks can fail', () => {

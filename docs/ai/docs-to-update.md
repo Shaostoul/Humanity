@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "On a phone the website's Tasks shows an opened task in the board's place"
+
+What a person sees on united-humanity.us/tasks on a phone: View opens the task over the whole page, from its
+top, as in the app; X or the phone's Back returns to the board where it was. It used to appear under the
+board, below every column.
+
+Check: nothing known to be out of date.
+
 ### 2026-12-22, "The website's front door is dressed as the app's title screen"
 
 What a person sees on united-humanity.us: the name HumanityOS in orange, smaller, with "End poverty. Unite
