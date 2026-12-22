@@ -267,7 +267,7 @@ pub(crate) fn draw_reserved_card(ui: &mut egui::Ui, theme: &Theme, state: &GuiSt
         // One line per reason: the keys, then why (a grid of framed cells drew the rows out of step).
         for (why, keys) in rows {
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new(keys.join(", ")).color(theme.text_primary()).size(theme.font_size_small).strong());
+                ui.label(RichText::new(keys.join(t("common.list_separator"))).color(theme.text_primary()).size(theme.font_size_small).strong());
                 ui.label(RichText::new(t_dyn(why)).color(theme.text_secondary()).size(theme.font_size_small));
             });
         }

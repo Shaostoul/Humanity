@@ -5,6 +5,7 @@
 //! The website reads the same files the same way (web/shared/model-view.js).
 
 use glam::{Mat3, Mat4, Vec3};
+use humanity_core::i18n::{t, tf};
 use std::io::Cursor;
 
 /// The most bytes the viewer fetches and reads.
@@ -25,7 +26,9 @@ const MAX_NODE_VISITS: usize = 1_000_000;
 const MAX_NODE_DEPTH: usize = 64;
 
 /// The words for a Draco-compressed file (docs/design/model-viewer.md, "Words").
-pub const DRACO_WORDS: &str = "This model is compressed with Draco, which the viewer cannot read yet. Download it to see it in Blender or another 3D program.";
+pub fn draco_words() -> String {
+    t("model_view.draco").to_string()
+}
 
 /// How a material treats its colour's alpha.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -267,18 +270,12 @@ pub fn load(name: &str, bytes: &[u8]) -> Result<Model, String> {
 
 /// The words for a file over [`MAX_MODEL_BYTES`].
 pub fn too_large_words(size: i64) -> String {
-    format!(
-        "This model is {}, larger than the 200 MB the viewer opens. Download it to see it.",
-        crate::gui::pages::files::api::size_words(size)
-    )
+    tf("model_view.too_large", &[("size", &crate::gui::pages::files::api::size_words(size))])
 }
 
 /// The words for a model over [`MAX_TRIANGLES`].
 pub fn too_detailed_words(triangles: usize) -> String {
-    format!(
-        "This model has {} triangles, more than the 5,000,000 the viewer draws. Download it to see it.",
-        thousands(triangles)
-    )
+    tf("model_view.too_detailed", &[("triangles", &thousands(triangles))])
 }
 
 /// `12345` as `12,345`.
@@ -296,15 +293,17 @@ pub fn thousands(n: usize) -> String {
 
 /// The words for a model over [`MAX_VERTICES`].
 pub fn too_many_vertices_words(vertices: usize) -> String {
-    format!("This model has {} vertices, more than the 15,000,000 the viewer draws. Download it to see it.", thousands(vertices))
+    tf("model_view.too_many_vertices", &[("vertices", &thousands(vertices))])
 }
 
 /// The words for nodes that repeat each other past [`MAX_NODE_VISITS`].
-pub const NODES_REPEAT_WORDS: &str = "This 3D file could not be read: its nodes repeat each other too many times.";
+pub fn nodes_repeat_words() -> String {
+    unreadable(t("model_view.why.nodes_repeat"))
+}
 
 /// The words for anything else unreadable.
 fn unreadable(reason: impl std::fmt::Display) -> String {
-    format!("This 3D file could not be read: {reason}.")
+    tf("model_view.unreadable", &[("reason", &reason)])
 }
 
 // ── STL ──────────────────────────────────────────────────────────────────────
@@ -319,7 +318,7 @@ pub fn load_stl(bytes: &[u8]) -> Result<Model, String> {
 pub(super) fn stl_build(bytes: &[u8]) -> Result<Build, String> {
     let triangles = if let Some(tris) = stl_binary(bytes)? { tris } else { stl_ascii(bytes)? };
     if triangles.is_empty() {
-        return Err(unreadable("it holds no triangles"));
+        return Err(unreadable(t("model_view.why.no_triangles")));
     }
     let mut m = Build::default();
     for t in &triangles {
@@ -359,25 +358,25 @@ fn stl_binary(bytes: &[u8]) -> Result<Option<Vec<[[f32; 3]; 3]>>, String> {
     let mut out = Vec::with_capacity(count);
     for i in 0..count {
         let o = 84 + i * 50 + 12; // past the stored normal
-        let mut t = [[0.0f32; 3]; 3];
-        for (k, corner) in t.iter_mut().enumerate() {
+        let mut tri = [[0.0f32; 3]; 3];
+        for (k, corner) in tri.iter_mut().enumerate() {
             for (j, c) in corner.iter_mut().enumerate() {
                 *c = f(o + k * 12 + j * 4);
             }
         }
-        if t.iter().flatten().any(|c| !c.is_finite()) {
-            return Err(unreadable("a corner is not a number"));
+        if tri.iter().flatten().any(|c| !c.is_finite()) {
+            return Err(unreadable(t("model_view.why.corner")));
         }
-        out.push(t);
+        out.push(tri);
     }
     Ok(Some(out))
 }
 
 /// An ASCII STL's triangles: every `vertex x y z`, three to a triangle.
 fn stl_ascii(bytes: &[u8]) -> Result<Vec<[[f32; 3]; 3]>, String> {
-    let text = std::str::from_utf8(bytes).map_err(|_| unreadable("it is neither a binary nor a text STL"))?;
+    let text = std::str::from_utf8(bytes).map_err(|_| unreadable(t("model_view.why.not_stl")))?;
     if !text.trim_start().starts_with("solid") {
-        return Err(unreadable("it is neither a binary nor a text STL"));
+        return Err(unreadable(t("model_view.why.not_stl")));
     }
     let mut corners: Vec<[f32; 3]> = Vec::new();
     let mut words = text.split_whitespace();
@@ -391,7 +390,7 @@ fn stl_ascii(bytes: &[u8]) -> Result<Vec<[[f32; 3]; 3]>, String> {
                 .next()
                 .and_then(|s| s.parse::<f32>().ok())
                 .filter(|x| x.is_finite())
-                .ok_or_else(|| unreadable("a vertex is not three numbers"))?;
+                .ok_or_else(|| unreadable(t("model_view.why.vertex")))?;
         }
         corners.push(v);
         if corners.len() / 3 > MAX_TRIANGLES {
@@ -399,7 +398,7 @@ fn stl_ascii(bytes: &[u8]) -> Result<Vec<[[f32; 3]; 3]>, String> {
         }
     }
     if corners.len() % 3 != 0 {
-        return Err(unreadable("its vertices do not come in threes"));
+        return Err(unreadable(t("model_view.why.threes")));
     }
     Ok(corners.chunks(3).map(|c| [c[0], c[1], c[2]]).collect())
 }
@@ -409,7 +408,7 @@ fn stl_ascii(bytes: &[u8]) -> Result<Vec<[[f32; 3]; 3]>, String> {
 /// A `.glb` file: its scene's meshes on their nodes, their materials and pictures.
 pub fn load_glb(bytes: &[u8]) -> Result<Model, String> {
     if bytes.len() < 12 || &bytes[0..4] != b"glTF" {
-        return Err(unreadable("it is not a binary glTF (.glb) file"));
+        return Err(unreadable(t("model_view.why.not_glb")));
     }
     load_gltf(bytes, None)
 }
@@ -418,29 +417,29 @@ pub fn load_glb(bytes: &[u8]) -> Result<Model, String> {
 /// `dir`, a file pointing outside itself is refused (a buffer) or drawn without it (a picture).
 pub fn load_gltf(bytes: &[u8], dir: Option<&std::path::Path>) -> Result<Model, String> {
     if draco_listed(bytes, "extensionsRequired") {
-        return Err(DRACO_WORDS.to_string());
+        return Err(draco_words());
     }
     let draco_used = draco_listed(bytes, "extensionsUsed");
     // A Draco file's accessors have no plain data (only the compressed copy has it), which the glTF
     // reader refuses outright: in a file that uses Draco, that is what its refusal means.
-    let gltf = gltf::Gltf::from_slice(bytes).map_err(|e| if draco_used { DRACO_WORDS.to_string() } else { unreadable(e) })?;
+    let gltf = gltf::Gltf::from_slice(bytes).map_err(|e| if draco_used { draco_words() } else { unreadable(e) })?;
     let doc = &gltf.document;
     if doc.extensions_required().any(|e| e == "KHR_draco_mesh_compression") {
-        return Err(DRACO_WORDS.to_string());
+        return Err(draco_words());
     }
     // The buffers: the file's own binary chunk, or data written into the file itself.
     let mut buffers: Vec<Vec<u8>> = Vec::new();
     for b in doc.buffers() {
         let data = match b.source() {
-            gltf::buffer::Source::Bin => gltf.blob.clone().ok_or_else(|| unreadable("its binary part is missing"))?,
+            gltf::buffer::Source::Bin => gltf.blob.clone().ok_or_else(|| unreadable(t("model_view.why.no_binary")))?,
             gltf::buffer::Source::Uri(uri) => match (data_uri(uri), dir) {
                 (Some(b), _) => b,
-                (None, Some(d)) => outside_file(d, uri).ok_or_else(|| unreadable(format!("its file {uri} is not beside it")))?,
-                (None, None) => return Err(unreadable("it points to outside files, which a .glb should not")),
+                (None, Some(d)) => outside_file(d, uri).ok_or_else(|| unreadable(tf("model_view.why.no_outside_file", &[("file", &uri)])))?,
+                (None, None) => return Err(unreadable(t("model_view.why.outside"))),
             },
         };
         if data.len() < b.length() {
-            return Err(unreadable("a buffer is shorter than it says"));
+            return Err(unreadable(t("model_view.why.short_buffer")));
         }
         buffers.push(data);
     }
@@ -492,9 +491,9 @@ pub fn load_gltf(bytes: &[u8], dir: Option<&std::path::Path>) -> Result<Model, S
             if p.mode() != gltf::mesh::Mode::Triangles {
                 continue; // points, lines and strips are not drawn
             }
-            let pos_acc = p.get(&gltf::Semantic::Positions).ok_or_else(|| unreadable("a mesh has no positions"))?;
+            let pos_acc = p.get(&gltf::Semantic::Positions).ok_or_else(|| unreadable(t("model_view.why.no_positions")))?;
             if pos_acc.view().is_none() && draco_used {
-                return Err(DRACO_WORDS.to_string()); // its positions are only in the compressed copy
+                return Err(draco_words()); // its positions are only in the compressed copy
             }
             check_accessor(&pos_acc, &buffers, Some((gltf::accessor::DataType::F32, gltf::accessor::Dimensions::Vec3)))?;
             let normal_acc = p.get(&gltf::Semantic::Normals);
@@ -515,17 +514,17 @@ pub fn load_gltf(bytes: &[u8], dir: Option<&std::path::Path>) -> Result<Model, S
                 check_accessor(&a, &buffers, None)?;
                 let whole = matches!(a.data_type(), gltf::accessor::DataType::U8 | gltf::accessor::DataType::U16 | gltf::accessor::DataType::U32);
                 if a.dimensions() != gltf::accessor::Dimensions::Scalar || !whole {
-                    return Err(unreadable("its indices are not whole numbers"));
+                    return Err(unreadable(t("model_view.why.indices")));
                 }
             }
             let reader = p.reader(|b| buffers.get(b.index()).map(|d| d.as_slice()));
             let base = m.positions.len() as u32;
-            let local: Vec<[f32; 3]> = reader.read_positions().ok_or_else(|| unreadable("a mesh's positions could not be read"))?.collect();
+            let local: Vec<[f32; 3]> = reader.read_positions().ok_or_else(|| unreadable(t("model_view.why.positions_unread")))?.collect();
             let count = local.len();
             for v in &local {
                 let w = world.transform_point3(Vec3::from_array(*v));
                 if !w.is_finite() {
-                    return Err(unreadable("a position is not a number"));
+                    return Err(unreadable(t("model_view.why.position")));
                 }
                 m.positions.push(w.to_array());
             }
@@ -534,7 +533,7 @@ pub fn load_gltf(bytes: &[u8], dir: Option<&std::path::Path>) -> Result<Model, S
                 None => (0..count as u32).collect(),
             };
             if idx.iter().any(|&i| i as usize >= count) {
-                return Err(unreadable("an index points past the vertices"));
+                return Err(unreadable(t("model_view.why.index_past")));
             }
             idx.truncate(idx.len() - idx.len() % 3);
             if flips {
@@ -574,7 +573,7 @@ pub fn load_gltf(bytes: &[u8], dir: Option<&std::path::Path>) -> Result<Model, S
         }
     }
     if m.indices.is_empty() {
-        return Err(unreadable("it holds no triangles"));
+        return Err(unreadable(t("model_view.why.no_triangles")));
     }
     m.finish()
 }
@@ -616,11 +615,11 @@ pub fn data_uri(uri: &str) -> Option<Vec<u8>> {
 /// Every mesh under `node`, with its world matrix (`parent` times the node's own).
 fn walk<'a>(node: &gltf::Node<'a>, parent: Mat4, depth: usize, visits: &mut usize, out: &mut Vec<(gltf::Mesh<'a>, Mat4)>) -> Result<(), String> {
     if depth > MAX_NODE_DEPTH {
-        return Err(unreadable("its nodes nest too deep (or loop back on themselves)"));
+        return Err(unreadable(t("model_view.why.nodes_deep")));
     }
     *visits += 1;
     if *visits > MAX_NODE_VISITS {
-        return Err(NODES_REPEAT_WORDS.to_string());
+        return Err(nodes_repeat_words());
     }
     let world = parent * Mat4::from_cols_array_2d(&node.transform().matrix());
     if let Some(mesh) = node.mesh() {
@@ -637,32 +636,32 @@ fn walk<'a>(node: &gltf::Node<'a>, parent: Mat4, depth: usize, visits: &mut usiz
 /// type.
 pub(crate) fn check_accessor(a: &gltf::Accessor, buffers: &[Vec<u8>], want: Option<(gltf::accessor::DataType, gltf::accessor::Dimensions)>) -> Result<(), String> {
     if a.sparse().is_some() {
-        return Err(unreadable("it uses sparse accessors, which the viewer cannot read yet"));
+        return Err(unreadable(t("model_view.why.sparse")));
     }
     if let Some((data_type, dims)) = want {
         if a.data_type() != data_type || a.dimensions() != dims {
-            return Err(unreadable("its positions are stored compressed, which the viewer cannot read yet"));
+            return Err(unreadable(t("model_view.why.compressed")));
         }
     }
-    let view = a.view().ok_or_else(|| unreadable("an accessor has no data"))?;
-    let buffer = buffers.get(view.buffer().index()).ok_or_else(|| unreadable("an accessor's buffer is missing"))?;
-    let view_end = view.offset().checked_add(view.length()).ok_or_else(|| unreadable("a buffer view is too long"))?;
+    let view = a.view().ok_or_else(|| unreadable(t("model_view.why.accessor_empty")))?;
+    let buffer = buffers.get(view.buffer().index()).ok_or_else(|| unreadable(t("model_view.why.accessor_no_buffer")))?;
+    let view_end = view.offset().checked_add(view.length()).ok_or_else(|| unreadable(t("model_view.why.view_long")))?;
     if view_end > buffer.len() {
-        return Err(unreadable("a buffer view runs past its buffer"));
+        return Err(unreadable(t("model_view.why.view_past")));
     }
     let elem = a.size();
     let stride = view.stride().unwrap_or(elem);
     if stride < elem {
-        return Err(unreadable("a buffer view's elements overlap"));
+        return Err(unreadable(t("model_view.why.view_overlap")));
     }
     if a.count() > 0 {
         let end = (a.count() - 1)
             .checked_mul(stride)
             .and_then(|n| n.checked_add(elem))
             .and_then(|n| n.checked_add(a.offset()))
-            .ok_or_else(|| unreadable("an accessor is too long"))?;
+            .ok_or_else(|| unreadable(t("model_view.why.accessor_long")))?;
         if end > view.length() {
-            return Err(unreadable("an accessor runs past its buffer view"));
+            return Err(unreadable(t("model_view.why.accessor_past")));
         }
     }
     Ok(())
@@ -685,17 +684,17 @@ fn smooth_normals(positions: &[[f32; 3]], idx: &[u32], out: &mut Vec<[f32; 3]>) 
 /// The viewer's material for a glTF material, its pictures decoded into `images` once each.
 fn material(mat: &gltf::Material, buffers: &[Vec<u8>], dir: Option<&std::path::Path>, slots: &mut std::collections::HashMap<usize, usize>, images: &mut Vec<Image>) -> Result<Material, String> {
     let pbr = mat.pbr_metallic_roughness();
-    let mut texture = |t: Option<gltf::texture::Texture>| -> Result<Option<Tex>, String> {
-        let Some(t) = t else { return Ok(None) };
-        let sampling = sampling_of(&t.sampler());
-        let source = t.source();
+    let mut texture = |tex: Option<gltf::texture::Texture>| -> Result<Option<Tex>, String> {
+        let Some(tex) = tex else { return Ok(None) };
+        let sampling = sampling_of(&tex.sampler());
+        let source = tex.source();
         if let Some(&s) = slots.get(&source.index()) {
             return Ok(Some(Tex { image: s, sampling }));
         }
         let bytes: Vec<u8> = match source.source() {
             gltf::image::Source::View { view, .. } => {
-                let buffer = buffers.get(view.buffer().index()).ok_or_else(|| unreadable("a picture's buffer is missing"))?;
-                let end = view.offset().checked_add(view.length()).filter(|&e| e <= buffer.len()).ok_or_else(|| unreadable("a picture runs past its buffer"))?;
+                let buffer = buffers.get(view.buffer().index()).ok_or_else(|| unreadable(t("model_view.why.picture_no_buffer")))?;
+                let end = view.offset().checked_add(view.length()).filter(|&e| e <= buffer.len()).ok_or_else(|| unreadable(t("model_view.why.picture_past")))?;
                 buffer[view.offset()..end].to_vec()
             }
             gltf::image::Source::Uri { uri, .. } => match data_uri(uri).or_else(|| dir.and_then(|d| outside_file(d, uri))) {
@@ -762,13 +761,13 @@ fn sampling_of(s: &gltf::texture::Sampler) -> Sampling {
 
 /// A PNG or JPEG picture, decoded under limits and scaled to at most [`MAX_TEXTURE_SIDE`].
 fn decode_image(bytes: &[u8]) -> Result<Image, String> {
-    let mut reader = image::ImageReader::new(Cursor::new(bytes)).with_guessed_format().map_err(|e| unreadable(format!("a picture in it: {e}")))?;
+    let mut reader = image::ImageReader::new(Cursor::new(bytes)).with_guessed_format().map_err(|e| unreadable(tf("model_view.why.picture", &[("error", &e)])))?;
     let mut limits = image::Limits::default();
     limits.max_image_width = Some(16_384);
     limits.max_image_height = Some(16_384);
     limits.max_alloc = Some(1024 * 1024 * 1024);
     reader.limits(limits);
-    let mut rgba = reader.decode().map_err(|e| unreadable(format!("a picture in it: {e}")))?.to_rgba8();
+    let mut rgba = reader.decode().map_err(|e| unreadable(tf("model_view.why.picture", &[("error", &e)])))?.to_rgba8();
     let (w, h) = rgba.dimensions();
     if w.max(h) > MAX_TEXTURE_SIDE {
         let scale = MAX_TEXTURE_SIDE as f32 / w.max(h) as f32;

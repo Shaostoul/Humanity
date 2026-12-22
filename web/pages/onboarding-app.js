@@ -185,7 +185,7 @@
 
       if (resetBtn) {
         resetBtn.addEventListener('click', async function () {
-          if (await holdConfirm('Clear all quest progress in this browser?', { seconds: 3 })) {
+          if (await holdConfirm(i18n.t('onboarding.chains_reset_confirm'), { seconds: 3 })) {
             localStorage.removeItem(STORAGE_KEY);
             location.reload();
           }

@@ -217,7 +217,7 @@ fn picture_of(state: &GuiState, sender: &str, item: &Item, acts: &mut Vec<Act>) 
     let key = if item.cover.is_some() { tiles::cover_key(state, item) } else { tiles::cache_key(state, item) };
     match tiles::show_of(state, item) {
         tiles::Show::Hidden(line) => Picture::Hidden(line),
-        tiles::Show::Label(names) => Picture::Ask { line: tf("files.viewer.labelled", &[("labels", &names.join(", "))]), key: tiles::cache_key(state, item) },
+        tiles::Show::Label(names) => Picture::Ask { line: tf("files.viewer.labelled", &[("labels", &names.join(t("common.list_separator")))]), key: tiles::cache_key(state, item) },
         tiles::Show::Ask => Picture::Ask { line: tf("files.chat_card.pictures_from", &[("name", &item.by_name())]), key: tiles::cache_key(state, item) },
         tiles::Show::TooBig => Picture::None,
         tiles::Show::Load => match state.chat.image_cache.get_texture(&key) {

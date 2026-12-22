@@ -28,8 +28,11 @@ function indent(text, prefix) {
 function fmtAccent(p) {
   return `    { name: ${JSON.stringify(p.name)}, color: ${JSON.stringify(p.color)} }`;
 }
-function fmtFont(f) {
-  return `    { label: ${JSON.stringify(f.label)}, value: ${JSON.stringify(f.value)}, size: ${JSON.stringify(f.size)} }`;
+// The panel shows a size's words by key; the label is only its spare, so each row says so to the
+// word counter (scripts/i18n-web.js). The comma goes before the comment.
+function fmtFont(f, i, all) {
+  return `    { label: ${JSON.stringify(f.label)}, value: ${JSON.stringify(f.value)}, size: ${JSON.stringify(f.size)} }`
+    + (i < all.length - 1 ? ',' : '') + ' // i18n-exempt: shown by key (SIZE_KEYS below)';
 }
 function fmtThemeKey(name, vars) {
   const lines = Object.entries(vars).map(([k, v]) => `      ${JSON.stringify(k)}: ${JSON.stringify(v)}`);
@@ -39,7 +42,7 @@ function fmtThemeKey(name, vars) {
 const data = JSON.parse(fs.readFileSync(SRC, 'utf8'));
 
 const accentLines = data.accent_presets.map(fmtAccent).join(',\n');
-const fontLines   = data.font_sizes.map(fmtFont).join(',\n');
+const fontLines   = data.font_sizes.map(fmtFont).join('\n');
 const themeLines  = Object.entries(data.themes).map(([k, v]) => fmtThemeKey(k, v)).join(',\n');
 
 const generated =

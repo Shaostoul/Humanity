@@ -51,7 +51,7 @@ pub(crate) fn accept_label(state: &mut GuiState) -> String {
             return p.accept_needs_pin.clone();
         }
     }
-    "Accept".to_string()
+    humanity_core::i18n::t("safety.requests_accept").to_string()
 }
 
 /// The words of the locked recovery-phrase controls in Settings: the preset's `show_phrase`

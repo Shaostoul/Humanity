@@ -337,7 +337,7 @@ test("4. the Files page says why a drop would do nothing, in its own words, and 
   assert.equal(cannot.p.page.state.form, null);
 
   const adminTab = await refusedOn({ session: fakeSession({ role: "admin" }), hash: "#admin", routes: listRoutes(listAnswer([])) });
-  assert.deepEqual(adminTab.seen, { line: "Files cannot be dropped here.", reason: "Add to Files is with what is shared on this server, the first place.", refused: true }, "the Admin place: Add to Files is not on it");
+  assert.deepEqual(adminTab.seen, { line: "Files cannot be dropped here.", reason: "To add one, open Shared on this server and press Add to Files.", refused: true }, "the Admin place: Add to Files is not on it");
   assert.equal(adminTab.p.page.state.form, null);
 
   const anns = fxItem({ uploader_key: ANN });

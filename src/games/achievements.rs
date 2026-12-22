@@ -22,6 +22,8 @@
 use std::collections::HashMap;
 use std::path::Path;
 
+use humanity_core::i18n::tf;
+
 use super::binary_keyvalues;
 use super::keyvalues::{find, find_text, Value};
 use super::read_bytes;
@@ -114,7 +116,7 @@ fn defined(stats_dir: &Path, appid: &str) -> Option<Vec<Defined>> {
             }
             let id = find_text(entry, "name").map(str::trim).unwrap_or("").to_string();
             let display = find(entry, "display").and_then(Value::block).unwrap_or(&[]);
-            let name = english(display, "name").unwrap_or_else(|| if id.is_empty() { format!("Achievement {}", out.len() + 1) } else { id.clone() });
+            let name = english(display, "name").unwrap_or_else(|| if id.is_empty() { tf("apps_shelf.achievement_unnamed", &[("n", &(out.len() + 1))]) } else { id.clone() });
             let description = english(display, "desc").unwrap_or_default();
             let hidden = find_text(display, "hidden").map(str::trim) == Some("1");
             out.push(Defined { stat: stat_id.clone(), bit, achievement: Achievement { name, description, hidden, unlocked: None, unlocked_at: None } });

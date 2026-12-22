@@ -90,7 +90,7 @@
       .catch(function (err) {
         var container = document.getElementById('guide-sections');
         if (container) {
-          container.innerHTML = '<p class="muted">Could not load the guide content (' + esc(err.message) + '). It lives at /data/wallet/guide.json; try reloading.</p>';
+          container.innerHTML = '<p class="muted">' + esc(i18n.t('wallet_guide.load_failed', { error: err.message })) + '</p>';
         }
       });
   }

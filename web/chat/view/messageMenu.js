@@ -25,24 +25,23 @@
     o = o || {};
     var find = function (sel) { return row && typeof row.querySelector === 'function' ? row.querySelector(sel) : null; };
     var items = [];
-    if (o.text) items.push({ key: 'copy', label: 'Copy text' });
+    if (o.text) items.push({ key: 'copy', label: i18n.t('chat.copy_text') });
     // U+FE0E: the arrow as text, never a colour emoji tile (view/pillPopup.js says why).
-    if (find('.reply-btn')) items.push({ key: 'reply', label: '\u21A9\uFE0E Quote / reply', press: '.reply-btn' });
-    if (find('.pin-btn')) items.push({ key: 'pin', label: 'Pin message', press: '.pin-btn' });
-    if (find('.mypin-btn')) items.push({ key: 'mypin', label: 'Pin for me', press: '.mypin-btn' });
-    if (find('.edit-btn')) items.push({ key: 'edit', label: 'Edit', press: '.edit-btn' });
-    var del = find('.delete-btn');
-    if (del) {
-      // Its title says whose delete it is; the site's hover hints (shell.js) move a title to
-      // data-native-title, so read either.
-      var said = del.title || (del.getAttribute && (del.getAttribute('title') || del.getAttribute('data-native-title'))) || '';
-      var mod = /moderator/i.test(said);
-      items.push({ key: 'delete', label: mod ? 'Delete (moderator)' : 'Delete', press: '.delete-btn' });
+    if (find('.reply-btn')) items.push({ key: 'reply', label: i18n.t('chat.quote_reply').replace('\u21A9', '\u21A9\uFE0E'), press: '.reply-btn' });
+    if (find('.pin-btn')) items.push({ key: 'pin', label: i18n.t('chat.pin_message'), press: '.pin-btn' });
+    if (find('.mypin-btn')) items.push({ key: 'mypin', label: i18n.t('chat.message_menu.pin_for_me'), press: '.mypin-btn' });
+    if (find('.edit-btn')) items.push({ key: 'edit', label: i18n.t('common.edit'), press: '.edit-btn' });
+    if (find('.delete-btn')) {
+      // My own message has Edit beside its Delete; one that is not mine has Delete alone, and only
+      // for an admin or a moderator (app.js addChatMessage). Read from the buttons, never from the
+      // words of a title, which change with the language.
+      var mod = !find('.edit-btn');
+      items.push({ key: 'delete', label: i18n.t(mod ? 'chat.message_menu.delete_moderator' : 'common.delete'), press: '.delete-btn' });
     }
     if (o.person) {
       items.push({ sep: true });
-      items.push({ key: 'report', label: 'Report' });
-      items.push({ key: 'block', label: 'Block' });
+      items.push({ key: 'report', label: i18n.t('chat.report') });
+      items.push({ key: 'block', label: i18n.t('chat.block') });
     }
     return items;
   }
@@ -95,7 +94,7 @@
     var list = document.createElement('div');
     list.className = 'ctx-list';
     list.setAttribute('role', 'menu');
-    list.setAttribute('aria-label', 'Message');
+    list.setAttribute('aria-label', i18n.t('chat.message_menu.label'));
     menu.replaceChildren(list);
     // Opened with the mouse, the focus stays where it was, so the list's own keys never see a
     // key: Escape closes it from anywhere, and the arrows step into it. Seen 2026-10-22 in the

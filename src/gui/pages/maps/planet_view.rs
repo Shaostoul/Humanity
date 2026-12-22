@@ -10,7 +10,7 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::widgets::label_placer::{self, LabelPlacer};
 use crate::gui::GuiState;
-use humanity_core::i18n::t;
+use humanity_core::i18n::{t, tf};
 // The features around a place, cut from the packs by the terrain crate's conversion, shared
 // with the in-world 3D extruder. See crates/humanity-terrain/src/osm_region.rs.
 use humanity_terrain::osm_region::{triangulate_ring, OsmRegion, OsmRoad, WaterKind};
@@ -266,15 +266,17 @@ fn draw_planet_view_in(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, d
         &paint,
         theme,
         rect,
-        format!(
-            "{} ({:.4}, {:.4}) · {} roads, {} buildings, {} water in view · {}",
-            region.name,
-            region.origin_lat,
-            region.origin_lon,
-            roads_drawn,
-            buildings_drawn,
-            water_drawn,
-            humanity_core::credits::OSM_NOTICE,
+        tf(
+            "maps.planet.footer",
+            &[
+                ("place", &region.name),
+                ("lat", &format!("{:.4}", region.origin_lat)),
+                ("lon", &format!("{:.4}", region.origin_lon)),
+                ("roads", &roads_drawn),
+                ("buildings", &buildings_drawn),
+                ("water", &water_drawn),
+                ("credit", &humanity_core::credits::OSM_NOTICE),
+            ],
         ),
     );
 

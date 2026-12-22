@@ -231,10 +231,13 @@ const hosKeyCards = {
     return typeof shortKey === 'function' ? shortKey(person) : String(person).slice(0, 8);
   },
 
-  /** The sentence for `refusal`, naming them the way the page does. */
+  /**
+   * The sentence for `refusal`, naming them the way the page does: by its key in data/i18n/en.json,
+   * whose English is /shared/key-card.js refusalText's, word for word.
+   */
   refusalText(person) {
     const why = this.refusal(person);
-    return why ? HosKeyCard.refusalText(why, this._name(person)) : null;
+    return why ? i18n.t('key_card.refusal.' + why, { name: this._name(person) }) : null;
   },
 
   /**
@@ -292,14 +295,14 @@ const hosKeyCards = {
     el.style.cssText = 'padding:var(--space-sm) var(--space-md);border-left:3px solid var(--warning);';
     const text = document.createElement('div');
     text.style.cssText = 'color:var(--text);margin:0 0 var(--space-xs) 0;';
-    text.textContent = HosKeyCard.changeNotice(this._name(person));
+    text.textContent = i18n.t('chat.key_change.notice', { name: this._name(person) }); // key-card.js changeNotice's words
     const btn = document.createElement('button');
     btn.className = 'vr-btn';
-    btn.textContent = HosKeyCard.ACCEPT_LABEL;
+    btn.textContent = i18n.t('chat.key_change.accept');
     btn.onclick = () => {
       if (this.accept(person)) {
         btn.disabled = true;
-        btn.textContent = 'Accepted';
+        btn.textContent = i18n.t('chat.key_web.accepted');
       }
     };
     el.appendChild(text);

@@ -1,0 +1,34 @@
+{
+  "words": {
+    "heading": "通话和语音频道",
+    "intro": "你的通话和语音频道怎样连接，以及谁能看到你的网络地址。你的网络地址会大致显示你在哪里，以及你的网络服务商是谁。你的选择只关系到你自己的地址：选了“私密”的人仍然能通过服务器与你连接，而且无论你怎么选，对方的地址都不会露出来。",
+    "protected_line": "保护模式开启时，通话和语音频道总是通过服务器，所以里面的人都看不到你的地址。",
+    "direct_without_server": "这个服务器目前还不能中转通话，所以在你们的网络允许时，这次通话会在设备之间直接连接。参加通话的人能看到你的网络地址。",
+    "public_stun_label": "用哪个服务",
+    "modes/private/label": "私密（默认）",
+    "modes/private/summary": "你的声音通过你的服务器的通话中继传送。通话中的任何人都看不到你的网络地址。",
+    "modes/private/detail": "你的服务器本来就看得到你的地址，你在它上面做任何事都是这样。它会转送你的通话，但听不到内容：声音在通话的各方之间是加密的（加密用的密钥通过服务器的聊天连接商定，所以这要靠服务器原样转交）。这会占用服务器的一些带宽；如果服务器离你很远，还可能稍有延迟。",
+    "modes/direct/label": "直连",
+    "modes/direct/summary": "在你们的网络允许时，设备之间直接连接：稍快一些，服务器的负担也更小。参加通话的人能看到你的网络地址。",
+    "modes/direct/detail": "由你的服务器自己的地址查询来找直连线路，所以不会询问其他公司。找不到可用的直连线路时，通话仍然通过服务器。无论哪种方式，声音在通话的各方之间都是加密的。",
+    "modes/direct_public_stun/label": "直连，并询问公共服务",
+    "modes/direct_public_stun/summary": "与“直连”相同，另外还会询问一个公共的地址查询服务（例如 Google 的），这样在更多网络上都能找到直连线路。每次你开始通话或加入语音频道，那个服务都会看到你的网络地址。",
+    "modes/direct_public_stun/detail": "只有在你不介意所选的服务看到你的地址和通话时间时，才用这个选项。它绝不会听到你的通话。参加通话的人能看到你的网络地址，和“直连”一样。"
+  },
+  "made_from": {
+    "heading": "812acc",
+    "intro": "7deb89",
+    "protected_line": "bc73e7",
+    "direct_without_server": "b23448",
+    "public_stun_label": "8c556c",
+    "modes/private/label": "4ad1c3",
+    "modes/private/summary": "23c6a1",
+    "modes/private/detail": "b27282",
+    "modes/direct/label": "fbbbc7",
+    "modes/direct/summary": "92bd2e",
+    "modes/direct/detail": "1b37e3",
+    "modes/direct_public_stun/label": "c028d2",
+    "modes/direct_public_stun/summary": "e92f6b",
+    "modes/direct_public_stun/detail": "908390"
+  }
+}

@@ -585,7 +585,8 @@ function log_onTagInput() {
   const e = store.log.find(x => x.id === log_activeId);
   if (!e) return;
   e.tags = document.getElementById('log-tag-input').value
-    .split(',').map(tag => tag.trim()).filter(Boolean);
+    // The comma of an English keyboard, and the two of a Chinese or Japanese one.
+    .split(/[,\uFF0C\u3001]/).map(tag => tag.trim()).filter(Boolean);
   // A changed entry's time moves, so another open tab's save keeps this change (notes-store.js merged).
   e.updated = new Date().toISOString();
   log_scheduleSave();

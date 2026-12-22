@@ -4,23 +4,31 @@
 (function() {
   // Populate system info
   const el = id => document.getElementById(id);
+  // The connection's line. Its "Checking…" is in the page by key; what replaces it is not that key's
+  // words any more, so the key goes, or the next translation of the page would put it back.
+  const connection = words => {
+    const dd = el('debug-connection');
+    if (!dd) return;
+    dd.removeAttribute('data-i18n');
+    dd.textContent = words;
+  };
   if (el('debug-version')) el('debug-version').textContent = 'v0.1595.0';
   if (el('debug-server'))  el('debug-server').textContent  = window.location.origin;
   if (el('debug-ua'))      el('debug-ua').textContent      = navigator.userAgent.slice(0, 120);
-  if (el('debug-screen'))  el('debug-screen').textContent  = screen.width + '×' + screen.height + ' · ' + (window.devicePixelRatio||1) + 'x DPR';
+  if (el('debug-screen'))  el('debug-screen').textContent  = i18n.t('ops.screen_value', { width: screen.width, height: screen.height, ratio: window.devicePixelRatio || 1 });
   if (el('debug-loaded'))  el('debug-loaded').textContent  = new Date().toISOString();
   fetch('/api/stats').then(r => r.ok ? r.json() : null).then(data => {
-    if (!data) { if(el('debug-connection')) el('debug-connection').textContent = '⚠️ Server unreachable'; return; }
-    if(el('debug-connection')) el('debug-connection').textContent = '✅ Connected, ' + (data.online_users||0) + ' online';
+    if (!data) { connection('⚠️ ' + i18n.t('ops.connection_server_down')); return; }
+    connection('✅ ' + i18n.t('ops.connection_ok', { n: data.online_users || 0 }));
     if(el('debug-version') && data.version) el('debug-version').textContent = data.version;
-  }).catch(() => { if(el('debug-connection')) el('debug-connection').textContent = '❌ Cannot reach server'; });
+  }).catch(() => { connection('❌ ' + i18n.t('ops.connection_failed')); });
 })();
 
   const states = ['btn-clickable','btn-channeling','btn-activated','btn-cooldown'];
 
   function testBtnClick(btn) {
    const orig = btn.textContent;
-   btn.textContent = '✓ Clicked!';
+   btn.textContent = i18n.t('ops.clicked');
    setTimeout(() => { btn.textContent = orig; }, 800);
   }
   function cycleState(btn) {

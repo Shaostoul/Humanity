@@ -55,12 +55,12 @@
     var DETECTED_OS = null;
     function updateUI(os, arch, svgKey, cardId) {
       DETECTED_OS = os;
-      var names = { windows: 'Windows', macos: 'macOS', linux: 'Linux', android: 'Android', ios: 'iOS', unknown: 'your device' };
+      var names = { windows: 'Windows', macos: 'macOS', linux: 'Linux', android: 'Android', ios: 'iOS', unknown: i18n.t('download.your_device') };
       var archLabel = arch === 'arm64' || arch === 'arm' ? 'ARM64' : arch === 'x64' ? 'x64' : '';
-      var detail = (names[os] || 'Unknown') + (archLabel ? ' · ' + archLabel : '');
+      var detail = (names[os] || i18n.t('download.unknown_device')) + (archLabel ? ' · ' + archLabel : '');
 
       document.getElementById('detected-icon').innerHTML = PLATFORM_SVGS[svgKey] || PLATFORM_SVGS.web;
-      document.getElementById('detected-name').textContent = 'Detected: ' + (names[os] || 'Unknown');
+      document.getElementById('detected-name').textContent = i18n.t('download.detected', { device: names[os] || i18n.t('download.unknown_device') });
       document.getElementById('detected-detail').textContent = detail;
 
       document.querySelectorAll('.platform-card').forEach(function(c) { c.classList.remove('detected'); });
@@ -71,19 +71,19 @@
       var sub = document.getElementById('detected-sub');
 
       if (['windows', 'macos', 'linux'].includes(os)) {
-        btn.textContent = 'Download for ' + names[os];
+        btn.textContent = i18n.t('download.get_for', { platform: names[os] });
         btn.href = 'https://github.com/Shaostoul/Humanity/releases/tag/v0.1595.0';
-        sub.textContent = 'Downloads from GitHub Releases · v0.1595.0';
+        sub.textContent = i18n.t('download.from_github_version', { version: '0.1595.0' });
         // The installer's own address, from this server's release list, so clicks download the file
         fetchDirectDownload(os, arch, btn, sub);
       } else if (['android', 'ios'].includes(os)) {
-        btn.textContent = 'Install as PWA';
+        btn.textContent = i18n.t('download.install_pwa');
         btn.href = '/chat';
-        sub.textContent = 'Open in browser, then install to homescreen';
+        sub.textContent = i18n.t('download.install_pwa_sub');
       } else {
-        btn.textContent = 'Open Web App';
+        btn.textContent = i18n.t('download.open_web_app');
         btn.href = '/chat';
-        sub.textContent = 'Works in any modern browser, no download needed';
+        sub.textContent = i18n.t('download.open_web_app_sub');
       }
     }
 
@@ -143,11 +143,12 @@
             // several hundred MB is not a surprise. (The page's own text names no size since 2026-12-16:
             // it said about 380 MB while the zip had grown to about 600.) A bare exe is not the full game.
             var full = /\.(zip|tar\.gz)$/i.test(asset.name) && asset.size;
-            sub.textContent = (full ? 'Full game, ' + Math.round(asset.size / 1e6) + ' MB · ' : '') +
-              'Downloads from GitHub Releases · v' + ver;
+            sub.textContent = full
+              ? i18n.t('download.full_game_from_github', { size: Math.round(asset.size / 1e6), version: ver })
+              : i18n.t('download.from_github_version', { version: ver });
           } else {
             // No matching asset, fall back to releases page
-            sub.textContent = 'Downloads from GitHub Releases · v' + ver;
+            sub.textContent = i18n.t('download.from_github_version', { version: ver });
           }
         })
         .catch(function() { /* use fallback link to releases page */ });
@@ -211,9 +212,9 @@
       if (!btn) return;
 
       var appVer = window.__HOS_APP_VERSION || '0.1595.0';
-      btn.textContent = 'Checking for updates...';
+      btn.textContent = i18n.t('download.checking');
       btn.style.opacity = '0.7';
-      if (sub) sub.textContent = 'Currently running v' + appVer;
+      if (sub) sub.textContent = i18n.t('download.running', { version: appVer });
 
       // The newest release this server holds (its own list, never GitHub's API: BUG-281).
       newestRelease()
@@ -236,18 +237,18 @@
 
           if (versionNewer(latestVer, appVer) && asset) {
             // Newer version available, link to download
-            btn.textContent = 'Download v' + latestVer;
+            btn.textContent = i18n.t('download.get_version', { version: latestVer });
             btn.style.opacity = '1';
             btn.style.pointerEvents = 'auto';
             btn.href = releaseFileUrl(d.tag, asset.name);
-            if (sub) sub.textContent = 'v' + latestVer + ' available · You have v' + appVer;
+            if (sub) sub.textContent = i18n.t('download.available', { latest: latestVer, version: appVer });
           } else {
             // Up to date
-            btn.textContent = "You're up to date! (v" + appVer + ')';
+            btn.textContent = i18n.t('download.up_to_date', { version: appVer });
             btn.style.opacity = '0.8';
             btn.style.background = 'var(--success, #2a6)';
             btn.style.pointerEvents = 'none';
-            if (sub) sub.textContent = 'Running the latest version';
+            if (sub) sub.textContent = i18n.t('download.up_to_date_sub');
           }
 
           btn.href = btn.href || '#';
@@ -255,11 +256,11 @@
         })
         .catch(function(err) {
           // Can't check, show manual download link
-          btn.textContent = 'Download Latest';
+          btn.textContent = i18n.t('download.get_latest');
           btn.style.opacity = '1';
           btn.style.pointerEvents = 'auto';
           btn.href = 'https://github.com/Shaostoul/Humanity/releases/latest';
-          if (sub) sub.textContent = 'Currently running v' + appVer + ' · Could not check for updates';
+          if (sub) sub.textContent = i18n.t('download.running_unchecked', { version: appVer });
         });
     })();
 
@@ -269,7 +270,7 @@
         .then(function(d) {
           if (d) {
             var v = d.tag.replace(/^v/, '');
-            document.getElementById('version-badge').textContent = 'Desktop: v' + v + ' · Web: always latest';
+            document.getElementById('version-badge').textContent = i18n.t('download.version_badge', { version: v });
           }
         })
         .catch(function() { /* use fallback version */ });

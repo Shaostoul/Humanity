@@ -2673,11 +2673,34 @@ system"; the website's side: `docs/design/ui-system.md`, "Every writing system o
   (`a_caret_in_a_right_to_left_word_stands_between_its_letters`), the snapshot `chat_scripts`
 
 ### Localization (i18n)
-5 languages (English, Spanish, French, Chinese, Japanese; one file each in `data/i18n/`) with fallback.
-As of 2026-10-22 every word of a converted page (both apps) comes from
-`data/i18n/en.json` by key, a missing word falls back to English then to the
+5 languages (one file each in `data/i18n/`): English complete, Simplified Chinese (简体中文) translated
+by AI since 2026-12-21, Spanish, French and Japanese only started. Every word of a page (both apps)
+comes from `data/i18n/en.json` by key (about 20,000 lines; since 2026-12-21 the pages that still held
+words in the code have them there too, but for the menu, the title screen and the Tasks pages), a missing word falls back to English then to the
 key, and ratchets keep the hardcoded words shrinking (`tests/i18n_lint.rs`,
 `scripts/tests/i18n-web.test.js`). The language picker is in Settings.
+- Translations that stay true (2026-12-21, docs/design/words-i18n.md section 9): each line of
+  `data/i18n/zh.json` remembers the English it was made from (`made_from`), both apps show the
+  English where that English has changed since, and `node scripts/i18n-translate.js status` counts
+  what is outdated or missing. The same script writes batches to translate, checks and merges the
+  answers (placeholders, glossary marks, tags, plural pairs), and lists lines that stray from the
+  terms list (`data/i18n/translating/zh-terms.json`). Tests `scripts/tests/i18n-translate.test.js`,
+  `i18n.rs`, `tests/i18n_lint.rs`.
+- The longer texts translate too (2026-12-21, words-i18n.md section 10): the dictionary, the help
+  beside each page, the how-tos and the Library's documents, each a file of its own at
+  `data/i18n/<code>/<the English file's path>`, laid over the English as it is read
+  (`humanity_core::i18n_texts`, `src/gui/texts.rs`; web `i18n.texts`). A document goes section by
+  section, and one AI translated says so under its title, and that the English original counts
+  (`library.translated_by_ai`). A translated how-to says its translation was not checked. The chat's
+  command list (`data/commands.json`) is one of them. The safety words translate too (report
+  reasons, warnings about scams and files, help outside the server, the protected setup) in
+  both apps. Which files:
+  `data/i18n/translating/texts.json`. Tests `i18n_texts.rs`, `scripts/tests/i18n-texts.test.js`.
+- Task labels and note tags split on the Chinese and Japanese commas as well (2026-12-21).
+- A language AI translated says so beside the choice (`meta.made_by`), in the first run and in
+  Settings on both apps, with a button to the Bugs page for corrections.
+- A language's words are read when it is chosen, not at start; the website reads the chosen one
+  before the page builds itself (`web/shared/i18n.js` `preload`).
 - The first run's language step (2026-12-08, gap C10 (b) of docs/design/mobile-pilot.md): the
   first thing both apps show, every language file by its own name, read from the files
   (`humanity_core::i18n::languages`; web `i18n.languages()` from `window.HOS_I18N_LANGUAGES`,

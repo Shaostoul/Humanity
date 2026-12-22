@@ -186,3 +186,6 @@ node.env
 # The app icon a Windows notice points at, written beside the data folder on every run
 # (src/notifications/toast.rs, icon_file): running from source puts it in the repo root.
 /notice-icon.png
+
+# ── A page drawn in another language, for looking at a translation (HUMANITY_SNAPSHOT_LANG) ──
+tests/snapshots/*.??.png

@@ -321,7 +321,7 @@ async function exportIdentityJSON(name) {
       publicKey: myIdentity.publicKeyHex,
       privateKey: bufToHex(seed),
       exportedAt: new Date().toISOString(),
-      note: "Keep this file safe. Anyone with it can impersonate you."
+      note: i18n.t('chat.key_web.file_note')
     };
     // Full-PQ: the BIP39 seed (privateKey above) is the SOLE backup -
     // it deterministically re-derives Dilithium3 (identity+signing) and
@@ -354,7 +354,7 @@ function renderDeviceList(devices) {
     div.style.cssText = 'padding:var(--space-xl);margin-bottom:var(--space-md);background:var(--bg-secondary);border-radius:var(--radius);border:1px solid var(--border);';
     const keyShort = d.public_key.substring(0, 16) + '…';
     const statusDot = d.is_online ? '🟢' : '⚫';
-    const currentBadge = d.is_current ? ' <span style="color:var(--accent);font-size:0.7rem">(this device)</span>' : '';
+    const currentBadge = d.is_current ? ' <span style="color:var(--accent);font-size:0.7rem">' + i18n.html('chat.key_web.this_device') + '</span>' : '';
     const date = new Date(d.registered_at).toLocaleDateString();
     div.innerHTML = `
       <div style="display:flex;align-items:center;gap:var(--space-md);margin-bottom:var(--space-sm)">
@@ -364,15 +364,15 @@ function renderDeviceList(devices) {
       </div>
       <div style="display:flex;align-items:center;gap:var(--space-sm);margin-bottom:var(--space-sm)">
         <input type="text" value="${(d.label || '').replace(/"/g, '&quot;')}"
-               placeholder="Label (e.g. PC, Phone, Laptop)"
+               placeholder="${i18n.html('chat.key_web.device_label_placeholder')}"
                maxlength="32"
                style="flex:1;font-size:0.8rem;padding:var(--space-xs) var(--space-md);background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text)"
                ${hosOn.attr('change', `labelDevice(${hosArg(d.public_key)}, this.value)`)}>
         ${!d.is_current ? `<button ${hosOn.attr('click', `revokeDevice(${hosArg(d.public_key.substring(0, 8))})`)}
                 style="font-size:0.75rem;padding:var(--space-xs) var(--space-xl);background:var(--danger);border:none;border-radius:var(--radius-sm);color:#fff;cursor:pointer"
-                title="Remove this device">✕</button>` : ''}
+                title="${i18n.html('chat.key_web.remove_device')}">✕</button>` : ''}
       </div>
-      <div style="font-size:0.7rem;color:var(--text-muted)">Registered: ${date}</div>
+      <div style="font-size:0.7rem;color:var(--text-muted)">${i18n.html('chat.key_web.registered', { date })}</div>
     `;
     container.appendChild(div);
   });
@@ -387,7 +387,7 @@ async function openLinkDeviceModal() {
   const name = (typeof myName !== 'undefined' && myName) || localStorage.getItem('humanity_name') || 'user';
   const data = await exportIdentityJSON(name);
   if (!data) {
-    alert('Cannot export identity, this key was created before backup support was added. Please download a backup from the 🔐 Backup button instead.');
+    alert(i18n.t('chat.key_web.export_no_backup'));
     return;
   }
   const json = JSON.stringify(data, null, 2);
@@ -403,24 +403,27 @@ async function openLinkDeviceModal() {
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:calc(var(--z-shade) + 1);display:flex;align-items:center;justify-content:center;padding:var(--space-xl);';
   overlay.innerHTML = `
     <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-2xl);width:100%;max-width:440px;font-family:'Segoe UI',system-ui,sans-serif;color:var(--text);max-height:90vh;overflow-y:auto;">
-      <h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin-bottom:var(--space-md)">📱 Link New Device</h2>
-      <p style="font-size:.75rem;color:var(--accent);background:rgba(240,165,0,.08);border:1px solid rgba(240,165,0,.2);border-radius:var(--radius);padding:var(--space-xl) var(--space-lg);margin-bottom:var(--space-xl);line-height:1.55">
-        ⚠️ <strong>Private:</strong> this QR code contains your private key. Only scan it in a physically private location. Close this modal immediately after use.
-      </p>
+      <h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin-bottom:var(--space-md)">📱 ${i18n.html('chat.key_web.link_title')}</h2>
+      <p style="font-size:.75rem;color:var(--accent);background:rgba(240,165,0,.08);border:1px solid rgba(240,165,0,.2);border-radius:var(--radius);padding:var(--space-xl) var(--space-lg);margin-bottom:var(--space-xl);line-height:1.55" id="link-device-warning"></p>
       <!-- The QR and its text carry the account: covered until Show the code (/shared/phrase-cover.js). -->
       <div id="link-device-cover" style="margin-bottom:var(--space-lg)"></div>
       <div style="display:flex;gap:var(--space-xl);justify-content:flex-end">
         <button id="link-device-copy"
-          style="background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xl);font-size:.82rem;cursor:pointer;">📋 Copy JSON</button>
+          style="background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xl);font-size:.82rem;cursor:pointer;">📋 ${i18n.html('chat.key_web.copy_json')}</button>
         <button ${hosOn.attr('click', `hosOn.byId('link-device-overlay').remove()`)}
-          style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xl);font-size:.82rem;cursor:pointer;">Close</button>
+          style="background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:var(--radius);padding:var(--space-md) var(--space-xl);font-size:.82rem;cursor:pointer;">${i18n.html('common.close')}</button>
       </div>
     </div>`;
+  // The warning, its first word in bold.
+  const bold = document.createElement('strong');
+  bold.textContent = i18n.t('chat.key_web.link_private');
+  const [before, after] = i18n.t('chat.key_web.link_warning').split('{{private}}');
+  overlay.querySelector('#link-device-warning').append('⚠️ ' + before, bold, after || '');
   document.body.appendChild(overlay);
   overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
   // Copy works covered or not: copying shows nothing on screen.
   const copyBtn = overlay.querySelector('#link-device-copy');
-  copyBtn.addEventListener('click', () => navigator.clipboard.writeText(json).then(() => { copyBtn.textContent = 'Copied!'; }));
+  copyBtn.addEventListener('click', () => navigator.clipboard.writeText(json).then(() => { copyBtn.textContent = i18n.t('calculator.copied'); }));
   // The code, covered until Show the code (2026-10-16): a QR on a livestream can be scanned from
   // the recording. Without the cover script nothing of it is drawn.
   const host = overlay.querySelector('#link-device-cover');
@@ -431,7 +434,7 @@ async function openLinkDeviceModal() {
 function drawLinkDeviceCode(body, json, linkUrl) {
   body.innerHTML = `
       <canvas id="link-device-qr" style="display:block;margin:0 auto var(--space-lg);border-radius:var(--radius);background:#fff;padding:6px;max-width:220px;width:100%;height:auto;"></canvas>
-      <p style="font-size:.72rem;color:var(--text-muted);text-align:center;margin-bottom:var(--space-lg)">Scan with your new device's camera. Or copy the JSON below.</p>
+      <p style="font-size:.72rem;color:var(--text-muted);text-align:center;margin-bottom:var(--space-lg)">${i18n.html('chat.key_web.link_scan')}</p>
       <textarea id="link-device-json" readonly rows="5"
         style="width:100%;background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-xl);font-size:.7rem;color:var(--text-muted);font-family:monospace;resize:none;margin-bottom:var(--space-sm)">${json.replace(/</g,'&lt;')}</textarea>`;
   // Render QR code using the shared qrcode.js helper from chat-p2p.js.
@@ -465,14 +468,14 @@ function drawLinkDeviceCode(body, json, linkUrl) {
 
 async function labelDevice(publicKey, label) {
   // Never my recovery phrase (step F, chat-warnings.js).
-  if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(label, 'The device name was not saved.')) return;
+  if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(label, i18n.t('chat.key_web.label_not_saved'))) return;
   if (ws && ws.readyState === WebSocket.OPEN) {
     ws.send(JSON.stringify({ type: 'device_label', public_key: publicKey, label: label }));
   }
 }
 
 async function revokeDevice(keyPrefix) {
-  if (!await holdConfirm('Revoke this device? It will be disconnected and removed from your account.', { seconds: 3 })) return;
+  if (!await holdConfirm(i18n.t('chat.key_web.revoke_confirm'), { seconds: 3 })) return;
   if (ws && ws.readyState === WebSocket.OPEN) {
     ws.send(JSON.stringify({ type: 'device_revoke', key_prefix: keyPrefix }));
   }
@@ -481,7 +484,7 @@ async function revokeDevice(keyPrefix) {
 async function downloadIdentityBackup(name) {
   const data = await exportIdentityJSON(name);
   if (!data) {
-    addSystemMessage("⚠️ This key was created before backup support. Register a new name to get an exportable identity.");
+    addSystemMessage('⚠️ ' + i18n.t('chat.key_web.no_backup_support'));
     return false;
   }
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -500,10 +503,10 @@ async function downloadIdentityBackup(name) {
 async function importIdentityFromJSON(jsonData) {
   // Validate required fields
   if (!jsonData.privateKey || !jsonData.name) {
-    throw new Error("Invalid backup file: missing required fields (name, privateKey).");
+    throw new Error(i18n.t('chat.key_web.backup_missing_fields'));
   }
   if (jsonData.privateKey.length !== 64) {
-    throw new Error("Invalid backup file: the private key must be a 64-character hex string.");
+    throw new Error(i18n.t('chat.key_web.backup_bad_key'));
   }
 
   // Reconstruct the Ed25519 keypair from the seed
@@ -544,7 +547,7 @@ async function importIdentityFromJSON(jsonData) {
   const testSig = await crypto.subtle.sign('Ed25519', privateKey, testMsg);
   const valid = await crypto.subtle.verify('Ed25519', publicKey, testSig, testMsg);
   if (!valid) {
-    throw new Error("Key verification failed: the public and private keys don't match.");
+    throw new Error(i18n.t('chat.key_web.keys_no_match'));
   }
 
   // Store in IndexedDB
@@ -616,8 +619,8 @@ async function deriveKeyFromPassphrase(passphrase, salt) {
  */
 async function exportEncryptedIdentityBackup(passphrase) {
   const seed = await identitySeed();
-  if (!seed) throw new Error('No identity loaded.');
-  if (!passphrase || passphrase.length < 8) throw new Error('Passphrase must be at least 8 characters.');
+  if (!seed) throw new Error(i18n.t('chat.key_web.no_identity'));
+  if (!passphrase || passphrase.length < 8) throw new Error(i18n.t('chat.key_web.passphrase_short'));
 
   const plain = JSON.stringify({ v: 1, name: myName, publicKey: myIdentity.publicKeyHex, privateKey: bufToHex(seed) });
 
@@ -658,7 +661,7 @@ async function exportEncryptedIdentityBackup(passphrase) {
  */
 async function importIdentityBackup(parsed, passphrase) {
   if (parsed.encrypted) {
-    if (!passphrase) throw new Error('This backup is encrypted. Please enter your passphrase.');
+    if (!passphrase) throw new Error(i18n.t('chat.key_web.backup_encrypted'));
     const salt = hexToBuf(parsed.salt);
     const iv   = hexToBuf(parsed.iv);
     const ct   = Uint8Array.from(atob(parsed.ct), c => c.charCodeAt(0));
@@ -667,7 +670,7 @@ async function importIdentityBackup(parsed, passphrase) {
     try {
       plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, wrapKey, ct);
     } catch (e) {
-      throw new Error('Wrong passphrase or corrupted backup file.');
+      throw new Error(i18n.t('chat.key_web.wrong_or_corrupted_backup'));
     }
     const inner = JSON.parse(new TextDecoder().decode(plainBuf));
     return importIdentityFromJSON(inner);
@@ -691,8 +694,8 @@ const WRAPPED_KEY_LS   = 'humanity_key_wrapped';
  */
 async function wrapAndStoreKey(passphrase) {
   const seed = await identitySeed();
-  if (!seed) throw new Error('No identity loaded.');
-  if (!passphrase || passphrase.length < 8)  throw new Error('Passphrase must be at least 8 characters.');
+  if (!seed) throw new Error(i18n.t('chat.key_web.no_identity'));
+  if (!passphrase || passphrase.length < 8)  throw new Error(i18n.t('chat.key_web.passphrase_short'));
 
   // Wrap the seed, in the Ed25519 PKCS8 it has always been stored as
   const pkcs8    = pkcs8FromSeed(seed);
@@ -727,7 +730,7 @@ async function loadWrappedSeed(passphrase) {
   try {
     pkcs8 = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: hexToBuf(b.iv) }, wrapKey,
       Uint8Array.from(atob(b.ct), c => c.charCodeAt(0)));
-  } catch { throw new Error('Wrong passphrase.'); }
+  } catch { throw new Error(i18n.t('notes.wrong_passphrase')); }
   return extractSeedFromPkcs8(pkcs8);
 }
 
@@ -743,7 +746,7 @@ async function loadWrappedKey(passphrase) {
       wrapKey,
       Uint8Array.from(atob(b.ct), c => c.charCodeAt(0))
     );
-  } catch { throw new Error('Wrong passphrase.'); }
+  } catch { throw new Error(i18n.t('notes.wrong_passphrase')); }
   const privateKey = await crypto.subtle.importKey('pkcs8', pkcs8, 'Ed25519', true, ['sign']);
   const publicKey  = await crypto.subtle.importKey('raw', hexToBuf(b.publicKeyHex), 'Ed25519', true, ['verify']);
   // Full-PQ: no separate DM key to restore. attachPqIdentity() re-derives
@@ -759,7 +762,7 @@ function isKeyWrapped() { return !!localStorage.getItem(WRAPPED_KEY_LS); }
  * exists. Call only after wrapAndStoreKey() succeeds.
  */
 function removeUnwrappedKey() {
-  if (!isKeyWrapped()) throw new Error('Enable key protection before removing the plain backup.');
+  if (!isKeyWrapped()) throw new Error(i18n.t('chat.key_web.protect_first'));
   localStorage.removeItem('humanity_key_backup');
 }
 
@@ -1201,10 +1204,10 @@ async function pqBuildSelfNote(text, ts) {
  */
 async function pqBuildReport(fields) {
   try {
-    if (typeof buildReportFrame !== 'function') return { error: 'Reporting is not loaded on this page.' };
+    if (typeof buildReportFrame !== 'function') return { error: i18n.t('chat.report_web.not_loaded') };
     if (!myDilithiumPublicHex || !myDilithiumSecret
         || typeof window.pqSignMessage !== 'function' || typeof window.pqBlake3 !== 'function') {
-      return { error: 'Your identity is not ready yet. Try again in a moment.' };
+      return { error: i18n.t('chat.report_web.not_ready') };
     }
     return await buildReportFrame({ ...fields, reporter: myDilithiumPublicHex, ts: Date.now() }, {
       blake3: (bytes) => window.pqBlake3(bytes),
@@ -1212,7 +1215,7 @@ async function pqBuildReport(fields) {
     });
   } catch (e) {
     console.warn('pqBuildReport failed:', e && e.message);
-    return { error: 'Your report could not be built.' };
+    return { error: i18n.t('chat.report_web.not_built') };
   }
 }
 
@@ -1231,22 +1234,22 @@ async function pqBuildReport(fields) {
  */
 async function pqBuildGroupReport(fields) {
   try {
-    if (typeof groupReportText !== 'function') return { error: 'Reporting is not loaded on this page.' };
+    if (typeof groupReportText !== 'function') return { error: i18n.t('chat.report_web.not_loaded') };
     const f = fields || {};
     const built = groupReportText(f);
-    if (!built || !built.text) return { error: (built && built.error) || 'Your report could not be built.' };
+    if (!built || !built.text) return { error: (built && built.error) || i18n.t('chat.report_web.not_built') };
     const creator = typeof f.creator === 'string' ? f.creator.toLowerCase() : '';
     if (!creator || (!getPeerEcdhPublic(creator) && !(typeof hosKeyCards !== 'undefined' && await hosKeyCards.ensure(creator)))) {
       const why = creator && typeof hosKeyCards !== 'undefined' ? hosKeyCards.refusalText(creator) : null;
-      return { error: (why || "The group's creator has no key card here, so the report cannot be sealed for them yet.") + ' You can send it to this server\'s admins instead.' };
+      return { error: why ? i18n.t('chat.report_web.creator_refused', { why }) : i18n.t('chat.report_web.creator_no_card') };
     }
     const dm = await pqBuildDmPuts(built.text, creator, Date.now());
-    if (!dm || !dm.recipientPut) return { error: 'Your identity is not ready yet. Try again in a moment.' };
+    if (!dm || !dm.recipientPut) return { error: i18n.t('chat.report_web.not_ready') };
     dm.recipientPut.group_report = true;
     return { put: dm.recipientPut, inner: dm.inner, text: built.text };
   } catch (e) {
     console.warn('pqBuildGroupReport failed:', e && e.message);
-    return { error: 'Your report could not be built.' };
+    return { error: i18n.t('chat.report_web.not_built') };
   }
 }
 
@@ -1435,14 +1438,14 @@ async function mnemonicFromSeed(seed32) {
  */
 async function seedFromMnemonic(mnemonic) {
   const words = bip39Words();
-  if (!words) throw new Error('BIP39 wordlist not loaded.');
+  if (!words) throw new Error(i18n.t('chat.key_web.no_wordlist'));
   const list = mnemonic.toLowerCase().trim().split(/\s+/);
-  if (list.length !== 24) throw new Error('Recovery phrase must be exactly 24 words.');
+  if (list.length !== 24) throw new Error(i18n.t('chat.key_web.phrase_length'));
   // Decode words → bit array (264 bits)
   const bits = [];
   for (const word of list) {
     const idx = words.indexOf(word);
-    if (idx < 0) throw new Error(`Unknown word: "${word}". Check spelling.`);
+    if (idx < 0) throw new Error(i18n.t('chat.key_web.unknown_word', { word }));
     for (let j = 10; j >= 0; j--) bits.push((idx >> j) & 1);
   }
   // Extract 256 entropy bits → 32 bytes
@@ -1457,7 +1460,7 @@ async function seedFromMnemonic(mnemonic) {
   for (let i = 0; i < 8; i++) actualChecksum = (actualChecksum << 1) | bits[256 + i];
   if (actualChecksum !== expectedChecksum) {
     // The desktop app says the same (src/net/identity.rs PHRASE_DOES_NOT_ADD_UP, 2026-10-16).
-    throw new Error('One of the words is not right: the 24 words do not add up. Check each word against your written copy, in order.');
+    throw new Error(i18n.t('chat.key_web.phrase_sum'));
   }
   return seed;
 }
@@ -1490,7 +1493,7 @@ function normalizeMnemonicInput(text) {
     ok,
     error: ok
       ? null
-      : `Expected ${MNEMONIC_WORD_COUNT} words, got ${wordCount}. Check for extra spaces or missing words.`,
+      : i18n.t('chat.key_web.word_count', { expected: MNEMONIC_WORD_COUNT, count: wordCount }),
   };
 }
 
@@ -1573,14 +1576,14 @@ async function restoreIdentityFromMnemonic(mnemonic) {
     publicKeyHex = bufToHex(pubBytes);
     publicKey = await crypto.subtle.importKey('raw', pubBytes, 'Ed25519', true, ['verify']);
   } catch (e) {
-    throw new Error('Could not derive your key from the recovery phrase. Your browser may not fully support Ed25519. Error: ' + e.message);
+    throw new Error(i18n.t('chat.key_web.derive_failed', { error: e.message }));
   }
 
   // Sanity-check: sign + verify a test message
   const test = new TextEncoder().encode('humanity-identity-verify');
   const sig = await crypto.subtle.sign('Ed25519', privateKey, test);
   const ok  = await crypto.subtle.verify('Ed25519', publicKey, sig, test);
-  if (!ok) throw new Error('Key self-verification failed: the recovery phrase may be wrong.');
+  if (!ok) throw new Error(i18n.t('chat.key_web.phrase_may_be_wrong'));
 
   // Persist to IndexedDB and localStorage backup
   const db = await openKeyDB();
@@ -1624,7 +1627,7 @@ async function encryptMnemonic(mnemonic, passphrase) {
  * @throws {Error} If the passphrase is wrong or the blob is malformed.
  */
 async function decryptMnemonic(blob, passphrase) {
-  if (!blob || blob.type !== 'humanity-mnemonic') throw new Error('Not a mnemonic backup file.');
+  if (!blob || blob.type !== 'humanity-mnemonic') throw new Error(i18n.t('chat.key_web.not_phrase_backup'));
   const b64dec = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   const salt = b64dec(blob.salt);
   const iv   = b64dec(blob.iv);
@@ -1634,7 +1637,7 @@ async function decryptMnemonic(blob, passphrase) {
   try {
     plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, enc);
   } catch {
-    throw new Error('Wrong passphrase or corrupted file.');
+    throw new Error(i18n.t('chat.key_web.wrong_or_corrupted'));
   }
   return new TextDecoder().decode(plain);
 }
@@ -1648,7 +1651,7 @@ async function decryptMnemonic(blob, passphrase) {
  */
 async function downloadEncryptedMnemonic(mnemonic, passphrase) {
   if (!mnemonic) mnemonic = await generateMnemonic();
-  if (!mnemonic) throw new Error('Key is not extractable, use Encrypted Backup instead.');
+  if (!mnemonic) throw new Error(i18n.t('chat.key_web.not_extractable'));
   const blob = await encryptMnemonic(mnemonic, passphrase);
   const json = JSON.stringify(blob, null, 2);
   const a = document.createElement('a');

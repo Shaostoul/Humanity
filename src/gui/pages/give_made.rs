@@ -512,11 +512,8 @@ fn tick(ui: &mut egui::Ui, theme: &Theme, on: &mut bool, words: &str, hint_key: 
 
 /// Names left out of a packed folder, the first eight of them.
 fn names(list: &[String]) -> String {
-    let mut s = list.iter().take(8).cloned().collect::<Vec<_>>().join(", ");
-    if list.len() > 8 {
-        s.push_str(", ...");
-    }
-    s
+    let first = list.iter().take(8).cloned().collect::<Vec<_>>().join(t("common.list_separator"));
+    if list.len() > 8 { tf("give_made.names_cut", &[("names", &first)]) } else { first }
 }
 
 /// Draw the section for `p` and return what was pressed. Apart from the drawing it reads only what

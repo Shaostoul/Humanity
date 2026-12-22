@@ -283,9 +283,10 @@ mod tests {
         let web: f64 = value.trim().parse().expect("a number");
         assert_eq!(web, days, "web/chat/chat-game-admin.js says a lettuce takes {web} days, data/plants.csv says {days}");
         for (speed, key) in time::TIME_SPEED_PRESETS {
-            // The web window keeps the English names (web/chat/chat-game-admin.js CLOCK_PRESETS).
+            // The web window names each speed by the same key (web/chat/chat-game-admin.js
+            // CLOCK_PRESETS), so its name is this section's in every language.
             let name = humanity_core::i18n::t_dyn(key);
-            let entry = format!("[{}, '{name}']", speed_text(speed));
+            let entry = format!("[{}, '{key}']", speed_text(speed));
             assert!(js.contains(&entry), "the web window offers {name} ({}x) too: {entry} in CLOCK_PRESETS", speed_text(speed));
         }
     }

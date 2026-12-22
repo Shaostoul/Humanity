@@ -19,6 +19,7 @@
 //! by name, but a private file is encrypted before it is uploaded, so the server never sees its
 //! real name or contents, and a device-to-device file never passes the server at all.
 
+use humanity_core::i18n_texts::{self, PerLanguage};
 use serde::Deserialize;
 use std::sync::OnceLock;
 
@@ -129,13 +130,13 @@ pub struct Caution {
 /// Where the list lives in the data folder.
 const FILE: &str = "safety/file_risks.json";
 
-/// The list, read once: the data folder's copy (so it can be changed without a new build, like the
+/// The list in the person's language, read once for each language: the data folder's copy (so it can be changed without a new build, like the
 /// app's other data), else the copy built into the app, which says so in game.log. Neither readable
 /// (never, while the tests hold the built-in copy well formed): an empty list, so nothing is said.
 fn data() -> &'static Data {
-    static DATA: OnceLock<Data> = OnceLock::new();
-    DATA.get_or_init(|| {
-        humanity_core::embedded_data::load_data_or_embedded(&humanity_core::storage::data_dir(), FILE, |bytes| serde_json::from_slice::<Data>(bytes).map_err(|e| e.to_string())).unwrap_or_else(|e| {
+    static DATA: PerLanguage<Data> = PerLanguage::new();
+    DATA.get(|| {
+        humanity_core::embedded_data::load_data_or_embedded(&humanity_core::storage::data_dir(), FILE, |bytes| serde_json::from_slice::<Data>(&i18n_texts::json(FILE, bytes)).map_err(|e| e.to_string())).unwrap_or_else(|e| {
             humanity_core::embedded_data::note_builtin_copy(FILE, format_args!("neither copy could be read ({e}); no file gets a word of caution"));
             Data::default()
         })
@@ -153,11 +154,11 @@ fn ending_of<'a>(name: &str, endings: impl Iterator<Item = &'a String>) -> Optio
     endings.filter(|e| name.ends_with(&format!(".{e}"))).max_by_key(|e| e.len())
 }
 
-/// The file's own ending as shown in the words: ".exe", or "no ending".
+/// The file's own ending as shown in the words: ".exe", or "no ending" in the person's language.
 fn shown_ending(name: &str) -> String {
     match name.rsplit_once('.') {
         Some((stem, ext)) if !stem.is_empty() && !ext.is_empty() && !ext.contains(['/', '\\', ' ']) => format!(".{ext}"),
-        _ => "no ending".to_string(),
+        _ => humanity_core::i18n::t("file_types.no_ending").to_string(),
     }
 }
 

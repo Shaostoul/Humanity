@@ -1,0 +1,197 @@
+// A translation keeps what the English holds and knows which English it was made from
+// (docs/design/words-i18n.md, section 9; scripts/i18n-translate.js, web/shared/i18n.js, 2026-12-21).
+//
+// Run: node --test scripts/tests/i18n-translate.test.js
+//
+// What it proves:
+//  1. Every language file passes `check`: no placeholder, glossary mark, tag, line break or half of
+//     a pair lost, and no key English never had. RED SEEN for each kind: the second test breaks one
+//     line at a time and asks `check` to name it.
+//  2. English changing, or dropping a line, makes a translation outdated, never broken: another
+//     lane's push cannot fail on it.
+//  3. The website shows the English for an outdated line, the translation for the rest, and reads no
+//     language file for someone reading English; for someone who chose another language the words are
+//     there before the page's own scripts run.
+//  4. The fingerprint is the desktop app's (both read fixtures/i18n-fingerprint.json).
+//  5. A batch goes out and its answers come back: right lines merged, wrong ones refused and named.
+'use strict';
+
+const { test } = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const vm = require('node:vm');
+const { execFileSync } = require('node:child_process');
+
+const ROOT = path.join(__dirname, '..', '..');
+const T = require(path.join(ROOT, 'scripts', 'i18n-translate.js'));
+const i18n = require(path.join(ROOT, 'web', 'shared', 'i18n.js'));
+const english = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'i18n', 'en.json'), 'utf8'));
+
+/** English and a translation as the tool holds them, from plain objects. */
+const EN = new Map([
+  ['a.kept', 'Kept {{n}} days on the [[relay]].'],
+  ['a.lines', 'One\nTwo'],
+  ['a.usage', 'usage: rm <n>'],
+  ['a.items.one', '{{n}} item'],
+  ['a.items.other', '{{n}} items'],
+]);
+const ZH = {
+  'a.kept': '在[[中继|relay]]上保存 {{n}} 天。',
+  'a.lines': '一\n二',
+  'a.usage': '用法：rm <n>',
+  'a.items.one': '{{n}} 件物品',
+  'a.items.other': '{{n}} 件物品',
+};
+function translation(words, madeFrom = EN) {
+  const made = new Map(Object.keys(words).filter((k) => madeFrom.has(k)).map((k) => [k, i18n.fingerprint(madeFrom.get(k))]));
+  return { meta: { code: 'zh' }, words: new Map(Object.entries(words)), made, keepsMade: true };
+}
+
+test('every language file keeps the placeholders, marks, tags, line breaks and pairs of its English', () => {
+  const en = T.flatten(english);
+  for (const code of T.codes()) {
+    const bad = T.checkLanguage(en, T.load(code)).map((b) => code + '.json ' + b.key + ': ' + b.why);
+    assert.deepStrictEqual(bad, [], bad.join('\n'));
+  }
+});
+
+test('the check names each way a translation can break', () => {
+  assert.deepStrictEqual(T.checkLanguage(EN, translation(ZH)), [], 'a good translation passes');
+  const broken = (key, text) => T.checkLanguage(EN, translation({ ...ZH, [key]: text })).map((b) => b.key + ': ' + b.why).join('; ');
+  assert.match(broken('a.kept', '在[[中继|relay]]上保存。'), /a\.kept: placeholders/, 'a lost placeholder');
+  assert.match(broken('a.kept', '在[[中继|relay]]上保存 {{天数}} 天。'), /placeholders/, 'a translated placeholder');
+  assert.match(broken('a.kept', '在[[中继|relay]]上保存 {{n} 天。'), /half-written \{\{placeholder/, 'a half-written placeholder');
+  assert.match(broken('a.kept', '在中继上保存 {{n}} 天。'), /glossary marks/, 'a lost mark');
+  assert.match(broken('a.kept', '在[[中继]]上保存 {{n}} 天。'), /glossary marks/, 'a mark that lost its term');
+  assert.match(broken('a.kept', '在[[中继|relay]上保存 {{n}} 天。'), /half-written \[\[mark/, 'a half-written mark');
+  assert.match(broken('a.lines', '一二'), /line breaks/, 'a lost line break');
+  assert.match(broken('a.usage', '用法：rm'), /tags/, 'a lost tag');
+  assert.match(broken('a.lines', '  '), /it is empty/, 'an empty line');
+  const { 'a.items.one': _, ...half } = ZH;
+  assert.match(T.checkLanguage(EN, translation(half)).map((b) => b.why).join(), /its pair a\.items\.one is not translated/);
+  assert.match(broken('a.typo', '错'), /a\.typo: English has no such key/, 'a key English never had');
+  const unsaid = translation(ZH);
+  unsaid.made.delete('a.lines');
+  assert.match(T.checkLanguage(EN, unsaid).map((b) => b.why).join(), /does not say which English it was made from/);
+});
+
+test('English that changed or went away makes a line outdated, never broken', () => {
+  const now = new Map(EN);
+  now.set('a.kept', 'Kept 7 days.'); // no placeholder, no mark: the old line would be broken if it were held to it
+  now.delete('a.usage');
+  const lang = translation(ZH);
+  assert.deepStrictEqual(T.checkLanguage(now, lang), []);
+  const { sum } = T.statusOf(now, lang);
+  assert.deepStrictEqual([sum.done, sum.outdated, sum.missing, sum.gone], [3, ['a.kept'], [], ['a.usage']]);
+  assert.ok(!T.serialize(lang, now).includes('rm <n>'), 'a line English dropped leaves the file the next time it is written');
+});
+
+test('the fingerprint is the one the desktop app makes', () => {
+  const cases = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'i18n-fingerprint.json'), 'utf8'));
+  for (const [text, want] of Object.entries(cases)) assert.strictEqual(i18n.fingerprint(text), want, JSON.stringify(text));
+});
+
+// ── The website ─────────────────────────────────────────────────────────────
+
+const FILE = {
+  meta: { language: '简体中文', code: 'zh', direction: 'ltr', made_by: 'ai' },
+  a: { kept: '保存 30 天', home: '首页' },
+  made_from: { a: { kept: i18n.fingerprint('Kept 30 days'), home: i18n.fingerprint('Home') } },
+};
+const PAGE_EN = { a: { kept: 'Kept 7 days', home: 'Home' } };
+
+/** i18n.js as a page's own script loads it, `stored` the language the person chose. */
+function page(stored, tag = { async: false }) {
+  const asked = [];
+  const attrs = {};
+  const ctx = {
+    console,
+    localStorage: { getItem: () => stored, setItem() {} },
+    CustomEvent: class { constructor(type) { this.type = type; } },
+    dispatchEvent() {},
+    fetch: async (url) => { asked.push('fetch ' + url); return { ok: true, json: async () => FILE }; },
+    XMLHttpRequest: class {
+      open(how, url, async) { this.line = (async ? 'later ' : 'now ') + url; }
+      send() { asked.push(this.line); this.status = 200; this.responseText = JSON.stringify(FILE); }
+    },
+    document: { currentScript: tag, readyState: 'loading', addEventListener() {}, querySelectorAll: () => [], documentElement: { setAttribute: (k, v) => { attrs[k] = v; } } },
+    HOS_I18N_EN: PAGE_EN,
+  };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  const src = fs.readFileSync(path.join(ROOT, 'web', 'shared', 'i18n.js'), 'utf8');
+  vm.runInContext(src, ctx);
+  return { ctx, asked, attrs, src };
+}
+
+test('someone reading English fetches no other language', () => {
+  const p = page('en');
+  assert.deepStrictEqual(p.asked, []);
+  assert.strictEqual(p.ctx.i18n.t('a.kept'), 'Kept 7 days');
+  assert.strictEqual(p.ctx.i18n.madeBy(), null);
+});
+
+test('a chosen language is there before the page builds, English where the translation is outdated', async () => {
+  const p = page('zh');
+  assert.deepStrictEqual(p.asked, ['now /data/i18n/zh.json']);
+  assert.strictEqual(p.ctx.i18n.t('a.home'), '首页');
+  assert.strictEqual(p.ctx.i18n.t('a.kept'), 'Kept 7 days', 'the English changed since: the old translation is not shown');
+  assert.strictEqual(p.ctx.i18n.t('made_from.a.home'), 'made_from.a.home', 'a fingerprint is not a word');
+  assert.strictEqual(p.ctx.i18n.madeBy(), 'ai');
+  assert.deepStrictEqual(p.attrs, { dir: 'ltr', lang: 'zh' });
+  // The shell adds the file again and loads the language: nothing is read twice or started over.
+  const first = p.ctx.i18n;
+  vm.runInContext(p.src, p.ctx);
+  assert.strictEqual(p.ctx.i18n, first);
+  await p.ctx.i18n.load('zh');
+  assert.deepStrictEqual(p.asked, ['now /data/i18n/zh.json']);
+});
+
+test('added by the shell, the file waits for load() and still leaves outdated lines in English', async () => {
+  const p = page('zh', { async: true });
+  assert.deepStrictEqual(p.asked, []);
+  await p.ctx.i18n.load('zh');
+  assert.deepStrictEqual(p.asked, ['fetch /data/i18n/zh.json']);
+  assert.deepStrictEqual([p.ctx.i18n.t('a.home'), p.ctx.i18n.t('a.kept')], ['首页', 'Kept 7 days']);
+});
+
+// ── A batch out and back ────────────────────────────────────────────────────
+
+test('a batch goes out, its answers come back, and a wrong answer is refused by name', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hos-i18n-'));
+  try {
+    const run = (...args) => {
+      try {
+        return { code: 0, out: execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'i18n-translate.js'), ...args], { env: { ...process.env, HOS_I18N_DIR: dir }, encoding: 'utf8' }) };
+      } catch (e) { return { code: e.status, out: e.stdout + e.stderr }; }
+    };
+    const write = (o) => fs.writeFileSync(path.join(dir, 'en.json'), JSON.stringify(o));
+    write({ meta: { language: 'English', code: 'en' }, a: { save: 'Save', kept: 'Kept {{n}} days', two: 'One\nTwo' } });
+    fs.writeFileSync(path.join(dir, 'zh.json'), JSON.stringify({ meta: { language: '简体中文', code: 'zh' } }));
+    const out = path.join(dir, 'out');
+    assert.strictEqual(run('batch', 'zh', '--out', out).code, 0);
+    assert.strictEqual(fs.readFileSync(path.join(out, 'batch-01.en.txt'), 'utf8'), '1|a.save|Save\n2|a.kept|Kept {{n}} days\n3|a.two|One\\nTwo\n');
+    const answers = path.join(out, 'batch-01.zh.txt');
+    fs.writeFileSync(answers, '1|保存\n2|保存数天\n3|一\\n二\n');
+    const wrong = run('merge', 'zh', answers);
+    assert.strictEqual(wrong.code, 1);
+    assert.match(wrong.out, /2 merged, 1 refused/);
+    assert.match(wrong.out, /line 2 a\.kept: placeholders/);
+    fs.writeFileSync(answers, '2|保存 {{n}} 天\n');
+    assert.strictEqual(run('merge', 'zh', answers, '--partial').code, 0);
+    const zh = JSON.parse(fs.readFileSync(path.join(dir, 'zh.json'), 'utf8'));
+    assert.deepStrictEqual(zh.a, { save: '保存', kept: '保存 {{n}} 天', two: '一\n二' });
+    assert.strictEqual(zh.made_from.a.save, i18n.fingerprint('Save'));
+    assert.match(run('status', 'zh').out, /3 of 3 lines translated, 0 outdated/);
+    // Another lane changes the English: reported, checked clean, and the next batch asks for it again.
+    write({ meta: { language: 'English', code: 'en' }, a: { save: 'Keep', kept: 'Kept {{n}} days', two: 'One\nTwo' } });
+    assert.match(run('status', 'zh', '--list').out, /1 outdated[\s\S]*OUTDATED a\.save\s+English now: Keep\s+was: 保存/);
+    assert.strictEqual(run('check').code, 0);
+    run('batch', 'zh', '--out', out, '--name', 'again');
+    assert.match(fs.readFileSync(path.join(out, 'again-01.en.txt'), 'utf8'), /^1\|a\.save\|Keep\n/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

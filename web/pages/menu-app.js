@@ -209,6 +209,7 @@
     sec.appendChild(report);
     fetch('/data/help/topics.json', { cache: 'no-cache' })
       .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) { return i18n.texts('help/topics.json', data); })
       .then(function (data) {
         // Opened straight from its address, there is no page it was opened over: nothing to show.
         var ids = (from && data && data.pages && data.pages[fromPath]) || [];

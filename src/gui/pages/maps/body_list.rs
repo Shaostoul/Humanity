@@ -6,11 +6,12 @@
 use egui::{RichText, ScrollArea, Sense, Vec2};
 
 use humanity_core::cosmos::{find_body, sol_bodies, SolBody};
+use humanity_core::i18n::{t, tf};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::GuiState;
 
-use super::{bodies, format_km, titlecase};
+use super::{bodies, body_type_word, format_km, titlecase};
 
 // ─────────────────────── Body browser (left sidebar) ────────────────────────
 
@@ -72,28 +73,28 @@ fn body_regions() -> Vec<(&'static str, Vec<&'static SolBody>)> {
     trans_nep.sort_by(by_au);
 
     let mut regions: Vec<(&'static str, Vec<&'static SolBody>)> = vec![
-        ("Star",          star),
-        ("Inner Planets", inner),
-        ("Outer Planets", outer),
-        ("Dwarf Planets", dwarfs),
+        (t("maps.bodies.region_star"),  star),
+        (t("maps.bodies.region_inner"), inner),
+        (t("maps.bodies.region_outer"), outer),
+        (t("maps.bodies.region_dwarf"), dwarfs),
     ];
     // Only show non-empty asteroid sub-regions so users don't see "Main
     // Belt (0)" cluttering the sidebar.
-    if !nea.is_empty()       { regions.push(("Near-Earth Asteroids", nea)); }
-    if !main_belt.is_empty() { regions.push(("Main Belt", main_belt)); }
-    if !trans_nep.is_empty() { regions.push(("Trans-Neptunian", trans_nep)); }
+    if !nea.is_empty()       { regions.push((t("maps.bodies.region_near_earth"), nea)); }
+    if !main_belt.is_empty() { regions.push((t("maps.bodies.region_main_belt"), main_belt)); }
+    if !trans_nep.is_empty() { regions.push((t("maps.bodies.region_trans_neptunian"), trans_nep)); }
     regions
 }
 
 pub(super) fn draw_body_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.label(
-        RichText::new("Celestial Bodies")
+        RichText::new(t("maps.bodies.title"))
             .size(theme.font_size_heading)
             .color(theme.text_primary())
             .strong(),
     );
     ui.label(
-        RichText::new("Click a body to focus. Click a planet's ▸ to expand its moons.")
+        RichText::new(t("maps.bodies.intro"))
             .size(theme.font_size_small)
             .color(theme.text_muted()),
     );
@@ -181,12 +182,12 @@ pub(super) fn draw_body_details(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
         Some(b) => b,
         None => {
             ui.label(
-                RichText::new("Select a body")
+                RichText::new(t("maps.detail.select"))
                     .size(theme.font_size_heading)
                     .color(theme.text_secondary()),
             );
             ui.label(
-                RichText::new("Click any planet, moon, or dwarf planet in the left-side browser, its details appear here.")
+                RichText::new(t("maps.detail.select_help"))
                     .size(theme.font_size_small)
                     .color(theme.text_muted()),
             );
@@ -205,8 +206,8 @@ pub(super) fn draw_body_details(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
         // body. Especially useful when zooming with the cursor parked
         // elsewhere — one click re-centers without manual panning.
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if widgets::Button::secondary("Focus")
-                .tooltip("Center the map view on this body. Combine with scroll-wheel zoom to look closer.")
+            if widgets::Button::secondary(t("maps.detail.focus"))
+                .tooltip(t("maps.detail.focus_hint"))
                 .show(ui, theme)
             {
                 state.tools.maps.focus_request = Some(body.id.clone());
@@ -215,8 +216,8 @@ pub(super) fn draw_body_details(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
         });
     });
     ui.label(
-        RichText::new(format!("{} · {}", titlecase(&body.body_type),
-            body.parent.as_deref().map(|p| format!("orbits {}", titlecase(p))).unwrap_or_else(|| "-".to_string())))
+        RichText::new(format!("{} · {}", body_type_word(&body.body_type),
+            body.parent.as_deref().map(|p| tf("maps.detail.orbits", &[("body", &titlecase(p))])).unwrap_or_else(|| "-".to_string())))
             .size(theme.font_size_small)
             .color(theme.accent()),
     );
@@ -224,39 +225,39 @@ pub(super) fn draw_body_details(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
 
     ScrollArea::vertical().show(ui, |ui| {
         // Physical properties.
-        section_heading(ui, theme, "Physical");
+        section_heading(ui, theme, t("maps.detail.physical"));
         if body.radius_km > 0.0 {
-            kv(ui, theme, "Radius", &format_km(body.radius_km));
+            kv(ui, theme, t("maps.detail.radius"), &format_km(body.radius_km));
         }
         if body.mass_kg > 0.0 {
-            kv(ui, theme, "Mass", &format_mass(body.mass_kg));
+            kv(ui, theme, t("maps.detail.mass"), &format_mass(body.mass_kg));
         }
         if body.surface_gravity_ms2 > 0.0 {
-            kv(ui, theme, "Surface gravity", &format!("{:.2} m/s² ({:.2} g)",
+            kv(ui, theme, t("maps.detail.gravity"), &format!("{:.2} m/s² ({:.2} g)",
                 body.surface_gravity_ms2, body.surface_gravity_ms2 / 9.81));
         }
         if body.mean_temperature_k > 0.0 {
-            kv(ui, theme, "Mean temperature", &format_temperature(body.mean_temperature_k));
+            kv(ui, theme, t("maps.detail.temperature"), &format_temperature(body.mean_temperature_k));
         }
 
         // Orbital properties.
         if body.semi_major_axis_au > 0.0 || body.semi_major_axis_km > 0.0 || body.orbital_period_days > 0.0 {
             ui.add_space(theme.spacing_sm);
-            section_heading(ui, theme, "Orbit");
+            section_heading(ui, theme, t("maps.detail.orbit"));
             if body.semi_major_axis_au > 0.0 {
-                kv(ui, theme, "Semi-major axis", &format!("{:.3} AU", body.semi_major_axis_au));
+                kv(ui, theme, t("maps.detail.semi_major_axis"), &format!("{:.3} AU", body.semi_major_axis_au));
             } else if body.semi_major_axis_km > 0.0 {
-                kv(ui, theme, "Semi-major axis", &format_km(body.semi_major_axis_km));
+                kv(ui, theme, t("maps.detail.semi_major_axis"), &format_km(body.semi_major_axis_km));
             }
             if body.orbital_period_days > 0.0 {
-                kv(ui, theme, "Orbital period", &format_period(body.orbital_period_days));
+                kv(ui, theme, t("maps.detail.period"), &format_period(body.orbital_period_days));
             }
         }
 
         // Atmosphere.
         if !body.atmosphere_summary.is_empty() {
             ui.add_space(theme.spacing_sm);
-            section_heading(ui, theme, "Atmosphere");
+            section_heading(ui, theme, t("maps.detail.atmosphere"));
             ui.label(
                 RichText::new(&body.atmosphere_summary)
                     .size(theme.font_size_small)
@@ -264,21 +265,21 @@ pub(super) fn draw_body_details(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
             );
         } else {
             ui.add_space(theme.spacing_sm);
-            section_heading(ui, theme, "Atmosphere");
+            section_heading(ui, theme, t("maps.detail.atmosphere"));
             ui.label(
-                RichText::new("None").size(theme.font_size_small).color(theme.text_muted()).italics(),
+                RichText::new(t("maps.detail.atmosphere_none")).size(theme.font_size_small).color(theme.text_muted()).italics(),
             );
         }
 
         // Discovery.
         if body.discovery_year > 0 || !body.discoverer.is_empty() {
             ui.add_space(theme.spacing_sm);
-            section_heading(ui, theme, "Discovery");
+            section_heading(ui, theme, t("maps.detail.discovery"));
             if body.discovery_year > 0 {
-                kv(ui, theme, "Year", &body.discovery_year.to_string());
+                kv(ui, theme, t("maps.detail.discovery_year"), &body.discovery_year.to_string());
             }
             if !body.discoverer.is_empty() {
-                kv(ui, theme, "Discoverer", &body.discoverer);
+                kv(ui, theme, t("maps.detail.discoverer"), &body.discoverer);
             }
         }
 
@@ -297,7 +298,7 @@ pub(super) fn draw_body_details(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
         // Children list (moons of a planet).
         if !body.children.is_empty() {
             ui.add_space(theme.spacing_md);
-            section_heading(ui, theme, &format!("Moons ({})", body.children.len()));
+            section_heading(ui, theme, &tf("maps.detail.moons", &[("n", &body.children.len())]));
             for moon_id in &body.children {
                 if let Some(moon) = find_body(moon_id) {
                     let resp = ui.add(egui::Label::new(
@@ -330,13 +331,13 @@ fn section_heading(ui: &mut egui::Ui, theme: &Theme, text: &str) {
 
 fn kv(ui: &mut egui::Ui, theme: &Theme, key: &str, value: &str) {
     ui.horizontal(|ui| {
-        ui.label(RichText::new(format!("{}:", key)).size(theme.font_size_small).color(theme.text_muted()));
+        ui.label(RichText::new(tf("common.label_colon", &[("label", &key)])).size(theme.font_size_small).color(theme.text_muted()));
         ui.label(RichText::new(value).size(theme.font_size_small).color(theme.text_primary()));
     });
 }
 
 fn format_mass(kg: f64) -> String {
-    if kg >= 1.0e24 { format!("{:.3e} kg ({:.2} Earth masses)", kg, kg / 5.972e24) }
+    if kg >= 1.0e24 { tf("maps.detail.mass_earths", &[("kg", &format!("{:.3e}", kg)), ("n", &format!("{:.2}", kg / 5.972e24))]) }
     else if kg >= 1.0e20 { format!("{:.3e} kg", kg) }
     else { format!("{:.3e} kg", kg) }
 }
@@ -348,7 +349,7 @@ fn format_temperature(k: f64) -> String {
 }
 
 fn format_period(days: f64) -> String {
-    if days.abs() >= 365.0 { format!("{:.2} years ({:.0} days)", days / 365.25, days) }
-    else if days.abs() >= 1.0 { format!("{:.2} days", days) }
-    else { format!("{:.2} hours", days * 24.0) }
+    if days.abs() >= 365.0 { tf("maps.detail.years_days", &[("years", &format!("{:.2}", days / 365.25)), ("days", &format!("{:.0}", days))]) }
+    else if days.abs() >= 1.0 { tf("maps.detail.days", &[("n", &format!("{:.2}", days))]) }
+    else { tf("maps.detail.hours", &[("n", &format!("{:.2}", days * 24.0))]) }
 }

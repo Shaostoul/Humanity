@@ -625,8 +625,9 @@ function loadChatReports() {
   };
   ctx.window = ctx;
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(WEB, "shared", "report.js"), "utf8"), ctx, { filename: "report.js" });
-  vm.runInContext(fs.readFileSync(path.join(WEB, "chat", "chat-reports.js"), "utf8"), ctx, { filename: "chat-reports.js" });
+  for (const rel of ["shared/i18n-en.js", "shared/i18n.js", "shared/report.js", "chat/chat-reports.js"]) {
+    vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
+  }
   return ctx;
 }
 

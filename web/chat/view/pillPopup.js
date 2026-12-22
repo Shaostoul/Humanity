@@ -49,9 +49,9 @@
     o = o || {};
     // U+FE0E asks for the arrow as text: the site's font has no ↩, and the fallback the browser
     // finds first is often a colour emoji font, which draws a blue keycap tile.
-    var functions = [{ key: 'reply', label: '\u21A9\uFE0E', name: 'Reply', tip: 'Quote this message in your reply.' }];
-    if (!o.privateRow && o.canPin) functions.push({ key: 'pin', label: 'Pin', name: 'Pin message', tip: 'Pins it at the top of this channel, for everyone.' });
-    if (!o.privateRow && o.canEdit) functions.push({ key: 'edit', label: 'Edit', name: 'Edit message', tip: 'Change what you wrote.' });
+    var functions = [{ key: 'reply', label: '\u21A9\uFE0E', name: i18n.t('chat.reply'), tip: i18n.t('chat.message_menu.reply_tip') }];
+    if (!o.privateRow && o.canPin) functions.push({ key: 'pin', label: i18n.t('chat.pin'), name: i18n.t('chat.pin_message'), tip: i18n.t('chat.message_menu.pin_tip') });
+    if (!o.privateRow && o.canEdit) functions.push({ key: 'edit', label: i18n.t('common.edit'), name: i18n.t('chat.edit_message'), tip: i18n.t('chat.message_menu.edit_tip') });
     return {
       functions: functions,
       reactions: o.privateRow ? [] : (o.top || []).slice(),
@@ -150,7 +150,7 @@
     var bar = make('div', 'pill-popup');
     bar.id = 'pill-popup';
     bar.setAttribute('role', 'toolbar');
-    bar.setAttribute('aria-label', full ? 'Message actions, sent ' + full : 'Message actions');
+    bar.setAttribute('aria-label', full ? i18n.t('chat.message_menu.actions_sent', { when: full }) : i18n.t('chat.message_menu.actions'));
 
     var row = make('div', 'pill-popup-row');
     items.functions.forEach(function (f) {
@@ -174,7 +174,7 @@
       place();
     }
     items.reactions.forEach(function (emoji) {
-      var b = button('pill-popup-react', emoji, 'React with ' + emoji);
+      var b = button('pill-popup-react', emoji, i18n.t('chat.message_menu.react_with', { emoji: emoji }));
       b.dataset.emoji = emoji;
       b.addEventListener('click', function (e) {
         if (e && e.stopPropagation) e.stopPropagation();
@@ -185,15 +185,15 @@
     bar.appendChild(row);
 
     if (items.more.length) {
-      var more = button('pill-popup-more', '∞', 'All reactions', 'Every reaction, to pick from.');
+      var more = button('pill-popup-more', '∞', i18n.t('chat.all_reactions'), i18n.t('chat.message_menu.all_tip'));
       more.setAttribute('aria-expanded', 'false');
       row.appendChild(more);
       var panel = make('div', 'pill-popup-all');
       panel.hidden = true;
       panel.setAttribute('role', 'group');
-      panel.setAttribute('aria-label', 'All reactions');
+      panel.setAttribute('aria-label', i18n.t('chat.all_reactions'));
       items.more.forEach(function (emoji) {
-        var b = button('pill-popup-react', emoji, 'React with ' + emoji);
+        var b = button('pill-popup-react', emoji, i18n.t('chat.message_menu.react_with', { emoji: emoji }));
         b.dataset.emoji = emoji;
         b.addEventListener('click', function (e) {
           if (e && e.stopPropagation) e.stopPropagation();

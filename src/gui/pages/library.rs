@@ -286,9 +286,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(16.0))
         .show(root, |ui| {
-            ui.label(RichText::new("Library").size(theme.font_size_title).color(theme.text_primary()));
+            ui.label(RichText::new(humanity_core::i18n::t("nav.library")).size(theme.font_size_title).color(theme.text_primary()));
             ui.label(
-                RichText::new("The Humanity Accord, the reference it rests on, and a dictionary for every term. Looking for software or help services? Those are on the Apps page.")
+                RichText::new(humanity_core::i18n::t("library.about"))
                     .size(theme.font_size_small)
                     .color(theme.text_muted()),
             );
@@ -296,7 +296,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
             if state.tools.library.is_empty() {
                 ui.label(
-                    RichText::new("Nothing loaded. Run scripts/build-library.js to populate data/library/.")
+                    RichText::new(humanity_core::i18n::t("library.nothing_loaded"))
                         .color(theme.text_muted()),
                 );
                 return;
@@ -333,7 +333,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 }
                 if active.is_some() {
                     ui.horizontal(|ui| {
-                        if crate::gui::widgets::Button::secondary("Clear filter").show(ui, theme) {
+                        if crate::gui::widgets::Button::secondary(humanity_core::i18n::t("library.clear_filter")).show(ui, theme) {
                             picked = Some(None);
                         }
                     });
@@ -386,7 +386,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         }
                         let r = ui.add(
                             TextEdit::singleline(&mut s.search)
-                                .hint_text("Search all documents  (press /)")
+                                .hint_text(humanity_core::i18n::t("library.search_placeholder"))
                                 .desired_width(rail_w - 8.0),
                         );
                         if focus_search && !r.has_focus() {
@@ -404,8 +404,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     // restart. Mirrors the .lib-order chips in library-app.js.
                     if lib_state(|s| s.search.trim().is_empty()) {
                         ui.horizontal_wrapped(|ui| {
-                            ui.label(RichText::new("Order").size(theme.font_size_small).color(theme.text_muted()));
-                            for (label, suggested, tip) in [("A to Z", false, ORDER_TIP_AZ), ("Suggested", true, ORDER_TIP_SUGGESTED)] {
+                            ui.label(RichText::new(humanity_core::i18n::t("library.order")).size(theme.font_size_small).color(theme.text_muted()));
+                            for (label, suggested, tip) in [
+                                (humanity_core::i18n::t("library.order_az"), false, humanity_core::i18n::t("library.order_az_hint")),
+                                (humanity_core::i18n::t("library.order_suggested"), true, humanity_core::i18n::t("library.order_suggested_hint")),
+                            ] {
                                 let on = state.tools.library_suggested_order == suggested;
                                 if tag_chip_resp(ui, theme, label, on).on_hover_text(tip).clicked() && !on {
                                     state.tools.library_suggested_order = suggested;
@@ -447,11 +450,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             }
                             hits.sort_by(|a, b| b.4.cmp(&a.4));
                             ui.label(
-                                RichText::new(format!(
-                                    "{} result{}",
-                                    hits.len(),
-                                    if hits.len() == 1 { "" } else { "s" }
-                                ))
+                                RichText::new(humanity_core::i18n::tn("library.results", hits.len() as i64, &[]))
                                 .size(theme.font_size_small)
                                 .color(theme.text_muted()),
                             );
@@ -587,7 +586,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 });
                                 if none {
                                     ui.label(
-                                        RichText::new("No documents carry that tag yet.")
+                                        RichText::new(humanity_core::i18n::t("library.no_tagged"))
                                             .size(theme.font_size_small)
                                             .color(theme.text_muted()),
                                     );
@@ -596,7 +595,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
                             ui.add_space(theme.spacing_sm);
                             let dict_active = s.sel == Sel::Dictionary;
-                            let dict_entry = rail_entry(ui, theme, "Dictionary", dict_active, true);
+                            let dict_entry = rail_entry(ui, theme, humanity_core::i18n::t("library.dictionary"), dict_active, true);
                             if dict_active && s.revealed.as_ref() != Some(&s.sel) {
                                 dict_entry.scroll_to_me(None);
                                 s.revealed = Some(s.sel.clone());
@@ -695,7 +694,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 if !taught.is_empty() {
                                     ui.horizontal_wrapped(|ui| {
                                         ui.label(
-                                            RichText::new("Teaches")
+                                            RichText::new(humanity_core::i18n::t("library.teaches"))
                                                 .size(theme.font_size_small)
                                                 .color(theme.text_muted()),
                                         );
@@ -714,7 +713,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                             );
                                             if t.hazard == "lethal" {
                                                 ui.label(
-                                                    RichText::new("\u{26a0} can kill you if taught wrong")
+                                                    RichText::new(format!("\u{26a0} {}", humanity_core::i18n::t("library.hazard_lethal")))
                                                         .size(theme.font_size_small)
                                                         .color(theme.danger()),
                                                 );
@@ -743,9 +742,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                     }
                                 }
                                 let label = if s.define_mode {
-                                    "Define words: ON (click any word)"
+                                    humanity_core::i18n::t("library.define_on")
                                 } else {
-                                    "Define words"
+                                    humanity_core::i18n::t("library.define_off")
                                 };
                                 if crate::gui::widgets::Button::secondary(label).show(ui, theme) {
                                     s.define_mode = !s.define_mode;
@@ -755,7 +754,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 }
                                 if s.define_mode {
                                     ui.label(
-                                        RichText::new("Underlined words are in the dictionary.")
+                                        RichText::new(humanity_core::i18n::t("library.define_note"))
                                             .size(theme.font_size_small)
                                             .color(theme.text_muted()),
                                     );
@@ -775,7 +774,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 // the title. Below three this is noise.
                                 if heads.len() >= 3 {
                                     let mut jump: Option<String> = None;
-                                    let label = format!("Contents ({} sections)", heads.len());
+                                    let label = humanity_core::i18n::tf("library.contents_sections", &[("n", &heads.len())]);
                                     let resp = egui::CollapsingHeader::new(
                                         RichText::new(label)
                                             .size(theme.font_size_small)
@@ -894,7 +893,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                                     if di + 1 < entries.len() {
                                                         let t = &entries[di + 1].title;
                                                         if crate::gui::widgets::Button::secondary(
-                                                            &format!("Next: {t} \u{203a}"),
+                                                            &humanity_core::i18n::tf("library.next", &[("title", t)]),
                                                         )
                                                         .show(ui, theme)
                                                         {
@@ -903,7 +902,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                                     } else {
                                                         ui.label(
                                                             RichText::new(
-                                                                "That is the last one on this shelf.",
+                                                                humanity_core::i18n::t("library.last_on_shelf"),
                                                             )
                                                             .size(theme.font_size_small)
                                                             .color(theme.text_muted()),
@@ -917,7 +916,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                         }
                                     }
                                 } else {
-                                    ui.label(RichText::new("Select a document on the left.").size(theme.font_size_small).color(theme.text_muted()));
+                                    ui.label(RichText::new(humanity_core::i18n::t("library.select_document")).size(theme.font_size_small).color(theme.text_muted()));
                                 }
                             });
                             // Definition popup: whatever word was last clicked.
@@ -926,7 +925,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 let hit = gl.lookup_word(&word).cloned();
                                 let mut open = true;
                                 // The page's own window (layer 40, gui/layers.rs), beside the word.
-                                crate::gui::layers::window(ui.ctx(), egui::Id::unique("library_define_popup"), RichText::new("Definition").strong(), crate::gui::layers::Layer::PageFloat)
+                                crate::gui::layers::window(ui.ctx(), egui::Id::unique("library_define_popup"), RichText::new(humanity_core::i18n::t("library.definition")).strong(), crate::gui::layers::Layer::PageFloat)
                                     .collapsible(false)
                                     .resizable(false)
                                     .open(&mut open)
@@ -946,11 +945,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                                 let bare: String = word
                                                     .trim_matches(|c: char| !c.is_alphanumeric())
                                                     .to_string();
-                                                ui.label(RichText::new(format!("\"{bare}\" isn't in the dictionary yet."))
+                                                ui.label(RichText::new(humanity_core::i18n::tf("library.not_in_dictionary", &[("word", &bare)]))
                                                     .size(theme.font_size_body)
                                                     .color(theme.text_primary()));
                                                 ui.add_space(theme.spacing_xs);
-                                                if crate::gui::widgets::Button::secondary("Search the Dictionary").show(ui, theme) {
+                                                if crate::gui::widgets::Button::secondary(humanity_core::i18n::t("library.search_dictionary")).show(ui, theme) {
                                                     s.dict_query = bare;
                                                     s.sel = Sel::Dictionary;
                                                     s.define_popup = None;
@@ -981,11 +980,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                     .color(theme.text_primary()),
                             );
                             ui.label(
-                                RichText::new(format!(
-                                    "{total} topics across {} subjects. {written} have something written, \
-                                     {graded} have been checked by a second pass. The rest are named so the \
-                                     gap is countable rather than invisible.",
-                                    cur.subjects.len()
+                                RichText::new(humanity_core::i18n::tf(
+                                    "library.curriculum_counts",
+                                    &[("topics", &total), ("subjects", &cur.subjects.len()), ("written", &written), ("checked", &graded)],
                                 ))
                                 .size(theme.font_size_small)
                                 .color(theme.text_muted()),
@@ -995,11 +992,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             let mut jump: Option<String> = None;
                             ui.horizontal_wrapped(|ui| {
                                 for (label, key) in [
-                                    ("Everything", ""),
-                                    ("Written", "written"),
-                                    ("Not yet written", "absent"),
-                                    ("Can kill you if taught wrong", "lethal"),
-                                    ("Depends where you are", "locale"),
+                                    (humanity_core::i18n::t("library.filter_everything"), ""),
+                                    (humanity_core::i18n::t("library.filter_written"), "written"),
+                                    (humanity_core::i18n::t("library.filter_absent"), "absent"),
+                                    (humanity_core::i18n::t("library.filter_lethal"), "lethal"),
+                                    (humanity_core::i18n::t("library.filter_locale"), "locale"),
                                 ] {
                                     let on = s.cur_filter == key;
                                     if tag_chip(ui, theme, label, on) {
@@ -1070,20 +1067,20 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                                             );
                                                             if t.hazard == "lethal" {
                                                                 ui.label(
-                                                                    RichText::new("\u{26a0} can kill you if taught wrong")
+                                                                    RichText::new(format!("\u{26a0} {}", humanity_core::i18n::t("library.hazard_lethal")))
                                                                         .size(theme.font_size_small)
                                                                         .color(theme.danger()),
                                                                 );
                                                             } else if t.hazard == "serious" {
                                                                 ui.label(
-                                                                    RichText::new("\u{26a0} serious")
+                                                                    RichText::new(format!("\u{26a0} {}", humanity_core::i18n::t("library.hazard_serious")))
                                                                         .size(theme.font_size_small)
                                                                         .color(theme.warning()),
                                                                 );
                                                             }
                                                             if t.locale_dependent {
                                                                 ui.label(
-                                                                    RichText::new("depends where you are")
+                                                                    RichText::new(humanity_core::i18n::t("library.locale_dependent"))
                                                                         .size(theme.font_size_small)
                                                                         .color(theme.text_muted()),
                                                                 );
@@ -1102,7 +1099,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                                             if ui
                                                                 .add(
                                                                     Label::new(
-                                                                        RichText::new(format!("Read: {slug}"))
+                                                                        RichText::new(humanity_core::i18n::tf("library.read", &[("document", slug)]))
                                                                             .size(theme.font_size_small)
                                                                             .underline()
                                                                             .color(theme.accent()),
@@ -1131,21 +1128,21 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                             ui.horizontal(|ui| {
                                 ui.add(
                                     TextEdit::singleline(&mut s.dict_query)
-                                        .hint_text("Search words and definitions")
+                                        .hint_text(humanity_core::i18n::t("library.dict_placeholder"))
                                         .desired_width(320.0),
                                 );
-                                if !s.dict_query.is_empty() && ui.button("Clear").clicked() {
+                                if !s.dict_query.is_empty() && ui.button(humanity_core::i18n::t("library.dict_clear")).clicked() {
                                     s.dict_query.clear();
                                 }
                                 ui.label(
-                                    RichText::new(format!("{} terms", gl.len()))
+                                    RichText::new(humanity_core::i18n::tf("library.dict_terms", &[("n", &gl.len())]))
                                         .size(theme.font_size_small)
                                         .color(theme.text_muted()),
                                 );
                             });
                             ui.add_space(theme.spacing_xs);
                             ui.horizontal_wrapped(|ui| {
-                                if tag_chip(ui, theme, "All", s.dict_cat.is_none()) {
+                                if tag_chip(ui, theme, humanity_core::i18n::t("library.dict_all"), s.dict_cat.is_none()) {
                                     s.dict_cat = None;
                                 }
                                 for id in gl.category_ids() {
@@ -1191,7 +1188,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 }
                                 if shown == 0 {
                                     ui.label(
-                                        RichText::new("No matches. Missing a word we should define? Tell us in chat - the dictionary grows from exactly that.")
+                                        RichText::new(humanity_core::i18n::t("library.dict_no_matches"))
                                             .size(theme.font_size_small)
                                             .color(theme.text_muted()),
                                     );
@@ -1396,12 +1393,6 @@ fn tag_chip_resp(ui: &mut egui::Ui, theme: &Theme, label: &str, active: bool) ->
     ui.add_space(4.0);
     resp
 }
-
-/// Hover notes on the rail's two order chips. The web page carries the same
-/// words as the chips' titles (web/pages/library-order.js).
-const ORDER_TIP_AZ: &str = "Every shelf and every document by title, ignoring a leading The, A or An.";
-const ORDER_TIP_SUGGESTED: &str =
-    "The order the guides are meant to be read in, each one building on the one before.";
 
 /// One shelf as the rail draws it: the category's index within its section and
 /// its documents' indices, both into the library AS LOADED. Sorting never

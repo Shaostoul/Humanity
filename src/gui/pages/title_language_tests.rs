@@ -119,6 +119,21 @@ fn a_tapped_language_is_applied_and_continue_saves_it() {
     humanity_core::i18n::set_language("en");
 }
 
+/// Chinese was translated by AI, and the step says so as soon as it is chosen, in Chinese, with how
+/// to correct a line; English, which people wrote, says nothing of the kind.
+#[test]
+fn a_language_ai_translated_says_so() {
+    let mut state = first_run();
+    let (ctx, theme) = headless();
+    let out = frame(&ctx, &theme, &mut state, Vec::new());
+    assert!(exactly(&out.shapes, t("settings.language_by_ai")).is_none(), "English says AI translated it");
+    tap_text(&ctx, &theme, &mut state, "简体中文");
+    let out = frame(&ctx, &theme, &mut state, Vec::new());
+    assert!(t("settings.language_by_ai").contains("AI"));
+    assert!(exactly(&out.shapes, t("settings.language_by_ai")).is_some(), "nothing says AI made the Chinese");
+    humanity_core::i18n::set_language("en");
+}
+
 /// The device's language is preselected the first time the step is drawn, and only then: a later
 /// tap on English stays English, and a language chosen before (an unfinished first run's) stands.
 #[test]

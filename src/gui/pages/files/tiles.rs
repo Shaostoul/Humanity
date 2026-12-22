@@ -320,7 +320,7 @@ fn draw_face(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, item: &Item
             return;
         }
         Show::Label(names) => {
-            two_lines(&names.join(", "), click_to_show(), theme.warning());
+            two_lines(&names.join(t("common.list_separator")), click_to_show(), theme.warning());
             if resp.clicked() {
                 state.chat.image_cache.allow(&key);
             }
