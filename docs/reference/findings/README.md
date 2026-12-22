@@ -1101,10 +1101,11 @@ what we will say about it.
   kg an hour, wire 2 to 18, coarse steel grain 5.2 in a real three-day run. Names the sources that
   refused this reader.
 - [`2026-12-22-wallet-laws-and-sky-wording.md`](2026-12-22-wallet-laws-and-sky-wording.md),
-  whether the app's lines about crypto wallets, four law titles, the night sky, eight garden plants and its
+  whether the app's lines about crypto wallets, some laws, the night sky, eight garden plants and its
   own licences are true. The wallet guide had the most to fix: Circle and Tether can freeze USDC and
   USDT, USDC fell below 90 cents in March 2023, the 24 words typed into another wallet app show an empty
   wallet and give away the identity, and crypto trading is illegal in mainland China (notice 42 of 2026),
   so the guide now says to check the law. Eleven southern constellations carried the northern season. Two
-  official sources disagree on the comet with the shortest orbit. Still open: bank withdrawal costs, and
+  official sources disagree on the comet with the shortest orbit. Kitsap County's buffer for streams with
+  fish habitat has been 200 feet, not 150, since April 1, 2025. Still open: bank withdrawal costs, and
   what the Chinese page should say. Not legal or investment advice.

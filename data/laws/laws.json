@@ -3191,8 +3191,8 @@
       "kind": "real",
       "category": "Environment and land",
       "title": "Kitsap requires buffers around wetlands and streams",
-      "summary": "Kitsap's Critical Areas Ordinance sets no-clearing native vegetation buffers around wetlands and streams (for example, larger fish-bearing 'Type F' streams generally get a 150-foot buffer plus a 15-foot building setback). Buffers can sometimes be reduced (often up to about 25%) only with an approved request. Check with Kitsap DCD before clearing or building near water or wet ground.",
-      "source": "Kitsap County Code Title 19 (Critical Areas Ordinance)",
+      "summary": "Kitsap's Critical Areas Ordinance sets no-clearing native vegetation buffers around wetlands and streams. Since April 1, 2025, streams with fish habitat ('Type F') get 200 feet, and streams without it ('Type Np', which flow all year, and 'Type Ns', which are seasonal) get 100 feet; buildings stay another 15 feet back. The largest streams, bigger lakes and the saltwater shore ('Type S') follow the county's Shoreline Master Program instead, and a few kinds of project in urban growth areas may use narrower buffers. A buffer can be reduced only with the county's approval, by up to 25% in the simplest kind of request. Check with Kitsap DCD before clearing or building near water or wet ground.",
+      "source": "Kitsap County Code 19.300.315 and Title 19 (Critical Areas Ordinance), as amended by Ordinance 633-2024",
       "tags": [
         "buffers",
         "wetlands",

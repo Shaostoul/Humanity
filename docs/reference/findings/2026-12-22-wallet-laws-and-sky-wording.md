@@ -23,6 +23,8 @@ its code, and is marked "the code".
   the 24 words "double as" a Solana wallet (typed into another app they show an empty wallet and hand
   over your whole identity). It also described sending, which does not work on any HumanityOS app yet.
 - **All four law titles were loose or misleading**, and now say what the statute says.
+- **Kitsap County's stream buffers grew on 1 April 2025**: 200 feet for streams with fish habitat, where
+  our line still said 150 (finding 45).
 - **Every doubt about the sky led to a change.** Eleven southern constellations carried the season of
   the northern half of the world.
 - **Two official sources disagree about one thing**: which comet has the shortest orbit. The line now
@@ -226,7 +228,7 @@ encrypted backup file and trusted people (`data/library/what_is_protected.md`,
   have not set up trusted people, your funds are gone forever. There is no "forgot password" button.
   No company can get them back for you. This is the price of being the only one who holds the key."
 
-### B. Law titles (`data/laws/laws.json`; ids and summaries unchanged)
+### B. Law titles (`data/laws/laws.json`; ids and summaries unchanged; one summary: finding 45)
 
 **13. Month-to-month tenants.** RCW 59.18.200 (Washington State Legislature),
 https://app.leg.wa.gov/RCW/default.aspx?cite=59.18.200: "written notice of 20 days or more", "given by
@@ -485,6 +487,42 @@ finding 12.
 - Said: "Read: Handwashing and Personal Hygiene (Library)"
 - Now: "Read: Handwashing and Hygiene (Library)"
 
+### I. Kitsap's stream buffers (`data/laws/laws.json`, added the same day)
+
+**45. How far to stay back from a stream.** Kitsap County Code (KCC) 19.300.315, Table 19.300.315, read in
+the signed ordinance that last rewrote it: Kitsap County Ordinance 633-2024 (adopted 14 October 2024),
+pages 89 to 93 of its appendix, a scan the county hosts,
+https://www.kitsap.gov/dcd/PEP%20Documents/Kitsap%20County%20CAO%20Ordinance%20and%20Amendments.pdf:
+"This Ordinance shall take effect on April 1, 2025." The scan shows the old figures struck through:
+
+| Water type | Buffer since April 1, 2025 | Before | Narrower urban growth area width | Building setback |
+|---|---|---|---|---|
+| Type S (shorelines of the state) | Title 22, the Shoreline Master Program | the same | none | Title 22 |
+| Type F (fish habitat) | 200 ft | 150 ft | 150 ft | 15 ft beyond the buffer |
+| Type Np (no fish habitat, flows all year) | 100 ft | 50 ft | 75 ft | 15 ft beyond the buffer |
+| Type Ns (no fish habitat, seasonal) | 100 ft | 50 ft | 75 ft | 15 ft beyond the buffer |
+| Type O (streams that sink into the ground, joined to no other water) | 50 ft | not listed | 50 ft | 15 ft beyond the buffer |
+| Lakes under 20 acres | 100 ft | the same | none given | 15 ft beyond the buffer |
+
+The county's own form, "UGA Alternative Buffer Width Certification" (revised 19 March 2025),
+https://kitsap.gov/dcd/FormsandBrochures/UGA%20Alt.%20Buffer%20Width%20Cert.pdf, gives the same figures
+(but calls the narrower Type O width "Not Applicable"), and limits the narrower widths to new or redeveloped apartments, redeveloped commercial or institutional
+sites, and ecosystem restoration, each with a habitat management plan. KCC 19.300.315(A)(5) lets the
+county cut a buffer by up to 25% in its simplest decision (Type I), by 25 to 50% for a single-family home
+after public notice (Type II), and by more only through a variance (Type III). What the stream types mean:
+WAC 222-16-030 (Washington State Legislature),
+https://app.leg.wa.gov/WAC/default.aspx?cite=222-16-030.
+
+- Said: "(for example, larger fish-bearing 'Type F' streams generally get a 150-foot buffer plus a
+  15-foot building setback). Buffers can sometimes be reduced (often up to about 25%) only with an
+  approved request."
+- Now: "Since April 1, 2025, streams with fish habitat ('Type F') get 200 feet, and streams without it
+  ('Type Np', which flow all year, and 'Type Ns', which are seasonal) get 100 feet; buildings stay
+  another 15 feet back. The largest streams, bigger lakes and the saltwater shore ('Type S') follow the
+  county's Shoreline Master Program instead, and a few kinds of project in urban growth areas may use
+  narrower buffers. A buffer can be reduced only with the county's approval, by up to 25% in the simplest
+  kind of request."
+
 ## Checked and left alone
 
 - **Food groups** (`data/food_system.ron`): the nuts line ("Among the most energy-dense plant foods there
@@ -505,6 +543,8 @@ finding 12.
 
 ## Still unknown
 
+- **Whether Kitsap has changed the stream buffer table again since April 2025.** Its online code refuses
+  this reader (below); opening KCC 19.300.315 there in a browser would settle it.
 - **Bank withdrawal "$0-25" and "1-5 business days"** in the guide were not checked. Each exchange's own
   fee page would settle it.
 - **Whether Achernar is still the flattest star known.** A recent table of measured star shapes would say.
@@ -516,6 +556,8 @@ finding 12.
 
 ## Sources that could not be reached
 
+- https://www.codepublishing.com/WA/KitsapCounty/ and https://ecode360.com/49527747, Kitsap County's code
+  online (both 403); the signed ordinance on the county's own site was read instead.
 - https://solana.com/docs/core/fees (answers 429 to this reader); the same text was read at the
   Foundation's public source on GitHub.
 - https://constitution.congress.gov/constitution/amendment-26/ (403); the National Archives' transcript
