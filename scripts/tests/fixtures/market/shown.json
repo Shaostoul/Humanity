@@ -1,6 +1,7 @@
 {
-  "_comment": "How the Colony page's market card says a number, in the app (src/gui/pages/colony/market.rs) and on the website (web/pages/colony-market.js): each pair is a number and its words, and a test on each side reads this list, so the two never drift. amounts: three figures, in words from a million up. dollars: cents under a hundred, none on a whole number. printed: a source's own number, with commas.",
+  "_comment": "How the Colony page's market card says a number, in the app (src/gui/pages/colony/market.rs) and on the website (web/pages/colony-market.js): each pair is a number and its words, and a test on each side reads this list, so the two never drift. amounts: three figures, in words from a million up. amounts_zh: the same in Chinese, whose words stand at other powers of ten. dollars: cents under a hundred, none on a whole number. printed: a source's own number, with commas.",
   "amounts": [[1900000000, "1.9 billion"], [843800000, "844 million"], [31830000000000, "31.8 trillion"], [8790000000, "8.79 billion"], [999700000, "1 billion"], [82000000, "82 million"], [660000, "660,000"], [26000, "26,000"], [12345, "12,300"], [1000, "1,000"], [957.1, "957"], [160, "160"], [99.96, "100"], [35.27, "35.3"], [6.2, "6.2"], [1.8, "1.8"], [0.25, "0.25"]],
+  "amounts_zh": [[1900000000, "19 亿"], [843800000, "8.44 亿"], [31830000000000, "31.8 万亿"], [99970000, "1 亿"], [660000, "66 万"], [26000, "2.6 万"], [1000, "1,000"], [6.2, "6.2"]],
   "dollars": [[33340, "33,340"], [106.1, "106"], [89, "89"], [99.999, "100"], [14.5, "14.50"], [10.8, "10.80"], [1.074, "1.07"], [0.1638, "0.16"], [0.0042, "0.0042"]],
   "printed": [[1900, "1,900"], [4.066, "4.066"], [22930357.5, "22,930,357.5"], [82, "82"], [0.95, "0.95"]]
 }

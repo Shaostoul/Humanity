@@ -16,8 +16,8 @@ pub mod model_view;
 pub mod pages;
 #[cfg(feature = "native")]
 pub mod fonts;
-#[cfg(feature = "native")]
-pub mod glossary;
+#[cfg(feature = "native")] pub mod glossary;
+#[cfg(feature = "native")] pub mod names; // what a page calls an item, a plant, a station or a kind that data names by its id
 /// The first five minutes: the short guided tour a new person meets after the
 /// first-run setup (the ELI5 mandate, 2026-10-23). See `gui/first_minutes.rs`.
 #[cfg(feature = "native")]
@@ -130,7 +130,7 @@ pub(crate) mod first_steps;
 /// See `gui/world_entry.rs`.
 #[cfg(feature = "native")]
 pub(crate) mod world_entry;
-pub use connections::{connect_target, erased_entry, website_chat, EraseOutcome, ERASED_BY_ADMIN_NOTE, ERASED_CONNECT_NOTE, ERASE_UNFINISHED_NOTE, OFFICIAL_SERVER};
+pub use connections::{connect_target, erased_entry, website_chat, EraseOutcome, erased_by_admin_note, erased_connect_note, erase_unfinished_note, OFFICIAL_SERVER};
 
 // Headless UI snapshot tests (v0.495): render egui pages to PNGs for review +
 // regression. Test-only; pulls in egui_kittest (a dev-dependency).

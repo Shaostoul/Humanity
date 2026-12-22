@@ -678,6 +678,10 @@ pub fn load_data_or_embedded<T>(
     build: impl Fn(&[u8]) -> Result<T, String>,
 ) -> Result<T, String> {
     note_read(rel);
+    // Its words in the person's language where the file is translated (2026-12-22), so whatever
+    // parses it has them. The server keeps the English, and each app shows its person their own.
+    #[cfg(feature = "native")]
+    let build = |bytes: &[u8]| build(&crate::i18n_texts::data(rel, bytes));
     let path = data_dir.join(rel);
     let (why, refused) = match std::fs::read(&path) {
         Ok(bytes) => match crate::data_parse::refusing_rows(|| build(&bytes)) {

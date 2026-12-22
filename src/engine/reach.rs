@@ -15,6 +15,7 @@
 //! The message pump (frame_ws_poll.rs) reaches this file through one line, `on_frame`; it sits
 //! at its file-size budget, so nothing more goes there.
 
+use humanity_core::i18n;
 use crate::gui::GuiState;
 use crate::net::dm_pq::DmInner;
 use crate::net::dm_store::{DmStore, SentPass};
@@ -93,10 +94,7 @@ fn on_reach_refused(gs: &mut GuiState, frame: &serde_json::Value) {
             gs.chat.reach.refused.insert(to.to_string(), crate::net::reach::Refusal::VoiceRefused);
         }
         Some(ReachKind::Trade) => {
-            let line = format!(
-                "{} only accepts trade requests from people they know. Nothing was sent.",
-                crate::engine::dm::dm_display_name(gs, to)
-            );
+            let line = i18n::tf("chat.safety.trade_known_only", &[("name", &crate::engine::dm::dm_display_name(gs, to))]);
             gs.shell.pending_notices.push(line.clone());
             gs.market.trade_status = line;
         }
@@ -112,7 +110,7 @@ pub(crate) fn ask(gs: &mut GuiState, kind: ReachKind, audience: Audience) {
         return;
     }
     let Some(client) = gs.chat.ws_client.as_ref().filter(|c| c.is_connected()) else {
-        gs.chat.reach.status = "Not connected, so nothing was changed. Connect to the server to change who can reach you there.".to_string();
+        gs.chat.reach.status = i18n::t("chat.safety.reach_offline").to_string();
         return;
     };
     client.send(&ReachSettings::reach_set_frame(&[(kind, audience)]).to_string());
@@ -160,7 +158,7 @@ pub(crate) fn file_if_refused(gs: &mut GuiState, inner: &DmInner) -> bool {
         store.save();
         if listed {
             let name = crate::engine::dm::dm_display_name(gs, &inner.from);
-            gs.shell.pending_notices.push(format!("{name} wants to be in contact. Accept or ignore it under Requests, in Chat or Settings > Safety."));
+            gs.shell.pending_notices.push(i18n::tf("chat.safety.wants_contact", &[("name", &name)]));
         }
     }
     screened
@@ -286,7 +284,7 @@ pub(crate) fn ingest_contact_request(gs: &mut GuiState, inner: &DmInner) {
     match arrival {
         Arrival::Listed(true) => {
             let name = crate::engine::dm::dm_display_name(gs, &inner.from);
-            gs.shell.pending_notices.push(format!("{name} sent you a contact request. Accept or ignore it under Requests, in Chat or Settings > Safety."));
+            gs.shell.pending_notices.push(i18n::tf("chat.safety.request_came_app", &[("name", &name)]));
         }
         Arrival::Completes => {
             // Their pass reached us with it (10m R7): ours rides it past their gate now.
@@ -345,26 +343,28 @@ pub(crate) fn member_name(gs: &GuiState, key: &str) -> (String, bool) {
 /// someone to connect is consenting to hear back from them.
 pub(crate) fn contact_request_puts(gs: &GuiState, peer: &str) -> Result<(serde_json::Value, serde_json::Value, SentPass), String> {
     if crate::engine::block::is_blocked(gs, peer) {
-        return Err("You blocked them. Unblock them first, in Settings > Safety > Blocked people.".into());
+        return Err(i18n::t("chat.safety.blocked_first").into());
     }
     if !gs.identity.peer_kyber_keys.contains_key(peer) {
-        return Err("There is no key card for them here that this app could check yet. If they have one, it is on its way: try again in a moment.".into());
+        return Err(i18n::t("chat.safety.request_no_card").into());
     }
     // Step F's recovery-phrase guard: a request carries our name, so a name holding the phrase stops it.
     if crate::engine::warnings::holds_own_phrase(gs, &[&gs.profile.user_name]) {
         return Err(crate::net::warnings::guard_line().into());
     }
     let (pass, sent) = crate::engine::dm::mint_pass(gs, peer, &humanity_protocol::pq_crypto::FRIEND_PASS_DEFAULT_MAY)
-        .ok_or("The request could not be made yet: this server's identity is not known. Try again in a moment.")?;
+        .ok_or(i18n::t("chat.safety.request_no_server"))?;
     let text = crate::net::reach::contact_request_text(&gs.profile.user_name, &pass);
-    let (mut theirs, ours) = crate::engine::dm::control_puts(gs, peer, &text, None).ok_or("The request could not be sealed.")?;
+    let (mut theirs, ours) = crate::engine::dm::control_puts(gs, peer, &text, None).ok_or(i18n::t("chat.safety.request_not_sealed"))?;
     theirs["contact_request"] = serde_json::Value::Bool(true);
     Ok((theirs, ours, sent))
 }
 
 /// What a contact request says while a request or pass to that person still waits for the server's
 /// answer (10m R6, word for word as the web chat says it): one on its way per friend at a time.
-pub(crate) const STILL_WAITING: &str = "A request or pass to them is still waiting for this server to answer. Try again in a moment.";
+pub(crate) fn still_waiting() -> &'static str {
+    i18n::t("chat.safety.request_waiting")
+}
 
 /// How long after the person's own Follow, or the refusal of a message they wrote, a refusal still
 /// counts as theirs (`ReachUi::wants_request`). The relay refuses a put the moment it arrives, so
@@ -428,16 +428,16 @@ pub(crate) fn send_contact_request(gs: &mut GuiState, peer: &str) -> Result<(), 
         return Ok(());
     }
     if !crate::engine::dm::ensure_dm_store(gs) {
-        return Err("Unlock your identity and connect first.".into());
+        return Err(i18n::t("chat.safety.unlock_and_connect").into());
     }
     if gs.chat.pending_puts.has_peer(peer) {
-        return Err(STILL_WAITING.into());
+        return Err(still_waiting().into());
     }
     // Their key card, asked for now if it is not here, so trying again in a moment works.
     crate::engine::key_cards::want(gs, peer, false);
     let (theirs, ours, sent) = contact_request_puts(gs, peer)?;
     if !crate::engine::dm::send_held(gs, peer, theirs, ours, sent, crate::net::put_answers::Held::Request) {
-        return Err("Connect to the server first.".into());
+        return Err(i18n::t("server_settings.admin_api.connect_first").into());
     }
     gs.chat.reach.refused.insert(peer.to_string(), crate::net::reach::Refusal::RequestSent);
     gs.chat.reach.status.clear();

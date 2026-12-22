@@ -215,7 +215,7 @@ pub fn download_and_install(url: &str, entry: &PackEntry, packs_dir: &Path, prog
             if let Some(total) = server_total(&resp) {
                 if total != entry.bytes {
                     discard();
-                    return Err(Failure::Damaged(format!("the server's file is {total} bytes, the published pack is {} bytes", entry.bytes)));
+                    return Err(Failure::Damaged(humanity_core::i18n::tf("download_why.server_size", &[("have", &total), ("total", &entry.bytes)])));
                 }
             }
             let resumed = resp.status() == 206 && crate::net::http::header(&resp, "Content-Range").is_some_and(|r| r.starts_with(&format!("bytes {have}-")));
@@ -245,7 +245,7 @@ pub fn download_and_install(url: &str, entry: &PackEntry, packs_dir: &Path, prog
                 let n = match reader.read(&mut buf) {
                     Ok(n) => n,
                     // Dropped: keep what arrived, the next try resumes from it.
-                    Err(e) => return Err(Failure::Network(format!("the download stopped after {have} of {} bytes ({e}); downloading again resumes from there", entry.bytes))),
+                    Err(e) => return Err(Failure::Network(humanity_core::i18n::tf("download_why.stopped_at", &[("have", &have), ("total", &entry.bytes), ("why", &e)]))),
                 };
                 if n == 0 {
                     break;
@@ -253,7 +253,7 @@ pub fn download_and_install(url: &str, entry: &PackEntry, packs_dir: &Path, prog
                 if have + n as u64 > entry.bytes {
                     drop(file);
                     discard();
-                    return Err(Failure::Damaged(format!("more than the published {} bytes arrived", entry.bytes)));
+                    return Err(Failure::Damaged(humanity_core::i18n::tf("download_why.more_than", &[("total", &entry.bytes)])));
                 }
                 hasher.update(&buf[..n]);
                 file.write_all(&buf[..n]).map_err(|e| Failure::Disk(format!("{}: {e}", download.display())))?;
@@ -264,13 +264,13 @@ pub fn download_and_install(url: &str, entry: &PackEntry, packs_dir: &Path, prog
         }
         if have != entry.bytes {
             // Short with the connection closed: kept, the next try resumes.
-            return Err(Failure::Network(format!("{have} of the pack's {} bytes arrived; downloading again resumes from there", entry.bytes)));
+            return Err(Failure::Network(humanity_core::i18n::tf("download_why.part_arrived", &[("have", &have), ("total", &entry.bytes)])));
         }
         set(progress, |p| p.stage = Stage::Checking);
         let got = hex::encode(hasher.finalize());
         if !got.eq_ignore_ascii_case(&entry.sha256) {
             discard();
-            return Err(Failure::Damaged(format!("its SHA-256 is {got}, the published one is {}", entry.sha256)));
+            return Err(Failure::Damaged(humanity_core::i18n::tf("download_why.other_sum", &[("got", &got), ("want", &entry.sha256)])));
         }
         let unpacked = unpack_checked(&download, entry, packs_dir, progress);
         discard();
@@ -297,7 +297,7 @@ fn unpack_checked(archive_path: &Path, entry: &PackEntry, packs_dir: &Path, prog
         super::tar::extract(&mut archive, &installing).map_err(Failure::NotAPack)?;
         let m = manifest(&installing).map_err(Failure::NotAPack)?;
         if m.id != entry.id || m.version != entry.version {
-            return Err(Failure::NotAPack(format!("it says it is {} version {}, the catalog lists {} version {}", m.id, m.version, entry.id, entry.version)));
+            return Err(Failure::NotAPack(humanity_core::i18n::tf("download_why.other_pack", &[("name", &m.id), ("version", &m.version), ("want", &entry.id), ("want_version", &entry.version)])));
         }
         let target = packs_dir.join(&entry.id);
         if target.exists() {
@@ -333,7 +333,7 @@ pub fn install_from_reader(reader: &mut impl Read, entry: &PackEntry, packs_dir:
         let mut buf = vec![0u8; 1 << 16];
         let mut done: u64 = 0;
         loop {
-            let n = reader.read(&mut buf).map_err(|e| Failure::Network(format!("the download stopped: {e}")))?;
+            let n = reader.read(&mut buf).map_err(|e| Failure::Network(humanity_core::i18n::tf("download_why.stopped", &[("why", &e)])))?;
             if n == 0 {
                 break;
             }
@@ -342,17 +342,17 @@ pub fn install_from_reader(reader: &mut impl Read, entry: &PackEntry, packs_dir:
             done += n as u64;
             set(progress, |p| p.done = done);
             if done > entry.bytes {
-                return Err(Failure::Damaged(format!("more than the published {} bytes arrived", entry.bytes)));
+                return Err(Failure::Damaged(humanity_core::i18n::tf("download_why.more_than", &[("total", &entry.bytes)])));
             }
         }
         drop(file);
         set(progress, |p| p.stage = Stage::Checking);
         if done != entry.bytes {
-            return Err(Failure::Damaged(format!("{done} bytes arrived, the pack is {} bytes", entry.bytes)));
+            return Err(Failure::Damaged(humanity_core::i18n::tf("download_why.pack_size", &[("have", &done), ("total", &entry.bytes)])));
         }
         let got = hex::encode(hasher.finalize());
         if !got.eq_ignore_ascii_case(&entry.sha256) {
-            return Err(Failure::Damaged(format!("its SHA-256 is {got}, the published one is {}", entry.sha256)));
+            return Err(Failure::Damaged(humanity_core::i18n::tf("download_why.other_sum", &[("got", &got), ("want", &entry.sha256)])));
         }
         unpack_checked(&download, entry, packs_dir, progress)
     })();

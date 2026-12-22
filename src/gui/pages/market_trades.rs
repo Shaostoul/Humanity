@@ -42,8 +42,8 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::widgets::Hint;
 use crate::gui::{GuiItemSlot, GuiState, GuiTrade, GuiTradeItem};
-use humanity_core::i18n::{t, t_marked, tf};
-use humanity_systems::inventory::{Inventory, TradeSettlements, TransferOp};
+use humanity_core::i18n::{t, t_marked, tf, tn};
+use humanity_systems::inventory::{Inventory, ItemRegistry, TradeSettlements, TransferOp};
 use egui::{Color32, RichText, ScrollArea, Vec2};
 
 /// Colour for a relay trade status string.
@@ -63,6 +63,12 @@ fn key_label(key: &str) -> String {
     } else {
         key.to_string()
     }
+}
+
+/// An offered item's name in this game's own words and language: its id's, when this game knows the
+/// item, else what the offer calls it (2026-12-22: the name travels in the sender's language).
+fn item_words<'a>(items: &'a ItemRegistry, item: &'a GuiTradeItem) -> &'a str {
+    item.reference_id.as_ref().and_then(|id| items.items.get(id)).map_or(item.name.as_str(), |known| known.name.as_str())
 }
 
 /// One line of my offer draft (2026-09-29): the carried item it names (its
@@ -401,24 +407,18 @@ impl Moved {
         }
     }
 
-    /// The line for the player, after `head` ("Trade completed").
-    fn line(&self, head: &str) -> String {
-        let count = |n: u32| if n == 1 { "1 item".to_string() } else { format!("{n} items") };
-        let mut msg = format!("{head}: {} left your backpack and {} arrived.", count(self.gave), count(self.got));
+    /// The line for the player, for `trades` trades completed at once.
+    fn line(&self, trades: i64) -> String {
+        let count = |n: u32| tn("market.trades.settled.items", n.into(), &[]);
+        let mut said = tn("market.trades.settled.moved", trades, &[("gave", &count(self.gave)), ("got", &count(self.got))]);
+        let mut add = |more: String| said = tf("common.two_sentences", &[("first", &said), ("second", &more)]);
         if self.short > 0 {
-            msg += &format!(
-                " {} you offered had already left your backpack; the other player still receives {}, because the server cannot hold traded items yet.",
-                count(self.short),
-                if self.short == 1 { "it" } else { "them" }
-            );
+            add(tn("market.trades.settled.short", self.short.into(), &[]));
         }
         if self.unmovable > 0 {
-            msg += &format!(
-                " {} line(s) could not move (typed as text, or an item this game does not know).",
-                self.unmovable
-            );
+            add(tn("market.trades.settled.unmovable", self.unmovable as i64, &[]));
         }
-        msg
+        said
     }
 }
 
@@ -526,8 +526,7 @@ fn settle_and_report(
     if trades == 0 {
         return;
     }
-    let head = if trades == 1 { "Trade completed".to_string() } else { format!("{trades} trades completed") };
-    let msg = sum.line(&head);
+    let msg = sum.line(trades);
     gs.market.trade_status = msg.clone();
     gs.shell.pending_notices.push(msg);
 }
@@ -979,7 +978,7 @@ pub(crate) fn draw_open_trade(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                     ui.label(RichText::new(t("market.trades.nothing_yet")).color(theme.text_muted()));
                 }
                 for item in their_items {
-                    ui.label(RichText::new(tf("market.trades.item_line", &[("name", &item.name), ("n", &humanity_core::amount::badge(item.reference_id.as_deref().unwrap_or_default(), item.quantity))])).color(theme.text_primary()));
+                    ui.label(RichText::new(tf("market.trades.item_line", &[("name", &item_words(&state.prefs.item_registry, item)), ("n", &humanity_core::amount::badge(item.reference_id.as_deref().unwrap_or_default(), item.quantity))])).color(theme.text_primary()));
                 }
                 if their_confirmed {
                     ui.label(RichText::new(t("market.trades.they_confirmed")).color(theme.success()).size(theme.font_size_small));
@@ -994,7 +993,7 @@ pub(crate) fn draw_open_trade(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                         ui.label(RichText::new(t("market.trades.nothing_yet")).color(theme.text_muted()));
                     }
                     for item in my_items {
-                        ui.label(RichText::new(tf("market.trades.item_line", &[("name", &item.name), ("n", &humanity_core::amount::badge(item.reference_id.as_deref().unwrap_or_default(), item.quantity))])).color(theme.text_primary()));
+                        ui.label(RichText::new(tf("market.trades.item_line", &[("name", &item_words(&state.prefs.item_registry, item)), ("n", &humanity_core::amount::badge(item.reference_id.as_deref().unwrap_or_default(), item.quantity))])).color(theme.text_primary()));
                     }
                 }
                 if my_confirmed {
@@ -1224,13 +1223,13 @@ pub(crate) mod trade_moves_tests {
             ..Default::default()
         });
         let known = |id: &str| id != "modded_thing";
-        let msg = settle_completed(&gs, &mut world, "t-1", known).expect("a completed trade settles").line("Trade completed");
+        let msg = settle_completed(&gs, &mut world, "t-1", known).expect("a completed trade settles").line(1);
         let q = queued(&world, p);
         let ops = &q[0].1;
         assert!(ops.contains(&op("wheat_0", 5, false)), "Bob gives his wheat: {ops:?}");
         assert!(ops.contains(&TransferOp { wear: 150, ..op("hammer_0", 1, true) }), "the hammer arrives worn: {ops:?}");
         assert_eq!(ops.len(), 2, "the hug and the unknown item do not move: {ops:?}");
-        assert!(msg.contains("5 items left") && msg.contains("1 item arrived") && msg.contains("2 line(s)"), "{msg}");
+        assert!(msg.contains("5 items left") && msg.contains("1 item arrived") && msg.contains("2 lines"), "{msg}");
         // A second notice for the same trade moves nothing more.
         assert!(settle_completed(&gs, &mut world, "t-1", known).is_none());
         assert_eq!(queued(&world, p).len(), 1);
@@ -1429,7 +1428,7 @@ pub(crate) mod trade_moves_tests {
             recipient_items: vec![offered(Some("wheat_0"), "Wheat", 1)],
             ..Default::default()
         });
-        let msg = settle_completed(&gs, &mut world, "t-2", |_: &str| true).unwrap().line("Trade completed");
+        let msg = settle_completed(&gs, &mut world, "t-2", |_: &str| true).unwrap().line(1);
         assert_eq!(queued(&world, p)[0].1, vec![op("rope_0", 1, false), op("wheat_0", 1, true)]);
         assert!(msg.contains("1 item left your backpack"), "{msg}");
         assert!(msg.contains("2 items you offered had already left") && msg.contains("still receives them"), "{msg}");

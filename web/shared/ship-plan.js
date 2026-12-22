@@ -172,7 +172,9 @@
 
   /** Fetch the plan the app wrote (/data/maps/ship_plan.json). */
   function loadPlan() {
-    return fetch('/data/maps/ship_plan.json').then((r) => (r.ok ? r.json() : Promise.reject(new Error(`ship_plan.json: ${r.status}`))));
+    return fetch('/data/maps/ship_plan.json')
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`ship_plan.json: ${r.status}`))))
+      .then((data) => (root.i18n && root.i18n.texts ? root.i18n.texts('maps/ship_plan.json', data) : data));
   }
 
   const api = { storeyIndex, wallInStorey, bodyOnLevel, levelAt, wallsAt, roomsOn, roomIsNamed, zoneFloor, bounds, draw, loadPlan };

@@ -19,6 +19,11 @@ const lines = raw.split(/\r?\n/).filter((l) => l.trim() && !l.trim().startsWith(
 const header = lines.shift().split(',').map((h) => h.trim());
 const col = Object.fromEntries(header.map((h, i) => [h, i]));
 
+// Each item's own name (data/items.csv), as the desktop shows it: "Raw Clay", not "Clay Raw".
+const itemNames = Object.fromEntries(fs.readFileSync(path.join('data', 'items.csv'), 'utf8').split(/\r?\n/)
+  .filter((l) => l && !l.startsWith('#')).map((l) => l.split(',').map((c) => c.trim())));
+const nameOf = (id) => itemNames[id] || pretty(id);
+
 // Prettify an item id like "iron_ore_0" -> "Iron Ore" for display ("steel_beads_g", a material
 // counted in grams, -> "Steel Beads").
 function pretty(id) {
@@ -35,7 +40,7 @@ function parseItems(s) {
   if (!s) return [];
   return s.split('|').map((part) => {
     const [id, qty] = part.split(':');
-    return { id, label: pretty(id), qty: Number(qty) || 1 };
+    return { id, label: nameOf(id), qty: Number(qty) || 1 };
   });
 }
 
@@ -75,7 +80,7 @@ function toolsFor(id, station, category, outputs) {
     const rule = station && toolRules.find((r) => r.station === station && (!r.category || r.category === category));
     list = rule ? rule.tools : [];
   }
-  return list.filter((t) => !outputs.some((o) => o.id === t)).map((t) => (toolsAtHome.includes(t) ? { id: t, label: pretty(t), at_home: true } : { id: t, label: pretty(t) }));
+  return list.filter((t) => !outputs.some((o) => o.id === t)).map((t) => (toolsAtHome.includes(t) ? { id: t, label: nameOf(t), at_home: true } : { id: t, label: nameOf(t) }));
 }
 
 // Dishes (cooking rung 1, 2026-11-21, docs/design/cooking.md): each hand-cooked recipe's method
@@ -124,7 +129,7 @@ const recipes = lines.map((line) => {
     inputs: parseItems(f[col.inputs]),
     outputs: parseItems(f[col.outputs]),
     craft_time_sec: Number(f[col.craft_time_sec]) || 0,
-    station: f[col.station_required] ? pretty(f[col.station_required]) : '',
+    station: f[col.station_required] ? itemNames[f[col.station_required] + '_0'] || pretty(f[col.station_required]) : '',
     skill: f[col.skill_required] ? pretty(f[col.skill_required]) : '',
     skill_level: Number(f[col.skill_level]) || 1,
     description: (f[col.description] || '').trim(),

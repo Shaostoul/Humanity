@@ -103,9 +103,8 @@ pub(crate) fn merge_provider_status(done: &mut serde_json::Value, extra: &serde_
 /// Unknown/Uncharted, exactly as the old hardcoded match did.
 pub(crate) fn planet_tooltip_info(name: &str) -> (String, String) {
     use std::collections::HashMap;
-    use std::sync::OnceLock;
-    static TABLE: OnceLock<HashMap<String, (String, String)>> = OnceLock::new();
-    let table = TABLE.get_or_init(|| {
+    static TABLE: humanity_core::data_words::PerLanguage<HashMap<String, (String, String)>> = humanity_core::data_words::PerLanguage::new();
+    let table = TABLE.get(|| {
         let mut m = HashMap::new();
         // Disk first (so an operator can edit it live), embedded fallback for a
         // distributed exe shipped without the data/ folder.
@@ -116,6 +115,7 @@ pub(crate) fn planet_tooltip_info(name: &str) -> (String, String) {
             );
             humanity_core::embedded_data::PLANET_TOOLTIPS_JSON.to_string()
         });
+        let text = humanity_core::data_words::text("planets/tooltips.json", text);
         {
             if let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) {
                 if let Some(bodies) = v.get("bodies").and_then(|b| b.as_object()) {

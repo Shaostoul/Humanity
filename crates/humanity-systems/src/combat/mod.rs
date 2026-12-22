@@ -19,6 +19,7 @@ use rand::RngExt;
 use humanity_core::ecs::components::{Armor, Creature, Dead, Health, LootTable, Transform};
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
+use crate::words;
 use damage::{DamageEvent, DamageType};
 use effects::StatusEffect;
 
@@ -57,19 +58,19 @@ pub fn player_swing(
         || world.get::<&Dead>(target).is_ok()
         || world.get::<&Health>(target).is_err()
     {
-        return "Nothing in reach".to_string();
+        return words::t("hud.nothing_in_reach").to_string();
     }
     let target_pos = match world.get::<&Transform>(target) {
         Ok(t) => t.position,
-        Err(_) => return "Nothing in reach".to_string(),
+        Err(_) => return words::t("hud.nothing_in_reach").to_string(),
     };
     if (target_pos - caster_pos).length() > range + 0.5 {
-        return "Out of reach - step closer".to_string();
+        return words::t("combat.out_of_reach").to_string();
     }
     let target_name = world
         .get::<&humanity_core::ecs::components::Name>(target)
         .map(|n| n.0.clone())
-        .unwrap_or_else(|_| "the target".to_string());
+        .unwrap_or_else(|_| words::t("combat.the_target").to_string());
     if let Some(chan) = data.get::<std::sync::Mutex<Vec<(u64, DamageEvent)>>>("damage_events") {
         if let Ok(mut q) = chan.lock() {
             q.push((
@@ -84,7 +85,7 @@ pub fn player_swing(
         }
     }
     crate::skills::practice_with(data, "landed_strike", skill, None);
-    format!("{weapon_name} hits {target_name} for {damage:.0}")
+    words::tf("combat.hits", &[("with", &weapon_name), ("target", &target_name), ("damage", &format!("{damage:.0}"))])
 }
 
 /// Combat system: processes damage events, status effects, and death.

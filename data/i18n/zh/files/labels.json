@@ -1,0 +1,18 @@
+{
+  "words": {
+    "labels/spoiler/label": "剧透",
+    "labels/spoiler/desc": "内容透露了别人可能想自己去发现的东西",
+    "labels/flashing/label": "闪光",
+    "labels/flashing/desc": "快速闪烁或频闪，可能影响有光敏性癫痫的人",
+    "labels/graphic/label": "令人不适",
+    "labels/graphic/desc": "伤口、血液，或其他有些人不愿在没有提醒的情况下看到的内容"
+  },
+  "made_from": {
+    "labels/spoiler/label": "958e90",
+    "labels/spoiler/desc": "c13c87",
+    "labels/flashing/label": "688817",
+    "labels/flashing/desc": "f04817",
+    "labels/graphic/label": "324a3e",
+    "labels/graphic/desc": "11fc6c"
+  }
+}

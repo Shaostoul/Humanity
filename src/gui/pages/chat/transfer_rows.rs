@@ -140,7 +140,7 @@ fn draw_row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, r: &OfferRecord,
             Question::LeftOut | Question::Refused(_) => {
                 // Left out without an answer: the sender's row keeps waiting until the offer runs out.
                 // Never, from their profile card, is the same in its own words.
-                let line = if let Question::Refused(line) = &q { line.as_str() } else { fo::LEFT_OUT_LINE };
+                let line = if let Question::Refused(line) = &q { line.as_str() } else { fo::left_out_line() };
                 muted(ui, theme, line);
                 if row_button(ui, theme, t("chat.transfer_rows.remove"), "chat.transfer_rows.remove_offer_hint") {
                     acts.push(Act::Remove(id));

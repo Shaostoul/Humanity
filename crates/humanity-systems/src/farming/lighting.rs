@@ -26,6 +26,8 @@ use std::collections::HashMap;
 
 use serde::Deserialize;
 
+use crate::words;
+
 /// The hour the sun rises in `solar::sun_factor` (its arc runs 6 to 18);
 /// pinned by the test `the_lamp_timer_keeps_a_dark_period`.
 const SUNRISE_H: f64 = 6.0;
@@ -299,12 +301,12 @@ pub fn area_needs(
 pub fn light_need_word(def: Option<&super::PlantDef>, d: &LightingData) -> String {
     let Some(def) = def else { return String::new() };
     if !def.needs_light {
-        return "none (grows in the dark)".to_string();
+        return words::t("garden.light.none_needed").to_string();
     }
     match (def.dli_target, def.dli_min, def.dli_saturation) {
-        (Some(t), Some(lo), Some(hi)) => format!("{t:.0} mol/m2 a day ({lo:.0} to {hi:.0})"),
-        (Some(t), _, _) => format!("{t:.0} mol/m2 a day"),
-        _ => format!("not sourced for this crop; planned at {:.0} mol/m2 a day", d.target_dli_mol_m2_d),
+        (Some(t), Some(lo), Some(hi)) => words::tf("garden.light.need_range", &[("n", &format!("{t:.0}")), ("lo", &format!("{lo:.0}")), ("hi", &format!("{hi:.0}"))]),
+        (Some(t), _, _) => words::tf("garden.light.need", &[("n", &format!("{t:.0}"))]),
+        _ => words::tf("garden.light.not_sourced", &[("n", &format!("{:.0}", d.target_dli_mol_m2_d))]),
     }
 }
 
@@ -312,15 +314,15 @@ pub fn light_need_word(def: Option<&super::PlantDef>, d: &LightingData) -> Strin
 /// `farming::light_growth_rate` decides between.
 pub fn light_word(needs_light: bool, outdoors: bool, sun_up: bool, cover: f64) -> String {
     if !needs_light {
-        "not needed".to_string()
+        words::t("garden.light.not_needed").to_string()
     } else if sun_up {
-        if outdoors { "the sun" } else { "the sun, through the skylight" }.to_string()
+        if outdoors { words::t("garden.light.sun") } else { words::t("garden.light.skylight") }.to_string()
     } else if outdoors || cover <= 0.0 {
-        "dark: growth waits for sunrise".to_string()
+        words::t("garden.light.dark").to_string()
     } else if cover >= 0.999 {
-        "grow light".to_string()
+        words::t("garden.light.lamp").to_string()
     } else {
-        format!("grow light on {:.0}% of it: grows at that share", cover * 100.0)
+        words::tf("garden.light.lamp_part", &[("pct", &format!("{:.0}", cover * 100.0))])
     }
 }
 

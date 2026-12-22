@@ -52,6 +52,7 @@ use super::{Blueprint, BlueprintRegistry};
 use humanity_core::build_permission::{Permit, Why, PERMIT_MAX_DAYS};
 use humanity_core::ecs::components::Transform;
 use humanity_ship::build_frames::{BuildFrame, EDGE_SLACK_M, MAX_LOCAL_Y_M, MIN_LOCAL_Y_M};
+use crate::words;
 use glam::{Quat, Vec3};
 use serde::{Deserialize, Serialize};
 
@@ -248,8 +249,8 @@ impl Reason {
     /// the same thing, because to the player it is the same thing: two versions disagree.
     fn words(self) -> String {
         match self {
-            Reason::NotInGame => "you are not in the shared world right now".into(),
-            Reason::RateLimited => "too much was asked at once; it goes again in a moment".into(),
+            Reason::NotInGame => words::t("building.why.not_in_game").into(),
+            Reason::RateLimited => words::t("building.why.rate_limited").into(),
             Reason::BadShape
             | Reason::BadFrame
             | Reason::UnknownBlueprint
@@ -259,48 +260,38 @@ impl Reason {
             | Reason::BadScale
             | Reason::OutOfBounds
             | Reason::OutsideFrame
-            | Reason::Unknown => DISAGREE.into(),
-            Reason::NotAllowed => "this is not yours to change".into(),
-            Reason::Occupied => "one already stands there".into(),
-            Reason::FrameFull => {
-                format!("this place already holds as many pieces as the server allows ({})", thousands(MAX_PIECES_PER_FRAME))
-            }
-            Reason::OwnerFull => format!(
-                "you already keep as many pieces in the shared world as the server allows ({})",
-                thousands(MAX_PIECES_PER_OWNER)
-            ),
-            Reason::WorldFull => {
-                format!("the server already keeps as many pieces as it allows ({})", thousands(MAX_PIECES_PER_WORLD))
-            }
-            Reason::NoSuchPiece => "it is already gone".into(),
-            Reason::StorageError => "the server could not save the change; try again".into(),
+            | Reason::Unknown => disagree().into(),
+            Reason::NotAllowed => words::t("building.why.not_yours").into(),
+            Reason::Occupied => words::t("building.why.occupied").into(),
+            Reason::FrameFull => words::tf("building.why.place_full", &[("n", &thousands(MAX_PIECES_PER_FRAME))]),
+            Reason::OwnerFull => words::tf("building.why.owner_full", &[("n", &thousands(MAX_PIECES_PER_OWNER))]),
+            Reason::WorldFull => words::tf("building.why.world_full", &[("n", &thousands(MAX_PIECES_PER_WORLD))]),
+            Reason::NoSuchPiece => words::t("building.why.already_gone").into(),
+            Reason::StorageError => words::t("building.why.not_saved").into(),
         }
     }
 }
 
 /// The words for every code that means this game and the server disagree.
-const DISAGREE: &str = "this game and the server disagree about the piece; update whichever is older";
+fn disagree() -> &'static str {
+    words::t("building.why.disagree")
+}
 
 /// Why, in words that follow "Wood Wall not built: " or "Placing Wood Wall: ". A function here
 /// rather than a method of `Why` since the crate split's rung 0 (`Why` is the core's now; its words
-/// stay with the other refusal words, beside `DISAGREE`).
+/// stay with the other refusal words, beside `disagree`).
 fn why_clause(why: Why) -> String {
     match why {
-        Why::NotYourPlot => {
-            "this is someone else's plot; you build only on your own plot, or where its holder has given you a household permit"
-                .into()
-        }
-        Why::NotYourPiece => "it was put up by someone else, and only this plot's holder can take it down".into(),
-        Why::Guest => "you are a guest on this ship, with no plot of your own to build on".into(),
-        Why::PermitExpired => "your household permit for this plot has run out; ask its holder for a new one".into(),
-        Why::PermitNotFromHolder => "this permit is not from the plot's holder (it may have changed hands)".into(),
-        Why::PermitBad => "this household permit does not check out; ask the plot's holder for a new one".into(),
-        Why::PermitTooLong => format!(
-            "a household permit lasts at most {PERMIT_MAX_DAYS} days, and this one runs longer; ask the plot's holder for a new one"
-        ),
-        Why::PermitWithdrawn => "the plot's holder took this permit back".into(),
-        Why::ShipRank => "the ship's shared spaces are built by people this server has given that rank".into(),
-        Why::Unknown => DISAGREE.into(),
+        Why::NotYourPlot => words::t("building.why.not_your_plot").into(),
+        Why::NotYourPiece => words::t("building.why.not_your_piece").into(),
+        Why::Guest => words::t("building.off_plot_guest").into(),
+        Why::PermitExpired => words::t("building.why.permit_expired").into(),
+        Why::PermitNotFromHolder => words::t("building.why.permit_not_from_holder").into(),
+        Why::PermitBad => words::t("building.why.permit_bad").into(),
+        Why::PermitTooLong => words::tf("building.why.permit_too_long", &[("days", &PERMIT_MAX_DAYS)]),
+        Why::PermitWithdrawn => words::t("building.why.permit_withdrawn").into(),
+        Why::ShipRank => words::t("building.why.ship_rank").into(),
+        Why::Unknown => disagree().into(),
     }
 }
 
@@ -310,9 +301,7 @@ fn why_clause(why: Why) -> String {
 /// says so as a take-down.
 pub fn why_words(action: Action, reason: Reason, why: Option<Why>) -> String {
     match (action, why) {
-        (Action::Unbuild, Some(Why::NotYourPlot | Why::Guest)) => {
-            "this is someone else's plot, and you cannot take down what stands on it".into()
-        }
+        (Action::Unbuild, Some(Why::NotYourPlot | Why::Guest)) => words::t("building.why.take_down_elsewhere").into(),
         (_, Some(w)) => why_clause(w),
         (_, None) => reason.words(),
     }
@@ -322,35 +311,46 @@ pub fn why_words(action: Action, reason: Reason, why: Option<Why>) -> String {
 /// and the game shows it (adding what came back, "6 Wood Plank back."). `piece` is the
 /// blueprint's name ("Wood Wall"), or "piece" when it is not known.
 pub fn refusal_message(action: Action, piece: &str, reason: Reason, why: Option<Why>) -> String {
-    let words = why_words(action, reason, why);
+    let why = why_words(action, reason, why);
     match action {
-        Action::Build => format!("{piece} not built: {words}."),
-        Action::Unbuild => format!("{piece} not taken down: {words}."),
-        Action::Pieces => format!("The pieces here were not sent: {words}."),
+        Action::Build => words::tf("building.not_built", &[("name", &piece), ("why", &why)]),
+        Action::Unbuild => words::tf("building.not_taken_down_why", &[("name", &piece), ("why", &why)]),
+        Action::Pieces => words::tf("building.pieces_not_sent", &[("why", &why)]),
     }
 }
 
 /// Why a piece the data does not mark shared cannot be built where the player aims, in a shared
 /// world, outside their own home: "only foundations, roofs and walls can be built outside your
 /// own home". The kinds are the categories of the blueprints `registry` marks shared, so a kind
-/// added to basic.ron is named with no code change.
+/// added to basic.ron is named with no code change: by its word (`building.kinds.<category>` in
+/// en.json) where it has one, by the category with an s until then.
 pub fn only_shell_pieces_words(registry: &BlueprintRegistry) -> String {
     let mut kinds: Vec<&str> = registry.blueprints.values().filter(|b| b.shared).map(|b| b.category.as_str()).collect();
     kinds.sort_unstable();
     kinds.dedup();
-    let kinds: Vec<String> = kinds.iter().map(|k| format!("{k}s")).collect();
-    match kinds.as_slice() {
-        [] => "nothing can be built outside your own home".into(),
-        [one] => format!("only {one} can be built outside your own home"),
-        [rest @ .., last] => format!("only {} and {last} can be built outside your own home", rest.join(", ")),
+    if kinds.is_empty() {
+        return words::t("building.no_kinds").to_string();
     }
+    let kinds: Vec<String> = kinds
+        .iter()
+        .map(|k| {
+            let key = format!("building.kinds.{k}");
+            let said = words::t_dyn(&key);
+            if said == key { format!("{k}s") } else { said }
+        })
+        .collect();
+    words::tf("building.only_kinds", &[("kinds", &words::list_and(&kinds))])
 }
 
 /// The placing hint's note on a piece that will be kept by the server: "[E] build here (kept by
 /// the server: anyone near sees it)".
-pub const KEPT_BY_THE_SERVER: &str = "kept by the server: anyone near sees it";
+pub fn kept_by_the_server() -> &'static str {
+    words::t("building.kept_by_the_server")
+}
 /// The placing hint's note, in a shared world, on a piece that stays in the player's own home.
-pub const ONLY_IN_YOUR_HOME: &str = "only in your own home";
+pub fn only_in_your_home() -> &'static str {
+    words::t("building.only_in_your_home")
+}
 
 /// `n` with a comma between each three digits: 4096 is "4,096".
 fn thousands(n: usize) -> String {

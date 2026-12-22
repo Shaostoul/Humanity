@@ -124,6 +124,7 @@ mod tests {
     fn room(id: &str, name: &str, min: Vec3, max: Vec3) -> RoomBounds {
         RoomBounds {
             id: id.into(),
+            room_type: String::new(),
             min,
             max,
             display_name: name.into(),

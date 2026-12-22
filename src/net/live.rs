@@ -34,6 +34,7 @@ pub(crate) const TAG_KEYFRAME: u8 = 1;
 
 // The frame the render thread hands over (`RawFrame`) is the core's, `humanity_core::raw_frame`, since the
 // crate split's rung 0: the renderer's stream capture makes them, and may not reach the network.
+use humanity_core::i18n::tf;
 use humanity_core::raw_frame::RawFrame;
 
 /// What the operator configured in Studio.
@@ -258,13 +259,13 @@ fn worker(
         .to_string()
         + "/ws/live/pub";
     let (mut socket, _) =
-        tungstenite::connect(&ws_url).map_err(|e| format!("could not reach {ws_url}: {e}"))?;
+        tungstenite::connect(&ws_url).map_err(|e| tf("studio.why.no_reach", &[("server", &ws_url), ("error", &e)]))?;
 
     // --- Authenticate in-band (see the relay module docs: a Dilithium key + sig in a
     // query string is a ~10 KB URL and nginx 414s it).
     let ts = crate::net::identity::next_request_timestamp();
     let pq = keys.pq_identity()
-        .map_err(|e| format!("could not derive identity: {e}"))?;
+        .map_err(|e| tf("studio.why.no_identity", &[("error", &e)]))?;
     // Signed for the address the socket opened (2026-11-21), which the relay checks.
     let sig = keys.sign_request(&ws_url, "live_publish", ts);
     let auth = serde_json::json!({
@@ -276,19 +277,19 @@ fn worker(
     });
     socket
         .send(tungstenite::Message::Text(auth.to_string().into()))
-        .map_err(|e| format!("auth send failed: {e}"))?;
+        .map_err(|e| tf("studio.why.not_sent", &[("error", &e)]))?;
 
     // The relay answers with {"ok":true,"stream":"<name>"} or an error.
     let reply = socket
         .read()
-        .map_err(|e| format!("no auth reply: {e}"))?
+        .map_err(|e| tf("studio.why.no_reply", &[("error", &e)]))?
         .into_text()
-        .map_err(|e| format!("bad auth reply: {e}"))?;
+        .map_err(|e| tf("studio.why.bad_reply", &[("error", &e)]))?;
     let v: serde_json::Value =
-        serde_json::from_str(&reply).map_err(|e| format!("bad auth reply: {e}"))?;
+        serde_json::from_str(&reply).map_err(|e| tf("studio.why.bad_reply", &[("error", &e)]))?;
     if !v.get("ok").and_then(|o| o.as_bool()).unwrap_or(false) {
         let err = v.get("error").and_then(|e| e.as_str()).unwrap_or("rejected");
-        return Err(format!("relay refused the stream: {err}"));
+        return Err(tf("studio.why.refused", &[("error", &err)]));
     }
     let stream_id = v
         .get("stream")
@@ -365,7 +366,7 @@ fn worker(
                 cfg.quality.clamp(1, 100),
             );
             enc.encode(&rgb, dw, dh, image::ExtendedColorType::Rgb8)
-                .map_err(|e| format!("jpeg encode failed: {e}"))?;
+                .map_err(|e| tf("studio.why.jpeg", &[("error", &e)]))?;
         }
 
         // MJPEG: every frame stands alone, so every frame is a keyframe. That is
@@ -374,7 +375,7 @@ fn worker(
         let msg = envelope(TAG_KEYFRAME, pts, &jpeg);
         let n = msg.len() as u64;
         if let Err(e) = socket.send(tungstenite::Message::Binary(msg.into())) {
-            return Err(format!("stream dropped: {e}"));
+            return Err(tf("studio.why.dropped", &[("error", &e)]));
         }
         stats.sent.fetch_add(1, Ordering::Relaxed);
         stats.bytes.fetch_add(n, Ordering::Relaxed);

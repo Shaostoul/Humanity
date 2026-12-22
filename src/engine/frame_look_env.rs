@@ -96,7 +96,7 @@ pub(crate) fn run(state: &mut EngineState) {
     {
         if state.driving_vehicle.is_some() {
             state.targeted_vehicle = None;
-            state.gui_state.homes.vehicle_prompt = "[E] exit vehicle".to_string();
+            state.gui_state.homes.vehicle_prompt = humanity_core::i18n::t("hud.exit_vehicle").to_string();
         } else {
             let cp = state.camera.position;
             let cf = state.camera.forward();
@@ -120,13 +120,13 @@ pub(crate) fn run(state: &mut EngineState) {
                     continue;
                 }
                 if best.as_ref().map_or(true, |b| dist < b.1) {
-                    let label = name.map(|n| n.0.clone()).unwrap_or_else(|| "vehicle".into());
+                    let label = name.map(|n| n.0.clone()).unwrap_or_else(|| humanity_core::i18n::t("hud.a_vehicle").into());
                     best = Some((e, dist, label));
                 }
             }
             state.targeted_vehicle = best.as_ref().map(|b| b.0);
             state.gui_state.homes.vehicle_prompt = match &best {
-                Some((_, _, label)) => format!("[E] drive {label}"),
+                Some((_, _, label)) => humanity_core::i18n::tf("hud.drive_vehicle", &[("vehicle", &label)]),
                 None => String::new(),
             };
         }
@@ -229,7 +229,7 @@ pub(crate) fn run(state: &mut EngineState) {
             String::new()
         } else {
             match best.and_then(|id| names.get(&id)) {
-                Some(name) => format!("[E] Talk to {name}"),
+                Some(name) => humanity_core::i18n::tf("hud.talk_to", &[("name", &name)]),
                 None => String::new(),
             }
         };
@@ -292,13 +292,14 @@ pub(crate) fn run(state: &mut EngineState) {
                     .get(i)
                     .map_or(false, |p| door_locked_now(&p.0, state.door_locks.get(i)));
                 let open = state.door_manual_open.get(i).copied().unwrap_or(false);
-                if locked {
-                    "[E] unlock door".to_string()
+                let key = if locked {
+                    "hud.door_unlock"
                 } else if open {
-                    "[E] close door".to_string()
+                    "hud.door_close"
                 } else {
-                    "[E] open door".to_string()
-                }
+                    "hud.door_open"
+                };
+                humanity_core::i18n::t(key).to_string()
             }
             None => String::new(),
         };

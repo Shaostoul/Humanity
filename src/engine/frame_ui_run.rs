@@ -359,7 +359,9 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // table lives in data/planets/tooltips.json, not a match arm here.
         if let Some(ref planet_name) = state.targeted_planet {
             let (resources, status) = planet_tooltip_info(planet_name);
-            hud::planet_card::draw(ctx, &state.theme, planet_name, &resources, &status);
+            // The pin carries the catalog's name; the card says it in the person's language.
+            let shown = humanity_core::cosmos::sol_bodies().iter().find(|b| b.name == *planet_name).map_or(planet_name.as_str(), |b| b.shown.as_str());
+            hud::planet_card::draw(ctx, &state.theme, shown, &resources, &status);
         }
 
         // Crosshair (small dot at screen center when in game,

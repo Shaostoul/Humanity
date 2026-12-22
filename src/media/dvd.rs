@@ -15,7 +15,7 @@
 //! * **A copy-protected commercial disc, we do not touch.** Those discs are
 //!   encrypted. HumanityOS does not break disc protection, and this code
 //!   contains nothing that could: when a disc turns out to be protected the
-//!   screen says so plainly, in the words of `PROTECTED_MESSAGE`, and
+//!   screen says so plainly, in the words of `protected_message`, and
 //!   stops. There is no fallback, no second attempt and no suggestion of
 //!   another route.
 //!
@@ -47,7 +47,8 @@
 
 use std::path::{Path, PathBuf};
 
-use super::ffmpeg::{self, Ingest, FFMPEG_HINT};
+use super::ffmpeg::{self, Ingest, ffmpeg_hint};
+use humanity_core::i18n::{t, tf};
 
 /// The name of the folder a video disc keeps its film in.
 pub const VIDEO_TS: &str = "VIDEO_TS";
@@ -56,21 +57,23 @@ pub const VIDEO_TS: &str = "VIDEO_TS";
 /// statement of what this app does, not a workaround: no tool is named
 /// here or anywhere else in the code, the data files, the tests or the
 /// docs, because naming one would be pointing at circumvention.
-pub const PROTECTED_MESSAGE: &str = "This disc is copy protected. HumanityOS does not break disc protection, so it cannot play it. A disc you burned yourself, a camcorder disc, or any unprotected video disc plays here.";
+pub fn protected_message() -> &'static str {
+    t("video.disc.protected")
+}
 
 /// The same point, as a line appended to ffmpeg failing on a disc, so
 /// a disc that fails LATER (ffmpeg choking on scrambled payload that the
 /// header check did not catch) still gets a plain answer instead of a
 /// decoder error nobody can act on.
-pub const PROTECTED_HINT: &str = "If this is a commercial film disc it is copy protected, and HumanityOS does not break disc protection. A disc you burned yourself, or any unprotected video disc, plays here.";
+pub fn protected_hint() -> &'static str {
+    t("video.disc.protected_hint")
+}
 
 /// What the screen says when the disc's files cannot be read at all. Both
 /// causes are named because both are real and we cannot tell them apart
 /// from outside: protection, and a damaged or dirty disc.
 pub fn unreadable_message(detail: &str) -> String {
-    format!(
-        "This disc's video files could not be read ({detail}). That is what a copy protected disc does, and it is also what a scratched or dirty one does. HumanityOS does not break disc protection; a disc you burned yourself, or any unprotected video disc, plays here."
-    )
+    tf("video.disc.unreadable", &[("detail", &detail)])
 }
 
 /// The `VIDEO_TS` folder for a path the person chose: the path itself when
@@ -157,9 +160,7 @@ pub fn main_title(listing: &[(String, u64)]) -> Result<MainTitle, String> {
         sets.entry(set).or_default().push((part, name.clone(), *size));
     }
     if sets.is_empty() {
-        return Err(format!(
-            "this disc has no title files ({VIDEO_TS} holds no VTS_01_1.VOB or later). A video disc keeps its film in numbered VOB files; a data disc with ordinary video files on it can be opened file by file instead."
-        ));
+        return Err(tf("video.disc.no_titles", &[("folder", &VIDEO_TS)]));
     }
     // BTreeMap iterates by set number, so `max_by_key` on the total keeps
     // the FIRST set on a tie (max_by_key returns the last maximum, hence the
@@ -270,7 +271,7 @@ pub fn disc_read(first_part: &Path) -> DiscRead {
     }
     buf.truncate(filled);
     if buf.is_empty() {
-        return DiscRead::Unreadable("the file is empty".to_string());
+        return DiscRead::Unreadable(t("video.disc.empty").to_string());
     }
     match scrambled_packet(&buf) {
         Some(_) => DiscRead::CopyProtected,
@@ -327,10 +328,7 @@ pub fn scrambled_packet(bytes: &[u8]) -> Option<u8> {
 pub fn begin_disc_ingest(chosen: &Path, ffmpeg_setting: &str) -> Ingest {
     let name = disc_name(chosen);
     let Some(video_ts) = find_video_ts(chosen) else {
-        return Ingest::Failed(format!(
-            "{name} is not a video disc: no {VIDEO_TS} folder in {}. A video disc has a {VIDEO_TS} folder holding its VOB files; pick the disc drive, that folder, or a single video file instead.",
-            chosen.display()
-        ));
+        return Ingest::Failed(tf("video.disc.not_a_disc", &[("name", &name), ("folder", &VIDEO_TS), ("path", &chosen.display())]));
     };
     let title = match main_title(&list_video_ts(&video_ts)) {
         Ok(t) => t,
@@ -349,20 +347,16 @@ pub fn begin_disc_ingest(chosen: &Path, ffmpeg_setting: &str) -> Ingest {
         DiscRead::Playable => {}
         DiscRead::CopyProtected => {
             log::info!("[Media] disc {}: copy protected, not played", video_ts.display());
-            return Ingest::Failed(PROTECTED_MESSAGE.to_string());
+            return Ingest::Failed(protected_message().to_string());
         }
         DiscRead::Unreadable(detail) => {
             log::info!("[Media] disc {}: unreadable ({detail})", video_ts.display());
             return Ingest::Failed(unreadable_message(&detail));
         }
     }
-    let why = format!(
-        "is a video disc: title {} in {} part(s), MPEG-2 video",
-        title.title_set,
-        parts.len()
-    );
+    let why = tf("video.disc.why", &[("title", &title.title_set), ("parts", &parts.len())]);
     let Some(ffmpeg) = ffmpeg::find_ffmpeg(ffmpeg_setting) else {
-        return Ingest::Failed(format!("{name} {why}; playing it needs ffmpeg, which was not found. {FFMPEG_HINT}"));
+        return Ingest::Failed(tf("video.disc.needs_ffmpeg", &[("name", &name), ("why", &why), ("hint", &ffmpeg_hint())]));
     };
     // ffmpeg reads the whole chain of parts as one stream: see `concat_input`.
     ffmpeg::stream(ffmpeg, ffmpeg::concat_input(&parts), None, &name, why)
@@ -396,11 +390,11 @@ pub fn drive_label(kind: DriveKind, letter: char, volume_name: Option<&str>) -> 
     let named = volume_name.map(|v| v.trim()).filter(|v| !v.is_empty());
     match (kind, named) {
         (DriveKind::Disc, Some(v)) => format!("{v} ({letter}:)"),
-        (DriveKind::Disc, None) => format!("Disc ({letter}:)"),
+        (DriveKind::Disc, None) => tf("video.drive.disc", &[("letter", &letter)]),
         (DriveKind::Removable, Some(v)) => format!("{v} ({letter}:)"),
-        (DriveKind::Removable, None) => format!("Removable ({letter}:)"),
+        (DriveKind::Removable, None) => tf("video.drive.removable", &[("letter", &letter)]),
         (DriveKind::Fixed, Some(v)) => format!("{v} ({letter}:)"),
-        (DriveKind::Fixed, None) => format!("Drive ({letter}:)"),
+        (DriveKind::Fixed, None) => tf("video.drive.fixed", &[("letter", &letter)]),
     }
 }
 
@@ -698,7 +692,7 @@ mod tests {
         assert_eq!(disc_read(&video_ts.join("VTS_01_1.VOB")), DiscRead::CopyProtected);
         match begin_disc_ingest(&d, "") {
             Ingest::Failed(msg) => {
-                assert_eq!(msg, PROTECTED_MESSAGE);
+                assert_eq!(msg, protected_message());
                 assert!(msg.contains("copy protected"), "{msg}");
                 assert!(msg.contains("does not break disc protection"), "{msg}");
             }
@@ -847,7 +841,7 @@ mod tests {
                     }
                     DiscRead::CopyProtected => {
                         println!("REFUSED as copy protected, and the screen would say:");
-                        println!("  {PROTECTED_MESSAGE}");
+                        println!("  {}", protected_message());
                     }
                     DiscRead::Unreadable(why) => {
                         println!("REFUSED as unreadable, and the screen would say:");

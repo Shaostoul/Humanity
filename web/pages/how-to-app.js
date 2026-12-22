@@ -243,7 +243,7 @@
     var ids = st.branch ? branchIds(st.branch) : null;
     var order = function (cat) { return pathTo(cat).map(function (c) { var n = findCat(c); return n ? n.order || 0 : 0; }); };
     var cmpOrder = function (a, b) { var x = order(a), y = order(b); for (var i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
-    var words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    var words = (env.i18n && env.i18n.spaced ? env.i18n.spaced(q) : q).toLowerCase().split(/\s+/).filter(Boolean);
     var written = st.index.filter(function (e) {
       if (ids && !ids[e.category]) return false;
       if (words.length && !words.every(function (w) { return (e.search + ' ' + e.title.toLowerCase()).indexOf(w) >= 0; })) return false;

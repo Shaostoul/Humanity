@@ -45,8 +45,9 @@
 //! is a noclip camera), so the jump is the one place the movement model has
 //! momentum for the carried mass to act on.
 //!
-//! Pure std, no ECS, no GPU, so it compiles in every feature set and the tests
-//! run standalone: `rustc --test --edition 2021 crates/humanity-systems/src/encumbrance.rs`.
+//! No ECS and no GPU, so it compiles in every feature set.
+
+use crate::words;
 
 /// One g, m/s^2: the homestead's interior gravity (data/game.csv
 /// `gravity_m_s2`) and Earth's surface gravity in data/planets/earth.ron. The
@@ -75,7 +76,9 @@ pub const BODY_MASS_KG: f32 = 70.0;
 pub const LOCAL_G_KEY: &str = "player_local_gravity";
 
 /// Where Settings keeps the switch, for the sentences that point at it.
-pub const SETTING_PATH: &str = "Settings > Gameplay > Carrying weight";
+pub fn setting_path() -> &'static str {
+    words::t("carry.setting_path")
+}
 
 /// The comfortable carry limit where the player stands, kg, for a limit of
 /// `limit_1g_kg` at one g. None when weightless: there is no limit.
@@ -227,11 +230,11 @@ impl CarryState {
     /// weightless.
     pub fn tile_value(&self) -> String {
         if self.mode == CarryMode::Off {
-            return format!("{:.1} kg, no limit", self.input.carried_kg);
+            return words::tf("carry.value_no_limit", &[("kg", &format!("{:.1}", self.input.carried_kg))]);
         }
         match self.limit_here_kg {
             Some(limit) => format!("{:.1} / {:.1} kg", self.input.carried_kg, limit),
-            None => format!("{:.1} kg, weightless", self.input.carried_kg),
+            None => words::tf("carry.value_weightless", &[("kg", &format!("{:.1}", self.input.carried_kg))]),
         }
     }
 
@@ -239,47 +242,31 @@ impl CarryState {
     /// when it matters, why the player is slow or cannot jump.
     pub fn tile_note(&self) -> String {
         if self.mode == CarryMode::Off {
-            return format!("Carrying weight is off ({SETTING_PATH}): carry any load at full speed.");
+            return words::tf("carry.off", &[("path", &setting_path())]);
         }
         let limit_1g = self.limit_1g_kg();
-        let mut s = if self.input.bonus_kg > 0.0 {
-            format!(
-                "You can carry {:.0} kg comfortably at 1 g: {:.0} kg, plus {:.0} kg from what you wear.",
-                limit_1g, self.input.capacity_kg, self.input.bonus_kg
-            )
+        let whole = |kg: f32| format!("{kg:.0}");
+        let mut said = vec![if self.input.bonus_kg > 0.0 {
+            words::tf("carry.limit_worn", &[("limit", &whole(limit_1g)), ("own", &whole(self.input.capacity_kg)), ("worn", &whole(self.input.bonus_kg))])
         } else {
-            format!("You can carry {:.0} kg comfortably at 1 g. A backpack raises it.", limit_1g)
-        };
+            words::tf("carry.limit_own", &[("limit", &whole(limit_1g))])
+        }];
         match self.limit_here_kg {
-            None => s.push_str(
-                " Here you are weightless, so the load does not hold you down, but its mass is still there.",
-            ),
-            Some(limit) if (self.g_m_s2 / ONE_G_M_S2 - 1.0).abs() > 0.02 => s.push_str(&format!(
-                " Gravity here is {:.2} g, so the limit is {:.0} kg.",
-                self.g_m_s2 / ONE_G_M_S2,
-                limit
-            )),
+            None => said.push(words::t("carry.weightless_here").to_string()),
+            Some(limit) if (self.g_m_s2 / ONE_G_M_S2 - 1.0).abs() > 0.02 => said.push(words::tf("carry.gravity_here", &[("g", &format!("{:.2}", self.g_m_s2 / ONE_G_M_S2)), ("limit", &whole(limit))])),
             Some(_) => {}
         }
         if self.overloaded {
-            let over = self.input.carried_kg - self.limit_here_kg.unwrap_or(0.0);
+            let over = format!("{:.1}", self.input.carried_kg - self.limit_here_kg.unwrap_or(0.0));
             match self.mode {
-                CarryMode::Realistic => s.push_str(&format!(
-                    " Overloaded by {over:.1} kg: you walk at {} speed and cannot jump. Drop or store something, or wear a pack.",
-                    pct(self.speed_factor)
-                )),
-                CarryMode::Forgiving => s.push_str(&format!(
-                    " Overloaded by {over:.1} kg. Forgiving mode does not slow you; Realistic mode ({SETTING_PATH}) would."
-                )),
+                CarryMode::Realistic => said.push(words::tf("carry.over_realistic", &[("over", &over), ("speed", &pct(self.speed_factor))])),
+                CarryMode::Forgiving => said.push(words::tf("carry.over_forgiving", &[("over", &over), ("path", &setting_path())])),
                 CarryMode::Off => {}
             }
         } else if self.mode == CarryMode::Realistic && self.jump_scale < 0.995 {
-            s.push_str(&format!(
-                " The load is extra mass to launch: your jumps leave the ground at {} speed.",
-                pct(self.jump_scale)
-            ));
+            said.push(words::tf("carry.jumps_lower", &[("speed", &pct(self.jump_scale))]));
         }
-        s
+        said.join(" ")
     }
 
     /// The HUD's line, only while overloaded: what is wrong and what it does.
@@ -287,16 +274,13 @@ impl CarryState {
         if !self.overloaded {
             return None;
         }
-        let load = format!(
-            "Overloaded {:.0} / {:.0} kg",
-            self.input.carried_kg,
-            self.limit_here_kg.unwrap_or(0.0)
-        );
+        let load = format!("{:.0}", self.input.carried_kg);
+        let limit = format!("{:.0}", self.limit_here_kg.unwrap_or(0.0));
         Some(match self.mode {
             CarryMode::Realistic => {
-                format!("{load}: walking at {}, no jumping", pct(self.speed_factor))
+                words::tf("carry.hud_realistic", &[("load", &load), ("limit", &limit), ("speed", &pct(self.speed_factor))])
             }
-            CarryMode::Forgiving | CarryMode::Off => format!("{load} (Forgiving: no slowdown)"),
+            CarryMode::Forgiving | CarryMode::Off => words::tf("carry.hud_forgiving", &[("load", &load), ("limit", &limit)]),
         })
     }
 }
@@ -416,7 +400,7 @@ mod tests {
         assert_eq!((s.speed_factor, s.jump_scale), (1.0, 1.0));
         let hud = s.hud_line().expect("Forgiving still warns");
         assert_eq!(hud, "Overloaded 60 / 50 kg (Forgiving: no slowdown)");
-        assert!(s.tile_note().contains(SETTING_PATH), "{}", s.tile_note());
+        assert!(s.tile_note().contains(setting_path()), "{}", s.tile_note());
         // Under the limit there is nothing to warn about.
         assert_eq!(evaluate(load(40.0, 50.0, 0.0), ONE_G_M_S2, CarryMode::Forgiving).hud_line(), None);
     }

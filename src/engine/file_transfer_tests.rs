@@ -220,7 +220,7 @@ fn decline_answers_no_and_both_sides_see_it() {
     assert_eq!(rec(&sam, &id).stage, Stage::Declined);
     assert_eq!(words(&sam, &id, "Rae"), "Rae declined", "Sam's row says Rae declined");
     assert_eq!(words(&rae, &id, "Sam"), "You declined");
-    assert_eq!(words(&rae2, &id, "Sam"), ANSWERED_ELSEWHERE, "her other device");
+    assert_eq!(words(&rae2, &id, "Sam"), answered_elsewhere(), "her other device");
     assert!(!decline(&mut rae.gs, &id) && !accept(&mut rae.gs, &id, &rae.dir.clone(), "clip.mp4"), "an answered offer is answered");
     tidy(&[&sam, &rae, &rae2]);
 }
@@ -228,7 +228,7 @@ fn decline_answers_no_and_both_sides_see_it() {
 /// NOTHING IS SENT FOR AN OFFER LEFT UNANSWERED (the shape agreed with the web): once its pass runs
 /// out, Sam's row says "Rae did not answer in time" and Rae's "This offer ran out", and neither app
 /// sends anything (an automatic decline would tell Sam when Rae came online).
-/// Seen red 2026-10-11 with `pump` ending an unanswered offer as `Failed(RAN_OUT)` like an accepted
+/// Seen red 2026-10-11 with `pump` ending an unanswered offer as `Failed(ran_out())` like an accepted
 /// one: Sam's record was `Failed(..)` where `Expired` was expected.
 #[test]
 fn an_unanswered_offer_runs_out_with_nothing_sent() {
@@ -318,7 +318,7 @@ fn an_accepted_transfer_is_dialled_only_while_the_sender_is_online_and_not_pause
     assert_eq!(words(&rae, &id, "Sam"), "Connecting through the server's call relay");
 
     assert!(on_credentials(&mut rae.gs, &json!({ "type": "call_credentials", "file": id, "refused": true })));
-    assert_eq!(words(&rae, &id, "Sam"), NOT_SET_UP);
+    assert_eq!(words(&rae, &id, "Sam"), not_set_up());
     pump(&mut rae.gs);
     assert!(frames(&rae.sent).is_empty(), "not asked again at once");
 

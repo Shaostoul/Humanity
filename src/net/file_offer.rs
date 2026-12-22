@@ -39,6 +39,8 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use serde::{Deserialize, Serialize};
 
+use humanity_core::i18n;
+
 use super::files_policy::{self, AcceptFrom};
 use super::person_controls::{self, FileVerdict};
 
@@ -369,19 +371,20 @@ pub fn size_words(bytes: u64) -> String {
     const K: f64 = 1024.0;
     let b = bytes as f64;
     if bytes < 1024 {
-        format!("{bytes} bytes")
+        i18n::tn("files.api.size_bytes", bytes as i64, &[])
     } else if b < K * K {
-        format!("{} KB", bytes.div_ceil(1024))
+        i18n::tf("files.api.size_kb", &[("n", &bytes.div_ceil(1024))])
     } else if b < K * K * K {
-        format!("{:.1} MB", b / (K * K))
+        i18n::tf("files.api.size_mb", &[("n", &format!("{:.1}", b / (K * K)))])
     } else {
-        format!("{:.1} GB", b / (K * K * K))
+        i18n::tf("files.api.size_gb", &[("n", &format!("{:.1}", b / (K * K * K)))])
     }
 }
 
 /// The sender's line in the attach step, for a file over their private file limit.
 pub fn goes_direct_line(limit_bytes: u64, name: &str) -> String {
-    format!("Files over {} MB go straight to {name}'s device instead of through the server.", limit_bytes / (1024 * 1024))
+    let limit = i18n::tf("files.api.size_mb", &[("n", &(limit_bytes / (1024 * 1024)))]);
+    i18n::tf("chat.big_file.over_limit_line", &[("limit", &limit), ("name", &name)])
 }
 
 /// What the receiver's app asks about an offer, after "Files in messages" (part 6).
@@ -401,7 +404,9 @@ pub enum Question {
 }
 
 /// The protected setup's line for an offer it leaves out.
-pub const LEFT_OUT_LINE: &str = "The protected setup leaves out files from people who are not your friends.";
+pub fn left_out_line() -> &'static str {
+    i18n::t("chat.transfer_rows.left_out")
+}
 
 /// THE ORDER (spec part 3): "Files in messages" first, then the question. Under the protected
 /// setup a non-friend's offer is left out (`protected_hides`, engine/protected.rs
@@ -430,13 +435,12 @@ pub fn question(accept_from: AcceptFrom, friend: bool, protected_hides: bool, le
         if let FileVerdict::AskOver(_) = person {
             return Question::NotAccepted(person_controls::verdict_line(person, sender).unwrap_or_default());
         }
-        let why = match accept_from {
-            AcceptFrom::Friends => "You accept files only from friends.",
-            AcceptFrom::Nobody | AcceptFrom::Anyone => "You do not accept files in messages.",
-        };
-        return Question::NotAccepted(format!("{sender} wants to send you a file. {why} Accept this one?"));
+        return Question::NotAccepted(match accept_from {
+            AcceptFrom::Friends => i18n::tf("chat.transfer_rows.not_friends", &[("name", &sender)]),
+            AcceptFrom::Nobody | AcceptFrom::Anyone => i18n::tf("chat.transfer_rows.not_files", &[("name", &sender)]),
+        });
     }
-    Question::Ask(format!("{sender} wants to send you {name} ({}). Accept?", size_words(size)))
+    Question::Ask(i18n::tf("chat.big_file.question", &[("name", &sender), ("file", &name), ("size", &size_words(size))]))
 }
 
 // ── The record each device keeps ────────────────────────────────────────────────────────────

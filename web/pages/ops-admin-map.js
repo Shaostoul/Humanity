@@ -13,6 +13,7 @@
   }
   fetch('/data/admin/ops_registry.json')
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (reg) { return i18n.texts('admin/ops_registry.json', reg); })
     .then(function (reg) {
       var el = document.getElementById('ops-admin-map');
       var h = '';

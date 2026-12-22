@@ -214,16 +214,18 @@ impl Table {
 
     /// Is `c` the CJK collection's to draw (when no row answers)? A character of its scripts, one
     /// those scripts share (its script extensions name one of them: 、。「」, the kana voicing
-    /// marks), or one of no script inside its ranges (full-width forms, CJK symbols).
+    /// marks), or one of no script inside its ranges (full-width forms, CJK symbols), the full-width
+    /// Latin letters among them.
     pub(crate) fn asks_cjk(&self, c: char) -> bool {
         let script = c.script();
+        let in_ranges = self.cjk.ranges.iter().any(|r| r.contains(&(c as u32)));
         if !matches!(script, Script::Common | Script::Inherited | Script::Unknown) {
-            return self.is_cjk_script(script.short_name());
+            return self.is_cjk_script(script.short_name()) || (script == Script::Latin && in_ranges);
         }
         let extension = c.script_extension();
         let shared = !(extension.is_common() || extension.is_inherited() || extension.is_empty())
             && extension.iter().any(|s| self.is_cjk_script(s.short_name()));
-        shared || self.cjk.ranges.iter().any(|r| r.contains(&(c as u32)))
+        shared || in_ranges
     }
 
     /// The collection's face for `family`: its language's (`super::family_language`), the

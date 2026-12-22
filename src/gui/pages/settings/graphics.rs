@@ -924,7 +924,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
                         // buttons: disabled while ACTIVELY transferring, a
                         // FAILED attempt re-enables (retry replaces the dead
                         // handle in lib.rs).
-                        let downloading = state.world.galaxy_glow_dl.as_ref().and_then(|p| p.lock().ok().map(|g| !g.2.starts_with("FAILED"))).unwrap_or(false);
+                        let downloading = state.world.galaxy_glow_dl.as_ref().and_then(|p| p.lock().ok().map(|g| !g.2.failed())).unwrap_or(false);
                         let words = tf("graphics.sky_glow_download", &[("size", &crate::renderer::bounced_light_detail::mb_words(crate::renderer::stars::GALAXY_GLOW_ULTRA_BYTES))]);
                         if ui.add_enabled(!downloading, egui::Button::new(words)).hint("settings.graphics.glow_download_hint").clicked() {
                             state.world.galaxy_glow_download = true;
@@ -935,13 +935,13 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             if let Some(dl) = &state.world.galaxy_glow_dl {
                 if let Ok(g) = dl.lock() {
                     let (done, total, ref status) = *g;
-                    if status.starts_with("FAILED") {
+                    if status.failed() {
                         // Render a failure as a plain danger-colored line, NOT white text
                         // on the filled orange progress bar (operator feedback 2026-07-15).
-                        ui.label(RichText::new(tf("graphics.sky_glow_failed", &[("status", &status.to_lowercase())])).color(theme.danger()).size(theme.font_size_small));
+                        ui.label(RichText::new(tf("graphics.sky_glow_failed", &[("status", &status.words().to_lowercase())])).color(theme.danger()).size(theme.font_size_small));
                     } else {
                         let frac = if total > 0 { done as f32 / total as f32 } else { 0.0 };
-                        let words = tf("graphics.sky_glow_progress", &[("status", status), ("done", &(done / 1_048_576).to_string()), ("total", &(total.max(1) / 1_048_576).to_string())]);
+                        let words = tf("graphics.sky_glow_progress", &[("status", &status.words()), ("done", &(done / 1_048_576).to_string()), ("total", &(total.max(1) / 1_048_576).to_string())]);
                         ui.add(egui::ProgressBar::new(frac).text(words));
                     }
                 }
@@ -1001,7 +1001,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             // One download slot: every Download button disables while a
             // transfer is ACTIVELY running; a FAILED attempt re-enables them
             // (the retry click replaces the dead handle in lib.rs).
-            let downloading = state.world.star_catalog_dl.as_ref().and_then(|(_, p)| p.lock().ok().map(|g| !g.2.starts_with("FAILED"))).unwrap_or(false);
+            let downloading = state.world.star_catalog_dl.as_ref().and_then(|(_, p)| p.lock().ok().map(|g| !g.2.failed())).unwrap_or(false);
             for tier in StarCatalogTier::ALL {
                 let key = star_tier_key(tier);
                 let name = t_dyn(&format!("graphics.star_tier_name.{key}"));
@@ -1028,7 +1028,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
                     let (done, total, ref status) = *g;
                     let frac = if total > 0 { done as f32 / total as f32 } else { 0.0 };
                     let name = t_dyn(&format!("graphics.star_tier_name.{}", star_tier_key(*tier)));
-                    let words = tf("graphics.star_catalog_progress", &[("tier", &name), ("status", status), ("done", &(done / 1_048_576).to_string()), ("total", &(total.max(1) / 1_048_576).to_string())]);
+                    let words = tf("graphics.star_catalog_progress", &[("tier", &name), ("status", &status.words()), ("done", &(done / 1_048_576).to_string()), ("total", &(total.max(1) / 1_048_576).to_string())]);
                     ui.add(egui::ProgressBar::new(frac).text(words));
                 }
             }

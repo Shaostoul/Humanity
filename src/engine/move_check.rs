@@ -19,12 +19,15 @@
 //!     relay takes, where the rig used to move the game in 40 m teleports the old 100 m rule let
 //!     through; facing the way it walks and turning as a person turns (`walk_step`, BUG-165).
 
+use humanity_core::i18n;
 use crate::engine::state::EngineState;
 use humanity_ship::moves::MoveDecl;
 use glam::Vec3;
 
 /// The sentence a correction shows when the relay sends none of its own.
-const CORRECTED: &str = "The server put you back where it last saw you: that move was faster than anyone can go aboard.";
+fn corrected() -> &'static str {
+    i18n::t("shared_world.moved_back")
+}
 
 /// Seconds between two correction notices on screen.
 const NOTICE_GAP_S: f32 = 10.0;
@@ -190,7 +193,7 @@ pub(crate) fn read_correction(v: &serde_json::Value) -> Option<(u64, Vec3, Strin
         return None;
     }
     let reason = v.get("reason").and_then(|r| r.as_str()).unwrap_or("too_fast").to_string();
-    let message = v.get("message").and_then(|m| m.as_str()).unwrap_or(CORRECTED).to_string();
+    let message = v.get("message").and_then(|m| m.as_str()).unwrap_or(corrected()).to_string();
     Some((seq, at, reason, message))
 }
 

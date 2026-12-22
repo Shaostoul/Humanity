@@ -1319,10 +1319,7 @@ impl System for InventorySystem {
                             .map_or(op.item_id.as_str(), |d| d.name.as_str());
                         if let Some(n) = data.get::<std::sync::Mutex<Vec<String>>>("player_notices") {
                             if let Ok(mut n) = n.lock() {
-                                n.push(format!(
-                                    "Trade: {} had already left your backpack, so it could not be taken; the other player still receives it.",
-                                    humanity_core::amount::named(&op.item_id, short, name)
-                                ));
+                                n.push(crate::words::tf("hud.trade_item_gone", &[("n", &humanity_core::amount::amount(&op.item_id, short)), ("item", &name)]));
                             }
                         }
                     }

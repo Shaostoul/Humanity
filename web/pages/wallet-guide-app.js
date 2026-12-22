@@ -65,15 +65,17 @@
   function boot() {
     // Guide prose from guide.json; the glossary terms come from the site-wide
     // data/glossary.json (category "crypto") so definitions live in ONE place
-    // (v0.942 merge - guide.json no longer carries its own copy).
+    // (v0.942 merge - guide.json no longer carries its own copy). Each in the reader's language
+    // where it is translated.
+    var inLanguage = function (file) { return function (j) { return j && i18n.texts(file, j); }; };
     Promise.all([
       fetch('/data/wallet/guide.json').then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
-      }),
+      }).then(inLanguage('wallet/guide.json')),
       fetch('/data/glossary.json').then(function (r) {
         return r.ok ? r.json() : null;
-      }).catch(function () { return null; }),
+      }).then(inLanguage('glossary.json')).catch(function () { return null; }),
     ])
       .then(function (both) {
         var data = both[0];

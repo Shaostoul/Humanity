@@ -165,7 +165,7 @@ fn apply(gs: &mut GuiState, step: Step) {
         }
         Step::GaveUp(scope) => {
             // 10f's sentence, or in a Direct mode the line that it goes device to device (10p).
-            let line = gs.calls.call_relay.line_for(&scope).unwrap_or(call_relay::NOT_SET_UP_LINE);
+            let line = gs.calls.call_relay.line_for(&scope).unwrap_or(call_relay::not_set_up_line());
             gs.shell.pending_notices.push(line.to_string());
             if let Some(webrtc) = &gs.calls.webrtc {
                 webrtc.relay_unavailable(scope);
@@ -208,7 +208,7 @@ pub(crate) fn callee_offline(gs: &mut GuiState, from: &str) {
 
 /// The line a busy person sees when someone rang while they were in another call or a room.
 pub(crate) fn missed_call_line(name: &str) -> String {
-    format!("Missed call from {name}: you were in another call or a voice room.")
+    humanity_core::i18n::tf("chat.call_web.missed_busy", &[("name", &name)])
 }
 
 /// A ring arrived (the message pump hands it here). Idle: it rings. Busy (in a call, ringing
@@ -269,7 +269,7 @@ mod tests {
         assert_eq!(gs.calls.call_incoming, None, "in a voice room counts as busy");
         assert!(sent.try_recv().is_err());
     }
-    use crate::net::call_relay::{RelayStatus, NOT_SET_UP_LINE};
+    use crate::net::call_relay::{RelayStatus, not_set_up_line};
 
     /// BUG-456. A ring nobody answers ends after its 30 s, on a phone too: the wait was checked in
     /// the drawn frame (frame_hud_voice.rs), and a phone draws only when something asks, so an idle
@@ -357,7 +357,7 @@ mod tests {
         gs.calls.call_relay.update(Some(call.clone()), Instant::now());
         let refusal = serde_json::json!({ "type": "call_credentials", "call": "ab", "refused": true });
         assert!(on_frame(&mut gs, &refusal));
-        assert_eq!(gs.shell.pending_notices, vec![NOT_SET_UP_LINE.to_string()], "the line is said");
+        assert_eq!(gs.shell.pending_notices, vec![not_set_up_line().to_string()], "the line is said");
         assert_eq!(gs.calls.call_relay.status_of(&call), Some(RelayStatus::Unavailable));
         assert!(on_frame(&mut gs, &refusal));
         assert_eq!(gs.shell.pending_notices.len(), 1, "once");
@@ -404,7 +404,7 @@ mod tests {
         assert_eq!(gs.calls.call_relay.status_of(&room), Some(RelayStatus::Connecting));
         on_event(&mut gs, WebrtcEvent::RelayUnavailable { scope: room.clone(), lost: false });
         assert_eq!(gs.shell.pending_notices, vec![humanity_core::i18n::t("calls.unreachable_line").to_string()]);
-        assert_ne!(gs.shell.pending_notices[0], NOT_SET_UP_LINE, "not blamed on the server's setup");
+        assert_ne!(gs.shell.pending_notices[0], not_set_up_line(), "not blamed on the server's setup");
         pump(&mut gs); // no WebRTC manager (the socket went away)
         assert_eq!(gs.calls.call_relay.scope(), None, "forgotten with the manager");
     }

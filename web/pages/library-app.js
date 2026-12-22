@@ -222,11 +222,38 @@
     renderResults();   // show the loading note
     fetch(SEARCH_URL, { cache: 'no-cache' })
       .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function(j) { searchIndex = j.docs || []; searchLoading = false; then(); })
+      .then(function(j) { return inLanguage(j.docs || []); })
+      .then(function(docs) { searchIndex = docs; searchLoading = false; then(); })
       .catch(function(err) {
         console.error('library: search index failed to load', err);
         searchIndex = []; searchLoading = false; then();
       });
+  }
+
+  /** The index in the reader's language: a document that is translated is searched in its
+      translation first, then in its English; every document by its title and its tags' words. */
+  function inLanguage(docs) {
+    if (!window.i18n || !i18n.texts || i18n.getLanguage() === 'en') return docs;
+    var tagWords = {};
+    ((manifest && manifest.tags) || []).forEach(function(g) { g.tags.forEach(function(x) { tagWords[x.id] = x.label; }); });
+    return Promise.all(docs.map(function(d) {
+      var at = findBySlug(d.slug);
+      var doc = at && manifest.categories[at.ci].docs[at.di];
+      if (doc) d.title = doc.title;
+      d.tags = (d.tags || []).concat((d.tags || []).map(function(x) { return tagWords[x] || x; }));
+      var file = doc && 'library/' + doc.file;
+      if (!file || !i18n.hasText(file)) return d;
+      return fetch('/data/' + file, { cache: 'no-cache' })
+        .then(function(r) { return r.ok ? r.text() : ''; })
+        .then(function(md) { return i18n.texts(file, md); })
+        .then(function(md) {
+          d.headings = i18n.sections(md).map(function(s) { return s.split('\n')[0]; }).filter(function(h) { return h.indexOf('#') === 0; })
+            .map(function(h) { return h.replace(/^#+ /, ''); }).concat(d.headings);
+          d.text = md.replace(/\]\([^)]*\)/g, '').replace(/[#*_>`|[\]]+/g, ' ').replace(/\s+/g, ' ') + ' ' + d.text;
+          return d;
+        })
+        .catch(function() { return d; });
+    }));
   }
 
   /** Score a document against the query terms, and find where the best hit is.
@@ -234,7 +261,9 @@
       "botulism" wants the section about botulism, not the doc that mentions it
       once in passing. */
   function searchDocs(q) {
-    var terms = q.toLowerCase().split(/\s+/).filter(function(t) { return t.length > 1; });
+    // One letter is no word, but one Chinese or Japanese letter can be (water, fire).
+    var terms = (window.i18n && i18n.spaced ? i18n.spaced(q) : q).toLowerCase().split(/\s+/)
+      .filter(function(t) { return t.length > 1 || /[\u3040-\u30ff\u3400-\u9fff]/.test(t); });
     if (!terms.length) return [];
     var out = [];
     (searchIndex || []).forEach(function(d) {
@@ -976,6 +1005,7 @@
     loadSyllabus.started = true;
     fetch(SYLLABUS_URL, { cache: 'no-cache' })
       .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(j) { return window.i18n ? window.i18n.texts('curriculum/syllabus.json', j) : j; })
       .then(function(j) { syllabus = j; repaintForSyllabus(); })
       .catch(function(err) {
         console.error('library: syllabus failed to load', err);

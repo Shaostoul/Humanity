@@ -98,7 +98,7 @@ function privacyExplanationText() {
   if (!window.i18n) return signed;
   // Joined as the language joins sentences (Chinese puts no space between them).
   return [signed, i18n.t('privacy.web_modal_scope')].filter(Boolean)
-    .reduce((first, second) => i18n.t('files.web.two_sentences', { first, second }), i18n.t('privacy.web_modal_intro'));
+    .reduce((first, second) => i18n.t('common.two_sentences', { first, second }), i18n.t('privacy.web_modal_intro'));
 }
 
 /** First-connect chooser. Called from app.js once identity is confirmed. */

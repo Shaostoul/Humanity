@@ -40,7 +40,7 @@ struct Constellation {
 }
 
 static BRIGHT_STARS: OnceLock<Vec<BrightStar>> = OnceLock::new();
-static CONSTELLATIONS: OnceLock<Vec<Constellation>> = OnceLock::new();
+static CONSTELLATIONS: humanity_core::data_words::PerLanguage<Vec<Constellation>> = humanity_core::data_words::PerLanguage::new();
 
 fn bright_stars() -> &'static [BrightStar] {
     BRIGHT_STARS.get_or_init(|| {
@@ -69,7 +69,7 @@ fn bright_stars() -> &'static [BrightStar] {
 }
 
 fn constellations() -> &'static [Constellation] {
-    CONSTELLATIONS.get_or_init(|| {
+    CONSTELLATIONS.get(|| {
         let text = catalog_text("constellations.json");
         let json = text.as_str();
         let parsed: serde_json::Value = serde_json::from_str(json).unwrap_or(serde_json::Value::Null);

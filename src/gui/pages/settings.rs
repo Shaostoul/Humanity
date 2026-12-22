@@ -3270,7 +3270,7 @@ struct GraphicsPresetsFile {
 pub fn graphics_presets() -> Vec<GraphicsPreset> {
     std::fs::read_to_string("data/gui/graphics_presets.json")
         .ok()
-        .and_then(|t| serde_json::from_str::<GraphicsPresetsFile>(&t).ok())
+        .and_then(|t| serde_json::from_str::<GraphicsPresetsFile>(&humanity_core::data_words::text("gui/graphics_presets.json", t)).ok())
         .map(|f| f.presets.into_iter().filter(|p| !p.unlisted).collect())
         .unwrap_or_default()
 }

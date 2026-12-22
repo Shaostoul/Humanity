@@ -62,7 +62,7 @@ from the pages, goes through a slot inserted at boot that holds its own lock, us
   `plant_request`, `harvest_request`, `deploy_kit_request`, `rest_request`, ...), and the owning
   system takes it in its next tick;
 - **results out**: a system writes a status slot (`power_status`, `water_status`, `air_status`,
-  `game_time`, `weather`, `auto_craft_status`, `player_death`) that the pages and the HUD read;
+  `game_time`, `weather`, `auto_craft_lines`, `player_death`) that the pages and the HUD read;
 - **events between systems**: queues such as `xp_grants` (the action systems push, `SkillSystem`
   drains), `quest_events` (drained by `QuestSystem`), `damage_events` (bites and hits, drained by
   `CombatSystem`), `sfx_events` (sounds for the frame's audio stage), `GAME_EVENTS_KEY` (notices).

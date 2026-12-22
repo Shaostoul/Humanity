@@ -83,7 +83,7 @@ pub(crate) fn publish_stations(state: &mut EngineState) {
         use humanity_core::ecs::components::{MachineType, WorksAs};
         for (mt, also) in world.query::<(&MachineType, Option<&WorksAs>)>().iter() {
             for station in std::iter::once(&mt.0).chain(also.iter().flat_map(|w| &w.0)) {
-                if humanity_systems::crafting::CraftingSystem::station_unpowered_at(world, station, frame).is_some() {
+                if humanity_systems::crafting::CraftingSystem::station_unpowered_at(world, station, frame, None).is_some() {
                     unpowered.insert(station.clone());
                 }
             }
