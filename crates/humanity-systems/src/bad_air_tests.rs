@@ -159,7 +159,8 @@ fn stuffy_air_tires_and_thin_air_slows() {
         body.world.get::<&mut Vitals>(body.who).unwrap().energy = 90.0;
         *body.data.get::<Mutex<f32>>("vitals_drain_scale").unwrap().lock().unwrap() = 1.0;
         body.breathe((co2_ppm, GOOD.1), 2.0);
-        90.0 - body.world.get::<&Vitals>(body.who).unwrap().energy
+        let left = body.world.get::<&Vitals>(body.who).unwrap().energy;
+        90.0 - left
     };
     let (good, stuffy) = (spent(GOOD.0), spent(8000.0));
     println!("two hours awake: {good:.3} energy in good air, {stuffy:.3} at 8,000 ppm");
@@ -184,7 +185,7 @@ fn the_step_does_not_matter_and_a_new_life_starts_clean() {
     let mut body = Body::new(true);
     body.breathe((8000.0, GOOD.1), 5.0 * 24.0);
     assert!(body.has("air_headache"));
-    body.world.insert_one(body.who, Dead { since: 0.0, looted: false }).unwrap();
+    body.world.insert_one(body.who, Dead::default()).unwrap();
     body.breathe(GOOD, 1.0 / 60.0);
     body.world.remove_one::<Dead>(body.who).unwrap();
     body.breathe(GOOD, 1.0 / 60.0);
