@@ -104,7 +104,8 @@ And 68 more items, 76 references (`node scripts/crate-cards.js --interface human
   `just verify-relay` (about 200 s, every lib test the relay build compiles).
 - **Two relays federating, in one process on real loopback sockets:**
   `cargo test --features relay --no-default-features --test federation_two_relays`
-  ([federation_two_relays.rs](../../tests/federation_two_relays.rs); no recipe runs it).
+  ([federation_two_relays.rs](../../tests/federation_two_relays.rs); no recipe runs it, but GitHub's
+  Verify does on every push: run it here after a change to federation).
 - **Against a real throwaway relay** (a copy of the release exe on a free loopback port with its
   own database): `just verify-second-player` (about 20 s), and the game-booting family
   `just verify-copresence`, `just verify-shared-build`, `just verify-starts`,

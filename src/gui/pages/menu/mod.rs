@@ -142,6 +142,7 @@ pub fn phone_back(ctx: &egui::Context, state: &mut GuiState) -> bool {
         }
         GuiPage::Menu => state.back(),
         GuiPage::Chat if close_chat_sheet(ctx) => true,
+        GuiPage::Tasks if crate::gui::pages::tasks::close_details() => true,
         _ => state.back(),
     }
 }
