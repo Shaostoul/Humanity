@@ -246,7 +246,8 @@ pub fn fresh_save(data_dir: &Path, starts: &Starts, start: &str, household: &str
     // drone, full and unworn, with no standing order.
     save.body = None;
     save.mining_drone = None;
-    save.mining_order = None;
+    save.keep_mining = None;
+    save.machine_parts_kept = Default::default();
     save.machine_settings = Vec::new();
     save.home = None;
     save.character_name = look.name.clone();

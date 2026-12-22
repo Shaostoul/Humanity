@@ -269,10 +269,31 @@ figures at 66 m tall (0.38 to 0.76 Mt, 33 degrees up from 100 m back); built, it
 "The Commons and the streets breathe the ring's air" (fleet design lane). The Commons, the streets and the
 neighbours' plots had a fixed good air; they now have the ring's own temperature, humidity and oxygen, worked
 out from its plants, people, animals and machines, and the same for everyone on a server. Your home keeps its
-own air. No page shows it yet: a card on Colony comes next. Out of date:
+own air. **Colony shows it now** (the card "The ship's air", with the mothership chosen): how the air of the
+ring your home is on stands, its readings, and what takes carbon dioxide in and gives it back. Out of date:
 - docs/user/creating/ship-and-home.md: does not name `data/ship/air.ron`, which a modder can now edit to
   change what the ring's air does (its comments explain every number, the card's `lines` included);
-- docs/STATUS.md: the ship's own air is not listed.
+- docs/STATUS.md: the ship's own air is not listed;
+- any guide that lists Colony's cards (where you live, the power, find your way): the air card is new.
+
+### 2026-12-22, "Real ore amounts, rung 2: the drone brings home rock, and the refinery takes it apart"
+
+What a person sees now: an asteroid is a lump of one kind of rock (metallic, stony or carbon-rich) that
+weighs millions of tonnes. You pick one and press Launch drone; there is nothing to share out any more. It
+brings home 85 kg of rock, and the **refinery** (it stands where the smelter did) makes iron, nickel, water,
+carbon, sulfur, slag and a trace of copper, gold and platinum of it, by itself. The asteroid's window says
+what a trip makes. Settings > Gameplay has **Machine speed** (Simplified, 60 times faster, or Realistic). The
+opening quest asks for rock and a kilogram of iron. Iron ore, copper ore and the rest are Earth's ores now:
+the trading post sells them and the hand recipes smelt them, at real grades.
+
+Docs it leaves out of date (`docs/design/ore-to-parts.md` section 4 has the facts):
+
+- `docs/user/skills/stone_clay_and_earth.md` (what the drones bring; "the test asteroids' ores in src/lib.rs")
+- `docs/user/skills/the_ground_under_you.md` (the mining section: ores, and one experience point an ore unit,
+  which a machine working alone no longer gives)
+- `docs/user/skills/making_and_controlling_fire.md` (the home's smelter runs Smelt Iron: it is the refinery,
+  which burns nothing)
+- any other guide in `docs/user/` or `data/help/` that sends a person to a drone for ore, graphite or coal
 
 ### 2026-12-22, "Real ore amounts, rung 1: materials are counted in grams" (BUG-642)
 
@@ -405,8 +426,6 @@ put right (its Chinese then shows as outdated until it is translated again):
   same sentence is in `src/net/file_offer.rs`, `src/engine/file_transfer.rs` and the spec their tests quote.
 - The Ops page lists `just build`, `dev-desktop` and `build-desktop`, which do not exist, and Tauri.
 - The technical front page: one crate and no workspace, an Ed25519 wallet label, a guardian setup.
-- The download page: 380 MB in one place and 600 in another; opening the app on a Mac by right-click
-  and Open, which macOS no longer offers for an unsigned app (check on the current macOS first).
 - Some lines say "Settings > Security"; the desktop's Settings has no such section.
 - The Accord's closing line ends in a stray ", Michael Boisson" (check how the Accord is versioned
   and hashed before touching it).

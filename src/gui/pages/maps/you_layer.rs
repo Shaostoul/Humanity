@@ -198,7 +198,7 @@ pub(super) fn draw_you(
         if !proj.rect.expand(40.0).contains(p) || (p - at).length() < 10.0 {
             continue;
         }
-        paint.circle_filled(p, 3.0, crate::gui::widgets::swatch_color(&ast.classification));
+        paint.circle_filled(p, 3.0, crate::gui::widgets::swatch_color(&ast.class));
         let galley = paint.layout_no_wrap(format!("{} · {:.0} km", ast.name, ast.distance), FontId::proportional(9.5), theme.text_secondary()); // i18n-exempt: a name and a distance in km
         if let Some(spot) = labels.place(crate::gui::widgets::label_placer::point_candidates(p, 3.0, galley.size(), 3.0)) {
             paint.galley(spot.min, galley, theme.text_secondary());

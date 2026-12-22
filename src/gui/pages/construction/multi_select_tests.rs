@@ -36,6 +36,7 @@ fn box_def() -> MachineDef {
         level_gauge: false,
         container_type: None,
         provides: None,
+        works_as: Vec::new(),
         anchors: Vec::new(),
         model: None,
         model_yaw: 0.0,

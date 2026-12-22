@@ -100,6 +100,11 @@ of ruthenium, 14.1 of osmium, 14.0 of iridium, 3.9 of rhodium, 2.6 of palladium 
 - Source: J. A. Sanchez et al., arXiv:2109.13950, Table 5, 30 September 2021. Carried from entry A5
   of the slag research. **The rich end is not the middle:** half of one family of irons holds under 7
   g a tonne of platinum metals (entry A8, from the same author as F2).
+- A whole asteroid is lighter than its rock, because of the gaps in it: 2.72 t a cubic metre for the stony
+  kind (S), 1.33 for the carbonaceous (C) and 4.22 for the one set beside iron meteorites (Xk), over
+  those whose density is known to better than 20%. Source: B. Carry, "Density of asteroids", Planetary
+  and Space Science 73 (2012), Table 3, <https://arxiv.org/pdf/1203.4336>, read 2026-12-22. The game's
+  asteroids use these.
 - Computed: a ball 100 m across weighs 2.1 Mt at 4 t a cubic metre and 4.1 Mt at 7.8. The lighter one
   would hold about 1.9 Mt of iron, 165,000 t of nickel, 314 t of copper, 60 t of platinum and 1.3 t
   of gold.

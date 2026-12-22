@@ -10338,13 +10338,13 @@ he noticed the "2+ hour task".
 - **Fix (planned)**: a source names a part of the generated ship, and its place comes from the ship as it is generated, so the next change to the ship moves the hum with it. A test: the hum is louder beside the drive than at the home, on the shipped order.
 - **In the same change**, comments that still name the removed file: `data/audio/hum_sources.ron`, `data/music/places.ron` (whose zone rules the generated ship also lacks, so rooms and hours alone choose the mood; `docs/design/music.md` section 7) and `crates/humanity-music/src/bed.rs`; and `src/gui/pages/music/queue.rs` says an imported piece's id starts `own:`, where the code writes `own_`.
 
-## BUG-617: the opening quest sends a new player to places that have moved (OPEN, found 2026-12-22)
+## BUG-617: the opening quest sent a new player to places that had moved (FIXED 2026-12-22, found 2026-12-22)
 
 - **Found**: by the pass that split `docs/design/quest-chains.md`, reading the shipped quests against the pages. Read in the code, not seen in a boot.
 - **What a person meets**: four steps name the garden and the mining drone where they were before 2026-12-20, when both moved from Avatar to Your home (`src/gui/pages/your_home/garden.rs`, `machines.rs`): "Plant: press I, Garden > Variety Greens and Beans > Plant" and "Avatar > Mining" in `data/quests/getting_started.ron`, and two steps in `data/quests/survival.ron` ("press I, Garden"). Pressing I opens Avatar, which has neither.
 - **Why no test saw it**: `every_step_of_the_opening_names_what_the_game_shows` looks for a Garden section anywhere in the source, not on the page the step names.
-- **Fix (planned)**: the steps say where the garden and the drone are now, in the words of the page's own buttons; the test checks each "press X, Section" against the sections of the page that key opens, for every shipped quest, not the opening alone.
-- **Note**: the corner pages are being folded, so check the names again once that has landed. The Chinese quests follow the English.
+- **Fix**: the steps say "I > Your home > Garden" and "I > Your home > Mining", the names the page shows, in both quest files.
+- **Held by**: `every_quest_step_names_the_page_its_section_is_on` (`src/engine/crossing_tests/quests_opening.rs`), which looks for each step's section on the page the step names, for every shipped quest.
 
 ## BUG-618: the website's Settings says "Identity backed up" when nothing was backed up (OPEN, found 2026-12-21)
 
@@ -10492,7 +10492,7 @@ he noticed the "2+ hour task".
 
 ## BUG-634: the website's Download page gave a Mac with an Apple chip the Intel program, and steps that no longer open it (FIXED 2026-12-22, found 2026-12-22)
 
-- **Found by**: the four-corners lane, reading the page before moving it into the app's look.
+- **Found by**: the four-corners lane, reading the page before moving it into the app's look. Its old size was also reported by Grok the same day (GitHub issue 97), from the page as it was before this fix.
 - **Seen**: Chrome and Edge on a Mac answer "arm" when asked for the processor, and the page looked for "arm64", so the big button was the Intel zip. Safari and Firefox cannot be asked and always say "Intel", so they got it too. An iPad, which calls itself a Macintosh, was offered a Mac program. The steps said to right-click the program and choose Open, which macOS stopped allowing with Sequoia (macOS 15); `docs/design/platforms.md` had said so since the phone work, and the page did not. It also said the download is about 380 MB (it is 640).
 - **Fix**: `deviceOf` in `web/pages/download-app.js`. A Mac that will not say its chip is offered the Apple file with a second button for an Intel chip, an iPad and a Linux computer with an Arm processor get the website, and the Mac steps go through System Settings, Privacy & Security. Sizes come from the release list, never typed.
 - **Held by**: `scripts/tests/download-web.test.js`, "each kind of device gets its own card"; seen red with the old rule put back.
@@ -10570,6 +10570,32 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `web/pages/how-to-app.js` draws once the words are here, before the lists; if they cannot be read it shows the error alone. The desktop app keeps the words built in.
 - **Held by**: `scripts/tests/how-to-web.test.js`, "until the page's words come it shows none of their names", red on the page as it was. Every other page was listened to the same way (`HOS_SLOW=1500`): none does it.
 - **Found by**: the four corners lane, looking at the live site after its landing.
+
+## BUG-645: the Maps help read as if the website had Guide me (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: Grok (GitHub #98). "On the website the Ship plan has the same" was written about Find and Directions; the sentences about Guide me, a desktop feature, were later put in just before it.
+- **Fix**: the website's sentence stands before Guide me and names what it has, "the same Find box and Directions", and Guide me says "(in the desktop app)". The words are `data/help/topics.json`, which both apps show.
+
+## BUG-646: the website's Server Info never said who is connected, how many members or how long it has run (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: Grok (GitHub #102). In Settings, Server Info, "Online", "Registered" and "Uptime" stayed "-".
+- **Cause**: the page asked `/api/stats` for `online`, `registered` and `uptime`. The server has never sent those names there. The desktop app reads the right ones.
+- **Fix**: connections and members come from `/api/server-info`, the uptime from `/health`, in the app's words for a length of time. The two counts are named as the People page names them, "Connected now" and "In the member directory": the server's public count leaves out members who did not choose to be listed (BUG-241), so "Registered" would have been wrong.
+- **Held by**: `scripts/tests/settings-server-info-web.test.js`, which also looks for each field in the server's own code; seen red on the old page and with a field misspelled.
+
+## BUG-647: on the website's How-to cards the difficulty ran into the review line (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: Grok (GitHub #100): "5 min · EasySourced, not yet checked" on every card without a hazard mark, 9 of 16.
+- **Cause**: the line's parts are set apart by a gap between elements, and two of them were bare text. With no mark between them the browser joined them into one.
+- **Fix**: each part is an element of its own, as in the open how-to.
+- **Held by**: `scripts/tests/how-to-web.test.js`, "a card's time, hazard and review are each in a piece of their own"; seen red on the old page.
+
+## BUG-648: with the ship's plan open, the website's Maps still told you how to drive the galaxy (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: Grok (GitHub #101). The Galaxy's or the Solar System's words stayed at the top right. Its scale and its zoom buttons were behind the plan, where the keyboard still reached them and a screen reader still read them.
+- **Cause**: opening the plan lit its own button and nothing else; the page's one place that says which view is showing did not know the plan.
+- **Fix**: the plan is a view like the others (`updateView` in `web/pages/maps-app.js`): its own words ("2D plan · drag to move · scroll to zoom"), and the map's columns, line and zoom buttons away until it is closed.
+- **Held by**: `scripts/tests/maps-look-web.test.js`, "the ship's plan leaves nothing of the map's words and controls", in a browser; seen red on the old page.
 
 ## BUG-649: the Map's "Guide me" button was cut off at the foot of the Find box (FIXED 2026-12-22, found 2026-12-22)
 

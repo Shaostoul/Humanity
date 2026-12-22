@@ -11,8 +11,9 @@
 //!
 //!   1. what comes out weighs no more than what goes in. No exceptions: a recipe that draws weight from
 //!      somewhere its row does not show (air, tap water) gets that input written in the row;
-//!   2. every amount is a whole number of at least 1, since a gram is the smallest amount there is
-//!      (`RecipeRegistry` reads anything else as 1);
+//!   2. every input is a whole number of at least 1, since a gram is the smallest amount a person can
+//!      hold (`RecipeRegistry` reads anything else as 1), and every output is above 0: one with decimals
+//!      is kept until it makes a whole one (a load of gold ore holds a sixth of a gram; systems::refining);
 //!   3. every item counted in grams (its id ends in `_g`) weighs one gram, stacks by at least a
 //!      kilogram, and takes at least the room its solid material does and no more than three times that
 //!      (beads and pellets leave air between them).
@@ -55,14 +56,16 @@ fn split(line: &str) -> Vec<String> {
     out
 }
 
-/// A recipe side's `id:amount|id:amount`, or what is wrong with it.
-fn side(cell: &str) -> Result<Vec<(String, u32)>, String> {
+/// A recipe side's `id:amount|id:amount`, or what is wrong with it; `made` for the side that comes out,
+/// whose amounts may have decimals.
+fn side(cell: &str, made: bool) -> Result<Vec<(String, f64)>, String> {
     cell.split('|')
         .filter(|p| !p.trim().is_empty())
         .map(|p| {
             let (id, n) = p.split_once(':').unwrap_or((p, "1"));
-            match n.trim().parse::<u32>() {
-                Ok(n) if n > 0 => Ok((id.trim().to_string(), n)),
+            match n.trim().parse::<f64>() {
+                Ok(n) if n > 0.0 && (made || n.fract() == 0.0) => Ok((id.trim().to_string(), n)),
+                _ if made => Err(format!("\"{p}\" is not an amount above 0")),
                 _ => Err(format!("\"{p}\" is not a whole amount of at least 1 (a gram is the smallest there is)")),
             }
         })
@@ -76,13 +79,13 @@ fn recipe_faults(recipes: &str, items: &str) -> Vec<String> {
     let mut faults = Vec::new();
     for r in rows(recipes) {
         let id = &r["id"];
-        let mass = |cell: &str| -> Result<f64, String> {
-            side(cell)?
+        let mass = |cell: &str, made: bool| -> Result<f64, String> {
+            side(cell, made)?
                 .iter()
-                .map(|(item, n)| weigh.get(item).map(|w| w * f64::from(*n)).ok_or_else(|| format!("{item} is not an item")))
+                .map(|(item, n)| weigh.get(item).map(|w| w * n).ok_or_else(|| format!("{item} is not an item")))
                 .sum()
         };
-        match (mass(&r["inputs"]), mass(&r["outputs"])) {
+        match (mass(&r["inputs"], false), mass(&r["outputs"], true)) {
             // A thousandth over is the rounding of the item weights, not a gift.
             (Ok(taken), Ok(made)) if made > taken * 1.001 => {
                 faults.push(format!("{id} makes {made:.3} kg out of {taken:.3} kg"));
@@ -149,6 +152,8 @@ fn the_scale_catches_what_it_is_for() {
                    exact,Exact,c,gold_beads_g:20,ring_0:4\n\
                    forge,Forge,c,bar_0:1,forge_0:1\n\
                    half,Half,c,gold_beads_g:0.5,ring_0:1\n\
+                   trace,Trace,c,bar_0:1,gold_beads_g:0.16\n\
+                   less,Less,c,bar_0:1,gold_beads_g:-1\n\
                    none,None,c,bar_0:0,ring_0:1\n\
                    ghost,Ghost,c,ghost_0:1,ring_0:1\n";
     assert_eq!(
@@ -156,6 +161,7 @@ fn the_scale_catches_what_it_is_for() {
         vec![
             "forge makes 45.000 kg out of 3.000 kg",
             "half: \"gold_beads_g:0.5\" is not a whole amount of at least 1 (a gram is the smallest there is)",
+            "less: \"gold_beads_g:-1\" is not an amount above 0",
             "none: \"bar_0:0\" is not a whole amount of at least 1 (a gram is the smallest there is)",
             "ghost: ghost_0 is not an item",
         ]

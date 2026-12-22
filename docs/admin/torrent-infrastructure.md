@@ -155,13 +155,13 @@ Future releases extend this automatically.
 
 ## Layered architecture (Step 4.5, v0.130.0)
 
-A single 38 MB whole-bundle is wasteful when most updates are 4 KB
-data tweaks. The layered model ships three tiers per release:
+A single whole-bundle (about 640 MB in v0.1595.0, 2026-12-22) is wasteful when most updates
+are 4 KB data tweaks. The layered model ships three tiers per release:
 
 | Tier | Asset | Size | Update cadence |
 |------|-------|------|-----------------|
-| 1. Whole-bundle | `HumanityOS-<platform>.tar.gz` | ~38 MB | First-install convenience |
-| 2. Layered packages | `HumanityOS-<platform>.exe` (binary only) + `HumanityOS-data-<version>.tar.gz` (data + assets, no binary) | ~33 MB + ~25 MB | Day-2 updates: pull only the layer that changed |
+| 1. Whole-bundle | `HumanityOS-<platform>.tar.gz` | ~640 MB | First-install convenience |
+| 2. Layered packages | `HumanityOS-<platform>.exe` (binary only) + `HumanityOS-data-<version>.tar.gz` (data + assets, no binary) | ~160 MB + ~585 MB | Day-2 updates: pull only the layer that changed |
 | 3. File-level manifest | `data-manifest-<version>.json`, per-file size and SHA-256 hash | ~1 MB | File-level delta sync, fetch only files whose hash differs (the phone app does, since 2026-11-29) |
 
 The `data-manifest-<version>.json` lists exactly the files the data archive

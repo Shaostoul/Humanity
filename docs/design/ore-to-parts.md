@@ -1,9 +1,9 @@
 # Ore to parts: real rock, feedstock, and 3D printing as the way most things are made
 
-<!-- planned files: data/asteroids/rock.ron data/feedstock/materials.ron data/feedstock/forms.ron data/printing/printers.ron data/printing/made_how.ron data/recipe_mass_notes.ron data/mining/drones.ron -->
+<!-- planned files: data/feedstock/materials.ron data/feedstock/forms.ron data/printing/printers.ron data/printing/made_how.ron data/recipe_mass_notes.ron data/mining/drones.ron -->
 
-**Status (2026-12-22): the whole plan; nothing here is built yet.** Section 9 lists the rungs in
-order. **Owns:** how rock becomes material, how material moves, what prints it, and the rule that no
+**Status (2026-12-22): rungs 1 and 2 are built** (true weights in grams; real rock and the refinery);
+the rest is the plan. Section 9 lists the rungs in order. **Owns:** how rock becomes material, how material moves, what prints it, and the rule that no
 recipe makes matter from nothing. **Beside it:** [crafting.md](crafting.md) (recipes, hand tools,
 grades, the queue), [drone-mining.md](drone-mining.md) (the trip to the rock), [slag.md](slag.md)
 (what is left), [minimum-home.md](minimum-home.md) section 7 and [home-grid.md](home-grid.md) section 3
@@ -35,8 +35,8 @@ a number marked "computed" comes from there, and one marked "proposed" is this p
 
 ## 2. The answers in short
 
-- **Rock is just rock.** The gold ore, copper ore and iron ore items go. A drone brings home stony,
-  carbonaceous, metallic or icy rock by weight, and a table says what is in every tonne of each.
+- **Rock is just rock.** A drone brings home no gold ore, copper ore or iron ore any more, but stony,
+  carbonaceous or metallic rock by weight, and a table says what is in every tonne of each.
 - **A refinery takes a tonne apart and throws nothing away.** One tonne of stony rock gives about 272
   kg of iron, 17 kg of nickel, 90 g of copper and 0.22 g of gold; what is left is slag, which is
   hull armour, blocks, glass and soil.
@@ -99,13 +99,14 @@ tool or broken thing goes in the recycler (rung 4) and comes back as its weight 
 
 ### 4.1 Rock
 
-- `data/asteroids/rock.ron` replaces `data/asteroids/types.csv` (which nothing reads): one row a class
-  with its density, its size range and the grams of each element in a tonne, from the finding. The four
-  kinds a person meets: **stony, carbonaceous, metallic, icy**. A pallasite is half metallic, half
-  stony.
-- `data/asteroids/belt.ron` gives each asteroid a class and a **diameter**; its weight follows. M-12 at
-  100 m across is 2.1 million tonnes (computed at 4 t a cubic metre), where today it holds 1.3 t of ore.
-  Nobody mines one out alone; the ship's harvesters can.
+- `data/asteroids/rock.ron` (built 2026-12-22): one row a kind with its density, the grams of each
+  element in a tonne and its item, from the finding. Three kinds: **stony, carbonaceous, metallic**. An
+  icy one waits until a source for what icy rock holds has been read; a pallasite would be half
+  metallic, half stony.
+- `data/asteroids/belt.ron` gives each asteroid a kind and a **diameter**; its weight follows. The
+  densities are for whole asteroids, gaps and all (stony 2.72 t a cubic metre, carbonaceous 1.33,
+  metallic 4.22; Carry 2012, in the finding). M-12 at 100 m across is 2.21 million tonnes (computed),
+  where it held 1.3 t of ore before. Nobody mines one out alone; the ship's harvesters can.
 - **Precious metal is spread evenly**, as it is in real asteroids: no gold vein, no lucky rock. What makes
   one asteroid better than another is its class and the length of the trip.
 - Ore dug by hand on a planet stays richer in the rare metals, because a planet's heat and water gathered
@@ -132,6 +133,16 @@ One machine takes rock and gives everything in it. What it does in what order, f
   district's plant, which finishes it and credits the home with the copper, silver and tin in it.
 - The machine shows a table before it starts: this rock, this many kilograms, these grams of each metal,
   these hours, this much power.
+- **What rung 2 built:** the `refinery` machine stands where the smelter did in the pod and in the older
+  homes, and does a smelter's recipes as well (`works_as`). It takes whichever rock is in home storage, 5
+  kg a batch, water, carbon and sulfur coming off with the metals; what is less than a gram is kept in
+  the machine until it makes one, and is in the save. The table is on the asteroid's own window (what a
+  hold of its rock makes) and in the recipe book. **Settings > Gameplay > Machine speed** is the two
+  modes of section 7: Simplified runs 60 times faster and takes the light metals in the same go,
+  Realistic takes half an hour a batch and keeps the light metals as a setting of its own, 17 hours a
+  batch.
+- **Realistic power:** 10 kW is more than a home's own panels and battery give for long, so with Ship
+  life support on Realistic the refinery waits for the ship's power or runs in bursts, and says so.
 - **By hand** stays: the smelter on the bench takes hand-dug ore and charcoal and gives a bar, as people
   did long before there were factories. It trains metallurgy and wastes more.
 
@@ -286,6 +297,13 @@ Each one works in the game and is checked before the next.
 2. **Real rock.** `rock.ron`, asteroids by class and size, the drone's 85 kg of rock by weight, the
    refinery machine and its table, slag. The old asteroid ores go. *Done when:* a drone trip to M-12 comes
    home as rock and leaves the refinery as iron, nickel, slag and a trace of platinum that adds up.
+   **Built 2026-12-22.** A trip to M-12 is 85 kg of rock: 77.0 kg of iron, 6.7 kg of nickel, 1.3 kg of
+   slag, 12.8 g of copper, 2.4 g of platinum and 0.05 g of gold (computed, and a test runs the whole way
+   through the game's own drone and machine). An asteroid is mined out by weight, a mod adds a kind of
+   rock or an asteroid with a text editor, and the hand smelts keep Earth's ores, which the trading post
+   sells, at real grades. Its platinum is the rich end of real metallic asteroids (finding, F5); half of
+   one family of them hold under a tenth as much platinum metal. Still to come: the refinery's own model (it is a plain
+   box), and the nitrogen and oxygen it frees going to the ship's air (with rung 5).
 3. **The home's printers.** `printers.ron`, `made_how.ron`, the metal and the plastic printer as machines, the
    list of things to print in Crafting with a search, the queue. *Done when:* a hammer, a pot and a chair
    leg are printed from rock mined that day, in the home and while away.

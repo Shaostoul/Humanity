@@ -1911,7 +1911,7 @@ mod quest_tests {
         let mut sys = QuestSystem::new();
 
         // Slag is made alongside; it must not count toward iron.
-        push_quest_event(&data, make_event_key("slag_0"));
+        push_quest_event(&data, make_event_key("slag_g"));
         push_quest_events(&data, make_event_key("iron_beads_g"), 5_000);
         sys.tick(&mut world, 0.0, &data);
         assert!(!world.get::<&QuestTracker>(player).unwrap().is_completed("q_make"), "5 of 10 kg");
@@ -1942,7 +1942,7 @@ mod quest_tests {
         // What crafting reports for one smelt_iron_graphite batch.
         push_quest_event(&data, "craft_smelt_iron_graphite".to_string());
         push_quest_events(&data, make_event_key("iron_beads_g"), 5_000);
-        push_quest_event(&data, make_event_key("slag_0"));
+        push_quest_event(&data, make_event_key("slag_g"));
         sys.tick(&mut world, 0.0, &data);
         assert_eq!(
             world.get::<&QuestTracker>(player).unwrap().active_quests[0].current_step,
@@ -2274,46 +2274,6 @@ mod quest_tests {
 
     fn notices(data: &DataStore) -> Vec<String> {
         crate::notices::take_said(&data)
-    }
-
-    /// THE IRON STEP SAYS WHERE. It read "Acquire 3 iron ore (mine it with a
-    /// drone, or stock it)": the drone is on the Avatar page, which it never
-    /// said, and "stock it" is a Dev-mode button. It now names the two places a
-    /// new player gets ore, and this holds them true: the Avatar page has a
-    /// Mining section, and every shipped home places a trading post. (It was
-    /// the first step; since 2026-10-04 it is the fifth of the opening's, and
-    /// every step's fit in the HUD's line is held by
-    /// engine::crossing_tests::quests_opening::every_step_of_every_shipped_quest_fits_the_hud_line.)
-    ///
-    /// Red, run on the shipped quest before this: "the first step names the
-    /// Avatar page's Mining section: Acquire 3 iron ore (mine it with a
-    /// drone, or stock it)".
-    #[test]
-    fn the_iron_step_says_where_to_get_iron_ore() {
-        let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));
-        let reg = QuestRegistry::from_ron_dir(&root.join("data/quests"));
-        let q = reg.get("gs_first_steps").expect("First Steps ships");
-        let iron = &q
-            .steps
-            .iter()
-            .find(|s| matches!(&s.objective, QuestObjective::Gather { item_id, .. } if item_id == "iron_ore_0"))
-            .expect("First Steps gathers iron ore")
-            .description;
-        assert!(iron.contains("Avatar > Mining"), "the iron step names the Avatar page's Mining section: {iron}");
-        assert!(iron.contains("trading post"), "the iron step names the trading post: {iron}");
-        assert!(!iron.contains("stock"), "the iron step points at no Dev-mode button: {iron}");
-        // The places it names exist.
-        // The inventory's sections are drawn on the Avatar page since 2026-12-19 (src/gui/pages/inventory.rs).
-        let inventory = std::fs::read_to_string(root.join("src/gui/pages/inventory.rs")).expect("the inventory's sections' source");
-        // Its words by key since 2026-11-11 (data/i18n/en.json `inventory.mining`).
-        assert!(inventory.contains("t(\"inventory.mining\"), tree_force"), "the Avatar page has the inventory's Mining section");
-        for file in ["home.ron", "home_solo.ron"] {
-            let home = crate::grow_machines::load_home(&root.join("data/machines").join(file)).unwrap_or_else(|| panic!("{file} parses"));
-            assert!(
-                home.all_instances().iter().any(|i| i.machine == "trading_post" && i.zone == "home"),
-                "{file} places a trading post in the home, where the iron step sends the player"
-            );
-        }
     }
 
     /// A FINISHED QUEST TELLS THE PLAYER. Completion was written only to the

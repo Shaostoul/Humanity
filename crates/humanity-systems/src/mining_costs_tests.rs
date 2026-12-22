@@ -8,7 +8,10 @@ use crate::electrical::ElectricalSystem;
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-type Order = Option<(String, Vec<(String, u32)>)>;
+type Order = Option<String>;
+
+/// One hold of the shipped drone, in grams of rock.
+const LOAD: u32 = 85_000;
 
 fn data_dir() -> std::path::PathBuf {
     std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
@@ -24,6 +27,7 @@ fn store(spec: DroneSpec, realistic: bool, unit: DroneUnit) -> DataStore {
     let mut data = DataStore::new();
     let items = ItemRegistry::from_csv(include_bytes!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/items.csv"))).expect("items.csv");
     data.insert("item_registry", items);
+    data.insert(BOOK_KEY, RockBook::from_ron(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/asteroids/rock.ron"))).expect("rock.ron"));
     data.insert("commission_drone", Mutex::new(Order::None));
     data.insert("auto_mine_order", Mutex::new(Order::None));
     crate::notices::register(&mut data);
@@ -42,7 +46,7 @@ fn store(spec: DroneSpec, realistic: bool, unit: DroneUnit) -> DataStore {
 ///
 /// Seen red 2026-11-11 with the tick's Off top-up taken out (Off charging as Simplified, from a
 /// grid that is not there): "with the drone off it flies three trips or more from a flat battery
-/// and no power, past its service: 0 iron".
+/// and no power, past its service: 0 loads".
 #[test]
 fn the_drone_off_flies_free() {
     let mut spec = shipped();
@@ -50,15 +54,16 @@ fn the_drone_off_flies_free() {
     let worn = DroneUnit { pack_wh: 0.0, wear_trips: 2.0, ..DroneUnit::new(&spec) };
     let data = store(spec.clone(), false, worn);
     *data.get::<Mutex<Mode>>(MODE_KEY).unwrap().lock().unwrap() = Mode::Off;
-    keep_mining(&data, 10);
+    keep_mining(&data);
     let mut world = hecs::World::new();
     let player = world.spawn((Inventory::new(16), Controllable));
-    world.spawn((rock(10_000.0),));
+    world.spawn((rock(),));
     let mut sys = DroneSystem::new();
     for _ in 0..400 {
         sys.tick(&mut world, 1.0, &data);
     }
-    assert!(iron(&world, player) >= 30, "with the drone off it flies three trips or more from a flat battery and no power, past its service: {} iron", iron(&world, player));
+    let loads = loads(&world, player);
+    assert!(loads >= 3, "with the drone off it flies three trips or more from a flat battery and no power, past its service: {loads} loads");
     let u = unit_now(&data);
     assert_eq!(u.wear_trips, 2.0, "no wear added");
     assert!(notices(&data).iter().all(|n| !n.contains("due for its service") && !n.contains("battery")), "never held: {:?}", notices(&data));
@@ -77,24 +82,24 @@ fn bank(world: &mut hecs::World, charge_wh: f32) -> hecs::Entity {
     ))
 }
 
-fn rock(iron: f32) -> AsteroidBody {
+/// An asteroid no test here gets to the end of.
+fn rock() -> AsteroidBody {
     AsteroidBody {
         id: "rock".into(),
         name: "Asteroid R-1".into(),
-        classification: "M".into(),
-        ores: vec![("iron_ore_0".into(), iron)],
+        kind: "metallic".into(),
+        diameter_m: 100.0,
+        rock_t: 2.0e6,
         position: [0.0, 0.0, 0.0],
     }
 }
 
-fn commission(data: &DataStore, units: u32) {
-    *data.get::<Mutex<Order>>("commission_drone").unwrap().lock().unwrap() =
-        Some(("rock".into(), vec![("iron_ore_0".into(), units)]));
+fn commission(data: &DataStore) {
+    *data.get::<Mutex<Order>>("commission_drone").unwrap().lock().unwrap() = Some("rock".into());
 }
 
-fn keep_mining(data: &DataStore, units: u32) {
-    *data.get::<Mutex<Order>>("auto_mine_order").unwrap().lock().unwrap() =
-        Some(("rock".into(), vec![("iron_ore_0".into(), units)]));
+fn keep_mining(data: &DataStore) {
+    *data.get::<Mutex<Order>>("auto_mine_order").unwrap().lock().unwrap() = Some("rock".into());
 }
 
 fn notices(data: &DataStore) -> Vec<String> {
@@ -117,8 +122,9 @@ fn banks_wh(world: &hecs::World) -> f32 {
     world.query::<&Battery>().iter().map(|b| b.charge_wh).sum()
 }
 
-fn iron(world: &hecs::World, player: hecs::Entity) -> u32 {
-    world.get::<&Inventory>(player).unwrap().count_item("iron_ore_0")
+/// How many whole holds of rock have come home.
+fn loads(world: &hecs::World, player: hecs::Entity) -> u32 {
+    world.get::<&Inventory>(player).unwrap().count_item("rock_metal_g") / LOAD
 }
 
 /// The game's order: the ElectricalSystem ticks before the DroneSystem.
@@ -151,7 +157,7 @@ fn a_trip_takes_its_charge_from_the_home_batteries() {
     let data = store(spec.clone(), true, flat(&spec));
     let mut world = hecs::World::new();
     world.spawn((Inventory::new(16), Controllable));
-    world.spawn((rock(100.0),));
+    world.spawn((rock(),));
     bank(&mut world, 4000.0);
     bank(&mut world, 4000.0);
     let mut home = Home::new();
@@ -164,7 +170,7 @@ fn a_trip_takes_its_charge_from_the_home_batteries() {
     assert!((paid - spec.trip_wh).abs() < 40.0, "the home's batteries paid for the charge: {paid} Wh");
     assert!(shown(&data).power_line.contains("Battery full"), "{}", shown(&data).power_line);
 
-    commission(&data, 10);
+    commission(&data);
     home.step(&mut world, &data, 1.0);
     assert_eq!(flying(&world), 1, "a charged drone takes off");
     let u = unit_now(&data);
@@ -185,13 +191,13 @@ fn realistic_a_flat_home_keeps_the_drone_docked_and_says_why() {
     let data = store(spec.clone(), true, flat(&spec));
     let mut world = hecs::World::new();
     world.spawn((Inventory::new(16), Controllable));
-    world.spawn((rock(100.0),));
+    world.spawn((rock(),));
     bank(&mut world, 0.0);
     let mut home = Home::new();
     for _ in 0..3 {
         home.step(&mut world, &data, 1.0);
     }
-    commission(&data, 10);
+    commission(&data);
     home.step(&mut world, &data, 1.0);
     assert_eq!(flying(&world), 0, "a drone without a trip's charge stays docked");
     let said = notices(&data);
@@ -221,16 +227,16 @@ fn simplified_a_flat_home_only_delays_the_trip() {
     let data = store(spec.clone(), false, flat(&spec));
     let mut world = hecs::World::new();
     world.spawn((Inventory::new(16), Controllable));
-    world.spawn((rock(100.0),));
+    world.spawn((rock(),));
     bank(&mut world, 0.0);
     let mut home = Home::new();
     for _ in 0..3 {
         home.step(&mut world, &data, 1.0);
     }
-    commission(&data, 10);
+    commission(&data);
     home.step(&mut world, &data, 1.0);
     assert_eq!(flying(&world), 0, "not yet");
-    assert!(unit_now(&data).held.is_some(), "the Launch waits for the battery");
+    assert!(unit_now(&data).waiting_for.is_some(), "the Launch waits for the battery");
     let said = notices(&data);
     assert!(said.iter().any(|n| n.contains("takes off when its battery holds a trip's 4.3 kWh")), "{said:?}");
     assert_eq!(shown(&data).held_target.as_deref(), Some("Asteroid R-1"));
@@ -243,7 +249,7 @@ fn simplified_a_flat_home_only_delays_the_trip() {
     assert_eq!(flying(&world), 1, "it took off by itself once charged");
     assert!((5110.0..5140.0).contains(&waited), "after a trip's charge at 3 kW: {waited} s");
     let u = unit_now(&data);
-    assert_eq!((u.wear_trips, u.held.is_none()), (0.5, true), "half a trip's wear, nothing waiting");
+    assert_eq!((u.wear_trips, u.waiting_for.is_none()), (0.5, true), "half a trip's wear, nothing waiting");
     assert_eq!(banks_wh(&world), 0.0, "the empty banks gave nothing");
 }
 
@@ -262,16 +268,16 @@ fn the_drone_wears_per_trip_and_stays_docked_when_due_for_its_service() {
         spec.service_trips = 2.0;
         spec.charger_w = 3_600_000.0; // 1,000 Wh a second
         let data = store(spec.clone(), realistic, DroneUnit::new(&spec));
-        keep_mining(&data, 10);
+        keep_mining(&data);
         let mut world = hecs::World::new();
         let player = world.spawn((Inventory::new(16), Controllable));
-        world.spawn((rock(10_000.0),));
+        world.spawn((rock(),));
         bank(&mut world, 4000.0); // the dock needs a home grid; no ElectricalSystem here, so it is always fed
         let mut sys = DroneSystem::new();
         for _ in 0..200 {
             sys.tick(&mut world, 1.0, &data);
         }
-        assert_eq!(iron(&world, player), trips * 10, "{trips} trips, then it stays docked (realistic: {realistic})");
+        assert_eq!(loads(&world, player), trips, "{trips} trips, then it stays docked (realistic: {realistic})");
         assert_eq!(flying(&world), 0);
         let u = unit_now(&data);
         assert_eq!(u.wear_trips, 2.0, "worn to its service");
@@ -327,28 +333,15 @@ fn a_service_takes_its_parts_from_the_backpack_then_home_storage() {
     assert!(notices(&data).iter().any(|n| n.contains("The drone is serviced")), "{:?}", notices(&data));
 }
 
-/// THE SHIPPED DATA FITS THE GAME. The real drone carries every hold the game can give
-/// it (10 units of the heaviest ore in items.csv), the data folder's copy is the one
-/// built in, and every service part is an item a recipe makes.
-///
-/// Seen red 2026-10-12 with payload_kg set to 65 in data/mining/drone.ron (the 149.9 kg
-/// band's figure): "the drone lifts the heaviest hold: 80 kg of platinum_ore_0 > 65".
+/// THE SHIPPED DATA FITS THE GAME. A hold is what the real drone lifts (data/mining/drone.ron), the
+/// data folder's copy is the one built in, and every service part is an item a recipe makes.
 #[test]
-fn the_shipped_drone_data_carries_every_hold_and_its_parts_can_be_made() {
+fn a_hold_is_what_the_shipped_drone_lifts_and_its_parts_can_be_made() {
     let spec = shipped();
     assert_eq!(DroneSpec::load(&data_dir()), Some(spec.clone()), "the data folder's copy loads");
     let items_csv = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/items.csv"));
-    let (ore, kg) = items_csv
-        .lines()
-        .filter(|l| !l.starts_with('#'))
-        .filter_map(|l| {
-            let c: Vec<&str> = l.split(',').collect();
-            (c.len() > 5 && c[3] == "ore").then(|| (c[0].to_string(), c[5].parse::<f32>().unwrap_or(0.0)))
-        })
-        .fold((String::new(), 0.0_f32), |a, b| if b.1 > a.1 { b } else { a });
-    let hold = kg * DRONE_CAPACITY as f32;
-    assert!(hold > 0.0, "the ore rows were read");
-    assert!(hold <= spec.payload_kg, "the drone lifts the heaviest hold: {hold} kg of {ore} > {}", spec.payload_kg);
+    assert_eq!(load_g(Some(&spec)), LOAD, "one hold, in grams");
+    assert_eq!(load_g(None), LOAD, "and with no drone data, the same");
     let items = ItemRegistry::from_csv(items_csv.as_bytes()).unwrap();
     let recipes = crate::crafting::RecipeRegistry::from_csv(include_bytes!(concat!(
         env!("HUMANITY_REPO_ROOT"),
@@ -374,10 +367,10 @@ fn the_shipped_drone_data_carries_every_hold_and_its_parts_can_be_made() {
 fn away_the_dock_charges_on_the_power_the_home_could_spare() {
     let spec = shipped();
     let data = store(spec.clone(), true, DroneUnit::new(&spec));
-    keep_mining(&data, 10);
+    keep_mining(&data);
     let mut world = hecs::World::new();
     world.spawn((Inventory::new(16), Controllable));
-    world.spawn((rock(1000.0),));
+    world.spawn((rock(),));
     let away = advance_away(&mut world, &data, 8.0 * 3600.0, 1500.0);
     assert_eq!(away.hauls.len(), 3, "three trips in eight hours");
     let wait = f64::from(spec.trip_wh) * 3600.0 / 1500.0;
@@ -394,19 +387,19 @@ fn away_the_dock_charges_on_the_power_the_home_could_spare() {
 
     // Nothing to spare: the trip already charged, and no more.
     let data = store(spec.clone(), true, DroneUnit::new(&spec));
-    keep_mining(&data, 10);
+    keep_mining(&data);
     let mut world = hecs::World::new();
     world.spawn((Inventory::new(16), Controllable));
-    world.spawn((rock(1000.0),));
+    world.spawn((rock(),));
     let away = advance_away(&mut world, &data, 8.0 * 3600.0, 0.0);
     assert_eq!((away.hauls.len(), away.drawn_wh), (1, 0.0), "only the trip already charged");
 
     // Simplified: the dock's own 3 kW, paid by nobody.
     let data = store(spec.clone(), false, DroneUnit::new(&spec));
-    keep_mining(&data, 10);
+    keep_mining(&data);
     let mut world = hecs::World::new();
     world.spawn((Inventory::new(16), Controllable));
-    world.spawn((rock(1000.0),));
+    world.spawn((rock(),));
     let away = advance_away(&mut world, &data, 8.0 * 3600.0, 0.0);
     assert_eq!((away.hauls.len(), away.drawn_wh), (6, 0.0), "a 5,117 s charge and a 9 s trip each, paid by nobody");
 }

@@ -303,7 +303,7 @@
         box.appendChild(h('button', { type: 'button', className: 'howto-card', attrs: { 'aria-current': String(st.open === e.id) }, on: { click: function () { open(e.id); } } }, [
           h('span', { className: 'howto-name', text: e.title }),
           h('span', { className: 'howto-second', text: e.summary }),
-          h('span', { className: 'howto-meta' }, [timeWords(e.time) + ' · ' + difficultyWord(e.difficulty), hazardBadge(e.hazard), reviewWords(e)])
+          h('span', { className: 'howto-meta' }, [h('span', { text: timeWords(e.time) + ' · ' + difficultyWord(e.difficulty) }), hazardBadge(e.hazard), h('span', { text: reviewWords(e) })])
         ]));
       } else {
         var p = x.planned;

@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // Generate data/recipes.json from data/recipes.csv so the WEB crafting page can
 // render a read-only recipe browser (sync-web only deploys *.json under data/,
-// not the CSV). recipes.csv stays the single source of truth (native reads it);
-// this is a generated artifact -- re-run after editing recipes.csv:
+// not the CSV). recipes.csv stays the single source of truth (native reads it), and the refinery's
+// recipes come out of data/asteroids/rock.ron as they do in the app (scripts/lib/rock.js);
+// this is a generated artifact -- re-run after editing either:
 //   node scripts/gen-recipes-json.js
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { rockBook, makes } = require('./lib/rock.js');
 
 const CSV = path.join('data', 'recipes.csv');
 const OUT = path.join('data', 'recipes.json');
@@ -135,6 +137,32 @@ const recipes = lines.map((line) => {
     preserve: procedures[f[col.id]] || null,
   };
 }).filter((r) => r.id);
+
+// The refinery's recipes: one batch of each kind of rock. `kept` says some amounts are under a whole
+// one, which the game keeps until they add up (the card's note).
+const weights = Object.fromEntries(fs.readFileSync(path.join('data', 'items.csv'), 'utf8').split(/\r?\n/)
+  .filter((l) => l.trim() && !l.startsWith('#')).map((l) => l.split(',')).map((f, i, all) => [f[0], Number(f[all[0].indexOf('weight_kg')]) * 1000]));
+const book = rockBook();
+for (const k of book.kinds) {
+  const r = book.refinery;
+  const outputs = makes(book, k, r.batch_kg * 1000, (id) => (/_g$/.test(id) ? 1 : weights[id])).map(([id, qty]) => ({ id, label: pretty(id), qty }));
+  recipes.push({
+    id: k.recipe[0],
+    name: k.recipe[1],
+    category: 'refining',
+    inputs: [{ id: k.item, label: pretty(k.item), qty: r.batch_kg * 1000 }],
+    outputs,
+    craft_time_sec: Math.round((r.batch_kg / r.kg_an_hour) * 3600 / book.faster),
+    station: pretty(r.station),
+    skill: pretty(r.skill),
+    skill_level: r.skill_level,
+    description: r.about,
+    tools: [],
+    dish: null,
+    preserve: null,
+    kept: true,
+  });
+}
 
 const categories = [...new Set(recipes.map((r) => r.category))].sort();
 
