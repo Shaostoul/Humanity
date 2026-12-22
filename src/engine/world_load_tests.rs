@@ -79,6 +79,7 @@ fn a_home_that_carries_none_of_the_homesteads_world_spawns_none_of_it() {
 fn room(id: &str) -> humanity_ship::room_types::RoomBounds {
     humanity_ship::room_types::RoomBounds {
         id: id.into(),
+        room_type: String::new(),
         min: Vec3::new(13.0, 0.0, 34.0),
         max: Vec3::new(21.0, 3.0, 39.0),
         display_name: String::new(),
