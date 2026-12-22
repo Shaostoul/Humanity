@@ -29,7 +29,7 @@ use crate::gui::GuiState;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, SectionNavItem};
 use super::profile;
-use super::{wallet, market, orgs};
+use super::{market, orgs};
 use humanity_core::i18n::t;
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
@@ -45,7 +45,6 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 .stroke(Stroke::new(1.0_f32, theme.border())),
         )
         .show(root, |ui| {
-            let belongings = theme.warning(); // your stuff
             let life = theme.info(); // your activities
             // Privacy-tier dots from theme tokens (were profile.rs consts): private=red,
             // personal=accent orange, public=green.
@@ -70,9 +69,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // the SAME two GuiState fields as a broadcast-context shortcut, so the
                 // two surfaces cannot disagree, they are one value.
                 SectionNavItem::new("streaming", "Streaming", public),
-                // Wallet + Market stay here; Possessions/Tasks/Map became their own
-                // top-level tabs (operator 2026-06-07).
-                SectionNavItem::new("wallet", "Wallet", belongings).group("BELONGINGS"),
+                // Market stays here; Possessions/Tasks/Map became their own top-level tabs (operator
+                // 2026-06-07). The Wallet's entry went on 2026-12-21, when its page folded into this
+                // one (navigation-redesign.md 13.23): the strip across the top is its button, and with
+                // the two rows the Stuff row's.
                 SectionNavItem::new("market", "Market", life).group("LIFE"),
                 // Trade + Guilds rejoined the nav here (v0.699): both are P2P
                 // social/economy surfaces that fit alongside Market, and both
@@ -101,7 +101,6 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // delegate mutates it.
     let section = state.profile.active_profile_section.clone();
     match section.as_str() {
-        "wallet" => wallet::draw(ctx, theme, state),
         "market" => market::draw(ctx, theme, state),
         "orgs" => orgs::draw(ctx, theme, state),
         // Anything else is a Profile section — point Profile at it + render.

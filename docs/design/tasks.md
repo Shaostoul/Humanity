@@ -319,6 +319,9 @@ the grid view calendars typically have. I don't mind having multiple view method
 the file browser how we should support tiles of different size, the detailed view, and whatever
 else Windows has."
 
+(2026-12-21: with the four corners the three share one button, Planner, and a strip across each to go
+between them, [navigation-redesign.md](navigation-redesign.md) 13.23. That is a step, not this page.)
+
 So the next mockup shows the same entries through several views, switched from one place: the
 scrolling Today and coming days, a Day, a Week, the Month grid a calendar is expected to have (and
 a Year), the project Board, and a List or Details table. The views are data, not a fixed list

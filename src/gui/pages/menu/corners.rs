@@ -269,11 +269,11 @@ pub struct Layout {
 /// for the pass's other callers (the bars, the bands, the tint); a new pass, window, menu or size
 /// works it out again, so nothing is reused across frames.
 pub fn layout(ctx: &egui::Context, theme: &Theme, menu: &Menu) -> Arc<Layout> {
-    type Key = (u64, usize, Rect, u32, u32);
+    type Key = (u64, usize, Rect, u32, u32, crate::gui::NavDisplayMode);
     let screen = ctx.content_rect();
     let h = row_height(ctx, theme);
     let badge = if super::wip_badge::shown() { super::wip_badge::width(ctx, theme) } else { 0.0 };
-    let key: Key = (ctx.cumulative_pass_nr(), menu as *const Menu as usize, screen, h.to_bits(), badge.to_bits());
+    let key: Key = (ctx.cumulative_pass_nr(), menu as *const Menu as usize, screen, h.to_bits(), badge.to_bits(), rb::display(ctx));
     if let Some((k, l)) = ctx.data(|d| d.get_temp::<(Key, Arc<Layout>)>(Id::unique(LAYOUT_KEY))) {
         if k == key {
             return l;

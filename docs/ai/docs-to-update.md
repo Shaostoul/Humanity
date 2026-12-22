@@ -27,6 +27,20 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-21, "The corners' pages fold together, 45 buttons to 27, with a strip to go between them" (navigation-redesign.md 13.23)
+
+What a person sees, in the desktop app with the four corners and on the website (a phone's too): fewer
+buttons in the corners, each its picture alone, and a row across the top of a page that shares its
+button with others. Planner holds Tasks, Calendar and Notes; Library holds How-to; Apps holds
+Calculator, Music and Websites; Profile holds Wallet; Dev holds the developer pages; Servers holds the
+servers you run and Server settings; Humanity holds Mission; Roadmap holds Devlog; Rules holds Laws;
+Watch holds Studio. **How buttons show** can bring the names back. The two rows and the one-row bar
+still list every page. Updated in the commit: navigation-redesign.md 13.22 and 13.23, navigation.md,
+page-audit-2026-11-24.md, tasks.md, FEATURES.md, the modder guide top-menu.md (and its Library copy).
+Out of date, wherever a guide says how to reach one of the folded pages through the corners or a
+phone's Menu: `docs/user/getting-started.md`, `docs/user/every-page.md`, `data/help/topics.json` and
+`data/how_to/` (say "Planner, then Notes", "Profile, then Wallet" and so on).
+
 ### 2026-12-21, "Every corner's pages are buttons in its spot, and a corner opens its own page" (navigation-redesign.md 13.22)
 
 What a person sees, in the desktop app with the four corners and on the website on a computer:

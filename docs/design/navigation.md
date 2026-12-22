@@ -24,7 +24,7 @@ are his are in section 16, each with a recommendation; his answers are 16.1. How
 page model works as built: [gui-architecture.md](gui-architecture.md).
 
 **The four corners (checked against the code 2026-12-21, after
-[navigation-redesign.md](navigation-redesign.md) 13.22).** Since 2026-12-14 a computer has a third
+[navigation-redesign.md](navigation-redesign.md) 13.23).** Since 2026-12-14 a computer has a third
 choice of top bar beside this document's two rows and the one-row Menu bar: **Four corners**
 (`src/gui/pages/menu/prefs.rs` `TopBar::Corners`; a phone that has it saved shows its Menu bar).
 The two rows are still a computer's default when nothing is chosen (`top_bar`: `None` on a computer
@@ -37,7 +37,9 @@ bottom left, Society bottom right. Each realm has groups (navigation-redesign.md
 `src/gui/navigation.rs` refuses a file where an entry is in no group or in two. A corner opens its
 realm's own page (Life's Profile, System's Settings, Play's Avatar, Society's Humanity: the file's
 `page` for each), and every page of the realm is a button after it, in the file's order, in up to two
-rows (`rows_up_to`; 13.22). Beside the corners sit four bands: the clock on Life's
+rows (`rows_up_to`; 13.22), by its icon alone unless "How buttons show" says otherwise. Pages that
+belong together share one button (an item's `parts`), with a strip across each to go between them
+(`menu/parts_strip.rs`; 13.23). Beside the corners sit four bands: the clock on Life's
 slanted end, which opens the Calendar on today (`menu/clock.rs`); System's WIP badge
 (`menu/wip_badge.rs`); a door on Play's that goes straight into the world (`menu/door.rs`, through
 `pages/avatar.rs` `enter_world`); and the chat button on Society's, which opens the chat box (13.17).

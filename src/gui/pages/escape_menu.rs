@@ -122,6 +122,9 @@ pub fn draw_nav_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let one = menu_bar(state);
     ctx.data_mut(|d| d.insert_temp(Id::unique(ONE_ROW_ID), one));
     let corners = crate::gui::pages::menu::corners::on(state);
+    // How the corners' buttons show, before anything measures them (13.23).
+    use crate::gui::pages::menu::{prefs, realm_buttons};
+    realm_buttons::set_display(ctx, prefs::corner_display(state.shell.nav.corner_display));
     let height = if corners { crate::gui::pages::menu::corners::top_height(ctx, theme) } else { primary_height(ctx, theme) };
     ctx.data_mut(|d| d.insert_temp(Id::unique(ONE_ROW_HEIGHT_ID), height));
     // Where the top-left corner's section ends (the breadcrumb's end), for the corners' tint.

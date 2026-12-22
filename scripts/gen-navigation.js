@@ -156,7 +156,7 @@ const BAR_KEYS = [
   'realm.clock_format', 'realm.clock_utc', 'realm.clock_label', 'realm.clock_hint', 'realm.door_label', 'realm.door_hint_web',
   'realm.bottom_bar_name', 'realm.view_note', 'realm.all_note',
   // More, at the end of a corner's buttons (13.22, 2026-12-21).
-  'nav.more', 'realm.more_hint',
+  'nav.more', 'realm.more_hint', 'realm.parts_label',
   'wip.badge', 'wip.label', 'wip.badge_hint', 'wip.badge_heading', 'wip.line', 'wip.more', 'wip.more_hint', 'wip.version',
   // The strip's mute and its menu (BUG-586: the strip's word() gave these as keys before i18n.js).
   'wip.mute', 'wip.mute_hint', 'wip.muted', 'wip.muted_hint', 'wip.muted_session', 'wip.muted_until',
@@ -270,7 +270,9 @@ const REALM_COLOURS = ['realm_life', 'realm_system', 'realm_play', 'realm_societ
  * holds its pages as buttons on both apps, and the website showed "Worlds", which the desktop has
  * not built, in place of the desktop's "Your home").
  * An item written `{ id, label, hint }` (the own-life category named for its page, 13.8) takes
- * those words. The desktop's own rules (every page in one group, the corners and tokens known) are
+ * those words, and its `icon` where it gives one. One with `parts` (13.23, navigation.rs
+ * `NamedItem`) holds other entries folded into its button: `parts` in the shell is every one of
+ * them, the item's own first by its own name, and the button opens the first the website has. The desktop's own rules (every page in one group, the corners and tokens known) are
  * src/gui/navigation.rs's; this refuses only what the website cannot draw.
  */
 function webRealms(nav, en, entry, need) {
@@ -295,12 +297,21 @@ function webRealms(nav, en, entry, need) {
         // The realm's own words for it, where it gives some (the own-life category: "Home plans"),
         // and never the top row's web_label then.
         const own = typeof it === 'string' ? null : it;
-        const words = own ? Object.assign({}, p, { label: own.label || p.label, hint: own.hint || p.hint }) : p;
-        let e;
-        if (p.web) e = entry(words);
-        else if (p.page) { e = entry(Object.assign({}, words, { web: DOWNLOAD })); e.desktop = true; }
-        if (!e) continue;
-        if (own) Object.assign(e, { label: need(words.label, who), key: words.label, hint: words.hint ? need(words.hint, who) : '', hintKey: words.hint || '' });
+        const held = [];
+        for (const pid of [id].concat((own && own.parts) || [])) {
+          const q = byId.get(pid);
+          if (!q) throw new Error(who + ': its group `' + g.id + '` folds in `' + pid + '`, which is no entry');
+          if (q.web) held.push(entry(q));
+          else if (q.page) { const d = entry(Object.assign({}, q, { web: DOWNLOAD })); d.desktop = true; held.push(d); }
+        }
+        if (!held.length) continue;
+        const e = Object.assign({}, held.find((h) => !h.desktop) || held[0], { id });
+        if (own) {
+          const label = own.label || p.label;
+          const hint = own.hint || p.hint;
+          Object.assign(e, { label: need(label, who), key: label, hint: hint ? need(hint, who) : '', hintKey: hint || '', icon: own.icon || p.icon || '' });
+        }
+        if (held.length > 1) e.parts = held;
         items.push(e);
       }
       return { id: g.id, label: need(g.label, who), key: g.label, items };
@@ -380,7 +391,13 @@ function block(row, web) {
         ', icon: ' + q(r.icon) + ', corner: ' + q(r.corner) + ', colour: ' + q(r.colour) + ', groups: [' + EX);
       r.groups.forEach((g, gi) => {
         lines.push('      { id: ' + q(g.id) + ', label: ' + q(g.label) + ', key: ' + q(g.key) + ', items: [' + EX);
-        g.items.forEach((i, ii) => lines.push('        ' + one(i) + ' }' + (ii < g.items.length - 1 ? ',' : '') + EX));
+        g.items.forEach((i, ii) => {
+          const end = ' }' + (ii < g.items.length - 1 ? ',' : '') + EX;
+          if (!i.parts) { lines.push('        ' + one(i) + end); return; }
+          lines.push('        ' + one(i) + ', parts: [' + EX);
+          i.parts.forEach((x, xi) => lines.push('          ' + one(x) + ' }' + (xi < i.parts.length - 1 ? ',' : '') + EX));
+          lines.push('        ]' + end);
+        });
         lines.push('      ] }' + (gi < r.groups.length - 1 ? ',' : ''));
       });
       lines.push('    ] }' + (ri < realms.list.length - 1 ? ',' : ''));

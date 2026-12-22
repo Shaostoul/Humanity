@@ -47,6 +47,9 @@
       font-size: 0.82rem; text-decoration: none; color: var(--text);
     }
     .devtools a:hover, .devtools a:focus-visible { border-color: var(--accent); }
+    /* The strip under the top bar lists the same pages (navigation-redesign.md 13.23); this row stays
+       for the two rows and the one-row bar, which have no strip. */
+    :root[data-parts="dev"] .devtools { display: none; }
     .devtools .here { border-color: var(--accent); color: var(--accent); font-weight: 600; }
     .devtools .desktop-only { color: var(--text-muted); }
 

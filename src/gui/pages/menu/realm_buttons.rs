@@ -42,7 +42,7 @@ use crate::gui::navigation::{LabelStyle, Menu, NavButton, NavRealm};
 use crate::gui::pages::escape_menu as em;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::hint::Hint;
-use crate::gui::GuiPage;
+use crate::gui::{GuiPage, NavDisplayMode};
 
 /// A page's button's egui id, with the page's.
 const BUTTON_ID: &str = "nav_realm_buttons";
@@ -51,6 +51,21 @@ const PAD: f32 = 10.0;
 /// More's words and hint (en.json): the Menu's own word, and what More opens.
 const MORE_WORDS: &str = "nav.more";
 const MORE_HINT: &str = "realm.more_hint";
+
+/// How the corners' buttons show this frame (prefs.rs `corner_display`, 13.23), kept in egui's memory
+/// for the layout's callers, which have no `GuiState`: set each frame before the corners are drawn
+/// (escape_menu.rs `draw_nav_bar`), so it is the choice itself, never an old copy of it.
+const DISPLAY_KEY: &str = "nav_corner_display";
+
+/// Say how the corners' buttons show ([`DISPLAY_KEY`]).
+pub fn set_display(ctx: &egui::Context, mode: NavDisplayMode) {
+    ctx.data_mut(|d| d.insert_temp(Id::unique(DISPLAY_KEY), mode));
+}
+
+/// How the corners' buttons show ([`set_display`]), else their default.
+pub fn display(ctx: &egui::Context) -> NavDisplayMode {
+    ctx.data(|d| d.get_temp(Id::unique(DISPLAY_KEY))).unwrap_or(super::prefs::corner_display(None))
+}
 
 /// What a press on a realm's corner does.
 #[derive(Debug, PartialEq)]
@@ -142,17 +157,20 @@ pub struct Widths {
     pub more_name: f32,
     pub more_icon: f32,
     pub chapters: bool,
+    /// Whether the names may show at all: not with the icons alone chosen ([`display`]).
+    pub names: bool,
 }
 
 /// Every way the corner's buttons can stand without More taking pages' places, the best first: the
-/// names in 1 row, ..., in `up` rows, then the icons alone in 1 row, ..., in `up` rows. A look's rank
+/// names in 1 row, ..., in `up` rows (none with the icons alone chosen, [`Widths::names`]), then the
+/// icons alone in 1 row, ..., in `up` rows. A look's rank
 /// is its place in the list. Each row holds the same count but the last (`ceil(n / rows)`), so the
 /// first rows are the fuller; More, where the realm holds the chapters, is the last button.
 pub fn looks(c: &Widths, up: usize) -> Vec<Block> {
     let n = c.name.len();
     let up = up.max(1);
     let mut out = Vec::with_capacity(2 * up);
-    for icons in [false, true] {
+    for &icons in if c.names { &[false, true][..] } else { &[true][..] } {
         let (widths, more) = if icons { (&c.icon, c.more_icon) } else { (&c.name, c.more_name) };
         let count = n + usize::from(c.chapters);
         for k in 1..=up {
@@ -235,28 +253,31 @@ fn pair(a: &Widths, b: &Widths, free: f32, up: usize) -> Option<(Block, Block)> 
 /// The widths [`share`] needs of `r`'s `pages` as buttons ([`button_width`]).
 pub fn widths(ctx: &egui::Context, theme: &Theme, menu: &Menu, r: &NavRealm, pages: &[&NavButton]) -> Widths {
     let more = more_button();
+    let mode = display(ctx);
     Widths {
-        name: pages.iter().map(|b| button_width(ctx, theme, b, true)).collect(),
-        icon: pages.iter().map(|b| button_width(ctx, theme, b, false)).collect(),
-        more_name: button_width(ctx, theme, &more, true),
-        more_icon: button_width(ctx, theme, &more, false),
+        names: mode.show_label(),
+        name: pages.iter().map(|b| button_width(ctx, theme, b, true, mode.show_icon())).collect(),
+        icon: pages.iter().map(|b| button_width(ctx, theme, b, false, true)).collect(),
+        more_name: button_width(ctx, theme, &more, true, mode.show_icon()),
+        more_icon: button_width(ctx, theme, &more, false, true),
         chapters: holds_chapters(menu, r),
     }
 }
 
 /// More's button: the Menu's word and three lines, opening the realm's table of contents.
 fn more_button() -> NavButton {
-    NavButton { id: String::new(), label: MORE_WORDS.into(), hint: MORE_HINT.into(), icon: String::new(), page: GuiPage::Menu, section: None }
+    NavButton { id: String::new(), label: MORE_WORDS.into(), hint: MORE_HINT.into(), icon: String::new(), page: GuiPage::Menu, section: None, parts: Vec::new() }
 }
 
-/// One button: [`PAD`] before its icon, between it and its name (`name`), and after.
-fn button_width(ctx: &egui::Context, theme: &Theme, b: &NavButton, name: bool) -> f32 {
-    let icon = theme.nav_icon_size;
+/// One button: [`PAD`] before its icon (`icon`, always there without the name), between it and its
+/// name (`name`), and after.
+pub(super) fn button_width(ctx: &egui::Context, theme: &Theme, b: &NavButton, name: bool, icon: bool) -> f32 {
     if !name {
-        return PAD + icon + PAD;
+        return PAD + theme.nav_icon_size + PAD;
     }
+    let icon = if icon { PAD + theme.nav_icon_size } else { 0.0 };
     let words = ctx.fonts_mut(|f| f.layout_no_wrap(t_dyn(&b.label).to_string(), FontId::proportional(theme.font_size_body), egui::Color32::PLACEHOLDER)).size().x;
-    PAD + icon + PAD + words + PAD
+    icon + PAD + words + PAD
 }
 
 /// What a press in a corner's rows chose.
@@ -278,13 +299,14 @@ pub fn rows(ui: &mut egui::Ui, theme: &Theme, r: &NavRealm, pages: &[&NavButton]
     let colour = corners::colour(theme, r);
     let font = FontId::proportional(theme.font_size_body);
     let more = more_button();
+    let icons = block.icons || display(ui.ctx()).show_icon();
     let mut pressed = None;
     for (k, row) in block.rows.iter().enumerate() {
         let buttons: Vec<(&NavButton, Slot)> = row.iter().filter_map(|s| match s {
             Slot::Page(i) => pages.get(*i).map(|b| (*b, *s)),
             Slot::More => Some((&more, *s)),
         }).collect();
-        let w: Vec<f32> = buttons.iter().map(|(b, _)| button_width(ui.ctx(), theme, b, !block.icons)).collect();
+        let w: Vec<f32> = buttons.iter().map(|(b, _)| button_width(ui.ctx(), theme, b, !block.icons, icons)).collect();
         let total: f32 = w.iter().sum();
         let mut x = if r.corner.left() { rect.left() } else { rect.right() - total };
         let top = rect.top() + k as f32 * row_h;
@@ -294,6 +316,7 @@ pub fn rows(ui: &mut egui::Ui, theme: &Theme, r: &NavRealm, pages: &[&NavButton]
                 Slot::Page(_) => (button_id(&b.id), crate::gui::widgets::icons::named(&b.icon)),
                 Slot::More => (more_id(&r.id), Some(super::bar::paint_lines)),
             };
+            let icon = icon.filter(|_| icons);
             let marked = matches!(slot, Slot::Page(_)) && here == Some(b.id.as_str());
             if paint_button(ui, theme, b, id, at, icon, !block.icons, marked, colour, &font, below).clicked() {
                 pressed = Some(match slot {
@@ -308,7 +331,7 @@ pub fn rows(ui: &mut egui::Ui, theme: &Theme, r: &NavRealm, pages: &[&NavButton]
 }
 
 /// A painter of an icon in a rect, in an ink.
-type IconFn = fn(&Painter, Rect, egui::Color32);
+pub(super) type IconFn = fn(&Painter, Rect, egui::Color32);
 
 /// A page's button in a section's rows, by egui id.
 pub(crate) fn button_id(page: &str) -> Id {
@@ -320,11 +343,11 @@ pub(crate) fn more_id(realm: &str) -> Id {
     Id::unique((BUTTON_ID, "more", realm))
 }
 
-/// One button in `rect`: its icon (`icon`, its painter), its name (`name`), its hint; marked in the
+/// One button in `rect`: its icon (`icon`, its painter; None with the names alone), its name (`name`), its hint; marked in the
 /// realm's `colour` when it is the page on screen (`here`). Its screen-reader name is its words either
 /// way.
 #[allow(clippy::too_many_arguments)]
-fn paint_button(ui: &mut egui::Ui, theme: &Theme, b: &NavButton, id: Id, rect: Rect, icon: Option<IconFn>, name: bool, here: bool, colour: egui::Color32, font: &FontId, below: Option<f32>) -> Response {
+pub(super) fn paint_button(ui: &mut egui::Ui, theme: &Theme, b: &NavButton, id: Id, rect: Rect, icon: Option<IconFn>, name: bool, here: bool, colour: egui::Color32, font: &FontId, below: Option<f32>) -> Response {
     let words = t_dyn(&b.label);
     let resp = em::named(ui.interact(rect, id, Sense::click()), true, Some(here), words);
     let resp = match below {
@@ -347,12 +370,14 @@ fn paint_button(ui: &mut egui::Ui, theme: &Theme, b: &NavButton, id: Id, rect: R
     let ink = if here || under { theme.text_strong() } else { theme.text_secondary() };
     let size = theme.nav_icon_size;
     let ir = Rect::from_min_size(egui::pos2(rect.left() + PAD, rect.center().y - size * 0.5), Vec2::splat(size));
+    let mut left = rect.left() + PAD;
     if let Some(paint) = icon {
         paint(p, ir, ink);
+        left = ir.right() + PAD;
     }
     if name {
         let g = p.layout_no_wrap(words.to_string(), font.clone(), ink);
-        p.galley(egui::pos2(ir.right() + PAD, rect.center().y - g.size().y * 0.5), g, ink);
+        p.galley(egui::pos2(left, rect.center().y - g.size().y * 0.5), g, ink);
     }
     resp
 }

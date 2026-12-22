@@ -58,7 +58,7 @@ pub struct ProfileArea {
     /// (pages/profile_links.rs `take_viewed`), None until it answers.
     pub viewed_profile_links: Option<crate::gui::pages::profile_links::ViewedLinks>,
     /// Which part the Profile page shows: a profile section id ("body", "identity", "notes", ...)
-    /// or a page it folds in ("wallet", "market", "orgs"). Drives `profile::draw`'s delegate.
+    /// or a page it folds in ("market", "orgs"). Drives `profile::draw`'s delegate.
     /// (`profile_section` is the profile part's own enum, set from this when it names one.)
     pub active_profile_section: String,
     /// The person's own profile copy per server and the saves waiting (pages/own_profile.rs).

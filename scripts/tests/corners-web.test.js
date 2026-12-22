@@ -32,6 +32,10 @@
 //     keeps both), the arrows half as wide again as they are tall; the Menu's chapters close System's
 //     table of contents, so System's buttons always end in More, which opens it
 //     (menu-chapters-web.test.js runs the Menu page itself).
+// 12. A page others are folded into (13.23, the operator, 2026-12-21, of the 45 buttons made 27: "Fold
+//     them all") has a strip across it, a link for each by its own name; and the corners' buttons are
+//     their icons alone unless "How buttons show" says otherwise ("I actually like the one with the
+//     with small texture"), a choice of their own.
 // 11. A bar's two corners share its width (hosNav.shareBar): names for both where they fit, the
 //     cheaper giving way first, the clock keeping its room until a page would lose its button; in the
 //     app's own numbers (corners_tests.rs a_bars_two_corners_share_its_width).
@@ -161,17 +165,21 @@ test('the realms are the file\'s, in its corners and colours', () => {
     for (const g of r.groups) {
       assert.ok(g.items.length > 0, r.id + '/' + g.id + ': a group with no website page is left out');
       for (const i of g.items) {
-        const entry = byId.get(i.id);
-        assert.ok(entry, r.id + ': `' + i.id + '` is an entry of the file');
-        if (entry.web) assert.strictEqual(i.href, entry.web, i.id + ': its website address');
-        else assert.deepStrictEqual([i.href, i.desktop], ['/download', true], i.id + ': a page the desktop has and the website does not opens /download, marked');
+        // The button, and each page folded into it (13.23).
+        for (const p of i.parts || [i]) {
+          const entry = byId.get(p.id);
+          assert.ok(entry, r.id + ': `' + p.id + '` is an entry of the file');
+          if (entry.web) assert.strictEqual(p.href, entry.web, p.id + ': its website address');
+          else assert.deepStrictEqual([p.href, p.desktop], ['/download', true], p.id + ': a page the desktop has and the website does not opens /download, marked');
+        }
       }
       // The desktop's pages (navigation.rs desktop_realms: every entry with a desktop page), and those
       // with a website address: a page neither app has built is in neither (2026-12-20: the website's
       // Play showed Worlds, which the desktop has not built, and not the desktop's Your home).
       const file = NAV.realms.list.find((x) => x.id === r.id).groups.find((x) => x.id === g.id);
-      const want = file.items.map((it) => (typeof it === 'string' ? it : it.id)).filter((id) => byId.get(id).page || byId.get(id).web);
-      assert.deepStrictEqual(g.items.map((i) => i.id), want, r.id + '/' + g.id + ': the desktop\'s pages, and the website\'s');
+      const has = (id) => byId.get(id).page || byId.get(id).web;
+      const want = file.items.map((it) => (typeof it === 'string' ? [it] : [it.id].concat(it.parts || [])).filter(has)).filter((x) => x.length);
+      assert.deepStrictEqual(g.items.map((i) => (i.parts || [i]).map((p) => p.id)), want, r.id + '/' + g.id + ': the desktop\'s pages, and the website\'s');
     }
   }
 });
@@ -307,7 +315,8 @@ test('every realm\'s pages stand as buttons in its section, More after them wher
       assert.strictEqual(a.attrs['data-tip-desc'], p.desktop ? t('nav.in_desktop_app_hint') : t(p.hintKey), p.id + ': its hint');
       assert.strictEqual(a.attrs['aria-label'], p.desktop ? t(p.key) + ', ' + t('nav.in_desktop_app') : t(p.key), p.id + ': named whatever the width, a desktop page saying where it is');
       assert.strictEqual(has(a, 'hos-corner-page-desktop'), !!p.desktop, p.id + ': a desktop page\'s name muted');
-      assert.strictEqual(a.attrs['aria-current'] === 'page', !p.desktop && p.href === '/notes', p.id + ': marked only as the page on screen');
+      const holds = (p.parts || [p]).some((x) => !x.desktop && x.href === '/notes');
+      assert.strictEqual(a.attrs['aria-current'] === 'page', holds, p.id + ': marked only as the page on screen, or the one it is folded into');
     }
     const chapters = NAV.menu.chapters_after.some((c) => c.realm === r.id);
     const more = links.filter((a) => has(a, 'hos-corner-more'));
@@ -354,6 +363,58 @@ test('every realm\'s pages stand as buttons in its section, More after them wher
  * of icons, the last place More (-1). More counts as one more button where the realm holds the
  * chapters.
  */
+test('a page others are folded into has a strip across it, a link for each', () => {
+  // Each strip as the shell filled it: [the strip's button, its links].
+  const strip = (opts) => {
+    const shell = cornersOn(opts);
+    return { shell, of: shell.html.attrs['data-parts'], links: made(shell, 'hos-part') };
+  };
+  let folded = 0;
+  for (const r of cornersOn().ctx.hosNav.realms) {
+    for (const item of r.groups.flatMap((g) => g.items)) {
+      for (const p of (item.parts || [item]).filter((x) => !x.desktop && x.href.indexOf('#') < 0)) {
+        const s = strip({ path: p.href });
+        if (!item.parts) {
+          assert.deepStrictEqual([s.of, s.links.length], [undefined, 0], p.id + ' stands alone: no strip');
+          continue;
+        }
+        folded += 1;
+        assert.strictEqual(s.of, item.id, p.id + ': the strip of the button it is folded into');
+        assert.deepStrictEqual(s.links.map((a) => a.attrs['data-part']), Array.from(item.parts, (x) => x.id), p.id + ': a link for each, the button\'s own page first');
+        assert.deepStrictEqual(s.links.filter((a) => a.attrs['aria-current'] === 'page').map((a) => a.attrs['data-part']), [p.id], p.id + ': the page on screen marked, and only it');
+        s.links.forEach((a, k) => {
+          const x = item.parts[k];
+          assert.deepStrictEqual([a.tagName, a.attrs.href], ['A', x.href], x.id + ': a link to its page');
+          assert.strictEqual(a.attrs['data-tip'], t(x.key), x.id + ': by its own name');
+          assert.strictEqual(a.attrs['data-tip-desc'], x.desktop ? t('nav.in_desktop_app_hint') : t(x.hintKey), x.id + ': its hint');
+          assert.strictEqual(a.attrs['aria-label'], x.desktop ? t(x.key) + ', ' + t('nav.in_desktop_app') : t(x.key), x.id + ': a page of the desktop app says so');
+        });
+      }
+    }
+  }
+  assert.ok(folded >= 12, 'the file folds pages: ' + folded + ' of them opened here');
+  // On a phone too, whose Menu lists the buttons alone; never with the rows, which list every page.
+  assert.strictEqual(loadShell({ icons: true, path: '/calendar', phone: true }).html.attrs['data-parts'], 'tasks', 'a phone showing the realms has the strip');
+  assert.strictEqual(cornersOn({ path: '/calendar', local: { [SETTINGS]: { nav_top_bar: 'rows' } } }).html.attrs['data-parts'], undefined, 'the two rows have none');
+});
+
+test('the corners\' buttons are their icons alone unless chosen otherwise', () => {
+  const boxes = (shell) => made(shell, 'hos-corner-pages').map((b) => String(b.className).split(/\s+/).filter((c) => /^hos-(icons|texts)$/.test(c)).join());
+  const kept = (mode, more) => cornersOn({ local: { [SETTINGS]: Object.assign({ nav_top_bar: 'Corners', corner_display_mode: mode }, more) } });
+  const none = cornersOn();
+  assert.strictEqual(none.ctx.hosNav.cornerDisplay(), 'icon', 'nothing chosen: the icons alone');
+  assert.deepStrictEqual(boxes(none), ['hos-icons', 'hos-icons', 'hos-icons', 'hos-icons'], 'in every corner');
+  assert.deepStrictEqual(boxes(kept('both')), ['', '', '', ''], 'icon and text chosen');
+  assert.deepStrictEqual(boxes(kept('text')), ['hos-texts', 'hos-texts', 'hos-texts', 'hos-texts'], 'text only chosen');
+  assert.deepStrictEqual(boxes(kept(undefined, { nav_display_mode: 'both' })), ['hos-icons', 'hos-icons', 'hos-icons', 'hos-icons'], 'the other bars\' choice is not theirs');
+  // The names are never laid out with the icons alone chosen, whatever the room.
+  const c = { name: [90, 90, 90], icon: [38, 38, 38], moreName: 90, moreIcon: 38, chapters: false };
+  const plain = (b) => JSON.parse(JSON.stringify([b.icons, b.rows]));
+  const block = none.ctx.hosNav.cornerBlock;
+  assert.deepStrictEqual(plain(block(c, 900)), [false, [[0, 1, 2]]], 'room for the names: the names');
+  assert.deepStrictEqual(plain(block(Object.assign({ names: false }, c), 900)), [true, [[0, 1, 2]]], 'the icons alone chosen: the icons');
+});
+
 test('a corner\'s buttons take the fewest rows, then the icons alone, then More', () => {
   const shell = cornersOn({ path: '/notes', edit: rowsUpTo(2) });
   const block = (c, room) => JSON.parse(JSON.stringify(shell.ctx.hosNav.cornerBlock(c, room)));
@@ -382,6 +443,15 @@ test('a bar\'s two corners share its width, the clock keeping its room while it 
   assert.deepStrictEqual(shapes(4, 12, 320, 200), [['icons', 2, 2], ['icons', 6, 6]], 'it gives way before a page does');
   share(4, 12, 200, 0).forEach((x) => assert.strictEqual(x.rows[x.rows.length - 1].slice(-1)[0], -1, 'no pair fits: each ends in More'));
   assert.deepStrictEqual(share(4, 0, 400, 0).map((x) => x && x.width), [400, null], 'a bar holding one corner gives it all');
+});
+
+test('the clock gives way where the buttons leave it no room', () => {
+  const { shareBar, clockFits } = cornersOn().ctx.hosNav;
+  const corner = (n) => ({ name: Array(n).fill(100), icon: Array(n).fill(40), moreName: 90, moreIcon: 40, chapters: false });
+  // 13.14 and clock.rs `fits`: it keeps its room while the buttons can leave it, and never covers one.
+  for (const [free, fits] of [[1000, true], [320, false]]) {
+    assert.strictEqual(clockFits(shareBar(corner(4), corner(12), free, 200), free, 200), fits, free + ' wide: the clock ' + (fits ? 'shows' : 'gives way'));
+  }
 });
 
 test('Life\'s section holds Back and Forward alone, and System holds the Menu\'s chapters', () => {

@@ -1796,7 +1796,9 @@ not. Life could be a combination of things, including profile."
 
 This replaces 13.18's "a realm holding few pages" (items 1, 2, 5, 6 and 8 there): every realm's
 pages stand as buttons in its own section, however many it holds, and a press on a corner opens
-that realm's own page, never its table of contents.
+that realm's own page, never its table of contents. (Since the same evening the pages are 27 buttons,
+not 45, and show as icons alone unless chosen otherwise: 13.23. Item 4's figures are for the 45 with
+their names.)
 
 1. **A corner opens its realm's own page** (the file's `page` for each realm, one of its own pages,
    checked: `navigation.rs` `check_realms`, `gen-navigation.js` `webRealms`). The four, each his to
@@ -1883,3 +1885,71 @@ Tab, pointer, hover and overlap tests over every button; `title_toc_tests.rs`
 `with_the_corners_the_title_is_the_four_realms_in_their_corners`; `scripts/tests/corners-web.test.js`
 (the website's, in the same numbers). Snapshots: `corners`, `corners_small`, `corners_narrow`,
 `corners_play_buttons`, `corners_system_contents`.
+
+### 13.23 Pages folded together, and icons alone (operator, 2026-12-21; the strip built the same day)
+
+Shown 13.22's two pictures, the TV's with every name and the smaller window's with icons, the
+operator: "Oh, I actually like the one with the with small texture. Do you think we could condense
+any of these pages?" Asked whether to fold the app's 45 corner buttons down to 27, by the list below:
+"Fold them all".
+
+1. **What folds into what** (the app's counts; More is System's own, as 13.22 item 3):
+
+   | Corner | Was | Is | Folded |
+   |---|---|---|---|
+   | Life | 16 | 9 | Tasks, Calendar and Notes are one button, **Planner**; How-to in Library; Calculator, Music and Websites in Apps; Wallet in Profile |
+   | System | 12 | 5 | AI, Claude, Journal, Performance, Planet Tuner, Testing (and the website's Widget Playground) in Dev; Servers you run and Server settings are one button, **Servers** (and the website's Ops) |
+   | Play | 4 | 4 | already folded (the Avatar page, 2026-12-19) |
+   | Society | 13 | 9 | Mission in Humanity; Devlog in Roadmap; Laws in Rules; Studio in Watch |
+
+   No page is lost and none is a dev page cut: each is still there, one press further. Mission in
+   Humanity undoes the split of 2026-12-17, which gave it a button of its own.
+2. **The file says it** (`data/gui/navigation.json`): an item of a realm's group may be
+   `{ id, label, hint, icon, parts }`, `parts` the ids of the entries folded into it. Each entry is
+   still in exactly one place, as an item or as a part (`navigation.rs` `check_realms`,
+   `gen-navigation.js` `webRealms`), and a part holds no parts. The button's own page is the first of
+   its parts, by its entry's own words. An app that has not got the button's own page opens the first
+   part it has: the website's Servers opens Server settings, as only the desktop looks after servers
+   on this computer.
+3. **The strip**: on any page folded together, a row under the top bar, the whole width, has a button
+   for each of its pages: icon, name (the icons alone where the names do not fit), hint, the page on
+   screen marked in the realm's colour. It is the way between them, so each page stays as it was. The
+   corner marks the button they are folded into. On a phone, whose Menu
+   lists the buttons alone, it shows too, a finger tall; there the names always stay and the strip
+   slides sideways where they do not fit, the page on screen in view, since a finger cannot rest on an
+   icon to read its hint. The two rows and the one-row bar have no strip: their menus still list
+   every page. Nor does a page drawn on a screen in the world, whose buttons would move the person's
+   own window.
+4. **Icons alone are the corners' look**: "the one with the small texture" is read as the picture whose
+   buttons are icons (said back to him, and not corrected). The corners' buttons have a choice of
+   their own, `corner_display_mode`, the icons alone while nothing is chosen, so a person's choice for
+   the other bars does not change it; **How buttons show** sets it while the corners are on, and
+   "Icon and text" brings the names back. With 27 buttons as icons, both bars are one row tall on his
+   TV and at 1920 wide.
+5. **An icon for each**: with no names, two pages of one corner may not share a picture. Organisations
+   has a building (it had People's two heads), Home plans a house on a sheet (it had Your home's
+   house), Servers a server (the website's `network` is two speech bubbles, Chat's sign), Planner the
+   calendar.
+6. **What the strip makes repeated goes**: the website's Dev page hides its own row of the same links
+   while the strip shows, and the Profile page's side list no longer has Wallet.
+
+**Next, in this order** (each is a deeper blend than the strip, and the strip stays until it lands):
+Studio as the "Go live" part of Watch, Laws as part of Rules, the Devlog's updates in the Roadmap,
+Mission's words in Humanity. The Planner as ONE page of one kind of entry is the Organiser of
+[tasks.md](tasks.md): its first mockup was not approved, so it needs a new one, with the month grid
+and several views he asked for, before it is built. The strip is not that page: "How do you propose
+combining it without just adding 3 tabs?" (2026-11-27) still stands.
+
+Checked against the code 2026-12-21: `src/gui/pages/menu/parts_strip.rs` (`draw`, `parts_of`,
+`here`), `src/gui/navigation.rs` (`NamedItem::parts`, `NavButton::parts`, `opens`, `check_realms`,
+`desktop_realms`), `src/gui/dispatch.rs` (`draw_tool_page`), `src/gui/pages/menu/prefs.rs`
+(`corner_display`), `src/gui/pages/menu/realm_buttons.rs` (`set_display`, `Widths::names`),
+`src/gui/pages/menu/mod.rs` (`bar_choices`), `src/config.rs` (`corner_display_mode`),
+`web/shared/shell.js` (`navPartsStrip`, `navButtonOfPath`, `navCornerDisplay`),
+`web/shared/bar-choices.js`.
+
+Tests: `parts_strip_tests.rs` (`the_operators_folds_lose_no_page`,
+`the_strip_goes_between_the_pages_folded_together`, `the_strip_shows_only_where_the_realms_do`,
+`how_buttons_show_sets_the_bar_in_force`), `corners_tests.rs` (the rules on a bad file, both looks at
+six sizes), `scripts/tests/corners-web.test.js` (the website's strip and icons). Snapshots:
+`corners` (Notes in the Planner), `corners_dev`, `corners_names`, `corners_phone`.

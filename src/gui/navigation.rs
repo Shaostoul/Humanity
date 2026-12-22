@@ -342,13 +342,24 @@ pub enum GroupItem {
     Named(NamedItem),
 }
 
-/// [`GroupItem::Named`]: an entry's id with the words its page goes by here.
+/// [`GroupItem::Named`]: an entry's id with the words its page goes by here, and the other pages
+/// FOLDED INTO IT (`parts`, 13.23, the operator, 2026-12-21, asked whether the corners' 45 buttons
+/// could become 27: "Fold them all"). A realm shows one button for the lot, with these words; the
+/// page's own strip across its top (pages/menu/parts_strip.rs) goes between them, this entry's page
+/// first, by its own name, then the parts in this order. No page is lost: a part is a page of its own
+/// still, in one place in the realms.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NamedItem {
     pub id: String,
     pub label: String,
     pub hint: String,
+    /// The button's icon, where it is not the entry's own.
+    #[serde(default)]
+    pub icon: Option<String>,
+    /// The entries folded into this one, by id.
+    #[serde(default)]
+    pub parts: Vec<String>,
 }
 
 impl GroupItem {
@@ -357,6 +368,13 @@ impl GroupItem {
         match self {
             GroupItem::Id(id) => id,
             GroupItem::Named(n) => &n.id,
+        }
+    }
+    /// The ids of the entries folded into it ([`NamedItem::parts`]).
+    pub fn parts(&self) -> &[String] {
+        match self {
+            GroupItem::Id(_) => &[],
+            GroupItem::Named(n) => &n.parts,
         }
     }
 }
@@ -467,9 +485,18 @@ pub struct NavButton {
     pub page: GuiPage,
     /// The part of the page it opens: one of the Dev page's parts, or the world's `picker`.
     pub section: Option<String>,
+    /// A realm's button holding pages folded into one (13.23, [`NamedItem::parts`]): each page the
+    /// desktop has, by its own name, the button's own first; what the strip across those pages shows
+    /// (pages/menu/parts_strip.rs). Empty for a button that is one page.
+    pub parts: Vec<NavButton>,
 }
 
 impl NavButton {
+    /// This button, or the part folded into it, that opens this page and part of it exactly.
+    fn opens(&self, page: GuiPage, section: Option<&str>) -> bool {
+        let one = |b: &NavButton| b.page == page && !b.picker() && b.section.as_deref() == section;
+        one(self) || self.parts.iter().any(one)
+    }
     /// The character picker rather than the world itself (Characters).
     pub fn picker(&self) -> bool {
         self.page == GuiPage::None && self.section.as_deref() == Some(PICKER)
@@ -556,13 +583,14 @@ impl Menu {
     }
 
     /// The realm and the button of the page on screen ([`Menu::realm_of`]): the button that names the
-    /// page and its part exactly, else the one that names the whole page (the Dev page for a part no
-    /// group lists). The world's character picker is never the page on screen.
+    /// page and its part exactly, itself or among the pages folded into it (13.23), else the one that
+    /// names the whole page (the Dev page for a part no group lists). The world's character picker is
+    /// never the page on screen.
     pub fn realm_button(&self, page: GuiPage, dev_section: &str) -> Option<(usize, &NavButton)> {
         let section = (page == GuiPage::Dev).then_some(dev_section);
         let find = |part: Option<&str>| {
             self.realms.iter().enumerate().find_map(|(ri, r)| {
-                r.groups.iter().flat_map(|g| g.items.iter()).find(|b| b.page == page && !b.picker() && b.section.as_deref() == part).map(|b| (ri, b))
+                r.groups.iter().flat_map(|g| g.items.iter()).find(|b| b.opens(page, part)).map(|b| (ri, b))
             })
         };
         find(section).or_else(|| find(None))
@@ -637,7 +665,7 @@ pub fn parse(text: &str) -> Result<Menu, String> {
         let (Some(page), Some(label), Some(hint)) = (o.page.as_deref(), o.label.as_deref(), o.hint.as_deref()) else { continue };
         let Some(page) = crate::gui::dispatch::page_from_id(page) else { continue };
         let icon = o.icon.clone().unwrap_or_default();
-        outside.push(NavButton { id: o.id.clone(), label: label.to_string(), hint: hint.to_string(), icon, page, section: o.section.clone() });
+        outside.push(NavButton { id: o.id.clone(), label: label.to_string(), hint: hint.to_string(), icon, page, section: o.section.clone(), parts: Vec::new() });
     }
     Ok(Menu { file, desktop, outside, realms })
 }
@@ -710,8 +738,19 @@ fn check_realms(file: &File) -> Result<(), String> {
                         }
                     }
                 }
-                if let Some(first) = placed.insert(id, format!("{}/{}", realm.id, g.id)) {
-                    return Err(format!("{who}: `{id}` is in {first} already (a page sits in one place)"));
+                if let GroupItem::Named(NamedItem { icon: Some(icon), .. }) = item {
+                    if crate::gui::widgets::icons::named(icon).is_none() {
+                        return Err(format!("{who}: `{id}`'s icon `{icon}` has no desktop picture (src/gui/widgets/icons.rs `named`)"));
+                    }
+                }
+                // The entry and each folded into it (13.23), each in one place.
+                for id in std::iter::once(id).chain(item.parts().iter().map(String::as_str)) {
+                    if !kinds.contains_key(id) {
+                        return Err(format!("{who}: the part `{id}` is no entry of this file"));
+                    }
+                    if let Some(first) = placed.insert(id, format!("{}/{}", realm.id, g.id)) {
+                        return Err(format!("{who}: `{id}` is in {first} already (a page sits in one place)"));
+                    }
                 }
             }
         }
@@ -740,17 +779,29 @@ fn desktop_realms(file: &File) -> Result<Vec<NavRealm>, String> {
         for g in &realm.groups {
             let mut items = Vec::new();
             for item in &g.items {
-                let Some(p) = places.iter().find(|p| p.id == item.id()) else { continue };
-                let (Some(page), Some(label), Some(hint)) = (p.page, p.label, p.hint) else { continue };
-                let Some(page) = crate::gui::dispatch::page_from_id(page) else {
-                    return Err(format!("realms: `{}`: `{page}` is not a desktop page", p.id));
-                };
-                let (label, hint) = match item {
-                    GroupItem::Named(n) => (n.label.clone(), n.hint.clone()),
-                    GroupItem::Id(_) => (label.to_string(), hint.to_string()),
-                };
-                let icon = icons.get(p.id).copied().unwrap_or("").to_string();
-                items.push(NavButton { id: p.id.to_string(), label, hint, icon, page, section: p.section.map(str::to_string) });
+                // The entry by its own words, then each folded into it (13.23): the pages the desktop has.
+                let mut held = Vec::new();
+                for id in std::iter::once(item.id()).chain(item.parts().iter().map(String::as_str)) {
+                    let Some(p) = places.iter().find(|p| p.id == id) else { continue };
+                    let (Some(page), Some(label), Some(hint)) = (p.page, p.label, p.hint) else { continue };
+                    let Some(page) = crate::gui::dispatch::page_from_id(page) else {
+                        return Err(format!("realms: `{}`: `{page}` is not a desktop page", p.id));
+                    };
+                    let icon = icons.get(p.id).copied().unwrap_or("").to_string();
+                    held.push(NavButton { id: p.id.to_string(), label: label.to_string(), hint: hint.to_string(), icon, page, section: p.section.map(str::to_string), parts: Vec::new() });
+                }
+                // Its button opens the first of them, under the item's own words where it gives some.
+                let Some(mut b) = held.first().cloned() else { continue };
+                if let GroupItem::Named(n) = item {
+                    (b.label, b.hint) = (n.label.clone(), n.hint.clone());
+                    if let Some(icon) = &n.icon {
+                        b.icon = icon.clone();
+                    }
+                }
+                if held.len() > 1 {
+                    b.parts = held;
+                }
+                items.push(b);
             }
             if !items.is_empty() {
                 groups.push(NavGroup { id: g.id.clone(), label: g.label.clone(), items });
@@ -967,7 +1018,7 @@ fn desktop_rows(file: &File) -> Result<Vec<NavCategory>, String> {
     let button = |id: &str, label: &str, hint: &str, icon: &str, page: Option<&str>, section: Option<&str>| -> Result<Option<NavButton>, String> {
         let Some(page) = page else { return Ok(None) };
         let page = crate::gui::dispatch::page_from_id(page).ok_or_else(|| format!("`{id}`: `{page}` is not a desktop page"))?;
-        Ok(Some(NavButton { id: id.to_string(), label: label.to_string(), hint: hint.to_string(), icon: icon.to_string(), page, section: section.map(str::to_string) }))
+        Ok(Some(NavButton { id: id.to_string(), label: label.to_string(), hint: hint.to_string(), icon: icon.to_string(), page, section: section.map(str::to_string), parts: Vec::new() }))
     };
     let mut out = Vec::new();
     for c in &file.categories {

@@ -1281,6 +1281,23 @@
     .hos-corner-page[aria-current] { background: color-mix(in srgb-linear, var(--realm) 16%, var(--bg-card)); box-shadow: inset 4px 0 0 var(--realm); color: var(--text-strong); }
     .hos-corner-page-desktop .hos-corner-page-word { color: var(--text-muted); }
     .hos-corner-pages.hos-icons .hos-corner-page-word { display: none; }
+    /* "Text only" chosen for the corners' buttons (13.23): no icon beside a name that shows. */
+    .hos-corner-pages.hos-texts:not(.hos-icons) .hos-corner-page .hos-i { display: none; }
+    /* THE STRIP ACROSS A PAGE OTHER PAGES ARE FOLDED INTO (13.23, 2026-12-21; the app's
+       src/gui/pages/menu/parts_strip.rs): under the bar, in the same fixed nav, a link for each of its
+       pages, the one on screen marked in the realm's colour. The names give way to the icons where
+       they do not fit; on a phone each is a finger tall and the names slide sideways (navPartsFit). */
+    .hos-parts { position: fixed; left: 0; right: 0; z-index: calc(var(--z-page) + 10); box-sizing: border-box; display: flex; align-items: stretch; height: 40px; background: var(--bg-secondary); border-bottom: 1px solid var(--border); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; white-space: nowrap; }
+    .hos-parts[hidden] { display: none; }
+    .hos-part { display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: 5px; color: var(--text-secondary); text-decoration: none; font: inherit; flex: none; }
+    .hos-part .hos-i { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+    .hos-part .hos-i, .hos-part .hos-i svg { width: 18px; height: 18px; flex: none; }
+    .hos-part:hover { background: var(--hover-fill); color: var(--text-strong); outline: var(--hover-outline-width, 1px) solid var(--hover-outline); outline-offset: -1px; }
+    .hos-part:focus-visible { background: var(--hover-fill); color: var(--text-strong); outline: 2px solid var(--border-focus); outline-offset: -2px; }
+    .hos-part[aria-current] { background: color-mix(in srgb-linear, var(--realm) 16%, var(--bg-card)); box-shadow: inset 4px 0 0 var(--realm); color: var(--text-strong); }
+    .hos-part-desktop .hos-w { color: var(--text-muted); }
+    .hos-parts.hos-icons .hos-w { display: none; }
+    @media (max-width: 768px) { .hos-parts { height: 44px; } .hos-part { min-width: 44px; justify-content: center; } }
     /* The realm you are in: its word in the menu's cycling colours (the two rows' active button's),
        underlined in its realm's colour so it is said without colour too; white where motion is off. */
     .hos-corner.hos-lit .hos-corner-word { text-decoration: underline 2px var(--realm); text-underline-offset: 3px; animation: hos-lit-word 6s linear infinite; }
@@ -1313,6 +1330,7 @@
     .hos-band-wip, .hos-band-door { clip-path: polygon(0 0, calc(100% - var(--hos-sh)) 0, 100% 100%, var(--hos-sh) 100%); }
     .hos-band-wip::before, .hos-band-door::before { clip-path: polygon(calc(var(--hos-cb-e) * 2.4142) var(--hos-cb-e), calc(100% - var(--hos-sh) - var(--hos-cb-e) * 0.4142) var(--hos-cb-e), calc(100% - var(--hos-cb-e) * 2.4142) calc(100% - var(--hos-cb-e)), calc(var(--hos-sh) + var(--hos-cb-e) * 0.4142) calc(100% - var(--hos-cb-e))); }
     .hos-band-clock { --hos-band: var(--realm-clock); margin-left: calc(-1 * var(--hos-sh)); padding: 0 calc(var(--hos-sh) / 2 + 0.6em + 4px); }
+    .hos-band-clock[hidden] { display: none; }
     .hos-band-clock time { font-family: var(--font-mono, ui-monospace, Consolas, monospace); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .hos-band-wip { --hos-band: var(--warning); margin-right: calc(-1 * var(--hos-sh)); width: calc(var(--hos-sh) + 1.4142 * (1.2em + 8px)); padding: 0; }
     .hos-band-wip .hos-wip-letters { transform: rotate(45deg); font-weight: 700; white-space: nowrap; }
@@ -1483,7 +1501,7 @@
     ] },
     { id: "chat", href: "/chat", icon: "chat", label: "Chat", key: "nav.chat", hint: "Messages with people, groups and servers, and what people share and stream.", hintKey: "nav.chat_hint", colour: "--nav-cat-chat", items: [ // i18n-exempt: en.json's words for its key
       { id: "watch", href: "/watch", icon: "video", label: "Watch", key: "nav.watch", hint: "Live streams on a server, to watch here.", hintKey: "nav.watch_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "orgs", href: "/orgs", icon: "users", label: "Organisations", key: "nav.orgs", hint: "Groups you run or belong to: members, roles, invitations and a record of every change.", hintKey: "nav.orgs_hint" } // i18n-exempt: en.json's words for its key
+      { id: "orgs", href: "/orgs", icon: "building", label: "Organisations", key: "nav.orgs", hint: "Groups you run or belong to: members, roles, invitations and a record of every change.", hintKey: "nav.orgs_hint" } // i18n-exempt: en.json's words for its key
     ] },
     { id: "humanity", href: "/humanity", icon: "humanity", label: "Humanity", key: "nav.humanity", hint: "The overview: you, your character and the people here, and what HumanityOS is.", hintKey: "nav.humanity_hint", colour: "--nav-cat-humanity", items: [ // i18n-exempt: en.json's words for its key
       { id: "mission", href: "/mission", icon: "star", label: "Mission", key: "nav.mission", hint: "Why HumanityOS exists, how it protects you, and how the work is going.", hintKey: "nav.mission_hint" }, // i18n-exempt: en.json's words for its key
@@ -1567,6 +1585,7 @@
     "realm.all_note": "Every page, in the four corners' groups, A to Z.", // i18n-exempt: en.json's words for its key
     "nav.more": "More", // i18n-exempt: en.json's words for its key
     "realm.more_hint": "Opens this corner's table of contents: every page in it, A to Z, with anything else it holds.", // i18n-exempt: en.json's words for its key
+    "realm.parts_label": "The parts of this page", // i18n-exempt: en.json's words for its key
     "wip.badge": "WIP", // i18n-exempt: en.json's words for its key
     "wip.label": "Unfinished software warning", // i18n-exempt: en.json's words for its key
     "wip.badge_hint": "Unfinished software: it can be wrong, break, or lose your work. Do not rely on it for health, safety, food or water. It comes as is, with no warranty. Press it to read the warning and what it means.", // i18n-exempt: en.json's words for its key
@@ -1612,28 +1631,36 @@
       { id: "belongings", label: "Belongings", key: "realm.group_belongings", items: [ // i18n-exempt: en.json's words for its key
         { id: "files", href: "/files", icon: "image", label: "Files", key: "nav.files", hint: "What people share on this server, the app's own folder, and your folders.", hintKey: "nav.files_hint" }, // i18n-exempt: en.json's words for its key
         { id: "market", href: "/market", icon: "market", label: "Market", key: "nav.market", hint: "Buy, sell or give away real things: look through what people have listed, and message the seller.", hintKey: "nav.market_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "stuff", href: "/stuff", icon: "box", label: "Stuff", key: "nav.stuff", hint: "Your stuff: what you own and where each thing is kept, your files, your money and the market.", hintKey: "nav.stuff_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "wallet", href: "/wallet", icon: "coin", label: "Wallet", key: "nav.wallet", hint: "Your wallet: its balance, its address and sending.", hintKey: "nav.wallet_hint" } // i18n-exempt: en.json's words for its key
+        { id: "stuff", href: "/stuff", icon: "box", label: "Stuff", key: "nav.stuff", hint: "Your stuff: what you own and where each thing is kept, your files, your money and the market.", hintKey: "nav.stuff_hint" } // i18n-exempt: en.json's words for its key
       ] },
       { id: "learning", label: "Learning", key: "realm.group_learning", items: [ // i18n-exempt: en.json's words for its key
-        { id: "how_to", href: "/how-to", icon: "steps", label: "How-to", key: "nav.how_to", hint: "Step-by-step how-tos to follow and tick off, for real life and for this app.", hintKey: "nav.how_to_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "library", href: "/library", icon: "journal", label: "Library", key: "nav.library", hint: "Everything to read, and the step-by-step how-tos: the Humanity Accord, guides and the dictionary.", hintKey: "nav.library_hint" } // i18n-exempt: en.json's words for its key
+        { id: "library", href: "/library", icon: "journal", label: "Library", key: "nav.library", hint: "Everything to read, and the step-by-step how-tos: the Humanity Accord, guides and the dictionary.", hintKey: "nav.library_hint", parts: [ // i18n-exempt: en.json's words for its key
+          { id: "library", href: "/library", icon: "journal", label: "Library", key: "nav.library", hint: "Everything to read, and the step-by-step how-tos: the Humanity Accord, guides and the dictionary.", hintKey: "nav.library_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "how_to", href: "/how-to", icon: "steps", label: "How-to", key: "nav.how_to", hint: "Step-by-step how-tos to follow and tick off, for real life and for this app.", hintKey: "nav.how_to_hint" } // i18n-exempt: en.json's words for its key
+        ] } // i18n-exempt: en.json's words for its key
       ] },
       { id: "place", label: "Place", key: "realm.group_place", items: [ // i18n-exempt: en.json's words for its key
-        { id: "own_life", href: "/home", icon: "home", label: "Home plans", key: "realm.home_plans", hint: "Plan a real home for one person up to a whole colony: its rooms, the power and water it needs, its parts list and what makes it self-sufficient.", hintKey: "realm.home_plans_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "own_life", href: "/home", icon: "plan", label: "Home plans", key: "realm.home_plans", hint: "Plan a real home for one person up to a whole colony: its rooms, the power and water it needs, its parts list and what makes it self-sufficient.", hintKey: "realm.home_plans_hint" }, // i18n-exempt: en.json's words for its key
         { id: "maps", href: "/maps", icon: "map", label: "Maps", key: "nav.maps", hint: "Every map in one place, from the solar system down to the ground.", hintKey: "nav.maps_hint" } // i18n-exempt: en.json's words for its key
       ] },
       { id: "tools", label: "Tools", key: "realm.group_tools", items: [ // i18n-exempt: en.json's words for its key
-        { id: "apps", href: "/apps", icon: "apps", label: "Apps", key: "nav.apps", hint: "Every program in one place: HumanityOS's own tools, the games on this computer and other free programs.", hintKey: "nav.apps_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "calculator", href: "/calculator", icon: "grid", label: "Calculator", key: "nav.calculator", hint: "A calculator, with scientific functions and a history.", hintKey: "nav.calculator_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "music", href: "/music", icon: "music", label: "Music", key: "nav.music", hint: "Explore the game's music: endless pieces in each genre, tune them, keep the ones you love and save them as audio files.", hintKey: "nav.music_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "websites", href: "/websites", icon: "website", label: "Websites", key: "nav.websites", hint: "Websites, read here or opened in your browser.", hintKey: "nav.websites_hint" } // i18n-exempt: en.json's words for its key
+        { id: "apps", href: "/apps", icon: "apps", label: "Apps", key: "nav.apps", hint: "Every program in one place, with the calculator, the music and the websites.", hintKey: "realm.apps_hint", parts: [ // i18n-exempt: en.json's words for its key
+          { id: "apps", href: "/apps", icon: "apps", label: "Apps", key: "nav.apps", hint: "Every program in one place: HumanityOS's own tools, the games on this computer and other free programs.", hintKey: "nav.apps_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "calculator", href: "/calculator", icon: "grid", label: "Calculator", key: "nav.calculator", hint: "A calculator, with scientific functions and a history.", hintKey: "nav.calculator_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "music", href: "/music", icon: "music", label: "Music", key: "nav.music", hint: "Explore the game's music: endless pieces in each genre, tune them, keep the ones you love and save them as audio files.", hintKey: "nav.music_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "websites", href: "/websites", icon: "website", label: "Websites", key: "nav.websites", hint: "Websites, read here or opened in your browser.", hintKey: "nav.websites_hint" } // i18n-exempt: en.json's words for its key
+        ] } // i18n-exempt: en.json's words for its key
       ] },
       { id: "you", label: "You", key: "realm.group_you", items: [ // i18n-exempt: en.json's words for its key
-        { id: "calendar", href: "/calendar", icon: "calendar", label: "Calendar", key: "nav.calendar", hint: "A month at a glance, with your events.", hintKey: "nav.calendar_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "notes", href: "/notes", icon: "edit", label: "Notes", key: "nav.notes", hint: "Notes, written and kept here.", hintKey: "nav.notes_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "profile", href: "/profile", icon: "profile", label: "Profile", key: "nav.profile", hint: "You: your body and measurements, your identity, your interests and skills, and what others can see.", hintKey: "nav.profile_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "tasks", href: "/tasks", icon: "tasklist", label: "Tasks", key: "nav.tasks", hint: "Your own tasks on a board: to do, in progress, done.", hintKey: "nav.tasks_hint" } // i18n-exempt: en.json's words for its key
+        { id: "tasks", href: "/tasks", icon: "calendar", label: "Planner", key: "realm.planner", hint: "Your tasks, your calendar and your notes. The row across the top switches between them.", hintKey: "realm.planner_hint", parts: [ // i18n-exempt: en.json's words for its key
+          { id: "tasks", href: "/tasks", icon: "tasklist", label: "Tasks", key: "nav.tasks", hint: "Your own tasks on a board: to do, in progress, done.", hintKey: "nav.tasks_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "calendar", href: "/calendar", icon: "calendar", label: "Calendar", key: "nav.calendar", hint: "A month at a glance, with your events.", hintKey: "nav.calendar_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "notes", href: "/notes", icon: "edit", label: "Notes", key: "nav.notes", hint: "Notes, written and kept here.", hintKey: "nav.notes_hint" } // i18n-exempt: en.json's words for its key
+        ] }, // i18n-exempt: en.json's words for its key
+        { id: "profile", href: "/profile", icon: "profile", label: "Profile", key: "nav.profile", hint: "You: your body and measurements, your identity, your interests and skills, what others can see, and your wallet.", hintKey: "realm.profile_hint", parts: [ // i18n-exempt: en.json's words for its key
+          { id: "profile", href: "/profile", icon: "profile", label: "Profile", key: "nav.profile", hint: "You: your body and measurements, your identity, your interests and skills, and what others can see.", hintKey: "nav.profile_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "wallet", href: "/wallet", icon: "coin", label: "Wallet", key: "nav.wallet", hint: "Your wallet: its balance, its address and sending.", hintKey: "nav.wallet_hint" } // i18n-exempt: en.json's words for its key
+        ] } // i18n-exempt: en.json's words for its key
       ] }
     ] },
     { id: "system", label: "System", key: "realm.system", hint: "How the app itself works: its settings, the servers you run, the developer's tools and cheats, help for the page you were on, and how buttons show. Opens everything in System.", hintKey: "realm.system_hint", cornerHint: "Opens Settings. Each of System's pages has its own button next to it: the servers you run, the developer's tools and cheats. More, at their end, holds help for the page you were on and how buttons show.", cornerHintKey: "realm.system_corner_hint", page: "settings", icon: "settings", corner: "top_right", colour: "--realm-system", groups: [ // i18n-exempt: en.json's words for its key
@@ -1641,20 +1668,24 @@
         { id: "cheats", href: "/download", icon: "unlock", label: "Cheats", key: "nav.cheats", hint: "Every cheat in one place: spawn creatures, travel anywhere, fly through walls and stock what you need. Only in the Dev play mode, with the cheats switch on.", hintKey: "nav.cheats_hint", desktop: true } // i18n-exempt: en.json's words for its key
       ] },
       { id: "dev", label: "Dev", key: "realm.group_dev", items: [ // i18n-exempt: en.json's words for its key
-        { id: "ai", href: "/download", icon: "dev", label: "AI", key: "nav.ai", hint: "The AI engine: its state, start and stop it against the fake engine, and pretend less memory to see every notice.", hintKey: "nav.ai_hint", desktop: true }, // i18n-exempt: en.json's words for its key
         { id: "bugs", href: "/bugs", icon: "bug", label: "Bugs", key: "nav.bugs", hint: "Report a problem, and see the problems already reported.", hintKey: "nav.bugs_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "claude", href: "/dev#claude", icon: "dev", label: "Claude", key: "nav.claude", hint: "What the AI agents building HumanityOS are doing, read from this computer's files.", hintKey: "nav.claude_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "dev", href: "/dev", icon: "tool", label: "Dev", key: "nav.dev", hint: "The developer's tools: bugs, testing, performance, and what Claude is doing.", hintKey: "nav.dev_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "journal", href: "/download", icon: "pin", label: "Journal", key: "nav.journal", hint: "The play journal: what the game recorded, and the moments you marked.", hintKey: "nav.journal_hint", desktop: true }, // i18n-exempt: en.json's words for its key
-        { id: "ops", href: "/ops", icon: "ops", label: "Ops", key: "nav.ops", hint: "How the servers are running, and the operator's tools for them.", hintKey: "nav.ops_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "performance", href: "/download", icon: "search", label: "Performance", key: "nav.performance", hint: "Where this computer's graphics card, processor and memory go while the app runs.", hintKey: "nav.performance_hint", desktop: true }, // i18n-exempt: en.json's words for its key
-        { id: "planet_tuner", href: "/download", icon: "weather", label: "Planet Tuner", key: "nav.planet_tuner", hint: "Change how a planet is made, live, and save it to its file.", hintKey: "nav.planet_tuner_hint", desktop: true }, // i18n-exempt: en.json's words for its key
-        { id: "testing", href: "/download", icon: "clip", label: "Testing", key: "nav.testing", hint: "The checklist of features to try by hand, each one marked passed or reported.", hintKey: "nav.testing_hint", desktop: true }, // i18n-exempt: en.json's words for its key
-        { id: "widgets", href: "/widgets", icon: "cube", label: "Widget Playground", key: "nav.widgets", hint: "Every widget the website uses, on one page, to try and compare.", hintKey: "nav.widgets_hint" } // i18n-exempt: en.json's words for its key
+        { id: "dev", href: "/dev", icon: "tool", label: "Dev", key: "nav.dev", hint: "The developer's tools: AI, Claude, the journal, performance, the planet tuner and testing.", hintKey: "realm.dev_hint", parts: [ // i18n-exempt: en.json's words for its key
+          { id: "dev", href: "/dev", icon: "tool", label: "Dev", key: "nav.dev", hint: "The developer's tools: bugs, testing, performance, and what Claude is doing.", hintKey: "nav.dev_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "ai", href: "/download", icon: "dev", label: "AI", key: "nav.ai", hint: "The AI engine: its state, start and stop it against the fake engine, and pretend less memory to see every notice.", hintKey: "nav.ai_hint", desktop: true }, // i18n-exempt: en.json's words for its key
+          { id: "claude", href: "/dev#claude", icon: "dev", label: "Claude", key: "nav.claude", hint: "What the AI agents building HumanityOS are doing, read from this computer's files.", hintKey: "nav.claude_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "journal", href: "/download", icon: "pin", label: "Journal", key: "nav.journal", hint: "The play journal: what the game recorded, and the moments you marked.", hintKey: "nav.journal_hint", desktop: true }, // i18n-exempt: en.json's words for its key
+          { id: "performance", href: "/download", icon: "search", label: "Performance", key: "nav.performance", hint: "Where this computer's graphics card, processor and memory go while the app runs.", hintKey: "nav.performance_hint", desktop: true }, // i18n-exempt: en.json's words for its key
+          { id: "planet_tuner", href: "/download", icon: "weather", label: "Planet Tuner", key: "nav.planet_tuner", hint: "Change how a planet is made, live, and save it to its file.", hintKey: "nav.planet_tuner_hint", desktop: true }, // i18n-exempt: en.json's words for its key
+          { id: "testing", href: "/download", icon: "clip", label: "Testing", key: "nav.testing", hint: "The checklist of features to try by hand, each one marked passed or reported.", hintKey: "nav.testing_hint", desktop: true }, // i18n-exempt: en.json's words for its key
+          { id: "widgets", href: "/widgets", icon: "cube", label: "Widget Playground", key: "nav.widgets", hint: "Every widget the website uses, on one page, to try and compare.", hintKey: "nav.widgets_hint" } // i18n-exempt: en.json's words for its key
+        ] } // i18n-exempt: en.json's words for its key
       ] },
       { id: "server", label: "Server", key: "realm.group_server", items: [ // i18n-exempt: en.json's words for its key
-        { id: "relay_control", href: "/download", icon: "network", label: "Servers you run", key: "nav.relay_control", hint: "The servers running on this computer: start them, stop them and look after them.", hintKey: "nav.relay_control_hint", desktop: true }, // i18n-exempt: en.json's words for its key
-        { id: "server_settings", href: "/server-settings", icon: "lock", label: "Server settings", key: "nav.server_settings", hint: "The settings of a server you are on: a member's, a moderator's and an admin's.", hintKey: "nav.server_settings_hint" } // i18n-exempt: en.json's words for its key
+        { id: "relay_control", href: "/server-settings", icon: "server", label: "Servers", key: "realm.servers", hint: "The servers you run on this computer, and the settings of the server you are on.", hintKey: "realm.servers_hint", parts: [ // i18n-exempt: en.json's words for its key
+          { id: "relay_control", href: "/download", icon: "network", label: "Servers you run", key: "nav.relay_control", hint: "The servers running on this computer: start them, stop them and look after them.", hintKey: "nav.relay_control_hint", desktop: true }, // i18n-exempt: en.json's words for its key
+          { id: "server_settings", href: "/server-settings", icon: "lock", label: "Server settings", key: "nav.server_settings", hint: "The settings of a server you are on: a member's, a moderator's and an admin's.", hintKey: "nav.server_settings_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "ops", href: "/ops", icon: "ops", label: "Ops", key: "nav.ops", hint: "How the servers are running, and the operator's tools for them.", hintKey: "nav.ops_hint" } // i18n-exempt: en.json's words for its key
+        ] } // i18n-exempt: en.json's words for its key
       ] },
       { id: "settings", label: "Settings", key: "realm.group_settings", items: [ // i18n-exempt: en.json's words for its key
         { id: "settings", href: "/settings", icon: "settings", label: "Settings", key: "nav.settings", hint: "Everything you can change about this app, and the settings of a server you are on.", hintKey: "nav.settings_hint" } // i18n-exempt: en.json's words for its key
@@ -1674,24 +1705,32 @@
     ] },
     { id: "society", label: "Society", key: "realm.society", hint: "You and other people: chat, groups and organisations, rules and votes, and HumanityOS itself. Opens everything in Society.", hintKey: "realm.society_hint", cornerHint: "Opens Humanity, a card for each of Society's pages. Each also has its own button next to it: chat, groups and organisations, rules and votes, and HumanityOS itself.", cornerHintKey: "realm.society_corner_hint", page: "humanity", icon: "users", corner: "bottom_right", colour: "--realm-society", groups: [ // i18n-exempt: en.json's words for its key
       { id: "groups", label: "Groups", key: "realm.group_groups", items: [ // i18n-exempt: en.json's words for its key
-        { id: "orgs", href: "/orgs", icon: "users", label: "Organisations", key: "nav.orgs", hint: "Groups you run or belong to: members, roles, invitations and a record of every change.", hintKey: "nav.orgs_hint" }, // i18n-exempt: en.json's words for its key
+        { id: "orgs", href: "/orgs", icon: "building", label: "Organisations", key: "nav.orgs", hint: "Groups you run or belong to: members, roles, invitations and a record of every change.", hintKey: "nav.orgs_hint" }, // i18n-exempt: en.json's words for its key
         { id: "people", href: "/people", icon: "users", label: "People", key: "nav.people", hint: "The people on this server, who looks after it, and the people who build HumanityOS.", hintKey: "nav.people_hint" } // i18n-exempt: en.json's words for its key
       ] },
       { id: "humanityos", label: "HumanityOS itself", key: "realm.group_humanityos", items: [ // i18n-exempt: en.json's words for its key
-        { id: "devlog", href: "/devlog", icon: "refresh", label: "Devlog", key: "nav.devlog", hint: "Every update to HumanityOS, newest first, with what changed in each.", hintKey: "nav.devlog_hint" }, // i18n-exempt: en.json's words for its key
         { id: "donate", href: "/donate", icon: "heart", label: "Donate", key: "nav.donate", hint: "Shows the ways to support HumanityOS: with money, or with something you made.", hintKey: "humanity.nav_donate_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "humanity", href: "/humanity", icon: "humanity", label: "Humanity", key: "nav.humanity", hint: "The overview: you, your character and the people here, and what HumanityOS is.", hintKey: "nav.humanity_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "mission", href: "/mission", icon: "star", label: "Mission", key: "nav.mission", hint: "Why HumanityOS exists, how it protects you, and how the work is going.", hintKey: "nav.mission_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "roadmap", href: "/roadmap", icon: "rocket", label: "Roadmap", key: "nav.roadmap", hint: "What is being built next, and what changed lately.", hintKey: "nav.roadmap_hint" } // i18n-exempt: en.json's words for its key
+        { id: "humanity", href: "/humanity", icon: "humanity", label: "Humanity", key: "nav.humanity", hint: "What HumanityOS is, with a card for each of its pages, and its mission.", hintKey: "realm.humanity_hint", parts: [ // i18n-exempt: en.json's words for its key
+          { id: "humanity", href: "/humanity", icon: "humanity", label: "Humanity", key: "nav.humanity", hint: "The overview: you, your character and the people here, and what HumanityOS is.", hintKey: "nav.humanity_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "mission", href: "/mission", icon: "star", label: "Mission", key: "nav.mission", hint: "Why HumanityOS exists, how it protects you, and how the work is going.", hintKey: "nav.mission_hint" } // i18n-exempt: en.json's words for its key
+        ] }, // i18n-exempt: en.json's words for its key
+        { id: "roadmap", href: "/roadmap", icon: "rocket", label: "Roadmap", key: "nav.roadmap", hint: "What is being built next, and every update so far, newest first.", hintKey: "realm.roadmap_hint", parts: [ // i18n-exempt: en.json's words for its key
+          { id: "roadmap", href: "/roadmap", icon: "rocket", label: "Roadmap", key: "nav.roadmap", hint: "What is being built next, and what changed lately.", hintKey: "nav.roadmap_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "devlog", href: "/devlog", icon: "refresh", label: "Devlog", key: "nav.devlog", hint: "Every update to HumanityOS, newest first, with what changed in each.", hintKey: "nav.devlog_hint" } // i18n-exempt: en.json's words for its key
+        ] } // i18n-exempt: en.json's words for its key
       ] },
       { id: "rules", label: "Rules", key: "realm.group_rules", items: [ // i18n-exempt: en.json's words for its key
         { id: "governance", href: "/governance", icon: "check", label: "Governance", key: "nav.governance", hint: "Shows Governance: the proposals people put forward, and where you vote on them.", hintKey: "humanity.nav_governance_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "laws", href: "/laws", icon: "shield", label: "Laws", key: "nav.laws", hint: "Shows the rules that apply where you live, from HumanityOS down to your town.", hintKey: "humanity.nav_laws_hint" }, // i18n-exempt: en.json's words for its key
-        { id: "rules", href: "/rules", icon: "info", label: "Rules", key: "nav.rules", hint: "This server's rules, who moderates it, and how to report a problem or appeal a decision.", hintKey: "nav.rules_hint" } // i18n-exempt: en.json's words for its key
+        { id: "rules", href: "/rules", icon: "info", label: "Rules", key: "nav.rules", hint: "This server's rules and how to report a problem, and the laws that apply where you live.", hintKey: "realm.rules_hint", parts: [ // i18n-exempt: en.json's words for its key
+          { id: "rules", href: "/rules", icon: "info", label: "Rules", key: "nav.rules", hint: "This server's rules, who moderates it, and how to report a problem or appeal a decision.", hintKey: "nav.rules_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "laws", href: "/laws", icon: "shield", label: "Laws", key: "nav.laws", hint: "Shows the rules that apply where you live, from HumanityOS down to your town.", hintKey: "humanity.nav_laws_hint" } // i18n-exempt: en.json's words for its key
+        ] } // i18n-exempt: en.json's words for its key
       ] },
       { id: "share", label: "Share", key: "realm.group_share", items: [ // i18n-exempt: en.json's words for its key
-        { id: "studio", href: "/download", icon: "monitor", label: "Studio", key: "nav.studio", hint: "Stream live from this computer.", hintKey: "nav.studio_hint", desktop: true }, // i18n-exempt: en.json's words for its key
-        { id: "watch", href: "/watch", icon: "video", label: "Watch", key: "nav.watch", hint: "Live streams on a server, to watch here.", hintKey: "nav.watch_hint" } // i18n-exempt: en.json's words for its key
+        { id: "watch", href: "/watch", icon: "video", label: "Watch", key: "nav.watch", hint: "Live streams on a server to watch, and the Studio to stream your own.", hintKey: "realm.watch_hint", parts: [ // i18n-exempt: en.json's words for its key
+          { id: "watch", href: "/watch", icon: "video", label: "Watch", key: "nav.watch", hint: "Live streams on a server, to watch here.", hintKey: "nav.watch_hint" }, // i18n-exempt: en.json's words for its key
+          { id: "studio", href: "/download", icon: "monitor", label: "Studio", key: "nav.studio", hint: "Stream live from this computer.", hintKey: "nav.studio_hint", desktop: true } // i18n-exempt: en.json's words for its key
+        ] } // i18n-exempt: en.json's words for its key
       ] },
       { id: "talk", label: "Talk", key: "realm.group_talk", items: [ // i18n-exempt: en.json's words for its key
         { id: "chat", href: "/chat", icon: "chat", label: "Chat", key: "nav.chat", hint: "Messages with people, groups and servers, and what people share and stream.", hintKey: "nav.chat_hint" } // i18n-exempt: en.json's words for its key
@@ -1849,11 +1888,18 @@
     var c = String(navPrefs().nav_top_bar || '').toLowerCase();
     return c !== 'menu' && c !== 'rows';
   }
+  // How the corners' own buttons show (13.23, prefs.rs `corner_display`): `both`, `icon` or `text`,
+  // kept under the app's config name; their icons alone while nothing is chosen (the operator's pick
+  // of the two pictures, 2026-12-21).
+  function navCornerDisplay() {
+    var m = String(navPrefs().corner_display_mode || '');
+    return m === 'both' || m === 'text' ? m : 'icon';
+  }
   // What the Menu page reads (web/pages/menu-app.js): the same data and rules, never a second copy.
   window.hosNav = {
     tree: NAV_TREE, outside: NAV_OUTSIDE, separators: NAV_SEPARATORS, crumb: NAV_CRUMB, chapters: NAV_CHAPTERS,
     crumbs: navCrumbs, pathWords: navPathWords, separator: navSeparator, normPath: navNormPath,
-    prefs: navPrefs, setPref: navSetPref, topBar: navTopBar, realmsOn: navRealmsOn, isPhone: navIsPhone, word: navEntryWord, hint: navEntryHint,
+    prefs: navPrefs, setPref: navSetPref, topBar: navTopBar, realmsOn: navRealmsOn, isPhone: navIsPhone, cornerDisplay: navCornerDisplay, clockFits: navClockFits, buttonOf: navButtonOfPath, word: navEntryWord, hint: navEntryHint,
     phoneWidth: NAV_PHONE_WIDTH, realms: NAV_REALMS, realmStyle: NAV_REALM_STYLE, realmRowsUpTo: NAV_REALM_ROWS_UP_TO, inSection: function (r) { return navInSection(r); },
   };
 
@@ -1929,6 +1975,7 @@
     else if (navTopBar() === 'menu' && !HOS_IN_CHAT_BOX) outer.appendChild(chatButtonEl('bar'));
     navBarFit(outer);
     navCornersApply(lit);
+    navPartsStrip();
   }
   // The Menu button and the path (sections 2 and 3: the one-row bar, and the two rows' words), in
   // `bar` after Back and Forward. Not with the corners (13.19).
@@ -2039,17 +2086,67 @@
   // The realm whose groups hold a page (an address with its #part exactly, the page exactly, or a
   // page under it); '' when none does.
   function navRealmOfPath(path, hash) {
-    var full = path + hash, best = '', score = 0;
+    var at = navButtonOfPath(path, hash);
+    return at ? at.realm.id : '';
+  }
+  // The realm's button a page belongs to, and which of the pages folded into it (13.23, `part`, its
+  // own first) it is: { realm, item, part }; null for a page in no realm (navigation.rs realm_button).
+  function navButtonOfPath(path, hash) {
+    var full = path + hash, best = null, score = 0;
     NAV_REALMS.forEach(function (r) {
       r.groups.forEach(function (g) {
-        g.items.forEach(function (i) {
-          if (i.desktop) return;
-          var s = i.href === full ? 3 : i.href === path ? 2 : (i.href.indexOf('#') < 0 && i.href !== '/' && path.indexOf(i.href + '/') === 0) ? 1 : 0;
-          if (s > score) { score = s; best = r.id; }
+        g.items.forEach(function (item) {
+          (item.parts || [item]).forEach(function (i) {
+            if (i.desktop) return;
+            var s = i.href === full ? 3 : i.href === path ? 2 : (i.href.indexOf('#') < 0 && i.href !== '/' && path.indexOf(i.href + '/') === 0) ? 1 : 0;
+            if (s > score) { score = s; best = { realm: r, item: item, part: i }; }
+          });
         });
       });
     });
     return best;
+  }
+  // The strip across a page other pages are folded into (13.23): filled again with the bar, shown
+  // while the realms are how the pages are reached (the corners, or a phone showing the realms).
+  var NAV_PARTS_EL = null; // the strip's element, made with the bar (mountPhoneBar below)
+  function navPartsStrip() {
+    var strip = NAV_PARTS_EL;
+    if (!strip) return;
+    var at = navRealmsOn() ? navButtonOfPath(navNormPath(location.pathname), String(location.hash || '')) : null;
+    strip.textContent = '';
+    strip.hidden = !(at && at.item.parts && at.item.parts.length > 1);
+    // For a page whose own row of links the strip repeats (dev.html hides it while this is set).
+    if (strip.hidden) document.documentElement.removeAttribute('data-parts');
+    else document.documentElement.setAttribute('data-parts', at.item.id);
+    if (!strip.hidden) {
+      strip.setAttribute('aria-label', navWord('realm.parts_label'));
+      strip.style.setProperty('--realm', 'var(' + at.realm.colour + ')');
+      at.item.parts.forEach(function (e) {
+        var name = navEntryWord(e);
+        var a = navEl('a', 'hos-part' + (e.desktop ? ' hos-part-desktop' : ''), {
+          href: e.href, 'data-part': e.id, 'data-tip': name, 'data-tip-desc': e.desktop ? navWord('nav.in_desktop_app_hint') : navEntryHint(e),
+          'aria-label': e.desktop ? name + ', ' + navWord('nav.in_desktop_app') : name,
+        });
+        if (e === at.part) a.setAttribute('aria-current', 'page');
+        if (e.icon) a.appendChild(navIcon(e.icon, 18));
+        a.appendChild(navWords(name));
+        strip.appendChild(a);
+      });
+      navPartsFit();
+    }
+    if (window.hosNav.syncSpacer) window.hosNav.syncSpacer();
+  }
+  // The names while they fit across the window, else the icons alone; on a phone, where nothing can
+  // rest on an icon to read its hint, the names stay and the strip slides sideways, the page on
+  // screen in its middle.
+  function navPartsFit() {
+    var strip = NAV_PARTS_EL;
+    if (!strip || strip.hidden) return;
+    strip.classList.remove('hos-icons');
+    if (!(strip.scrollWidth > strip.clientWidth)) return;
+    if (!navIsPhone()) { strip.classList.add('hos-icons'); return; }
+    var here = strip.querySelector('[aria-current]');
+    if (here) strip.scrollLeft = here.offsetLeft - (strip.clientWidth - here.offsetWidth) / 2;
   }
   // A corner's section: a box clipped to its shape (theme.css-style rules below, .hos-sec), edged in
   // its realm's colour along the bar's inner side and its slant.
@@ -2113,12 +2210,13 @@
     var pages = navInSection(r);
     if (!pages) return navCornerEl(r, lit);
     var word = navEntryWord(r);
-    var box = navEl('div', 'hos-corner-pages', { 'data-corner': r.corner, 'data-realm': r.id });
+    // How the buttons show (13.23): their icons alone unless chosen otherwise ("How buttons show").
+    var box = navEl('div', 'hos-corner-pages' + ({ icon: ' hos-icons', text: ' hos-texts' }[navCornerDisplay()] || ''), { 'data-corner': r.corner, 'data-realm': r.id });
     box.style.setProperty('--realm', 'var(' + r.colour + ')');
     var corner = navCornerEl(r, lit);
     box.appendChild(corner);
     var rows = navEl('span', 'hos-corner-rows', { role: 'group', 'aria-label': word });
-    var path = navNormPath(location.pathname), full = path + String(location.hash || '');
+    var at = navButtonOfPath(navNormPath(location.pathname), String(location.hash || ''));
     var links = pages.map(function (e) {
       var name = navEntryWord(e);
       var a = navEl('a', 'hos-corner-page' + (e.desktop ? ' hos-corner-page-desktop' : ''), {
@@ -2126,7 +2224,8 @@
         // Its name always, the words being hidden where the icons stand alone; a page on the desktop only says so.
         'aria-label': e.desktop ? name + ', ' + navWord('nav.in_desktop_app') : name,
       });
-      if (!e.desktop && (e.href === full || e.href === path)) a.setAttribute('aria-current', 'page');
+      // The page on screen's, itself or folded into it (13.23).
+      if (at && at.item === e) a.setAttribute('aria-current', 'page');
       if (e.icon) a.appendChild(navIcon(e.icon, 18));
       a.appendChild(navWords(name, 'hos-corner-page-word'));
       return a;
@@ -2165,6 +2264,7 @@
   // its end are then its rows tall, and each bar its taller section's.
   // Every way the corner's buttons can stand without More, the best first: the names in 1 row, ...,
   // the names in rows_up_to rows, the icons alone in 1 row, ... (`rank` counts down that list).
+  // `names: false` (the icons alone chosen, navCornerDisplay) leaves the names' looks out.
   function navCornerLooks(c) {
     var up = Math.max(1, NAV_REALM_ROWS_UP_TO), n = c.name.length, looks = [];
     function split(widths, more, k) {
@@ -2177,7 +2277,7 @@
       }
       return { rows: rows, width: width };
     }
-    for (var look = 0; look < 2; look++) {
+    for (var look = c.names === false ? 1 : 0; look < 2; look++) {
       var widths = look ? c.icon : c.name, more = c.chapters ? (look ? c.moreIcon : c.moreName) : -1;
       for (var k = 1; k <= up; k++) {
         var b = split(widths, more, k);
@@ -2233,6 +2333,10 @@
     var second = navCornerBlock(b, free - first.width);
     return [navCornerBlock(a, free - second.width), second];
   }
+  // Whether the clock's band still fits beside the top bar's two blocks of buttons.
+  function navClockFits(blocks, free, clock) {
+    return blocks.reduce(function (n, b) { return n + (b ? b.width : 0); }, 0) + clock <= free + 0.5;
+  }
   // The corners' boxes laid out (built by navCornerOrPages). The harness lays nothing out: every
   // width reads 0, so every corner holds one row with the names.
   var NAV_CORNER_BOXES = {};
@@ -2240,6 +2344,9 @@
     var bands = { top_left: '.hos-band-clock', top_right: '.hos-band-wip', bottom_left: '.hos-band-door', bottom_right: '.hos-band-chat' };
     var counted = { top_right: true, bottom_left: true, bottom_right: true };
     var rowsOf = {};
+    // The clock back for the measuring: it gives way below where the buttons leave it no room.
+    var clockBand = document.querySelector(bands.top_left);
+    if (clockBand) clockBand.hidden = false;
     [['top_left', 'top_right'], ['bottom_left', 'bottom_right']].forEach(function (pair) {
       var cs = pair.map(function (corner) {
         var box = NAV_CORNER_BOXES[corner];
@@ -2266,7 +2373,7 @@
         var fixed = (corn ? corn.offsetWidth : 0) + 12 + h * Math.max(1, NAV_REALM_ROWS_UP_TO);
         if (counted[corner] && band) fixed += band.offsetWidth;
         if (corner === 'top_left' && sec) sec.querySelectorAll('.hos-bar-back, .hos-bar-forward').forEach(function (b) { fixed += b.offsetWidth + 4; });
-        return { corner: corner, box: box, rowsEl: rowsEl, sec: sec, band: band, h: h, name: name, icon: icon, moreName: moreName, moreIcon: moreIcon, chapters: box._hosChapters, fixed: fixed };
+        return { corner: corner, box: box, rowsEl: rowsEl, sec: sec, band: band, h: h, name: name, icon: icon, moreName: moreName, moreIcon: moreIcon, names: navCornerDisplay() !== 'icon', chapters: box._hosChapters, fixed: fixed };
       });
       var a = cs[0], b = cs[1];
       var gap = Math.max(a ? a.h : 0, b ? b.h : 0);
@@ -2274,6 +2381,8 @@
       // The top bar keeps the clock's room while it can (13.14).
       var clock = pair[0] === 'top_left' && a && a.band ? a.band.offsetWidth : 0;
       var blocks = navShareBar(a, b, free, clock);
+      // No room left for it: the clock gives way, as the app's (clock.rs `fits`), over no button.
+      if (clock) a.band.hidden = !navClockFits(blocks, free, clock);
       cs.forEach(function (c, k) {
         if (!c) return;
         var blk = blocks[k];
@@ -2808,6 +2917,15 @@
     var bar = document.createElement('div');
     bar.className = 'hos-bar';
     navEl.insertBefore(bar, navEl.firstChild);
+    // The strip across a folded page (navPartsStrip), after the bar in the same fixed nav.
+    if (!HOS_IN_CHAT_BOX) {
+      var parts = document.createElement('nav');
+      parts.className = 'hos-parts';
+      parts.id = 'hos-parts';
+      parts.hidden = true;
+      navEl.parentNode.insertBefore(parts, navEl.nextSibling);
+      NAV_PARTS_EL = parts;
+    }
     navApplyTopBar();
     navBarFill(bar);
     window.hosNav.refreshBar = function () { navApplyTopBar(); navBarFill(bar); chatPlaceRows(); chatBoxShow(); };
@@ -2817,13 +2935,14 @@
       var mq = window.matchMedia('(max-width: ' + NAV_PHONE_WIDTH + 'px)');
       if (mq.addEventListener) mq.addEventListener('change', function () { window.hosNav.refreshBar(); });
     }
-    window.addEventListener('resize', function () { navBarFit(bar); navLayoutCorners(); });
+    window.addEventListener('resize', function () { navBarFit(bar); navLayoutCorners(); navPartsFit(); });
     window.addEventListener('hashchange', function () { navBarFill(bar); });
     window.addEventListener('languagechange', function () { navBarFill(bar); });
     document.addEventListener('languagechange', function () { navBarFill(bar); });
     window.addEventListener('storage', function (e) { if (!e.key || e.key === (window.HOS_STORAGE_KEY || 'humanity_settings')) window.hosNav.refreshBar(); });
     // Fonts and icons settle after the first layout: fit once more.
-    setTimeout(function () { navBarFit(bar); }, 80);
+    setTimeout(function () { navBarFit(bar); navPartsFit(); }, 80);
+    if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(navPartsFit);
   })();
 
   // ── Skip to the page (WCAG 2.4.1; the accessibility audit, docs/design/wcag-audit-2026-10-23.md) ──
@@ -2877,7 +2996,10 @@
     function syncSpacer() {
       // A wrapped nav can be taller than one row; keep the spacer matched (+1px
       // separator) so nothing slides under the fixed nav.
-      var h = Math.ceil(navEl.getBoundingClientRect().height) + 1;
+      // The strip across a folded page stands under it in the same fixed nav (navPartsStrip).
+      var parts = NAV_PARTS_EL;
+      if (parts) parts.style.top = navEl.getBoundingClientRect().height + 'px';
+      var h = Math.ceil(navEl.getBoundingClientRect().height + (parts && !parts.hidden ? parts.getBoundingClientRect().height : 0)) + 1;
       navSpacer.style.height = h + 'px';
       // The same height for whatever sticks under the nav (/shared/server-strip.js: top: var(--hos-nav-h)).
       document.documentElement.style.setProperty('--hos-nav-h', h + 'px');
@@ -2894,6 +3016,7 @@
       });
     }
     window.hosNav.applyMode = applyMode;
+    window.hosNav.syncSpacer = syncSpacer;
     // React to a resize (viewport width change re-wraps the row).
     if (window.ResizeObserver) {
       new ResizeObserver(syncSpacer).observe(navEl);

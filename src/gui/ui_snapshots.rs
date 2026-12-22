@@ -8958,6 +8958,25 @@ fn snapshot_corners_wip() {
     });
 }
 
+/// The Dev page with the pages folded into it (navigation-redesign.md 13.23, 2026-12-21, the operator:
+/// "Fold them all"): the strip under the top bar with a button for each, Dev marked in System's grey.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_dev() {
+    render_page_png("corners_dev", 1280, 720, |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Dev, None));
+}
+
+/// The four corners on the TV with "Icon and text" chosen for their buttons (13.23; the icons alone
+/// are the look with nothing chosen, `corners.png`).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_names() {
+    render_page_png("corners_names", 2560, 1440, |ctx, theme, state| {
+        state.shell.nav.corner_display = Some(crate::gui::NavDisplayMode::Both);
+        corners_frame(ctx, theme, state, None);
+    });
+}
+
 /// Play's corner and its pages as buttons in its section (navigation-redesign.md 13.18), over the
 /// first of them on the TV: Play's corner the same button as Life's, its triangle and word (the
 /// operator, 2026-12-20: "Play should probably still be a button, like life, system, and society"),

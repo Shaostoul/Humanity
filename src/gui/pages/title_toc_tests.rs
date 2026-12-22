@@ -233,9 +233,9 @@ fn with_the_corners_the_title_is_the_four_realms_in_their_corners() {
     let (ctx, theme, mut state, _p) = app(false);
     corners_on(&mut state);
     let out = settle(&ctx, &theme, &mut state, tall);
-    let notes = texts(&out).into_iter().find(|(w, _)| w == t_dyn("nav.notes")).expect("Notes is listed").1;
-    tap(&ctx, &theme, &mut state, tall, notes.center());
-    assert_eq!(state.shell.active_page, GuiPage::Notes, "a click on Notes opens Notes");
+    let planner = texts(&out).into_iter().find(|(w, _)| w == t_dyn("realm.planner")).expect("Planner is listed").1;
+    tap(&ctx, &theme, &mut state, tall, planner.center());
+    assert_eq!(state.shell.active_page, GuiPage::Tasks, "a click on Planner opens its first page, Tasks (13.23)");
     // One column: the corners' order down the screen.
     let narrow = egui::vec2(theme.sidebar_width * 1.5, 8000.0);
     assert_eq!(toc_columns(narrow.x - 2.0 * theme.spacing_md, theme.spacing_xl, theme.sidebar_width, theme.modal_width, 4).0, 1, "one column fits");

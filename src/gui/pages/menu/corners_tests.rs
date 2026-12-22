@@ -168,7 +168,7 @@ fn every_page_sits_in_one_realm_and_each_realm_in_its_corner() {
     assert_eq!(realm(GuiPage::Chat, ""), Some("society"));
     assert_eq!(realm(GuiPage::Governance, ""), Some("society"));
     let (_, claude) = menu.realm_button(GuiPage::Dev, "claude").expect("a Dev part has a realm");
-    assert_eq!(claude.id, "claude", "a Dev part listed in a group is that part");
+    assert_eq!(claude.id, "dev", "a page folded into another is that one's button (13.23)");
     let (ri, dev) = menu.realm_button(GuiPage::Dev, "no_such_part").expect("an unlisted Dev part has a realm");
     assert_eq!((menu.realms[ri].id.as_str(), dev.id.as_str()), ("system", "dev"), "an unlisted Dev part is the Dev page's");
     assert_eq!(menu.realm_of(GuiPage::Menu, ""), None, "the Menu is no realm's page");
@@ -182,13 +182,24 @@ fn every_page_sits_in_one_realm_and_each_realm_in_its_corner() {
 fn a_file_that_loses_or_doubles_a_page_or_a_corner_is_refused() {
     let text = shipped_text();
     assert!(parse(&text).is_ok(), "the shipped file reads");
-    let lost = text.replacen(r#""items": ["files", "market", "stuff", "wallet"]"#, r#""items": ["files", "market", "stuff"]"#, 1);
+    let lost = text.replacen(r#""parts": ["wallet"]"#, r#""parts": []"#, 1);
     assert_ne!(lost, text, "the test's edit applies");
     let e = parse(&lost).err().unwrap_or_else(|| panic!("a page in no group is refused: Ok(..)"));
     assert!(e.contains("`wallet`") && e.contains("no realm"), "it names the page: {e}");
     let twice = text.replacen(r#""items": ["chat"]"#, r#""items": ["chat", "wallet"]"#, 1);
     let e = parse(&twice).err().expect("a page in two groups is refused");
     assert!(e.contains("`wallet`") && e.contains("already"), "it names the page and its first place: {e}");
+    // 13.23: a page folded into another keeps the same rules, and a button's own icon has a picture.
+    // Seen red 2026-12-21 with the parts left out of `check_realms`: "a page folded in twice is refused".
+    let folded_twice = text.replacen(r#""parts": ["wallet"]"#, r#""parts": ["wallet", "calendar"]"#, 1);
+    assert_ne!(folded_twice, text, "the test's edit applies");
+    let e = parse(&folded_twice).err().expect("a page folded in twice is refused");
+    assert!(e.contains("`calendar`") && e.contains("already"), "it names the page and its first place: {e}");
+    let no_part = text.replacen(r#""parts": ["wallet"]"#, r#""parts": ["wallet", "no_such_page"]"#, 1);
+    assert!(parse(&no_part).err().is_some_and(|e| e.contains("no_such_page")), "a part that is no entry is refused");
+    let picture = text.replacen(r#""icon": "plan""#, r#""icon": "no_such_picture""#, 1);
+    assert_ne!(picture, text, "the test's edit applies");
+    assert!(parse(&picture).err().is_some_and(|e| e.contains("no_such_picture")), "an icon with no picture is refused");
     let corner = text.replacen(r#""corner": "top_right""#, r#""corner": "top_left""#, 1);
     let e = parse(&corner).err().expect("two realms in one corner are refused");
     assert!(e.contains("corner"), "{e}");
@@ -411,7 +422,7 @@ fn a_slanted_corner_opens_its_table_of_contents_or_its_one_page() {
 #[test]
 fn a_corners_buttons_take_the_fewest_rows_then_the_icons_alone_then_more() {
     use super::super::realm_buttons::{block, Block, Slot, Widths};
-    let corner = |n: usize, chapters: bool| Widths { name: vec![100.0; n], icon: vec![40.0; n], more_name: 90.0, more_icon: 40.0, chapters };
+    let corner = |n: usize, chapters: bool| Widths { names: true, name: vec![100.0; n], icon: vec![40.0; n], more_name: 90.0, more_icon: 40.0, chapters };
     // As the website writes them: a page's place, -1 for More.
     let rows = |rows: &[&[i32]]| -> Vec<Vec<Slot>> { rows.iter().map(|r| r.iter().map(|&i| usize::try_from(i).map_or(Slot::More, Slot::Page)).collect()).collect() };
     let all: Vec<i32> = (0..16).collect();
@@ -423,6 +434,8 @@ fn a_corners_buttons_take_the_fewest_rows_then_the_icons_alone_then_more() {
     assert_eq!(block(&corner(16, false), 200.0, 2), Block { icons: true, rows: rows(&[&[0, 1, 2, 3, 4], &[5, 6, 7, 8, -1]]), width: 200.0 }, "not even the icons: every row full, the last place More");
     assert_eq!(block(&corner(14, true), 800.0, 2).rows, rows(&[&all[..8], &[8, 9, 10, 11, 12, 13, -1]]), "More counts as a button where the realm holds the chapters, last");
     assert!(block(&corner(16, false), 800.0, 1).icons, "one row at most: the icons sooner");
+    let icons_chosen = Widths { names: false, ..corner(4, false) };
+    assert_eq!(block(&icons_chosen, 400.0, 2), Block { icons: true, rows: rows(&[&[0, 1, 2, 3]]), width: 160.0 }, "the icons alone chosen (13.23): no names, whatever the room");
     let none = block(&corner(3, false), 0.0, 2);
     assert_eq!(none.rows, rows(&[&[0], &[-1]]), "no room at all: a button a row, More the last, so every page is still a press away");
 }
@@ -436,7 +449,7 @@ fn a_corners_buttons_take_the_fewest_rows_then_the_icons_alone_then_more() {
 #[test]
 fn a_bars_two_corners_share_its_width() {
     use super::super::realm_buttons::{share, Slot, Widths};
-    let corner = |n: usize| Widths { name: vec![100.0; n], icon: vec![40.0; n], more_name: 90.0, more_icon: 40.0, chapters: false };
+    let corner = |n: usize| Widths { names: true, name: vec![100.0; n], icon: vec![40.0; n], more_name: 90.0, more_icon: 40.0, chapters: false };
     let shapes = |a: usize, b: usize, free: f32, clock: f32| {
         let (x, y) = share(Some(&corner(a)), Some(&corner(b)), free, clock, 2);
         let (x, y) = (x.expect("the left one"), y.expect("the right one"));
@@ -460,9 +473,10 @@ fn a_bars_two_corners_share_its_width() {
 
 /// EVERY PAGE OF EVERY REALM IS A BUTTON IN ITS CORNER'S SECTION (13.22, the operator, 2026-12-21:
 /// "Let's add all the buttons for the four corners menus to their respective spot"): on his TV every
-/// page stands with its name, in the file's order row by row, each in its own section, each row one
-/// after another, and only System ends in More (Help and How buttons show close its table of
-/// contents). At every size a computer's window takes, a page with no button of its own has More at
+/// page stands in one row of icons (13.23, his pick of the two pictures: "I actually like the one with
+/// the with small texture"), or with "Icon and text" chosen by name too, in the file's order row by
+/// row, each in its own section, each row one after another, and only System ends in More (Help and
+/// How buttons show close its table of contents). At every size a computer's window takes, a page with no button of its own has More at
 /// its corner's end, so no page is out of reach.
 /// Seen red 2026-12-21 with `in_section` leaving out a realm of more than ten pages, as the old number
 /// did: "life has its buttons".
@@ -470,9 +484,11 @@ fn a_bars_two_corners_share_its_width() {
 fn every_page_is_a_button_in_its_corners_section() {
     use super::super::realm_buttons as rb;
     let menu = navigation::menu();
-    for (w, h) in [(2560.0, 1440.0), (1920.0, 1080.0), (1280.0, 720.0), (1024.0, 768.0), (800.0, 600.0), (640.0, 480.0)] {
+    let sizes = [(2560.0, 1440.0), (1920.0, 1080.0), (1280.0, 720.0), (1024.0, 768.0), (800.0, 600.0), (640.0, 480.0)];
+    for (w, h, chosen) in sizes.into_iter().flat_map(|(w, h)| [(w, h, None), (w, h, Some(crate::gui::NavDisplayMode::Both))]) {
         let (ctx, mut theme, _p) = app();
         let mut state = on(GuiPage::Notes);
+        state.shell.nav.corner_display = chosen;
         for _ in 0..3 {
             frame_at(&ctx, &mut theme, &mut state, egui::vec2(w, h), Vec::new());
         }
@@ -499,7 +515,8 @@ fn every_page_is_a_button_in_its_corners_section() {
             }
             if w == TV.x {
                 let block = &p.buttons.as_ref().unwrap_or_else(|| panic!("{} has its buttons", r.id)).0;
-                assert!(!block.icons, "{}: on the TV every button has its name", r.id);
+                assert_eq!(block.icons, chosen.is_none(), "{}: on the TV the icons alone, or every button with its name where that is chosen", r.id);
+                assert!(chosen.is_some() || block.rows.len() == 1, "{}: on the TV the icons stand in one row", r.id);
                 assert_eq!(at.len(), pages.len(), "{}: on the TV every page has its button", r.id);
                 assert_eq!(more.is_some(), r.corner == Corner::TopRight, "{}: only System ends in More", r.id);
             }
@@ -1616,7 +1633,7 @@ fn tab_reads_the_bars_left_to_right() {
         if ["life", "system", "play", "society"].contains(&name.as_str()) {
             assert_eq!(info.selected, Some(name == "life"), "{name}: selected for a screen reader only while lit (Notes is Life's)");
         } else if name.contains(':') {
-            assert_eq!(info.selected, Some(name == "life:notes"), "{name}: a page's button, selected only while its page shows");
+            assert_eq!(info.selected, Some(name == "life:tasks"), "{name}: a page's button, selected only while its page shows (Notes is folded into Planner, 13.23)");
         }
         frame(&ctx, &mut theme, &mut state, Vec::new());
         let hinted = ctx.memory(|m| m.areas().visible_layer_ids().iter().any(|l| l.order == egui::Order::Tooltip));
@@ -1625,7 +1642,7 @@ fn tab_reads_the_bars_left_to_right() {
     }
     // Forward is greyed with nothing to go forward to: no keyboard stop.
     let want: Vec<String> = controls.iter().map(|(n, _)| n.clone()).filter(|n| n != "forward").chain(["chat".to_string()]).collect();
-    assert!(want.len() >= 50 && want.iter().any(|n| n == "system:more"), "every realm's buttons are in the walk: {want:?}");
+    assert!(want.len() >= 35 && want.iter().any(|n| n == "system:more"), "every realm's buttons are in the walk: {want:?}");
     assert_eq!(walk, want, "Tab reads the top bar left to right, then the bottom bar, then the page");
 }
 
@@ -1658,11 +1675,10 @@ fn nothing_in_the_bars_overlaps_at_any_width() {
                     assert!(o.width() <= 0.5 || o.height() <= 0.5, "{w}x{h}: {a} and {b} overlap {:.1} x {:.1}", o.width(), o.height());
                 }
             }
-            // The clock shows wherever it fits: on the TV and a full HD screen. At 1280 wide every
-            // page's button leaves it no room, and it gives way rather than any of them (13.22).
-            if w >= 1920.0 {
+            // The clock shows wherever it fits: down to 1280 wide since the pages folded together and
+            // the buttons became their icons (13.23), every page still having its button there.
+            if w >= 1280.0 {
                 assert!(names.contains(&"clock"), "{w}x{h}: the clock shows");
-            } else if w == 1280.0 {
                 assert!(!names.iter().any(|n| *n == "life:more"), "{w}x{h}: every one of Life's pages has its button: {names:?}");
             }
         }

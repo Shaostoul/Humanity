@@ -30,9 +30,12 @@ page's list of every page, come from the same file.
 them; a phone keeps the one-row bar, with each realm's colour and a Menu that opens on four big
 buttons, one for each realm): Life, System, Play and
 Society, each in a corner of the window in its own colour, with Back and Forward beside Life (no
-Menu button and no path there: the lit corner already says where you are). Every page of a part is a
+Menu button and no path there: the lit corner already says where you are). Every page of a part has a
 button in its corner, after its word, and the corner itself opens the part's own page: Life opens
-your Profile, System Settings, Play Avatar and Society Humanity. System's last button, More, opens
+your Profile, System Settings, Play Avatar and Society Humanity. The buttons show their pictures
+(**Settings**, **Appearance**, **How buttons show** can add the names). Pages that belong together
+share one button, and a row across the top of each goes between them: Planner holds Tasks, Calendar
+and Notes. System's last button, More, opens
 the list of its pages, which ends with Help and How buttons show. Which part and group each page sits
 in, which page each corner opens and the order of the buttons come from the same file too, under
 `realms` (below).
@@ -81,7 +84,10 @@ Each of the four parts looks like this (shortened):
   "id": "life", "label": "realm.life", "hint": "realm.life_hint", "icon": "home", "colour": "realm_life", "corner": "top_left",
   "page": "profile", "corner_hint": "realm.life_corner_hint",
   "groups": [
-    { "id": "belongings", "label": "realm.group_belongings", "items": ["files", "market", "stuff", "wallet"] }
+    { "id": "belongings", "label": "realm.group_belongings", "items": ["files", "market", "stuff"] },
+    { "id": "you", "label": "realm.group_you", "items": [
+      { "id": "profile", "label": "nav.profile", "hint": "realm.profile_hint", "parts": ["wallet"] }
+    ] }
   ]
 }
 ```
@@ -89,8 +95,8 @@ Each of the four parts looks like this (shortened):
 - `corner`: `top_left`, `top_right`, `bottom_left` or `bottom_right`, each used once. Swap two
   parts' corners to move them. The title screen follows: with the four corners chosen it lists the
   four parts in the same places (top left first), sharing `title_columns` (under `menu`) two a side.
-- `page`: the page the corner opens, by its `id`: any page listed in this same part's groups. To
-  have Life open your Notes, write `"page": "notes"`.
+- `page`: the page the corner opens, by its `id`: any item listed in this same part's groups. To
+  have Life open your Files, write `"page": "files"`.
 - `corner_hint`: the words that show when the pointer rests on the corner, a key in `en.json`. They
   say what the corner opens, so change them when you change `page`. (`hint` is the part's own
   words, shown where a press lists its pages: on a phone's Menu, for example.)
@@ -103,6 +109,12 @@ Each of the four parts looks like this (shortened):
   every item must be in exactly one group**: the file is refused if one is missing or listed twice.
   The buttons in a corner's part of the bar stand in the order you write them, group after group. The
   list page (System's **More**, and the Menu page) shows groups and pages A to Z instead.
+- `parts`: the pages that share an item's button. Write the item as
+  `{ "id", "label", "hint", "parts" }`: `id` is the page the button opens, `label` and `hint` are the
+  button's words (keys in `en.json`), and `parts` lists the other pages by their `id`. Each of them
+  gets a row across its top with a button for every one. To give a page its own button again, take its
+  `id` out of `parts` and put it in an `items` list. An `icon` beside them gives the button another
+  picture.
 - `label_style`, at the top of `realms`: `level` (the picture in the corner and the word beside
   it) or `diagonal` (the word at 45 degrees on a bigger triangle, whose size is **Corner triangle**
   in **Settings**, **Appearance**). Save, and the corners change at once.
@@ -110,7 +122,7 @@ Each of the four parts looks like this (shortened):
   They use as few as they can. Where the names would need more rows than this, the buttons show
   their pictures alone; where even the pictures do not fit, the last button is **More**, which opens
   the list of all the part's pages. Set it to `1` for bars that are never more than one row tall (you
-  will see pictures sooner), or `3` to keep the names on a smaller window. It cannot be `0`. With
+  will see pictures sooner), or `3` to keep the names on a smaller window (when the names are chosen). It cannot be `0`. With
   `label_style` set to `diagonal` there is no room in the bar for buttons, so a corner opens the list
   of its pages instead. Save, and the corners change at once.
 
@@ -195,8 +207,8 @@ entry. The usual causes:
 - A word key that is not in `en.json`.
 - A `page` the app does not have, or a page or website address in two entries.
 - A `colour` not among the ten, or a category `icon` the desktop cannot draw.
-- In `realms`: a category or item in no group, or in two; two parts in one corner; an `items` id
-  that is no entry of the file; a group with nothing in it; a `page` that is not in one of that part's
+- In `realms`: a category or item in no group, or in two; two parts in one corner; an `items` or `parts` id
+  that is no entry of the file; an `icon` the desktop cannot draw; a group with nothing in it; a `page` that is not in one of that part's
   own groups; `rows_up_to` below 1.
 - A timing outside its range.
 
