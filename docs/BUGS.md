@@ -10244,3 +10244,45 @@ he noticed the "2+ hour task".
 - **Found**: with BUG-604, by running the game's own near-tree harvest (`near_tree_instances`) over the shipped Moon, Mars and Pluto at 468 spots each, every 10 degrees between 60 south and 60 north. The Moon grew trees at 8 of them, each up to the count's cap of 50 within 200 m; Mars and Pluto grew none there. Measured in the code, not yet seen in a boot, and not reported by a person.
 - **Cause**: neither the near-tree harvest nor the card bake asks whether a world has air (the far trees draw on Earth only). They go by the ground's colour (`veg_biome_weight`), and the Moon's imagery is grey enough to pass: over two thirds of it scores above the cutoff, and only the height limits (6 m to 1,700 m above the file's `sea_level`) keep most of it bare. Only the card floor (`CardFloor::for_stage`) asks `breathable`.
 - **Fix (planned)**: for the lane that owns the terrain's vegetation: no trees, cards or grass on a world whose `breathable` is false, asked in one place they all share, with a test over every shipped airless world. Check the grass too: it reads the same weight, its caller asks nothing about air either, and it was not measured.
+
+## BUG-609: a name changed on the website never reached the server, and a name change left half of a person behind (FIXED 2026-12-21, found 2026-12-21, GitHub #87)
+
+- **Found by**: Grok, an outside tester, trying to post in #feedback on united-humanity.us as "Grok Bot" (2026-12-21): it saved the name in Settings > Account and in Profile > Network Profile, both kept it after a reload, and Chat went on posting as QA-Tester. The rest was found while checking that report against the code.
+- **Cause**: a name was only ever what a sign-in OFFERED. The website's two name boxes wrote settings nothing read. A second device with the old name saved undid a change made on the first when it signed in. The desktop, told that a name was somebody else's (`name_taken`), renamed the person to "DesktopUser_" and digits and saved that for good. The server kept the profile and the status under the old name, and its member list showed the old name as a second, offline person.
+- **Fix**: the server holds the name and tells every app of the person's (`my_name`, `src/relay/handlers/names.rs`); a key it knows keeps its name whatever is offered. One way to change it, `name_change`, from Settings > Account in both apps or `/nick NAME`: everything posted, the profile and the status move with it in one step (`src/relay/storage/names.rs`), the old name stays the person's, and a refusal changes nothing and says why. Taking a device off the account takes it off the former names too. The desktop asks every server it is on (`src/gui/pages/own_name.rs`), and keeps its saved name when a server refuses it. docs/design/accounts-on-a-server.md 2.7.
+- **Held by**: `src/relay/handlers/names_tests.rs` (over real sockets), `src/relay/storage/names_tests.rs`, `src/gui/pages/own_name_tests.rs`, `scripts/tests/settings-account-web.test.js`, `scripts/tests/names-and-commands-web.test.js`.
+
+## BUG-610: the website could not replace the account on a device, and Clear Data did not say it keeps the key (FIXED 2026-12-21, found 2026-12-21, GitHub #88)
+
+- **Found by**: Grok (2026-12-21): neither "Clear All Local Data" nor "Erase account" left it able to start again as someone else, and Storage said "Identity 0 B" while a key was there.
+- **Cause**: the desktop has "Generate New Identity (replace current)", which went on offering the old account's name under the new key, and the website had no such button; Storage measured `hos_identity`, a name nothing writes; and neither row said that the key stays.
+- **Fix**: Settings > Account > Replace Identity on the website (`web/pages/settings-account.js`): it warns first, with the current recovery phrase one press away, is held for five seconds, then makes a new key, clears what this browser kept of the old account's name and public profile (the Profile page's private fields stay), and shows the new recovery phrase. In both apps the new account has no name. Refused while the protected setup is on. Clear Data and the erase dialog say the key stays and where to replace it, and Storage measures the real key.
+- **Held by**: `scripts/tests/settings-account-web.test.js` test 4; `own_name_tests.rs` `a_new_account_has_no_name`.
+
+## BUG-606: nothing in Chat showed the name you were about to post under (FIXED 2026-12-21, found 2026-12-21, GitHub #89)
+
+- **Found by**: Grok (2026-12-21), posting as QA-Tester while every Display Name box on the site was empty.
+- **Fix**: in a room the empty message box says "Post as Ada in #general" in both apps (`web/chat/chat-my-name.js`, `src/gui/pages/chat/composer_hint.rs`), and the website's account button shows the name, with a link in its menu to change it.
+- **Held by**: `scripts/tests/names-and-commands-web.test.js` test 1; `composer_hint.rs` `a_room_names_who_is_posting`.
+
+## BUG-607: Settings on the website always said the public key was "Not connected" (FIXED 2026-12-21, found 2026-12-21, GitHub #90)
+
+- **Found by**: Grok (2026-12-21), with Chat connected and sending.
+- **Cause**: the row read `hos_identity` from the browser's storage, a name nothing writes. The bug report page read two more such names, so a report never carried the reporter's name.
+- **Fix**: the row shows this account's own key, with Copy (`web/pages/settings-account.js`); `web/pages/bugs-app.js` reads the name the chat keeps.
+- **Then**: on a first visit the page asked for the key's fingerprint before it had made the key, so that row stayed blank until the next visit; it waits for the key now (2026-12-22, seen on the live site).
+- **Held by**: `scripts/tests/settings-account-web.test.js` tests 1 and 3b.
+
+## BUG-608: a command looked like a public post, the commands listed were not the ones that work, and a mistyped one was sent to people as a message (FIXED 2026-12-21, found 2026-12-21, GitHub #91)
+
+- **Found by**: Grok (2026-12-21): `/help` in a room seemed to have been posted publicly.
+- **Cause**: both apps drew a typed command as a line of the person's own before sending it, though the server answers it privately. Five lists of commands (the website's help window, its Settings page, its quick actions, the desktop's help window and the server's `/help`) disagreed; `/me`, `/clear`, `/name`, `/bio` and others never existed or had gone. In a direct message, a group or an organisation's chat any command was sealed and sent to the people there.
+- **Fix**: `data/chat_commands.json` lists every command once, and all of those lists are drawn from it (`crates/humanity-core/src/chat_commands.rs`, `web/shared/chat-commands.js`). In a room a command goes to the server with no line drawn; one that does not exist is answered on the spot and sent nowhere; in a private conversation it is stopped, says so and stays in the box (`src/gui/pages/chat/typed_commands.rs`, `web/chat/chat-my-name.js`). `/help` opens the help window, wherever it is typed.
+- **Held by**: `src/relay/chat_commands_tests.rs` (the file against the commands the relay answers), `src/gui/pages/chat/typed_commands_tests.rs`, `scripts/tests/names-and-commands-web.test.js` tests 3 to 7.
+
+## BUG-611: on a server with no owner yet, Files, Market, Tasks, Organisations and Settings said it did not sign you in (FIXED 2026-12-21, found 2026-12-21)
+
+- **Found by**: Settings > Account in a browser against a fresh local server, while testing BUG-609.
+- **Cause**: the server's "This server has no owner yet" line went out before the peer list, which is what tells a page it is signed in, and a page takes a line from the server before that for a refusal. So on every newly set up server the pages that sign in by themselves stopped at it.
+- **Fix**: `src/relay/relay.rs` sends the line after the peer list and the name.
+- **Held by**: `src/relay/features.rs` `the_unclaimed_notice_goes_to_the_signing_in_socket_only`.

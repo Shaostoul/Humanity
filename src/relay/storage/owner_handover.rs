@@ -204,7 +204,7 @@ impl Storage {
                 if target == owner {
                     return Err(if kind == ChangeKind::Handover { "you already hold the owner role" } else { "the owner cannot be their own successor" }.into());
                 }
-                if self.name_for_key(&target).ok().flatten().is_none_or(|n| n.is_empty()) {
+                if self.current_name_for_key(&target).ok().flatten().is_none_or(|n| n.is_empty()) {
                     return Err("the person named is not a member of this server".into());
                 }
                 if self.is_banned(&target).unwrap_or(true) {

@@ -94,10 +94,12 @@ const PHONE_LEFT_OUT = [
     test: (rel) => rel.startsWith("assets/models/") || rel.startsWith("assets/textures/"),
   },
   {
-    what: "data/planets/, data/stars.csv, data/stars.bin, data/stars-map.bin, data/galaxy_glow.png",
-    why: "the 3D world's planets and sky (about 190 MiB): read only when the world is drawn",
+    what: "data/planets/ except its *.ron, data/stars.csv, data/stars.bin, data/stars-map.bin, data/galaxy_glow.png",
+    // The planets' own .ron files stay (28 KB for all five): the Colony page reads one for a planet
+    // colony's card, on a phone too (2026-12-21, docs/design/colonies.md).
+    why: "the 3D world's planet maps and sky (about 190 MiB): read only when the world is drawn",
     test: (rel) =>
-      rel.startsWith("data/planets/") || ["data/stars.csv", "data/stars.bin", "data/stars-map.bin", "data/galaxy_glow.png"].includes(rel),
+      (rel.startsWith("data/planets/") && !rel.endsWith(".ron")) || ["data/stars.csv", "data/stars.bin", "data/stars-map.bin", "data/galaxy_glow.png"].includes(rel),
   },
 ];
 

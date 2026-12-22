@@ -330,11 +330,12 @@ impl Storage {
         // Read-only: SELECT + in-memory grouping (drives broadcast_full_user_list,
         // the sidebar). No writes. Read pool.
         self.with_read_conn(|conn| {
-            let mut stmt = conn.prepare(
+            let mut stmt = conn.prepare(&format!(
                 "SELECT rn.name, rn.public_key, COALESCE(ur.role, '') as role
                  FROM registered_names rn
                  LEFT JOIN user_roles ur ON rn.public_key = ur.public_key
-                 ORDER BY rn.name COLLATE NOCASE, rn.registered_at ASC"
+                 WHERE {}
+                 ORDER BY rn.name COLLATE NOCASE, rn.registered_at ASC", super::names::CURRENT_ONLY)
             )?;
             let rows: Vec<(String, String, String)> = stmt.query_map([], |row| {
                 Ok((row.get(0)?, row.get(1)?, row.get(2)?))

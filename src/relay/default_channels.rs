@@ -75,10 +75,16 @@ impl DefaultChannel {
     /// made (an admin edits it in Server Settings), and the server build has no word lookup of its
     /// own (humanity_core::i18n is the desktop's); a key en.json lacks reads as itself.
     pub fn words(&self) -> String {
-        static ENGLISH: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
-        let english = ENGLISH.get_or_init(|| serde_json::from_str(humanity_core::embedded_data::I18N_EN_JSON).unwrap_or(serde_json::Value::Null));
-        self.description.split('.').fold(english, |v, part| &v[part]).as_str().unwrap_or(&self.description).to_string()
+        english(&self.description).to_string()
     }
+}
+
+/// The English words kept under `key` in data/i18n/en.json as built into the program; a key the
+/// file lacks reads as itself.
+pub fn english(key: &str) -> &str {
+    static ENGLISH: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
+    let english = ENGLISH.get_or_init(|| serde_json::from_str(humanity_core::embedded_data::I18N_EN_JSON).unwrap_or(serde_json::Value::Null));
+    key.split('.').fold(english, |v, part| &v[part]).as_str().unwrap_or(key)
 }
 
 #[derive(Deserialize)]

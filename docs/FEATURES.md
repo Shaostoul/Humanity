@@ -240,6 +240,28 @@ Real-time text chat with channels, threads, and message history.
   line column in both apps (registry `channels.length`); the composers count against the room's own
   limit there. `docs/design/chat-channels.md` section 3.
 
+- **Your name on a server, seen and changed (GitHub #87 and #89, 2026-12-21):** the server holds the
+  name and tells every app of yours (`my_name`), so a device with an old name saved undoes nothing.
+  In a room the empty message box says it ("Post as Ada in #general") in both apps, and the
+  website's account button at the top of Chat shows it. Settings > Account changes it at once in
+  both apps, and so does `/nick NAME` typed in a room: letters, digits, `-` and `_`, up to 24, a space
+  becoming a dash; up to five changes a day. The old name stays yours, your old messages show the new
+  one, and a name somebody else has is refused with the reason and nothing changed. The desktop asks
+  every server it is on and shows each one's answer. Relay `src/relay/handlers/names.rs`,
+  `src/relay/storage/names.rs`; desktop `src/gui/pages/own_name.rs`; web `web/chat/chat-my-name.js`,
+  `web/pages/settings-account.js`. `docs/design/accounts-on-a-server.md` 2.7.
+- **Typed commands, one list (GitHub #91, 2026-12-21):** `data/chat_commands.json` holds every command
+  once, and the desktop's help window, the website's help window, Settings and quick actions, and the
+  server's `/help` are all drawn from it. In a room a command goes to the server, which answers you
+  alone, and no message is drawn; one that does not exist is not sent; in a direct message, a group or
+  an organisation's chat a command is stopped and stays in the box. `/help` opens the help
+  window anywhere. A path (`/home/me`) is words.
+  `crates/humanity-core/src/chat_commands.rs`, `src/gui/pages/chat/typed_commands.rs`,
+  `web/shared/chat-commands.js`; a test compares the list with what the relay answers.
+- **Replace Identity on the website (GitHub #88, 2026-12-21):** Settings > Account, the desktop's
+  "Generate New Identity": a warning, the current recovery phrase one press away and a five-second hold
+  first, then a new key and its recovery phrase. The same place shows this account's public key.
+
 ### Direct Messages (E2E Encrypted)
 Private 1-on-1 conversations encrypted with pure Kyber768 / ML-KEM-768 →
 BLAKE3-KDF → AES-256-GCM in the sealed-sender v2 envelope (the sender is inside
@@ -3424,6 +3446,48 @@ plant from `data/ship_power.ron`, your home's tie, what it draws and gives back 
 totals: these rows left Your home's power widget), Find your way (opens the Map, its Find and
 Directions), and spaces for the captain, the crew and the hangars. The website's `/colony`
 (`colony.html`, `colony-app.js`) is a read-only example from `data/game_example.json`.
+
+**Two colonies, as data (2026-12-21, docs/design/colonies.md rung 1).** The operator: "let's start
+with 2 colonies. The first one is Earth and the other is the mothership." Each colony is a file in
+`data/colonies/` (`mothership.json`, `earth.json`: name and line by key, kind `ship` or `planet`,
+`first_home`, a planet's file); a switch at the top of Colony names them, yours first and marked "(your
+home)", and the cards below are the chosen one's, those that fit its kind (`colony::fits`). Earth's
+new planet card reads the in-game Earth's own file, `data/planets/earth.ron` (12,742 km across,
+gravity 1.00 times Earth's, a 24-hour day). On a phone the page now shows what reads only data files
+and names the lines that need the 3D world. The folder is read by `KeptJsonDir` and the planet by
+`KeptRon` (`src/gui/kept_json.rs`), both kept by modified time under the reuse switch. The website's
+`/colony` has the same switch (`colonies` in `data/game_example.json`).
+- Tests: `colony.rs` `earth_and_the_mothership_ship_as_colonies_with_the_mothership_first`,
+  `every_colony_has_its_words_and_its_planet_file_reads`, `earths_card_reads_the_games_earth`,
+  `which_widgets_fit_each_kind`, `the_website_example_fits_as_the_desktop_does`,
+  `with_no_first_home_none_is_yours`; `scripts/tests/game-example.test.js` (the colonies).
+
+**What things really cost, the market card on Colony (2026-12-21, docs/design/colonies.md rung 3).** The
+operator: "we want to present all of that info in a nice clean fashion." Choose Earth on Colony (under
+Play): a table for each kind of good (building materials, energy, food, metals and ores, vehicles), A to
+Z, side by side where they fit, each row a good, its real price in US dollars and what the world and the
+United States produce in a year, in words a person reads ("$1.07 a liter", "686 million tonnes").
+Pressing a row opens what each number counts, how its source prints it, the source, its table, the day
+it was read and a button to open it. Any colony whose file names a `market` gets the card; the website's
+/colony draws the same one from the same file (`web/pages/colony-market.js`). A table whose rows open is a
+shared widget: `data_table::show_with_details`, and `.data-table tr.row-opens` on the website.
+- Tests: `colony/market.rs` (`a_number_is_said_as_the_website_says_it`,
+  `every_good_of_earths_market_reads_in_words`, `steel_milk_and_a_car_read_plainly`,
+  `tables_go_under_the_shortest_column`), `data_table.rs`
+  (`a_row_that_opens_is_pressed_anywhere_and_shows_its_details_under_it`), the phone check's
+  `page_colony_earth`, and `scripts/tests/market-data.test.js` (the website's half).
+
+**Earth's real market, the data (2026-12-21, docs/design/colonies.md section 3.2).** The operator: "how
+to provide real market data on things like steel and milk and automobiles and everything ... filling
+in data with whatever we can actually find." `data/market/earth.json`: 38 goods (food, metals and ores,
+energy, building materials, vehicles), 101 numbers: a price in US dollars, and what the world and the
+United States produce in a year, almost all for 2025. Each was read at its source and keeps the
+address, the table, the figure as printed and the day. `node scripts/market-data.js` reads them again
+(recipes: `scripts/market-recipes.json`; readers: `scripts/lib/market-read.js`), refusing a table that
+changed rather than guessing. Where the numbers may come from:
+docs/reference/findings/2026-12-21-real-market-data.md.
+- Tests: `scripts/tests/market-data.test.js` (the readers on the sources' own text, the units, the
+  refusals, and that every number has a registered source, an address, a day and its words).
 
 ### Your things: what your home keeps, on Your home (2026-12-20)
 The brief of 2026-12-20, Play's second page: "Home is where you wake and keep your things." The home's storage (every room and container with what is in it, Stash to and Take to backpack), the garden (its grow areas and towers, with its sow, harvest and hoe buttons), the asteroids the mining drone can reach and the vehicles moved from the Avatar page's Your home column to a **Your things** widget on the Your home page, under its own heading, side by side as many as fit at the layout's card width (all four on his TV, two in a 1280 window). Which sections it holds, in what order, is `data/gui/your_home.ron`'s `things` (Notepad); the widget itself shows, hides and moves with the others in Arrange. It is drawn even before the home's view is built, since the places come from the save. What opened Avatar at one of these (a chest's Open storage, an asteroid on the Maps page) opens Your home there, scrolled to it and outlined (`GuiState::go_your_home_at`); the inventory wall screen (`wall_screen_1`) shows Your home, and the Garden data is built only while Your home is drawn. The website's `/your-home` (new) is a read-only example: the home as the default start gives it (who lives there, what stands in each room) and Your things, from `data/game_example.json`, drawn by `web/shared/game-example.js` and `.css`, which the website's Avatar now shares. Open for the operator: the garden's own hand-job buttons beside the dashboard's crops view, which only lists them (docs/design/top-menu-and-game-pages.md section 10).

@@ -174,7 +174,7 @@ pub fn admin_erase_check(state: &RelayState, my_key: &str, target: &str, confirm
     if target == my_key {
         return Err(Refused::Yourself);
     }
-    let name = state.db.name_for_key(target).ok().flatten().unwrap_or_default();
+    let name = state.db.current_name_for_key(target).ok().flatten().unwrap_or_default();
     if target.is_empty() || name.is_empty() {
         return Err(Refused::NoAccount);
     }
@@ -271,7 +271,7 @@ mod tests {
             .collect();
         assert!(wrong.is_empty(), "the check decided wrongly:\n{}", wrong.join("\n"));
         // Only reading: nobody's account changed.
-        assert_eq!(state.db.name_for_key("t1").unwrap().as_deref(), Some("Target"));
+        assert_eq!(state.db.current_name_for_key("t1").unwrap().as_deref(), Some("Target"));
         assert!(!state.db.erased_account_remembered("t1"));
     }
 

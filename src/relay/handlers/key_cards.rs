@@ -108,7 +108,7 @@ pub async fn keep_from_link(state: &Arc<RelayState>, source: &str, card: KeyCard
         tracing::debug!("Federation: a key card from {}: not kept ({keep:?})", key_in_log(source));
         return false;
     }
-    let ours = state.db.name_for_key(&key).ok().flatten().is_some();
+    let ours = state.db.current_name_for_key(&key).ok().flatten().is_some();
     if ours {
         gossip_card(state, &card, Some(source)).await;
     }

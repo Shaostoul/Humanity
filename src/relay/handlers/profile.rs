@@ -320,6 +320,9 @@ pub async fn handle_profile_request(
     name: String,
     friend_cert: Option<String>,
 ) {
+    // Asked for by a name they had before (a line quoted from then), they are found under the one
+    // they go by now, which is where their profile is (handlers/names.rs).
+    let name = state.db.name_now(&name).ok().flatten().unwrap_or(name);
     // Follows-graph removal (2026-08-24): friends-visibility profile
     // fields unlock by presenting the profile OWNER's friendship pass
     // (v2 since 2026-10-09, handlers/friend_passes.rs), checked without a

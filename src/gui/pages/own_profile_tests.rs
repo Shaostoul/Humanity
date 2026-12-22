@@ -795,8 +795,8 @@ fn the_other_devices_are_named_under_unfollow_and_block() {
 /// THE NAME THE SERVER SETTLED ON COUNTS, NOT THE ONE OFFERED (2026-11-29, the second critic's
 /// review): a socket that offered "DesktopUser_1234" and was settled by the server on the person's
 /// own name ("Ann", the name her key is known by) was told it could not save, and asked for no copy
-/// of her own. The settled name comes in her own entry of `peer_list`; until it comes the offered
-/// name stands, and a new socket offering another name starts from its own again.
+/// of her own. The server says the name itself (`my_name`, 2026-12-21; until then it was read from
+/// her own entry of `peer_list`); until it has, the offered name stands.
 ///
 /// Seen red 2026-11-29 with `socket_name` answering the offered name: "settled on her own name: not
 /// a placeholder" failed.
@@ -808,12 +808,8 @@ fn the_name_the_server_settled_on_counts_not_the_one_offered() {
     let (client, sent) = crate::net::ws_client::WsClient::recording_as("DesktopUser_1234");
     gs.chat.ws_client = Some(client);
     gs.chat.ws_identified = true;
-    assert_eq!(placeholder_socket_name(&gs).as_deref(), Some("DesktopUser_1234"), "until the list comes, the name offered");
-    let list = serde_json::json!({ "type": "peer_list", "peers": [
-        { "public_key": "bob_key", "display_name": "Bob" },
-        { "public_key": "ann_key", "display_name": "Ann" },
-    ] });
-    note_settled_name(&mut gs, &list);
+    assert_eq!(placeholder_socket_name(&gs).as_deref(), Some("DesktopUser_1234"), "until the server says, the name offered");
+    crate::gui::pages::own_name::on_my_name(&mut gs, ONE, &serde_json::json!({ "type": "my_name", "name": "Ann" }));
     assert!(placeholder_socket_name(&gs).is_none(), "settled on her own name: not a placeholder");
     assert_eq!(socket_name(&gs), "Ann");
     pump(&mut gs);
@@ -832,5 +828,5 @@ fn the_name_the_server_settled_on_counts_not_the_one_offered() {
 
     let (client, _) = crate::net::ws_client::WsClient::recording_as("Annie");
     gs.chat.ws_client = Some(client);
-    assert_eq!(socket_name(&gs), "Annie", "a new socket offering another name: its own until its list comes");
+    assert_eq!(socket_name(&gs), "Ann", "whatever a new socket offers, the server holds the name");
 }

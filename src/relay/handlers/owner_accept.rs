@@ -43,7 +43,7 @@ use crate::relay::storage::held::HeldRow;
 use crate::relay::storage::owner::handover::{expected_acceptance, new_header, ChangeKind, OwnerChange};
 
 fn name(state: &RelayState, key: &str) -> String {
-    state.db.name_for_key(key).ok().flatten().filter(|n| !n.is_empty()).unwrap_or_else(|| key.chars().take(8).collect())
+    state.db.current_name_for_key(key).ok().flatten().filter(|n| !n.is_empty()).unwrap_or_else(|| key.chars().take(8).collect())
 }
 
 /// The `owner_change_check` frame for `to`, a recipient of `p` who has not accepted: the owner's

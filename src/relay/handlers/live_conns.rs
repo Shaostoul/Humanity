@@ -338,10 +338,10 @@ pub fn name_refused_words(name: &str, refused: &crate::relay::storage::erased_ac
 /// showed the person as "Anonymous" (and offline in the full user list, which
 /// matches online people by name) while their Chat tab was still open.
 ///
-/// The stored name is `current_name_for_key`, not `name_for_key` (review,
-/// 2026-10-02): the latter returns any name the key ever registered, after a
-/// rename usually the old one, and the sign-in path writes whatever this
-/// returns into the member row, so a nameless sign-in undid the rename.
+/// The stored name is `current_name_for_key`, never just any name the key
+/// registered (review, 2026-10-02): after a rename that is usually the old
+/// one, and the sign-in path writes whatever this returns into the member
+/// row, so a nameless sign-in undid the rename.
 ///
 /// The live name counts only while it is still registered to the key, or the key is a bot's (bots
 /// sign in by the `bot_` prefix, which no person's key has, and their names need no registration):
@@ -473,7 +473,7 @@ mod tests {
     /// After a rename the stored name to fall back on is the CURRENT one.
     /// `registered_names` keeps every name a key ever registered; the member
     /// row holds the one in use (it is rewritten on each named sign-in).
-    /// Seen red 2026-10-02 by putting `name_for_key` back in `settle_name`:
+    /// Seen red 2026-10-02 with the key's oldest name taken in `settle_name`:
     /// the first assertion got "Aold".
     #[tokio::test]
     async fn a_renamed_identity_settles_on_its_current_name() {
@@ -489,7 +489,7 @@ mod tests {
         // A member who went back to their first name: the member row wins
         // over the newest registration.
         state.db.join_server(key, "Znew").expect("join");
-        state.db.update_member_name(key, "Aold").expect("rename back");
+        state.db.change_name(key, "Aold", 10).expect("rename back");
         assert_eq!(settle_name(&state, key, None).await.as_deref(), Some("Aold"));
     }
 

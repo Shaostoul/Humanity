@@ -109,6 +109,7 @@ pub use attach_step::FilesFlow;
 pub(crate) mod attach_shrink;
 mod attach_mobile_data;
 pub(crate) mod outbox;
+mod typed_commands; // what a command typed in the message box does (GitHub #91)
 pub use outbox::ChatOutbox;
 /// Attach on a phone: Android's own document picker (2026-11-23). See `chat/attach_android.rs`.
 /// Only an Android build opens it; on a desktop only its tests call it.
@@ -1366,14 +1367,12 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
     if channel != "scratchpad" && (crate::engine::warnings::guard_stops(state, &[content]) || !crate::engine::protected::allows_typed(state, content)) {
         return false; // nothing leaves; the draft stays so the phrase can be removed
     }
+    // A command is never a message: to the server as itself, or stopped (chat/typed_commands.rs).
+    if let Some(done) = typed_commands::take(state, &channel, content) {
+        return done;
+    }
     if let Some(org) = org_chat::org_of(&channel).map(str::to_string) {
         return org_chat::send(state, &org, content); // sealed to each member, never to a server (chat/org_chat.rs)
-    }
-    // A typed /friend-code or /redeem: the one answer it asks for is taken (engine/friend_code.rs).
-    // Only where the line reaches the server as a command: in a DM or a group it is sealed for the
-    // people there, so the server never sees it and no answer is owed (the eighth review).
-    if channel != "scratchpad" && !channel.starts_with("dm:") && !channel.starts_with("p2pgroup:") {
-        crate::engine::friend_code::note_sent(state, content);
     }
     // Single timestamp for both the WS send and the local echo so
     // reaction-targeting (which keys on sender + ts) matches.
@@ -2532,7 +2531,7 @@ pub(crate) fn send_slash_command(state: &mut GuiState, command: &str) {
                 "from_name": state.profile.user_name,
                 "content": command,
                 "timestamp": ts,
-                "channel": state.chat.chat_active_channel,
+                "channel": commons_room_of(&state.chat.chat_active_channel).unwrap_or(&state.chat.chat_active_channel),
             });
             // Inc2.MED-1: Dilithium chat signature.
             if let Some(keys) = state.identity.identity_keys.as_ref() {

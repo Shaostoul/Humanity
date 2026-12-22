@@ -220,6 +220,21 @@
 }
 .data-table tbody tr:nth-child(even) { background: var(--row-stripe); }
 .data-table tbody tr:hover { background: var(--bg-tertiary); }
+/* A table whose rows open (data_table::show_with_details): the whole row can be pressed, its first
+   cell is a button named after the row, and the open row's details stand in a row of their own right
+   under it, edged in the accent. The details row counts as one, so the stripes are a class here. */
+.data-table tr.row-opens { cursor: pointer; }
+.data-table tbody tr.row-opens:nth-child(even) { background: transparent; }
+.data-table tbody tr.row-opens.striped { background: var(--row-stripe); }
+.data-table tbody tr.row-opens:hover { background: var(--bg-tertiary); }
+.data-table tbody tr.row-opens.open { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+/* The first heading says what the rows are. */
+.data-table.opens th:first-child { font-size: var(--text-base); color: var(--text); }
+.data-table .row-name { display: flex; align-items: center; text-align: left; background: none; border: 0; padding: 0; margin: 0; font: inherit; font-weight: 700; color: var(--text); cursor: pointer; }
+.data-table .row-name::before { content: ''; flex: none; border: 5px solid transparent; border-left-color: var(--accent); border-right: 0; margin-right: var(--space-sm); transition: transform 0.15s; }
+.data-table .row-name[aria-expanded="true"]::before { transform: rotate(90deg); }
+.data-table tbody tr.row-detail, .data-table tbody tr.row-detail:hover { background: none; }
+.data-table tr.row-detail > td { white-space: normal; max-width: none; overflow: visible; background: var(--bg-card); border: 1px solid var(--accent); border-radius: var(--radius); padding: var(--space-md); }
 .data-table .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--tone, var(--text-muted)); }
 .data-table .tone-success { --tone: var(--success); color: var(--success); }
 .data-table .tone-warning { --tone: var(--warning); color: var(--warning); }

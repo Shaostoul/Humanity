@@ -176,6 +176,28 @@
       "note": "Economic Research Service, Industrial Hemp in the United States: Status and Market Potential, AGES-001E, 20 January 2000 (https://www.ers.usda.gov/publications/41757; the section \"Harvesting, Retting, and Fiber Separation\" read 2026-10-04 from https://ers.usda.gov/sites/default/files/_laserfiche/publications/41740/15855_ages001ee_1_.pdf): retting \"a microbial process that breaks the chemical bonds that hold the stem together\"; field or dew retting and water retting, the water to be treated before discharge; breaking and scutching \"functionally identical to traditional hand methods\". McColloch, Home Storage of Vegetables and Fruits, Farmers' Bulletin 1939, revised June 1960 (scan at https://archive.org/details/CAT87205380, carrying the National Agricultural Library stamp \"Do not assume content reflects current scientific knowledge, policies, or practices.\"; read 2026-10-04 for Cold Storage Without a Fridge): basement storage rooms, cellars, pits and their ventilation; min-max thermometers; home storage impractical for most produce unless kept below 40 F, and elaborate storage unless winters average 30 F or lower; an underground cellar strong enough for its earth roof; odours (apples and pears, dairy and eggs); crop by crop. Its carbon tetrachloride fumigation of beans is obsolete and must not be repeated (see atsdr)."
     },
     {
+      "id": "usda-fas",
+      "name": "USDA Foreign Agricultural Service",
+      "publisher": "United States Department of Agriculture",
+      "url": "https://apps.fas.usda.gov/psdonline/",
+      "kind": "authority",
+      "licence": "public-domain-us-gov",
+      "use": "verbatim",
+      "bundle": true,
+      "note": "Production, Supply and Distribution (PSD Online), read 2026-12-21 for data/market/earth.json: a year's production by country of grains, soybeans, sugar, coffee, meat and milk. Meat and milk cover the countries it tracks, not every country. docs/reference/findings/2026-12-21-real-market-data.md."
+    },
+    {
+      "id": "usda-ers",
+      "name": "USDA Economic Research Service",
+      "publisher": "United States Department of Agriculture",
+      "url": "https://www.ers.usda.gov/",
+      "kind": "authority",
+      "licence": "public-domain-us-gov",
+      "use": "verbatim",
+      "bundle": true,
+      "note": "Prices for Earth's real market on the Colony page (data/market/earth.json, read 2026-12-21): shop prices of milk, eggs, beef, pork and chicken (Meat Price Spreads, gathered by the Bureau of Labor Statistics), the retail price of refined sugar, and what US farmers were paid for wheat, corn, rice and soybeans. Rows built from other bodies' data are not taken: its world vegetable table is FAO's, its potato price is worked out from a company's scanner data. docs/reference/findings/2026-12-21-real-market-data.md."
+    },
+    {
       "id": "usda-plants",
       "name": "USDA PLANTS Database",
       "publisher": "USDA Natural Resources Conservation Service",
@@ -1011,6 +1033,17 @@
       "use": "facts",
       "bundle": false,
       "note": "ORNL-TM-4396 (Swindeman, Feb 1974), type 304 plate: only the abstract was read, which says the measured yield was near the 30,000 psi minimum ASTM A 240 specifies. A contractor-operated national laboratory's report is not automatically a 17 USC 105 federal work, so licence stays unknown and use facts until a specific report's status is checked."
+    },
+    {
+      "id": "ornl-tedb",
+      "name": "Transportation Energy Data Book, Edition 41",
+      "publisher": "Oak Ridge National Laboratory, for the US Department of Energy",
+      "url": "https://tedb.ornl.gov/",
+      "kind": "authority",
+      "licence": "unknown",
+      "use": "facts",
+      "bundle": false,
+      "note": "Tables 10.10 and 10.11, read 2026-12-21: the average price of a new car and of a new light truck, 2024, which it credits to the Bureau of Economic Analysis (and Ward's Communications for trucks). A contractor runs the laboratory and the site states no licence, so two facts are cited and no table is copied. docs/reference/findings/2026-12-21-real-market-data.md."
     },
     {
       "id": "health-canada",
@@ -3386,6 +3419,17 @@
       "use": "verbatim",
       "bundle": true,
       "note": "The USDA's research agency; runs the Poisonous Plant Research Laboratory in Logan, Utah. Protecting Our Livestock From Poisonous Plants, an Under the Microscope interview with Daniel Cook, the laboratory's research leader (https://ars.usda.gov/oc/utm/protecting-our-livestock-from-poisonous-plants, page last modified 10 January 2025, read 2026-10-04): livestock choose plants that taste good; some poisonous plants are palatable, and a hungry enough animal may eat unpalatable ones; larkspur highly toxic to cattle but generally not to sheep; death camas reported toxic to all livestock and to humans; poisonous plants very common on US rangelands; some landscaping ornamentals toxic to livestock; very few antidotes. The interview quotes Paracelsus; that quotation is not ARS wording and is not reused. Gross, Wang and Saltveit, eds., The Commercial Storage of Fruits, Vegetables, and Florist and Nursery Stocks, Agriculture Handbook 66, revised February 2016 (https://www.ars.usda.gov/arsuserfiles/oc/np/commercialstorage/commercialstorage.pdf, read 2026-10-04): commodity summaries for carrots (0 to 1 C, 98 to 100 percent RH, 7 to 9 months; bitterness from ethylene), beets (1 to 2 C, 98 percent; 4 to 6 months ventilated), potatoes (table stock 7 to 10 C after curing, to limit sugar; sprouting accelerates above 4 C (40 F), so seed tubers are stored at 4 to 5 C; darkness essential; greening is chlorophyll, formed with bitter, toxic glycoalkaloids that also form on bruising, wounding and sprouting and are heat stable; the sprouting and chlorophyll points added after the 2026-10-04 fact check), dry onions (0 C, 65 to 75 percent), pumpkins and winter squash (10 to 13 C, 50 to 70 percent; chilling injury below 10 C) and apples (-1 to 4 C, 90 to 95 percent; ethylene). Its chapters have authors outside the federal government, so restate its facts rather than quote it."
+    },
+    {
+      "id": "federal-reserve",
+      "name": "Federal Reserve Board",
+      "publisher": "Board of Governors of the Federal Reserve System",
+      "url": "https://www.federalreserve.gov/",
+      "kind": "authority",
+      "licence": "public-domain-us-gov",
+      "use": "verbatim",
+      "bundle": true,
+      "note": "Industrial Production and Capacity Utilization (G.17), Table 3, Motor Vehicle Assemblies (https://www.federalreserve.gov/releases/g17/current/table3.htm), read 2026-12-21 for data/market/earth.json: the cars and light trucks put together in the United States in 2025, the year's average of its monthly rates. The Board asks to be cited as the source, which the Colony page does. It says the counts behind its seasonal factors come from a company, Ward's Communications; the Board's own yearly averages are what is taken. docs/reference/findings/2026-12-21-real-market-data.md."
     },
     {
       "id": "federal-register",

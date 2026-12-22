@@ -436,7 +436,7 @@ async fn erasing_an_account_withdraws_its_copy_on_the_linked_server() {
     assert_eq!((held.copy(), held.timestamp), (withdrawal(), w_at));
     assert!(verify_copy(&boris, &held.copy(), held.timestamp, &held.signature), "signed by his key");
     assert_eq!(lookup(b_port, &boris).await, 404, "B's lookup answers not found");
-    assert_eq!(a.db.name_for_key(&boris).expect("read"), None, "his account on A is erased");
+    assert_eq!(a.db.current_name_for_key(&boris).expect("read"), None, "his account on A is erased");
     assert!(a.db.get_signed_profile(&boris).expect("read").is_none(), "and the copy A held with it");
 
     let _ = std::fs::remove_dir_all(&base);

@@ -69,6 +69,24 @@ test("the example's Colony is the desktop's widgets (data/gui/colony.json) and i
   assert.ok(built.colony_plant.reactor.length > 0 && built.colony_plant.mw > 0, "the plant has a name and a figure");
 });
 
+// The colonies (2026-12-21, docs/design/colonies.md): every file in data/colonies/, yours first, each
+// with the shown widgets that fit its kind, and Earth's card from the game's own Earth file.
+test("the example's colonies are data/colonies/, the mothership first and Earth from planets/earth.ron", () => {
+  const files = fs.readdirSync(path.join(ROOT, "data", "colonies")).filter((n) => n.endsWith(".json"));
+  assert.strictEqual(built.colonies.length, files.length, "one colony per file");
+  assert.deepStrictEqual(built.colonies.map((c) => c.id), ["mothership", "earth"]);
+  assert.deepStrictEqual(built.colonies.map((c) => c.yours), [true, false]);
+  const [ship, earth] = built.colonies;
+  assert.deepStrictEqual(ship.widgets, ["where", "power", "ways", "captain", "crew", "hangars"]);
+  assert.deepStrictEqual(earth.widgets, ["where", "planet", "ways", "market"]);
+  // The market card takes the page's whole width, and its file is one the website can fetch.
+  assert.deepStrictEqual(built.colony_layout.wide, ["market"]);
+  assert.strictEqual(ship.market, null, "the mothership names no market");
+  assert.ok(fs.existsSync(path.join(ROOT, "data", earth.market)), `data/${earth.market} is there`);
+  assert.deepStrictEqual(earth.planet, { km: "12,742", g: "9.81", times: "1.00", hours: "24" });
+  for (const c of built.colonies) for (const id of c.widgets) assert.ok(built.colony_layout.widgets.includes(id), `${c.id}'s '${id}' is a shown widget`);
+});
+
 test("the example's Your home is the desktop's widgets (data/gui/your_home.ron)", () => {
   const ron = parseRon(read("data", "gui", "your_home.ron"));
   assert.deepStrictEqual(built.your_home_layout.widgets, ron.widgets.filter((w) => w.show).map((w) => w.id));

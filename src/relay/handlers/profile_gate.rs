@@ -21,6 +21,13 @@ use crate::relay::relay::{RelayMessage, RelayState};
 /// under it; all 10,000 DesktopUser names could be walked one connect each), or there is no profile.
 /// Moved here from relay.rs's connect so the rule is tested.
 pub fn own_copy_on_connect(state: &Arc<RelayState>, name: &str, key: &str) -> Option<RelayMessage> {
+    own_copy(state, name, key, false)
+}
+
+/// [`own_copy_on_connect`], or, with `renamed`, the copy sent when they changed their name just now:
+/// then a copy held here that differs in nothing but the name is asked for again too, and one that
+/// differs in more (a newer save on another server) is left alone, as on a connect.
+pub fn own_copy(state: &Arc<RelayState>, name: &str, key: &str, renamed: bool) -> Option<RelayMessage> {
     if !state.db.keys_for_name(name).map(|keys| keys.iter().any(|k| k == key)).unwrap_or(false) {
         return None;
     }
@@ -30,7 +37,9 @@ pub fn own_copy_on_connect(state: &Arc<RelayState>, name: &str, key: &str) -> Op
     // Whether this device should sign its profile's copy for other servers (BUG-191): on connect
     // only to narrow what is out there (`just_saved` false).
     let copy = public_copy(name, &bio, &avatar_url, &banner_url, &socials, &pronouns, &location, &website, &privacy);
-    let ask = ask_for_copy(state, key, &copy, &privacy, false);
+    let old_name_out = renamed
+        && state.db.get_signed_profile(key).ok().flatten().is_some_and(|held| humanity_protocol::profile_copy::only_the_name_differs(&held.copy(), &copy));
+    let ask = ask_for_copy(state, key, &copy, &privacy, old_name_out);
     Some(RelayMessage::ProfileData {
         name: name.to_string(),
         bio,

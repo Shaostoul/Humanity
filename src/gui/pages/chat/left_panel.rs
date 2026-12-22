@@ -113,9 +113,8 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
 
                 // No server is written here (BUG-160): an empty address shows the official
                 // server as a suggestion in the field, and Connect uses it (`connect_target`).
-                if state.profile.user_name.is_empty() {
-                    state.profile.user_name = "DesktopUser".to_string();
-                }
+                // Nor is a name: with the box empty, Connect signs in without one, and a server that
+                // knows this person says theirs.
 
                 // This identity erased its account on the server Connect dials (BUG-135; the
                 // official server for an empty field, BUG-160): the app no longer dials it by
@@ -170,7 +169,7 @@ pub(crate) fn draw_left_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                         // an empty field the official server, its suggestion (BUG-160).
                         state.servers.server_url = connect_target(&state.servers.server_url).to_string();
                         let ws_url = derive_ws_url(&state.servers.server_url);
-                        let name = state.profile.user_name.clone();
+                        let name = crate::gui::pages::own_name::entered(state);
                         let pubkey = if state.profile.profile_public_key.is_empty() {
                             generate_random_hex_key()
                         } else {

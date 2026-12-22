@@ -248,6 +248,18 @@ fn the_relay_asks_for_a_copy_only_when_one_is_due() {
     }
 }
 
+/// A change of name, and nothing else (2026-12-21): what asks for the copy again after one, where a
+/// newer save made on another server, or a withdrawal, is left as it is.
+#[test]
+fn a_changed_name_alone_is_told_from_any_other_difference() {
+    let now = PublicCopy { name: "Ada-Lovelace".into(), ..ann() };
+    assert!(only_the_name_differs(&ann(), &now));
+    assert!(!only_the_name_differs(&now, &now), "nothing differs");
+    assert!(!only_the_name_differs(&PublicCopy { bio: "newer, from another server".into(), ..ann() }, &now));
+    let bare = PublicCopy { name: "Ada".into(), ..PublicCopy::default() };
+    assert!(!only_the_name_differs(&withdrawal(), &bare), "a withdrawal is not undone by a change of name");
+}
+
 /// A LINK MOVED TO FRIENDS ONLY IS NARROWED OUT THERE TOO (the critic's review of 2026-11-29): a copy
 /// held elsewhere that still shows a link the person now keeps for friends (or an "I'm live" since
 /// turned off) exposes them, so a connect asks their device to sign the narrower copy, as for a

@@ -1,0 +1,237 @@
+{
+  "_comment": "Where each number in data/market/earth.json is read, for scripts/market-data.js (docs/design/colonies.md section 3.2). To add a good: add a row here, its words (earth_market.good.<id>) with scripts/i18n-add.js, and run node scripts/market-data.js --only <id>. A good without a number we could find a free source for simply leaves that number out. The readers and what each field means: scripts/lib/market-read.js. documents: where a source publishes, {part} filled from the recipe's \"part\"; fields there are defaults for every recipe that reads that document. price: unit is the unit as printed (usd_ or cents_ and a measure), per the measure the app shows. world and usa: a year's production, unit as printed, to the measure the app shows. what: the words saying which price or which count it is (earth_market.what.<what>). table: where in the document, for a person checking. finished: months after a year begins before its figure is final (12 unless said; 21 for a crop year that runs into the next September).",
+  "kinds": ["food", "metals", "energy", "building", "vehicles"],
+  "documents": {
+    "usgs": { "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-{part}.pdf", "form": "pdf", "reader": "usgs" },
+    "census_steel": { "source": "census", "url": "https://www.census.gov/foreign-trade/Press-Release/steel/steelf_2512.pdf", "form": "pdf", "reader": "censusSteel" },
+    "eia_monthly": { "source": "eia", "url": "https://www.eia.gov/totalenergy/data/browser/csv.php?tbl={part}", "form": "csv", "reader": "csv", "year": "YYYYMM", "year_like": "^(\\d{4})13$", "value": "Value" },
+    "eia_world": { "source": "eia", "url": "https://www.eia.gov/international/data/csv/{part}.csv", "form": "csv", "reader": "csv", "year": "DATE", "year_like": "(\\d{4})$", "value": "DATAVALUE_UNROUNDED" },
+    "eia_coal": { "source": "eia", "url": "https://www.eia.gov/coal/annual/xls/table28.xlsx", "form": "xlsx", "reader": "xlsx" },
+    "usda_psd": { "source": "usda-fas", "url": "https://apps.fas.usda.gov/psdonline/downloads/psd_alldata_csv.zip", "form": "zip", "member": "psd_alldata.csv", "reader": "csv", "year": "Market_Year", "value": "Value" },
+    "ers_retail": { "source": "usda-ers", "url": "https://www.ers.usda.gov/media/5024/retail-prices-for-beef-pork-poultry-cuts-eggs-and-dairy-products.csv", "form": "csv", "reader": "csv", "year": "Year", "value": "Value", "many": "months" },
+    "ers_corn": { "source": "usda-ers", "url": "https://www.ers.usda.gov/media/5766/feed-grains-yearbook-tables-all-years.csv", "form": "csv", "reader": "csv", "year": "year", "value": "amount" },
+    "ers_wheat": { "source": "usda-ers", "url": "https://www.ers.usda.gov/media/5706/wheat-data-all-years.xlsx", "form": "xlsx", "reader": "xlsx" },
+    "ers_rice": { "source": "usda-ers", "url": "https://www.ers.usda.gov/media/5664/us-rough-and-milled-rice-prices-monthly-and-marketing-year.csv", "form": "csv", "reader": "csv", "year": "YEAR", "value": "VALUE" },
+    "ers_soybeans": { "source": "usda-ers", "url": "https://www.ers.usda.gov/media/5218/all-tables-oil-crops-yearbook.csv", "form": "csv", "reader": "csv", "year": "Marketing_Year", "year_like": "^(\\d{4})/", "value": "Amount" },
+    "ers_sugar": { "source": "usda-ers", "url": "https://www.ers.usda.gov/media/5170/world-us-and-mexican-sugar-and-corn-sweetener-prices.csv", "form": "csv", "reader": "csv", "year": "Year", "value": "Value" },
+    "fed_g17": { "source": "federal-reserve", "url": "https://www.federalreserve.gov/releases/g17/current/table3.htm", "form": "htm", "reader": "fedAssemblies" },
+    "ornl_vehicles": { "source": "ornl-tedb", "url": "https://tedb.ornl.gov/downloads/spreadsheets/{part}.xlsx", "form": "xlsx", "reader": "xlsx" }
+  },
+  "goods": [
+    {
+      "id": "milk", "kind": "food",
+      "price": { "from": "ers_retail", "where": { "Data_Item": "Milk, fresh, whole, fortified-gallon retail price", "Units": "Dollars per gallon" }, "unit": "usd_gal", "per": "l", "what": "shop_milk", "table": "Milk, fresh, whole, fortified-gallon retail price: the year's months averaged" },
+      "world": { "from": "usda_psd", "where": { "Commodity_Code": "0223000", "Attribute_Description": "Production", "Unit_Description": "(1000 MT)" }, "many": "sum", "unit": "thousand_t", "to": "t", "what": "countries_counted", "table": "Dairy, Milk, Fluid: Production, every country added up" },
+      "usa": { "from": "usda_psd", "where": { "Commodity_Code": "0223000", "Country_Code": "US", "Attribute_Description": "Production", "Unit_Description": "(1000 MT)" }, "unit": "thousand_t", "to": "t", "what": "farmed", "table": "Dairy, Milk, Fluid: Production, United States" }
+    },
+    {
+      "id": "eggs", "kind": "food",
+      "price": { "from": "ers_retail", "where": { "Data_Item": "Eggs, Grade A large retail price", "Units": "Dollars per dozen" }, "unit": "usd_dozen", "per": "dozen", "what": "shop_eggs", "table": "Eggs, Grade A large retail price: the year's months averaged" }
+    },
+    {
+      "id": "beef", "kind": "food",
+      "price": { "from": "ers_retail", "where": { "Data_Item": "All uncooked ground beef retail price", "Units": "Dollars per pound" }, "unit": "usd_lb", "per": "kg", "what": "shop_beef", "table": "All uncooked ground beef retail price: the year's months averaged" },
+      "world": { "from": "usda_psd", "where": { "Commodity_Code": "0111000", "Attribute_Description": "Production", "Unit_Description": "(1000 MT CWE)" }, "many": "sum", "unit": "thousand_t", "to": "t", "what": "countries_counted", "table": "Meat, Beef and Veal: Production, every country added up" },
+      "usa": { "from": "usda_psd", "where": { "Commodity_Code": "0111000", "Country_Code": "US", "Attribute_Description": "Production", "Unit_Description": "(1000 MT CWE)" }, "unit": "thousand_t", "to": "t", "what": "farmed", "table": "Meat, Beef and Veal: Production, United States" }
+    },
+    {
+      "id": "pork", "kind": "food",
+      "price": { "from": "ers_retail", "where": { "Data_Item": "All pork chops retail price", "Units": "Dollars per pound" }, "unit": "usd_lb", "per": "kg", "what": "shop_pork", "table": "All pork chops retail price: the year's months averaged" },
+      "world": { "from": "usda_psd", "where": { "Commodity_Code": "0113000", "Attribute_Description": "Production", "Unit_Description": "(1000 MT CWE)" }, "many": "sum", "unit": "thousand_t", "to": "t", "what": "countries_counted", "table": "Meat, Swine: Production, every country added up" },
+      "usa": { "from": "usda_psd", "where": { "Commodity_Code": "0113000", "Country_Code": "US", "Attribute_Description": "Production", "Unit_Description": "(1000 MT CWE)" }, "unit": "thousand_t", "to": "t", "what": "farmed", "table": "Meat, Swine: Production, United States" }
+    },
+    {
+      "id": "chicken", "kind": "food",
+      "price": { "from": "ers_retail", "where": { "Data_Item": "Chicken, fresh whole retail price", "Units": "Dollars per pound" }, "unit": "usd_lb", "per": "kg", "what": "shop_chicken", "table": "Chicken, fresh whole retail price: the year's months averaged" },
+      "world": { "from": "usda_psd", "where": { "Commodity_Code": "0115000", "Attribute_Description": "Production", "Unit_Description": "(1000 MT)" }, "many": "sum", "unit": "thousand_t", "to": "t", "what": "countries_counted", "table": "Meat, Chicken: Production, every country added up" },
+      "usa": { "from": "usda_psd", "where": { "Commodity_Code": "0115000", "Country_Code": "US", "Attribute_Description": "Production", "Unit_Description": "(1000 MT)" }, "unit": "thousand_t", "to": "t", "what": "farmed", "table": "Meat, Chicken: Production, United States" }
+    },
+    {
+      "id": "wheat", "kind": "food",
+      "price": { "from": "ers_wheat", "sheet": "Table01", "expect": { "B2": "Marketing year", "G2": "farm price 2/ (dollars per bushel)" }, "where": { "A": "All wheat" }, "year": "B", "year_like": "^(\\d{4})/", "value": "G", "finished": 21, "unit": "usd_wheat_bushel", "per": "kg", "what": "farm_gate", "table": "Table 1, All wheat: Weighted-average farm price" },
+      "world": { "from": "usda_psd", "where": { "Commodity_Code": "0410000", "Attribute_Description": "Production", "Unit_Description": "(1000 MT)" }, "many": "sum", "finished": 21, "unit": "thousand_t", "to": "t", "what": "farmed", "table": "Wheat: Production, every country added up" },
+      "usa": { "from": "usda_psd", "where": { "Commodity_Code": "0410000", "Country_Code": "US", "Attribute_Description": "Production", "Unit_Description": "(1000 MT)" }, "finished": 21, "unit": "thousand_t", "to": "t", "what": "farmed", "table": "Wheat: Production, United States" }
+    },
+    {
+      "id": "corn", "kind": "food",
+      "price": { "from": "ers_corn", "where": { "table_name": "Table 1--Corn, sorghum, barley, and oats: Planted acreage, harvested acreage, production, yield, and price received by farmers", "commodity": "Corn", "attribute": "Price received by farmers", "geography": "United States", "frequency": "Annual", "unit": "Dollars per bushel" }, "finished": 21, "unit": "usd_corn_bushel", "per": "kg", "what": "farm_gate", "table": "Table 1, Corn: Price received by farmers" },
+      "world": { "from": "usda_psd", "where": { "Commodity_Code": "0440000", "Attribute_Description": "Production", "Unit_Description": "(1000 MT)" }, "many": "sum", "finished": 21, "unit": "thousand_t", "to": "t", "what": "farmed", "table": "Corn: Production, every country added up" },
+      "usa": { "from": "usda_psd", "where": { "Commodity_Code": "0440000", "Country_Code": "US", "Attribute_Description": "Production", "Unit_Description": "(1000 MT)" }, "finished": 21, "unit": "thousand_t", "to": "t", "what": "farmed", "table": "Corn: Production, United States" }
+    },
+    {
+      "id": "rice", "kind": "food",
+      "price": { "from": "ers_rice", "where": { "TABLE_NUMBER": "15", "CLASS_DESCRIPTION": "ALL CLASSES", "LOCATION_DESCRIPTION": "U.S. TOTAL", "REFERENCE_PERIOD_DESCRIPTION": "MARKETING YEAR (AUGUST-JULY)", "UNIT_DESCRIPTION": "DOLLARS PER HUNDREDWEIGHT" }, "finished": 21, "unit": "usd_cwt", "per": "kg", "what": "farm_gate_rice", "table": "Table 15, Rough rice: Average price received by farmers, the marketing year" },
+      "world": { "from": "usda_psd", "where": { "Commodity_Code": "0422110", "Attribute_Description": "Production", "Unit_Description": "(1000 MT)" }, "many": "sum", "finished": 21, "unit": "thousand_t", "to": "t", "what": "milled_rice", "table": "Rice, Milled: Production, every country added up" },
+      "usa": { "from": "usda_psd", "where": { "Commodity_Code": "0422110", "Country_Code": "US", "Attribute_Description": "Production", "Unit_Description": "(1000 MT)" }, "finished": 21, "unit": "thousand_t", "to": "t", "what": "milled_rice", "table": "Rice, Milled: Production, United States" }
+    },
+    {
+      "id": "soybeans", "kind": "food",
+      "price": { "from": "ers_soybeans", "where": { "Table_number": "3", "Commodity_Desc": "Soybeans", "Attribute_Desc": "Season-average price received by farmers", "Geography_Desc": "United States", "Timeperiod_Desc": "MY Total", "Unit_Desc": "Dollars/bushel" }, "finished": 21, "unit": "usd_soybean_bushel", "per": "kg", "what": "farm_gate", "table": "Table 3, Soybeans: Season-average price received by farmers" },
+      "world": { "from": "usda_psd", "where": { "Commodity_Code": "2222000", "Attribute_Description": "Production", "Unit_Description": "(1000 MT)" }, "many": "sum", "finished": 21, "unit": "thousand_t", "to": "t", "what": "farmed", "table": "Oilseed, Soybean: Production, every country added up" },
+      "usa": { "from": "usda_psd", "where": { "Commodity_Code": "2222000", "Country_Code": "US", "Attribute_Description": "Production", "Unit_Description": "(1000 MT)" }, "finished": 21, "unit": "thousand_t", "to": "t", "what": "farmed", "table": "Oilseed, Soybean: Production, United States" }
+    },
+    {
+      "id": "sugar", "kind": "food",
+      "price": { "from": "ers_sugar", "where": { "Table_number": "6", "Year_cat": "Calendar", "Period_cat": "Calendar year", "Unit": "U.S. cents per pound" }, "unit": "cents_lb", "per": "kg", "what": "shop", "table": "Table 6, U.S. retail refined sugar price: the calendar year" },
+      "world": { "from": "usda_psd", "where": { "Commodity_Code": "0612000", "Attribute_Description": "Production", "Unit_Description": "(1000 MT)" }, "many": "sum", "finished": 21, "unit": "thousand_t", "to": "t", "what": "made", "table": "Sugar, Centrifugal: Production, every country added up" },
+      "usa": { "from": "usda_psd", "where": { "Commodity_Code": "0612000", "Country_Code": "US", "Attribute_Description": "Production", "Unit_Description": "(1000 MT)" }, "finished": 21, "unit": "thousand_t", "to": "t", "what": "made", "table": "Sugar, Centrifugal: Production, United States" }
+    },
+    {
+      "id": "coffee", "kind": "food",
+      "world": { "from": "usda_psd", "where": { "Commodity_Code": "0711100", "Attribute_Description": "Production", "Unit_Description": "(1000 60 KG BAGS)" }, "many": "sum", "finished": 21, "unit": "thousand_bags_60kg", "to": "t", "what": "green_coffee", "table": "Coffee, Green: Production, every country added up" }
+    },
+    {
+      "id": "steel", "kind": "metals",
+      "price": { "from": "census_steel", "unit": "usd_t", "per": "kg", "what": "imported_steel", "table": "FT-900A, Exhibit 1, Total Selected Commodities: the year's value divided by its quantity" },
+      "world": { "from": "usgs", "part": "iron-steel", "data_in": "million metric tons", "table": "World Production", "row": "World total (rounded)", "column": 4, "unit": "million_t", "to": "t", "what": "raw_steel" },
+      "usa": { "from": "usgs", "part": "iron-steel", "data_in": "million metric tons", "table": "Salient Statistics", "row": "Raw steel production", "column": "last", "unit": "million_t", "to": "t", "what": "raw_steel" }
+    },
+    {
+      "id": "iron_ore", "kind": "metals",
+      "price": { "from": "usgs", "part": "iron-ore", "table": "Salient Statistics", "row": "Price, average unit value reported by mines, dollars per metric ton", "column": "last", "unit": "usd_t", "per": "t", "what": "at_the_mine" },
+      "world": { "from": "usgs", "part": "iron-ore", "data_in": "thousand metric tons, usable ore", "table": "World Mine Production", "row": "World total (rounded)", "column": 2, "unit": "thousand_t", "to": "t", "what": "mined_ore" },
+      "usa": { "from": "usgs", "part": "iron-ore", "data_in": "thousand metric tons, usable ore", "table": "Salient Statistics", "row": "Iron ore", "column": "last", "unit": "thousand_t", "to": "t", "what": "mined_ore" }
+    },
+    {
+      "id": "aluminum", "kind": "metals",
+      "price": { "from": "usgs", "part": "aluminum", "table": "Salient Statistics", "row": "Price, ingot, average U.S. market (spot), cents per pound", "column": "last", "unit": "cents_lb", "per": "kg", "what": "us_market" },
+      "world": { "from": "usgs", "part": "aluminum", "data_in": "thousand metric tons", "table": "World Smelter Production", "row": "World total (rounded)", "column": 2, "unit": "thousand_t", "to": "t", "what": "smelted" },
+      "usa": { "from": "usgs", "part": "aluminum", "data_in": "thousand metric tons", "table": "Salient Statistics", "row": "Primary", "column": "last", "unit": "thousand_t", "to": "t", "what": "smelted" }
+    },
+    {
+      "id": "copper", "kind": "metals",
+      "price": { "from": "usgs", "part": "copper", "table": "Salient Statistics", "under": "Price, annual average, cents per pound", "row": "U.S. producer, cathode", "column": "last", "unit": "cents_lb", "per": "kg", "what": "us_market" },
+      "world": { "from": "usgs", "part": "copper", "data_in": "thousand metric tons, copper content", "table": "World Mine and Refinery Production", "row": "World total (rounded)", "column": 2, "unit": "thousand_t", "to": "t", "what": "mined_metal" },
+      "usa": { "from": "usgs", "part": "copper", "data_in": "thousand metric tons, copper content", "table": "Salient Statistics", "row": "Mine, recoverable", "column": "last", "unit": "thousand_t", "to": "t", "what": "mined_metal" }
+    },
+    {
+      "id": "nickel", "kind": "metals",
+      "price": { "from": "usgs", "part": "nickel", "table": "Salient Statistics", "under": "Price, average annual, London Metal Exchange", "row": "Dollars per metric ton", "column": "last", "unit": "usd_t", "per": "kg", "what": "london_market" },
+      "world": { "from": "usgs", "part": "nickel", "data_in": "(Data in metric tons, nickel content", "table": "World Mine Production", "row": "World total (rounded)", "column": 2, "unit": "t", "to": "t", "what": "mined_metal" },
+      "usa": { "from": "usgs", "part": "nickel", "data_in": "(Data in metric tons, nickel content", "table": "Salient Statistics", "under": "Production", "row": "Mine", "column": "last", "unit": "t", "to": "t", "what": "mined_metal" }
+    },
+    {
+      "id": "zinc", "kind": "metals",
+      "price": { "from": "usgs", "part": "zinc", "table": "Salient Statistics", "under": "Price, average, cents per pound", "row": "North American", "column": "last", "unit": "cents_lb", "per": "kg", "what": "us_market" },
+      "world": { "from": "usgs", "part": "zinc", "data_in": "thousand metric tons, zinc content", "table": "World Mine Production", "row": "World total (rounded)", "column": 2, "unit": "thousand_t", "to": "t", "what": "mined_metal" },
+      "usa": { "from": "usgs", "part": "zinc", "data_in": "thousand metric tons, zinc content", "table": "Salient Statistics", "row": "Mine, zinc in concentrates", "column": "last", "unit": "thousand_t", "to": "t", "what": "mined_metal" }
+    },
+    {
+      "id": "lead", "kind": "metals",
+      "price": { "from": "usgs", "part": "lead", "table": "Salient Statistics", "row": "Price, average, North American, cents per pound", "column": "last", "unit": "cents_lb", "per": "kg", "what": "us_market" },
+      "world": { "from": "usgs", "part": "lead", "data_in": "thousand metric tons, lead content", "table": "World Mine Production", "row": "World total (rounded)", "column": 2, "unit": "thousand_t", "to": "t", "what": "mined_metal" },
+      "usa": { "from": "usgs", "part": "lead", "data_in": "thousand metric tons, lead content", "table": "Salient Statistics", "row": "Mine, lead in concentrates", "column": "last", "unit": "thousand_t", "to": "t", "what": "mined_metal" }
+    },
+    {
+      "id": "tin", "kind": "metals",
+      "price": { "from": "usgs", "part": "tin", "table": "Salient Statistics", "under": "Price, average, cents per pound", "row": "New York dealer", "column": "last", "unit": "cents_lb", "per": "kg", "what": "us_market" },
+      "world": { "from": "usgs", "part": "tin", "data_in": "(Data in metric tons, tin content", "table": "World Mine Production", "row": "World total (rounded)", "column": 2, "unit": "t", "to": "t", "what": "mined_metal" }
+    },
+    {
+      "id": "gold", "kind": "metals",
+      "price": { "from": "usgs", "part": "gold", "table": "Salient Statistics", "row": "Price, dollars per troy ounce", "column": "last", "unit": "usd_ozt", "per": "g", "what": "us_market" },
+      "world": { "from": "usgs", "part": "gold", "data_in": "gold content", "table": "World Mine Production", "row": "World total (rounded)", "column": 2, "unit": "t", "to": "t", "what": "mined_metal" },
+      "usa": { "from": "usgs", "part": "gold", "data_in": "gold content", "table": "Salient Statistics", "row": "Mine", "column": "last", "unit": "t", "to": "t", "what": "mined_metal" }
+    },
+    {
+      "id": "silver", "kind": "metals",
+      "price": { "from": "usgs", "part": "silver", "table": "Salient Statistics", "row": "Price, bullion, average, dollars per troy ounce", "column": "last", "unit": "usd_ozt", "per": "g", "what": "us_market" },
+      "world": { "from": "usgs", "part": "silver", "data_in": "silver content", "table": "World Mine Production", "row": "World total (rounded)", "column": 2, "unit": "t", "to": "t", "what": "mined_metal" },
+      "usa": { "from": "usgs", "part": "silver", "data_in": "silver content", "table": "Salient Statistics", "row": "Mine", "column": "last", "unit": "t", "to": "t", "what": "mined_metal" }
+    },
+    {
+      "id": "platinum", "kind": "metals",
+      "price": { "from": "usgs", "part": "platinum-group", "table": "Salient Statistics", "under": "Price, dollars per troy ounce", "row": "Platinum", "column": "last", "unit": "usd_ozt", "per": "g", "what": "us_market" },
+      "world": { "from": "usgs", "part": "platinum-group", "data_in": "Data in kilograms", "table": "World Mine Production", "row": "World total (rounded)", "column": 4, "unit": "kg", "to": "t", "what": "mined_metal" },
+      "usa": { "from": "usgs", "part": "platinum-group", "data_in": "Data in kilograms", "table": "Salient Statistics", "under": "Mine production", "row": "Platinum", "column": "last", "unit": "kg", "to": "t", "what": "mined_metal" }
+    },
+    {
+      "id": "palladium", "kind": "metals",
+      "price": { "from": "usgs", "part": "platinum-group", "table": "Salient Statistics", "under": "Price, dollars per troy ounce", "row": "Palladium", "column": "last", "unit": "usd_ozt", "per": "g", "what": "us_market" },
+      "world": { "from": "usgs", "part": "platinum-group", "data_in": "Data in kilograms", "table": "World Mine Production", "row": "World total (rounded)", "column": 2, "unit": "kg", "to": "t", "what": "mined_metal" },
+      "usa": { "from": "usgs", "part": "platinum-group", "data_in": "Data in kilograms", "table": "Salient Statistics", "under": "Mine production", "row": "Palladium", "column": "last", "unit": "kg", "to": "t", "what": "mined_metal" }
+    },
+    {
+      "id": "lithium", "kind": "metals",
+      "price": { "from": "usgs", "part": "lithium", "table": "Salient Statistics", "under": "Price, annual average-real, battery-grade lithium carbonate", "row": "dollars per metric ton", "column": "last", "unit": "usd_t", "per": "kg", "what": "lithium_carbonate" },
+      "world": { "from": "usgs", "part": "lithium", "data_in": "(Data in metric tons, lithium content", "table": "World Mine Production", "row": "World total (rounded)", "column": 2, "footnote": "8", "unit": "t", "to": "t", "what": "mined_lithium" }
+    },
+    {
+      "id": "cobalt", "kind": "metals",
+      "price": { "from": "usgs", "part": "cobalt", "table": "Salient Statistics", "under": "Price, average, dollars per pound", "row": "U.S. spot, cathode", "column": "last", "unit": "usd_lb", "per": "kg", "what": "us_market" },
+      "world": { "from": "usgs", "part": "cobalt", "data_in": "(Data in metric tons, cobalt content", "table": "World Mine Production", "row": "World total (rounded)", "column": 2, "unit": "t", "to": "t", "what": "mined_metal" },
+      "usa": { "from": "usgs", "part": "cobalt", "data_in": "(Data in metric tons, cobalt content", "table": "Salient Statistics", "row": "Mine", "column": "last", "unit": "t", "to": "t", "what": "mined_metal" }
+    },
+    {
+      "id": "crude_oil", "kind": "energy",
+      "price": { "from": "eia_monthly", "part": "T09.01", "where": { "MSN": "CODPUUS", "Unit": "Dollars per Barrel" }, "unit": "usd_bbl", "per": "bbl", "what": "oil_producers", "table": "Table 9.1, Crude Oil Domestic First Purchase Price: the year" },
+      "world": { "from": "eia_world", "part": "petroleum_annual", "where": { "FIPSCODE": "WW", "PRODUCT": "crude oil including lease condensate", "ACTIVITY": "production", "UNIT": "MBPD" }, "unit": "thousand_bbl_a_day", "to": "bbl", "what": "pumped", "table": "World, crude oil including lease condensate, production" },
+      "usa": { "from": "eia_monthly", "part": "T03.01", "where": { "MSN": "PAPRPUS", "Unit": "Thousand Barrels per Day" }, "unit": "thousand_bbl_a_day", "to": "bbl", "what": "pumped", "table": "Table 3.1, Crude Oil Production, Total: the year" }
+    },
+    {
+      "id": "gasoline", "kind": "energy",
+      "price": { "from": "eia_monthly", "part": "T09.04", "where": { "MSN": "MGUCUUS", "Unit": "Dollars per Gallon Including Taxes" }, "unit": "usd_gal", "per": "l", "what": "pump", "table": "Table 9.4, All Grades of Gasoline, U.S. City Average Retail Price: the year" },
+      "world": { "from": "eia_world", "part": "petroleum_annual", "where": { "FIPSCODE": "WW", "PRODUCT": "motor gasoline", "ACTIVITY": "consumption", "UNIT": "MBPD" }, "unit": "thousand_bbl_a_day", "to": "bbl", "what": "used", "table": "World, motor gasoline, consumption" }
+    },
+    {
+      "id": "diesel", "kind": "energy",
+      "price": { "from": "eia_monthly", "part": "T09.04", "where": { "MSN": "DFONUUS", "Unit": "Dollars per Gallon Including Taxes" }, "unit": "usd_gal", "per": "l", "what": "pump", "table": "Table 9.4, On-Highway Diesel Fuel Price: the year" },
+      "world": { "from": "eia_world", "part": "petroleum_annual", "where": { "FIPSCODE": "WW", "PRODUCT": "distillate fuel oil", "ACTIVITY": "consumption", "UNIT": "MBPD" }, "unit": "thousand_bbl_a_day", "to": "bbl", "what": "used_diesel", "table": "World, distillate fuel oil, consumption" }
+    },
+    {
+      "id": "natural_gas", "kind": "energy",
+      "price": { "from": "eia_monthly", "part": "T09.10", "where": { "MSN": "NGRCUUS", "Unit": "Dollars per Thousand Cubic Feet" }, "unit": "usd_thousand_ft3", "per": "m3", "what": "homes", "table": "Table 9.10, Natural Gas Price, Delivered to Consumers, Residential: the year" },
+      "world": { "from": "eia_world", "part": "naturalgas_annual", "where": { "FIPSCODE": "WW", "PRODUCT": "dry natural gas", "ACTIVITY": "production", "UNIT": "BCM" }, "unit": "billion_m3", "to": "m3", "what": "pumped", "table": "World, dry natural gas, production" },
+      "usa": { "from": "eia_monthly", "part": "T04.01", "where": { "MSN": "NGPRPUS", "Unit": "Billion Cubic Feet" }, "unit": "billion_ft3", "to": "m3", "what": "pumped", "table": "Table 4.1, Natural Gas (Dry) Production: the year" }
+    },
+    {
+      "id": "coal", "kind": "energy",
+      "price": { "from": "eia_coal", "sheet": "table28", "expect": { "A2": "(dollars per short ton)", "D5": "Total" }, "where": { "A": "U.S. Total" }, "year_cell": "B3", "value": "D", "unit": "usd_short_ton", "per": "t", "what": "at_the_mine", "table": "Annual Coal Report, Table 28, U.S. Total" },
+      "world": { "from": "eia_world", "part": "coal-prod_annual", "where": { "FIPSCODE": "WW", "PRODUCT": "coal", "ACTIVITY": "production", "UNIT": "MT" }, "unit": "thousand_t", "to": "t", "what": "mined_ore", "table": "World, coal, production" },
+      "usa": { "from": "eia_monthly", "part": "T06.01", "where": { "MSN": "CLPRPUS", "Unit": "Thousand Short Tons" }, "unit": "thousand_short_tons", "to": "t", "what": "mined_ore", "table": "Table 6.1, Coal Production: the year" }
+    },
+    {
+      "id": "electricity", "kind": "energy",
+      "price": { "from": "eia_monthly", "part": "T09.08", "where": { "MSN": "ESRCUUS", "Unit": "Cents per Kilowatthour,  Including Taxes" }, "unit": "cents_kwh", "per": "kwh", "what": "homes", "table": "Table 9.8, Average Price of Electricity to Ultimate Customers, Residential: the year" },
+      "world": { "from": "eia_world", "part": "electricity_annual", "where": { "FIPSCODE": "WW", "PRODUCT": "electricity", "ACTIVITY": "generation", "UNIT": "BKWH" }, "unit": "billion_kwh", "to": "kwh", "what": "generated", "table": "World, electricity, generation" },
+      "usa": { "from": "eia_monthly", "part": "T07.01", "where": { "MSN": "ELETPUS", "Unit": "Billion Kilowatthours" }, "unit": "billion_kwh", "to": "kwh", "what": "generated", "table": "Table 7.1, Electricity Net Generation, Total: the year" }
+    },
+    {
+      "id": "uranium", "kind": "energy",
+      "price": { "from": "eia_monthly", "part": "T08.02", "where": { "MSN": "URDPDUS", "Unit": "Dollars per Pound Uranium Oxide" }, "unit": "usd_lb", "per": "kg", "what": "uranium_oxide", "table": "Table 8.2, Average Price of Domestic Purchases: the year" },
+      "usa": { "from": "eia_monthly", "part": "T08.02", "where": { "MSN": "URPRPUS", "Unit": "Million Pounds Uranium Oxide" }, "unit": "million_lb", "to": "t", "what": "uranium_oxide_made", "table": "Table 8.2, Domestic Concentrate Production: the year" }
+    },
+    {
+      "id": "cement", "kind": "building",
+      "price": { "from": "usgs", "part": "cement", "table": "Salient Statistics", "row": "Price, average mill unit value, dollars per metric ton", "column": "last", "unit": "usd_t", "per": "t", "what": "at_the_plant" },
+      "world": { "from": "usgs", "part": "cement", "data_in": "thousand metric tons", "table": "World Production and Capacity", "row": "World total (rounded)", "column": 2, "unit": "thousand_t", "to": "t", "what": "made" },
+      "usa": { "from": "usgs", "part": "cement", "data_in": "thousand metric tons", "table": "Salient Statistics", "row": "Portland, blended, and masonry cement", "column": "last", "unit": "thousand_t", "to": "t", "what": "made" }
+    },
+    {
+      "id": "sand_gravel", "kind": "building",
+      "price": { "from": "usgs", "part": "sand-gravel", "table": "Salient Statistics", "row": "Price, average unit value, dollars per metric ton", "column": "last", "unit": "usd_t", "per": "t", "what": "at_the_pit" },
+      "usa": { "from": "usgs", "part": "sand-gravel", "data_in": "million metric tons", "table": "Salient Statistics", "row": "Sold or used by producers", "column": "last", "unit": "million_t", "to": "t", "what": "dug" }
+    },
+    {
+      "id": "crushed_stone", "kind": "building",
+      "price": { "from": "usgs", "part": "stone-crushed", "table": "Salient Statistics", "row": "Price, average unit value, dollars per metric ton", "column": "last", "unit": "usd_t", "per": "t", "what": "at_the_pit" },
+      "usa": { "from": "usgs", "part": "stone-crushed", "data_in": "million metric tons", "table": "Salient Statistics", "row": "Sold or used by producers", "column": "last", "unit": "million_t", "to": "t", "what": "dug" }
+    },
+    {
+      "id": "gypsum", "kind": "building",
+      "price": { "from": "usgs", "part": "gypsum", "table": "Salient Statistics", "under": "Price, annual average, dollars per metric ton", "row": "Crude, free on board (f.o.b.) mine", "column": "last", "unit": "usd_t", "per": "t", "what": "at_the_mine" },
+      "world": { "from": "usgs", "part": "gypsum", "data_in": "thousand metric tons", "table": "World Mine Production", "row": "World total (rounded)", "column": 2, "unit": "thousand_t", "to": "t", "what": "mined_ore" },
+      "usa": { "from": "usgs", "part": "gypsum", "data_in": "thousand metric tons", "table": "Salient Statistics", "row": "Crude", "column": "last", "unit": "thousand_t", "to": "t", "what": "mined_ore" }
+    },
+    {
+      "id": "car", "kind": "vehicles",
+      "price": { "from": "ornl_vehicles", "part": "Table10_10", "sheet": "TEDB Edition 41", "expect": { "B7": "Average Price of a New Car", "I9": "Total", "I11": "Current dollars" }, "year": "B", "value": "I", "unit": "usd_each", "per": "each", "what": "new_car", "table": "Table 10.10, Total, current dollars" },
+      "usa": { "from": "fed_g17", "row": "Autos", "unit": "million", "to": "each", "what": "assembled", "table": "G.17, Table 3, Motor Vehicle Assemblies: Autos, the year's average" }
+    },
+    {
+      "id": "light_truck", "kind": "vehicles",
+      "price": { "from": "ornl_vehicles", "part": "Table10_11", "sheet": "TEDB Edition 41", "expect": { "B7": "Average Price of a New Light-Duty Truck", "I9": "Total", "I11": "Current dollars" }, "year": "B", "value": "I", "unit": "usd_each", "per": "each", "what": "new_light_truck", "table": "Table 10.11, Total, current dollars" },
+      "usa": { "from": "fed_g17", "row": "Light", "unit": "million", "to": "each", "what": "assembled", "table": "G.17, Table 3, Motor Vehicle Assemblies: Light trucks, the year's average" }
+    }
+  ]
+}

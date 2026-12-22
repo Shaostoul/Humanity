@@ -651,12 +651,23 @@ the desert outpost, a station or an Earth town", worded "so it fits any colony, 
 page is about the place and never names a ship: `GuiPage::Colony`, page id `colony`,
 `src/gui/pages/colony.rs`, its widgets in `data/gui/colony.json` (Notepad, read again when saved), the
 corner's Colony button opens it (Play's realm group `your_place`, after Your home), and on the website
-`/colony` (`colony.html`, `colony-app.js`), an example like the other two. Its widgets, as many cards
-across as fit at the file's `card_width`, each in its tint with its picture and hint:
+`/colony` (`colony.html`, `colony-app.js`), an example like the other two.
 
-- **Where you live**: which colony your home is in (the mothership, the only one today) and its
-  address, the one the Map's Find knows it by ("Home 3, Street 16": `humanity_ship::finds::address`
-  over the ship as it stands); while the home is put away it says so.
+**The colonies are data (2026-12-21, [colonies.md](colonies.md)).** The operator: "let's start with 2
+colonies. The first one is Earth and the other is the mothership." Each colony is a file in
+`data/colonies/`; a switch at the top of the page names them, yours first and marked "(your home)",
+then the rest A to Z, and the cards below are the chosen colony's: those of the layout file that fit
+its kind (a ship: power, captain, crew, hangars; a planet: the planet; both: where you live and the
+way to the Map). Its widgets, as many cards across as fit at the file's `card_width`, each in its tint
+with its picture and hint:
+
+- **Where you live**: whether your home is in the colony shown ("Yours is the first one at the top"
+  when not) and, in the mothership, its address, the one the Map's Find knows it by ("Home 3, Street
+  16": `humanity_ship::finds::address` over the ship as it stands); while the home is put away it
+  says so.
+- **The planet** (a planet colony): how many km across it is, its gravity against Earth's and the
+  length of its day, read from the planet file the game draws it from (`data/planets/earth.ron` for
+  Earth).
 - **The colony's power**: its plant (`data/ship_power.ron`, copied from the data store on the frames
   that draw the page, `world.colony_plant`), whether your home is tied to it, what your home draws
   and gives back now, and the meter's totals. These rows were Your home's power widget's (the Ship
@@ -671,10 +682,11 @@ across as fit at the file's `card_width`, each in its tint with its picture and 
 
 The page has no Arrange control yet: the file is how its widgets are shown, hidden and moved, a gap
 logged in [in-app-ops.md](in-app-ops.md) (the plan: Your home's Arrange lifted into a widget both
-pages share, rather than a third copy). On a phone it says, as Your home does, that the 3D world it
-reads is not on phones yet. The website's example draws the same cards from `data/game_example.json`
-(`colony_layout`, `colony_plant`), its Map button the website's own Map page, and says what the
-desktop adds (the address, the meter). Checked against the code 2026-12-20.
+pages share, rather than a third copy). On a phone it says which lines read the 3D world, which is
+not on phones yet (the address and the power meter), and shows the rest. The website's example draws
+the same switch and cards from `data/game_example.json` (`colonies`, `colony_layout`,
+`colony_plant`), its Map button the website's own Map page, and says what the desktop adds (the
+address, the meter). Checked against the code 2026-12-21.
 
 **Play's Market (built 2026-12-20).** The brief: "trading game items between players"; the operator: "I
 feel like we should incorporate the market already. That way we can start testing trading between

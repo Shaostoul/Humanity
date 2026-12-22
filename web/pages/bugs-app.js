@@ -91,11 +91,9 @@
     return stored || '';
   }
 
+  /** The name I go by on this server, as Chat and Settings keep it (only staff see who reported). */
   function getDisplayName() {
-    if (window.myIdentity && window.myIdentity.displayName) {
-      return window.myIdentity.displayName;
-    }
-    return localStorage.getItem('displayName') || '';
+    return localStorage.getItem('humanity_name') || '';
   }
 
   // ---- Submit form ----
