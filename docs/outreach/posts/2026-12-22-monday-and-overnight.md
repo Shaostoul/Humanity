@@ -24,7 +24,7 @@ BEFORE BED
 • We planned the alien invasions: endless species, from high-tech to animal-like to demons to beings made of energy.
 
 AFTER I WENT TO BED
-• Version 0.1596.0 came out with the Chinese, the new corners and a much faster ship. In the slowest view we measured on my PC, the graphics card's work per frame dropped from 35 ms to 11.
+• Version 0.1596.0 came out with the Chinese, the new corners and a much faster ship. On my PC, looking straight up aboard the ship takes the graphics card 11 ms per frame instead of 35, and other views take about half the time they did.
 • The ship came alive. Look across the ring and you see its homes and gardens, with their lamps lit at night. The first ring has a glass front wall.
 • Each ring now has its own air, balanced between its plants, soil, people, animals and machines.
 • "Guide me" arrived: pick a place on the map and the game leads you there turn by turn, lifts and stairs included.
