@@ -684,8 +684,9 @@ timescales, and leaves out nearly everything that can go wrong inside one.
   harm of its own, so drinking keeps you safe: while you are ill, oral
   rehydration solution puts back all of a drink's water, plain water
   three quarters and sugary or caffeinated drinks half. You start with
-  four sachets of Oral Rehydration Salts to mix into a litre of water
-  (Crafting, Mix Oral Rehydration Solution). Antibiotics do not help it,
+  four sachets of Oral Rehydration Salts: mix one whole sachet into each
+  litre of water (Crafting, Mix Oral Rehydration Solution), and with any
+  other packet use exactly the amount of water it says. Antibiotics do not help it,
   and no medical item ends it. The game tells you when it starts, what
   helps, and when it has passed. Eating spoiled food again while you
   are still ill does not start it over: it passes when it was going to,
