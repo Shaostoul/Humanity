@@ -110,6 +110,9 @@ branch, landing after review). The rest is yours, ranked by how often it is read
      the departure hands over to the arrival, both number their sections from 1, and code and data
      cite the setting's numbers (5.5 and 5.6 above all). The setting stays the larger half because
      the operator's canon and his words are kept in it whole.
+   - `quest-chains.md`: done 2026-12-22 (128 KB to 95 KB; each fact's sources, the steps as first
+     designed and the build notes are in `docs/history/2026-10-quest-chains.md`). The design keeps
+     every fact itself, since a step is written from it.
 
 Leave alone: `docs/BUGS.md` (1.3 MB), `docs/FEATURES.md` (826 KB) and `docs/ai/code-map.md`
 (453 KB, generated) are only ever searched, so their size costs nothing until a line is read; the

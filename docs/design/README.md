@@ -216,6 +216,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Skills: the base set, how a skill levels, what a level gives](skills.md)
 - [Progression: skills, abilities, gear](progression-skills-gear.md)
 - [Survival quest chains: water, food, warmth, air, cleanliness, first aid and rest](quest-chains.md)
+  (each fact's sources and the build notes: [the record](../history/2026-10-quest-chains.md))
 - [Offline progression](offline-progression.md)
 - [The world save: what a home's save file holds, where it lives, how it is kept safe](world-save-format.md)
 - [Resource budgets: allocate your machine](resource-budgets.md)
