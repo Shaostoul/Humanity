@@ -237,7 +237,8 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
 - **`data/ship/drums.ron`**: which order stands in the world as your ship (`world_ship`), where your
   home stands (`home_at`), the row of other ships (`lineup`), how finely the surfaces are drawn
   (`patches`), which parts are drawn as steel members at their real sizes (`members`: the glass
-  roof's ribs, gutters and columns) and what each part is made of (`materials`, with `skin` and
+  roof's ribs, gutters and columns), how the homes too far away to be drawn are shown (`far_plots`)
+  and what each part is made of (`materials`, with `skin` and
   `shows` for a material that cannot stand bare, such as the water shield inside its painted tanks).
 - **`data/ship/looks.ron`**: how each material is drawn in the materials look: its `pattern`
   (plates, a grid of panes, mottled patches, smooth, or not drawn), its colours, the plate or panel
@@ -246,8 +247,8 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
 
 The world ship's order, `gen_rules.ron`, and `world_ship` and `home_at` in `drums.ron` make the ship
 itself, so the warning in Part 3 holds for them: a changed ship cannot join a server whose ship is
-different. How the ship is drawn (`looks.ron`, and `drums.ron`'s `lineup`, `patches`, `members` and
-`materials`) is not part of that check.
+different. How the ship is drawn (`looks.ron`, and `drums.ron`'s `lineup`, `patches`, `far_plots`,
+`members` and `materials`) is not part of that check.
 
 ## Seeing it in the game
 
@@ -541,6 +542,13 @@ dark lines in the glass no longer sit under the ribs.
   deep arches once each of its sides is at most this many times their width (a 0.38 m rib's patches
   are 97 m).
   Most people leave `patches` alone.
+- `far_plots`: the homes too far away to be drawn as themselves. A ring has 18,144 plots and draws
+  about a dozen homes; the ground under every other plot shows its home and garden as a picture taken
+  from straight above, so looking up at the ring's far side you see a town. `px` (512) is how many
+  dots wide each picture is, a power of two from 64 to 2048: half of it takes a quarter of the
+  graphics memory (0.7 MB a garden instead of 2.8) and looks softer nearer to you. The pictures begin
+  to show `from_m` (60) metres from your eye and show fully from `full_m` (120): bring them closer and
+  the picture on the ground nearby starts to look like a carpet.
 - `members`: the parts drawn as steel members at their real sizes, by their role:
   `["roof_ribs", "gutters", "roof_columns", "roof_arches"]`. Take one out and that part is not drawn
   at all. Each member is drawn once it is about `split_px` pixels wide on your screen (a 0.38 m rib
@@ -563,8 +571,9 @@ materials look draws; the zone colours come from `zone_kinds.ron` instead. The f
 
 - `pattern`, written without quote marks: `Plates` (rows of plates, each row moved half a plate
   along, with seams between), `Grid` (panels in a straight grid with lines between, like glass in
-  frames), `Mottle` (two colours in soft patches, like grass and soil), `Smooth` (one colour, like
-  water or painted steel) or `Void` (not drawn at all, like air). The `fallback` cannot be `Void`.
+  frames), `Mottle` (two colours in soft patches, like grass and soil), `Homes` (a `Mottle` with the
+  far homes' pictures over it, for the ring's ground: `drums.ron`'s `far_plots`), `Smooth` (one
+  colour, like water or painted steel) or `Void` (not drawn at all, like air). The `fallback` cannot be `Void`.
 - `colour`: red, green and blue, each 0 to 255, for example `(226, 228, 226)`. `second`: the lines'
   colour (or the second colour of a `Mottle`), written `Some((150, 152, 150))`; left out, it is the
   same as `colour`.

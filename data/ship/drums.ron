@@ -73,6 +73,14 @@
         // Fewer means more patches each holding fewer members.
         member_side_per_width: 256.0,
     ),
+    // THE FAR HOMES (ship-generator.md rung 3b): a ring holds 18,144 plots and draws about a dozen as
+    // themselves; the floor under every other one shows its home and garden from straight above.
+    //   px        each picture is this many texels a side, a power of two: 512 is 7 cm along and 11 cm
+    //             round. Halving it takes a quarter of the memory (0.7 MB a garden instead of 2.8)
+    //             and blurs homes nearer than about 150 m.
+    //   from_m    the pictures begin to show this far from your eye, metres, and show fully from
+    //   full_m    here: nearer, a picture lying on the ground would look like a carpet.
+    far_plots: (px: 512, from_m: 60.0, full_m: 120.0),
     // MEMBERS (ship-generator.md rung 4): the plan's parts drawn as members, box sections at their
     // real sizes (data/ship/gen_rules.ron's `structure`), each from where it is about split_px pixels
     // wide (a 0.3 m rib within about 230 m of the eye, a 1.5 m column within about 1.1 km); past
@@ -108,7 +116,9 @@
         (role: "promenade", material: "paving"),
         // Under the grass: soil on the deck's plate, the underside's air, the floor zone's tanks.
         // The deck: grass and soil on top, its steel plate underneath (seen from the underside).
-        (role: "deck", material: "soil_on_steel_deck", skin: Some("steel_panel"), shows: [Inner]),
+        // Over the soil it shows the homes standing on it that are too far away to be drawn as
+        // themselves (looks.ron's homes_from_above, far_plots above).
+        (role: "deck", material: "homes_from_above", skin: Some("steel_panel"), shows: [Inner]),
         (role: "cells", material: "homes_by_design"),
         (role: "underside", material: "air"),
         (role: "hangars", material: "air"),

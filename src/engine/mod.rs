@@ -355,6 +355,9 @@ pub mod frame_save_editor;
 pub mod frame_lists_home;
 /// The ship generator's zone view in the world (docs/design/ship-generator.md, rung 1).
 pub mod zone_view;
+/// The homes of the ring too far away to be drawn as themselves, seen from above on its floor
+/// (ship generator rung 3b).
+pub mod far_plots;
 pub mod frame_build_ghosts;
 pub mod frame_build_gizmos;
 pub mod frame_build_helpers;

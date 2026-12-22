@@ -286,6 +286,21 @@ pub(crate) fn jobs(state: &EngineState) -> Vec<GroupJob> {
     out
 }
 
+/// The crop a bed grows: the one its plan sows, else the one data/world/showcase.ron sows in its
+/// machine.
+pub(crate) fn sown(bed: &Bed, showcase: Option<&humanity_systems::grow_machines::ShowcaseCfg>) -> Option<String> {
+    match (&bed.crop, &bed.machine) {
+        (Some(c), _) => Some(c.clone()),
+        (None, Some(m)) => showcase?.bed_crops.get(m).cloned(),
+        (None, None) => None,
+    }
+}
+
+/// How many plots a machine's medium has (data/garden/grow_media.ron).
+pub(crate) fn plots_in(media: &[humanity_systems::grow_machines::GrowMedium], machine: &str) -> u32 {
+    media.iter().find(|m| m.matches(machine)).map_or(1, |m| m.plots.max(1))
+}
+
 /// The draw key of plan `plan`'s beds on design `kind` (one mesh of every soil bed of the garden),
 /// drawn at both levels: a planned garden draws no machines, so without them its plants would stand
 /// in the air.
@@ -371,7 +386,7 @@ thread_local! {
 }
 
 /// The colour of the first bed's machine in the catalog, else a timber brown.
-fn bed_colour(data_dir: &std::path::Path, beds: &[Bed]) -> [f32; 3] {
+pub(crate) fn bed_colour(data_dir: &std::path::Path, beds: &[Bed]) -> [f32; 3] {
     let defs = humanity_ship::machines::catalog::MachineCatalog::load(Some(&data_dir.join("machines"))).defs();
     beds.iter()
         .find_map(|b| defs.get(b.machine.as_ref()?))
@@ -400,18 +415,22 @@ pub fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)], plot_
     for (plot, o, zones) in plots {
         let Some(plan) = plan_of(plot) else { continue };
         for (g, floor) in plan.ground_on(zones) {
-            let (x0, z0, x1, z1) = g.rect();
-            let (x0, z0, x1, z1) = (o.0 + x0, o.2 + z0, o.0 + x1, o.2 + z1);
-            let y = o.1 + floor + SLAB_DRAW_LIFT_M;
-            let v = |x: f32, z: f32| Vertex { position: [x, y, z], normal: [0.0, 1.0, 0.0], uv: [x, z] };
-            let (vs, is) = out.entry(g.look.clone()).or_default();
-            let base = vs.len() as u32;
-            vs.extend([v(x0, z0), v(x1, z0), v(x1, z1), v(x0, z1)]);
-            // Facing up, as the floor's own quad (`fibonacci::floor_quad`).
-            is.extend([0u32, 2, 1, 0, 3, 2].map(|k| base + k));
+            lay_ground(out.entry(g.look.clone()).or_default(), g, o, floor);
         }
     }
     out
+}
+
+/// Add ground area `g` to its look's mesh, on a floor `floor` metres up a plot whose origin is `o`.
+pub(crate) fn lay_ground((vs, is): &mut (Vec<Vertex>, Vec<u32>), g: &humanity_ship::gardens::GroundArea, o: (f32, f32, f32), floor: f32) {
+    let (x0, z0, x1, z1) = g.rect();
+    let (x0, z0, x1, z1) = (o.0 + x0, o.2 + z0, o.0 + x1, o.2 + z1);
+    let y = o.1 + floor + SLAB_DRAW_LIFT_M;
+    let v = |x: f32, z: f32| Vertex { position: [x, y, z], normal: [0.0, 1.0, 0.0], uv: [x, z] };
+    let base = vs.len() as u32;
+    vs.extend([v(x0, z0), v(x1, z0), v(x1, z1), v(x0, z1)]);
+    // Facing up, as the floor's own quad (`fibonacci::floor_quad`).
+    is.extend([0u32, 2, 1, 0, 3, 2].map(|k| base + k));
 }
 
 /// What the planted plots were worked out from, each plot's plan, and the ground's meshes and
@@ -750,15 +769,11 @@ fn bed_readers<'a>(state: &'a EngineState, data_dir: &std::path::Path) -> (impl 
     let reg = state.data_store.get::<humanity_systems::farming::PlantRegistry>("plant_registry");
     let media = &state.gui_state.homes.grow_media;
     let crop_of = move |bed: &Bed| -> Option<(String, Option<f32>)> {
-        let crop = match (&bed.crop, &bed.machine) {
-            (Some(c), _) => c.clone(),
-            (None, Some(m)) => showcase.as_ref()?.bed_crops.get(m)?.clone(),
-            (None, None) => return None,
-        };
+        let crop = sown(bed, showcase.as_ref())?;
         let def = reg?.get(&crop)?;
         Some((crop, def.area_per_plant_m2))
     };
-    let plots_of = move |machine: &str| media.iter().find(|m| m.matches(machine)).map_or(1, |m| m.plots.max(1));
+    let plots_of = move |machine: &str| plots_in(media, machine);
     (crop_of, plots_of)
 }
 

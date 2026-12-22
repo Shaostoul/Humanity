@@ -77,7 +77,9 @@ view), and a third, sparser mesh level (shimmer, and 1,500 vertices a plant at 1
 ## 3. Its own pipeline, and the megashader's last slot
 
 The megashader binds **15 of its 16 sampled textures**: group 0 holds 4 (the room GI pair, the
-shadow atlas, the film), group 3 holds 11. The ship generator's rung 3b takes the sixteenth. The
+shadow atlas, the film), group 3 holds 11. The ship generator's rung 3b takes the sixteenth
+(checked against the code 2026-12-22: it did not; it dropped two tables nothing read and added one,
+so 14 are bound). The
 orchestrator decided on 2026-12-20 that **the impostors get their own pipeline and bind group**, not
 a megashader class: an impostor needs a vertex stage of its own anyway (choosing and blending the
 frames, the depth offset), and it binds its own atlases on its one draw, where a megashader class

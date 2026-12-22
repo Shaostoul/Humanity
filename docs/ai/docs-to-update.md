@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "The ring's far side shows its homes and gardens" (ship generator rung 3b)
+
+What a person sees: looking up and round the ring from home, the far side is a town of homes and
+gardens, where it was bare grass; the plots near you that are not drawn show theirs on the ground from
+60 m away. New for modders: `drums.ron`'s `far_plots` and `looks.ron`'s pattern `Homes` and row
+`homes_from_above`. Updated in the commit: ship-generator.md, FEATURES.md, the modder guide
+ship-and-home.md and its Library copy, renderer.md, materials-and-pipelines.md and
+renderer-roadmap.md (14 of 16 sampled textures). Out of date: anything that says the ring's far side
+is empty grass, and simready-props.md's count of sampled textures (13 of 16, an older reading).
+
 ### 2026-12-22, "The first ring's front wall is glass, with a promenade" (ship generator, master plan 1.21, question 40)
 
 What a person sees: the wall at the steel ship's open front is glass, bowed out, with a paved street

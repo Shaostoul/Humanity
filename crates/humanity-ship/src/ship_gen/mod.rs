@@ -821,6 +821,11 @@ pub struct ShipPlan {
 }
 
 impl ShipPlan {
+    /// Which of the ship's rings a part belongs to (its id is the ring's, a dot and its own).
+    pub fn ring_of(&self, part_id: &str) -> Option<usize> {
+        self.rings.iter().position(|r| part_id.strip_prefix(r.id.as_str()).is_some_and(|rest| rest.starts_with('.')))
+    }
+
     /// Every part's extent along the axis and out from it: (x0, x1, r_max).
     pub fn extent(&self) -> (f64, f64, f64) {
         let mut x0 = f64::MAX;

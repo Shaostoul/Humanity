@@ -58,6 +58,19 @@ impl PatchSettings {
     }
 }
 
+/// The homes too far away to be drawn as themselves, shown from above on the floor they stand on
+/// (the file's `far_plots`; `plot_floor` and `plot_bake`).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FarPlots {
+    /// How many texels a side each home's picture is, a power of two.
+    pub px: u32,
+    /// They begin to show this far from the eye, metres, and show fully from `full_m`: nearer, a
+    /// picture lying flat on the ground would read as a carpet.
+    pub from_m: f64,
+    pub full_m: f64,
+}
+
 /// Where every size stands side by side (the file's `lineup`).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -94,6 +107,7 @@ pub struct Drums {
     pub home_at: (f64, f64, f64),
     pub lineup: Lineup,
     pub patches: PatchSettings,
+    pub far_plots: FarPlots,
     /// The roles drawn as members (`ship_gen::shell`'s MEMBERS): a band roof's ribs, gutters and
     /// columns.
     pub members: Vec<String>,
@@ -106,6 +120,10 @@ impl Drums {
         let d: Self = ron::from_str(text).map_err(|e| format!("{DRUMS_FILE}: {e}"))?;
         if d.patches.grid < 2 || d.patches.grid > 64 {
             return Err(format!("{DRUMS_FILE}: patches.grid {} is not 2 to 64", d.patches.grid));
+        }
+        let f = &d.far_plots;
+        if !f.px.is_power_of_two() || !(64..=2048).contains(&f.px) || !(f.from_m >= 0.0 && f.full_m > f.from_m) {
+            return Err(format!("{DRUMS_FILE}: far_plots needs a px that is a power of two, 64 to 2048, and a full_m above its from_m"));
         }
         if d.patches.max_leaves == 0 || d.patches.split_px <= 0.0 || d.patches.max_angle_deg <= 0.0 || d.patches.member_side_per_width < 1.0 {
             return Err(format!("{DRUMS_FILE}: patches needs max_leaves, split_px and max_angle_deg above 0, and member_side_per_width of 1 or more"));
@@ -192,6 +210,12 @@ impl Drums {
         let void = |role: &str| materials_look && looks.of(&self.material_of(role, 1.0, hull).0).pattern == Pattern::Void;
         let members = |role: &str| self.members.iter().any(|m| m == role);
         let mut one = Shell::of_drawn(plan, cut, self.patches.grid, &void, &members, self.patches.member_side_per_width);
+        if materials_look {
+            // The floor that shows its homes must know where on it each spot is (`plot_floor`).
+            for s in &mut one.surfaces {
+                s.whole_uv = looks.of(&self.face_material(plan.parts[s.part].role, s.own_depth_m, hull, s.face).0).pattern == Pattern::Homes;
+            }
+        }
         one.place(at);
         one
     }

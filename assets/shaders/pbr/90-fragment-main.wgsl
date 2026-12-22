@@ -1039,8 +1039,8 @@ fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>,
         albedo = mix(albedo, second, seam);
         rough = mix(rough, min(rough_in + 0.15, 1.0), seam);
         cover = seam;
-    } else if (code > 2.5 && code < 3.5) {
-        // 3 Mottle: five octaves from the patch size down, each faded out below a pixel.
+    } else if ((code > 2.5 && code < 3.5) || code > 4.5) {
+        // 3 Mottle, and the ground 5 Homes lays its pictures on (`ship_homes`): five octaves from the patch size down, each faded out below a pixel.
         let scale = max(size_m.x, 0.01);
         let period = i32(round(3000.0 / scale));
         var n = 0.0;
@@ -1089,6 +1089,97 @@ fn ship_glass_pass(p2x: f32, cos_i: f32) -> f32 {
         r = exp(-(14.98 * cc - 8.95 * cc * cc));
     }
     return pow(max(1.0 - r, 0.0), surfaces);
+}
+
+// ── THE FAR HOMES (ship generator rung 3b, 2026-12-22) ──
+// A number of the ring floor's table (albedo_texture, bytes as they are): texel (x, y), low byte red.
+fn plot_table(x: i32, y: i32) -> vec4<u32> {
+    return vec4<u32>(round(textureLoad(albedo_texture, vec2<i32>(x, y), 0) * 255.0));
+}
+// Number `i` of its head, whole millimetres, as metres.
+fn plot_head(i: i32) -> f32 {
+    let t = plot_table(i, 0);
+    return f32(t.x | (t.y << 8u) | (t.z << 16u) | (t.w << 24u)) * 0.001;
+}
+
+struct PlotSpot {
+    // The cell, column and row (row -1: on a path).
+    cell: vec2<i32>,
+    // How far across its design: along the axis from its street's wall, and round the ring.
+    at: vec2<f32>,
+    // -1 where the design is turned over along the axis, else 1.
+    turned: f32,
+}
+
+// Which cell the spot `uv` (metres round the floor from its lowest point, and along the axis) is
+// on. LOCKSTEP with `PlotFloor::spot` in crates/humanity-ship/src/plot_floor.rs, whose tests check
+// these same steps against the ship's own grid.
+fn plot_spot(uv: vec2<f32>) -> PlotSpot {
+    let block = plot_head(0);
+    let pair = plot_head(4);
+    let per = f32(plot_table(7, 0).x);
+    let s = uv.x - plot_head(1) * 0.5;
+    let b = floor(s / block);
+    let across = (s - b * block) / plot_head(2);
+    let a = uv.y - plot_head(6) - plot_head(5);
+    let p = floor(a / pair);
+    let along = (a - p * pair) / plot_head(3);
+    let col = b * per + floor(across);
+    let row = p * 2.0 + floor(along);
+    let size = vec2<f32>(textureDimensions(albedo_texture));
+    if (across >= per || along >= 2.0 || col < 0.0 || row < 0.0 || col >= size.x || row >= size.y - 1.0) {
+        return PlotSpot(vec2<i32>(0, -1), vec2<f32>(0.0), 1.0);
+    }
+    let f = fract(along);
+    let odd = along >= 1.0;
+    return PlotSpot(vec2<i32>(i32(col), i32(row)), vec2<f32>(select(f, 1.0 - f, odd), fract(across)), select(1.0, -1.0, odd));
+}
+
+// The home standing on a spot of the ring's floor, seen from above.
+struct ShipHomeAt {
+    albedo: vec3<f32>,
+    rough: f32,
+    // The share of the sky it sees.
+    sky: f32,
+    // Its normal's lean round the ring and along the axis (0, 0 is straight up).
+    lean: vec2<f32>,
+    // How much of it shows here, 0 to 1.
+    shown: f32,
+}
+
+fn ship_homes(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, dist: f32) -> ShipHomeAt {
+    var out = ShipHomeAt(vec3<f32>(0.0), 1.0, 1.0, vec2<f32>(0.0), 0.0);
+    // A floor whose pictures are not baked yet, or of a ship with none, has the 1 x 1 white.
+    if (textureDimensions(albedo_texture).x < 10u) {
+        return out;
+    }
+    let shown = smoothstep(plot_head(8), plot_head(9), dist);
+    let spot = plot_spot(uv);
+    if (shown <= 0.0 || spot.cell.y < 0) {
+        return out;
+    }
+    let cell = plot_table(spot.cell.x, spot.cell.y + 1);
+    if (cell.x == 0u) {
+        return out;
+    }
+    let layer = i32(cell.x - 1u) * 2;
+    // The picture's own steps a pixel: along first, then round.
+    let per_m = vec2<f32>(spot.turned / plot_head(3), 1.0 / plot_head(2));
+    let gx = uv_dx.yx * per_m;
+    let gy = uv_dy.yx * per_m;
+    let c = textureSampleGrad(plot_pictures, albedo_sampler, spot.at, layer, gx, gy);
+    let s = textureSampleGrad(plot_pictures, albedo_sampler, spot.at, layer + 1, gx, gy);
+    // Neighbours differ a little in tone, lighter or darker and warmer or cooler.
+    let tone = f32(cell.y) / 255.0 - 0.5;
+    let warm = fract(f32(cell.y) * 0.618034) - 0.5;
+    let tint = (1.0 + 0.24 * tone) * vec3<f32>(1.0 + 0.10 * warm, 1.0, 1.0 - 0.10 * warm);
+    out.albedo = c.rgb * c.rgb * tint;
+    out.rough = max(s.b, 0.02);
+    out.sky = c.a;
+    let lean = s.rg * 2.0 - 1.0;
+    out.lean = vec2<f32>(lean.y, lean.x * spot.turned);
+    out.shown = shown;
+    return out;
 }
 
 fn surface_cover(a: f32) -> f32 {
@@ -1231,6 +1322,22 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // (`pass` is a reserved word in WGSL: naming the value so rejected the whole megashader.)
         let through = ship_glass_pass(material.params2.x, abs(dot(normal, view_dir)));
         out_alpha = mix(1.0 - (1.0 - material.base_color.a) * through, 1.0, look.cover);
+        if (material.params2.x >= 5000.0) {
+            // Pattern 5, Homes: the ring's floor shows the homes too far away to be drawn.
+            let home = ship_homes(in.uv, uv_dx, uv_dy, length(in.world_position - camera.view_pos.xyz));
+            albedo = mix(albedo, home.albedo, home.shown);
+            roughness = mix(roughness, home.rough, home.shown);
+            ao = ao * mix(1.0, home.sky, home.shown);
+            // Its roofs lean as they do, on the floor's own two ways: uv.x runs round it and uv.y
+            // along the axis (the cotangent frame, Schueler 2013).
+            let lean = home.lean * home.shown;
+            let hp1 = cross(wp_dy, normal);
+            let hp2 = cross(normal, wp_dx);
+            let ht = hp1 * uv_dx.x + hp2 * uv_dy.x;
+            let hb = hp1 * uv_dx.y + hp2 * uv_dy.y;
+            let hinv = inverseSqrt(max(max(dot(ht, ht), dot(hb, hb)), 1.0e-24));
+            normal = normalize(ht * hinv * lean.x + hb * hinv * lean.y + normal * sqrt(max(1.0 - dot(lean, lean), 0.0)));
+        }
     }
     if (material_type >= 24.5 && material_type < 26.5 && material.params2.x > 0.5) {
         // Types 25 and 26 with a CHARACTER PACK (2026-11-09, character animation's "the look";
@@ -2235,10 +2342,7 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         // The wood of a procedural tree, on its own mesh with real cylindrical
         // UVs (renderer::tree_mesh::TreeParts::bark_tube) sampling a
         // per-species baked texture through the SAME per-material albedo slot
-        // cluster cards use. No new binding: bindings 11/12 look free in this
-        // file but are the atmosphere LUTs in the Rust layout, and a new
-        // texture_2d<f32> there would type-match and silently sample a 256x64
-        // LUT as bark.
+        // cluster cards use, so no new binding.
         //
         // WHAT THIS REPLACES. The type-20 bark branch below invents fissures
         // from object-space voronoi noise and then FADES THEM OUT over 2.5-12 m

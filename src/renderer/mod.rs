@@ -94,6 +94,9 @@ pub mod light;
 pub mod line;
 pub mod material_bind_groups;
 pub mod materials;
+/// The far homes' pictures and each ring floor's table of them, on the GPU (ship generator rung 3b).
+#[cfg(feature = "native")]
+pub mod plot_pictures;
 pub mod mesh;
 /// Post-passes drawn over a finished frame: orbit lines and particle billboards, CPU and GPU.
 /// Extracted from mod.rs in v0.1319 - see the file's header for why this cluster.
@@ -534,13 +537,11 @@ pub struct Renderer {
     shadow_comparison_sampler: wgpu::Sampler,
     ground_textures: ground_textures::GroundTextures,
     /// Atmosphere LUT textures (sky arc stage 3a): transmittance +
-    /// multiple-scattering, regenerated per frame-locked body. The views are
-    /// bound at group-3 bindings 11/12; updates rewrite the SAME textures so
-    /// no bind group ever rebuilds for a planet change.
+    /// multiple-scattering, regenerated per frame-locked body. Only the sky-view
+    /// pass reads them (its own bind group holds their views); updates rewrite the
+    /// SAME textures so it never rebuilds for a planet change.
     atmo_trans_tex: wgpu::Texture,
-    pub atmo_trans_view: wgpu::TextureView,
     atmo_ms_tex: wgpu::Texture,
-    pub atmo_ms_view: wgpu::TextureView,
     /// reuse: site: params of the last LUT upload: kept while they match (`reuse::keeps`); with
     /// the switch off the tables are built and uploaded every frame (`update_atmo_luts`).
     atmo_lut_params: Option<atmo_luts::TransLutParams>,
@@ -1851,13 +1852,10 @@ impl Renderer {
                     binding: 10,
                     resource: wgpu::BindingResource::Sampler(&ground_textures.sampler),
                 },
+                // The far homes' pictures: none here, so the ground array stands in, unread.
                 wgpu::BindGroupEntry {
                     binding: 11,
-                    resource: wgpu::BindingResource::TextureView(&atmo_trans_view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 12,
-                    resource: wgpu::BindingResource::TextureView(&atmo_ms_view),
+                    resource: wgpu::BindingResource::TextureView(&ground_textures.view),
                 },
                 wgpu::BindGroupEntry {
                     binding: 13,
@@ -1921,13 +1919,10 @@ impl Renderer {
                     binding: 10,
                     resource: wgpu::BindingResource::Sampler(&ground_textures.sampler),
                 },
+                // The far homes' pictures: none here, so the ground array stands in, unread.
                 wgpu::BindGroupEntry {
                     binding: 11,
-                    resource: wgpu::BindingResource::TextureView(&atmo_trans_view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 12,
-                    resource: wgpu::BindingResource::TextureView(&atmo_ms_view),
+                    resource: wgpu::BindingResource::TextureView(&ground_textures.view),
                 },
                 wgpu::BindGroupEntry {
                     binding: 13,
@@ -2158,9 +2153,7 @@ impl Renderer {
             sky_view: sky_view_pass,
             sky_view_uniform: None,
             atmo_trans_tex,
-            atmo_trans_view,
             atmo_ms_tex,
-            atmo_ms_view,
             atmo_lut_params: None,
             shadow_comparison_sampler,
             sun_shadows: true,

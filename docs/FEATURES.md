@@ -3983,6 +3983,12 @@ sized for its 225 m end vaults.
   a promenade: the ring's one view of the planet or star the ship faces. The order's `front`
   (`Glazed` or `Steel`) and the Maps lineup's two buttons choose it. It cannot be walked to yet: the
   floor is walked only near the drawn homes, 1.3 km away.
+- **The far side is a town** (2026-12-22, rung 3b): every plot of both rings but the dozen drawn as
+  themselves shows its home and garden from straight above, on the ground it stands on, from 60 m
+  away to the ring's far side 4.6 km overhead. Each is one of the homestead's gardens, a park or a
+  commons, dealt as the near plots are, no two neighbours in quite the same tone. The pictures are
+  drawn at start by a worker thread from the same walls, beds and plants a near plot is drawn from
+  (`drums.ron`'s `far_plots`, `plot_bake.rs`, `plot_floor.rs`, `src/engine/far_plots.rs`).
 - **The underside** (2026-12-19): a 55 m hangar under each pair of facing homes, round the ring
   (`gen_rules.ron`'s `stack.hangar_m`), 13 m tall (still a proposal), and between the hangars
   19 m strips under the homes' backs for their lifts and pods. Since 2026-12-22 tram lines run along

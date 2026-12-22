@@ -41,6 +41,9 @@ pub enum Pattern {
     Mottle,
     /// One colour, no pattern (water).
     Smooth,
+    /// Mottle, and over it, on the world ship's floor, the homes and gardens standing there seen
+    /// from above (`plot_floor`, `plot_bake`), wherever they are too far to be drawn as themselves.
+    Homes,
 }
 
 impl Pattern {
@@ -52,6 +55,7 @@ impl Pattern {
             Pattern::Grid => 2,
             Pattern::Mottle => 3,
             Pattern::Smooth => 4,
+            Pattern::Homes => 5,
         }
     }
 }
@@ -160,7 +164,7 @@ impl ShipLooks {
             }
             let needs = match look.pattern {
                 Pattern::Plates | Pattern::Grid => look.size_m.0 > 0.0 && look.size_m.1 > 0.0,
-                Pattern::Mottle => look.size_m.0 > 0.0,
+                Pattern::Mottle | Pattern::Homes => look.size_m.0 > 0.0,
                 Pattern::Smooth | Pattern::Void => true,
             };
             if !needs {
@@ -230,7 +234,8 @@ mod tests {
                     }
                 }
                 Pattern::Mottle => assert!(divides(l.size_m.0), "{}: {} m must divide {UV_WRAP_M} m", l.material, l.size_m.0),
-                Pattern::Smooth | Pattern::Void => {}
+                // Homes is drawn on metres that never start again (ShellSurface::whole_uv).
+                Pattern::Smooth | Pattern::Void | Pattern::Homes => {}
             }
         }
     }

@@ -716,6 +716,10 @@ pub struct ShellSurface {
     pub own_depth_m: f64,
     /// Where its ship stands: the ship frame = this ship's ring frame + `at` (zero until `place`).
     pub at: DVec3,
+    /// Its texture coordinates are its metres whole, never less `UV_WRAP_M` spans: for a surface whose
+    /// look must know WHERE on it a spot is (the floor showing its homes, `plot_floor`), which reads
+    /// at 1 mm steps on a floor 14 km round.
+    pub whole_uv: bool,
     /// Which of the shell's ships it belongs to (its plan's `parts` hold `part`).
     pub ship: usize,
 }
@@ -753,14 +757,14 @@ impl ShellSurface {
         // every size can share one tree's leaf budget (the lineup, data/ship/drums.ron).
         let roots_u = count_for(round, ROOT_M, 1, 64);
         let roots_v = count_for(along, (round / roots_u as f64).max(1.0), 1, 64);
-        Self { part, kind: kind.to_string(), shape: SurfaceShape::Revolved { x0, r0, x1, r1, theta0: t0, theta1: t1 }, facing, face, two_sided: false, roots_u, roots_v, cuts: Vec::new(), own_depth_m, at: DVec3::ZERO, ship: 0 }
+        Self { part, kind: kind.to_string(), shape: SurfaceShape::Revolved { x0, r0, x1, r1, theta0: t0, theta1: t1 }, facing, face, two_sided: false, roots_u, roots_v, cuts: Vec::new(), own_depth_m, at: DVec3::ZERO, ship: 0, whole_uv: false }
     }
 
     /// A rectangle of the half cut's plane, above the axis or below it.
     fn flat(part: usize, kind: &str, (x0, x1, r0, r1): (f64, f64, f64, f64), up: bool, face: Face, own_depth_m: f64) -> Self {
         let roots_u = count_for(x1 - x0, ROOT_M, 1, 64);
         let roots_v = count_for(r1 - r0, ((x1 - x0) / roots_u as f64).max(1.0), 1, 64);
-        Self { part, kind: kind.to_string(), shape: SurfaceShape::Flat { x0, x1, r0, r1, up }, facing: 1.0, face, two_sided: false, roots_u, roots_v, cuts: Vec::new(), own_depth_m, at: DVec3::ZERO, ship: 0 }
+        Self { part, kind: kind.to_string(), shape: SurfaceShape::Flat { x0, x1, r0, r1, up }, facing: 1.0, face, two_sided: false, roots_u, roots_v, cuts: Vec::new(), own_depth_m, at: DVec3::ZERO, ship: 0, whole_uv: false }
     }
 
     /// How long the whole surface is each way, metres: along u, along v.
@@ -1248,6 +1252,7 @@ fn lift_openings(plan: &ShipPlan, surfaces: &mut Vec<ShellSurface>, walls: &mut 
                     cuts: Vec::new(),
                     own_depth_m: x1 - x0,
                     at: DVec3::ZERO,
+                    whole_uv: false,
                     ship: 0,
                 });
             }
@@ -1373,6 +1378,7 @@ impl Shell {
                             cuts: Vec::new(),
                             own_depth_m: 0.0,
                             at: DVec3::ZERO,
+                            whole_uv: false,
                             ship: 0,
                         });
                     }
@@ -1404,6 +1410,7 @@ impl Shell {
                             cuts: Vec::new(),
                             own_depth_m: 0.0,
                             at: DVec3::ZERO,
+                            whole_uv: false,
                             ship: 0,
                         });
                         first = last;
@@ -1426,6 +1433,7 @@ impl Shell {
                         cuts: Vec::new(),
                         own_depth_m: 0.0,
                         at: DVec3::ZERO,
+                        whole_uv: false,
                         ship: 0,
                     });
                 }
@@ -1491,6 +1499,7 @@ impl Shell {
                 cuts: Vec::new(),
                 own_depth_m: member.width_m(),
                 at: DVec3::ZERO,
+                whole_uv: false,
                 ship: 0,
             });
         }
@@ -1633,7 +1642,7 @@ impl Shell {
         // Texture coordinates: metres on the surface, less whole `UV_WRAP_M` spans chosen from the
         // patch's middle, worked in f64 (each vertex's own, never an f32 u stretched over a hull).
         let (mid_s, mid_t) = surf.metric((u0 + u1) / 2.0, (v0 + v1) / 2.0);
-        let off = ((mid_s / UV_WRAP_M).floor() * UV_WRAP_M, (mid_t / UV_WRAP_M).floor() * UV_WRAP_M);
+        let off = if surf.whole_uv { (0.0, 0.0) } else { ((mid_s / UV_WRAP_M).floor() * UV_WRAP_M, (mid_t / UV_WRAP_M).floor() * UV_WRAP_M) };
         let uvm = |u: f64, v: f64| {
             let (s, t) = surf.metric(u, v);
             (s - off.0, t - off.1)

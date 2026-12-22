@@ -713,15 +713,36 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        hubs' pass, rung 5); the ring's own bounce as its ambient (a lit ring lights itself, the far
        side its sky); the crop light over the gardens brighter than over the paths (master plan
        3.18.1, case A).
-   - **3b, the far floor:** every plot past the drawn neighbours drawn from a top-down bake of its
-     design, read by the cells' floor in the ship look's shader through a lookup a plot (its
-     design, mirrored or not, a variation seed, a version). The bake is one array texture a design,
-     512 x 512 a layer: colour with cover, normal with height, roughness with shade, and light. It
-     is mipmapped with the roughness widened as it averages (Toksvig), so the glints add up, and
-     baked in memory each run by `billboard_bake.rs`'s rig over a few frames, obeying the reuse
-     switch. Texture-space far detail is how virtual texturing draws distant ground (Chen, "Adaptive
-     Virtual Texture Rendering in Far Cry 4", GDC 2015). It needs the binding the megashader has left
-     (15 of 16 sampled textures) and one storage buffer (6 of 8); about 0.15 ms and 6 MB a design.
+   - **3b, the far floor. Built 2026-12-22.** Every cell of the ring but the dozen drawn as
+     themselves shows its home and garden from straight above, on the floor it stands on. Texture-space
+     far detail is how virtual texturing draws distant ground (Chen, "Adaptive Virtual Texture
+     Rendering in Far Cry 4", GDC 2015).
+     - **What each cell shows** (`humanity_ship::plot_floor`): a home cell a homestead with one of its
+       recipe's gardens (`data/homes/variety/`), dealt by the same rule as the drawn plots; a park or
+       commons its own design; the cells of the ways, bare grass. The odd rows are the same designs
+       turned over along the axis, so every home has its street, and each cell is a little lighter,
+       darker, warmer or cooler than the next (within 12%).
+     - **The pictures** (`humanity_ship::plot_bake`): each garden on its design drawn once, straight
+       down, by a worker thread from the same parts a near plot is drawn from (the shell with its
+       glass, the ground, the beds, every plant). Two layers of 512 x 512 texels, 7 cm along and 11
+       round: colour with the share of sky each spot sees, and normal with roughness. The smaller
+       copies widen the roughness by what the averaged normals lose (Toksvig), so a thousand far
+       glass roofs glint as they should. The surface layer's fourth channel is kept for 3d's lights.
+     - **How the shader finds them** (`ship_homes`, 90-fragment-main.wgsl): the floor's look is
+       `homes_from_above`, pattern `Homes`: grass and soil, and over it the pictures, faded in from
+       60 to 120 m from the eye (`drums.ron`'s `far_plots`), since a flat picture underfoot would read
+       as a carpet. The table, one texel a cell, rides the floor material's own albedo slot, which
+       the ship look never read, so no storage buffer was needed; the pictures ride group 3 binding
+       11. That floor's texture coordinates are its metres whole (`ShellSurface::whole_uv`), where
+       every other surface's wrap each 3 km.
+     - **The bindings:** 11 and 12 held the atmosphere's two tables, which no shader of that layout
+       read; 11 is the pictures' now and 12 is gone, so the megashader uses 14 of its 16 sampled
+       textures. When one more is ever needed than there is room for, the next step is texture
+       binding arrays (one binding, many textures), not another slot.
+     - **Reuse:** the pictures are baked in memory each run and never kept on disk; baked again when a
+       file they come from changes, and every ten seconds or so with reuse switched off.
+     - **Not yet:** the shared places' halls and yards on the other rows (the first rows' stand as
+       themselves); the second ring's homes are dealt too, though nobody lives there yet.
    - **3c, the middle band:** one proxy a design, about 60 triangles a plot (the master plan's
      roof-and-canopy mesh), instanced through `shadow_gpu.rs`'s compute cull and one
      `multi_draw_indexed_indirect_count`, coloured from 3b's bake: about 0.25 ms for the 3,000 or

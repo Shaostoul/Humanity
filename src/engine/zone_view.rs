@@ -44,9 +44,10 @@ use humanity_core::surface_patches::{PatchCache, PatchKey};
 use humanity_ship::drums::Drums;
 use humanity_ship::ship_gen::shell::{Cutaway, Shell};
 use humanity_ship::ship_gen::{self, GenData, ZoneKinds};
-use humanity_ship::ship_looks::ShipLooks;
+use humanity_ship::ship_looks::{Pattern, ShipLooks};
 use humanity_ship::sunline::Sunline;
 
+use crate::engine::far_plots;
 use crate::engine::state::EngineState;
 use crate::gui::areas::world::{ZoneLook, ZoneView};
 use crate::renderer::mesh::Mesh;
@@ -115,6 +116,9 @@ pub(crate) fn probe_json(state: &EngineState) -> serde_json::Value {
         "roots": r.roots,
         "vram_bytes": r.vram_bytes,
         "error": r.error,
+        // The far homes seen from above on the ring's floor (rung 3b): how many pictures, their
+        // memory, how long the worker took to draw them, and why it could not.
+        "far_homes": far_plots::probe_json(&state.zone_view.far.report),
         "ships": r.ships.iter().map(|(id, axis, radius)| serde_json::json!({ "order": id, "axis_middle": [axis.x, axis.y, axis.z], "radius_m": radius })).collect::<Vec<_>>(),
         // The sunline this frame (rung 3a): null outside the world ship's rings, where the Sun lights;
         // "error" says why data/ship/sunline.ron did not read.
@@ -140,7 +144,10 @@ pub struct ZoneViewState {
     /// One material a zone kind (zone colours) and one a material id (materials), made when first
     /// asked for and set again when the files are read again.
     materials: HashMap<String, usize>,
-    look_materials: HashMap<String, usize>,
+    /// (`far_plots` reads these: a ring floor's id ends in its ring's number).
+    pub(crate) look_materials: HashMap<String, usize>,
+    /// The homes too far away to be drawn, seen from above on the ring's floor (rung 3b).
+    pub(crate) far: crate::engine::far_plots::FarPlots,
     /// What the last frame did, for the frame-cost overlay and the rigs' reports.
     pub report: ZoneReport,
     /// The drawn ship's box in the ship's frame, padded as the ship's own is, while the view is on:
@@ -351,7 +358,17 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
         // materials look, a part made of a Void material (air) no solid at all.
         let one = drums.shell_of(plan, cutaway, &hull, &looks, look == ZoneLook::Materials, *at);
         // Each face its own: a shield's water shows only where a cut opens its tanks.
-        surface_material.extend(one.surfaces.iter().map(|s| drums.face_material(plan.parts[s.part].role, s.own_depth_m, &hull, s.face).0));
+        // The world ship's ring floors have a material each, for the table of the homes on them
+        // (`far_plots`); another ship's floor shows none, so it is grass.
+        let world_ship = ships.is_empty();
+        surface_material.extend(one.surfaces.iter().map(|s| {
+            let part = &plan.parts[s.part];
+            let id = drums.face_material(part.role, s.own_depth_m, &hull, s.face).0;
+            match plan.ring_of(&part.id) {
+                Some(ring) if world_ship && looks.of(&id).pattern == Pattern::Homes => far_plots::ring_floor_id(&id, ring),
+                _ => id,
+            }
+        }));
         shell.append(one);
         let (x0, x1, r) = plan.extent();
         let pad = ABOARD_PAD_M;
@@ -437,14 +454,14 @@ fn look_material(look_materials: &mut HashMap<String, usize>, renderer: &mut cra
 
 /// Is a material id's look see-through (glass)? Drawn in the transparent list then.
 fn see_through(looks: &ShipLooks, material: &str) -> bool {
-    looks.of(material).alpha < 0.999
+    looks.of(far_plots::look_of(material)).alpha < 0.999
 }
 
 /// Write a material id's look (looks.ron's row, else its fallback) into material `m`: its colour as
 /// linear light with its alpha, metallic, roughness, emissive 0 (so it casts shadows), and the
 /// packed pattern.
 fn set_look(renderer: &mut crate::renderer::Renderer, m: usize, looks: &ShipLooks, material: &str) {
-    let look = looks.of(material);
+    let look = looks.of(far_plots::look_of(material));
     let (r, g, b) = look.colour;
     let colour = [srgb_to_linear(r), srgb_to_linear(g), srgb_to_linear(b), look.alpha.clamp(0.0, 1.0)];
     renderer.update_material_full(m, colour, look.metallic, look.roughness, MATERIAL_TYPE_SHIP_LOOK, 0.0);
@@ -642,8 +659,12 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
     };
     zv.aboard_box = Some(world.aboard_box);
     reach_far_plane(state, world.aboard_box, cam_ship);
-    let zv = &mut state.zone_view;
-    zv.loaded = Some(loaded);
+    let stamp = loaded.stamp;
+    state.zone_view.loaded = Some(loaded);
+    if look == ZoneLook::Materials {
+        far_plots::step(state, stamp);
+        far_plots::bind(state);
+    }
     humanity_core::frame_costs::set_vram("vram.zone_view", vram);
     humanity_core::frame_costs::record_cpu("cpu.zone_view", start.elapsed());
 }
