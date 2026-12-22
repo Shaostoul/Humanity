@@ -98,8 +98,14 @@ pub const ANSWER_KEEP_MS: u64 = 10 * 60 * 1000;
 pub const BURST: f64 = 10.0;
 /// Actions a second the bucket gives back (section 5: "then one a second").
 pub const REFILL_PER_S: f64 = 1.0;
-/// The highest keep target a machine takes: more than any home stores of one thing.
+/// The highest keep target a machine takes: more than any home stores of one thing (of a material,
+/// this many kilograms).
 pub const MAX_KEEP: u32 = 9_999;
+
+/// The highest keep target for a machine that makes `item_id`, in what it is counted in.
+pub fn max_keep(item_id: &str) -> u32 {
+    MAX_KEEP * humanity_core::amount::price_unit(item_id)
+}
 /// The most machines one action names, and the longest id or recipe it carries, bytes.
 pub const MAX_MACHINES: usize = 256;
 pub const MAX_ID_LEN: usize = 96;
@@ -199,8 +205,8 @@ pub enum Reason {
     NoSuchControl { machine: String },
     /// The recipe is not one the machine's own station makes.
     NotItsRecipe { recipe: String },
-    /// A keep target past 1 to `max`.
-    KeepOutOfRange { max: u32 },
+    /// A keep target past 1 to `max` of `item`, what the machine makes (grams for a material).
+    KeepOutOfRange { item: String, max: u32 },
     /// A setpoint outside the thermostat's range, C.
     SetpointOutOfRange { min: f32, max: f32 },
     /// No asteroid with this id is known.
@@ -447,14 +453,17 @@ pub fn recipes_for(world: &hecs::World, data: &DataStore, e: hecs::Entity) -> Ve
 /// way a press could not set (the review of 2026-11-29: enforce put back a keep of 0, which rests a
 /// machine for ever). Each assumes `e` is one of this home's machines.
 ///
-/// What it makes: an automated machine, a recipe of its own station, a keep of 1 to [`MAX_KEEP`] or
+/// What it makes: an automated machine, a recipe of its own station, a keep of 1 to [`max_keep`] or
 /// none.
 fn makes_ok(world: &hecs::World, recipes: Option<&RecipeRegistry>, e: hecs::Entity, recipe: &str, keep: Option<u32>) -> Result<(), Reason> {
     if recipe.is_empty() || recipe.len() > MAX_ID_LEN {
         return Err(Reason::BadShape);
     }
-    if keep.is_some_and(|k| k == 0 || k > MAX_KEEP) {
-        return Err(Reason::KeepOutOfRange { max: MAX_KEEP });
+    // The keep watches the recipe's first output (crafting::auto_lines).
+    let item = recipes.and_then(|r| r.recipes.get(recipe)?.outputs.first()).map_or("", |(id, _)| id.as_str());
+    let max = max_keep(item);
+    if keep.is_some_and(|k| k == 0 || k > max) {
+        return Err(Reason::KeepOutOfRange { item: item.to_string(), max });
     }
     if world.get::<&AutoRefine>(e).is_err() {
         return Err(no_control(world, e));

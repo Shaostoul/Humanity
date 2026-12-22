@@ -693,7 +693,7 @@ pub(super) fn handle_request(
         if !took {
             super::push_reply(
                 data,
-                words::tf("garden.ph.needs_item", &[("name", &am.name), ("soil", &place), ("kg", &format!("{:.2}", total_g / 1000.0)), ("need", &bags), ("item", &item_name), ("have", &have)]),
+                words::tf("garden.ph.needs_item", &[("name", &am.name), ("soil", &place), ("kg", &format!("{:.2}", total_g / 1000.0)), ("need", &humanity_core::amount::amount(&am.item, bags)), ("item", &item_name), ("have", &humanity_core::amount::amount(&am.item, have))]),
             );
             return;
         }

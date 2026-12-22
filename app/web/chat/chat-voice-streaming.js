@@ -42,7 +42,7 @@ function renderStreamSidebar() {
 
   if (activeStreams.size === 0) {
     list.className = 'stream-empty';
-    list.textContent = 'No active streams';
+    list.textContent = i18n.t('chat.stream_web.none');
     return;
   }
 
@@ -54,11 +54,11 @@ function renderStreamSidebar() {
     const title = document.createElement('span');
     title.textContent = s.name || id;
     const btn = document.createElement('button');
-    btn.textContent = s.hidden ? 'Watch' : 'Hide';
+    btn.textContent = i18n.t(s.hidden ? 'nav.watch' : 'secret_field.hide');
     btn.onclick = () => {
       s.hidden = !s.hidden;
       s.wrapper.style.display = s.hidden ? 'none' : '';
-      btn.textContent = s.hidden ? 'Watch' : 'Hide';
+      btn.textContent = i18n.t(s.hidden ? 'nav.watch' : 'secret_field.hide');
     };
     row.appendChild(title);
     row.appendChild(btn);
@@ -83,7 +83,7 @@ window.toggleStudioAfk = function() {
   studioAfkActive = !studioAfkActive;
   if (studioAfkActive) {
     studioAfkStartTime = Date.now();
-    if (btn) { btn.textContent = '🌙 AFK, On'; btn.classList.add('active'); btn.classList.remove('vc-muted'); }
+    if (btn) { btn.textContent = '🌙 ' + i18n.t('chat.stream_web.afk_on'); btn.classList.add('active'); btn.classList.remove('vc-muted'); }
     if (preview) {
       let ov = preview.querySelector('.studio-afk-overlay');
       if (!ov) {
@@ -91,18 +91,18 @@ window.toggleStudioAfk = function() {
         ov.className = 'studio-afk-overlay';
         preview.appendChild(ov);
       }
-      ov.textContent = '💤 AFK, 0:00';
+      ov.textContent = '💤 ' + i18n.t('chat.stream_web.afk_time', { time: '0:00' });
       studioAfkTimer = setInterval(() => {
         const elapsed = Math.floor((Date.now() - studioAfkStartTime) / 1000);
         const m = Math.floor(elapsed / 60);
         const s = String(elapsed % 60).padStart(2, '0');
-        ov.textContent = `💤 AFK, ${m}:${s}`;
+        ov.textContent = '💤 ' + i18n.t('chat.stream_web.afk_time', { time: `${m}:${s}` });
       }, 1000);
     }
   } else {
     studioAfkStartTime = null;
     if (studioAfkTimer) { clearInterval(studioAfkTimer); studioAfkTimer = null; }
-    if (btn) { btn.textContent = '🌙 AFK, Off'; btn.classList.remove('active', 'vc-muted'); }
+    if (btn) { btn.textContent = '🌙 ' + i18n.t('chat.stream_web.afk_off'); btn.classList.remove('active', 'vc-muted'); }
     if (preview) { const ov = preview.querySelector('.studio-afk-overlay'); if (ov) ov.remove(); }
   }
 };
@@ -170,13 +170,13 @@ async function collectStudioMetrics() {
     const dt = (now - studioMetricsPrev.timestamp) / 1000;
     const bps = ((totalBytes - studioMetricsPrev.bytesSent) * 8) / dt;
     const kbps = Math.round(bps / 1000);
-    document.getElementById('studio-m-bitrate').textContent = kbps > 1000 ? (kbps / 1000).toFixed(1) + ' Mbps' : kbps + ' kbps';
+    document.getElementById('studio-m-bitrate').textContent = kbps > 1000 ? (kbps / 1000).toFixed(1) + ' Mbps' : kbps + ' kbps'; // i18n-exempt: units
   }
   studioMetricsPrev = { bytesSent: totalBytes, timestamp: now };
 
-  document.getElementById('studio-m-fps').textContent = fps ? Math.round(fps) + ' fps' : '-';
+  document.getElementById('studio-m-fps').textContent = fps ? Math.round(fps) + ' fps' : '-'; // i18n-exempt: a unit
   document.getElementById('studio-m-res').textContent = width ? width + 'x' + height : '-';
-  document.getElementById('studio-m-rtt').textContent = rtt ? Math.round(rtt * 1000) + ' ms' : '-';
+  document.getElementById('studio-m-rtt').textContent = rtt ? Math.round(rtt * 1000) + ' ms' : '-'; // i18n-exempt: a unit
 
   const lossPercent = sentTotal > 0 ? ((lostTotal / sentTotal) * 100).toFixed(1) : '0.0';
   document.getElementById('studio-m-loss').textContent = lossPercent + '%';
@@ -215,7 +215,7 @@ window.toggleStudioBrb = function() {
     // Turn off AFK if it's on
     if (studioAfkActive) window.toggleStudioAfk();
     studioBrbStartTime = Date.now();
-    if (btn) { btn.textContent = '⏸️ BRB, On'; btn.classList.add('active'); }
+    if (btn) { btn.textContent = '⏸️ ' + i18n.t('chat.stream_web.brb_on'); btn.classList.add('active'); }
     if (preview) {
       let ov = preview.querySelector('.studio-brb-overlay');
       if (!ov) {
@@ -223,18 +223,18 @@ window.toggleStudioBrb = function() {
         ov.className = 'studio-brb-overlay';
         preview.appendChild(ov);
       }
-      ov.textContent = '⏸️ BRB, 0:00';
+      ov.textContent = '⏸️ ' + i18n.t('chat.stream_web.brb_time', { time: '0:00' });
       studioBrbTimer = setInterval(() => {
         const elapsed = Math.floor((Date.now() - studioBrbStartTime) / 1000);
         const m = Math.floor(elapsed / 60);
         const s = String(elapsed % 60).padStart(2, '0');
-        ov.textContent = `⏸️ BRB, ${m}:${s}`;
+        ov.textContent = '⏸️ ' + i18n.t('chat.stream_web.brb_time', { time: `${m}:${s}` });
       }, 1000);
     }
   } else {
     studioBrbStartTime = null;
     if (studioBrbTimer) { clearInterval(studioBrbTimer); studioBrbTimer = null; }
-    if (btn) { btn.textContent = '⏸️ BRB, Off'; btn.classList.remove('active'); }
+    if (btn) { btn.textContent = '⏸️ ' + i18n.t('chat.stream_web.brb_off'); btn.classList.remove('active'); }
     if (preview) { const ov = preview.querySelector('.studio-brb-overlay'); if (ov) ov.remove(); }
   }
 };
@@ -274,23 +274,23 @@ const SCENES_KEY = 'humanity-studio-scenes';
 window.openSceneManager = function() {
   const scenes = JSON.parse(localStorage.getItem(SCENES_KEY) || '[]');
   let html = '<div style="padding:var(--space-md);">';
-  html += '<p style="font-size:0.75rem;color:var(--text-muted);margin-bottom:var(--space-md);">Save your current studio setup as a scene, or load a saved one.</p>';
+  html += '<p style="font-size:0.75rem;color:var(--text-muted);margin-bottom:var(--space-md);">' + i18n.html('chat.stream_web.scenes_intro') + '</p>';
 
   if (scenes.length) {
     html += scenes.map((s, i) => `
       <div style="display:flex;align-items:center;gap:var(--space-md);padding:var(--space-sm) 0;border-bottom:1px solid var(--border);font-size:0.78rem;">
         <span style="flex:1;color:var(--text);">${s.name}</span>
-        <button ${hosOn.attr('click', `loadScene(${hosNum(i)})`)} style="background:var(--accent-dim);border:1px solid var(--accent);color:var(--accent);padding:var(--space-xs) var(--space-md);border-radius:var(--radius-sm);cursor:pointer;font-size:0.72rem;">Load</button>
+        <button ${hosOn.attr('click', `loadScene(${hosNum(i)})`)} style="background:var(--accent-dim);border:1px solid var(--accent);color:var(--accent);padding:var(--space-xs) var(--space-md);border-radius:var(--radius-sm);cursor:pointer;font-size:0.72rem;">${i18n.html('chat.picture_load')}</button>
         <button ${hosOn.attr('click', `deleteScene(${hosNum(i)})`)} style="background:transparent;border:1px solid var(--danger);color:var(--danger);padding:var(--space-xs) var(--space-sm);border-radius:var(--radius-sm);cursor:pointer;font-size:0.72rem;">✕</button>
       </div>
     `).join('');
   } else {
-    html += '<p style="font-size:0.78rem;color:var(--text-muted);">No saved scenes yet.</p>';
+    html += '<p style="font-size:0.78rem;color:var(--text-muted);">' + i18n.html('chat.stream_web.no_scenes') + '</p>';
   }
 
   html += '<div style="display:flex;gap:var(--space-md);margin-top:var(--space-md);">';
-  html += '<input type="text" id="scene-name-input" placeholder="Scene name" style="flex:1;padding:var(--space-sm) var(--space-md);background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:0.78rem;">';
-  html += '<button ' + hosOn.attr('click', 'saveCurrentScene()') + ' style="background:var(--accent);border:none;color:#fff;padding:var(--space-sm) var(--space-lg);border-radius:var(--radius-sm);cursor:pointer;font-size:0.78rem;">Save Current</button>';
+  html += '<input type="text" id="scene-name-input" placeholder="' + i18n.html('chat.stream_web.scene_name') + '" style="flex:1;padding:var(--space-sm) var(--space-md);background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:0.78rem;">';
+  html += '<button ' + hosOn.attr('click', 'saveCurrentScene()') + ' style="background:var(--accent);border:none;color:#fff;padding:var(--space-sm) var(--space-lg);border-radius:var(--radius-sm);cursor:pointer;font-size:0.78rem;">' + i18n.html('chat.stream_web.save_scene') + '</button>';
   html += '</div></div>';
 
   // Use a simple overlay
@@ -300,7 +300,7 @@ window.openSceneManager = function() {
     overlay.id = 'scene-manager-overlay';
     overlay.className = 'profile-modal-overlay';
     overlay.onclick = function(e) { if (e.target === overlay) overlay.classList.remove('open'); };
-    overlay.innerHTML = '<div class="profile-modal" ' + hosOn.attr('click', 'event.stopPropagation()') + ' style="max-width:380px;"><button class="close-btn" ' + hosOn.attr('click', 'hosOn.byId(\'scene-manager-overlay\').classList.remove(\'open\')') + '>✕</button><h2>' + hosIcon('film', 16) + ' Studio Scenes</h2><div id="scene-manager-body"></div></div>';
+    overlay.innerHTML = '<div class="profile-modal" ' + hosOn.attr('click', 'event.stopPropagation()') + ' style="max-width:380px;"><button class="close-btn" ' + hosOn.attr('click', 'hosOn.byId(\'scene-manager-overlay\').classList.remove(\'open\')') + '>✕</button><h2>' + hosIcon('film', 16) + ' ' + i18n.html('chat.stream_web.scenes_title') + '</h2><div id="scene-manager-body"></div></div>';
     document.body.appendChild(overlay);
   }
   document.getElementById('scene-manager-body').innerHTML = html;
@@ -310,7 +310,7 @@ window.openSceneManager = function() {
 window.saveCurrentScene = function() {
   const nameInput = document.getElementById('scene-name-input');
   const name = nameInput ? nameInput.value.trim() : '';
-  if (!name) { alert('Enter a scene name.'); return; }
+  if (!name) { alert(i18n.t('chat.stream_web.scene_needs_name')); return; }
   const scene = {
     name,
     micDevice: document.getElementById('studio-mic-select')?.value || '',
@@ -335,7 +335,7 @@ window.loadScene = function(idx) {
   if (s.chatOverlay && !streamChatOverlayEnabled) { streamChatOverlayChannel = s.chatChannel; window.toggleStreamChatOverlay(); }
   else if (!s.chatOverlay && streamChatOverlayEnabled) window.toggleStreamChatOverlay();
   document.getElementById('scene-manager-overlay')?.classList.remove('open');
-  if (typeof addSystemMessage === 'function') addSystemMessage('Scene loaded: ' + s.name);
+  if (typeof addSystemMessage === 'function') addSystemMessage(i18n.t('chat.stream_web.scene_loaded', { name: s.name }));
 };
 
 window.deleteScene = function(idx) {

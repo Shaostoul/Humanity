@@ -152,7 +152,7 @@ faction standing with the player and the NPC's personality
 constraints = "Format: item_id:stock:restock_time_s per entry"
 examples = [
     [
-        "steel_ingot_0:20:3600",
+        "steel_beads_g:35000:1200",
         "iron_ore_0:50:1800",
         "claw_hammer_0:3:7200",
         "anvil_0:1:86400",
@@ -458,7 +458,7 @@ schedule = [
 ]
 dialogue_tree_id = \"dlg_karl_blacksmith\"
 shop_inventory = [
-    \"steel_ingot_0:20:3600\",
+    \"steel_beads_g:35000:1200\",
     \"iron_ore_0:50:1800\",
     \"claw_hammer_0:3:7200\",
     \"anvil_0:1:86400\",
@@ -519,7 +519,7 @@ schedule = [
 ]
 dialogue_tree_id = \"dlg_vex_merchant\"
 shop_inventory = [
-    \"rare_alloy_ingot_0:5:43200\",
+    \"titanium_beads_g:5000:43200\",
     \"advanced_medkit_0:10:7200\",
     \"star_map_fragment_0:1:0\",
     \"alien_artifact_0:1:0\",

@@ -3,7 +3,7 @@
 // v0.726): effective storage volume per unit, derived from the item's mass and
 // its base material's density with a per-category PACKING fraction (how much
 // of an item's storage envelope is actually material — clothing is mostly air
-// and folds, an ingot is nearly solid).
+// and folds, a sack of beads is nearly solid).
 //
 //   volume_l = weight_kg / (density_kg_m3 * packing) * 1000
 //
@@ -24,14 +24,14 @@ const ITEMS = 'data/items.csv';
 const MATERIALS = 'data/materials.csv';
 
 // Packing fraction by items.csv `category` (fraction of the storage envelope
-// that is solid material). Tuned for sane liters: t-shirt ~2.6 L, steel ingot
-// ~1.5 L, plank bundle ~3 L. Anything unlisted uses DEFAULT_PACKING.
+// that is solid material). Tuned for sane liters: t-shirt ~2.6 L, a gram of steel beads
+// 0.00021 L, plank bundle ~3 L. Anything unlisted uses DEFAULT_PACKING.
 const PACKING = {
   clothing: 0.05,   // folded fabric is mostly air
   tool: 0.35,       // handles, heads, dead space around shapes
   tools: 0.35,
   weapon: 0.35,
-  material: 0.6,    // ingots, sheets, dense stock
+  material: 0.6,    // beads, pellets, sheets, dense stock
   resource: 0.5,    // ores, raw lumps
   food: 0.45,       // produce, packaged goods
   seed: 0.55,

@@ -83,33 +83,39 @@
 
     function say(key) {
       if (!box) return;
-      box.replaceChildren(el('p', 'ms-muted', t(key)));
+      box.replaceChildren(el('p', 'ms-small', t(key)));
     }
 
     function show(s) {
       if (!box) return;
       var grid = el('div', 'ms-tiles');
       tiles(s, t).forEach(function (tile) {
-        var cell = el('div', 'ms-tile');
+        var cell = el('div', 'hos-card ms-tile');
         cell.appendChild(el('div', 'ms-tile-label', tile[0]));
         var value = el('div', 'ms-tile-value', tile[1]);
-        if (tile[2]) value.appendChild(el('span', 'ms-tile-trend', tile[2]));
+        if (tile[2]) value.appendChild(el('span', 'ms-tile-trend' + (tile[2].charAt(0) === '+' ? ' up' : ''), tile[2]));
         cell.appendChild(value);
         if (tile[3] > 0) {
-          var bar = el('div', 'ms-tile-bar');
+          var part = Math.round(Math.min(1, tile[3]) * 100);
+          var bar = el('div', 'hos-progress');
+          bar.setAttribute('role', 'progressbar');
+          bar.setAttribute('aria-valuenow', String(part));
+          bar.setAttribute('aria-label', tile[0]);
           var fill = el('div');
-          fill.style.width = Math.round(Math.min(1, tile[3]) * 100) + '%';
+          fill.style.width = part + '%';
           bar.appendChild(fill);
           cell.appendChild(bar);
         }
         grid.appendChild(cell);
       });
-      var act = el('div', 'ms-card ms-activity');
+      var act = el('div', 'hos-card ms-activity');
       act.appendChild(el('h3', null, t('civilization.activity')));
       var dl = el('dl');
       activity(s, t).forEach(function (row) {
-        dl.appendChild(el('dt', null, row[0]));
-        dl.appendChild(el('dd', null, row[1]));
+        var line = el('div');
+        line.appendChild(el('dt', null, row[0]));
+        line.appendChild(el('dd', null, row[1]));
+        dl.appendChild(line);
       });
       act.appendChild(dl);
       box.replaceChildren(grid, act);
@@ -132,6 +138,9 @@
     var doc = win.document;
     var go = function () {
       var i18n = win.i18n;
+      var badge = doc.getElementById('ms-badge');
+      var hosIcon = win.hosIcon;
+      if (badge && hosIcon) badge.insertAdjacentHTML('beforeend', hosIcon('star', 20));
       createMission({
         document: doc,
         fetch: function (u, i) { return win.fetch(u, i); },

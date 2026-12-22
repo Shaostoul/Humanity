@@ -3553,7 +3553,7 @@ mod tests {
     /// with an `auto_recipe` and no `auto_keep` runs until an input is gone, which is right only
     /// when its inputs have no other use worth keeping. The sawmill had none and sawed every
     /// stored log (leaving none for charcoal, a bed's fiber or a raft), and the vehicle assembler
-    /// turned every steel ingot into rovers. So a machine with no limit must be listed here with
+    /// turned all the steel into rovers. So a machine with no limit must be listed here with
     /// the reason it may run until its inputs are gone.
     ///
     /// Red, with the sawmill's `auto_keep` taken out of home.ron: "home.ron: the automatic
@@ -3562,7 +3562,7 @@ mod tests {
     #[test]
     fn every_automatic_machine_says_when_it_stops() {
         const RUNS_UNTIL_INPUTS_ARE_GONE: &[(&str, &str)] = &[
-            ("smelter", "iron ore has no other use, and ingots are what the home works with"),
+            ("smelter", "iron ore has no other use, and iron is what the home works with"),
             ("fuel_refinery", "crude oil has no other use than refining"),
         ];
         let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));

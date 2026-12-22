@@ -294,7 +294,7 @@ fn the_nutrition_cooking_changes_reaches_the_intake_ledger() {
 /// A hand craft of a dish, on the real crafting system with the shipped cooking tables: the
 /// recipe at no station (the station gate is crafting's own, tested there), started with `choice`
 /// in `mode`. Returns the backpack's egg_boiled_0 stacks (count, byte) and the quest events.
-fn cook_eggs(mode: Mode, choice: Option<(Heat, f32)>) -> (Vec<(u32, u8)>, Vec<String>, u32) {
+fn cook_eggs(mode: Mode, choice: Option<(Heat, f32)>) -> (Vec<(u32, u8)>, Vec<(String, u32)>, u32) {
     let csv = "id,name,category,inputs,outputs,craft_time_sec,station_required,skill_required,skill_level,description\n\
                cook_boiled_eggs,Boil Eggs,cooking,egg_0:2,egg_boiled_0:2,0,,cooking,0,test\n";
     let mut data = DataStore::new();
@@ -302,7 +302,7 @@ fn cook_eggs(mode: Mode, choice: Option<(Heat, f32)>) -> (Vec<(u32, u8)>, Vec<St
     data.insert("item_registry", ItemRegistry::from_csv(&std::fs::read(data_dir().join("items.csv")).unwrap()).unwrap());
     data.insert("cheat_stock_materials", std::sync::Mutex::new(false));
     data.insert("craft_request", std::sync::Mutex::new(Option::<String>::None));
-    data.insert("quest_events", std::sync::Mutex::new(Vec::<String>::new()));
+    data.insert("quest_events", crate::quests::QuestEvents::default());
     crate::notices::register(&mut data);
     data.insert(DATA_KEY, shipped());
     data.insert(MODE_KEY, mode);
@@ -317,7 +317,7 @@ fn cook_eggs(mode: Mode, choice: Option<(Heat, f32)>) -> (Vec<(u32, u8)>, Vec<St
     let inv = world.get::<&Inventory>(player).unwrap();
     let stacks = inv.slots.iter().flatten().filter(|s| s.item_id == "egg_boiled_0").map(|s| (s.quantity, s.quality)).collect();
     let eggs_left = inv.count_item("egg_0");
-    let events = data.get::<std::sync::Mutex<Vec<String>>>("quest_events").unwrap().lock().unwrap().clone();
+    let events = crate::quests::take_events(&data);
     (stacks, events, eggs_left)
 }
 
@@ -334,12 +334,12 @@ fn a_crafted_dish_comes_out_as_its_heat_and_time_say() {
     assert_eq!(n, 2);
     let s = DishState::from_byte(byte).expect("a hand-cooked dish carries its state");
     assert!(s.doneness == Doneness::Done && s.safe, "Simplified comes out done and safe: {s:?}");
-    assert_eq!(events.iter().filter(|e| *e == "cooked_egg_boiled_0").count(), 2, "two eggs cooked through: {events:?}");
+    assert!(events.contains(&("cooked_egg_boiled_0".to_string(), 2)), "two eggs cooked through: {events:?}");
     // Guided honours the card: one minute at low heat is undercooked and unsafe, and counts nothing.
     let (stacks, events, _) = cook_eggs(Mode::Guided, Some((Heat::Low, 1.0)));
     let s = DishState::from_byte(stacks[0].1).unwrap();
     assert!(s.doneness == Doneness::Undercooked && !s.safe, "one minute is undercooked and unsafe: {s:?}");
-    assert!(!events.iter().any(|e| e.starts_with(COOKED_EVENT)), "an unsafe dish counts for no Cook step: {events:?}");
+    assert!(!events.iter().any(|(e, _)| e.starts_with(COOKED_EVENT)), "an unsafe dish counts for no Cook step: {events:?}");
 }
 
 /// BURNING LOSES THE FOOD on the crafted path: an omelette-like egg dish fried far too long at
@@ -357,7 +357,7 @@ fn burning_loses_the_food() {
     data.insert("item_registry", ItemRegistry::from_csv(&std::fs::read(data_dir().join("items.csv")).unwrap()).unwrap());
     data.insert("cheat_stock_materials", std::sync::Mutex::new(false));
     data.insert("craft_request", std::sync::Mutex::new(Option::<String>::None));
-    data.insert("quest_events", std::sync::Mutex::new(Vec::<String>::new()));
+    data.insert("quest_events", crate::quests::QuestEvents::default());
     crate::notices::register(&mut data);
     data.insert(DATA_KEY, c);
     data.insert(MODE_KEY, Mode::Realistic);
@@ -374,6 +374,6 @@ fn burning_loses_the_food() {
     assert_eq!(inv.count_item("egg_boiled_0"), 0, "a burnt dish still put {} egg_boiled_0 in the backpack", inv.count_item("egg_boiled_0"));
     let said = crate::notices::take(&data, crate::notices::REPLIES);
     assert!(said.iter().any(|l| l.contains("burnt")), "the cook is told it burnt: {said:?}");
-    let events = data.get::<std::sync::Mutex<Vec<String>>>("quest_events").unwrap().lock().unwrap().clone();
-    assert!(!events.iter().any(|e| e.starts_with("make_") || e.starts_with(COOKED_EVENT)), "nothing was made: {events:?}");
+    let events = crate::quests::take_events(&data);
+    assert!(!events.iter().any(|(e, _)| e.starts_with("make_") || e.starts_with(COOKED_EVENT)), "nothing was made: {events:?}");
 }

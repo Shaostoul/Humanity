@@ -5,8 +5,8 @@ use super::*;
 use humanity_core::ecs::components::{AsteroidBody, AutoRefine, MachineInstanceId, MachineType, PowerConsumer, SpaceHeater, Thermostat};
 
 const RECIPES: &str = "id,name,category,inputs,outputs,craft_time_sec,station_required,skill_required,skill_level,description
-smelt_iron,Smelt Iron,smelting,iron_ore_0:2|coal_0:1,iron_ingot_0:1,10,smelter_0,metallurgy,1,x
-smelt_copper,Smelt Copper,smelting,copper_ore_0:2|coal_0:1,copper_ingot_0:1,10,smelter_0,metallurgy,1,x
+smelt_iron,Smelt Iron,smelting,iron_ore_0:2|coal_0:1,iron_beads_g:5000,10,smelter_0,metallurgy,1,x
+smelt_copper,Smelt Copper,smelting,copper_ore_0:2|coal_0:1,copper_beads_g:2800,10,smelter_0,metallurgy,1,x
 grind_flour,Grind Flour,refining,wheat_0:2,flour_0:1,10,grain_mill_0,,0,x
 ";
 
@@ -167,7 +167,7 @@ fn what_a_machine_does_not_take_is_refused() {
     assert_eq!(try_act(Act::Power { machines: Machines::Every("solar_panel".into()), on: false }), refused(Reason::NoSuchControl { machine: "solar_panel".into() }));
     assert_eq!(try_act(Act::Setpoint { machines: Machines::Every("smelter".into()), celsius: 20.0 }), refused(Reason::NoSuchControl { machine: "smelter".into() }));
     assert_eq!(try_act(Act::Setpoint { machines: Machines::Every("heater".into()), celsius: 35.0 }), refused(Reason::SetpointOutOfRange { min: 10.0, max: 30.0 }));
-    assert_eq!(try_act(makes("smelt_copper", Some(0))), refused(Reason::KeepOutOfRange { max: MAX_KEEP }));
+    assert_eq!(try_act(makes("smelt_copper", Some(0))), refused(Reason::KeepOutOfRange { item: "copper_beads_g".into(), max: max_keep("copper_beads_g") }));
     let trip = |target: &str, units: u32| Act::DroneTrip { target: target.into(), manifest: vec![("iron_ore_0".into(), units)], keep: false };
     assert_eq!(try_act(trip("b9", 5)), refused(Reason::NoSuchAsteroid { target: "b9".into() }));
     assert_eq!(try_act(trip("a3", crate::mining::DRONE_CAPACITY + 1)), refused(Reason::BadShape));
@@ -423,14 +423,14 @@ fn a_removed_machines_settings_go_with_it() {
 }
 
 /// ENFORCE PUTS BACK ONLY WHAT A PRESS COULD SET (the review, defect 5): it shares the judge's checks,
-/// so a save's keep of 0 (which rests a machine for ever), a keep past `MAX_KEEP` and a setpoint out
+/// so a save's keep of 0 (which rests a machine for ever), a keep past `max_keep` and a setpoint out
 /// of its range are not put back. Seen red 2026-11-29 with enforce's own looser check: "a keep of 0
 /// is not put back", left ("smelt_iron", Some(0)).
 #[test]
 fn enforce_puts_back_only_what_a_press_could_set() {
     let (mut world, mut data) = home();
     register(&mut data);
-    for keep in [0, MAX_KEEP + 1] {
+    for keep in [0, max_keep("iron_beads_g") + 1] {
         restore_settings(&data, &[MachineSetting { machine: "smelter_1".into(), makes: Some(("smelt_iron".into(), Some(keep))), ..Default::default() }]);
         enforce(&mut world, &data);
         assert_eq!(recipe_of(&world, "smelter_1"), ("smelt_iron".to_string(), Some(20)), "a keep of {keep} is not put back");

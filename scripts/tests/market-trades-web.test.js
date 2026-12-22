@@ -377,6 +377,7 @@ async function loadMarketPage({ storage, idb, members }) {
   run("shared/reach.js");
   run("chat/chat-dm-store.js");
   run("shared/market-session.js");
+  run("shared/amount.js");
   run("pages/market-trades.js");
   // What DOMContentLoaded does for the socket.
   vm.runInContext("marketConnect()", ctx);
@@ -428,7 +429,7 @@ test("game-market.html loads what the page needs, in order, with Trade with some
   const html = fs.readFileSync(path.join(WEB, "pages", "game-market.html"), "utf8");
   const scriptsOf = (h) => [...h.matchAll(/<script[^>]*\bsrc="?([^"\s>]+)/g)].map((m) => m[1].replace(/\?.*$/, ""));
   const srcs = scriptsOf(html);
-  const need = ["/chat/pq.js", "/shared/pq-relay-auth.js", "/shared/relay-session.js", "/shared/reach.js", "/chat/chat-dm-store.js", "/shared/market-session.js", "/pages/market-trades.js"];
+  const need = ["/chat/pq.js", "/shared/pq-relay-auth.js", "/shared/relay-session.js", "/shared/reach.js", "/chat/chat-dm-store.js", "/shared/market-session.js", "/shared/amount.js", "/pages/market-trades.js"];
   const at = need.map((s) => srcs.indexOf(s));
   assert.ok(at.every((i) => i >= 0), "game-market.html loads " + need.join(", ") + "; it loads " + srcs.join(", "));
   assert.deepEqual([...at].sort((a, b) => a - b), at, "in that order, the page last");

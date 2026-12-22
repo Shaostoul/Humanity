@@ -67,13 +67,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     // berries foraging, a log forestry, stone mining: data/skills/practice.json),
                     // where every yield, stone included, used to train farming.
                     humanity_systems::skills::practice(&state.data_store, &format!("collect.{item}"), None);
-                    if let Some(events) =
-                        state.data_store.get::<std::sync::Mutex<Vec<String>>>("quest_events")
-                    {
-                        if let Ok(mut ev) = events.lock() {
-                            ev.push(format!("harvest_{creature_id}"));
-                        }
-                    }
+                    humanity_systems::quests::push_quest_event(&state.data_store, format!("harvest_{creature_id}"));
                 }
             }
             notice = humanity_systems::livestock::collect_notice(&outcome, &animal_name, items);
@@ -174,7 +168,7 @@ pub(crate) fn run(state: &mut EngineState) {
             {
                 for (item, count) in &drops {
                     let max_stack =
-                        items.map(|r| r.max_stack_for(item)).unwrap_or(99);
+                        humanity_systems::inventory::stack_limit(items, item);
                     let unit_vol =
                         items.map(|r| r.volume_for(item)).unwrap_or(0.0);
                     let lost = inv.add_item_volume_gated(
@@ -189,7 +183,7 @@ pub(crate) fn run(state: &mut EngineState) {
                             .and_then(|r| r.items.get(item))
                             .map(|d| d.name.clone())
                             .unwrap_or_else(|| item.clone());
-                        gained.push(format!("+{kept} {name}"));
+                        gained.push(format!("+{}", humanity_core::amount::named(item, kept, &name)));
                     }
                 }
             }
@@ -558,7 +552,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     // must FIT back in the pack, or refuse).
                     if let Some(prev) = outfit.equipped.get(&def.slot).cloned() {
                         let max_stack =
-                            items.map(|r| r.max_stack_for(&prev)).unwrap_or(99);
+                            humanity_systems::inventory::stack_limit(items, &prev);
                         let vol =
                             items.map(|r| r.volume_for(&prev)).unwrap_or(0.0);
                         let lost =
@@ -579,7 +573,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     }
                     if def.slot == "grip_r" && takes_both(&item_id) {
                         if let Some(prev) = outfit.equipped.get("grip_l").cloned() {
-                            let max_stack = items.map(|r| r.max_stack_for(&prev)).unwrap_or(99);
+                            let max_stack = humanity_systems::inventory::stack_limit(items, &prev);
                             let vol = items.map(|r| r.volume_for(&prev)).unwrap_or(0.0);
                             if inv.add_item_volume_gated(&prev, 1, max_stack, vol) > 0 {
                                 return Err(humanity_core::i18n::t("inventory.wear.no_room_other_hand").into());
@@ -598,7 +592,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     // clear; real gear returns to the pack.
                     if equip_reg.and_then(|r| r.get(&prev)).is_some() {
                         let max_stack =
-                            items.map(|r| r.max_stack_for(&prev)).unwrap_or(99);
+                            humanity_systems::inventory::stack_limit(items, &prev);
                         let vol =
                             items.map(|r| r.volume_for(&prev)).unwrap_or(0.0);
                         let lost =

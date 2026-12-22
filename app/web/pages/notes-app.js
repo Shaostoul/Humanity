@@ -6,8 +6,9 @@ function switchTab(tab) {
   const isNotes = tab === 'notes';
   document.getElementById('notes-content').style.display = isNotes ? 'flex' : 'none';
   document.getElementById('log-content').style.display   = isNotes ? 'none' : 'flex';
-  document.getElementById('tab-notes').classList.toggle('active', isNotes);
-  document.getElementById('tab-log').classList.toggle('active', !isNotes);
+  // The shared tab row (theme.css .hos-tabs) draws the open tab from aria-selected.
+  document.getElementById('tab-notes').setAttribute('aria-selected', isNotes ? 'true' : 'false');
+  document.getElementById('tab-log').setAttribute('aria-selected', isNotes ? 'false' : 'true');
   document.getElementById('hint-notes').style.display = isNotes ? '' : 'none';
   document.getElementById('hint-log').style.display   = isNotes ? 'none' : '';
 }
@@ -100,6 +101,16 @@ function uid() {
 
 function getNote(id) { return store.notes.find(n => n.id === id) || null; }
 
+/** When a note changed, in the app's words (notes.rs format_timestamp): "Just now", "5m ago". */
+function whenChanged(ms) {
+  if (!ms) return i18n.t('notes.never');
+  const secs = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+  if (secs < 60) return i18n.t('notes.just_now');
+  if (secs < 3600) return i18n.t('notes.minutes_ago', { n: Math.floor(secs / 60) });
+  if (secs < 86400) return i18n.t('notes.hours_ago', { n: Math.floor(secs / 3600) });
+  return i18n.t('notes.days_ago', { n: Math.floor(secs / 86400) });
+}
+
 // ── Rendering ──
 
 function renderList() {
@@ -116,8 +127,10 @@ function renderList() {
     return (b.updatedAt || 0) - (a.updatedAt || 0);
   });
 
+  // The count under the list, of every note, as the app's (tn("notes.count")).
+  document.getElementById('note-count').textContent = i18n.tn('notes.count', store.notes.length);
   if (!filtered.length) {
-    list.innerHTML = '<div style="padding:var(--space-xl);color:#444;font-size:.78rem;text-align:center">' + esc(i18n.t('notes.no_notes')) + '</div>';
+    list.innerHTML = '<div class="side-empty">' + esc(i18n.t('notes.no_notes')) + '</div>';
     return;
   }
 
@@ -129,38 +142,65 @@ function renderList() {
     // A locked note shows a lock and plain words, never its sealed bundle. The lock is markup
     // (web/shared/icons.js, our own drawing), so it goes in as it is and only the words are
     // escaped: escaped together, the page printed the icon's SVG as text (BUG-588, GitHub #55).
+    // As the app's card: its first line, up to 40 characters, and none when it has no words.
     const previewHtml = n.encrypted
       ? (typeof hosIcon === 'function' ? hosIcon('lock', 12) + ' ' : '') + esc(lockedWords)
-      : esc((n.content || '').slice(0, 60).replace(/\n/g, ' '));
-    const date = new Date(n.updatedAt).toLocaleDateString();
+      : esc(Array.from((n.content || '').split('\n')[0]).slice(0, 40).join(''));
     const activeClass = n.id === activeId ? ' active' : ''; // i18n-exempt: a class name
+    // The app's order: the title, when it changed, the first line.
     return `<div role="button" tabindex="0" class="note-item${activeClass}" ${hosOn.attr('click', `openNote(${hosArg(n.id)})`)} data-i18n-tip="notes.open_hint" data-tip-desc="${openHint}">
       <div class="note-item-title">${esc(title)}</div>
-      <div class="note-item-preview">${previewHtml}</div>
-      <div class="note-item-date">${date}${n.encrypted ? ' <span class="note-item-encrypted">' + esc(encryptedWord) + '</span>' : ''}</div>
+      <div class="note-item-date">${esc(whenChanged(n.updatedAt))}${n.encrypted ? ' <span class="note-item-encrypted">' + esc(encryptedWord) + '</span>' : ''}</div>
+      ${previewHtml ? `<div class="note-item-preview">${previewHtml}</div>` : ''}
     </div>`;
   }).join('');
 }
 
+/** The editor's rows when a note is open, or the words that say none is. */
 function showNotePanel(show) {
-  document.getElementById('note-toolbar').style.display = show ? 'flex' : 'none';
-  document.getElementById('note-body').style.display = show ? 'block' : 'none';
-  document.getElementById('note-status').style.display = show ? 'flex' : 'none';
+  for (const id of ['note-head', 'note-toolbar', 'note-body', 'note-delete']) {
+    document.getElementById(id).style.display = show ? 'flex' : 'none';
+  }
   document.getElementById('empty-state').style.display = show ? 'none' : 'flex';
+  showDeleteQuestion(false);
 }
 
+/** The formatting row's counts and when the note changed, in the app's words. */
 function updateWordCount() {
   const text = document.getElementById('note-content').value;
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
   document.getElementById('word-count').textContent = i18n.t('notes.word_char_count', { words: words, chars: text.length });
+  const note = activeId ? getNote(activeId) : null;
+  document.getElementById('note-modified').textContent = i18n.t('notes.modified', { when: whenChanged(note && note.updatedAt) });
 }
 
-function setStatus(msg, timeout) {
-  document.getElementById('status-msg').textContent = msg;
-  if (timeout) setTimeout(() => {
-    const cur = document.getElementById('status-msg');
-    if (cur && cur.textContent === msg) cur.textContent = i18n.t('notes.all_saved');
-  }, timeout);
+/** Saved or Unsaved changes at the title's right, in their colours, as the app's (notes.rs). */
+function setSaved(saved) {
+  const el = document.getElementById('status-msg');
+  el.textContent = i18n.t(saved ? 'notes.saved' : 'notes.unsaved');
+  el.classList.toggle('note-saved', saved);
+  el.classList.toggle('note-unsaved', !saved);
+  el.classList.remove('note-said');
+}
+
+/** What just happened (the lock put on or taken off) in the same place, muted, then Saved again. */
+function sayStatus(msg) {
+  const el = document.getElementById('status-msg');
+  el.textContent = msg;
+  el.classList.remove('note-saved');
+  el.classList.remove('note-unsaved');
+  el.classList.add('note-said');
+  setTimeout(() => { if (el.textContent === msg) setSaved(true); }, 3000);
+}
+
+/** B and I, as the app's: their mark added at the end of the note (notes.bold_hint says so). */
+function addMark(mark) {
+  const box = document.getElementById('note-content');
+  if (!activeId || box.readOnly) return;
+  box.value += mark;
+  box.focus();
+  box.setSelectionRange(box.value.length, box.value.length);
+  scheduleAutoSave();
 }
 
 /** The encryption button's face: its lock icon and the words for the state. */
@@ -212,17 +252,17 @@ function openNote(id) {
     document.getElementById('note-content').readOnly = false;
     const encBtn = document.getElementById('btn-encrypt-toggle');
     setEncryptButton(encBtn, note.encrypted);
-    encBtn.classList.toggle('encrypt-on', note.encrypted);
+    encBtn.classList.toggle('active', note.encrypted);
     // Reset markdown preview to edit mode
     if (mdPreviewOn) {
       mdPreviewOn = false;
       document.getElementById('md-preview').style.display = 'none';
       document.getElementById('note-content').style.display = '';
-      document.getElementById('btn-md-toggle').classList.remove('active-toggle');
+      document.getElementById('btn-md-toggle').classList.remove('active');
       document.getElementById('btn-md-toggle').textContent = i18n.t('notes.preview');
     }
     updateWordCount();
-    setStatus('');
+    setSaved(true);
     renderList();
     document.getElementById('note-content').focus();
   }
@@ -244,9 +284,9 @@ async function doUnlock() {
     document.getElementById('note-content').readOnly = false;
     const encBtn = document.getElementById('btn-encrypt-toggle');
     setEncryptButton(encBtn, true);
-    encBtn.classList.add('encrypt-on');
+    encBtn.classList.add('active');
     updateWordCount();
-    setStatus('');
+    setSaved(true);
     renderList();
     document.getElementById('note-content').focus();
   } catch (e) {
@@ -257,7 +297,7 @@ async function doUnlock() {
 function scheduleAutoSave() {
   if (!activeId) return;
   updateWordCount();
-  setStatus(i18n.t('notes.saving'));
+  setSaved(false);
   clearTimeout(saveTimer);
   saveTimer = setTimeout(autoSave, 800);
 }
@@ -278,7 +318,8 @@ async function autoSave() {
 
   saveNotes();
   renderList();
-  setStatus(i18n.t('notes.saved_at', { time: new Date().toLocaleTimeString() }), 3000);
+  setSaved(true);
+  updateWordCount(); // when it changed: "Just now"
 }
 
 async function toggleEncrypt() {
@@ -293,9 +334,9 @@ async function toggleEncrypt() {
     note._unlockPassphrase = pass;
     const encBtn = document.getElementById('btn-encrypt-toggle');
     setEncryptButton(encBtn, true);
-    encBtn.classList.add('encrypt-on');
+    encBtn.classList.add('active');
     scheduleAutoSave(); // triggers aesEncrypt on the content
-    setStatus(i18n.t('notes.will_encrypt'));
+    sayStatus(i18n.t('notes.will_encrypt'));
   } else {
     // Disable encryption
     if (!await holdConfirm(i18n.t('notes.remove_encryption_confirm'), { seconds: 3 })) return;
@@ -306,16 +347,24 @@ async function toggleEncrypt() {
     saveNotes();
     const encBtn = document.getElementById('btn-encrypt-toggle');
     setEncryptButton(encBtn, false);
-    encBtn.classList.remove('encrypt-on');
+    encBtn.classList.remove('active');
     renderList();
-    setStatus(i18n.t('notes.encryption_removed'));
+    sayStatus(i18n.t('notes.encryption_removed'));
   }
 }
 
-async function deleteActiveNote() {
+// Delete Note asks in its own row, as the app's (notes.rs): "Delete this note?", Yes, Delete and
+// Cancel in the button's place.
+function showDeleteQuestion(ask) {
+  document.getElementById('delete-confirm').hidden = !ask;
+  document.getElementById('btn-delete-note').hidden = ask;
+}
+function askDeleteNote() { if (activeId) showDeleteQuestion(true); }
+function cancelDeleteNote() { showDeleteQuestion(false); }
+
+function deleteActiveNote() {
   if (!activeId) return;
-  const note = getNote(activeId);
-  if (!await holdConfirm(i18n.t('notes.delete_named_confirm', { title: note?.title || i18n.t('notes.untitled') }), { seconds: 3 })) return;
+  showDeleteQuestion(false);
   store.notes = store.notes.filter(n => n.id !== activeId);
   activeId = null;
   saveNotes();
@@ -340,18 +389,18 @@ function toggleMarkdownPreview() {
     preview.innerHTML = renderMarkdown(textarea.value);
     preview.style.display = 'block';
     textarea.style.display = 'none';
-    btn.classList.add('active-toggle');
+    btn.classList.add('active');
     btn.textContent = i18n.t('common.edit');
   } else {
     preview.style.display = 'none';
     textarea.style.display = '';
-    btn.classList.remove('active-toggle');
+    btn.classList.remove('active');
     btn.textContent = i18n.t('notes.preview');
   }
 }
 
 function renderMarkdown(text) {
-  if (!text) return '<p style="color:var(--text-muted)">' + esc(i18n.t('notes.nothing_to_preview')) + '</p>';
+  if (!text) return '<p class="preview-empty">' + esc(i18n.t('notes.nothing_to_preview')) + '</p>';
   let html = esc(text);
   // Code blocks (fenced)
   html = html.replace(/```([\s\S]*?)```/g, function(_, code) {
@@ -430,7 +479,8 @@ document.addEventListener('click', function(e) {
 let log_activeId = null;
 let log_saveTimer = null;
 
-const LOG_TAG_COLORS = ['#4cf','#c8f','#4d9','#fa4','#f46','#0cf'];
+// A tag's colour: one of six theme colours, picked from its words (notes.html .log-tag[data-hue]).
+const LOG_TAG_HUES = 6;
 
 function log_save() {
   saveNotes().then((ok) => {
@@ -471,11 +521,10 @@ function log_openEntry(id) {
   if (!e) return;
 
   document.getElementById('log-empty').style.display = 'none';
-  document.getElementById('log-textarea').style.display = 'block';
-  document.getElementById('log-footer-bar').style.display = 'flex';
-  document.getElementById('log-entry-title-input').style.display = 'block';
-  document.getElementById('log-tag-input').style.display = 'block';
-  document.getElementById('log-delete-btn').style.display = 'block';
+  // Shown as the page's style draws them (the shared text box and button).
+  for (const id of ['log-textarea', 'log-footer-bar', 'log-entry-title-input', 'log-tag-input', 'log-delete-btn']) {
+    document.getElementById(id).style.display = '';
+  }
 
   document.getElementById('log-entry-title-input').value = e.title;
   document.getElementById('log-textarea').value = e.body;
@@ -536,7 +585,8 @@ function log_onTagInput() {
   const e = store.log.find(x => x.id === log_activeId);
   if (!e) return;
   e.tags = document.getElementById('log-tag-input').value
-    .split(',').map(tag => tag.trim()).filter(Boolean);
+    // The comma of an English keyboard, and the two of a Chinese or Japanese one.
+    .split(/[,\uFF0C\u3001]/).map(tag => tag.trim()).filter(Boolean);
   // A changed entry's time moves, so another open tab's save keeps this change (notes-store.js merged).
   e.updated = new Date().toISOString();
   log_scheduleSave();
@@ -558,10 +608,10 @@ function log_updateWordCount() {
   document.getElementById('wc-lines').textContent = i18n.tn('notes.lines', lines);
 }
 
-function log_tagColor(tag) {
+function log_tagHue(tag) {
   let h = 0;
   for (let i = 0; i < tag.length; i++) h = (h * 31 + tag.charCodeAt(i)) | 0;
-  return LOG_TAG_COLORS[Math.abs(h) % LOG_TAG_COLORS.length];
+  return Math.abs(h) % LOG_TAG_HUES;
 }
 
 function log_renderSidebar() {
@@ -576,7 +626,7 @@ function log_renderSidebar() {
   }
   const list = document.getElementById('log-entry-list');
   if (!visible.length) {
-    list.innerHTML = '<div style="color:#444;font-size:0.8rem;text-align:center;padding:var(--space-2xl) var(--space-md);">' +
+    list.innerHTML = '<div class="side-empty">' +
       log_esc(search ? i18n.t('notes.log_no_match') : i18n.t('notes.log_no_entries')) + '</div>';
     return;
   }
@@ -585,14 +635,14 @@ function log_renderSidebar() {
     const isActive = e.id === log_activeId;
     const preview = (e.body || '').replace(/\n/g, ' ').trim().slice(0, 60);
     const tags = (e.tags || []).slice(0, 3).map(tag =>
-      `<span class="log-tag" style="background:${log_tagColor(tag)}22;color:${log_tagColor(tag)};border:1px solid ${log_tagColor(tag)}44;">${log_esc(tag)}</span>`
+      `<span class="log-tag" data-hue="${log_tagHue(tag)}">${log_esc(tag)}</span>`
     ).join('');
     const activeClass = isActive ? ' active' : ''; // i18n-exempt: a class name
     return `<div role="button" tabindex="0" class="log-entry-item${activeClass}" ${hosOn.attr('click', `log_openEntry(${hosArg(e.id)})`)} data-i18n-tip="notes.log_open_hint" data-tip-desc="${openHint}">
-      <div class="log-item-date">${new Date(e.created).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</div>
       <div class="log-item-title">${log_esc(e.title)}</div>
+      <div class="log-item-date">${new Date(e.created).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</div>
       ${preview ? `<div class="log-item-preview">${log_esc(preview)}</div>` : ''}
-      ${tags ? `<div style="margin-top:3px;">${tags}</div>` : ''}
+      ${tags ? `<div>${tags}</div>` : ''}
     </div>`;
   }).join('');
 }

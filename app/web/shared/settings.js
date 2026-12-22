@@ -19,10 +19,10 @@
   ];
 
   const FONT_SIZES = [
-    { label: "Small", value: "small", size: "14px" },
-    { label: "Medium", value: "medium", size: "16px" },
-    { label: "Large", value: "large", size: "18px" },
-    { label: "XL", value: "xl", size: "20px" }
+    { label: "Small", value: "small", size: "14px" }, // i18n-exempt: shown by key (SIZE_KEYS below)
+    { label: "Medium", value: "medium", size: "16px" }, // i18n-exempt: shown by key (SIZE_KEYS below)
+    { label: "Large", value: "large", size: "18px" }, // i18n-exempt: shown by key (SIZE_KEYS below)
+    { label: "XL", value: "xl", size: "20px" } // i18n-exempt: shown by key (SIZE_KEYS below)
   ];
 
   const THEMES = {
@@ -206,7 +206,9 @@
     const gear = document.createElement('button');
     gear.className = 'tab';
     gear.textContent = '⚙️';
-    gear.title = 'Settings';
+    gear.title = 'Settings'; // i18n-exempt: nav.settings in English, on a page whose words load after this
+    gear.setAttribute('data-i18n-title', 'nav.settings');
+    if (window.i18n) gear.title = i18n.t('nav.settings');
     gear.style.cssText = 'font-size:1rem;padding:var(--space-sm) var(--space-xl);border:none;background:transparent;cursor:pointer;';
     gear.addEventListener('click', togglePanel);
     spacer.parentNode.insertBefore(gear, spacer);
@@ -214,6 +216,18 @@
 
   // ── Settings Panel ──
   let panelEl = null;
+
+  // The presets' colours and sizes by key (their words above are the presets file's own). One the
+  // file adds that has no key yet shows the file's word.
+  const COLOR_KEYS = {
+    Orange: 'settings.web.panel.color.orange', Blue: 'settings.web.panel.color.blue', Green: 'settings.web.panel.color.green',
+    Purple: 'settings.web.panel.color.purple', Red: 'settings.web.panel.color.red', Pink: 'settings.web.panel.color.pink'
+  };
+  const SIZE_KEYS = {
+    small: 'widgets_page.radio_small', medium: 'widgets_page.radio_medium',
+    large: 'widgets_page.radio_large', xl: 'settings.web.panel.size_xl'
+  };
+  const wordOf = (keys, id, word) => (keys[id] ? i18n.t(keys[id]) : word);
 
   function togglePanel() {
     if (panelEl) { closePanel(); return; }
@@ -242,20 +256,20 @@
     closeBtn.onclick = closePanel;
 
     const title = document.createElement('h2');
-    title.textContent = '⚙️ Settings';
+    title.textContent = '⚙️ ' + i18n.t('nav.settings');
     title.style.cssText = 'font-size:1.1rem;color:var(--accent);margin-bottom:1rem;';
 
     modal.appendChild(closeBtn);
     modal.appendChild(title);
 
     // ── Accent Color ──
-    const accentSection = section('🎨 Accent Color');
+    const accentSection = section('🎨 ' + i18n.t('settings.web.look.accent'));
     const presetRow = document.createElement('div');
     presetRow.style.cssText = 'display:flex;gap:var(--space-xl);flex-wrap:wrap;margin-bottom:var(--space-xl);';
     ACCENT_PRESETS.forEach(p => {
       const btn = document.createElement('button');
       btn.style.cssText = `width:32px;height:32px;border-radius:50%;border:2px solid ${settings.accent === p.color ? '#fff' : 'transparent'};background:${p.color};cursor:pointer;transition:border-color 0.15s;`;
-      btn.title = p.name;
+      btn.title = wordOf(COLOR_KEYS, p.name, p.name);
       btn.onclick = () => {
         settings.accent = p.color;
         save(settings);
@@ -275,10 +289,10 @@
     colorInput.style.cssText = 'width:36px;height:28px;border:none;background:none;cursor:pointer;';
     const colorLabel = document.createElement('span');
     colorLabel.style.cssText = 'font-size:0.8rem;color:var(--text-muted);';
-    colorLabel.textContent = 'Custom: ' + settings.accent;
+    colorLabel.textContent = i18n.t('settings.web.panel.custom_color', { color: settings.accent });
     colorInput.oninput = () => {
       settings.accent = colorInput.value;
-      colorLabel.textContent = 'Custom: ' + colorInput.value;
+      colorLabel.textContent = i18n.t('settings.web.panel.custom_color', { color: colorInput.value });
       save(settings);
       applySettings(settings);
     };
@@ -288,11 +302,11 @@
     modal.appendChild(accentSection);
 
     // ── Font Size ──
-    const fsSection = section('🔤 Font Size');
+    const fsSection = section('🔤 ' + i18n.t('settings.font_size'));
     const fsRow = document.createElement('div');
     fsRow.style.cssText = 'display:flex;gap:var(--space-md);';
     FONT_SIZES.forEach(f => {
-      const btn = pill(f.label, settings.fontSize === f.value);
+      const btn = pill(wordOf(SIZE_KEYS, f.value, f.label), settings.fontSize === f.value);
       btn.onclick = () => {
         settings.fontSize = f.value;
         save(settings);
@@ -306,11 +320,13 @@
     modal.appendChild(fsSection);
 
     // ── Theme ──
-    const themeSection = section('🌙 Theme');
+    const themeSection = section('🌙 ' + i18n.t('settings.theme'));
     const themeRow = document.createElement('div');
     themeRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:var(--space-md);';
     // The same choices as the Settings page's Color Scheme select.
-    [['Dark', 'dark'], ['Light', 'light'], ['Follow System', 'system'], ['Midnight', 'midnight'], ['OLED Black', 'oled']].forEach(([label, val]) => {
+    [[i18n.t('settings.web.look.theme_dark'), 'dark'], [i18n.t('settings.web.look.theme_light'), 'light'],
+      [i18n.t('settings.web.look.theme_system'), 'system'], [i18n.t('settings.web.look.theme_midnight'), 'midnight'],
+      [i18n.t('settings.web.look.theme_oled'), 'oled']].forEach(([label, val]) => {
       const btn = pill(label, (settings.theme || 'dark') === val);
       btn.onclick = () => {
         settings.theme = val;
@@ -326,16 +342,17 @@
 
     // ── Chat-specific ──
     if (isOnChat()) {
-      const chatSection = section('💬 Chat Settings');
+      const chatSection = section('💬 ' + i18n.t('settings.web.panel.chat'));
 
       // Timestamp mode
       const tsLabel = document.createElement('div');
       tsLabel.style.cssText = 'font-size:0.8rem;color:var(--text-muted);margin-bottom:var(--space-sm);';
-      tsLabel.textContent = 'Timestamps';
+      tsLabel.textContent = i18n.t('settings.web.panel.timestamps');
       chatSection.appendChild(tsLabel);
       const tsRow = document.createElement('div');
       tsRow.style.cssText = 'display:flex;gap:var(--space-md);margin-bottom:var(--space-xl);';
-      [['Relative', 'relative'], ['Absolute', 'absolute']].forEach(([label, val]) => {
+      [[i18n.t('settings.web.panel.timestamps_relative'), 'relative'],
+        [i18n.t('settings.web.panel.timestamps_absolute'), 'absolute']].forEach(([label, val]) => {
         const btn = pill(label, settings.timestampMode === val);
         btn.onclick = () => {
           settings.timestampMode = val;
@@ -374,12 +391,12 @@
         if (toggle) toggle.textContent = soundCb.checked ? '🔊' : '🔇';
       };
       soundRow.appendChild(soundCb);
-      soundRow.appendChild(document.createTextNode('🔔 Notification sounds'));
+      soundRow.appendChild(document.createTextNode('🔔 ' + i18n.t('chat.phone.sounds')));
       chatSection.appendChild(soundRow);
 
       // "Open sound picker" button, opens the chat's existing sound menu
       const soundPickerBtn = document.createElement('button');
-      soundPickerBtn.textContent = '🎵 Choose notification sound…';
+      soundPickerBtn.textContent = '🎵 ' + i18n.t('settings.web.panel.choose_sound');
       soundPickerBtn.style.cssText = 'background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);padding:var(--space-md) var(--space-lg);border-radius:var(--radius);font-size:0.78rem;cursor:pointer;font-family:inherit;display:block;';
       soundPickerBtn.onmouseenter = () => { soundPickerBtn.style.borderColor = 'var(--accent)'; };
       soundPickerBtn.onmouseleave = () => { soundPickerBtn.style.borderColor = 'var(--border)'; };
@@ -394,10 +411,10 @@
     }
 
     // ── Export/Import Data ──
-    const dataSection = section('💾 Data Management');
+    const dataSection = section('💾 ' + i18n.t('settings.web.panel.data'));
 
     const exportBtn = document.createElement('button');
-    exportBtn.textContent = '📤 Export All Data';
+    exportBtn.textContent = '📤 ' + i18n.t('settings.web.advanced.export');
     exportBtn.style.cssText = 'background:var(--bg-input);border:1px solid var(--border);color:var(--text);padding:var(--space-md) var(--space-xl);border-radius:var(--radius);font-size:0.8rem;cursor:pointer;width:100%;margin-bottom:var(--space-md);font-family:inherit;';
     exportBtn.onmouseenter = () => { exportBtn.style.borderColor = 'var(--accent)'; };
     exportBtn.onmouseleave = () => { exportBtn.style.borderColor = 'var(--border)'; };
@@ -427,7 +444,7 @@
     dataSection.appendChild(exportBtn);
 
     const importBtn = document.createElement('button');
-    importBtn.textContent = '📥 Import Data';
+    importBtn.textContent = '📥 ' + i18n.t('settings.web.advanced.import');
     importBtn.style.cssText = 'background:var(--bg-input);border:1px solid var(--border);color:var(--text);padding:var(--space-md) var(--space-xl);border-radius:var(--radius);font-size:0.8rem;cursor:pointer;width:100%;font-family:inherit;';
     importBtn.onmouseenter = () => { importBtn.style.borderColor = 'var(--accent)'; };
     importBtn.onmouseleave = () => { importBtn.style.borderColor = 'var(--border)'; };
@@ -444,7 +461,7 @@
             const data = JSON.parse(ev.target.result);
             // Validate
             if (!data.exportedAt) {
-              alert('Invalid backup file: missing exportedAt field.');
+              alert(i18n.t('settings.web.panel.import_not_a_backup'));
               return;
             }
             // Merge into localStorage
@@ -457,10 +474,10 @@
             if (data.settings) {
               applySettings(Object.assign({}, DEFAULTS, data.settings));
             }
-            alert('Data imported successfully! Some changes may require a page reload.');
+            alert(i18n.t('settings.web.panel.imported'));
             closePanel();
           } catch (err) {
-            alert('Failed to import: ' + err.message);
+            alert(i18n.t('settings.web.panel.import_failed', { error: err.message }));
           }
         };
         reader.readAsText(file);
@@ -472,7 +489,7 @@
 
     // ── Reset ──
     const resetBtn = document.createElement('button');
-    resetBtn.textContent = '↺ Reset to Defaults';
+    resetBtn.textContent = '↺ ' + i18n.t('settings.widgets.reset');
     resetBtn.style.cssText = 'margin-top:var(--space-xl);background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);padding:var(--space-md) var(--space-xl);border-radius:var(--radius);font-size:0.8rem;cursor:pointer;width:100%;';
     resetBtn.onmouseenter = () => { resetBtn.style.borderColor = 'var(--danger, #c44)'; resetBtn.style.color = 'var(--danger, #c44)'; };
     resetBtn.onmouseleave = () => { resetBtn.style.borderColor = 'var(--border)'; resetBtn.style.color = 'var(--text-muted)'; };

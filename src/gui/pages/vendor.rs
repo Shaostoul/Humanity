@@ -11,14 +11,21 @@
 use egui::{Align2, RichText, ScrollArea};
 use std::cell::RefCell;
 
+use humanity_core::i18n::{t, tf};
+
 use crate::gui::theme::Theme;
 use crate::gui::{widgets, GuiState};
 use crate::gui::widgets::window_fit::Fitted as _; // every window fits a phone (2026-11-23)
-use humanity_core::i18n::{t, tf};
 
 thread_local! {
     /// false = Buy tab, true = Sell tab.
     static SELL_TAB: RefCell<bool> = const { RefCell::new(false) };
+}
+
+/// A price at the post: "14 CR each", or "10 CR a kilogram" for a material.
+fn price_words(item_id: &str, price: i64) -> String {
+    let key = if humanity_core::amount::in_grams(item_id) { "vendor.price_kg" } else { "vendor.price_each" };
+    tf(key, &[("price", &price)])
 }
 
 pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
@@ -117,7 +124,7 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                         let sellable_grade = state.world_dev.quality_levels.price_multiplier(*grade) > 0.0;
                         ui.horizontal(|ui| {
                             ui.label(
-                                RichText::new(format!("{name} x{qty}"))
+                                RichText::new(format!("{name} {}", humanity_core::amount::badge(id, *qty)))
                                     .size(theme.font_size_body)
                                     .color(theme.text_primary()),
                             );
@@ -127,13 +134,15 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                                 {
                                     state.acting.pending_vendor_sell = Some((id.clone(), *qty, *grade));
                                 }
+                                // One, or a round tenth of a pile of material.
+                                let some = humanity_core::amount::step(id, *qty);
                                 if sellable_grade
-                                    && widgets::compact_button(ui, theme, t("vendor.sell_one"), widgets::ButtonVariant::Secondary)
+                                    && widgets::Button::secondary(&tf("vendor.sell_some", &[("n", &humanity_core::amount::amount(id, some))])).size(widgets::ButtonSize::Small).hint("vendor.sell_some_hint").show(ui, theme)
                                 {
-                                    state.acting.pending_vendor_sell = Some((id.clone(), 1, *grade));
+                                    state.acting.pending_vendor_sell = Some((id.clone(), some, *grade));
                                 }
                                 ui.label(
-                                    RichText::new(if sellable_grade { tf("vendor.price_each", &[("price", price)]) } else { t("vendor.not_bought").to_string() })
+                                    RichText::new(if sellable_grade { price_words(id, *price) } else { t("vendor.not_bought").to_string() })
                                         .size(theme.font_size_small)
                                         .color(theme.text_secondary()),
                                 );
@@ -170,11 +179,16 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                                     .color(theme.text_primary()),
                             );
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                if widgets::compact_button(ui, theme, t("market.orders.buy"), widgets::ButtonVariant::Primary) {
-                                    state.acting.pending_vendor_buy = Some((g.id.clone(), 1));
+                                // One, or for a material a kilogram and ten.
+                                let unit = humanity_core::amount::price_unit(&g.id);
+                                let picks: &[u32] = if unit == 1 { &[1] } else { &[10, 1] };
+                                for n in picks.iter().map(|k| k * unit) {
+                                    if widgets::Button::primary(&tf("vendor.buy_some", &[("n", &humanity_core::amount::amount(&g.id, n))])).size(widgets::ButtonSize::Small).hint("vendor.buy_some_hint").show(ui, theme) {
+                                        state.acting.pending_vendor_buy = Some((g.id.clone(), n));
+                                    }
                                 }
                                 ui.label(
-                                    RichText::new(format!("{} CR", g.buy_price)) // i18n-exempt: CR is the unit of credits
+                                    RichText::new(price_words(&g.id, g.buy_price))
                                         .size(theme.font_size_small)
                                         .color(theme.text_secondary()),
                                 );

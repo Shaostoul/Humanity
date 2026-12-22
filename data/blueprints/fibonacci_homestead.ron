@@ -22,9 +22,9 @@
             tier: "core",
             requirements: (
                 materials: [
-                    ("steel_ingot_0", 4),
+                    ("steel_beads_g", 14000),
                     ("glass_pane_0", 1),
-                    ("wire_0", 2),
+                    ("copper_wire_g", 600),
                     ("computer_terminal_0", 1),
                 ],
                 power_watts: 500,
@@ -43,8 +43,8 @@
             tier: "core",
             requirements: (
                 materials: [
-                    ("steel_ingot_0", 4),
-                    ("wire_0", 4),
+                    ("steel_beads_g", 14000),
+                    ("copper_wire_g", 1200),
                     ("radio_0", 1),
                     ("battery_pack_0", 2),
                 ],
@@ -64,9 +64,9 @@
             tier: "core",
             requirements: (
                 materials: [
-                    ("steel_ingot_0", 16),
+                    ("steel_beads_g", 56000),
                     ("glass_pane_0", 2),
-                    ("wire_0", 4),
+                    ("copper_wire_g", 1200),
                     ("surgical_kit_0", 1),
                     ("medkit_0", 2),
                     ("water_purifier_0", 1),
@@ -87,9 +87,9 @@
             tier: "core",
             requirements: (
                 materials: [
-                    ("steel_ingot_0", 12),
+                    ("steel_beads_g", 42000),
                     ("glass_pane_0", 2),
-                    ("wire_0", 3),
+                    ("copper_wire_g", 900),
                     ("water_pump_0", 1),
                     ("water_purifier_0", 1),
                     ("washing_machine_0", 1),
@@ -112,9 +112,9 @@
             requirements: (
                 materials: [
                     ("wood_plank_0", 40),
-                    ("steel_ingot_0", 8),
+                    ("steel_beads_g", 28000),
                     ("glass_pane_0", 2),
-                    ("wire_0", 2),
+                    ("copper_wire_g", 600),
                     ("bed_double_0", 1),
                     ("wardrobe_0", 1),
                     ("nightstand_0", 2),
@@ -137,9 +137,9 @@
             requirements: (
                 materials: [
                     ("wood_plank_0", 30),
-                    ("steel_ingot_0", 16),
+                    ("steel_beads_g", 56000),
                     ("glass_pane_0", 4),
-                    ("wire_0", 6),
+                    ("copper_wire_g", 1800),
                     ("stove_0", 1),
                     ("oven_0", 1),
                     ("fridge_0", 1),
@@ -165,9 +165,9 @@
             requirements: (
                 materials: [
                     ("wood_plank_0", 60),
-                    ("steel_ingot_0", 10),
+                    ("steel_beads_g", 35000),
                     ("glass_pane_0", 6),
-                    ("wire_0", 4),
+                    ("copper_wire_g", 1200),
                     ("couch_0", 2),
                     ("chair_0", 4),
                     ("table_dining_0", 1),
@@ -192,9 +192,9 @@
             requirements: (
                 materials: [
                     ("wood_plank_0", 50),
-                    ("steel_ingot_0", 24),
+                    ("steel_beads_g", 84000),
                     ("glass_pane_0", 8),
-                    ("wire_0", 10),
+                    ("copper_wire_g", 3000),
                     ("concrete_block_0", 20),
                     ("workbench_0", 2),
                     ("electronics_bench_0", 1),
@@ -219,9 +219,9 @@
             tier: "industrial",
             requirements: (
                 materials: [
-                    ("steel_ingot_0", 30),
+                    ("steel_beads_g", 105000),
                     ("glass_pane_0", 40),
-                    ("wire_0", 8),
+                    ("copper_wire_g", 2400),
                     ("concrete_block_0", 30),
                     ("soil_bag_0", 50),
                     ("fertilizer_0", 20),
@@ -247,10 +247,10 @@
             tier: "industrial",
             requirements: (
                 materials: [
-                    ("steel_ingot_0", 60),
+                    ("steel_beads_g", 210000),
                     ("concrete_block_0", 80),
                     ("glass_pane_0", 8),
-                    ("wire_0", 12),
+                    ("copper_wire_g", 3600),
                     ("workbench_0", 2),
                     ("anvil_station_0", 1),
                     ("forge_0", 1),
@@ -274,9 +274,9 @@
             tier: "industrial",
             requirements: (
                 materials: [
-                    ("steel_ingot_0", 100),
+                    ("steel_beads_g", 350000),
                     ("concrete_block_0", 120),
-                    ("wire_0", 16),
+                    ("copper_wire_g", 4800),
                     ("grain_silo_0", 2),
                     ("water_tank_0", 4),
                     ("fuel_drum_0", 8),
@@ -301,11 +301,11 @@
             tier: "exterior",
             requirements: (
                 materials: [
-                    ("steel_ingot_0", 200),
+                    ("steel_beads_g", 700000),
                     ("concrete_block_0", 200),
-                    ("aluminum_ingot_0", 40),
+                    ("aluminum_beads_g", 40000),
                     ("glass_pane_0", 20),
-                    ("wire_0", 30),
+                    ("copper_wire_g", 9000),
                     ("fuel_drum_0", 16),
                     ("battery_bank_0", 2),
                     ("solar_panel_0", 12),
@@ -331,8 +331,8 @@
             requirements: (
                 materials: [
                     ("wood_plank_0", 200),
-                    ("steel_ingot_0", 50),
-                    ("wire_0", 40),
+                    ("steel_beads_g", 175000),
+                    ("copper_wire_g", 12000),
                     ("concrete_block_0", 40),
                     ("rope_0", 30),
                     ("irrigation_system_0", 4),

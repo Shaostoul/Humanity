@@ -92,9 +92,9 @@
                 // The smelter burns coal: the starting Barn holds 5 (data/places/seed.json,
                 // first-hour audit Friction 4), and the trading post sells more; the
                 // graphite a drone brings from asteroid C-3 smelts it too
-                // ("Smelt Iron (graphite)"), and either way makes the ingot.
+                // ("Smelt Iron (graphite)"), and either way makes 5 kg of iron.
                 description: "Smelt iron: Crafting > Smelt Iron (coal is in the Barn)",
-                objective: Make(item_id: "iron_ingot_0", quantity: 1),
+                objective: Make(item_id: "iron_beads_g", quantity: 1000), // grams: one smelt is 5 kg
             ),
             (
                 // The Storage Chest, the one chest in the Structures list: eight
@@ -108,7 +108,7 @@
             ),
         ],
         rewards: [
-            ("iron_ingot_0", 2),
+            ("iron_beads_g", 6000),
         ],
         xp_rewards: [
             ("metallurgy", 30),
@@ -121,7 +121,7 @@
         description: "Put your metal to work, forge your first hand tool.",
         steps: [
             (
-                // The opening's reward is two iron ingots, one for this.
+                // The opening's reward is 6 kg of iron; a hammer takes 560 g.
                 description: "Forge a hammer: I > Crafting > Craft Hammer > Craft",
                 objective: Craft(recipe_id: "craft_hammer", quantity: 1),
             ),

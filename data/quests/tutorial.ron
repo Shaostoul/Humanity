@@ -84,7 +84,7 @@
             ),
         ],
         rewards: [
-            ("wire_0", 20),
+            ("copper_wire_g", 6000),
         ],
         after: Quest("tutorial_first_habitat"),
     ),

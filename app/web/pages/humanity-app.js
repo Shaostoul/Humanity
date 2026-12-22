@@ -23,7 +23,7 @@
           // A path on this site, never another site or a script address.
           if (!c || typeof c.web !== 'string' || !/^\/[a-z0-9\-\/#]*$/.test(c.web)) return;
           var a = doc.createElement('a');
-          a.className = 'hum-card';
+          a.className = 'hos-card clickable hum-card';
           a.setAttribute('href', c.web);
           a.setAttribute('role', 'listitem');
           a.setAttribute('data-card', c.id);
@@ -46,6 +46,9 @@
     var doc = win.document;
     var i18n = win.i18n;
     var go = function () {
+      var badge = doc.getElementById('hum-badge');
+      var hosIcon = win.hosIcon;
+      if (badge && hosIcon) badge.insertAdjacentHTML('beforeend', hosIcon('heart', 20));
       fillCards({
         document: doc, fetch: function (u, i) { return win.fetch(u, i); },
         t: function (k) { return i18n ? i18n.t(k) : k; },

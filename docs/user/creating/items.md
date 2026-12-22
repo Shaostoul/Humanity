@@ -11,7 +11,7 @@ and edit a text file, you can do this.
 
 ## What is an item in HumanityOS?
 
-An item is anything that can sit in your pack: a hammer, an iron ingot, a bag of seeds, a shirt.
+An item is anything that can sit in your pack: a hammer, a heap of iron beads, a bag of seeds, a shirt.
 Every item in the game is one line of text in one file, `items.csv`. Adding an item means adding one
 line to that file. Other files can then *use* your item (sell it, craft it, wear it, eat it), each by
 naming its id, and this guide shows those too.
@@ -48,7 +48,7 @@ Not every column does something yet. This is what the game reads today:
 | `category` | Shown as a coloured badge on the item's card on the Avatar page. Nothing else uses it. |
 | `subcategory` | Shown on the item's card. Nothing else uses it. |
 | `base_material` | Shown on the card as "Material". Nothing checks it. |
-| `weight_kg` | The mass of one, in kilograms. Counts against what you can carry. |
+| `weight_kg` | The mass of one, in kilograms. Counts against what you can carry. For a material counted in grams (see below), `0.001`. |
 | `stack_size` | How many fit in one pack slot. `1` means it does not stack. |
 | `durability` | Uses before it wears out (a tool loses one use per craft). `0` means it never wears out. Anything above 0 also gets a quality grade when you make it by hand. |
 | `description` | One or two sentences, shown on the item's card. |
@@ -57,6 +57,13 @@ Not every column does something yet. This is what the game reads today:
 
 So `category` does not make something food or wearable. Those come from their own files, described
 further down.
+
+**Things and materials.** A hammer is counted: one, two, three. Metal, plastic, rubber, glass and wire
+are weighed. The end of the `id` says which: an id that ends in `_g` is a material counted in **grams**
+(`steel_beads_g`), and every other id ends in `_0` and is counted one by one. For a material, write
+`weight_kg` as `0.001` (one of it is one gram), `stack_size` as `1000000`, and `volume_l` as the litres
+one gram takes: for steel beads that is `0.000212`. The game then shows "3.5 kg" by itself, and the
+shop's price for it is a price per kilogram.
 
 Two rules matter more than any others, because a broken line costs you the whole file (see "If
 something goes wrong"):

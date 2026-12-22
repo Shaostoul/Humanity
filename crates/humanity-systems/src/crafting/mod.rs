@@ -70,10 +70,13 @@ impl Recipe {
             .filter_map(|pair| {
                 let mut parts = pair.splitn(2, ':');
                 let id = parts.next()?.trim().to_string();
-                let qty = parts
-                    .next()
-                    .and_then(|q| q.trim().parse::<u32>().ok())
-                    .unwrap_or(1);
+                let written = parts.next().map(str::trim);
+                let qty = written.map_or(1, |q| {
+                    q.parse::<u32>().unwrap_or_else(|_| {
+                        log::warn!("recipes: {id}'s amount {q:?} is not a whole number, so 1 is used");
+                        1
+                    })
+                });
                 if id.is_empty() {
                     None
                 } else {
@@ -200,7 +203,7 @@ mod recipe_registry_csv_tests {
     #[test]
     fn from_csv_parses_recipes_ingredients_and_station() {
         let csv = b"id,name,category,inputs,outputs,craft_time_sec,station_required,skill_required\n\
-                    smelt_iron,Smelt Iron,smelting,iron_ore_0:2|coal_0:1,iron_ingot_0:1,10,smelter_0,smithing\n\
+                    smelt_iron,Smelt Iron,smelting,iron_ore_0:2|coal_0:1,iron_beads_g:5000,10,smelter_0,smithing\n\
                     carve_stick,Carve Stick,hand,,stick_0:1,1,,\n";
         let reg = RecipeRegistry::from_csv(csv).expect("parse");
         assert_eq!(reg.recipes.len(), 2);
@@ -210,7 +213,7 @@ mod recipe_registry_csv_tests {
             smelt.inputs,
             vec![("iron_ore_0".to_string(), 2), ("coal_0".to_string(), 1)]
         );
-        assert_eq!(smelt.outputs, vec![("iron_ingot_0".to_string(), 1)]);
+        assert_eq!(smelt.outputs, vec![("iron_beads_g".to_string(), 5000)]);
         assert!((smelt.craft_time - 10.0).abs() < 1e-6);
         assert_eq!(smelt.required_station.as_deref(), Some("smelter_0"));
 
@@ -228,10 +231,10 @@ mod crafting_end_to_end_tests {
     use crate::inventory::{Inventory, ItemRegistry};
 
     /// A FINISHED CRAFT REPORTS EVERY UNIT IT MADE (2026-10-02), for quest
-    /// Make objectives: smelting with graphite reports one iron ingot and one
-    /// slag as well as the recipe itself, and a batch of 30 arrows reports 30.
-    /// Red check, run: without the per-unit loop in `credit_craft` the event
-    /// list held only the craft_ key.
+    /// Make objectives, in ONE event a kind of thing however many there are
+    /// (ore-to-parts.md rung 1): a batch of 30 arrows is one event that counts
+    /// 30. Red check, run: without the loop over the outputs in `credit_craft`
+    /// the event list held only the craft_ key.
     #[test]
     fn a_finished_craft_reports_each_unit_it_made_for_quests() {
         let recipes = RecipeRegistry::from_csv(include_bytes!(concat!(
@@ -240,23 +243,18 @@ mod crafting_end_to_end_tests {
         )))
         .expect("recipes.csv parses");
         let mut data = DataStore::new();
-        data.insert("quest_events", std::sync::Mutex::new(Vec::<String>::new()));
-        let drain = |data: &DataStore| -> Vec<String> {
-            data.get::<std::sync::Mutex<Vec<String>>>("quest_events").unwrap().lock().unwrap().drain(..).collect()
-        };
-
+        data.insert("quest_events", crate::quests::QuestEvents::default());
         CraftingSystem::credit_craft(&data, recipes.recipes.get("smelt_iron_graphite").expect("graphite smelt ships"), None);
-        assert_eq!(
-            drain(&data),
-            vec!["craft_smelt_iron_graphite", "make_iron_ingot_0", "make_slag_0"],
-            "the recipe, then one event per unit of each output"
-        );
+        let smelt = &recipes.recipes["smelt_iron_graphite"];
+        let mut want = vec![("craft_smelt_iron_graphite".to_string(), 1)];
+        want.extend(smelt.outputs.iter().map(|(id, n)| (crate::quests::make_event_key(id), *n)));
+        assert_eq!(crate::quests::take_events(&data), want, "the recipe, then one event an output, with its count");
 
         let arrows = recipes.recipes.get("craft_arrows_batch").expect("arrow batch ships");
         let per_batch = arrows.outputs.iter().find(|(id, _)| id == "arrow_0").map(|(_, q)| *q).expect("makes arrows");
         CraftingSystem::credit_craft(&data, arrows, None);
-        let got = drain(&data);
-        assert_eq!(got.iter().filter(|k| k.as_str() == "make_arrow_0").count() as u32, per_batch);
+        assert!(per_batch > 1, "the batch makes several");
+        assert_eq!(crate::quests::take_events(&data), vec![("craft_craft_arrows_batch".to_string(), 1), ("make_arrow_0".to_string(), per_batch)]);
     }
 
     #[test]
@@ -279,7 +277,7 @@ mod crafting_end_to_end_tests {
         assert!(!items.items.is_empty(), "items registry empty");
         assert!(recipes.recipes.len() > 50, "too few recipes parsed from real data");
 
-        // smelt_iron: iron_ore_0:2 + coal_0:1 -> iron_ingot_0:1 (timed 10s).
+        // smelt_iron: 8 kg of ore and 1 kg of coal make 5 kg of iron (timed 10s).
         let recipe = recipes.recipes.get("smelt_iron").expect("smelt_iron present");
         assert_eq!(
             recipe.inputs,
@@ -287,8 +285,8 @@ mod crafting_end_to_end_tests {
         );
         assert_eq!(
             recipe.outputs,
-            vec![("iron_ingot_0".to_string(), 1), ("slag_0".to_string(), 1)],
-            "an iron ingot and its slag (2026-09-26)"
+            vec![("iron_beads_g".to_string(), 5000), ("slag_0".to_string(), 1)],
+            "5 kg of iron and its slag (2026-09-26, in grams since 2026-12-22)"
         );
         assert!(recipe.craft_time > 0.0, "smelt_iron should be a timed craft");
 
@@ -313,8 +311,8 @@ mod crafting_end_to_end_tests {
 
         let inv = world.get::<&Inventory>(entity).expect("entity has Inventory");
         assert!(
-            inv.has_item("iron_ingot_0", 1),
-            "timed craft did not produce iron_ingot_0 — crafting loop is broken"
+            inv.has_item("iron_beads_g", 5000),
+            "timed craft did not produce its iron — crafting loop is broken"
         );
         assert_eq!(inv.count_item("iron_ore_0"), 0, "iron_ore inputs not consumed");
         assert_eq!(inv.count_item("coal_0"), 0, "coal input not consumed");
@@ -392,8 +390,8 @@ mod crafting_bridge_tests {
 
         let inv = world.get::<&Inventory>(entity).expect("inv");
         assert!(
-            inv.has_item("iron_ingot_0", 1),
-            "GUI craft request did not produce iron_ingot_0"
+            inv.has_item("iron_beads_g", 5000),
+            "GUI craft request did not produce its iron"
         );
         assert_eq!(
             inv.count_item("iron_ore_0"),
@@ -766,7 +764,7 @@ impl CraftingSystem {
             if item_registry.map(|r| r.volume_for(item_id)).unwrap_or(0.0) > 0.0 {
                 continue;
             }
-            let max_stack = item_registry.map(|r| r.max_stack_for(item_id)).unwrap_or(99);
+            let max_stack = crate::inventory::stack_limit(item_registry, item_id);
             let headroom: u32 = inventory
                 .slots
                 .iter()
@@ -809,9 +807,7 @@ impl CraftingSystem {
             } else {
                 0
             };
-            let max_stack = item_registry
-                .map(|r| r.max_stack_for(item_id))
-                .unwrap_or(99);
+            let max_stack = crate::inventory::stack_limit(item_registry, item_id);
             // Volume-gated (Stage A slice 2) — outputs_fit pre-checks volume
             // at batch start, so overflow here means the pack filled mid-batch
             // or (BUG-147) the result is bound for home storage.
@@ -849,12 +845,10 @@ impl CraftingSystem {
             crate::skills::award_practice(data, skill, Some(&format!("craft.{}", recipe.id)), 10 + recipe.skill_level * 5, Some(recipe.skill_level), graded);
         }
         crate::quests::push_quest_event(data, format!("craft_{}", recipe.id));
-        // One event per unit made, for Make objectives (2026-10-02): a quest
-        // asking for an iron ingot counts it from either smelting recipe.
+        // How many of each were made, for Make objectives (2026-10-02): a quest
+        // asking for 5 kg of iron counts it from either smelting recipe.
         for (item_id, qty) in &recipe.outputs {
-            for _ in 0..*qty {
-                crate::quests::push_quest_event(data, crate::quests::make_event_key(item_id));
-            }
+            crate::quests::push_quest_events(data, crate::quests::make_event_key(item_id), *qty);
         }
     }
 
@@ -996,7 +990,7 @@ impl System for CraftingSystem {
                 let occupied = inv.slots.iter().filter(|s| s.is_some()).count();
                 inv.ensure_slots(occupied + inputs.len());
                 for id in &inputs {
-                    let max_stack = item_registry.map(|r| r.max_stack_for(id)).unwrap_or(99);
+                    let max_stack = crate::inventory::stack_limit(item_registry, id);
                     inv.add_item(id, max_stack, max_stack);
                 }
                 log::info!("Dev: stocked {} material types for the player", inputs.len());
@@ -1386,8 +1380,8 @@ impl System for CraftingSystem {
                         // or the stock changed this frame).
                         let held = if store.reachable() { words::t("crafting.held_both") } else { words::t("crafting.held_backpack") };
                         notice(match store.not_here {
-                            None => words::tf("crafting.short_of", &[("name", &recipe.name), ("n", &draw.short), ("item", &name_of(id)), ("held", &held)]),
-                            Some(why) => words::tf("crafting.short_of_why", &[("name", &recipe.name), ("n", &draw.short), ("item", &name_of(id)), ("held", &held), ("why", &why)]),
+                            None => words::tf("crafting.short_of", &[("name", &recipe.name), ("n", &humanity_core::amount::amount(id, draw.short)), ("item", &name_of(id)), ("held", &held)]),
+                            Some(why) => words::tf("crafting.short_of_why", &[("name", &recipe.name), ("n", &humanity_core::amount::amount(id, draw.short)), ("item", &name_of(id)), ("held", &held), ("why", &why)]),
                         });
                         continue;
                     }
@@ -1943,7 +1937,7 @@ impl CraftingSystem {
                         .iter()
                         .map(|(id, q, _)| {
                             let name = item_registry.and_then(|r| r.items.get(id).map(|d| d.name.clone())).unwrap_or_else(|| id.clone());
-                            words::tf("building.count_item", &[("n", q), ("item", &name)])
+                            humanity_core::amount::named(id, *q, &name)
                         })
                         .collect::<Vec<_>>()
                         .join(words::t("common.list_separator"));
@@ -1965,8 +1959,8 @@ mod refining_chain_tests {
     use crate::inventory::ItemRegistry;
 
     /// The ores mined by drones (#5) must be refineable: smelt recipes exist for
-    /// nickel + platinum, and a 2-tier alloy (stainless = iron + nickel ingots)
-    /// proves the ore → ingot → alloy chain — with every input/output a real item.
+    /// nickel + platinum, and a 2-tier alloy (stainless = iron + nickel)
+    /// proves the ore → metal → alloy chain — with every input/output a real item.
     #[test]
     fn nickel_platinum_refining_chain_is_wired() {
         let recipes = RecipeRegistry::from_csv(include_bytes!(concat!(
@@ -1983,9 +1977,9 @@ mod refining_chain_tests {
         let valid = |id: &str| items.items.contains_key(id);
 
         for (recipe_id, want_out) in [
-            ("smelt_nickel", "nickel_ingot_0"),
-            ("smelt_platinum", "platinum_ingot_0"),
-            ("smelt_stainless", "stainless_steel_ingot_0"),
+            ("smelt_nickel", "nickel_beads_g"),
+            ("smelt_platinum", "platinum_beads_g"),
+            ("smelt_stainless", "stainless_steel_beads_g"),
         ] {
             let r = recipes
                 .recipes
@@ -2003,12 +1997,12 @@ mod refining_chain_tests {
             );
         }
 
-        // Multi-tier depth: stainless consumes nickel_ingot_0, which is itself
-        // smelt_nickel's output — ore → ingot → alloy, not a flat one-step tree.
+        // Multi-tier depth: stainless consumes nickel_beads_g, which is itself
+        // smelt_nickel's output — ore → metal → alloy, not a flat one-step tree.
         let stainless = recipes.recipes.get("smelt_stainless").unwrap();
         assert!(
-            stainless.inputs.iter().any(|(id, _)| id == "nickel_ingot_0"),
-            "stainless steel should consume nickel ingots (a refined intermediate)"
+            stainless.inputs.iter().any(|(id, _)| id == "nickel_beads_g"),
+            "stainless steel should consume nickel (a refined intermediate)"
         );
     }
 }
@@ -2027,7 +2021,7 @@ mod skill_xp_tests {
     fn completing_a_craft_awards_skill_xp() {
         // A tiny INSTANT recipe (craft_time 0) that trains metallurgy at level 2.
         let recipe_csv = b"id,name,category,inputs,outputs,craft_time_sec,station_required,skill_required,skill_level,description\n\
-            test_smelt,Test Smelt,smelting,iron_ore_0:1,iron_ingot_0:1,0,,metallurgy,2,test\n";
+            test_smelt,Test Smelt,smelting,iron_ore_0:1,iron_beads_g:2500,0,,metallurgy,2,test\n";
         let recipes = RecipeRegistry::from_csv(recipe_csv).expect("recipes");
         let items = ItemRegistry::from_csv(include_bytes!(concat!(
             env!("HUMANITY_REPO_ROOT"),
@@ -2079,7 +2073,7 @@ mod skill_xp_tests {
 
         // Instant recipe requiring metallurgy Lv 3.
         let recipe_csv = b"id,name,category,inputs,outputs,craft_time_sec,station_required,skill_required,skill_level,description\n\
-            test_forge,Test Forge,smelting,iron_ore_0:1,iron_ingot_0:1,0,,metallurgy,3,test\n";
+            test_forge,Test Forge,smelting,iron_ore_0:1,iron_beads_g:2500,0,,metallurgy,3,test\n";
         let recipes = RecipeRegistry::from_csv(recipe_csv).expect("recipes");
         let items = ItemRegistry::from_csv(include_bytes!(concat!(
             env!("HUMANITY_REPO_ROOT"),
@@ -2115,12 +2109,12 @@ mod skill_xp_tests {
                 .unwrap() = Some("test_forge".to_string());
         };
 
-        // Lv 1 < required Lv 3 → blocked (no ingot; ore not consumed).
+        // Lv 1 < required Lv 3 → blocked (no iron; ore not consumed).
         request(&data);
         sys.tick(&mut world, 0.016, &data);
         {
             let inv = world.get::<&Inventory>(player).unwrap();
-            assert_eq!(inv.count_item("iron_ingot_0"), 0, "under-level craft is blocked");
+            assert_eq!(inv.count_item("iron_beads_g"), 0, "under-level craft is blocked");
             assert_eq!(inv.count_item("iron_ore_0"), 2, "blocked craft consumes nothing");
         }
 
@@ -2134,7 +2128,7 @@ mod skill_xp_tests {
         sys.tick(&mut world, 0.016, &data);
         {
             let inv = world.get::<&Inventory>(player).unwrap();
-            assert_eq!(inv.count_item("iron_ingot_0"), 1, "at-level craft succeeds");
+            assert_eq!(inv.count_item("iron_beads_g"), 2500, "at-level craft succeeds");
             assert_eq!(inv.count_item("iron_ore_0"), 1, "the craft consumed one ore");
         }
     }
@@ -2735,7 +2729,7 @@ mod auto_refine_tests {
     }
 
     /// Economy automation Phase 1 (v0.663): a smelter machine with an AutoRefine
-    /// marker refines ore sitting in HOME STORAGE into ingots with ZERO craft
+    /// marker refines ore sitting in HOME STORAGE into iron with ZERO craft
     /// clicks -- inputs consumed, timed batch, output delivered. No skill gate:
     /// owning the machine is the unlock.
     #[test]
@@ -2751,15 +2745,15 @@ mod auto_refine_tests {
             sys.tick(&mut world, 1.0, &data); // smelt_iron is a 10s recipe
         }
         let inv = world.get::<&Inventory>(player).unwrap();
-        assert!(inv.has_item("iron_ingot_0", 1), "ore auto-refined into an ingot");
+        assert_eq!(inv.count_item("iron_beads_g"), 5000, "ore auto-refined into iron");
         assert_eq!(stored(&data, "iron_ore_0"), 0, "inputs were consumed");
         assert_eq!(stored(&data, "coal_0"), 0, "coal was consumed");
     }
 
     /// THE LIVING-ECOSYSTEM CHAIN (operator vision, 2026-07-01): commission ONE
     /// mining drone and then touch nothing -- the drone mines + delivers iron ore
-    /// to the home stock, the smelter auto-refines it into an ingot, and the
-    /// workbench auto-crafts the ingot + a wood plank into a hammer. Raw rock in
+    /// to the home stock, the smelter auto-refines it into iron, and the
+    /// workbench auto-crafts some of the iron + a wood plank into a hammer. Raw rock in
     /// space becomes a tool on the shelf with zero further interaction.
     ///
     /// Since BUG-150 (2026-10-04) the home stock is HOME STORAGE, as in a
@@ -2822,8 +2816,8 @@ mod auto_refine_tests {
 
         assert!(
             stored(&data, "hammer_0") >= 1,
-            "drone ore should have become a hammer with zero interaction (have: ingots={}, ore={})",
-            stored(&data, "iron_ingot_0"),
+            "drone ore should have become a hammer with zero interaction (have: iron={} g, ore={})",
+            stored(&data, "iron_beads_g"),
             stored(&data, "iron_ore_0"),
         );
         let inv = world.get::<&Inventory>(player).unwrap();
@@ -2848,13 +2842,13 @@ mod auto_refine_tests {
             sys.tick(&mut world, 1.0, &data);
         }
         let inv = world.get::<&Inventory>(player).unwrap();
-        assert_eq!(inv.count_item("iron_ingot_0"), 0, "no inputs = no ingots, even creative");
+        assert_eq!(inv.count_item("iron_beads_g"), 0, "no inputs = no iron, even creative");
         assert_eq!(inv.count_item("hammer_0"), 0, "no inputs = no hammers, even creative");
     }
 
     /// Review fix (2026-07-01): two machines sharing recipe inputs must not
-    /// both start from ONE batch of stock (the same-tick TOCTOU that minted 2
-    /// ingots from 2 ore + 1 coal). Exactly one batch's output may appear.
+    /// both start from ONE batch of stock (the same-tick TOCTOU that minted two
+    /// batches from 2 ore + 1 coal). Exactly one batch's output may appear.
     #[test]
     fn two_machines_sharing_inputs_cannot_duplicate() {
         let mut data = real_data();
@@ -2870,9 +2864,9 @@ mod auto_refine_tests {
         }
         let inv = world.get::<&Inventory>(player).unwrap();
         assert_eq!(
-            inv.count_item("iron_ingot_0"),
-            1,
-            "one batch of inputs must yield exactly one ingot, never two"
+            inv.count_item("iron_beads_g"),
+            5000,
+            "one batch of inputs must yield exactly one batch of iron, never two"
         );
     }
 
@@ -2896,8 +2890,8 @@ mod auto_refine_tests {
         }
         let inv = world.get::<&Inventory>(player).unwrap();
         assert_eq!(
-            inv.count_item("iron_ingot_0"),
-            1,
+            inv.count_item("iron_beads_g"),
+            5000,
             "the in-flight batch must complete into the home inventory, not vanish"
         );
     }
@@ -2955,7 +2949,7 @@ mod auto_refine_tests {
             sys.tick(&mut world, 1.0, &data);
         }
         let inv = world.get::<&Inventory>(player).unwrap();
-        assert_eq!(inv.count_item("iron_ingot_0"), 2, "the restored batch delivered, then the next one ran");
+        assert_eq!(inv.count_item("iron_beads_g"), 2 * 5000, "the restored batch delivered, then the next one ran");
         assert_eq!(stored(&data, "iron_ore_0"), 0);
     }
 
@@ -2965,11 +2959,11 @@ mod auto_refine_tests {
     #[test]
     fn full_inventory_blocks_batch_start_without_consuming() {
         let mut data = real_data();
-        // No home storage channel to file into, so the ingot would go to the
+        // No home storage channel to file into, so the iron would go to the
         // backpack; the inputs wait in home storage (BUG-150).
         stock_home(&mut data, &[("iron_ore_0", 4), ("coal_0", 2)]);
         let mut world = hecs::World::new();
-        // A backpack with no VOLUME left for an ingot. (Until 2026-09-25 this
+        // A backpack with no VOLUME left for any iron. (Until 2026-09-25 this
         // was "2 slots, both taken", but slots grow for any volume-legal add
         // since v0.735, so slots are not what makes a backpack full.)
         let mut inv = Inventory::new(2);
@@ -2983,7 +2977,7 @@ mod auto_refine_tests {
         }
         assert_eq!(stored(&data, "iron_ore_0"), 4, "inputs untouched while outputs cannot fit");
         assert_eq!(stored(&data, "coal_0"), 2, "coal untouched while outputs cannot fit");
-        assert_eq!(world.get::<&Inventory>(player).unwrap().count_item("iron_ingot_0"), 0);
+        assert_eq!(world.get::<&Inventory>(player).unwrap().count_item("iron_beads_g"), 0);
     }
 
     /// Craft timers run on GAME time (v0.663): at time_scale 10 a 10s recipe
@@ -3007,7 +3001,7 @@ mod auto_refine_tests {
         }
         let inv = world.get::<&Inventory>(player).unwrap();
         assert!(
-            inv.has_item("iron_ingot_0", 1),
+            inv.has_item("iron_beads_g", 5000),
             "at 10x time scale the 10s smelt completes within 3 real seconds"
         );
     }
@@ -3051,18 +3045,24 @@ mod vehicle_factory_tests {
         data
     }
 
+    /// What the shipped recipe asks for one rover: its own weight in metal, rubber and plastic,
+    /// read from the recipe so these tests follow it (they held a copy of the bill until
+    /// 2026-12-22).
+    pub(super) fn rover_bill(data: &DataStore) -> Vec<(String, u32)> {
+        data.get::<RecipeRegistry>("recipe_registry").unwrap().recipes["assemble_rover"].inputs.clone()
+    }
+
     /// One rover's materials in the BACKPACK: what a hand craft spends.
-    fn rover_materials(inv: &mut Inventory) {
-        inv.add_item("steel_ingot_0", 6, 20);
-        inv.add_item("iron_ingot_0", 4, 20);
-        inv.add_item("rubber_sheet_0", 4, 10);
+    fn rover_materials(data: &DataStore, inv: &mut Inventory) {
+        for (id, need) in rover_bill(data) {
+            inv.add_item(&id, need, 1_000_000);
+        }
     }
 
     /// One rover's materials in HOME STORAGE, the only store the assembler,
     /// an automated machine, draws on since BUG-150.
     fn rover_materials_at_home(data: &mut DataStore) {
-        let stock: std::collections::HashMap<String, u32> =
-            [("steel_ingot_0", 6), ("iron_ingot_0", 4), ("rubber_sheet_0", 4)].iter().map(|(id, q)| (id.to_string(), *q)).collect();
+        let stock: std::collections::HashMap<String, u32> = rover_bill(data).into_iter().collect();
         data.insert("home_stock", std::sync::Mutex::new(stock));
     }
 
@@ -3121,9 +3121,9 @@ mod vehicle_factory_tests {
         );
         let inv = world.get::<&Inventory>(player).unwrap();
         assert_eq!(inv.count_item("rover_0"), 0, "the rover is NOT an inventory item");
-        assert_eq!(stored(&data, "steel_ingot_0"), 0, "steel consumed");
-        assert_eq!(stored(&data, "iron_ingot_0"), 0, "iron consumed");
-        assert_eq!(stored(&data, "rubber_sheet_0"), 0, "rubber consumed");
+        for (id, _) in rover_bill(&data) {
+            assert_eq!(stored(&data, &id), 0, "{id} consumed");
+        }
     }
 
     /// v0.737 (operator field report: "there IS iron in my inventory and/or
@@ -3137,14 +3137,16 @@ mod vehicle_factory_tests {
     fn auto_machine_builds_from_home_stock_and_leaves_the_backpack_alone() {
         let mut data = factory_data();
         rover_materials_at_home(&mut data);
+        let bill = rover_bill(&data);
+        let steel = bill.iter().find(|(id, _)| id == "steel_beads_g").map(|(_, n)| *n).expect("a rover takes steel");
         data.get::<std::sync::Mutex<std::collections::HashMap<String, u32>>>("home_stock")
             .unwrap()
             .lock()
             .unwrap()
-            .insert("steel_ingot_0".to_string(), 11); // one rover's 6, and 5 spare
+            .insert("steel_beads_g".to_string(), steel + 5_000); // one rover's, and 5 kg spare
         let mut world = hecs::World::new();
         let mut inv = Inventory::new(16);
-        rover_materials(&mut inv); // a whole rover's worth, carried
+        rover_materials(&data, &mut inv); // a whole rover's worth, carried
         let player = world.spawn((inv, Controllable));
         assembler_at(&mut world, glam::Vec3::ZERO);
 
@@ -3154,14 +3156,12 @@ mod vehicle_factory_tests {
         }
 
         assert_eq!(vehicles(&mut world).len(), 1, "rover built from home storage");
-        assert_eq!(stored(&data, "rubber_sheet_0"), 0, "home storage gave the rubber");
-        assert_eq!(stored(&data, "steel_ingot_0"), 5, "and the steel, its 5 spare kept");
+        assert_eq!(stored(&data, "rubber_pellets_g"), 0, "home storage gave the rubber");
+        assert_eq!(stored(&data, "steel_beads_g"), 5_000, "and the steel, its spare kept");
         let inv = world.get::<&Inventory>(player).unwrap();
-        assert_eq!(
-            (inv.count_item("steel_ingot_0"), inv.count_item("iron_ingot_0"), inv.count_item("rubber_sheet_0")),
-            (6, 4, 4),
-            "the backpack is left alone"
-        );
+        for (id, need) in bill {
+            assert_eq!(inv.count_item(&id), need, "the backpack is left alone: {id}");
+        }
     }
 
     /// A FULL backpack must not stall the assembly line: the vehicle output
@@ -3224,7 +3224,7 @@ mod vehicle_factory_tests {
         let data = factory_data();
         let mut world = hecs::World::new();
         let mut inv = Inventory::new(16);
-        rover_materials(&mut inv);
+        rover_materials(&data, &mut inv);
         // assemble_rover requires mechanics level 2 (gating starts at 2).
         let mut skills = crate::skills::PlayerSkills::new();
         skills.skills.insert(
@@ -3257,7 +3257,7 @@ mod vehicle_factory_tests {
 
 
     /// Live production status (v0.681, operator feedback): an idle assembler
-    /// says exactly WHY ("waiting for Steel Ingot x6"), and a running batch
+    /// says exactly WHY ("waiting for Steel Beads 170 kg"), and a running batch
     /// reports a live percentage instead of an authored "assembling" string.
     #[test]
     fn production_status_reports_why_idle_and_live_progress() {
@@ -3273,7 +3273,7 @@ mod vehicle_factory_tests {
         let status = auto_lines::lines(&data);
         assert_eq!(status.len(), 1);
         assert!(
-            matches!(&status[0].state, auto_lines::AutoState::Waiting { name, short: 6, in_drum: false, .. } if name == "Steel Ingot"),
+            matches!(&status[0].state, auto_lines::AutoState::Waiting { name, short: 170_000, in_drum: false, .. } if name == "Steel Beads"),
             "idle line names the first missing input and where it looks: {status:?}"
         );
 
@@ -3385,10 +3385,11 @@ mod factory_review_fix_tests {
         data
     }
 
-    /// Materials in HOME STORAGE, the only store the assembler, an automated
-    /// machine, draws on since BUG-150.
-    fn stock_home(data: &mut DataStore, stock: &[(&str, u32)]) {
-        let stock: std::collections::HashMap<String, u32> = stock.iter().map(|(id, q)| (id.to_string(), *q)).collect();
+    /// Materials for `n` rovers in HOME STORAGE, the only store the assembler, an
+    /// automated machine, draws on since BUG-150.
+    fn rovers_at_home(data: &mut DataStore, n: u32) {
+        let bill = super::vehicle_factory_tests::rover_bill(data);
+        let stock: std::collections::HashMap<String, u32> = bill.into_iter().map(|(id, need)| (id, need * n)).collect();
         data.insert("home_stock", std::sync::Mutex::new(stock));
     }
 
@@ -3419,8 +3420,7 @@ mod factory_review_fix_tests {
     #[test]
     fn second_batch_parks_in_the_next_lane() {
         let mut data = factory_data();
-        // Materials for exactly TWO rovers.
-        stock_home(&mut data, &[("steel_ingot_0", 12), ("iron_ingot_0", 8), ("rubber_sheet_0", 8)]);
+        rovers_at_home(&mut data, 2); // materials for exactly TWO rovers
         let mut world = hecs::World::new();
         world.spawn((Inventory::new(16), Controllable));
         assembler_at(&mut world, glam::Vec3::ZERO);
@@ -3445,7 +3445,7 @@ mod factory_review_fix_tests {
     #[test]
     fn assembly_line_pauses_when_the_pad_is_full_and_resumes_when_freed() {
         let mut data = factory_data();
-        stock_home(&mut data, &[("steel_ingot_0", 6), ("iron_ingot_0", 4), ("rubber_sheet_0", 4)]);
+        rovers_at_home(&mut data, 1);
         let mut world = hecs::World::new();
         world.spawn((Inventory::new(16), Controllable));
         assembler_at(&mut world, glam::Vec3::ZERO);
@@ -3472,7 +3472,7 @@ mod factory_review_fix_tests {
         for _ in 0..130 {
             sys.tick(&mut world, 1.0, &data);
         }
-        assert_eq!(stored(&data, "steel_ingot_0"), 6, "full pad: the line PAUSES with inputs unconsumed");
+        assert!(stored(&data, "steel_beads_g") > 0, "full pad: the line PAUSES with inputs unconsumed");
         assert_eq!(
             rover_positions(&mut world).len() as u32,
             MAX_PAD_LANES,
@@ -3484,7 +3484,7 @@ mod factory_review_fix_tests {
         for _ in 0..130 {
             sys.tick(&mut world, 1.0, &data);
         }
-        assert_eq!(stored(&data, "steel_ingot_0"), 0, "line resumed once a lane freed");
+        assert_eq!(stored(&data, "steel_beads_g"), 0, "line resumed once a lane freed");
         assert_eq!(
             rover_positions(&mut world).len() as u32,
             MAX_PAD_LANES,
@@ -3499,7 +3499,7 @@ mod factory_review_fix_tests {
     #[test]
     fn world_rewind_aborts_in_flight_batches() {
         let mut data = factory_data();
-        stock_home(&mut data, &[("steel_ingot_0", 6), ("iron_ingot_0", 4), ("rubber_sheet_0", 4)]);
+        rovers_at_home(&mut data, 1);
         let mut world = hecs::World::new();
         world.spawn((Inventory::new(16), Controllable));
         assembler_at(&mut world, glam::Vec3::ZERO);

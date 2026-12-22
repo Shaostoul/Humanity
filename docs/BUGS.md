@@ -10533,6 +10533,36 @@ he noticed the "2+ hour task".
 - **Fix**: a look's "no key" is never handed to a later asker, who looks again, and only the latest opening of the form writes its answer (`web/pages/governance-app.js`).
 - **Held by**: `scripts/tests/governance-look-web.test.js`, "no key: words where the vote buttons go", which lets the first look answer last; seen red before the fix.
 
+## BUG-642: 21 recipes gave something else than their name, and 53 made more than went in (FIXED 2026-12-22, found 2026-12-22)
+
+**What a player met.** "Draw Optical Fiber" gave copper wire, "Synthesize Aerogel" plastic sheets,
+"Assemble Grenade" flares, "Build Reinforced Wall" two of the four concrete blocks it had just taken, and
+each of the eight "Enchant" recipes ate platinum or gold and handed back some of the plain metal it was
+fed, with nothing enchanted. Beside them, 53 recipes made matter: 64 kg of parts became a 2,000 kg pickup
+truck, 37 kg a 500 kg rover, and a water purifier made 2 kg of water out of 1.
+
+**Why.** Every item was a count, so no check ever weighed a recipe, and a recipe whose product had no item
+was pointed at the nearest item there was.
+
+**Fixed.** Metals, plastic, rubber, glass and wire are counted in grams
+(docs/design/ore-to-parts.md rung 1), every recipe's amounts come to what it makes, and
+`tests/recipe_mass_lint.rs` weighs all of them with no exceptions (seen red on the old files: "53 recipes
+cannot be weighed or make more than goes in"). The 21 that gave something else are gone:
+`assemble_circuit_board`, `craft_optical_fiber`, `craft_superconductor`, `craft_aerogel`, `craft_graphene`,
+`craft_aramid_sheet`, `craft_wall_reinforced`, `craft_roof_panel`, `craft_floor_tile`, `craft_grenade`,
+`craft_smoke_bomb`, `craft_fuel_cell`, `craft_flashlight` (a second one; `assemble_flashlight` stays) and the
+eight `enchant_` rows. Two that lost their item's name kept their work under the right one: firing porcelain
+and the ceramic composite now give ceramic plates. A real one comes back when its thing is an item that
+does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), enchanting with
+`data/enchantments.csv`, which nothing reads yet.
+
+## BUG-643: the trading post pays next to nothing for good work on small things (OPEN, found 2026-12-22)
+
+- **Found**: by GitHub's check of the real ore amounts (rung 1 of `docs/design/ore-to-parts.md`): `a_masterwork_still_fetches_more_than_a_standard_good` counted 46 goods that pay for skill where it wanted 75. Then measured over the two versions of the data.
+- **What a person meets**: selling a masterwork hammer brings 3 credits, the same as a plain one. 38 of the 90 lasting goods the trading post buys pay no premium for skill any more, and a processor or a circuit board brings 0.
+- **Cause**: the post never pays more for a thing than its parts cost there (BUG-146: a person could otherwise buy the parts, make the thing and sell it back for more, for ever). Since rung 1 a recipe takes the material's real weight, and a hammer's parts (560 g of iron and a plank) cost 3 credits where they cost 16. The rule counts the material alone and the work as nothing, so a thing that is mostly work is worth nothing.
+- **Fix (planned, with rung 3's printers, which give every thing its real hours)**: the parts price takes the hours of work as well as the material, at a wage in a data file, so making things to sell pays that wage and no more. The check that no round of buying, making and selling is free money stays, with the hours in it.
+
 ## BUG-654: the website showed the Library's Chinese documents in English, without a word (FIXED 2026-12-22, found 2026-12-22)
 
 - **Found by**: Grok (GitHub #95), on the live site the morning the translations landed. All twelve translated documents answered 404 there, and the page showed the English.

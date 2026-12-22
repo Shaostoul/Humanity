@@ -72,7 +72,7 @@
     var open = document.getElementById('join-open-app');
     if (android) {
       open.href = intentFor(s, download);
-      open.hidden = false;
+      document.getElementById('join-open-way').hidden = false;
     }
     document.getElementById('join-iphone').hidden = !ios;
     document.getElementById('join-web-chat').href = s.server + '/chat';

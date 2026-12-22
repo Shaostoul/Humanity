@@ -50,9 +50,9 @@
 //
 // The service replaces the propeller blades (carbon fibre composite, as the
 // FlyCart's are) and the rubber parts. Both can be made: Carbon Fiber Sheet at
-// a chemistry set (data/recipes.csv, craft_graphene from coal and a copper
-// ingot), Rubber Sheet at a forge (vulcanize_rubber), and the trading post
-// sells Rubber Sheet. Simplified wears at half the rate: 200 trips a service.
+// a chemistry set (data/recipes.csv, craft_carbon_fiber from plastic), a
+// kilogram of Rubber Pellets at a forge (vulcanize_rubber), and the trading
+// post sells rubber. Simplified wears at half the rate: 200 trips a service.
 (
     model: "DJI FlyCart 100, dual battery",
     payload_kg: 85.0,
@@ -64,6 +64,6 @@
     simplified_wear_share: 0.5,
     service_parts: [
         ("carbon_fiber_sheet_0", 2),
-        ("rubber_sheet_0", 1),
+        ("rubber_pellets_g", 1000),
     ],
 )

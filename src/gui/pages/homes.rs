@@ -568,7 +568,7 @@ fn draw_design(ui: &mut egui::Ui, theme: &Theme, design: &HomesteadDesign, tower
         ui.add_space(theme.spacing_xs);
         cards::Grid::new("homes_bom_grid").plain().min_width(230.0).gap(theme.spacing_xs).show(ui, theme, bom.len(), |ui, i| {
             let (id, qty) = &bom[i];
-            widgets::detail_row(ui, theme, &names::item(now.items, id), &format!("x{qty}"));
+            widgets::detail_row(ui, theme, &names::item(now.items, id), &humanity_core::amount::badge(id, *qty));
         });
     });
     ui.add_space(theme.spacing_sm);
@@ -893,7 +893,7 @@ fn room_words(ui: &mut egui::Ui, theme: &Theme, r: &DesignRoom, items: &humanity
             ui.label(RichText::new(t("home.parts_title")).size(theme.font_size_small).strong().color(theme.text_secondary()));
             cards::Grid::new(("homes_room_parts", r.id.as_str())).plain().min_width(200.0).gap(theme.spacing_xs).show(ui, theme, r.requirements.materials.len(), |ui, k| {
                 if let Some((id, qty)) = r.requirements.materials.get(k) {
-                    widgets::detail_row(ui, theme, &names::item(items, id), &format!("x{qty}"));
+                    widgets::detail_row(ui, theme, &names::item(items, id), &humanity_core::amount::badge(id, *qty));
                 }
             });
         }

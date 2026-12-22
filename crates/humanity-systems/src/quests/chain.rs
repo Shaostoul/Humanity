@@ -81,8 +81,8 @@ pub struct ChainQuest {
     pub steps: Vec<ChainStep>,
     /// How many steps the quest has in all.
     pub step_total: usize,
-    /// Item rewards by name, and how many.
-    pub rewards: Vec<(String, u32)>,
+    /// Item rewards by name, and how much in words ("3", "6 kg").
+    pub rewards: Vec<(String, String)>,
     /// Skill XP rewards by skill name, and how much.
     pub xp_rewards: Vec<(String, u32)>,
     /// The quests that need this one finished, as shown, by name. Two or more are branches.
@@ -144,9 +144,9 @@ pub fn with_store_words<R>(data: &humanity_core::hot_reload::data_store::DataSto
 }
 
 /// A quest's rewards by name: (items, skill XP).
-pub fn named_rewards(def: &QuestDef, words: &Words) -> (Vec<(String, u32)>, Vec<(String, u32)>) {
+pub fn named_rewards(def: &QuestDef, words: &Words) -> (Vec<(String, String)>, Vec<(String, u32)>) {
     (
-        def.rewards.iter().map(|(id, n)| ((words.item)(id), *n)).collect(),
+        def.rewards.iter().map(|(id, n)| ((words.item)(id), humanity_core::amount::amount(id, *n))).collect(),
         def.xp_rewards.iter().map(|(id, n)| ((words.skill)(id), *n)).collect(),
     )
 }

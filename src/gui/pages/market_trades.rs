@@ -88,7 +88,7 @@ impl OfferLine {
         Self {
             item_id: i.reference_id.clone().unwrap_or_default(),
             name: i.name.clone(),
-            qty: i.quantity.to_string(),
+            qty: humanity_core::amount::exact(i.reference_id.as_deref().unwrap_or_default(), i.quantity),
             wear: i.wear,
             quality: i.quality,
         }
@@ -99,7 +99,7 @@ impl OfferLine {
         let mut v = serde_json::json!({
             "item_type": "item",
             "name": self.name.trim(),
-            "quantity": self.qty.trim().parse::<u32>().unwrap_or(1).max(1),
+            "quantity": humanity_core::amount::parse(&self.item_id, &self.qty).unwrap_or(1),
             "description": "",
         });
         if !self.item_id.is_empty() {
@@ -150,7 +150,7 @@ fn carried_shortfall(inv: &[Option<GuiItemSlot>], offer: &[GuiTradeItem]) -> Opt
     }
     wanted.into_iter().find_map(|(id, name, q)| {
         let have = carried_count(inv, id);
-        (have < q).then(|| tf("market.trades.carry_short", &[("q", &q), ("name", &name), ("have", &have)]))
+        (have < q).then(|| tf("market.trades.carry_short", &[("offer", &humanity_core::amount::named(id, q, name)), ("have", &humanity_core::amount::amount(id, have))]))
     })
 }
 
@@ -477,13 +477,14 @@ pub(crate) fn settle_completed(
         let claimed: u32 = ops[..i].iter().filter(|o| !o.add && o.item_id == ops[i].item_id).map(|o| o.qty).sum();
         let have = inv.count_item(&ops[i].item_id).saturating_sub(leaving(&ops[i].item_id) + claimed);
         let take = ops[i].qty.min(have);
-        short += ops[i].qty - take;
+        short += humanity_core::amount::things(&ops[i].item_id, ops[i].qty - take);
         ops[i].qty = take;
     }
     ops.retain(|o| o.qty > 0);
+    let things = |o: &TransferOp| humanity_core::amount::things(&o.item_id, o.qty);
     let moved = Moved {
-        gave: ops.iter().filter(|o| !o.add).map(|o| o.qty).sum(),
-        got: ops.iter().filter(|o| o.add).map(|o| o.qty).sum(),
+        gave: ops.iter().filter(|o| !o.add).map(things).sum(),
+        got: ops.iter().filter(|o| o.add).map(things).sum(),
         short,
         unmovable,
     };
@@ -977,7 +978,7 @@ pub(crate) fn draw_open_trade(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                     ui.label(RichText::new(t("market.trades.nothing_yet")).color(theme.text_muted()));
                 }
                 for item in their_items {
-                    ui.label(RichText::new(tf("market.trades.item_line", &[("name", &item_words(&state.prefs.item_registry, item)), ("n", &item.quantity)])).color(theme.text_primary()));
+                    ui.label(RichText::new(tf("market.trades.item_line", &[("name", &item_words(&state.prefs.item_registry, item)), ("n", &humanity_core::amount::badge(item.reference_id.as_deref().unwrap_or_default(), item.quantity))])).color(theme.text_primary()));
                 }
                 if their_confirmed {
                     ui.label(RichText::new(t("market.trades.they_confirmed")).color(theme.success()).size(theme.font_size_small));
@@ -992,7 +993,7 @@ pub(crate) fn draw_open_trade(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiS
                         ui.label(RichText::new(t("market.trades.nothing_yet")).color(theme.text_muted()));
                     }
                     for item in my_items {
-                        ui.label(RichText::new(tf("market.trades.item_line", &[("name", &item_words(&state.prefs.item_registry, item)), ("n", &item.quantity)])).color(theme.text_primary()));
+                        ui.label(RichText::new(tf("market.trades.item_line", &[("name", &item_words(&state.prefs.item_registry, item)), ("n", &humanity_core::amount::badge(item.reference_id.as_deref().unwrap_or_default(), item.quantity))])).color(theme.text_primary()));
                     }
                 }
                 if my_confirmed {
@@ -1063,7 +1064,7 @@ fn draw_offer_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tra
                 // cannot move.
                 let color = if line.item_id.is_empty() { theme.warning() } else { theme.text_primary() };
                 ui.add_sized([160.0, 18.0], egui::Label::new(RichText::new(&line.name).color(color)));
-                crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut line.qty).desired_width(40.0)).hint("market.trades.qty_hint");
+                crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut line.qty).desired_width(64.0)).hint("market.trades.qty_hint");
                 if widgets::Button::ghost(t("market.trades.remove")).hint("market.trades.remove_hint").show(ui, theme) {
                     remove = Some(i);
                 }
@@ -1075,7 +1076,7 @@ fn draw_offer_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tra
         ui.horizontal(|ui| {
             crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut ts.new_item_name).hint_text(t("market.trades.add_item_placeholder")).desired_width(160.0))
                 .hint("market.trades.add_item_hint");
-            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut ts.new_item_qty).desired_width(40.0)).hint("market.trades.qty_hint");
+            crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut ts.new_item_qty).desired_width(64.0)).hint("market.trades.qty_hint");
             if widgets::Button::secondary(t("market.trades.add")).hint("market.trades.add_hint").show(ui, theme) && !ts.new_item_name.trim().is_empty() {
                 match resolve_carried(&state.world.inventory_items, &ts.new_item_name) {
                     Some(slot) => {

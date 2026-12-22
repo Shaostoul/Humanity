@@ -420,7 +420,7 @@ pub(crate) fn spawn_home_machine_entity(
     // Economy automation (v0.663): a machine with an `auto_recipe` continuously
     // runs that recipe against the home inventory (CraftingSystem's AutoRefine
     // arm). The smelter auto-smelts drone-delivered ore; the workbench turns the
-    // ingots into tools -- the operator's living-ecosystem loop.
+    // iron into tools -- the operator's living-ecosystem loop.
     if let Some(recipe_id) = &def.auto_recipe {
         let _ = world.insert_one(
             e,

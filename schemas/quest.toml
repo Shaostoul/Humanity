@@ -487,7 +487,7 @@ time limit, and failure conditions. Demonstrates the full feature set:
         ),
     ],
     rewards: [
-        ("titanium_ingot", 10),
+        ("titanium_beads_g", 10000),
         ("guild_token", 3),
     ],
     xp_reward: 500,

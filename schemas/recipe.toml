@@ -13,7 +13,7 @@
 #     category, weight, and stack_size determine inventory handling.
 #   Materials (data/materials.csv) -- base_material on items links to physical
 #     properties. Smelting recipes transform raw ores (material items) into
-#     processed ingots.
+#     metal beads.
 #   Components (data/components.csv) -- intermediate parts used in multi-step
 #     recipes. A steel_plate component is an output of one recipe and input
 #     to another.
@@ -63,16 +63,16 @@ example = "smelting"
 [fields.inputs]
 type = "string"
 required = true
-description = "Pipe-separated item_id:quantity pairs consumed by the recipe. All inputs must be present in the player's inventory or connected storage."
+description = "Pipe-separated item_id:quantity pairs consumed by the recipe. An id that ends in _g is a material and its quantity is grams. All inputs must be present in the player's inventory or connected storage."
 constraints = "item_id must exist in items.csv or components.csv. Quantity must be > 0."
 example = "iron_ore_0:2|coal_0:1"
 
 [fields.outputs]
 type = "string"
 required = true
-description = "Pipe-separated item_id:quantity pairs produced on successful completion."
+description = "Pipe-separated item_id:quantity pairs produced on successful completion. Together they weigh no more than the inputs (tests/recipe_mass_lint.rs)."
 constraints = "item_id must exist in items.csv or components.csv. Quantity must be > 0."
-example = "iron_ingot_0:1"
+example = "iron_beads_g:5000"
 
 [fields.byproducts]
 type = "string"
@@ -148,7 +148,7 @@ example = 0.05
 type = "string"
 required = true
 description = "Short description of what the recipe produces and why. Shown in crafting UI tooltips."
-example = "Reduce iron ore into a pure iron ingot using coal as fuel."
+example = "Reduce iron ore into iron using coal as fuel."
 
 
 # ── Example Entries ──────────────────────────────────────────────
@@ -158,7 +158,7 @@ id = "smelt_iron"
 name = "Smelt Iron"
 category = "smelting"
 inputs = "iron_ore_0:2|coal_0:1"
-outputs = "iron_ingot_0:1"
+outputs = "iron_beads_g:5000"
 byproducts = "slag_0:1:0.3"
 craft_time_sec = 10.0
 station_required = "smelter_0"
@@ -168,7 +168,7 @@ xp_reward = 15.0
 power_required_watts = 0.0
 temperature_required_c = 1538.0
 failure_chance = 0.05
-description = "Reduce iron ore into a pure iron ingot using coal as fuel."
+description = "Reduce iron ore into iron using coal as fuel."
 
 [[examples]]
 id = "craft_bandage"

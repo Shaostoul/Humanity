@@ -67,6 +67,7 @@ use serde::Deserialize;
 use humanity_core::ecs::components::AreaPests;
 
 use crate::words;
+use humanity_core::amount::amount;
 
 /// The shipped copy, so a bare exe with no data folder still has pests.
 pub const PESTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/garden/pests.ron"));
@@ -941,9 +942,9 @@ pub(super) fn handle_request(
             let name = words::placed(area);
             let short = if control.m2_per_item > 0.0 {
                 let m2 = format!("{ground_m2:.0}");
-                words::tf("garden.pests.needs_ground", &[("control", &control.name), ("need", &need), ("item", &item_name), ("m2", &m2), ("area", &name), ("have", &have)])
+                words::tf("garden.pests.needs_ground", &[("control", &control.name), ("need", &amount(&control.item, need)), ("item", &item_name), ("m2", &m2), ("area", &name), ("have", &amount(&control.item, have))])
             } else {
-                words::tf("garden.pests.needs_plants", &[("control", &control.name), ("need", &need), ("item", &item_name), ("plants", &plants), ("area", &name), ("have", &have)])
+                words::tf("garden.pests.needs_plants", &[("control", &control.name), ("need", &amount(&control.item, need)), ("item", &item_name), ("plants", &plants), ("area", &name), ("have", &amount(&control.item, have))])
             };
             super::push_reply(data, short);
             return;
@@ -1087,7 +1088,7 @@ fn cover_notice(
     let at = place(area);
     let mut said = vec![if pieces > 0 {
         let m2 = format!("{ground_m2:.0}");
-        words::tf("garden.cover.laid_with", &[("cover", &cover.name), ("place", &at), ("n", &pieces), ("item", &item_name), ("m2", &m2)])
+        words::tf("garden.cover.laid_with", &[("cover", &cover.name), ("place", &at), ("n", &amount(&cover.item, pieces)), ("item", &item_name), ("m2", &m2)])
     } else {
         words::tf("garden.cover.laid", &[("cover", &cover.name), ("place", &at)])
     }];
@@ -1147,7 +1148,7 @@ fn take_off_cover(
     let (name, at) = (cover.name.to_lowercase(), place(area));
     let mut done = words::tf("garden.cover.taken_off", &[("cover", &name), ("place", &at)]);
     if pieces > 0 && !creative {
-        let stack = items.map_or(99, |r| r.max_stack_for(&cover.item)).max(1);
+        let stack = crate::inventory::stack_limit(items, &cover.item).max(1);
         let mut fitted = false;
         for (inv, _c) in world.query_mut::<(&mut crate::inventory::Inventory, &humanity_core::ecs::components::Controllable)>() {
             let left = inv.add_item(&cover.item, pieces, stack);
@@ -1161,11 +1162,11 @@ fn take_off_cover(
         if !fitted {
             super::push_reply(
                 data,
-                words::tf("garden.cover.no_room", &[("n", &pieces), ("item", &item_name), ("cover", &name)]),
+                words::tf("garden.cover.no_room", &[("n", &amount(&cover.item, pieces)), ("item", &item_name), ("cover", &name)]),
             );
             return;
         }
-        done = words::tf("garden.cover.taken_off_back", &[("cover", &name), ("place", &at), ("n", &pieces), ("item", &item_name)]);
+        done = words::tf("garden.cover.taken_off_back", &[("cover", &name), ("place", &at), ("n", &amount(&cover.item, pieces)), ("item", &item_name)]);
     }
     let memory = super::soil::soil_memory_entity(world);
     if let Ok(mut mem) = world.get::<&mut humanity_core::ecs::components::SoilMemory>(memory) {

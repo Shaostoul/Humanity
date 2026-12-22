@@ -75,7 +75,7 @@ fn opening_store() -> DataStore {
         "status_effect_registry",
         humanity_systems::status_effects::StatusEffectRegistry::from_csv(&read("status_effects.csv")).expect("status_effects.csv"),
     );
-    data.insert("quest_events", Mutex::new(Vec::<String>::new()));
+    data.insert("quest_events", humanity_systems::quests::QuestEvents::default());
     humanity_systems::notices::register(&mut data);
     data.insert("xp_grants", Mutex::new(Vec::<humanity_systems::skills::SkillXPEvent>::new()));
     for key in ["consume_request", "drink_request", "plant_request", "craft_request"] {
@@ -772,7 +772,7 @@ fn the_opening_walks_from_waking_up_to_the_front_door() {
             QuestObjective::View { .. } => "view",
             QuestObjective::Eat { .. } => "eat",
             QuestObjective::Plant { .. } => "plant",
-            QuestObjective::Make { item_id, .. } if item_id == "iron_ingot_0" => "smelt",
+            QuestObjective::Make { item_id, .. } if item_id == "iron_beads_g" => "smelt",
             QuestObjective::Make { .. } => "make",
             QuestObjective::Gather { .. } => "gather",
             QuestObjective::Build { .. } => "build",
@@ -904,7 +904,7 @@ fn walk_the_opening(mut game: Game, walk: &str, chest_at: (f32, f32)) {
     assert_eq!(
         game.notices(),
         vec![
-            "Quest complete: First Steps. You received 2 Iron Ingot and 30 Smelting and metallurgy XP.".to_string(),
+            "Quest complete: First Steps. You received 6 kg Iron Beads and 30 Smelting and metallurgy XP.".to_string(),
             "New quest: Toolsmith. Forge a hammer: I > Crafting > Craft Hammer > Craft.".to_string(),
         ],
         "{walk}: the end of the opening says what it gave and what comes next"
@@ -1358,7 +1358,7 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
 // ── A returning player ─────────────────────────────────────────────────
 
 /// A PLAYER WHO FINISHED THE OLD FIRST STEPS IS NOT SENT BACK (2026-10-04).
-/// First Steps was two steps (iron ore, an ingot); it is now the eight-step
+/// First Steps was two steps (iron ore, some iron); it is now the eight-step
 /// opening under the same id. A save from before, with First Steps finished
 /// and Toolsmith under way, is applied the way a launch applies it (the
 /// fresh player accepts First Steps, then the save replaces their quests),

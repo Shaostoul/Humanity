@@ -594,7 +594,7 @@ pub fn apply_save_to_world(world: &mut hecs::World, save: &WorldSave) {
         inv.ensure_slots(save.inventory.len());
         for (i, (item_id, qty)) in save.inventory.iter().enumerate() {
             let (wear, quality) = save.inventory_state.get(i).copied().unwrap_or((0, 0));
-            let mut stack = humanity_systems::inventory::ItemStack::new(item_id.clone(), *qty, (*qty).max(99));
+            let mut stack = humanity_systems::inventory::ItemStack::new(item_id.clone(), *qty, (*qty).max(humanity_core::amount::slot_limit(item_id)));
             stack.wear = wear;
             stack.quality = quality;
             stack.age_s = save.inventory_age.get(i).copied().filter(|a| a.is_finite()).unwrap_or(0.0);
@@ -869,7 +869,7 @@ pub fn spawn_player_of_start(world: &mut hecs::World, start: &humanity_ship::sta
     }
     let mut backpack = Inventory::new(36);
     for (id, qty) in &start.kit {
-        backpack.add_item(id, *qty, 99);
+        backpack.add_item(id, *qty, humanity_core::amount::slot_limit(id));
     }
     world.spawn((
         Transform::default(),
@@ -1679,7 +1679,7 @@ mod tests {
         let mut world = hecs::World::new();
         let mut inv = Inventory::new(36);
         inv.add_item("wood_plank_0", 40, 99);
-        inv.add_item("steel_ingot_0", 8, 99);
+        inv.add_item("steel_beads_g", 8, 99);
         let mut skills = PlayerSkills::new();
         skills
             .skills
@@ -1752,13 +1752,13 @@ mod tests {
 
         let mut save = WorldSave::new_offline("X", "homestead");
         save.kind = "real".to_string();
-        save.inventory = vec![("steel_ingot_0".to_string(), 99)];
+        save.inventory = vec![("steel_beads_g".to_string(), 99)];
         apply_save_to_world(&mut world, &save); // should be a no-op
 
         let after = extract_world_save(&world);
         // Untouched: still the original wood, no injected steel.
         assert!(after.inventory.iter().any(|(id, q)| id == "wood_plank_0" && *q == 5));
-        assert!(!after.inventory.iter().any(|(id, _)| id == "steel_ingot_0"));
+        assert!(!after.inventory.iter().any(|(id, _)| id == "steel_beads_g"));
     }
 
 
@@ -2604,7 +2604,7 @@ mod tests {
         let request = BuildRequest::new("wood_wall", ghost);
         data.insert("build_request", std::sync::Mutex::new(vec![request]));
         data.insert("build_status", std::sync::Mutex::new(String::new()));
-        data.insert("quest_events", std::sync::Mutex::new(Vec::<String>::new()));
+        data.insert("quest_events", humanity_systems::quests::QuestEvents::default());
         let mut world = hecs::World::new();
         let mut inv = Inventory::new(16);
         for (id, qty) in &wall.materials {
@@ -3131,12 +3131,12 @@ mod tests {
 
     /// A return runs the home through the time away, end to end: the drone's
     /// standing order mines the asteroid out (three hauls of 2), the smelter
-    /// smelts each haul from the moment it landed (three ingots, one coal
+    /// smelts each haul from the moment it landed (three batches, one coal
     /// each), and the hen's timer waits for the herd with the hour added.
     /// Since BUG-150 the hauls land in home storage and the coal is taken from
     /// there; the backpack is not touched.
     /// Seen red with `mining::advance_away` returning at once (no hauls, so no
-    /// ore and no ingots).
+    /// ore and no iron).
     #[test]
     fn a_return_runs_the_drone_the_machines_and_the_herd_through_the_time_away() {
         use humanity_core::ecs::components::{AutoRefine, MachineInstanceId};
@@ -3175,16 +3175,16 @@ mod tests {
         assert!(pending[0].1 >= 96_600.0, "{pending:?}");
 
         humanity_core::ecs::systems::System::tick(&mut humanity_systems::crafting::CraftingSystem::new(), &mut world, 0.0, &data);
-        let ingots: u32 = data
+        let iron: u32 = data
             .get::<Mutex<Vec<(String, u32)>>>("home_stock_outputs")
             .unwrap()
             .lock()
             .unwrap()
             .iter()
-            .filter(|(id, _)| id == "iron_ingot_0")
+            .filter(|(id, _)| id == "iron_beads_g")
             .map(|(_, q)| *q)
             .sum();
-        assert_eq!(ingots, 3);
+        assert_eq!(iron, 3 * 5_000);
         let ore_filed: u32 = data
             .get::<Mutex<Vec<(String, u32)>>>("home_stock_outputs")
             .unwrap()
@@ -3196,7 +3196,7 @@ mod tests {
             .sum();
         assert_eq!(ore_filed, 0, "every haul was smelted");
         let coal_left = data.get::<Mutex<std::collections::HashMap<String, u32>>>("home_stock").unwrap().lock().unwrap()["coal_0"];
-        assert_eq!(coal_left, 0, "one coal from home storage for each ingot");
+        assert_eq!(coal_left, 0, "one coal from home storage for each batch");
         let inv = world.get::<&Inventory>(player).unwrap();
         assert_eq!(inv.slots.iter().flatten().count(), 0, "the backpack is not touched");
         assert_eq!(

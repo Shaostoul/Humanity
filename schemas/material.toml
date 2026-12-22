@@ -211,7 +211,7 @@ might require steel:0.8, meaning 0.8 units of the steel material."""
 
 recipes = """
 Smelting and refining recipes in data/recipes.csv transform raw material
-items (ore, sand) into processed material items (ingots, glass). The
+items (ore, sand) into processed material items (metal beads, glass). The
 material's properties (melting_point_c, density) determine which
 crafting station and skill level are needed."""
 

@@ -236,7 +236,7 @@
             error_rate: 0.05,
             maintenance_interval_s: 7200,
             tech_required: "blacksmithing",
-            build_cost: [("wood_log_0", 15), ("iron_ingot_0", 5)],
+            build_cost: [("wood_log_0", 15), ("iron_beads_g", 15000)],
             footprint_m2: 4.0,
         ),
         (
@@ -249,7 +249,7 @@
             error_rate: 0.03,
             maintenance_interval_s: 3600,
             tech_required: "electricity",
-            build_cost: [("steel_ingot_0", 10), ("wire_0", 8), ("wood_log_0", 10)],
+            build_cost: [("steel_beads_g", 35000), ("copper_wire_g", 2400), ("wood_log_0", 10)],
             footprint_m2: 6.0,
         ),
         (
@@ -262,7 +262,7 @@
             error_rate: 0.02,
             maintenance_interval_s: 1800,
             tech_required: "assembly_line",
-            build_cost: [("steel_ingot_0", 40), ("wire_0", 20), ("rubber_sheet_0", 10)],
+            build_cost: [("steel_beads_g", 140000), ("copper_wire_g", 6000), ("rubber_pellets_g", 10000)],
             footprint_m2: 50.0,
         ),
         (
@@ -275,7 +275,7 @@
             error_rate: 0.01,
             maintenance_interval_s: 900,
             tech_required: "computing",
-            build_cost: [("steel_ingot_0", 80), ("circuit_board_0", 15), ("wire_0", 40)],
+            build_cost: [("steel_beads_g", 280000), ("circuit_board_0", 15), ("copper_wire_g", 12000)],
             footprint_m2: 200.0,
         ),
         (
@@ -288,7 +288,7 @@
             error_rate: 0.001,
             maintenance_interval_s: 600,
             tech_required: "nanotechnology",
-            build_cost: [("nanobot_swarm_0", 10), ("qubit_chip_0", 5), ("titanium_ingot_0", 20)],
+            build_cost: [("nanobot_swarm_0", 10), ("qubit_chip_0", 5), ("titanium_beads_g", 40000)],
             footprint_m2: 10.0,
         ),
         (

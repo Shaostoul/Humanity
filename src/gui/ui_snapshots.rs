@@ -179,7 +179,7 @@ pub(crate) fn demo_state() -> GuiState {
     let kit = humanity_ship::starts::Starts::load(data).default_start().kit.clone();
     let mut backpack = humanity_systems::inventory::Inventory::new(36);
     for (id, qty) in &kit {
-        backpack.add_item(id, *qty, 99);
+        backpack.add_item(id, *qty, humanity_core::amount::slot_limit(id));
     }
     let (mut carried_kg, mut volume_l) = (0.0_f32, 0.0_f32);
     s.world.inventory_items = backpack
@@ -7338,11 +7338,12 @@ fn shipped_quests() -> humanity_systems::quests::QuestRegistry {
 }
 
 /// The words a snapshot reads without the game's registries: the front door opens on the
-/// Commons, and an item or skill id reads as its words ("iron_ingot_0" is "Iron Ingot").
+/// Commons, and an item or skill id reads as its words ("iron_beads_g" is "Iron Beads").
 fn snapshot_words<R>(f: impl FnOnce(&humanity_systems::quests::chain::Words) -> R) -> R {
     let step = |d: &str| d.replace("{front_door_opens_on}", "the Commons");
     let name = |id: &str| {
-        id.trim_end_matches(|c: char| c.is_ascii_digit() || c == '_')
+        id.trim_end_matches("_g")
+            .trim_end_matches(|c: char| c.is_ascii_digit() || c == '_')
             .split('_')
             .map(|w| {
                 let mut c = w.chars();

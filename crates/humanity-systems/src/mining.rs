@@ -621,10 +621,7 @@ fn reply(data: &DataStore, line: String) {
 fn parts_words(parts: &[(String, u32)], item_registry: Option<&ItemRegistry>) -> String {
     let named: Vec<String> = parts
         .iter()
-        .map(|(id, q)| {
-            let name = item_registry.and_then(|r| r.items.get(id)).map(|d| d.name.clone()).unwrap_or_else(|| id.clone());
-            words::tf("building.count_item", &[("n", q), ("item", &name)])
-        })
+        .map(|(id, q)| humanity_core::amount::named(id, *q, item_registry.and_then(|r| r.items.get(id)).map_or(id, |d| &d.name)))
         .collect();
     words::list_and(&named)
 }
@@ -1008,7 +1005,7 @@ fn mine(world: &mut hecs::World, target: &str, manifest: &[(String, u32)]) -> Ve
 /// machine's batch (engine::stock_piles::receive_machine_outputs). A drone
 /// that brings ore home unloads it into the home's store, not into the
 /// player's pockets, and home storage is the only store the home's automated
-/// machines draw on since BUG-150, so drone ore still becomes ingots and
+/// machines draw on since BUG-150, so drone ore still becomes iron and
 /// hammers untouched. Where there is no home storage (headless, the older
 /// tests) it lands in the backpack (`home` = the player's entity bits) as it
 /// always did.
@@ -1037,7 +1034,7 @@ fn deliver_haul(
         if *qty == 0 {
             continue;
         }
-        let max_stack = item_registry.map(|r| r.max_stack_for(ore)).unwrap_or(99);
+        let max_stack = crate::inventory::stack_limit(item_registry, ore);
         if let Ok(mut inv) = world.get::<&mut Inventory>(home_e) {
             // Deliberately NOT volume-gated (Stage A slice 2): the operator
             // ruling below (never vanish a haul) predates and outranks the

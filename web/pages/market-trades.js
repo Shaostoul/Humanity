@@ -401,7 +401,7 @@ function tradeColumn(titleKey, items, confirmed, confirmedKey, editable) {
   if (!items.length) col.appendChild(mtEl('p', 'mt-empty', i18n.t('market.trades.nothing_yet')));
   items.forEach(function(item, idx) {
     var row = mtEl('div', 'trade-item');
-    row.appendChild(mtEl('span', 'item-name', i18n.t('market.trades.item_line', { name: item.name, n: item.quantity || 1 })));
+    row.appendChild(mtEl('span', 'item-name', i18n.t('market.trades.item_line', { name: item.name, n: Amount.badge(item.reference_id, item.quantity || 1) })));
     if (editable) row.appendChild(mtButton('btn btn-sm', 'market.trades.remove', 'market.trades.remove_hint', function() { removeMyItem(idx); }));
     col.appendChild(row);
   });
