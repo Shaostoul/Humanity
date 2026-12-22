@@ -34,7 +34,7 @@ changed paths triggered each, then runs it:
 | Runs | When | Why that trigger |
 |---|---|---|
 | unreferenced-pub ratchet, doc paths, doc links, the page list, the website's example of the game, the BIP39 lists, the headless walk's route, `just lints` | always | seconds of node; CI's check + lints job runs them |
-| warnings ratchet `native` and `relay` | always | CI deploys the relay build; incremental after the first |
+| warnings ratchet `native` and `relay` | a `.rs` file, a manifest, `Cargo.lock`, the toolchain, `.cargo/`, `vendor/` or the ratchet changed, or any path is gone | CI deploys the relay build. Nothing else can add a warning, and a deleted file may be one a source embeds. Until 2026-12-21 they ran on every push, and a docs push stood 50 minutes in the build slot for them |
 | `scripts/lib-tests.js --crate <m>...` | a member's files changed: that member and every member depending on it (normal, build or dev), from `cargo metadata` | `src/` alone runs the engine's; `crates/humanity-ship/` runs the ship's, the simulation's and the engine's |
 | `scripts/lib-tests.js --crate <m>...` | a `data/` file changed (not `data/library/`) that a member's source names, or whose folder it reads whole: that member and its dependents, as above | a data file is code for every test that reads it (below) |
 | `scripts/lib-tests.js` (a full run) | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `vendor/`, `crates/repo_root.rs`, or anything that reaches every member | refused on a tree that already passed, recorded when it passes |
