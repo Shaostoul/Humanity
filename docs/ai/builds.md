@@ -128,20 +128,26 @@ the line:
 2. `git push origin HEAD:refs/heads/claude/<your lane>-check`
 3. `gh workflow run verify.yml --ref claude/<your lane>-check`, then `gh run watch <id>` in the
    background.
-4. Green on that exact commit stands in for the local compiled tests and the lints. Push the same
-   commit to main, then delete the check branch (`git push origin --delete claude/<your lane>-check`).
+4. Run `just lints` here, seconds long and outside the build line: GitHub runs only 11 of them (the
+   list is in `.github/workflows/verify.yml`). Two landings of 2026-12-22 went by GitHub's green alone,
+   and main's file size check was red from the first.
+5. Green on that exact commit stands in for the local compiled tests. Push the same commit to main, then delete the check branch (`git push origin --delete claude/<your lane>-check`).
 
 If main moved meanwhile in code or data you also touch, merge and check again; if not, merge, run the
 quick node checks and push. Docs never count here, the ones every landing edits least of all
 (`docs/BUGS.md`, `docs/FEATURES.md`, `docs/ai/docs-to-update.md`): a large landing that waits a full run
 for each of those never lands (2026-12-22). When the overlap in code or data is a line or two and your
 own full run was green, the three quick jobs on the merge are enough (check + lints, the native build,
-dev tooling), and main's own Verify runs the lib tests. Two limits:
+dev tooling), and main's own Verify runs the lib tests. Three limits:
 
 - **It runs on Linux.** Run here whatever only Windows can show: Windows-only code, pictures that need
   the GPU, game boots.
 - **The repo is public, branches included.** Never push a branch that spells out a security hole still
   open on the live servers; test that one here.
+- **One full run per lane at a time.** GitHub gives the whole account about 20 machines at once, and the
+  servers' deploys wait in the same line: on 2026-12-22 fifteen test jobs held up a security fix's
+  deploy. Cancel a run your newer one replaces (`gh run cancel <id>`), and prove a test red on a broken
+  copy with a filtered run here (`just test-lib <name>`) or after your main run has finished.
 
 ## BUG numbers are given at the push, not at the start (2026-12-20)
 

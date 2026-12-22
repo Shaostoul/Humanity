@@ -47,7 +47,7 @@ still looks when you press it), on a phone as on a desktop.
 feel like auto-update should be default on to protect users."). In Settings, Updates, **When a new
 version is found** is **Install by itself** unless you choose **Ask me first** (then everything in the
 paragraph above applies to every update). On Wi-Fi the app downloads a new version as soon as it
-finds one; each update is the whole app again, about 160 MB. On mobile data it waits for Wi-Fi, and
+finds one: about 55 MB, plus the game files that changed. On mobile data it waits for Wi-Fi, and
 the line offers the update with its size and Download, unless you turn on **Also download on mobile
 data** (off by default; for an unlimited data plan); a download by itself that moves onto mobile
 data stops and starts again from the beginning on Wi-Fi. It installs without Android asking when the
@@ -86,7 +86,6 @@ recovery phrase (Settings, Account: Reveal recovery phrase) so you can restore y
 |---|---|---|
 | The 3D world | Needs lighter graphics settings and a test on a phone's graphics chip first (rung A5) | The pages; the world in the desktop app |
 | Launching programs (Apps page) | Android lets an app start only its own code (a platform holder's rule, Google's) | Open them on the phone yourself |
-| Opening a conversation from a notice | A tap opens the app, not yet the conversation | Open the conversation yourself |
 | Pasting a picture from the clipboard | The clipboard library has no Android code | Attach the picture as a file |
 
 ## Remembering your key
