@@ -1651,11 +1651,11 @@ impl GrownFood {
     }
 }
 
-/// The card text for a computed food figure: "+62 kcal/d (potato)". Whole
+/// The card text for a computed food figure: "+62 kcal/day (Potato)", `grows` being words. Whole
 /// kcal from 10 up, one decimal below, so a herb tower's 3.4 does not read 3.
 pub fn food_value(kcal_per_day: f32, grows: &str) -> String {
     let n = if kcal_per_day >= 10.0 { format!("{kcal_per_day:.0}") } else { format!("{kcal_per_day:.1}") };
-    format!("+{n} kcal/d ({})", grows.replace('_', " "))
+    words::tf("construction.meters.food_a_day", &[("n", &n), ("grows", &grows)])
 }
 
 impl MachineHome {

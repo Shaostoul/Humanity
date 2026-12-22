@@ -137,7 +137,7 @@
     box.textContent = '';
     if (of.length < 2) return;
     [''].concat(of).forEach(function (id) {
-      var b = button('hos-button sm ' + (id === now ? 'active' : 'ghost'), (id ? word(id) : T('all')) + ' (' + count(id) + ')', hint, function () { pick(id); });
+      var b = button('hos-button sm ' + (id === now ? 'active' : 'ghost'), window.i18n.t('common.aside', { words: id ? word(id) : T('all'), aside: count(id) }), hint, function () { pick(id); });
       b.setAttribute('aria-pressed', String(id === now));
       box.appendChild(b);
     });
@@ -211,7 +211,7 @@
     });
     $('file-tree').textContent = '';
     Object.keys(folders).sort().forEach(function (folder) {
-      var fold = el('details', 'hos-fold'), row = el('summary', '', folder + ' (' + window.i18n.tn('dev_page.tree_count', folders[folder].length) + ')');
+      var fold = el('details', 'hos-fold'), row = el('summary', '', window.i18n.t('common.aside', { words: folder, aside: window.i18n.tn('dev_page.tree_count', folders[folder].length) }));
       window.i18n.hint(row, 'dev_page.tree_hint');
       fold.appendChild(row);
       folders[folder].forEach(function (name) { fold.appendChild(el('div', '', name)); });

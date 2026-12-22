@@ -389,7 +389,7 @@ fn garden_medium_editor(
                 for p in &tc.plantings {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(format!("{}x", p.slots)).color(theme.accent()).size(theme.font_size_small));
-                        ui.label(RichText::new(&p.plant).color(theme.text_primary()).size(theme.font_size_small));
+                        ui.label(RichText::new(crate::gui::names::plant(&state.prefs.plant_names, &p.plant)).color(theme.text_primary()).size(theme.font_size_small));
                         if !p.role.is_empty() {
                             ui.label(RichText::new(&p.role).color(theme.text_muted()).size(theme.font_size_small));
                         }
@@ -3239,7 +3239,7 @@ fn status_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
             1 => theme.warning(),
             _ => theme.danger(),
         };
-        ui.label(RichText::new(format!("{}: {}", c.name, c.line)).size(theme.font_size_small).color(color));
+        ui.label(RichText::new(humanity_core::i18n::labelled(&c.name, &c.line)).size(theme.font_size_small).color(color));
     }
     // A medbay's treatment, while an illness it treats is on you (2026-11-21, botulism).
     super::medbay::draw(ui, theme);

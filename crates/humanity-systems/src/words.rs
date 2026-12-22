@@ -1,7 +1,7 @@
 //! The simulation's words by key: `humanity_core::words` (the app's language, or the server's
 //! English), with the names a notice gives a machine or a garden bed.
 
-pub use humanity_core::words::{add_sentence, clauses, list_and, list_or, sentences, sentences_of, t, t_dyn, tf, tn};
+pub use humanity_core::words::{add_sentence, aside, clauses, known, labelled, list_and, list_or, sentences, sentences_of, t, t_dyn, tf, tn};
 
 /// What a notice calls a machine or a garden bed it knows only by its id. English makes words of the
 /// id ("grow_bed_2" is "grow bed 2"). Another language takes the machine's own name from the catalog,

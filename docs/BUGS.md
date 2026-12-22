@@ -10591,3 +10591,10 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **What**: wounds and illness notices, a machine's faults, storage and structure notes, the first-run screens, file pages, the save notes. Where two sentences met they were glued with a space, which Chinese does not have, and the HUD broke long notes only at spaces, so a Chinese one ran off the screen.
 - **Fix**: each is said by key through `humanity_core::words` (the app in the person's language, a server in English); joins go through `sentences` and `list_and`; `text::wrap` breaks between characters.
 - **Held by**: the first run's count in `tests/i18n_literal_budget.txt`, `text.rs`'s and `words.rs`'s tests. Nothing yet stops a new English sentence outside `src/gui`: docs/design/words-i18n.md, "What a new loader must do", is the rule.
+
+## BUG-653: pages showed ids where a name belongs, in every language (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: looking at every page's picture in Chinese (`HUMANITY_SNAPSHOT_LANG=zh just snapshot`), where an English id stands out.
+- **What**: the craft panel named the station a recipe needs "stove_0"; a garden tile named a plant's stage by its id; the build editor offered door styles "swing" and "nanowall"; the Library's Things lists showed "root_fill", "temperate_forest" and a toxin's sources joined by "|"; on the website the Things lists kept their English names in Chinese, and the map found no orbit for a moon or a dwarf planet, because it looked the body up by its translated name.
+- **Fix**: `names::station` for the station; `things.value.<column>.<id>` for a list's ids and the garden's stages; `construction.door_style.<id>`; `toxins.source` is a list in `data/things/columns.csv`; `scripts/gen-i18n.js` lists the Things tables for the website; the web map asks by the body's id (`solId`).
+- **Held by**: `picking_tests.rs` (a stage's words), `words.rs` (`known`), `scripts/tests/i18n-texts.test.js` (the website is told of every table).

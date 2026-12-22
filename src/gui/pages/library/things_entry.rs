@@ -18,7 +18,7 @@ use egui::{RichText, Ui, Vec2};
 use humanity_core::i18n::{has, t, t_dyn, tf};
 
 use super::things::{BackLink, Column, Kind, Ref, Side, Things};
-use super::things_view::{cat_word, cell_words, field_hint, field_word, made_up_mark, Act, State};
+use super::things_view::{cat_word, cell_words, field_hint, field_word, kind_words, made_up_mark, Act, State};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, cards, cover_tile, Hint};
 
@@ -47,7 +47,7 @@ pub(super) fn draw(ui: &mut Ui, theme: &Theme, reduce: bool, s: &mut State, r: R
                 }
             });
             let mut kinds = vec![cat_word(&cat.id).to_string()];
-            kinds.extend([t_.group.clone(), t_.sub.clone()].into_iter().filter(|k| !k.is_empty()));
+            kinds.extend(kind_words(things, r));
             ui.label(RichText::new(kinds.join("  \u{00b7}  ")).size(theme.font_size_small).color(theme.accent()));
             if t_.made_up {
                 ui.label(RichText::new(t("things.made_up_note")).size(theme.font_size_small).color(theme.warning()));

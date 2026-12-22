@@ -107,21 +107,27 @@
 
   // ── The catalog ────────────────────────────────────────────────────────────────────────────
 
-  /** Read the catalog through `read(rel)` (a path under data/ to its text, or null). */
-  function load(read) {
+  /** Read the catalog through `read(rel)` (a path under data/ to its text, or null). `say[rel]`, where
+   *  a file has words in the reader's language, turns (column, English) into them (i18n.table). */
+  function load(read, say) {
     var out = { categories: [], index: [], back: {}, problems: [] };
+    function inLanguage(rel, table) {
+      var words = say && say[rel];
+      if (words && table) table.rows = table.rows.map(function (r) { return r.map(function (c, i) { return c && words(table.headers[i], c); }); });
+      return table;
+    }
     var catText = read(CATEGORIES_FILE);
     var cats = catText == null ? null : parseCsv(catText);
     if (!cats) { out.problems.push('data/' + CATEGORIES_FILE); return out; }
     var colText = read(COLUMNS_FILE);
-    var cols = colText == null ? { headers: [], rows: [] } : (parseCsv(colText) || { headers: [], rows: [] });
+    var cols = colText == null ? { headers: [], rows: [] } : (inLanguage(COLUMNS_FILE, parseCsv(colText)) || { headers: [], rows: [] });
     function get(t, r, name) { var i = col(t, name); return i >= 0 && r[i] !== undefined ? r[i] : ''; }
     cats.rows.forEach(function (r) {
       var id = get(cats, r, 'id');
       if (!id || out.categories.some(function (c) { return c.id === id; })) return;
       var file = get(cats, r, 'file');
       var text = read(file);
-      var table = text == null ? null : parseCsv(text);
+      var table = text == null ? null : inLanguage(file, parseCsv(text));
       var problem = table ? null : 'data/' + file;
       if (problem) out.problems.push(problem);
       var columns = cols.rows.filter(function (c) { return get(cols, c, 'category') === id; }).map(function (c) {
@@ -242,7 +248,7 @@
       });
       cat.things.forEach(function (t) {
         if (!t.name) t.name = t.key;
-        t.hay = (t.name + ' ' + t.key + ' ' + t.group + ' ' + t.sub + ' ' + t.text).toLowerCase();
+        t.hay = (t.name + ' ' + t.key + ' ' + t.group + ' ' + t.sub + ' ' + valueWord(cat.group, t.group) + ' ' + valueWord(cat.sub, t.sub) + ' ' + t.text).toLowerCase();
         t.sortName = titleSortKey(t.name);
       });
     });
@@ -498,12 +504,31 @@
     return has(own) ? own : has(shared) ? shared : null;
   }
 
+  /** A value a list's file writes as an id ("root_fill", "wetland"), as words, by the rule the app
+   *  uses (src/gui/pages/library/things.rs value_word): things.value.<column>.<id>, else the kind's own
+   *  (kinds.<id>) or a skill's name, else the id with spaces; a cell that is no id is shown as the file writes it. */
+  function valueWord(field, value) {
+    if (!/^[a-z][a-z0-9_-]*$/.test(value)) return value;
+    var id = value.replace(/-/g, '_');
+    var shared = ['kinds.' + id, 'skills.' + id + '.name'];
+    if (field.indexOf('skill') === 0) shared.reverse();
+    var key = ['things.value.' + field + '.' + id].concat(shared).filter(has)[0];
+    if (key) return w(key);
+    if (value.indexOf('_') < 0) return value;
+    return value.charAt(0).toUpperCase() + value.slice(1).replace(/_/g, ' ');
+  }
+  /** A thing's kind within its list and its narrower kind, as words. */
+  function kindWords(things, r) {
+    var cat = things.categories[r.cat], t = thing(things, r);
+    return [[cat.group, t.group], [cat.sub, t.sub]].filter(function (k) { return k[1]; }).map(function (k) { return valueWord(k[0], k[1]); });
+  }
+
   function cellWords(things, r, c) {
     var v = cell(things, r, c.field), comma = root.i18n ? w('common.list_separator') : ', ';
     if (c.kind === 'link') return links(things, r, c).map(function (l) { return l.to ? thing(things, l.to).name : l.id; }).join(comma);
-    if (c.kind === 'list') return values(c, v).join(comma);
+    if (c.kind === 'list') return values(c, v).map(function (x) { return valueWord(c.field, x); }).join(comma);
     if (c.kind === 'flag') return v === 'true' ? w('things.yes') : v === 'false' ? w('things.no') : v;
-    return v.trim();
+    return c.kind === 'text' ? valueWord(c.field, v.trim()) : v.trim();
   }
   function fact(things, r, c) {
     var words = cellWords(things, r, c);
@@ -522,10 +547,7 @@
     return out;
   }
   function whereLine(things, r, withList) {
-    var t = thing(things, r);
-    var parts = withList ? [catWord(things.categories[r.cat].id)] : [];
-    [t.group, t.sub].forEach(function (k) { if (k) parts.push(k); });
-    return parts.join('  ·  ');
+    return (withList ? [catWord(things.categories[r.cat].id)] : []).concat(kindWords(things, r)).join('  ·  ');
   }
 
   // ── Drawing ────────────────────────────────────────────────────────────────────────────────
@@ -592,18 +614,19 @@
   Catalog.prototype.read = function (then) {
     var self = this;
     var texts = Object.create(null);
+    var say = Object.create(null);
     var get = function (rel) {
-      return fetch('/data/' + rel, { cache: 'no-cache' })
+      var words = root.i18n && root.i18n.table ? root.i18n.table(rel) : Promise.resolve(null);
+      return Promise.all([words, fetch('/data/' + rel, { cache: 'no-cache' })
         .then(function (r) { return r.ok ? r.text() : null; })
-        .catch(function () { return null; })
-        .then(function (t) { texts[rel] = t; });
+        .catch(function () { return null; })]).then(function (got) { say[rel] = got[0]; texts[rel] = got[1]; });
     };
     Promise.all([get(CATEGORIES_FILE), get(COLUMNS_FILE)]).then(function () {
       var cats = texts[CATEGORIES_FILE] ? parseCsv(texts[CATEGORIES_FILE]) : null;
       var files = cats ? cats.rows.map(function (r) { return r[col(cats, 'file')]; }).filter(function (f) { return f; }) : [];
       return Promise.all(files.map(get));
     }).then(function () {
-      self.things = load(function (rel) { return texts[rel] === undefined ? null : texts[rel]; });
+      self.things = load(function (rel) { return texts[rel] === undefined ? null : texts[rel]; }, say);
       if (then) then();
     });
   };
@@ -702,7 +725,7 @@
         var kinds = el(doc, 'div', 'lib-tag-group');
         kinds.appendChild(chip(doc, w('things.every_kind'), !q.group, 'things.every_kind_hint', function () { q.group = null; self.shown = PAGE; self.draw(); }));
         gs.forEach(function (g) {
-          kinds.appendChild(chip(doc, w('things.cat_count', { name: g[0], n: g[1] }), q.group === g[0], 'things.kind_hint', function () {
+          kinds.appendChild(chip(doc, w('things.cat_count', { name: valueWord(things.categories[q.category].group, g[0]), n: g[1] }), q.group === g[0], 'things.kind_hint', function () {
             q.group = q.group === g[0] ? null : g[0]; self.shown = PAGE; self.draw();
           }));
         });
@@ -863,7 +886,7 @@
       tr.appendChild(name);
       if (q.category === null) {
         tr.appendChild(el(doc, 'td', null, catWord(things.categories[r.cat].id)));
-        tr.appendChild(el(doc, 'td', null, t.group));
+        tr.appendChild(el(doc, 'td', null, valueWord(things.categories[r.cat].group, t.group)));
       } else {
         cols.forEach(function (c) { tr.appendChild(el(doc, 'td', c.kind === 'number' ? 'num' : null, cellWords(things, r, c))); });
       }
@@ -893,8 +916,7 @@
     var h = el(doc, 'h2', 'things-entry-name', t.name);
     if (t.madeUp) { h.appendChild(doc.createTextNode(' ')); h.appendChild(madeUpMark(doc)); }
     wrap.appendChild(h);
-    var kinds = [catWord(cat.id)];
-    [t.group, t.sub].forEach(function (k) { if (k) kinds.push(k); });
+    var kinds = [catWord(cat.id)].concat(kindWords(things, r));
     wrap.appendChild(el(doc, 'div', 'things-where', kinds.join('  ·  ')));
     if (t.madeUp) wrap.appendChild(el(doc, 'p', 'things-made-up-note', w('things.made_up_note')));
     if (t.text) wrap.appendChild(el(doc, 'p', 'things-text-big', t.text));

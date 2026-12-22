@@ -315,7 +315,7 @@ pub(crate) fn on_event(state: &mut GuiState, local: u64, e: Event) {
             if gone {
                 forget_record(state, &gone_entry.record.id);
             }
-            state.tools.files.status = format!("{}: {words}", gone_entry.record.name);
+            state.tools.files.status = humanity_core::i18n::labelled(&gone_entry.record.name, &words);
             super::refresh_mine(state);
         }
         // This app's clean could not check it, before anything was sent: the row goes and the
@@ -337,7 +337,7 @@ pub(crate) fn on_event(state: &mut GuiState, local: u64, e: Event) {
             let name = gone_entry.record.name.clone();
             match as_picked(gone_entry.record) {
                 Some(record) if !crate::engine::protected::is_on(state) => state.tools.files.keep_ask = Some(record),
-                _ => state.tools.files.status = format!("{name}: {words}"),
+                _ => state.tools.files.status = humanity_core::i18n::labelled(&name, &words),
             }
             super::refresh_mine(state);
         }
@@ -701,7 +701,7 @@ pub(crate) fn draw_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
 /// it goes to ("textures.zip (4 MB), to add to Dusk", "dusk.jpg (1 MB), the cover for Dusk"), the
 /// item named by its title wherever this page shows it, else by its number.
 pub(crate) fn row_heading(state: &GuiState, record: &Unfinished) -> String {
-    let file = format!("{} ({})", record.name, api::size_words(record.size as i64));
+    let file = humanity_core::i18n::aside(&record.name, api::size_words(record.size as i64));
     let Some(to) = &record.attach else { return file };
     let page = state.tools.files.item.as_ref().and_then(|p| p.item.as_ref());
     let title = page

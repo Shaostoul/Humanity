@@ -1650,7 +1650,7 @@ pub(crate) fn vital_rows(v: &crate::gui::GuiVitals, mode: crate::config::HudVita
         rows.push(VitalRow { label: t("hud.vital.waste"), frac: Some(waste), text: String::new(), severity: sev(1.0 - waste) });
     }
     for c in &v.care {
-        let text = if c.short.is_empty() { c.name.clone() } else { format!("{}: {}", c.name, c.short) };
+        let text = if c.short.is_empty() { c.name.clone() } else { humanity_core::i18n::labelled(&c.name, &c.short) };
         // `CareLine.kind` is the wounds model's own name for the row.
         let label = match c.kind {
             "Wound" => t("hud.vital.wound"),

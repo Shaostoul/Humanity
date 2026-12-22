@@ -179,7 +179,7 @@ fn draw_engine(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             row(ui, theme, t("dev.ai.timing"), tf("dev.ai.timing_value", &[("prefill", &prefill), ("generate", &generate), ("rate", &format!("{rate:.1}"))]));
         }
         if let Some((code, detail)) = &c.last_error {
-            row(ui, theme, t("dev.ai.last_error"), format!("{} ({detail})", humanity_core::i18n::t_dyn(code.words_key())));
+            row(ui, theme, t("dev.ai.last_error"), humanity_core::i18n::aside(humanity_core::i18n::t_dyn(code.words_key()), detail));
         }
         // The installed model (rung 2): checked, loaded with its hash, threads and cap.
         if !fake {

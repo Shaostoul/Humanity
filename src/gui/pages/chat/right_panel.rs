@@ -248,7 +248,7 @@ fn draw_members_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     let member_count = state.chat.chat_users.len();
     let server_name = server_display_name(&state.servers.server_url);
 
-    if section_header(ui, theme, &format!("{} ({})", server_name, member_count), collapsed, theme.bg_tertiary()) {
+    if section_header(ui, theme, &humanity_core::i18n::aside(&server_name, member_count), collapsed, theme.bg_tertiary()) {
         state.chat.chat_members_collapsed = !state.chat.chat_members_collapsed;
         state.save_settings();
     }

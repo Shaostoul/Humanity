@@ -490,7 +490,7 @@ fn draw_files(ui: &mut egui::Ui, theme: &Theme, item: &Item, own: bool, uploads:
         }
     }
     for (heading, words) in uploads {
-        ui.label(RichText::new(format!("{heading}: {words}")).size(theme.font_size_small).color(theme.text_secondary()));
+        ui.label(RichText::new(humanity_core::i18n::labelled(&heading, &words)).size(theme.font_size_small).color(theme.text_secondary()));
     }
     if own {
         ui.horizontal_wrapped(|ui| {

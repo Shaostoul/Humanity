@@ -197,7 +197,12 @@ fn inputs(ui: &mut Ui, theme: &Theme, p: &mut PulleyPanel) {
         // Where the lift happens, beside the load: its gravity makes the load's weight.
         widgets::form_row(ui, theme, t("pulley.world"), |ui| {
             let words = |w: &World| {
-                let name = w.name_key.as_deref().map_or_else(|| w.name.clone(), |k| t_dyn(k).to_string());
+                // A planet file's name is its English one; the sky's catalog has the one to show.
+                let name = match (w.name_key.as_deref(), humanity_core::cosmos::find_body(&w.id)) {
+                    (Some(key), _) => t_dyn(key).to_string(),
+                    (None, Some(body)) => body.shown.clone(),
+                    (None, None) => w.name.clone(),
+                };
                 tf("pulley.world_choice", &[("world", &name), ("pct", &format!("{:.0}", w.gravity / EARTH_G * 100.0))])
             };
             let shown = p.worlds.iter().find(|w| w.id == p.world).map(words).unwrap_or_default();

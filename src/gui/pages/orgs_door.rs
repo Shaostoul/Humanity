@@ -72,7 +72,7 @@ pub(super) fn draw_door(ui: &mut egui::Ui, theme: &Theme, st: &OrgState, me: &[u
         for (who, until) in former {
             let key = hex::decode(&who).unwrap_or_default();
             ui.horizontal(|ui| {
-                ui.label(RichText::new(format!("{} ({})", name_of(&key), day_word(until))).color(theme.text_secondary()));
+                ui.label(RichText::new(humanity_core::i18n::aside(name_of(&key), day_word(until))).color(theme.text_secondary()));
                 if widgets::Button::secondary(t("orgs.door.former_off")).hint("orgs.door.former_off_hint").show(ui, theme) {
                     page.door_todo.push((org.clone(), who.clone(), true));
                 }

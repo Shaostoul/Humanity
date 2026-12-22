@@ -449,7 +449,7 @@ pub fn list_and<S: AsRef<str>>(words: &[S]) -> String {
 }
 
 // Pieces and sentences joined as the language joins them, shared with the server's build.
-pub use crate::words::{add_sentence, clauses, sentences, sentences_of};
+pub use crate::words::{add_sentence, aside, clauses, known, labelled, sentences, sentences_of};
 
 /// Choose the language by code ("es"). False (and no change) for a code no
 /// file provides. The choice is the person's; `config.rs` keeps it.

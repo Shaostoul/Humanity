@@ -707,7 +707,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                                 .map(|x| x.title.as_str())
                                                 .unwrap_or(t.subject.as_str());
                                             ui.label(
-                                                RichText::new(format!("{} ({subject})", t.title))
+                                                RichText::new(humanity_core::i18n::aside(&t.title, subject))
                                                     .size(theme.font_size_small)
                                                     .color(theme.text_secondary()),
                                             );

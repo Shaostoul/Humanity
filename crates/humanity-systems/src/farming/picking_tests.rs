@@ -507,6 +507,10 @@ fn a_plant_between_picks_reads_bearing_not_ripe() {
     let row = picking::PickRow { card: String::new(), bearing_next_in: Some(0.4) };
     assert_eq!(picking::stage_word(false, false, "ripe", &row, false), "bearing\nnext <1d");
     assert_eq!(picking::stage_word(false, false, "ripe", &row, true), "bearing, next pick in less than a garden day");
+    // A stage is said in words, never as the id the data writes ("root_fill"); a mod's own as written.
+    let growing = picking::PickRow { card: String::new(), bearing_next_in: None };
+    assert_eq!(picking::stage_word(false, false, "root_fill", &growing, false), "root fill");
+    assert_eq!(picking::stage_word(false, false, "my mod's stage", &growing, false), "my mod's stage");
 }
 
 /// The tile's number printed onto the stack (2026-10-31, `write_stage_word`, which the Garden page

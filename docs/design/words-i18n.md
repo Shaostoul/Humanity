@@ -402,7 +402,11 @@ the characters round them are: egui's icon font also holds them, narrow and heav
 - Two sentences, or the pieces of a line, are never joined with `" "` or `", "`: `sentences(&[a, b])`,
   `sentences_of(&list)`, `add_sentence(&mut line, more)`, `clauses` and `list_and` (both `i18n` and
   `words` have them; web `common.two_sentences`, `common.list_separator`). Chinese has no space after
-  a full stop and a comma of its own.
+  a full stop and a comma of its own. The same for a remark in brackets and a label before its value:
+  `aside(words, remark)` and `labelled(label, value)` (web `common.aside`, `common.label_value`),
+  never `"{} ({})"` or `"{}: {}"`, because Chinese writes both signs full width.
+- A key built at run time from an id (`construction.door_style.{id}`) is asked for with
+  `known(&key)`, which answers `None` for an id a mod added; show that id as it is written.
 - Nothing finds a word by looking for spaces: `text::word_count`, `text::wrap` and `Glossary::cut`
   (web `i18n.wordCount`, `i18n.spaced`, `glossary.cut`) know the scripts that have none.
 - A string that reached the page another way than through its file (kept in a static read once in
@@ -420,7 +424,10 @@ file's value stays, and the translation is a second field beside it: `MarketCate
 through `src/gui/names.rs`: the registry's name for an item, a plant or a station, and `kinds.<id>` in
 `en.json` for a category, a material or a shelf. Never make words of an id by taking its underscores
 out: that is English in every language, and often not the thing's name. A new kind without words
-fails `names::tests::every_kind_the_data_names_has_words`. The Market's own choices (units, conditions,
+fails `names::tests::every_kind_the_data_names_has_words`. An id in the Library's Things lists (a
+plant's stage `root_fill`, a creature's habitat) is `things.value.<column>.<id>` first, then `kinds.<id>`,
+so one id can mean different things in two lists (a rifle's rail is no railway); the garden's tiles say a
+plant's stage from the same words. A new id without words shows as its own words, in English. The Market's own choices (units, conditions,
 ways to deliver) are `market.words.<id>` through `names::market`, held by
 `names::tests::every_market_choice_has_words`; a listing still stores and sends the id. A machine or
 garden bed the simulation knows only by its id ("grow_bed_2") is named by

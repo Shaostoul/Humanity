@@ -522,9 +522,9 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
 
     // Station & time
     let station = if recipe.station_required.is_empty() {
-        t("crafting.hand_craftable")
+        t("crafting.hand_craftable").to_string()
     } else {
-        &recipe.station_required
+        names::station(state, &recipe.station_required)
     };
     ui.horizontal(|ui| {
         ui.label(RichText::new(t("crafting.station_label")).size(theme.font_size_small).color(theme.text_muted()));

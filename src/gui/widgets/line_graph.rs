@@ -145,7 +145,7 @@ pub fn show(ui: &mut Ui, theme: &Theme, g: &Graph) {
         for line in &g.lines {
             if let Some(&(pt, v)) = line.points.iter().min_by(|a, b| (a.0 - t).abs().total_cmp(&(b.0 - t).abs())) {
                 painter.circle_filled(at(pt, v), stroke_w * 1.8, line.colour);
-                words.push(format!("{}: {}", line.label, (g.value_words)(v)));
+                words.push(humanity_core::i18n::labelled(&line.label, (g.value_words)(v)));
             }
         }
         response.on_hover_text(words.join("\n"));

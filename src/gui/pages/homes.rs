@@ -585,7 +585,7 @@ fn draw_design(ui: &mut egui::Ui, theme: &Theme, design: &HomesteadDesign, tower
             continue;
         }
         egui::CollapsingHeader::new(
-            RichText::new(format!("{} ({})", tier.name, tier_rooms.len()))
+            RichText::new(humanity_core::i18n::aside(&tier.name, tier_rooms.len()))
                 .size(theme.font_size_body)
                 .strong()
                 .color(theme.accent()),

@@ -183,6 +183,18 @@ test("a data table's words are laid over by their field and English, as the desk
   for (const c of cases.tables) assert.strictEqual(layTable(c.file, lines(c.english), (field, s) => c.translated.words[field + '/' + s]), lines(c.shown), c.why);
 });
 
+// Red, 2026-12-22, with the generator naming only the recipe book's tables and the homes: "zh:
+// data/i18n/zh/things/columns.csv.json" (the Library's lists of things kept their English names).
+test("the website is told of every table the Library's things are named from", () => {
+  const files = gen.thingsTables(path.join(ROOT, 'data'));
+  assert.ok(files.includes('plants.csv') && files.includes('things/columns.csv'), files.join(' '));
+  for (const l of gen.languageList().filter((x) => x.texts)) {
+    for (const f of files.filter((x) => fs.existsSync(path.join(ROOT, 'data', 'i18n', l.code, x + '.json')))) {
+      assert.ok(l.texts.includes(f + '.json'), l.code + ': data/i18n/' + l.code + '/' + f + '.json');
+    }
+  }
+});
+
 test('one English name in the tables is translated once', () => {
   const key = (file, field, s) => file + '#' + field + '/' + s;
   const en = new Map([['items.csv', 'Bread'], ['recipes.csv', 'Bread'], ['items.csv', 'Rope'], ['trade_goods.ron', 'Rope']].map(([f, s]) => [key(f, 'name', s), s]));

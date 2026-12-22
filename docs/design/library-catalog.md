@@ -91,7 +91,10 @@ One row a column: `category,field,unit,kind,link,split,part,table,side,inherit,p
 
 Every column's words are `things.field.<field>` (or `things.field.<list>.<field>` where a list means
 something else by it) with a `_hint`, written in plain words. A reverse link's heading is
-`things.back.<list>.<field>` ("Harvested from", "Used in", "Dropped by").
+`things.back.<list>.<field>` ("Harvested from", "Used in", "Dropped by"). A cell that is an id
+("root_fill", "wetland") is said as `things.value.<field>.<id>`, else `kinds.<id>`, else the id's own
+words (`value_word` in `things.rs`, `valueWord` in `library-things.js`); names, sentences and units in
+another language come from `data/i18n/<code>/` (words-i18n.md section 10).
 
 ### 3.3 Problems are shown, not hidden
 

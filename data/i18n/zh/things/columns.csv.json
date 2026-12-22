@@ -1,0 +1,28 @@
+{
+  "words": {
+    "unit/days": "天",
+    "unit/L/day": "L/天",
+    "unit/°C": "°C",
+    "unit/m²": "m²",
+    "unit/mol/m²/day": "mol/m²/天",
+    "unit/g/kg": "g/kg",
+    "unit/credits": "信用点",
+    "unit/kg": "kg",
+    "unit/m/s": "m/s",
+    "unit/L": "L",
+    "unit/clo": "clo",
+    "unit/m": "m",
+    "unit/W": "W",
+    "unit/s": "秒",
+    "unit/kg/m³": "kg/m³",
+    "unit/MPa": "MPa",
+    "unit/W/(m·K)": "W/(m·K)",
+    "unit/u": "u",
+    "unit/g/cm³": "g/cm³",
+    "unit/K": "K",
+    "unit/ppm": "ppm",
+    "unit/g/mol": "g/mol",
+    "unit/mg/kg": "mg/kg",
+    "unit/min": "分钟"
+  }
+}

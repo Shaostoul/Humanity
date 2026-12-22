@@ -234,7 +234,7 @@ pub fn log_words(st: &OrgState, line: &org::LogLine, actor: &Shown, subject: Opt
             humanity_core::i18n::fill(t_dyn(&format!("orgs.act.{}", a.word())), &[("subject", &subj), ("role", &role)])
         }
     };
-    let mut s = format!("{}  {who}: {what}", when(line.at));
+    let mut s = format!("{}  {}", when(line.at), humanity_core::i18n::labelled(&who, &what));
     if let Some(r) = line.refused {
         s.push_str("  ");
         s.push_str(&tf("orgs.not_applied", &[("why", &t_dyn(&format!("orgs.refused.{}", r.word())))]));
@@ -967,8 +967,8 @@ fn draw_members(ui: &mut egui::Ui, theme: &Theme, st: &OrgState, me: &[u8], page
         widgets::card(ui, theme, |ui| {
             ui.horizontal_wrapped(|ui| {
                 let shown = name.clone().unwrap_or_else(|| t("orgs.no_name").to_string());
-                let you = if m.key == me { format!("  ({})", t("orgs.you")) } else { String::new() };
-                crate::gui::widgets::emoji::label(ui, RichText::new(format!("{shown}{you}")).color(theme.text_primary()).strong());
+                let shown = if m.key == me { humanity_core::i18n::aside(&shown, t("orgs.you")) } else { shown };
+                crate::gui::widgets::emoji::label(ui, RichText::new(&shown).color(theme.text_primary()).strong());
                 ui.label(RichText::new(role.as_deref().map(|r| role_word(st, r)).unwrap_or_default()).color(theme.text_secondary()));
                 ui.label(RichText::new(short_did(did)).size(theme.font_size_small).color(theme.text_muted()));
             });

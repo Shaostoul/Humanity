@@ -343,6 +343,13 @@ as Settings names it; it was "Take Tour". Updated in the commit: words-i18n.md (
 text without spaces), FEATURES.md, navigation-redesign.md, ui-navigation-map.md. To update: a guide
 that quotes "Take Tour", if any (none found under docs/user/).
 
+Fourth part (2026-12-22): the Library's Things lists say their kinds, units and stages in words, in English
+too ("Root fill" for "root_fill"), and in Chinese their names on the website; a plant's stage in the garden,
+the door styles in the build editor ("Swing" for "swing"), the Studio's platform and chat-corner choices and
+the craft panel's station ("Stove", where it showed "stove_0") are words as well. The home plan's
+arithmetic and assumptions are Chinese. Updated in the commit: words-i18n.md (brackets, labels, keys made
+from an id), library-catalog.md, FEATURES.md. To update: none found.
+
 Second part (2026-12-22): the game's own things are Chinese too: 1,545 items, the recipes, plants,
 creatures, abilities, effects, trade goods, foods and quests, then every other list with words in it
 (gear, chemistry, medicine, garden, machines, rooms, the crew, the maps, the sky, donations, laws, the

@@ -532,7 +532,7 @@ pub fn share_line(mine: &Mine) -> String {
 pub fn room_problem_together(files: &[(&str, u64)], mine: Option<&Mine>) -> Option<String> {
     for (name, len) in files {
         if let Some(problem) = room_problem(*len, mine) {
-            return Some(if files.len() > 1 { format!("{name}: {problem}") } else { problem });
+            return Some(if files.len() > 1 { humanity_core::i18n::labelled(name, &problem) } else { problem });
         }
     }
     let mine = mine?;

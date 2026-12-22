@@ -2676,8 +2676,8 @@ system"; the website's side: `docs/design/ui-system.md`, "Every writing system o
 5 languages (one file each in `data/i18n/`): English complete, Simplified Chinese (简体中文) translated
 by AI since 2026-12-21, Spanish, French and Japanese only started. Every word of a page (both apps)
 comes from `data/i18n/en.json` by key (about 20,000 lines; since 2026-12-21 the pages that still held
-words in the code have them there too, and since 2026-12-22 the menu, the first run and the sentences the
-simulation makes), a missing word falls back to English then to the key, and ratchets keep the hardcoded words shrinking (`tests/i18n_lint.rs`,
+words in the code have them there too, and since 2026-12-22 the menu, the first run, the sentences the
+simulation makes and the kinds, units and stages in the Library's Things lists), a missing word falls back to English then to the key, and ratchets keep the hardcoded words shrinking (`tests/i18n_lint.rs`,
 `scripts/tests/i18n-web.test.js`). The language picker is in Settings.
 - Translations that stay true (2026-12-21, docs/design/words-i18n.md section 9): each line of
   `data/i18n/zh.json` remembers the English it was made from (`made_from`), both apps show the

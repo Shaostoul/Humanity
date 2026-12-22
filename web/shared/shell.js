@@ -3545,7 +3545,7 @@
       // The licence (2026-11-14, LICENSING.md): the code AGPL-3.0-or-later, the Library and docs CC BY-SA
       // 4.0, the data CC0 (it was CC0 for everything before). The name span is what the desktop app
       // rewrites with its version below, so the licence link keeps its words and its hint.
-      '<span id="hos-footer-label"><span id="hos-footer-name">HumanityOS</span>, <a href="https://github.com/Shaostoul/Humanity/blob/main/LICENSING.md" target="_blank" data-i18n="footer.licence" data-i18n-tip="footer.licence_hint" data-tip-desc="Opens LICENSING.md on GitHub: the code is under the GNU AGPL 3.0, the Library and docs under CC BY-SA 4.0, and the data under CC0.">free and open source</a></span>' +
+      '<span id="hos-footer-label"><span id="hos-footer-name">HumanityOS</span><span data-i18n="common.clause_separator">, </span><a href="https://github.com/Shaostoul/Humanity/blob/main/LICENSING.md" target="_blank" data-i18n="footer.licence" data-i18n-tip="footer.licence_hint" data-tip-desc="Opens LICENSING.md on GitHub: the code is under the GNU AGPL 3.0, the Library and docs under CC BY-SA 4.0, and the data under CC0.">free and open source</a></span>' +
       '<div class="footer-links">' +
         '<a href="https://github.com/Shaostoul/Humanity" target="_blank">' + ghIcon + ' GitHub</a>' +
         // The project's own copy of the code, a pull mirror of GitHub (2026-09-29).

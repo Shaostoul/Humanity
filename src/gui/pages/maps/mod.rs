@@ -51,7 +51,7 @@ mod labels;
 pub mod lineup_view;
 mod night_sky;
 mod numbers;
-use numbers::{body_type_word, format_km, format_with_commas, titlecase};
+use numbers::{body_name, body_type_word, format_km, format_with_commas};
 mod orbits;
 pub mod overlays;
 mod panes;

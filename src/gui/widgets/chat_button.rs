@@ -158,7 +158,7 @@ fn pill(p: &Painter, theme: &Theme, at: Rect, text: &str) {
 pub fn label_for(name: &str, unseen: usize) -> String {
     match count_text(unseen) {
         None => name.to_string(),
-        Some(n) => format!("{name}: {}", humanity_core::i18n::tf("notifications.unseen_count", &[("count", &n)])),
+        Some(n) => humanity_core::i18n::labelled(name, humanity_core::i18n::tf("notifications.unseen_count", &[("count", &n)])),
     }
 }
 

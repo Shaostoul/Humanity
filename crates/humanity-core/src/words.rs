@@ -25,6 +25,16 @@ pub fn t_dyn(key: &str) -> String {
     said
 }
 
+/// The words of a key built at run time, or None where there is no such key: for an id a data file
+/// writes, which may be one a mod added. Makes no String, so a page may ask it every frame.
+pub fn known(key: &str) -> Option<&'static str> {
+    #[cfg(feature = "native")]
+    let said = crate::i18n::has(key).then(|| crate::i18n::t_dyn(key));
+    #[cfg(not(feature = "native"))]
+    let said = english::of(key);
+    said
+}
+
 /// "A", "A or B", "A, B or C": the either-or of `list_and`.
 pub fn list_or<S: AsRef<str>>(words: &[S]) -> String {
     match words {
@@ -66,6 +76,18 @@ pub fn add_sentence(line: &mut String, more: &str) {
         return;
     }
     *line = if line.is_empty() { more.to_string() } else { tf("common.two_sentences", &[("first", &*line), ("second", &more)]) };
+}
+
+/// Words with a smaller word beside them in brackets, "Kitchen (3)" (`common.aside`): Chinese has its
+/// own brackets, with no space before them.
+pub fn aside(words: impl std::fmt::Display, aside: impl std::fmt::Display) -> String {
+    tf("common.aside", &[("words", &words), ("aside", &aside)])
+}
+
+/// A name and what it says, "Smelter: makes copper" (`common.label_value`): Chinese has its own colon,
+/// with no space after it.
+pub fn labelled(label: impl std::fmt::Display, value: impl std::fmt::Display) -> String {
+    tf("common.label_value", &[("label", &label), ("value", &value)])
 }
 
 /// The server's half: English from data/i18n/en.json, with the same calls the desktop has.
@@ -132,6 +154,9 @@ mod tests {
         assert_eq!(list_or(&["A", "B", "C"]), "A, B or C");
         assert_eq!(clauses(&["dusk.png", "", "2.7 MB"]), "dusk.png, 2.7 MB");
         assert_eq!(sentences(&["It is on.", "", "It hums."]), "It is on. It hums.", "an empty one leaves no space behind");
+        assert_eq!(aside("Kitchen", 3), "Kitchen (3)");
+        assert_eq!(labelled("Smelter", "makes copper"), "Smelter: makes copper");
+        assert_eq!((known("quests.completed"), known("no.such.key")), (Some("Completed"), None));
         assert_eq!(t("no.such.key"), "no.such.key", "a missing word shows its key, never nothing");
     }
 }
