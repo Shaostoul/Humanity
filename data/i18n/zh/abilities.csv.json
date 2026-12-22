@@ -210,6 +210,7 @@
     "description/Unleash a scream of pure psychic anguish stunning and damaging all nearby": "发出充满精神痛苦的尖啸，击晕附近的一切并造成伤害",
     "name/Campfire": "营火",
     "description/Build a stone-ring campfire on open ground in front of you from 6 Raw Stone and 3 Wood Logs in your pack (outdoors only). While its logs burn its radiant heat warms you the closer you stand unless a wall or roof stands between you. It goes out when they are gone unless you press E at it to add a log.": "用背包里的 6 个石块和 3 根原木，在你面前的空地上搭一个石圈营火（只能在室外）。木柴燃烧时会辐射热量，你站得越近就越暖和，除非中间隔着墙或屋顶。木柴烧完后火就会熄灭，除非你在火旁按 E 添一根原木。",
+    "name/Purify Water": "制备纯净水",
     "description/Make contaminated water safe to drink": "让受污染的水可以安全饮用",
     "name/Forage": "野外采集",
     "description/Search the immediate area for edible plants and useful materials": "在附近寻找可以吃的植物和有用的材料",
