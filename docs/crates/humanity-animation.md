@@ -264,8 +264,9 @@ And 41 more items, 56 references (`node scripts/crate-cards.js --interface human
   generated eyes stay (MakeHuman's eye meshes and the teeth and tongue are not drawn); MakeHuman's
   proxy meshes are not used; the sport top's hem rides over the skin at the small of the back in a
   crouch or a seat (up to 19 vertices, 2.8 cm); measurement sliders do not read back in centimetres.
-- **Middle bodies cast no sun shadow** (rung 1's vertex-shader path draws only in the scene pass);
-  rung 4's instanced crowd skinning adds a skinned shadow PSO.
+- **Middle bodies cast no shadow into the far sun map.** They do cast into the shadow atlas (since
+  2026-11-10, `draw_skinned_shadow` in `src/renderer/skinning.rs`); rung 4's instanced crowd skinning
+  takes over their drawing.
 - **Middle-tier pose evaluation at 15 Hz with sharing**, and the far tier's baked animation: rung 4.
   With the body sliders each middle body skins up to seven shape targets in the vertex shader (0.2
   to 0.6 ms of scene at 34 to 50 bodies, character-animation.md 8.0): rung 4's crowd draw should give
