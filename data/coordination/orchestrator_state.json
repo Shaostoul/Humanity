@@ -304,6 +304,26 @@
       "date": "2026-12-22",
       "decision": "The 0.9 m street fence in front of each homestead comes down: open green along the street, a fence only for owners who add one, and the fences that hold the hens stay (docs/design/home-grid.md question 14). The Homesteads lane builds it after the day's second release.",
       "why": "The operator, to that recommendation: \"Agreed.\" It matches his 2026-11-13 choice of open green for the row houses."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "v0.1597.0 is tagged on 933c2528f, the day's second release. Its checks: GitHub's Verify, the world check on the release build, the rig tests, and the desktop app's calls and files against a real browser.",
+      "why": "The browser check found that its own page had not loaded the words since the calls took theirs from en.json (scripts/browser-webrtc/harness.html; the website itself was right), fixed with a test. It then failed once on a very busy PC, the first call going silent after 41 packets while it said connected, and passed twice with sound both ways. The Bug reports lane has that log as a lead."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "In a release the build goes to the operator's copy as soon as it passes the world check, before the slower checks, and lanes start no local compile until the tag is out.",
+      "why": "The main folder's data was fast-forwarded at 14:23 and the build finished at 14:50; at 14:53 the operator opened v0.1596.0, which cannot read the new data/machines/catalog.ron, so every bed, plant and machine was missing from the home. The save was untouched. The Bug reports lane makes an unreadable machine file fall back to the built-in copy and say so on screen."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "The other plots' homes move up: Homesteads does roofs, wall finishes and tints as data (docs/design/home-grid.md 13.6 rung 4) right after the street fence, and Colony spaceship does standing homes (docs/design/ship-generator.md rung 3c) right after the deck opening. The four greenhouses become real ones: a low wall, a frame with glazing bars, a pitched glass roof with gutters, opening vents.",
+      "why": "Operator: \"They just kind of look like cement slabs for houses.\" And of his own home from above: \"Should we have real green houses instead of cubes?\""
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "The Discord server is renamed HumanityOS and keeps the Project Universe R&D logo as its icon.",
+      "why": "Operator: \"The discord is officially renamed to HumanityOS with the Project Universe R&D logo remaining as the icon.\""
     }
   ],
   "active_scopes_to_avoid": [
