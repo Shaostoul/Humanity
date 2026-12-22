@@ -10532,3 +10532,10 @@ he noticed the "2+ hour task".
 - **Cause**: opening the proposal form looks for your key. Opened again while the first look was still under way, it shared that look, and its "no key" (true when it began) stood for good: the form went on asking you to sign in, with Submit off.
 - **Fix**: a look's "no key" is never handed to a later asker, who looks again, and only the latest opening of the form writes its answer (`web/pages/governance-app.js`).
 - **Held by**: `scripts/tests/governance-look-web.test.js`, "no key: words where the vote buttons go", which lets the first look answer last; seen red before the fix.
+
+## BUG-649: the Map's "Guide me" button was cut off at the foot of the Find box (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the desktop pages lane, looking at the `maps_find` and `maps_find_lift` snapshots after "Guide me" landed. On a way with a lift in it only the top edge of the button showed. The level picker's "Whole" hung below its frame the same way.
+- **Cause**: both cards worked their height out before drawing, as so many pixels a row (`rows` in `src/gui/pages/maps/search.rs`, `rect_for` in `src/gui/widgets/level_picker.rs`). A line that wrapped or a button taller than the guess was cut off or ran out.
+- **Fix**: one widget for both, `src/gui/widgets/floating_card.rs`: a card is as tall as what is in it, and says where it stood a frame ago for the names that keep off it. The guesses are gone.
+- **Held by**: `every_line_and_button_of_the_find_box_is_inside_it` (`src/gui/pages/maps/search_tests.rs`, on three widths of map) and `every_level_and_whole_are_inside_the_card` (`src/gui/widgets/level_picker.rs`).

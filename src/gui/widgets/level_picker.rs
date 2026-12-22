@@ -12,11 +12,11 @@
 //! The rows are worked out by `picker_rows` (pure, tested); `show` draws them. The web twin is
 //! `web/shared/level-picker.js`, whose `pickerRows` is the same rule.
 
-use egui::{Pos2, Rect, RichText, Vec2};
+use egui::{Pos2, RichText};
 use humanity_core::i18n::{t, tf};
 
 use crate::gui::theme::Theme;
-use crate::gui::widgets;
+use crate::gui::widgets::{self, floating_card};
 
 /// One level as the picker is given it: its stacking position (higher is up), its short name
 /// on the button ("2", "B1") and its full name in the tooltip ("Storey 2").
@@ -79,45 +79,28 @@ pub enum PickerClick {
 /// The column's width, points.
 pub const PICKER_WIDTH: f32 = 112.0;
 
-/// The column's rectangle for `rows` rows with its top-right corner at `top_right` (laid out
-/// before the names are placed, so they keep off it; `show` draws in it).
-pub fn rect_for(theme: &Theme, top_right: Pos2, rows: usize) -> Rect {
-    let row_h = 26.0;
-    let height = 22.0 + row_h * (rows as f32 + 1.0) + theme.spacing_sm * 2.0;
-    Rect::from_min_size(top_right - Vec2::new(PICKER_WIDTH, 0.0), Vec2::new(PICKER_WIDTH, height))
-}
+/// The column's card (`floating_card::drawn_rect` says where it stands, for the names to keep off it).
+pub const CARD: &str = "level_picker";
 
 /// Draw the picker with its top-right corner at `top_right`: a "Plan" switch, then the rows.
-/// Returns the column's rectangle (`rect_for`) and the click, if any.
-pub fn show(ui: &mut egui::Ui, theme: &Theme, top_right: Pos2, title: &str, rows: &[PickerRow], plan: bool) -> (Rect, Option<PickerClick>) {
-    let rect = rect_for(theme, top_right, rows.len());
-    ui.painter().rect(
-        rect,
-        theme.border_radius,
-        theme.bg_panel().gamma_multiply(0.9),
-        egui::Stroke::new(theme.border_width, theme.border()),
-        egui::StrokeKind::Inside,
-    );
-    let mut click = None;
-    let inner = rect.shrink(theme.spacing_sm);
-    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner).layout(egui::Layout::top_down(egui::Align::Min)));
-    child.spacing_mut().item_spacing.y = 2.0;
-    child.label(RichText::new(title).size(theme.font_size_small).color(theme.text_secondary()).strong());
-    let plan_label = if plan { t("level_picker.plan_on") } else { t("level_picker.plan_off") };
-    if widgets::Button::secondary(plan_label)
-        .active(plan)
-        .tooltip(t("level_picker.plan_hint"))
-        .show(&mut child, theme)
-    {
-        click = Some(PickerClick::Plan(!plan));
-    }
-    for row in rows {
-        let button = if row.you { widgets::Button::primary(&row.label) } else { widgets::Button::secondary(&row.label) };
-        if button.active(row.selected).tooltip(&row.tooltip).show(&mut child, theme) {
-            click = Some(PickerClick::Level(row.ordinal));
+/// Returns the click, if any.
+pub fn show(ui: &mut egui::Ui, theme: &Theme, top_right: Pos2, title: &str, rows: &[PickerRow], plan: bool) -> Option<PickerClick> {
+    let at = Pos2::new(top_right.x - PICKER_WIDTH, top_right.y);
+    floating_card::show(ui, theme, CARD, at, PICKER_WIDTH, |ui| {
+        let mut click = None;
+        ui.label(RichText::new(title).size(theme.font_size_small).color(theme.text_secondary()).strong());
+        let plan_label = if plan { t("level_picker.plan_on") } else { t("level_picker.plan_off") };
+        if widgets::Button::secondary(plan_label).active(plan).tooltip(t("level_picker.plan_hint")).show(ui, theme) {
+            click = Some(PickerClick::Plan(!plan));
         }
-    }
-    (rect, click)
+        for row in rows {
+            let button = if row.you { widgets::Button::primary(&row.label) } else { widgets::Button::secondary(&row.label) };
+            if button.active(row.selected).tooltip(&row.tooltip).show(ui, theme) {
+                click = Some(PickerClick::Level(row.ordinal));
+            }
+        }
+        click
+    })
 }
 
 #[cfg(test)]
@@ -148,5 +131,22 @@ mod tests {
         let whole = picker_rows(&levels, None, None);
         assert!(whole.last().is_some_and(|r| r.selected && r.ordinal.is_none()), "with no level shown, Whole is selected");
         assert!(whole.iter().all(|r| !r.you), "nobody is marked when you are on no level");
+    }
+
+    /// THE CARD HOLDS EVERY BUTTON, "Whole" at its foot among them, however long the ship's name is.
+    #[test]
+    fn every_level_and_whole_are_inside_the_card() {
+        let ctx = crate::gui::headless::context();
+        crate::gui::fonts::install_font_fallbacks(&ctx);
+        let theme = crate::gui::theme::load_theme();
+        theme.apply_to_egui(&ctx);
+        let screen = egui::Rect::from_min_size(Pos2::ZERO, egui::vec2(700.0, 700.0));
+        let rows = picker_rows(&[level(-1), level(0), level(1)], Some(0), Some(0));
+        for title in ["UHS Mothership", "A ship with a name of three lines"] {
+            let out = ctx.run_pass(egui::RawInput { screen_rect: Some(screen), ..Default::default() }, |ctx| {
+                ctx.root_ui(|ui| { show(ui, &theme, Pos2::new(690.0, 60.0), title, &rows, true); });
+            });
+            assert_eq!(floating_card::not_whole(&ctx, &out, CARD), Vec::<String>::new(), "{title}");
+        }
     }
 }
