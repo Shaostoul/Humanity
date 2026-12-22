@@ -33,7 +33,7 @@ people connected at once need more memory):
   desktop app (below).
 - **Memory:** 512 MB at the least, 1 GB comfortable. The relay itself held about 80 MB after 40
   minutes on united-humanity.us; the operating system, nginx and fail2ban take the rest.
-- **Disk:** the program alone is about 46 MB. A node set up with `scripts/provision-vps.sh` or the
+- **Disk:** the program alone is about 50 MB. A node set up with `scripts/provision-vps.sh` or the
   Production Setup below keeps a copy of the repository (2.8 GB on united-humanity.us: the
   website, the game's data and the project's history) and the website's own folder (about
   0.7 GB), so plan on about 4 GB for HumanityOS on top of the operating system (and 4 GB more
