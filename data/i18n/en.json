@@ -12175,7 +12175,7 @@
       "not_signed_in_yet": "this page is not signed in to this server yet",
       "only_owner_adds": "Only {{name}} can add files to this item.",
       "page": {
-        "add_on_files": "Add to Files is with what is shared on this server, the first place.",
+        "add_on_files": "To add one, open Shared on this server and press Add to Files.",
         "admin_heading": "Files page settings, categories and space",
         "cancel_not_finished": "The server could not finish the cancel, so what arrived may still be there. It is listed on this page with Cancel or Remove, to try again. The server said: {{words}}",
         "cancel_unconfirmed": "The cancel could not reach the server, so what arrived may still be there. It is listed on this page with Cancel or Remove once the server answers again, and the server deletes it by itself within a day.",
@@ -13237,7 +13237,7 @@
     "topic_in": "{{topic}} ({{subject}})",
     "web_lead": "The Humanity Accord, the reference it rests on, and a dictionary for every term. Looking for software or real-world help services? Those live on the",
     "web_lead_after": "page.",
-    "web_line": "Everything we have written, in one place. Free software and help services live on the Tools page."
+    "web_line": "Everything we have written, in one place. Free software and help services live on the Apps page."
   },
   "layers": {
     "shade_hint": "Press anywhere outside the box to close it, or press Escape or Back.",

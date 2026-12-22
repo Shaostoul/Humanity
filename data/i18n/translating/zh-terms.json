@@ -417,11 +417,12 @@
     "graphics memory": { "zh": "显存", "note": "内存 is the computer's own memory" },
     "inner planets": { "zh": "内太阳系行星", "note": "内行星 can mean only Mercury and Venus" },
     "outer planets": { "zh": "外太阳系行星" },
+    "ice giant": { "zh": "冰巨行星", "note": "冰巨星 reads as a star" },
     "wrong passphrase": { "zh": "口令错误" },
     "theme token": { "zh": "主题变量" },
     "design token": { "zh": "设计变量" },
     "stream key": { "zh": "推流密钥" },
-    "piece (of a file)": { "zh": "分块", "note": "分片 is a piece of the recovery phrase" },
+    "piece (of a file)": { "zh": ["分块", "段"], "note": "段 where a page counts them for a person (最后一段); 分片 is a piece of the recovery phrase" },
     "glossary (in a guide)": { "zh": "术语表" }
   }
 }
