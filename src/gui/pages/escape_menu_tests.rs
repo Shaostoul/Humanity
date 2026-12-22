@@ -553,28 +553,27 @@ fn the_snapshots_pinned_preview_shows_the_previewed_row() {
 /// THE TWO ROWS COST A SMALL PART OF A FRAME (docs/design/navigation.md section 13's budget: "anything
 /// near 0.1 ms a frame is a finding"). The frame costs never see the menu (it draws only on frames
 /// a page covers, which they discard), so it is timed here: 300 frames of the rows alone on the
-/// operator's screen, the pointer resting on a category (the preview showing), the median and the
-/// worst printed for the record (`-- --nocapture`). This is a test build (our code and egui both
-/// unoptimised: Cargo.toml's dev profile optimises only the short list of libraries the suite
-/// spends its time in), so the release exe is cheaper still. The bound is on
-/// the FASTEST of the 300 frames, which other work on the machine (the other tests running beside
-/// it, a build) can only slow, never speed: a guard against a blow-up, not the budget. Measured
-/// 2026-11-03: fastest 0.31 ms, median 0.32 to 0.34, and with the menu file read and parsed every
-/// frame (`navigation::load` in place of `menu()`) median 1.04 ms, which this bound catches.
-/// Measured again 2026-12-07 on egui 0.36 (the 0.31 to 0.38 upgrade; egui 0.35 shapes text with
-/// harfrust): fastest 0.43 ms run alone, and 0.62 and 0.65 ms beside the whole suite, over the
-/// 0.6 ms this bound had (twice the 0.31), so it failed every full run. The bound is twice the new
-/// fastest, 0.85 ms, which the file read every frame still crosses (seen red below).
+/// operator's screen, the pointer resting on a category (the preview showing), printed for the
+/// record (`-- --nocapture`). This is a test build (our code and egui both unoptimised), so the
+/// release exe is cheaper still: a guard against a blow-up, not the budget.
 ///
-/// Seen red 2026-11-03 with the file read every frame: "the rows took 1.024 ms on their
-/// fastest frame of 300 (median 1.034): a blow-up".
+/// It is judged by how many times dearer than a fixed piece of egui drawing the rows are, the two
+/// taking turns (gui/headless.rs `Yardstick`), since a limit in milliseconds judged the machine:
+/// 0.6 ms until egui 0.36 made every drawing dearer (2026-12-07), then 0.85 until two of GitHub's
+/// slower machines read 0.893 and 0.917 on 2026-12-22, with the menu's cost the same as before
+/// (BUG-680). Measured that day on two of GitHub's kinds of machine, alone, beside up to three busy
+/// programs a core and beside the interface's own tests, 0.38 to 0.91 ms a frame: 1.14 to 1.25 times
+/// the yardstick in all 76 readings.
+///
+/// Seen red on both that day with the menu file read and parsed every frame (`navigation::load` in
+/// place of `menu()`), at 4.0 and over: "the two rows cost 4.11 times the yardstick".
 #[test]
 fn the_two_rows_cost_a_small_part_of_a_frame() {
     let menu = crate::gui::navigation::menu();
     let mut r = Rows::new(TV);
     let out = r.frame(Vec::new());
     r.move_to(at(&out, &t_dyn(&category(&menu, "play").button.label)));
-    let mut ms: Vec<f64> = Vec::new();
+    let mut yard = crate::gui::headless::Yardstick::new();
     for _ in 0..300 {
         r.t += 1.0 / 60.0;
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, r.size)), time: Some(r.t), ..Default::default() };
@@ -585,12 +584,10 @@ fn the_two_rows_cost_a_small_part_of_a_frame() {
             draw_nav_bar(ctx, theme, state);
             took = t0.elapsed().as_secs_f64() * 1000.0;
         });
-        ms.push(took);
+        yard.turn(took);
     }
-    ms.sort_by(f64::total_cmp);
-    let (best, median, worst) = (ms[0], ms[ms.len() / 2], ms[ms.len() - 1]);
-    println!("the two rows, 2560x1440, previewing: fastest {best:.3} ms a frame, median {median:.3}, worst {worst:.3} (test build)");
-    assert!(best < 0.85, "the rows took {best:.3} ms on their fastest frame of 300 (median {median:.3}): a blow-up");
+    println!("the two rows, 2560x1440, previewing: {yard}");
+    assert!(yard.times() < 2.5, "the two rows cost {yard}: a blow-up");
 }
 
 /// THE MENU ASKS FOR FRAMES ONLY WHILE IT MOVES, AND HOLDS STILL ON A PHONE (2026-11-20, Android rung
