@@ -94,7 +94,7 @@ fn draw_storage_chooser(ctx: &egui::Context, theme: &Theme) {
             ui.vertical_centered(|ui| {
                 ui.add_space(24.0);
                 ui.label(RichText::new(t("onboarding.welcome_to")).size(16.0).color(theme.text_secondary()));
-                ui.label(RichText::new("HumanityOS").size(32.0).color(theme.accent()));
+                ui.label(RichText::new("HumanityOS").size(32.0).color(theme.accent())); // i18n-exempt: the name
                 ui.add_space(18.0);
                 ui.label(
                     RichText::new(t("onboarding.files.title"))
@@ -189,7 +189,7 @@ fn draw_step_welcome(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(30.0);
         ui.label(RichText::new(t("onboarding.welcome_to")).size(18.0).color(theme.text_secondary()));
         ui.add_space(4.0);
-        ui.label(RichText::new("HumanityOS").size(36.0).color(theme.accent()));
+        ui.label(RichText::new("HumanityOS").size(36.0).color(theme.accent())); // i18n-exempt: the name
         ui.add_space(8.0);
         ui.label(RichText::new(t("humanity.mission")).size(14.0).color(theme.text_secondary()));
         ui.add_space(30.0);
