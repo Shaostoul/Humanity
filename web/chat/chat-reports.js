@@ -141,6 +141,8 @@ function loadReportReasons() {
     reportReasonsLoading = Promise.resolve()
       .then(() => fetch(REPORT_REASONS_URL, { cache: 'no-cache' }))
       .then((r) => (r && r.ok ? r.json() : null))
+      // Its words in the person's language, where there is a translation (docs/design/words-i18n.md, section 10).
+      .then((j) => (window.i18n && window.i18n.texts ? window.i18n.texts('safety/report_reasons.json', j) : j))
       .then((j) => reportReasonsFrom(j))
       .catch(() => [])
       .then((list) => {
@@ -167,6 +169,8 @@ function loadOutsideHelp() {
     outsideHelpLoading = Promise.resolve()
       .then(() => fetch(OUTSIDE_HELP_URL, { cache: 'no-cache' }))
       .then((r) => (r && r.ok ? r.json() : null))
+      // Its words in the person's language, where there is a translation (docs/design/words-i18n.md, section 10).
+      .then((j) => (window.i18n && window.i18n.texts ? window.i18n.texts('safety/outside_help.json', j) : j))
       .then((j) => outsideHelpFrom(j))
       .catch(() => null)
       .then((help) => {

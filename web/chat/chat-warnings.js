@@ -58,6 +58,8 @@ function loadMessageWarnings() {
   messageWarningsLoading = Promise.resolve()
     .then(() => fetch(WARNINGS_URL, { cache: 'no-cache' }))
     .then((r) => (r && r.ok ? r.json() : null))
+    // Its words in the person's language, where there is a translation (docs/design/words-i18n.md, section 10).
+    .then((j) => (window.i18n && window.i18n.texts ? window.i18n.texts('safety/warnings.json', j) : j))
     .then((j) => warningsFrom(j))
     .catch(() => [])
     .then((list) => {

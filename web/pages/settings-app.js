@@ -2502,7 +2502,7 @@ async function settingsPhraseNeedsPinLine() {
   try {
     var r = await fetch(SETTINGS_PRESETS_URL, { cache: 'no-cache' });
     var j = r && r.ok ? await r.json() : null;
-    if (window.i18n && window.i18n.texts) j = await window.i18n.texts('gui/safety_presets.json', j);
+    if (i18n.texts) j = await i18n.texts('gui/safety_presets.json', j); // in the person's language
     var list = j && Array.isArray(j.presets) ? j.presets : [];
     var p = list.find(function (x) { return x && x.id === 'protected'; });
     var own = p && p.labels ? p.labels.phrase_needs_pin : null;
