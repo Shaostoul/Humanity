@@ -33,6 +33,17 @@
 (function (root) {
   'use strict';
 
+  /** A key's words (data/i18n/en.json), its {{name}}s filled: the page's i18n (/shared/i18n.js), or
+      English under Node, where the tests run this file. */
+  function say(key, vars) {
+    if (root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key, vars);
+    let cur = root.HOS_I18N_EN;
+    if (!cur && typeof module === 'object' && module && module.exports) cur = require('../../data/i18n/en.json');
+    for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? cur[part] : undefined;
+    if (typeof cur !== 'string') return key;
+    return cur.replace(/\{\{(\w+)\}\}/g, (m, name) => (vars && vars[name] !== undefined ? String(vars[name]) : m));
+  }
+
   // The kinds the relay enforces now, in the order the Safety page lists them
   // (src/net/reach.rs ReachKind::ALL). voice_message joined on 2026-12-08
   // (docs/design/voice-messages.md): a dm_put flagged `voice_message`. (invite
@@ -47,21 +58,26 @@
   const REACH_AUDIENCES = ['nobody', 'chosen', 'friends', 'groups', 'anyone'];
   // A person with no saved settings (10c): messages, voice messages and trades
   // from friends, calls only from people they choose.
-  const REACH_DEFAULTS = Object.freeze({ message: 'friends', voice_message: 'friends', call: 'chosen', trade: 'friends' });
+  const REACH_DEFAULTS = Object.freeze({ message: 'friends', voice_message: 'friends', call: 'chosen', trade: 'friends' }); // i18n-exempt: the settings' ids
 
-  const REACH_KIND_LABELS = Object.freeze({ message: 'Messages', voice_message: 'Voice messages', call: 'Calls', trade: 'Trades' });
+  const REACH_KIND_LABELS = Object.freeze({
+    message: say('reach.kind.message'),
+    voice_message: say('reach.kind.voice_message'),
+    call: say('reach.kind.call'),
+    trade: say('reach.kind.trade'),
+  });
   const REACH_AUDIENCE_LABELS = Object.freeze({
-    nobody: 'Nobody',
-    chosen: 'People I choose',
-    friends: 'Friends',
-    groups: 'Friends and people in my groups',
-    anyone: 'Anyone',
+    nobody: say('reach.audience.nobody'),
+    chosen: say('reach.audience.chosen'),
+    friends: say('reach.audience.friends'),
+    groups: say('reach.audience.groups'),
+    anyone: say('reach.audience.anyone'),
   });
 
   // "People I choose" (10c-ii, 2026-10-10): each friend once, with a tick per
   // kind, labelled in the singular. The ticks decide what the pass I give that
   // friend allows, and so who gets through a row set to "People I choose".
-  const REACH_TICK_LABELS = Object.freeze({ message: 'Message', call: 'Call', trade: 'Trade' });
+  const REACH_TICK_LABELS = Object.freeze({ message: say('reach.tick.message'), call: say('reach.tick.call'), trade: say('reach.tick.trade') });
   // A friend with no saved choice: Message and Trade ticked, Call not, which is
   // exactly what a new pass carries (step A's FRIEND_PASS_DEFAULT_MAY).
   const REACH_TICK_DEFAULTS = Object.freeze({ message: true, call: false, trade: true });
@@ -81,73 +97,29 @@
   // friend still gets through.
   const REACH_EMPTY_MAY = Object.freeze(['invite']);
   // The sentences under the list (10c-ii): which rows use the ticks now.
-  const REACH_TICKS_NOTE = 'These ticks count for a row set to People I choose.';
-  const REACH_TICKS_UNUSED = 'Not in use now: no row is set to People I choose.';
-  // For a row not set to "People I choose": who gets through instead.
-  const REACH_THROUGH = Object.freeze({
-    nobody: 'no one gets through',
-    friends: 'every friend gets through',
-    groups: 'every friend and everyone in your groups gets through',
-    anyone: 'anyone gets through',
-  });
-
-  // The sentence a refused sender sees (10c), and its trade twin.
-  const REACH_REFUSED_MESSAGE = 'This person only accepts messages from people they know. You can send a contact request: they will see only your name.';
-  const REACH_REFUSED_TRADE = 'This person only accepts trade requests from people they know.';
-  // A refused contact request (only "Nobody" refuses one; the relay marks it `request: true`,
-  // 2026-10-10): the same words the desktop app shows, and no button to ask again.
-  const REACH_NOT_TAKING_REQUESTS = 'They are not taking contact requests right now, so nothing was sent.';
+  const REACH_TICKS_NOTE = say('reach.chosen_ticks_note');
+  const REACH_TICKS_UNUSED = say('reach.chosen_ticks_unused');
+  // The sentence a refused trade request gets (10c). A refused message's notice and the words for
+  // someone not taking contact requests are keys in data/i18n/en.json (chat.reach.*), which both
+  // apps read (web/chat/chat-privacy.js reachNoticeWords).
+  const REACH_REFUSED_TRADE = say('reach.refused_trade');
 
   // The control marker a contact request's text starts with. Must match native.
   const CONTACT_REQUEST_MARKER = '[[hum:contact-request:v1]]';
   // The relay's rule for a registered name (src/relay/relay.rs, identify).
   const REACH_NAME_RE = /^[A-Za-z0-9_-]{1,24}$/;
 
-  // The line under each row, by kind and audience: the desktop app's words exactly
-  // (src/net/reach.rs `Audience::meaning`, the source of truth; the batch review of
-  // 2026-10-10 found the two clients differing in 11 of what were then 15; the voice
-  // messages row brought them to 20 on 2026-12-08).
-  // scripts/tests/reach-web.test.js reads them out of that Rust file and holds this
-  // table to them. The three "People I choose" lines name the list the ticks are on
-  // (10c-ii); a contact request still gets through under it (the relay refuses one
-  // only under "Nobody"), so the Messages line says so.
-  const REACH_EXPLAIN = Object.freeze({
-    message: Object.freeze({
-      nobody: 'No one can message you here, friends included, and contact requests are turned off.',
-      chosen: 'Only the friends you tick for Message on your "People I choose" list can message you. Anyone else can send a contact request that shows you only their name.',
-      friends: 'Your friends can message you. Anyone else can send a contact request with just their name.',
-      groups: 'Friends and people who share a group with you can message you. Anyone else can send a contact request.',
-      anyone: 'Anyone on this server can message you. People who are not your friends have a small daily limit.',
-    }),
-    // Voice messages (2026-12-08): the Message tick carries them, so the People I
-    // choose line names that tick.
-    voice_message: Object.freeze({
-      nobody: 'No one can send you voice messages, friends included.',
-      chosen: 'Only the friends you tick for Message on your "People I choose" list can send you voice messages.',
-      friends: 'Your friends can send you voice messages.',
-      groups: 'Friends and people who share a group with you can send you voice messages.',
-      anyone: 'Anyone on this server can send you voice messages. People who are not your friends have a small daily limit.',
-    }),
-    call: Object.freeze({
-      nobody: 'No one can call you, friends included.',
-      chosen: 'Only the friends you tick for Call on your "People I choose" list can call you.',
-      friends: 'Any of your friends can call you.',
-      groups: 'Friends and people who share a group with you can call you.',
-      anyone: 'Anyone on this server can call you.',
-    }),
-    trade: Object.freeze({
-      nobody: 'No one can send you trade requests.',
-      chosen: 'Only the friends you tick for Trade on your "People I choose" list can send you trade requests.',
-      friends: 'Your friends can send you trade requests.',
-      groups: 'Friends and people who share a group with you can send you trade requests.',
-      anyone: 'Anyone on this server can send you trade requests. People who are not your friends have a small daily limit.',
-    }),
-  });
+  // The line under each row, by kind and audience, is a key both apps read:
+  // reach.meaning.<kind>.<audience> (src/net/reach.rs `Audience::meaning`; the batch
+  // review of 2026-10-10 found the two clients differing in 11 of what were then 15; the
+  // voice messages row brought them to 20 on 2026-12-08). The three "People I choose"
+  // lines name the list the ticks are on (10c-ii); a contact request still gets through
+  // under it (the relay refuses one only under "Nobody"), so the Messages line says so.
+  // The Message tick carries voice messages, so their line names that tick.
 
   /** One line under a row of the Safety page saying what the choice means ('' for a kind or audience it does not know). */
   function reachExplain(kind, audience) {
-    const row = Object.prototype.hasOwnProperty.call(REACH_EXPLAIN, kind) ? REACH_EXPLAIN[kind] : null;
-    return row && Object.prototype.hasOwnProperty.call(row, audience) ? row[audience] : '';
+    return REACH_KINDS.includes(kind) && REACH_AUDIENCES.includes(audience) ? say(`reach.meaning.${kind}.${audience}`) : '';
   }
 
   /**
@@ -243,7 +215,7 @@
   /** "A", "A and B", "A, B and C". */
   function reachListWords(items) {
     if (items.length <= 1) return items.join('');
-    return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+    return say('common.list_and', { rest: items.slice(0, -1).join(say('common.list_separator')), last: items[items.length - 1] });
   }
 
   /**
@@ -258,7 +230,7 @@
     const s = reachSettingsFrom(settings);
     const used = REACH_KINDS.filter((k) => s[k] === 'chosen');
     if (used.length === 0) return REACH_TICKS_UNUSED;
-    let line = `In use now: ${reachListWords(used.map((k) => REACH_KIND_LABELS[k]))}.`;
+    let line = say('reach.in_use', { rows: reachListWords(used.map((k) => REACH_KIND_LABELS[k])) });
     // The other rows, grouped by their audience in the page's order, so two
     // rows on the same audience read as one sentence ("Messages and Trades
     // are set to Friends"). The row names are plural nouns, so "are" fits each.
@@ -270,8 +242,7 @@
       g.kinds.push(kind);
     }
     for (const g of groups) {
-      line += ` ${reachListWords(g.kinds.map((k) => REACH_KIND_LABELS[k]))} are set to ${REACH_AUDIENCE_LABELS[g.audience]},`
-        + ` so ${REACH_THROUGH[g.audience]} for those.`;
+      line += ' ' + say(`reach.others.${g.audience}`, { rows: reachListWords(g.kinds.map((k) => REACH_KIND_LABELS[k])) });
     }
     return line;
   }
@@ -307,9 +278,9 @@
 
   const api = {
     REACH_KINDS, REACH_TICK_KINDS, REACH_AUDIENCES, REACH_DEFAULTS, REACH_KIND_LABELS, REACH_AUDIENCE_LABELS,
-    REACH_REFUSED_MESSAGE, REACH_REFUSED_TRADE, REACH_NOT_TAKING_REQUESTS, CONTACT_REQUEST_MARKER, REACH_NAME_RE,
+    REACH_REFUSED_TRADE, CONTACT_REQUEST_MARKER, REACH_NAME_RE,
     REACH_TICK_LABELS, REACH_TICK_DEFAULTS, REACH_TICK_WORDS, REACH_EMPTY_MAY,
-    REACH_TICKS_NOTE, REACH_TICKS_UNUSED, REACH_THROUGH,
+    REACH_TICKS_NOTE, REACH_TICKS_UNUSED,
     reachExplain, reachSettingsFrom, reachSetFrame, reachAllows,
     reachTicksFromMay, reachMayFromTicks, reachGrantsBeyond, reachListWords, reachTicksInUse,
     contactRequestText, isContactRequestText, contactRequestParse,

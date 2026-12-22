@@ -36,6 +36,8 @@
 
   fetch(SRC, { cache: 'no-cache' })
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+    // In the reader's language where it is translated, with the note that the English one counts.
+    .then(function (md) { return window.i18n && window.i18n.texts ? window.i18n.texts('library/privacy_policy.md', md) : md; })
     .then(function (md) {
       if (!window.hosMarkdown || !window.hosMarkdown.render) throw new Error('no renderer');
       // Trusted text: a repo-committed file, never anything a visitor wrote (markdown.js's header).

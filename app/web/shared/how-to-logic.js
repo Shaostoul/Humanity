@@ -301,7 +301,7 @@
         return;
       }
       if (t === 'object') return checkObject(v, path);
-      if (t === 'map<string>') {
+      if (t === 'map<string>') { // i18n-exempt: a type's name
         if (typeof v !== 'object' || Array.isArray(v)) errs.push('`' + path + '` is not a map');
         else Object.keys(v).forEach(function (k) { if (typeof v[k] !== 'string') errs.push('`' + path + '.' + k + '` is not text'); });
         return;

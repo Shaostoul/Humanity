@@ -162,6 +162,7 @@
         "engine/bg_connections",
         "engine/mailbox",
         "engine/call_relay",
+        "engine/voice_roster",
         "engine/member_rows",
         "engine/frame_ws_poll"
       ],
