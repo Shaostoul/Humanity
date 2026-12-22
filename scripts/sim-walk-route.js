@@ -17,6 +17,8 @@
 //                                     then 1.5 s standing
 //   {"do":"hold","keys":"forward","s":1.6,"after":1.0}   keys held s seconds, s + after recorded
 //   {"do":"face_mid","a":[x,z],"b":[x,z]}                turn toward the middle of a..b
+//   {"do":"guide","to":"zone:commons","s":90}            "Guide me" to the find with that id, heading only
+//                                     for the guide's ring until it says you are there, within s seconds
 // and `wall` (a, b), the line a held leg must not cross.
 //
 // Usage: node scripts/sim-walk-route.js [--out FILE]   (default: stdout)

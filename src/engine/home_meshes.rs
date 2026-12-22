@@ -323,6 +323,13 @@ fn roof_frame_rgba() -> [f32; 4] {
 }
 
 
+/// The walls a body meets, set from the ship as it now stands: called wherever the ship or a home on it
+/// has changed, so `ship_rev` goes up with them.
+pub(crate) fn set_walls(state: &mut EngineState, walls: Vec<humanity_ship::wall_collision::WallSegment>) {
+    state.wall_colliders = walls;
+    state.gui_state.build.ship_rev += 1;
+}
+
 /// Regenerate the homestead meshes from the live layout (the construction editor's apply).
 /// Also refreshes room lights + the sealed-volume bounds, since a height/wall edit changes
 /// them. (v0.455)
@@ -378,10 +385,8 @@ pub(crate) fn rebuild_homestead(state: &mut EngineState) {
     parts.part("cpu.home_rebuild.meshes");
     // Rebuild the wall collision segments from the live ship (v0.556; per-zone offsets v0.754)
     // so editing a wall updates what the player walks into. Empty for the legacy AABB layout.
-    state.wall_colliders = match &state.gui_state.build.ship_structure {
-        Some(ship) => humanity_ship::wall_collision::ship_wall_segments(ship),
-        None => Vec::new(),
-    };
+    let walls = state.gui_state.build.ship_structure.as_ref().map(humanity_ship::wall_collision::ship_wall_segments);
+    set_walls(state, walls.unwrap_or_default());
     state.sight_colliders = match &state.gui_state.build.ship_structure {
         Some(ship) => humanity_ship::wall_collision::ship_sight_segments(ship),
         None => Vec::new(),
@@ -509,10 +514,11 @@ pub(crate) fn open_plots_changed(state: &mut EngineState) {
     let Some(ship) = state.gui_state.build.ship_structure.as_ref() else {
         return;
     };
-    state.wall_colliders = humanity_ship::wall_collision::ship_wall_segments(ship);
+    let walls = humanity_ship::wall_collision::ship_wall_segments(ship);
     let placements = humanity_ship::door_panels::ship_panel_placements(ship);
     let auto = auto_room_lights(Some(ship), state.gui_state.world.room_bounds.iter().map(|r| ((r.min + r.max) * 0.5, r.max - r.min)));
     state.room_lights = home_lights(Some(ship), auto, state.gui_state.world_dev.gi_enabled);
+    set_walls(state, walls);
     if !swap_door_placements(&mut state.door_panels, placements) {
         // A different door count means the structure changed under us: the full rebuild.
         rebuild_door_panels(state);

@@ -708,6 +708,9 @@ pub(crate) fn run(state: &mut EngineState) {
         // door too (ship homes 1b, engine/home_plot.rs).
         crate::engine::home_plot::respawn_through_relay(state);
     }
+
+    // What you are guided to, from where you now stand (engine/guide.rs).
+    crate::engine::guide::tick(state);
 }
 
 /// The player's health into the GUI, once a frame. Any DROP raises the attack alert (v0.745;

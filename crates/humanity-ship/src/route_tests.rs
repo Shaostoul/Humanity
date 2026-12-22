@@ -195,7 +195,9 @@ fn every_way_up_in_a_two_storey_home_is_a_way() {
 ///
 /// Seen red 2026-12-20 with `add_point` joining the new node to nothing: "assertion failed:
 /// from_street.walk_s() > 0.0 && ..."; and with `place_near` looking no further than the boxes:
-/// "in the doorway you are at your plot or your street: None".
+/// "in the doorway you are at your plot or your street: None". And 2026-12-22 with `add_point` joining no
+/// door: "from Vec3(0.39999998, 0.0, 31.0) in the doorway to zone:commons, straight on: [...]", its
+/// second point (1.0, 0.0, 31.0), back inside.
 #[test]
 fn where_you_stand_joins_the_ways() {
     let ship = shipped();
@@ -217,6 +219,87 @@ fn where_you_stand_joins_the_ways() {
     assert_eq!(ways.place_at(gate), None, "the door corridor is no place");
     let near = ways.place_near(gate, 2.0).map(|i| ways.places[i].id.as_str());
     assert!(matches!(near, Some("plot:p1") | Some("zone:street-16")), "in the doorway you are at your plot or your street: {near:?}");
+    // From there the way goes straight on, out to the street and in to your home, never back to the
+    // step on the other side first.
+    let home = ways.place_index("plot:p1").unwrap();
+    for (place, to, x) in [(home, commons, -1.0), (street, home, 1.0)] {
+        let at = gate + Vec3::X * x * -0.9;
+        let you = ways.add_point(place, at);
+        let r = ways.route(you, Goal::Place(to)).expect("a way from the doorway");
+        assert!((r.line[1].x - at.x) * x > 0.0, "from {at:?} in the doorway to {}, straight on: {:?}", ways.places[to].id, &r.line[..3]);
+    }
+}
+
+/// HEADING ONLY FOR THE NEXT TURN GETS YOU THERE (Guide me, rung 3): a body that knows nothing but
+/// where `next_turn` points, asking the way again each quarter metre as the guide does
+/// (engine/guide.rs), sliding along the walls and the furniture as you do and riding a lift when the
+/// turn is over or under it, comes from your front door to every machine of your household in the
+/// house and the pod, to the Commons, and back to your door from the pod.
+///
+/// Seen red 2026-12-22 with `next_turn` going on to the corner past the reach, and no door joined: "22 of
+/// 80 not reached: composter_1: still at Vec3(31.14008, 0.0, 34.40365) after 595 m, heading for ...".
+#[cfg(feature = "native")]
+#[test]
+fn heading_only_for_the_next_turn_gets_you_there() {
+    let ship = shipped();
+    let door = front_door(&ship);
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let household = crate::machines::MachineHome::load(&data.join("machines/home_cell.ron")).expect("home_cell.ron loads");
+    let (things, prints) = crate::finds::things_of(&household, &ship);
+    let (mut ways, _) = Ways::build(&ship, &prints, &[]);
+    let walls = everyones_walls(&ship);
+    let furniture: Vec<WallSegment> = prints.iter().flat_map(|f| f.walls()).collect();
+    // From `from` to the point `at` in `place`: how far it walked, or where it stuck.
+    let mut follow = |from: Vec3, place: &str, at: Vec3| -> Result<f32, String> {
+        let there = ways.place_index(place).ok_or("no such place")?;
+        let (mut feet, mut line, mut asked, mut gone) = (from, Vec::new(), None, 0.0);
+        for _ in 0..12_000 {
+            let on_the_way = go_on(&mut line, feet);
+            if (ways.stands_on_a_floor(feet) || !on_the_way) && asked.is_none_or(|a: Vec3| a.distance(feet) > 0.25) {
+                let mark = ways.mark();
+                let goal = ways.add_point(there, at);
+                let here = ways.place_near(feet, 2.0).ok_or(format!("off the ship at {feet:?}"))?;
+                let you = ways.add_point(here, feet);
+                let r = ways.route(you, Goal::Node(goal));
+                ways.rewind(mark);
+                let r = r.ok_or(format!("no way from {feet:?}"))?;
+                if r.length_m < 2.0 && !r.rides() {
+                    return Ok(gone);
+                }
+                (line, asked) = (r.line, Some(feet));
+            }
+            let turn = next_turn(&line, 0.6).ok_or("nowhere to head")?;
+            let to = Vec3::new(turn.x - feet.x, 0.0, turn.z - feet.z);
+            if to.length() <= 0.25 && (turn.y - feet.y).abs() > 1.0 {
+                feet.y = turn.y;
+                continue;
+            }
+            // A step at a run, 5 m/s at 60 frames a second, against what stands near.
+            let eye = feet + Vec3::Y * EYE_HEIGHT_M;
+            let step = eye + to.normalize_or_zero() * to.length().min(5.0 / 60.0);
+            let close = |a: f32, b: f32, x: f32| a.min(b) - 2.0 < x && a.max(b) + 2.0 > x;
+            let near: Vec<WallSegment> = walls.iter().chain(&furniture).filter(|w| close(w.a.0, w.b.0, eye.x) && close(w.a.1, w.b.1, eye.z)).cloned().collect();
+            let next = crate::wall_collision::resolve(eye, step, crate::wall_collision::PLAYER_RADIUS, &near, &[]);
+            gone += next.distance(eye);
+            feet = Vec3::new(next.x, feet.y, next.z);
+        }
+        Err(format!("still at {feet:?} after {gone:.0} m, heading for {:?} along {:?}", next_turn(&line, 0.6), &line[..line.len().min(6)]))
+    };
+    let mut goals: Vec<(String, String, Vec3, Vec3)> = things
+        .iter()
+        .filter_map(|t| match t.zone.as_str() {
+            "home" => Some((t.id.clone(), "plot:p1".to_string(), door, t.at)),
+            "pod-p1" => Some((t.id.clone(), "zone:pod-p1".to_string(), door, t.at)),
+            _ => None,
+        })
+        .collect();
+    let commons = ship.zones.iter().find(|z| z.id == "commons").expect("the Commons");
+    goals.push(("the Commons".to_string(), "zone:commons".to_string(), door, commons.origin_vec() + Vec3::new(5.0, 0.0, 5.0)));
+    let bench = things.iter().find(|t| t.id == "pod_workbench").expect("the pod's workbench").at;
+    goals.push(("your door from the pod".to_string(), "plot:p1".to_string(), bench, door));
+    assert!(goals.len() > 20, "{} places to go", goals.len());
+    let lost: Vec<String> = goals.iter().filter_map(|(what, place, from, at)| follow(*from, place, *at).err().map(|e| format!("{what}: {e}"))).collect();
+    assert!(lost.is_empty(), "{} of {} not reached:\n{}", lost.len(), goals.len(), lost.join("\n"));
 }
 
 /// EVERY MACHINE IN A SHARED PLACE IS WALKED TO, each one, not only the one a find stands at: a
@@ -245,6 +328,64 @@ fn every_machine_in_a_shared_place_is_walked_to() {
     let from = nodes[0].expect("your front door joins the ways");
     let lost: Vec<&str> = shared.iter().zip(&nodes[1..]).filter(|(_, n)| n.map_or(true, |n| ways.route(from, Goal::Node(n)).is_none())).map(|(t, _)| t.id.as_str()).collect();
     assert!(lost.is_empty(), "no walk reaches {} of {} machines: {lost:?}", lost.len(), shared.len());
+}
+
+/// WHERE A PERSON GOING ALONG A WAY HEADS: the end of the straight stretch they are on, through a door
+/// whose mouths lie along it; within the reach of a corner, the point the reach along the way, round it,
+/// never the next corner past what stands inside this one; the lift's other end from inside its car or
+/// at its door; the way's end when nothing is that far; nowhere for no way. And what they are told of
+/// next: the ride after the walk they are on, the ride they are at, nothing on the last walk.
+///
+/// Seen red 2026-12-22 with `next_turn` going on to the corner past the reach: "0.4 m from a corner, just
+/// round it: Some(Vec3(0.4, 0.0, 5.0))".
+#[test]
+fn a_person_going_along_a_way_heads_for_its_next_turn_and_hears_of_its_next_ride() {
+    let p = |x: f32, y: f32, z: f32| Vec3::new(x, y, z);
+    let line = [p(0.0, 0.0, 0.0), p(0.4, 0.0, 0.0), p(0.4, 0.0, 5.0), p(0.4, -18.0, 5.0), p(4.0, -18.0, 5.0)];
+    let near = |at: Option<Vec3>, want: Vec3| at.is_some_and(|a| a.distance(want) < 1e-4);
+    let turn = next_turn(&line, 0.6);
+    assert!(near(turn, p(0.4, 0.0, 0.2)), "0.4 m from a corner, just round it: {turn:?}");
+    assert_eq!(next_turn(&line[1..], 0.6), Some(line[2]), "at the corner, the next one");
+    assert_eq!(next_turn(&line[2..], 0.6), Some(line[3]), "in the car, its other stop");
+    let door = [p(0.4, 0.0, 4.7), line[2], line[3], line[4]];
+    assert_eq!(next_turn(&door, 0.6), Some(line[3]), "at the lift, where it goes");
+    let doorway = [p(3.0, 0.0, 0.0), p(1.0, 0.0, 0.0), p(0.0, 0.0, 0.0), p(-1.0, 0.0, 0.0), p(-1.0, 0.0, 8.0)];
+    assert_eq!(next_turn(&doorway, 0.6), Some(doorway[3]), "straight on through a door, to the turn past it");
+    assert_eq!(next_turn(&line[..2], 0.6), Some(line[1]), "the end, nearer than the reach");
+    assert_eq!(next_turn(&[], 0.6), None);
+    let leg = |by| Leg { by, place: 0, floor: 0, up: false, length_m: 1.0, time_s: 1.0 };
+    let legs = [leg(By::Across), leg(By::Lift), leg(By::Across)];
+    assert_eq!((next_leg(&legs), next_leg(&legs[1..]), next_leg(&legs[2..]), next_leg(&[])), (Some(1), Some(0), None, None));
+}
+
+/// BETWEEN TWO FLOORS A PERSON GOES ON ALONG THE WAY THEY HAD: riding a lift down, the way starts at
+/// their feet and still leads to the lower stop and out; the turn they passed is gone; a metre and a
+/// half off it, it is not theirs any more and is left as it was. A way that comes back past itself is
+/// not cut short. And only on a floor do feet stand on one: in the house, at the pod's foot of the
+/// lift, not 5 m down its shaft, nor a stair's tread up.
+///
+/// Seen red 2026-12-22 with `go_on` looking all the way along: "still all of it ahead: [Vec3(0.6, 0.0,
+/// 1.0), Vec3(0.6, 0.0, 0.0)]".
+#[test]
+fn between_two_floors_a_person_goes_on_along_the_way_they_had() {
+    let p = |x: f32, y: f32, z: f32| Vec3::new(x, y, z);
+    let way = vec![p(0.0, 0.0, 0.0), p(1.0, 0.0, 0.0), p(1.0, -18.0, 0.0), p(5.0, -18.0, 0.0)];
+    let mut line = way.clone();
+    assert!(go_on(&mut line, p(1.2, -7.0, 0.1)), "in the car, 7 m down");
+    assert_eq!(line, [p(1.0, -7.0, 0.0), way[2], way[3]]);
+    let mut off = way.clone();
+    assert!(!go_on(&mut off, p(1.0, 0.0, 1.5)) && off == way, "1.5 m off the way: {off:?}");
+    // Down one side of a wall and back up the other: beside its start, not near its end.
+    let mut back = vec![p(0.0, 0.0, 0.0), p(0.0, 0.0, 9.0), p(0.6, 0.0, 9.0), p(0.6, 0.0, 0.0)];
+    assert!(go_on(&mut back, p(0.4, 0.0, 1.0)));
+    assert_eq!(back.len(), 4, "still all of it ahead: {back:?}");
+
+    let ship = shipped();
+    let (ways, _) = Ways::build(&ship, &[], &[]);
+    let lift = lifts(&ship).into_iter().find(|l| l.key.0 == "pod-p1").expect("your pod's lift");
+    let (foot, door) = (lift.base, front_door(&ship));
+    assert!(ways.stands_on_a_floor(door) && ways.stands_on_a_floor(foot), "in the house and in the pod");
+    assert!(!ways.stands_on_a_floor(foot + Vec3::Y * 5.0) && !ways.stands_on_a_floor(door + Vec3::Y * 0.17), "in the shaft, and a tread up");
 }
 
 /// WHAT A REQUEST COSTS (a measurement, run by hand: `node scripts/lib-tests.js --crate
@@ -287,6 +428,16 @@ fn what_a_request_costs() {
             eprintln!("to {to}, {what}: {:.2} ms median of {:?}", ms[2], ms.iter().map(|m| (m * 100.0).round() / 100.0).collect::<Vec<_>>());
         }
     }
+    // What the app adds to a request: the ship's levels (each time), and whether the ship and its
+    // machines are still what the ways were made from (once in every 40 steps guided).
+    let each = |what: &str, f: &mut dyn FnMut()| {
+        let mut ms: Vec<f64> = (0..5).map(|_| { let t = std::time::Instant::now(); f(); t.elapsed().as_secs_f64() * 1000.0 }).collect();
+        ms.sort_by(f64::total_cmp);
+        eprintln!("{what}: {:.3} ms median", ms[2]);
+    };
+    each("the ship's levels", &mut || drop(crate::levels::ship_levels(&ship)));
+    each("the ship's hash", &mut || drop(ship.ship_hash()));
+    each("its machines", &mut || drop(crate::finds::things_of(&household, &ship)));
     // Where it goes: the door report, every wall, the places' floors and open checks, the meshes.
     let time = |f: &mut dyn FnMut()| {
         let t = std::time::Instant::now();

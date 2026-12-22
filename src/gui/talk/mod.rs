@@ -28,6 +28,7 @@ mod tests;
 use std::collections::BTreeMap;
 
 use crate::ai::talk::{Character, Grants, PlaceMap};
+use crate::gui::{Guide, GuideTo};
 use crate::gui::GuiState;
 
 /// The talk card's entity id when the dev IPC opened it by name (no crew member stands there to walk
@@ -71,16 +72,6 @@ pub struct Way {
     pub label: String,
 }
 
-/// "Show me the way": the place the HUD marks until the player gets there. Kept when the card closes.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Guide {
-    pub dest_id: String,
-    pub label: String,
-    /// Where it is now and how far (metres), worked out by the frame each tick (src/engine/talk.rs);
-    /// None while it does not resolve here.
-    pub mark: Option<(glam::Vec3, f64)>,
-}
-
 /// The card's state (`GuiState.world_people.talk`).
 #[derive(Default)]
 pub struct TalkCard {
@@ -102,7 +93,6 @@ pub struct TalkCard {
     /// line (`npc_talk_line`).
     pub said: Option<chat::Said>,
     pub chat: chat::Chat,
-    pub guide: Option<Guide>,
     /// Opened by the dev IPC by name (`DEV_TALK_TARGET`).
     pub dev_opened: bool,
     /// The size the one-time offer of AI names (worked out once when the card opens with no AI).
@@ -157,7 +147,6 @@ pub fn place_map(dests: Option<&humanity_systems::quests::DestinationList>, ship
 impl TalkCard {
     /// Fill the card for `o`: its choices from talk.ron, its tasks with their states, its places, and
     /// (when AI is installed and chosen) the persona, grants and grammar for the "Say anything" box.
-    /// The guide on the HUD is kept.
     pub fn open(&mut self, o: &Opening, talk_mode: &str) {
         self.open_with(o, |has_persona| chat::availability(talk_mode, has_persona));
     }
@@ -166,8 +155,7 @@ impl TalkCard {
     /// character has a persona): the tests' door, so a card's choices are tested without depending on
     /// what this computer has installed.
     pub fn open_with(&mut self, o: &Opening, availability: impl FnOnce(bool) -> chat::Availability) {
-        let guide = self.guide.take();
-        let mut fresh = TalkCard { guide, ..TalkCard::default() };
+        let mut fresh = TalkCard::default();
         let crew = book::crew();
         let row = crew.iter().find(|c| c.name == o.name);
         let role = if o.role.is_empty() { row.map(|r| r.role.clone()).unwrap_or_default() } else { o.role.to_string() };
@@ -249,12 +237,14 @@ impl TalkCard {
         Some(quest_id.to_string())
     }
 
-    /// Show the way to one of the card's places: the guide the HUD marks, and the line they say.
-    pub fn show_way(&mut self, dest_id: &str) {
-        let Some(w) = self.ways.iter().find(|w| w.id == dest_id) else { return };
-        self.guide = Some(Guide { dest_id: w.id.clone(), label: w.label.clone(), mark: None });
+    /// Show the way to one of the card's places: the guide for the game to follow
+    /// (`GuiState.world.guide`), and the line they say.
+    pub fn show_way(&mut self, dest_id: &str) -> Option<Guide> {
+        let w = self.ways.iter().find(|w| w.id == dest_id)?;
+        let guide = Guide::to(GuideTo::Place(w.id.clone()), w.label.clone());
         let line = pick(&self.way_lines, &w.label).replace("{place}", &w.label);
         self.said = Some(chat::Said::Written(capitalise(&line)));
+        Some(guide)
     }
 }
 

@@ -885,8 +885,9 @@ Each rung is a slice of the real thing.
    then the person, each later one winning): Talk about (the ship, their job, the cause, directions;
    E keeps cycling the chosen topic), Work (the quests they offer, each with its state: take it on,
    in your quests, done, or "First finish: {task}"), Trade (only for someone who trades: CB-7 opens
-   the trading post), Show me the way (the place marked by the HUD's tracked-marker ring with its name
-   and distance until you get there, resolved each tick the way the quests' Travel steps resolve it,
+   the trading post), Show me the way (since 2026-12-22 the game's one guide, the Map's Guide me,
+   `src/engine/guide.rs`: a ring on the way's next turn with the place's name and the metres left until
+   you get there, the place resolved each step the way the quests' Travel steps resolve it,
    `DestinationDef::target`), Goodbye. The whole card works with no AI installed. With a brain
    installed and Conversational chosen (Settings > AI, "How characters talk", and "Which AI model
    characters use" with two installed: Automatic picks Rich on a PC with 12 GB or more), a "Say
