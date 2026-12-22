@@ -606,7 +606,7 @@ mod tests {
     fn routed_lines() -> Vec<RoutedLine> {
         let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join("machines");
         let mut out = Vec::new();
-        for file in ["home.ron", "home_solo.ron", "ship.ron"] {
+        for file in ["home.ron", "home_solo.ron", "home_cell.ron", "ship.ron"] {
             let home = crate::machines::MachineHome::load(&dir.join(file)).unwrap_or_else(|| panic!("data/machines/{file} loads"));
             let types = home.instance_types();
             let mut push = |from: String, to: String, kind: &str| {

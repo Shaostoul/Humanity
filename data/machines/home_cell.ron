@@ -590,7 +590,7 @@
             pages: ["chat", "tasks", "calendar", "profile"],
         ),
     ],
-    // The one cable so far: the ship's line at the trunk to the pod's battery, 18 m down the shaft,
+    // The one cable so far, and the pod's bead pipe. THE CABLE: the ship's line at the trunk to the pod's battery, 18 m down the shaft,
     // the home's store for when the ship's power is cut (home-grid.md section 3). The ship's feed on
     // its circuit charges it, metered as drawn (systems::electrical: the feed charges the batteries
     // of a fed island whose own generation covers its loads), so it fills and stays full while the
@@ -599,6 +599,14 @@
     // home's cables go in with its loops (WHAT IS NOT YET, above).
     connections: [
         (from: "trunk_power_1", to: "pod_battery", kind: "power", spec: None),
+        // THE BEAD PIPE (2026-12-22, docs/design/ore-to-parts.md section 4.4): from the refinery's hopper
+        // along the aft wall to the rolling mill, the recycler (its hopper is on it too) and the printers,
+        // and a branch along the outer wall to the glass and ceramic one.
+        (from: "pod_refinery", to: "pod_rolling_mill", kind: "beads", spec: None),
+        (from: "pod_rolling_mill", to: "pod_recycler", kind: "beads", spec: None),
+        (from: "pod_recycler", to: "pod_metal_printer", kind: "beads", spec: None),
+        (from: "pod_metal_printer", to: "pod_plastic_printer", kind: "beads", spec: None),
+        (from: "pod_refinery", to: "pod_ceramic_printer", kind: "beads", spec: None),
     ],
     // THE FOOD LOOP (BUG-568, 2026-12-20): one person's 2,200 kcal a day, as the acre's solo household
     // (home_solo.ron). Its supply is the crops this home places (`MachineHome::grown_kcal_per_day`),

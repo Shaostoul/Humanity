@@ -276,6 +276,16 @@ ring your home is on stands, its readings, and what takes carbon dioxide in and 
 - docs/STATUS.md: the ship's own air is not listed;
 - any guide that lists Colony's cards (where you live, the power, find your way): the air card is new.
 
+### 2026-12-22, "Real ore amounts, rung 5: the bead pipe, the freight door and the district's plant"
+
+What a person sees now: the Construction page has a new kind of line, **Beads**, from the refinery and the
+recycler to the printers and the rolling mill. With Machine speed on Realistic a printer with no pipe waits
+and says so. At the trading post, what a pack cannot take goes home by the freight door, and the Sell tab
+lists the materials in the home's storage. Settings > Gameplay has **Leftover slag**: a home keeps 500 kg and
+the district's plant takes the rest. Out of date:
+- docs/user guides on wiring a home (water, power, and now beads) or on buying and selling;
+- docs/user/creating/ guides that list a machine's ports or a home's lines (`data/machines/`): `beads` is new;
+
 ### 2026-12-22, "Real ore amounts, rung 4: the recycler, the rolling mill, the glass printer and the scales"
 
 The home has a recycler, beside its printers. By itself it melts scrap back into beads; a whole thing goes in

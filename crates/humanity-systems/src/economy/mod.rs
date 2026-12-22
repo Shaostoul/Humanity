@@ -19,6 +19,7 @@ use crate::words;
 use humanity_core::amount::amount;
 use serde::Deserialize;
 use std::collections::HashMap;
+use std::sync::Mutex;
 
 /// One tradeable good's base value (a data/trade_goods.ron row). NPC prices
 /// derive from base_value per the file's own formulas: vendors SELL at 1.25x
@@ -318,10 +319,12 @@ impl EquipmentRegistry {
     }
 }
 
-/// Buy `qty` of `item_id` from an NPC vendor: charges the wallet, adds the
-/// items volume-gated (a full pack refuses rather than losing paid goods).
-/// Pure over the borrowed parts so it is directly testable; lib.rs's vendor
-/// bridge calls it. Returns a human-readable receipt or refusal.
+/// Buy `qty` of `item_id` from an NPC vendor: charges the wallet and fills the
+/// pack; what does not fit goes home by the freight door (`to_home`, the list of
+/// goods the home's storage takes in), and with no home to send it to the whole
+/// purchase is refused rather than losing paid goods. Pure over the borrowed parts
+/// so it is directly testable; engine/frame_settles.rs calls it. Returns a
+/// human-readable receipt or refusal.
 pub fn vendor_buy(
     inv: &mut crate::inventory::Inventory,
     credits: &mut i64,
@@ -329,6 +332,7 @@ pub fn vendor_buy(
     items: Option<&crate::inventory::ItemRegistry>,
     item_id: &str,
     qty: u32,
+    to_home: Option<&Mutex<Vec<(String, u32)>>>,
 ) -> Result<String, String> {
     let total = goods.charge(item_id, qty).ok_or_else(|| words::tf("vendor.not_traded", &[("item", &trade_name(goods, item_id))]))?;
     if *credits < total {
@@ -339,12 +343,42 @@ pub fn vendor_buy(
     // Refuse on overflow BEFORE charging: paid goods must never be lost.
     let lost = inv.add_item_volume_gated(item_id, qty, max_stack, unit_vol);
     if lost > 0 {
-        // Roll back what did fit.
-        inv.remove_item(item_id, qty - lost);
-        return Err(words::t("vendor.no_room").to_string());
+        let Some(Ok(mut door)) = to_home.map(|m| m.lock()) else {
+            // Roll back what did fit.
+            inv.remove_item(item_id, qty - lost);
+            return Err(words::t("vendor.no_room").to_string());
+        };
+        door.push((item_id.to_string(), lost));
     }
     *credits -= total;
-    Ok(words::tf("vendor.bought", &[("n", &amount(item_id, qty)), ("item", &trade_name(goods, item_id)), ("total", &total)]))
+    let bought = words::tf("vendor.bought", &[("n", &amount(item_id, qty)), ("item", &trade_name(goods, item_id)), ("total", &total)]);
+    Ok(if lost > 0 { format!("{bought} {}", words::tf("vendor.sent_home", &[("n", &amount(item_id, lost))])) } else { bought })
+}
+
+/// Sell `qty` of a material out of home storage, which leaves by the freight door:
+/// tonnes no backpack could carry (docs/design/ore-to-parts.md rung 5). Materials
+/// only, for they have no grade and home storage does not say which of its hammers
+/// is the good one. The caller takes it out of the containers
+/// (engine::stock_piles::sell_from_storage).
+pub fn vendor_sell_from_home(
+    home: &crate::crafting::home_store::HomeStore,
+    credits: &mut i64,
+    goods: &TradeGoodsRegistry,
+    item_id: &str,
+    qty: u32,
+) -> Result<String, String> {
+    let not_traded = || words::tf("vendor.not_traded", &[("item", &trade_name(goods, item_id))]);
+    if !humanity_core::amount::in_grams(item_id) {
+        return Err(not_traded());
+    }
+    let total = goods.pay(item_id, qty, 0, None).ok_or_else(not_traded)?;
+    let have = home.count(item_id);
+    if have < qty {
+        return Err(words::tf("vendor.only_have", &[("n", &amount(item_id, have)), ("item", &trade_name(goods, item_id))]));
+    }
+    home.take(item_id, qty);
+    *credits += total;
+    Ok(words::tf("vendor.sold", &[("n", &amount(item_id, qty)), ("item", &trade_name(goods, item_id)), ("total", &total)]))
 }
 
 /// What a receipt calls a good: its own name, the id when the post does not know it.
@@ -874,11 +908,46 @@ mod tests {
         assert_eq!((goods.charge("hammer_0", 2), goods.pay("hammer_0", 2, 0, None)), (Some(38), Some(14)), "a thing counted each, as ever");
 
         let (mut inv, mut credits) = (Inventory::new(4), 100i64);
-        let said = vendor_buy(&mut inv, &mut credits, &goods, None, "steel_beads_g", 3_500).unwrap();
+        let said = vendor_buy(&mut inv, &mut credits, &goods, None, "steel_beads_g", 3_500, None).unwrap();
         assert_eq!((said.as_str(), credits), ("Bought 3.5 kg Steel Beads for 35 CR", 65));
         assert_eq!(vendor_sell(&mut inv, &mut credits, &goods, "steel_beads_g", 4_000, 0, None), Err("You only have 3.5 kg Steel Beads".to_string()));
         assert_eq!(vendor_sell(&mut inv, &mut credits, &goods, "steel_beads_g", 3_500, 0, None).unwrap(), "Sold 3.5 kg Steel Beads for 14 CR");
         assert_eq!((credits, inv.count_item("steel_beads_g")), (79, 0));
+    }
+
+    /// THE FREIGHT DOOR (2026-12-22): 100 kg of steel beads is more than a pack holds. Aboard, what does not
+    /// fit goes home, every gram bought is somewhere, and the receipt says where; away from the ship the
+    /// whole purchase is refused and nothing is charged. A tonne leaves home storage the same way.
+    ///
+    /// Seen red with the whole purchase sent home beside what fit: "every gram bought is somewhere".
+    #[test]
+    fn what_a_pack_cannot_take_goes_home_by_the_freight_door() {
+        use crate::inventory::{Inventory, ItemRegistry};
+        let goods = shipped_goods();
+        let items = ItemRegistry::from_csv(&std::fs::read(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/items.csv")).unwrap()).unwrap();
+        let pack = || Inventory { volume_capacity_l: 10.0, ..Inventory::new(4) };
+        let (id, qty) = ("steel_beads_g", 100_000);
+        let price = goods.charge(id, qty).unwrap();
+
+        let (mut inv, mut credits) = (pack(), price);
+        assert!(vendor_buy(&mut inv, &mut credits, &goods, Some(&items), id, qty, None).is_err(), "no home here: it does not fit");
+        assert_eq!((credits, inv.count_item(id)), (price, 0), "and nothing is charged");
+
+        let door = Mutex::new(Vec::new());
+        let said = vendor_buy(&mut inv, &mut credits, &goods, Some(&items), id, qty, Some(&door)).unwrap();
+        let sent: u32 = door.lock().unwrap().iter().map(|(_, n)| n).sum();
+        assert!(sent > 0 && inv.count_item(id) > 0, "some in the pack and some home: {said}");
+        assert_eq!((sent + inv.count_item(id), credits), (qty, 0), "every gram bought is somewhere, and paid for once");
+        assert!(said.contains(&amount(id, sent)), "{said}");
+
+        let mut data = DataStore::new();
+        data.insert("home_stock", Mutex::new(HashMap::from([(id.to_string(), 1_000_000u32), ("hammer_0".to_string(), 3)])));
+        let home = crate::crafting::home_store::HomeStore::here(&data);
+        assert!(vendor_sell_from_home(&home, &mut credits, &goods, id, 1_000_001).is_err(), "no more than there is");
+        assert!(vendor_sell_from_home(&home, &mut credits, &goods, "hammer_0", 1).is_err(), "a hammer has a grade: it is sold from the pack");
+        assert_eq!((credits, home.count(id)), (0, 1_000_000), "nothing sold yet");
+        vendor_sell_from_home(&home, &mut credits, &goods, id, 1_000_000).unwrap();
+        assert_eq!((credits, home.count(id)), (goods.pay(id, 1_000_000, 0, None).unwrap(), 0), "a tonne out, paid for by the kilogram");
     }
 
     /// Buying charges the wallet + lands the items; refusals (broke, full pack)
@@ -891,13 +960,13 @@ mod tests {
         let mut credits: i64 = 20;
 
         // Buy 2 iron ore at 7 CR each.
-        let receipt = vendor_buy(&mut inv, &mut credits, &goods, None, "iron_ore_0", 2).unwrap();
+        let receipt = vendor_buy(&mut inv, &mut credits, &goods, None, "iron_ore_0", 2, None).unwrap();
         assert!(receipt.contains("14 CR"), "{receipt}");
         assert_eq!(credits, 6);
         assert_eq!(inv.count_item("iron_ore_0"), 2);
 
         // Too broke for 2 more: refused, nothing changes.
-        let err = vendor_buy(&mut inv, &mut credits, &goods, None, "iron_ore_0", 2).unwrap_err();
+        let err = vendor_buy(&mut inv, &mut credits, &goods, None, "iron_ore_0", 2, None).unwrap_err();
         assert!(err.contains("Not enough credits"), "{err}");
         assert_eq!(credits, 6);
         assert_eq!(inv.count_item("iron_ore_0"), 2);

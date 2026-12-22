@@ -40,6 +40,8 @@ pub const BOOK_KEY: &str = "rock_book";
 pub const KEPT_KEY: &str = "machine_parts_kept";
 /// DataStore key of the pace the machines' recipes were worked out for (`Pace`).
 pub const PACE_KEY: &str = "machine_pace";
+/// DataStore key of how much slag a home keeps (`SlagKept`, Settings > Gameplay > Leftover slag).
+pub const SLAG_KEY: &str = "slag_kept";
 /// The parts of a whole item kept until they make one, by item: the garden basket's own rule.
 pub type Kept = HarvestBasket;
 
@@ -150,6 +152,28 @@ impl Pace {
     }
 }
 
+/// What becomes of a refinery's slag: a level of Settings > Gameplay > Leftover slag.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum SlagKept {
+    /// The home keeps this many grams for its own printing and building; what comes on top leaves by the
+    /// freight door for the district's plant, which sends back the light metals in it.
+    Pooled { keep_g: u32 },
+    /// All of it stays.
+    All,
+}
+
+impl SlagKept {
+    /// The rule a level of data/gameplay/levels.json names, with its number (kilograms); None for one
+    /// this module does not know.
+    pub fn from_level(level: &str, value: f32) -> Option<Self> {
+        match level {
+            "pooled" if value.is_finite() && value >= 0.0 => Some(SlagKept::Pooled { keep_g: (value * 1000.0) as u32 }),
+            "kept" => Some(SlagKept::All),
+            _ => None,
+        }
+    }
+}
+
 /// What a tonne of rock comes apart into, in grams.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Apart {
@@ -158,6 +182,16 @@ pub struct Apart {
     pub slag_g: f64,
     /// Oxygen and nitrogen, to the ship's air.
     pub gas_g: f64,
+}
+
+/// What a batch of rock gives besides what its recipe says, once the slag has somewhere to go.
+#[derive(Debug, Clone, Default, PartialEq)]
+struct Batch {
+    /// The light metals the district's plant takes out of its slag and sends back, (item, grams): none
+    /// when the refinery took them itself.
+    sent_back: Vec<(String, f64)>,
+    /// Oxygen it frees to the ship's air, grams: the home's own, and with the plant's.
+    oxygen_g: (f64, f64),
 }
 
 impl RockBook {
@@ -291,6 +325,24 @@ impl RockBook {
         out
     }
 
+    /// The rest of what a batch of `recipe` gives; None for a recipe that takes no rock apart.
+    fn batch(&self, recipe: &Recipe, light_too: bool) -> Option<Batch> {
+        let (kind, light) = self.kinds.iter().find_map(|k| match &k.light {
+            _ if k.recipe.0 == recipe.id => Some((k, light_too)),
+            Some(l) if l.0 == recipe.id => Some((k, true)),
+            _ => None,
+        })?;
+        let share = self.refinery.batch_kg / 1000.0;
+        let (home, all) = (self.apart(kind, light), self.apart(kind, true));
+        // Nitrogen is a gas of the rock's own: the rest of what is freed is oxygen.
+        let nitrogen: f64 = self.refinery.gases.iter().filter(|g| *g != "O").filter_map(|g| kind.holds.get(g)).sum();
+        let oxygen = |a: &Apart| (a.gas_g - nitrogen).max(0.0) * share;
+        Some(Batch {
+            sent_back: all.taken.iter().filter(|(id, _)| !home.taken.iter().any(|(h, _)| h == id)).map(|(id, g)| (id.clone(), g * share)).collect(),
+            oxygen_g: (oxygen(&home), oxygen(&all)),
+        })
+    }
+
     /// Put the refinery's recipes for `pace` in the registry. A batch of a setting the new pace does not
     /// have (the light metals' own, back at Simplified) finishes as the kind's ordinary one, so no rock
     /// is ever lost to a changed setting.
@@ -359,6 +411,11 @@ pub fn pace(data: &DataStore) -> Option<Pace> {
     data.get::<Pace>(PACE_KEY).copied()
 }
 
+/// Whether machines work as they really do: the real hours, and beads only by pipe.
+pub fn at_the_real_speed(data: &DataStore) -> bool {
+    matches!(pace(data), Some(Pace::Realistic))
+}
+
 /// Work the refinery's, the printers', the rolling mill's and the recycler's recipes out anew for `pace`, and
 /// have a smith's ask for the form it wants at the real one. Nothing without a recipe registry.
 pub fn set_pace(data: &mut DataStore, pace: Pace) {
@@ -390,13 +447,32 @@ pub fn set_pace(data: &mut DataStore, pace: Pace) {
 /// A finished recipe as what it really hands over: its whole goods, and a whole one more of anything
 /// whose kept parts have come to one. The parts still short of one stay in the home's [`Kept`] store.
 /// The recipe itself, untouched, for one that makes only whole things.
-pub fn goods_of<'a>(data: &DataStore, recipe: &'a Recipe) -> Cow<'a, Recipe> {
-    if recipe.parts.is_empty() {
-        return Cow::Borrowed(recipe);
+///
+/// ROCK gives two things more. The oxygen it was bound to goes to the ship's air. And where the home has
+/// all the slag it keeps (`at_home` says how many of an item are in its storage), this batch's leaves by
+/// the freight door for the district's plant, and the light metals still in it come back (`SlagKept`).
+pub fn goods_of<'a>(data: &DataStore, recipe: &'a Recipe, at_home: impl Fn(&str) -> u32) -> Cow<'a, Recipe> {
+    let mut full = Cow::Borrowed(recipe);
+    let light_too = !at_the_real_speed(data);
+    if let Some((book, batch)) = data.get::<RockBook>(BOOK_KEY).and_then(|b| Some((b, b.batch(recipe, light_too)?))) {
+        let slag = &book.refinery.slag;
+        let pooled = matches!(data.get::<SlagKept>(SLAG_KEY), Some(SlagKept::Pooled { keep_g }) if at_home(slag) >= *keep_g);
+        crate::ship_air::free_oxygen(data, if pooled { batch.oxygen_g.1 } else { batch.oxygen_g.0 });
+        if pooled {
+            let r = full.to_mut();
+            r.outputs.retain(|(id, _)| id != slag);
+            r.parts.retain(|(id, _)| id != slag);
+            let items = data.get::<crate::inventory::ItemRegistry>("item_registry");
+            r.parts.extend(batch.sent_back.into_iter().map(|(id, g)| { let n = g / grams_of(items, &id).max(1e-9); (id, n) }));
+        }
     }
-    let Some(Ok(mut kept)) = data.get::<Mutex<Kept>>(KEPT_KEY).map(|m| m.lock()) else { return Cow::Borrowed(recipe) };
-    let mut full = recipe.clone();
-    for (item, part) in &recipe.parts {
+    if full.parts.is_empty() {
+        return full;
+    }
+    let Some(Ok(mut kept)) = data.get::<Mutex<Kept>>(KEPT_KEY).map(|m| m.lock()) else { return full };
+    let parts = full.parts.clone();
+    let full = full.to_mut();
+    for (item, part) in &parts {
         let whole = kept.add(item, *part);
         if whole > 0 {
             match full.outputs.iter_mut().find(|(id, _)| id == item) {
@@ -405,7 +481,7 @@ pub fn goods_of<'a>(data: &DataStore, recipe: &'a Recipe) -> Cow<'a, Recipe> {
             }
         }
     }
-    Cow::Owned(full)
+    Cow::Owned(std::mem::take(full))
 }
 
 /// The parts of whole items kept, for the save.

@@ -44,11 +44,32 @@ pub(crate) fn spawn_home_power_entities_for(world: &mut hecs::World, home: &huma
         };
         spawn_home_machine_entity(world, inst, def, &power_islands, &water_islands, None, None);
     }
+    mark_the_bead_pipe(world, home, &all);
     spawn_home_feed_taps(world, home, &all, &power_islands);
     // Only a home that breathes its own air has a sealed space (a cabin is on the ship's air,
     // ship homes increment 6, data/homes/starts.ron `own_air`).
     if crate::engine::save_slot::live_own_air() {
         spawn_home_air_space(world, home_metabolic_kcal(home), own_home_air_m3(data_dir, None));
+    }
+}
+
+/// Say which of the home's machines no bead pipe reaches (`OffTheBeadPipe`), anew from its lines: after
+/// its machines are spawned, and after every build edit, which may have joined or cut a pipe.
+pub(crate) fn mark_the_bead_pipe(world: &mut hecs::World, home: &humanity_ship::machines::MachineHome, all: &[humanity_ship::machines::MachineInstance]) {
+    use humanity_core::ecs::components::{HomeMachine, MachineInstanceId, OffTheBeadPipe};
+    let off = home.off_the_bead_pipe(all);
+    let marks: Vec<(hecs::Entity, bool, bool)> = world
+        .query::<(hecs::Entity, &MachineInstanceId, Option<&OffTheBeadPipe>)>()
+        .with::<&HomeMachine>()
+        .iter()
+        .map(|(e, id, marked)| (e, off.contains(&id.0), marked.is_some()))
+        .collect();
+    for (e, off, marked) in marks {
+        if off && !marked {
+            let _ = world.insert_one(e, OffTheBeadPipe);
+        } else if marked && !off {
+            let _ = world.remove_one::<OffTheBeadPipe>(e);
+        }
     }
 }
 
@@ -500,6 +521,37 @@ mod tests {
             let scrubbers: Vec<_> = world.query::<(&Co2Scrubber, &PowerConsumer)>().iter().map(|(s, pc)| (s.rated_kg_day, s.watts, pc.priority)).collect();
             assert_eq!(scrubbers, vec![(4.74, 860.0, 1)], "{file}");
             assert_eq!(spawned.len(), 2);
+        }
+    }
+
+    /// THE BEAD PIPE FOLLOWS THE LINES (2026-12-22): in the shipped homes every printer is on it; cut the
+    /// plastic printer's line and it alone of the two is marked off the pipe, join it and the mark goes.
+    ///
+    /// Seen red with `mark_the_bead_pipe` leaving old marks: "joined again".
+    #[test]
+    fn a_printer_is_marked_off_the_bead_pipe_when_its_line_is_cut() {
+        use humanity_core::ecs::components::{MachineInstanceId, OffTheBeadPipe};
+        for file in ["home.ron", "home_solo.ron", "home_cell.ron"] {
+            let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+            let mut home = humanity_systems::grow_machines::load_home(&data.join("machines").join(file)).unwrap_or_else(|| panic!("{file} parses"));
+            let mut world = hecs::World::new();
+            spawn_home_power_entities_for(&mut world, &home, &data);
+            let off = |world: &hecs::World| -> Vec<String> {
+                let mut ids: Vec<String> = world.query::<(&MachineInstanceId, &OffTheBeadPipe)>().iter().map(|(id, _)| id.0.clone()).collect();
+                ids.sort();
+                ids
+            };
+            assert_eq!(off(&world), Vec::<String>::new(), "{file}: as shipped, every one is on the pipe");
+
+            let all = home.all_instances();
+            let printer = all.iter().find(|i| i.machine == "plastic_printer").expect("a plastic printer").id.clone();
+            let lines = home.connections.clone();
+            home.connections.retain(|c| c.kind != "beads" || (c.to != printer && c.from != printer));
+            mark_the_bead_pipe(&mut world, &home, &all);
+            assert!(off(&world).contains(&printer), "{file}: its line cut: {:?}", off(&world));
+            home.connections = lines;
+            mark_the_bead_pipe(&mut world, &home, &all);
+            assert_eq!(off(&world), Vec::<String>::new(), "{file}: joined again");
         }
     }
 

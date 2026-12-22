@@ -1251,11 +1251,13 @@ impl System for CraftingSystem {
             // recipe it stands on.
             let lists = crate::home_actions::orders(data);
             let mut auto_starts: Vec<(hecs::Entity, String, Option<u32>, Option<String>)> = Vec::new();
-            for (machine, (auto, inst, off)) in world
+            let real = crate::refining::at_the_real_speed(data);
+            for (machine, (auto, inst, off, no_pipe)) in world
                 .query::<(hecs::Entity, (
                     &humanity_core::ecs::components::AutoRefine,
                     Option<&humanity_core::ecs::components::MachineInstanceId>,
                     Option<&humanity_core::ecs::components::SwitchedOff>,
+                    Option<&humanity_core::ecs::components::OffTheBeadPipe>,
                 ))>()
                 .iter()
             {
@@ -1278,9 +1280,10 @@ impl System for CraftingSystem {
                 }
                 // Switched off by its owner (companion play rung 2): a batch already under way
                 // finishes above (its inputs are spent), and no new one starts.
-                if off.is_some() {
+                // At the real speed neither does one no bead pipe reaches.
+                let still = if off.is_some() { Some(AutoState::SwitchedOff) } else { no_pipe.filter(|_| real).map(|_| AutoState::NoPipe) };
+                if let Some(state) = still {
                     let recipe_name = recipes.running(&auto.recipe_id).map(|r| r.name.clone()).unwrap_or_default();
-                    let state = AutoState::SwitchedOff;
                     statuses.push(AutoLine { machine: inst_id.map(str::to_string), recipe: auto.recipe_id.clone(), recipe_name, state });
                     continue;
                 }
@@ -1951,7 +1954,10 @@ impl CraftingSystem {
         preserve: Option<&crate::preserving::PreserveResult>,
     ) {
         // Its whole goods, and a whole one of anything its parts have now come to.
-        let full = crate::refining::goods_of(data, recipe);
+        // A machine at home counts the home's storage wherever the person is; a hand craft, only there.
+        let home = data.get::<std::sync::Mutex<HashMap<String, u32>>>("home_stock").filter(|_| to_storage || home_store::HomeStore::here(data).reachable());
+        let at_home = |id: &str| home.and_then(|m| m.lock().ok()?.get(id).copied()).unwrap_or(0);
+        let full = crate::refining::goods_of(data, recipe, at_home);
         let recipe = full.as_ref();
         let graded = Self::deliver_goods(world, data, recipe, target, pad, item_registry, vehicle_kits, to_storage, overflow_home, say, rng, cook, preserve);
         match cook {

@@ -129,8 +129,15 @@ One machine takes rock and gives everything in it. What it does in what order, f
   Step 3 is a second setting, for a home with power to spare: taking all the oxygen out of a tonne costs
   about 34 MWh by today's best measured cell, so a home takes a little aluminium and leaves the rest.
 - **On the ship:** a district's plant and the yard's do all four steps at full scale.
-- **Leftovers are pooled** (proposed, question 2): slag goes out of the pod's freight door to the
-  district's plant, which finishes it and credits the home with the copper, silver and tin in it.
+- **Leftovers are pooled** (built 2026-12-22; the default waits on question 2): a home keeps 500 kg of slag
+  for its ceramic printer and its concrete, and what comes on top goes out of the pod's freight door to the
+  district's plant. At the real speed the plant sends back the aluminium, titanium and chromium still in it
+  (computed: 11 kg, 0.6 kg and 3.5 kg from the slag of a tonne of stony rock), what the 17-hour setting would
+  have taken. There is no copper, silver or tin to credit: the refinery takes those itself. **Settings >
+  Gameplay > Leftover slag** sends it on or keeps it all, each person's own choice for their own home; the
+  500 kg is a guess of the plan's, one number in `data/gameplay/levels.json`.
+- **The oxygen goes to the ship's air** (built 2026-12-22): 23.8 kg from a tonne of stony rock, 35.7 kg with
+  the light metals out (computed), added to the ring your home is on. One home's is too little to see there.
 - The machine shows a table before it starts: this rock, this many kilograms, these grams of each metal,
   these hours, this much power.
 - **What rung 2 built:** the `refinery` machine stands where the smelter did in the pod and in the older
@@ -194,8 +201,15 @@ read until the scales did (section 8): brass is copper and zinc, stainless is ir
   hopper to the printers; spools, rods and cans go by hand to a rack. Finished parts ride the goods lift.
 - **Along the ring:** the freight lanes carry rock, slag and drums of beads by cart
   ([home-grid.md](home-grid.md)); a bead main beside the lane serves the workshops.
-- **In the game:** the pipe is a new kind of line beside water and power, so the build tools, the
-  line colours and the checks treat it like the others. Until rung 5 the machines draw from home storage.
+- **In the game** (built 2026-12-22): the bead pipe is a kind of line beside water and power (`beads`), so the
+  build tools, the pipe materials, the marking schemes and the build report treat it like the others. The
+  refinery and the recycler pour into it; the printers and the rolling mill draw from it. In the pod and in
+  both older homes one line joins them all. At the real speed a machine no pipe reaches starts nothing and
+  says so, on its card and on Your home; at the Simplified speed beads come from home storage without one.
+- **The freight door** (built 2026-12-22) works at the trading post. What your pack cannot take of a purchase
+  goes to your home's storage, and the post buys materials straight out of that storage, by the tonne.
+  Away from your ship both are off: you trade what you carry. Finished things still go in the pack, because
+  the post pays for how well they are made.
 
 ### 4.5 Haulers
 
@@ -357,7 +371,8 @@ Each one works in the game and is checked before the next.
    powder and its atomiser are left out until something needs them:
    the printers take beads for everything metal.
 5. **Lines and the freight door.** The bead pipe in the pod, drums and rock through the freight door, the
-   district's plant and the pooled leftovers.
+   district's plant and the pooled leftovers. **Built 2026-12-22** (sections 4.2 and 4.4). The district's plant
+   is a rule, not yet a place to walk to: its hall comes with the ring's working decks.
 6. **Volume.** The tug and the shared hauler, the workshop and dock printers, the largest part, vehicles
    printed at the dock.
 7. **The yard.** The harvesters, melt heads, a sector and then a ring built from real tonnes, shown on
@@ -378,7 +393,8 @@ Asteroids, hauls and queues are a few numbers each, saved with the home.
    offers any.
 2. **Are leftovers pooled?** A home gets its iron from its own rock, but a kilogram of its silver is in 17,000 t of stony
    rock. **Recommendation:** yes, by default: slag goes to the district's plant, which credits each home
-   with what was in it. A home may keep its own. Rung 5 rests on this; nothing before it does.
+   with what was in it. A home may keep its own. Rung 5 was built this way; if he says no, the default in
+   `data/gameplay/levels.json` becomes `kept` and nothing else changes.
 
 ## 11. What this changes elsewhere
 

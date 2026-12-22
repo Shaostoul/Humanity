@@ -252,6 +252,45 @@ fn a_hammer_a_pot_and_a_chair_leg_from_a_days_rock_while_away() {
     check_the_three(&data);
 }
 
+/// AT THE REAL SPEED A PRINTER NEEDS THE BEAD PIPE (rung 5): one no pipe reaches starts nothing, at home or
+/// while its owner is away, and says why; joined to it, the same printer prints. Simplified pays the pipe
+/// no mind.
+///
+/// Seen red with the crafting tick not looking at the pipe: "at the real speed: it waits for its pipe".
+#[test]
+fn at_the_real_speed_a_printer_waits_for_its_bead_pipe() {
+    use crate::crafting::auto_lines::{self, AutoState};
+    use humanity_core::ecs::components::OffTheBeadPipe;
+    let hammers = |data: &DataStore| stock(data).get("hammer_0").copied().unwrap_or(0);
+    // Off the pipe, a hammer on its list, two hours: in the home, or in the one tick that settles them.
+    let run = |pace: Pace, off_the_pipe: bool, away_too: bool| {
+        let data = store(pace, &[("steel_beads_g", 50_000)]);
+        let mut world = home();
+        assert_eq!(press(&mut world, &data, "a", order("printer_1", "print_hammer_0", 1)), Answer::Done { changed: true });
+        let printer = world.query::<(hecs::Entity, &MachineInstanceId)>().iter().find(|(_, id)| id.0 == "printer_1").map(|(e, _)| e).unwrap();
+        if off_the_pipe {
+            world.insert_one(printer, OffTheBeadPipe).unwrap();
+        }
+        let mut crafting = CraftingSystem::new();
+        if away_too {
+            away::hand_over(&data, Some(AwayWork { secs: 7_200.0, power_balance_w: [0.0; 2], ..Default::default() }));
+        }
+        for _ in 0..if away_too { 1 } else { 720 } {
+            crafting.tick(&mut world, if away_too { 0.0 } else { 10.0 }, &data);
+            file(&data);
+        }
+        let said = auto_lines::lines(&data).into_iter().find(|l| l.machine.as_deref() == Some("printer_1")).map(|l| l.state);
+        (hammers(&data), said)
+    };
+    for away_too in [false, true] {
+        let (made, said) = run(Pace::Realistic, true, away_too);
+        assert_eq!(made, 0, "at the real speed: it waits for its pipe (away: {away_too})");
+        assert!(away_too || said == Some(AutoState::NoPipe), "and says so: {said:?}");
+        assert_eq!(run(Pace::Realistic, false, away_too).0, 1, "on the pipe it prints (away: {away_too})");
+        assert_eq!(run(SIMPLIFIED, true, away_too).0, 1, "Simplified pays the pipe no mind (away: {away_too})");
+    }
+}
+
 /// WHAT GOES ON A LIST: a recipe of the machine's own station and nothing else, counted as how many are
 /// still to be made, so a press sent twice asks for it once; 0 takes it off. A print is nobody's hand
 /// craft, and a printer with nothing on its list says so and starts nothing.

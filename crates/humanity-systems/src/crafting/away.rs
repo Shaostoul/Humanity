@@ -333,7 +333,8 @@ impl CraftingSystem {
         kits: Option<&crate::vehicles::VehicleKitRegistry>,
         fluids: Option<&crate::fluids::FluidTable>,
     ) -> AwayReport {
-        use humanity_core::ecs::components::{AutoRefine, MachineInstanceId, MachineType, PowerConsumer, StationLoad, SwitchedOff, Transform};
+        use humanity_core::ecs::components::{AutoRefine, MachineInstanceId, MachineType, OffTheBeadPipe, PowerConsumer, StationLoad, SwitchedOff, Transform};
+        let real = crate::refining::at_the_real_speed(data);
         let mut report = AwayReport::default();
         let window = work.secs;
         if !(window > 0.0) {
@@ -359,12 +360,14 @@ impl CraftingSystem {
                 Option<&PowerConsumer>,
                 Option<&StationLoad>,
                 Option<&Transform>,
+                Option<&OffTheBeadPipe>,
             ))>()
-            // A machine its owner switched off runs nothing while they are away either.
+            // A machine its owner switched off runs nothing while they are away either, nor at the real
+            // speed does one no bead pipe reaches.
             .without::<&SwitchedOff>()
             .iter()
-            .filter(|(_, (auto, ..))| recipes.running(&auto.recipe_id).is_some())
-            .map(|(entity, (auto, id, kind, pc, load, tf))| Machine {
+            .filter(|(_, (auto, .., no_pipe))| recipes.running(&auto.recipe_id).is_some() && !(real && no_pipe.is_some()))
+            .map(|(entity, (auto, id, kind, pc, load, tf, _))| Machine {
                 entity,
                 id: id.map(|i| i.0.clone()),
                 list: id.and_then(|i| lists.remove(&i.0)).unwrap_or_default(),
@@ -435,7 +438,7 @@ impl CraftingSystem {
                 m.batch = None;
                 m.free_at = done;
                 if let Some(recipe) = recipes.running(&rid) {
-                    let full = crate::refining::goods_of(data, recipe);
+                    let full = crate::refining::goods_of(data, recipe, |id| ledger.in_store(id));
                     let recipe = full.as_ref();
                     Self::deliver_goods(world, data, recipe, player, m.pad, items, kits, true, false, crate::notices::world, self.draws.rng(data), None, None);
                     ledger.collect_filed(data);

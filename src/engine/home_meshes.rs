@@ -823,6 +823,8 @@ pub(crate) fn sync_machine_entities(state: &mut EngineState, placements: &[human
             }
         }
     }
+    // A bead pipe drawn or cut takes effect at once, for the machines that were there as well.
+    crate::engine::home_spawn::mark_the_bead_pipe(&mut state.game_world.world, home, &all);
 }
 
 pub(crate) fn rebuild_machine_objects(state: &mut EngineState) {

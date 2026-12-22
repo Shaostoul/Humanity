@@ -122,6 +122,12 @@ impl<'a> HomeStore<'a> {
         }
     }
 
+    /// The home's freight door: the list of standard goods its storage takes in (`home_stock_outputs`),
+    /// when it counts here.
+    pub fn door(&self, data: &'a DataStore) -> Option<&'a Mutex<Vec<(String, u32)>>> {
+        self.stock.and_then(|_| data.get("home_stock_outputs"))
+    }
+
     /// Home storage can take what the backpack cannot of a craft's result:
     /// it counts here and the main loop is there to file it.
     pub fn takes_goods(&self, data: &DataStore) -> bool {

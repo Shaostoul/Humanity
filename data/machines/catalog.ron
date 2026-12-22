@@ -2010,7 +2010,7 @@
                 priority: 5,
                 idle_watts: Some(0.0),
             )),
-            ports: [],
+            ports: [(utility: Beads, dir: Out, label: "hopper")],
             storage: [],
             auto_recipe: Some("refine_rock"),
             works_as: ["smelter"],
@@ -2046,7 +2046,7 @@
                 priority: 5,
                 idle_watts: Some(0.0),
             )),
-            ports: [],
+            ports: [(utility: Beads, dir: In, label: "metal beads")],
             storage: [],
             // Its own list, which a person fills from the recipe book: it starts nothing by itself.
             auto_recipe: Some("metal_prints"),
@@ -2076,7 +2076,7 @@
                 priority: 5,
                 idle_watts: Some(0.0),
             )),
-            ports: [],
+            ports: [(utility: Beads, dir: In, label: "plastic pellets")],
             storage: [],
             // Its own list, which a person fills from the recipe book: it starts nothing by itself.
             auto_recipe: Some("plastic_prints"),
@@ -2106,7 +2106,7 @@
                 priority: 5,
                 idle_watts: Some(0.0),
             )),
-            ports: [],
+            ports: [(utility: Beads, dir: In, label: "glass beads and ceramic powder")],
             storage: [],
             // Its own list, which a person fills from the recipe book: it starts nothing by itself.
             auto_recipe: Some("ceramic_prints"),
@@ -2136,7 +2136,7 @@
                 priority: 5,
                 idle_watts: Some(0.0),
             )),
-            ports: [],
+            ports: [(utility: Beads, dir: Out, label: "hopper")],
             storage: [],
             // Whatever scrap is in home storage. A whole thing goes in only when a person puts it on the
             // machine's list from the recipe book.
@@ -2167,7 +2167,7 @@
                 priority: 5,
                 idle_watts: Some(0.0),
             )),
-            ports: [],
+            ports: [(utility: Beads, dir: In, label: "metal beads")],
             storage: [],
             // Its own list, which a person fills from the recipe book, or so much wire kept in stock.
             auto_recipe: Some("forms_to_order"),

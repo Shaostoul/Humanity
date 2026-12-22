@@ -1281,6 +1281,12 @@
         (from: "battery_2", to: "recycler_1", kind: "power"),
         (from: "battery_2", to: "rolling_mill_1", kind: "power"),
         (from: "battery_2", to: "ceramic_printer_1", kind: "power"),
+        // The bead pipe, as home.ron's.
+        (from: "refinery_1", to: "metal_printer_1", kind: "beads"),
+        (from: "metal_printer_1", to: "plastic_printer_1", kind: "beads"),
+        (from: "plastic_printer_1", to: "recycler_1", kind: "beads"),
+        (from: "recycler_1", to: "rolling_mill_1", kind: "beads"),
+        (from: "rolling_mill_1", to: "ceramic_printer_1", kind: "beads"),
         (from: "battery_1", to: "irrigation_1", kind: "power"),
         (from: "battery_1", to: "mushhum_0", kind: "power"),
         (from: "battery_1", to: "mushhum_1", kind: "power"),

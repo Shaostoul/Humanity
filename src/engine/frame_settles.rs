@@ -297,6 +297,10 @@ pub(crate) fn run(state: &mut EngineState) {
             state.gui_state.acting.vendor_goods = list;
         }
     }
+    if let Some((id, qty)) = state.gui_state.acting.pending_vendor_sell_home.take() {
+        let sold = crate::engine::stock_piles::sell_from_storage(&state.game_world.world, &mut state.data_store, &mut state.gui_state.build.placed_items, &id, qty);
+        state.gui_state.acting.vendor_status = sold.unwrap_or_else(|why| why);
+    }
     // Settle Buy/Sell intents against the ECS inventory + Wallet.
     let vendor_ops = (
         state.gui_state.acting.pending_vendor_buy.take(),
@@ -339,6 +343,8 @@ pub(crate) fn run(state: &mut EngineState) {
                         items,
                         &id,
                         qty,
+                        // Aboard with the home here, its freight door takes what the pack cannot.
+                        humanity_systems::crafting::home_store::HomeStore::here(&state.data_store).door(&state.data_store),
                     )
                 } else if let Some((id, qty, grade)) = vendor_ops.1 {
                     humanity_systems::economy::vendor_sell(

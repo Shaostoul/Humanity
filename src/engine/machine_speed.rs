@@ -5,7 +5,7 @@
 
 use crate::gui::GuiState;
 use humanity_core::hot_reload::data_store::DataStore;
-use humanity_systems::refining::{self, Pace};
+use humanity_systems::refining::{self, Pace, SlagKept};
 
 /// The pace the level in play asks for (a server's in its shared world, else the person's own).
 fn wanted(gui: &GuiState) -> Pace {
@@ -16,8 +16,13 @@ fn wanted(gui: &GuiState) -> Pace {
 /// Once a step, before the systems tick, and where a world opens, before its time away: when the
 /// level in play is not the one the machines' recipes were worked out for (a changed setting, a
 /// server's rules, a data reload, which reads them in at the real pace), work them out and list them
-/// again.
+/// again. And how much slag the home keeps (`refining::SlagKept`), from the person's own setting.
 pub(crate) fn bridge_gui(gui: &mut GuiState, data: &mut DataStore) {
+    let s = &gui.prefs.settings;
+    let slag = SlagKept::from_level(s.level("slag"), s.level_value("slag")).unwrap_or(SlagKept::All);
+    if data.get::<SlagKept>(refining::SLAG_KEY) != Some(&slag) {
+        data.insert(refining::SLAG_KEY, slag);
+    }
     let pace = wanted(gui);
     if refining::pace(data).is_none_or(|now| now == pace) {
         return;
@@ -59,6 +64,13 @@ mod tests {
         let hammer = row(&gui, "print_hammer_0").expect("a hammer is listed as a print");
         assert!(hammer.by_machine && !hammer.choice, "for a machine's list, and on the page");
         assert!(row(&gui, "metal_prints").is_some_and(|r| r.choice), "the printer's own list is nothing to choose there");
+
+        // How much slag the home keeps comes with it: the level's own kilograms, then all of it.
+        let kept = |data: &DataStore| data.get::<SlagKept>(refining::SLAG_KEY).copied();
+        assert_eq!(kept(&data), Some(SlagKept::Pooled { keep_g: 500_000 }), "a new player's home keeps half a tonne");
+        gui.prefs.settings.set_level("slag", "kept");
+        bridge_gui(&mut gui, &mut data);
+        assert_eq!(kept(&data), Some(SlagKept::All));
 
         gui.prefs.settings.set_level("making", "realistic");
         bridge_gui(&mut gui, &mut data);

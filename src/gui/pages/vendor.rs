@@ -104,6 +104,13 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                         })
                     })
                     .collect();
+                // The materials in home storage, which leave by the freight door (aboard, at home).
+                let at_home: Vec<(String, String, u32, i64)> = if state.homes.home_storage_here {
+                    let held = |id: &str| state.homes.home_stock.get(id).copied().filter(|n| *n > 0 && humanity_core::amount::in_grams(id));
+                    state.acting.vendor_goods.iter().filter_map(|g| Some((g.id.clone(), g.name.clone(), held(&g.id)?, g.sell_price))).collect()
+                } else {
+                    Vec::new()
+                };
                 // Why a fine piece fetches less than its grade's multiple
                 // here: said where the prices are, not left to a guide.
                 ui.label(
@@ -114,7 +121,7 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                     .color(theme.text_muted()),
                 );
                 ScrollArea::vertical().id_salt("vendor_sell").show(ui, |ui| {
-                    if sellable.is_empty() {
+                    if sellable.is_empty() && at_home.is_empty() {
                         ui.label(
                             RichText::new(t("vendor.nothing_to_sell"))
                                 .color(theme.text_muted()),
@@ -149,6 +156,24 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                             });
                         });
                     }
+                    if !at_home.is_empty() {
+                        ui.add_space(theme.spacing_sm);
+                        ui.label(RichText::new(t("vendor.from_home")).size(theme.font_size_small).color(theme.text_muted()));
+                    }
+                    for (id, name, held, price) in &at_home {
+                        ui.horizontal(|ui| {
+                            ui.label(RichText::new(format!("{name} {}", humanity_core::amount::badge(id, *held))).size(theme.font_size_body).color(theme.text_primary()));
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                let some = humanity_core::amount::step(id, *held);
+                                for (n, words) in [(*held, t("vendor.sell_all").to_string()), (some, tf("vendor.sell_some", &[("n", &humanity_core::amount::amount(id, some))]))] {
+                                    if widgets::Button::secondary(&words).size(widgets::ButtonSize::Small).hint("vendor.sell_some_hint").show(ui, theme) {
+                                        state.acting.pending_vendor_sell_home = Some((id.clone(), n));
+                                    }
+                                }
+                                ui.label(RichText::new(price_words(id, *price)).size(theme.font_size_small).color(theme.text_secondary()));
+                            });
+                        });
+                    }
                 });
             } else {
                 // BUY: the vendor catalog at the pay price.
@@ -179,9 +204,9 @@ pub fn draw_vendor_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiStat
                                     .color(theme.text_primary()),
                             );
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                // One, or for a material a kilogram and ten.
+                                // One, or for a material a kilogram, ten and a hundred.
                                 let unit = humanity_core::amount::price_unit(&g.id);
-                                let picks: &[u32] = if unit == 1 { &[1] } else { &[10, 1] };
+                                let picks: &[u32] = if unit == 1 { &[1] } else { &[100, 10, 1] };
                                 for n in picks.iter().map(|k| k * unit) {
                                     if widgets::Button::primary(&tf("vendor.buy_some", &[("n", &humanity_core::amount::amount(&g.id, n))])).size(widgets::ButtonSize::Small).hint("vendor.buy_some_hint").show(ui, theme) {
                                         state.acting.pending_vendor_buy = Some((g.id.clone(), n));

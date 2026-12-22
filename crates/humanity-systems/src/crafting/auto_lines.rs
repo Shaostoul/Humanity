@@ -47,6 +47,8 @@ pub enum AutoState {
     SwitchedOff,
     /// It works through a list a person makes (a printer), and there is nothing on it.
     NothingListed,
+    /// It takes beads, and at the real speed no pipe brings it any (`OffTheBeadPipe`).
+    NoPipe,
 }
 
 /// One automated machine's line: which machine (`machine`, its instance id, None for a machine
@@ -76,6 +78,7 @@ impl AutoState {
             AutoState::UnknownRecipe => words::t("crafting.card.unknown_recipe").to_string(),
             AutoState::SwitchedOff => words::t("crafting.card.off").to_string(),
             AutoState::NothingListed => words::t("crafting.card.nothing_listed").to_string(),
+            AutoState::NoPipe => words::t("crafting.card.no_pipe").to_string(),
         }
     }
 }
@@ -114,5 +117,6 @@ mod tests {
         assert_eq!(AutoState::UnknownRecipe.card_words(), "unknown recipe");
         assert_eq!(AutoState::SwitchedOff.card_words(), "switched off");
         assert_eq!(AutoState::NothingListed.card_words(), "nothing on its list");
+        assert_eq!(AutoState::NoPipe.card_words(), "no bead pipe reaches it");
     }
 }

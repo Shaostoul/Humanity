@@ -35,11 +35,13 @@ pub enum Utility {
     Fuel,
     Nutrient,
     Waste,
+    /// What a printer melts, in grains that pour (docs/design/ore-to-parts.md section 4.4).
+    Beads,
 }
 
 impl Utility {
     /// Every utility, for registries that must cover them all (the pipe marking scheme, 2026-10-04).
-    pub const ALL: [Utility; 8] = [
+    pub const ALL: [Utility; 9] = [
         Utility::Electricity,
         Utility::Water,
         Utility::HotWater,
@@ -48,6 +50,7 @@ impl Utility {
         Utility::Fuel,
         Utility::Nutrient,
         Utility::Waste,
+        Utility::Beads,
     ];
 
     /// Lowercase id used in data + matched against the legacy `MachineConnection.kind` strings.
@@ -61,6 +64,7 @@ impl Utility {
             Utility::Fuel => "fuel",
             Utility::Nutrient => "nutrient",
             Utility::Waste => "waste",
+            Utility::Beads => "beads",
         }
     }
 }
@@ -116,6 +120,10 @@ impl Port {
     /// A fluid/air IN port for `utility` at `flow_lpm` litres/min.
     pub fn fluid_in(utility: Utility, flow_lpm: f32) -> Port {
         Port { utility, dir: PortDir::In, label: format!("{} in", utility.id()), watts: 0.0, flow_lpm, mbps: 0.0, anchor: (0.0, 0.0, 0.0) }
+    }
+    /// A port for the bead pipe: grains pour in (a printer) or out (a refinery's hopper).
+    pub fn beads(dir: PortDir) -> Port {
+        Port { utility: Utility::Beads, dir, label: "beads".into(), watts: 0.0, flow_lpm: 0.0, mbps: 0.0, anchor: (0.0, 0.0, 0.0) }
     }
     /// A DATA IN port (a device demanding `mbps` of throughput). (v0.621)
     pub fn data_in(mbps: f32) -> Port {

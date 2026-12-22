@@ -7091,6 +7091,15 @@ Rung 4 of docs/design/ore-to-parts.md.
 - Native: `crates/humanity-systems/src/recycling.rs`, `feedstock.rs`, `printing.rs`, `crafting/losses.rs`; web: `scripts/lib/print.js`
 - Tests: `recycling_tests.rs`, `feedstock_tests.rs`, `printing_tests.rs`; `tests/recipe_mass_lint.rs`
 
+### The bead pipe, the freight door and the district's plant (2026-12-22)
+Rung 5 of docs/design/ore-to-parts.md.
+- **The bead pipe** is a line like water and power: draw it on the Construction page from the refinery or the recycler to the printers and the rolling mill. The homes come with it. With Machine speed on Realistic a printer no pipe reaches waits and says so; in Simplified it needs none.
+- **The freight door at the trading post**: what your pack cannot take of a purchase goes home, and the Sell tab lists the materials in your home's storage, sold by the kilogram or all at once. Aboard your ship only.
+- **Leftover slag** (Settings > Gameplay): a home keeps 500 kg, and the district's plant takes the rest and, at the real speed, sends back the aluminium, titanium and chromium in it. Or keep it all.
+- **The refinery's oxygen** joins the ring's air.
+- Native: `crates/humanity-ship/src/machines.rs` (`off_the_bead_pipe`), `crates/humanity-systems/src/refining.rs` (`SlagKept`), `crates/humanity-systems/src/economy/mod.rs` (`vendor_sell_from_home`), `src/engine/stock_piles.rs` (`sell_from_storage`), `src/gui/pages/vendor.rs`
+- Tests: `at_the_real_speed_a_printer_waits_for_its_bead_pipe`, `what_a_pack_cannot_take_goes_home_by_the_freight_door`, `a_tonne_sold_from_home_storage_leaves_the_containers`, `slag_over_what_the_home_keeps_comes_back_as_light_metals`
+
 ### Economy Automation Phase 2, Stage 1: Vehicle Kits (v0.677)
 The operator's staged vehicle pipeline (decision 2026-07-02: BOTH item and world-spawn
 models, staged). Stage 1 makes big end-products CRAFTABLE as an oversized flat-pack

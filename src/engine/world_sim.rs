@@ -320,6 +320,7 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
                 );
                 placed += 1;
             }
+            crate::engine::home_spawn::mark_the_bead_pipe(world, &home, &all_instances);
             crate::engine::home_spawn::spawn_home_feed_taps(world, &home, &all_instances, &power_islands);
             log::info!("Machines: placed {placed} machines");
             // Their levels back, by instance id. What is left belongs to a machine

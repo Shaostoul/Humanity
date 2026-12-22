@@ -8,7 +8,8 @@
     "2026-11-12: the garden's and the ship's settings joined (garden pests, pollination, soil pH, picking, ship life support), each with `group` \"garden\", drawn under their own heading further down the page (a setting without `group` is in \"survival\", at the top). Garden pests', pollination's and soil pH's `value` is the share of a loss a crop really takes (0 Off, 0.5 Gentle, 1 Realistic); picking and life support turn the id into their modes. Why each has the levels it has: docs/design/graphics-settings.md, \"The garden's and the ship's levels\".",
     "2026-11-15: skill learning joined (docs/design/skills.md section 3, \"The two modes\", which places it here; skills rung 2). Its id is humanity_systems::skills::quality::LearningMode, and data/skills/practice_quality.json gives each level's numbers: Off counts every practice the same, Simplified (a new player's) is the gentle curve, Realistic the full one. Rung 4 adds what each level does to stages and their assessment.",
     "2026-11-21: in a server's shared world these levels are the SERVER'S, the same for everyone there (data/gameplay/presets.json, src/relay/storage/gameplay_rules.rs, docs/design/server-rules.md); leaving the world gives the person their own back. A setting with `personal: true` (the bodies' animation: how they are drawn, not a rule of the game) stays the person's own everywhere.",
-    "2026-12-22: machine speed joined (`making`, docs/design/ore-to-parts.md section 4.2). Its `value` is how many times faster than the real machine the refinery works, and its sentence shows the number, so changing it here is all a faster or slower refinery takes. There is no Off: rock is what the drone brings."
+    "2026-12-22: machine speed joined (`making`, docs/design/ore-to-parts.md section 4.2). Its `value` is how many times faster than the real machine the refinery works, and its sentence shows the number, so changing it here is all a faster or slower refinery takes. There is no Off: rock is what the drone brings.",
+    "2026-12-22: leftover slag joined (`slag`, docs/design/ore-to-parts.md section 4.2). The `value` of its Pooled level is how many kilograms of slag a home keeps for its own printing and building; what comes on top goes to the district's plant. It is each person's own choice for their own home, so it is `personal` and no server rules it."
   ],
   "settings": [
     {
@@ -96,6 +97,13 @@
       "levels": [
         { "id": "simplified", "words": "gameplay.level.simplified", "says": "gameplay.making_simplified", "value": 60.0 },
         { "id": "realistic", "words": "gameplay.level.realistic", "says": "gameplay.making_realistic", "value": 1.0 }
+      ]
+    },
+    {
+      "id": "slag", "words": "gameplay.slag", "note": "gameplay.slag_note", "default": "pooled", "personal": true,
+      "levels": [
+        { "id": "pooled", "words": "gameplay.slag_level_pooled", "says": "gameplay.slag_pooled", "value": 500.0 },
+        { "id": "kept", "words": "gameplay.slag_level_kept", "says": "gameplay.slag_kept", "value": 0.0 }
       ]
     },
     {

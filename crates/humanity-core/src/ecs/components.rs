@@ -1289,6 +1289,12 @@ pub struct AutoDefault(pub String);
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SwitchedOff;
 
+/// A machine that takes beads, pellets or powder and that no bead pipe reaches (2026-12-22,
+/// `MachineHome::off_the_bead_pipe`). At the real speed it starts no batch and says so; Simplified pays
+/// it no mind (docs/design/ore-to-parts.md section 4.4).
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
+pub struct OffTheBeadPipe;
+
 /// A thermostat its owner can set (companion play rung 2, 2026-11-29): the
 /// lowest and highest setting, C, of a machine whose `SpaceHeater::setpoint_c`
 /// a person may change (`MachineDef::heat_setpoint_range_c` in

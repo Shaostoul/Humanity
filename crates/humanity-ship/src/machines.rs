@@ -638,22 +638,26 @@ pub struct MachineStorage {
 }
 
 impl MachineDef {
-    /// The machine's physical ports: the explicitly-declared `ports` if any, else inferred from the
-    /// electrical `power` role (the migration bridge so legacy machines still have real ports for the
-    /// buildability conduit check without hand-editing every catalog entry). Electrical inference is
-    /// reliable (direction + watts come straight from `MachinePower`); fluid ports must be declared
-    /// explicitly because a "water" stat can't tell supply from draw. (v0.605)
+    /// The machine's physical ports: the declared `ports`, and the electrical one its `power` role
+    /// implies unless they declare one, so the watts of a printer with a bead port are written once.
+    /// Electrical inference is reliable (direction + watts come straight from `MachinePower`); fluid
+    /// ports must be declared explicitly because a "water" stat can't tell supply from draw. (v0.605)
     pub fn derive_ports(&self) -> Vec<Port> {
-        if !self.ports.is_empty() {
-            return self.ports.clone();
+        let mut ports = self.ports.clone();
+        if !ports.iter().any(|p| p.utility == Utility::Electricity) {
+            ports.extend(self.power.as_ref().map(|power| match power {
+                MachinePower::Solar { peak_watts, .. } => Port::elec_out(*peak_watts),
+                MachinePower::Generator { watts, .. } => Port::elec_out(*watts),
+                MachinePower::Consumer { watts, .. } => Port::elec_in(*watts),
+                MachinePower::Battery { max_discharge_w, .. } => Port::elec_bidir(*max_discharge_w),
+            }));
         }
-        match &self.power {
-            Some(MachinePower::Solar { peak_watts, .. }) => vec![Port::elec_out(*peak_watts)],
-            Some(MachinePower::Generator { watts, .. }) => vec![Port::elec_out(*watts)],
-            Some(MachinePower::Consumer { watts, .. }) => vec![Port::elec_in(*watts)],
-            Some(MachinePower::Battery { max_discharge_w, .. }) => vec![Port::elec_bidir(*max_discharge_w)],
-            None => Vec::new(),
-        }
+        ports
+    }
+
+    /// Whether beads, pellets or powder pour in (`PortDir::In`) or out (`Out`) of it by pipe.
+    fn beads(&self, dir: PortDir) -> bool {
+        self.ports.iter().any(|p| p.utility == Utility::Beads && p.dir == dir)
     }
 
     /// One of ship life support's air machines (2026-09-27): an air handler or
@@ -3007,7 +3011,34 @@ impl MachineHome {
             }
         }
 
+        // 7. The bead pipe (ore-to-parts.md section 4.4).
+        checks.extend(self.bead_pipe_check(&all));
+
         BuildabilityReport { checks }
+    }
+
+    /// THE MACHINES NO BEAD PIPE REACHES (2026-12-22): each one that takes beads and shares no pipe, or
+    /// line of pipes, with a machine that makes them. At the real speed they wait (the crafting tick);
+    /// Simplified pays the pipe no mind.
+    pub fn off_the_bead_pipe(&self, all: &[MachineInstance]) -> std::collections::BTreeSet<String> {
+        let has = |i: &MachineInstance, dir| self.catalog.get(&i.machine).is_some_and(|d| d.beads(dir));
+        let roots = self.utility_component_roots(all, Utility::Beads.id(), &|i| has(i, PortDir::In) || has(i, PortDir::Out));
+        let made: std::collections::HashSet<&String> = all.iter().filter(|i| has(i, PortDir::Out)).filter_map(|i| roots.get(&i.id)).collect();
+        all.iter().filter(|i| has(i, PortDir::In) && !roots.get(&i.id).is_some_and(|r| made.contains(r))).map(|i| i.id.clone()).collect()
+    }
+
+    /// The "Bead pipe" check: a warning naming each machine no pipe reaches, for a home whose printers take
+    /// beads. None for a home with none.
+    fn bead_pipe_check(&self, all: &[MachineInstance]) -> Option<BuildabilityCheck> {
+        let takes = all.iter().filter(|i| self.catalog.get(&i.machine).is_some_and(|d| d.beads(PortDir::In))).count();
+        let off = self.off_the_bead_pipe(all);
+        let (status, detail) = if off.is_empty() {
+            (CheckStatus::Pass, format!("{takes} machine(s) take beads, and a pipe brings them to every one"))
+        } else {
+            let names: Vec<&str> = off.iter().map(String::as_str).collect();
+            (CheckStatus::Warn, format!("no bead pipe from a refinery or a recycler reaches {}: at the real speed they wait", names.join(", ")))
+        };
+        (takes > 0).then(|| BuildabilityCheck { name: "Bead pipe".into(), status, detail })
     }
 
     /// Union-find over a UTILITY graph (connections + conduit edges of one `kind`, traversing junction
@@ -5811,6 +5842,42 @@ mod tests {
             vec![humanity_core::utilities::Port::fluid_in(humanity_core::utilities::Utility::Water, 14.0), humanity_core::utilities::Port::elec_in(50.0)];
         assert_eq!(explicit.derive_ports().len(), 2, "explicit ports are used verbatim");
         assert_eq!(explicit.electrical_load_watts(), 50.0, "only the electrical IN port counts as load");
+        // A declared port that is not electrical leaves the power role's own: a printer takes beads and
+        // still draws its 5 kW.
+        let mut printer = def_with_power(Some(MachinePower::Consumer { watts: 5000.0, priority: 5, idle_watts: Some(0.0), average_watts: None }));
+        printer.ports = vec![humanity_core::utilities::Port::beads(PortDir::In)];
+        assert_eq!((printer.derive_ports().len(), printer.electrical_load_watts()), (2, 5000.0), "a bead port and the power one");
+    }
+
+    /// THE SHIPPED HOMES' PRINTERS ARE ON THE BEAD PIPE, and one cut off it is named: pull the plastic
+    /// printer's pipe and it alone is off, and the check says so; a pipe through a junction counts.
+    ///
+    /// Seen red with home_cell.ron's lines left out: "home_cell.ron: no pipe reaches".
+    #[test]
+    fn a_bead_pipe_reaches_every_printer_and_one_cut_off_is_named() {
+        let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join("machines");
+        for file in ["home.ron", "home_solo.ron", "home_cell.ron"] {
+            let mut home = MachineHome::load(&dir.join(file)).unwrap_or_else(|| panic!("data/machines/{file} loads"));
+            let all = home.all_instances();
+            let takes = all.iter().filter(|i| home.catalog[&i.machine].beads(PortDir::In)).count();
+            assert!(takes >= 4, "{file}: only {takes} machines take beads");
+            let off = home.off_the_bead_pipe(&all);
+            assert!(off.is_empty(), "{file}: no pipe reaches {off:?}");
+            assert_eq!(home.bead_pipe_check(&all).map(|c| c.status), Some(CheckStatus::Pass), "{file}");
+
+            let printer = all.iter().find(|i| i.machine == "plastic_printer").expect("a plastic printer").id.clone();
+            home.connections.retain(|c| c.kind != "beads" || (c.to != printer && c.from != printer));
+            let off = home.off_the_bead_pipe(&all);
+            assert!(off.contains(&printer), "{file}: the printer with no pipe is off it: {off:?}");
+            let check = home.bead_pipe_check(&all).expect("a home with printers has the check");
+            assert!(check.status == CheckStatus::Warn && check.detail.contains(&printer), "{file}: {}", check.detail);
+
+            let maker = all.iter().find(|i| i.machine == "refinery").expect("a refinery").id.clone();
+            let edge = |from: ConduitEnd, to: ConduitEnd| ConduitEdge { from, to, kind: "beads".into() };
+            home.conduit_edges.push(edge(ConduitEnd::Machine(maker), ConduitEnd::Node("tee".into())));
+            home.conduit_edges.push(edge(ConduitEnd::Node("tee".into()), ConduitEnd::Machine(printer.clone())));
+            assert!(!home.off_the_bead_pipe(&all).contains(&printer), "{file}: a pipe through a junction reaches it");
+        }
     }
 
     /// A modest load over a short run auto-sizes to the cheapest copper and PASSES the Conduits check.

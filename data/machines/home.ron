@@ -2180,6 +2180,13 @@
             kind: "power",
             spec: None,
         ),
+        // THE BEAD PIPE (2026-12-22, docs/design/ore-to-parts.md section 4.4): from the refinery's hopper
+        // along the wall, past each machine that takes beads, with the recycler's hopper on it too.
+        (from: "refinery_1", to: "metal_printer_1", kind: "beads", spec: None),
+        (from: "metal_printer_1", to: "plastic_printer_1", kind: "beads", spec: None),
+        (from: "plastic_printer_1", to: "recycler_1", kind: "beads", spec: None),
+        (from: "recycler_1", to: "rolling_mill_1", kind: "beads", spec: None),
+        (from: "rolling_mill_1", to: "ceramic_printer_1", kind: "beads", spec: None),
         (
             from: "uplink_1",
             to: "server_1",
