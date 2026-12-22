@@ -360,7 +360,10 @@ jobs:
           # copy and the manifest below use: the same files in all three, each left-out rule with
           # its reason in that file. The list goes to tar one path a line, read verbatim.
           node scripts/lib/release-files.js --list > "$RUNNER_TEMP/release-files.txt"
-          tar czf HumanityOS-data-${{ github.ref_name }}.tar.gz \
+          # Dated by the commit, not by when this ran (BUG-656, 2026-12-22): a retried run makes the
+          # archive again, and it must be the same file the server has already published.
+          tar -I 'gzip -n' -cf HumanityOS-data-${{ github.ref_name }}.tar.gz \
+            --mtime="@$(git log -1 --format=%ct)" \
             --verbatim-files-from -T "$RUNNER_TEMP/release-files.txt"
 
       - name: Generate per-file data manifest

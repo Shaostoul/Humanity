@@ -286,9 +286,18 @@ or verify within its 30 connections, or 50 minutes ran out (run it again: it res
 or option, 3 no such release, 4 the release is not complete on GitHub yet (a file missing, not
 uploaded, or without a SHA-256), 5 GitHub's API rate limit for the server's address is used up
 (a run makes two of the 60 an hour; the line says when it resets), 6 GitHub's API unreachable,
-7 a published folder for the tag exists and does not match (left alone: move it out by hand, `mv
-/var/www/humanity/releases/v0.X.Y /root/v0.X.Y.old`, and run it again), 8 another run holds the
-lock, 9 published but the manifest command failed. When the whole path to GitHub is slow rather
+7 a published folder for the tag exists and does not match (left alone: see below), 8 another run holds the
+lock, 9 published but the manifest command failed.
+
+**Exit 7 after a retried release run** (BUG-656): the retry made the data archive again, so the server's copy
+of it, or files that were missing the first time, no longer match. Build a whole copy beside the live one
+and swap it in, so the downloads never go offline. Hard-link the files the log does NOT name into
+`/var/www/hos-mirror-next/.v0.X.Y.partial`, run `HUMANITY_REGEN_CMD=true humanity-mirror-release
+--releases-dir /var/www/hos-mirror-next v0.X.Y` (it verifies those and fetches the rest), `mv` the old folder out of
+`/var/www/humanity/releases` and the new one in, then run the plain command once: it verifies and rebuilds the
+manifest. Then delete `/var/www/hos-mirror-next`.
+
+When the whole path to GitHub is slow rather
 than stalling, lower the floor: `--speed-limit 100000`. It never deletes or changes a published
 folder. Its tests: `scripts/tests/mirror-release.test.js` (in `just rig-tests`);
 `HOS_MIRROR_LIVE=1 node --test scripts/tests/mirror-release.test.js` adds the dry run against the
