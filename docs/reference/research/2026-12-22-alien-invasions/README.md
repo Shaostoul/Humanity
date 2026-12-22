@@ -30,7 +30,7 @@ The other forms of existence, by the same tests:
 | What | The five other forms | All ten together |
 |---|---|---|
 | Seeds that got stuck, of 100,000 | 0 | 0 |
-| Kinds of answer: two, three, all four | 8.3%, 41.4%, 50.3% | 5.5%, 35.3%, 59.2% |
+| Kinds of answer: two, three, all four | 8.3%, 21.5%, 70.2% | 5.5%, 25.3%, 69.2% |
 | Every legal part list | 94,804 | 71,752,362 |
 | Different at a glance in 100,000 seeds | 296 | 7,294 |
 | Draws thrown away by the "not like the last five" rule | 0.53 an attack, 10 at worst | 0.14, 4 at worst |
