@@ -2,9 +2,7 @@
 //!
 //! - its AI box keeps going while the card is open behind a page (the card itself runs it while drawn);
 //! - a card closed by any path (Esc, death, a mode change) stops a reply still being written;
-//! - "Show me the way": the place resolved each tick (`DestinationDef::target`, the same resolution
-//!   the quests' Travel steps use) into the HUD's tracked-marker ring with its name and distance, and
-//!   cleared when the player gets there;
+//! - "Show me the way" hands its place to the game's one guide (`GuiState.world.guide`, engine/guide.rs);
 //! - its dev IPC for the ai-talk rig (12.1), `debug/talk_request.json`: open a card by name, ask, close,
 //!   and measure the game's frames while the engine is idle and while it writes. Answered in
 //!   `debug/talk_done.json` with the card's whole state. Permanent dev tooling (CLAUDE.md, "Forever
@@ -17,9 +15,6 @@ use crate::engine::state::EngineState;
 use crate::gui::talk::chat::{Availability, Phase, Said};
 use crate::gui::GuiPage;
 
-/// How high above the floor the way's ring is drawn, metres (chest height, where a person looks).
-const MARK_HEIGHT_M: f32 = 1.2;
-
 pub(crate) fn frame(state: &mut EngineState) {
     poll_request(state);
     let gs = &mut state.gui_state;
@@ -31,31 +26,6 @@ pub(crate) fn frame(state: &mut EngineState) {
         crate::gui::talk::card::step_chat(gs);
     }
     sample_frame(gs.world_people.talk.chat.phase == Phase::Writing);
-    update_guide(state);
-}
-
-/// Where the way's place is now, and whether the player got there (then the guide is cleared).
-fn update_guide(state: &mut EngineState) {
-    let Some(dest_id) = state.gui_state.world_people.talk.guide.as_ref().map(|g| g.dest_id.clone()) else { return };
-    let dests = state.data_store.get::<humanity_systems::quests::DestinationList>("quest_destinations");
-    let player = humanity_systems::quests::player_position(&state.game_world.world, &state.data_store);
-    let aboard = humanity_systems::quests::Aboard::of(&state.data_store);
-    let resolved = match (dests.and_then(|d| d.destinations.iter().find(|x| x.id == dest_id)), player) {
-        (Some(d), Some(p)) => d.target(p, aboard).map(|t| (t, p, d.distance_from(p, aboard).unwrap_or(f32::INFINITY), d.radius)),
-        _ => None,
-    };
-    let Some(g) = state.gui_state.world_people.talk.guide.as_mut() else { return };
-    match resolved {
-        Some((_, _, floor_dist, radius)) if floor_dist <= radius => {
-            log::info!("[Talk] arrived at {}: the way is no longer shown", g.label);
-            state.gui_state.world_people.talk.guide = None;
-        }
-        Some((target, player, _, _)) => {
-            let at = target + glam::Vec3::Y * MARK_HEIGHT_M;
-            g.mark = Some((at, f64::from((at - player).length())));
-        }
-        None => g.mark = None,
-    }
 }
 
 /// Frames measured for the rig: (interval ms, the frame's CPU work ms) while the engine is idle and

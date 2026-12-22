@@ -103,6 +103,9 @@ pub struct WorldArea {
     /// station; planets/ships/enemies join as they become selectable.
     /// (name, render-space position, distance in meters).
     pub target_markers: Vec<(String, glam::Vec3, f64)>,
+    /// What the game guides you to now, if anything (Maps increment 4, rung 3): `Guide`.
+    #[cfg(feature = "native")]
+    pub guide: Option<crate::gui::Guide>,
     /// The character's OWN home, as their save holds it (2026-10-04,
     /// engine/own_home.rs): the home design and the household's machines as
     /// they built them with the build editor outside the Dev mode, kept in
@@ -319,6 +322,8 @@ impl Default for WorldArea {
             room_bounds: Vec::new(),
             crew_labels: Vec::new(),
             target_markers: Vec::new(),
+            #[cfg(feature = "native")]
+            guide: None,
             own_home: None,
             own_home_live: false,
             underwater: false,

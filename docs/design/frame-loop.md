@@ -121,7 +121,7 @@ a click does); **View** draws and may only read simulation state.
 | 10 | `frame_bridges` | Step | frame_step.rs | Built beds and chests, the own front door's quest glue, the death pack's prompt, a hard landing handed to the body (`falls::player_landed`), then `frame_sim::bridges_slice` (the body's environment, the survival context, the drone's panel, the pages' requests carried into the systems' channels by `frame_sim_requests::carry`, the quests' reports), the Planet Tuner's readout, then the dev teleport and surface landing, dev spawns and despawns and the Dev page's creature count |
 | 11 | `frame_bridges_npc` | Step | frame_step.rs | Only the walk-up creature editor (with its despawn) and the NPC dialogue card's upkeep |
 | 12 | `frame_ecs` | Step | frame_step.rs | `frame_sim::systems_slice`: every registered system ticked once ([ecs-and-systems.md](ecs-and-systems.md)) |
-| 13 | `frame_settles` | Step | frame_step.rs | The game rules after the tick: collect, melee, loot, build, trade, equip, respawn |
+| 13 | `frame_settles` | Step | frame_step.rs | The game rules after the tick: collect, melee, loot, build, trade, equip, respawn; then what you are guided to (`engine/guide.rs`) |
 | 14 | `doors` (`doors::tick`) | Step | frame_step.rs | Each door eased toward open or shut by who is near it |
 | 15 | `frame_particles` | View | lib.rs | Ambient particles: leaves, dust, dive bubbles |
 | 16 | `frame_copresence` | Input | lib.rs | The shared world: other players' updates applied (`net_sync`), our position sent |
