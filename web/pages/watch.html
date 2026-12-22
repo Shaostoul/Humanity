@@ -34,7 +34,7 @@
     .watch-status.stopped { color: var(--warning); }
     /* A 16:9 box before the first frame, so the page does not jump when the video starts; black in both
        themes, as a video player is, so the words on it keep the dark theme's ink. */
-    .stage { position: relative; width: 100%; max-width: 960px; aspect-ratio: 16/9; margin: var(--space-sm) 0; border-radius: var(--radius-lg); overflow: hidden; background: #000; }
+    .stage { position: relative; width: 100%; max-width: 960px; aspect-ratio: 16/9; margin: var(--space-sm) 0; border-radius: var(--radius-lg); overflow: hidden; background: #000; } /* theme-exempt: a video player is black round its picture in both themes */
     .stage canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
     .stage-msg { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--space-md); text-align: center; color: #94949f; } /* theme-exempt: words on the video stage, black in both themes */
     .stage-msg[hidden] { display: none; }

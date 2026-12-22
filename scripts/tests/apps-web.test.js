@@ -928,7 +928,7 @@ test("10. the nav: Apps beside Play with the four squares, in the phone menu, li
   // The Library page points people here. (So did the Platform page, until it was retired with
   // the app's Platform tab on 2026-10-20.)
   for (const f of ["library.html"]) {
-    assert.match(readText(path.join(WEB, "pages", f)), /<a href="\/apps">Apps<\/a> page/, f + " links to the Apps page");
+    assert.match(readText(path.join(WEB, "pages", f)), /<a href="\/apps" data-i18n="library\.lead_apps"[^>]*>Apps/, f + " links to the Apps page");
   }
   // rig-tests DISCOVERS its files since 2026-11-14 (scripts/rig-tests.js): ask it, not the Justfile.
   const D = require(path.join(ROOT, "scripts", "lib", "test-discovery.js"));

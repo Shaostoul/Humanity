@@ -4613,8 +4613,12 @@ Resources directory in native UI; `src/gui/pages/resources.rs` (removed) went on
 links live in the Tools page's catalog, `data/external/catalog.json`.
 
 ### Bugs Page
-Bug reporting/tracking.
+Report a problem to the server you are on (title, description, severity, category) and read what it
+holds. A report carries the version, and who sent it and from where, which only that server's admins and
+moderators can read (BUG-280). One holding your recovery phrase is not sent.
 - Native: `src/gui/pages/bugs.rs`
+- Web: `web/pages/bugs.html`, `bugs-app.js`: the same page in the app's look since 2026-12-21, with a
+  vote on each report and choices that narrow the list (the website's own)
 
 ### Send my log (native, desktop and phone, 2026-12-03; the run before and the crash record, 2026-12-05)
 A person sends a cleaned copy of the app's own logs (the logs folder, `src/log_files.rs`; on Android

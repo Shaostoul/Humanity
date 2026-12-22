@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-21, "The website's Bugs looks like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/bugs: the app's page. One description box in place of four (what
+you did, what you expected and what happened go in it); a Vote button on each report; Refresh. A report
+holding your recovery phrase is not sent.
+
+Check: guides that walk through reporting a problem on the website: grep "Bugs page" in `docs/user/`.
+
 ### 2026-12-21, "The website's Dev looks like the app's" (web-native-parity.md rung 4)
 
 What a person sees on united-humanity.us/dev: tabs for Icons, Files (the files this website serves, which

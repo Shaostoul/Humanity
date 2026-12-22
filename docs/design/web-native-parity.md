@@ -552,6 +552,15 @@ here and built in rungs, each checked side by side before the next: the app's sn
      (Files adds a file). Its row of links shows only where there is no strip to repeat. Tests:
      `scripts/tests/dev-look-web.test.js`, four: one seen red on main at b14c3e8c8, three with the page's
      rule for each taken out.
+   - **Bugs, 2026-12-21.** As the app's (`bugs.rs`): the page's name with Show who sent each report and
+     Refresh, the version, the form in a card, what this server holds in cards, each with its badges, its
+     line and its whole description. The app's words by key; the website's own copies of them went. Three
+     boxes went (steps, expected, actual): no list in either app ever showed what was typed there, and the
+     description asks for it in the app's words. A report now carries what the page said it carried
+     (BUG-640), and one holding this person's recovery phrase is not sent, as the app refuses one. Kept,
+     the website's own: a vote on each report, choices that narrow the list, the link to GitHub. The app
+     could take the first two. Tests: `scripts/tests/bugs-look-web.test.js`, four: one seen red on main at
+     b14c3e8c8, three with the page's rule for each taken out.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused
