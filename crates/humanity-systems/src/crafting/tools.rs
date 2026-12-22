@@ -151,7 +151,14 @@ mod tests {
             recipes: Vec<WebRecipe>,
         }
         let web: Web = serde_json::from_slice(&data("recipes.json")).expect("recipes.json");
-        let native = crate::crafting::RecipeRegistry::from_csv(&data("recipes.csv")).unwrap().with_tools(&rules());
+        // With the refinery's, as a new player has them, less the choice of rock a machine is set to.
+        let mut store = humanity_core::hot_reload::data_store::DataStore::new();
+        store.insert("recipe_registry", crate::crafting::RecipeRegistry::from_csv(&data("recipes.csv")).unwrap().with_tools(&rules()));
+        store.insert("item_registry", crate::inventory::ItemRegistry::from_csv(&data("items.csv")).unwrap());
+        crate::refining::load_into(&mut store, &std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
+        crate::refining::set_pace(&mut store, crate::refining::Pace::Simplified { faster: 60.0 });
+        let mut native = store.get::<crate::crafting::RecipeRegistry>("recipe_registry").unwrap().clone();
+        native.recipes.retain(|_, r| r.one_of.is_empty());
         assert_eq!(web.recipes.len(), native.recipes.len(), "recipes.json is stale: run node scripts/gen-recipes-json.js");
         for w in &web.recipes {
             let n = native.recipes.get(&w.id).unwrap_or_else(|| panic!("{} only on the web", w.id));

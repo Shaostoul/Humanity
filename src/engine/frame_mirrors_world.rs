@@ -44,6 +44,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // Bridge asteroids + active mining drones from ECS for the Mining panel.
     {
         state.gui_state.homes.asteroids.clear();
+        // What one trip brings home from each, and what the refinery makes of it (systems::refining).
+        let load_g = humanity_systems::mining::load_g(state.data_store.get::<humanity_systems::mining::DroneSpec>(humanity_systems::mining::SPEC_KEY));
         for ast in state
             .game_world
             .world
@@ -52,11 +54,16 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         {
             let p = ast.position;
             let dist = (p[0] * p[0] + p[1] * p[1] + p[2] * p[2]).sqrt();
+            let (rock, load_makes) = humanity_systems::refining::makes_of(&state.data_store, &ast.kind, f64::from(load_g)).map_or((None, Vec::new()), |(k, m)| (Some(k), m));
             state.gui_state.homes.asteroids.push(crate::gui::GuiAsteroid {
                 id: ast.id.clone(),
                 name: ast.name.clone(),
-                classification: ast.classification.clone(),
-                ores: ast.ores.iter().map(|(id, q)| (id.clone(), *q)).collect(),
+                class: rock.map(|k| k.class.clone()).unwrap_or_default(),
+                words: rock.map(|k| k.words.clone()).unwrap_or_default(),
+                diameter_m: ast.diameter_m,
+                rock_t: ast.rock_t,
+                load_g,
+                load_makes,
                 position: ast.position,
                 distance: dist,
             });
@@ -75,7 +82,6 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                 1.0
             };
             state.gui_state.homes.drones.push(crate::gui::GuiDrone {
-                manifest: drone.manifest.clone(),
                 phase: format!("{:?}", drone.phase),
                 cargo_total: drone.cargo_total(),
                 phase_progress,

@@ -25,6 +25,10 @@
 //!   it, what your home draws and gives back now, and the meter's totals. Your home keeps its own
 //!   power, with the one flow chart in which the colony's feed is one of its sources, and the graph
 //!   of what it draws and gives back.
+//! - "air": the air of the ring your home is on (docs/design/ship-life-support.md section 12.7): one
+//!   word and one sentence for how it stands, what comes next if something has failed, the readings,
+//!   and who takes carbon dioxide in and who gives it back. The ship's own balance
+//!   (`humanity_systems::ship_air`) works it all out; this draws it.
 //! - "ways": a button to the Map, whose Find and Directions (Maps increment 4, aboard) find the
 //!   colony's places, streets, homes, rooms, lifts and hangars. Nothing of the map is drawn twice.
 //! - "captain", "crew", "hangars": the colony's captain, the people who live and work in it, and the
@@ -34,13 +38,14 @@
 //! WHAT IT READS: the colonies from `data/colonies/` (`KeptJsonDir`, read again when a file is
 //! added, removed or saved); a planet's file (`KeptRon`, the one asked for last) and a market's
 //! (`KeptJsonAt`, the same way); the plant from `GuiState.world.colony_plant`, which
-//! engine/frame_cards.rs copies from the data store on the frames that draw this page; the feed
+//! engine/frame_cards.rs copies from the data store on the frames that draw this page, and the ring's
+//! air from `world.ship_air`, copied beside it (none before its first reading); the feed
 //! from `world.power_ship` (every frame, for the HUD as well); the address from the ship's structure
 //! (`build.ship_structure`). The colony chosen is kept in egui's memory while the app runs; it
 //! starts at yours.
 //!
 //! ON A PHONE: the 3D world does not run there yet, so the page says which of its lines need it
-//! (the address and the power meter) and shows the rest, which read only data files.
+//! (the address, the power meter and the air) and shows the rest, which read only data files.
 //!
 //! THE WEBSITE: /colony (web/pages/colony.html, colony-app.js) is an example of this page, read
 //! only, from data/game_example.json (scripts/gen-game-example.js writes its `colonies` from the
@@ -52,8 +57,10 @@
 //! zones for your home's street, only while this page shows the colony your home is in.
 
 use egui::{Align2, FontId, RichText, Sense, Ui, Vec2};
+use humanity_core::amount::mass_words;
 use humanity_core::i18n::{fill, t, t_dyn, t_marked, tf};
 use humanity_core::platform::device::{self, Capability};
+use humanity_systems::ship_air::{words as air_words, ShipAirStatus};
 use humanity_terrain::planet::PlanetDef;
 use serde::Deserialize;
 
@@ -68,7 +75,7 @@ pub(crate) mod market;
 
 /// The widgets this page can draw, by the id `data/gui/colony.json` names them with: the code's own
 /// list of kinds, like Your home's; which show, and in what order, is the file's.
-pub const KINDS: &[&str] = &["where", "planet", "power", "ways", "captain", "crew", "hangars", "market"];
+pub const KINDS: &[&str] = &["where", "planet", "power", "air", "ways", "captain", "crew", "hangars", "market"];
 
 /// One colony, as its file in `data/colonies/` gives it (its id is the file's name).
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -102,12 +109,13 @@ pub enum Kind {
 
 /// Whether the widget `id` fits `colony`: what a widget can draw depends on what it reads, so this
 /// is the code's rule, not the files'. The power card reads the mothership's plant
-/// (`world.colony_plant`, from data/ship_power.ron) and the captain, crew and hangars are a ship's;
+/// (`world.colony_plant`, from data/ship_power.ron), the air card a ring's air (`world.ship_air`),
+/// and the captain, crew and hangars are a ship's;
 /// the planet card reads a planet file and the market card the colony's market file; where your home
 /// is and the way to the Map fit any colony.
 pub fn fits(id: &str, colony: &Colony) -> bool {
     match id {
-        "power" | "captain" | "crew" | "hangars" => colony.kind == Kind::Ship,
+        "power" | "air" | "captain" | "crew" | "hangars" => colony.kind == Kind::Ship,
         "planet" => colony.kind == Kind::Planet,
         "market" => colony.market.is_some(),
         _ => true,
@@ -181,6 +189,7 @@ fn words(id: &str) -> (&'static str, &'static str, Option<&'static str>) {
         "where" => ("colony.where", "colony.where_hint", None),
         "planet" => ("colony.planet", "colony.planet_hint", None),
         "power" => ("colony.power", "colony.power_hint", None),
+        "air" => ("colony.air", "colony.air_hint", None),
         "ways" => ("colony.ways", "colony.ways_hint", None),
         "market" => ("colony.market", "colony.market_hint", None),
         "captain" => ("colony.captain", "colony.captain_hint", Some("colony.captain_empty")),
@@ -346,6 +355,7 @@ fn widget(ui: &mut Ui, theme: &Theme, state: &GuiState, slot: &Slot, colony: &Co
             "where" => where_you_live(ui, theme, state, colony, yours),
             "planet" => planet(ui, theme, colony),
             "power" => power(ui, theme, state),
+            "air" => air(ui, theme, state.world.ship_air.as_ref()),
             "ways" => {
                 line(ui, theme, t(if colony.kind == Kind::Planet { "colony.ways_lead_planet" } else { "colony.ways_lead" }));
                 ui.add_space(theme.spacing_xs);
@@ -428,6 +438,65 @@ fn power(ui: &mut Ui, theme: &Theme, state: &GuiState) {
     }
     line(ui, theme, &tf("colony.power_now", &[("drawn", &format!("{:.0}", feed.drawn_w)), ("returned", &format!("{:.0}", feed.returned_w))]));
     line(ui, theme, &fill(t_marked("colony.power_totals"), &[("drawn", &format!("{:.1}", feed.drawn_wh / 1000.0)), ("returned", &format!("{:.1}", feed.returned_wh / 1000.0))]));
+}
+
+/// The air of the ring your home is on: how it stands (the word in its colour, and why), what comes
+/// next while something has failed, the readings, then who takes carbon dioxide in and who gives it
+/// back, each with a bar against the largest of them.
+fn air(ui: &mut Ui, theme: &Theme, air: Option<&ShipAirStatus>) {
+    let Some(air) = air else {
+        line(ui, theme, t("colony.air_none"));
+        return;
+    };
+    let colour = match air.state {
+        air_words::GOOD => theme.success(),
+        air_words::WATCH => theme.warning(),
+        _ => theme.danger(),
+    };
+    ui.horizontal_wrapped(|ui| {
+        ui.label(RichText::new(t(air.state)).size(theme.font_size_body).strong().color(colour));
+        ui.label(RichText::new(tf("colony.air_ring", &[("n", &air.ring.to_string())])).size(theme.font_size_body).color(theme.text_muted()));
+    });
+    line(ui, theme, t(air.reason));
+    if let Some(next) = air_next(air) {
+        line(ui, theme, &next);
+    }
+    ui.add_space(theme.spacing_xs);
+    for (label, value) in air_readings(air) {
+        widgets::detail_row(ui, theme, label, &value);
+    }
+    let most = air.takes_in.iter().chain(&air.gives_back).map(|f| f.kg_day).fold(0.0_f32, f32::max);
+    for (title, flows) in [("colony.air_takes_in", &air.takes_in), ("colony.air_gives_back", &air.gives_back)] {
+        if flows.is_empty() {
+            continue;
+        }
+        ui.add_space(theme.spacing_xs);
+        line(ui, theme, t(title));
+        for f in flows {
+            widgets::detail_row(ui, theme, t(f.key), &tf("colony.air_each_day", &[("mass", &mass_words(f64::from(f.kg_day) * 1000.0))]));
+            widgets::cover_tile::thin_bar(ui, theme, f.kg_day / most.max(1.0), ui.available_width());
+        }
+    }
+}
+
+/// What the air comes to next if nobody mends what has failed: in days, or in hours when it is less
+/// than two days away.
+fn air_next(air: &ShipAirStatus) -> Option<String> {
+    let next = air.next?;
+    let (key, n) = if next.days < 2.0 { ("colony.air_next_hours", next.days * 24.0) } else { ("colony.air_next_days", next.days) };
+    Some(tf(key, &[("line", &t(next.line)), ("n", &format!("{:.0}", n.max(1.0)))]))
+}
+
+/// The air's readings, each with its name: carbon dioxide now and over the last whole day, oxygen,
+/// humidity and methane.
+fn air_readings(air: &ShipAirStatus) -> [(&'static str, String); 4] {
+    let ppm = |n: f32| thousands(n.round().max(0.0) as usize);
+    [
+        (t("colony.air_co2"), tf("colony.air_co2_now", &[("now", &ppm(air.co2_ppm)), ("low", &ppm(air.co2_low_ppm)), ("high", &ppm(air.co2_high_ppm))])),
+        (t("colony.air_oxygen"), tf("colony.air_share", &[("n", &format!("{:.1}", air.o2_pct))])),
+        (t("colony.air_humidity"), tf("colony.air_percent", &[("n", &format!("{:.0}", air.humidity * 100.0))])),
+        (t("colony.air_methane"), tf("colony.air_ppm", &[("n", &format!("{:.1}", air.methane_ppm))])),
+    ]
 }
 
 /// One line of a card, its [[terms]] marked for their glossary cards.
@@ -534,7 +603,7 @@ mod tests {
     fn which_widgets_fit_each_kind() {
         let of = |kind, market: Option<&str>| Colony { name: String::new(), about: String::new(), kind, first_home: false, planet: None, market: market.map(str::to_string) };
         let (ship, planet) = (of(Kind::Ship, None), of(Kind::Planet, None));
-        for id in ["power", "captain", "crew", "hangars"] {
+        for id in ["power", "air", "captain", "crew", "hangars"] {
             assert!(fits(id, &ship) && !fits(id, &planet), "{id} is a ship's");
         }
         assert!(fits("planet", &planet) && !fits("planet", &ship));
@@ -577,6 +646,47 @@ mod tests {
         let order = ordered(&all);
         assert!(order.iter().all(|(_, _, yours)| !yours));
         assert_eq!(order.iter().map(|(id, _, _)| *id).collect::<Vec<_>>(), vec!["earth", "mothership"], "Earth before The mothership, A to Z");
+    }
+
+    /// A ring's air with its dryers stopped, as `humanity_systems::ship_air` publishes one.
+    fn damp_air() -> ShipAirStatus {
+        use humanity_systems::ship_air::{AirFlow, AirNext};
+        ShipAirStatus {
+            ring: 3,
+            state: air_words::WATCH,
+            reason: air_words::CONDENSERS,
+            next: Some(AirNext { line: air_words::LINE_FOG, days: 0.17 }),
+            co2_ppm: 1_402.6,
+            co2_low_ppm: 361.0,
+            co2_high_ppm: 1_444.0,
+            o2_pct: 20.94,
+            humidity: 0.857,
+            methane_ppm: 1.93,
+            takes_in: vec![AirFlow { key: air_words::BY_PLANTS, kg_day: 710_000.0 }],
+            gives_back: vec![AirFlow { key: air_words::BY_SOIL, kg_day: 690_000.0 }, AirFlow { key: air_words::BY_PEOPLE, kg_day: 13_300.0 }],
+        }
+    }
+
+    /// The air card's words: the readings as people say them, and what is next in hours when it is
+    /// close and in days when it is not.
+    #[test]
+    fn the_air_card_says_its_readings_and_what_is_next() {
+        let mut air = damp_air();
+        let said: Vec<String> = air_readings(&air).into_iter().map(|(label, value)| format!("{label}: {value}")).collect();
+        assert_eq!(
+            said,
+            vec![
+                "Carbon dioxide: 1,403 ppm now, 361 to 1,444 over the last day",
+                "Oxygen: 20.9% of the air",
+                "Humidity: 86%",
+                "Methane: 1.9 ppm",
+            ]
+        );
+        assert_eq!(air_next(&air).as_deref(), Some("Next, if nobody mends it: fog. Hours until then: about 4."));
+        air.next.as_mut().unwrap().days = 11.6;
+        assert_eq!(air_next(&air).as_deref(), Some("Next, if nobody mends it: fog. Days until then: about 12."));
+        air.next = None;
+        assert_eq!(air_next(&air), None, "nothing has failed, so nothing is next");
     }
 
     /// Every widget has its heading, its hint and, for a space, its line, all in the word file.

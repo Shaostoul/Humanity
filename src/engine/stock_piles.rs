@@ -752,37 +752,21 @@ mod tests {
         assert!(pool.iter().any(|p| p.key == "grain_wheat_0" && p.container == barn));
     }
 
-    /// THE STARTING BARN HOLDS COAL FOR THE FIRST QUEST'S IRON, AND A LITTLE
-    /// MORE (first-hour audit 2026-10-04, Friction 4). First Steps asks for
-    /// iron from the smelter, whose recipe burns coal, and a new home had
-    /// neither coal nor graphite: the smelter just waited, with nothing in the
-    /// game saying where fuel comes from. The need is computed from the data
-    /// (the smelter's own recipe, the quest's own count), so a change to either
-    /// keeps this honest.
-    ///
-    /// Seen red 2026-10-04 on the seed before the coal: "the barn's 0 coal
-    /// covers the first quest's iron and a little more".
+    /// THE STARTING BARN HOLDS COAL FOR A FIRST SMELT, AND FIRST STEPS' IRON NEEDS NONE (first-hour
+    /// audit 2026-10-04, Friction 4, and docs/design/ore-to-parts.md since 2026-12-22). A new home had
+    /// neither coal nor graphite and its smelter just waited, with nothing in the game saying where fuel
+    /// comes from. The iron the first quest asks for comes out of asteroid rock now, in the refinery,
+    /// with electricity; the coal is for the smith's way, ore dug from the ground. Both are worked out
+    /// from the data: every recipe that burns coal at the smelter can be run once from the barn, and
+    /// the quest's iron comes from a recipe of the refinery that burns none.
     #[test]
-    fn the_starting_barn_holds_coal_for_the_first_iron() {
+    fn the_starting_barn_holds_coal_for_a_first_smelt() {
         use humanity_systems::quests::objectives::QuestObjective;
         let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let home = humanity_systems::grow_machines::load_home(&humanity_systems::persistence::live_save::active_home_machines_path(&root)).expect("home.ron");
-        let recipe_id = home.catalog.get("smelter").and_then(|d| d.auto_recipe.clone()).expect("the smelter runs a recipe");
         let recipes = humanity_systems::crafting::RecipeRegistry::from_csv(&std::fs::read(root.join("recipes.csv")).unwrap()).unwrap();
-        let smelt = recipes.recipes.get(&recipe_id).expect("the smelter's recipe");
-        let coal_per_batch = smelt.inputs.iter().find(|(id, _)| id == "coal_0").map(|(_, q)| *q).expect("it burns coal");
-        let iron_per_batch = smelt.outputs.iter().find(|(id, _)| id == "iron_beads_g").map(|(_, q)| *q).expect("it makes iron");
-        let quests = humanity_systems::quests::QuestRegistry::from_ron_dir(&root.join("quests"));
-        let first_steps = quests.get("gs_first_steps").expect("First Steps");
-        let iron: u32 = first_steps
-            .steps
-            .iter()
-            .find_map(|s: &humanity_systems::quests::QuestStep| match &s.objective {
-                QuestObjective::Make { item_id, quantity } if item_id == "iron_beads_g" => Some(*quantity),
-                _ => None,
-            })
-            .expect("First Steps makes iron");
-        let need = iron.div_ceil(iron_per_batch) * coal_per_batch;
+        let burns = |r: &humanity_systems::crafting::Recipe| r.inputs.iter().find(|(id, _)| id == "coal_0").map_or(0, |(_, q)| *q);
+        let need = recipes.recipes.values().filter(|r| r.required_station.as_deref() == Some("smelter_0")).map(burns).max().unwrap_or(0);
+        assert!(need > 0, "some recipe of the smelter burns coal");
 
         let places = crate::gui::load_places(&root);
         let pool = crate::gui::flatten_placed_items(&places);
@@ -792,7 +776,27 @@ mod tests {
             .filter(|p| p.key == "coal_0" && in_storage_room(&places, &p.container, &rooms))
             .map(|p| p.qty)
             .sum();
-        assert!(coal > need, "the barn's {coal} coal covers the first quest's {iron} g of iron and a little more");
+        assert!(coal >= need, "the barn's {coal} coal runs any one smelt ({need})");
+
+        // First Steps' iron: rock in, iron out, and nothing burned.
+        let quests = humanity_systems::quests::QuestRegistry::from_ron_dir(&root.join("quests"));
+        let first_steps = quests.get("gs_first_steps").expect("First Steps");
+        let asked = |want: &str, make: bool| {
+            first_steps.steps.iter().find_map(|s| match &s.objective {
+                QuestObjective::Make { item_id, quantity } if make && item_id == want => Some(*quantity),
+                QuestObjective::Gather { item_id, quantity } if !make && item_id == want => Some(*quantity),
+                _ => None,
+            })
+        };
+        let iron = asked("iron_beads_g", true).expect("First Steps makes iron");
+        let rock = asked("rock_metal_g", false).expect("First Steps gathers the rock it comes from");
+        let mut data = humanity_core::hot_reload::data_store::DataStore::new();
+        data.insert("item_registry", humanity_systems::inventory::ItemRegistry::from_csv(&std::fs::read(root.join("items.csv")).unwrap()).unwrap());
+        data.insert("recipe_registry", recipes);
+        humanity_systems::refining::load_into(&mut data, &root);
+        let (_, made) = humanity_systems::refining::makes_of(&data, "metallic", f64::from(rock)).expect("metallic rock");
+        let gives = made.iter().find(|(id, _)| id == "iron_beads_g").map_or(0.0, |(_, g)| *g);
+        assert!(gives >= f64::from(iron), "the {rock} g of rock it asks for holds {gives} g of iron, and it asks for {iron}");
     }
 
     /// The Barn's crates sit ON the rack decks the mesh bake builds: every

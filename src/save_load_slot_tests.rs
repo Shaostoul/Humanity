@@ -42,7 +42,7 @@ fn items_of(world: &hecs::World) -> Vec<(String, u32)> {
 /// The DataStore a load reads, as the save_load tests build it.
 fn data_store() -> humanity_core::hot_reload::data_store::DataStore {
     let mut data = humanity_core::hot_reload::data_store::DataStore::new();
-    data.insert("auto_mine_order", std::sync::Mutex::new(Option::<(String, Vec<(String, u32)>)>::None));
+    data.insert("auto_mine_order", std::sync::Mutex::new(Option::<String>::None));
     humanity_systems::crafting::register(&mut data);
     humanity_systems::livestock::register(&mut data);
     data
@@ -237,55 +237,29 @@ fn a_restore_reloads_the_active_slot() {
     apply_identity(&mut world, &WorldSave::new_offline("x", "homestead"));
 }
 
-/// THE ASTEROID BELT IS DATA, AND THE SAME AS BEFORE. The three asteroids a new world starts with
-/// moved from lib.rs's startup into data/asteroids/belt.ron, so a server's fresh save starts with
-/// the same belt. Here they are exactly the three lib.rs spawned (written out below as they stood
-/// there, src/lib.rs:1418-1463 at e03db4a7e), the copy built into the exe is the file, every ore
-/// is a real item, and `fresh_asteroids` spawns them.
+/// THE ASTEROID BELT IS DATA, AND ITS ASTEROIDS WEIGH WHAT THEIR SIZE SAYS. The three asteroids a new
+/// world starts with come from data/asteroids/belt.ron (from lib.rs's startup until 2026-10-12), so a
+/// server's fresh save starts with the same belt. Since 2026-12-22 each is a lump of one kind of rock:
+/// its tonnes are its size times its kind's density (docs/design/ore-to-parts.md section 4.1). The
+/// copy built into the exe is the file, and `fresh_asteroids` spawns them.
 ///
-/// Seen red 2026-10-12 with m12's iron changed to 121.0 in data/asteroids/belt.ron: "the belt is
-/// not the three asteroids lib.rs spawned / left: Array [Object {.. \"id\": String(\"m12\"), ..
-/// \"ores\": Array [Array [String(\"iron_ore_0\"), Number(121.0)], .. / right: .. Number(120.0) ..".
+/// Seen red 2026-12-22 with the tonnes worked out from the radius twice over: "m12 weighs 276198 t".
 #[test]
-fn the_asteroid_belt_is_data_and_the_same_as_before() {
-    let rock = |id: &str, name: &str, class: &str, ores: &[(&str, f32)], position: [f32; 3]| AsteroidBody {
-        id: id.into(),
-        name: name.into(),
-        classification: class.into(),
-        ores: ores.iter().map(|(o, n)| (o.to_string(), *n)).collect(),
-        position,
-    };
-    let before = vec![
-        rock(
-            "m12",
-            "Asteroid M-12 (metallic)",
-            "M",
-            &[("iron_ore_0", 120.0), ("nickel_ore_0", 60.0), ("platinum_ore_0", 20.0), ("gold_ore_0", 15.0), ("silver_ore_0", 25.0)],
-            [60.0, 12.0, -30.0],
-        ),
-        rock(
-            "s7",
-            "Asteroid S-7 (silicaceous)",
-            "S",
-            &[("iron_ore_0", 40.0), ("copper_ore_0", 50.0), ("bauxite_0", 45.0), ("rutile_0", 30.0)],
-            [-45.0, 8.0, 55.0],
-        ),
-        rock("c3", "Asteroid C-3 (carbonaceous)", "C", &[("graphite_0", 90.0), ("iron_ore_0", 25.0)], [30.0, -6.0, 70.0]),
-    ];
-    let json = |rocks: &[AsteroidBody]| serde_json::to_value(rocks).unwrap();
+fn the_asteroid_belt_is_data_and_weighs_what_its_size_says() {
     let belt = asteroid_belt(&data_dir());
-    assert_eq!(json(&belt), json(&before), "the belt is not the three asteroids lib.rs spawned");
+    let find = |id: &str| belt.iter().find(|a| a.id == id).unwrap_or_else(|| panic!("no asteroid {id}: {belt:?}"));
+    for (id, kind, across, tonnes) in [("m12", "metallic", 100.0, 2.21e6), ("s7", "stony", 160.0, 5.83e6), ("c3", "carbonaceous", 240.0, 9.63e6)] {
+        let a = find(id);
+        assert_eq!((a.kind.as_str(), a.diameter_m), (kind, across), "{id}");
+        assert!((a.rock_t / tonnes - 1.0).abs() < 0.005, "{id} weighs {:.0} t", a.rock_t);
+    }
+    assert_eq!(find("m12").position, [60.0, 12.0, -30.0]);
 
     // The copy built into the exe is the file (a data folder without it gets the same belt).
+    let json = |rocks: &[AsteroidBody]| serde_json::to_value(rocks).unwrap();
     let empty = humanity_core::test_temp::dir("no_belt");
-    assert_eq!(json(&asteroid_belt(&empty)), json(&before), "the built-in belt");
+    assert_eq!(json(&asteroid_belt(&empty)), json(&belt), "the built-in belt");
 
-    let items = humanity_systems::inventory::ItemRegistry::from_csv(&std::fs::read(data_dir().join("items.csv")).unwrap()).unwrap();
-    for a in &belt {
-        for (ore, n) in &a.ores {
-            assert!(items.items.contains_key(ore) && *n > 0.0, "{}'s {ore} is not an item, or none", a.id);
-        }
-    }
     let mut world = hecs::World::new();
     fresh_asteroids(&mut world, &data_dir());
     let mut ids: Vec<String> = world.query::<&AsteroidBody>().iter().map(|a| a.id.clone()).collect();

@@ -84,10 +84,10 @@ names are `WorldSave`'s):
 | What they carry | `inventory` (id and count per slot), `inventory_state` (wear and grade per slot, 2026-09-26), `inventory_age` (food age, 2026-10-04), `harvest_basket`, `credits` (-1 = none saved), `settled_trades`, `home_id`, `fleet_held`, `left_packs` |
 | What they know | `skills` (level and XP per skill), `practice`, `quests` |
 | The home | `home` (the character's own design and machines, when built outside the Dev mode), `placed_items` (home storage's contents), `constructions` (builds, with progress, doors and fires), `deployed_vehicles`, `machine_settings` (recipes, keep targets, switches, thermostats), `machine_levels` (battery charge, tank litres, vessel contents), `machine_day_energy`, `ship_supply`, `ship_meals` |
-| Making things | `crafts` (batches in flight, from `active_crafts_export`: [crafting.md](crafting.md)) |
+| Making things | `crafts` (batches in flight, from `active_crafts_export`: [crafting.md](crafting.md)), `machine_parts_kept` (the parts of a gram the machines hold until they make a whole one, 2026-12-22) |
 | The garden and animals | `crops` with the parallel `crop_soil`, `crop_pollination` and `crop_picking`, `soil_memory`, `farm_owed` ([farm-clock.md](farm-clock.md)), `herd`, `herd_care`, `herd_lost` |
 | The ship | `ship_air` (each ring's air and the day it stands at, 2026-12-22, [ship-life-support.md](ship-life-support.md) section 12) |
-| Mining | `asteroids`, `drone`, `mining_order`, `mining_drone` |
+| Mining | `asteroids` (each one's kind, size and tonnes left), `drone`, `keep_mining` (the asteroid of the standing order), `mining_drone` |
 | The clock | `game_time` (game seconds) |
 
 Required fields, which a file must have to load: `name`, `timestamp`, `game_time`,

@@ -14,7 +14,7 @@
       function itemsHtml(items,cls){
         if(!items||!items.length) return '<span class="io-items '+cls+'"><span class="io-item">'+esc(i18n.t('crafting.nothing'))+'</span></span>';
         return '<span class="io-items '+cls+'">'+items.map(function(it){
-          return '<span class="io-item">'+esc(it.qty>1?i18n.t('crafting.item_count',{item:it.label,n:Amount.badge(it.id,it.qty)}):it.label)+'</span>';
+          return '<span class="io-item">'+esc(it.qty!==1?i18n.t('crafting.item_count',{item:it.label,n:Amount.badgePart(it.id,it.qty)}):it.label)+'</span>';
         }).join('')+'</span>';
       }
 
@@ -57,6 +57,7 @@
           '<div class="recipe-io">'+itemsHtml(r.inputs,'io-in')+
             '<span class="io-arrow" aria-label="'+esc(i18n.t('crafting.makes_label'))+'">→</span>'+
             itemsHtml(r.outputs,'io-out')+'</div>'+
+          (r.kept?'<p class="recipe-desc">'+esc(i18n.t('crafting.parts_kept'))+'</p>':'')+
           dishHtml+
           (meta.length?('<div class="recipe-meta">'+meta.map(function(m){return '<span>'+m+'</span>';}).join('')+'</div>'):'')+
         '</div>';

@@ -49,10 +49,10 @@ pub(crate) fn carry(gui: &mut GuiState, data: &DataStore, world: &mut hecs::Worl
 /// (or Stop), none.
 fn keep_mining_edge(gui: &mut GuiState) {
     if gui.homes.auto_mine_enabled != gui.homes.prev_auto_mine_enabled {
-        let order = if gui.homes.auto_mine_enabled { gui.homes.last_drone_order.clone() } else { None };
+        let target = if gui.homes.auto_mine_enabled { gui.homes.last_drone_order.clone() } else { None };
         // Ticked before any trip was launched: nothing to keep mining yet (the launch carries it).
-        if !gui.homes.auto_mine_enabled || order.is_some() {
-            gui.homes.home_acts.send(Surface::Mining, Act::KeepMining { order }, None);
+        if !gui.homes.auto_mine_enabled || target.is_some() {
+            gui.homes.home_acts.send(Surface::Mining, Act::KeepMining { target }, None);
         }
     }
     gui.homes.prev_auto_mine_enabled = gui.homes.auto_mine_enabled;
@@ -65,8 +65,6 @@ mod tests {
     use humanity_core::ecs::components::{AutoRefine, MachineInstanceId, MachineType, PowerConsumer};
     use humanity_systems::home_actions::{Answer, Machines, Reason};
     use std::sync::Mutex;
-
-    type Order = (String, Vec<(String, u32)>);
 
     /// A home with two smelters on the grid, the recipes and the drone's channels, and its host.
     fn home() -> (hecs::World, DataStore) {
@@ -86,8 +84,8 @@ mod tests {
                    smelt_copper,Smelt Copper,smelting,copper_ore_0:2,copper_beads_g:2800,10,smelter_0,,0,x\n\
                    grind_flour,Grind Flour,refining,wheat_0:2,flour_0:1,10,grain_mill_0,,0,x\n";
         data.insert("recipe_registry", humanity_systems::crafting::RecipeRegistry::from_csv(csv.as_bytes()).unwrap());
-        data.insert("commission_drone", Mutex::new(Option::<Order>::None));
-        data.insert("auto_mine_order", Mutex::new(Option::<Order>::None));
+        data.insert("commission_drone", Mutex::new(Option::<String>::None));
+        data.insert("auto_mine_order", Mutex::new(Option::<String>::None));
         home_actions::register(&mut data);
         (world, data)
     }
@@ -133,18 +131,17 @@ mod tests {
     #[test]
     fn the_keep_mining_box_sends_its_edges() {
         let (mut world, data) = home();
-        world.spawn((humanity_core::ecs::components::AsteroidBody { id: "a3".into(), name: "A-3".into(), classification: "M".into(), ores: vec![("iron_ore_0".into(), 50.0)], position: [1.0, 0.0, 0.0] },));
+        world.spawn((humanity_core::ecs::components::AsteroidBody { id: "a3".into(), name: "A-3".into(), kind: "metallic".into(), diameter_m: 10.0, rock_t: 2_200.0, position: [1.0, 0.0, 0.0] },));
         let mut gui = GuiState::default();
         gui.homes.auto_mine_enabled = true;
         carry(&mut gui, &data, &mut world);
         assert!(gui.homes.home_acts.answers.is_empty(), "ticked before any launch: nothing to keep mining");
-        let order: Order = ("a3".into(), vec![("iron_ore_0".into(), 4)]);
-        gui.homes.last_drone_order = Some(order.clone());
+        gui.homes.last_drone_order = Some("a3".into());
         gui.homes.auto_mine_enabled = false;
         carry(&mut gui, &data, &mut world);
         gui.homes.auto_mine_enabled = true;
         carry(&mut gui, &data, &mut world);
-        assert_eq!(humanity_systems::mining::standing_order(&data), Some(order), "ticked again: the last trip");
+        assert_eq!(humanity_systems::mining::standing_order(&data), Some("a3".to_string()), "ticked again: the last trip");
         let sent = gui.homes.home_acts.sent;
         carry(&mut gui, &data, &mut world);
         assert_eq!(gui.homes.home_acts.sent, sent, "a second press was queued");

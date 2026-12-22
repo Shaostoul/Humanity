@@ -178,18 +178,22 @@ pub struct WorldSave {
     /// them back).
     #[serde(default)]
     pub herd_lost: Vec<crate::animal_care::LostAnimal>,
-    /// The asteroids as they stood (2026-09-27), mined-down ore and all.
+    /// The asteroids as they stood (2026-09-27), the tonnes of rock left in each.
     /// None = not recorded, keep the fresh set; Some = authoritative, and an
     /// asteroid missing from it was mined out.
     #[serde(default)]
     pub asteroids: Option<Vec<humanity_core::ecs::components::AsteroidBody>>,
     /// The mining drone in flight, with its cargo (2026-09-27): the ore in its
-    /// hold has already left the asteroid, so dropping it lost the ore.
+    /// hold has already left the asteroid, so dropping it lost the rock.
     #[serde(default)]
     pub drone: Option<humanity_core::ecs::components::Drone>,
-    /// The drone's standing order ("Keep mining"), (asteroid id, manifest).
+    /// The drone's standing order ("Keep mining"): the id of the asteroid it goes back to.
     #[serde(default)]
-    pub mining_order: Option<(String, Vec<(String, u32)>)>,
+    pub keep_mining: Option<String>,
+    /// The parts of a gram the refinery has made toward the next whole one, by item
+    /// (2026-12-22, systems::refining): a batch of rock holds a thousandth of a gram of gold.
+    #[serde(default)]
+    pub machine_parts_kept: crate::refining::Kept,
     /// The drone itself between trips (first-hour audit S5, 2026-10-12,
     /// systems::mining::DroneUnit): its battery's charge, its wear since its
     /// last service and a launch waiting for the battery. None (a save from
@@ -477,7 +481,8 @@ impl WorldSave {
             herd_lost: Vec::new(),
             asteroids: None,
             drone: None,
-            mining_order: None,
+            keep_mining: None,
+            machine_parts_kept: Default::default(),
             mining_drone: None,
             machine_settings: Vec::new(),
             machine_levels: Vec::new(),
@@ -1131,7 +1136,8 @@ mod tests {
             herd_lost: Vec::new(),
             asteroids: None,
             drone: None,
-            mining_order: None,
+            keep_mining: None,
+            machine_parts_kept: Default::default(),
             mining_drone: None,
             machine_settings: Vec::new(),
             machine_levels: Vec::new(),

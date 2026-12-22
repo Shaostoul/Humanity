@@ -155,7 +155,9 @@ var GameExample = (function () {
       data.asteroids.forEach(function (a) {
         var room = el('div', 'game-room');
         room.appendChild(el('div', 'game-room-name', a.name));
-        chips(room, a.ores.map(function (o) { return count(o.name, o.qty, o.id); }));
+        room.appendChild(el('p', 'game-note', t('inventory.asteroid_kind', { kind: t(a.words), across: a.across_m })));
+        room.appendChild(el('p', 'game-note', t('inventory.load_brings', { load: Amount.massWords(a.load_kg * 1000) })));
+        chips(room, a.makes.map(function (o) { return o.name + ' ' + Amount.badgePart(o.id, o.qty); }));
         b.appendChild(room);
       });
     }],

@@ -116,7 +116,7 @@ fn the_time_away_charges_each_machine_the_day_it_drew() {
     let mut save = saved;
     save.timestamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() - 3600;
     let mut away_data = DataStore::new();
-    away_data.insert("auto_mine_order", Mutex::new(Option::<(String, Vec<(String, u32)>)>::None));
+    away_data.insert("auto_mine_order", Mutex::new(Option::<String>::None));
     humanity_systems::crafting::register(&mut away_data);
     humanity_systems::livestock::register(&mut away_data);
     day_energy::register(&mut away_data);

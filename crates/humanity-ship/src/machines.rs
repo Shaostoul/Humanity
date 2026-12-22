@@ -312,6 +312,10 @@ pub struct MachineDef {
     /// card. See `engine::built_uses::machine_use`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provides: Option<String>,
+    /// Other machine types it works as (2026-12-22): a recipe made at one of them can be made at this
+    /// one too, on its own power. The refinery's `["smelter"]`: it melts whatever a smelter does.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub works_as: Vec<String>,
     /// The interaction anchors this machine offers (character animation rung 2b, 2026-11-10): ids of
     /// `data/characters/interactions.ron`'s rows, each a place on it a person sits, lies or works
     /// (a chair's seat, a couch's three seats, a bed's edge and its mattress, a workbench's front).
@@ -3563,6 +3567,7 @@ mod tests {
     fn every_automatic_machine_says_when_it_stops() {
         const RUNS_UNTIL_INPUTS_ARE_GONE: &[(&str, &str)] = &[
             ("smelter", "iron ore has no other use, and iron is what the home works with"),
+            ("refinery", "rock has no other use, and everything comes out of it together"),
             ("fuel_refinery", "crude oil has no other use than refining"),
         ];
         let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));
@@ -3677,6 +3682,7 @@ mod tests {
             level_gauge: false,
             container_type: None,
             provides: None,
+            works_as: Vec::new(),
             anchors: Vec::new(),
             model: None,
             model_yaw: 0.0,

@@ -38,7 +38,8 @@
 //              data/homes/shipped/<design>.ron, and the pod, data/ship/home_pod.ron)
 //   storage    the start's storage (data/places/seed.json): the home's rooms and what each keeps
 //   garden     the household's growing machines (category Food) in its greenhouses
-//   asteroids  data/asteroids/belt.ron, what a new world starts with to mine
+//   asteroids  data/asteroids/belt.ron, what a new world starts with to mine, each with its kind of rock
+//              and the drone's one load of it (data/asteroids/rock.ron, data/mining/drone.ron)
 //   vehicles   the storage file's vehicles
 //   quest      the start's opening quest (data/quests/*.ron)
 //   fleet      what the fleet's ledger counts (data/ship/fleet_ledger.ron)
@@ -55,6 +56,7 @@ const fs = require('fs');
 const path = require('path');
 const { parseRon } = require('./lib/ron-read.js');
 const HF = require('./lib/home-furniture.js');
+const { rockBook, makes } = require('./lib/rock.js');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join('data', 'game_example.json');
@@ -230,13 +232,21 @@ function build() {
   const storage = place(homeEntity, items);
   const vehicles = seed.entities.filter((e) => e.kind === 'vehicle').map((v) => place(v, items));
 
-  // What a new world starts with to mine.
+  // What a new world starts with to mine: the rock, and what one trip of the drone brings home as.
+  const book = rockBook();
+  const loadKg = parseRon(read('data', 'mining', 'drone.ron')).payload_kg;
   const belt = parseRon(read('data', 'asteroids', 'belt.ron'));
-  const asteroids = belt.asteroids.map((a) => ({
-    name: a.name,
-    class: a.classification,
-    ores: a.ores.map(([id, qty]) => ({ id, name: (items[id] || { name: id }).name, qty })),
-  }));
+  const asteroids = belt.asteroids.map((a) => {
+    const kind = book.kinds.find((k) => k.id === a.kind);
+    if (!kind) throw new Error(`${a.name} is of kind '${a.kind}', which data/asteroids/rock.ron does not have`);
+    return {
+      name: a.name,
+      words: kind.words,
+      across_m: a.diameter_m,
+      load_kg: loadKg,
+      makes: makes(book, kind, loadKg * 1000, (id) => (/_g$/.test(id) ? 1 : items[id].kg * 1000)).map(([id, qty]) => ({ id, name: items[id].name, qty })),
+    };
+  });
 
   // The opening quest.
   let quest = null;
@@ -299,7 +309,7 @@ function build() {
 // src/gui/pages/colony.rs (what a widget can draw depends on what it reads). The engine test
 // `the_website_example_fits_as_the_desktop_does` holds the two to the same answers.
 function colonyFits(id, colony) {
-  if (['power', 'captain', 'crew', 'hangars'].includes(id)) return colony.kind === 'ship';
+  if (['power', 'air', 'captain', 'crew', 'hangars'].includes(id)) return colony.kind === 'ship';
   if (id === 'planet') return colony.kind === 'planet';
   if (id === 'market') return Boolean(colony.market);
   return true;

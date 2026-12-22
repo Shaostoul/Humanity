@@ -47,7 +47,7 @@ pub(crate) struct GameData {
     /// The registries, by their DataStore keys (`registries::load_data_registries`).
     pub store: DataStore,
     /// The Crafting page's recipe list, read from the same recipes.csv, items.csv and
-    /// vehicles/kits.ron (`gui::load_crafting_recipes`).
+    /// vehicles/kits.ron (`gui::load_crafting_recipes`), then the refinery's (`gui::refinery_rows`).
     pub craft_recipes: Vec<crate::gui::GuiRecipe>,
 }
 
@@ -57,7 +57,8 @@ pub(crate) fn load(data_dir: &Path) -> (GameData, LoadReport) {
     humanity_core::embedded_data::reporting(|| {
         let mut store = DataStore::new();
         crate::engine::registries::load_data_registries(&mut store, data_dir);
-        let craft_recipes = crate::gui::load_crafting_recipes(data_dir);
+        let mut craft_recipes = crate::gui::load_crafting_recipes(data_dir);
+        craft_recipes.extend(crate::gui::refinery_rows(&store));
         GameData { store, craft_recipes }
     })
 }

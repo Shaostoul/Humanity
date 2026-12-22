@@ -72,6 +72,7 @@
       "where",
       "planet",
       "power",
+      "air",
       "ways",
       "captain",
       "crew",
@@ -82,6 +83,7 @@
       "where": "📍",
       "planet": "🌍",
       "power": "⚡",
+      "air": "🍃",
       "ways": "🧭",
       "captain": "⭐",
       "crew": "👥",
@@ -105,6 +107,7 @@
       "widgets": [
         "where",
         "power",
+        "air",
         "ways",
         "captain",
         "crew",
@@ -583,7 +586,7 @@
           "count": 1
         },
         {
-          "label": "Smelter",
+          "label": "Refinery",
           "kind": "machine",
           "category": "Production",
           "count": 1
@@ -1770,75 +1773,196 @@
   ],
   "asteroids": [
     {
-      "name": "Asteroid M-12 (metallic)",
-      "class": "M",
-      "ores": [
+      "name": "Asteroid M-12",
+      "words": "mining.rock.metallic",
+      "across_m": 100,
+      "load_kg": 85,
+      "makes": [
         {
-          "id": "iron_ore_0",
-          "name": "Iron Ore",
-          "qty": 120
+          "id": "iron_beads_g",
+          "name": "Iron Beads",
+          "qty": 77000
         },
         {
-          "id": "nickel_ore_0",
-          "name": "Nickel Ore",
-          "qty": 60
+          "id": "nickel_beads_g",
+          "name": "Nickel Beads",
+          "qty": 6720
         },
         {
-          "id": "platinum_ore_0",
-          "name": "Platinum Ore",
-          "qty": 20
+          "id": "copper_beads_g",
+          "name": "Copper Beads",
+          "qty": 12.8
         },
         {
-          "id": "gold_ore_0",
-          "name": "Gold Ore",
-          "qty": 15
+          "id": "platinum_beads_g",
+          "name": "Platinum Beads",
+          "qty": 2.45
         },
         {
-          "id": "silver_ore_0",
-          "name": "Silver Ore",
-          "qty": 25
+          "id": "gold_beads_g",
+          "name": "Gold Beads",
+          "qty": 0.051
+        },
+        {
+          "id": "slag_g",
+          "name": "Slag",
+          "qty": 1260
         }
       ]
     },
     {
-      "name": "Asteroid S-7 (silicaceous)",
-      "class": "S",
-      "ores": [
+      "name": "Asteroid S-7",
+      "words": "mining.rock.stony",
+      "across_m": 160,
+      "load_kg": 85,
+      "makes": [
         {
-          "id": "iron_ore_0",
-          "name": "Iron Ore",
-          "qty": 40
+          "id": "iron_beads_g",
+          "name": "Iron Beads",
+          "qty": 23100
         },
         {
-          "id": "copper_ore_0",
-          "name": "Copper Ore",
-          "qty": 50
+          "id": "nickel_beads_g",
+          "name": "Nickel Beads",
+          "qty": 1450
         },
         {
-          "id": "bauxite_0",
-          "name": "Bauxite",
-          "qty": 45
+          "id": "water_purified_0",
+          "name": "Purified Water",
+          "qty": 0.608
         },
         {
-          "id": "rutile_0",
-          "name": "Rutile",
-          "qty": 30
-        }
-      ]
-    },
-    {
-      "name": "Asteroid C-3 (carbonaceous)",
-      "class": "C",
-      "ores": [
-        {
-          "id": "graphite_0",
+          "id": "graphite_g",
           "name": "Graphite",
-          "qty": 90
+          "qty": 200
         },
         {
-          "id": "iron_ore_0",
-          "name": "Iron Ore",
-          "qty": 25
+          "id": "sulfur_0",
+          "name": "Sulfur",
+          "qty": 3.4
+        },
+        {
+          "id": "copper_beads_g",
+          "name": "Copper Beads",
+          "qty": 7.65
+        },
+        {
+          "id": "tin_beads_g",
+          "name": "Tin Beads",
+          "qty": 0.0331
+        },
+        {
+          "id": "platinum_beads_g",
+          "name": "Platinum Beads",
+          "qty": 0.134
+        },
+        {
+          "id": "gold_beads_g",
+          "name": "Gold Beads",
+          "qty": 0.0187
+        },
+        {
+          "id": "silver_beads_g",
+          "name": "Silver Beads",
+          "qty": 0.0051
+        },
+        {
+          "id": "aluminum_beads_g",
+          "name": "Aluminum Beads",
+          "qty": 944
+        },
+        {
+          "id": "chromium_beads_g",
+          "name": "Chromium Beads",
+          "qty": 298
+        },
+        {
+          "id": "titanium_beads_g",
+          "name": "Titanium Beads",
+          "qty": 53.5
+        },
+        {
+          "id": "slag_g",
+          "name": "Slag",
+          "qty": 53600
+        }
+      ]
+    },
+    {
+      "name": "Asteroid C-3",
+      "words": "mining.rock.carbonaceous",
+      "across_m": 240,
+      "load_kg": 85,
+      "makes": [
+        {
+          "id": "iron_beads_g",
+          "name": "Iron Beads",
+          "qty": 17900
+        },
+        {
+          "id": "nickel_beads_g",
+          "name": "Nickel Beads",
+          "qty": 1060
+        },
+        {
+          "id": "water_purified_0",
+          "name": "Purified Water",
+          "qty": 8.73
+        },
+        {
+          "id": "graphite_g",
+          "name": "Graphite",
+          "qty": 1970
+        },
+        {
+          "id": "sulfur_0",
+          "name": "Sulfur",
+          "qty": 5.1
+        },
+        {
+          "id": "copper_beads_g",
+          "name": "Copper Beads",
+          "qty": 11
+        },
+        {
+          "id": "tin_beads_g",
+          "name": "Tin Beads",
+          "qty": 0.079
+        },
+        {
+          "id": "platinum_beads_g",
+          "name": "Platinum Beads",
+          "qty": 0.0935
+        },
+        {
+          "id": "gold_beads_g",
+          "name": "Gold Beads",
+          "qty": 0.0129
+        },
+        {
+          "id": "silver_beads_g",
+          "name": "Silver Beads",
+          "qty": 0.011
+        },
+        {
+          "id": "aluminum_beads_g",
+          "name": "Aluminum Beads",
+          "qty": 969
+        },
+        {
+          "id": "chromium_beads_g",
+          "name": "Chromium Beads",
+          "qty": 263
+        },
+        {
+          "id": "titanium_beads_g",
+          "name": "Titanium Beads",
+          "qty": 51.8
+        },
+        {
+          "id": "slag_g",
+          "name": "Slag",
+          "qty": 43200
         }
       ]
     }
@@ -1876,14 +2000,14 @@
   ],
   "quest": {
     "name": "First Steps",
-    "description": "Your first ten minutes aboard: check on yourself, eat, plant, make a tool, bring in iron and smelt it, build something, then step out of your own front door.",
+    "description": "Your first ten minutes aboard: check on yourself, eat, plant, make a tool, bring home a load of asteroid rock and make iron of it, build something, then step out of your own front door.",
     "steps": [
       "Check your vitals: press I, see Avatar > Status",
       "Eat something: press I, click a Basic Ration, then Eat",
-      "Plant: press I, Garden > Variety Greens and Beans > Plant",
+      "Plant: I > Your home > Garden > Variety Greens and Beans",
       "Craft a tool: I > Crafting > Carve Fishing Rod > Craft",
-      "Get 3 iron ore: Avatar > Mining, or trading post (E)",
-      "Smelt iron: Crafting > Smelt Iron (coal is in the Barn)",
+      "Get rock: I > Your home > Mining > M-12 > Launch drone",
+      "Get iron: Crafting > Refine Metallic Rock, or just wait",
       "Build a chest: Crafting > Structures > Build, aim, then E",
       "Step out your front door and look out on {front_door_opens_on}"
     ],

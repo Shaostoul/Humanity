@@ -243,24 +243,7 @@ pub(crate) fn demo_state() -> GuiState {
     ];
 
     // ── Mining: asteroids with remaining ore ──
-    s.homes.asteroids = vec![
-        GuiAsteroid {
-            id: "m12".into(),
-            name: "Asteroid M-12 (metallic)".into(),
-            classification: "M".into(),
-            ores: vec![("iron_ore_0".into(), 120.0), ("nickel_ore_0".into(), 60.0), ("platinum_ore_0".into(), 20.0)],
-            position: [60.0, 12.0, -30.0],
-            distance: 68.1,
-        },
-        GuiAsteroid {
-            id: "s7".into(),
-            name: "Asteroid S-7 (silicaceous)".into(),
-            classification: "S".into(),
-            ores: vec![("iron_ore_0".into(), 40.0), ("copper_ore_0".into(), 50.0)],
-            position: [-45.0, 8.0, 55.0],
-            distance: 71.5,
-        },
-    ];
+    s.homes.asteroids = snapshot_asteroids();
 
     // ── Skills + quests ──
     s.player.skills = snapshot_skills();
@@ -5528,7 +5511,6 @@ fn snapshot_mining_modal() {
 fn snapshot_mining_map() {
     render_page_png("mining_map", 600, 240, |ctx, theme, state| {
         let drones = vec![crate::gui::GuiDrone {
-            manifest: vec![("iron_ore_0".into(), 6)],
             phase: "Outbound".into(),
             cargo_total: 0,
             phase_progress: 0.5,
@@ -6826,6 +6808,27 @@ fn snapshot_avatar_skills() {
     });
 }
 
+/// A ring's air as it stands with nothing wrong, by docs/design/ship-life-support.md section 12.3's
+/// balance for the steel ship's 17,055 homes.
+fn steady_air() -> humanity_systems::ship_air::ShipAirStatus {
+    use humanity_systems::ship_air::{words, AirFlow, ShipAirStatus};
+    let flow = |key, kg_a_home: f32| AirFlow { key, kg_day: kg_a_home * 17_055.0 };
+    ShipAirStatus {
+        ring: 1,
+        state: words::GOOD,
+        reason: words::STEADY,
+        next: None,
+        co2_ppm: 412.0,
+        co2_low_ppm: 360.0,
+        co2_high_ppm: 445.0,
+        o2_pct: 20.9,
+        humidity: 0.55,
+        methane_ppm: 1.9,
+        takes_in: vec![flow(words::BY_PLANTS, 16.7)],
+        gives_back: vec![flow(words::BY_SOIL, 15.6), flow(words::BY_PEOPLE, 0.78), flow(words::BY_ANIMALS, 0.34)],
+    }
+}
+
 /// The Colony page (2026-12-20, top-menu-and-game-pages.md section 10): where your home is on the
 /// shipped ship assembled at p1 (its address, as the Map's Find gives it), the colony's plant and a
 /// home tied to it, drawing now and with a day's totals, the button to the Map, and the spaces for
@@ -6840,6 +6843,7 @@ fn snapshot_colony() {
         }
         state.world.colony_plant = Some(humanity_systems::ship_power::ShipPowerData::load());
         state.world.power_ship = humanity_systems::electrical::ShipFeedReading { fed: true, drawn_w: 1840.0, returned_w: 0.0, drawn_wh: 21_600.0, returned_wh: 3_250.0 };
+        state.world.ship_air = Some(steady_air());
         crate::gui::pages::colony::draw(ctx, theme, state);
     });
 }
@@ -9171,4 +9175,37 @@ fn snapshot_corners_light() {
         theme.apply_to_egui(ctx);
         corners_frame(ctx, theme, state, None)
     });
+}
+
+/// The asteroids a new world starts with, as the Mining window has them: the shipped belt and rock
+/// table, and what the refinery makes of a hold of each at a new player's speed.
+#[cfg(test)]
+fn snapshot_asteroids() -> Vec<GuiAsteroid> {
+    use humanity_systems::refining;
+    let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let read = |f: &str| std::fs::read(dir.join(f)).unwrap();
+    let mut data = humanity_core::hot_reload::data_store::DataStore::new();
+    data.insert("item_registry", humanity_systems::inventory::ItemRegistry::from_csv(&read("items.csv")).unwrap());
+    data.insert("recipe_registry", humanity_systems::crafting::RecipeRegistry::from_csv(&read("recipes.csv")).unwrap());
+    refining::load_into(&mut data, &dir);
+    refining::set_pace(&mut data, refining::Pace::Simplified { faster: 60.0 });
+    crate::save_load::asteroid_belt(&dir)
+        .iter()
+        .map(|a| {
+            let (rock, load_makes) = refining::makes_of(&data, &a.kind, 85_000.0).expect("a kind of rock.ron");
+            let p = a.position;
+            GuiAsteroid {
+                id: a.id.clone(),
+                name: a.name.clone(),
+                class: rock.class.clone(),
+                words: rock.words.clone(),
+                diameter_m: a.diameter_m,
+                rock_t: a.rock_t,
+                load_g: 85_000,
+                load_makes,
+                position: p,
+                distance: (p[0] * p[0] + p[1] * p[1] + p[2] * p[2]).sqrt(),
+            }
+        })
+        .collect()
 }

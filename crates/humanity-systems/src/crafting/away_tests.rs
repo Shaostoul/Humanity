@@ -123,6 +123,21 @@ fn one_machine_feeds_the_next_through_the_time_away() {
     assert_eq!(stored(&data, "plank_0"), 3);
 }
 
+/// A MACHINE KEEPS WHAT ITS RECIPE IS FOR, not what it makes most of: half a gram of gold a batch beside
+/// five of slag, told to keep 2 g, runs four batches. By the first whole product, slag, it rested after one
+/// with no gold at all: Smelt Gold and Smelt Platinum are such recipes.
+#[test]
+fn a_keep_target_counts_what_the_recipe_is_for() {
+    let (mut data, mut world, _player) = home("smelt,Smelt,refining,ore_0:1,ingot_0:0.5|plank_0:5,10,,,0,test\n", &[("ore_0", 20)]);
+    data.insert(crate::refining::KEPT_KEY, Mutex::new(crate::refining::Kept::default()));
+    machine(&mut world, "smelter_1", "smelt", Some(2));
+    away::hand_over(&data, Some(away_for(3600.0)));
+    let mut sys = CraftingSystem::new();
+    sys.tick(&mut world, 0.0, &data);
+    assert_eq!((filed(&data, "ingot_0"), filed(&data, "plank_0")), (2, 20), "{:?}", notices(&data));
+    assert!(sys.active_crafts.is_empty(), "and it rests at two");
+}
+
 /// A smelter resting at its keep target of one ingot goes back to work the
 /// moment the workbench takes that ingot, as it would on the next frame at
 /// home, not when the workbench next finishes: two hammers in a minute.
