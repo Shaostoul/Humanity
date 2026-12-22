@@ -5968,10 +5968,17 @@ double speed (v0.762). Kills train melee (kinetic) / ranged (else) via
 xp_grants. Melee (v0.765): F swings the worn hands-slot weapon (tool/blade
 equipment rows: axe 14, spear 15 at 3m, pickaxe 12...) or bare hands (3 dmg);
 offensive abilities cast at the faced creature (v0.760). Wild spawns are data.
+**Attackers that respect walls (2026-12-22, alien invasions rung 1):** aboard, a creature after
+something walks the crowd's paths to it, round walls and furniture and through open doors; a shut
+door keeps it out until somebody opens it, and nothing is bitten through a wall. It moves at its
+species' own speed, never faster than the player runs, and bites about 1.3 m away (it was 5 m). An
+attacker is one because it was put on the attackers' side, never for its species: the Cheats page's
+"Spawn as an attacker", or a rig's `{"spawn_creature":"hive_drone,6,attacker"}`. Solo only.
 - Native: `crates/humanity-systems/src/combat/` (system, `player_swing`, damage types),
-  `crates/humanity-systems/src/ai/mod.rs` (behavior machine + bites), lib.rs bridges (swing,
-  loot settle, armor rebuild, cast targeting)
-- Data: `data/entities/wild_spawns.ron`, `data/creatures.csv` loot tables,
+  `crates/humanity-systems/src/ai/mod.rs` (behavior machine + bites, `make_attacker`),
+  `crates/humanity-systems/src/ai/hunt.rs` (the way to a target), `src/engine/creature_ground.rs`
+  (where the walls and shut doors are), lib.rs bridges (swing, loot settle, armor rebuild, cast targeting)
+- Data: `data/crowd/creatures.ron`, `data/entities/wild_spawns.ron`, `data/creatures.csv` loot tables,
   `data/equipment.csv` damage/armor columns, 128 generated loot items in
   `data/items.csv` (`scripts/gen-loot-items.js`)
 
@@ -7040,7 +7047,7 @@ Before rung 1: 20 skills across 5 categories, XP curves, level-up notifications.
 - Data: `data/skills/skills.csv`, `data/skills/families.json`, `data/skills/stages.json`, `data/skills/practice.json`, `data/skills/xp_curve.json`, `data/skills/practice_quality.json`, `data/skills/guides.json`
 
 ### AI Behaviors
-5 behavior types (passive, aggressive, herd, predator, guard) with state machines. **⚠️ Native `AISystem` NOT registered, never ticks (the relay drives ambient NPCs separately, server-side). See the lint.**
+5 behavior types (passive, aggressive, herd, predator, guard) with state machines, registered and ticking since v0.761: see Combat above. (The relay drives its ambient NPCs separately, server-side.)
 - Native: `crates/humanity-systems/src/ai/mod.rs`
 
 ### Vehicles/Mechs
@@ -8472,7 +8479,7 @@ maths in the simulation".
 ### The rigs' verbs as one table, and the storeys rig with no window or GPU (2026-11-20)
 The headless sim runner's increment 5 (`docs/design/headless-sim-runner.md`, "Built so far"). The
 rig verbs that change the simulation (walk, illness, gameplay, face, hold, console, time,
-time_scale, weather, enter, cam) are one table, `src/engine/verbs.rs` (`Verb::parse`,
+time_scale, weather, enter, cam, and spawn_creature since 2026-12-22) are one table, `src/engine/verbs.rs` (`Verb::parse`,
 `Verb::apply`), which the windowed `debug/showcase_request.json` drop takes each verb through in its
 old order and the headless transport runs too. `HumanityOS --sim verbs [-|FILE] [--data DIR]`
 (`src/engine/sim_verbs.rs`) boots with no GPU, enters the homestead and answers JSON lines (verbs,
@@ -8811,7 +8818,7 @@ out of the Dev page and the pages they were scattered over:
   for or nothing planted.
 - Spawn creatures and people: the searchable list of every creatures.csv species, Spawn drops one
   ~2 m ahead (passive species keep the anchored livestock graze - no AIBehavior; hunt species spawn as
-  predators), Despawn all and the live count. Walk-up editor: look at any creature, press G - rename,
+  predators; with "Spawn as an attacker" on, any species comes after you), Despawn all and the live count. Walk-up editor: look at any creature, press G - rename,
   health (0 = kill via the real Dead marker), Hostile toggle (maps to "predator", the behavior that
   actually hunts the player), size, tint, despawn; the AI is only touched if the toggle is actually
   flipped.

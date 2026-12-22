@@ -820,8 +820,8 @@ pub(crate) fn ignore_file_request(path: &std::path::Path, now: std::time::Instan
 /// in-app-ops debt (docs/design/in-app-ops.md).
 ///
 /// THE VERB TABLE (the headless sim runner, increment 5, 2026-11-20): the verbs that change the
-/// simulation (walk, illness, gameplay, face, hold, console, time, time_scale, weather, enter, cam)
-/// are read and run by engine/verbs.rs, the table the headless transport (`--sim verbs`,
+/// simulation (walk, illness, gameplay, face, hold, console, time, time_scale, weather, enter, cam,
+/// spawn_creature) are read and run by engine/verbs.rs, the table the headless transport (`--sim verbs`,
 /// engine/sim_verbs.rs) runs too. This poll takes each of them through `verbs::take` at the place
 /// its block stood, so a request naming several still runs them in the order it always did, among
 /// the picture's pins around them (the order `verbs::KEYS` lists, held by a test there).
@@ -2593,6 +2593,9 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // parks the free camera there and drops into the world view (page None)
     // so a follow-up screenshot_request captures the framed 3D scene.
     crate::engine::verbs::take(state, &grab, "cam");
+    // {"spawn_creature":"hive_drone,6,attacker"}: a creature ahead of the player (engine/verbs.rs).
+    // After `cam`, so a rig can say where to stand and what to put there in one request.
+    crate::engine::verbs::take(state, &grab, "spawn_creature");
 }
 
 /// Drive the live broadcast for one frame (v0.853). Called right before

@@ -359,7 +359,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // pose (published earlier this frame) and the CreatureRegistry
     // the game already loaded, so the spawned entity is identical
     // to a placed one (renders + walk-up + combat all work).
-    if let Some(def_id) = state.gui_state.acting.pending_cheat_spawn.take() {
+    if let Some(crate::gui::areas::acting::SpawnAsk { species: def_id, attacker, ahead_m }) = state.gui_state.acting.pending_cheat_spawn.take() {
         let cam = state
             .data_store
             .get::<Vec3>("camera_position")
@@ -382,15 +382,12 @@ pub(crate) fn run(state: &mut EngineState) {
         // skip instead of spawning at a default camera pose that
         // load_world's despawn-and-rebuild would silently wipe on
         // world entry anyway (the "spawn randomly failed" trap). (v0.779)
-        let feet_y = state
-            .game_world
-            .world
-            .query::<(&Controllable, &Transform)>()
-            .iter()
-            .next()
-            .map(|(_, t)| t.position.y);
-        if let Some(feet_y) = feet_y {
-            let pos = Vec3::new(cam.x + flat.x * 2.0, feet_y, cam.z + flat.z * 2.0);
+        // Until BUG-664 this was the player entity's own height, which is their eye's: every
+        // creature spawned from the Cheats page hung 1.7 m up.
+        let in_world = state.game_world.world.query::<&Controllable>().iter().next().is_some();
+        if in_world {
+            let feet_y = crate::engine::creature_ground::player_feet(state).y;
+            let pos = Vec3::new(cam.x + flat.x * ahead_m, feet_y, cam.z + flat.z * ahead_m);
             let items = state.data_store.get::<ItemRegistry>("item_registry");
             if let Some(reg) = state
                 .data_store
@@ -404,7 +401,11 @@ pub(crate) fn run(state: &mut EngineState) {
                         pos,
                         [0.7, 0.6, 0.5],
                     );
-                    log::info!("Dev: spawned {} ({:?}) at {:?}", def.name, e, pos);
+                    let name = def.name.clone();
+                    if attacker {
+                        humanity_systems::ai::make_attacker(&mut state.game_world.world, e);
+                    }
+                    log::info!("Dev: spawned {name} ({e:?}) at {pos:?}{}", if attacker { ", an attacker" } else { "" });
                 } else {
                     log::warn!("Dev spawn: unknown creature id {def_id}");
                 }

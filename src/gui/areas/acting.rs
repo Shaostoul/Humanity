@@ -7,12 +7,23 @@
 #[allow(unused_imports)]
 use crate::gui::*;
 
+/// A creature asked for in front of the player (the Cheats page, or a rig's `spawn_creature`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpawnAsk {
+    /// Its data/creatures.csv id.
+    pub species: String,
+    /// On the attackers' side: it goes after the player (humanity_systems::ai::make_attacker).
+    pub attacker: bool,
+    /// How far ahead of the player, metres.
+    pub ahead_m: f32,
+}
+
 pub struct ActingArea {
     /// Dev spawn tool (v0.777, the Dev tab's Dev section): when Some(def_id), lib.rs spawns
     /// that creature/NPC in front of the player next frame and clears it. The
     /// generic "spawn any creature/NPC" the operator asked for; species come
     /// from CreatureRegistry (data/creatures.csv, 92 rows).
-    pub pending_cheat_spawn: Option<String>,
+    pub pending_cheat_spawn: Option<SpawnAsk>,
     /// Cheats spawn tool: despawn every Creature in the world next frame (cleanup).
     pub pending_cheat_despawn: bool,
     /// Despawn the edited creature next frame (from the editor's Despawn button).

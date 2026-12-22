@@ -321,6 +321,8 @@ pub const ENCHANTMENTS_CSV: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT
 pub const LIVESTOCK_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/entities/livestock.ron"));
 /// What each kept animal eats and drinks (2026-10-12, systems::animal_care).
 pub const LIVESTOCK_CARE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/livestock/care.ron"));
+/// How creatures walk when they are after somebody (alien invasions rung 1, 2026-12-22).
+pub const CREATURE_WALK_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/crowd/creatures.ron"));
 pub const WILD_SPAWNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/entities/wild_spawns.ron"));
 pub const WEATHER_EVENTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/events.ron"));
 /// Environment Layer 1, each world's climate (systems::env_layer1, 2026-09-27).
@@ -450,6 +452,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "creatures.csv" => Some(CREATURES_CSV),
         "entities/livestock.ron" => Some(LIVESTOCK_RON),
         "livestock/care.ron" => Some(LIVESTOCK_CARE_RON),
+        "crowd/creatures.ron" => Some(CREATURE_WALK_RON),
         "entities/wild_spawns.ron" => Some(WILD_SPAWNS_RON),
         "weather/events.ron" => Some(WEATHER_EVENTS_RON),
         "environment/climate.ron" => Some(CLIMATE_RON),
@@ -1107,6 +1110,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "entities/livestock.ron",
     "livestock/care.ron",
     "ship/air.ron",
+    "crowd/creatures.ron",
     "entities/wild_spawns.ron",
     "weather/events.ron",
     "environment/climate.ron",

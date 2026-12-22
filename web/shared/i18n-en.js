@@ -6721,6 +6721,8 @@ window.HOS_I18N_EN = {
     "shared_world": "You are in a shared world. Travelling steps you out of it (the others see you leave, and your avatar does not linger); Return home steps you back in.",
     "shared_world_rule": "In a shared world, travelling needs the Dev play mode and steps you out of that world first, so a game can never teleport there without the others seeing you leave.",
     "spawn": "Spawn",
+    "spawn_attacker": "Spawn as an attacker",
+    "spawn_attacker_hint": "The next creature you spawn comes after you and bites. It walks round walls and through open doors. A shut door keeps it out. Off, it behaves the way its kind does.",
     "spawn_editor_note": "To change one already in the world, look at it and press G: its editor opens (name, health, hostility, size, tint, despawn).",
     "spawn_heading": "Spawn creatures and people",
     "spawn_hint": "Puts one of this species about 2 m in front of you.",
