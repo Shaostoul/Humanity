@@ -327,7 +327,7 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, list_h: 
                             .iter()
                             .map(|(id, qty)| {
                                 let have = count_in_inventory(state, id);
-                                format!("{} {}/{}", pretty_id(id), humanity_core::amount::amount(id, have), humanity_core::amount::amount(id, *qty))
+                                format!("{} {}/{}", item_name(state, id), humanity_core::amount::amount(id, have), humanity_core::amount::amount(id, *qty))
                             })
                             .collect::<Vec<_>>()
                             .join(t("common.list_separator"));
