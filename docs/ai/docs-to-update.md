@@ -104,6 +104,12 @@ branch, landing after review). The rest is yours, ranked by how often it is read
      records are `docs/history/2026-11-music.md` and `docs/history/2026-11-music-page.md`). Not
      merged: one is the engine and the other the page, they overlap only in cross-references, and
      code cites the same section numbers in each.
+   - `game-setting-and-intro.md` and `intro-departure.md`: done 2026-12-22 (135 KB to 115 KB and
+     155 KB to 96 KB; their records are `docs/history/2026-11-game-setting-and-intro.md` and
+     `docs/history/2026-12-intro-departure.md`). Not merged or re-sorted: they overlap only where
+     the departure hands over to the arrival, both number their sections from 1, and code and data
+     cite the setting's numbers (5.5 and 5.6 above all). The setting stays the larger half because
+     the operator's canon and his words are kept in it whole.
 
 Leave alone: `docs/BUGS.md` (1.3 MB), `docs/FEATURES.md` (826 KB) and `docs/ai/code-map.md`
 (453 KB, generated) are only ever searched, so their size costs nothing until a line is read; the

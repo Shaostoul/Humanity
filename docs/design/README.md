@@ -174,7 +174,10 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Drone mining: distant asteroids are the ship's ore, drones fetch it, and anyone may fly one](drone-mining.md)
 - [Slag: every use aboard the fleet, and why mining's waste is an endless sink](slag.md)
 - [The game's setting and its intro: why the fleet is between the stars, and how you arrive](game-setting-and-intro.md)
+  (the drafts, the first answers, the questions as asked and the sources:
+  [the record](../history/2026-11-game-setting-and-intro.md))
 - [The departure: watching the strike from Mount Rainier, then the journey to the Kintsugi](intro-departure.md)
+  (the physics in full, its working and its sources: [the record](../history/2026-12-intro-departure.md))
 - [The forward operating base: the fleet's colony in a lava tube on Agartha (proposal, 2026-12-20)](forward-operating-base.md)
 - [First Playable: multiplayer co-presence gap list](first-playable.md)
 
@@ -389,7 +392,7 @@ documents this replaces", naming the commit where the old text can still be read
 
 ## Folders
 
-- [intro-departure/](intro-departure/): the departure intro's shot list and notes, beside
-  [intro-departure.md](intro-departure.md).
+- [intro-departure/](intro-departure/): the script that computes every strike figure of
+  [intro-departure.md](intro-departure.md) (`impact.js`), and its saved output.
 - [sun-cascades-wip/](sun-cascades-wip/): draft code for the sun's shadow cascades, kept as the record
   [sun-cascades.md](sun-cascades.md) and PRIORITIES cite; not compiled.
