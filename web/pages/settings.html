@@ -498,7 +498,7 @@
       padding: var(--space-md) .85rem; border-top: 1px solid var(--bg-secondary);
       display: flex; align-items: center; gap: var(--space-md);
     }
-    #vault-sec-sidebar-footer span { font-size: .68rem; color: var(--text-muted); }
+    #vault-sec-sidebar-footer > span { font-size: .68rem; color: var(--text-muted); }
     #vault-sec-lock-countdown { font-size: .62rem; color: #3a3a3a; flex: 1; text-align: center; }
     #sec-vault .btn-lock {
       background: none; border: 1px solid var(--bg-hover); color: var(--text-muted);
@@ -664,32 +664,32 @@
 <script src="/shared/eli5.js"></script>
 <script src="/shared/bar-choices.js"></script>
 <div class="eli5-block">
-  <div class="eli5-simple">Change how the app looks, sounds, and works, plus your security vault.</div>
-  <div class="eli5-expert">Centralized config hub: appearance (theme, font, layout), notifications, privacy, chat behavior, keybinds, accessibility, audio/video, DND mode, storage management. Includes Server Info panel (live stats from /api/stats). Vault section provides AES-256-GCM encrypted credential storage with PBKDF2 key derivation (600k iterations), cloud sync via /api/vault/sync, and auto-lock timer.</div>
+  <div class="eli5-simple" data-i18n="settings.web.page.eli5_simple">Change how the app looks, sounds, and works, plus your security vault.</div>
+  <div class="eli5-expert" data-i18n="settings.web.page.eli5_expert">Centralized config hub: appearance (theme, font, layout), notifications, privacy, chat behavior, keybinds, accessibility, audio/video, DND mode, storage management. Includes Server Info panel (live stats from /api/stats). Vault section provides AES-256-GCM encrypted credential storage with PBKDF2 key derivation (600k iterations), cloud sync via /api/vault/sync, and auto-lock timer.</div>
 </div>
-<p class="page-hint">Your settings. Change how things look and work, colors, sounds, notifications, and more. Make it yours.</p>
+<p class="page-hint" data-i18n="settings.web.page.intro">Your settings. Change how things look and work, colors, sounds, notifications, and more. Make it yours.</p>
 <div id="settings-app">
 
   <!-- Sidebar nav -->
   <nav id="settings-sidebar">
-    <h2>Settings</h2>
-    <div class="s-nav active" data-sec="appearance" data-on-click="showSection('appearance')">Appearance</div>
-    <div class="s-nav" data-sec="notifications" data-on-click="showSection('notifications')">Notifications</div>
-    <div class="s-nav" data-sec="privacy" data-on-click="showSection('privacy')">Privacy</div>
-    <div class="s-nav" data-sec="chat" data-on-click="showSection('chat')">Chat</div>
-    <div class="s-nav" data-sec="app" data-on-click="showSection('app')">App</div>
-    <div class="s-nav" data-sec="account" data-on-click="showSection('account')">Account</div>
-    <div class="s-nav" data-sec="advanced" data-on-click="showSection('advanced')">Advanced</div>
-    <h2 style="margin-top:var(--space-md)">More</h2>
-    <div class="s-nav" data-sec="keybinds" data-on-click="showSection('keybinds')">Shortcuts</div>
-    <div class="s-nav" data-sec="accessibility" data-on-click="showSection('accessibility')">Accessibility</div>
-    <div class="s-nav" data-sec="audiovideo" data-on-click="showSection('audiovideo')">Audio &amp; Video</div>
-    <div class="s-nav" data-sec="security" data-on-click="showSection('security')">Security</div>
-    <div class="s-nav" data-sec="storage" data-on-click="showSection('storage')">Storage</div>
+    <h2 data-i18n="nav.settings">Settings</h2>
+    <div class="s-nav active" data-sec="appearance" data-on-click="showSection('appearance')" data-i18n="settings.sections.appearance">Appearance</div>
+    <div class="s-nav" data-sec="notifications" data-on-click="showSection('notifications')" data-i18n="settings.notifications">Notifications</div>
+    <div class="s-nav" data-sec="privacy" data-on-click="showSection('privacy')" data-i18n="settings.privacy">Privacy</div>
+    <div class="s-nav" data-sec="chat" data-on-click="showSection('chat')" data-i18n="nav.chat">Chat</div>
+    <div class="s-nav" data-sec="app" data-on-click="showSection('app')" data-i18n="settings.web.app.title">App</div>
+    <div class="s-nav" data-sec="account" data-on-click="showSection('account')" data-i18n="settings.sections.account">Account</div>
+    <div class="s-nav" data-sec="advanced" data-on-click="showSection('advanced')" data-i18n="settings.web.advanced.title">Advanced</div>
+    <h2 style="margin-top:var(--space-md)" data-i18n="nav.more">More</h2>
+    <div class="s-nav" data-sec="keybinds" data-on-click="showSection('keybinds')" data-i18n="settings.web.shortcuts.nav">Shortcuts</div>
+    <div class="s-nav" data-sec="accessibility" data-on-click="showSection('accessibility')" data-i18n="settings.web.access.title">Accessibility</div>
+    <div class="s-nav" data-sec="audiovideo" data-on-click="showSection('audiovideo')" data-i18n="settings.web.av.title">Audio &amp; Video</div>
+    <div class="s-nav" data-sec="security" data-on-click="showSection('security')" data-i18n="settings.account.security">Security</div>
+    <div class="s-nav" data-sec="storage" data-on-click="showSection('storage')" data-i18n="settings.data.storage">Storage</div>
     <div class="s-nav" data-sec="ai" role="button" tabindex="0" data-on-click="showSection('ai')" data-on-keydown="hosOn.onKeyPrevent(event, ['Enter', ' '], showSection, 'ai')" data-i18n-tip="ai.web.nav_hint" data-tip-desc="Whether HumanityOS uses AI, and why the website offers none."><span data-i18n="ai.title">AI</span></div>
-    <div class="s-nav" data-sec="wallet" data-on-click="showSection('wallet')">Wallet</div>
-    <div class="s-nav" data-sec="vault" data-on-click="showSection('vault')">Vault</div>
-    <div class="s-nav" data-sec="server-info" data-on-click="showSection('server-info')">Server Info</div>
+    <div class="s-nav" data-sec="wallet" data-on-click="showSection('wallet')" data-i18n="nav.wallet">Wallet</div>
+    <div class="s-nav" data-sec="vault" data-on-click="showSection('vault')" data-i18n="settings.web.vault.title">Vault</div>
+    <div class="s-nav" data-sec="server-info" data-on-click="showSection('server-info')" data-i18n="settings.web.server.title">Server Info</div>
   </nav>
 
   <!-- Settings panels -->
@@ -697,44 +697,44 @@
 
     <!-- Appearance / Theme Customizer -->
     <section class="settings-section active" id="sec-appearance">
-      <h1>Theme Customizer</h1>
-      <p class="section-desc">Full control over colors, icons, typography, and layout. Changes apply instantly across all pages.</p>
+      <h1 data-i18n="settings.web.look.title">Theme Customizer</h1>
+      <p class="section-desc" data-i18n="settings.web.look.desc">Full control over colors, icons, typography, and layout. Changes apply instantly across all pages.</p>
 
       <!-- Live preview strip -->
-      <h2 class="settings-group-title">Live Preview</h2>
+      <h2 class="settings-group-title" data-i18n="settings.widgets.preview">Live Preview</h2>
         <div class="settings-group hos-card" id="theme-preview-group">
         <div style="padding:var(--space-lg) var(--space-xl)">
           <div id="theme-preview" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
             <div id="tp-icons" style="display:flex;gap:6px;align-items:center"></div>
-            <button style="padding:4px 12px;border-radius:var(--radius);background:var(--accent);color:var(--text);border:none;font-size:0.8rem;cursor:default">Button</button>
-            <span style="color:var(--success);font-size:0.8rem;font-weight:600">Success</span>
-            <span style="color:var(--danger);font-size:0.8rem;font-weight:600">Danger</span>
-            <span style="color:var(--warning);font-size:0.8rem;font-weight:600">Warning</span>
-            <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:4px 10px;font-size:0.78rem;color:var(--text)">Card</div>
-            <span style="color:var(--text-muted);font-size:0.78rem">Muted text</span>
+            <button style="padding:4px 12px;border-radius:var(--radius);background:var(--accent);color:var(--text);border:none;font-size:0.8rem;cursor:default" data-i18n="settings.web.look.sample_button">Button</button>
+            <span style="color:var(--success);font-size:0.8rem;font-weight:600" data-i18n="settings.appearance.colors.success">Success</span>
+            <span style="color:var(--danger);font-size:0.8rem;font-weight:600" data-i18n="settings.appearance.colors.danger">Danger</span>
+            <span style="color:var(--warning);font-size:0.8rem;font-weight:600" data-i18n="settings.appearance.colors.warning">Warning</span>
+            <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:4px 10px;font-size:0.78rem;color:var(--text)" data-i18n="widgets_page.card">Card</div>
+            <span style="color:var(--text-muted);font-size:0.78rem" data-i18n="settings.web.look.muted">Muted text</span>
           </div>
         </div>
       </div>
 
-      <h2 class="settings-group-title">Theme Base</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.look.base">Theme Base</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Color Scheme</strong>
-            <span>Base palette, colors below override individual values</span>
+            <strong data-i18n="settings.web.look.scheme">Color Scheme</strong>
+            <span data-i18n="settings.web.look.scheme_hint">Base palette, colors below override individual values</span>
           </div>
           <select class="setting-select" id="pref-theme" data-on-change="savePref()">
-            <option value="dark">Dark</option>
-            <option value="light">Light</option>
-            <option value="system">Follow System</option>
-            <option value="midnight">Midnight</option>
-            <option value="oled">OLED Black</option>
+            <option value="dark" data-i18n="settings.web.look.theme_dark">Dark</option>
+            <option value="light" data-i18n="settings.web.look.theme_light">Light</option>
+            <option value="system" data-i18n="settings.web.look.theme_system">Follow System</option>
+            <option value="midnight" data-i18n="settings.web.look.theme_midnight">Midnight</option>
+            <option value="oled" data-i18n="settings.web.look.theme_oled">OLED Black</option>
           </select>
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Accent Color</strong>
-            <span>Primary highlight used for buttons, links, and focus states</span>
+            <strong data-i18n="settings.web.look.accent">Accent Color</strong>
+            <span data-i18n="settings.web.look.accent_hint">Primary highlight used for buttons, links, and focus states</span>
           </div>
           <div style="display:flex;align-items:center;gap:8px">
             <input type="color" class="setting-color" id="pref-accent" value="#22aa66" data-on-input="hosOn.set(hosOn.byId('accent-hex'), 'textContent', this.value); savePref()">
@@ -743,53 +743,53 @@
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <label for="pref-space-bg">Space Background</label>
-            <span>Faint image of the galactic core behind every page, rendered from a real 25 million star catalog</span>
+            <label for="pref-space-bg" data-i18n="settings.web.look.space">Space Background</label>
+            <span data-i18n="settings.web.look.space_hint">Faint image of the galactic core behind every page, rendered from a real 25 million star catalog</span>
           </div>
           <input type="checkbox" class="hos-check" id="pref-space-bg" data-on-change="savePref(); hosOn.maybe('hosApplyA11yToggles')">
         </div>
       </div>
 
-      <h2 class="settings-group-title">Semantic Colors</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.look.semantic">Semantic Colors</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Success</strong>
-            <span>Confirmations, online status, positive actions</span>
+            <strong data-i18n="settings.appearance.colors.success">Success</strong>
+            <span data-i18n="settings.web.look.success_hint">Confirmations, online status, positive actions</span>
           </div>
           <div style="display:flex;align-items:center;gap:8px">
             <input type="color" class="setting-color" id="pref-success-color" data-on-input="applyCustomizerLive()">
-            <button class="hos-button secondary" data-on-click="resetColor('success-color')" title="Reset to default">Reset</button>
+            <button class="hos-button secondary" data-on-click="resetColor('success-color')" data-i18n-title="settings.web.look.color_reset_title" title="Reset to default" data-i18n="controls.reset">Reset</button>
           </div>
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Danger</strong>
-            <span>Errors, destructive actions, offline status</span>
+            <strong data-i18n="settings.appearance.colors.danger">Danger</strong>
+            <span data-i18n="settings.web.look.danger_hint">Errors, destructive actions, offline status</span>
           </div>
           <div style="display:flex;align-items:center;gap:8px">
             <input type="color" class="setting-color" id="pref-danger-color" data-on-input="applyCustomizerLive()">
-            <button class="hos-button secondary" data-on-click="resetColor('danger-color')" title="Reset to default">Reset</button>
+            <button class="hos-button secondary" data-on-click="resetColor('danger-color')" data-i18n-title="settings.web.look.color_reset_title" title="Reset to default" data-i18n="controls.reset">Reset</button>
           </div>
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Warning</strong>
-            <span>Cautions, pending states, attention needed</span>
+            <strong data-i18n="settings.appearance.colors.warning">Warning</strong>
+            <span data-i18n="settings.web.look.warning_hint">Cautions, pending states, attention needed</span>
           </div>
           <div style="display:flex;align-items:center;gap:8px">
             <input type="color" class="setting-color" id="pref-warning-color" data-on-input="applyCustomizerLive()">
-            <button class="hos-button secondary" data-on-click="resetColor('warning-color')" title="Reset to default">Reset</button>
+            <button class="hos-button secondary" data-on-click="resetColor('warning-color')" data-i18n-title="settings.web.look.color_reset_title" title="Reset to default" data-i18n="controls.reset">Reset</button>
           </div>
         </div>
       </div>
 
-      <h2 class="settings-group-title">Icons</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.look.icons">Icons</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Line Weight</strong>
-            <span>Stroke thickness for all SVG icons, thicker is easier to see</span>
+            <strong data-i18n="settings.web.look.icon_weight">Line Weight</strong>
+            <span data-i18n="settings.web.look.icon_weight_hint">Stroke thickness for all SVG icons, thicker is easier to see</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
             <input type="range" class="hos-slider" id="pref-icon-weight" min="1" max="6" step="0.5" value="3"
@@ -799,8 +799,8 @@
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Default Size</strong>
-            <span>Base icon dimensions in pixels</span>
+            <strong data-i18n="settings.web.look.icon_size">Default Size</strong>
+            <span data-i18n="settings.web.look.icon_size_hint">Base icon dimensions in pixels</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
             <input type="range" class="hos-slider" id="pref-icon-size" min="14" max="32" step="2" value="20"
@@ -810,19 +810,19 @@
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Preview</strong>
-            <span>Icons at current weight and size</span>
+            <strong data-i18n="notes.preview">Preview</strong>
+            <span data-i18n="settings.web.look.icon_preview_hint">Icons at current weight and size</span>
           </div>
           <div id="icon-weight-preview" style="display:flex;gap:8px;align-items:center"></div>
         </div>
       </div>
 
-      <h2 class="settings-group-title">Typography</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.look.typography">Typography</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Font Size</strong>
-            <span>Base text size across the app (10 to 55px)</span>
+            <strong data-i18n="settings.font_size">Font Size</strong>
+            <span data-i18n="settings.web.look.font_size_hint">Base text size across the app (10 to 55px)</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
             <input type="range" class="hos-slider" id="pref-font-size-slider" min="10" max="55" step="1" value="16"
@@ -832,19 +832,19 @@
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <label for="pref-compact">Compact Mode</label>
-            <span>Reduce padding and spacing for more content</span>
+            <label for="pref-compact" data-i18n="settings.web.look.compact">Compact Mode</label>
+            <span data-i18n="settings.web.look.compact_hint">Reduce padding and spacing for more content</span>
           </div>
           <input type="checkbox" class="hos-check" id="pref-compact" data-on-change="applyCustomizerLive()">
         </div>
       </div>
 
-      <h2 class="settings-group-title">Layout</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.look.layout">Layout</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Border Radius</strong>
-            <span>Roundness of cards, buttons, and panels (0 = sharp corners)</span>
+            <strong data-i18n="settings.widgets.border_radius">Border Radius</strong>
+            <span data-i18n="settings.web.look.radius_hint">Roundness of cards, buttons, and panels (0 = sharp corners)</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
             <input type="range" class="hos-slider" id="pref-border-radius" min="0" max="20" step="1" value="4"
@@ -854,19 +854,19 @@
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Content Width</strong>
-            <span>Max width of page content (0 = full width)</span>
+            <strong data-i18n="settings.web.look.width">Content Width</strong>
+            <span data-i18n="settings.web.look.width_hint">Max width of page content (0 = full width)</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
             <input type="range" class="hos-slider" id="pref-content-width" min="0" max="1600" step="50" value="0"
               data-on-input="applyCustomizerLive()">
-            <span id="content-width-val" class="setting-value">Full</span>
+            <span id="content-width-val" class="setting-value"><span data-i18n="settings.web.look.width_full">Full</span></span>
           </div>
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Line Height</strong>
-            <span>Spacing between lines of text (1.0 to 2.5)</span>
+            <strong data-i18n="settings.web.look.line_height">Line Height</strong>
+            <span data-i18n="settings.web.look.line_height_hint">Spacing between lines of text (1.0 to 2.5)</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
             <input type="range" class="hos-slider" id="pref-line-height" min="1.0" max="2.5" step="0.1" value="1.6"
@@ -876,8 +876,8 @@
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>UI Spacing</strong>
-            <span>Scale all padding, margins, and gaps (50% to 200%)</span>
+            <strong data-i18n="settings.web.look.spacing">UI Spacing</strong>
+            <span data-i18n="settings.web.look.spacing_hint">Scale all padding, margins, and gaps (50% to 200%)</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
             <input type="range" class="hos-slider" id="pref-spacing-scale" min="50" max="200" step="5" value="100"
@@ -895,19 +895,19 @@
         <div id="settings-bar-choices" data-hos-bar-choices style="padding:var(--space-sm) var(--space-lg)"></div>
       </div>
 
-      <h2 class="settings-group-title">Nav Bar</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.look.nav_bar">Nav Bar</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <label for="pref-rgb-nav">RGB Border Animation</label>
-            <span>Cycling color border on the active nav tab</span>
+            <label for="pref-rgb-nav" data-i18n="settings.web.look.rgb_nav">RGB Border Animation</label>
+            <span data-i18n="settings.web.look.rgb_nav_hint">Cycling color border on the active nav tab</span>
           </div>
           <input type="checkbox" class="hos-check" id="pref-rgb-nav" checked data-on-change="savePref()">
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <label for="pref-nav-tips">Show Nav Tooltips</label>
-            <span>Display label tooltips when hovering nav icons</span>
+            <label for="pref-nav-tips" data-i18n="settings.web.look.nav_tips">Show Nav Tooltips</label>
+            <span data-i18n="settings.web.look.nav_tips_hint">Display label tooltips when hovering nav icons</span>
           </div>
           <input type="checkbox" class="hos-check" id="pref-nav-tips" checked data-on-change="savePref()">
         </div>
@@ -946,15 +946,15 @@
 
     <!-- Notifications -->
     <section class="settings-section" id="sec-notifications">
-      <h1>Notifications</h1>
-      <p class="section-desc">Control when and how HumanityOS alerts you.</p>
+      <h1 data-i18n="settings.notifications">Notifications</h1>
+      <p class="section-desc" data-i18n="settings.web.notif.desc">Control when and how HumanityOS alerts you.</p>
 
-      <h2 class="settings-group-title">Push Notifications</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.notif.push">Push Notifications</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <label for="pref-push-enabled">Push Notifications</label>
-            <span>Enable browser push notifications when the app is closed</span>
+            <label for="pref-push-enabled" data-i18n="settings.web.notif.push">Push Notifications</label>
+            <span data-i18n="settings.web.notif.push_hint">Enable browser push notifications when the app is closed</span>
           </div>
           <input type="checkbox" class="hos-check" id="pref-push-enabled" data-on-change="togglePushNotifications(this.checked)">
         </div>
@@ -962,22 +962,22 @@
         <div id="push-sub-toggles">
           <div class="setting-row" style="padding-left:var(--space-2xl);">
             <div class="setting-label">
-              <label for="pref-push-dms">Direct Messages</label>
-              <span>Notify when you receive a direct message</span>
+              <label for="pref-push-dms" data-i18n="chat.page.panel_title_dms">Direct Messages</label>
+              <span data-i18n="settings.web.notif.dms_hint">Notify when you receive a direct message</span>
             </div>
             <input type="checkbox" class="hos-check" id="pref-push-dms" checked data-on-change="savePushPref(this)">
           </div>
           <div class="setting-row" style="padding-left:var(--space-2xl);">
             <div class="setting-label">
-              <label for="pref-push-mentions">@Mentions</label>
-              <span>Notify when someone mentions you in a channel</span>
+              <label for="pref-push-mentions" data-i18n="settings.web.notif.mentions">@Mentions</label>
+              <span data-i18n="settings.web.notif.mentions_hint">Notify when someone mentions you in a channel</span>
             </div>
             <input type="checkbox" class="hos-check" id="pref-push-mentions" checked data-on-change="savePushPref(this)">
           </div>
           <div class="setting-row" style="padding-left:var(--space-2xl);">
             <div class="setting-label">
-              <label for="pref-push-tasks">Task Updates</label>
-              <span>Notify when tasks assigned to you are updated</span>
+              <label for="pref-push-tasks" data-i18n="settings.web.notif.tasks">Task Updates</label>
+              <span data-i18n="settings.web.notif.tasks_hint">Notify when tasks assigned to you are updated</span>
             </div>
             <input type="checkbox" class="hos-check" id="pref-push-tasks" checked data-on-change="savePushPref(this)">
           </div>
@@ -1086,52 +1086,52 @@
 
     <!-- Wallet -->
     <section class="settings-section" id="sec-wallet">
-      <h1>Wallet</h1>
-      <p class="section-desc">Optional Solana wallet, derived from the same BIP39 recovery phrase as your post-quantum identity but via a separate KDF path. Decoupled from identity, using HumanityOS doesn't require any blockchain.</p>
+      <h1 data-i18n="nav.wallet">Wallet</h1>
+      <p class="section-desc" data-i18n="settings.web.wallet.desc">Optional Solana wallet, derived from the same BIP39 recovery phrase as your post-quantum identity but via a separate KDF path. Decoupled from identity, using HumanityOS doesn't require any blockchain.</p>
 
-      <h2 class="settings-group-title">Address</h2>
+      <h2 class="settings-group-title" data-i18n="wallet.address">Address</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Solana Address</strong>
+            <strong data-i18n="wallet.solana_address">Solana Address</strong>
             <span data-i18n="wallet.settings_address_desc">The wallet's own Ed25519 key, made from your recovery phrase in a one-way step and kept apart from your identity key</span>
           </div>
           <div style="display:flex;align-items:center;gap:var(--space-md);">
             <span id="wallet-sol-address" style="font-family:monospace;font-size:0.82rem;color:var(--text);">-</span>
-            <button id="wallet-copy-btn" style="background:none;border:1px solid var(--border);border-radius:var(--radius);padding:2px 8px;font-size:0.72rem;color:var(--text-muted);cursor:pointer;">Copy</button>
+            <button id="wallet-copy-btn" style="background:none;border:1px solid var(--border);border-radius:var(--radius);padding:2px 8px;font-size:0.72rem;color:var(--text-muted);cursor:pointer;" data-i18n="common.copy">Copy</button>
           </div>
         </div>
       </div>
 
-      <h2 class="settings-group-title">Network</h2>
+      <h2 class="settings-group-title" data-i18n="settings.wallet.network">Network</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Network</strong>
-            <span>Which Solana cluster to connect to</span>
+            <strong data-i18n="settings.wallet.network">Network</strong>
+            <span data-i18n="settings.web.wallet.network_hint">Which Solana cluster to connect to</span>
           </div>
           <select class="setting-select" id="wallet-network" data-on-change="walletNetworkChanged()" style="min-width:130px;">
-            <option value="mainnet">Mainnet</option>
-            <option value="devnet">Devnet</option>
-            <option value="testnet">Testnet</option>
-            <option value="custom">Custom</option>
+            <option value="mainnet" data-i18n="wallet.network_mainnet">Mainnet</option>
+            <option value="devnet" data-i18n="wallet.network_devnet">Devnet</option>
+            <option value="testnet" data-i18n="wallet.network_testnet">Testnet</option>
+            <option value="custom" data-i18n="wallet.slippage_custom">Custom</option>
           </select>
         </div>
         <div class="setting-row" id="wallet-custom-rpc-row" style="display:none;">
           <div class="setting-label">
-            <strong>Custom RPC URL</strong>
-            <span>Enter a custom Solana RPC endpoint</span>
+            <strong data-i18n="settings.web.wallet.rpc">Custom RPC URL</strong>
+            <span data-i18n="settings.web.wallet.rpc_hint">Enter a custom Solana RPC endpoint</span>
           </div>
           <input type="text" id="wallet-custom-rpc" placeholder="https://..." style="flex:1;max-width:320px;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-sm) var(--space-md);color:var(--text);font-size:0.82rem;" data-on-change="walletSaveRpc()">
         </div>
       </div>
 
-      <h2 class="settings-group-title">Display</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.wallet.display">Display</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <label for="wallet-show-nav-balance">Show balance in nav</label>
-            <span>Display your SOL balance in the navigation bar</span>
+            <label for="wallet-show-nav-balance" data-i18n="settings.web.wallet.nav_balance">Show balance in nav</label>
+            <span data-i18n="settings.web.wallet.nav_balance_hint">Display your SOL balance in the navigation bar</span>
           </div>
           <input type="checkbox" class="hos-check" id="wallet-show-nav-balance" data-on-change="walletSaveNavBalance()">
         </div>
@@ -1218,12 +1218,12 @@
         </div>
       </div>
 
-      <h2 class="settings-group-title">Data</h2>
+      <h2 class="settings-group-title" data-i18n="settings.sections.data">Data</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Usage analytics</strong>
-            <span>None. HumanityOS collects no usage data, so there is nothing here to turn on or off. If that ever changes it will be opt-in and announced first.</span>
+            <strong data-i18n="settings.web.data.analytics">Usage analytics</strong>
+            <span data-i18n="settings.web.data.analytics_hint">None. HumanityOS collects no usage data, so there is nothing here to turn on or off. If that ever changes it will be opt-in and announced first.</span>
           </div>
         </div>
       </div>
@@ -1231,27 +1231,27 @@
 
     <!-- Chat -->
     <section class="settings-section" id="sec-chat">
-      <h1>Chat</h1>
-      <p class="section-desc">Configure your messaging and network chat experience.</p>
+      <h1 data-i18n="nav.chat">Chat</h1>
+      <p class="section-desc" data-i18n="settings.web.chat.desc">Configure your messaging and network chat experience.</p>
 
-      <h2 class="settings-group-title">Messages</h2>
+      <h2 class="settings-group-title" data-i18n="reach.kind.message">Messages</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <label for="pref-enter-send">Send on Enter</label>
-            <span>Press Enter to send; Shift+Enter for new line</span>
+            <label for="pref-enter-send" data-i18n="settings.web.chat.enter_send">Send on Enter</label>
+            <span data-i18n="settings.web.chat.enter_send_hint">Press Enter to send; Shift+Enter for new line</span>
           </div>
           <input type="checkbox" class="hos-check" id="pref-enter-send" checked data-on-change="savePref()">
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Show Timestamps</strong>
-            <span>Display time next to each message</span>
+            <strong data-i18n="settings.web.chat.timestamps">Show Timestamps</strong>
+            <span data-i18n="settings.web.chat.timestamps_hint">Display time next to each message</span>
           </div>
           <select class="setting-select" id="pref-timestamps" data-on-change="savePref()">
-            <option value="hover">On hover</option>
-            <option value="always">Always</option>
-            <option value="never">Never</option>
+            <option value="hover" data-i18n="settings.web.chat.timestamps_hover">On hover</option>
+            <option value="always" data-i18n="settings.gameplay.hud_vitals_always">Always</option>
+            <option value="never" data-i18n="music_page.new_piece_never">Never</option>
           </select>
         </div>
         <!-- How the time beside a message is written and in which zone, as the desktop app's
@@ -1281,45 +1281,45 @@
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <label for="pref-msg-group">Message Grouping</label>
-            <span>Group consecutive messages from the same person</span>
+            <label for="pref-msg-group" data-i18n="settings.web.chat.grouping">Message Grouping</label>
+            <span data-i18n="settings.web.chat.grouping_hint">Group consecutive messages from the same person</span>
           </div>
           <input type="checkbox" class="hos-check" id="pref-msg-group" checked data-on-change="savePref()">
         </div>
       </div>
 
-      <h2 class="settings-group-title">Relay</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.chat.relay">Relay</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Custom Relay Server</strong>
-            <span>Connect to an alternative relay instead of the default</span>
+            <strong data-i18n="settings.web.chat.relay_custom">Custom Relay Server</strong>
+            <span data-i18n="settings.web.chat.relay_custom_hint">Connect to an alternative relay instead of the default</span>
           </div>
           <input type="url" class="hos-text" id="pref-relay-url" placeholder="wss://your-relay.example.com" data-on-input="savePref()">
         </div>
       </div>
 
-      <h2 class="settings-group-title">Voice</h2>
+      <h2 class="settings-group-title" data-i18n="settings.audio.voice">Voice</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Input Mode</strong>
-            <span>How your microphone activates in voice channels</span>
+            <strong data-i18n="settings.web.chat.input_mode">Input Mode</strong>
+            <span data-i18n="settings.web.chat.input_mode_hint">How your microphone activates in voice channels</span>
           </div>
           <select class="setting-select" id="vc-input-mode-select" data-on-change="saveVoicePref()">
-            <option value="open">Open Mic (always on)</option>
-            <option value="ptt">Push to Talk</option>
-            <option value="vad">Voice Activated (VAD)</option>
+            <option value="open" data-i18n="settings.web.chat.input_open">Open Mic (always on)</option>
+            <option value="ptt" data-i18n="settings.web.chat.input_ptt">Push to Talk</option>
+            <option value="vad" data-i18n="settings.web.chat.input_vad">Voice Activated (VAD)</option>
           </select>
         </div>
         <div class="setting-row" id="ptt-key-row">
           <div class="setting-label">
-            <strong>Push-to-Talk Key</strong>
-            <span>Hold this key while in PTT mode to transmit</span>
+            <strong data-i18n="settings.web.chat.ptt_key">Push-to-Talk Key</strong>
+            <span data-i18n="settings.web.chat.ptt_key_hint">Hold this key while in PTT mode to transmit</span>
           </div>
           <div style="display:flex;align-items:center;gap:var(--space-md);">
             <kbd id="ptt-key-display" style="background:var(--bg);border:1px solid var(--set-ops-border);color:var(--set-key-ink);padding:0.22rem var(--space-lg);border-radius:5px;font-family:monospace;font-size:0.9rem;min-width:48px;text-align:center;">V</kbd>
-            <button data-on-click="beginPttRebind()" id="ptt-rebind-btn" style="background:var(--set-btn-bg);border:1px solid var(--text-muted);color:var(--text-muted);padding:var(--space-sm) var(--space-lg);border-radius:5px;cursor:pointer;font-size:0.8rem;">Rebind</button>
+            <button data-on-click="beginPttRebind()" id="ptt-rebind-btn" style="background:var(--set-btn-bg);border:1px solid var(--text-muted);color:var(--text-muted);padding:var(--space-sm) var(--space-lg);border-radius:5px;cursor:pointer;font-size:0.8rem;" data-i18n="settings.web.chat.rebind">Rebind</button>
           </div>
         </div>
       </div>
@@ -1327,10 +1327,10 @@
 
     <!-- App -->
     <section class="settings-section" id="sec-app">
-      <h1>App</h1>
-      <p class="section-desc">General application behavior and preferences.</p>
+      <h1 data-i18n="settings.web.app.title">App</h1>
+      <p class="section-desc" data-i18n="settings.web.app.desc">General application behavior and preferences.</p>
 
-      <h2 class="settings-group-title">Regional</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.app.regional">Regional</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
@@ -1339,7 +1339,7 @@
           </div>
           <select class="setting-select" id="pref-language" aria-labelledby="lbl-language" data-on-change="savePref(); applyLanguagePref();">
             <!-- English here; settings-app.js reflectLanguagePref() adds every other language file, each by its own name (i18n.languages()). -->
-            <option value="en">English</option>
+            <option value="en" translate="no">English</option>
           </select>
         </div>
         <!-- Shown while the chosen language's words are AI's (its file's meta.made_by): settings-app.js reflectLanguagePref(). -->
@@ -1351,45 +1351,45 @@
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Date Format</strong>
-            <span>How dates are displayed throughout the app</span>
+            <strong data-i18n="settings.web.app.date">Date Format</strong>
+            <span data-i18n="settings.web.app.date_hint">How dates are displayed throughout the app</span>
           </div>
           <select class="setting-select" id="pref-date-fmt" data-on-change="savePref()">
-            <option value="mdy">MM/DD/YYYY</option>
-            <option value="dmy">DD/MM/YYYY</option>
-            <option value="ymd">YYYY-MM-DD</option>
+            <option value="mdy" translate="no">MM/DD/YYYY</option>
+            <option value="dmy" translate="no">DD/MM/YYYY</option>
+            <option value="ymd" translate="no">YYYY-MM-DD</option>
           </select>
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Time Format</strong>
+            <strong data-i18n="settings.web.app.time">Time Format</strong>
           </div>
           <select class="setting-select" id="pref-time-fmt" data-on-change="savePref()">
-            <option value="12h">12-hour (AM/PM)</option>
-            <option value="24h">24-hour</option>
+            <option value="12h" data-i18n="settings.web.app.time_12h">12-hour (AM/PM)</option>
+            <option value="24h" data-i18n="settings.web.app.time_24h">24-hour</option>
           </select>
         </div>
       </div>
 
-      <h2 class="settings-group-title">Behavior</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.app.behavior">Behavior</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <label for="pref-launch-chat">Launch to Chat</label>
-            <span>Open the Network chat on app start</span>
+            <label for="pref-launch-chat" data-i18n="settings.web.app.launch_chat">Launch to Chat</label>
+            <span data-i18n="settings.web.app.launch_chat_hint">Open the Network chat on app start</span>
           </div>
           <input type="checkbox" class="hos-check" id="pref-launch-chat" data-on-change="savePref()">
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Auto-Save Interval</strong>
-            <span>How often to auto-save local data</span>
+            <strong data-i18n="settings.web.app.autosave">Auto-Save Interval</strong>
+            <span data-i18n="settings.web.app.autosave_hint">How often to auto-save local data</span>
           </div>
           <select class="setting-select" id="pref-autosave" data-on-change="savePref()">
-            <option value="30">Every 30 seconds</option>
-            <option value="60" selected>Every minute</option>
-            <option value="300">Every 5 minutes</option>
-            <option value="0">Manual only</option>
+            <option value="30" data-i18n="settings.web.app.autosave_30s">Every 30 seconds</option>
+            <option value="60" selected data-i18n="settings.garden_updates.every_minute">Every minute</option>
+            <option value="300" data-i18n="settings.web.app.autosave_5m">Every 5 minutes</option>
+            <option value="0" data-i18n="settings.web.app.autosave_manual">Manual only</option>
           </select>
         </div>
       </div>
@@ -1397,24 +1397,24 @@
 
     <!-- Account -->
     <section class="settings-section" id="sec-account">
-      <h1>Account</h1>
-      <p class="section-desc">Manage your HumanityOS identity and credentials.</p>
+      <h1 data-i18n="settings.sections.account">Account</h1>
+      <p class="section-desc" data-i18n="settings.web.account.desc">Manage your HumanityOS identity and credentials.</p>
 
-      <h2 class="settings-group-title">Identity</h2>
+      <h2 class="settings-group-title" data-i18n="settings.account.identity">Identity</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Display Name</strong>
-            <span>Your name shown to others in the network</span>
+            <strong data-i18n="settings.web.account.name">Display Name</strong>
+            <span data-i18n="settings.web.account.name_hint">Your name shown to others in the network</span>
           </div>
-          <input type="text" class="hos-text" id="pref-display-name" placeholder="Your name" data-on-input="savePref()">
+          <input type="text" class="hos-text" id="pref-display-name" data-i18n-placeholder="settings.web.account.name_placeholder" placeholder="Your name" data-on-input="savePref()">
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Public Key</strong>
-            <span>Your post-quantum (Dilithium3) identity key, base64, read-only</span>
+            <strong data-i18n="settings.web.account.public_key">Public Key</strong>
+            <span data-i18n="settings.web.account.public_key_hint">Your post-quantum (Dilithium3) identity key, base64, read-only</span>
           </div>
-          <span id="pubkey-display" style="font-family:monospace;font-size:0.72rem;color:var(--text-muted);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Not connected</span>
+          <span id="pubkey-display" style="font-family:monospace;font-size:0.72rem;color:var(--text-muted);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span data-i18n="chat.left_panel.not_connected">Not connected</span></span>
         </div>
         <!-- A person's own key fingerprint (2026-11-21, the owner branch's fifth review, H1): the
              groups an owner who hands them the role or names them successor asks them to read out.
@@ -1427,161 +1427,161 @@
         </div>
       </div>
 
-      <h2 class="settings-group-title">Profile</h2>
+      <h2 class="settings-group-title" data-i18n="nav.profile">Profile</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Edit Full Profile</strong>
-            <span>Avatar, bio, pronouns, social links, streaming</span>
+            <strong data-i18n="settings.web.account.profile">Edit Full Profile</strong>
+            <span data-i18n="settings.web.account.profile_hint">Avatar, bio, pronouns, social links, streaming</span>
           </div>
-          <a href="/profile" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;text-decoration:none;font-size:0.84rem;font-weight:600;">Open Profile →</a>
+          <a href="/profile" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;text-decoration:none;font-size:0.84rem;font-weight:600;"><span data-i18n="server_settings.page.open_profile">Open Profile</span> →</a>
         </div>
       </div>
 
-      <h2 class="settings-group-title" style="color:var(--danger);">Danger Zone</h2>
+      <h2 class="settings-group-title" style="color:var(--danger);" data-i18n="settings.web.account.danger_zone">Danger Zone</h2>
         <div class="settings-group danger-row hos-card">
         <div class="setting-row danger-row">
           <div class="setting-label">
-            <strong>Clear All Local Data</strong>
-            <span>Wipe skills, inventory, notes, log and quests from this device</span>
+            <strong data-i18n="settings.web.account.clear">Clear All Local Data</strong>
+            <span data-i18n="settings.web.account.clear_hint">Wipe skills, inventory, notes, log and quests from this device</span>
           </div>
-          <button class="hos-button danger" data-on-click="clearAllData()">Clear Data</button>
+          <button class="hos-button danger" data-on-click="clearAllData()" data-i18n="settings.web.account.clear_button">Clear Data</button>
         </div>
         <div class="setting-row danger-row">
           <div class="setting-label">
-            <strong>Reset Settings</strong>
-            <span>Restore all settings to their defaults</span>
+            <strong data-i18n="settings.web.account.reset">Reset Settings</strong>
+            <span data-i18n="settings.web.account.reset_hint">Restore all settings to their defaults</span>
           </div>
-          <button class="hos-button danger" data-on-click="resetSettings()">Reset</button>
+          <button class="hos-button danger" data-on-click="resetSettings()" data-i18n="controls.reset">Reset</button>
         </div>
       </div>
     </section>
 
     <!-- Advanced -->
     <section class="settings-section" id="sec-advanced">
-      <h1>Advanced</h1>
-      <p class="section-desc">Developer and power-user options.</p>
+      <h1 data-i18n="settings.web.advanced.title">Advanced</h1>
+      <p class="section-desc" data-i18n="settings.web.advanced.desc">Developer and power-user options.</p>
 
-      <h2 class="settings-group-title">Debugging</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.advanced.debugging">Debugging</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <label for="pref-debug-panel">Show Debug Panel</label>
-            <span>Display real-time connection and performance info</span>
+            <label for="pref-debug-panel" data-i18n="settings.web.advanced.debug_panel">Show Debug Panel</label>
+            <span data-i18n="settings.web.advanced.debug_panel_hint">Display real-time connection and performance info</span>
           </div>
           <input type="checkbox" class="hos-check" id="pref-debug-panel" data-on-change="savePref()">
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <label for="pref-verbose-log">Console Logging</label>
-            <span>Enable verbose logging to browser console</span>
+            <label for="pref-verbose-log" data-i18n="settings.web.advanced.console_log">Console Logging</label>
+            <span data-i18n="settings.web.advanced.console_log_hint">Enable verbose logging to browser console</span>
           </div>
           <input type="checkbox" class="hos-check" id="pref-verbose-log" data-on-change="savePref()">
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Operations Panel</strong>
-            <span>System health, deploy logs, and moderation tools</span>
+            <strong data-i18n="settings.web.advanced.ops">Operations Panel</strong>
+            <span data-i18n="settings.web.advanced.ops_hint">System health, deploy logs, and moderation tools</span>
           </div>
-          <a href="/debug" style="background:var(--set-btn-bg);border:1px solid var(--set-ops-border);color:var(--set-ops-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;text-decoration:none;font-size:0.84rem;font-weight:600;">Open Ops →</a>
+          <a href="/debug" style="background:var(--set-btn-bg);border:1px solid var(--set-ops-border);color:var(--set-ops-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;text-decoration:none;font-size:0.84rem;font-weight:600;"><span data-i18n="settings.web.advanced.ops_open">Open Ops</span> →</a>
         </div>
       </div>
 
-      <h2 class="settings-group-title">Export / Import</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.advanced.transfer">Export / Import</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Export All Data</strong>
-            <span>Download a JSON backup of all local HumanityOS data</span>
+            <strong data-i18n="settings.web.advanced.export">Export All Data</strong>
+            <span data-i18n="settings.web.advanced.export_hint">Download a JSON backup of all local HumanityOS data</span>
           </div>
-          <button data-on-click="exportData()" style="background:var(--bg-secondary);border:1px solid var(--border);color:var(--text-muted);padding:var(--space-sm) var(--space-lg);border-radius:6px;cursor:pointer;font-size:0.84rem;">Export JSON</button>
+          <button data-on-click="exportData()" style="background:var(--bg-secondary);border:1px solid var(--border);color:var(--text-muted);padding:var(--space-sm) var(--space-lg);border-radius:6px;cursor:pointer;font-size:0.84rem;" data-i18n="settings.web.advanced.export_button">Export JSON</button>
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Import Data</strong>
-            <span>Restore from a previously exported JSON backup</span>
+            <strong data-i18n="settings.web.advanced.import">Import Data</strong>
+            <span data-i18n="settings.web.advanced.import_hint">Restore from a previously exported JSON backup</span>
           </div>
           <input type="file" id="import-file" accept=".json" style="display:none;" data-on-change="importData(event)">
-          <button data-on-click="hosOn.byId('import-file').click()" style="background:var(--bg-secondary);border:1px solid var(--border);color:var(--text-muted);padding:var(--space-sm) var(--space-lg);border-radius:6px;cursor:pointer;font-size:0.84rem;">Import JSON</button>
+          <button data-on-click="hosOn.byId('import-file').click()" style="background:var(--bg-secondary);border:1px solid var(--border);color:var(--text-muted);padding:var(--space-sm) var(--space-lg);border-radius:6px;cursor:pointer;font-size:0.84rem;" data-i18n="settings.web.advanced.import_button">Import JSON</button>
         </div>
       </div>
 
-      <h2 class="settings-group-title">App Cache</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.advanced.cache">App Cache</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Clear App Cache &amp; Reload</strong>
-            <span>Forces every page to re-download fresh, use when an update isn't showing up. Keyboard shortcut: <kbd style="background:var(--bg-input);border:1px solid var(--text-muted);border-radius:3px;padding:1px 5px;font-size:0.78rem;">Ctrl+Shift+Delete</kbd></span>
+            <strong data-i18n="settings.web.advanced.cache_clear">Clear App Cache &amp; Reload</strong>
+            <span><span data-i18n="settings.web.advanced.cache_clear_hint">Forces every page to re-download fresh, use when an update isn't showing up. Keyboard shortcut:</span> <kbd style="background:var(--bg-input);border:1px solid var(--text-muted);border-radius:3px;padding:1px 5px;font-size:0.78rem;">Ctrl+Shift+Delete</kbd></span>
           </div>
-          <button data-on-click="clearAppCache()" style="background:var(--set-btn-bg);border:1px solid var(--set-ops-border);color:var(--set-ops-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;cursor:pointer;font-size:0.84rem;font-weight:600;">Clear Cache</button>
+          <button data-on-click="clearAppCache()" style="background:var(--set-btn-bg);border:1px solid var(--set-ops-border);color:var(--set-ops-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;cursor:pointer;font-size:0.84rem;font-weight:600;" data-i18n="settings.web.advanced.cache_button">Clear Cache</button>
         </div>
       </div>
 
-      <p class="version-tag" id="version-tag">HumanityOS, loading version…</p>
+      <p class="version-tag" id="version-tag"><span data-i18n="settings.web.advanced.version_loading">HumanityOS, loading version…</span></p>
     </section>
 
     <!-- Keyboard Shortcuts -->
     <section class="settings-section" id="sec-keybinds">
-      <h1>Keyboard Shortcuts</h1>
-      <p class="section-desc">Customize every keyboard shortcut. Click a key binding and press your new key combo. All shortcuts are saved to your browser.</p>
+      <h1 data-i18n="settings.web.shortcuts.title">Keyboard Shortcuts</h1>
+      <p class="section-desc" data-i18n="settings.web.shortcuts.desc">Customize every keyboard shortcut. Click a key binding and press your new key combo. All shortcuts are saved to your browser.</p>
       <div id="keybind-groups"></div>
     </section>
 
     <!-- Accessibility -->
     <section class="settings-section" id="sec-accessibility">
-      <h1>Accessibility</h1>
-      <p class="section-desc">Make HumanityOS easier to use for everyone. These settings help with vision, motion, and navigation.</p>
+      <h1 data-i18n="settings.web.access.title">Accessibility</h1>
+      <p class="section-desc" data-i18n="settings.web.access.desc">Make HumanityOS easier to use for everyone. These settings help with vision, motion, and navigation.</p>
 
-      <h2 class="settings-group-title">Motion &amp; Animation</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.access.motion">Motion &amp; Animation</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <label for="pref-reduce-motion">Reduce Motion</label>
-            <span>Turn off animations and transitions throughout the app</span>
+            <label for="pref-reduce-motion" data-i18n="settings.web.access.reduce_motion">Reduce Motion</label>
+            <span data-i18n="settings.web.access.reduce_motion_hint">Turn off animations and transitions throughout the app</span>
           </div>
           <input type="checkbox" class="hos-check" id="pref-reduce-motion" data-on-change="savePref(); applyA11yPrefs();">
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <label for="pref-no-rgb">Disable RGB Effects</label>
-            <span>Turn off all color-cycling and glow effects</span>
+            <label for="pref-no-rgb" data-i18n="settings.web.access.no_rgb">Disable RGB Effects</label>
+            <span data-i18n="settings.web.access.no_rgb_hint">Turn off all color-cycling and glow effects</span>
           </div>
           <input type="checkbox" class="hos-check" id="pref-no-rgb" data-on-change="savePref(); applyExtraA11yToggles();">
         </div>
       </div>
 
-      <h2 class="settings-group-title">Vision</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.access.vision">Vision</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <label for="pref-high-contrast">High Contrast</label>
-            <span>Increase contrast between text and background</span>
+            <label for="pref-high-contrast" data-i18n="settings.web.access.contrast">High Contrast</label>
+            <span data-i18n="settings.web.access.contrast_hint">Increase contrast between text and background</span>
           </div>
           <input type="checkbox" class="hos-check" id="pref-high-contrast" data-on-change="savePref(); applyA11yPrefs();">
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Colorblind Mode</strong>
-            <span>Adjust colors for protanopia, deuteranopia, or tritanopia</span>
+            <strong data-i18n="settings.web.access.colorblind">Colorblind Mode</strong>
+            <span data-i18n="settings.web.access.colorblind_hint">Adjust colors for protanopia, deuteranopia, or tritanopia</span>
           </div>
           <select class="setting-select" id="pref-colorblind" data-on-change="savePref(); applyA11yPrefs();">
-            <option value="none">Off</option>
-            <option value="protanopia">Protanopia (red-blind)</option>
-            <option value="deuteranopia">Deuteranopia (green-blind)</option>
-            <option value="tritanopia">Tritanopia (blue-blind)</option>
+            <option value="none" data-i18n="settings.hints_off">Off</option>
+            <option value="protanopia" data-i18n="settings.web.access.protanopia">Protanopia (red-blind)</option>
+            <option value="deuteranopia" data-i18n="settings.web.access.deuteranopia">Deuteranopia (green-blind)</option>
+            <option value="tritanopia" data-i18n="settings.web.access.tritanopia">Tritanopia (blue-blind)</option>
           </select>
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <label for="pref-focus-ring">Large Cursor Focus</label>
-            <span>Show a thick visible outline around the focused element</span>
+            <label for="pref-focus-ring" data-i18n="settings.web.access.focus">Large Cursor Focus</label>
+            <span data-i18n="settings.web.access.focus_hint">Show a thick visible outline around the focused element</span>
           </div>
           <input type="checkbox" class="hos-check" id="pref-focus-ring" data-on-change="savePref(); applyExtraA11yToggles();">
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <label for="pref-dyslexia-font">Reading Comfort</label>
-            <span>Open out letter, word and line spacing. Many readers find text easier this way, and the research behind it is about spacing rather than about any special font.</span>
+            <label for="pref-dyslexia-font" data-i18n="settings.web.access.reading">Reading Comfort</label>
+            <span data-i18n="settings.web.access.reading_hint">Open out letter, word and line spacing. Many readers find text easier this way, and the research behind it is about spacing rather than about any special font.</span>
           </div>
           <input type="checkbox" class="hos-check" id="pref-dyslexia-font" data-on-change="savePref(); applyExtraA11yToggles();">
         </div>
@@ -1589,12 +1589,12 @@
 
       <!-- Icon settings moved to Theme Customizer -->
 
-      <h2 class="settings-group-title">Screen Reader</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.access.reader">Screen Reader</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <label for="pref-aria-enhanced">Enhanced ARIA Labels</label>
-            <span>Add extra descriptive labels for screen readers</span>
+            <label for="pref-aria-enhanced" data-i18n="settings.web.access.aria">Enhanced ARIA Labels</label>
+            <span data-i18n="settings.web.access.aria_hint">Add extra descriptive labels for screen readers</span>
           </div>
           <input type="checkbox" class="hos-check" id="pref-aria-enhanced" data-on-change="savePref()">
         </div>
@@ -1603,56 +1603,56 @@
 
     <!-- Audio & Video -->
     <section class="settings-section" id="sec-audiovideo">
-      <h1>Audio &amp; Video</h1>
-      <p class="section-desc">Choose your camera, microphone, and speakers. Test them here before joining a voice channel.</p>
-      <p class="section-desc" id="av-names-hint" style="display:none">Your browser shows device names only after you allow this page to use them. Press Test Mic or Preview below and the browser asks first; nothing is asked when you open this page.</p>
+      <h1 data-i18n="settings.web.av.title">Audio &amp; Video</h1>
+      <p class="section-desc" data-i18n="settings.web.av.desc">Choose your camera, microphone, and speakers. Test them here before joining a voice channel.</p>
+      <p class="section-desc" id="av-names-hint" style="display:none" data-i18n="settings.web.av.names_hint">Your browser shows device names only after you allow this page to use them. Press Test Mic or Preview below and the browser asks first; nothing is asked when you open this page.</p>
 
-      <h2 class="settings-group-title">Microphone</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.av.mic">Microphone</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Input Device</strong>
-            <span>Which microphone to use</span>
+            <strong data-i18n="settings.web.av.mic_device">Input Device</strong>
+            <span data-i18n="settings.web.av.mic_device_hint">Which microphone to use</span>
           </div>
           <select class="setting-select" id="pref-mic-device" data-on-change="savePref()">
-            <option value="">System Default</option>
+            <option value="" data-i18n="settings.web.av.system_default">System Default</option>
           </select>
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Input Level</strong>
-            <span>Visual meter showing mic volume right now</span>
+            <strong data-i18n="settings.web.av.mic_level">Input Level</strong>
+            <span data-i18n="settings.web.av.mic_level_hint">Visual meter showing mic volume right now</span>
           </div>
           <div style="flex:1;max-width:200px;height:8px;background:var(--bg-input);border-radius:4px;overflow:hidden;">
             <div id="mic-level-bar" style="width:0%;height:100%;background:var(--success);transition:width 0.1s;border-radius:4px;"></div>
           </div>
-          <button data-on-click="testMic()" style="background:var(--set-btn-bg);border:1px solid var(--text-muted);color:var(--text-muted);padding:var(--space-sm) var(--space-lg);border-radius:5px;cursor:pointer;font-size:0.8rem;" id="mic-test-btn">Test Mic</button>
+          <button data-on-click="testMic()" style="background:var(--set-btn-bg);border:1px solid var(--text-muted);color:var(--text-muted);padding:var(--space-sm) var(--space-lg);border-radius:5px;cursor:pointer;font-size:0.8rem;" id="mic-test-btn" data-i18n="settings.web.av.mic_test">Test Mic</button>
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Input Gain</strong>
-            <span>Boost or reduce your mic volume</span>
+            <strong data-i18n="settings.web.av.mic_gain">Input Gain</strong>
+            <span data-i18n="settings.web.av.mic_gain_hint">Boost or reduce your mic volume</span>
           </div>
           <input type="range" class="hos-slider" id="pref-mic-gain" min="0" max="200" value="100" data-on-input="savePref()">
           <span id="mic-gain-label" style="font-size:0.8rem;color:var(--text-muted);min-width:36px;text-align:right;">100%</span>
         </div>
       </div>
 
-      <h2 class="settings-group-title">Speaker</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.av.speaker">Speaker</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Output Device</strong>
-            <span>Which speaker or headphones to use</span>
+            <strong data-i18n="settings.web.av.speaker_device">Output Device</strong>
+            <span data-i18n="settings.web.av.speaker_device_hint">Which speaker or headphones to use</span>
           </div>
           <select class="setting-select" id="pref-speaker-device" data-on-change="savePref()">
-            <option value="">System Default</option>
+            <option value="" data-i18n="settings.web.av.system_default">System Default</option>
           </select>
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Output Volume</strong>
-            <span>Master volume for all incoming audio</span>
+            <strong data-i18n="settings.web.av.speaker_volume">Output Volume</strong>
+            <span data-i18n="settings.web.av.speaker_volume_hint">Master volume for all incoming audio</span>
           </div>
           <input type="range" class="hos-slider" id="pref-speaker-vol" min="0" max="100" value="100" data-on-input="savePref()">
           <span id="speaker-vol-label" style="font-size:0.8rem;color:var(--text-muted);min-width:36px;text-align:right;">100%</span>
@@ -1714,35 +1714,35 @@
         </div>
       </div>
 
-      <h2 class="settings-group-title">Camera</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.av.camera">Camera</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Camera Device</strong>
-            <span>Which webcam to use</span>
+            <strong data-i18n="settings.web.av.camera_device">Camera Device</strong>
+            <span data-i18n="settings.web.av.camera_device_hint">Which webcam to use</span>
           </div>
           <select class="setting-select" id="pref-camera-device" data-on-change="savePref()">
-            <option value="">System Default</option>
+            <option value="" data-i18n="settings.web.av.system_default">System Default</option>
           </select>
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Video Quality</strong>
-            <span>Resolution for your camera feed</span>
+            <strong data-i18n="settings.web.av.quality">Video Quality</strong>
+            <span data-i18n="settings.web.av.quality_hint">Resolution for your camera feed</span>
           </div>
           <select class="setting-select" id="pref-video-quality" data-on-change="savePref()">
-            <option value="360">Low (360p)</option>
-            <option value="480">Medium (480p)</option>
-            <option value="720" selected>High (720p)</option>
-            <option value="1080">Full HD (1080p)</option>
+            <option value="360" data-i18n="settings.web.av.quality_360">Low (360p)</option>
+            <option value="480" data-i18n="settings.web.av.quality_480">Medium (480p)</option>
+            <option value="720" selected data-i18n="settings.web.av.quality_720">High (720p)</option>
+            <option value="1080" data-i18n="settings.web.av.quality_1080">Full HD (1080p)</option>
           </select>
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Camera Preview</strong>
-            <span>Check how you look before going live</span>
+            <strong data-i18n="settings.web.av.camera_preview">Camera Preview</strong>
+            <span data-i18n="settings.web.av.camera_preview_hint">Check how you look before going live</span>
           </div>
-          <button data-on-click="toggleCameraPreview()" id="cam-preview-btn" style="background:var(--set-btn-bg);border:1px solid var(--text-muted);color:var(--text-muted);padding:var(--space-sm) var(--space-lg);border-radius:5px;cursor:pointer;font-size:0.8rem;">Preview</button>
+          <button data-on-click="toggleCameraPreview()" id="cam-preview-btn" style="background:var(--set-btn-bg);border:1px solid var(--text-muted);color:var(--text-muted);padding:var(--space-sm) var(--space-lg);border-radius:5px;cursor:pointer;font-size:0.8rem;" data-i18n="notes.preview">Preview</button>
         </div>
       </div>
       <video id="settings-cam-preview" autoplay muted playsinline style="display:none;width:100%;max-width:320px;border-radius:8px;margin-top:var(--space-md);border:1px solid var(--border);"></video>
@@ -1750,21 +1750,20 @@
 
     <!-- Security -->
     <section class="settings-section" id="sec-security">
-      <h1>Security</h1>
-      <p class="section-desc">Protect your identity and manage your devices. Your key is your passport: keep its 24-word recovery phrase safe, because it is the way back into your account.</p>
+      <h1 data-i18n="settings.account.security">Security</h1>
+      <p class="section-desc" data-i18n="settings.web.security.desc">Protect your identity and manage your devices. Your key is your passport: keep its 24-word recovery phrase safe, because it is the way back into your account.</p>
 
       <div id="backup-warning" class="settings-group" style="background:rgba(229,85,85,0.08);border:1px solid rgba(229,85,85,0.3);border-radius:10px;padding:var(--space-xl) var(--space-2xl);margin-bottom:var(--space-2xl);">
         <div style="display:flex;align-items:flex-start;gap:var(--space-lg);">
           <span style="font-size:1.4rem;flex-shrink:0;">⚠️</span>
           <div>
-            <strong style="color:var(--danger);font-size:0.95rem;">Your identity is NOT backed up</strong>
-            <p style="color:var(--text-muted);font-size:0.82rem;line-height:1.6;margin:var(--space-md) 0 0;">
-              Your private key lives only in this browser's storage. If you clear your browser data, reinstall, or lose this device,
-              <strong style="color:var(--text);">your identity is gone forever</strong>, no one can recover it for you.
+            <strong style="color:var(--danger);font-size:0.95rem;" data-i18n="settings.web.security.not_backed_up">Your identity is NOT backed up</strong>
+            <p id="words-only-here" style="color:var(--text-muted);font-size:0.82rem;line-height:1.6;margin:var(--space-md) 0 0;">
+              <strong style="color:var(--text);" data-word="gone" data-i18n="settings.web.security.only_here_gone">your identity is gone forever</strong>
             </p>
             <p style="color:var(--text-muted);font-size:0.82rem;line-height:1.6;margin:var(--space-md) 0 0;">
-              <strong style="color:var(--text);">Fix this now:</strong> Use any backup method below, recovery phrase (paper), encrypted file (cloud), or password manager.
-              Two backups in different places is safest.
+              <strong style="color:var(--text);" data-i18n="settings.web.security.fix_lead">Fix this now:</strong> <span data-i18n="settings.web.security.fix">Use any backup method below, recovery phrase (paper), encrypted file (cloud), or password manager.
+              Two backups in different places is safest.</span>
             </p>
           </div>
         </div>
@@ -1774,120 +1773,120 @@
         <div style="display:flex;align-items:center;gap:var(--space-lg);">
           <span style="font-size:1.4rem;">✅</span>
           <div>
-            <strong style="color:var(--success);font-size:0.95rem;">Identity backed up</strong>
-            <p style="color:var(--text-muted);font-size:0.82rem;margin:var(--space-sm) 0 0;">
+            <strong style="color:var(--success);font-size:0.95rem;" data-i18n="settings.web.security.backed_up">Identity backed up</strong>
+            <p style="color:var(--text-muted);font-size:0.82rem;margin:var(--space-sm) 0 0;" data-i18n="settings.web.security.backed_up_note">
               You have at least one backup method active. Your identity can be recovered if this browser's data is lost.
             </p>
           </div>
         </div>
       </div>
 
-      <h2 class="settings-group-title">Key Protection</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.security.protection">Key Protection</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Passphrase Lock</strong>
-            <span>Encrypt your private key in this browser with a passphrase so no one else can use it</span>
+            <strong data-i18n="settings.web.security.passphrase_lock">Passphrase Lock</strong>
+            <span data-i18n="settings.web.security.passphrase_lock_hint">Encrypt your private key in this browser with a passphrase so no one else can use it</span>
           </div>
-          <span id="key-protection-status" style="font-size:0.8rem;color:var(--text-muted);">Checking…</span>
+          <span id="key-protection-status" style="font-size:0.8rem;color:var(--text-muted);"><span data-i18n="settings.web.security.checking">Checking…</span></span>
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Auto-Lock Timer</strong>
-            <span>Automatically lock your key after being idle</span>
+            <strong data-i18n="settings.web.security.auto_lock">Auto-Lock Timer</strong>
+            <span data-i18n="settings.web.security.auto_lock_hint">Automatically lock your key after being idle</span>
           </div>
           <select class="setting-select" id="pref-auto-lock" data-on-change="savePref()">
-            <option value="0">Never</option>
-            <option value="5">5 minutes</option>
-            <option value="15">15 minutes</option>
-            <option value="30" selected>30 minutes</option>
-            <option value="60">1 hour</option>
+            <option value="0" data-i18n="music_page.new_piece_never">Never</option>
+            <option value="5" data-i18n="settings.web.security.auto_lock_5">5 minutes</option>
+            <option value="15" data-i18n="settings.web.security.auto_lock_15">15 minutes</option>
+            <option value="30" selected data-i18n="settings.web.security.auto_lock_30">30 minutes</option>
+            <option value="60" data-i18n="settings.web.security.auto_lock_60">1 hour</option>
           </select>
         </div>
       </div>
 
-      <h2 class="settings-group-title">Devices</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.security.devices">Devices</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Manage Linked Devices</strong>
-            <span>See all devices using your identity, label them, or revoke access</span>
+            <strong data-i18n="settings.web.security.devices_manage">Manage Linked Devices</strong>
+            <span data-i18n="settings.web.security.devices_manage_hint">See all devices using your identity, label them, or revoke access</span>
           </div>
-          <a href="/chat" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;text-decoration:none;font-size:0.84rem;font-weight:600;">My Devices →</a>
+          <a href="/chat" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;text-decoration:none;font-size:0.84rem;font-weight:600;"><span data-i18n="settings.web.security.devices_open">My Devices</span> →</a>
         </div>
       </div>
 
-      <h2 class="settings-group-title">Backup &amp; Recovery</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.security.recovery">Backup &amp; Recovery</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Download Encrypted Backup</strong>
-            <span>Export your private key as a passphrase-protected file you can restore on any device</span>
+            <strong data-i18n="settings.web.security.backup">Download Encrypted Backup</strong>
+            <span data-i18n="settings.web.security.backup_hint">Export your private key as a passphrase-protected file you can restore on any device</span>
           </div>
-          <button data-on-click="settingsOpenBackup()" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;font-size:0.84rem;font-weight:600;cursor:pointer;">🔐 Backup</button>
+          <button data-on-click="settingsOpenBackup()" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;font-size:0.84rem;font-weight:600;cursor:pointer;">🔐 <span data-i18n="settings.web.security.backup_button">Backup</span></button>
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Restore from Backup File</strong>
-            <span>Import an encrypted backup file to restore your identity on this device</span>
+            <strong data-i18n="settings.web.security.restore_file">Restore from Backup File</strong>
+            <span data-i18n="settings.web.security.restore_file_hint">Import an encrypted backup file to restore your identity on this device</span>
           </div>
-          <button data-on-click="settingsOpenRestore()" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;font-size:0.84rem;font-weight:600;cursor:pointer;">📥 Restore</button>
+          <button data-on-click="settingsOpenRestore()" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;font-size:0.84rem;font-weight:600;cursor:pointer;">📥 <span data-i18n="settings.data.restore">Restore</span></button>
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>View Recovery Phrase</strong>
-            <span>24-word recovery phrase, write it down, never share it, never screenshot it</span>
+            <strong data-i18n="settings.web.security.view_phrase">View Recovery Phrase</strong>
+            <span data-i18n="settings.web.security.view_phrase_hint">24-word recovery phrase, write it down, never share it, never screenshot it</span>
           </div>
-          <button data-on-click="settingsOpenSeed()" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;font-size:0.84rem;font-weight:600;cursor:pointer;">🔑 View Recovery Phrase</button>
+          <button data-on-click="settingsOpenSeed()" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;font-size:0.84rem;font-weight:600;cursor:pointer;">🔑 <span data-i18n="settings.web.security.view_phrase">View Recovery Phrase</span></button>
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Restore from Recovery Phrase</strong>
-            <span>Rebuild your identity from the 24-word phrase (replaces current identity)</span>
+            <strong data-i18n="settings.account.restore_open">Restore from Recovery Phrase</strong>
+            <span data-i18n="settings.web.security.restore_words_hint">Rebuild your identity from the 24-word phrase (replaces current identity)</span>
           </div>
-          <button data-on-click="settingsOpenRestoreSeed()" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;font-size:0.84rem;font-weight:600;cursor:pointer;">🔤 Restore from Words</button>
+          <button data-on-click="settingsOpenRestoreSeed()" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;font-size:0.84rem;font-weight:600;cursor:pointer;">🔤 <span data-i18n="settings.web.security.restore_words_button">Restore from Words</span></button>
         </div>
       </div>
       <!-- Mirrors the app's Settings > Account > "Recovery through trusted people" (2026-10-20, finished 2026-10-21). -->
-      <h2 class="settings-group-title">Recovery through trusted people</h2>
+      <h2 class="settings-group-title" data-i18n="settings.recovery.title">Recovery through trusted people</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Trusted people</strong>
-            <span>Friends you choose each keep a locked piece of your recovery phrase, and enough of them together can help you back in if you lose it. Choose them, help a friend back in, or ask yours for help on a new device.</span>
+            <strong data-i18n="settings.web.security.trusted">Trusted people</strong>
+            <span data-i18n="settings.web.security.trusted_hint">Friends you choose each keep a locked piece of your recovery phrase, and enough of them together can help you back in if you lose it. Choose them, help a friend back in, or ask yours for help on a new device.</span>
           </div>
-          <a href="/recovery" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;text-decoration:none;font-size:0.84rem;font-weight:600;">Recovery →</a>
+          <a href="/recovery" style="background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;text-decoration:none;font-size:0.84rem;font-weight:600;"><span data-i18n="settings.web.security.trusted_open">Recovery</span> →</a>
         </div>
       </div>
     </section>
 
     <!-- Storage -->
     <section class="settings-section" id="sec-storage">
-      <h1>Storage</h1>
-      <p class="section-desc">See how much space your data uses on this device. Clear individual modules or manage what gets synced to the server.</p>
+      <h1 data-i18n="settings.data.storage">Storage</h1>
+      <p class="section-desc" data-i18n="settings.web.storage.desc">See how much space your data uses on this device. Clear individual modules or manage what gets synced to the server.</p>
 
-      <h2 class="settings-group-title">Local Storage Usage</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.storage.usage">Local Storage Usage</h2>
         <div class="settings-group hos-card">
         <div id="storage-breakdown" style="padding:var(--space-md) var(--space-xl);">
-          <p style="font-size:0.8rem;color:var(--text-muted);">Calculating…</p>
+          <p style="font-size:0.8rem;color:var(--text-muted);" data-i18n="settings.web.storage.calculating">Calculating…</p>
         </div>
       </div>
 
-      <h2 class="settings-group-title">Server Sync</h2>
+      <h2 class="settings-group-title" data-i18n="settings.web.storage.sync">Server Sync</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Vault Sync</strong>
-            <span>Encrypted vault blob backed up to the relay server</span>
+            <strong data-i18n="settings.web.storage.vault_sync">Vault Sync</strong>
+            <span data-i18n="settings.web.storage.vault_sync_hint">Encrypted vault blob backed up to the relay server</span>
           </div>
-          <span id="vault-sync-status" style="font-size:0.8rem;color:var(--text-muted);">Unknown</span>
+          <span id="vault-sync-status" style="font-size:0.8rem;color:var(--text-muted);"><span data-i18n="calendar.month_unknown">Unknown</span></span>
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>System Profile Sync</strong>
-            <span>Hardware info backed up to the relay server</span>
+            <strong data-i18n="settings.web.storage.system_sync">System Profile Sync</strong>
+            <span data-i18n="settings.web.storage.system_sync_hint">Hardware info backed up to the relay server</span>
           </div>
-          <span id="system-sync-status" style="font-size:0.8rem;color:var(--text-muted);">Unknown</span>
+          <span id="system-sync-status" style="font-size:0.8rem;color:var(--text-muted);"><span data-i18n="calendar.month_unknown">Unknown</span></span>
         </div>
       </div>
 
@@ -1914,157 +1913,157 @@
 
     <!-- Server Info (from knowledge.html) -->
     <section class="settings-section" id="sec-server-info">
-      <h1>Server Info</h1>
-      <p class="section-desc">Live server stats, roles and permissions, rate limits, and chat commands reference.</p>
+      <h1 data-i18n="settings.web.server.title">Server Info</h1>
+      <p class="section-desc" data-i18n="settings.web.server.desc">Live server stats, roles and permissions, rate limits, and chat commands reference.</p>
 
       <div class="info-section" id="ki-info-server">
-        <h2>🖥️ Server Stats</h2>
+        <h2>🖥️ <span data-i18n="settings.web.server.stats">Server Stats</span></h2>
         <div class="info-body">
           <div class="stat-grid" id="ki-info-stats">
-            <div class="stat-card"><div class="stat-val" id="ki-info-online">-</div><div class="stat-label">Online</div></div>
-            <div class="stat-card"><div class="stat-val" id="ki-info-registered">-</div><div class="stat-label">Registered</div></div>
-            <div class="stat-card"><div class="stat-val" id="ki-info-uptime">-</div><div class="stat-label">Uptime</div></div>
-            <div class="stat-card"><div class="stat-val" id="ki-info-version">-</div><div class="stat-label">Version</div></div>
+            <div class="stat-card"><div class="stat-val" id="ki-info-online">-</div><div class="stat-label" data-i18n="chat.modals.status_online">Online</div></div>
+            <div class="stat-card"><div class="stat-val" id="ki-info-registered">-</div><div class="stat-label" data-i18n="settings.web.server.registered">Registered</div></div>
+            <div class="stat-card"><div class="stat-val" id="ki-info-uptime">-</div><div class="stat-label" data-i18n="diagnostics.uptime">Uptime</div></div>
+            <div class="stat-card"><div class="stat-val" id="ki-info-version">-</div><div class="stat-label" data-i18n="diagnostics.version">Version</div></div>
           </div>
         </div>
       </div>
 
       <div class="info-section">
-        <h2>🛡️ Roles &amp; Permissions</h2>
+        <h2>🛡️ <span data-i18n="settings.web.server.roles">Roles &amp; Permissions</span></h2>
         <div class="info-body">
           <div class="role-card">
-            <h3>👤 Unverified</h3>
+            <h3>👤 <span data-i18n="chat.modals.role_unverified">Unverified</span></h3>
             <div class="perms">
-              <span class="yes">✓</span> Chat (rate limited) · Voice · View channels<br>
-              <span class="no">✗</span> Upload files · DM · Create channels · Follow/unfollow
+              <span class="yes">✓</span> <span data-i18n="settings.web.server.unverified_can">Chat (rate limited) · Voice · View channels</span><br>
+              <span class="no">✗</span> <span data-i18n="settings.web.server.unverified_cannot">Upload files · DM · Create channels · Follow/unfollow</span>
             </div>
           </div>
           <div class="role-card">
-            <h3>✦ Verified</h3>
+            <h3>✦ <span data-i18n="flood.tier_verified">Verified</span></h3>
             <div class="perms">
-              <span class="yes">✓</span> All above + Upload files · DM friends · Follow/unfollow
+              <span class="yes">✓</span> <span data-i18n="settings.web.server.verified_can">All above + Upload files · DM friends · Follow/unfollow</span>
             </div>
           </div>
           <div class="role-card">
-            <h3>💎 Donor</h3>
+            <h3>💎 <span data-i18n="settings.web.server.donor">Donor</span></h3>
             <div class="perms">
-              <span class="yes">✓</span> Same as Verified + 💎 badge · Priority support
+              <span class="yes">✓</span> <span data-i18n="settings.web.server.donor_can">Same as Verified + 💎 badge · Priority support</span>
             </div>
           </div>
           <div class="role-card">
-            <h3>🛡️ Moderator</h3>
+            <h3>🛡️ <span data-i18n="flood.tier_mod">Moderator</span></h3>
             <div class="perms">
-              <span class="yes">✓</span> All above + DM anyone · Kick/mute/ban · Create/edit channels · Manage reports
+              <span class="yes">✓</span> <span data-i18n="settings.web.server.moderator_can">All above + DM anyone · Kick/mute/ban · Create/edit channels · Manage reports</span>
             </div>
           </div>
           <div class="role-card">
-            <h3>👑 Admin</h3>
+            <h3>👑 <span data-i18n="flood.tier_admin">Admin</span></h3>
             <div class="perms">
-              <span class="yes">✓</span> All above + Verify/unverify · Promote/demote · Lockdown · Wipe · Server config
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="info-section">
-        <h2>🤝 Social System</h2>
-        <div class="info-body">
-          <div class="role-card">
-            <h3>Viewers️ Follow</h3>
-            <div class="perms">One-way, shows you care. Use <code>/follow &lt;name&gt;</code>. Right-click a user for quick follow.</div>
-          </div>
-          <div class="role-card">
-            <h3>🤝 Friends (Mutual Follow)</h3>
-            <div class="perms">When both users follow each other, they become friends. This unlocks DMs and shows the 🤝 badge.</div>
-          </div>
-          <div class="role-card">
-            <h3>🚫 Block</h3>
-            <div class="perms">Client-side, hides their messages from your view. Use <code>/block &lt;name&gt;</code>.</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="info-section">
-        <h2>⏱️ Rate Limits</h2>
-        <div class="info-body">
-          <div class="role-card">
-            <div class="perms">
-              <strong>Messages:</strong> Fibonacci rate limiting (1,1,2,3,5,8… second delays on rapid posting)<br>
-              <strong>New accounts:</strong> 5s minimum delay for first 10 minutes<br>
-              <strong>Uploads:</strong> 2/minute, 4 image max per user (FIFO, oldest replaced)<br>
-              <strong>API:</strong> 10 req/s general, 5 req/s for read endpoints
+              <span class="yes">✓</span> <span data-i18n="settings.web.server.admin_can">All above + Verify/unverify · Promote/demote · Lockdown · Wipe · Server config</span>
             </div>
           </div>
         </div>
       </div>
 
       <div class="info-section">
-        <h2>📜 Commands Reference</h2>
+        <h2>🤝 <span data-i18n="settings.web.server.social">Social System</span></h2>
+        <div class="info-body">
+          <div class="role-card">
+            <h3>👁️ <span data-i18n="settings.web.server.follow">Follow</span></h3>
+            <div class="perms" id="words-follow"><code data-word="command">/follow &lt;name&gt;</code></div>
+          </div>
+          <div class="role-card">
+            <h3>🤝 <span data-i18n="settings.web.server.friends">Friends (Mutual Follow)</span></h3>
+            <div class="perms" data-i18n="settings.web.server.friends_about">When both users follow each other, they become friends. This unlocks DMs and shows the 🤝 badge.</div>
+          </div>
+          <div class="role-card">
+            <h3>🚫 <span data-i18n="chat.block">Block</span></h3>
+            <div class="perms" id="words-block"><code data-word="command">/block &lt;name&gt;</code></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-section">
+        <h2>⏱️ <span data-i18n="settings.web.server.limits">Rate Limits</span></h2>
+        <div class="info-body">
+          <div class="role-card">
+            <div class="perms">
+              <strong data-i18n="settings.web.server.limit_messages_lead">Messages:</strong> <span data-i18n="settings.web.server.limit_messages">Fibonacci rate limiting (1,1,2,3,5,8… second delays on rapid posting)</span><br>
+              <strong data-i18n="settings.web.server.limit_new_lead">New accounts:</strong> <span data-i18n="settings.web.server.limit_new">5s minimum delay for first 10 minutes</span><br>
+              <strong data-i18n="settings.web.server.limit_uploads_lead">Uploads:</strong> <span data-i18n="settings.web.server.limit_uploads">2/minute, 4 image max per user (FIFO, oldest replaced)</span><br>
+              <strong data-i18n="settings.web.server.limit_api_lead">API:</strong> <span data-i18n="settings.web.server.limit_api">10 req/s general, 5 req/s for read endpoints</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-section">
+        <h2>📜 <span data-i18n="settings.web.server.commands">Commands Reference</span></h2>
         <div class="info-body">
           <div class="cmd-group">
-            <h4>👥 Social</h4>
-            <div class="cmd-row"><code>/follow &lt;name&gt;</code>, Follow a user</div>
-            <div class="cmd-row"><code>/unfollow &lt;name&gt;</code>, Unfollow a user</div>
-            <div class="cmd-row"><code>/block &lt;name&gt;</code>, Block a user</div>
-            <div class="cmd-row"><code>/unblock &lt;name&gt;</code>, Unblock a user</div>
-            <div class="cmd-row"><code>/blocklist</code>, Show blocked users</div>
+            <h4>👥 <span data-i18n="settings.web.server.commands_social">Social</span></h4>
+            <div class="cmd-row"><code>/follow &lt;name&gt;</code>, <span data-i18n="settings.web.server.cmd.follow">Follow a user</span></div>
+            <div class="cmd-row"><code>/unfollow &lt;name&gt;</code>, <span data-i18n="settings.web.server.cmd.unfollow">Unfollow a user</span></div>
+            <div class="cmd-row"><code>/block &lt;name&gt;</code>, <span data-i18n="settings.web.server.cmd.block">Block a user</span></div>
+            <div class="cmd-row"><code>/unblock &lt;name&gt;</code>, <span data-i18n="settings.web.server.cmd.unblock">Unblock a user</span></div>
+            <div class="cmd-row"><code>/blocklist</code>, <span data-i18n="settings.web.server.cmd.blocklist">Show blocked users</span></div>
           </div>
           <div class="cmd-group">
-            <h4>💬 DMs &amp; Groups</h4>
-            <div class="cmd-row"><code>/dm &lt;name&gt; &lt;msg&gt;</code>, Send a direct message</div>
-            <div class="cmd-row"><code>/dms</code>, List DM conversations</div>
-            <div class="cmd-row"><code>/group-create &lt;name&gt;</code>, Create a group chat</div>
-            <div class="cmd-row"><code>/group-join &lt;code&gt;</code>, Join group by invite code</div>
-            <div class="cmd-row"><code>/group-invite</code>, Copy current group's invite code</div>
-            <div class="cmd-row"><code>/group-leave</code>, Leave current group</div>
-            <div class="cmd-row"><code>/friendcode</code>, Generate a one-time friend code (auto-mutual follow)</div>
-            <div class="cmd-row"><code>/redeem &lt;code&gt;</code>, Redeem a friend code (both users follow each other)</div>
+            <h4>💬 <span data-i18n="settings.web.server.commands_dms">DMs &amp; Groups</span></h4>
+            <div class="cmd-row"><code>/dm &lt;name&gt; &lt;msg&gt;</code>, <span data-i18n="settings.web.server.cmd.dm">Send a direct message</span></div>
+            <div class="cmd-row"><code>/dms</code>, <span data-i18n="settings.web.server.cmd.dms">List DM conversations</span></div>
+            <div class="cmd-row"><code>/group-create &lt;name&gt;</code>, <span data-i18n="settings.web.server.cmd.group_create">Create a group chat</span></div>
+            <div class="cmd-row"><code>/group-join &lt;code&gt;</code>, <span data-i18n="settings.web.server.cmd.group_join">Join group by invite code</span></div>
+            <div class="cmd-row"><code>/group-invite</code>, <span data-i18n="settings.web.server.cmd.group_invite">Copy current group's invite code</span></div>
+            <div class="cmd-row"><code>/group-leave</code>, <span data-i18n="settings.web.server.cmd.group_leave">Leave current group</span></div>
+            <div class="cmd-row"><code>/friendcode</code>, <span data-i18n="settings.web.server.cmd.friendcode">Generate a one-time friend code (auto-mutual follow)</span></div>
+            <div class="cmd-row"><code>/redeem &lt;code&gt;</code>, <span data-i18n="settings.web.server.cmd.redeem">Redeem a friend code (both users follow each other)</span></div>
           </div>
           <div class="cmd-group">
-            <h4>✏️ Profile</h4>
-            <div class="cmd-row"><code>/bio &lt;text&gt;</code>, Set your bio</div>
-            <div class="cmd-row"><code>/social &lt;platform&gt; &lt;handle&gt;</code>, Set social link</div>
-            <div class="cmd-row"><code>/profile</code>, Edit profile</div>
-            <div class="cmd-row"><code>/name &lt;name&gt;</code>, Change display name</div>
+            <h4>✏️ <span data-i18n="nav.profile">Profile</span></h4>
+            <div class="cmd-row"><code>/bio &lt;text&gt;</code>, <span data-i18n="settings.web.server.cmd.bio">Set your bio</span></div>
+            <div class="cmd-row"><code>/social &lt;platform&gt; &lt;handle&gt;</code>, <span data-i18n="settings.web.server.cmd.social">Set social link</span></div>
+            <div class="cmd-row"><code>/profile</code>, <span data-i18n="settings.web.server.cmd.profile">Edit profile</span></div>
+            <div class="cmd-row"><code>/name &lt;name&gt;</code>, <span data-i18n="settings.web.server.cmd.name">Change display name</span></div>
           </div>
           <div class="cmd-group">
-            <h4>📌 Pins</h4>
-            <div class="cmd-row"><code>/pin</code>, Pin the last message (mod/admin)</div>
-            <div class="cmd-row"><code>/unpin &lt;N&gt;</code>, Unpin by index (mod/admin)</div>
-            <div class="cmd-row"><code>/mypin</code>, Pin your last message (for yourself)</div>
-            <div class="cmd-row"><code>/unmypin &lt;N&gt;</code>, Unpin your pin by index</div>
-            <div class="cmd-row"><code>/pins</code>, View pins</div>
+            <h4>📌 <span data-i18n="settings.web.server.commands_pins">Pins</span></h4>
+            <div class="cmd-row"><code>/pin</code>, <span data-i18n="settings.web.server.cmd.pin">Pin the last message (mod/admin)</span></div>
+            <div class="cmd-row"><code>/unpin &lt;N&gt;</code>, <span data-i18n="settings.web.server.cmd.unpin">Unpin by index (mod/admin)</span></div>
+            <div class="cmd-row"><code>/mypin</code>, <span data-i18n="settings.web.server.cmd.mypin">Pin your last message (for yourself)</span></div>
+            <div class="cmd-row"><code>/unmypin &lt;N&gt;</code>, <span data-i18n="settings.web.server.cmd.unmypin">Unpin your pin by index</span></div>
+            <div class="cmd-row"><code>/pins</code>, <span data-i18n="settings.web.server.cmd.pins">View pins</span></div>
           </div>
           <div class="cmd-group">
-            <h4>📞 Voice</h4>
-            <div class="cmd-row"><code>/call</code>, Start a voice call (or use 📞 button)</div>
+            <h4>📞 <span data-i18n="settings.audio.voice">Voice</span></h4>
+            <div class="cmd-row"><code>/call</code>, <span data-i18n="settings.web.server.cmd.call">Start a voice call (or use 📞 button)</span></div>
           </div>
           <div class="cmd-group">
-            <h4>🛡️ Moderation</h4>
-            <div class="cmd-row"><code>/kick &lt;name&gt;</code>, Disconnect a user</div>
-            <div class="cmd-row"><code>/mute &lt;name&gt;</code>, Mute a user</div>
-            <div class="cmd-row"><code>/ban &lt;name&gt;</code>, Ban a user</div>
-            <div class="cmd-row"><code>/report &lt;name&gt; [reason]</code>, Report a user</div>
+            <h4>🛡️ <span data-i18n="chat.modals.moderation">Moderation</span></h4>
+            <div class="cmd-row"><code>/kick &lt;name&gt;</code>, <span data-i18n="chat.modals.cmd.kick">Disconnect a user</span></div>
+            <div class="cmd-row"><code>/mute &lt;name&gt;</code>, <span data-i18n="chat.modals.cmd.mute">Mute a user</span></div>
+            <div class="cmd-row"><code>/ban &lt;name&gt;</code>, <span data-i18n="chat.modals.cmd.ban">Ban a user</span></div>
+            <div class="cmd-row"><code>/report &lt;name&gt; [reason]</code>, <span data-i18n="chat.modals.cmd.report">Report a user</span></div>
           </div>
           <div class="cmd-group">
-            <h4>👑 Admin</h4>
-            <div class="cmd-row"><code>/verify &lt;name&gt;</code>, Verify a user</div>
-            <div class="cmd-row"><code>/unverify &lt;name&gt;</code>, Remove verified</div>
-            <div class="cmd-row"><code>/mod &lt;name&gt;</code>, Promote to moderator</div>
-            <div class="cmd-row"><code>/unmod &lt;name&gt;</code>, Remove moderator</div>
-            <div class="cmd-row"><code>/donor &lt;name&gt;</code>, Set donor role</div>
-            <div class="cmd-row"><code>/lockdown</code>, Toggle registration lock</div>
-            <div class="cmd-row"><code>/channel-create &lt;name&gt; [desc]</code>, Create channel</div>
-            <div class="cmd-row"><code>/channel-delete &lt;name&gt;</code>, Delete channel</div>
-            <div class="cmd-row"><code>/wipe</code>, Delete all chat history</div>
+            <h4>👑 <span data-i18n="flood.tier_admin">Admin</span></h4>
+            <div class="cmd-row"><code>/verify &lt;name&gt;</code>, <span data-i18n="settings.web.server.cmd.verify">Verify a user</span></div>
+            <div class="cmd-row"><code>/unverify &lt;name&gt;</code>, <span data-i18n="server_settings.page.remove_verified">Remove verified</span></div>
+            <div class="cmd-row"><code>/mod &lt;name&gt;</code>, <span data-i18n="settings.web.server.cmd.mod">Promote to moderator</span></div>
+            <div class="cmd-row"><code>/unmod &lt;name&gt;</code>, <span data-i18n="settings.web.server.cmd.unmod">Remove moderator</span></div>
+            <div class="cmd-row"><code>/donor &lt;name&gt;</code>, <span data-i18n="settings.web.server.cmd.donor">Set donor role</span></div>
+            <div class="cmd-row"><code>/lockdown</code>, <span data-i18n="settings.web.server.cmd.lockdown">Toggle registration lock</span></div>
+            <div class="cmd-row"><code>/channel-create &lt;name&gt; [desc]</code>, <span data-i18n="settings.web.server.cmd.channel_create">Create channel</span></div>
+            <div class="cmd-row"><code>/channel-delete &lt;name&gt;</code>, <span data-i18n="settings.web.server.cmd.channel_delete">Delete channel</span></div>
+            <div class="cmd-row"><code>/wipe</code>, <span data-i18n="settings.web.server.cmd.wipe">Delete all chat history</span></div>
           </div>
           <div class="cmd-group">
-            <h4>🔧 Utility</h4>
-            <div class="cmd-row"><code>/help</code>, Show help</div>
-            <div class="cmd-row"><code>/export</code>, Download identity backup</div>
-            <div class="cmd-row"><code>/link</code>, Link another device</div>
-            <div class="cmd-row"><code>/revoke &lt;key&gt;</code>, Remove a device</div>
-            <div class="cmd-row"><code>/users</code>, List all users</div>
+            <h4>🔧 <span data-i18n="settings.web.server.commands_utility">Utility</span></h4>
+            <div class="cmd-row"><code>/help</code>, <span data-i18n="settings.web.server.cmd.help">Show help</span></div>
+            <div class="cmd-row"><code>/export</code>, <span data-i18n="settings.web.server.cmd.export">Download identity backup</span></div>
+            <div class="cmd-row"><code>/link</code>, <span data-i18n="settings.web.server.cmd.link">Link another device</span></div>
+            <div class="cmd-row"><code>/revoke &lt;key&gt;</code>, <span data-i18n="settings.web.server.cmd.revoke">Remove a device</span></div>
+            <div class="cmd-row"><code>/users</code>, <span data-i18n="settings.web.server.cmd.users">List all users</span></div>
           </div>
         </div>
       </div>
@@ -2072,48 +2071,47 @@
 
     <!-- Vault (from vault.html) -->
     <section class="settings-section" id="sec-vault">
-      <h1>Vault</h1>
-      <p class="section-desc">Your encrypted local-first secure storage for passwords, recovery phrases, and private notes.</p>
+      <h1 data-i18n="settings.web.vault.title">Vault</h1>
+      <p class="section-desc" data-i18n="settings.web.vault.desc">Your encrypted local-first secure storage for passwords, recovery phrases, and private notes.</p>
 
       <!-- Setup screen (first time) -->
       <div id="vault-sec-setup" class="vault-screen vault-lock-screen">
         <div class="lock-card">
-          <h1>🔐 Create Your Vault</h1>
-          <p class="subtitle">
+          <h1>🔐 <span data-i18n="settings.web.vault.create_title">Create Your Vault</span></h1>
+          <p class="subtitle" data-i18n="settings.web.vault.create_intro">
             A secure place for passwords, recovery phrases, and private notes -
             all on your device, all encrypted, none of it visible to anyone but you.
           </p>
           <div class="eli5-box">
             <p>
-              <strong>Think of this like a filing cabinet with a combination lock.</strong>
-              Only you know the combination. Everything inside is scrambled into
+              <strong data-i18n="settings.web.vault.cabinet_lead">Think of this like a filing cabinet with a combination lock.</strong>
+              <span data-i18n="settings.web.vault.cabinet">Only you know the combination. Everything inside is scrambled into
               unreadable gibberish, even if someone got into your computer,
-              they would see nothing useful.
+              they would see nothing useful.</span>
             </p>
-            <p>
-              We <strong>never</strong> see any of this. It never touches any server.
-              It lives entirely on your device.
+            <p id="words-never-see">
+              <strong data-word="never" data-i18n="settings.web.vault.never_see_never">never</strong>
             </p>
           </div>
           <div class="eli5-box" style="margin-bottom:var(--space-2xl);border-color:var(--set-warn-border);background:var(--set-warn-bg)">
             <p>
-              <strong style="color:var(--accent)">⚠ Choose a passphrase you'll remember.</strong>
-              If you forget your vault passphrase, everything inside is gone -
-              there is no "forgot password" because only you hold the key.
-              Make it long and memorable: a phrase or three words you won't forget.
+              <strong style="color:var(--accent)">⚠ <span data-i18n="settings.web.vault.choose_lead">Choose a passphrase you'll remember.</span></strong>
+              <span data-i18n="settings.web.vault.choose">If you forget your vault passphrase, everything inside is gone -
+              there is no &quot;forgot password&quot; because only you hold the key.
+              Make it long and memorable: a phrase or three words you won't forget.</span>
             </p>
           </div>
           <div class="vault-field-group">
-            <label>Vault Passphrase</label>
-            <input type="password" id="vault-sec-setup-pass1" placeholder="Choose a strong passphrase…" autocomplete="new-password">
+            <label data-i18n="settings.web.vault.passphrase">Vault Passphrase</label>
+            <input type="password" id="vault-sec-setup-pass1" data-i18n-placeholder="settings.web.vault.passphrase_choose" placeholder="Choose a strong passphrase…" autocomplete="new-password">
           </div>
           <div class="vault-field-group">
-            <label>Confirm Passphrase</label>
-            <input type="password" id="vault-sec-setup-pass2" placeholder="Type it again…" autocomplete="new-password">
+            <label data-i18n="settings.web.vault.passphrase_confirm">Confirm Passphrase</label>
+            <input type="password" id="vault-sec-setup-pass2" data-i18n-placeholder="settings.web.vault.passphrase_again" placeholder="Type it again…" autocomplete="new-password">
           </div>
           <div id="vault-sec-setup-msg" class="vault-screen-msg"></div>
-          <button class="vault-btn-primary" id="vault-sec-setup-btn" data-on-click="vault_doSetup()">Create Vault</button>
-          <p style="font-size:.7rem;color:#3a3a3a;margin-top:var(--space-xl);text-align:center">
+          <button class="vault-btn-primary" id="vault-sec-setup-btn" data-on-click="vault_doSetup()" data-i18n="settings.web.vault.create">Create Vault</button>
+          <p style="font-size:.7rem;color:#3a3a3a;margin-top:var(--space-xl);text-align:center" data-i18n="settings.web.vault.passphrase_note">
             Your passphrase is never stored or transmitted, only a mathematical lock derived from it.
           </p>
         </div>
@@ -2122,17 +2120,17 @@
       <!-- Lock screen -->
       <div id="vault-sec-lock" class="vault-screen vault-lock-screen">
         <div class="lock-card">
-          <h1>🔒 Vault Locked</h1>
-          <p class="subtitle">Enter your vault passphrase to open your secure storage.</p>
+          <h1>🔒 <span data-i18n="settings.web.vault.locked">Vault Locked</span></h1>
+          <p class="subtitle" data-i18n="settings.web.vault.locked_intro">Enter your vault passphrase to open your secure storage.</p>
           <div class="vault-field-group">
-            <label>Vault Passphrase</label>
-            <input type="password" id="vault-sec-lock-pass" placeholder="Your vault passphrase…" autocomplete="current-password"
+            <label data-i18n="settings.web.vault.passphrase">Vault Passphrase</label>
+            <input type="password" id="vault-sec-lock-pass" data-i18n-placeholder="settings.web.vault.passphrase_yours" placeholder="Your vault passphrase…" autocomplete="current-password"
               data-on-keydown="hosOn.onKey(event, 'Enter', vault_doUnlock)">
           </div>
           <div id="vault-sec-lock-msg" class="vault-screen-msg"></div>
-          <button class="vault-btn-primary" id="vault-sec-lock-btn" data-on-click="vault_doUnlock()">Unlock Vault</button>
+          <button class="vault-btn-primary" id="vault-sec-lock-btn" data-on-click="vault_doUnlock()" data-i18n="settings.web.vault.unlock">Unlock Vault</button>
           <p style="font-size:.72rem;color:#3a3a3a;margin-top:1.1rem;line-height:1.5">
-            💡 Don't have a vault yet? <a href="#" data-on-click="vault_showScreen('setup'); event.preventDefault()" style="color:var(--accent)">Create one.</a>
+            💡 <span data-i18n="settings.web.vault.none_yet">Don't have a vault yet?</span> <a href="#" data-on-click="vault_showScreen('setup'); event.preventDefault()" style="color:var(--accent)" data-i18n="settings.web.vault.create_one">Create one.</a>
           </p>
         </div>
       </div>
@@ -2141,26 +2139,26 @@
       <div id="vault-sec-main-screen" class="vault-screen">
         <div id="vault-sec-sidebar">
           <div id="vault-sec-sidebar-header">
-            <h2>Vault</h2>
-            <button id="vault-sec-cloud-sync-btn" data-on-click="vault_syncToCloud()" title="Sync encrypted vault to Humanity relay (requires chat identity)"
-              style="background:none;border:1px solid var(--bg-hover);color:var(--text-muted);border-radius:5px;padding:var(--space-sm) var(--space-md);font-size:.72rem;cursor:pointer">☁ Sync</button>
-            <button data-on-click="vault_restoreFromCloud()" title="Restore vault from Humanity relay cloud backup"
+            <h2 data-i18n="settings.web.vault.title">Vault</h2>
+            <button id="vault-sec-cloud-sync-btn" data-on-click="vault_syncToCloud()" data-i18n-title="settings.web.vault.sync_title" title="Sync encrypted vault to Humanity relay (requires chat identity)"
+              style="background:none;border:1px solid var(--bg-hover);color:var(--text-muted);border-radius:5px;padding:var(--space-sm) var(--space-md);font-size:.72rem;cursor:pointer">☁ <span data-i18n="chat.p2p_sync_button">Sync</span></button>
+            <button data-on-click="vault_restoreFromCloud()" data-i18n-title="settings.web.vault.cloud_title" title="Restore vault from Humanity relay cloud backup"
               style="background:none;border:1px solid var(--bg-hover);color:var(--text-muted);border-radius:5px;padding:var(--space-sm) var(--space-md);font-size:.72rem;cursor:pointer">☁⬇</button>
-            <button data-on-click="vault_export()" title="Download an encrypted backup file of your vault"
+            <button data-on-click="vault_export()" data-i18n-title="settings.web.vault.export_title" title="Download an encrypted backup file of your vault"
               style="background:none;border:1px solid var(--bg-hover);color:var(--text-muted);border-radius:5px;padding:var(--space-sm) var(--space-md);font-size:.72rem;cursor:pointer">⬇</button>
-            <button data-on-click="vault_openImportUI()" title="Restore vault from a backup file"
+            <button data-on-click="vault_openImportUI()" data-i18n-title="settings.web.vault.import_title" title="Restore vault from a backup file"
               style="background:none;border:1px solid var(--bg-hover);color:var(--text-muted);border-radius:5px;padding:var(--space-sm) var(--space-md);font-size:.72rem;cursor:pointer">⬆</button>
-            <button data-on-click="vault_openNewEntryModal()" title="Add a new entry (Ctrl+N)"
-              style="background:var(--accent);color:var(--set-on-accent);border:none;border-radius:5px;padding:var(--space-sm) var(--space-md);font-size:.78rem;font-weight:700;cursor:pointer">+ New</button>
+            <button data-on-click="vault_openNewEntryModal()" data-i18n-title="settings.web.vault.add_title" title="Add a new entry (Ctrl+N)"
+              style="background:var(--accent);color:var(--set-on-accent);border:none;border-radius:5px;padding:var(--space-sm) var(--space-md);font-size:.78rem;font-weight:700;cursor:pointer" data-i18n="settings.web.vault.add">+ New</button>
           </div>
           <div id="vault-sec-search">
-            <input type="text" id="vault-sec-search-input" placeholder="Search…" data-on-input="vault_renderEntryList()">
+            <input type="text" id="vault-sec-search-input" data-i18n-placeholder="settings.web.vault.search" placeholder="Search…" data-on-input="vault_renderEntryList()">
           </div>
           <div id="vault-sec-entry-list"></div>
           <div id="vault-sec-sidebar-footer">
-            <span id="vault-sec-entry-count">0 entries</span>
+            <span id="vault-sec-entry-count"></span>
             <span id="vault-sec-lock-countdown"></span>
-            <button class="btn-lock" data-on-click="vault_lock()" title="Lock the vault now (Ctrl+L)">🔒 Lock</button>
+            <button class="btn-lock" data-on-click="vault_lock()" data-i18n-title="settings.web.vault.lock_title" title="Lock the vault now (Ctrl+L)">🔒 <span data-i18n="settings.web.vault.lock">Lock</span></button>
           </div>
         </div>
 
@@ -2171,19 +2169,19 @@
                padding:var(--space-xl) 1.1rem;margin-bottom:var(--space-2xl);max-width:640px">
             <span style="font-size:1.4rem;flex-shrink:0">🔑</span>
             <div style="flex:1">
-              <div style="font-size:.85rem;font-weight:700;color:var(--accent);margin-bottom:var(--space-sm)">Your Humanity identity isn't backed up here yet</div>
-              <div style="font-size:.78rem;color:var(--text-muted);line-height:1.55;margin-bottom:var(--space-lg)">
+              <div style="font-size:.85rem;font-weight:700;color:var(--accent);margin-bottom:var(--space-sm)" data-i18n="settings.web.vault.nudge_title">Your Humanity identity isn't backed up here yet</div>
+              <div style="font-size:.78rem;color:var(--text-muted);line-height:1.55;margin-bottom:var(--space-lg)" data-i18n="settings.web.vault.nudge">
                 Your chat identity has a 24-word recovery phrase, like a master key written in plain English.
                 Save it here and you can always recover your account, even if your device is lost or your browser is wiped.
               </div>
               <div style="display:flex;gap:var(--space-lg);flex-wrap:wrap">
                 <a href="/chat" style="background:var(--accent);color:var(--set-on-accent);border:none;border-radius:6px;
-                   padding:var(--space-sm) var(--space-xl);font-size:.78rem;font-weight:700;cursor:pointer;text-decoration:none">
+                   padding:var(--space-sm) var(--space-xl);font-size:.78rem;font-weight:700;cursor:pointer;text-decoration:none" data-i18n="settings.web.vault.nudge_go">
                   Go to Chat → Get Recovery Phrase
                 </a>
                 <button data-on-click="vault_dismissSeedNudge()"
                   style="background:none;border:1px solid var(--bg-hover);color:var(--text-muted);border-radius:6px;
-                         padding:var(--space-sm) var(--space-lg);font-size:.78rem;cursor:pointer">
+                         padding:var(--space-sm) var(--space-lg);font-size:.78rem;cursor:pointer" data-i18n="settings.web.vault.nudge_dismiss">
                   Don't show again
                 </button>
               </div>
@@ -2192,8 +2190,8 @@
 
           <!-- Welcome / empty state -->
           <div id="vault-sec-welcome">
-            <h2>Your vault is unlocked 🔓</h2>
-            <p>
+            <h2><span data-i18n="settings.web.vault.unlocked">Your vault is unlocked</span> 🔓</h2>
+            <p data-i18n="settings.web.vault.unlocked_intro">
               Add anything you want to keep private, recovery phrases, passwords, secure notes.
               Everything is encrypted with your passphrase before it's saved.
               Nothing leaves your device.
@@ -2201,47 +2199,47 @@
             <div class="quick-add-grid" id="vault-sec-quick-add-grid">
               <button class="quick-add-btn" data-on-click="vault_openNewEntryModal('seed_phrase')">
                 <span class="qa-icon">🔑</span>
-                <span class="qa-title">Recovery Phrase</span>
-                <span class="qa-desc">Your 24-word Humanity recovery phrase or any BIP39 phrase</span>
+                <span class="qa-title" data-i18n="settings.web.vault.type.seed_phrase">Recovery Phrase</span>
+                <span class="qa-desc" data-i18n="settings.web.vault.add_seed_phrase">Your 24-word Humanity recovery phrase or any BIP39 phrase</span>
               </button>
               <button class="quick-add-btn" data-on-click="vault_openNewEntryModal('password')">
                 <span class="qa-icon">🔑</span>
-                <span class="qa-title">Password</span>
-                <span class="qa-desc">A username and password for any website or service</span>
+                <span class="qa-title" data-i18n="settings.web.vault.type.password">Password</span>
+                <span class="qa-desc" data-i18n="settings.web.vault.add_password">A username and password for any website or service</span>
               </button>
               <button class="quick-add-btn" data-on-click="vault_openNewEntryModal('note')">
                 <span class="qa-icon">📝</span>
-                <span class="qa-title">Secure Note</span>
-                <span class="qa-desc">Anything you want to remember privately</span>
+                <span class="qa-title" data-i18n="settings.web.vault.type.note">Secure Note</span>
+                <span class="qa-desc" data-i18n="settings.web.vault.add_note">Anything you want to remember privately</span>
               </button>
               <button class="quick-add-btn" data-on-click="vault_openNewEntryModal('login')">
                 <span class="qa-icon">🔗</span>
-                <span class="qa-title">Login</span>
-                <span class="qa-desc">Website address, username, and password together</span>
+                <span class="qa-title" data-i18n="settings.web.vault.type.login">Login</span>
+                <span class="qa-desc" data-i18n="settings.web.vault.add_login">Website address, username, and password together</span>
               </button>
             </div>
 
             <div class="eli5-section">
-              <h3>📖 How the vault works</h3>
+              <h3>📖 <span data-i18n="settings.web.vault.how">How the vault works</span></h3>
               <div class="eli5-row">
                 <span class="eli5-icon">🔒</span>
-                <p><strong>Your passphrase = your key.</strong> When you save an entry, it's scrambled using your passphrase. Only someone who knows that passphrase can unscramble it, not us, not your internet provider, not anyone else.</p>
+                <p><strong data-i18n="settings.web.vault.how_key_lead">Your passphrase = your key.</strong> <span data-i18n="settings.web.vault.how_key">When you save an entry, it's scrambled using your passphrase. Only someone who knows that passphrase can unscramble it, not us, not your internet provider, not anyone else.</span></p>
               </div>
               <div class="eli5-row">
                 <span class="eli5-icon">📱</span>
-                <p><strong>It stays on your device.</strong> Unlike a cloud password manager, this vault lives in your browser's local storage. It doesn't sync across devices automatically, that's a trade-off for maximum privacy. Export a backup if you want to move it somewhere else.</p>
+                <p><strong data-i18n="settings.web.vault.how_device_lead">It stays on your device.</strong> <span data-i18n="settings.web.vault.how_device">Unlike a cloud password manager, this vault lives in your browser's local storage. It doesn't sync across devices automatically, that's a trade-off for maximum privacy. Export a backup if you want to move it somewhere else.</span></p>
               </div>
               <div class="eli5-row">
                 <span class="eli5-icon">👁️</span>
-                <p><strong>Secret fields are hidden until you click them.</strong> Passwords and recovery phrases show as blur by default, tap to reveal. This protects you from someone glancing at your screen.</p>
+                <p><strong data-i18n="settings.web.vault.how_secret_lead">Secret fields are hidden until you click them.</strong> <span data-i18n="settings.web.vault.how_secret">Passwords and recovery phrases show as blur by default, tap to reveal. This protects you from someone glancing at your screen.</span></p>
               </div>
               <div class="eli5-row">
                 <span class="eli5-icon">💾</span>
-                <p><strong>Back it up.</strong> If you clear your browser data, you lose your vault. Use <strong>⬇ Export</strong> to download an encrypted copy, or <strong>☁ Sync</strong> to save it to the Humanity relay, then <strong>☁⬇ Restore</strong> on any other device using the same identity.</p>
+                <p><strong data-i18n="settings.web.vault.how_backup_lead">Back it up.</strong> <span id="words-back-it-up"><strong data-word="export">⬇ <span data-i18n="notes.export">Export</span></strong> <strong data-word="sync">☁ <span data-i18n="chat.p2p_sync_button">Sync</span></strong> <strong data-word="restore">☁⬇ <span data-i18n="settings.data.restore">Restore</span></strong></span></p>
               </div>
               <div class="eli5-row">
                 <span class="eli5-icon">☁</span>
-                <p><strong>Cloud sync is still encrypted.</strong> The relay server never sees your passwords or recovery phrases, only scrambled data that only you can unscramble with your vault passphrase. You need a Humanity chat identity to use cloud sync (it signs the request to prove it's really you).</p>
+                <p><strong data-i18n="settings.web.vault.how_cloud_lead">Cloud sync is still encrypted.</strong> <span data-i18n="settings.web.vault.how_cloud">The relay server never sees your passwords or recovery phrases, only scrambled data that only you can unscramble with your vault passphrase. You need a Humanity chat identity to use cloud sync (it signs the request to prove it's really you).</span></p>
               </div>
             </div>
           </div>
@@ -2255,8 +2253,8 @@
                 <div id="vault-sec-detail-type"></div>
               </div>
               <div class="detail-actions">
-                <button class="btn-detail-edit" data-on-click="vault_openEditEntryModal()">✏️ Edit</button>
-                <button class="btn-detail-delete" data-on-click="vault_deleteEntry()">🗑 Delete</button>
+                <button class="btn-detail-edit" data-on-click="vault_openEditEntryModal()">✏️ <span data-i18n="common.edit">Edit</span></button>
+                <button class="btn-detail-delete" data-on-click="vault_deleteEntry()">🗑 <span data-i18n="common.delete">Delete</span></button>
               </div>
             </div>
             <div id="vault-sec-detail-fields"></div>
@@ -2274,8 +2272,8 @@
          align-items:center;justify-content:center;flex-direction:column;gap:var(--space-lg);cursor:pointer"
   data-on-click="hosOn.set(hosOn.byId('vault-sec-blur-overlay').style, 'display', 'none')">
   <div style="font-size:2.5rem">🔒</div>
-  <div style="font-size:.95rem;color:var(--text-muted)">Vault hidden while you were away</div>
-  <div style="font-size:.75rem;color:var(--text-muted)">Click to continue, or wait for auto-lock</div>
+  <div style="font-size:.95rem;color:var(--text-muted)" data-i18n="settings.web.vault.hidden">Vault hidden while you were away</div>
+  <div style="font-size:.75rem;color:var(--text-muted)" data-i18n="settings.web.vault.hidden_note">Click to continue, or wait for auto-lock</div>
 </div>
 
 <!-- Vault import modal -->
@@ -2284,27 +2282,26 @@
          align-items:center;justify-content:center;padding:var(--space-xl)"
   data-on-click="hosOn.ifSelf(event, hosOn.set, this.style, 'display', 'none')">
   <div style="background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:1.75rem;width:100%;max-width:460px;color:var(--text)">
-    <h3 style="font-size:.95rem;font-weight:700;color:var(--text);margin-bottom:var(--space-md)">⬆ Import Vault Backup</h3>
-    <p style="font-size:.78rem;color:var(--text-muted);line-height:1.5;margin-bottom:var(--space-xl)">
-      Select a <code>humanity-vault-backup.json</code> file and enter the passphrase you used when you exported it.
-      Entries will be merged, nothing gets overwritten.
+    <h3 style="font-size:.95rem;font-weight:700;color:var(--text);margin-bottom:var(--space-md)">⬆ <span data-i18n="settings.web.vault.import">Import Vault Backup</span></h3>
+    <p id="words-import-file" style="font-size:.78rem;color:var(--text-muted);line-height:1.5;margin-bottom:var(--space-xl)">
+      <code data-word="file">humanity-vault-backup.json</code>
     </p>
     <div style="margin-bottom:var(--space-xl)">
-      <label style="display:block;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:var(--space-sm)">Backup File</label>
+      <label style="display:block;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:var(--space-sm)" data-i18n="settings.web.vault.import_file">Backup File</label>
       <input type="file" id="vault-sec-import-file" accept=".json,application/json"
         style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.82rem;cursor:pointer">
     </div>
     <div style="margin-bottom:var(--space-xl)">
-      <label style="display:block;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:var(--space-sm)">Vault Passphrase</label>
-      <input type="password" id="vault-sec-import-pass" placeholder="The passphrase used when this backup was created…"
+      <label style="display:block;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:var(--space-sm)" data-i18n="settings.web.vault.passphrase">Vault Passphrase</label>
+      <input type="password" id="vault-sec-import-pass" data-i18n-placeholder="settings.web.vault.import_passphrase_placeholder" placeholder="The passphrase used when this backup was created…"
         style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.85rem;outline:none">
     </div>
     <div id="vault-sec-import-msg" style="font-size:.75rem;min-height:1.2em;margin-bottom:var(--space-lg)"></div>
     <div style="display:flex;gap:var(--space-lg);justify-content:flex-end">
       <button data-on-click="hosOn.set(hosOn.byId('vault-sec-import-overlay').style, 'display', 'none')"
-        style="background:none;border:1px solid var(--bg-hover);color:var(--text-muted);border-radius:7px;padding:var(--space-md) var(--space-xl);font-size:.82rem;cursor:pointer">Cancel</button>
+        style="background:none;border:1px solid var(--bg-hover);color:var(--text-muted);border-radius:7px;padding:var(--space-md) var(--space-xl);font-size:.82rem;cursor:pointer" data-i18n="common.cancel">Cancel</button>
       <button id="vault-sec-import-btn" data-on-click="vault_doImport()"
-        style="background:var(--accent);color:var(--set-on-accent);border:none;border-radius:7px;padding:var(--space-md) 1.2rem;font-size:.82rem;font-weight:700;cursor:pointer">Import &amp; Merge</button>
+        style="background:var(--accent);color:var(--set-on-accent);border:none;border-radius:7px;padding:var(--space-md) 1.2rem;font-size:.82rem;font-weight:700;cursor:pointer" data-i18n="settings.web.vault.import_button">Import &amp; Merge</button>
     </div>
   </div>
 </div>
@@ -2312,43 +2309,43 @@
 <!-- Vault entry modal -->
 <div id="vault-sec-entry-modal-overlay" data-on-click="hosOn.ifSelf(event, vault_closeEntryModal)">
   <div id="vault-sec-entry-modal">
-    <h3 id="vault-sec-modal-title">New Entry</h3>
+    <h3 id="vault-sec-modal-title" data-i18n="settings.web.vault.entry_new">New Entry</h3>
     <div id="vault-sec-type-selector-row">
-      <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:var(--space-md)">Type</div>
+      <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:var(--space-md)" data-i18n="settings.account.type">Type</div>
       <div class="type-selector">
         <div class="type-chip selected" data-type="seed_phrase" data-on-click="vault_selectEntryType('seed_phrase')">
-          <span class="chip-icon">🔑</span> Recovery Phrase
+          <span class="chip-icon">🔑</span> <span data-i18n="settings.web.vault.type.seed_phrase">Recovery Phrase</span>
         </div>
         <div class="type-chip" data-type="password" data-on-click="vault_selectEntryType('password')">
-          <span class="chip-icon">🔑</span> Password
+          <span class="chip-icon">🔑</span> <span data-i18n="settings.web.vault.type.password">Password</span>
         </div>
         <div class="type-chip" data-type="note" data-on-click="vault_selectEntryType('note')">
-          <span class="chip-icon">📝</span> Secure Note
+          <span class="chip-icon">📝</span> <span data-i18n="settings.web.vault.type.note">Secure Note</span>
         </div>
         <div class="type-chip" data-type="login" data-on-click="vault_selectEntryType('login')">
-          <span class="chip-icon">🔗</span> Login
+          <span class="chip-icon">🔗</span> <span data-i18n="settings.web.vault.type.login">Login</span>
         </div>
         <div class="type-chip" data-type="custom" data-on-click="vault_selectEntryType('custom')">
-          <span class="chip-icon">🪙</span> Custom
+          <span class="chip-icon">🪙</span> <span data-i18n="gameplay.preset.custom">Custom</span>
         </div>
       </div>
     </div>
     <div class="modal-field">
-      <label>Title</label>
-      <input type="text" id="vault-sec-modal-entry-title" placeholder="e.g. My Humanity Recovery Phrase…">
+      <label data-i18n="calendar.field_title">Title</label>
+      <input type="text" id="vault-sec-modal-entry-title" data-i18n-placeholder="settings.web.vault.entry_title_placeholder" placeholder="e.g. My Humanity Recovery Phrase…">
     </div>
     <div id="vault-sec-modal-dynamic-fields"></div>
     <div id="vault-sec-modal-msg"></div>
     <div class="modal-actions">
-      <button class="btn-cancel" data-on-click="vault_closeEntryModal()">Cancel</button>
-      <button class="btn-save" id="vault-sec-modal-save-btn" data-on-click="vault_saveEntry()">Save</button>
+      <button class="btn-cancel" data-on-click="vault_closeEntryModal()" data-i18n="common.cancel">Cancel</button>
+      <button class="btn-save" id="vault-sec-modal-save-btn" data-on-click="vault_saveEntry()" data-i18n="common.save">Save</button>
     </div>
   </div>
 </div>
 
 <div id="settings-action-bar">
-  <button class="hos-button danger" data-on-click="resetThemeDefaults()"><span id="reset-icon"></span> Reset to Defaults</button>
-  <button class="hos-button primary" id="settings-save" data-on-click="showSaved()"><span id="save-icon"></span> Save Settings</button>
+  <button class="hos-button danger" data-on-click="resetThemeDefaults()"><span id="reset-icon"></span> <span data-i18n="settings.widgets.reset">Reset to Defaults</span></button>
+  <button class="hos-button primary" id="settings-save" data-on-click="showSaved()"><span id="save-icon"></span> <span data-i18n="settings.web.page.save">Save Settings</span></button>
 </div>
 
 <script src="/shared/phrase-cover.js?v=2"></script>

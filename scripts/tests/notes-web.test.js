@@ -240,7 +240,7 @@ test('the Settings backup exports the sealed notes, and its import takes them in
   const importCode = settings.slice(start, settings.indexOf('// ── Keyboard Shortcuts', start));
   const ictx = vm.createContext({
     localStorage: ls, JSON, console, holdConfirm: async () => true, alert: (w) => said.push(w), loadPrefs() {}, applyPrefs() {},
-    notifT: (k) => k,
+    notifT: (k) => k, i18n: { t: (k) => k },
     window: { HosNotes: { ...N, here: async () => ({ me: 'abc123', key: k1 }) }, indexedDB: fresh },
     FileReader: class { readAsText(f) { this.onload({ target: { result: f.text } }); } },
   });

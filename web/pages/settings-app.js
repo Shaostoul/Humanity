@@ -90,25 +90,25 @@ function applyPrefs() {
     if (isSlider) {
       var is = prefs.iconSize != null ? prefs.iconSize : 20;
       isSlider.value = is;
-      document.getElementById('icon-size-val').textContent = is + 'px';
+      document.getElementById('icon-size-val').textContent = is + 'px'; // i18n-exempt: a unit
     }
     var fsSlider = document.getElementById('pref-font-size-slider');
     if (fsSlider) {
       var fs = prefs.fontSizePx != null ? prefs.fontSizePx : 16;
       fsSlider.value = fs;
-      document.getElementById('font-size-val').textContent = fs + 'px';
+      document.getElementById('font-size-val').textContent = fs + 'px'; // i18n-exempt: a unit
     }
     var brSlider = document.getElementById('pref-border-radius');
     if (brSlider) {
       var br = prefs.cornerRadius != null ? prefs.cornerRadius : themeNumber('--radius');
       brSlider.value = br;
-      document.getElementById('border-radius-val').textContent = br + 'px';
+      document.getElementById('border-radius-val').textContent = br + 'px'; // i18n-exempt: a unit
     }
     var cwSlider = document.getElementById('pref-content-width');
     if (cwSlider) {
       var cw = prefs.contentWidth != null ? prefs.contentWidth : 0;
       cwSlider.value = cw;
-      document.getElementById('content-width-val').textContent = cw === 0 ? 'Full' : cw + 'px';
+      document.getElementById('content-width-val').textContent = cw === 0 ? i18n.t('settings.web.look.width_full') : cw + 'px'; // i18n-exempt: 'px' is a unit
     }
     var lhSlider = document.getElementById('pref-line-height');
     if (lhSlider) {
@@ -252,16 +252,16 @@ function applyCustomizerLive() {
   if (window.hosSetIconWeight) window.hosSetIconWeight(iw);
   // Icon size
   var is = parseInt(document.getElementById('pref-icon-size').value);
-  document.getElementById('icon-size-val').textContent = is + 'px';
+  document.getElementById('icon-size-val').textContent = is + 'px'; // i18n-exempt: a unit
   doc.style.setProperty('--icon-size', is + 'px');
   // Font size
   var fs = parseInt(document.getElementById('pref-font-size-slider').value);
-  document.getElementById('font-size-val').textContent = fs + 'px';
+  document.getElementById('font-size-val').textContent = fs + 'px'; // i18n-exempt: a unit
   doc.style.setProperty('--font-size-base', fs + 'px');
   doc.style.setProperty('font-size', fs + 'px');
   // Border radius, update all scale levels proportionally
   var br = parseInt(document.getElementById('pref-border-radius').value);
-  document.getElementById('border-radius-val').textContent = br + 'px';
+  document.getElementById('border-radius-val').textContent = br + 'px'; // i18n-exempt: a unit
   if (br === themeNumber('--radius')) {
     ['--radius', '--radius-sm', '--radius-lg'].forEach(function (v) { doc.style.removeProperty(v); });
   } else {
@@ -271,7 +271,7 @@ function applyCustomizerLive() {
   }
   // Content width
   var cw = parseInt(document.getElementById('pref-content-width').value);
-  document.getElementById('content-width-val').textContent = cw === 0 ? 'Full' : cw + 'px';
+  document.getElementById('content-width-val').textContent = cw === 0 ? i18n.t('settings.web.look.width_full') : cw + 'px'; // i18n-exempt: 'px' is a unit
   doc.style.setProperty('--content-width', cw === 0 ? 'none' : cw + 'px');
   // Line height
   var lh = parseFloat(document.getElementById('pref-line-height').value);
@@ -390,17 +390,33 @@ function renderIconPreview() {
   el.innerHTML = names.map(function(n) { return hosIcon(n, sz); }).join('');
   // Update top preview strip
   var tp = document.getElementById('tp-icons');
-  if (tp) tp.innerHTML = ['network','games','profile','tasklist','calendar','map'].map(function(n){ return hosIcon(n, sz); }).join('');
+  if (tp) tp.innerHTML = ['network','games','profile','tasklist','calendar','map'].map(function(n){ return hosIcon(n, sz); }).join(''); // i18n-exempt: icon names
 }
+
+/** The words of a sentence with an element inside it (a command in code, a phrase in bold): one key,
+ *  whose {{name}} is where the element's own [data-word="name"] goes, so each language puts it
+ *  where its own word order wants it. */
+function putWords(id, words) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.replaceChildren(...words.split(/\{\{(\w+)\}\}/).map((piece, i) =>
+    (i % 2 ? el.querySelector('[data-word="' + piece + '"]') || '' : piece)));
+}
+putWords('words-only-here', i18n.t('settings.web.security.only_here'));
+putWords('words-follow', i18n.t('settings.web.server.follow_about'));
+putWords('words-block', i18n.t('settings.web.server.block_about'));
+putWords('words-never-see', i18n.t('settings.web.vault.never_see'));
+putWords('words-back-it-up', i18n.t('settings.web.vault.how_backup'));
+putWords('words-import-file', i18n.t('settings.web.vault.import_intro'));
 
 function showSaved() {
   const btn = document.getElementById('settings-save');
   var saveIcon = window.hosIcon ? hosIcon('check', 16) : '✓';
-  btn.innerHTML = saveIcon + ' Saved!';
+  btn.innerHTML = saveIcon + ' ' + i18n.html('settings.web.page.saved');
   btn.style.background = 'var(--set-saved-bg)';
   setTimeout(() => {
     var icon = window.hosIcon ? hosIcon('save', 16) : '';
-    btn.innerHTML = icon + ' Save Settings';
+    btn.innerHTML = icon + ' ' + i18n.html('settings.web.page.save');
     btn.style.background = '';
   }, 1800);
   savePref();
@@ -444,19 +460,19 @@ function togglePttKeyRow(mode) {
 
 function updatePttKeyDisplay(code) {
   const disp = document.getElementById('ptt-key-display');
-  if (disp) disp.textContent = (code || 'KeyV').replace(/^Key/, '').replace(/^Digit/, '');
+  if (disp) disp.textContent = (code || 'KeyV').replace(/^Key/, '').replace(/^Digit/, ''); // i18n-exempt: a key's code
 }
 
 function beginPttRebind() {
   const btn = document.getElementById('ptt-rebind-btn');
   const disp = document.getElementById('ptt-key-display');
-  if (btn) { btn.textContent = 'Press a key…'; btn.disabled = true; }
+  if (btn) { btn.textContent = i18n.t('settings.web.chat.press_key'); btn.disabled = true; }
   if (disp) disp.textContent = '?';
   function capture(e) {
     if (['Escape','Tab'].includes(e.key)) {
       document.removeEventListener('keydown', capture, true);
       loadVoicePrefs();
-      if (btn) { btn.textContent = 'Rebind'; btn.disabled = false; }
+      if (btn) { btn.textContent = i18n.t('settings.web.chat.rebind'); btn.disabled = false; }
       return;
     }
     e.preventDefault(); e.stopPropagation();
@@ -467,22 +483,22 @@ function beginPttRebind() {
       // (the module reads the key on next keydown, just update display here)
     }
     updatePttKeyDisplay(e.code);
-    if (btn) { btn.textContent = 'Rebind'; btn.disabled = false; }
+    if (btn) { btn.textContent = i18n.t('settings.web.chat.rebind'); btn.disabled = false; }
   }
   document.addEventListener('keydown', capture, true);
 }
 
 async function clearAllData() {
-  if (!await holdConfirm('This will permanently delete all local HumanityOS data (skills, notes and log, quests). Your chat identity is preserved.\n\nThis cannot be undone. Continue?', { seconds: 5 })) return;
+  if (!await holdConfirm(i18n.t('settings.web.account.clear_confirm'), { seconds: 5 })) return;
   const keys = ['hos_skills_v1','hos_quests_v1'];
   keys.forEach(k => localStorage.removeItem(k));
   // The Notes page's notes and log, sealed in their own database since BUG-534 (/shared/notes-store.js).
   try { indexedDB.deleteDatabase('humanity_notes'); } catch (e) { /* no IndexedDB here: nothing kept */ }
-  alert('Local data cleared.');
+  alert(i18n.t('settings.web.account.cleared'));
 }
 
 function resetSettings() {
-  if (!confirm('Reset all settings to defaults?')) return;
+  if (!confirm(i18n.t('settings.web.account.reset_confirm'))) return;
   prefs = Object.assign({}, DEFAULTS);
   localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
   applyPrefs();
@@ -541,7 +557,7 @@ function importData(e) {
   reader.onload = async function(ev) {
     try {
       const data = JSON.parse(ev.target.result);
-      if (!await holdConfirm('Import this backup? It will overwrite matching local data.', { seconds: 3 })) return;
+      if (!await holdConfirm(i18n.t('settings.web.advanced.import_confirm'), { seconds: 3 })) return;
       Object.keys(data).forEach(k => {
         // The protected setup (docs/design/blocking-and-safe-mode.md 10h) is kept
         // on this device only and never exported, so a backup file can never turn
@@ -550,9 +566,9 @@ function importData(e) {
         if (data[k] !== null) localStorage.setItem(k, JSON.stringify(data[k]));
       });
       const notes = await importBackupNotes(data[NOTES_BACKUP_KEY]);
-      alert(['Data imported successfully.'].concat(notes).join('\n\n'));
+      alert([i18n.t('settings.web.advanced.imported')].concat(notes).join('\n\n'));
       loadPrefs(); applyPrefs(); fillSliders();
-    } catch(err) { alert('Failed to parse backup file.'); }
+    } catch(err) { alert(i18n.t('settings.web.advanced.import_failed')); }
   };
   reader.readAsText(file);
 }
@@ -564,9 +580,14 @@ const KEYBIND_STORAGE = 'hos_keybinds_v1';
 // the offline fallback. Rebinds persist per-browser in hos_keybinds_v1.
 let KEYBIND_DEFS = [
   { group: 'Navigation', binds: [
-    { id: 'nav-settings', label: 'Go to Settings', default: '', href: '/settings' },
+    { id: 'nav-settings', label: 'Go to Settings', default: '', href: '/settings' }, // i18n-exempt: the registry's own words, shown by key (keybindName)
   ]},
 ];
+// The registry's words, by key: a group by its name, a shortcut by its id. One added to the file
+// that has no key shows the words the file gives it.
+const KEYBIND_GROUP_KEYS = { Navigation: 'settings.web.shortcuts.navigation', Chat: 'nav.chat' };
+function keybindGroup(g) { const k = KEYBIND_GROUP_KEYS[g.group]; return k ? i18n.t(k) : g.group; }
+function keybindName(b) { const k = 'settings.web.shortcuts.bind.' + b.id; return i18n.has(k) ? i18n.t(k) : b.label; }
 fetch('/data/keybindings/web.json')
   .then(function (r) { return r.ok ? r.json() : null; })
   .then(function (d) {
@@ -590,7 +611,7 @@ function saveKeybinds() {
 function getKeybind(id, def) { return keybinds[id] !== undefined ? keybinds[id] : def; }
 
 function formatKey(code) {
-  if (!code) return 'Not set';
+  if (!code) return i18n.t('settings.web.shortcuts.not_set');
   return code.replace(/^Key/, '').replace(/^Digit/, '').replace(/Control/,'Ctrl');
 }
 
@@ -598,18 +619,18 @@ function renderKeybinds() {
   const container = document.getElementById('keybind-groups');
   if (!container) return;
   container.innerHTML = KEYBIND_DEFS.map(g => `
-    <h2 class="settings-group-title">${g.group}</h2>
+    <h2 class="settings-group-title">${hosEsc(keybindGroup(g))}</h2>
     <div class="settings-group hos-card">
       ${g.binds.map(b => {
         const val = getKeybind(b.id, b.default);
         return `<div class="setting-row">
           <div class="setting-label">
-            <strong>${b.label}</strong>
+            <strong>${hosEsc(keybindName(b))}</strong>
           </div>
           <div style="display:flex;align-items:center;gap:var(--space-md);">
             <kbd id="kb-${b.id}" style="background:var(--set-field-bg);border:1px solid var(--set-ops-border);color:var(--set-key-ink);padding:0.22rem var(--space-lg);border-radius:5px;font-family:monospace;font-size:0.82rem;min-width:60px;text-align:center;cursor:pointer;"
-              ${hosOn.attr('click', `captureKeybind(${hosArg(b.id)})`)}>${formatKey(val)}</kbd>
-            <button ${hosOn.attr('click', `clearKeybind(${hosArg(b.id)})`)} style="background:transparent;border:1px solid var(--set-line-mid);color:var(--set-quiet-ink);padding:var(--space-xs) var(--space-md);border-radius:4px;cursor:pointer;font-size:0.7rem;" title="Clear">✕</button>
+              ${hosOn.attr('click', `captureKeybind(${hosArg(b.id)})`)}>${hosEsc(formatKey(val))}</kbd>
+            <button ${hosOn.attr('click', `clearKeybind(${hosArg(b.id)})`)} style="background:transparent;border:1px solid var(--set-line-mid);color:var(--set-quiet-ink);padding:var(--space-xs) var(--space-md);border-radius:4px;cursor:pointer;font-size:0.7rem;" title="${hosEsc(i18n.t('maps.find.clear'))}">✕</button>
           </div>
         </div>`;
       }).join('')}
@@ -620,7 +641,7 @@ function renderKeybinds() {
 function captureKeybind(id) {
   const kbd = document.getElementById('kb-' + id);
   if (!kbd) return;
-  kbd.textContent = 'Press keys…';
+  kbd.textContent = i18n.t('settings.web.shortcuts.press');
   kbd.style.borderColor = '#f80';
   function capture(e) {
     if (['Escape','Tab'].includes(e.key)) {
@@ -672,22 +693,22 @@ async function populateDeviceLists() {
     const camSel = document.getElementById('pref-camera-device');
     if (micSel) {
       const mics = devices.filter(d => d.kind === 'audioinput');
-      micSel.innerHTML = '<option value="">System Default</option>' + mics.map(d =>
-        `<option value="${d.deviceId}">${d.label || 'Microphone ' + micN(d)}</option>`
+      micSel.innerHTML = '<option value="">' + i18n.html('settings.web.av.system_default') + '</option>' + mics.map(d =>
+        `<option value="${d.deviceId}">${hosEsc(d.label || i18n.t('settings.web.av.mic_n', { n: micN() }))}</option>`
       ).join('');
       micSel.value = prefs['mic-device'] || '';
     }
     if (spkSel) {
       const spks = devices.filter(d => d.kind === 'audiooutput');
-      spkSel.innerHTML = '<option value="">System Default</option>' + spks.map(d =>
-        `<option value="${d.deviceId}">${d.label || 'Speaker ' + spkN(d)}</option>`
+      spkSel.innerHTML = '<option value="">' + i18n.html('settings.web.av.system_default') + '</option>' + spks.map(d =>
+        `<option value="${d.deviceId}">${hosEsc(d.label || i18n.t('settings.web.av.speaker_n', { n: spkN() }))}</option>`
       ).join('');
       spkSel.value = prefs['speaker-device'] || '';
     }
     if (camSel) {
       const cams = devices.filter(d => d.kind === 'videoinput');
-      camSel.innerHTML = '<option value="">System Default</option>' + cams.map(d =>
-        `<option value="${d.deviceId}">${d.label || 'Camera ' + camN(d)}</option>`
+      camSel.innerHTML = '<option value="">' + i18n.html('settings.web.av.system_default') + '</option>' + cams.map(d =>
+        `<option value="${d.deviceId}">${hosEsc(d.label || i18n.t('settings.web.av.camera_n', { n: camN() }))}</option>`
       ).join('');
       camSel.value = prefs['camera-device'] || '';
     }
@@ -701,7 +722,7 @@ async function testMic() {
     micTestStream = null;
     if (micTestRaf) cancelAnimationFrame(micTestRaf);
     document.getElementById('mic-level-bar').style.width = '0%';
-    if (btn) btn.textContent = 'Test Mic';
+    if (btn) btn.textContent = i18n.t('settings.web.av.mic_test');
     return;
   }
   try {
@@ -716,7 +737,7 @@ async function testMic() {
     micTestAnalyser.fftSize = 256;
     src.connect(micTestAnalyser);
     const data = new Uint8Array(micTestAnalyser.frequencyBinCount);
-    if (btn) btn.textContent = 'Stop Test';
+    if (btn) btn.textContent = i18n.t('settings.web.av.mic_test_stop');
     function draw() {
       if (!micTestStream) return;
       micTestAnalyser.getByteFrequencyData(data);
@@ -726,7 +747,7 @@ async function testMic() {
     }
     draw();
   } catch (e) {
-    alert('Could not access microphone: ' + e.message);
+    alert(i18n.t('settings.web.av.mic_failed', { error: e.message }));
   }
 }
 
@@ -738,7 +759,7 @@ async function toggleCameraPreview() {
     camPreviewStream.getTracks().forEach(t => t.stop());
     camPreviewStream = null;
     video.style.display = 'none';
-    if (btn) btn.textContent = 'Preview';
+    if (btn) btn.textContent = i18n.t('notes.preview');
     return;
   }
   try {
@@ -750,9 +771,9 @@ async function toggleCameraPreview() {
     populateDeviceLists(); // allowed now, so the browser gives the names
     video.srcObject = camPreviewStream;
     video.style.display = 'block';
-    if (btn) btn.textContent = 'Stop';
+    if (btn) btn.textContent = i18n.t('music_page.listen_stop');
   } catch (e) {
-    alert('Could not access camera: ' + e.message);
+    alert(i18n.t('settings.web.av.camera_failed', { error: e.message }));
   }
 }
 
@@ -761,7 +782,7 @@ function checkKeyProtection() {
   const el = document.getElementById('key-protection-status');
   if (!el) return;
   const hasProtected = !!localStorage.getItem('hos_key_protected');
-  el.textContent = hasProtected ? '🟢 Protected' : '🔴 Not protected';
+  el.textContent = hasProtected ? '🟢 ' + i18n.t('settings.web.security.protected') : '🔴 ' + i18n.t('settings.web.security.not_protected');
   el.style.color = hasProtected ? 'var(--set-prot-ink)' : 'var(--set-err-ink-2)';
 }
 
@@ -784,15 +805,15 @@ function calculateStorage() {
   const container = document.getElementById('storage-breakdown');
   if (!container) return;
   const modules = [
-    { key: 'humanity_settings', label: 'Settings' },
-    { key: 'hos_identity', label: 'Identity' },
-    { key: 'hos_profile_v1', label: 'Profile' },
-    { key: 'hos_skills_v1', label: 'Skills' },
-    { key: 'hos_quests_v1', label: 'Quests' },
-    { key: 'hos_homes_v2', label: 'Homes' },
-    { key: 'hos_keybinds_v1', label: 'Keybinds' },
-    { key: 'hos_system_profile', label: 'System Profile' },
-    { key: 'hos_dm_recent', label: 'DM History' },
+    { key: 'humanity_settings', label: i18n.t('nav.settings') },
+    { key: 'hos_identity', label: i18n.t('settings.account.identity') },
+    { key: 'hos_profile_v1', label: i18n.t('nav.profile') },
+    { key: 'hos_skills_v1', label: i18n.t('skills_page.title') },
+    { key: 'hos_quests_v1', label: i18n.t('quests.title') },
+    { key: 'hos_homes_v2', label: i18n.t('settings.web.storage.homes') },
+    { key: 'hos_keybinds_v1', label: i18n.t('settings.web.storage.keybinds') },
+    { key: 'hos_system_profile', label: i18n.t('settings.web.storage.system_profile') },
+    { key: 'hos_dm_recent', label: i18n.t('settings.web.storage.dm_history') },
   ];
   let totalBytes = 0;
   const rows = modules.map(m => {
@@ -801,13 +822,13 @@ function calculateStorage() {
     totalBytes += bytes;
     const sizeStr = bytes < 1024 ? bytes + ' B' : (bytes / 1024).toFixed(1) + ' KB';
     return `<div style="display:flex;justify-content:space-between;padding:var(--space-sm) 0;border-bottom:1px solid var(--set-divider);font-size:0.82rem;">
-      <span style="color:var(--set-soft-ink)">${m.label}</span>
+      <span style="color:var(--set-soft-ink)">${hosEsc(m.label)}</span>
       <span style="color:var(--set-dim-ink-2);font-family:monospace;">${sizeStr}</span>
     </div>`;
   });
   const totalStr = totalBytes < 1024 ? totalBytes + ' B' : (totalBytes / 1024).toFixed(1) + ' KB';
   rows.push(`<div style="display:flex;justify-content:space-between;padding:var(--space-md) 0 0;font-size:0.85rem;font-weight:700;">
-    <span style="color:var(--set-ink)">Total</span>
+    <span style="color:var(--set-ink)">${i18n.html('settings.web.storage.total')}</span>
     <span style="color:var(--set-good-ink);font-family:monospace;">${totalStr}</span>
   </div>`);
   container.innerHTML = rows.join('');
@@ -855,7 +876,7 @@ savePref = function() { _origSavePref(); updateRangeLabels(); };
 // Version tag
 try {
   const vEl = document.getElementById('version-tag');
-  if (vEl) vEl.textContent = 'HumanityOS, v0.1595.0 · ' + new Date().getFullYear();
+  if (vEl) vEl.textContent = 'HumanityOS, v0.1595.0 · ' + new Date().getFullYear(); // i18n-exempt: the name and the version, which scripts/bump-version.js stamps here
 } catch(e) {}
 
 // Inject hosIcon SVGs into action bar buttons
@@ -863,7 +884,7 @@ if (window.hosIcon) {
   document.getElementById('save-icon').innerHTML = hosIcon('save', 16);
   document.getElementById('reset-icon').innerHTML = hosIcon('refresh', 14);
 } else {
-  document.getElementById('settings-save').textContent = 'Save Settings';
+  document.getElementById('settings-save').textContent = i18n.t('settings.web.page.save');
 }
 
 // ── Migration: merge old hos_settings_v1 into humanity_settings ──
@@ -891,8 +912,9 @@ function initDndDropdowns() {
   if (!startSel || !endSel) return;
   var hours = [];
   for (var h = 0; h < 24; h++) {
-    var label = h === 0 ? '12 AM' : h < 12 ? h + ' AM' : h === 12 ? '12 PM' : (h - 12) + ' PM';
-    hours.push('<option value="' + h + '">' + label + '</option>');
+    var label = h === 0 ? i18n.t('settings.web.notif.hour_midnight') : h < 12 ? i18n.t('settings.web.notif.hour_am', { n: h })
+      : h === 12 ? i18n.t('settings.web.notif.hour_noon') : i18n.t('settings.web.notif.hour_pm', { n: h - 12 });
+    hours.push('<option value="' + h + '">' + hosEsc(label) + '</option>');
   }
   startSel.innerHTML = hours.join('');
   endSel.innerHTML = hours.join('');
@@ -989,7 +1011,7 @@ async function togglePushNotifications(enabled) {
         updatePushSubToggles(false);
         if (statusEl) {
           statusEl.style.display = 'block';
-          statusEl.textContent = 'Notification permission denied. Enable in browser settings.';
+          statusEl.textContent = i18n.t('settings.web.notif.push_denied');
           statusEl.style.color = 'var(--danger)';
         }
         return;
@@ -1002,7 +1024,7 @@ async function togglePushNotifications(enabled) {
       updatePushSubToggles(false);
       if (statusEl) {
         statusEl.style.display = 'block';
-        statusEl.textContent = 'Notifications blocked by browser. Check site permissions.';
+        statusEl.textContent = i18n.t('settings.web.notif.push_blocked');
         statusEl.style.color = 'var(--danger)';
       }
       return;
@@ -1014,21 +1036,21 @@ async function togglePushNotifications(enabled) {
         await window.subscribeToPush();
         if (statusEl) {
           statusEl.style.display = 'block';
-          statusEl.textContent = 'Push notifications enabled.';
+          statusEl.textContent = i18n.t('settings.web.notif.push_on');
           statusEl.style.color = 'var(--success)';
         }
       } catch (e) {
         console.warn('Push subscribe failed:', e);
         if (statusEl) {
           statusEl.style.display = 'block';
-          statusEl.textContent = 'Could not subscribe: ' + (e.message || e);
+          statusEl.textContent = i18n.t('settings.web.notif.push_failed', { error: e.message || e });
           statusEl.style.color = 'var(--warning)';
         }
       }
     } else {
       if (statusEl) {
         statusEl.style.display = 'block';
-        statusEl.textContent = 'Push enabled. Open chat to complete subscription.';
+        statusEl.textContent = i18n.t('settings.web.notif.push_finish_in_chat');
         statusEl.style.color = 'var(--text-muted)';
       }
     }
@@ -1045,7 +1067,7 @@ async function togglePushNotifications(enabled) {
     }
     if (statusEl) {
       statusEl.style.display = 'block';
-      statusEl.textContent = 'Push notifications disabled.';
+      statusEl.textContent = i18n.t('settings.web.notif.push_off');
       statusEl.style.color = 'var(--text-muted)';
     }
   }
@@ -1616,7 +1638,7 @@ async function walletDisplayAddress() {
     console.warn('The wallet key could not be made here:', e);
   }
   if (!wallet) {
-    addrEl.textContent = 'No identity loaded';
+    addrEl.textContent = i18n.t('settings.web.wallet.no_identity');
     addrEl.title = '';
     return;
   }
@@ -1627,8 +1649,8 @@ async function walletDisplayAddress() {
   if (copyBtn) {
     copyBtn.addEventListener('click', function() {
       navigator.clipboard.writeText(fullAddr).then(function() {
-        copyBtn.textContent = 'Copied!';
-        setTimeout(function() { copyBtn.textContent = 'Copy'; }, 2000);
+        copyBtn.textContent = i18n.t('wallet.copied');
+        setTimeout(function() { copyBtn.textContent = i18n.t('common.copy'); }, 2000);
       });
     });
   }
@@ -1739,7 +1761,7 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
     try {
       pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: vunb64(blob.iv) }, key, vunb64(blob.enc));
     } catch {
-      throw new Error('Wrong passphrase or corrupted vault.');
+      throw new Error(i18n.t('settings.web.vault.passphrase_wrong'));
     }
     return JSON.parse(vdec.decode(pt));
   }
@@ -1768,10 +1790,10 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
     const msg = document.getElementById('vault-sec-setup-msg');
     const btn = document.getElementById('vault-sec-setup-btn');
 
-    if (p1.length < 8) { vault_showMsg(msg, 'Passphrase must be at least 8 characters.', 'red'); return; }
-    if (p1 !== p2)     { vault_showMsg(msg, 'Passphrases do not match.', 'red'); return; }
+    if (p1.length < 8) { vault_showMsg(msg, i18n.t('settings.web.vault.passphrase_short'), 'red'); return; }
+    if (p1 !== p2)     { vault_showMsg(msg, i18n.t('passphrase.no_match'), 'red'); return; }
 
-    btn.disabled = true; btn.textContent = 'Creating…';
+    btn.disabled = true; btn.textContent = i18n.t('settings.web.vault.creating');
     vault_showMsg(msg, '', '');
 
     try {
@@ -1783,8 +1805,8 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
       vaultKey = key;
       vault_showUnlocked();
     } catch(e) {
-      vault_showMsg(msg, 'Error: ' + e.message, 'red');
-      btn.disabled = false; btn.textContent = 'Create Vault';
+      vault_showMsg(msg, i18n.t('settings.web.vault.error', { error: e.message }), 'red');
+      btn.disabled = false; btn.textContent = i18n.t('settings.web.vault.create');
     }
   }
   window.vault_doSetup = vault_doSetup;
@@ -1796,9 +1818,9 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
     const msg  = document.getElementById('vault-sec-lock-msg');
     const btn  = document.getElementById('vault-sec-lock-btn');
 
-    if (!pass) { vault_showMsg(msg, 'Enter your passphrase.', 'red'); return; }
+    if (!pass) { vault_showMsg(msg, i18n.t('settings.web.vault.passphrase_missing'), 'red'); return; }
 
-    btn.disabled = true; btn.textContent = 'Unlocking…';
+    btn.disabled = true; btn.textContent = i18n.t('passphrase.unlocking');
     vault_showMsg(msg, '', '');
 
     try {
@@ -1813,7 +1835,7 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
       vault_showUnlocked();
     } catch(e) {
       vault_showMsg(msg, e.message, 'red');
-      btn.disabled = false; btn.textContent = 'Unlock Vault';
+      btn.disabled = false; btn.textContent = i18n.t('settings.web.vault.unlock');
     }
   }
   window.vault_doUnlock = vault_doUnlock;
@@ -1864,19 +1886,19 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
       .filter(e => !query || e.title.toLowerCase().includes(query) || e.type.includes(query));
 
     const count = document.getElementById('vault-sec-entry-count');
-    if (count) count.textContent = `${vault && vault.entries.length || 0} ${vault && vault.entries.length === 1 ? 'entry' : 'entries'}`;
+    if (count) count.textContent = i18n.tn('settings.web.vault.entries', vault && vault.entries.length || 0);
 
     if (!entries.length) {
-      if (list) list.innerHTML = `<div class="no-entries">${query ? 'No matches.' : 'No entries yet, click + New to add one.'}</div>`;
+      if (list) list.innerHTML = `<div class="no-entries">${query ? i18n.html('settings.web.vault.no_matches') : i18n.html('settings.web.vault.no_entries')}</div>`;
       return;
     }
 
     if (list) list.innerHTML = entries.map(e => `
-      <div class="entry-item ${e.id === activeId ? 'active' : ''}" ${hosOn.attr('click', `vault_selectEntry(${hosArg(e.id)})`)}>
+      <div class="entry-item ${e.id === activeId ? 'active' : '' /* i18n-exempt: a CSS class */}" ${hosOn.attr('click', `vault_selectEntry(${hosArg(e.id)})`)}>
         <span class="entry-item-icon">${vault_entryIcon(e.type)}</span>
         <div class="entry-item-info">
           <div class="entry-item-title">${vault_esc(e.title)}</div>
-          <div class="entry-item-type">${vault_typeLabel(e.type)}</div>
+          <div class="entry-item-type">${vault_esc(vault_typeLabel(e.type))}</div>
         </div>
       </div>
     `).join('');
@@ -1940,22 +1962,22 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
       if (f.secret) {
         return `
           <div class="field-display">
-            <div class="field-display-label">${vault_esc(f.label)}</div>
+            <div class="field-display-label">${vault_esc(vault_fieldName(entry.type, f.label))}</div>
             <div class="field-display-value secret" id="${fid}" ${hosOn.attr('click', `vault_toggleReveal(${hosArg(fid)})`)}
-                 title="Click to reveal">${vault_esc(f.value)}</div>
+                 title="${hosEsc(i18n.t('settings.web.vault.reveal_title'))}">${vault_esc(f.value)}</div>
             <div class="field-copy-row">
-              <button class="btn-reveal" ${hosOn.attr('click', `vault_toggleReveal(${hosArg(fid)})`)}>👁 Reveal</button>
-              <button class="btn-copy-field" ${hosOn.attr('click', `vault_copyField(${hosArg(fid)}, ${hosArg(f.value)}, this)`)}>📋 Copy</button>
+              <button class="btn-reveal" ${hosOn.attr('click', `vault_toggleReveal(${hosArg(fid)})`)}>👁 ${i18n.html('settings.web.vault.reveal')}</button>
+              <button class="btn-copy-field" ${hosOn.attr('click', `vault_copyField(${hosArg(fid)}, ${hosArg(f.value)}, this)`)}>📋 ${i18n.html('common.copy')}</button>
               <span class="copy-confirm" id="${fid}-cc"></span>
             </div>
           </div>`;
       }
       return `
         <div class="field-display">
-          <div class="field-display-label">${vault_esc(f.label)}</div>
+          <div class="field-display-label">${vault_esc(vault_fieldName(entry.type, f.label))}</div>
           <div class="field-display-value" id="${fid}">${vault_esc(f.value)}</div>
           <div class="field-copy-row">
-            <button class="btn-copy-field" ${hosOn.attr('click', `vault_copyField(${hosArg(fid)}, ${hosArg(f.value)}, this)`)}>📋 Copy</button>
+            <button class="btn-copy-field" ${hosOn.attr('click', `vault_copyField(${hosArg(fid)}, ${hosArg(f.value)}, this)`)}>📋 ${i18n.html('common.copy')}</button>
             <span class="copy-confirm" id="${fid}-cc"></span>
           </div>
         </div>`;
@@ -1964,7 +1986,7 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
     const ts = new Date(entry.updated_at || entry.created_at);
     const dateEl = document.createElement('p');
     dateEl.style.cssText = 'font-size:.66rem;color:#3a3a3a;margin-top:var(--space-xl)';
-    dateEl.textContent = 'Last updated ' + ts.toLocaleDateString() + ' at ' + ts.toLocaleTimeString();
+    dateEl.textContent = i18n.t('settings.web.vault.updated', { date: ts.toLocaleDateString(), time: ts.toLocaleTimeString() });
     fieldsEl.appendChild(dateEl);
   }
 
@@ -1973,7 +1995,7 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
     if (!el) return;
     el.classList.toggle('revealed');
     const btn = el.nextElementSibling && el.nextElementSibling.querySelector('.btn-reveal');
-    if (btn) btn.textContent = el.classList.contains('revealed') ? '🙈 Hide' : '👁 Reveal';
+    if (btn) btn.textContent = el.classList.contains('revealed') ? '🙈 ' + i18n.t('secret_field.hide') : '👁 ' + i18n.t('settings.web.vault.reveal');
   }
   window.vault_toggleReveal = vault_toggleReveal;
 
@@ -1981,7 +2003,7 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
     navigator.clipboard.writeText(value).then(() => {
       const cc   = document.getElementById(fid + '-cc');
       const orig = btn.textContent;
-      btn.textContent = 'Copied!';
+      btn.textContent = i18n.t('wallet.copied');
 
       const fieldIndex = parseInt(fid.replace('vault-fv-', ''), 10);
       const entry = vault && vault.entries.find(e => e.id === activeId);
@@ -1989,20 +2011,20 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
 
       if (isSecret) {
         let remaining = 30;
-        if (cc) cc.textContent = `✓ Copied, clipboard clears in ${remaining}s`;
+        if (cc) cc.textContent = '✓ ' + i18n.t('settings.web.vault.clipboard_clears', { n: remaining });
         const iv = setInterval(() => {
           remaining--;
           if (remaining <= 0) {
             clearInterval(iv);
             navigator.clipboard.writeText('').catch(() => {});
-            if (cc) { cc.textContent = '🧹 Clipboard cleared'; setTimeout(() => { cc.textContent = ''; }, 2000); }
+            if (cc) { cc.textContent = '🧹 ' + i18n.t('settings.web.vault.clipboard_cleared'); setTimeout(() => { cc.textContent = ''; }, 2000); }
             btn.textContent = orig;
           } else {
-            if (cc) cc.textContent = `✓ Copied, clipboard clears in ${remaining}s`;
+            if (cc) cc.textContent = '✓ ' + i18n.t('settings.web.vault.clipboard_clears', { n: remaining });
           }
         }, 1000);
       } else {
-        if (cc) { cc.textContent = '✓ Copied'; setTimeout(() => { cc.textContent = ''; }, 2500); }
+        if (cc) { cc.textContent = '✓ ' + i18n.t('chat.code_copied'); setTimeout(() => { cc.textContent = ''; }, 2500); }
         setTimeout(() => { btn.textContent = orig; }, 2500);
       }
     }).catch(() => {});
@@ -2015,7 +2037,7 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
     if (!activeId || !vault) return;
     const entry = vault.entries.find(e => e.id === activeId);
     if (!entry) return;
-    if (!await holdConfirm(`Delete "${entry.title}"? This cannot be undone.`, { seconds: 3 })) return;
+    if (!await holdConfirm(i18n.t('settings.web.vault.delete_confirm', { title: entry.title }), { seconds: 3 })) return;
     vault.entries = vault.entries.filter(e => e.id !== activeId);
     await vault_persist();
     activeId = null;
@@ -2026,44 +2048,55 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
 
   // ── Entry modal ──
 
+  // What each type and field is called is by key (`name`, `hint`, `note`). A field's `label` is not
+  // for reading: it is saved with the entry (vault_saveEntry) and finds the field's value again when
+  // the entry is edited, so it never changes with the language.
   const VAULT_TYPE_TEMPLATES = {
     seed_phrase: {
-      label: 'Recovery Phrase', icon: '🔑',
+      name: 'settings.web.vault.type.seed_phrase', icon: '🔑',
       fields: [
-        { label: 'Recovery Phrase (24 words)', key: 'phrase', placeholder: 'word1 word2 … word24', multiline: true, secret: true }
+        { label: 'Recovery Phrase (24 words)', name: 'settings.web.vault.field.phrase', key: 'phrase', hint: 'settings.web.vault.field.phrase_placeholder', multiline: true, secret: true } // i18n-exempt: the label saved with the entry
       ],
-      note: 'These 24 words are your identity master key. Anyone who has them can use your account, guard them carefully.'
+      note: 'settings.web.vault.field.phrase_note'
     },
     password: {
-      label: 'Password', icon: '🔒',
+      name: 'settings.web.vault.type.password', icon: '🔒',
       fields: [
-        { label: 'Username or Email', key: 'username', placeholder: 'you@example.com', secret: false },
-        { label: 'Password',          key: 'password', placeholder: '••••••••',         secret: true },
-        { label: 'Notes (optional)',  key: 'notes',    placeholder: 'Any extra info…',  multiline: true, secret: false, optional: true }
+        { label: 'Username or Email', name: 'settings.web.vault.field.username_email', key: 'username', placeholder: 'you@example.com', secret: false }, // i18n-exempt: the label saved with the entry; an example address
+        { label: 'Password',          name: 'settings.web.vault.type.password', key: 'password', placeholder: '••••••••',         secret: true }, // i18n-exempt: the label saved with the entry
+        { label: 'Notes (optional)',  name: 'settings.web.vault.field.notes', key: 'notes', hint: 'settings.web.vault.field.notes_placeholder', multiline: true, secret: false, optional: true } // i18n-exempt: the label saved with the entry
       ]
     },
     note: {
-      label: 'Secure Note', icon: '📝',
+      name: 'settings.web.vault.type.note', icon: '📝',
       fields: [
-        { label: 'Note', key: 'content', placeholder: 'Your private note…', multiline: true, secret: true }
+        { label: 'Note', name: 'settings.web.vault.field.note', key: 'content', hint: 'settings.web.vault.field.note_placeholder', multiline: true, secret: true } // i18n-exempt: the label saved with the entry
       ]
     },
     login: {
-      label: 'Login', icon: '🔗',
+      name: 'settings.web.vault.type.login', icon: '🔗',
       fields: [
-        { label: 'Website',  key: 'url',      placeholder: 'https://example.com', secret: false },
-        { label: 'Username', key: 'username', placeholder: 'your username',        secret: false },
-        { label: 'Password', key: 'password', placeholder: '••••••••',             secret: true }
+        { label: 'Website',  name: 'profile.website_label', key: 'url', placeholder: 'https://example.com', secret: false }, // i18n-exempt: the label saved with the entry
+        { label: 'Username', name: 'settings.web.vault.field.username', key: 'username', hint: 'settings.web.vault.field.username_placeholder', secret: false }, // i18n-exempt: the label saved with the entry
+        { label: 'Password', name: 'settings.web.vault.type.password', key: 'password', placeholder: '••••••••',             secret: true } // i18n-exempt: the label saved with the entry
       ]
     },
     custom: {
-      label: 'Custom', icon: '🪙',
+      name: 'gameplay.preset.custom', icon: '🪙',
       fields: [
-        { label: 'Field 1', key: 'f1', placeholder: 'Label: value…', multiline: true, secret: false }
+        { label: 'Field 1', name: 'settings.web.vault.field.custom', key: 'f1', hint: 'settings.web.vault.field.custom_placeholder', multiline: true, secret: false } // i18n-exempt: the label saved with the entry
       ],
-      note: 'Use this for anything that doesn\'t fit the other types. You can put any text you like here.'
+      note: 'settings.web.vault.field.custom_note'
     }
   };
+
+  /** What a saved field is called on the screen: its template's name, or the label saved with it
+   *  when no template knows it. */
+  function vault_fieldName(type, label) {
+    const tmpl = VAULT_TYPE_TEMPLATES[type];
+    const f = tmpl && (tmpl.fields || []).find(x => x.label === label);
+    return f ? i18n.t(f.name) : label;
+  }
 
   function vault_selectEntryType(type) {
     selectedType = type;
@@ -2078,16 +2111,17 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
     let html = '';
 
     if (tmpl.note) {
-      html += `<div style="background:var(--set-well-bg);border:1px solid var(--set-well-line);border-radius:7px;padding:var(--space-lg) var(--space-xl);margin-bottom:var(--space-xl);font-size:.76rem;color:var(--set-dim-ink-2);line-height:1.5">${vault_esc(tmpl.note)}</div>`;
+      html += `<div style="background:var(--set-well-bg);border:1px solid var(--set-well-line);border-radius:7px;padding:var(--space-lg) var(--space-xl);margin-bottom:var(--space-xl);font-size:.76rem;color:var(--set-dim-ink-2);line-height:1.5">${vault_esc(i18n.t(tmpl.note))}</div>`;
     }
 
     tmpl.fields.forEach(f => {
       const existing = existingFields && existingFields.find(ef => ef.label === f.label);
       const val = existing ? existing.value : '';
+      const hint = f.hint ? i18n.t(f.hint) : f.placeholder;
       const input = f.multiline
-        ? `<textarea id="vault-mf-${f.key}" placeholder="${vault_esc(f.placeholder || '')}" rows="3">${vault_esc(val)}</textarea>`
-        : `<input type="${f.secret ? 'password' : 'text'}" id="vault-mf-${f.key}" placeholder="${vault_esc(f.placeholder || '')}" value="${vault_escAttr(val)}" autocomplete="off">`;
-      html += `<div class="modal-field"><label>${vault_esc(f.label)}</label>${input}</div>`;
+        ? `<textarea id="vault-mf-${f.key}" placeholder="${vault_esc(hint)}" rows="3">${vault_esc(val)}</textarea>`
+        : `<input type="${f.secret ? 'password' : 'text'}" id="vault-mf-${f.key}" placeholder="${vault_esc(hint)}" value="${vault_escAttr(val)}" autocomplete="off">`;
+      html += `<div class="modal-field"><label>${vault_esc(i18n.t(f.name))}</label>${input}</div>`;
     });
 
     container.innerHTML = html;
@@ -2098,11 +2132,11 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
     selectedType  = type;
     editingId     = null;
 
-    document.getElementById('vault-sec-modal-title').textContent = 'New Entry';
+    document.getElementById('vault-sec-modal-title').textContent = i18n.t('settings.web.vault.entry_new');
     document.getElementById('vault-sec-modal-entry-title').value = '';
     document.getElementById('vault-sec-modal-msg').textContent   = '';
     document.getElementById('vault-sec-modal-save-btn').disabled = false;
-    document.getElementById('vault-sec-modal-save-btn').textContent = 'Save';
+    document.getElementById('vault-sec-modal-save-btn').textContent = i18n.t('common.save');
     document.getElementById('vault-sec-type-selector-row').style.display = '';
 
     document.querySelectorAll('#vault-sec-entry-modal .type-chip').forEach(c => c.classList.toggle('selected', c.dataset.type === type));
@@ -2120,11 +2154,11 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
     editingId    = activeId;
     selectedType = entry.type;
 
-    document.getElementById('vault-sec-modal-title').textContent = 'Edit Entry';
+    document.getElementById('vault-sec-modal-title').textContent = i18n.t('settings.web.vault.entry_edit');
     document.getElementById('vault-sec-modal-entry-title').value = entry.title;
     document.getElementById('vault-sec-modal-msg').textContent   = '';
     document.getElementById('vault-sec-modal-save-btn').disabled = false;
-    document.getElementById('vault-sec-modal-save-btn').textContent = 'Save';
+    document.getElementById('vault-sec-modal-save-btn').textContent = i18n.t('common.save');
     document.getElementById('vault-sec-type-selector-row').style.display = 'none';
 
     vault_renderModalFields(entry.type, entry.fields);
@@ -2151,7 +2185,7 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
     const msg   = document.getElementById('vault-sec-modal-msg');
     const btn   = document.getElementById('vault-sec-modal-save-btn');
 
-    if (!title) { vault_showMsg(msg, 'Please enter a title.', 'red'); return; }
+    if (!title) { vault_showMsg(msg, i18n.t('settings.web.vault.entry_title_missing'), 'red'); return; }
 
     const tmpl = VAULT_TYPE_TEMPLATES[selectedType] || VAULT_TYPE_TEMPLATES.custom;
     const fields = tmpl.fields.map(f => ({
@@ -2161,10 +2195,10 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
     }));
 
     if (fields.every(f => !f.value.trim())) {
-      vault_showMsg(msg, 'Fill in at least one field.', 'red'); return;
+      vault_showMsg(msg, i18n.t('settings.web.vault.entry_empty'), 'red'); return;
     }
 
-    btn.disabled = true; btn.textContent = 'Saving…';
+    btn.disabled = true; btn.textContent = i18n.t('chat.attach_view.saving');
     vault_showMsg(msg, '', '');
 
     try {
@@ -2193,8 +2227,8 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
       vault_renderEntryList();
       vault_showEntryDetail(savedId);
     } catch(e) {
-      vault_showMsg(msg, 'Error saving: ' + e.message, 'red');
-      btn.disabled = false; btn.textContent = 'Save';
+      vault_showMsg(msg, i18n.t('settings.web.vault.entry_save_failed', { error: e.message }), 'red');
+      btn.disabled = false; btn.textContent = i18n.t('common.save');
     }
   }
   window.vault_saveEntry = vault_saveEntry;
@@ -2203,7 +2237,7 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
 
   function vault_export() {
     const stored = localStorage.getItem(VAULT_LS_KEY);
-    if (!stored) { alert('No vault to export.'); return; }
+    if (!stored) { alert(i18n.t('settings.web.vault.export_none')); return; }
     const a = document.createElement('a');
     a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(stored);
     a.download = 'humanity-vault-backup.json';
@@ -2244,19 +2278,19 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
     const msg       = document.getElementById('vault-sec-import-msg');
     const btn       = document.getElementById('vault-sec-import-btn');
 
-    if (!fileInput.files.length) { msg.innerHTML = '<span style="color:var(--set-err-ink)">Select a backup file first.</span>'; return; }
-    if (!pass)                   { msg.innerHTML = '<span style="color:var(--set-err-ink)">Enter the passphrase used when this backup was created.</span>'; return; }
+    if (!fileInput.files.length) { msg.innerHTML = '<span style="color:var(--set-err-ink)">' + i18n.html('settings.web.backup.file_missing') + '</span>'; return; }
+    if (!pass)                   { msg.innerHTML = '<span style="color:var(--set-err-ink)">' + i18n.html('settings.web.vault.import_passphrase_missing') + '</span>'; return; }
 
-    btn.disabled = true; btn.textContent = 'Importing…'; msg.textContent = '';
+    btn.disabled = true; btn.textContent = i18n.t('settings.web.vault.importing'); msg.textContent = '';
 
     try {
       await vault_importData(fileInput.files[0], pass);
-      msg.innerHTML = '<span style="color:var(--set-ok-ink)">✓ Imported and merged. Entries are now in your vault.</span>';
-      btn.textContent = 'Done';
+      msg.innerHTML = '<span style="color:var(--set-ok-ink)">✓ ' + i18n.html('settings.web.vault.imported') + '</span>';
+      btn.textContent = i18n.t('chat.modals.done');
       setTimeout(() => { document.getElementById('vault-sec-import-overlay').style.display = 'none'; }, 2000);
     } catch(e) {
-      msg.innerHTML = `<span style="color:var(--set-err-ink)">⚠ ${e.message}, wrong passphrase?</span>`;
-      btn.disabled = false; btn.textContent = 'Import & Merge';
+      msg.innerHTML = `<span style="color:var(--set-err-ink)">⚠ ${i18n.html('settings.web.vault.import_failed', { error: e.message })}</span>`;
+      btn.disabled = false; btn.textContent = i18n.t('settings.web.vault.import_button');
     }
   }
   window.vault_doImport = vault_doImport;
@@ -2286,7 +2320,7 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
   }
 
   function vault_typeLabel(type) {
-    return { seed_phrase: 'Recovery Phrase', password: 'Password', note: 'Secure Note', login: 'Login', custom: 'Custom' }[type] || type;
+    return VAULT_TYPE_TEMPLATES[type] ? i18n.t(VAULT_TYPE_TEMPLATES[type].name) : type;
   }
 
   // ── Auto-lock inactivity timer ──
@@ -2309,7 +2343,7 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
     const rem = Math.max(0, lockAt - Date.now());
     const m   = Math.floor(rem / 60000);
     const s   = Math.floor((rem % 60000) / 1000);
-    el.textContent = `Auto-locks in ${m}:${String(s).padStart(2, '0')}`;
+    el.textContent = i18n.t('settings.web.vault.auto_locks', { time: `${m}:${String(s).padStart(2, '0')}` });
   }
 
   setInterval(() => { if (vault) vault_updateLockCountdown(); }, 1000);
@@ -2352,11 +2386,11 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
 
   async function vault_syncToCloud() {
     const stored = localStorage.getItem(VAULT_LS_KEY);
-    if (!stored) { alert('No vault to sync.'); return; }
+    if (!stored) { alert(i18n.t('settings.web.vault.sync_none')); return; }
     const auth = await vault_signSyncRequest('PUT', stored);
-    if (!auth) { alert('No Humanity identity found, vault sync requires a chat identity to authenticate.'); return; }
+    if (!auth) { alert(i18n.t('settings.web.vault.sync_no_identity')); return; }
     const btn = document.getElementById('vault-sec-cloud-sync-btn');
-    if (btn) { btn.disabled = true; btn.textContent = 'Syncing…'; }
+    if (btn) { btn.disabled = true; btn.textContent = i18n.t('settings.web.vault.syncing'); }
     try {
       const res = await fetch('/api/vault/sync', {
         method: 'PUT',
@@ -2364,18 +2398,18 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
         body: JSON.stringify({ ...auth, blob: stored })
       });
       if (!res.ok) { const t = await res.text(); throw new Error(t); }
-      if (btn) { btn.textContent = '☁ Synced ✓'; setTimeout(() => { btn.disabled = false; btn.textContent = '☁ Sync'; }, 3000); }
+      if (btn) { btn.textContent = '☁ ' + i18n.t('settings.web.vault.synced') + ' ✓'; setTimeout(() => { btn.disabled = false; btn.textContent = '☁ ' + i18n.t('chat.p2p_sync_button'); }, 3000); }
     } catch(e) {
-      alert('Sync failed: ' + e.message);
-      if (btn) { btn.disabled = false; btn.textContent = '☁ Sync'; }
+      alert(i18n.t('settings.web.vault.sync_failed', { error: e.message }));
+      if (btn) { btn.disabled = false; btn.textContent = '☁ ' + i18n.t('chat.p2p_sync_button'); }
     }
   }
   window.vault_syncToCloud = vault_syncToCloud;
 
   async function vault_restoreFromCloud() {
     const auth = await vault_signSyncRequest('POST');
-    if (!auth) { alert('No Humanity identity found, vault sync requires a chat identity to authenticate.'); return; }
-    if (!await holdConfirm('Restore vault from cloud? Any entries not in the cloud backup will be lost unless you export first.', { seconds: 5 })) return;
+    if (!auth) { alert(i18n.t('settings.web.vault.sync_no_identity')); return; }
+    if (!await holdConfirm(i18n.t('settings.web.vault.cloud_confirm'), { seconds: 5 })) return;
     try {
       // A POST with the signed fields in the body: in the address they make about 10 KB, which nginx
       // refuses with 414 (BUG-518).
@@ -2384,15 +2418,15 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(auth)
       });
-      if (res.status === 404) { alert('No cloud backup found for this identity.'); return; }
+      if (res.status === 404) { alert(i18n.t('settings.web.vault.cloud_none')); return; }
       if (!res.ok) { const t = await res.text(); throw new Error(t); }
       const { blob, updated_at } = await res.json();
       const date = new Date(updated_at).toLocaleString();
-      if (!await holdConfirm(`Found cloud backup from ${date}. Overwrite local vault and reload?`, { seconds: 5 })) return;
+      if (!await holdConfirm(i18n.t('settings.web.vault.cloud_found', { date }), { seconds: 5 })) return;
       localStorage.setItem(VAULT_LS_KEY, blob);
       location.reload();
     } catch(e) {
-      alert('Restore failed: ' + e.message);
+      alert(i18n.t('settings.web.vault.cloud_failed', { error: e.message }));
     }
   }
   window.vault_restoreFromCloud = vault_restoreFromCloud;
@@ -2498,12 +2532,12 @@ async function settingsOpenBackup() {
   var overlay = document.createElement('div');
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:var(--z-shade);display:flex;align-items:center;justify-content:center;padding:var(--space-xl);box-sizing:border-box;';
   overlay.innerHTML = '<div style="background:var(--set-card-bg);border:1px solid var(--set-line);border-radius:14px;padding:1.75rem;width:100%;max-width:480px;color:var(--set-card-ink);">' +
-    '<h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin:0 0 var(--space-md)">🔐 Download Encrypted Backup</h2>' +
-    '<p style="font-size:.8rem;color:var(--set-quiet-ink);line-height:1.5;margin:0 0 var(--space-xl)">Enter a passphrase to encrypt your private key. Store the file in your cloud, it\'s useless without the passphrase.</p>' +
-    '<input id="set-bkp-pass" type="password" placeholder="Passphrase (8+ characters)" autocomplete="new-password" style="width:100%;background:var(--set-field-bg);border:1px solid var(--set-line);border-radius:6px;padding:var(--space-md) var(--space-lg);color:var(--set-card-ink);font-size:.85rem;outline:none;box-sizing:border-box;margin-bottom:var(--space-md);">' +
+    '<h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin:0 0 var(--space-md)">🔐 ' + i18n.html('settings.web.security.backup') + '</h2>' +
+    '<p style="font-size:.8rem;color:var(--set-quiet-ink);line-height:1.5;margin:0 0 var(--space-xl)">' + i18n.html('settings.web.backup.save_intro') + '</p>' +
+    '<input id="set-bkp-pass" type="password" placeholder="' + hosEsc(i18n.t('settings.web.backup.passphrase_new')) + '" autocomplete="new-password" style="width:100%;background:var(--set-field-bg);border:1px solid var(--set-line);border-radius:6px;padding:var(--space-md) var(--space-lg);color:var(--set-card-ink);font-size:.85rem;outline:none;box-sizing:border-box;margin-bottom:var(--space-md);">' +
     '<div style="display:flex;gap:var(--space-md);justify-content:flex-end;margin-top:var(--space-lg);">' +
-    '<button id="set-bkp-cancel" style="background:none;border:1px solid var(--set-line-quiet);color:var(--set-quiet-ink);border-radius:7px;padding:var(--space-md) var(--space-xl);font-size:.82rem;cursor:pointer">Cancel</button>' +
-    '<button id="set-bkp-go" style="background:var(--accent);color:var(--set-on-accent);border:none;border-radius:7px;padding:var(--space-md) 1.2rem;font-size:.82rem;font-weight:700;cursor:pointer">Download</button>' +
+    '<button id="set-bkp-cancel" style="background:none;border:1px solid var(--set-line-quiet);color:var(--set-quiet-ink);border-radius:7px;padding:var(--space-md) var(--space-xl);font-size:.82rem;cursor:pointer">' + i18n.html('common.cancel') + '</button>' +
+    '<button id="set-bkp-go" style="background:var(--accent);color:var(--set-on-accent);border:none;border-radius:7px;padding:var(--space-md) 1.2rem;font-size:.82rem;font-weight:700;cursor:pointer">' + i18n.html('files.item_view.download') + '</button>' +
     '</div>' +
     '<div id="set-bkp-msg" style="font-size:.75rem;margin-top:var(--space-md);min-height:1em;"></div>' +
     '</div>';
@@ -2513,17 +2547,17 @@ async function settingsOpenBackup() {
   overlay.querySelector('#set-bkp-go').addEventListener('click', async function() {
     var pass = overlay.querySelector('#set-bkp-pass').value.trim();
     var msg = overlay.querySelector('#set-bkp-msg');
-    if (pass.length < 8) { msg.innerHTML = '<span style="color:var(--set-err-ink)">Passphrase must be at least 8 characters.</span>'; return; }
-    this.disabled = true; this.textContent = 'Encrypting…';
+    if (pass.length < 8) { msg.innerHTML = '<span style="color:var(--set-err-ink)">' + i18n.html('settings.web.vault.passphrase_short') + '</span>'; return; }
+    this.disabled = true; this.textContent = i18n.t('settings.web.backup.encrypting');
     try {
       await exportEncryptedIdentityBackup(pass);
-      msg.innerHTML = '<span style="color:var(--set-ok-ink)">✓ Backup downloaded.</span>';
-      this.textContent = 'Done!';
+      msg.innerHTML = '<span style="color:var(--set-ok-ink)">✓ ' + i18n.html('settings.web.backup.downloaded') + '</span>';
+      this.textContent = i18n.t('settings.web.backup.downloaded_button');
       localStorage.setItem('hos_key_protected', '1');
       checkBackupStatus();
     } catch(e) {
       msg.innerHTML = '<span style="color:var(--set-err-ink)">' + hosEsc(e.message) + '</span>';
-      this.disabled = false; this.textContent = 'Download';
+      this.disabled = false; this.textContent = i18n.t('files.item_view.download');
     }
   });
   overlay.querySelector('#set-bkp-pass').addEventListener('keydown', function(e) { if (e.key === 'Enter') overlay.querySelector('#set-bkp-go').click(); });
@@ -2533,14 +2567,14 @@ function settingsOpenRestore() {
   var overlay = document.createElement('div');
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:var(--z-shade);display:flex;align-items:center;justify-content:center;padding:var(--space-xl);box-sizing:border-box;';
   overlay.innerHTML = '<div style="background:var(--set-card-bg);border:1px solid var(--set-line);border-radius:14px;padding:1.75rem;width:100%;max-width:480px;color:var(--set-card-ink);">' +
-    '<h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin:0 0 var(--space-md)">📥 Restore from Backup File</h2>' +
-    '<p style="font-size:.8rem;color:var(--set-err-ink);line-height:1.5;margin:0 0 var(--space-md)"><strong>This will replace your current identity on this device.</strong></p>' +
-    '<p style="font-size:.8rem;color:var(--set-quiet-ink);line-height:1.5;margin:0 0 var(--space-xl)">Select your encrypted backup file and enter the passphrase you used when creating it.</p>' +
+    '<h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin:0 0 var(--space-md)">📥 ' + i18n.html('settings.web.security.restore_file') + '</h2>' +
+    '<p style="font-size:.8rem;color:var(--set-err-ink);line-height:1.5;margin:0 0 var(--space-md)"><strong>' + i18n.html('settings.web.backup.restore_warning') + '</strong></p>' +
+    '<p style="font-size:.8rem;color:var(--set-quiet-ink);line-height:1.5;margin:0 0 var(--space-xl)">' + i18n.html('settings.web.backup.restore_intro') + '</p>' +
     '<input id="set-rst-file" type="file" accept=".json,.bak" style="margin-bottom:var(--space-md);font-size:.82rem;color:var(--set-quiet-ink);">' +
-    '<input id="set-rst-pass" type="password" placeholder="Backup passphrase" style="width:100%;background:var(--set-field-bg);border:1px solid var(--set-line);border-radius:6px;padding:var(--space-md) var(--space-lg);color:var(--set-card-ink);font-size:.85rem;outline:none;box-sizing:border-box;margin-bottom:var(--space-md);">' +
+    '<input id="set-rst-pass" type="password" placeholder="' + hosEsc(i18n.t('settings.web.backup.passphrase')) + '" style="width:100%;background:var(--set-field-bg);border:1px solid var(--set-line);border-radius:6px;padding:var(--space-md) var(--space-lg);color:var(--set-card-ink);font-size:.85rem;outline:none;box-sizing:border-box;margin-bottom:var(--space-md);">' +
     '<div style="display:flex;gap:var(--space-md);justify-content:flex-end;margin-top:var(--space-lg);">' +
-    '<button id="set-rst-cancel" style="background:none;border:1px solid var(--set-line-quiet);color:var(--set-quiet-ink);border-radius:7px;padding:var(--space-md) var(--space-xl);font-size:.82rem;cursor:pointer">Cancel</button>' +
-    '<button id="set-rst-go" style="background:#e55;color:#fff;border:none;border-radius:7px;padding:var(--space-md) 1.2rem;font-size:.82rem;font-weight:700;cursor:pointer">Restore</button>' +
+    '<button id="set-rst-cancel" style="background:none;border:1px solid var(--set-line-quiet);color:var(--set-quiet-ink);border-radius:7px;padding:var(--space-md) var(--space-xl);font-size:.82rem;cursor:pointer">' + i18n.html('common.cancel') + '</button>' +
+    '<button id="set-rst-go" style="background:#e55;color:#fff;border:none;border-radius:7px;padding:var(--space-md) 1.2rem;font-size:.82rem;font-weight:700;cursor:pointer">' + i18n.html('settings.data.restore') + '</button>' +
     '</div>' +
     '<div id="set-rst-msg" style="font-size:.75rem;margin-top:var(--space-md);min-height:1em;"></div>' +
     '</div>';
@@ -2551,25 +2585,25 @@ function settingsOpenRestore() {
     var file = overlay.querySelector('#set-rst-file').files[0];
     var pass = overlay.querySelector('#set-rst-pass').value.trim();
     var msg = overlay.querySelector('#set-rst-msg');
-    if (!file) { msg.innerHTML = '<span style="color:var(--set-err-ink)">Select a backup file first.</span>'; return; }
-    this.disabled = true; this.textContent = 'Restoring…';
+    if (!file) { msg.innerHTML = '<span style="color:var(--set-err-ink)">' + i18n.html('settings.web.backup.file_missing') + '</span>'; return; }
+    this.disabled = true; this.textContent = i18n.t('settings.web.backup.restoring');
     try {
       var text = await file.text();
       var data = JSON.parse(text);
-      if (data.encrypted && !pass) { msg.innerHTML = '<span style="color:var(--set-err-ink)">This backup is encrypted. Enter the passphrase.</span>'; this.disabled = false; this.textContent = 'Restore'; return; }
+      if (data.encrypted && !pass) { msg.innerHTML = '<span style="color:var(--set-err-ink)">' + i18n.html('settings.web.backup.passphrase_needed') + '</span>'; this.disabled = false; this.textContent = i18n.t('settings.data.restore'); return; }
       if (typeof importIdentityBackup === 'function') {
         var result = await importIdentityBackup(data, pass || undefined);
         localStorage.setItem('humanity_name', result.name);
         localStorage.setItem('humanity_pubkey', result.publicKeyHex);
-        msg.innerHTML = '<span style="color:var(--set-ok-ink)">✓ Identity restored for ' + hosEsc(result.name) + '. Reloading…</span>';
+        msg.innerHTML = '<span style="color:var(--set-ok-ink)">✓ ' + i18n.html('settings.web.backup.restored_name', { name: result.name }) + '</span>';
         setTimeout(function() { location.reload(); }, 1500);
       } else {
-        msg.innerHTML = '<span style="color:var(--set-err-ink)">Restore function not available. Try from the Network page.</span>';
-        this.disabled = false; this.textContent = 'Restore';
+        msg.innerHTML = '<span style="color:var(--set-err-ink)">' + i18n.html('settings.web.backup.restore_missing_page') + '</span>';
+        this.disabled = false; this.textContent = i18n.t('settings.data.restore');
       }
     } catch(e) {
-      msg.innerHTML = '<span style="color:var(--set-err-ink)">' + hosEsc(e.message || 'Decryption failed, wrong passphrase?') + '</span>';
-      this.disabled = false; this.textContent = 'Restore';
+      msg.innerHTML = '<span style="color:var(--set-err-ink)">' + hosEsc(e.message || i18n.t('settings.web.backup.decrypt_failed')) + '</span>';
+      this.disabled = false; this.textContent = i18n.t('settings.data.restore');
     }
   });
 }
@@ -2593,15 +2627,15 @@ async function settingsOpenSeed() {
   var overlay = document.createElement('div');
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:var(--z-shade);display:flex;align-items:center;justify-content:center;padding:var(--space-xl);box-sizing:border-box;';
   overlay.innerHTML = '<div style="background:var(--set-card-bg);border:1px solid var(--set-line);border-radius:14px;padding:1.75rem;width:100%;max-width:600px;color:var(--set-card-ink);max-height:90vh;overflow-y:auto;">' +
-    '<h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin:0 0 var(--space-sm)">🔑 Your 24-Word Recovery Phrase</h2>' +
-    '<p style="font-size:.78rem;color:var(--set-err-ink);line-height:1.5;margin:0 0 var(--space-md)"><strong>Never screenshot this. Never share it. Anyone who has these words IS you.</strong></p>' +
+    '<h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin:0 0 var(--space-sm)">🔑 ' + i18n.html('settings.web.backup.phrase_title') + '</h2>' +
+    '<p style="font-size:.78rem;color:var(--set-err-ink);line-height:1.5;margin:0 0 var(--space-md)"><strong>' + i18n.html('settings.web.backup.phrase_warning') + '</strong></p>' +
     // The words go here covered, until Show the words (/shared/phrase-cover.js, 2026-10-16).
     '<div id="set-seed-cover" style="margin-bottom:var(--space-xl)"></div>' +
     '<div style="display:flex;gap:var(--space-md);flex-wrap:wrap;margin-bottom:var(--space-xl);">' +
-    '<button id="set-seed-copy" style="background:none;border:1px solid var(--set-line-quiet);color:var(--set-soft-ink);border-radius:6px;padding:var(--space-sm) var(--space-xl);font-size:.75rem;cursor:pointer">📋 Copy to clipboard</button>' +
+    '<button id="set-seed-copy" style="background:none;border:1px solid var(--set-line-quiet);color:var(--set-soft-ink);border-radius:6px;padding:var(--space-sm) var(--space-xl);font-size:.75rem;cursor:pointer">📋 ' + i18n.html('settings.web.backup.phrase_copy') + '</button>' +
     '<span id="set-seed-msg" style="font-size:.7rem;color:var(--set-ok-ink);align-self:center;"></span>' +
     '</div>' +
-    '<div style="display:flex;justify-content:flex-end"><button id="set-seed-done" style="background:var(--accent);color:var(--set-on-accent);border:none;border-radius:7px;padding:var(--space-md) 1.4rem;font-size:.82rem;font-weight:700;cursor:pointer">Done</button></div>' +
+    '<div style="display:flex;justify-content:flex-end"><button id="set-seed-done" style="background:var(--accent);color:var(--set-on-accent);border:none;border-radius:7px;padding:var(--space-md) 1.4rem;font-size:.82rem;font-weight:700;cursor:pointer">' + i18n.html('chat.modals.done') + '</button></div>' +
     '</div>';
   document.body.appendChild(overlay);
   if (typeof HosPhraseCover !== 'undefined') HosPhraseCover.words(overlay.querySelector('#set-seed-cover'), words.join(' '));
@@ -2609,8 +2643,8 @@ async function settingsOpenSeed() {
   overlay.querySelector('#set-seed-done').addEventListener('click', function() { overlay.remove(); localStorage.setItem('hos_vault_seed_nudge_dismissed', '1'); checkBackupStatus(); });
   overlay.querySelector('#set-seed-copy').addEventListener('click', function() {
     navigator.clipboard.writeText(mnemonic).then(function() {
-      overlay.querySelector('#set-seed-msg').textContent = '✓ Copied, write it down, then clear clipboard';
-      overlay.querySelector('#set-seed-copy').textContent = 'Copied!';
+      overlay.querySelector('#set-seed-msg').textContent = '✓ ' + i18n.t('settings.web.backup.phrase_copied');
+      overlay.querySelector('#set-seed-copy').textContent = i18n.t('wallet.copied');
     });
   });
 }
@@ -2630,11 +2664,11 @@ function settingsShowPhraseUnavailable() {
 
   var reason;
   if (!toolsLoaded) {
-    reason = 'The identity tools for this page did not load. Reload the page and try again.';
+    reason = i18n.html('settings.web.backup.phrase_no_tools');
   } else if (!wordListLoaded) {
-    reason = 'The word list did not load. Reload the page and try again.';
+    reason = i18n.html('settings.web.backup.phrase_no_list');
   } else {
-    reason = 'This browser does not hold a recovery phrase for this identity.';
+    reason = i18n.html('settings.web.backup.phrase_not_held');
   }
 
   var btnQuiet = 'background:none;border:1px solid var(--set-line-quiet);color:var(--set-quiet-ink);border-radius:7px;padding:var(--space-md) var(--space-xl);font-size:.82rem;cursor:pointer';
@@ -2642,29 +2676,30 @@ function settingsShowPhraseUnavailable() {
   var btnRestore = 'background:var(--set-info-bg);border:1px solid var(--set-info-border);color:var(--set-info-ink);border-radius:7px;padding:var(--space-md) var(--space-xl);font-size:.82rem;font-weight:600;cursor:pointer';
 
   var body = '<p style="font-size:.85rem;color:var(--set-card-ink);line-height:1.6;margin:0 0 var(--space-md)">' + reason + '</p>' +
-    '<p style="font-size:.8rem;color:var(--set-quiet-ink);line-height:1.6;margin:0 0 var(--space-xl)">Nothing on this device has been changed.</p>';
+    '<p style="font-size:.8rem;color:var(--set-quiet-ink);line-height:1.6;margin:0 0 var(--space-xl)">' + i18n.html('settings.web.backup.unchanged') + '</p>';
   var buttons;
   if (pageDidNotLoad) {
-    buttons = '<button id="pu-close" style="' + btnQuiet + '">Close</button>' +
-      '<button id="pu-reload" style="' + btnMain + '">Reload page</button>';
+    buttons = '<button id="pu-close" style="' + btnQuiet + '">' + i18n.html('common.close') + '</button>' +
+      '<button id="pu-reload" style="' + btnMain + '">' + i18n.html('settings.web.backup.reload') + '</button>';
   } else {
     body += '<p style="font-size:.8rem;color:var(--set-ink-2);line-height:1.6;margin:0 0 var(--space-md)">' +
-        'If you have your 24 words or an encrypted backup file, you can bring your identity back on this device with ' +
-        '<strong>Restore from Recovery Phrase</strong> or <strong>Restore from Backup File</strong>, ' +
-        'both in Backup &amp; Recovery on this page.' +
+        // The two rows of this page it sends the person to, by their own names, in bold.
+        i18n.html('settings.web.backup.bring_back')
+          .replace('{{words}}', () => '<strong>' + i18n.html('settings.account.restore_open') + '</strong>')
+          .replace('{{file}}', () => '<strong>' + i18n.html('settings.web.security.restore_file') + '</strong>') +
       '</p>' +
       '<p style="font-size:.8rem;color:var(--set-quiet-ink);line-height:1.6;margin:0 0 var(--space-xl)">' +
-        'Each one replaces the identity on this device, so use the words or the file for the identity you want to keep.' +
+        i18n.html('settings.web.backup.bring_back_replaces') +
       '</p>';
-    buttons = '<button id="pu-close" style="' + btnQuiet + '">Close</button>' +
-      '<button id="pu-restore-file" style="' + btnRestore + '">Restore from Backup File</button>' +
-      '<button id="pu-restore-words" style="' + btnRestore + '">Restore from Recovery Phrase</button>';
+    buttons = '<button id="pu-close" style="' + btnQuiet + '">' + i18n.html('common.close') + '</button>' +
+      '<button id="pu-restore-file" style="' + btnRestore + '">' + i18n.html('settings.web.security.restore_file') + '</button>' +
+      '<button id="pu-restore-words" style="' + btnRestore + '">' + i18n.html('settings.account.restore_open') + '</button>';
   }
 
   var overlay = document.createElement('div');
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:var(--z-shade);display:flex;align-items:center;justify-content:center;padding:var(--space-xl);box-sizing:border-box;';
   overlay.innerHTML = '<div style="background:var(--set-card-bg);border:1px solid var(--set-line);border-radius:14px;padding:1.75rem;width:100%;max-width:540px;color:var(--set-card-ink);max-height:90vh;overflow-y:auto;">' +
-    '<h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin:0 0 var(--space-md)">Recovery Phrase Unavailable</h2>' +
+    '<h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin:0 0 var(--space-md)">' + i18n.html('settings.web.backup.phrase_unavailable') + '</h2>' +
     body +
     '<div style="display:flex;gap:var(--space-md);justify-content:flex-end;flex-wrap:wrap">' + buttons + '</div>' +
   '</div>';
@@ -2683,13 +2718,13 @@ function settingsOpenRestoreSeed() {
   var overlay = document.createElement('div');
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:var(--z-shade);display:flex;align-items:center;justify-content:center;padding:var(--space-xl);box-sizing:border-box;';
   overlay.innerHTML = '<div style="background:var(--set-card-bg);border:1px solid var(--set-line);border-radius:14px;padding:1.75rem;width:100%;max-width:540px;color:var(--set-card-ink);max-height:90vh;overflow-y:auto;">' +
-    '<h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin:0 0 var(--space-sm)">🔑 Restore from Recovery Phrase</h2>' +
-    '<p style="font-size:.8rem;color:var(--set-err-ink);line-height:1.5;margin:0 0 var(--space-md)"><strong>This will permanently replace your current identity on this device.</strong></p>' +
-    '<p style="font-size:.8rem;color:var(--set-quiet-ink);line-height:1.5;margin:0 0 var(--space-xl)">Enter your 24 words separated by spaces:</p>' +
-    '<textarea id="set-rseed-words" rows="4" placeholder="word1 word2 word3 ... word24" style="width:100%;background:var(--set-field-bg);border:1px solid var(--set-line);border-radius:6px;padding:var(--space-md) var(--space-lg);color:var(--set-card-ink);font-size:.85rem;outline:none;box-sizing:border-box;resize:vertical;font-family:monospace;"></textarea>' +
+    '<h2 style="font-size:1rem;font-weight:700;color:var(--accent);margin:0 0 var(--space-sm)">🔑 ' + i18n.html('settings.account.restore_open') + '</h2>' +
+    '<p style="font-size:.8rem;color:var(--set-err-ink);line-height:1.5;margin:0 0 var(--space-md)"><strong>' + i18n.html('settings.web.backup.words_warning') + '</strong></p>' +
+    '<p style="font-size:.8rem;color:var(--set-quiet-ink);line-height:1.5;margin:0 0 var(--space-xl)">' + i18n.html('settings.web.backup.words_enter') + '</p>' +
+    '<textarea id="set-rseed-words" rows="4" placeholder="' + hosEsc(i18n.t('settings.web.backup.words_placeholder')) + '" style="width:100%;background:var(--set-field-bg);border:1px solid var(--set-line);border-radius:6px;padding:var(--space-md) var(--space-lg);color:var(--set-card-ink);font-size:.85rem;outline:none;box-sizing:border-box;resize:vertical;font-family:monospace;"></textarea>' +
     '<div style="display:flex;gap:var(--space-md);justify-content:flex-end;margin-top:var(--space-lg);">' +
-    '<button id="set-rseed-cancel" style="background:none;border:1px solid var(--set-line-quiet);color:var(--set-quiet-ink);border-radius:7px;padding:var(--space-md) var(--space-xl);font-size:.82rem;cursor:pointer">Cancel</button>' +
-    '<button id="set-rseed-go" style="background:#e55;color:#fff;border:none;border-radius:7px;padding:var(--space-md) 1.2rem;font-size:.82rem;font-weight:700;cursor:pointer">Restore Identity</button>' +
+    '<button id="set-rseed-cancel" style="background:none;border:1px solid var(--set-line-quiet);color:var(--set-quiet-ink);border-radius:7px;padding:var(--space-md) var(--space-xl);font-size:.82rem;cursor:pointer">' + i18n.html('common.cancel') + '</button>' +
+    '<button id="set-rseed-go" style="background:#e55;color:#fff;border:none;border-radius:7px;padding:var(--space-md) 1.2rem;font-size:.82rem;font-weight:700;cursor:pointer">' + i18n.html('settings.web.backup.words_button') + '</button>' +
     '</div>' +
     '<div id="set-rseed-msg" style="font-size:.75rem;margin-top:var(--space-md);min-height:1em;"></div>' +
     '</div>';
@@ -2699,22 +2734,22 @@ function settingsOpenRestoreSeed() {
   overlay.querySelector('#set-rseed-go').addEventListener('click', async function() {
     var words = overlay.querySelector('#set-rseed-words').value.trim();
     var msg = overlay.querySelector('#set-rseed-msg');
-    if (!words) { msg.innerHTML = '<span style="color:var(--set-err-ink)">Enter your 24 words.</span>'; return; }
+    if (!words) { msg.innerHTML = '<span style="color:var(--set-err-ink)">' + i18n.html('settings.web.backup.words_missing') + '</span>'; return; }
     var arr = words.split(/\s+/);
-    if (arr.length !== 24) { msg.innerHTML = '<span style="color:var(--set-err-ink)">Expected 24 words, got ' + arr.length + '.</span>'; return; }
-    this.disabled = true; this.textContent = 'Restoring…';
+    if (arr.length !== 24) { msg.innerHTML = '<span style="color:var(--set-err-ink)">' + i18n.html('settings.web.backup.words_count', { n: arr.length }) + '</span>'; return; }
+    this.disabled = true; this.textContent = i18n.t('settings.web.backup.restoring');
     try {
       if (typeof restoreIdentityFromMnemonic === 'function') {
         await restoreIdentityFromMnemonic(words);
-        msg.innerHTML = '<span style="color:var(--set-ok-ink)">✓ Identity restored. Reloading…</span>';
+        msg.innerHTML = '<span style="color:var(--set-ok-ink)">✓ ' + i18n.html('settings.web.backup.restored') + '</span>';
         setTimeout(function() { location.reload(); }, 1500);
       } else {
-        msg.innerHTML = '<span style="color:var(--set-err-ink)">Restore function not available.</span>';
-        this.disabled = false; this.textContent = 'Restore Identity';
+        msg.innerHTML = '<span style="color:var(--set-err-ink)">' + i18n.html('settings.web.backup.restore_missing') + '</span>';
+        this.disabled = false; this.textContent = i18n.t('settings.web.backup.words_button');
       }
     } catch(e) {
-      msg.innerHTML = '<span style="color:var(--set-err-ink)">' + hosEsc(e.message || 'Invalid recovery phrase.') + '</span>';
-      this.disabled = false; this.textContent = 'Restore Identity';
+      msg.innerHTML = '<span style="color:var(--set-err-ink)">' + hosEsc(e.message || i18n.t('settings.web.backup.words_invalid')) + '</span>';
+      this.disabled = false; this.textContent = i18n.t('settings.web.backup.words_button');
     }
   });
 }
