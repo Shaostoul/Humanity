@@ -605,6 +605,38 @@ The lines now say to always peel it.
 **49. Antiseptic** (`items.csv`, `recipes.csv`). Right: "Wound disinfectant solution" went against this finding's own
 corrected line, which keeps antiseptic out of the wound. The item now says it cleans the skin around a wound.
 
+## Fourth pass: rinse first, go before you feel ill, and a real antiseptic (the same day)
+
+The same reader again. Each page below was read on 2026-12-22.
+
+**50. Every poison's Treatment** (`en.json`, `things.field.antidote`). Found while checking the next two: 57 of the
+78 rows name a drug and nobody to call. The label beside every row now reads "Treatment (get medical help
+first)", and its hint gives the signs that mean an ambulance (number 47's source). One label, so no row can miss it.
+
+**51. Insecticides that go in through the skin** (`toxins.csv`: carbofuran, parathion, chlorpyrifos, malathion).
+Right: rinsing came third, and clothes were not named. The EPA
+(https://www.epa.gov/pesticide-incidents/first-aid-case-pesticide-exposure): "drench area with water and remove
+contaminated clothing". The safety card for carbofuran (https://www.inchem.org/documents/icsc/icsc/eics0122.htm):
+"Remove contaminated clothes. Rinse and then wash skin with water and soap." Its 15 minutes is MedlinePlus's
+(number 47). Clothes and rinsing now come first, with getting help, in all four rows.
+
+**52. Feeling well after methanol or oleander** (`toxins.csv`). Right for both. Methanol: the UK's toxicology overview
+(https://www.gov.uk/government/publications/methanol-properties-incident-management-and-toxicology/methanol-toxicological-overview)
+gives a "latent period of varying duration from 12 to 24 hours and occasionally up to 48 hours", in which patients
+"describe no overt signs or symptoms". Oleander: no official page read gives a time; a published case had its first
+signs four hours after drinking an oleander infusion (Toxicology Reports 2023, PubMed 37885923). Both rows now
+say to go even if the person feels well.
+
+**53. The defibrillator** (`treatments.ron`). Wording only: "it would do nothing" could be read as "a shock to a beating
+heart does no harm". It now says you do not need one.
+
+**54. The antiseptic recipe** (`recipes.csv`, `craft_antiseptic`). Right that salt water is not an antiseptic. An electric
+current through salt water does make one: weak sodium hypochlorite, which is bleach, and Dakin's solution, a
+dilute bleach, is "a long-standing topical antiseptic" (International Wound Journal 2020, PubMed 31721437). So the
+ingredients stay and the line says what is done to them. It also says to buy it ready made, because the same current
+makes chlorine and hydrogen (EPA, https://www.epa.gov/sites/default/files/2020-09/documents/8.11_chlor-alkali.pdf:
+"used in the manufacture of chlorine, hydrogen, and sodium hydroxide").
+
 ## Checked, and left alone
 
 - **Corrected already by the finding above**, and read again here: potassium iodide (only the thyroid,

@@ -22,6 +22,6 @@
     "no_help/A poultice is laid on a swelling or a bruise, and the game does not model either yet, so you keep it.": "草药敷包要敷在肿胀处或瘀伤上，而游戏目前还没有模拟这两种情况，所以你把它留着。",
     "no_help/Surgery needs a trained surgeon and someone to operate on, and the game has neither yet, so you keep the kit.": "手术需要受过培训的外科医生，还要有需要做手术的人，而游戏里目前两样都没有，所以你把手术包留着。",
     "no_help/A transfusion needs blood of a matching type, someone trained to give it and a person who has lost a lot of blood; the game models none of that yet, so you keep it.": "输血需要血型相配的血液、受过输血培训的人，还要有大量失血的病人；游戏目前还没有模拟这些，所以你把它留着。",
-    "no_help/A defibrillator is for cardiac arrest: the heart has stopped pumping blood, and the person has collapsed and is not breathing normally. Yours is beating, so it would do nothing, and you keep it.": "除颤器用于心脏骤停：心脏已经停止泵血，人已经倒下，没有正常呼吸。你的心脏还在跳动，用了也没有任何作用，所以你把它留着。"
+    "no_help/A defibrillator is for cardiac arrest: the heart has stopped pumping blood, and the person has collapsed and is not breathing normally. Yours is beating, so you do not need one, and you keep it.": "除颤器用于心脏骤停：心脏已经停止泵血，人已经倒下，没有正常呼吸。你的心脏还在跳动，不需要用它，所以你把它留着。"
   }
 }
