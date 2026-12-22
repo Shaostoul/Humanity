@@ -449,6 +449,17 @@ mod tests {
                 ((36.0, 19.0), (34.0, 27.5)),
             ],
         ),
+        // Down the mall's arcade on each side of its trees, and across it from the food hall's middle
+        // doors to the market's, between the third tree and the fourth (z 33) and up the far side.
+        (
+            "mall",
+            &[
+                ((31.5, 0.0), (31.5, 55.0)),
+                ((36.5, 0.0), (36.5, 55.0)),
+                ((30.0, 35.0), (36.5, 33.0)),
+                ((36.5, 33.0), (38.0, 43.5)),
+            ],
+        ),
     ];
 
     /// How far `q` stands from the segment a..b.

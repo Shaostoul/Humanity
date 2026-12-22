@@ -1453,13 +1453,15 @@ mod tests {
             assert!(has(&all, p, (0.0, 0.0, 34.0, 34.0)), "plot {}'s garden stands on the bare deck", p.id);
             assert!(has(&all, p, (0.0, 34.0, 13.0, 55.0)), "plot {}'s open grass stands on the bare deck", p.id);
         }
-        let centre = ship.zones.iter().find(|z| z.id == "town-centre").expect("the town centre");
-        let square = centre.body.zones.iter().find(|z| z.id == "town-square").expect("its square");
-        let corner = (centre.origin.0 + square.origin.0, centre.origin.2 + square.origin.2);
-        let boxes: Vec<_> = ship.plots.iter().map(|p| (p.origin.0, p.origin.2, p.size.0, p.size.2)).chain([(corner.0, corner.1, square.size.0, square.size.2)]).collect();
+        let rooms = [("town-centre", "town-square"), ("mall", "mall-arcade")].map(|(place, room)| {
+            let place = ship.zones.iter().find(|z| z.id == place).unwrap_or_else(|| panic!("no shared place {place}"));
+            let room = place.body.zones.iter().find(|z| z.id == room).unwrap_or_else(|| panic!("no room {room}"));
+            (place.origin.0 + room.origin.0, place.origin.2 + room.origin.2, room.size.0, room.size.2)
+        });
+        let boxes: Vec<_> = ship.plots.iter().map(|p| (p.origin.0, p.origin.2, p.size.0, p.size.2)).chain(rooms).collect();
         let on_a_site = |x: f32, z: f32| boxes.iter().any(|b| x >= b.0 - 1e-3 && x <= b.0 + b.2 + 1e-3 && z >= b.1 - 1e-3 && z <= b.1 + b.3 + 1e-3);
         for q in &all {
-            assert!(on_a_site(q.0, q.1) && on_a_site(q.2, q.3), "ground off every plot and the square: {q:?}");
+            assert!(on_a_site(q.0, q.1) && on_a_site(q.2, q.3), "ground off every plot, the square and the arcade: {q:?}");
         }
         // A room where the own garden was: its ground goes, the neighbours' stays.
         let home = ship.zones.iter_mut().find(|z| z.id == HOME_ZONE_ID).expect("the home's zone");

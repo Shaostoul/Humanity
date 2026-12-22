@@ -222,7 +222,7 @@ fn the_prompt_names_the_ships_real_places() {
 
 /// THE PLACE MAP STAYS COMPACT: what the places cost the prompt, counted 2026-11-13 as 333
 /// characters, 56 words (an estimate of about 85 tokens at four characters a token; no tokenizer runs
-/// in the tests), held to 600 characters. Split from `the_prompt_names_the_ships_real_places` on
+/// in the tests), held to 900 characters. Split from `the_prompt_names_the_ships_real_places` on
 /// 2026-12-18. Seen red that day, before the numbered streets were said as one (`PlaceMap::folds`):
 /// the generated ship's fifteen streets, each listed and each joining Main Street, made the map about
 /// 970 characters (971 and 972 in two runs: "Street 94, Street 97, ... Street 104 and Main Street. ...
@@ -233,7 +233,9 @@ fn the_place_map_stays_compact() {
     let line = places.prompt_lines();
     let (chars, words) = (line.chars().count(), line.split_whitespace().count());
     eprintln!("the places add {chars} characters, {words} words: about {} tokens", chars.div_ceil(4));
-    assert!(chars <= 600, "the map stays compact: {chars} characters: {line}");
+    // 600 until 2026-12-22, when the mall's eleven rooms joined the town centre's ten (833 that day):
+    // about 210 tokens of a prompt that is read once and kept (docs/design/embeddable-ai.md).
+    assert!(chars <= 900, "the map stays compact: {chars} characters: {line}");
 }
 
 /// A RUN OF NUMBERED PLACES IS SAID AS ONE (2026-12-18, `PlaceMap::folds`): three or more places

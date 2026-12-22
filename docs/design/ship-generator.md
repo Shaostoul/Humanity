@@ -630,7 +630,8 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        files at every load, on the game and the relay alike: the ship `drums.ron` names
        (`world_ship`: colony_1m when built, the steel ship since 2026-12-19) is planned, and its first ring's grid holds the seed ship's shared
        places (`data/ship/shared_places.ron`: the Commons with its mess hall, the town centre
-       (General Services alone until 2026-12-22, home-grid.md rung 6) and the South Commons),
+       (General Services alone until 2026-12-22, home-grid.md rung 6), the mall on the next pair
+       aft, and the South Commons),
        twelve homestead plots on the row pairs nearest halfway along (p1 nearest), each pair's
        street (its round path, read "Street N") and the spine (the cross path at the floor's lowest
        point, read "Main Street") joining every street. The town centre stands on the pair nearest

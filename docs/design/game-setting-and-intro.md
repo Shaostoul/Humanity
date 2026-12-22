@@ -828,7 +828,7 @@ changes the same settings. The receptionist's lines and the desk's cards are dat
 | One save per world; the look crosses | src/engine/save_slot.rs (`Look`, `fresh_save`); crates/humanity-systems/src/persistence/live_save.rs (`set_aside_erased`) | save fields: checked in, Hardcore, heir, a generation per person per world; the person's "arrival seen" flag |
 | The opening quest | data/quests/getting_started.ron (`gs_first_steps`); destinations `OwnFrontDoor` and `NearestVolume` | a "Go home" step in front |
 | The onboarding tour | data/onboarding/tour.json, src/gui/first_minutes.rs | its world step ticks at docking |
-| The ship's shared places | the Commons, the town centre (General Services among its rooms) and the South Commons (data/ship/shared_places.ron) | a bay you can walk, an Arrivals hall, the way to the homes |
+| The ship's shared places | the Commons, the town centre (General Services among its rooms), the mall and the South Commons (data/ship/shared_places.ron) | a bay you can walk, an Arrivals hall, the way to the homes |
 | Ambient crew | relay-side crew working chores at sites, with nameplates (docs/FEATURES.md, "Crew Chore AI") | the receptionist's desk; the Welcomer; crew in the hangar |
 | Mission departures | designed (ship-homes-and-logistics.md sections 3 and 5.10), not built | arrivals in the same shape |
 | The fleet ledger | data/ship/fleet_ledger.ron; src/relay/handlers/fleet_ledger.rs (meal, item, power, body) | a kind `reissue`; contributions to fleet projects |

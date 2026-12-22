@@ -18616,6 +18616,19 @@ window.HOS_I18N_EN = {
       "pod_water": "Reserve water",
       "pod_works": "Workshop"
     },
+    "mall": {
+      "mall_arcade": "The arcade",
+      "mall_cafe": "Café",
+      "mall_food_hall": "Food hall",
+      "provisions_market": "Provisions market",
+      "service_yard": "Service yard",
+      "shop_apothecary": "Apothecary",
+      "shop_clothing": "Clothing shop",
+      "shop_electronics": "Repair shop",
+      "shop_garden": "Garden shop",
+      "shop_home": "Furniture shop",
+      "shop_tools": "Tool shop"
+    },
     "town_centre": {
       "council_chamber": "Council chamber",
       "gs_barracks": "Barracks",
@@ -18670,6 +18683,7 @@ window.HOS_I18N_EN = {
     "commons_2": "The South Commons",
     "home": "your home",
     "home_pod": "Home pod",
+    "mall": "The mall",
     "spine": "Main Street",
     "street_n": "Street {{n}}",
     "town_centre": "The town centre"

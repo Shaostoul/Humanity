@@ -77,4 +77,21 @@
         room_type: "square",
         items: ["bench_seating", "notice_board"],
     ),
+    // The mall (docs/design/home-grid.md section 11, 2026-12-22).
+    (
+        room_type: "food_hall",
+        items: ["bench_seating", "notice_board", "vending_unit"],
+    ),
+    (
+        room_type: "market",
+        items: ["harvest_bin", "notice_board"],
+    ),
+    (
+        room_type: "service_yard",
+        items: ["tool_cabinet"],
+    ),
+    (
+        room_type: "shop",
+        items: ["notice_board"],
+    ),
 ]

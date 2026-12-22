@@ -1132,9 +1132,8 @@ Each in its own lane's files, sent through the orchestrator (2026-12-20):
     topside, the underside and the hangar hall;
   - the town centre (section 11.2): General Services' row in `shared_places.ron` became the town
     centre's first cell on 2026-12-22 (rung 6; one place on pair 0, so the generator changed
-    nothing). The mall's first cell goes on pair +1, where a home stands today (agreed 2026-12-22:
-    p1 stays, the other homes move out by the generator's own rule). Still asked: a second cell
-    round on a pair that has one;
+    nothing). The mall's first cell took pair +1 the same day (p1 stayed, the other homes moved out by
+    the generator's own rule). Still asked: a second cell round on a pair that has one;
   - tram stops (section 12.6): a stair cell over each of the 210 stops (in the works strips beside
     every third cross path, at pairs 0 and +1 and every fourth pair outward) instead of evenly spread
     (built 2026-12-22, `RingGrid::stop_cells`: the last plot before the path, on the pair's fore
@@ -1202,9 +1201,17 @@ working before many"):
    each in a planter whose wall is a seat. The furniture is rows of `data/machines/ship.ron`; the
    trees are a garden plan like a plot's (`data/homes/gardens/town_square.ron`, whose `place` names
    the town centre), drawn near, far and as pictures by the same path, its soil raised to the
-   planters' rims (a ground area's `height`). Still to do: the clinic, the sports hall, the hall for
-   1,000, the hearing room and the full library, in the cells farther round; the central station
-   under the square; the mall's block on pair +1.
+   planters' rims (a ground area's `height`).
+   **The mall's first cell: built 2026-12-22** (`mall` in the same file, 68 x 55 m on pair +1, across
+   the middle street from the square; the homes that stood there moved out by the generator's rule).
+   A walk 8 m wide runs round the ring between two blocks, open at both ends, with five lemon trees
+   down its middle in planters whose walls are seats. On the square's side: a cafe on the corner of
+   Main Street, three shops 6 x 18 m, and the food hall (1,110 m2, 120 seats of section 11.3's 500,
+   open to the band roof). On the other: three shops, the provisions market (888 m2) and the service
+   yard behind them. One storey for now; the shops' second is section 11.3's.
+   Still to do: the clinic, the sports hall, the hall for 1,000, the hearing room and the full
+   library, in the cells farther round; the central station under the square; the mall's second
+   storey and its next cells.
 7. **The ways** (section 12), each built and walked before the next: a stair cell with its public
    stair and two lifts; a ramp cell's helix; one along line with one tram and its stops; the round
    line; the hub crossing to the other ring; one hall road and one lane along the axis, driven,

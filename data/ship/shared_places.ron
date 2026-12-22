@@ -1,5 +1,5 @@
 // THE SHARED PLACES on the world ship (the ship generator's goal 3, 2026-12-18): the Commons, the
-// town centre and the South Commons, each standing on cells of the generated ring's floor
+// town centre, the mall and the South Commons, each standing on cells of the generated ring's floor
 // (crates/humanity-ship/src/ring_plots.rs). The seed ship (data/blueprints/ship_structure.ron,
 // mothership-1) was deleted on the operator's yes of 2026-12-18 ("Yes, delete them"), and its
 // places became cells on the ring; their bodies are moved here as they were, word for word, so every
@@ -37,6 +37,12 @@
 //   Its aft half (local x 34..68) is THE SQUARE (`town-square`): paved, open its whole length onto
 //   Main Street and onto the next street, so it is walked into, not through a door. Six trees stand
 //   in it, each in a planter whose wall is a seat (data/homes/gardens/town_square.ron), and nine lamps.
+// THE MALL (2026-12-22) stands across the middle street from the square, on the next pair: a walk 8 m
+//   wide (`mall-arcade`, local x 30..38) running round the ring between two blocks and open at both ends,
+//   five trees down its middle (data/homes/gardens/mall_arcade.ron). On the square's side a cafe on the
+//   corner of Main Street, three shops and the food hall; on the other three shops, the provisions
+//   market, and the service yard behind them where goods come in. Each shop's trading post is where its
+//   goods change hands (data/machines/ship.ron).
 // GENERAL SERVICES (docs/design/game-setting-and-intro.md 5.5) is the town hall's fore end, its
 // rooms where they stood when it was a place of its own: its hall (`gs-hall`, local z 34..48), where
 // the corridor from the street comes in and the ship's PUBLIC RESPAWNER stands against the west wall
@@ -67,12 +73,13 @@
     places: [
         // The Commons: one plot (34 m along, 55 m round), four pairs fore of halfway (three before
         // 2026-12-19, when a pair grew from 48 m to 74 m: four keeps every home within five minutes
-        // of a mess hall). Its corridor
-        // comes in at its fore wall's far corner, past the recreation room (local z 43.5..51.5), where
-        // the seed ship's First Street came in through its round end (local x 5, z 55).
+        // of a mess hall). Its corridor comes straight into the mess hall at the Main Street end (local
+        // z 6, past the tables, which end at z 3) since 2026-12-22. It came in at the far corner before
+        // (local z 53.3, the seed ship's First Street end), 84 m more for every meal, and once the mall
+        // took a pair the farthest home walked 434 m, 5.2 minutes; it walks about 350 m now.
         (
             pair: -4,
-            door: 53.3,
+            door: 6,
             zone: (
                 id: "commons",
                 label: "The Commons",
@@ -1570,6 +1577,551 @@
                         (id: "meeting-room", type_id: "town_hall", origin: (18.0, 0.0, 48.0), size: (8.0, 3.0, 7.0), label: "Meeting room", room_type: Some("town_hall")),
                         (id: "quiet-room", type_id: "quiet_room", origin: (26.0, 0.0, 48.0), size: (8.0, 3.0, 7.0), label: "Quiet room", room_type: Some("quiet_room")),
                         (id: "town-square", type_id: "square", origin: (34.0, 0.0, 0.0), size: (34.0, 3.0, 55.0), label: "The square", room_type: Some("square")),
+                    ],
+                    rail_nodes: [],
+                    rail_edges: [],
+                ),
+            ),
+        ),
+        // The mall's first cell (home-grid.md 11.2, 2026-12-22): the covered walk with its shops, the food
+        // hall and the provisions market, across the middle street from the square; its corridor comes in
+        // at the food hall's middle door, z 35.
+        (
+            pair: 1,
+            door: 35,
+            zone: (
+                id: "mall",
+                label: "The mall",
+                purpose: "commons",
+                body: (
+                    width: 68.0,
+                    depth: 55.0,
+                    height: 5.0,
+                    shell_material: 1,
+                    roof_material: 4,
+                    open_roof: true,
+                    open_shell: [
+                        // Main Street's side: the shops' own walls, the arcade open between them, and the yard.
+                        (a: (0.0, 0.0), b: (68.0, 0.0), height: 0.0, material: 2),
+                        // The next street's side: the service yard, open for pallets.
+                        (a: (68.0, 0.0), b: (68.0, 55.0), height: 0.0, material: 2),
+                        // The far side round the floor: the yard's low wall, then the buildings' own and the arcade's end.
+                        (a: (68.0, 55.0), b: (62.0, 55.0), height: 0.45, material: 2, thickness: Some(0.3)),
+                        (a: (62.0, 55.0), b: (0.0, 55.0), height: 0.0, material: 2),
+                        // The middle street's side: the cafe's and the food hall's own wall.
+                        (a: (0.0, 55.0), b: (0.0, 0.0), height: 0.0, material: 2),
+                    ],
+                    walls: [
+                        // ---- THE SQUARE'S SIDE (x 0..30): the cafe, three shops on the arcade, and the food hall ----
+                        // Main Street: the cafe's door and windows, and the clothing shop's windows.
+                        (
+                            a: (0.0, 0.1),
+                            b: (30.0, 0.1),
+                            height: 3.25,
+                            material: 3,
+                            openings: [
+                                (kind: Window, at: 1.2, width: 2.4, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 5.0, width: 1.8, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 8.4, width: 2.4, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 14.0, width: 2.4, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 19.0, width: 2.4, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 24.0, width: 2.4, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                            ],
+                            thickness: Some(0.2),
+                            layers: [],
+                        ),
+                        // The middle street, the square across it: the cafe, then the food hall's three wide doors between windows.
+                        (
+                            a: (0.1, 0.0),
+                            b: (0.1, 18.0),
+                            height: 3.25,
+                            material: 3,
+                            openings: [
+                                (kind: Window, at: 2.0, width: 3.0, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 7.0, width: 3.0, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 12.5, width: 3.0, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                            ],
+                            thickness: Some(0.2),
+                            layers: [],
+                        ),
+                        (
+                            a: (0.1, 18.0),
+                            b: (0.1, 55.0),
+                            height: 4.5,
+                            material: 3,
+                            openings: [
+                                (kind: Window, at: 1.5, width: 3.0, sill: 0.6, height: 2.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 6.0, width: 3.0, sill: 0.0, height: 2.6, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 10.5, width: 3.0, sill: 0.6, height: 2.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 15.5, width: 3.0, sill: 0.0, height: 2.6, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 20.0, width: 3.0, sill: 0.6, height: 2.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 25.0, width: 3.0, sill: 0.0, height: 2.6, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 29.5, width: 3.0, sill: 0.6, height: 2.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                            ],
+                            thickness: Some(0.2),
+                            layers: [],
+                        ),
+                        // The arcade's fore side: three shopfronts, then the food hall.
+                        (
+                            a: (29.9, 0.0),
+                            b: (29.9, 18.0),
+                            height: 3.25,
+                            material: 3,
+                            openings: [
+                                (kind: Window, at: 0.5, width: 1.7, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 2.5, width: 1.6, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 4.4, width: 1.2, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 6.5, width: 1.7, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 8.5, width: 1.6, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 10.4, width: 1.2, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 12.5, width: 1.7, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 14.5, width: 1.6, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 16.4, width: 1.2, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                            ],
+                            thickness: Some(0.2),
+                            layers: [],
+                        ),
+                        (
+                            a: (29.9, 18.0),
+                            b: (29.9, 55.0),
+                            height: 4.5,
+                            material: 3,
+                            openings: [
+                                (kind: Window, at: 1.5, width: 3.0, sill: 0.6, height: 2.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 6.0, width: 3.0, sill: 0.0, height: 2.6, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 10.5, width: 3.0, sill: 0.6, height: 2.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 15.5, width: 3.0, sill: 0.0, height: 2.6, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 20.0, width: 3.0, sill: 0.6, height: 2.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 25.0, width: 3.0, sill: 0.0, height: 2.6, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 29.5, width: 3.0, sill: 0.6, height: 2.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                            ],
+                            thickness: Some(0.2),
+                            layers: [],
+                        ),
+                        // The food hall's back, behind its kitchens.
+                        (
+                            a: (0.0, 54.9),
+                            b: (30.0, 54.9),
+                            height: 4.5,
+                            material: 3,
+                            thickness: Some(0.2),
+                            layers: [],
+                        ),
+                        // Between the cafe and the shops, one shop and the next, and the shops and the food hall.
+                        (
+                            a: (12.0, 0.0),
+                            b: (12.0, 18.0),
+                            height: 3.25,
+                            material: 3,
+                            thickness: Some(0.15),
+                            layers: [],
+                        ),
+                        (
+                            a: (12.0, 6.0),
+                            b: (30.0, 6.0),
+                            height: 3.25,
+                            material: 3,
+                            thickness: Some(0.15),
+                            layers: [],
+                        ),
+                        (
+                            a: (12.0, 12.0),
+                            b: (30.0, 12.0),
+                            height: 3.25,
+                            material: 3,
+                            thickness: Some(0.15),
+                            layers: [],
+                        ),
+                        (
+                            a: (0.0, 18.0),
+                            b: (30.0, 18.0),
+                            height: 4.5,
+                            material: 3,
+                            openings: [
+                                (kind: Door, at: 5.0, width: 1.8, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                            ],
+                            thickness: Some(0.15),
+                            layers: [],
+                        ),
+                        // ---- THE FAR SIDE (x 38..62): three shops and the provisions market, the service yard behind ----
+                        (
+                            a: (38.0, 0.1),
+                            b: (62.0, 0.1),
+                            height: 3.25,
+                            material: 3,
+                            openings: [
+                                (kind: Window, at: 1.5, width: 2.4, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 6.5, width: 2.4, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 11.5, width: 2.4, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                            ],
+                            thickness: Some(0.2),
+                            layers: [],
+                        ),
+                        (
+                            a: (38.1, 0.0),
+                            b: (38.1, 55.0),
+                            height: 3.25,
+                            material: 3,
+                            openings: [
+                                (kind: Window, at: 0.5, width: 1.7, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 2.5, width: 1.6, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 4.4, width: 1.2, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 6.5, width: 1.7, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 8.5, width: 1.6, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 10.4, width: 1.2, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 12.5, width: 1.7, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 14.5, width: 1.6, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 16.4, width: 1.2, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 20.0, width: 2.4, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 24.0, width: 3.0, sill: 0.0, height: 2.6, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 28.5, width: 2.4, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 33.0, width: 2.4, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 37.5, width: 2.4, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 42.0, width: 3.0, sill: 0.0, height: 2.6, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Window, at: 47.0, width: 2.4, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                            ],
+                            thickness: Some(0.2),
+                            layers: [],
+                        ),
+                        // The yard's side: each shop's store has a door to it, and the market two wide enough for a pallet.
+                        (
+                            a: (61.9, 0.0),
+                            b: (61.9, 55.0),
+                            height: 3.25,
+                            material: 3,
+                            openings: [
+                                (kind: Door, at: 2.4, width: 1.2, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 8.4, width: 1.2, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 14.4, width: 1.2, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 26.0, width: 2.4, sill: 0.0, height: 2.4, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 44.0, width: 2.4, sill: 0.0, height: 2.4, style: "slide", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                            ],
+                            thickness: Some(0.2),
+                            layers: [],
+                        ),
+                        (
+                            a: (38.0, 54.9),
+                            b: (62.0, 54.9),
+                            height: 3.25,
+                            material: 3,
+                            thickness: Some(0.2),
+                            layers: [],
+                        ),
+                        (
+                            a: (38.0, 6.0),
+                            b: (62.0, 6.0),
+                            height: 3.25,
+                            material: 3,
+                            thickness: Some(0.15),
+                            layers: [],
+                        ),
+                        (
+                            a: (38.0, 12.0),
+                            b: (62.0, 12.0),
+                            height: 3.25,
+                            material: 3,
+                            thickness: Some(0.15),
+                            layers: [],
+                        ),
+                        (
+                            a: (38.0, 18.0),
+                            b: (62.0, 18.0),
+                            height: 3.25,
+                            material: 3,
+                            thickness: Some(0.15),
+                            layers: [],
+                        ),
+                        // The shops' stores, a door to each.
+                        (
+                            a: (56.0, 0.0),
+                            b: (56.0, 18.0),
+                            height: 3.25,
+                            material: 3,
+                            openings: [
+                                (kind: Door, at: 0.8, width: 1.0, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 6.8, width: 1.0, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                                (kind: Door, at: 12.8, width: 1.0, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
+                            ],
+                            thickness: Some(0.15),
+                            layers: [],
+                        ),
+                        // ---- THE ARCADE (x 30..38): five trees down its middle, each in a planter whose wall is a seat ----
+                        (
+                            a: (33.0, 4.5),
+                            b: (35.0, 4.5),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.3),
+                            layers: [],
+                        ),
+                        (
+                            a: (33.0, 6.5),
+                            b: (35.0, 6.5),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.3),
+                            layers: [],
+                        ),
+                        (
+                            a: (33.15, 4.65),
+                            b: (33.15, 6.35),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.3),
+                            layers: [],
+                        ),
+                        (
+                            a: (34.85, 4.65),
+                            b: (34.85, 6.35),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.3),
+                            layers: [],
+                        ),
+                        (
+                            a: (33.0, 15.5),
+                            b: (35.0, 15.5),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.3),
+                            layers: [],
+                        ),
+                        (
+                            a: (33.0, 17.5),
+                            b: (35.0, 17.5),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.3),
+                            layers: [],
+                        ),
+                        (
+                            a: (33.15, 15.65),
+                            b: (33.15, 17.35),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.3),
+                            layers: [],
+                        ),
+                        (
+                            a: (34.85, 15.65),
+                            b: (34.85, 17.35),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.3),
+                            layers: [],
+                        ),
+                        (
+                            a: (33.0, 26.5),
+                            b: (35.0, 26.5),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.3),
+                            layers: [],
+                        ),
+                        (
+                            a: (33.0, 28.5),
+                            b: (35.0, 28.5),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.3),
+                            layers: [],
+                        ),
+                        (
+                            a: (33.15, 26.65),
+                            b: (33.15, 28.35),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.3),
+                            layers: [],
+                        ),
+                        (
+                            a: (34.85, 26.65),
+                            b: (34.85, 28.35),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.3),
+                            layers: [],
+                        ),
+                        (
+                            a: (33.0, 37.5),
+                            b: (35.0, 37.5),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.3),
+                            layers: [],
+                        ),
+                        (
+                            a: (33.0, 39.5),
+                            b: (35.0, 39.5),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.3),
+                            layers: [],
+                        ),
+                        (
+                            a: (33.15, 37.65),
+                            b: (33.15, 39.35),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.3),
+                            layers: [],
+                        ),
+                        (
+                            a: (34.85, 37.65),
+                            b: (34.85, 39.35),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.3),
+                            layers: [],
+                        ),
+                        (
+                            a: (33.0, 48.5),
+                            b: (35.0, 48.5),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.3),
+                            layers: [],
+                        ),
+                        (
+                            a: (33.0, 50.5),
+                            b: (35.0, 50.5),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.3),
+                            layers: [],
+                        ),
+                        (
+                            a: (33.15, 48.65),
+                            b: (33.15, 50.35),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.3),
+                            layers: [],
+                        ),
+                        (
+                            a: (34.85, 48.65),
+                            b: (34.85, 50.35),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.3),
+                            layers: [],
+                        ),
+                        // A post for each of the arcade's lamps, and of the food hall's, between its tables.
+                        (
+                            a: (12.05, 29.0),
+                            b: (12.15, 29.0),
+                            height: 3.6,
+                            material: 1,
+                            thickness: Some(0.1),
+                            layers: [],
+                        ),
+                        (
+                            a: (22.85, 29.0),
+                            b: (22.95, 29.0),
+                            height: 3.6,
+                            material: 1,
+                            thickness: Some(0.1),
+                            layers: [],
+                        ),
+                        (
+                            a: (12.05, 40.2),
+                            b: (12.15, 40.2),
+                            height: 3.6,
+                            material: 1,
+                            thickness: Some(0.1),
+                            layers: [],
+                        ),
+                        (
+                            a: (22.85, 40.2),
+                            b: (22.95, 40.2),
+                            height: 3.6,
+                            material: 1,
+                            thickness: Some(0.1),
+                            layers: [],
+                        ),
+                        (
+                            a: (33.95, 11.0),
+                            b: (34.05, 11.0),
+                            height: 3.6,
+                            material: 1,
+                            thickness: Some(0.1),
+                            layers: [],
+                        ),
+                        (
+                            a: (33.95, 22.0),
+                            b: (34.05, 22.0),
+                            height: 3.6,
+                            material: 1,
+                            thickness: Some(0.1),
+                            layers: [],
+                        ),
+                        (
+                            a: (33.95, 33.0),
+                            b: (34.05, 33.0),
+                            height: 3.6,
+                            material: 1,
+                            thickness: Some(0.1),
+                            layers: [],
+                        ),
+                        (
+                            a: (33.95, 44.0),
+                            b: (34.05, 44.0),
+                            height: 3.6,
+                            material: 1,
+                            thickness: Some(0.1),
+                            layers: [],
+                        ),
+                    ],
+                    floors: [
+                        // The roofs, on the walls. The food hall has none: it stands open to the ring's roof.
+                        (a: (0.0, 0.0), b: (30.0, 18.0), top: 3.5, thickness: 0.25, label: Some("The cafe's and shops' roof")),
+                        (a: (38.0, 0.0), b: (62.0, 55.0), top: 3.5, thickness: 0.25, label: Some("The market's roof")),
+                    ],
+                    shell_thickness: None,
+                    lights: [
+                        // One lamp a shop, two in the cafe, and two rows in the market.
+                        (type_id: "warm_lamp", pos: (6.0, 2.8, 5.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "warm_lamp", pos: (6.0, 2.8, 13.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "ceiling_panel", pos: (21.0, 3.2, 3.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "ceiling_panel", pos: (21.0, 3.2, 9.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "ceiling_panel", pos: (21.0, 3.2, 15.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "ceiling_panel", pos: (47.0, 3.2, 3.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "ceiling_panel", pos: (47.0, 3.2, 9.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "ceiling_panel", pos: (47.0, 3.2, 15.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "ceiling_panel", pos: (44.0, 3.2, 27.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "ceiling_panel", pos: (56.0, 3.2, 27.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "ceiling_panel", pos: (44.0, 3.2, 45.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "ceiling_panel", pos: (56.0, 3.2, 45.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        // The food hall is open to the ring's roof: a lamp on each of its four posts.
+                        (type_id: "warm_lamp", pos: (12.1, 3.7, 29.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "warm_lamp", pos: (22.9, 3.7, 29.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "warm_lamp", pos: (12.1, 3.7, 40.2), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "warm_lamp", pos: (22.9, 3.7, 40.2), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        // The arcade, between its trees.
+                        (type_id: "warm_lamp", pos: (34.0, 3.7, 11.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "warm_lamp", pos: (34.0, 3.7, 22.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "warm_lamp", pos: (34.0, 3.7, 33.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                        (type_id: "warm_lamp", pos: (34.0, 3.7, 44.0), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: [], subdivision: 0),
+                    ],
+                    spawn: None,
+                    structures: [],
+                    road_nodes: [],
+                    road_edges: [],
+                    zones: [
+                        (id: "mall-cafe", type_id: "food_hall", origin: (0.0, 0.0, 0.0), size: (12.0, 3.0, 18.0), label: "Café", room_type: Some("food_hall")),
+                        (id: "mall-food-hall", type_id: "food_hall", origin: (0.0, 0.0, 18.0), size: (30.0, 3.0, 37.0), label: "Food hall", room_type: Some("food_hall")),
+                        (id: "shop-clothing", type_id: "shop", origin: (12.0, 0.0, 0.0), size: (18.0, 3.0, 6.0), label: "Clothing shop", room_type: Some("shop")),
+                        (id: "shop-garden", type_id: "shop", origin: (12.0, 0.0, 6.0), size: (18.0, 3.0, 6.0), label: "Garden shop", room_type: Some("shop")),
+                        (id: "shop-home", type_id: "shop", origin: (12.0, 0.0, 12.0), size: (18.0, 3.0, 6.0), label: "Furniture shop", room_type: Some("shop")),
+                        // Its first 3 m from Main Street are the mall's own floor, no room's: the explore
+                        // quest visits every place and every room, and a place whose rooms cover all its
+                        // floor can never be stood in, so the quest could never end.
+                        (id: "mall-arcade", type_id: "civic_mall", origin: (30.0, 0.0, 3.0), size: (8.0, 3.0, 52.0), label: "The arcade", room_type: Some("commons")),
+                        (id: "shop-apothecary", type_id: "shop", origin: (38.0, 0.0, 0.0), size: (18.0, 3.0, 6.0), label: "Apothecary", room_type: Some("shop")),
+                        (id: "shop-electronics", type_id: "shop", origin: (38.0, 0.0, 6.0), size: (18.0, 3.0, 6.0), label: "Repair shop", room_type: Some("shop")),
+                        (id: "shop-tools", type_id: "shop", origin: (38.0, 0.0, 12.0), size: (18.0, 3.0, 6.0), label: "Tool shop", room_type: Some("shop")),
+                        (id: "provisions-market", type_id: "market", origin: (38.0, 0.0, 18.0), size: (24.0, 3.0, 37.0), label: "Provisions market", room_type: Some("market")),
+                        (id: "service-yard", type_id: "service_yard", origin: (62.0, 0.0, 0.0), size: (6.0, 3.0, 55.0), label: "Service yard", room_type: Some("service_yard")),
                     ],
                     rail_nodes: [],
                     rail_edges: [],

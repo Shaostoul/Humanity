@@ -956,6 +956,27 @@
       "settle_s": 10
     },
     {
+      "id": "mall-arcade-noon",
+      "desc": "The mall's arcade from Main Street at eye height, at 12:00 station time (data/ship/shared_places.ron `mall`, its trees data/homes/gardens/mall_arcade.ron).",
+      "expect": "Looking down a paved walk 8 m wide between two rows of wooden shopfronts with windows and doors: five small lemon trees in square planters down its middle with lamp posts between them, a clear way on each side, and the far end open; the ring's glass roof overhead.",
+      "_why": "The operator, 2026-12-20: \"We also need to come up with a centralized gathering zone like a mall and town hall.\" The mall's first cell, docs/design/home-grid.md rung 6.",
+      "regressions": [
+        "the arcade has its trees and shopfronts",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "180,1.75,-7,3.1,-0.02",
+        "time": 20.15
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear"
+      },
+      "settle_s": 10
+    },
+    {
       "id": "home-berth-noon",
       "desc": "The one-person homestead's street at 12:00 station time, from 2.2 m up on the street 9 m past the garden's gate, looking back along the kerb: the new home's starter car parked at the home's berth (data/homes/shipped/homestead.ron `berth`, docs/design/home-grid.md section 12.10).",
       "expect": "A street running away from the camera with the homestead's garden fence along its right side and the gate's short walk in it; the 1975 Nova (a long low car) parked along the kerb on the street's near half just beyond the gate, its length along the street; no car among the garden's beds.",

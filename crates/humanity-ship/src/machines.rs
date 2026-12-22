@@ -5192,7 +5192,7 @@ mod tests {
         assert_eq!(ship_only.connections.len(), 2, "the 2 connections between the ship's own rows");
         // Since 2026-11-21 (game-setting-and-intro.md rung 2) also General Services' respawner and
         // bunks, and since 2026-12-22 the rest of the town centre's furniture round them (and Cabin Block A's shared respawner, until the cabins went, 2026-12-18).
-        let shared = ["commons", "commons-2", "town-centre"];
+        let shared = ["commons", "commons-2", "mall", "town-centre"];
         assert!(ship_only.all_instances().iter().all(|i| shared.contains(&i.zone.as_str())), "every row stands in a shared zone");
         // Since 2026-11-21 (`owner`) the Commons' machines are the ship's, on the ship's own supply:
         // no household wire reaches them (home.ron's battery_7 powered three until then), and the
