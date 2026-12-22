@@ -333,15 +333,13 @@ its 4.2 becomes this one:
 | **What a death can cost** | a minute | the pack, and time asleep | the mission's gains; the character, if no support is left |
 | **What the person always keeps** | everything they know | everything they know | their account, name, look, friends and standing, even when the character ends |
 
-**What else in that design names the recorder**, to change when he accepts this (left as they are
-now, so that design changes once, not twice): section 0's fourth bullet; the Fleet page's line
-"Past it, carry a recorder, and go with friends" (1.1, recommended: "Past it, go as a team, and bring
-the field lifeline"); the "Coming back as yourself" page's "unless you carry a recorder" (2.2); the
-HUD and death-screen lines of 3.7; section 7's row "The link, beacons, recorders, the recovery run";
-section 8's "Recovery runs and recorder clocks"; rung 8 of section 9 (now this design's rungs 4 to 6);
-question 6 (the recorder's numbers, now questions 2 and 3 here); and Appendix A's flight-recorder row.
-Its 4.3 option 3 (a skill or experience penalty, rejected there) is reopened by his (b), and section
-3 here answers it without breaking his "They maintain all of their knowledge".
+**That design now points here** (2026-12-22, when it was split from its record). Its section 4 names
+the field lifeline in place of the recorder, and so do the pages a player reads. The recorder's own
+section, the table above as it was, and every line that named the recorder are in
+[its record](../history/2026-11-game-setting-and-intro.md) (4.1, 4.2). This design is still a proposal:
+he has not accepted it yet. That design's 4.3 option 3 (a skill or experience penalty, rejected there)
+is reopened by his (b), and section 3 here answers it without breaking his "They maintain all of their
+knowledge".
 
 ---
 
