@@ -14,9 +14,11 @@ system that looks real) on 2026-10-21, increment 3 (into the ship, deck by deck)
 each has its DONE or BUILT line in section 6 (with "as built" notes for 1 to 3), and its code
 is in `src/gui/pages/maps/` (`camera.rs`, `you_layer.rs`, `bodies.rs`, `orbits.rs`, `belts.rs`,
 `ship_view.rs`). Increment 4 (finding your way aboard) was re-fenced as six rungs against the
-steel ship on 2026-12-19, and its rung 1 (Find and Directions on the deck, on foot, in both
-apps) is built: `src/gui/pages/maps/search.rs`, `crates/humanity-ship/src/finds.rs`,
+steel ship on 2026-12-19, and its rungs 1 and 2 (Find and Directions in both apps, on foot, by
+lift and by stairs) are built: `src/gui/pages/maps/search.rs`, `crates/humanity-ship/src/finds.rs`,
 `crates/humanity-ship/src/route.rs`. Increments 5 to 8 carry no BUILT line.
+
+**Checked against the code 2026-12-22:** Find and Directions (increment 4, rungs 1 and 2) with the lifts, stairs and ladders as legs: `route.rs`, `finds.rs`, `search.rs` and the website's `ship-find.js`, whose ways and words the app's own answers in `data/maps/ship_find.json` hold together.
 
 **Checked against the code 2026-12-21:** Find's parks and commons (increment 4, rung 1) against the shipped ship with `park.ron` built in: `finds::finds`, the call the desktop Maps page makes, names the four parks "Park 1, Main Street" to "Park 4", and the website's Find and walks read the same from `data/maps/ship_find.json`.
 
@@ -956,7 +958,7 @@ are plan cells, not places of the ship yet. So the increment is built in these r
 working before the next:
 
 1. **Find and Directions on the deck, on foot, in both apps (BUILT 2026-12-19, below).**
-2. **The other levels.** The lifts and stairs become legs of a route: your home's lift down to your
+2. **The other levels (BUILT 2026-12-22, below).** The lifts and stairs become legs of a route: your home's lift down to your
    pod, upstairs in a two-storey home, the shared places' lifts. Directions then reach your pod's
    things and stores, and give a lift ride's time.
 3. **Guide me.** The destination goes in `target_markers`, so the HUD points the way in the world,
@@ -1012,9 +1014,9 @@ working before the next:
   aboard (the Home key leaves the box's cursor alone). Choosing a result flies the map to it (`MapAnchor::Aboard`, a point in the ship's frame
   that turns with the ship) and shows its level. The route from where you stand is drawn on the
   decks in the accent colour, with a pin at the find, and a card says "Directions": the distance,
-  the minutes on foot and each place walked through. Where no walk reaches yet, the card says why:
-  your pod and the hangars are on the deck below (rung 2), you are not on the deck, or you are
-  already there. Standing in a doorway, between two places' boxes, you are at the nearer one
+  the minutes on foot and each place walked through. Where no way reaches yet, the card says why:
+  the ship has no way down to a hangar yet (rung 5; until rung 2 your pod was the same), you are on
+  no floor aboard, or you are already there. Standing in a doorway, between two places' boxes, you are at the nearer one
   within 2 m. The list of finds is kept while the ship's hash holds, unless reuse is off.
 - **The website** (`web/shared/ship-find.js`, in the ship plan's dialog on `web/pages/maps.html`)
   reads the same finds and ways from `data/maps/ship_find.json`, which the app writes
@@ -1023,8 +1025,7 @@ working before the next:
   and searches to the app's answers, written in the same file.
 - **Proof:** `route_tests.rs` (the walk from your front door to the Commons goes out through your
   gate, along Street 17, Main Street and Street 14, and through no wall; a walk goes round a table
-  standing across it; no walk reaches the deck below yet; where you stand joins the ways; every
-  one of the ship's machines in the shared places is walked to, a chair tucked under a table too),
+  standing across it; where you stand joins the ways; every one of the ship's machines in the shared places is walked to, a chair tucked under a table too),
   `finds_tests.rs`, `search_tests.rs`, the website's test, and the snapshot `maps_find`.
 - **Cost** (`route::tests::what_a_request_costs`, the walk from your front door to the Commons, the
   median of five, measured 2026-12-20 on the RTX 4070 PC in an optimized build; a test build is
@@ -1034,6 +1035,50 @@ working before the next:
   drawing of the line. The first request is one hitch of about two frames at 120 fps; building the
   ways on a worker thread when the Find box opens would take it off the frame, the same move the
   crowd's mesh makes at its rung 4.
+
+**Rung 2, as built (2026-12-22).**
+
+- **A place has its floors** (`WayPlace::floors`): its body's storeys, for a shared place, your home
+  and your pod. A walk stays on one floor, over that floor's own navigation mesh (an upper floor's
+  is made of its slabs), and only two nodes on one floor join. A neighbour's home has its ground
+  floor alone: what is upstairs in it is theirs.
+- **What joins two floors** (`route::By`):
+  - a **lift** (`lifts.rs`): a node in the car at every stop and a ride between every two, no metres
+    on foot, timed at the car's own speed (`Lift::speed_m_s`, the one number the game also runs the
+    car at; your home's lift goes 18 m at 1 m/s, so 18 s). The wait for the car is left out, since
+    nobody knows where it stands until they call it, and the hint says so;
+  - **stairs** and ramps: from a step before the foot to a step past the head, the metres up the
+    slope, at 1.4 m/s;
+  - a **ladder**: the same, climbed at 0.6 of that, the share the game climbs at.
+- **Only yours and everyone's** (`shared_or_yours`): no route rides a neighbour's lift or goes into
+  their pod, and neither is listed.
+- **The best way is the quickest.** The search now adds up seconds instead of metres. On one floor
+  that is the same walk; it lets a ride be weighed against a flight of stairs.
+- **What you can find grew**: your own machines in your home and your pod (the household as you have
+  arranged it, with the ship's merged in), and a lift at each of its landings, so the one listed
+  nearest is the one to walk to. Your pod, its rooms and upstairs rooms now have a way. Only the
+  hangars have none. The list and the ways are made again when the ship or any machine in it changes
+  (`FindAboard`), so moving a table moves the walk round it.
+- **On the page** the card reads each leg in words: "Your home, 12 m", "Lift down to Your home pod,
+  18 s", "Your home pod, 6 m", under "18 m on foot and by lift, under a minute". A climb inside one
+  place names the level it ends on ("Stairs up to Storey 2, 6 m"). The part of the way on the level
+  shown is drawn full, the rest faint and thin (`route_runs`).
+- **The website** has the same: each place's floors and each edge's kind and seconds are in
+  `data/maps/ship_find.json`, and the app writes its legs in words for the website's test to match.
+- **What the shipped ship has**: its only lifts are the home pods', and its homestead is one storey,
+  so stairs, a two-stop elevator and ladders are proven on the two-storey test home
+  (`test_homes::two_storey_ship`). A shared place gets its legs the day it has a lift or a stair.
+- **Proof:** `route_tests.rs` (`your_homes_lift_takes_a_route_down_to_your_pod`,
+  `every_way_up_in_a_two_storey_home_is_a_way`), `finds_tests.rs`
+  (`every_find_but_a_hangar_is_reached_from_your_front_door`,
+  `your_own_things_are_found_where_they_stand`), `search_tests.rs`, the website's test, and the
+  snapshot `maps_find_lift`.
+- **Cost** (`route::tests::what_a_request_costs`, 2026-12-22, an optimized build on the RTX 4070 PC with
+  other builds running on it, so an upper bound; the median of five, your household's machines now in
+  the way): the first request 29 ms to the Commons and 30 ms down to your pod, nearly all of it your
+  home's navigation mesh, where rung 1 measured 16 ms on a quieter PC without the household; every
+  later one 0.04 ms. The website's file is 155 KB (19 KB as sent), since each of your things joins
+  every other on its floor.
 
 ### Increment 5: every body a real globe
 

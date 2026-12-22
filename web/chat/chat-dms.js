@@ -96,8 +96,8 @@ function openDmConversation(partnerKey, partnerName) {
   renderChannelList(); // Deselect server channels
   if (typeof renderGroupList === 'function') renderGroupList(); // Deselect groups
 
-  // No pins in a DM: the bar, the list and the composer's count (chat-messages.js).
-  if (typeof hidePinsForPrivateView === 'function') hidePinsForPrivateView(); // chat-messages.js
+  // What belongs to the room left behind goes: its pins, and who can read it (chat-messages.js).
+  if (typeof leaveRoomForPrivateView === 'function') leaveRoomForPrivateView();
 
   // Update channel header.
   renderDmHeader();

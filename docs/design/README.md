@@ -152,6 +152,8 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Node-based conduits -- Stage 1 (shipped v0.581, 2026-06-27; this was its implementation plan)](conduits-node-graph.md)
 - [Spline routing: pipes, hoses and cables laid along surfaces, to code, shown in the AR layer](spline-routing.md)
 - [Ship life support: the home's air and the garden's water as closed loops](ship-life-support.md)
+- [The ship's animals: who can share ground, and a pasture belt round each ring (plan, 2026-12-22)](ship-animals.md)
+- [The gene vault: a copy of life in every ring and disc (plan, 2026-12-22)](gene-vault.md)
 - [Closing the loops, from one person to all of humanity: the test plan (2026-10-23)](closed-loop-test.md)
 - [Homestead self-sufficiency: the variables, and a model for the score](self-sufficiency.md)
 - [Flood defense: doors by role, room kept for known members, and a puzzle under attack](flood-defense.md)

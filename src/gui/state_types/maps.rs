@@ -344,7 +344,7 @@ pub struct MapsState {
     pub find: MapFind,
 }
 
-/// FIND AND DIRECTIONS ABOARD (Maps increment 4, rung 1; gui/pages/maps/search.rs): what is typed,
+/// FIND AND DIRECTIONS ABOARD (Maps increment 4, rungs 1 and 2; gui/pages/maps/search.rs): what is typed,
 /// what it found, what can be found, the find chosen and the way to it.
 #[derive(Default)]
 pub struct MapFind {
@@ -352,27 +352,37 @@ pub struct MapFind {
     pub query: String,
     /// What the query found, best first: made again each time the query changes.
     pub results: Vec<humanity_ship::finds::Find>,
-    /// What can be found aboard (`finds::finds`), made for the ship whose hash is `list_ship` and
-    /// kept while that ship stands, unless the Dev page's "turn off all reuse" is on
+    /// What can be found aboard (`finds::finds`), made for the ship and the machines `list_of` and
+    /// kept while they stand as they are, unless the Dev page's "turn off all reuse" is on
     /// (`humanity_core::reuse`), when it is made again for every search.
     pub list: Vec<humanity_ship::finds::Find>,
-    pub list_ship: Option<String>,
+    pub list_of: Option<FindAboard>,
     /// The find chosen, and the way to it from where you stood when it was chosen.
     pub chosen: Option<humanity_ship::finds::Find>,
     pub directions: Option<MapDirections>,
-    /// The ship's ways (`humanity_ship::route`) for the ship whose hash is `ways_ship`, with the
-    /// navigation meshes the walks so far have built: kept while that ship stands, unless reuse is
-    /// off, when they are built again for every request.
+    /// The ship's ways (`humanity_ship::route`) for the ship and the machines `ways_of`, with the
+    /// navigation meshes the walks so far have built: kept while they stand as they are, unless reuse
+    /// is off, when they are built again for every request.
     pub ways: Option<humanity_ship::route::Ways>,
-    pub ways_ship: Option<String>,
+    pub ways_of: Option<FindAboard>,
+}
+
+/// What Find's list and ways are made from, so a change to any of it makes them again: the ship (its
+/// hash) and every machine standing in it, the ship's and your household's.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct FindAboard {
+    pub ship: String,
+    pub things: Vec<humanity_ship::finds::Thing>,
+    pub footprints: Vec<humanity_ship::crowd_nav::mesh::Footprint>,
 }
 
 /// The way to a find chosen aboard: a walk, or why there is none.
 #[derive(Debug, Clone, PartialEq)]
 pub enum MapDirections {
-    /// The line walked (ship metres, on the floors), its length, and its legs: each place's words
-    /// and the metres walked in it.
-    Walk { line: Vec<glam::Vec3>, length_m: f32, legs: Vec<(String, f32)> },
+    /// The line gone (ship metres, on the floors, each point with the ordinal of the level it is
+    /// on), the metres of it on foot, the seconds it takes, whether it rides a lift, and its legs,
+    /// each in the words a person reads.
+    Walk { line: Vec<(glam::Vec3, i32)>, length_m: f32, time_s: f32, rides: bool, legs: Vec<String> },
     /// No walk, and why: the key of the words (`maps.find.below`, `no_way`, `not_on_deck`,
     /// `arrived`).
     Not(&'static str),

@@ -1,4 +1,5 @@
-//! Directions aboard on the shipped ship (Maps increment 4, rung 1; route.rs).
+//! Directions aboard on the shipped ship, and up and down in the two-storey test home (Maps increment
+//! 4, rungs 1 and 2; route.rs).
 
 use super::*;
 use crate::ship_structure::HomeDesign;
@@ -57,9 +58,9 @@ fn a_walk_from_your_front_door_reaches_the_commons_along_the_streets_through_no_
     let start = nodes[0].expect("the front door is a node of the ways");
     let commons = ways.place_index("zone:commons").expect("the Commons is a place");
     let r = ways.route(start, Goal::Place(commons)).expect("a walk reaches the Commons");
-    let places: Vec<&str> = r.legs.iter().map(|(p, _)| ways.places[*p].id.as_str()).collect();
+    let places: Vec<&str> = r.legs.iter().map(|l| ways.places[l.place].id.as_str()).collect();
     assert_eq!(places, ["plot:p1", "zone:street-16", "zone:spine", "zone:street-13", "zone:commons"], "the places walked through, in order");
-    let legs: f32 = r.legs.iter().map(|(_, m)| m).sum();
+    let legs: f32 = r.legs.iter().map(|l| l.length_m).sum();
     assert!((legs - r.length_m).abs() < 0.01 && (line_length(&r.line) - r.length_m).abs() < 0.01, "legs {legs}, line {}, route {}", line_length(&r.line), r.length_m);
     let end = *r.line.last().unwrap();
     assert!(ways.places[commons].holds(end), "it ends in the Commons: {end:?}");
@@ -98,21 +99,93 @@ fn a_walk_into_a_walled_place_goes_round_what_stands_in_it() {
     assert!(r.length_m > 10.0, "longer than the straight 10 m: {}", r.length_m);
 }
 
-/// NO WALK REACHES THE DECK BELOW YET: your home pod is a place of the ship, 18 m under your home,
-/// and no door joins it to the deck (its lift is rung 2's leg), so a route from your front door to it
-/// is none, and so is one to a point in no place at all.
+/// YOUR HOME'S LIFT TAKES A ROUTE DOWN TO YOUR POD: from your front door across your home to the lift,
+/// a ride down its 18 m at the car's own speed (the home lift's 1 m/s, so 18 s), then across the pod
+/// to a point in its workshop, three legs in that order. The ride is no metres on foot; the times of
+/// the legs add up to the route's; the line goes straight down the shaft, and through no wall of
+/// either level. None of the ways stands in a neighbour's pod (their lift is theirs, and aboard here it
+/// has the one stop, their home not being put together round it), and a point in no place at all is no
+/// node.
 ///
-/// Seen red 2026-12-20 with `route` ending where it got to when the goal is out of reach: "no walk
-/// reaches your pod: Some(Route { line: [Vec3(31.675, 0.0, 35.3)], length_m: 0.0, legs: [] })".
+/// Seen red 2026-12-22 with a neighbour's lifts let in: "the ways keep out of a neighbour's pod:
+/// ["zone:pod-p2", "zone:pod-p3", ...]".
 #[test]
-fn no_walk_reaches_the_deck_below_yet() {
+fn your_homes_lift_takes_a_route_down_to_your_pod() {
     let ship = shipped();
-    let pod = ship.zones.iter().find(|z| z.id == "pod-p1").expect("p1 has its pod").origin_vec() + Vec3::new(4.0, 0.0, 4.0);
-    let (ways, nodes) = Ways::build(&ship, &[], &[("plot:p1".to_string(), front_door(&ship)), ("zone:pod-p1".to_string(), pod), ("zone:nowhere".to_string(), Vec3::ZERO)]);
-    let (start, below) = (nodes[0].unwrap(), nodes[1].expect("the pod is a place, so its point is a node"));
+    let pod_of = |id: &str| ship.zones.iter().find(|z| z.id == id).unwrap_or_else(|| panic!("no zone {id}")).origin_vec() + Vec3::new(6.0, 0.0, 4.5);
+    let points = [
+        ("plot:p1".to_string(), front_door(&ship)),
+        ("zone:pod-p1".to_string(), pod_of("pod-p1")),
+        ("zone:nowhere".to_string(), Vec3::ZERO),
+    ];
+    let (ways, nodes) = Ways::build(&ship, &[], &points);
+    let start = nodes[0].unwrap();
     assert!(nodes[2].is_none(), "a point in no place is no node");
-    let r = ways.route(start, Goal::Node(below));
-    assert!(r.is_none(), "no walk reaches your pod: {r:?}");
+    let r = ways.route(start, Goal::Node(nodes[1].unwrap())).expect("a way reaches your pod");
+    let legs: Vec<(By, &str)> = r.legs.iter().map(|l| (l.by, ways.places[l.place].id.as_str())).collect();
+    assert_eq!(legs, [(By::Across, "plot:p1"), (By::Lift, "zone:pod-p1"), (By::Across, "zone:pod-p1")], "the legs, in order");
+    let ride = &r.legs[1];
+    assert!(!ride.up && ride.length_m == 0.0 && (ride.time_s - 18.0).abs() < 0.1, "an 18 s ride down: {ride:?}");
+    let seconds: f32 = r.legs.iter().map(|l| l.time_s).sum();
+    assert!((seconds - r.time_s).abs() < 0.01 && (r.time_s - ride.time_s - r.length_m / WALK_MPS).abs() < 0.01, "{seconds} s of legs, {} s in all", r.time_s);
+    let shaft: Vec<&[Vec3]> = r.line.windows(2).filter(|w| w[0].y != w[1].y).collect();
+    assert_eq!(shaft.len(), 1, "it changes level once: {:?}", r.line);
+    assert!((shaft[0][0].x - shaft[0][1].x).abs() < 1e-3 && (shaft[0][0].z - shaft[0][1].z).abs() < 1e-3, "straight down the shaft: {:?}", shaft[0]);
+    for floor in [shaft[0][0].y, shaft[0][1].y] {
+        let on: Vec<Vec3> = r.line.iter().copied().filter(|p| p.y == floor).collect();
+        let crossed = walls_crossed(&ship, &on, floor);
+        assert!(crossed.is_empty(), "the walk at {floor} m crosses no wall: {crossed:?}");
+    }
+    let theirs: Vec<&str> = ways.nodes.iter().map(|n| ways.places[n.place].id.as_str()).filter(|id| id.starts_with("zone:pod-") && *id != "zone:pod-p1").collect();
+    assert!(theirs.is_empty(), "the ways keep out of a neighbour's pod: {theirs:?}");
+}
+
+/// EVERY WAY UP IN A TWO-STOREY HOME IS A WAY, AND THE QUICKEST ONE FROM WHERE YOU STAND IS TAKEN: in
+/// the two-storey test home, standing at the foot of its stairs the route to the head of them climbs
+/// the stairs (one flight, its metres the slope's, more than its 3 m rise); standing in its elevator's
+/// car the way to the car's upper landing is a ride (3 m at 1.5 m/s, 2 s); and standing at the foot of
+/// its ladder the way to the hatch over it is the ladder. Every one of them goes back down the same
+/// way. And with every stair, lift and ladder taken out, no route goes up: a floor over your head is
+/// not a place you can walk to.
+///
+/// Seen red 2026-12-22 with every place given its ground floor alone: "the two ends are on two floors:
+/// left: 0, right: 0".
+#[test]
+fn every_way_up_in_a_two_storey_home_is_a_way() {
+    let ship = crate::test_homes::two_storey_ship();
+    let plot = format!("plot:{}", ship.home_plot().expect("the home's plot").id);
+    let home = ship.zones.iter().find(|z| z.id == HOME_ZONE_ID).unwrap();
+    let up = |ship: &ShipStructure, a: Vec3, b: Vec3| {
+        let (ways, nodes) = Ways::build(ship, &[], &[(plot.clone(), a), (plot.clone(), b)]);
+        let (a, b) = (nodes[0].unwrap(), nodes[1].unwrap());
+        assert_ne!(ways.nodes[a].floor, ways.nodes[b].floor, "the two ends are on two floors");
+        (ways.route(a, Goal::Node(b)), ways.route(b, Goal::Node(a)))
+    };
+    let climbs_here = climbs(&ship);
+    let ends = |by: By| climbs_here.iter().find(|c| c.by == by).map(|c| (c.line[0], c.line[3], c.length_m)).unwrap_or_else(|| panic!("the home has no {by:?}"));
+    let car = open_lifts(&ship).into_iter().find(|l| l.key.0 == HOME_ZONE_ID && l.stops.len() > 1).expect("the home has an elevator with two stops");
+    let ways_up = [
+        (By::Stairs, ends(By::Stairs).0, ends(By::Stairs).1),
+        (By::Lift, car.base, car.base + Vec3::Y * car.stops[1]),
+        (By::Ladder, ends(By::Ladder).0, ends(By::Ladder).1),
+    ];
+    for (by, foot, head) in ways_up {
+        let (there, back) = up(&ship, foot, head);
+        for (r, goes_up) in [(there, true), (back, false)] {
+            let r = r.unwrap_or_else(|| panic!("no way {} by {by:?}", if goes_up { "up" } else { "down" }));
+            let changes: Vec<(By, bool)> = r.legs.iter().filter(|l| l.by != By::Across).map(|l| (l.by, l.up)).collect();
+            assert_eq!(changes, [(by, goes_up)], "one change of level, by {by:?}: {:?}", r.legs);
+        }
+    }
+    let flight = ends(By::Stairs).2;
+    assert!(flight > 3.0 && flight < 8.0, "the flight is its slope's metres: {flight}");
+    let ride = (car.stops[1] - car.stops[0]) / car.speed_m_s();
+    assert!((ride - 2.0).abs() < 0.01, "3 m at 1.5 m/s is 2 s: {ride}");
+    let mut bare = ship.clone();
+    bare.zones.iter_mut().for_each(|z| z.body.structures.clear());
+    let (there, _) = up(&bare, ways_up[0].1, ways_up[0].2);
+    assert!(there.is_none(), "with no way up, no route: {there:?}");
+    assert!(home.body.storeys().len() > 1);
 }
 
 /// WHERE YOU STAND JOINS THE WAYS: a point on Street 17 a few metres from Main Street is in that
@@ -136,7 +209,7 @@ fn where_you_stand_joins_the_ways() {
     let from_street = ways.route(you, Goal::Place(commons)).expect("a walk from the street reaches the Commons");
     let from_door = ways.route(nodes[0].unwrap(), Goal::Place(commons)).unwrap();
     assert!(from_street.length_m < from_door.length_m, "{} m from the street, {} m from the door", from_street.length_m, from_door.length_m);
-    assert!(from_street.walk_s() > 0.0 && (from_street.walk_s() - from_street.length_m / WALK_MPS).abs() < 1e-3);
+    assert!(from_street.time_s > 0.0 && (from_street.time_s - from_street.length_m / WALK_MPS).abs() < 1e-3, "a walk's time is its metres at the walking pace");
     // In your door corridor, between your plot and the street, you are in no place's box, and at
     // the nearest of the two.
     let plot = &ship.home_plot().unwrap();
@@ -162,7 +235,7 @@ fn every_machine_in_a_shared_place_is_walked_to() {
     let (things, prints) = crate::finds::ship_things(&data, &ship);
     let mut points = vec![("plot:p1".to_string(), door)];
     let (ways0, _) = Ways::build(&ship, &prints, &[]);
-    let shared: Vec<&crate::finds::ShipThing> = things.iter().filter(|t| {
+    let shared: Vec<&crate::finds::Thing> = things.iter().filter(|t| {
         let id = format!("zone:{}", t.zone);
         ways0.place_index(&id).is_some() && crate::ring_plots::pod_plot(&t.zone).is_none()
     }).collect();
@@ -176,10 +249,11 @@ fn every_machine_in_a_shared_place_is_walked_to() {
 
 /// WHAT A REQUEST COSTS (a measurement, run by hand: `node scripts/lib-tests.js --crate
 /// humanity-ship route::tests::what_a_request_costs --ignored --nocapture`):
-/// the walk from your front door to the Commons on the shipped ship, the median of five: the first
-/// request (the ways built: the door report, every wall, the places' floors, and your home's
-/// navigation mesh, which the walk is the first to need) and a later one over the kept ways (its
-/// points added, the walk, the points taken away). Then where the first one's time goes. The
+/// the way from your front door to the Commons, and the one down your lift to your pod, on the shipped
+/// ship with your household's machines in it, the median of five: the first request (the ways built:
+/// the door report, every wall, the places' floors, and the navigation mesh of each floor the way is
+/// the first to need) and a later one over the kept ways (its points added, the route, the points
+/// taken away). Then where the first one's time goes. The
 /// figures are recorded in the design's cost table (docs/design/maps-zoom-to-anything.md, 5.11).
 #[cfg(feature = "native")]
 #[test]
@@ -188,27 +262,30 @@ fn what_a_request_costs() {
     let ship = shipped();
     let door = front_door(&ship);
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    let (_, prints) = crate::finds::ship_things(&data, &ship);
-    let walk = |ways: &mut Ways| {
+    let household = crate::machines::MachineHome::load(&data.join("machines/home_cell.ron")).expect("home_cell.ron loads");
+    let (_, prints) = crate::finds::things_of(&household, &ship);
+    let walk = |ways: &mut Ways, to: &str| {
         let mark = ways.mark();
-        let (home, commons) = (ways.place_index("plot:p1").unwrap(), ways.place_index("zone:commons").unwrap());
+        let (home, there) = (ways.place_index("plot:p1").unwrap(), ways.place_index(to).unwrap());
         let you = ways.add_point(home, door);
-        assert!(ways.route(you, Goal::Place(commons)).is_some());
+        assert!(ways.route(you, Goal::Place(there)).is_some());
         ways.rewind(mark);
     };
-    let (mut first, mut later) = (Vec::new(), Vec::new());
-    for _ in 0..5 {
-        let t = std::time::Instant::now();
-        let (mut ways, _) = Ways::build(&ship, &prints, &[]);
-        walk(&mut ways);
-        first.push(t.elapsed().as_secs_f64() * 1000.0);
-        let t = std::time::Instant::now();
-        walk(&mut ways);
-        later.push(t.elapsed().as_secs_f64() * 1000.0);
-    }
-    for (what, ms) in [("the first request", &mut first), ("a later request", &mut later)] {
-        ms.sort_by(f64::total_cmp);
-        eprintln!("{what}: {:.2} ms median of {:?}", ms[2], ms.iter().map(|m| (m * 100.0).round() / 100.0).collect::<Vec<_>>());
+    for to in ["zone:commons", "zone:pod-p1"] {
+        let (mut first, mut later) = (Vec::new(), Vec::new());
+        for _ in 0..5 {
+            let t = std::time::Instant::now();
+            let (mut ways, _) = Ways::build(&ship, &prints, &[]);
+            walk(&mut ways, to);
+            first.push(t.elapsed().as_secs_f64() * 1000.0);
+            let t = std::time::Instant::now();
+            walk(&mut ways, to);
+            later.push(t.elapsed().as_secs_f64() * 1000.0);
+        }
+        for (what, ms) in [("the first request", &mut first), ("a later request", &mut later)] {
+            ms.sort_by(f64::total_cmp);
+            eprintln!("to {to}, {what}: {:.2} ms median of {:?}", ms[2], ms.iter().map(|m| (m * 100.0).round() / 100.0).collect::<Vec<_>>());
+        }
     }
     // Where it goes: the door report, every wall, the places' floors and open checks, the meshes.
     let time = |f: &mut dyn FnMut()| {
@@ -224,11 +301,14 @@ fn what_a_request_costs() {
         }
     });
     let (ways, _) = Ways::build(&ship, &prints, &[("plot:p1".to_string(), door)]);
-    let built: Vec<&str> = ways.meshes.iter().zip(&ways.places).filter(|(m, _)| m.is_some()).map(|(_, p)| p.id.as_str()).collect();
+    let mut built: Vec<String> = Vec::new();
     let mut meshes = 0.0;
-    for (i, p) in ways.places.iter().enumerate().filter(|(i, _)| ways.meshes[*i].is_some()) {
-        let input = NavInput { min: (p.min.x, p.min.z), max: (p.max.x, p.max.z), feet_y: p.min.y, walls: &ways.walls, footprints: &ways.footprints, floor: &ways.floors[i], radius: crate::crowd_nav::BODY_RADIUS_M };
-        meshes += time(&mut || drop(NavMesh::build(&input)));
+    for (i, p) in ways.places.iter().enumerate() {
+        for (k, f) in p.floors.iter().enumerate().filter(|(k, _)| ways.meshes[i][*k].is_some()) {
+            let input = NavInput { min: (p.min.x, p.min.z), max: (p.max.x, p.max.z), feet_y: f.y, walls: &ways.walls, footprints: &ways.footprints, floor: &ways.ground[i][k], radius: crate::crowd_nav::BODY_RADIUS_M };
+            meshes += time(&mut || drop(NavMesh::build(&input)));
+            built.push(format!("{} floor {k}", p.id));
+        }
     }
     eprintln!("  the door report {doors:.1} ms (with the walls inside it), every wall {walls:.1} ms, the places' floors {floors:.1} ms, {} meshes {meshes:.1} ms ({built:?})", built.len());
 }
