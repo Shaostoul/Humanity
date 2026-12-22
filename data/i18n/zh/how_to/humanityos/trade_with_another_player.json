@@ -30,7 +30,7 @@
     "problems/no_answer/fix": "在“聊天”里给对方发条消息。请对方连接到你所在的服务器，并在“市场”页面（在“游戏”下）查看“你的交易”。",
     "problems/not_carrying/sign": "它说你没有携带叫那个名称的东西。",
     "problems/not_carrying/why": "交易只能从你的背包里拿东西，而且名称要完全一致。",
-    "problems/not_carrying/fix": "在“化身”页面查看背包里那样东西的名称。如果它在你家的储物处，请先在“你的家”页面的“你的物品”下把它拿到背包里。",
+    "problems/not_carrying/fix": "在“化身”页面查看背包里那样东西的名称。如果它在家中储物里，请先在“你的家”页面的“你的物品”下把它拿到背包里。",
     "problems/wrong_offer/sign": "对方的出价和你们约好的不一样。",
     "problems/wrong_offer/why": "对方还没有按“更新出价”，或者输入了别的东西。",
     "problems/wrong_offer/fix": "不要确认。在“聊天”里请对方改好并按“更新出价”，或者按“取消交易”：任何东西都不会转手。",

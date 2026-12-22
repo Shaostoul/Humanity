@@ -760,7 +760,7 @@ window.HOS_I18N_EN = {
         "claim": "Become the owner of a server that has none, with the code from its log",
         "donor": "Mark a user as a donor",
         "edit": "Edit your last message",
-        "export": "Download your account's backup file",
+        "export": "Download your account as a file that is not encrypted: anyone who has it can use your account. /backup makes an encrypted one.",
         "follow": "Follow someone",
         "friend_code": "Generate a shareable friend code",
         "gc": "Garbage collect inactive names (90 days)",
@@ -2216,7 +2216,7 @@ window.HOS_I18N_EN = {
       "retrying_in": "Reconnecting in {{seconds}}s...",
       "sign_in_refused": "Sign-in refused: {{why}}",
       "switching": "Switching to {{name}}...",
-      "unlock_to_finish": "Unlock your identity to complete connect (server requested challenge).",
+      "unlock_to_finish": "Unlock your identity to finish connecting: the server asked this device to prove who it is.",
       "unlock_to_switch": "Unlock your identity first to connect (Settings)."
     },
     "status_identity_locked": "Your identity is locked. Unlock it in Settings under Security, or restore it from your recovery phrase, to connect.",
@@ -5076,7 +5076,7 @@ window.HOS_I18N_EN = {
     "need_home": "need {{items}} to build {{name}}",
     "need_planet": "need {{items}} in your pack to build {{name}} here: on a planet you build from what you carry",
     "never_kept": "{{name}} not built: the server never said it kept it.",
-    "no_backpack": "No builder inventory",
+    "no_backpack": "There is no backpack to take materials from.",
     "no_kinds": "nothing can be built outside your own home",
     "not_a_kept_piece": "it is not a piece the server keeps",
     "not_built": "{{name}} not built: {{why}}.",
@@ -13157,7 +13157,7 @@ window.HOS_I18N_EN = {
     "needs_level": "{{name}} needs {{skill}} level {{level}}",
     "needs_target": "{{name}} needs a target - face a creature",
     "no_caster": "No caster in the world yet",
-    "not_wired": "{{name}} does nothing yet - a later arc wires it",
+    "not_wired": "{{name}} does nothing yet: that comes in a later update.",
     "out_of_range": "{{name}}: out of range ({{metres}}m)",
     "recharging": "{{name}} recharging ({{seconds}}s)",
     "refused": "{{name}}: {{why}}",
@@ -13746,7 +13746,6 @@ window.HOS_I18N_EN = {
   },
   "earth_market": {
     "about": "about {{line}}",
-    "billion": "{{n}} billion",
     "from": "From {{source}}. {{table}}. Read {{read}}.",
     "good": {
       "aluminum": "Aluminum",
@@ -13797,7 +13796,6 @@ window.HOS_I18N_EN = {
       "vehicles": "Vehicles"
     },
     "lead": "Real prices in US dollars, and how much of each thing the world and the United States produce in a year. The numbers are for {{year}} unless another year is beside them, and \"about\" marks one its source calls an estimate. Press a row to see exactly what its numbers count and where they come from.",
-    "million": "{{n}} million",
     "months": "This is the average of {{n}} of the year's 12 months: the source has no number for the rest.",
     "none": "not found",
     "none_why": "None of the free sources read for this page prints this number.",
@@ -13845,7 +13843,6 @@ window.HOS_I18N_EN = {
     },
     "printed_as": "The source prints it as {{printed}}.",
     "row_hint": "Shows what each number counts and where it comes from. Press it again to close.",
-    "trillion": "{{n}} trillion",
     "unit": {
       "bbl": "{{n}} barrels",
       "each": "{{n}} vehicles",
@@ -13896,7 +13893,15 @@ window.HOS_I18N_EN = {
       "used": "Used in the year. We found no count of how much is made, and the two are close.",
       "used_diesel": "Diesel and the heating oil made with it, used in the year. We found no count of how much is made, and the two are close."
     },
-    "world": "World, each year"
+    "world": "World, each year",
+    "steps": "12 9 6",
+    "step": {
+      "4": "{{n}} ten thousand",
+      "6": "{{n}} million",
+      "8": "{{n}} hundred million",
+      "9": "{{n}} billion",
+      "12": "{{n}} trillion"
+    }
   },
   "emoji": {
     "credit": "All emojis designed by {{openmoji}} – the open-source emoji and icon project. License: {{licence}}",
@@ -15277,7 +15282,7 @@ window.HOS_I18N_EN = {
       "other": "Your backpack has no room: all {{n}} items are still in your pack."
     },
     "pack_some_back": {
-      "one": "You took back {{items}}. {{n}} item is still in your pack: your backpack has no room for them.",
+      "one": "You took back {{items}}. {{n}} item is still in your pack: your backpack has no room for it.",
       "other": "You took back {{items}}. {{n}} items are still in your pack: your backpack has no room for them."
     },
     "pack_soon": "Your pack {{place}} will be gone in {{time}} of play. It holds {{items}}.",
@@ -21475,10 +21480,10 @@ window.HOS_I18N_EN = {
       "no_room": "Your pack has no room for the {{n}} x {{item}} of the {{cover}}: make room and take it off again.",
       "none": "No {{cover}}",
       "none_there": "There is no {{cover}} over {{place}}.",
-      "on": "{{cover}} on · {{days}} garden days of wear left · about {{warm}} C warmer in sun",
+      "on": "{{cover}} on · {{days}} garden days of wear left · about {{warm}} °C warmer in sun",
       "taken_off": "You took the {{cover}} off {{place}}.",
       "taken_off_back": "You took the {{cover}} off {{place}} and folded {{n}} x {{item}} back into your pack.",
-      "warms": "It warms the crops about {{day}} C in sun and {{night}} C at night."
+      "warms": "It warms the crops about {{day}} °C in sun and {{night}} °C at night."
     },
     "crops_in": "the crops in {{area}}",
     "days_less": "less than a garden day",

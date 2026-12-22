@@ -114,13 +114,14 @@ const TABLE_WIDTH: f32 = 560.0;
 const NARROW: f32 = 480.0;
 
 /// A number to three figures, in words from a million up: `1.9 billion`, `843.8 million` as `844
-/// million`, `26,000`, `1.8`.
+/// million`, `26,000`, `1.8`. Which powers of ten have a word is the language's own
+/// (`earth_market.steps`, largest first): English counts in 12, 9 and 6, Chinese in 12, 8 and 4.
 pub fn big(n: f64) -> String {
-    const WORDS: [(f64, &str); 3] = [(1e12, "earth_market.trillion"), (1e9, "earth_market.billion"), (1e6, "earth_market.million")];
-    for (at, key) in WORDS {
+    for step in t("earth_market.steps").split_whitespace().filter_map(|s| s.parse::<i32>().ok()) {
+        let at = 10f64.powi(step);
         // From the point where three figures round up to the word, so nothing says "1000 million".
         if n >= at * 0.9995 {
-            return fill(t_dyn(key), &[("n", &figures(n / at))]);
+            return worded("step", &step.to_string(), &figures(n / at));
         }
     }
     figures(n)
@@ -363,6 +364,11 @@ mod tests {
         for (n, want) in pairs("amounts") {
             assert_eq!(big(n), want, "{n}");
         }
+        assert!(humanity_core::i18n::set_language("zh"));
+        for (n, want) in pairs("amounts_zh") {
+            assert_eq!(big(n), want, "{n}");
+        }
+        humanity_core::i18n::set_language("en");
         for (n, want) in pairs("dollars") {
             assert_eq!(dollars(n), want, "{n}");
         }
