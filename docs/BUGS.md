@@ -10604,3 +10604,19 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Cause**: both cards worked their height out before drawing, as so many pixels a row (`rows` in `src/gui/pages/maps/search.rs`, `rect_for` in `src/gui/widgets/level_picker.rs`). A line that wrapped or a button taller than the guess was cut off or ran out.
 - **Fix**: one widget for both, `src/gui/widgets/floating_card.rs`: a card is as tall as what is in it, and says where it stood a frame ago for the names that keep off it. The guesses are gone.
 - **Held by**: `every_line_and_button_of_the_find_box_is_inside_it` (`src/gui/pages/maps/search_tests.rs`, on three widths of map) and `every_level_and_whole_are_inside_the_card` (`src/gui/widgets/level_picker.rs`). Seen red, 2026-12-22, with the card held at the old 165 points: five results below its foot.
+
+## BUG-650: a scraper on 14,000 addresses kept the git mirror at more than a whole core for days (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the hourly check, reading the VPS's process list while a deploy was being looked at.
+- **Seen**: Forgejo at 136 to 159% of a core and 3.4 GB of the VPS's 5.9 GB, load 4 to 5 on 4 cores, 7 days
+  of processor time in the 5 since it started (and 19 days' worth before the restart on 17 December).
+- **Cause**: a scraper posing as Chrome on a Mac, 14,272 addresses in the last 20,000 requests with a page or
+  two from each, up to 37,000 pages an hour, all of them pages of old commits on git.united-humanity.us. The
+  dearest were single commits asked for in every display style (`/commit/<sha>?style=split&whitespace=...`),
+  each a fresh git diff. BUG-169's limit covers source archives only.
+- **Fix**: `scripts/nginx/git.united-humanity.us.conf` limits, for everyone together, old commits' files, blame
+  and history to one a second (burst ten) and commit pages with display options to six a minute (burst five);
+  past that, 429. The current code, a plain commit page and cloning are not limited. The first limit alone
+  turned away nine requests in ten and changed nothing, because the costly pages were the second kind.
+- **Checked on the server**: Forgejo from 159% to 19%, load from 4.05 to 0.79, two minutes after the reload.
+  The file before the change is `/root/nginx-git.before-old-commits-2026-12-22` there.
