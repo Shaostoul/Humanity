@@ -2155,6 +2155,17 @@ impl PlantPass {
     pub(crate) fn slots_of(&self, key: &str) -> Option<Vec<(usize, usize)>> {
         self.groups.get(key).map(|g| g.slots.clone())
     }
+
+    /// The plant recipes a plan reads and their text's hash, once read: the far gardens' pictures
+    /// build each plant from them exactly as its garden does (`plot_gardens::prepare_pictures`).
+    pub(crate) fn picture_inputs(&self) -> Option<(std::sync::Arc<humanity_terrain::plant_mesh::PlantVisualRegistry>, u64)> {
+        self.inputs.as_ref().map(|i| (i.visuals.clone(), i.vis_hash))
+    }
+
+    /// A stage model loaded so far ("fig_4"), with its material.
+    pub(crate) fn model(&self, name: &str) -> Option<(std::sync::Arc<crate::assets::GltfCpuMesh>, usize)> {
+        self.models.get(name).cloned()
+    }
 }
 
 /// One machine's plant meshes and what they were built from.

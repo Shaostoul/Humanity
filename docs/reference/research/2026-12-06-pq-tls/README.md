@@ -284,7 +284,7 @@ On the networking branch (the files below exist there; main still has reqwest 0.
 7. **`tests/http_client_lint.rs`**: its header comment says ring; the rule itself (one provider, handed
    over in one file) stays.
 8. **Docs in the same commit**: `docs/reference/cryptography.md` gains a transport row (the table has
-   none today; text below); `docs/design/platforms.md` line 118 and lines 256 to 257 ("the desktop keeps
+   none today; text below); `docs/design/platforms.md` (where it said "the desktop keeps
    native-tls") say rustls on aws-lc-rs everywhere; `docs/admin/SELF-HOSTING.md` notes that Debian 13
    (OpenSSL 3.5) gives browsers the hybrid and Debian 12 (OpenSSL 3.0) does not.
 9. **Proof**: `cargo tree -i ring` and `cargo tree -i native-tls` find no such package for

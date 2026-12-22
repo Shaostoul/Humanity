@@ -61,7 +61,7 @@
     "display/Meshes": "网格",
     "note/Homestead, props, trees and unbatched geometry.": "家园、物件、树木和没有合批的几何体。",
     "display/Textures": "纹理",
-    "note/Planet imagery, baked bark and the garments' textures uploaded as material textures.": "行星影像、烘焙的树皮和衣物的纹理，作为材质纹理上传。",
+    "note/Planet imagery, baked bark and the garments' textures uploaded as material textures, and the far gardens' plant pictures.": "行星影像、烘焙的树皮和衣物的纹理，作为材质纹理上传，还有远处花园的植物图片。",
     "display/People": "人物",
     "note/The bodies people are drawn with, and the room set aside for each near person's own body with their clothes and hair.": "绘制人物所用的身体，以及为附近每个人自己的身体、衣服和头发预留的空间。",
     "display/Render targets": "渲染目标",

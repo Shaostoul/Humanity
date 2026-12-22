@@ -2022,6 +2022,17 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.ensure_film_pyramid();
         log::info!("Showcase: film_blur -> {t} ({:?})", gpu!(state).renderer.film_blur.pin);
     }
+    // {"impostors":"0"}: no far garden pictures, a garden past the far mesh level its ground and beds
+    // only, as before (the red twin, renderer/plant_impostors.rs); "1" draws them whatever Settings
+    // says; "auto" hands it back to Settings > Graphics > Far gardens.
+    if let Some(t) = grab("impostors") {
+        gpu!(state).renderer.plant_impostors.pin = match t.as_str() {
+            "0" => Some(false),
+            "1" => Some(true),
+            _ => None,
+        };
+        log::info!("Showcase: impostors -> {t} ({:?})", gpu!(state).renderer.plant_impostors.pin);
+    }
     // {"film_v1":"1"}: the blur behind the film as merged on 2026-11-13 (its red twin for a same-boot
     // A/B, renderer/film_blur.rs): an encoder and submit of its own, no coverage (the outline borrows
     // what is beside the tent), the whole screen processed; "0" or "auto" puts the one-submit,

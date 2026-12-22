@@ -746,6 +746,11 @@ pub struct AppConfig {
     /// behind it, the default), false = Simple (the cover a plain milky veil over a sharp view).
     #[serde(default = "default_true")]
     pub film_blur: bool,
+    /// Far gardens (2026-12-21, Settings > Graphics > View distances, renderer/plant_impostors.rs):
+    /// true = past the gardens' 3D models their trees and bushes go on as pictures (the default),
+    /// false = a garden there is its soil and beds only.
+    #[serde(default = "default_true")]
+    pub far_gardens: bool,
     /// Mirror reflections (2026-11-21, Settings > Graphics > Light and sky, renderer/mirror.rs): a
     /// level id from data/gui/mirror_levels.json (Off, Low, High). An id the file does not list falls
     /// back to High (`renderer::mirror::DEFAULT_LEVEL`).
@@ -1822,6 +1827,7 @@ impl AppConfig {
             local_shadows: state.prefs.settings.local_shadows.clone(),
             anti_aliasing: state.prefs.settings.anti_aliasing.clone(),
             film_blur: state.prefs.settings.film_blur,
+            far_gardens: state.prefs.settings.far_gardens,
             mirror_reflections: state.prefs.settings.mirror_reflections.clone(),
             sharpening: state.prefs.settings.sharpening,
             shadow_strength: state.prefs.settings.shadow_strength,
@@ -2188,6 +2194,7 @@ impl AppConfig {
         state.prefs.settings.veg_tree_card_m = self.veg_tree_card_m.clamp(100.0, TREE_CARD_MAX_M);
         state.prefs.settings.sun_shadows = self.sun_shadows;
         state.prefs.settings.film_blur = self.film_blur;
+        state.prefs.settings.far_gardens = self.far_gardens;
         // Checked against the levels file the Settings chooser draws (data/gui/mirror_levels.json).
         state.prefs.settings.mirror_reflections = if crate::renderer::mirror::is_level(&self.mirror_reflections) {
             self.mirror_reflections.clone()

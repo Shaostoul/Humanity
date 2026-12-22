@@ -206,9 +206,6 @@ backfilled to `/var/www/humanity/releases/<tag>/` for v0.122.0 onward.
 - **Auto-updater integration**, let the in-app updater prefer the
   `magnet` URI over the plain HTTPS `url` when a torrent client
   capability is detected.
-- **File-level delta sync in the desktop's auto-updater**: the phone app
-  does it since 2026-11-29 (`src/updater/data_sync.rs`); the desktop still
-  replaces only its exe (docs/design/platforms.md, "Smaller updates", rung S5).
 - **Update preview UI**, `/download` page on the website and `/updates`
   page in the native app, showing exactly which files will change before
   the user clicks Apply.

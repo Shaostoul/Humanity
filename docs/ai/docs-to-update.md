@@ -41,16 +41,6 @@ own air. No page shows it yet: a card on Colony comes next. Out of date:
 
 Not a code landing. Check each against the code, then correct it. The comments in code files go with the
 next change to that file, never alone:
-- docs/accord/conformance_gaps.md, about line 100: leaves out voice messages.
-- docs/reference/cryptography.md, line 34: "until that lands" about household permits, which exist
-  (src/engine/household.rs); its APK row says the phone has no self-updater.
-- web/pages/download.html, about 397 and 472: macOS right-click then Open no longer works; the Windows
-  certificate cost disagrees with the costs finding; an Android update is no longer the whole app.
-- android/README.md, 55 to 62 and 89: the same update text, and "A tap opens the app, not yet the conversation".
-- docs/PRIORITIES.md, about line 500: rungs A1 and A4 "waiting on the phone".
-- docs/admin/torrent-infrastructure.md, 209 to 211: "the desktop still replaces only its exe".
-- docs/FEATURES.md, line 3836: the APK's size (125 MB in v0.1595.0).
-- docs/reference/research/2026-12-06-pq-tls/README.md, line 287: cites platforms.md by line number.
 - Comments in code: src/gui/pages/safety.rs (four kinds of contact, not three), crates/humanity-protocol/src/pq_crypto.rs
   about 262, src/relay/storage/friend_passes.rs (pass v3, and docs/ai/storage.md for the key files),
   src/updater.rs `InstallMode`, web/shared/theme.css about 14, src/gui/ui_snapshots.rs about 32,

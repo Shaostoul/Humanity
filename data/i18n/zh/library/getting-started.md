@@ -36,7 +36,7 @@ HumanityOS 是一套免费工具，用来与人交流、安排生活、学习真
 
 现在就可以。平台已经上线，你今天就能用，不过还没有哪个社区每天都在用它：开发是公开进行的，而日常的交谈仍然在 Discord 上。它还在早期，改进很快，所以你会看到粗糙的地方，这是公开建设的一部分。开始使用，不需要等任何人批准。
 
-<!-- made_from 657276 Where does it run? -->
+<!-- made_from bafd11 Where does it run? -->
 ## 它在哪里运行？
 
 你在哪里，它就在哪里：
@@ -56,13 +56,15 @@ HumanityOS 是一套免费工具，用来与人交流、安排生活、学习真
 |---|---|---|
 | 任何网页浏览器 | 打开 [united-humanity.us](https://united-humanity.us)。在手机上可以把它添加到主屏幕 | |
 | Windows 10 或更新版本 | [下载页面](https://united-humanity.us/download)上的 Windows：下载 zip 压缩包并解压，然后打开里面的程序 | [《设置 Windows 开发环境》](/library#setup-windows) |
-| macOS 12 或更新版本 | 下载页面，选 Apple 芯片（Apple Silicon）或 Intel。第一次打开时，右键点击应用，再选择“打开” | 还没有指南：[《设置 Linux 开发环境》](/library#setup-linux)末尾有一条说明 |
+| macOS 12 或更新版本 | 下载页面，选 Apple 芯片（Apple Silicon）或 Intel。第一次打开时，macOS 会拒绝：关掉警告，再依次打开“系统设置”、“隐私与安全性”，点“仍要打开” | 还没有指南：[《设置 Linux 开发环境》](/library#setup-linux)末尾有一条说明 |
 | Linux，64 位 Intel 或 AMD 电脑 | [《在 Linux 上安装》](/library#install-linux)：从一台 Windows 电脑到开始游戏，最后只需粘贴一行命令 | 同一份指南，问你时输入 2。手动设置：[《设置 Linux 开发环境》](/library#setup-linux) |
 | Android 手机 | 下载页面上的“安装手机应用”：从网站安装，不是从 Google Play，而且仍在测试。3D 世界目前只在电脑上 | 还没有指南 |
 | iPhone 和 iPad | 使用网站，并添加到主屏幕。苹果只允许应用通过它的付费开发者计划进入这些设备（平台方的规定） | |
 | Steam Deck | 切换到桌面模式，然后按照[《在 Linux 上安装》](/library#install-linux)的第 6 部分操作，问你时输入 1。之后用 Steam 的“添加非 Steam 游戏”（Add a Non-Steam Game），把它放进游戏模式。它应该能运行；还没有在 Deck 上试过 | |
 | Chromebook | 使用网站：上面的 Chrome 能运行它。在使用 Intel 或 AMD 处理器的 Chromebook 上，Linux（默认关闭，在“设置”里打开）能运行应用的页面，但 Google 不为 Linux 应用提供图形加速支持，所以 3D 世界无法运行（平台方的设计）。使用 ARM 处理器的 Chromebook：使用网站 | |
 | Xbox、PlayStation、Nintendo Switch | 没有应用：每种游戏主机都只运行其制造商通过自己的开发者计划批准的软件（平台方的规定）。网站在 Xbox 的浏览器里能不能用，还没有试过 | |
+
+2|行星影像、烘焙的树皮和衣物的纹理，作为材质纹理上传，还有远处花园的植物图片。
 
 <!-- made_from e35f8e How do you start? -->
 ## 怎样开始？

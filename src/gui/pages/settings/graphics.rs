@@ -387,6 +387,32 @@ fn draw_local_shadows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
     }
 }
 
+/// Far gardens (2026-12-21, renderer/plant_impostors.rs, docs/design/plant-impostors.md): on, past the
+/// gardens' 3D models their trees and bushes go on as pictures of themselves, lit live, to the far
+/// side of the ship's floor; off, a garden there is its soil and beds. A picture's memory is worked
+/// out beside it (one a kind of tree or bush and its growth); its time is measured (gpu.impostors).
+fn draw_far_gardens(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    use crate::renderer::bounced_light_detail::mb_words;
+    if widgets::toggle(ui, theme, t("graphics.far_gardens"), &mut state.prefs.settings.far_gardens) {
+        state.prefs.settings_dirty = true;
+    }
+    graphics_hint(ui, theme, hint, "far_gardens");
+    if state.prefs.settings.far_gardens {
+        let used = crate::renderer::plant_impostors::picture_bytes(1);
+        let m = |v: f32| format!("{v:.0}");
+        muted(
+            ui,
+            theme,
+            tf(
+                "graphics.far_gardens_on",
+                &[("used", &mb_words(used)), ("from", &m(humanity_ship::gardens::FAR_M)), ("to", &m(humanity_ship::gardens::PICTURE_M))],
+            ),
+        );
+    } else {
+        muted(ui, theme, tf("graphics.far_gardens_off", &[("from", &format!("{:.0}", humanity_ship::gardens::FAR_M))]));
+    }
+}
+
 /// Frosted plastic (2026-11-13, renderer/film_blur.rs, docs/design/local-light-shadows.md section 10):
 /// on, what is behind a fruiting tent's cover is blurred as fogged plastic blurs it (the farther
 /// behind, the softer); off, the cover is a plain milky veil over a sharp view. The colour pyramid's
@@ -660,6 +686,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
                 muted(ui, theme, t("graphics.veg_tree_card_unmeasured"));
             }
         }
+        draw_far_gardens(ui, theme, state, hint);
         // TREES, GRASS COVER and GRASS DETAIL are three separate controls
         // (v0.1106). ZERO MEANS OFF on all three (2026-09-18); the number box
         // beside each slider is there so exactly 0 can be TYPED, not just

@@ -70,7 +70,7 @@ pub(crate) struct GroupJob {
     pub crops: Vec<CropDraw>,
     /// The share of a plot's clumps drawn (2026-11-14): 1 for every machine of your own; a
     /// plot's planned far garden draws a quarter, each clump widened to cover the same ground
-    /// (`engine::plot_gardens::FAR_SHARE`).
+    /// (`humanity_ship::gardens::FAR_SHARE`).
     pub cap_share: f32,
 }
 
@@ -283,9 +283,16 @@ fn stage_model(
     if c.dead {
         return None;
     }
-    let q = ((c.t * 4.0).ceil() as u32).clamp(1, 4);
-    let name = format!("{}_{q}", visuals.stage_model_for(&c.def_id));
+    let name = stage_model_name(&c.def_id, c.t, visuals);
     model(&name).map(|m| (name, m))
+}
+
+/// The stage model a living crop `def_id` at growth `t` is drawn with, if that set has one: its
+/// set's model at the growth's quartile ("apple_3" from 0.51 to 0.75). The far gardens' pictures
+/// read it too (`plot_gardens::picture_look`), so two growths drawn with one model share a picture.
+pub(crate) fn stage_model_name(def_id: &str, t: f32, visuals: &PlantVisualRegistry) -> String {
+    let q = ((t * 4.0).ceil() as u32).clamp(1, 4);
+    format!("{}_{q}", visuals.stage_model_for(def_id))
 }
 
 /// Build one machine's plants: the loop the frame used to run inline
@@ -367,12 +374,7 @@ pub(crate) fn build_group(
                 &generic
             }
         };
-        let seed = {
-            let mut sh = std::collections::hash_map::DefaultHasher::new();
-            job.key.hash(&mut sh);
-            c.slot.hash(&mut sh);
-            sh.finish()
-        };
+        let seed = slot_seed(&job.key, c.slot);
         match &job.layout {
             GroupLayout::Tower { helix, base } => {
                 // Helix slot position up the column, plant facing outward.
@@ -452,13 +454,12 @@ pub(crate) fn build_group(
                 for (k, spot) in layout.spots.iter().enumerate() {
                     let local = Vec3::new(rect.center[0] + spot[0], rect.floor, rect.center[1] + spot[1]);
                     let at = *pos + turn * local;
-                    let plant_seed = seed ^ (k as u64 + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+                    let plant_seed = spot_seed(seed, k);
                     if let Some((name, cpu)) = &hit {
                         // Deterministic per-plant turn and a few percent of
                         // height either way, so a stand is not a lattice of
                         // clones; a rebuild never changes either.
-                        let yaw = (plant_seed % 3600) as f32 * (std::f32::consts::TAU / 3600.0);
-                        let tall = 0.93 + ((plant_seed >> 24) % 15) as f32 * 0.01;
+                        let (yaw, tall) = model_turn(plant_seed);
                         let mesh = hero.entry(name.clone()).or_insert_with(PlantMeshBuilder::new);
                         bake_copy(&mut mesh.vertices, &mut mesh.indices, &cpu.vertices, &cpu.indices, at, Quat::from_rotation_y(yaw), layout.widen, tall);
                     } else {
@@ -474,6 +475,30 @@ pub(crate) fn build_group(
         hero.into_iter().filter(|(_, m)| !m.vertices.is_empty()).collect();
     models.sort_by(|x, y| x.0.cmp(&y.0));
     BuiltGroup { key: job.key.clone(), sig: job.sig, procedural: b, rigid, models, drawn, meant, checksum: None }
+}
+
+/// The seed of slot `slot` of job `job_key`: every plant of that plot draws from it (its spots,
+/// `plot_plants`; each spot's shape or turn, `spot_seed`). The far gardens' pictures read it too
+/// (`plot_gardens::impostor_instances`), so a picture of a stage model stands where, turned as, its
+/// far mesh stood.
+pub(crate) fn slot_seed(job_key: &str, slot: u32) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut sh = std::collections::hash_map::DefaultHasher::new();
+    job_key.hash(&mut sh);
+    slot.hash(&mut sh);
+    sh.finish()
+}
+
+/// The seed of spot `k` of a slot (`plot_plants`' order).
+pub(crate) fn spot_seed(slot_seed: u64, k: usize) -> u64 {
+    slot_seed ^ (k as u64 + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15)
+}
+
+/// A stage model copy's turn about +Y (radians) and its height factor, from its spot's seed.
+pub(crate) fn model_turn(spot_seed: u64) -> (f32, f32) {
+    let yaw = (spot_seed % 3600) as f32 * (std::f32::consts::TAU / 3600.0);
+    let tall = 0.93 + ((spot_seed >> 24) % 15) as f32 * 0.01;
+    (yaw, tall)
 }
 
 /// An order-free checksum of a machine's geometry (the bits of every vertex

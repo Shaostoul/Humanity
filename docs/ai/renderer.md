@@ -199,6 +199,19 @@ just merge chores (`docs/ai/orchestrator.md`, section 4).
   end dissolving over its last tenth) and the level-of-detail crossfade in `frag_prologue`. The
   threshold's CPU twin is pinned by `the_shader_hash_is_the_twin`.
 
+## The plant impostors: a scene pipeline of its own beside the megashader (2026-12-21)
+
+- **The megashader binds 15 of its 16 sampled textures** (group 0 holds 4, group 3 holds 11); the
+  ship generator's rung 3b takes the sixteenth. The far gardens' pictures (`renderer/plant_impostors.rs`,
+  design `docs/design/plant-impostors.md`) therefore have their own pipeline, layout
+  `[camera group 0, their group 1]`, drawn in a pass of their own straight after `render_scene_onto`
+  (`gpu.impostors`). The next step for the megashader's ceiling is texture binding arrays.
+- **Its shader copies the megashader's lighting verbatim** (the camera uniform, `evaluate_light` and
+  its BRDF terms, `key_light_dir`, the TAA helpers, frag_tail's ACES), assembled from those texts, and
+  `the_copies_are_the_megashaders` fails when either side changes alone: change one, change both.
+- **Main view only**: the mirror and the camera screens draw no pictures (a far garden in a mirror
+  is a rung of its own if ever wanted).
+
 ## Mirrors: a second view of the scene each frame one is in view (2026-11-21)
 
 - **A mirror's reflection is an off-screen view with textures of its own** (`renderer/mirror.rs`,
