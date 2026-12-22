@@ -20,7 +20,7 @@
 //! ring, from your front door to the Commons and down your lift to your pod.
 
 use crate::engine::frame_prelude::*;
-use crate::gui::pages::maps::search;
+use crate::gui::pages::maps::directions;
 use crate::gui::{Guide, GuideTo, GuideWay, MapDirections, ToastKind};
 use humanity_ship::route;
 use humanity_systems::quests::{player_position, Aboard, DestinationList};
@@ -35,7 +35,7 @@ const TURN_REACH_M: f32 = 0.6;
 const STEP_M: f32 = 0.25;
 /// How many steps before the ship and its machines are looked at again.
 const CHECK_STEPS: u32 = 40;
-/// What Directions answer when you are there (`search::way_to`).
+/// What Directions answer when you are there (`directions::way_to`).
 const ARRIVED: &str = "maps.find.arrived";
 
 /// Once a step of the world (engine/frame_settles.rs): the guide where you now stand, or over.
@@ -78,12 +78,12 @@ fn there(state: &mut EngineState, guide: &mut Guide) -> bool {
         let on_the_way = guide.way.as_mut().is_some_and(|w| route::go_on(&mut w.line, feet));
         if (on_a_floor || !on_the_way) && guide.asked.is_none_or(|(from, to)| from.distance(feet) > STEP_M || to != at) {
             if guide.steps % CHECK_STEPS == 0 || !humanity_core::reuse::enabled() {
-                search::refresh_ways(g);
+                directions::refresh_ways(g);
             }
             guide.asked = Some((feet, at));
             guide.steps = guide.steps.wrapping_add(1);
             if let (Some(ship), Some(ways)) = (g.build.ship_structure.as_ref(), g.tools.maps.find.ways.as_mut()) {
-                match search::way_to(ship, ways, feet, place, at, whole_place) {
+                match directions::way_to(ship, ways, feet, place, at, whole_place) {
                     MapDirections::Walk { line, length_m, mut legs, next, .. } => {
                         guide.way = Some(GuideWay { line: line.into_iter().map(|(p, _)| p).collect(), left_m: length_m, next: next.map(|i| legs.swap_remove(i)) });
                     }
