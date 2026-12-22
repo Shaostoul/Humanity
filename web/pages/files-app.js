@@ -466,7 +466,12 @@
       throw err;
     }
     const a = await res.json();
-    return a && Array.isArray(a.labels) ? inLanguage('files/labels.json', a) : a; // a label the operator wrote stays in their words
+    // The labels and licences a server ships are said in the person's language; the words its operator
+    // changed stay theirs. The file's list of licences is `licences`, the answer's `offered`.
+    if (a && Array.isArray(a.labels)) await inLanguage('files/labels.json', a);
+    const L = a && a.licences;
+    if (L && Array.isArray(L.offered)) a.licences = await inLanguage('files/licences.json', { ...L, licences: L.offered });
+    return a;
   }
 
   /**
@@ -1373,7 +1378,7 @@
           type: 'button', className: 'files-thumb files-veil', dataset: { veil: item.id },
           on: { click: () => { st.revealed.add(item.id); renderGrid(); renderFeatured(); } },
         }, [
-          h('span', { className: 'files-veil-labels', text: labels.map((l) => l.label).join(', ') }),
+          h('span', { className: 'files-veil-labels', text: labels.map((l) => l.label).join(i18n.t('common.list_separator')) }),
           h('span', { className: 'files-veil-show', text: FILES_WORDS.clickToShow }),
         ]);
       }

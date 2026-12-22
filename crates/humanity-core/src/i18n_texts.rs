@@ -78,6 +78,39 @@ fn table<'a>(file: &str, english: &'a [u8]) -> Cow<'a, [u8]> {
     }
 }
 
+/// `english`, one string of the CSV or RON file `file`, in the person's language: for a string that
+/// did not come from reading the file, because a server's answer or a list kept in English carries it
+/// (2026-12-22). None where the file is not translated or does not know the string. A string two
+/// fields of a file translate differently takes the first field's words by name, so it never changes
+/// from one run to the next.
+pub(crate) fn said(file: &str, english: &str) -> Option<String> {
+    type Known = HashMap<String, String>;
+    // reuse: read once per run, language and file, like the words themselves; nothing in the game changes it.
+    static KNOWN: std::sync::RwLock<Vec<(&'static str, String, Known)>> = std::sync::RwLock::new(Vec::new());
+    let code = language();
+    if code == "en" {
+        return None;
+    }
+    let of = |all: &[(&'static str, String, Known)]| all.iter().find(|(c, f, _)| *c == code && f == file).map(|(_, _, known)| known.get(english).cloned());
+    if let Some(found) = of(&KNOWN.read().unwrap_or_else(|e| e.into_inner())) {
+        return found;
+    }
+    let over = read(&format!("{file}.json")).and_then(|text| serde_json::from_str::<Overlay>(&text).ok()).unwrap_or_default();
+    let mut words: Vec<(String, String)> = over.words.into_iter().collect();
+    words.sort();
+    let mut known = Known::new();
+    for (at, words) in words {
+        if let Some((_, english)) = at.split_once('/') {
+            known.entry(english.to_string()).or_insert(words);
+        }
+    }
+    let mut all = KNOWN.write().unwrap_or_else(|e| e.into_inner());
+    if of(&all).is_none() {
+        all.push((code, file.to_string(), known));
+    }
+    of(&all).flatten()
+}
+
 /// A Markdown data file in the person's language, section by section. One AI translated says so
 /// under its title, and that the English original is the one that counts (2026-12-21): the Library
 /// holds the privacy policy and the content rules. One nobody has translated says that instead, to

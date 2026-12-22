@@ -50,7 +50,7 @@
 //!
 //! WHY IT LIVES IN THE CORE (the crate split's rung 0, 2026-10-31,
 //! docs/design/crate-split.md): it was `gui::i18n`, and the simulation's crafting notices
-//! reached up into the GUI for their words (they ask through `humanity_systems::words` now). It is the one
+//! reached up into the GUI for their words (they ask through `words` now). It is the one
 //! word source for every part of the app (std, serde_json and the built-in copies of the language
 //! files), so it sits at the bottom where every crate may read it.
 
@@ -446,6 +446,24 @@ pub fn list_and<S: AsRef<str>>(words: &[S]) -> String {
             tf("common.list_and", &[("rest", &rest.join(t("common.list_separator"))), ("last", &last.as_ref())])
         }
     }
+}
+
+/// Short pieces on one line, "dusk.png, 2.7 MB", joined as the person's language joins them
+/// (`common.clause_separator`): Chinese has its own comma, with no space after it. Empty pieces are
+/// left out.
+pub fn clauses(pieces: &[&str]) -> String {
+    let said: Vec<&str> = pieces.iter().copied().filter(|p| !p.is_empty()).collect();
+    said.join(t("common.clause_separator"))
+}
+
+/// Whole sentences one after the other (`common.two_sentences`): Chinese puts no space between them.
+/// Empty ones are left out.
+pub fn sentences(said: &[&str]) -> String {
+    let mut out = String::new();
+    for s in said.iter().filter(|s| !s.is_empty()) {
+        out = if out.is_empty() { s.to_string() } else { tf("common.two_sentences", &[("first", &out), ("second", s)]) };
+    }
+    out
 }
 
 /// Choose the language by code ("es"). False (and no change) for a code no

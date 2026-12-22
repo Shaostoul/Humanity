@@ -252,7 +252,7 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &GuiState) -> Option<Press> {
     }
     let colonies = COLONIES.get();
     if !colonies.unread.is_empty() {
-        widgets::alert(ui, theme, widgets::AlertKind::Warning, &tf("colony.colonies_unread", &[("files", &colonies.unread.join("; "))]));
+        widgets::alert(ui, theme, widgets::AlertKind::Warning, &tf("colony.colonies_unread", &[("files", &colonies.unread.join(t("common.long_list_separator")))]));
     }
     let order = ordered(&colonies.items);
     if order.is_empty() {

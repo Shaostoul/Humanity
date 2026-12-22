@@ -8,6 +8,7 @@
 //! the one catalog (`data/machines/catalog.ron`, `catalog`), an `instance` or a `connection` to a
 //! machine file, and it appears in the world, no Rust change.
 
+use humanity_core::words;
 use humanity_core::utilities::{
     check_cable, check_data_link, cheapest_cable_for, cheapest_data_link_for, conduit_type, data_medium,
     CableVerdict, DataVerdict, Port, PortDir, Utility,
@@ -1298,18 +1299,16 @@ fn group_sources<'a>(sources: impl Iterator<Item = &'a MeterSource>, catalog: &B
 
 /// A machine card's line for its daily energy (2026-10-22), from its `MachineHome::day_draw`.
 pub fn day_draw_line(d: &DayDraw) -> String {
-    let kwh = d.watts * 24.0 / 1000.0;
+    let kwh = format!("{:.2}", d.watts * 24.0 / 1000.0);
     match d.source {
-        DaySource::Measured if d.shed_watts > 0.0 => format!(
-            "{kwh:.2} kWh a day, measured over its last game day ({:.2} kWh of it asked for while its power was shed)",
-            d.shed_watts * 24.0 / 1000.0
-        ),
-        DaySource::Measured => format!("{kwh:.2} kWh a day, measured over its last game day"),
-        DaySource::Estimated { hours } => format!(
-            "about {kwh:.2} kWh a day, its data's estimate; measured once it has run a whole game day ({:.0} of 24 hours so far)",
-            hours.floor()
-        ),
-        DaySource::Data => format!("{kwh:.2} kWh a day, from its data"),
+        DaySource::Measured if d.shed_watts > 0.0 => {
+            words::tf("construction.meters.day_measured_shed", &[("kwh", &kwh), ("shed", &format!("{:.2}", d.shed_watts * 24.0 / 1000.0))])
+        }
+        DaySource::Measured => words::tf("construction.meters.day_measured", &[("kwh", &kwh)]),
+        DaySource::Estimated { hours } => {
+            words::tf("construction.meters.day_estimated", &[("kwh", &kwh), ("hours", &format!("{:.0}", hours.floor()))])
+        }
+        DaySource::Data => words::tf("construction.meters.day_data", &[("kwh", &kwh)]),
     }
 }
 
@@ -1318,24 +1317,27 @@ pub fn day_draw_line(d: &DayDraw) -> String {
 pub fn source_group_line(groups: &[(String, usize, f32)]) -> String {
     groups
         .iter()
-        .map(|(label, n, kwh)| if *n > 1 { format!("{label} x{n}, {kwh:.1} kWh/day") } else { format!("{label}, {kwh:.1} kWh/day") })
+        .map(|(label, n, kwh)| {
+            let kwh = format!("{kwh:.1}");
+            if *n > 1 {
+                words::tf("construction.meters.group_many", &[("label", label), ("n", n), ("kwh", &kwh)])
+            } else {
+                words::tf("construction.meters.group_one", &[("label", label), ("kwh", &kwh)])
+            }
+        })
         .collect::<Vec<_>>()
-        .join("; ")
+        .join(words::t("common.long_list_separator"))
 }
 
 /// The sentence a power figure adds about where its machines' figures come
 /// from (2026-10-22), for `n_measured` measured and `n_estimated` estimated.
 pub fn day_sources_sentence(n_measured: usize, n_estimated: usize) -> String {
-    let machines = |n: usize| if n == 1 { "1 machine's".to_string() } else { format!("{n} machines'") };
+    let machines = |n: usize| words::tn("construction.meters.machines_draw", n as i64, &[]);
     match (n_measured, n_estimated) {
         (0, 0) => String::new(),
-        (m, 0) => format!("; {} draw measured over the last game day", machines(m)),
-        (0, e) => format!("; {} draw estimated from their data until they have run a whole game day", machines(e)),
-        (m, e) => format!(
-            "; {} draw measured over the last game day, {} estimated from their data until they have run one",
-            machines(m),
-            machines(e)
-        ),
+        (m, 0) => words::tf("construction.meters.sources_measured", &[("machines", &machines(m))]),
+        (0, e) => words::tf("construction.meters.sources_estimated", &[("machines", &machines(e))]),
+        (m, e) => words::tf("construction.meters.sources_both", &[("measured", &machines(m)), ("estimated", &machines(e))]),
     }
 }
 
@@ -1343,18 +1345,22 @@ pub fn day_sources_sentence(n_measured: usize, n_estimated: usize) -> String {
 /// summary (self-sufficient / surplus to share / amount imported -- never "over budget"). (v0.630)
 fn make_utility_meter(utility: &str, generation: f32, demand: f32, unit: &str) -> UtilityMeter {
     let ss = if demand <= 0.0 { 1.0 } else { (generation / demand).min(1.0) };
+    let (made, used) = (format!("{generation:.1}"), format!("{demand:.1}"));
+    let unit_words = match unit {
+        "kWh/day" => words::t("construction.meters.unit_kwh_day"),
+        "L/day" => words::t("construction.meters.unit_l_day"),
+        other => other, // Mbps, the same in every language
+    };
     let summary = if demand <= 0.0 {
-        format!("makes {generation:.1} {unit}; nothing using it yet")
+        words::tf("construction.meters.not_used", &[("made", &made), ("unit", &unit_words)])
     } else if generation >= demand {
-        format!(
-            "makes {generation:.1}, uses {demand:.1} {unit} -- fully self-sufficient (+{:.1} to share with the community)",
-            generation - demand
-        )
+        let spare = format!("{:.1}", generation - demand);
+        words::tf("construction.meters.self_sufficient", &[("made", &made), ("used", &used), ("unit", &unit_words), ("spare", &spare)])
     } else {
-        format!(
-            "makes {generation:.1}, uses {demand:.1} {unit} -- {:.0}% self-sufficient ({:.1} imported from the grid)",
-            ss * 100.0,
-            demand - generation
+        let (percent, short) = (format!("{:.0}", ss * 100.0), format!("{:.1}", demand - generation));
+        words::tf(
+            "construction.meters.part_sufficient",
+            &[("made", &made), ("used", &used), ("unit", &unit_words), ("percent", &percent), ("short", &short)],
         )
     };
     UtilityMeter {
@@ -1372,27 +1378,30 @@ fn make_utility_meter(utility: &str, generation: f32, demand: f32, unit: &str) -
     }
 }
 
+/// One run of the Conduits and Data links checks with what is wrong with it: "solar_1->battery_1: ...".
+fn run_line(c: &MachineConnection, why: String) -> String {
+    words::tf("construction.checks.run", &[("from", &c.from), ("to", &c.to), ("why", &why)])
+}
+
 /// The sentence the power meter adds for a home's backstop gensets (2026-09-27):
 /// what they can add while they run, apart from what the home makes, and what
 /// running them to cover the day's shortfall would take, in hours and fuel.
 /// `short_kwh` is the day's demand less what the home makes (0 or less = none).
 fn backstop_summary(backstop_w: f32, fuel_lph: f32, short_kwh: f32) -> String {
     let kw = backstop_w / 1000.0;
-    let mut s = format!(
-        "; not counted: a backstop generator that can add {kw:.1} kW while it runs ({kw:.1} kWh for {fuel_lph:.1} L of fuel an hour)"
-    );
+    let mut s = words::tf("construction.meters.backstop", &[("kw", &format!("{kw:.1}")), ("fuel", &format!("{fuel_lph:.1}"))]);
     if short_kwh > 0.0 && kw > 0.0 {
         let hours = short_kwh / kw;
+        let short = format!("{short_kwh:.1}");
         if hours <= 24.0 {
-            s.push_str(&format!(
-                ", which would run {hours:.1} h a day on {:.1} L of fuel to cover the {short_kwh:.1} kWh the home does not make",
-                hours * fuel_lph
+            s.push_str(&words::tf(
+                "construction.meters.backstop_covers",
+                &[("hours", &format!("{hours:.1}")), ("fuel", &format!("{:.1}", hours * fuel_lph)), ("short", &short)],
             ));
         } else {
-            s.push_str(&format!(
-                ", which even running all day ({:.1} L of fuel) would make only {:.1} of the {short_kwh:.1} kWh the home does not make",
-                24.0 * fuel_lph,
-                kw * 24.0
+            s.push_str(&words::tf(
+                "construction.meters.backstop_not_enough",
+                &[("fuel", &format!("{:.1}", 24.0 * fuel_lph)), ("made", &format!("{:.1}", kw * 24.0)), ("short", &short)],
             ));
         }
     }
@@ -2458,14 +2467,16 @@ impl MachineHome {
         let (measured, estimated) = picked.measured_and_estimated();
         let how = day_sources_sentence(measured, estimated);
         if which == LoopMeter::Power {
-            return Some(format!("uses {:.1} kWh/day, makes {:.1}, by the power meter{how}", power.demand, power.generation));
+            let (used, made) = (format!("{:.1}", power.demand), format!("{:.1}", power.generation));
+            return Some(words::tf("construction.meters.loop_power", &[("used", &used), ("made", &made)]) + &how);
         }
         if picked.sources.is_empty() {
             return None;
         }
         let kwh: f32 = picked.sources.iter().map(|s| s.draw.watts * 24.0 / 1000.0).sum();
         let groups = group_sources(picked.sources.iter(), catalog);
-        Some(format!("its machines draw {kwh:.1} kWh/day ({}){how}", source_group_line(&groups)))
+        let list = source_group_line(&groups);
+        Some(words::tf("construction.meters.loop_machines", &[("kwh", &format!("{kwh:.1}")), ("list", &list)]) + &how)
     }
 
     pub fn utility_meters(&self, sun_hours: f32, basis: MeterBasis) -> Vec<UtilityMeter> {
@@ -2511,11 +2522,7 @@ impl MachineHome {
         if p_gen > 0.0 || p_dem > 0.0 || backstop_w > 0.0 {
             let mut m = make_utility_meter("power", p_gen, p_dem, "kWh/day");
             if working_watts > 0.0 {
-                m.summary.push_str(&format!(
-                    "; the work stations draw {:.1} kW more while a craft runs at them ({:.1} kWh for each such hour)",
-                    working_watts / 1000.0,
-                    working_watts / 1000.0
-                ));
+                m.summary.push_str(&words::tf("construction.meters.stations", &[("kw", &format!("{:.1}", working_watts / 1000.0))]));
             }
             if backstop_w > 0.0 {
                 m.summary.push_str(&backstop_summary(backstop_w, backstop_lph, p_dem - p_gen));
@@ -2526,19 +2533,19 @@ impl MachineHome {
             // every home island past what the home makes, and ship life support, metered.
             if basis.life_support_on_grid {
                 if p_dem > p_gen {
-                    m.summary.push_str("; the Realistic mode imports nothing: loads are shed when the batteries run out");
+                    m.summary.push_str(words::t("construction.meters.realistic"));
                 }
             } else {
                 let ls = life_support_watts * 24.0 / 1000.0;
                 m.reactor = (p_dem - p_gen).max(0.0) + ls;
                 m.returned = (p_gen - p_dem).max(0.0);
-                m.summary.push_str(&format!(
-                    "; the ship's reactor supplies {:.1} kWh/day ({:.1} to the home's grid, {ls:.1} to ship life support), metered, so nothing browns out",
-                    m.reactor,
-                    (p_dem - p_gen).max(0.0)
+                let grid = format!("{:.1}", (p_dem - p_gen).max(0.0));
+                m.summary.push_str(&words::tf(
+                    "construction.meters.reactor",
+                    &[("total", &format!("{:.1}", m.reactor)), ("grid", &grid), ("life", &format!("{ls:.1}"))],
                 ));
                 if m.returned > 0.0 {
-                    m.summary.push_str(&format!("; {:.1} kWh/day goes back to the ship", m.returned));
+                    m.summary.push_str(&words::tf("construction.meters.returned", &[("kwh", &format!("{:.1}", m.returned))]));
                 }
             }
             // Where the figures come from (2026-10-22): measured, or the data's estimate.
@@ -2613,34 +2620,32 @@ impl MachineHome {
         let (verdict, tail) = if draw_kwh_day > generation_kwh_day {
             (
                 GrowLightVerdict::ExceedsGeneration,
-                format!(
-                    "more than the whole home generates ({generation_kwh_day:.1} kWh/day)"
-                ),
+                words::tf("construction.meters.grow_exceeds", &[("made", &format!("{generation_kwh_day:.1}"))]),
             )
         } else if draw_kwh_day > headroom_kwh_day {
             (
                 GrowLightVerdict::EatingReserves,
-                format!(
-                    "past the {:.1} kWh/day of free headroom, so every day eats {:.1} kWh out of the battery reserves",
-                    headroom_kwh_day.max(0.0),
-                    draw_kwh_day - headroom_kwh_day.max(0.0)
+                words::tf(
+                    "construction.meters.grow_reserves",
+                    &[
+                        ("free", &format!("{:.1}", headroom_kwh_day.max(0.0))),
+                        ("short", &format!("{:.1}", draw_kwh_day - headroom_kwh_day.max(0.0))),
+                    ],
                 ),
             )
         } else {
             (
                 GrowLightVerdict::WithinHeadroom,
-                format!(
-                    "inside the {headroom_kwh_day:.1} kWh/day of free headroom the home already makes"
-                ),
+                words::tf("construction.meters.grow_within", &[("free", &format!("{headroom_kwh_day:.1}"))]),
             )
         };
-        let plural = if count == 1 { "light" } else { "lights" };
+        let hours = format!("{GROW_LIGHT_DUTY_HOURS:.0}");
         let how = match lights_measured {
-            0 => format!("{grow_watts:.0} W x {GROW_LIGHT_DUTY_HOURS:.0} h, estimated until they have run a whole game day"),
-            n if n == count => "measured over the last game day".to_string(),
-            n => format!("{n} of them measured over the last game day, the rest estimated at their timer's {GROW_LIGHT_DUTY_HOURS:.0} h"),
+            0 => words::tf("construction.meters.grow_estimated", &[("watts", &format!("{grow_watts:.0}")), ("hours", &hours)]),
+            n if n == count => words::t("construction.meters.grow_measured").to_string(),
+            n => words::tf("construction.meters.grow_some_measured", &[("n", &n), ("hours", &hours)]),
         };
-        let summary = format!("{count} grow {plural} draw {draw_kwh_day:.1} kWh/day ({how}) -- {tail}");
+        let summary = words::tn("construction.meters.grow_lights", count as i64, &[("kwh", &format!("{draw_kwh_day:.1}")), ("how", &how), ("tail", &tail)]);
         Some(GrowLightReport {
             count,
             watts: grow_watts,
@@ -2755,16 +2760,17 @@ impl MachineHome {
         if consumer_watts > 0.0 {
             if solar_peak <= 0.0 && steady_watts <= 0.0 && backstop_w <= 0.0 {
                 checks.push(BuildabilityCheck {
-                    name: "Power source".into(),
+                    name: words::t("construction.checks.power_source").into(),
                     status: CheckStatus::Fail,
-                    detail: format!("{consumer_watts:.0} W of load but no panel or generator"),
+                    detail: words::tf("construction.checks.no_source", &[("watts", &format!("{consumer_watts:.0}"))]),
                 });
             } else {
                 checks.push(BuildabilityCheck {
-                    name: "Power source".into(),
+                    name: words::t("construction.checks.power_source").into(),
                     status: CheckStatus::Pass,
-                    detail: format!(
-                        "{solar_peak:.0} W panels + {steady_watts:.0} W steady generators (a day's average) + {backstop_w:.0} W backstop generators"
+                    detail: words::tf(
+                        "construction.checks.sources",
+                        &[("panels", &format!("{solar_peak:.0}")), ("steady", &format!("{steady_watts:.0}")), ("backstop", &format!("{backstop_w:.0}"))],
                     ),
                 });
             }
@@ -2772,6 +2778,8 @@ impl MachineHome {
 
         // 2. Energy balances over a representative day, battery carries the solar-off window.
         if use_daily > 0.0 {
+            let name = words::t("construction.checks.energy_balance").to_string();
+            let (made, used) = (format!("{:.1}", gen_daily / 1000.0), format!("{:.1}", use_daily / 1000.0));
             if gen_daily + 1.0 < use_daily {
                 let short_kwh = (use_daily - gen_daily) / 1000.0;
                 let backstop_kwh_day = backstop_w * 24.0 / 1000.0;
@@ -2779,57 +2787,48 @@ impl MachineHome {
                     // Balances only on fuel: say how much.
                     let hours = short_kwh / (backstop_w / 1000.0);
                     checks.push(BuildabilityCheck {
-                        name: "Energy balance".into(),
+                        name,
                         status: CheckStatus::Warn,
-                        detail: format!(
-                            "{:.1} kWh/day made on its own < {:.1} used; the backstop generator covers the {short_kwh:.1} kWh by running {hours:.1} h a day on {:.1} L of fuel",
-                            gen_daily / 1000.0,
-                            use_daily / 1000.0,
-                            hours * backstop_lph
+                        detail: words::tf(
+                            "construction.checks.balance_on_fuel",
+                            &[
+                                ("made", &made),
+                                ("used", &used),
+                                ("short", &format!("{short_kwh:.1}")),
+                                ("hours", &format!("{hours:.1}")),
+                                ("fuel", &format!("{:.1}", hours * backstop_lph)),
+                            ],
                         ),
                     });
                 } else {
-                    let tail = if backstop_w > 0.0 {
-                        format!(", and the backstop generator running all day adds only {backstop_kwh_day:.1}")
+                    let detail = if backstop_w > 0.0 {
+                        words::tf(
+                            "construction.checks.balance_short_with_backstop",
+                            &[("made", &made), ("used", &used), ("backstop", &format!("{backstop_kwh_day:.1}"))],
+                        )
                     } else {
-                        String::new()
+                        words::tf("construction.checks.balance_short", &[("made", &made), ("used", &used)])
                     };
-                    checks.push(BuildabilityCheck {
-                        name: "Energy balance".into(),
-                        status: CheckStatus::Fail,
-                        detail: format!(
-                            "{:.1} kWh/day generated < {:.1} consumed{tail}",
-                            gen_daily / 1000.0,
-                            use_daily / 1000.0
-                        ),
-                    });
+                    checks.push(BuildabilityCheck { name, status: CheckStatus::Fail, detail });
                 }
             } else {
                 // Generation covers the day; can the battery carry the load while solar is off?
                 let night_h = (24.0 - sun).max(0.0);
                 let night_deficit_w = (average_watts - steady_watts).max(0.0);
                 let night_need = night_deficit_w * night_h; // Wh the battery must supply overnight
+                let battery = format!("{:.1}", battery_wh / 1000.0);
                 if battery_wh + 1.0 < night_need {
+                    let (spare, night) = (format!("{:.1}", (gen_daily - use_daily) / 1000.0), format!("{:.1}", night_need / 1000.0));
                     checks.push(BuildabilityCheck {
-                        name: "Energy balance".into(),
+                        name,
                         status: CheckStatus::Warn,
-                        detail: format!(
-                            "{:.1} kWh/day surplus, but battery {:.1} kWh < {:.1} needed overnight",
-                            (gen_daily - use_daily) / 1000.0,
-                            battery_wh / 1000.0,
-                            night_need / 1000.0
-                        ),
+                        detail: words::tf("construction.checks.balance_night_short", &[("spare", &spare), ("battery", &battery), ("night", &night)]),
                     });
                 } else {
                     checks.push(BuildabilityCheck {
-                        name: "Energy balance".into(),
+                        name,
                         status: CheckStatus::Pass,
-                        detail: format!(
-                            "{:.1} kWh/day made vs {:.1} used; battery {:.1} kWh carries the night",
-                            gen_daily / 1000.0,
-                            use_daily / 1000.0,
-                            battery_wh / 1000.0
-                        ),
+                        detail: words::tf("construction.checks.balance_ok", &[("made", &made), ("used", &used), ("battery", &battery)]),
                     });
                 }
             }
@@ -2840,18 +2839,13 @@ impl MachineHome {
         if !wires.is_empty() {
             let live: std::collections::HashSet<&str> = everyone.iter().map(|i| i.id.as_str()).collect();
             let dangling = wires.iter().filter(|c| !live.contains(c.from.as_str()) || !live.contains(c.to.as_str())).count();
+            let name = words::t("construction.checks.wiring").to_string();
             if dangling > 0 {
-                checks.push(BuildabilityCheck {
-                    name: "Wiring".into(),
-                    status: CheckStatus::Fail,
-                    detail: format!("{dangling} connection(s) reference a missing machine"),
-                });
+                let detail = words::tf("construction.checks.wiring_missing", &[("n", &dangling)]);
+                checks.push(BuildabilityCheck { name, status: CheckStatus::Fail, detail });
             } else {
-                checks.push(BuildabilityCheck {
-                    name: "Wiring".into(),
-                    status: CheckStatus::Pass,
-                    detail: format!("{} connection(s), all endpoints valid", wires.len()),
-                });
+                let detail = words::tf("construction.checks.wiring_ok", &[("n", &wires.len())]);
+                checks.push(BuildabilityCheck { name, status: CheckStatus::Pass, detail });
             }
         }
 
@@ -2902,13 +2896,13 @@ impl MachineHome {
                                 }
                                 CableVerdict::Fail => {
                                     worst = CheckStatus::Fail;
-                                    failing.push(format!("{}->{}: {}", c.from, c.to, chk.reason));
+                                    failing.push(run_line(c, chk.reason));
                                 }
                             }
                         }
                         None => {
                             worst = CheckStatus::Fail;
-                            failing.push(format!("{}->{}: unknown cable '{id}'", c.from, c.to));
+                            failing.push(run_line(c, words::tf("construction.checks.cable_unknown", &[("id", id)])));
                         }
                     },
                     // Auto-pick the cheapest copper that carries it.
@@ -2916,22 +2910,20 @@ impl MachineHome {
                         Some(_) => sized += 1,
                         None => {
                             worst = CheckStatus::Fail;
-                            failing.push(format!(
-                                "{}->{}: no copper carries {load:.0} W over {len:.0} m",
-                                c.from, c.to
-                            ));
+                            let (watts, metres) = (format!("{load:.0}"), format!("{len:.0}"));
+                            failing.push(run_line(c, words::tf("construction.checks.cable_none", &[("watts", &watts), ("metres", &metres)])));
                         }
                     },
                 }
             }
             let detail = if failing.is_empty() {
-                format!("{sized} power run(s) sized OK (auto-picked cheapest copper that carries the load)")
+                words::tf("construction.checks.cables_ok", &[("n", &sized)])
             } else {
-                format!("{}", failing.join("; "))
+                failing.join(words::t("common.long_list_separator"))
             };
             // Only emit the check if at least one run had a real load to size (sized + failing > 0).
             if sized > 0 || !failing.is_empty() {
-                checks.push(BuildabilityCheck { name: "Conduits".into(), status: worst, detail });
+                checks.push(BuildabilityCheck { name: words::t("construction.checks.conduits").into(), status: worst, detail });
             }
         }
 
@@ -2980,26 +2972,37 @@ impl MachineHome {
                             }
                             DataVerdict::Fail => {
                                 worst = CheckStatus::Fail;
-                                notes.push(format!("{}->{}: {} can't carry {demand:.0} Mbps over {len:.0} m", c.from, c.to, m.label));
+                                let medium = m.label_words();
+                                notes.push(run_line(
+                                    c,
+                                    words::tf(
+                                        "construction.checks.medium_short",
+                                        &[("medium", &medium), ("mbps", &format!("{demand:.0}")), ("metres", &format!("{len:.0}"))],
+                                    ),
+                                ));
                             }
                         }
                     }
                     None => {
                         worst = CheckStatus::Fail;
-                        notes.push(match &c.spec {
-                            Some(id) => format!("{}->{}: unknown data medium '{id}'", c.from, c.to),
-                            None => format!("{}->{}: no medium carries {demand:.0} Mbps over {len:.0} m", c.from, c.to),
-                        });
+                        let why = match &c.spec {
+                            Some(id) => words::tf("construction.checks.medium_unknown", &[("id", id)]),
+                            None => words::tf(
+                                "construction.checks.medium_none",
+                                &[("mbps", &format!("{demand:.0}")), ("metres", &format!("{len:.0}"))],
+                            ),
+                        };
+                        notes.push(run_line(c, why));
                     }
                 }
             }
             if sized > 0 || !notes.is_empty() {
                 let detail = if notes.is_empty() {
-                    format!("{sized} data run(s) sized OK (auto-picked the cheapest medium that carries the demand)")
+                    words::tf("construction.checks.data_ok", &[("n", &sized)])
                 } else {
-                    notes.join("; ")
+                    notes.join(words::t("common.long_list_separator"))
                 };
-                checks.push(BuildabilityCheck { name: "Data links".into(), status: worst, detail });
+                checks.push(BuildabilityCheck { name: words::t("construction.checks.data_links").into(), status: worst, detail });
             }
         }
 
@@ -3144,21 +3147,18 @@ impl MachineHome {
 
         let (status, detail) = if !isolated_loads.is_empty() {
             let shown: Vec<&str> = isolated_loads.iter().take(4).map(|s| s.as_str()).collect();
-            let more = if isolated_loads.len() > 4 { format!(" (+{} more)", isolated_loads.len() - 4) } else { String::new() };
-            (
-                CheckStatus::Fail,
-                format!("{} load(s) not wired to any generator: {}{more}", isolated_loads.len(), shown.join(", ")),
-            )
+            let mut list = shown.join(words::t("common.list_separator"));
+            if isolated_loads.len() > 4 {
+                list = words::tf("construction.checks.and_more", &[("list", &list), ("n", &(isolated_loads.len() - 4))]);
+            }
+            (CheckStatus::Fail, words::tf("construction.checks.loads_unpowered", &[("n", &isolated_loads.len()), ("list", &list)]))
         } else if uncharged_batteries > 0 {
-            (
-                CheckStatus::Warn,
-                format!("all loads powered, but {uncharged_batteries} batter(y/ies) can't reach a generator to charge"),
-            )
+            (CheckStatus::Warn, words::tf("construction.checks.batteries_uncharged", &[("n", &uncharged_batteries)]))
         } else {
             let loads = electrical.iter().filter(|(_, r)| *r == Role::Load).count();
-            (CheckStatus::Pass, format!("{loads} load(s) all trace to a generator through the wiring"))
+            (CheckStatus::Pass, words::tf("construction.checks.circuit_ok", &[("n", &loads)]))
         };
-        Some(BuildabilityCheck { name: "Power circuit".into(), status, detail })
+        Some(BuildabilityCheck { name: words::t("construction.checks.power_circuit").into(), status, detail })
     }
 
     /// Resolve every placed machine (explicit + array-expanded) to its world draw position +

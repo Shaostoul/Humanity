@@ -48,7 +48,7 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, cards, Button, Hint};
 use crate::gui::{GuiState, HintDisplay};
 use humanity_systems::persistence::SaveSlot;
-use humanity_ship::starts::{Engagement, EngagementDefaults, HomeAnswer, Start, Starts};
+use humanity_ship::starts::{Engagement, EngagementDefaults, HomeAnswer, HomeRefusal, Start, Starts};
 
 /// The narrowest a kind of home's card is laid out at before its row loses a column: three across
 /// in the operator's WHERE column (about 850 points), two on the app's restored window.
@@ -108,11 +108,42 @@ pub fn starts() -> &'static Starts {
     STARTS.get(|| Starts::load(&humanity_core::storage::data_dir()))
 }
 
-/// "a Cabin", "an Apartment": a name as written, with its article. (English's article rule: a
-/// translation that needs another one replaces the sentences that use it, `live_in` and `held`.)
+/// "a Cabin", "an Apartment": a name as written, with its article. (English's article rule; a
+/// language without articles gives the name alone for both keys.)
 pub fn a_or_an(name: &str) -> String {
-    let article = if name.trim_start().starts_with(['a', 'e', 'i', 'o', 'u', 'A', 'E', 'I', 'O', 'U']) { "an" } else { "a" };
-    format!("{article} {name}")
+    let an = name.trim_start().starts_with(['a', 'e', 'i', 'o', 'u', 'A', 'E', 'I', 'O', 'U']);
+    tf(if an { "chat.home_web.an" } else { "chat.home_web.a" }, &[("name", &name)])
+}
+
+/// A server's answer in the person's language (2026-12-22): a server answers in English, so its
+/// starts are named from this game's starts file where that knows their words, and a refusal is
+/// said in the app's own words for its reason. In English everything stays the server's.
+fn in_this_language(answer: &HomeAnswer) -> HomeAnswer {
+    let mut a = answer.clone();
+    if humanity_core::data_words::language() == "en" {
+        return a;
+    }
+    let said = |words: &str| humanity_core::data_words::said(&["homes/starts.ron"], words);
+    for o in &mut a.starts {
+        o.name = said(&o.name);
+        o.sentence = said(&o.sentence);
+        o.why_not = said(&o.why_not);
+    }
+    if let Some(why) = a.refused {
+        a.message = t(refused_key(why)).to_string();
+    }
+    a
+}
+
+/// The app's own words for why a server gave no home.
+fn refused_key(why: HomeRefusal) -> &'static str {
+    match why {
+        HomeRefusal::HoldsOne => "where_you_live.refused_holds_one",
+        HomeRefusal::Full => "where_you_live.refused_full",
+        HomeRefusal::NotOffered => "where_you_live.refused_not_offered",
+        HomeRefusal::NoShip => "where_you_live.refused_no_ship",
+        HomeRefusal::Again => "where_you_live.refused_again",
+    }
 }
 
 /// "Just you" -> "just you": a name from the data as it reads mid-sentence.
@@ -167,11 +198,11 @@ pub fn engagement_line(e: &EngagementDefaults) -> String {
     let food = tf("where_you_live.food_line", &[("what", &food_words(e.food))]);
     if e.water == e.energy {
         let wp = tf("where_you_live.water_power_line", &[("what", &water_and_power_words(e.water))]);
-        format!("{food} {wp}")
+        humanity_core::i18n::sentences(&[&food, &wp])
     } else {
         let w = tf("where_you_live.water_line", &[("what", &water_words(e.water))]);
         let p = tf("where_you_live.power_line", &[("what", &power_words(e.energy))]);
-        format!("{food} {w} {p}")
+        humanity_core::i18n::sentences(&[&food, &w, &p])
     }
 }
 
@@ -496,7 +527,8 @@ pub fn draw_choice(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, dev: bool)
 /// water line, which the answer does not carry.
 pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Option<&HomeAnswer>, asking: bool) -> Option<Choice> {
     let mut chosen = None;
-    match answer {
+    let answer = answer.map(in_this_language);
+    match &answer {
         None => say(ui, theme, if asking { t("where_you_live.asking") } else { t("where_you_live.no_answer") }, theme.text_secondary()),
         Some(a) => {
             if let Some(line) = held_line(starts, a) {
@@ -558,9 +590,9 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
                     card_fold(ui, theme, Place::Server, kind)
                 });
             }
-            if a.refused.is_some() {
+            if let Some(why) = a.refused {
                 ui.add_space(theme.spacing_xs);
-                let line = if a.message.is_empty() { t("where_you_live.refused_no_words") } else { a.message.as_str() };
+                let line = if a.message.is_empty() { t(refused_key(why)) } else { a.message.as_str() };
                 say(ui, theme, line, theme.warning());
             } else if a.chose && a.plot.is_some() {
                 ui.add_space(theme.spacing_xs);

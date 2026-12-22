@@ -845,7 +845,7 @@ function reportFilesEvidenceView(ev) {
       : ev.mediaId == null ? i18n.t('server_settings.reports.context_media') : i18n.t('server_settings.reports.media_item', { id: ev.mediaId })),
     mediaFacts: [
       ev.mediaKind ? (w.kinds[ev.mediaKind] || ev.mediaKind) : '',
-      ev.labels.length ? i18n.t('chat.report_web.media_labels', { labels: ev.labels.map((l) => w.labels[l] || l).join(', ') }) : '',
+      ev.labels.length ? i18n.t('chat.report_web.media_labels', { labels: ev.labels.map((l) => w.labels[l] || l).join(i18n.t('common.list_separator')) }) : '',
       visibility,
     ].filter(Boolean).join(' · '),
     mediaHref: ev.mediaId == null ? '' : reportFilesHref(ev.mediaId),

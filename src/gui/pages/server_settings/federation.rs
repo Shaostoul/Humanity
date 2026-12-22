@@ -84,7 +84,7 @@ pub(crate) fn link_words(p: &Value) -> Option<String> {
     if let Some(seq) = p["link"]["cursor"]["seq"].as_u64() {
         parts.push(tf("server_settings.federation.read_log", &[("seq", &seq)]));
     }
-    Some(tf("server_settings.federation.link_line", &[("parts", &parts.join("; "))]))
+    Some(tf("server_settings.federation.link_line", &[("parts", &parts.join(t("common.long_list_separator")))]))
 }
 
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {

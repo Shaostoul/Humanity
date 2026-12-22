@@ -57,13 +57,14 @@ pub const SURFACE_ORDER: [&str; 5] =
 
 /// Human labels for the group headers.
 pub fn surface_label(surface: &str) -> &'static str {
+    use humanity_core::i18n::t;
     match surface {
-        "native-app" => "In this app",
-        "web-page" => "On the website",
-        "chat-command" => "Chat /commands",
-        "config-file" => "Server config file",
-        "vps-shell" => "VPS shell only (needs SSH)",
-        _ => "Other",
+        "native-app" => t("server_settings.surface.native_app"),
+        "web-page" => t("server_settings.surface.web_page"),
+        "chat-command" => t("server_settings.surface.chat_command"),
+        "config-file" => t("server_settings.surface.config_file"),
+        "vps-shell" => t("server_settings.surface.vps_shell"),
+        _ => t("server_settings.surface.other"),
     }
 }
 

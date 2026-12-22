@@ -280,13 +280,19 @@ fn capitalise(s: &str) -> String {
     c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
 }
 
+/// A line a server sends for a crew member, in the person's language where this game's own crew and
+/// chore files hold it (2026-12-22): a server answers in English. A line of a server's own stays.
+pub fn crew_said(line: &str) -> String {
+    humanity_core::data_words::said(&["npc/crew.ron", "npc/chores.ron"], line)
+}
+
 /// Open the card for the crew member `npc` (E pressed while looking at them): the relay's fields into
 /// `npc_talk_*` as before, and the card's choices and AI from the data.
 pub fn open_for(gs: &mut GuiState, npc: &crate::net::sync::RemoteNpc, data: &humanity_core::hot_reload::data_store::DataStore, world: &hecs::World) {
     gs.world_people.npc_talk_name = npc.name.clone();
-    gs.world_people.npc_talk_activity = npc.activity.clone();
-    gs.world_people.npc_talk_dialog = npc.dialog.clone();
-    gs.world_people.npc_talk_greetings = npc.greetings.clone();
+    gs.world_people.npc_talk_activity = crew_said(&npc.activity);
+    gs.world_people.npc_talk_dialog = npc.dialog.iter().map(|l| crew_said(l)).collect();
+    gs.world_people.npc_talk_greetings = npc.greetings.iter().map(|l| crew_said(l)).collect();
     gs.world_people.npc_talk_index = None;
     let mut q = world.query::<(hecs::Entity, (&humanity_systems::quests::QuestTracker, &humanity_core::ecs::components::Controllable))>();
     let tracker = q.iter().next().map(|(_, (t, _))| t);
@@ -294,7 +300,7 @@ pub fn open_for(gs: &mut GuiState, npc: &crate::net::sync::RemoteNpc, data: &hum
         name: &npc.name,
         role: &npc.role,
         activity: &npc.activity,
-        lines: npc.dialog.iter().chain(npc.greetings.iter()).cloned().collect(),
+        lines: npc.dialog.iter().chain(npc.greetings.iter()).map(|l| crew_said(l)).collect(),
         quests: data.get::<humanity_systems::quests::QuestRegistry>("quest_registry"),
         tracker,
         places: data.get::<humanity_systems::quests::DestinationList>("quest_destinations"),

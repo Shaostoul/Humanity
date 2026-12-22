@@ -499,9 +499,9 @@
   }
 
   function cellWords(things, r, c) {
-    var v = cell(things, r, c.field);
-    if (c.kind === 'link') return links(things, r, c).map(function (l) { return l.to ? thing(things, l.to).name : l.id; }).join(', ');
-    if (c.kind === 'list') return values(c, v).join(', ');
+    var v = cell(things, r, c.field), comma = root.i18n ? w('common.list_separator') : ', ';
+    if (c.kind === 'link') return links(things, r, c).map(function (l) { return l.to ? thing(things, l.to).name : l.id; }).join(comma);
+    if (c.kind === 'list') return values(c, v).join(comma);
     if (c.kind === 'flag') return v === 'true' ? w('things.yes') : v === 'false' ? w('things.no') : v;
     return v.trim();
   }

@@ -382,7 +382,7 @@ fn evaluate_expression(expr: &str) -> String {
 
     let mut result: f64 = match tokens[0].parse() {
         Ok(n) => n,
-        Err(_) => return "Error".to_string(),
+        Err(_) => return t("calculator.error").to_string(),
     };
 
     let mut i = 1;
@@ -390,7 +390,7 @@ fn evaluate_expression(expr: &str) -> String {
         let op = tokens[i];
         let operand: f64 = match tokens[i + 1].parse() {
             Ok(n) => n,
-            Err(_) => return "Error".to_string(),
+            Err(_) => return t("calculator.error").to_string(),
         };
         result = match op {
             "+" => result + operand,
@@ -402,7 +402,7 @@ fn evaluate_expression(expr: &str) -> String {
                 }
                 result / operand
             }
-            _ => return "Error".to_string(),
+            _ => return t("calculator.error").to_string(),
         };
         i += 2;
     }

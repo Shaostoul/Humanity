@@ -84,9 +84,9 @@ function languageList(dir) {
     try { meta = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')).meta || {}; } catch (_) { continue; }
     const code = file.slice(0, -'.json'.length);
     const row = { code, name: meta.language || code };
-    // The game's own tables are the desktop app's, but for the two the website's recipe book names
-    // things from (web/shared/i18n.js `table`).
-    const texts = textsOf(path.join(dir, code)).filter((f) => !/\.(csv|ron)\.json$/.test(f) || /^(items|recipes)\.csv\.json$/.test(f));
+    // The game's own tables are the desktop app's, but for the three the website names things from
+    // (web/shared/i18n.js `table`): its recipe book's two, and the homes a server offers.
+    const texts = textsOf(path.join(dir, code)).filter((f) => !/\.(csv|ron)\.json$/.test(f) || /^(items\.csv|recipes\.csv|homes\/starts\.ron)\.json$/.test(f));
     if (texts.length) row.texts = texts;
     out.push(row);
   }

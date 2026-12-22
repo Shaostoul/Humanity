@@ -3052,7 +3052,7 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         for (i, s) in hs.floors.iter().enumerate() {
             let (x0, z0, x1, z1) = s.rect();
             let c = ((x0 + x1) * 0.5, s.top, (z0 + z1) * 0.5);
-            let name = format!("{}, {}", humanity_ship::storey_edits::slab_name(i, s), humanity_ship::storey_edits::storey_name(hs.storey_of_y(s.top)).to_lowercase());
+            let name = [humanity_ship::storey_edits::slab_name(i, s), humanity_ship::storey_edits::storey_name(hs.storey_of_y(s.top)).to_lowercase()].join(t("common.clause_separator"));
             rows.push(Row { tag: "Floor", key: Key::Slab(i), name, pos: c, selected: state.build.construction_storeys.slab_selected == Some(i), removable: true, on: None, at: world(c, zo) });
         }
     }
@@ -3516,11 +3516,11 @@ fn draw_machines_and_connections(ui: &mut egui::Ui, theme: &Theme, state: &mut G
     let cable_choices: Vec<(String, String)> = humanity_core::utilities::conduit_types()
         .iter()
         .filter(|c| c.utility == humanity_core::utilities::Utility::Electricity)
-        .map(|c| (c.id.clone(), c.label.clone()))
+        .map(|c| (c.id.clone(), c.label_words()))
         .collect();
     // The data-medium choices for the per-data-connection picker (v0.621): ethernet / fibre / WiFi.
     let data_choices: Vec<(String, String)> = humanity_core::utilities::data_media()
-        .map(|c| (c.id.clone(), c.label.clone()))
+        .map(|c| (c.id.clone(), c.label_words()))
         .collect();
     egui::CollapsingHeader::new(RichText::new(tf("construction.page.lines_title", &[("n", &conns.len())])).strong().color(theme.text_primary()))
         .id_salt("hs_conns_sec")

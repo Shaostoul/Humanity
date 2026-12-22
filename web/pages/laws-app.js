@@ -122,7 +122,7 @@
               (r.source ? '<p class="law-source">' + escapeHtml(i18n.t('laws.source', { source: r.source })) + '</p>' : '') +
               '<p class="law-source">' + prov + '</p>' +
               (r.tags && r.tags.length
-                ? '<p class="law-tags">' + escapeHtml(i18n.t('laws.tags', { tags: r.tags.join(', ') })) + '</p>'
+                ? '<p class="law-tags">' + escapeHtml(i18n.t('laws.tags', { tags: r.tags.join(i18n.t('common.list_separator')) })) + '</p>'
                 : '') +
             '</div>' +
           '</div>';

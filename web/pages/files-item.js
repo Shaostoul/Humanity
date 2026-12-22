@@ -839,7 +839,7 @@
           type: 'button', id: 'files-viewer-veil', className: 'files-thumb files-veil files-viewer-veil', dataset: { veil: item.id },
           on: { click: () => { st.revealed.add(item.id); renderIfChanged(); renderInfo(); c.rerender(); } },
         }, [
-          h('span', { className: 'files-veil-labels', text: lib.labelsOf(item, st.labels).map((l) => l.label).join(', ') }),
+          h('span', { className: 'files-veil-labels', text: lib.labelsOf(item, st.labels).map((l) => l.label).join(i18n.t('common.list_separator')) }),
           h('span', { className: 'files-veil-show', text: W.clickToShow }),
         ])];
       }

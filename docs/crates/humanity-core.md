@@ -92,7 +92,8 @@ And 354 more items, 1,442 references (`node scripts/crate-cards.js --interface h
   through `data_parse` and `embedded_data`. Source: [infinite-of-x.md](../design/infinite-of-x.md).
 - **Words come from the word source by key.** `i18n` reads `data/i18n/en.json`; new words are added
   with `node scripts/i18n-add.js`, never typed into a UI call. `i18n` is native-only (see the gates
-  above), so code that also compiles into the server hands back a word key, not a word. Source:
+  above); code that also compiles into the server asks `words` (the same calls: the app's language
+  in the app, the English of `en.json` in the server) or hands back a word key. Source:
   [CLAUDE.md](../../CLAUDE.md), "One word source", and [ui-system.md](../design/ui-system.md), "Words".
 - **The material catalog is the core's, its rules and parts are the ship's.**
   `run_materials` (data/piping/pipe_materials.ron) holds plain data and its loader only, because

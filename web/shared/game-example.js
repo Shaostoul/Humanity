@@ -184,7 +184,7 @@ var GameExample = (function () {
       card.appendChild(ol);
       var gets = q.rewards.map(function (r) { return t('quests.reward_item', { n: r.qty, item: r.name }); })
         .concat(q.xp.map(function (x) { return t('quests.reward_xp', { n: x.amount, skill: x.skill }); }));
-      if (gets.length) card.appendChild(el('p', 'game-note', t('quests.reward_line', { list: gets.join(', ') })));
+      if (gets.length) card.appendChild(el('p', 'game-note', t('quests.reward_line', { list: gets.join(t('common.list_separator')) })));
       b.appendChild(card);
     }],
     fleet: ['inventory.fleet', 'blue', function (b, data) {

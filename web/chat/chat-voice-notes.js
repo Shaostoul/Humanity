@@ -849,7 +849,7 @@
       hint();
     };
     const sizes = r.levels.map((l) => T('voice_note.kb_per_minute', { name: T(l.label_key), kb: kbPerMinute(l) }));
-    box.appendChild(row(T('voice_note.level_title'), sel, T('voice_note.level_intro') + ' ' + sizes.join(' ')));
+    box.appendChild(row(T('voice_note.level_title'), sel, sizes.reduce((first, second) => T('common.two_sentences', { first, second }), T('voice_note.level_intro'))));
   }
 
   // ── The page ──

@@ -224,7 +224,7 @@ fn withdrawals(gs: &GuiState) -> Vec<(String, String, String)> {
             let why = carried_shortfall(&gs.world.inventory_items, mine)?;
             let items: Vec<serde_json::Value> = mine.iter().map(item_json).collect();
             let msg = serde_json::json!({"type": "trade_update_items", "trade_id": t.id, "items": items});
-            let line = format!("{why} Your confirmation was withdrawn; confirm again once you carry it.");
+            let line = humanity_core::i18n::sentences(&[&why, t("market.trades.confirm_withdrawn")]);
             Some((t.id.clone(), msg.to_string(), line))
         })
         .collect()

@@ -132,7 +132,7 @@
       const mem = mods.org.memberOf(st, key);
       return (mem && mem.name) || shortDid(st.did(key));
     });
-    if (names.length) view.append(el('p', 'small warn', t('orgs.mail.unreachable', { names: names.join(', ') })));
+    if (names.length) view.append(el('p', 'small warn', t('orgs.mail.unreachable', { names: names.join(t('common.list_separator')) })));
     if (st.held) view.append(el('p', 'muted small', tn('orgs.held', st.held)));
   }
 

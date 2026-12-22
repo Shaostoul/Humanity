@@ -1582,9 +1582,9 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
     let local_name = if !state.profile.user_name.is_empty() {
         state.profile.user_name.clone()
     } else if let Some(me) = state.chat.chat_users.iter().find(|u| u.public_key == state.profile.profile_public_key) {
-        if !me.name.is_empty() && me.name != "Anonymous" { me.name.clone() } else { "You".to_string() }
+        if !me.name.is_empty() && me.name != "Anonymous" { me.name.clone() } else { humanity_core::i18n::t("chat_find.you").to_string() }
     } else {
-        "You".to_string()
+        humanity_core::i18n::t("chat_find.you").to_string()
     };
     let local_reply_to = reply::made_in(state, &channel); // shown on our own copy only
     if is_scratchpad {
@@ -2087,7 +2087,7 @@ pub(crate) fn server_display_name(url: &str) -> String {
         .trim_end_matches("/ws")
         .to_string();
     if cleaned.is_empty() {
-        "Server".to_string()
+        humanity_core::i18n::t("chat.phone.info_server").to_string()
     } else {
         cleaned
     }

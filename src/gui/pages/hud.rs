@@ -633,7 +633,7 @@ pub fn draw(
             }
             for label in &state.world.crew_labels {
                 let cam_dist = (label.pos - cam_pos).length();
-                let Some((name, activity)) = crew_label_lines(&label.name, &label.activity, cam_dist) else {
+                let Some((name, activity)) = crew_label_lines(&label.name, &crate::gui::talk::crew_said(&label.activity), cam_dist) else {
                     continue;
                 };
                 if !state.chat.reveal_held && state.world.sight_blockers.blocked(cam_pos, label.pos) {

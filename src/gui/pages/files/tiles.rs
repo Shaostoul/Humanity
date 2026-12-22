@@ -171,7 +171,7 @@ pub(crate) fn files_badge(item: &Item) -> Option<String> {
 
 /// "3 picks, 12 downloads", each in the singular when it is one.
 pub(crate) fn card_counts(item: &Item) -> String {
-    format!("{}, {}", tn("files.tiles.picks", item.picks, &[]), tn("files.tiles.downloads", item.downloads, &[]))
+    humanity_core::i18n::clauses(&[&tn("files.tiles.picks", item.picks, &[]), &tn("files.tiles.downloads", item.downloads, &[])])
 }
 
 /// Decide what `item`'s tile shows (see the file header).

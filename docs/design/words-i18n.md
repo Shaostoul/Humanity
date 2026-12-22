@@ -396,6 +396,13 @@ the characters round them are: egui's icon font also holds them, narrow and heav
 - A static that keeps what it read for the whole run is a `data_words::PerLanguage`, not a `OnceLock`, so
   choosing another language shows at once.
 - A CSV is read with the csv crate, never split at its commas: a translated cell may stand in quotes.
+- A sentence made outside `src/gui`, in a crate the server compiles too, asks `humanity_core::words`
+  (`t`, `tf`, `tn`, `list_and`), never `format!` with English in it: the app answers in the person's
+  language, the server in English.
+- A string that reached the page another way than through its file (kept in a static read once in
+  English, saved with a home, sent by the server) is said where it is drawn:
+  `data_words::said(&["machines/home.ron"], &text)` gives the words that file has for that English,
+  and the text as it came when it has none. Never store what `said` returned.
 
 **A name that is also an id needs both.** Some English names are what code compares, stores or sends: a
 listing's category, a planet's name in the orbit math, a room type the music looks for. There the

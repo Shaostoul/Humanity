@@ -940,7 +940,7 @@ fn draw_item_card(
             }
             // A preserved food's state (preserving rung 1): never a safe-looking botulism jar.
             if let Some((words, risky)) = crate::gui::pages::preserving_panel::state_words(&item.item_id, item.quality) {
-                let shown = if risky { format!("{words} {}", t("preserving.state_botulism_more")) } else { words };
+                let shown = if risky { humanity_core::i18n::sentences(&[&words, t("preserving.state_botulism_more")]) } else { words };
                 widgets::detail_row(ui, theme, t("preserving.card_preserved"), &shown);
             }
         }

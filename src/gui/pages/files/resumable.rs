@@ -602,8 +602,8 @@ fn cancel_on_server(t: &dyn Transport, ctl: &Control, id: &str) -> Told {
 /// forgotten only when it confirmed (otherwise it stays, offered with Cancel it).
 fn stop_with(t: &dyn Transport, ctl: &Control, id: &str, words: String) -> Event {
     match cancel_on_server(t, ctl, id) {
-        Told::NotConfirmed(why) => Event::Failed { words: format!("{words} {}", upload_cancel::not_cancelled_words(&why)), gone: false },
-        Told::Gone | Told::Published => Event::Failed { words: format!("{words} {}", nothing_stays()), gone: true },
+        Told::NotConfirmed(why) => Event::Failed { words: humanity_core::i18n::sentences(&[&words, &upload_cancel::not_cancelled_words(&why)]), gone: false },
+        Told::Gone | Told::Published => Event::Failed { words: humanity_core::i18n::sentences(&[&words, &nothing_stays()]), gone: true },
     }
 }
 

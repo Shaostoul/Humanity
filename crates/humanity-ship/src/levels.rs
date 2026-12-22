@@ -39,6 +39,7 @@ use crate::fibonacci::HomesteadMeshes;
 use crate::home_structure::{storey_index, HomeStructure, STOREY_EPS};
 use crate::ship_structure::ShipStructure;
 use crate::storey_edits::CutAway;
+use humanity_core::words;
 
 /// One level of a ship: its stacking position and its band of height, ship metres.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -54,9 +55,9 @@ pub struct ShipLevel {
 /// ground. The build editor names a home's storeys by the same rule (`storey_name`).
 pub fn level_name(ordinal: i32) -> String {
     match ordinal {
-        0 => "Storey 1 (ground)".to_string(),
-        n if n > 0 => format!("Storey {}", n + 1),
-        n => format!("Basement {}", -n),
+        0 => words::t("construction.storeys.name_ground").to_string(),
+        n if n > 0 => words::tf("construction.storeys.name_above", &[("n", &(n + 1))]),
+        n => words::tf("construction.storeys.name_below", &[("n", &-n)]),
     }
 }
 

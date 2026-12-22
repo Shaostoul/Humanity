@@ -15,6 +15,7 @@ use crate::home_structure::{
     storey_index, FloorSlab, HomeStructure, InteriorWall, SlabMaterial, Storey, ROOM_DIVIDER_MIN_M, STOREY_EPS,
 };
 use crate::ship_structure::ShipStructure;
+use humanity_core::words;
 
 /// Which floor the slab drawing tool draws (the page's `StoreyEditor::draw`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -79,7 +80,7 @@ pub fn storey_name(k: usize) -> String {
 pub fn slab_name(i: usize, s: &FloorSlab) -> String {
     match s.label.as_deref().map(str::trim) {
         Some(l) if !l.is_empty() => l.to_string(),
-        _ => format!("Floor slab {}", i + 1),
+        _ => words::tf("construction.storeys.slab_name", &[("n", &(i + 1))]),
     }
 }
 
@@ -132,7 +133,7 @@ pub fn new_guard_on_storey(es: EditStorey, a: (f32, f32), b: (f32, f32)) -> Opti
 pub fn new_slab_top(es: EditStorey, draw: SlabDraw) -> Result<f32, String> {
     match draw {
         SlabDraw::Here if es.index == 0 => Err(
-            "The ground storey's floor is the home's own floor, everywhere: draw a floor above it instead.".to_string(),
+            words::t("construction.storeys.ground_has_floor").to_string(),
         ),
         SlabDraw::Here => Ok(es.storey.floor),
         SlabDraw::Above if es.has_above() => Ok(es.storey.top),
@@ -142,11 +143,15 @@ pub fn new_slab_top(es: EditStorey, draw: SlabDraw) -> Result<f32, String> {
             if roof - top >= ROOM_DIVIDER_MIN_M - STOREY_EPS {
                 Ok(top)
             } else {
-                Err(format!(
-                    "No room for a storey above {}: the home is {roof:.1} m tall, and a floor {NEW_STOREY_M:.1} m up with \
-                     {ROOM_DIVIDER_MIN_M:.1} m to stand in over it needs {:.1} m. A home's size is its plot's.",
-                    storey_name(es.index).to_lowercase(),
-                    top + ROOM_DIVIDER_MIN_M,
+                Err(words::tf(
+                    "construction.storeys.no_room_above",
+                    &[
+                        ("storey", &storey_name(es.index).to_lowercase()),
+                        ("tall", &format!("{roof:.1}")),
+                        ("up", &format!("{NEW_STOREY_M:.1}")),
+                        ("stand", &format!("{ROOM_DIVIDER_MIN_M:.1}")),
+                        ("needs", &format!("{:.1}", top + ROOM_DIVIDER_MIN_M)),
+                    ],
                 ))
             }
         }
@@ -164,9 +169,7 @@ pub fn add_floor_slab(hs: &mut HomeStructure, es: EditStorey, draw: SlabDraw, a:
     let (x0, x1) = (a.0.min(b.0).clamp(0.0, w), a.0.max(b.0).clamp(0.0, w));
     let (z0, z1) = (a.1.min(b.1).clamp(0.0, d), a.1.max(b.1).clamp(0.0, d));
     if x1 - x0 < MIN_SLAB_SIDE_M || z1 - z0 < MIN_SLAB_SIDE_M {
-        return Err(format!(
-            "A floor needs at least {MIN_SLAB_SIDE_M:.2} m on each side inside the home: click two opposite corners further apart."
-        ));
+        return Err(words::tf("construction.storeys.floor_too_small", &[("side", &format!("{MIN_SLAB_SIDE_M:.2}"))]));
     }
     let thickness = hs.floors.iter().find(|s| (s.top - top).abs() < STOREY_EPS).map_or(NEW_SLAB_THICKNESS_M, |s| s.thickness);
     hs.floors.push(FloorSlab { a: (x0, z0), b: (x1, z1), top, thickness, material: SlabMaterial::Solid, label: None });

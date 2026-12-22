@@ -165,7 +165,7 @@
     if (flow.set_aside > 0) parts.push(say('server_settings.federation.set_aside', { n: flow.set_aside }));
     const seq = p.link.cursor && p.link.cursor.seq;
     if (typeof seq === 'number') parts.push(say('server_settings.federation.read_log', { seq }));
-    return say('server_settings.federation.link_line', { parts: parts.join('; ') });
+    return say('server_settings.federation.link_line', { parts: parts.join(say('common.long_list_separator')) });
   }
 
   /** GET /api/admin/actions. */

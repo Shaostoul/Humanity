@@ -31,6 +31,20 @@ pub fn text(file: &str, english: impl Into<String>) -> String {
     english
 }
 
+/// `english`, a string that is in one of `files` (CSV or RON, under data/) but reached the app
+/// some other way, in the person's language where one of them is translated (2026-12-22): what a
+/// server's answer carries, which is always English, or a home's own file, which the app keeps in
+/// English because it writes it back. Anything else, a person's own words included, stays as it is.
+pub fn said(files: &[&str], english: &str) -> String {
+    #[cfg(feature = "native")]
+    if let Some(words) = files.iter().find_map(|file| crate::i18n_texts::said(file, english)) {
+        return words;
+    }
+    #[cfg(not(feature = "native"))]
+    let _ = files;
+    english.to_string()
+}
+
 /// Something made from a data file's words, once for each language asked for: read on the first
 /// call after a language is chosen, then kept as long as the app runs, as the words of `i18n.rs`
 /// are, so choosing a language shows it at once and going back costs nothing.
@@ -92,5 +106,24 @@ mod tests {
         let laid = text("items.csv", file);
         crate::i18n::set_language("en");
         assert!(laid.contains("iron_ingot,\"铁锭\",x"), "{laid}");
+    }
+
+    /// A string a server sent, or a home's file kept in English, is said in the person's language
+    /// from the file that holds it; what no file holds, a person's own words included, stays as it is.
+    #[test]
+    fn a_string_that_came_another_way_is_said_too() {
+        assert_eq!(said(&["items.csv"], "Iron Ingot"), "Iron Ingot");
+        assert!(crate::i18n::set_language("zh"));
+        let answers = [
+            said(&["items.csv"], "Iron Ingot"),
+            said(&["recipes.csv", "items.csv"], "Iron Ingot"),
+            said(&["items.csv"], "My own ingot"),
+            said(&["no_such_file.ron"], "Iron Ingot"),
+        ];
+        crate::i18n::set_language("en");
+        assert_eq!(answers[0], "铁锭");
+        assert_ne!(answers[1], "Iron Ingot", "a later file is asked too: {answers:?}");
+        assert_eq!(answers[2], "My own ingot");
+        assert_eq!(answers[3], "Iron Ingot");
     }
 }

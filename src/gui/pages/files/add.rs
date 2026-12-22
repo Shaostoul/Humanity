@@ -594,7 +594,7 @@ pub(crate) fn post_published(state: &mut GuiState, answer: &serde_json::Value, c
     } else {
         tf("files.add.not_posted_not_sent", &[("name", &name)])
     };
-    state.tools.files.status = format!("{} {words}", state.tools.files.status).trim().to_string();
+    state.tools.files.status = humanity_core::i18n::sentences(&[&state.tools.files.status, &words]);
 }
 
 /// The form's send button.
