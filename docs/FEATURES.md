@@ -7679,7 +7679,7 @@ Data-driven placeable lights; the renderer evaluates up to 8 point lights. Add l
 click a light to edit it, drag light gizmos (RGB range sphere + diamond). Energy doors emit light
 (emissive-as-light). Sun/global-illumination off toggle.
 - Native: `crates/humanity-ship/src/home_structure.rs` (`PlacedLight`), `src/renderer/light.rs` (loads the registry), editor in `src/gui/pages/construction.rs` (`draw_lights_editor`, `draw_light_detail`)
-- Data: `data/lighting/light_types.ron` (ceiling_panel, warm_lamp, cool_panel, spotlight, strip; kinds Point/Spot/Bar)
+- Data: `data/lighting/light_types.ron` (ceiling_panel, hall_panel, warm_lamp, post_lamp, cool_panel, spotlight, strip; kinds Point/Spot/Bar)
 
 ### Wall and Door Collision (v0.556)
 Geometric first-person collision against walls (substepped so a sprinter can't tunnel a thin wall); door

@@ -10724,3 +10724,10 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Cause**: when the homestead turned on its plot (315a554fe, 2026-12-18), the pod's trunk moved to x 4.3 to 5.0 with its access door's wall, but its other three walls were written at x 3.3 to 4.0. The ship's lines came down beside a stub of wall instead of inside a shaft.
 - **Fix**: the three walls in `data/ship/home_pod.ron` stand round the shaft. The old corner figures in that file's header and in `data/machines/home_cell.ron` were put right too.
 - **Tests**: `the_pod_s_trunk_shaft_is_shut_and_below_the_house_s` (`crates/humanity-ship/src/furniture_fit_tests.rs`), seen failing first: "the pod's trunk shaft is open along its side from (4.3, 1.0) to (5.0, 1.0)".
+
+## BUG-663: every lamp on the ship was billed to the player's own home (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the homestead lane, about to light the town hall's and the mall's rooms, and asking whose power that would be.
+- **Cause**: `ShipStructure::lighting_watts` summed the switched-on lights of every zone of the ship, and `src/engine/frame_house_power.rs` draws that from the home's batteries. It was right when the ship was one home; since then the Commons, the streets' places and every pod had joined the sum.
+- **Fix**: it sums the home's own zone and its pod. The ship's other lamps are on no home's meter; the ship's reactor feeds the ship's own machines, and no ledger counts its lamps yet.
+- **Tests**: `a_home_pays_for_its_own_lamps_and_nobody_else_s` (`crates/humanity-ship/src/lamps_tests.rs`), seen failing first: "the home's lamps draw 254 W and it is billed 1900 W".

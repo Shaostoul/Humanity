@@ -1203,7 +1203,8 @@ working before many"):
    door on Main Street, and General Services as its fore end, its hall, barracks and medbay where
    they stood before, so the public respawner has not moved. Its aft half is the square, 34 x 55 m,
    open its whole length on Main Street and on the next street, with nine lamps and six fruit trees,
-   each in a planter whose wall is a seat. The furniture is rows of `data/machines/ship.ron`; the
+   each in a planter whose wall is a seat. Its rooms, like the mall's, are lit by large panels about
+   6 m apart (`hall_panel`), on the ship's power. The furniture is rows of `data/machines/ship.ron`; the
    trees are a garden plan like a plot's (`data/homes/gardens/town_square.ron`, whose `place` names
    the town centre), drawn near, far and as pictures by the same path, its soil raised to the
    planters' rims (a ground area's `height`).
