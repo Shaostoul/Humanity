@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "You no longer hit a creature through a wall" (BUG-665, BUG-667)
+
+What a person sees: a creature behind a wall, a window or a shut door is no longer offered ("F swings",
+"[E] collect") and cannot be hit, from either side; a low fence can still be reached over. An ability
+now measures its range from where you stand, not from where you last appeared. Updated in the commit:
+BUGS.md, creatures-and-combat.md. Out of date: nothing known.
+
 ### 2026-12-22, a data file the game cannot read (BUG-673)
 
 - **What changed**: a data file with a typo, or one newer than the app, no longer leaves its things

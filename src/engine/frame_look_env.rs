@@ -136,41 +136,23 @@ pub(crate) fn run(state: &mut EngineState) {
     // Creature within reach inside the look cone. Ready shows
     // "[E] collect Egg (Chicken)"; regrowing shows the countdown.
     {
-        let cp = state.camera.position;
-        let cf = state.camera.forward();
-        let mut best: Option<(hecs::Entity, f32)> = None;
-        for (e, (c, tf, _h, dead)) in state
-            .game_world
-            .world
-            .query::<(hecs::Entity, (
-                &humanity_core::ecs::components::Creature,
-                &humanity_core::ecs::components::Transform,
-                Option<&humanity_core::ecs::components::Harvestable>,
-                Option<&humanity_core::ecs::components::Dead>,
-            ))>()
-            .iter()
-        {
-            if dead.is_some() {
-                continue; // corpses are not collect/attack targets
+        let eye = state.home_frame().to_home(state.camera.position);
+        // Nothing is offered through a wall or a shut door, and so nothing is hit through one: the
+        // swing and the abilities go for the creature found here (BUG-667).
+        let here = crate::engine::built_uses::reach_blockers(state, state.aboard_station);
+        let blueprints = state.data_store.get::<humanity_systems::construction::BlueprintRegistry>("blueprint_registry");
+        let blocked = |at: Vec3| {
+            here.blocked(eye, at) || {
+                let built = crate::engine::build_place::built_piece_segments(&state.game_world.world, blueprints, None, eye, state.controller.eye_height());
+                humanity_ship::sight::ReachBlockers { walls: &built, ..Default::default() }.blocked(eye, at)
             }
-            let to = tf.position + Vec3::Y * (c.body_side * 0.8) - cp;
-            let dist = to.length();
-            if !(0.3..=4.0).contains(&dist) {
-                continue;
-            }
-            // Wider cone than machines: animals are small and moving.
-            if (to / dist).dot(cf) < 0.8 {
-                continue;
-            }
-            if best.map_or(true, |b| dist < b.1) {
-                best = Some((e, dist));
-            }
-        }
-        state.targeted_livestock = best.map(|b| b.0);
+        };
+        let faced = humanity_systems::combat::faced_creature(&state.game_world.world, eye, state.camera.forward(), blocked);
+        state.targeted_livestock = faced;
         // The prompt and, for a cared-for animal, how it is and what it
         // needs (2026-10-12, first-hour S6, systems::animal_care::walk_up_lines).
-        let (prompt, care) = match best {
-            Some((e, _)) => humanity_systems::animal_care::walk_up_lines(&state.game_world.world, e, &state.data_store),
+        let (prompt, care) = match faced {
+            Some(e) => humanity_systems::animal_care::walk_up_lines(&state.game_world.world, e, &state.data_store),
             None => (String::new(), String::new()),
         };
         state.gui_state.world_people.livestock_prompt = prompt;

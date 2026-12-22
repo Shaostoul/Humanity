@@ -5987,7 +5987,7 @@ equipment rows: axe 14, spear 15 at 3m, pickaxe 12...) or bare hands (3 dmg);
 offensive abilities cast at the faced creature (v0.760). Wild spawns are data.
 **Attackers that respect walls (2026-12-22, alien invasions rung 1):** aboard, a creature after
 something walks the crowd's paths to it, round walls and furniture and through open doors; a shut
-door keeps it out until somebody opens it, and nothing is bitten through a wall. It moves at its
+door keeps it out until somebody opens it, and nothing is bitten through a wall, nor hit by you through one. It moves at its
 species' own speed, never faster than the player runs, and bites about 1.3 m away (it was 5 m). An
 attacker is one because it was put on the attackers' side, never for its species: the Cheats page's
 "Spawn as an attacker", or a rig's `{"spawn_creature":"hive_drone,6,attacker"}`. Solo only.
