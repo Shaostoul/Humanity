@@ -71,12 +71,12 @@ const FUNDING = {
 async function open(page, width, ready) {
   if (!server) server = await PW.serve();
   if (!browser) browser = await PW.openBrowser();
-  if (last) { // one page at a time: a page behind another waits, and a closing one still holds its organisations
-    await browser.cdp('Target.closeTarget', { targetId: last });
-    while ((await browser.cdp('Target.getTargets', {})).targetInfos.some((t) => t.targetId === last)) await new Promise((r) => setTimeout(r, 50));
-  }
-  const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
-  last = targetId;
+  // One page at a time (a page behind another waits), each in a browser context of its own: storage and
+  // locks are not shared, so a page still closing on a busy computer never keeps the organisations from
+  // the next one. Seen red 2026-12-22 with the last page left open: "never came: the form".
+  if (last) await browser.cdp('Target.disposeBrowserContext', { browserContextId: last });
+  last = (await browser.cdp('Target.createBrowserContext', {})).browserContextId;
+  const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank', browserContextId: last });
   const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
   await browser.cdp('Page.enable', {}, sessionId);
   const answers = { '/api/server-info': { name: 'Test', funding: FUNDING }, '/api/v2/recovery/asks': [] };
@@ -90,9 +90,7 @@ async function open(page, width, ready) {
   const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
   await run(async (sel) => {
     window.until = async (f, what) => { for (let i = 0; i < 100; i++) { if (f()) return; await new Promise((r) => setTimeout(r, 100)); }
-      // Who holds the organisations, should the page say another tab does (seen now and then, 2026-12-22).
-      const held = navigator.locks ? await navigator.locks.query() : null, me = navigator.locks ? await navigator.locks.request('who-am-i', async () => (await navigator.locks.query()).held.find((l) => l.name === 'who-am-i').clientId) : '', w = window.HosOrgEngine && window.HosOrgEngine.writer;
-      throw new Error('never came: ' + what + ' (locks ' + JSON.stringify(held) + ', this page ' + me + ', its writer ' + JSON.stringify(w && { held: w.held, waiting: w.waiting }) + ') in ' + document.querySelector('#page-app').innerText.slice(0, 1500).replace(/\s+/g, ' ')); };
+      throw new Error('never came: ' + what + ' in ' + document.querySelector('#page-app').innerText.slice(0, 1500).replace(/\s+/g, ' ')); };
     await until(() => document.querySelector(sel), sel);
     await document.fonts.ready;
     const probe = (css, prop) => { const p = document.createElement('p'); p.style.cssText = css; document.body.append(p); const v = getComputedStyle(p)[prop]; p.remove(); return v; };
@@ -118,13 +116,10 @@ const signedIn = async () => {
   window.getPqSignedAuth = async () => ({ signed: true });
   const kept = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
   window.getPqOrgsKey = async () => kept;
-  // Open the form to start an organisation. One tab keeps them, and the page the last test closed may still be
-  // letting go: the page says so and offers Use this tab, which is pressed as a person would.
+  // Open the form to start an organisation.
   window.startOne = async () => {
-    const words = (w) => [...document.querySelectorAll('#og-view button')].find((e) => e.textContent.trim() === w), form = () => document.querySelector('#og-view .hos-form-row');
     press('Start an organisation'); press('Start an organisation'); // two draws at once leave one page (was two forms)
-    await until(() => form() || words('Use this tab'), 'the form, or the other tab');
-    if (!form()) { words('Use this tab').click(); await until(form, 'the form here'); }
+    await until(() => document.querySelector('#og-view .hos-form-row'), 'the form');
     await new Promise((r) => setTimeout(r, 300));
   };
 };
