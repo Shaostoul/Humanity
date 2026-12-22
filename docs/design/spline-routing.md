@@ -134,7 +134,7 @@ The whole inventory, for reference:
 | HUD-like thing | How it draws | Where | Crate (plan) |
 |---|---|---|---|
 | The HUD proper: vitals, hotbar, crosshair, compass, frame rate, weather, quest line, room and lift cards, death screen | 2D, fixed to the screen | `src/gui/pages/hud.rs` | gui |
-| Projected labels: machine cards, crew nameplates, quest and death-pack markers | 2D at a projected world point | `hud.rs` (`marker_placement`, machine cards), `src/engine/net_route.rs` `nameplate_labels` | gui, engine |
+| Projected labels: machine cards, crew nameplates, quest and death-pack markers | 2D at a projected world point | `hud_markers.rs` (`marker_placement`), `hud.rs` (machine cards), `src/engine/net_route.rs` `nameplate_labels` | gui, engine |
 | The build editor's CAD dimensions | 2D at projected points | `hud.rs` `draw_construction_overlay` | gui |
 | The body pill and card (circle, pill, card at one anchor) | 2D widget at a projected point | `src/gui/widgets/body_pill.rs` | gui |
 | Orbit rings, constellation figures | 3D lines, depth-tested, no depth write | `src/renderer/line.rs`, `overlay_draw.rs`, `stars.rs`; toggles in Settings, "Sky / map lines" (`sky_orbit_mode`, `sky_constellations`) | renderer |

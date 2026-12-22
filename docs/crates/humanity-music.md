@@ -23,10 +23,10 @@ so an edit to it rebuilds only the GUI and the engine above it. The server build
   - `feature = "kira"`: `crates/humanity-music/src/decode.rs`, `crates/humanity-music/src/kira_sound.rs`
   - test builds only: `crates/humanity-music/src/tests.rs`, `crates/humanity-music/src/tests_audio.rs`, `crates/humanity-music/src/tests_cost.rs`, `crates/humanity-music/src/tests_piece.rs`, `crates/humanity-music/src/tests_page.rs`, `crates/humanity-music/src/tests_electronic.rs`, `crates/humanity-music/src/tests_e5.rs`, `crates/humanity-music/src/tests_e6.rs`, `crates/humanity-music/src/tests_written.rs`, `crates/humanity-music/src/tests_written2.rs`, `crates/humanity-music/src/tests_scores.rs`, `crates/humanity-music/src/tests_rung2.rs`, `crates/humanity-music/src/tests_style.rs`, `crates/humanity-music/src/tests_arc.rs`
   - `all(test, feature = "kira")`: `crates/humanity-music/src/tests_stream.rs`
-- **Size:** 25,104 lines in 52 files, 7,007 of them in 15 test files.
+- **Size:** 25,135 lines in 52 files, 7,020 of them in 15 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `kira` 7.
 - **May use** (the plan): core. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): gui, engine, base, app. **Used today by:** gui 109, engine 33.
+- **May be used by** (the plan): gui, engine, base, app. **Used today by:** gui 109, engine 34.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 136 tests, and this runs exactly them, checked against every test's name:
 
@@ -54,7 +54,7 @@ just test-lib --crate humanity-music
 | `style::find` | 3 | gui 2, engine 1 |
 | `BedStatus` | 2 | engine 1, gui 1 |
 
-And 64 more items, 76 references (`node scripts/crate-cards.js --interface humanity-music` lists them all).
+And 65 more items, 77 references (`node scripts/crate-cards.js --interface humanity-music` lists them all).
 <!-- end generated -->
 
 ## Rules

@@ -841,7 +841,7 @@ recipe and what its heat does).
   the flue.** The stove burns about 1.1 kg of oxygen for each kilogram of
   wood, worked from dry wood's 50 percent carbon, 6 percent hydrogen and
   44 percent oxygen (the Forest Products Laboratory's "Cell wall
-  chemistry", 2005). A sealed home has no air leaking in to replace that,
+  chemistry", 2005). A house's own air could not replace that fast enough,
   so the stove has its maker's outside air kit fitted, the duct the US
   manufactured-home standard and Drolet's manual require in a mobile home
   ("Where this meets the insulation guide", above, has why a tight house

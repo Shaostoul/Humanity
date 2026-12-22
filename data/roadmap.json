@@ -65,6 +65,11 @@
         },
         {
           "status": "done",
+          "version": null,
+          "text": "Real amounts of material: metal, plastic and glass by weight, asteroid rock taken apart by a refinery, 3D printers, a recycler and a rolling mill at home, a mining tug, and the yard that builds the ship's next ring (2026-12-22)."
+        },
+        {
+          "status": "done",
           "version": "v0.340 to v0.342",
           "text": "Skills and XP, with tech-unlock gating and a quest chain."
         },
@@ -144,8 +149,8 @@
           "text": "Parts-list-to-real: for every buildable system, a refined bill of materials you can 3D-print, buy, or trade for."
         }
       ],
-      "done": 13,
-      "total": 20
+      "done": 14,
+      "total": 21
     },
     {
       "title": "Identity and privacy",
@@ -413,7 +418,7 @@
         {
           "status": "building",
           "version": null,
-          "text": "Vehicle pipeline (economy Phase 2, staged): kits deploy into real vehicles (Stage 1, v0.677), the Vehicle Assembler machine rolls finished rovers onto an occupancy-managed factory pad (Stage 2, v0.679), and a summoned vehicle DRIVES ITSELF to you (Stage 3 first slice, v0.680, with live production status in v0.681). Remaining: follow-cam, take-over driving, and the buy-side order flow."
+          "text": "Vehicle pipeline (economy Phase 2, staged): kits deploy into real vehicles (Stage 1, v0.677), the ship's printer at the dock makes whole vehicles from their materials and parks them by your home (Stage 2, v0.679; at the dock since 2026-12-22), and a summoned vehicle DRIVES ITSELF to you (Stage 3 first slice, v0.680, with live production status in v0.681). Remaining: follow-cam, take-over driving, and the buy-side order flow."
         },
         {
           "status": "future",
@@ -1082,7 +1087,7 @@
     }
   ],
   "summary": {
-    "done": 56,
-    "total": 129
+    "done": 57,
+    "total": 130
   }
 }

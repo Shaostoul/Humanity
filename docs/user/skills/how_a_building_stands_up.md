@@ -652,7 +652,7 @@ cascade, and finds any part that has lost every path to the ground
 not connected to anything you build.
 
 **Building trains you.** Finishing a piece from the Avatar page's Crafting section gives
-experience in the Shelter Building skill (`crates/humanity-systems/src/construction/mod.rs`).
+experience in the Construction skill (`crates/humanity-systems/src/construction/mod.rs`).
 
 **Two settings change this.**
 
@@ -827,7 +827,7 @@ documents were read on 4 October 2026.
   panel: `src/gui/pages/construction.rs` and
   `data/blueprints/wall_materials.ron`. The structural prototype:
   `crates/humanity-systems/src/construction/solver.rs` and `structural.rs`, called only
-  from their tests. Shelter Building experience:
+  from their tests. Construction experience:
   `crates/humanity-systems/src/construction/mod.rs`. Play mode: `src/config.rs`
   (`PlayMode`, `play_mode_allows`); the "Start every session from the
   default home" setting: `src/config.rs` and `src/save_load.rs`.

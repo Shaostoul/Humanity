@@ -10752,6 +10752,13 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: it sums the home's own zone and its pod. The ship's other lamps are on no home's meter; the ship's reactor feeds the ship's own machines, and no ledger counts its lamps yet.
 - **Tests**: `a_home_pays_for_its_own_lamps_and_nobody_else_s` (`crates/humanity-ship/src/lamps_tests.rs`), seen failing first: "the home's lamps draw 254 W and it is billed 1900 W".
 
+## BUG-661: "Guide me" was hard to see: a hair-thin line, and words under the hotbar and over cards (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the desktop pages lane, looking at the guide in the game itself (v0.1596.0) for the first time. Its way was right in the studio, the garden, the street and the home pod. But the line on the floor was one pixel wide and nearly gone on the pale street; with the next turn behind you the ring and its words stood on top of the hotbar; and in the pod they lay over the Electronics bench's card, neither readable.
+- **Cause**: the line used the orbit lines' renderer, which is always one pixel. The rings of what you track kept 48 points from every edge of the screen, and the hotbar's top is 60 from the bottom. Nothing kept the machines' cards off the guide's words.
+- **Fix**: the next 40 m of the way are a strip 10 cm wide (`push_strip`, `src/engine/guide.rs`). Every ring keeps over the hotbar, arrow and words too, and a machine's card or name that would touch the guide's words is left out while it would, its dot kept (`room` and `guide_rect`, `src/gui/pages/hud_markers.rs`, moved out of `hud.rs`).
+- **Held by**: `the_strip_lies_along_the_way` (`src/engine/guide.rs`), `a_target_out_of_view_is_pinned_to_the_edge_it_is_toward` (`src/gui/pages/hud_markers.rs`) and `a_machines_card_gives_way_to_the_guides_words` (`src/gui/pages/hud.rs`), each seen red on 2026-12-22. Looked at again in the game at the same five spots: the strip is plain on the pale street, the ring and words stand over the hotbar, and the bench keeps only its dot while the words are there.
+
 ## BUG-666: the Moon's test spot is called sunlit, and is in the dark half of every month (OPEN, found 2026-12-22)
 
 - **Found**: by the bug lane, booting for BUG-583. `moon-surface-200m` came back with black ground under the stars. Not reported by a person.

@@ -692,6 +692,8 @@ pub(crate) struct EngineState {
     pub(crate) door_energy_open_mat: Option<usize>,
     pub(crate) door_energy_locked_mat: Option<usize>,
     pub(crate) door_nanowall_mat: Option<usize>,
+    /// The strip on the floor along the way you are guided: its box and its material (engine/guide.rs).
+    pub(crate) guide_strip: Option<(usize, usize)>,
     /// Accumulated time (s) driving the nanowall's shifting "water" shimmer. (v0.554)
     pub(crate) door_anim_time: f32,
     /// Index in `placeholder_objects` where the player avatar's parts begin (the avatar

@@ -552,9 +552,9 @@ buoyancy and no boating.
 - **Boats are items you cannot launch.** The item list has a Raft (20
   kilograms), a Canoe (25), a Rowboat (40), a Sailboat (200), a
   Motorboat (400) and a Submarine (5,000). The last two have no recipe.
-  The raft is lashed by hand from six logs and four ropes. The canoe,
+  The raft is lashed by hand from three logs and two ropes. The canoe,
   rowboat and sailboat are built at a workbench, the canoe and rowboat at
-  Shelter Building level 3 and the sailboat at level 4, and like other
+  Woodworking level 3 and the sailboat at level 4, and like other
   assembly at the workbench they need an Adjustable Wrench and a Flat
   Screwdriver in your backpack; tools in home storage do not count. A new
   character carries both tools but starts with no skill levels. In every
@@ -571,10 +571,10 @@ buoyancy and no boating.
   work. In the Dev play mode, if you choose it, the Cheats page's buttons "Stock
   all materials" and "Every skill to Master" supply the parts and the
   skill levels, but not the tools.
-  The stock button fills your backpack, and the home's
-  sawmill, which saws logs into planks by itself, takes its logs from
-  home storage only, never from your backpack, so the stocked logs wait
-  for the raft. A boat is too big for your backpack, so it goes into your
+  The stock button fills your backpack, and a
+  sawmill, if you build one, saws logs into planks by itself but takes
+  them from home storage only, never from your backpack, so the stocked
+  logs wait for the raft. A boat is too big for your backpack, so it goes into your
   home's storage when it is made, and the game makes one only aboard,
   with your own home on this ship; on a planet your home's storage is in
   orbit and does not count. No boat can be put on the water or sat in:
@@ -793,8 +793,8 @@ where each piece lives now.*
   and snow (`crates/humanity-systems/src/body_heat.rs`), and the weather reaching the body
   only with fly mode off (`src/engine/survival_env.rs`). The Raft, Canoe,
   Rowboat, Sailboat, Motorboat and Submarine items, and the recipes for
-  the first four with their Shelter Building levels (`data/items.csv`,
-  `data/recipes.csv`); the Adjustable Wrench and Flat Screwdriver that
+  the first four with their Woodworking levels (checked 2026-12-22;
+  `data/items.csv`, `data/recipes.csv`); the Adjustable Wrench and Flat Screwdriver that
   assembly at the workbench needs (`data/crafting/tools.ron`), carried by
   a new character (`data/world/player.ron`); the Crafting section's check
   for parts, tools and skill, with tools counted only in the backpack,

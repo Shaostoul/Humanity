@@ -510,28 +510,42 @@ In the game, tools are something you make, use up and make again.
   one can always be made" (`data/crafting/tools.ron`,
   `crates/humanity-systems/src/crafting/tools.rs`). The hammer is made at a workbench
   and needs no tool at all.
-- **The tool recipes** (`data/recipes.csv`). At a workbench: Craft
-  Hammer and the two screwdrivers, each from 1 Iron Ingot and 1 Wood
-  Plank at Metalworking level 1, and Craft Clamp. At the forge, each
-  needing a hammer: the hand saw, chisel, pliers and adjustable wrench
-  (from steel, Metalworking 2), the axe and pickaxe (2 Iron Ingots and a
-  plank, Metalworking 2), the hatchet, shovel, hoe, rake, trowel and
-  utility knife (Metalworking 1), the crowbar (2 Steel Ingots,
-  Metalworking 2), the Metal File (1 Steel Ingot, Metalworking 2), the
-  pipe wrench and pruning shears (Metalworking 2), the scythe, the Vise
-  and the bolt cutter (Metalworking 3), and the anvil, from 10 Steel
-  Ingots at Metalworking 4. The default family home
-  has workbenches in its workshop and a forge and an anvil station in
-  its forge room (`data/machines/home.ron`).
+- **The tool recipes** (`data/recipes.csv`). Metal is counted by weight,
+  as small balls called Iron Beads and Steel Beads. Each tool takes about
+  its own weight of metal and a little more, and is made in one piece,
+  with no plank for a handle. At a workbench: Craft Hammer (840 g of
+  iron) and the two screwdrivers (210 g of iron each), and Craft Clamp,
+  at Smithing level 1. At the forge, each needing a hammer: the hand saw,
+  chisel, pliers and adjustable wrench (from steel, Smithing 2), the axe
+  (1.9 kg of iron) and pickaxe (2.6 kg of iron), both Smithing 2, the
+  hatchet, shovel, hoe, rake and trowel (from iron) and the utility knife
+  (from steel), all Smithing 1, the crowbar (2.1 kg of steel, Smithing 2),
+  the Metal File (420 g of steel, Smithing 2), the pipe wrench and
+  pruning shears (Smithing 2), the scythe, the Vise and the bolt cutter
+  (Smithing 3), and the anvil, from 32 kg of steel at Smithing 4. The
+  home you start in has a workbench, in the pod below the house
+  (`data/machines/home_cell.ron`), but no forge: Build Forge makes one by
+  hand from 17 Stone Bricks and 12 kg of iron at Masonry level 3.
+- **Your home's printer makes them too.** A metal printer stands in the
+  same pod. Pick a Print recipe on the Avatar page's Crafting section,
+  such as Print Hammer, and under "On your machine" choose how many and
+  press Print. The printer makes them by itself from Steel Beads in home
+  storage, one after another, also while you are away. A print is always
+  a sound Standard tool, and it teaches you nothing. Your own hands can
+  make a better one, and only your own hands raise your Smithing
+  (`data/printing/printers.ron`).
 - **How long they last.** A tool breaks when its uses reach its
   durability: 200 uses for a hammer, an axe, an adjustable wrench or a
   pipe wrench, 180 for pliers, a hatchet or a shovel, 150 for a hand
   saw, a hoe, a chisel or a screwdriver, 120 for a utility knife, a
   rake, a Metal File or pruning shears, 250 for a bolt cutter, 300 for a
   crowbar or the Vise, before any adjustment for how well it was made
-  (`data/items.csv`).
+  (`data/items.csv`). A tool that wears out leaves its metal in your
+  backpack as scrap. Put the scrap in home storage and your home's
+  recycler melts it back into beads by itself
+  (`data/printing/recycler.ron`).
 - **How well it was made.** A tool you make by hand is graded by your
-  level in the recipe's skill, here Metalworking: half the uses for a
+  level in the recipe's skill, here Smithing: half the uses for a
   Poor tool, the full number for Standard, 1.3 times for Good, 1.8 for
   Excellent and 2.5 for Masterwork, while a Defective one breaks the
   first time it is used (`data/manufacturing.ron`,
@@ -544,9 +558,9 @@ In the game, tools are something you make, use up and make again.
 
 - **Play mode.** The game starts in the Normal play mode (Settings >
   Gameplay > Play mode), where crafting uses up its materials and wears
-  its tools. The materials come from the home's store, from ore the
-  drone brings or the trading post sells, and from what you smelt and
-  saw yourself. In Creative, or in Dev if you choose it, crafting uses
+  its tools. The materials come from the home's store, from rock the
+  drone brings and your refinery takes apart, from the trading post, and
+  from what you smelt and saw yourself. In Creative, or in Dev if you choose it, crafting uses
   up no materials and wears no tools while the Avatar page's Creative
   mode switch is on. In every mode the Avatar page's Crafting section asks for the
   materials to be in your backpack or the home's storage, the tools in
@@ -555,21 +569,24 @@ In the game, tools are something you make, use up and make again.
   it, and the grade still depends on your skill. In Dev, while the
   Cheats page's "Cheats on" switch is on (as it is by default), that
   page's "Stock all materials" button puts a stack of every recipe input
-  in your backpack, ingots and planks included, and its "Every skill to Master"
+  in your backpack, metal and planks included, and its "Every skill to Master"
   button raises every skill.
 - **Starting from the default home.** Settings > Gameplay > "Start every
   session from the default home" is off by default, so the tools you
-  made, their wear and the Metalworking level you earned are kept
+  made, their wear and the Smithing level you earned are kept
   between launches. With the setting on, only your character's name,
   appearance and clothes carry between launches, and the tools, their
   wear and your skill levels start the next session as they were in the
   default home.
 
 What the game simplifies, so you do not learn it from the game: a tool
-is made in one step from ingots and planks, with no forging, hardening,
-tempering, handle or wedge; the hammer, both screwdrivers, the axe,
-hatchet, pickaxe, shovel, hoe, rake and trowel are made from Iron
-Ingots, which the game describes only as a smelted iron bar
+is made in one step and one piece, with no forging, hardening,
+tempering, handle or wedge (the recipe's card does say that the beads
+are welded or cast into a bar first, and with Settings > Gameplay >
+Machine speed on Realistic the recipe asks for that rod or strip, which
+your home's rolling mill makes); by hand, the hammer, both screwdrivers,
+the axe, hatchet, pickaxe, shovel, hoe, rake and trowel are made from
+Iron Beads, which the game describes only as small iron balls
 (`data/items.csv`), and if that were wrought iron or another low carbon
 iron, TM 9-237 says it could not be hardened; there is no improvising,
 so no tool is ever
@@ -713,8 +730,11 @@ were read on 4 October 2026.
 - Grades: `data/manufacturing.ron` (`quality_levels`),
   `crates/humanity-systems/src/crafting/quality.rs` (`skill_factor`, `score`, the
   beginner factor of 0.45).
-- The default home's workbenches, forge and anvil station:
-  `data/machines/home.ron`.
+- The workbench, printers, recycler and rolling mill of the home you
+  start in: `data/machines/home_cell.ron`; what each makes:
+  `data/printing/printers.ron`, `data/printing/made_how.ron`,
+  `data/printing/recycler.ron` and `data/feedstock/forms.ron` (all
+  checked against the code 2026-12-22).
 - The Play mode setting and what it frees (`PlayMode` and
   `play_mode_allows` in `src/config.rs`); tool checks, wear and the
   stocking of every recipe input in `crates/humanity-systems/src/crafting/mod.rs`; the
@@ -722,8 +742,8 @@ were read on 4 October 2026.
   all materials" and "Every skill to Master" buttons and the "Cheats on"
   switch on the Cheats page (`src/gui/pages/cheats.rs`; `cheats_enabled`
   in `data/gui/theme.ron`).
-- The Iron Ingot's description, "Smelted iron bar": `data/items.csv`
-  (`iron_ingot_0`).
+- The Iron Beads' description, "Small iron balls counted by weight":
+  `data/items.csv` (`iron_beads_g`).
 - The "Start every session from the default home" setting
   (`src/config.rs`, `src/save_load.rs`).
 - [Hand Tools](/library#hand-tools), which cites the Forest
@@ -771,5 +791,5 @@ were read on 4 October 2026.
 - Testing, marking and retiring home-made tools.
 - That welding and heat treating load-bearing parts belong to the
   trained; that a hardened hammer on a hardened face chips both.
-- The grade proportions at Metalworking level 1 are arithmetic from the
+- The grade proportions at Smithing level 1 are arithmetic from the
   game's own files.

@@ -500,20 +500,36 @@ slope debris have been added.
   `data/geology.ron`, listing rock types (granite, basalt and others in
   the three families of this guide), ore veins and soil types, but in
   the current build nothing reads it during play.
-- **Mining happens in space.** The Mining section of the Your home
-  page, under Your things, sends a drone to one of three test asteroids (a metallic, a stony and
-  a carbon-rich one) placed for the mining loop during development. It
-  brings back ores such as iron, nickel, copper and graphite, and every
-  unit of ore it delivers adds one point of experience to your Mining
-  skill (`crates/humanity-systems/src/mining.rs`).
+- **Mining happens in space.** Open Your home, then Mining under Your
+  things. Three asteroids are listed: M-12 is metallic rock, S-7 stony and
+  C-3 carbon-rich (`data/asteroids/belt.ron`). An asteroid here is what a
+  real one is, one great lump of rock with no rich veins in it: M-12 is
+  100 metres across and about 2.2 million tonnes. Pick one, and it shows
+  what a trip makes. Press Launch drone, and the drone brings home 85 kg
+  of that rock.
+- **The refinery takes the rock apart.** It stands in the pod below the
+  home you start in and works by itself. Metallic rock is nearly all iron
+  and nickel. Stony and carbon-rich rock also give water, carbon, sulfur
+  and a great deal of slag, the glassy stone that is left. All three hold
+  only traces of copper, platinum and gold: a whole trip to M-12 gives
+  about 2.4 g of platinum and a twentieth of a gram of gold. How much of
+  each is in a tonne comes from measured meteorites
+  (`data/asteroids/rock.ron`). In the real ground, heat and water gather
+  metals into veins, and that is why ore is dug where it is.
+- **For tonnes instead of kilograms** there is a mining tug, which brings
+  about 8 t a trip from M-12, and a share of the ship's own hauler, which
+  costs you nothing: both are on the same Mining panel. The tug is built
+  by the Dock printer, on the Avatar page's Crafting section.
+- **Mining alone teaches nothing.** The drone works by itself, so it no
+  longer raises your skill. Mining and quarrying rises when you collect
+  stone, clay, sand or ore yourself (`data/skills/practice.json`).
 
 **Settings that change this.** Settings > Gameplay > "Start every session
 from the default home" is off by default, so the asteroids stay as you
-mined them, and the ore you brought home and the Mining experience you
-earned are kept between launches. With the setting on, only your
-character (name, look and outfit) carries between launches: the
-asteroids start full again, and the ore and the experience are not
-kept.
+mined them, and the rock and metal you brought home are kept between
+launches. With the setting on, only your character (name, look and
+outfit) carries between launches: the asteroids start full again, and
+the rock and metal are not kept.
 
 ## You own this when
 
@@ -717,9 +733,11 @@ where each piece lives now.*
 - The unused geology data: `data/geology.ron` and
   `crates/humanity-systems/src/geology.rs`, whose system is not started anywhere in the
   current build.
-- Mining: `crates/humanity-systems/src/mining.rs` (drones, delivery, and one Mining
-  experience point per ore unit), the test asteroids spawned in
-  `src/lib.rs`, and the Mining section of `src/gui/pages/inventory.rs`.
+- Mining: `crates/humanity-systems/src/mining.rs` (the drone and the tug),
+  `data/mining/drones.ron` and `data/mining/hauler.ron`, the asteroids in
+  `data/asteroids/belt.ron` and their rock in `data/asteroids/rock.ron`,
+  the refinery in `crates/humanity-systems/src/refining.rs`, and the
+  Mining section of `src/gui/pages/inventory.rs` (checked 2026-12-22).
 - The "Start every session from the default home" setting
   (`fresh_world_each_launch` in `src/config.rs`; `apply_identity` in
   `src/save_load.rs`, which restores only name, look and outfit; the

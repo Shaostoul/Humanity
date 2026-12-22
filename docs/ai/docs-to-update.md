@@ -29,21 +29,6 @@ make sure you inform the duet to update docs as you develop them."
 
 
 
-### 2026-12-22, voice rooms: who may be in one, and a lost connection made again (BUG-659, BUG-660)
-
-What a person sees: whoever may read a channel may be in its voice room, and someone who loses that is taken out
-and told why (servers from v0.1596.0 on). In the desktop app, a voice connection lost while both people are still
-in the room is made again by itself, as on the website. Updated in the commits: BUGS.md, chat-access.md,
-blocking-and-safe-mode.md, calls-and-voice-rooms.md. Out of date: nothing known.
-
-### 2026-12-22, eight small things that said the wrong thing (BUG-658)
-
-What a person sees: an order's amount column is headed "How many", in the app and on the website; a server's
-rules say when they were last changed and by whom; the Construction page and the ship's levels name every storey
-the same way; "Delete post" is the button's one name; Settings is pointed to as "Account", the section that is
-there. Updated in the commit: BUGS.md, content-policy.md, hide-and-keep.md. Out of date:
-docs/outreach/dpg-application.md still says "Delete the post".
-
 ### 2026-12-22, "The website's Wallet reaches Solana" (BUG-636)
 
 What a person sees on united-humanity.us/wallet: balances, history (Sent or Received, how much, with whom),
@@ -56,23 +41,19 @@ privacy-notice.md, SELF-HOSTING.md, in-app-ops.md, the two findings, the Wallet 
 its section 7 is now about tokens, and its Chinese is gone until it is translated again). Out of date: nothing
 known.
 
+### 2026-12-22, voice rooms: who may be in one, and a lost connection made again (BUG-659, BUG-660)
+
+What a person sees: whoever may read a channel may be in its voice room, and someone who loses that is taken out
+and told why (servers from v0.1596.0 on). In the desktop app, a voice connection lost while both people are still
+in the room is made again by itself, as on the website. Updated in the commits: BUGS.md, chat-access.md,
+blocking-and-safe-mode.md, calls-and-voice-rooms.md. Out of date: nothing known.
+
 ### 2026-12-22, "Identity backed up" only when it is (BUG-618)
 
 What a person sees: the website's Settings, Security says which backup there is (a file, the 24 words)
 and no longer turns green for a password vault or a reminder waved away; under the shown words stands "I
 have saved these words". Updated in the commit: BUGS.md, unlock-and-recovery-phrase-ui.md. Out of date:
 nothing known.
-
-### 2026-12-22, "A passphrase on the website's key now leaves no readable copy of it" (BUG-621)
-
-What a person sees: after Protect Key in Chat, the website asks for the passphrase once a visit, on
-whichever page needs the key first; Lock now, and Settings, Security's auto-lock timer, lock it again.
-Before, the passphrase was never asked for. Updated in the commit: BUGS.md,
-client_side_identity_keys.md ("In a browser"), cryptography.md, privacy-notice.md, tasks.md,
-unlock-and-recovery-phrase-ui.md, web_client_constraints.md, FEATURES.md's Tasks line. Out of date:
-FEATURES.md has no entry of its own for the passphrase on the website's key (only the desktop's), and
-its upload-window line (search "passphrase-wrapped") describes a case that is gone from the pages that
-load the key store.
 
 ### 2026-12-22, "The ship's surfaces no longer ask every lamp about every pixel" (BUG-631)
 
@@ -87,171 +68,23 @@ rings' hub ends. Nothing of them can be walked or driven yet. New for modders: `
 `underside_ways`. Updated in the commit: ship-generator.md, home-grid.md sections 12.7 and 14,
 FEATURES.md, the modder guide ship-and-home.md and its Library copy. Out of date: nothing known.
 
-### 2026-12-22, "The ring's far side shows its homes and gardens" (ship generator rung 3b)
+### 2026-12-22, Colony's new cards in the menu's hint
 
-What a person sees: looking up and round the ring from home, the far side is a town of homes and
-gardens, where it was bare grass, and at night a town of small lights; the plots near you that are not drawn
-show theirs on the ground from 60 m away. New for modders: `drums.ron`'s `far_plots` and `looks.ron`'s pattern `Homes` and row
-`homes_from_above`. Updated in the commit: ship-generator.md, FEATURES.md, the modder guide
-ship-and-home.md and its Library copy, renderer.md, materials-and-pipelines.md and
-renderer-roadmap.md (14 of 16 sampled textures). Out of date: anything that says the ring's far side
-is empty grass, and simready-props.md's count of sampled textures (13 of 16, an older reading).
+Colony shows two more cards with the mothership chosen, **The ship's air** and **The yard**. The guides
+and the help are done (2026-12-22). Left: the menu's own line for the page, `colony_hint` in
+`data/i18n/en.json`, names the power, the captain, the crew and the hangars but neither of these. The line
+is written into `web/shared/shell.js` too, so it goes with that file's next change: `gen-i18n.js`,
+`gen-navigation.js` and `gen-every-page.js`, then a new `?v=` for shell.js on every page.
 
-### 2026-12-22, "The first ring's front wall is glass, with a promenade" (ship generator, master plan 1.21, question 40)
+### 2026-12-22, "Hours in stuffy or thin air tell on a person"
 
-What a person sees: the wall at the steel ship's open front is glass, bowed out, with a paved street
-along it; on the Maps page the ship lineup has a "Front wall" choice, Glass or Steel. Nobody can walk
-there yet (1.3 km from the homes that are drawn). Updated in the commit: ship-generator.md,
-FEATURES.md, the modder guide ship-and-home.md and its Library copy, and a dated line in
-mothership-master-plan.md 1.21. Out of date: that plan's 1.19 and item 3 of 1.21 give the wall's
-figures at 66 m tall (0.38 to 0.76 Mt, 33 degrees up from 100 m back); built, it is 30 m tall
-(0.34 Mt, 17 degrees). A story or guide that lists places worth visiting can name the promenade.
-
-### 2026-12-22, the ship's shared places breathe the ring's own air
-
-"The Commons and the streets breathe the ring's air" (fleet design lane). The Commons, the streets and the
-neighbours' plots had a fixed good air; they now have the ring's own temperature, humidity and oxygen, worked
-out from its plants, people, animals and machines, and the same for everyone on a server. "The homestead's
-open garden breathes the ring's air" (the same day): your house and greenhouses keep their own air, and your
-garden, grass and coop breathe the ring's. **Colony shows it now** (the card "The ship's air", with the
-mothership chosen): how the air of the ring your home is on stands, its readings, and what takes carbon
-dioxide in and gives it back. Out of date:
-- docs/user/skills/heating_a_home_safely.md, about lines 657, 689, 746 and 766 to 779: calls the home's air
-  sealed and gives a whole home's cubic metres and its 3,100 kg of oxygen. In the homestead a stove in a
-  greenhouse or outdoors burns the ring's oxygen, and only one in the house burns the house's;
-- docs/user/skills/cold_storage_without_a_fridge.md, about lines 429, 440 and 577: check whether food left
-  in the open garden still counts as in the home's air;
-- docs/user/creating/ship-and-home.md: does not name `data/ship/air.ron`, which a modder can now edit to
-  change what the ring's air does (its comments explain every number, the card's `lines` included);
-- docs/STATUS.md: the ship's own air is not listed;
-- any guide that lists Colony's cards (where you live, the power, find your way): the air card is new.
-
-### 2026-12-22, "Real ore amounts, rung 7: the yard on Colony"
-
-What a person sees now: Colony has a card, **The yard**: how far the ship's next ring has come (348 million tonnes, a
-year's work), what sets its pace, and a press that gives it one tonne or ten of a home's iron, steel or nickel, which does not come back. Out of date:
-- any docs/user guide that lists Colony's cards;
-- docs/STATUS.md and docs/ROADMAP.md: the ore, printing and yard work (docs/design/ore-to-parts.md) has no line.
-
-### 2026-12-22, "Real ore amounts, rung 6: the tug, the dock's printer and the ship's hauler"
-
-What a person sees now: the Mining panel chooses which craft flies, the drone (85 kg a trip) or a **mining tug**
-(about 8 t), which is printed at the dock and put into service with one press. Under it, **Your share of the
-ship's hauler**: pick a kind of rock, and what was in 10 t of it comes to home storage by the freight door with
-every load, away or not. Vehicles are made by the **Dock printer**, which is the ship's and is listed on the
-Crafting page; the Vehicle assembler that stood in the older family home's yard is gone. What it finishes parks by the home. Out of
-date:
-- docs/user guides on mining, on getting a vehicle, or on what a home's machines are;
-- docs/ROADMAP.md's vehicle pipeline line (the Vehicle Assembler machine), then `node scripts/roadmap-to-json.js`.
-
-### 2026-12-22, "Real ore amounts, rung 5: the bead pipe, the freight door and the district's plant"
-
-What a person sees now: the Construction page has a new kind of line, **Beads**, from the refinery and the
-recycler to the printers and the rolling mill. With Machine speed on Realistic a printer with no pipe waits
-and says so. At the trading post, what a pack cannot take goes home by the freight door, and the Sell tab
-lists the materials in the home's storage. Settings > Gameplay has **Leftover slag**: a home keeps 500 kg and
-the district's plant takes the rest. Out of date:
-- docs/user guides on wiring a home (water, power, and now beads) or on buying and selling;
-- docs/user/creating/ guides that list a machine's ports or a home's lines (`data/machines/`): `beads` is new;
-
-### 2026-12-22, "Real ore amounts, rung 4: the recycler, the rolling mill, the glass printer and the scales"
-
-The home has a recycler, beside its printers. By itself it melts scrap back into beads; a whole thing goes in
-only from the recipe book's new Recycling kind, with a Recycle button. A tool that wears out now leaves its
-metal in the backpack as scrap, and the message says so. With Machine speed on Realistic the printers leave
-scrap too. Hand tools (hammer, axe, rake and nine more) are forged in one piece from iron or steel, with no
-plank. The website's Crafting page does not list what the recycler takes apart: that is nearly every item,
-and the app lists only the ones a person has. Out of date:
-- docs/user guides that name the home's machines, or say a worn-out tool is gone, or list the hammer's plank;
-- docs/user/creating/: no guide names `data/printing/recycler.ron`, which a modder can edit (its comments
-  explain every line);
-
-Beside it now stand a rolling mill (rod, strip and wire: with Machine speed on Realistic a smith's recipes ask
-for the form they would really use) and a glass and ceramic printer (cups, jars, plates and tiles, from glass
-beads or a powder ground from the refinery's slag). The home's own wiring is aluminium. Cloth and leather are
-counted by weight, woodwork leaves sawdust, brass things take brass, and a recipe's card says where the
-weight it loses went. Out of date as well:
-- docs/user guides that count cloth in bolts or leather in pieces, or make brass things from copper;
-- docs/user/creating/: no guide names `data/feedstock/forms.ron` or `data/recipe_mass_notes.ron` (a modder who
-  adds a recipe that loses over a tenth of its weight adds its line there, or `tests/recipe_mass_lint.rs` says so).
-
-### 2026-12-22, "Real ore amounts, rung 3: the home's metal and plastic printers"
-
-What a person sees now: two printers stand by the refinery. In Crafting, a tool, a pot or a plastic box shows
-"On your machine" with a number and **Print**: it goes on the printer's list, and the printer makes it from
-its own weight of beads or pellets, one after another, also while you are away. Every machine that works by
-itself has such a list (on its card and on Your home). Every item's card says how it is made. A better hand-made
-thing sells for more at the trading post again, because the post counts your time. The old "3D Printer" item,
-which printed nothing, is gone: there is a Metal Printer and a Plastic Printer.
-
-Docs it leaves out of date (`docs/design/ore-to-parts.md` sections 5 and 6 have the facts):
-
-- any guide in `docs/user/` or `data/help/` that sends a person to the workbench or the forge for a plain tool
-  could say the printer makes one, and that a person's hands make a better one
-- any guide on selling crafts (what a better grade fetches: `data/manufacturing.ron`)
-
-### 2026-12-22, "Real ore amounts, rung 2: the drone brings home rock, and the refinery takes it apart"
-
-What a person sees now: an asteroid is a lump of one kind of rock (metallic, stony or carbon-rich) that
-weighs millions of tonnes. You pick one and press Launch drone; there is nothing to share out any more. It
-brings home 85 kg of rock, and the **refinery** (it stands where the smelter did) makes iron, nickel, water,
-carbon, sulfur, slag and a trace of copper, gold and platinum of it, by itself. The asteroid's window says
-what a trip makes. Settings > Gameplay has **Machine speed** (Simplified, 60 times faster, or Realistic). The
-opening quest asks for rock and a kilogram of iron. Iron ore, copper ore and the rest are Earth's ores now:
-the trading post sells them and the hand recipes smelt them, at real grades.
-
-Docs it leaves out of date (`docs/design/ore-to-parts.md` section 4 has the facts):
-
-- `docs/user/skills/stone_clay_and_earth.md` (what the drones bring; "the test asteroids' ores in src/lib.rs")
-- `docs/user/skills/the_ground_under_you.md` (the mining section: ores, and one experience point an ore unit,
-  which a machine working alone no longer gives)
-- `docs/user/skills/making_and_controlling_fire.md` (the home's smelter runs Smelt Iron: it is the refinery,
-  which burns nothing)
-- any other guide in `docs/user/` or `data/help/` that sends a person to a drone for ore, graphite or coal
-
-"What has failed in the ring's air is kept by the server, and an owner can start a drill" (the same day): a
-world's owner can stop a ring's lamps, condensers, scrubbers, garden crop or hens for everyone aboard, and
-mend them, from Every admin action. Out of date:
-- docs/admin/: the guide that lists what an owner can do in the app does not name the ship's air drills
-  (`air.list`, `air.fail`, `air.mend` in data/admin/actions.json).
-
-"Hours in stuffy or thin air tell on a person" (the same day): a headache, tiredness, a short breath and a
-light head, slowly, in the Realistic level of Settings > Gameplay > Ship life support; only a warning in
-Station-supplied, the default. Out of date:
+A headache, tiredness, a short breath and a light head, slowly, in the Realistic level of Settings >
+Gameplay > Ship life support; only a warning in Station-supplied, the default. Out of date, and both are
+medical wording, so they want a careful reader:
 - docs/design/body-and-health.md: its list of what the body can feel lacks the four new effects
   (`air_headache`, `air_tiredness`, `short_of_breath`, `thin_air` in data/status_effects.csv);
 - docs/user/: no guide says what too much carbon dioxide or too little oxygen does to a person. The sources
   are in docs/design/ship-life-support.md 12.6 and 12.12.
-
-"The homestead keeps three hens" (the same day): they live in the coop's run. The guides and lessons that
-name their place are corrected in the same change. Older than it, and still out of date since farm animals
-began to eat (2026-10-12; docs/design/farm-animals.md has today's numbers):
-- docs/user/skills/chickens_and_eggs.md, about lines 484 to 490: an egg every five minutes. A hen lays about
-  one a day (93,600 s), and only fed and watered;
-- docs/user/skills/keeping_animals.md, about lines 615 to 625 and 644 to 647: milk every 400 seconds and wool
-  every 600 (a day and a year), and a killed animal coming back (it stays dead in that save);
-- docs/user/skills/how_animals_work.md, about lines 455 to 457: "no animal eats".
-
-### 2026-12-22, "Real ore amounts, rung 1: materials are counted in grams" (BUG-642)
-
-What a person sees now: metal, plastic, rubber, glass and copper wire are weighed, not counted. The
-smelter gives 5 kg of Iron Beads instead of an ingot; a gold ring takes 21 g of gold; a pickup truck
-takes 2,000 kg of parts. Ingots, Rubber Sheet, Plastic Sheet and Copper Wire by the piece are gone
-(Iron Beads, Steel Beads and so on, Rubber Pellets, Plastic Pellets, Copper Wire by weight, and Glass
-Beads for lenses; a Glass Pane is still a pane). Amounts read "850 g", "3.5 kg", "2 t" on every page,
-and the trading post prices a material by the kilogram. 21 recipes that gave something else than their
-name are gone. The plan and its next rungs: `docs/design/ore-to-parts.md`.
-
-Docs it leaves out of date (what each recipe takes: `data/recipes.csv`):
-
-- `docs/user/skills/heating_a_home_safely.md` (heater, heat pump and wood stove recipes)
-- `docs/user/skills/knowing_which_way_is_north.md` (the compass)
-- `docs/user/skills/making_a_tool.md` (hammer, screwdrivers, axe, crowbar, file; the ingot's description)
-- `docs/user/skills/nails_screws_and_bolts.md` (nails, screws and bolts from metal by weight)
-- `docs/user/skills/pottery_and_firing.md` (porcelain and the ceramic composite give ceramic plates;
-  `craft_floor_tile` is gone)
-- any other guide in `docs/user/` or `data/help/` that names an ingot, a sheet or a wire as an item
-- `docs/FEATURES.md` and `docs/STATUS.md` (materials by weight; every recipe weighed by a check)
 
 ### 2026-12-22, stale lines the safety, platforms and typography split turned up
 
@@ -344,9 +177,9 @@ Fourth part (2026-12-22, GitHub #95): the website serves the Library's Chinese d
 in English there, and a document shown in English to a reader of another language says why under its
 title, in the app too. To update: none found.
 
-Two of the app's own sentences were false about someone's safety and now say what is true, words only,
-each logged in BUGS.md with the fix wanted: the website's "Protect Key" (a readable copy of the key
-stays in the browser) and the Studio's Go Live (it always sends the whole window to the HumanityOS
+Fifth part (2026-12-22, GitHub #104): `node scripts/i18n-translate.js check` reads the longer texts too, and
+refuses a document holding a line left over from an answer file; a batch with a document in it gives every
+line in one form. Updated in the commit: words-i18n.md, the modder guide translations.md. To update: none.
 
 Two of the app's own sentences were false about someone's safety, corrected and then fixed (BUGS.md,
 BUG-621 and BUG-622): the website's "Protect Key" (a readable copy of the key stayed in the browser
@@ -366,7 +199,6 @@ put right (its Chinese then shows as outdated until it is translated again):
   settings sync, and mail is deleted read or not; "How it is built": not every word is in
   `en.json` yet.
 - `docs/user/getting-started.md`, "Who is it for?": `../ai/` is no Library link.
-- `docs/legal/content-policy.md`, the operators' section: the button is "Delete post".
 - The how-tos (their review hash means each change needs its second reader again):
   `change_furnace_filter`'s two "Stop and call" lines say only "call 911"; `test_jar_seals` gives
   "each 1,000 feet higher" and `boil_water_safe` 6,500 feet and 1 quart with no metric beside them.
