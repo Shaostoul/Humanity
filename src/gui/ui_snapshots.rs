@@ -8184,6 +8184,21 @@ fn snapshot_hud_room_and_chat_200() {
     hud_room_and_chat_at("hud_room_and_chat_200", 200.0);
 }
 
+/// The Calculator's Arithmetic: the functions over the keys, a sum worked out in the taught order (2 + 3 * 4
+/// is 14) with the sum over its answer, and the past ones beside it.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_calculator() {
+    render_page_png("calculator", 1280, 720, |ctx, theme, state| {
+        if state.tools.calc.history.is_empty() {
+            for key in "sqrt( 9 ) + sin( 3 0 = C 2 0 0 * 1 0 % = C ( 2 + 3 ) * 4 = C 2 + 3 * 4 =".split(' ') {
+                state.tools.calc.press(key);
+            }
+        }
+        crate::gui::pages::calculator::draw(ctx, theme, state);
+    });
+}
+
 /// The Calculator page's Pulleys mode (docs/design/pulleys.md, rung 1): one person lifting
 /// 1,000 kg 3 m on manila rope through bronze-bushed blocks, the designer's default. Shows the
 /// inputs, the system it picks (two tackles stacked block on block), the figures and the trade in

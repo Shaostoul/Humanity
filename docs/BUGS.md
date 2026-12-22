@@ -10570,3 +10570,11 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `web/pages/how-to-app.js` draws once the words are here, before the lists; if they cannot be read it shows the error alone. The desktop app keeps the words built in.
 - **Held by**: `scripts/tests/how-to-web.test.js`, "until the page's words come it shows none of their names", red on the page as it was. Every other page was listened to the same way (`HOS_SLOW=1500`): none does it.
 - **Found by**: the four corners lane, looking at the live site after its landing.
+
+## BUG-655: the app's Calculator gave 20 for 2 + 3 * 4 (FIXED 2026-12-22, found 2026-12-22)
+
+- **Symptom**: in the app a sum was worked out strictly from the left, so 2 + 3 * 4 was 20, not 14; any bracket gave "Error"; sin, sqrt and the like worked on the number showing, never inside a sum. The website kept the order but was wrong elsewhere: sin(180) was 1.224647e-16, 1.2.3 was 0.36, 1/0 "Infinity", fact(4.5) 120, log(0) "-Infinity", and its pi key after a 2 typed 23.14159.
+- **Cause**: `evaluate_expression` in `src/gui/pages/calculator.rs` walked the sum number by number and applied each sign as it met it. The website had a reader of its own, and no test held the two to the same answers.
+- **Fix**: one set of rules, written twice: `src/gui/pages/calculator/sums.rs` and `web/shared/sums.js`. Brackets, then powers, then times and divide, then plus and minus; what cannot be worked out says so instead of guessing. The app's pad has the website's twelve functions, and both show the sum over its answer.
+- **Held by**: `tests/fixtures/calculator_sums.txt`, the sums, slips and runs of keys that both must answer alike, read by `calculator::sums::tests` and `scripts/tests/calculator-sums-web.test.js`. On the code as it was: the app wrong on 17 of the 30 sums it could be given, the website on 23 of 86.
+- **Found by**: the four corners lane, comparing the two while moving the website's page into the app's look.

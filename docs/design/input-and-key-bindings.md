@@ -275,7 +275,8 @@ running" (checked 2026-12-11):
   (`src/gui/pages/maps/controls.rs:48`); Left and Right page through a game's screenshots
   (`src/gui/pages/apps/game_detail.rs:384`); Ctrl+Enter cuts to program in Studio
   (`src/gui/pages/studio.rs:764`); `/` and Escape search the Library (`src/gui/pages/library.rs:332`);
-  Enter, Backspace, Escape and Delete drive the Calculator (`src/gui/pages/calculator.rs:43-46`); the
+  Enter, Backspace, Escape and Delete, and the characters of a sum, drive the Calculator
+  (`src/gui/pages/calculator.rs`, the top of `draw`); the
   arrows step a focused slider (`src/gui/widgets/mod.rs:983`, `widgets/video_view.rs:550`,
   `pages/music/transport.rs:197`). The capture's own Delete is fixed by design.
 - **An edited defaults file is refused after an update adds an action** (section 3), and the whole

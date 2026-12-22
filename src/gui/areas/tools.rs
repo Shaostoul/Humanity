@@ -27,9 +27,8 @@ pub struct ToolsArea {
     /// Your stuff (the Stuff page): what you own and where it is kept, and whose file it came from
     /// (`stuff_store`, encrypted on this device, never sent).
     pub stuff: crate::gui::stuff_store::Keep,
-    pub calc_display: String,
-    pub calc_expression: String,
-    pub calc_history: Vec<String>,
+    /// The Calculator page's keypad: its sum, the answer and the past ones.
+    pub calc: crate::gui::pages::calculator::sums::Pad,
     /// Which calculator the Calculator page shows (the keypad, or the pulley designer).
     pub calc_mode: crate::gui::pages::calculator::CalcMode,
     /// The Calculator page's pulley designer: its choices and last answer (docs/design/pulleys.md).
@@ -144,9 +143,7 @@ impl Default for ToolsArea {
             task_new_priority: TaskPriority::Medium,
             task_open_id: None,
             stuff: Default::default(),
-            calc_display: "0".to_string(),
-            calc_expression: String::new(),
-            calc_history: Vec::new(),
+            calc: Default::default(),
             calc_mode: Default::default(),
             pulley: Default::default(),
             cal_year,
