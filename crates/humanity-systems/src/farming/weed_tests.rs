@@ -228,7 +228,7 @@ fn mulch_prevents_weeds_for_its_cited_time_and_spends_its_item() {
     // five 1 kg bags of sawdust. Three are not enough.
     request(&data, "bed_a", "mulch_sawdust");
     sys.tick(&mut world, 0.016, &data);
-    assert!(notices(&data).iter().any(|n| n.contains("takes 5 x Sawdust; you have 3")));
+    assert!(notices(&data).iter().any(|n| n.contains("takes 5 Sawdust; you have 3")));
     assert_eq!(world.get::<&Inventory>(player).unwrap().count_item("sawdust_0"), 3, "nothing spent");
     world.get::<&mut Inventory>(player).unwrap().add_item("sawdust_0", 3, 20);
     request(&data, "bed_a", "mulch_sawdust");

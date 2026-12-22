@@ -34,6 +34,17 @@
   const ROLES = typeof module === 'object' && module && module.exports ? require('./roles.js') : root.HosRoles;
 
   const IDENTIFY_DOMAIN = 'hum/identify/v2';
+
+  /** A word by its key: the page's own i18n, or the English table where there is none (the tests). */
+  function say(key, vars) {
+    if (root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key, vars);
+    let cur = root.HOS_I18N_EN;
+    if (!cur && typeof module === 'object' && module && module.exports) cur = require('../../data/i18n/en.json');
+    for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? cur[part] : undefined;
+    if (typeof cur !== 'string') return key;
+    return cur.replace(/\{\{(\w+)\}\}/g, (m, name) => (vars && vars[name] !== undefined ? String(vars[name]) : m));
+  }
+
   // The relay's flood defense says this only to the owner's own door at its cap (src/relay/flood.rs
   // TOO_MANY_OPENING; since 2026-11-28 no socket is refused for its address: a busy address's oldest
   // socket is closed without a word instead). Either way the close handler backs off and tries again.
@@ -85,6 +96,7 @@
       status: 'idle',
       key: '',
       role: '',
+      name: null, // who this person is here, as the server says (`my_name`): null before, or for no name
       uploadToken: '',
       uploadLimitBytes: 0,
       settings: null,
@@ -94,6 +106,7 @@
     };
     let ws = null;
     let identity = null;
+    let offered = ''; // a name to offer at the sign-in in place of the saved one (`retry`)
     let retryMs = RETRY_FIRST_MS;
     let retryTimer = null;
     const later = o.setTimeout || ((fn, ms) => setTimeout(fn, ms));
@@ -118,7 +131,7 @@
     }
 
     function refuse(sock, reason) {
-      state.refusal = reason || 'The server refused the sign-in.';
+      state.refusal = reason || say('tasks.refused_default');
       state.status = 'refused';
       changed();
       try { sock.close(); } catch (e) { /* already closed */ }
@@ -148,22 +161,22 @@
         if (m.type === 'identify_challenge') {
           // Signed for the address this page opened, never one the server names (2026-11-21).
           const audience = String((o.location && o.location.host) || '').toLowerCase();
-          if (!audience || !isIdentifyNonce(m.nonce)) { refuse(sock, 'the server\'s sign-in check is not one this page signs.'); return; }
+          if (!audience || !isIdentifyNonce(m.nonce)) { refuse(sock, say('tasks.refused_check_shape')); return; }
           const preimage = new TextEncoder().encode(identifyPreimage(audience, m.nonce, identity.dilithiumPublicHex));
           // A busy server may ask a newcomer for its puzzle too (/shared/puzzle.js,
           // docs/design/flood-defense.md); `opts.puzzle` stands in for it in tests.
           const solver = o.puzzle || (typeof window !== 'undefined' ? window.HosPuzzle : null);
           const answerP = (m.puzzle && solver) ? solver.forChallenge(m) : Promise.resolve(undefined);
           Promise.all([Promise.resolve(o.signBytes(identity.dilithiumSecret, preimage)), answerP]).then(([sig, answer]) => {
-            if (answer === null) { refuse(sock, (typeof i18n !== 'undefined' && i18n.t) ? i18n.t('puzzle.cancelled_refusal') : 'puzzle.cancelled_refusal'); return; }
-            if (!sig || !sig.length) { refuse(sock, 'this page could not sign the server\'s sign-in check with your identity.'); return; }
+            if (answer === null) { refuse(sock, say('puzzle.cancelled_refusal')); return; }
+            if (!sig || !sig.length) { refuse(sock, say('tasks.refused_sign_check')); return; }
             const resp = { type: 'identify_response', sig_b64: bytesToB64(sig), audience };
             if (answer) resp.puzzle = answer;
             if (isOpen(sock) && ws === sock) sock.send(JSON.stringify(resp));
           }, (e) => refuse(sock, (e && e.message === 'no answer found')
             // The puzzle had no answer within its limit (puzzle.js solve gives up rather than spin).
-            ? ((typeof i18n !== 'undefined' && i18n.t) ? i18n.t('puzzle.gave_up') : 'puzzle.gave_up')
-            : 'this page could not sign the server\'s sign-in check with your identity.'));
+            ? say('puzzle.gave_up')
+            : say('tasks.refused_sign_check')));
         } else if (m.type === 'peer_list') {
           // The relay sends peer_list first thing after it binds the socket.
           state.status = 'bound';
@@ -174,8 +187,8 @@
           send({ type: 'server_settings_request' });
         } else if (m.type === 'account_erased') {
           refuse(sock, m.partial === true
-            ? 'the erase of your account on this server did not finish, so open Chat, press Enter and use Erase account again.'
-            : 'your account on this server was erased, so open Chat and press Enter there to join it again.');
+            ? say('tasks.refused_erase_unfinished')
+            : say('tasks.refused_erased'));
         } else if (m.type === 'retry_later') {
           // A fault that passes (a database error while checking the name, 2026-11-29): the
           // relay closes the socket, and the close below tries again with the usual backoff.
@@ -197,6 +210,8 @@
       } else if (m.type === 'server_settings_state' && m.settings && typeof m.settings === 'object') {
         state.settings = m.settings;
         changed();
+      } else if (m.type === 'my_name') {
+        state.name = m.name || null;
       } else if (m.type === 'role_list' && Array.isArray(m.roles)) {
         // Every role's rights and limits (Server Settings > Roles): what the person's own role
         // allows, such as whether it may upload (roleDef below).
@@ -232,8 +247,8 @@
         // A placeholder name is never sent: the relay registers any real-looking
         // name to the key. The name is the one Chat saved in this browser; with
         // none, the relay signs the socket in under the name already registered.
-        let name = null;
-        try { name = ((o.storage && o.storage.getItem('humanity_name')) || '').trim() || null; } catch (e) { name = null; }
+        let name = offered || null;
+        try { name = name || ((o.storage && o.storage.getItem('humanity_name')) || '').trim() || null; } catch (e) { /* no storage */ }
         sock.send(JSON.stringify({ type: 'identify', public_key: identity.dilithiumPublicHex, display_name: name }));
       });
       sock.addEventListener('message', (e) => {
@@ -257,8 +272,12 @@
       return true;
     }
 
-    /** Try again pressed: an earlier refusal gets one more try. */
-    function retry() {
+    /**
+     * Try again pressed: an earlier refusal gets one more try. With `name`, that name is offered from
+     * now on: the saved one may be what was refused.
+     */
+    function retry(name) {
+      if (name) offered = name;
       state.refusal = '';
       retryMs = RETRY_FIRST_MS;
       cancel(retryTimer);

@@ -573,6 +573,9 @@
   function draw() {
     var scroll = [].map.call(rootEl.querySelectorAll('.files-pane'), function (p) { return p.scrollTop; });
     rootEl.replaceChildren();
+    // The page's words come in a file of their own: until it is here there is nothing to say but an error
+    // (on a slow connection the page stood there as "title", "line", "loading").
+    if (!st.words) { if (st.error) rootEl.appendChild(h('p', { className: 'howto-error', text: st.error })); return; }
     var head = h('div', { className: 'howto-head' }, [h('h1', { text: W('title') })]);
     if (HOW && !how) {
       how = HOW.createFold({ document: doc, storage: storage, key: HOW_KEY, id: 'howto-how', fill: function (f) {
@@ -651,15 +654,16 @@
 
   /** Read everything and draw the page. Resolves once the page is drawn with its data. */
   function start() {
-    render();
-    return Promise.all([
+    var files = [
       getJson('/data/how_to/words.json'),
       getJson('/data/how_to/categories.json'),
       getJson('/data/how_to/planned.json'),
       getJson('/data/how_to/index.json'),
       Promise.resolve(env.runs.load()).catch(function () { return []; })
-    ]).then(function (got) {
-      WORDS = got[0].words || {};
+    ];
+    // The words draw the page as soon as they come; a failed read is said below, with the others'.
+    files[0].then(function (j) { WORDS = j.words || {}; st.words = true; render(); }, function () {});
+    return Promise.all(files).then(function (got) {
       st.categories = (got[1].categories || []).slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
       (function sortKids(nodes) { nodes.forEach(function (n) { n.children = (n.children || []).slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); }); sortKids(n.children); }); })(st.categories);
       st.planned = got[2].planned || [];

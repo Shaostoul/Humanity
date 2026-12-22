@@ -6,8 +6,8 @@
 /// audit's B4). A hand craft needs its recipe's station placed in the home (the station
 /// gate in CraftingSystem). Settings > Home Design = Solo loads home_solo.ron, which placed
 /// no smelter and no workbench, and the only smelter a player can build, the furnace
-/// (data/blueprints/basic.ron), takes 3 iron ingots: so First Steps' second step, an iron
-/// ingot, could never be done in the one-person home, nor Toolsmith's hammer after it.
+/// (data/blueprints/basic.ron), takes iron: so First Steps' second step, some
+/// iron, could never be done in the one-person home, nor Toolsmith's hammer after it.
 ///
 /// The starter chain is the quest accepted at spawn (`gs_first_steps`, lib.rs) and each
 /// quest that follows it in the data (the one whose `after` names it), until the chain
@@ -19,7 +19,7 @@
 /// source.
 ///
 /// Red, run on the shipped files before this: "home_solo.ron: First Steps, step 2 (Smelt an
-/// iron ingot at a smelter (with coal or graphite)): no recipe that makes iron_ingot_0 has
+/// iron ingot at a smelter (with coal or graphite)): no recipe that makes iron_beads_g has
 /// its station placed (smelt_iron at smelter, smelt_iron_graphite at smelter)" and
 /// "home_solo.ron: Toolsmith, step 1 (Forge a hammer): craft_hammer needs a workbench, which
 /// this home does not place".
@@ -31,7 +31,7 @@
 /// tower design its line names placed in the home, growing something the kit has a seed for.
 /// A Make or Craft step needs, besides its station, every input of that recipe to hand: in
 /// the home's stores, in the kit, sold at a trading post the home places, or got by an earlier
-/// step of the chain (its ore, its ingot, a quest's reward). The opening's front door is the
+/// step of the chain (its ore, its iron, a quest's reward). The opening's front door is the
 /// plot's, not the home layout's: engine::crossing_tests::quests_opening holds it for every plot.
 ///
 /// Red, run on the shipped files with the kit's rations taken out and the fishing rod's

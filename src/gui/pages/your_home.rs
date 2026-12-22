@@ -1076,11 +1076,11 @@ pub fn auto_state_words(state: Option<&AutoState>) -> (Standing, String) {
     match state {
         Some(AutoState::Working { pct }) => (Standing::Good, tf("your_home.auto_working", &[("pct", pct)])),
         Some(AutoState::Starting) => (Standing::Good, t("your_home.auto_starting").to_string()),
-        Some(AutoState::Waiting { name, short, in_drum, .. }) => {
+        Some(AutoState::Waiting { item, name, short, in_drum }) => {
             let key = if *in_drum { "your_home.auto_waiting_drum" } else { "your_home.auto_waiting" };
-            (Standing::Watch, tf(key, &[("n", short), ("item", name)]))
+            (Standing::Watch, tf(key, &[("n", &humanity_core::amount::amount(item, *short)), ("item", name)]))
         }
-        Some(AutoState::Resting { name, keep, .. }) => (Standing::Good, tf("your_home.auto_resting", &[("n", keep), ("item", name)])),
+        Some(AutoState::Resting { item, name, keep }) => (Standing::Good, tf("your_home.auto_resting", &[("n", &humanity_core::amount::amount(item, *keep)), ("item", name)])),
         Some(AutoState::PadFull) => (Standing::Watch, t("your_home.auto_pad_full").to_string()),
         Some(AutoState::InventoryFull) => (Standing::Watch, t("your_home.auto_full").to_string()),
         Some(AutoState::NoHome) => (Standing::Watch, t("your_home.auto_no_home").to_string()),

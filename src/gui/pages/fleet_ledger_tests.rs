@@ -24,11 +24,12 @@ fn the_headline_says_red_or_black_in_plain_words() {
     assert_eq!(standing_sentence(&ledger("even", 0.0, 0.0)), "Nothing yet: you have not used anything from the fleet or given it anything.");
     assert_eq!(standing_sentence(&ledger("even", 5.0, 5.0)), "Even: you have given the fleet as much as you have used from it.");
     assert_eq!(credits(4.5), "4.5 CR");
-    assert_eq!(amount_text(3.0, "meal", None), "3 meals");
-    assert_eq!(amount_text(1.0, "meal", None), "1 meal");
-    assert_eq!(amount_text(2.25, "kWh", None), "2.25 kWh");
-    assert_eq!(amount_text(2.0, "", Some("Bread")), "2 Bread");
-    assert_eq!(amount_text(2.0, "", None), "2 items");
+    assert_eq!(amount_text(3.0, "meal", "", None), "3 meals");
+    assert_eq!(amount_text(1.0, "meal", "", None), "1 meal");
+    assert_eq!(amount_text(2.25, "kWh", "", None), "2.25 kWh");
+    assert_eq!(amount_text(2.0, "", "bread_0", Some("Bread")), "2 Bread");
+    assert_eq!(amount_text(3_000.0, "", "steel_beads_g", Some("Steel Beads")), "3 kg Steel Beads");
+    assert_eq!(amount_text(2.0, "", "", None), "2 items");
 }
 
 /// A DIFFERENCE THAT PRINTS AS NOTHING READS EVEN (finding 17 of the 2026-10-04 review): a

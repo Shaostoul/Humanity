@@ -13,7 +13,7 @@
     (id: "stone_foundation", name: "Stone Foundation", category: "foundation", materials: [("stone_brick_0", 12)], build_time: 8.0, size: (4.0, 0.3, 4.0), snap_to: [], health: 400.0, provides: Some("foundation"), shared: true),
     (id: "wood_wall", name: "Wood Wall", category: "wall", materials: [("wood_plank_0", 6)], build_time: 4.0, size: (4.0, 3.0, 0.2), snap_to: ["foundation"], mount: OnTop, health: 150.0, provides: Some("shelter"), shared: true),
     (id: "stone_wall", name: "Stone Wall", category: "wall", materials: [("stone_brick_0", 10)], build_time: 6.0, size: (4.0, 3.0, 0.3), snap_to: ["foundation"], mount: OnTop, health: 350.0, provides: Some("shelter"), shared: true),
-    (id: "metal_wall", name: "Metal Wall", category: "wall", materials: [("iron_ingot_0", 8)], build_time: 10.0, size: (4.0, 3.0, 0.15), snap_to: ["foundation"], mount: OnTop, health: 500.0, provides: Some("shelter"), shared: true),
+    (id: "metal_wall", name: "Metal Wall", category: "wall", materials: [("iron_beads_g", 24000)], build_time: 10.0, size: (4.0, 3.0, 0.15), snap_to: ["foundation"], mount: OnTop, health: 500.0, provides: Some("shelter"), shared: true),
     // Fences (2026-11-13, the row houses' open green, docs/design/home-grid.md section 17.6:
     // "I kinda prefer the open green area and then players that want a wall/fence can add one?").
     // A low boundary fence that marks a line without hiding anything, and a 1.8 m privacy fence;
@@ -31,7 +31,7 @@
     (id: "wood_wall_window", name: "Wood Wall with Window", category: "wall", materials: [("wood_plank_0", 7), ("glass_pane_0", 1)], build_time: 5.0, size: (4.0, 3.0, 0.2), snap_to: ["foundation"], mount: OnTop, health: 140.0, provides: Some("shelter"), window: Some((width: 1.0, height: 1.0, sill: 0.9)), shared: true),
     (id: "roof", name: "Wood Roof", category: "roof", materials: [("wood_plank_0", 10)], build_time: 6.0, size: (4.0, 0.2, 4.0), snap_to: ["wall"], mount: OnTop, health: 180.0, provides: Some("shelter"), shared: true),
     (id: "crafting_table", name: "Crafting Table", category: "furniture", materials: [("wood_plank_0", 6)], build_time: 4.0, size: (1.0, 1.0, 1.0), snap_to: ["foundation"], mount: OnTop, health: 100.0, provides: Some("crafting_station"), stations: ["workbench"]),
-    (id: "furnace", name: "Furnace", category: "machine", materials: [("stone_brick_0", 15), ("iron_ingot_0", 3)], build_time: 12.0, size: (1.0, 1.5, 1.0), snap_to: ["foundation"], mount: OnTop, health: 300.0, provides: Some("smelting"), stations: ["smelter", "kiln"]),
+    (id: "furnace", name: "Furnace", category: "machine", materials: [("stone_brick_0", 15), ("iron_beads_g", 9000)], build_time: 12.0, size: (1.0, 1.5, 1.0), snap_to: ["foundation"], mount: OnTop, health: 300.0, provides: Some("smelting"), stations: ["smelter", "kiln"]),
     // Stations you craft at the workbench, then set down here (2026-09-26): each
     // blueprint consumes the crafted station item. Before this the build_* recipes
     // made station items nothing could place, so their stations never existed and

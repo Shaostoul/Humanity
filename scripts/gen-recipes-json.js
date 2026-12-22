@@ -21,10 +21,11 @@ const itemNames = Object.fromEntries(fs.readFileSync(path.join('data', 'items.cs
   .filter((l) => l && !l.startsWith('#')).map((l) => l.split(',').map((c) => c.trim())));
 const nameOf = (id) => itemNames[id] || pretty(id);
 
-// Prettify an item id like "iron_ore_0" -> "Iron Ore" for display.
+// Prettify an item id like "iron_ore_0" -> "Iron Ore" for display ("steel_beads_g", a material
+// counted in grams, -> "Steel Beads").
 function pretty(id) {
   return id
-    .replace(/_\d+$/, '')
+    .replace(/_(\d+|g)$/, '')
     .split('_')
     .filter(Boolean)
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))

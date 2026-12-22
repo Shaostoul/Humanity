@@ -129,9 +129,9 @@ pub fn return_to_storage(
         pool.push(PlacedItem { key: key.to_string(), name: name.clone(), qty, container: container.clone(), wear, quality, age_s });
     }
     if origin.is_some() {
-        format!("Backpack full: {qty} x {name} stayed in {container}")
+        format!("Backpack full: {} stayed in {container}", humanity_core::amount::named(key, qty, &name))
     } else {
-        format!("Backpack full: {qty} x {name} went to home storage")
+        format!("Backpack full: {} went to home storage", humanity_core::amount::named(key, qty, &name))
     }
 }
 
@@ -224,7 +224,7 @@ mod return_to_storage_tests {
         let msg = return_to_storage(&mut pool, "rope_0", 4, Some(&origin), "Rope");
         assert_eq!(pool[0].qty, 6, "merged into the Garage stack");
         assert_eq!(pool[1].qty, 1, "the Shed stack is untouched");
-        assert_eq!(msg, "Backpack full: 4 x Rope stayed in Home/Garage");
+        assert_eq!(msg, "Backpack full: 4 Rope stayed in Home/Garage");
 
         let mut empty = Vec::new();
         return_to_storage(&mut empty, "rope_0", 3, Some(&origin), "Rope");
@@ -239,7 +239,7 @@ mod return_to_storage_tests {
     fn overflow_that_was_never_stored_goes_home_by_name() {
         let mut pool = Vec::new();
         let msg = return_to_storage(&mut pool, "wood_plank_0", 8, None, "Wood Plank");
-        assert_eq!(msg, "Backpack full: 8 x Wood Plank went to home storage");
+        assert_eq!(msg, "Backpack full: 8 Wood Plank went to home storage");
         assert_eq!((pool[0].name.as_str(), pool[0].container.as_str(), pool[0].qty), ("Wood Plank", "Home", 8));
     }
 }

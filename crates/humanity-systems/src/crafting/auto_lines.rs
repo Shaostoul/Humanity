@@ -15,6 +15,7 @@
 //! channel went on 2026-12-22, when the last page that read them took its words by key.)
 
 use crate::words;
+use humanity_core::amount::amount;
 use serde::{Deserialize, Serialize};
 
 /// The DataStore channel (`Mutex<Vec<AutoLine>>`) the crafting tick publishes every machine's
@@ -59,14 +60,14 @@ pub struct AutoLine {
 
 impl AutoState {
     /// What the machine is doing in as few words as say it, for the narrow row of its own card in
-    /// the world ("42%", "waiting for Iron Ore x2"). The pages have room for a sentence
+    /// the world ("42%", "waiting for 2 Iron Ore"). The pages have room for a sentence
     /// (`gui::pages::your_home::auto_state_words`).
     pub fn card_words(&self) -> String {
         match self {
             AutoState::Working { pct } => format!("{pct}%"),
             AutoState::Starting => words::t("crafting.card.starting").to_string(),
-            AutoState::Waiting { name, short, .. } => words::tf("crafting.card.waiting", &[("item", name), ("n", short)]),
-            AutoState::Resting { name, keep, .. } => words::tf("crafting.card.resting", &[("n", keep), ("item", name)]),
+            AutoState::Waiting { item, name, short, .. } => words::tf("crafting.card.waiting", &[("item", name), ("n", &amount(item, *short))]),
+            AutoState::Resting { item, name, keep } => words::tf("crafting.card.resting", &[("n", &amount(item, *keep)), ("item", name)]),
             AutoState::PadFull => words::t("crafting.card.pad_full").to_string(),
             AutoState::InventoryFull => words::t("crafting.card.full").to_string(),
             AutoState::NoHome => words::t("crafting.card.no_home").to_string(),
@@ -101,9 +102,9 @@ mod tests {
         assert_eq!(AutoState::Working { pct: 42 }.card_words(), "42%");
         assert_eq!(AutoState::Starting.card_words(), "starting");
         let wait = AutoState::Waiting { item: "iron_ore_0".into(), name: "Iron Ore".into(), short: 2, in_drum: false };
-        assert_eq!(wait.card_words(), "waiting for Iron Ore x2");
-        let rest = AutoState::Resting { item: "iron_ingot_0".into(), name: "Iron Ingot".into(), keep: 20 };
-        assert_eq!(rest.card_words(), "20 Iron Ingot on hand, resting");
+        assert_eq!(wait.card_words(), "waiting for 2 Iron Ore");
+        let rest = AutoState::Resting { item: "iron_beads_g".into(), name: "Iron Beads".into(), keep: 20_000 };
+        assert_eq!(rest.card_words(), "20 kg Iron Beads on hand, resting");
         assert_eq!(AutoState::PadFull.card_words(), "pad full, line paused");
         assert_eq!(AutoState::InventoryFull.card_words(), "inventory full");
         assert_eq!(AutoState::NoHome.card_words(), "no home inventory");

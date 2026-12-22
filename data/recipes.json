@@ -1,5 +1,5 @@
 {
-  "count": 393,
+  "count": 373,
   "categories": [
     "assembly",
     "chemistry",
@@ -30,9 +30,9 @@
       ],
       "outputs": [
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 1
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 5000
         },
         {
           "id": "slag_0",
@@ -44,7 +44,7 @@
       "station": "Smelter",
       "skill": "Metallurgy",
       "skill_level": 1,
-      "description": "Reduce iron ore into a pure iron ingot",
+      "description": "Reduce iron ore into iron and pour it into water as beads",
       "tools": [],
       "dish": null,
       "preserve": null
@@ -67,9 +67,9 @@
       ],
       "outputs": [
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 2800
         },
         {
           "id": "slag_0",
@@ -81,7 +81,7 @@
       "station": "Smelter",
       "skill": "Metallurgy",
       "skill_level": 1,
-      "description": "Reduce copper ore into a pure copper ingot and skim off the slag",
+      "description": "Reduce copper ore into copper beads and skim off the slag",
       "tools": [],
       "dish": null,
       "preserve": null
@@ -104,16 +104,16 @@
       ],
       "outputs": [
         {
-          "id": "nickel_ingot_0",
-          "label": "Nickel Ingot",
-          "qty": 1
+          "id": "nickel_beads_g",
+          "label": "Nickel Beads",
+          "qty": 3200
         }
       ],
       "craft_time_sec": 10,
       "station": "Smelter",
       "skill": "Metallurgy",
       "skill_level": 2,
-      "description": "Reduce nickel ore into a nickel ingot",
+      "description": "Reduce nickel ore into nickel beads",
       "tools": [],
       "dish": null,
       "preserve": null
@@ -136,16 +136,16 @@
       ],
       "outputs": [
         {
-          "id": "platinum_ingot_0",
-          "label": "Platinum Ingot",
-          "qty": 1
+          "id": "platinum_beads_g",
+          "label": "Platinum Beads",
+          "qty": 6500
         }
       ],
       "craft_time_sec": 18,
       "station": "Smelter",
       "skill": "Metallurgy",
       "skill_level": 4,
-      "description": "Refine platinum-group ore into a platinum ingot",
+      "description": "Refine platinum-group ore into platinum beads",
       "tools": [],
       "dish": null,
       "preserve": null
@@ -156,14 +156,14 @@
       "category": "smelting",
       "inputs": [
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 2
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 3150
         },
         {
-          "id": "nickel_ingot_0",
-          "label": "Nickel Ingot",
-          "qty": 1
+          "id": "nickel_beads_g",
+          "label": "Nickel Beads",
+          "qty": 350
         },
         {
           "id": "coal_0",
@@ -173,9 +173,9 @@
       ],
       "outputs": [
         {
-          "id": "stainless_steel_ingot_0",
-          "label": "Stainless Steel Ingot",
-          "qty": 1
+          "id": "stainless_steel_beads_g",
+          "label": "Stainless Steel Beads",
+          "qty": 3400
         },
         {
           "id": "wood_ash_0",
@@ -198,26 +198,26 @@
       "category": "smelting",
       "inputs": [
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 2
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 5000
         },
         {
           "id": "coal_0",
           "label": "Coal",
-          "qty": 2
+          "qty": 1
         }
       ],
       "outputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 4900
         },
         {
           "id": "wood_ash_0",
           "label": "Wood Ash",
-          "qty": 2
+          "qty": 1
         }
       ],
       "craft_time_sec": 15,
@@ -242,14 +242,19 @@
         {
           "id": "coal_0",
           "label": "Coal",
-          "qty": 2
+          "qty": 1
         }
       ],
       "outputs": [
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 1
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 2800
+        },
+        {
+          "id": "slag_0",
+          "label": "Slag",
+          "qty": 3
         }
       ],
       "craft_time_sec": 20,
@@ -279,9 +284,9 @@
       ],
       "outputs": [
         {
-          "id": "titanium_ingot_0",
-          "label": "Titanium Ingot",
-          "qty": 1
+          "id": "titanium_beads_g",
+          "label": "Titanium Beads",
+          "qty": 10000
         }
       ],
       "craft_time_sec": 30,
@@ -306,9 +311,9 @@
       ],
       "outputs": [
         {
-          "id": "gold_ingot_0",
-          "label": "Gold Ingot",
-          "qty": 1
+          "id": "gold_beads_g",
+          "label": "Gold Beads",
+          "qty": 5000
         }
       ],
       "craft_time_sec": 25,
@@ -333,9 +338,9 @@
       ],
       "outputs": [
         {
-          "id": "silver_ingot_0",
-          "label": "Silver Ingot",
-          "qty": 1
+          "id": "silver_beads_g",
+          "label": "Silver Beads",
+          "qty": 3000
         }
       ],
       "craft_time_sec": 20,
@@ -385,14 +390,51 @@
       "preserve": null
     },
     {
+      "id": "smelt_glass_beads",
+      "name": "Smelt Glass Beads",
+      "category": "smelting",
+      "inputs": [
+        {
+          "id": "sand_0",
+          "label": "Sand",
+          "qty": 3
+        },
+        {
+          "id": "coal_0",
+          "label": "Coal",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 5000
+        },
+        {
+          "id": "wood_ash_0",
+          "label": "Wood Ash",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 12,
+      "station": "Smelter",
+      "skill": "Glassmaking",
+      "skill_level": 2,
+      "description": "Melt silica sand and drip it into water as clear glass beads",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
       "id": "draw_glass_fiber",
       "name": "Draw Glass Fiber",
       "category": "smelting",
       "inputs": [
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 1
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 2500
         },
         {
           "id": "coal_0",
@@ -481,9 +523,9 @@
       ],
       "outputs": [
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 1
+          "id": "ceramic_plate_0",
+          "label": "Ceramic Plate",
+          "qty": 2
         },
         {
           "id": "wood_ash_0",
@@ -587,13 +629,18 @@
         {
           "id": "stone_raw_0",
           "label": "Raw Stone",
-          "qty": 1
+          "qty": 2
         }
       ],
       "outputs": [
         {
           "id": "stone_brick_0",
           "label": "Stone Brick",
+          "qty": 2
+        },
+        {
+          "id": "gravel_0",
+          "label": "Gravel",
           "qty": 2
         }
       ],
@@ -811,7 +858,7 @@
         {
           "id": "water_bottle_0",
           "label": "Water Bottle",
-          "qty": 2
+          "qty": 4
         }
       ],
       "outputs": [
@@ -944,23 +991,23 @@
       "category": "refining",
       "inputs": [
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 1530
         }
       ],
       "outputs": [
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 5
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 1500
         }
       ],
       "craft_time_sec": 8,
       "station": "Workbench",
       "skill": "Smithing",
       "skill_level": 2,
-      "description": "Draw copper into insulated wire",
+      "description": "Draw copper into wire and wind it on a spool",
       "tools": [],
       "dish": null,
       "preserve": null
@@ -1015,9 +1062,9 @@
       ],
       "outputs": [
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 4
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 4000
         },
         {
           "id": "wood_ash_0",
@@ -1029,7 +1076,7 @@
       "station": "Forge",
       "skill": "Chemistry",
       "skill_level": 2,
-      "description": "Cure raw rubber with sulfur and heat into tough elastic sheets",
+      "description": "Cure raw rubber with sulfur and heat and cut it into tough elastic pellets",
       "tools": [],
       "dish": null,
       "preserve": null
@@ -1119,14 +1166,19 @@
           "qty": 2
         },
         {
+          "id": "sand_0",
+          "label": "Sand",
+          "qty": 5
+        },
+        {
           "id": "gravel_0",
           "label": "Gravel",
-          "qty": 2
+          "qty": 6
         },
         {
           "id": "water_purified_0",
           "label": "Purified Water",
-          "qty": 1
+          "qty": 2
         }
       ],
       "outputs": [
@@ -1156,19 +1208,24 @@
           "qty": 2
         },
         {
+          "id": "sand_0",
+          "label": "Sand",
+          "qty": 5
+        },
+        {
           "id": "gravel_0",
           "label": "Gravel",
-          "qty": 1
+          "qty": 3
         },
         {
           "id": "slag_0",
           "label": "Slag",
-          "qty": 2
+          "qty": 5
         },
         {
           "id": "water_purified_0",
           "label": "Purified Water",
-          "qty": 1
+          "qty": 2
         }
       ],
       "outputs": [
@@ -1189,7 +1246,7 @@
     },
     {
       "id": "make_plastic",
-      "name": "Mold Plastic Sheet",
+      "name": "Make Plastic Pellets",
       "category": "refining",
       "inputs": [
         {
@@ -1200,16 +1257,16 @@
       ],
       "outputs": [
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 3
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 800
         }
       ],
       "craft_time_sec": 12,
       "station": "Fuel Refinery",
       "skill": "Chemistry",
       "skill_level": 2,
-      "description": "Polymerize crude oil into HDPE sheet",
+      "description": "Polymerize crude oil into HDPE pellets",
       "tools": [],
       "dish": null,
       "preserve": null
@@ -1557,9 +1614,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 1
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 560
         },
         {
           "id": "wood_plank_0",
@@ -1589,9 +1646,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 1
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 130
         },
         {
           "id": "wood_plank_0",
@@ -1621,9 +1678,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 1
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 130
         },
         {
           "id": "wood_plank_0",
@@ -1653,9 +1710,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 525
         }
       ],
       "outputs": [
@@ -1685,9 +1742,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 315
         }
       ],
       "outputs": [
@@ -1717,9 +1774,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 320
         },
         {
           "id": "wood_plank_0",
@@ -1754,9 +1811,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 2
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 1250
         },
         {
           "id": "wood_plank_0",
@@ -1791,9 +1848,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 1
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 560
         },
         {
           "id": "wood_plank_0",
@@ -1828,9 +1885,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 2
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 1700
         },
         {
           "id": "wood_plank_0",
@@ -1865,14 +1922,14 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 1
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 1150
         },
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 2
+          "qty": 1
         }
       ],
       "outputs": [
@@ -1902,14 +1959,14 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 1
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 520
         },
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 2
+          "qty": 1
         }
       ],
       "outputs": [
@@ -1939,9 +1996,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 315
         }
       ],
       "outputs": [
@@ -1971,9 +2028,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 2100
         }
       ],
       "outputs": [
@@ -2003,9 +2060,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 120
         },
         {
           "id": "wood_plank_0",
@@ -2040,9 +2097,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 1
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 330
         },
         {
           "id": "wood_plank_0",
@@ -2077,14 +2134,14 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 1
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 480
         },
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 2
+          "qty": 1
         }
       ],
       "outputs": [
@@ -2114,14 +2171,14 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 950
         },
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 2
+          "qty": 1
         }
       ],
       "outputs": [
@@ -2151,9 +2208,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 10
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 31500
         }
       ],
       "outputs": [
@@ -2183,9 +2240,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 3
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 4450
         },
         {
           "id": "bolt_box_0",
@@ -2220,9 +2277,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 460
         },
         {
           "id": "bolt_box_0",
@@ -2252,9 +2309,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 420
         }
       ],
       "outputs": [
@@ -2284,9 +2341,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 2350
         },
         {
           "id": "bolt_box_0",
@@ -2321,9 +2378,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1575
         }
       ],
       "outputs": [
@@ -2353,9 +2410,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 315
         }
       ],
       "outputs": [
@@ -2385,9 +2442,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 320
         },
         {
           "id": "leather_0",
@@ -2422,9 +2479,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 3
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1250
         },
         {
           "id": "leather_0",
@@ -2459,14 +2516,14 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 450
         },
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 2
+          "qty": 1
         }
       ],
       "outputs": [
@@ -2496,9 +2553,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1500
         },
         {
           "id": "wood_plank_0",
@@ -2570,9 +2627,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 2
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 900
         },
         {
           "id": "rope_0",
@@ -2607,14 +2664,14 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1200
         },
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 2
+          "qty": 1
         },
         {
           "id": "rope_0",
@@ -2703,9 +2760,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 2600
         },
         {
           "id": "leather_0",
@@ -2740,9 +2797,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 4
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 7200
         },
         {
           "id": "leather_0",
@@ -2782,9 +2839,9 @@
           "qty": 1
         },
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 1
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 300
         }
       ],
       "outputs": [
@@ -2819,9 +2876,9 @@
           "qty": 1
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 300
         }
       ],
       "outputs": [
@@ -3072,12 +3129,12 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 6
+          "qty": 7
         },
         {
           "id": "nail_box_0",
           "label": "Nail Box",
-          "qty": 2
+          "qty": 3
         }
       ],
       "outputs": [
@@ -3113,7 +3170,7 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 8
+          "qty": 9
         },
         {
           "id": "nail_box_0",
@@ -3123,7 +3180,7 @@
         {
           "id": "cloth_bolt_0",
           "label": "Cloth Bolt",
-          "qty": 2
+          "qty": 3
         }
       ],
       "outputs": [
@@ -3159,7 +3216,7 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 12
+          "qty": 15
         },
         {
           "id": "nail_box_0",
@@ -3205,7 +3262,7 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 10
+          "qty": 13
         },
         {
           "id": "nail_box_0",
@@ -3215,7 +3272,7 @@
         {
           "id": "bolt_box_0",
           "label": "Bolt Box",
-          "qty": 2
+          "qty": 3
         }
       ],
       "outputs": [
@@ -3374,7 +3431,7 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 10
+          "qty": 12
         },
         {
           "id": "nail_box_0",
@@ -3415,7 +3472,7 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 8
+          "qty": 10
         },
         {
           "id": "nail_box_0",
@@ -3497,17 +3554,17 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 8
+          "qty": 11
         },
         {
           "id": "cloth_bolt_0",
           "label": "Cloth Bolt",
-          "qty": 4
+          "qty": 8
         },
         {
           "id": "nail_box_0",
           "label": "Nail Box",
-          "qty": 2
+          "qty": 3
         }
       ],
       "outputs": [
@@ -3625,7 +3682,7 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 4
+          "qty": 6
         },
         {
           "id": "nail_box_0",
@@ -3875,12 +3932,12 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 6
+          "qty": 3
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 900
         }
       ],
       "outputs": [
@@ -3919,9 +3976,9 @@
           "qty": 1
         },
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 1
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 400
         }
       ],
       "outputs": [
@@ -4445,12 +4502,12 @@
         {
           "id": "bread_0",
           "label": "Bread",
-          "qty": 1
+          "qty": 2
         },
         {
           "id": "jerky_0",
           "label": "Jerky",
-          "qty": 2
+          "qty": 4
         },
         {
           "id": "protein_bar_0",
@@ -4576,7 +4633,7 @@
         {
           "id": "vegetable_potato_0",
           "label": "Potato",
-          "qty": 2
+          "qty": 3
         },
         {
           "id": "vegetable_onion_0",
@@ -5518,12 +5575,12 @@
         {
           "id": "cloth_bolt_0",
           "label": "Cloth Bolt",
-          "qty": 2
+          "qty": 1
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 1
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 120
         }
       ],
       "outputs": [
@@ -5663,17 +5720,17 @@
         {
           "id": "leather_0",
           "label": "Leather",
-          "qty": 2
-        },
-        {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
           "qty": 1
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 600
+        },
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 250
         }
       ],
       "outputs": [
@@ -5700,12 +5757,12 @@
         {
           "id": "leather_0",
           "label": "Leather",
-          "qty": 2
+          "qty": 1
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 1
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 560
         }
       ],
       "outputs": [
@@ -5735,9 +5792,9 @@
           "qty": 1
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 1
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 250
         }
       ],
       "outputs": [
@@ -5762,9 +5819,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 1
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 250
         },
         {
           "id": "rope_0",
@@ -5796,12 +5853,12 @@
         {
           "id": "cloth_bolt_0",
           "label": "Cloth Bolt",
-          "qty": 2
+          "qty": 1
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 2
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 150
         }
       ],
       "outputs": [
@@ -5826,9 +5883,9 @@
       "category": "textile",
       "inputs": [
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 4
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 1100
         },
         {
           "id": "cloth_bolt_0",
@@ -5858,9 +5915,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 2
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 420
         }
       ],
       "outputs": [
@@ -5885,14 +5942,14 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 1
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 120
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 1
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 40
         }
       ],
       "outputs": [
@@ -5944,9 +6001,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 1
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 2100
         }
       ],
       "outputs": [
@@ -5976,9 +6033,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1575
         }
       ],
       "outputs": [
@@ -6008,9 +6065,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1680
         }
       ],
       "outputs": [
@@ -6045,9 +6102,9 @@
           "qty": 1
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 1
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 100
         },
         {
           "id": "glue_0",
@@ -6059,7 +6116,7 @@
         {
           "id": "tape_duct_0",
           "label": "Duct Tape",
-          "qty": 3
+          "qty": 6
         }
       ],
       "craft_time_sec": 8,
@@ -6104,70 +6161,29 @@
       "preserve": null
     },
     {
-      "id": "assemble_circuit_board",
-      "name": "Assemble Circuit Board",
-      "category": "electronics",
-      "inputs": [
-        {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 3
-        },
-        {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
-        },
-        {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 1
-        }
-      ],
-      "outputs": [
-        {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 1
-        }
-      ],
-      "craft_time_sec": 20,
-      "station": "Electronics Bench",
-      "skill": "Electronics",
-      "skill_level": 2,
-      "description": "Etch and populate a printed circuit board",
-      "tools": [
-        {
-          "id": "soldering_iron_0",
-          "label": "Soldering Iron"
-        },
-        {
-          "id": "pliers_0",
-          "label": "Pliers"
-        }
-      ],
-      "dish": null,
-      "preserve": null
-    },
-    {
       "id": "assemble_battery_pack",
       "name": "Assemble Battery Pack",
       "category": "electronics",
       "inputs": [
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 250
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 150
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 1
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 30
+        },
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 200
         }
       ],
       "outputs": [
@@ -6201,19 +6217,19 @@
       "category": "electronics",
       "inputs": [
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 1
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 250
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 75
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 1
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 200
         }
       ],
       "outputs": [
@@ -6247,19 +6263,19 @@
       "category": "electronics",
       "inputs": [
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 1
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 200
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 1
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 25
         },
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 1
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 90
         }
       ],
       "outputs": [
@@ -6284,19 +6300,19 @@
       "category": "electronics",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 450
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 1
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 60
         },
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 1
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 330
         }
       ],
       "outputs": [
@@ -6321,19 +6337,19 @@
       "category": "electronics",
       "inputs": [
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 3
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 300
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 275
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 2
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 1000
         }
       ],
       "outputs": [
@@ -6367,19 +6383,19 @@
       "category": "electronics",
       "inputs": [
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 60
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 55
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 1
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 200
         }
       ],
       "outputs": [
@@ -6413,19 +6429,19 @@
       "category": "electronics",
       "inputs": [
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 100
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 75
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 1
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 350
         }
       ],
       "outputs": [
@@ -6459,19 +6475,24 @@
       "category": "electronics",
       "inputs": [
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 1
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 20
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 20
         },
         {
-          "id": "battery_pack_0",
-          "label": "Battery Pack",
-          "qty": 1
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 50
+        },
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 120
         }
       ],
       "outputs": [
@@ -6505,19 +6526,19 @@
       "category": "electronics",
       "inputs": [
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 40
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 1
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 200
         },
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 1
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 180
         }
       ],
       "outputs": [
@@ -6551,19 +6572,19 @@
       "category": "electronics",
       "inputs": [
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 30
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 2
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 50
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 130
         }
       ],
       "outputs": [
@@ -6597,24 +6618,24 @@
       "category": "electronics",
       "inputs": [
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 1
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 100
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 40
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 1
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 160
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 1
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 120
         }
       ],
       "outputs": [
@@ -6648,24 +6669,29 @@
       "category": "electronics",
       "inputs": [
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 5
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 3500
         },
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 1
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 2500
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 3
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 1500
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 2
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 500
+        },
+        {
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 400
         }
       ],
       "outputs": [
@@ -6699,19 +6725,19 @@
       "category": "electronics",
       "inputs": [
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 50
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 1
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 300
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 1
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 175
         }
       ],
       "outputs": [
@@ -6745,14 +6771,14 @@
       "category": "electronics",
       "inputs": [
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 1
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 15
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 1
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 90
         }
       ],
       "outputs": [
@@ -6788,7 +6814,7 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 8
+          "qty": 6
         },
         {
           "id": "bolt_box_0",
@@ -6796,9 +6822,9 @@
           "qty": 2
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 4400
         }
       ],
       "outputs": [
@@ -6825,17 +6851,12 @@
         {
           "id": "stone_brick_0",
           "label": "Stone Brick",
-          "qty": 10
+          "qty": 17
         },
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 4
-        },
-        {
-          "id": "coal_0",
-          "label": "Coal",
-          "qty": 5
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 12000
         }
       ],
       "outputs": [
@@ -6862,17 +6883,12 @@
         {
           "id": "stone_brick_0",
           "label": "Stone Brick",
-          "qty": 8
+          "qty": 20
         },
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 3
-        },
-        {
-          "id": "coal_0",
-          "label": "Coal",
-          "qty": 3
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 13500
         }
       ],
       "outputs": [
@@ -6899,12 +6915,12 @@
         {
           "id": "stone_brick_0",
           "label": "Stone Brick",
-          "qty": 12
+          "qty": 15
         },
         {
           "id": "clay_raw_0",
           "label": "Raw Clay",
-          "qty": 4
+          "qty": 5
         }
       ],
       "outputs": [
@@ -6977,12 +6993,17 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 6
+          "qty": 5
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 5
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 1500
+        },
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 750
         },
         {
           "id": "nail_box_0",
@@ -7021,19 +7042,19 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 3
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 5400
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 500
         },
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 2
+          "qty": 1
         }
       ],
       "outputs": [
@@ -7113,19 +7134,19 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 4
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 19000
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 600
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 1400
         }
       ],
       "outputs": [
@@ -7159,9 +7180,9 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 5
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 18900
         },
         {
           "id": "stone_brick_0",
@@ -7169,9 +7190,9 @@
           "qty": 4
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 600
         }
       ],
       "outputs": [
@@ -7205,24 +7226,29 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 4
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 28000
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 3
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 6800
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 2
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 5000
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 1
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 1200
+        },
+        {
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 1000
         }
       ],
       "outputs": [
@@ -7256,24 +7282,24 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 5
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 16000
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 3
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 7000
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 4
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 2000
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 1
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 1250
         }
       ],
       "outputs": [
@@ -7307,29 +7333,29 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 57
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 199500
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 8
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 22400
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 10
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 10000
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 10
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 3000
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 3
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 3000
         }
       ],
       "outputs": [
@@ -7368,14 +7394,14 @@
           "qty": 4
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 3
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 600
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 2
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 2000
         }
       ],
       "outputs": [
@@ -7409,19 +7435,19 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 4
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 4000
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 4
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 1400
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 3
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 12000
         },
         {
           "id": "fiberglass_sheet_0",
@@ -7460,24 +7486,24 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 3
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 6000
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 1
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 500
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 600
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 1300
         }
       ],
       "outputs": [
@@ -7511,9 +7537,9 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 7000
         },
         {
           "id": "carbon_fiber_sheet_0",
@@ -7521,9 +7547,9 @@
           "qty": 1
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 2
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 3200
         }
       ],
       "outputs": [
@@ -7557,19 +7583,19 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 8000
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 3
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 1000
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 1500
         }
       ],
       "outputs": [
@@ -7603,24 +7629,24 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 7
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 24500
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 5
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 14000
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 6
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 6000
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 6
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 1800
         },
         {
           "id": "circuit_board_0",
@@ -7628,14 +7654,14 @@
           "qty": 2
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 6
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 3000
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 1
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 1000
         }
       ],
       "outputs": [
@@ -7669,9 +7695,9 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 40
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 140000
         },
         {
           "id": "stone_brick_0",
@@ -7679,9 +7705,9 @@
           "qty": 5
         },
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 3
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 9000
         },
         {
           "id": "glass_pane_0",
@@ -7725,19 +7751,24 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 2
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 4000
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 2800
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 1200
+        },
+        {
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 400
         }
       ],
       "outputs": [
@@ -7771,19 +7802,29 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 4
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 28000
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 3
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 3000
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 2
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 2250
+        },
+        {
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 2000
+        },
+        {
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 1500
         }
       ],
       "outputs": [
@@ -7817,9 +7858,9 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 5
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 64200
         },
         {
           "id": "wood_plank_0",
@@ -7832,9 +7873,9 @@
           "qty": 3
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 2400
         }
       ],
       "outputs": [
@@ -7914,24 +7955,24 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 10
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 90000
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 3
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 10000
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 5
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 3000
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 2
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 2000
         }
       ],
       "outputs": [
@@ -7965,19 +8006,24 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 4
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 26000
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 6
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 14000
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 3
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 8000
+        },
+        {
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 3000
         },
         {
           "id": "battery_pack_0",
@@ -8016,24 +8062,24 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 3
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 10000
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 4
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 2500
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 3
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 2250
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 1
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 1000
         }
       ],
       "outputs": [
@@ -8067,19 +8113,19 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1850
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 1000
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 1
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 300
         }
       ],
       "outputs": [
@@ -8113,19 +8159,19 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 3
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 2500
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1550
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 1200
         }
       ],
       "outputs": [
@@ -8159,19 +8205,19 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 4
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 3500
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 1
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1250
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 500
         }
       ],
       "outputs": [
@@ -8253,7 +8299,7 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 8
+          "qty": 4
         },
         {
           "id": "nail_box_0",
@@ -8292,19 +8338,19 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 5
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 13000
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 2
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 2000
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 750
         }
       ],
       "outputs": [
@@ -8338,9 +8384,9 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 2950
         },
         {
           "id": "cloth_bolt_0",
@@ -8348,9 +8394,9 @@
           "qty": 2
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 300
         }
       ],
       "outputs": [
@@ -8384,9 +8430,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 3150
         }
       ],
       "outputs": [
@@ -8411,9 +8457,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 3
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 14950
         },
         {
           "id": "bolt_box_0",
@@ -8443,9 +8489,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 6
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 50900
         },
         {
           "id": "bolt_box_0",
@@ -8480,9 +8526,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 3
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 10500
         }
       ],
       "outputs": [
@@ -8512,9 +8558,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 4
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 4450
         },
         {
           "id": "bolt_box_0",
@@ -8576,19 +8622,19 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 3
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 9600
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 2
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 2700
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 1
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 300
         }
       ],
       "outputs": [
@@ -8622,9 +8668,9 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 4750
         },
         {
           "id": "wood_plank_0",
@@ -8632,9 +8678,9 @@
           "qty": 4
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 1
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 1000
         }
       ],
       "outputs": [
@@ -8673,9 +8719,9 @@
           "qty": 26
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 5
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 13900
         },
         {
           "id": "bolt_box_0",
@@ -8934,9 +8980,9 @@
           "qty": 12
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 7000
         },
         {
           "id": "bolt_box_0",
@@ -8990,9 +9036,9 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 7250
         },
         {
           "id": "wood_plank_0",
@@ -9000,9 +9046,9 @@
           "qty": 3
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 1
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 1000
         }
       ],
       "outputs": [
@@ -9036,9 +9082,9 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 2
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 7600
         },
         {
           "id": "bolt_box_0",
@@ -9122,6 +9168,11 @@
           "id": "painkillers_0",
           "label": "Painkillers",
           "qty": 3
+        },
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 350
         }
       ],
       "outputs": [
@@ -9146,9 +9197,9 @@
       "category": "chemistry",
       "inputs": [
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 1
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 200
         },
         {
           "id": "cloth_bolt_0",
@@ -9242,9 +9293,9 @@
       "category": "chemistry",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 3250
         },
         {
           "id": "water_purified_0",
@@ -9274,18 +9325,18 @@
       "category": "chemistry",
       "inputs": [
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 1
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 100
+        },
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 250
         },
         {
           "id": "coal_0",
           "label": "Coal",
-          "qty": 1
-        },
-        {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
           "qty": 1
         }
       ],
@@ -9518,14 +9569,14 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 1
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 55
         },
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 1
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 50
         }
       ],
       "outputs": [
@@ -9550,19 +9601,19 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 3400
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 1
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 200
         },
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 1
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 600
         }
       ],
       "outputs": [
@@ -9587,19 +9638,19 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 1
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 1100
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 1
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 125
         },
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 1
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 350
         }
       ],
       "outputs": [
@@ -9624,19 +9675,19 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 4400
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 3
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 800
         },
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 3
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 3200
         }
       ],
       "outputs": [
@@ -9666,14 +9717,14 @@
           "qty": 1
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 100
         },
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 1
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 150
         }
       ],
       "outputs": [
@@ -9703,18 +9754,18 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 1
-        },
-        {
-          "id": "silver_ingot_0",
-          "label": "Silver Ingot",
-          "qty": 1
-        },
-        {
           "id": "wood_plank_0",
           "label": "Wood Plank",
+          "qty": 1
+        },
+        {
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 1200
+        },
+        {
+          "id": "silver_beads_g",
+          "label": "Silver Beads",
           "qty": 1
         }
       ],
@@ -9740,9 +9791,9 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 8
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 11800
         },
         {
           "id": "bolt_box_0",
@@ -9786,19 +9837,9 @@
       "category": "chemistry",
       "inputs": [
         {
-          "id": "coal_0",
-          "label": "Coal",
-          "qty": 4
-        },
-        {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 2
-        },
-        {
-          "id": "oil_crude_0",
-          "label": "Crude Oil",
-          "qty": 1
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 1400
         }
       ],
       "outputs": [
@@ -9862,7 +9903,7 @@
         {
           "id": "sand_0",
           "label": "Sand",
-          "qty": 2
+          "qty": 1
         },
         {
           "id": "carbon_fiber_sheet_0",
@@ -9872,8 +9913,8 @@
       ],
       "outputs": [
         {
-          "id": "concrete_block_0",
-          "label": "Concrete Block",
+          "id": "ceramic_plate_0",
+          "label": "Ceramic Plate",
           "qty": 4
         }
       ],
@@ -9882,185 +9923,6 @@
       "skill": "Ceramics",
       "skill_level": 4,
       "description": "Sinter ceramic matrix with carbon reinforcement",
-      "tools": [],
-      "dish": null,
-      "preserve": null
-    },
-    {
-      "id": "craft_optical_fiber",
-      "name": "Draw Optical Fiber",
-      "category": "electronics",
-      "inputs": [
-        {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 3
-        },
-        {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 1
-        }
-      ],
-      "outputs": [
-        {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 6
-        }
-      ],
-      "craft_time_sec": 35,
-      "station": "Electronics Bench",
-      "skill": "Glassmaking",
-      "skill_level": 4,
-      "description": "Draw silica glass into light-transmitting strands",
-      "tools": [
-        {
-          "id": "soldering_iron_0",
-          "label": "Soldering Iron"
-        },
-        {
-          "id": "pliers_0",
-          "label": "Pliers"
-        }
-      ],
-      "dish": null,
-      "preserve": null
-    },
-    {
-      "id": "craft_superconductor",
-      "name": "Synthesize Superconductor",
-      "category": "chemistry",
-      "inputs": [
-        {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 3
-        },
-        {
-          "id": "titanium_ingot_0",
-          "label": "Titanium Ingot",
-          "qty": 1
-        },
-        {
-          "id": "gold_ingot_0",
-          "label": "Gold Ingot",
-          "qty": 1
-        }
-      ],
-      "outputs": [
-        {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 8
-        }
-      ],
-      "craft_time_sec": 90,
-      "station": "Chemistry Set",
-      "skill": "Chemistry",
-      "skill_level": 5,
-      "description": "Cool rare-earth compound into zero-resistance wire",
-      "tools": [],
-      "dish": null,
-      "preserve": null
-    },
-    {
-      "id": "craft_aramid_sheet",
-      "name": "Weave Aramid Sheet",
-      "category": "textile",
-      "inputs": [
-        {
-          "id": "fiber_bundle_0",
-          "label": "Fiber Bundle",
-          "qty": 6
-        },
-        {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 2
-        }
-      ],
-      "outputs": [
-        {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 3
-        }
-      ],
-      "craft_time_sec": 50,
-      "station": "Loom",
-      "skill": "Textiles",
-      "skill_level": 4,
-      "description": "Weave aramid fiber into ballistic fabric",
-      "tools": [],
-      "dish": null,
-      "preserve": null
-    },
-    {
-      "id": "craft_aerogel",
-      "name": "Synthesize Aerogel",
-      "category": "chemistry",
-      "inputs": [
-        {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 2
-        },
-        {
-          "id": "oil_crude_0",
-          "label": "Crude Oil",
-          "qty": 1
-        },
-        {
-          "id": "water_purified_0",
-          "label": "Purified Water",
-          "qty": 2
-        }
-      ],
-      "outputs": [
-        {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 4
-        }
-      ],
-      "craft_time_sec": 80,
-      "station": "Chemistry Set",
-      "skill": "Chemistry",
-      "skill_level": 5,
-      "description": "Supercritically dry silica gel into ultralight insulator",
-      "tools": [],
-      "dish": null,
-      "preserve": null
-    },
-    {
-      "id": "craft_graphene",
-      "name": "Synthesize Graphene",
-      "category": "chemistry",
-      "inputs": [
-        {
-          "id": "coal_0",
-          "label": "Coal",
-          "qty": 5
-        },
-        {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
-        }
-      ],
-      "outputs": [
-        {
-          "id": "carbon_fiber_sheet_0",
-          "label": "Carbon Fiber Sheet",
-          "qty": 3
-        }
-      ],
-      "craft_time_sec": 100,
-      "station": "Chemistry Set",
-      "skill": "Chemistry",
-      "skill_level": 5,
-      "description": "Exfoliate graphite into single-atom carbon sheets",
       "tools": [],
       "dish": null,
       "preserve": null
@@ -10088,9 +9950,9 @@
       ],
       "outputs": [
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 6
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 3000
         }
       ],
       "craft_time_sec": 30,
@@ -10108,19 +9970,24 @@
       "category": "electronics",
       "inputs": [
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 2
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 40
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 1
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 130
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 10
+        },
+        {
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 30
         }
       ],
       "outputs": [
@@ -10154,19 +10021,19 @@
       "category": "electronics",
       "inputs": [
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 550
         },
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 150
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 1
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 245
         }
       ],
       "outputs": [
@@ -10200,24 +10067,29 @@
       "category": "electronics",
       "inputs": [
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 3
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 2600
         },
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1000
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 900
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 3
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 500
+        },
+        {
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 250
         }
       ],
       "outputs": [
@@ -10251,19 +10123,19 @@
       "category": "electronics",
       "inputs": [
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 2
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 1700
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 100
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 1
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 300
         }
       ],
       "outputs": [
@@ -10297,19 +10169,19 @@
       "category": "electronics",
       "inputs": [
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 2
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 1200
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 275
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 1
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 100
         }
       ],
       "outputs": [
@@ -10343,24 +10215,24 @@
       "category": "electronics",
       "inputs": [
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 60
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 60
         },
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 1
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 100
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 1
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 200
         }
       ],
       "outputs": [
@@ -10394,19 +10266,19 @@
       "category": "electronics",
       "inputs": [
         {
-          "id": "gold_ingot_0",
-          "label": "Gold Ingot",
+          "id": "gold_beads_g",
+          "label": "Gold Beads",
           "qty": 1
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 44
         },
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 1
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 60
         }
       ],
       "outputs": [
@@ -10440,19 +10312,19 @@
       "category": "electronics",
       "inputs": [
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1080
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 500
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 100
         }
       ],
       "outputs": [
@@ -10486,19 +10358,24 @@
       "category": "electronics",
       "inputs": [
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 1
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 400
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 45
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 1
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 300
+        },
+        {
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 200
         }
       ],
       "outputs": [
@@ -10532,14 +10409,14 @@
       "category": "electronics",
       "inputs": [
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 2
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 80
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 20
         },
         {
           "id": "circuit_board_0",
@@ -10547,9 +10424,9 @@
           "qty": 1
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 1
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 220
         }
       ],
       "outputs": [
@@ -10633,6 +10510,11 @@
           "id": "antibiotics_0",
           "label": "Antibiotics",
           "qty": 3
+        },
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 250
         }
       ],
       "outputs": [
@@ -10657,14 +10539,14 @@
       "category": "chemistry",
       "inputs": [
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 1
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 250
         },
         {
           "id": "cloth_bolt_0",
           "label": "Cloth Bolt",
-          "qty": 2
+          "qty": 1
         }
       ],
       "outputs": [
@@ -10763,9 +10645,9 @@
       "category": "chemistry",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 800
         },
         {
           "id": "cloth_bolt_0",
@@ -10878,9 +10760,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 4
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 14150
         },
         {
           "id": "bolt_box_0",
@@ -10915,9 +10797,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 8
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 48800
         },
         {
           "id": "bolt_box_0",
@@ -10925,9 +10807,9 @@
           "qty": 3
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 1300
         }
       ],
       "outputs": [
@@ -10962,9 +10844,9 @@
           "qty": 6
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1800
         }
       ],
       "outputs": [
@@ -11079,12 +10961,12 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 2
+          "qty": 1
         },
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 1
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 450
         },
         {
           "id": "fiber_bundle_0",
@@ -11114,18 +10996,18 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 200
+        },
+        {
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 300
         },
         {
           "id": "coal_0",
           "label": "Coal",
-          "qty": 1
-        },
-        {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
           "qty": 1
         }
       ],
@@ -11151,18 +11033,18 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 2
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 300
+        },
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 300
         },
         {
           "id": "coal_0",
           "label": "Coal",
-          "qty": 1
-        },
-        {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
           "qty": 1
         }
       ],
@@ -11179,57 +11061,6 @@
       "skill_level": 3,
       "description": "Press long casings and seat heavy projectiles",
       "tools": [],
-      "dish": null,
-      "preserve": null
-    },
-    {
-      "id": "craft_fuel_cell",
-      "name": "Manufacture Fuel Cell",
-      "category": "electronics",
-      "inputs": [
-        {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 2
-        },
-        {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
-        },
-        {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
-        },
-        {
-          "id": "water_purified_0",
-          "label": "Purified Water",
-          "qty": 2
-        }
-      ],
-      "outputs": [
-        {
-          "id": "battery_large_0",
-          "label": "Large Battery",
-          "qty": 1
-        }
-      ],
-      "craft_time_sec": 40,
-      "station": "Electronics Bench",
-      "skill": "Chemistry",
-      "skill_level": 4,
-      "description": "Assemble hydrogen electrochemical converter",
-      "tools": [
-        {
-          "id": "soldering_iron_0",
-          "label": "Soldering Iron"
-        },
-        {
-          "id": "pliers_0",
-          "label": "Pliers"
-        }
-      ],
       "dish": null,
       "preserve": null
     },
@@ -11267,437 +11098,6 @@
       "skill_level": 2,
       "description": "Distill restorative herbal tincture",
       "tools": [],
-      "dish": null,
-      "preserve": null
-    },
-    {
-      "id": "craft_grenade",
-      "name": "Assemble Grenade",
-      "category": "crafting",
-      "inputs": [
-        {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 2
-        },
-        {
-          "id": "coal_0",
-          "label": "Coal",
-          "qty": 2
-        },
-        {
-          "id": "rope_0",
-          "label": "Rope",
-          "qty": 1
-        }
-      ],
-      "outputs": [
-        {
-          "id": "flare_0",
-          "label": "Flare",
-          "qty": 3
-        }
-      ],
-      "craft_time_sec": 30,
-      "station": "Workbench",
-      "skill": "Chemistry",
-      "skill_level": 3,
-      "description": "Pack and fuse fragmentation shells",
-      "tools": [],
-      "dish": null,
-      "preserve": null
-    },
-    {
-      "id": "craft_smoke_bomb",
-      "name": "Craft Smoke Bomb",
-      "category": "crafting",
-      "inputs": [
-        {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 1
-        },
-        {
-          "id": "coal_0",
-          "label": "Coal",
-          "qty": 2
-        },
-        {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 1
-        }
-      ],
-      "outputs": [
-        {
-          "id": "flare_0",
-          "label": "Flare",
-          "qty": 5
-        }
-      ],
-      "craft_time_sec": 15,
-      "station": "Workbench",
-      "skill": "Chemistry",
-      "skill_level": 2,
-      "description": "Pack slow-burn obscurant canisters",
-      "tools": [],
-      "dish": null,
-      "preserve": null
-    },
-    {
-      "id": "enchant_fire_imbue",
-      "name": "Enchant Fire Imbue",
-      "category": "crafting",
-      "inputs": [
-        {
-          "id": "coal_0",
-          "label": "Coal",
-          "qty": 5
-        },
-        {
-          "id": "oil_crude_0",
-          "label": "Crude Oil",
-          "qty": 2
-        },
-        {
-          "id": "gold_ingot_0",
-          "label": "Gold Ingot",
-          "qty": 1
-        }
-      ],
-      "outputs": [
-        {
-          "id": "coal_0",
-          "label": "Coal",
-          "qty": 1
-        },
-        {
-          "id": "wood_ash_0",
-          "label": "Wood Ash",
-          "qty": 4
-        }
-      ],
-      "craft_time_sec": 60,
-      "station": "Forge",
-      "skill": "Smithing",
-      "skill_level": 4,
-      "description": "Imbue an item with searing flame essence",
-      "tools": [
-        {
-          "id": "hammer_0",
-          "label": "Hammer"
-        }
-      ],
-      "dish": null,
-      "preserve": null
-    },
-    {
-      "id": "enchant_sharpness",
-      "name": "Enchant Sharpness",
-      "category": "crafting",
-      "inputs": [
-        {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 3
-        },
-        {
-          "id": "platinum_ingot_0",
-          "label": "Platinum Ingot",
-          "qty": 1
-        },
-        {
-          "id": "gold_ingot_0",
-          "label": "Gold Ingot",
-          "qty": 1
-        }
-      ],
-      "outputs": [
-        {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
-        }
-      ],
-      "craft_time_sec": 45,
-      "station": "Forge",
-      "skill": "Smithing",
-      "skill_level": 4,
-      "description": "Hone an edge to preternatural keenness",
-      "tools": [
-        {
-          "id": "hammer_0",
-          "label": "Hammer"
-        }
-      ],
-      "dish": null,
-      "preserve": null
-    },
-    {
-      "id": "enchant_fortification",
-      "name": "Enchant Fortification",
-      "category": "crafting",
-      "inputs": [
-        {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 4
-        },
-        {
-          "id": "titanium_ingot_0",
-          "label": "Titanium Ingot",
-          "qty": 1
-        },
-        {
-          "id": "gold_ingot_0",
-          "label": "Gold Ingot",
-          "qty": 1
-        }
-      ],
-      "outputs": [
-        {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
-        }
-      ],
-      "craft_time_sec": 50,
-      "station": "Forge",
-      "skill": "Smithing",
-      "skill_level": 4,
-      "description": "Reinforce material beyond natural limits",
-      "tools": [
-        {
-          "id": "hammer_0",
-          "label": "Hammer"
-        }
-      ],
-      "dish": null,
-      "preserve": null
-    },
-    {
-      "id": "enchant_efficiency",
-      "name": "Enchant Efficiency",
-      "category": "crafting",
-      "inputs": [
-        {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 3
-        },
-        {
-          "id": "gold_ingot_0",
-          "label": "Gold Ingot",
-          "qty": 1
-        },
-        {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
-        }
-      ],
-      "outputs": [
-        {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
-        }
-      ],
-      "craft_time_sec": 40,
-      "station": "Electronics Bench",
-      "skill": "Electronics",
-      "skill_level": 4,
-      "description": "Tune a tool for reduced resource consumption",
-      "tools": [
-        {
-          "id": "soldering_iron_0",
-          "label": "Soldering Iron"
-        },
-        {
-          "id": "pliers_0",
-          "label": "Pliers"
-        }
-      ],
-      "dish": null,
-      "preserve": null
-    },
-    {
-      "id": "enchant_indestructible",
-      "name": "Enchant Indestructible",
-      "category": "crafting",
-      "inputs": [
-        {
-          "id": "titanium_ingot_0",
-          "label": "Titanium Ingot",
-          "qty": 3
-        },
-        {
-          "id": "gold_ingot_0",
-          "label": "Gold Ingot",
-          "qty": 2
-        },
-        {
-          "id": "carbon_fiber_sheet_0",
-          "label": "Carbon Fiber Sheet",
-          "qty": 1
-        }
-      ],
-      "outputs": [
-        {
-          "id": "titanium_ingot_0",
-          "label": "Titanium Ingot",
-          "qty": 1
-        }
-      ],
-      "craft_time_sec": 90,
-      "station": "Forge",
-      "skill": "Smithing",
-      "skill_level": 5,
-      "description": "Render material virtually immune to wear",
-      "tools": [
-        {
-          "id": "hammer_0",
-          "label": "Hammer"
-        }
-      ],
-      "dish": null,
-      "preserve": null
-    },
-    {
-      "id": "enchant_speed_boost",
-      "name": "Enchant Speed Boost",
-      "category": "crafting",
-      "inputs": [
-        {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 3
-        },
-        {
-          "id": "gold_ingot_0",
-          "label": "Gold Ingot",
-          "qty": 1
-        },
-        {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 3
-        }
-      ],
-      "outputs": [
-        {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 1
-        }
-      ],
-      "craft_time_sec": 45,
-      "station": "Electronics Bench",
-      "skill": "Electronics",
-      "skill_level": 4,
-      "description": "Accelerate action speed beyond normal limits",
-      "tools": [
-        {
-          "id": "soldering_iron_0",
-          "label": "Soldering Iron"
-        },
-        {
-          "id": "pliers_0",
-          "label": "Pliers"
-        }
-      ],
-      "dish": null,
-      "preserve": null
-    },
-    {
-      "id": "enchant_night_vision",
-      "name": "Enchant Night Vision",
-      "category": "crafting",
-      "inputs": [
-        {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 3
-        },
-        {
-          "id": "gold_ingot_0",
-          "label": "Gold Ingot",
-          "qty": 1
-        },
-        {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
-        }
-      ],
-      "outputs": [
-        {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 1
-        }
-      ],
-      "craft_time_sec": 50,
-      "station": "Electronics Bench",
-      "skill": "Electronics",
-      "skill_level": 4,
-      "description": "Grant low-light visual amplification",
-      "tools": [
-        {
-          "id": "soldering_iron_0",
-          "label": "Soldering Iron"
-        },
-        {
-          "id": "pliers_0",
-          "label": "Pliers"
-        }
-      ],
-      "dish": null,
-      "preserve": null
-    },
-    {
-      "id": "enchant_auto_repair",
-      "name": "Enchant Auto Repair",
-      "category": "crafting",
-      "inputs": [
-        {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 4
-        },
-        {
-          "id": "gold_ingot_0",
-          "label": "Gold Ingot",
-          "qty": 2
-        },
-        {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 2
-        }
-      ],
-      "outputs": [
-        {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 1
-        }
-      ],
-      "craft_time_sec": 60,
-      "station": "Electronics Bench",
-      "skill": "Electronics",
-      "skill_level": 5,
-      "description": "Enable gradual self-restoration of durability",
-      "tools": [
-        {
-          "id": "soldering_iron_0",
-          "label": "Soldering Iron"
-        },
-        {
-          "id": "pliers_0",
-          "label": "Pliers"
-        }
-      ],
       "dish": null,
       "preserve": null
     },
@@ -11782,12 +11182,12 @@
         {
           "id": "stone_raw_0",
           "label": "Raw Stone",
-          "qty": 12
+          "qty": 41
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 5000
         }
       ],
       "outputs": [
@@ -11860,22 +11260,22 @@
         {
           "id": "stone_raw_0",
           "label": "Raw Stone",
-          "qty": 8
+          "qty": 30
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 5000
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 1
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 1000
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 500
         }
       ],
       "outputs": [
@@ -11911,7 +11311,7 @@
         {
           "id": "clay_raw_0",
           "label": "Raw Clay",
-          "qty": 4
+          "qty": 7
         },
         {
           "id": "paint_0",
@@ -11941,9 +11341,9 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 400
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 400000
         },
         {
           "id": "steel_plate_0",
@@ -11951,24 +11351,24 @@
           "qty": 100
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 30
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 105000
         },
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 6
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 18000
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 15
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 42000
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 100
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 30000
         },
         {
           "id": "battery_large_0",
@@ -11976,14 +11376,14 @@
           "qty": 90
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 300
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 150000
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 50
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 50000
         },
         {
           "id": "glass_pane_0",
@@ -12072,29 +11472,29 @@
           "qty": 310
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 90
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 315000
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 300
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 300000
         },
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 13
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 39000
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 22
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 61600
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 130
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 39000
         },
         {
           "id": "battery_large_0",
@@ -12102,14 +11502,14 @@
           "qty": 160
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 400
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 200000
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 120
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 120000
         },
         {
           "id": "glass_pane_0",
@@ -12193,9 +11593,9 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 5
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 5000
         },
         {
           "id": "battery_small_0",
@@ -12203,24 +11603,24 @@
           "qty": 10
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 1500
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 3500
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 1
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 1000
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 600
         },
         {
           "id": "circuit_board_0",
@@ -12228,9 +11628,9 @@
           "qty": 1
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 2
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 1000
         }
       ],
       "outputs": [
@@ -12269,14 +11669,14 @@
           "qty": 9200
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 3500
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 12250000
         },
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 5400
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 16200000
         },
         {
           "id": "pipe_metal_0",
@@ -12284,19 +11684,19 @@
           "qty": 300
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 600
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 600000
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 650
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 1820000
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2000
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 600000
         },
         {
           "id": "battery_large_0",
@@ -12334,9 +11734,9 @@
           "qty": 120
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 300
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 300000
         },
         {
           "id": "fiberglass_sheet_0",
@@ -12344,9 +11744,9 @@
           "qty": 220
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 400
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 200000
         },
         {
           "id": "cloth_bolt_0",
@@ -12410,24 +11810,24 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 3
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 5000
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 2
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 4500
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 2
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 2700
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 1
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 300
         }
       ],
       "outputs": [
@@ -12461,9 +11861,9 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 20
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 70000
         },
         {
           "id": "pipe_metal_0",
@@ -12476,34 +11876,34 @@
           "qty": 4
         },
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 2
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 6000
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 30
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 30000
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 2800
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 8
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 2400
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 12
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 12000
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 16
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 8000
         },
         {
           "id": "leather_0",
@@ -12577,19 +11977,19 @@
           "qty": 40
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 60
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 60000
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 8
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 28000
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 7
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 19600
         },
         {
           "id": "battery_large_0",
@@ -12597,9 +11997,9 @@
           "qty": 24
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 40
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 12000
         },
         {
           "id": "circuit_board_0",
@@ -12607,9 +12007,9 @@
           "qty": 4
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 40
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 40000
         },
         {
           "id": "cloth_bolt_0",
@@ -12622,9 +12022,9 @@
           "qty": 30
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 60
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 30000
         },
         {
           "id": "glass_pane_0",
@@ -12673,19 +12073,19 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 200
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 200000
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 17
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 59500
         },
         {
-          "id": "titanium_ingot_0",
-          "label": "Titanium Ingot",
-          "qty": 5
+          "id": "titanium_beads_g",
+          "label": "Titanium Beads",
+          "qty": 10000
         },
         {
           "id": "battery_large_0",
@@ -12693,14 +12093,14 @@
           "qty": 20
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 7
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 19600
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 40
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 12000
         },
         {
           "id": "circuit_board_0",
@@ -12738,14 +12138,14 @@
           "qty": 2
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 40
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 40000
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 40
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 20000
         },
         {
           "id": "carbon_fiber_sheet_0",
@@ -12799,19 +12199,19 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "titanium_ingot_0",
-          "label": "Titanium Ingot",
-          "qty": 450
+          "id": "titanium_beads_g",
+          "label": "Titanium Beads",
+          "qty": 900000
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 450
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 450000
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 130
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 455000
         },
         {
           "id": "servo_motor_0",
@@ -12819,9 +12219,9 @@
           "qty": 300
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 35
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 98000
         },
         {
           "id": "battery_large_0",
@@ -12829,9 +12229,9 @@
           "qty": 80
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 330
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 99000
         },
         {
           "id": "circuit_board_0",
@@ -12879,14 +12279,14 @@
           "qty": 6
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 60
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 60000
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 100
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 50000
         },
         {
           "id": "pipe_metal_0",
@@ -12945,9 +12345,9 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "titanium_ingot_0",
-          "label": "Titanium Ingot",
-          "qty": 1200
+          "id": "titanium_beads_g",
+          "label": "Titanium Beads",
+          "qty": 2400000
         },
         {
           "id": "steel_plate_0",
@@ -12955,14 +12355,14 @@
           "qty": 400
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 400
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 400000
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 220
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 770000
         },
         {
           "id": "servo_motor_0",
@@ -12970,9 +12370,9 @@
           "qty": 600
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 90
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 252000
         },
         {
           "id": "battery_large_0",
@@ -12980,9 +12380,9 @@
           "qty": 160
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 830
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 249000
         },
         {
           "id": "circuit_board_0",
@@ -13030,14 +12430,14 @@
           "qty": 12
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 150
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 150000
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 200
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 100000
         },
         {
           "id": "pipe_metal_0",
@@ -13101,19 +12501,19 @@
           "qty": 440
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 400
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1400000
         },
         {
-          "id": "titanium_ingot_0",
-          "label": "Titanium Ingot",
-          "qty": 100
+          "id": "titanium_beads_g",
+          "label": "Titanium Beads",
+          "qty": 200000
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 300
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 300000
         },
         {
           "id": "pipe_metal_0",
@@ -13126,9 +12526,9 @@
           "qty": 400
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 43
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 120400
         },
         {
           "id": "battery_large_0",
@@ -13136,9 +12536,9 @@
           "qty": 160
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 400
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 120000
         },
         {
           "id": "circuit_board_0",
@@ -13176,14 +12576,14 @@
           "qty": 16
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 200
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 200000
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 120
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 60000
         },
         {
           "id": "cooler_0",
@@ -13242,14 +12642,14 @@
           "qty": 520
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 515
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1802500
         },
         {
-          "id": "titanium_ingot_0",
-          "label": "Titanium Ingot",
-          "qty": 80
+          "id": "titanium_beads_g",
+          "label": "Titanium Beads",
+          "qty": 160000
         },
         {
           "id": "ceramic_plate_0",
@@ -13257,9 +12657,9 @@
           "qty": 60
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 200
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 200000
         },
         {
           "id": "pipe_metal_0",
@@ -13272,9 +12672,9 @@
           "qty": 300
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 50
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 140000
         },
         {
           "id": "battery_large_0",
@@ -13282,9 +12682,9 @@
           "qty": 200
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 400
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 120000
         },
         {
           "id": "circuit_board_0",
@@ -13322,14 +12722,14 @@
           "qty": 12
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 200
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 200000
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 100
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 50000
         },
         {
           "id": "cooler_0",
@@ -13383,19 +12783,19 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 750
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 750000
         },
         {
-          "id": "titanium_ingot_0",
-          "label": "Titanium Ingot",
-          "qty": 80
+          "id": "titanium_beads_g",
+          "label": "Titanium Beads",
+          "qty": 160000
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 69
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 241500
         },
         {
           "id": "servo_motor_0",
@@ -13403,9 +12803,9 @@
           "qty": 200
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 21
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 58800
         },
         {
           "id": "battery_large_0",
@@ -13413,9 +12813,9 @@
           "qty": 60
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 230
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 69000
         },
         {
           "id": "circuit_board_0",
@@ -13463,14 +12863,14 @@
           "qty": 4
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 40
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 40000
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 120
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 60000
         },
         {
           "id": "pipe_metal_0",
@@ -13524,14 +12924,14 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "titanium_ingot_0",
-          "label": "Titanium Ingot",
-          "qty": 880
+          "id": "titanium_beads_g",
+          "label": "Titanium Beads",
+          "qty": 1760000
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 1000
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 1000000
         },
         {
           "id": "carbon_fiber_sheet_0",
@@ -13539,9 +12939,9 @@
           "qty": 1600
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 110
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 385000
         },
         {
           "id": "pipe_metal_0",
@@ -13589,9 +12989,9 @@
           "qty": 8
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 700
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 210000
         },
         {
           "id": "air_filter_unit_0",
@@ -13629,9 +13029,9 @@
           "qty": 100
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 50
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 50000
         },
         {
           "id": "fiberglass_sheet_0",
@@ -13639,9 +13039,9 @@
           "qty": 80
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 200
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 100000
         },
         {
           "id": "bolt_box_0",
@@ -13690,9 +13090,9 @@
           "qty": 6000
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1400
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 4900000
         },
         {
           "id": "pipe_metal_0",
@@ -13700,14 +13100,14 @@
           "qty": 400
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 5000
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 5000000
         },
         {
-          "id": "titanium_ingot_0",
-          "label": "Titanium Ingot",
-          "qty": 500
+          "id": "titanium_beads_g",
+          "label": "Titanium Beads",
+          "qty": 1000000
         },
         {
           "id": "ceramic_plate_0",
@@ -13750,9 +13150,9 @@
           "qty": 12
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 5000
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 1500000
         },
         {
           "id": "air_filter_unit_0",
@@ -13795,9 +13195,9 @@
           "qty": 500
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 300
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 300000
         },
         {
           "id": "fiberglass_sheet_0",
@@ -13805,9 +13205,9 @@
           "qty": 1000
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 1000
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 500000
         },
         {
           "id": "bolt_box_0",
@@ -13856,14 +13256,14 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 3600
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 3600000
         },
         {
-          "id": "titanium_ingot_0",
-          "label": "Titanium Ingot",
-          "qty": 200
+          "id": "titanium_beads_g",
+          "label": "Titanium Beads",
+          "qty": 400000
         },
         {
           "id": "ceramic_plate_0",
@@ -13871,9 +13271,9 @@
           "qty": 450
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 160
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 560000
         },
         {
           "id": "pipe_metal_0",
@@ -13916,9 +13316,9 @@
           "qty": 8
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 1000
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 300000
         },
         {
           "id": "air_filter_unit_0",
@@ -13961,9 +13361,9 @@
           "qty": 250
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 700
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 350000
         },
         {
           "id": "cloth_bolt_0",
@@ -13981,9 +13381,9 @@
           "qty": 200
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 150
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 150000
         },
         {
           "id": "servo_motor_0",
@@ -14032,19 +13432,19 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "titanium_ingot_0",
-          "label": "Titanium Ingot",
-          "qty": 2625
+          "id": "titanium_beads_g",
+          "label": "Titanium Beads",
+          "qty": 5250000
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 2600
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 2600000
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 400
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1400000
         },
         {
           "id": "pipe_metal_0",
@@ -14072,9 +13472,9 @@
           "qty": 30
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2333
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 699900
         },
         {
           "id": "circuit_board_0",
@@ -14147,9 +13547,9 @@
           "qty": 300
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 200
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 200000
         },
         {
           "id": "fiberglass_sheet_0",
@@ -14157,9 +13557,9 @@
           "qty": 300
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 800
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 400000
         },
         {
           "id": "cloth_bolt_0",
@@ -14213,19 +13613,19 @@
           "qty": 2400
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1000
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 3500000
         },
         {
-          "id": "titanium_ingot_0",
-          "label": "Titanium Ingot",
-          "qty": 300
+          "id": "titanium_beads_g",
+          "label": "Titanium Beads",
+          "qty": 600000
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 2000
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 2000000
         },
         {
           "id": "pipe_metal_0",
@@ -14243,9 +13643,9 @@
           "qty": 600
         },
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 215
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 602000
         },
         {
           "id": "battery_large_0",
@@ -14258,9 +13658,9 @@
           "qty": 50
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 3333
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 999900
         },
         {
           "id": "circuit_board_0",
@@ -14328,9 +13728,9 @@
           "qty": 20
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 200
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 200000
         },
         {
           "id": "fiberglass_sheet_0",
@@ -14338,9 +13738,9 @@
           "qty": 500
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 600
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 300000
         },
         {
           "id": "bolt_box_0",
@@ -14384,19 +13784,19 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "titanium_ingot_0",
-          "label": "Titanium Ingot",
-          "qty": 1800
+          "id": "titanium_beads_g",
+          "label": "Titanium Beads",
+          "qty": 3600000
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 2400
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 2400000
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 200
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 700000
         },
         {
           "id": "pipe_metal_0",
@@ -14424,9 +13824,9 @@
           "qty": 160
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2000
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 600000
         },
         {
           "id": "circuit_board_0",
@@ -14499,9 +13899,9 @@
           "qty": 200
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 150
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 150000
         },
         {
           "id": "fiberglass_sheet_0",
@@ -14509,9 +13909,9 @@
           "qty": 300
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 600
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 300000
         },
         {
           "id": "cloth_bolt_0",
@@ -14565,19 +13965,19 @@
           "qty": 1900
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 300
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1050000
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 2500
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 2500000
         },
         {
-          "id": "titanium_ingot_0",
-          "label": "Titanium Ingot",
-          "qty": 200
+          "id": "titanium_beads_g",
+          "label": "Titanium Beads",
+          "qty": 400000
         },
         {
           "id": "pipe_metal_0",
@@ -14590,9 +13990,9 @@
           "qty": 300
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 800
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 400000
         },
         {
           "id": "fiberglass_sheet_0",
@@ -14640,9 +14040,9 @@
           "qty": 200
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 4000
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 1200000
         },
         {
           "id": "circuit_board_0",
@@ -14685,9 +14085,9 @@
           "qty": 100
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 300
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 300000
         },
         {
           "id": "bolt_box_0",
@@ -14731,14 +14131,14 @@
       "category": "assembly",
       "inputs": [
         {
-          "id": "titanium_ingot_0",
-          "label": "Titanium Ingot",
-          "qty": 290
+          "id": "titanium_beads_g",
+          "label": "Titanium Beads",
+          "qty": 580000
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 400
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 400000
         },
         {
           "id": "ceramic_plate_0",
@@ -14746,9 +14146,9 @@
           "qty": 200
         },
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 45
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 157500
         },
         {
           "id": "pipe_metal_0",
@@ -14786,9 +14186,9 @@
           "qty": 4
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 200
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 60000
         },
         {
           "id": "air_filter_unit_0",
@@ -14826,9 +14226,9 @@
           "qty": 40
         },
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 60
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 30000
         },
         {
           "id": "cloth_bolt_0",
@@ -14846,9 +14246,9 @@
           "qty": 30
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 20
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 20000
         },
         {
           "id": "servo_motor_0",
@@ -14933,138 +14333,14 @@
       "preserve": null
     },
     {
-      "id": "craft_wall_reinforced",
-      "name": "Build Reinforced Wall",
-      "category": "construction",
-      "inputs": [
-        {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 4
-        },
-        {
-          "id": "concrete_block_0",
-          "label": "Concrete Block",
-          "qty": 4
-        },
-        {
-          "id": "bolt_box_0",
-          "label": "Bolt Box",
-          "qty": 2
-        }
-      ],
-      "outputs": [
-        {
-          "id": "concrete_block_0",
-          "label": "Concrete Block",
-          "qty": 2
-        }
-      ],
-      "craft_time_sec": 40,
-      "station": "Workbench",
-      "skill": "Construction",
-      "skill_level": 4,
-      "description": "Construct a steel-reinforced concrete wall panel",
-      "tools": [
-        {
-          "id": "hammer_0",
-          "label": "Hammer"
-        },
-        {
-          "id": "saw_hand_0",
-          "label": "Hand Saw"
-        }
-      ],
-      "dish": null,
-      "preserve": null
-    },
-    {
-      "id": "craft_floor_tile",
-      "name": "Lay Floor Tiles",
-      "category": "construction",
-      "inputs": [
-        {
-          "id": "clay_raw_0",
-          "label": "Raw Clay",
-          "qty": 4
-        },
-        {
-          "id": "cement_0",
-          "label": "Cement",
-          "qty": 1
-        }
-      ],
-      "outputs": [
-        {
-          "id": "stone_brick_0",
-          "label": "Stone Brick",
-          "qty": 6
-        }
-      ],
-      "craft_time_sec": 25,
-      "station": "Kiln",
-      "skill": "Ceramics",
-      "skill_level": 2,
-      "description": "Fire and set ceramic floor tiles",
-      "tools": [],
-      "dish": null,
-      "preserve": null
-    },
-    {
-      "id": "craft_roof_panel",
-      "name": "Build Roof Panel",
-      "category": "construction",
-      "inputs": [
-        {
-          "id": "wood_plank_0",
-          "label": "Wood Plank",
-          "qty": 4
-        },
-        {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 1
-        },
-        {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 1
-        }
-      ],
-      "outputs": [
-        {
-          "id": "wood_plank_0",
-          "label": "Wood Plank",
-          "qty": 1
-        }
-      ],
-      "craft_time_sec": 20,
-      "station": "Workbench",
-      "skill": "Construction",
-      "skill_level": 2,
-      "description": "Frame and weatherproof a roof section",
-      "tools": [
-        {
-          "id": "hammer_0",
-          "label": "Hammer"
-        },
-        {
-          "id": "saw_hand_0",
-          "label": "Hand Saw"
-        }
-      ],
-      "dish": null,
-      "preserve": null
-    },
-    {
       "id": "craft_ring_gold",
       "name": "Forge Gold Ring",
       "category": "crafting",
       "inputs": [
         {
-          "id": "gold_ingot_0",
-          "label": "Gold Ingot",
-          "qty": 1
+          "id": "gold_beads_g",
+          "label": "Gold Beads",
+          "qty": 21
         }
       ],
       "outputs": [
@@ -15094,9 +14370,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "silver_ingot_0",
-          "label": "Silver Ingot",
-          "qty": 1
+          "id": "silver_beads_g",
+          "label": "Silver Beads",
+          "qty": 21
         }
       ],
       "outputs": [
@@ -15126,9 +14402,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "gold_ingot_0",
-          "label": "Gold Ingot",
-          "qty": 2
+          "id": "gold_beads_g",
+          "label": "Gold Beads",
+          "qty": 53
         }
       ],
       "outputs": [
@@ -15158,9 +14434,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "silver_ingot_0",
-          "label": "Silver Ingot",
-          "qty": 1
+          "id": "silver_beads_g",
+          "label": "Silver Beads",
+          "qty": 32
         }
       ],
       "outputs": [
@@ -15190,9 +14466,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "silver_ingot_0",
-          "label": "Silver Ingot",
-          "qty": 1
+          "id": "silver_beads_g",
+          "label": "Silver Beads",
+          "qty": 53
         }
       ],
       "outputs": [
@@ -15325,12 +14601,12 @@
         {
           "id": "fiber_bundle_0",
           "label": "Fiber Bundle",
-          "qty": 3
+          "qty": 1
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 1
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 10
         }
       ],
       "outputs": [
@@ -15387,14 +14663,14 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 500
         },
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 1
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 350
         },
         {
           "id": "cloth_bolt_0",
@@ -15419,85 +14695,34 @@
       "preserve": null
     },
     {
-      "id": "craft_flashlight",
-      "name": "Assemble Flashlight",
-      "category": "electronics",
-      "inputs": [
-        {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 1
-        },
-        {
-          "id": "battery_small_0",
-          "label": "Small Battery",
-          "qty": 2
-        },
-        {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 1
-        },
-        {
-          "id": "led_panel_0",
-          "label": "LED Panel",
-          "qty": 1
-        }
-      ],
-      "outputs": [
-        {
-          "id": "flashlight_0",
-          "label": "Flashlight",
-          "qty": 1
-        }
-      ],
-      "craft_time_sec": 30,
-      "station": "Electronics Bench",
-      "skill": "Electronics",
-      "skill_level": 2,
-      "description": "Assemble a handheld battery torch",
-      "tools": [
-        {
-          "id": "soldering_iron_0",
-          "label": "Soldering Iron"
-        },
-        {
-          "id": "pliers_0",
-          "label": "Pliers"
-        }
-      ],
-      "dish": null,
-      "preserve": null
-    },
-    {
       "id": "craft_headlamp",
       "name": "Assemble Headlamp",
       "category": "electronics",
       "inputs": [
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 1
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 90
         },
         {
-          "id": "battery_small_0",
-          "label": "Small Battery",
-          "qty": 1
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 15
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 1
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 30
         },
         {
-          "id": "led_panel_0",
-          "label": "LED Panel",
-          "qty": 1
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 40
         },
         {
-          "id": "cloth_bolt_0",
-          "label": "Cloth Bolt",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 35
         }
       ],
       "outputs": [
@@ -16267,9 +15492,9 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 12600
         }
       ],
       "outputs": [
@@ -16299,14 +15524,14 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 600
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 1
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 30
         }
       ],
       "outputs": [
@@ -16333,7 +15558,7 @@
         {
           "id": "clay_raw_0",
           "label": "Raw Clay",
-          "qty": 8
+          "qty": 27
         },
         {
           "id": "water_purified_0",
@@ -16365,7 +15590,7 @@
         {
           "id": "clay_raw_0",
           "label": "Raw Clay",
-          "qty": 5
+          "qty": 12
         }
       ],
       "outputs": [
@@ -16502,12 +15727,12 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 5
+          "qty": 1
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 30
         },
         {
           "id": "glue_0",
@@ -16548,12 +15773,12 @@
         {
           "id": "wood_plank_0",
           "label": "Wood Plank",
-          "qty": 3
+          "qty": 1
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 2
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 10
         },
         {
           "id": "glue_0",
@@ -16656,9 +15881,14 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 75
+        },
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 30
         }
       ],
       "outputs": [
@@ -16685,17 +15915,17 @@
         {
           "id": "cloth_bolt_0",
           "label": "Cloth Bolt",
-          "qty": 4
+          "qty": 2
         },
         {
           "id": "rope_0",
           "label": "Rope",
-          "qty": 2
+          "qty": 1
         },
         {
-          "id": "aluminum_ingot_0",
-          "label": "Aluminum Ingot",
-          "qty": 1
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 650
         }
       ],
       "outputs": [
@@ -16757,9 +15987,9 @@
           "qty": 1
         },
         {
-          "id": "wire_0",
-          "label": "Wire",
-          "qty": 1
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 30
         }
       ],
       "outputs": [
@@ -16816,14 +16046,14 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "plastic_sheet_0",
-          "label": "Plastic Sheet",
-          "qty": 2
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 400
         },
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 2
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 335
         }
       ],
       "outputs": [
@@ -16848,19 +16078,39 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 12
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 850000
         },
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 6
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 210000
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 4
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 130000
+        },
+        {
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 90000
+        },
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 130000
+        },
+        {
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 30000
+        },
+        {
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 30000
         }
       ],
       "outputs": [
@@ -16885,19 +16135,29 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 6
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 120000
         },
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 4
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 150000
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 4
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 40000
+        },
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 47500
+        },
+        {
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 10000
         }
       ],
       "outputs": [
@@ -16922,19 +16182,34 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 6
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 170000
         },
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 4
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 220000
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 4
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 50000
+        },
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 40000
+        },
+        {
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 30000
+        },
+        {
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 15000
         }
       ],
       "outputs": [
@@ -16959,19 +16234,39 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 12
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1200000
         },
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 6
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 300000
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 4
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 200000
+        },
+        {
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 120000
+        },
+        {
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 180000
+        },
+        {
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 60000
+        },
+        {
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 40000
         }
       ],
       "outputs": [
@@ -17008,9 +16303,9 @@
       ],
       "outputs": [
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 1
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 5000
         },
         {
           "id": "slag_0",
@@ -17045,9 +16340,9 @@
       ],
       "outputs": [
         {
-          "id": "copper_ingot_0",
-          "label": "Copper Ingot",
-          "qty": 1
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 2800
         },
         {
           "id": "slag_0",
@@ -17082,9 +16377,9 @@
       ],
       "outputs": [
         {
-          "id": "nickel_ingot_0",
-          "label": "Nickel Ingot",
-          "qty": 1
+          "id": "nickel_beads_g",
+          "label": "Nickel Beads",
+          "qty": 3200
         }
       ],
       "craft_time_sec": 10,
@@ -17102,24 +16397,39 @@
       "category": "crafting",
       "inputs": [
         {
-          "id": "steel_ingot_0",
-          "label": "Steel Ingot",
-          "qty": 14
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1000000
         },
         {
-          "id": "iron_ingot_0",
-          "label": "Iron Ingot",
-          "qty": 6
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 330000
         },
         {
-          "id": "rubber_sheet_0",
-          "label": "Rubber Sheet",
-          "qty": 4
+          "id": "rubber_pellets_g",
+          "label": "Rubber Pellets",
+          "qty": 80000
         },
         {
-          "id": "glass_pane_0",
-          "label": "Glass Pane",
-          "qty": 4
+          "id": "plastic_pellets_g",
+          "label": "Plastic Pellets",
+          "qty": 60000
+        },
+        {
+          "id": "glass_beads_g",
+          "label": "Glass Beads",
+          "qty": 45000
+        },
+        {
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 40000
+        },
+        {
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 20000
         }
       ],
       "outputs": [
@@ -17146,7 +16456,7 @@
         {
           "id": "fiber_cotton_0",
           "label": "Cotton",
-          "qty": 3
+          "qty": 4
         }
       ],
       "outputs": [
@@ -17173,7 +16483,7 @@
         {
           "id": "fiber_flax_0",
           "label": "Flax",
-          "qty": 3
+          "qty": 4
         }
       ],
       "outputs": [
@@ -17200,7 +16510,7 @@
         {
           "id": "fiber_hemp_0",
           "label": "Hemp",
-          "qty": 3
+          "qty": 4
         }
       ],
       "outputs": [
@@ -17227,7 +16537,7 @@
         {
           "id": "fiber_jute_0",
           "label": "Jute",
-          "qty": 3
+          "qty": 4
         }
       ],
       "outputs": [

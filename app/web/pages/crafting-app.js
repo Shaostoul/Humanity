@@ -14,7 +14,7 @@
       function itemsHtml(items,cls){
         if(!items||!items.length) return '<span class="io-items '+cls+'"><span class="io-item">'+esc(i18n.t('crafting.nothing'))+'</span></span>';
         return '<span class="io-items '+cls+'">'+items.map(function(it){
-          return '<span class="io-item">'+esc(it.qty>1?i18n.t('crafting.item_count',{item:it.label,n:it.qty}):it.label)+'</span>';
+          return '<span class="io-item">'+esc(it.qty>1?i18n.t('crafting.item_count',{item:it.label,n:Amount.badge(it.id,it.qty)}):it.label)+'</span>';
         }).join('')+'</span>';
       }
 
@@ -52,7 +52,7 @@
           dishHtml+='<div class="recipe-dish">'+pl.map(function(l){return '<p class="'+l[0]+'">'+(l[2]?l[1]:esc(l[1]))+'</p>';}).join('')+'</div>';
         }
         return '<div class="recipe-card">'+
-          '<h3>'+esc(r.name)+'<span class="recipe-cat">'+esc(r.category)+'</span></h3>'+
+          '<h3>'+esc(r.name)+'<span class="recipe-cat">'+esc(categoryName(r.category))+'</span></h3>'+
           (r.description?'<p class="recipe-desc">'+esc(r.description)+'</p>':'')+
           '<div class="recipe-io">'+itemsHtml(r.inputs,'io-in')+
             '<span class="io-arrow" aria-label="'+esc(i18n.t('crafting.makes_label'))+'">→</span>'+
@@ -67,7 +67,7 @@
         var filtered=recipes.filter(function(r){
           if(activeCat!=='all' && r.category!==activeCat) return false;
           if(!q) return true;
-          var hay=(r.name+' '+r.category+' '+r.station+' '+r.skill+' '+
+          var hay=(r.name+' '+categoryName(r.category)+' '+r.station+' '+r.skill+' '+
             r.inputs.map(function(i){return i.label;}).join(' ')+' '+
             r.outputs.map(function(i){return i.label;}).join(' ')).toLowerCase();
           return hay.indexOf(q)!==-1;
@@ -83,7 +83,7 @@
           var all=c==='all';
           var hintKey=all?'crafting.all_hint':'crafting.category_chip_hint';
           return '<button class="cat-chip" type="button" data-cat="'+esc(c)+'" aria-pressed="'+(c===activeCat)+'"'+
-            ' data-i18n-tip="'+hintKey+'" data-tip-desc="'+esc(i18n.t(hintKey))+'">'+esc(all?i18n.t('crafting.all'):c)+'</button>';
+            ' data-i18n-tip="'+hintKey+'" data-tip-desc="'+esc(i18n.t(hintKey))+'">'+esc(all?i18n.t('crafting.all'):categoryName(c))+'</button>';
         }).join('');
         Array.prototype.forEach.call(filtersEl.querySelectorAll('.cat-chip'),function(btn){
           btn.addEventListener('click',function(){
@@ -98,8 +98,24 @@
 
       searchEl.addEventListener('input',function(){query=searchEl.value;render();});
 
-      fetch('/data/recipes.json',{cache:'no-cache'}).then(function(r){return r.json();}).then(function(d){
+      // A recipe's category and skill in the words the desktop uses for them, by key.
+      function categoryName(c){var k='kinds.'+c;return i18n.has(k)?i18n.t(k):c;}
+      function skillName(s){var k='skills.'+s.toLowerCase().replace(/ /g,'_')+'.name';return i18n.has(k)?i18n.t(k):s;}
+
+      // The names in the reader's language, from the tables they come from.
+      Promise.all([
+        fetch('/data/recipes.json',{cache:'no-cache'}).then(function(r){return r.json();}),
+        i18n.table('items.csv'), i18n.table('recipes.csv')
+      ]).then(function(got){
+        var d=got[0], item=got[1], recipe=got[2];
         recipes=(d&&d.recipes)||[];
+        recipes.forEach(function(r){
+          r.name=recipe('name',r.name);
+          r.description=recipe('description',r.description);
+          r.station=item('name',r.station);
+          r.skill=r.skill&&skillName(r.skill);
+          r.inputs.concat(r.outputs,r.tools||[]).forEach(function(x){x.label=item('name',x.label);});
+        });
         categories=(d&&d.categories)||[];
         buildFilters();
         render();

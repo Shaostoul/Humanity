@@ -1,336 +1,202 @@
 /**
- * HumanityOS Bug Reporter, Client logic
- * Submits bug reports to POST /api/bugs and lists known bugs from GET /api/bugs.
- *
- * Words come from data/i18n/en.json by key (i18n.t; bugs.html loads i18n.js
- * first), the same keys as the desktop app's Bug Reporter where the words match.
+ * The website's Bugs page, beside the app's (src/gui/pages/bugs.rs): a report goes to POST /api/bugs,
+ * the list is what this server holds (GET /api/bugs), in the app's look and words since 2026-12-21
+ * (docs/design/web-native-parity.md rung 4). Every word is data/i18n/en.json's `bugs` group.
  */
 (function () {
   'use strict';
-
-  // The server's values, shown in the person's language (an unknown one as it came).
-  var STATUS_KEYS = { open: 'bugs.status_open', in_progress: 'bugs.status_in_progress', fixed: 'bugs.status_fixed', wont_fix: 'bugs.status_wont_fix', duplicate: 'bugs.status_duplicate' };
-  var SEVERITY_KEYS = { critical: 'bugs.sev_critical', high: 'bugs.sev_high', medium: 'bugs.sev_medium', low: 'bugs.sev_low', cosmetic: 'bugs.sev_cosmetic' };
-  var CATEGORY_KEYS = { chat: 'bugs.cat_chat', tasks: 'bugs.cat_tasks', market: 'bugs.cat_market', wallet: 'bugs.cat_wallet', maps: 'bugs.cat_maps', game: 'bugs.cat_game', settings: 'bugs.cat_settings', other: 'bugs.cat_other' };
-  function wordsFor(keys, value) {
-    return keys[value] ? i18n.t(keys[value]) : String(value || '');
+  var $ = function (id) { return document.getElementById(id); };
+  var T = function (key, vars) { return window.i18n.t('bugs.' + key, vars); };
+  /** An element with a class and words (never markup: a report's words are someone else's). */
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
   }
 
+  // The server's values in the person's language: a word by key when there is one, else as it came.
+  function word(kind, value) {
+    var key = 'bugs.' + kind + '_' + value;
+    return window.i18n.has(key) ? window.i18n.t(key) : String(value || '');
+  }
   // The severity and category menus, form and filters alike, are filled from
-  // data/bugs/taxonomy.json, the one list the desktop page and the relay also use (2026-10-24; the
-  // page used to hand-write its own, and the relay kept a third). An entry's id is its word in lower
-  // case; its words come from i18n by key when there is one, otherwise the entry as written.
-  function fillMenus(t) {
-    function add(sel, value, label, selected) {
-      if (!sel) return;
-      var o = document.createElement('option');
-      o.value = value;
-      o.textContent = label;
-      if (selected) o.selected = true;
-      sel.appendChild(o);
-    }
-    function word(key, fallback) {
-      var w = i18n.t(key);
-      return w && w !== key ? w : fallback;
-    }
-    (t.severities || []).forEach(function (s) {
-      var id = String(s).trim().toLowerCase();
-      SEVERITY_KEYS[id] = SEVERITY_KEYS[id] || 'bugs.sev_' + id;
-      add(document.getElementById('bug-severity'), id, word('bugs.sev_' + id + '_long', s), id === 'medium');
-      add(document.getElementById('filter-severity'), id, word('bugs.sev_' + id, s), false);
-    });
-    (t.categories || []).forEach(function (c) {
-      var id = String(c).trim().toLowerCase();
-      CATEGORY_KEYS[id] = CATEGORY_KEYS[id] || 'bugs.cat_' + id;
-      add(document.getElementById('bug-category'), id, word('bugs.cat_' + id, c), id === 'other');
-      add(document.getElementById('filter-category'), id, word('bugs.cat_' + id, c), false);
-    });
-  }
-  fetch('/data/bugs/taxonomy.json').then(function (r) { return r.json(); }).then(fillMenus).catch(function (e) {
-    console.error('Could not read data/bugs/taxonomy.json:', e);
-  });
-
-  var API_BASE = '';
-  var form = document.getElementById('bug-form');
-  var btnSubmit = document.getElementById('btn-submit');
-  var formStatus = document.getElementById('form-status');
-  var bugList = document.getElementById('bug-list');
-
-  var filterStatus = document.getElementById('filter-status');
-  var filterSeverity = document.getElementById('filter-severity');
-  var filterCategory = document.getElementById('filter-category');
-
-  // ---- Auto-capture browser info ----
-  function getBrowserInfo() {
-    var ua = navigator.userAgent;
-    var w = window.innerWidth || screen.width;
-    var h = window.innerHeight || screen.height;
-    return ua + ' | ' + w + 'x' + h;
-  }
-
-  function getVersion() {
-    // Try to read version from shell.js or page meta
-    var el = document.querySelector('.site-footer .version, [data-version]');
-    if (el) return el.textContent || el.getAttribute('data-version') || '';
-    // Fallback: scan for version pattern in nav
-    var nav = document.querySelector('.hub-nav');
-    if (nav) {
-      var match = nav.textContent.match(/v\d+\.\d+\.\d+/);
-      if (match) return match[0];
-    }
-    return '';
-  }
-
-  function getPublicKey() {
-    // myIdentity is set by chat/app.js if user is logged in
-    if (window.myIdentity && window.myIdentity.publicKeyHex) {
-      return window.myIdentity.publicKeyHex;
-    }
-    // Try localStorage
-    var stored = localStorage.getItem('publicKeyHex');
-    return stored || '';
-  }
-
-  function getDisplayName() {
-    if (window.myIdentity && window.myIdentity.displayName) {
-      return window.myIdentity.displayName;
-    }
-    return localStorage.getItem('displayName') || '';
-  }
-
-  // ---- Submit form ----
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-
-    var title = document.getElementById('bug-title').value.trim();
-    var description = document.getElementById('bug-description').value.trim();
-    if (!title || !description) {
-      showStatus(i18n.t('bugs.need_title_desc'), 'error');
-      return;
-    }
-
-    btnSubmit.disabled = true;
-    showStatus(i18n.t('bugs.submitting'), '');
-
-    var body = {
-      title: title,
-      description: description,
-      steps: document.getElementById('bug-steps').value,
-      expected: document.getElementById('bug-expected').value,
-      actual: document.getElementById('bug-actual').value,
-      severity: document.getElementById('bug-severity').value,
-      category: document.getElementById('bug-category').value,
-      reporter_key: getPublicKey(),
-      reporter_name: getDisplayName(),
-      browser_info: getBrowserInfo(),
-      page_url: window.location.href,
-      version: getVersion()
-    };
-
-    fetch(API_BASE + '/api/bugs', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
-    })
-      .then(function (res) {
-        if (!res.ok) return res.text().then(function (t) { throw new Error(t); });
-        return res.json();
-      })
-      .then(function (data) {
-        showStatus(i18n.t('bugs.submitted', { id: data.id }), 'success');
-        form.reset();
-        loadBugs();
-        setTimeout(function () { btnSubmit.disabled = false; }, 2000);
-      })
-      .catch(function (err) {
-        showStatus(i18n.t('bugs.failed', { error: err.message }), 'error');
-        btnSubmit.disabled = false;
+  // data/bugs/taxonomy.json, the one list the desktop page and the relay also use (2026-10-24). An
+  // entry's id is its word in lower case.
+  function fill(kind, box, list, first) {
+    (list || []).forEach(function (entry) {
+      var id = String(entry).trim().toLowerCase();
+      [['bug-' + box, id === first], ['filter-' + box, false]].forEach(function (to) {
+        var o = el('option', '', window.i18n.has('bugs.' + kind + '_' + id) ? word(kind, id) : entry);
+        o.value = id;
+        o.selected = to[1];
+        $(to[0]).appendChild(o);
       });
+    });
+  }
+  fetch('/data/bugs/taxonomy.json').then(function (r) { return r.json(); }).then(function (t) {
+    fill('sev', 'severity', t.severities, 'medium');
+    fill('cat', 'category', t.categories, 'other');
+  }).catch(function (e) { console.error('Could not read data/bugs/taxonomy.json:', e); });
+
+  var version = window.__HOS_WEB_VERSION || '';
+  $('bug-version').textContent = T('version', { version: version });
+
+  // ── Sending a report ──
+  function said(words, wrong) {
+    $('form-status').textContent = words;
+    $('form-status').style.color = wrong ? 'var(--danger)' : '';
+  }
+  /** Who is sending: this device's key and name when Chat has been opened here, else nothing. */
+  function me() {
+    var name = '';
+    try { name = (localStorage.getItem('humanity_name') || '').trim(); } catch (e) { /* storage off: no name */ }
+    if (typeof window.getPqIdentity !== 'function') return Promise.resolve({ key: '', name: name });
+    return window.getPqIdentity().then(function (id) { return { key: id ? id.dilithiumPublicHex : '', name: name }; }, function () { return { key: '', name: name }; });
+  }
+  $('bug-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var title = $('bug-title').value.trim(), description = $('bug-description').value.trim();
+    if (!title) { said(T('title_required'), true); $('bug-title').focus(); return; }
+    if (!description) { said(T('description_required'), true); $('bug-description').focus(); return; }
+    $('btn-submit').disabled = true;
+    said(T('sending_to_server'));
+    // A report is public: one holding this person's recovery phrase is not sent. With no phrase on
+    // this device there is none to find (null), and a first-time visitor can still report.
+    var guard = typeof window.pqRecoveryPhraseIn === 'function' ? window.pqRecoveryPhraseIn([title, description]) : Promise.resolve(null);
+    guard.then(function (held) {
+      if (held) throw new Error(window.i18n.t('chat.warnings.guard_line'));
+      return me();
+    }).then(function (who) {
+      return fetch('/api/bugs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: title, description: description, severity: $('bug-severity').value, category: $('bug-category').value,
+          reporter_key: who.key, reporter_name: who.name, page_url: location.href, version: version,
+          browser_info: navigator.userAgent + ' | ' + window.innerWidth + 'x' + window.innerHeight
+        })
+      });
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        if (!r.ok) throw new Error(T('submit_failed_code', { code: r.status, message: t }));
+        said(T('saved', { id: JSON.parse(t).id }));
+        $('bug-title').value = $('bug-description').value = ''; // only once the server has it
+        load();
+      });
+    }).catch(function (err) { said(err.message, true); }).then(function () { $('btn-submit').disabled = false; });
   });
 
-  function showStatus(msg, type) {
-    formStatus.textContent = msg;
-    formStatus.className = 'form-status' + (type ? ' ' + type : '');
-  }
-
-  // ---- Load and display bugs ----
+  // ── What this server holds ──
   //
   // The list everyone gets is what was reported, never who sent it or from where (BUG-280,
   // 2026-11-07). An admin or a moderator presses "Show who sent each report": the page signs
   // 'bug_details' (getPqSignedAuth, as a vote does) and asks POST /api/bugs/details, a POST because
   // a key and a signature in an address would pass nginx's 8 KB limit on a request line. From then
-  // on this page load keeps asking that way.
-  var showDetails = false;
-
-  function filters() {
-    var f = { limit: 100 };
-    if (filterStatus.value) f.status = filterStatus.value;
-    if (filterSeverity.value) f.severity = filterSeverity.value;
-    if (filterCategory.value) f.category = filterCategory.value;
-    return f;
+  // on this page load keeps asking that way, until it is refused.
+  var details = false;
+  function notice(words) {
+    $('bug-said').textContent = words || '';
+    $('bug-said').hidden = !words;
   }
-
-  function loadBugs() {
-    var f = filters();
-    var request;
-    if (showDetails && typeof window.getPqSignedAuth === 'function') {
-      request = window.getPqSignedAuth('bug_details').then(function (auth) {
-        if (!auth) throw new Error(i18n.t('bugs.details_no_identity'));
-        f.key = auth.key; f.timestamp = auth.timestamp; f.sig = auth.sig;
-        return fetch(API_BASE + '/api/bugs/details', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(f)
-        }).then(function (res) {
-          if (res.status === 403) { showDetails = false; throw new Error(i18n.t('bugs.details_staff_only')); }
-          if (!res.ok) return res.text().then(function (t) { throw new Error(t || ('HTTP ' + res.status)); });
-          return res.json();
-        });
+  function answer(r) {
+    if (r.ok) return r.json();
+    return r.text().then(function (t) { throw new Error(t || 'HTTP ' + r.status); });
+  }
+  function ask(want) {
+    if (!details) return fetch('/api/bugs?' + new URLSearchParams(want)).then(answer);
+    return window.getPqSignedAuth('bug_details').then(function (auth) {
+      if (!auth) throw new Error(T('details_no_identity'));
+      return fetch('/api/bugs/details', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.assign({}, want, { limit: 100, key: auth.key, timestamp: auth.timestamp, sig: auth.sig }))
       });
-    } else {
-      var params = new URLSearchParams();
-      Object.keys(f).forEach(function (k) { params.set(k, String(f[k])); });
-      request = fetch(API_BASE + '/api/bugs?' + params.toString()).then(function (res) { return res.json(); });
-    }
-    var asked = showDetails;
-    request
-      .then(function (data) {
-        renderBugs(data.bugs || []);
-      })
-      .catch(function (err) {
-        if (asked) {
-          // The details were refused (not an admin or a moderator, no identity here): say why,
-          // and show the list everyone gets.
-          showDetails = false;
-          showStatus(err.message, 'error');
-          loadBugs();
-          return;
-        }
-        bugList.innerHTML = '<div class="empty-state">' + escapeHtml(i18n.t('bugs.list_failed')) + '</div>';
-      });
+    }).then(function (r) {
+      if (r.status === 403) throw new Error(T('details_staff_only'));
+      return answer(r);
+    });
+  }
+  function load() {
+    var want = { limit: '100' }, asked = details, list = $('bug-list');
+    ['status', 'severity', 'category'].forEach(function (k) { if ($('filter-' + k).value) want[k] = $('filter-' + k).value; });
+    if (!list.children.length) list.appendChild(el('p', 'bug-small', T('loading')));
+    return ask(want).then(function (d) {
+      var narrowed = Object.keys(want).length > 1;
+      list.textContent = '';
+      (d.bugs || []).forEach(function (b) { list.appendChild(card(b)); });
+      if (!list.children.length) list.appendChild(el('p', 'bug-small', T(narrowed ? 'none_match' : 'none_yet')));
+    }, function (e) {
+      if (asked) { // refused, or no identity here: say why, and back to the list everyone gets
+        details = false;
+        notice(e.message);
+        return load();
+      }
+      list.textContent = '';
+      list.appendChild(el('p', 'hos-alert danger', T('load_failed', { error: e.message })));
+    });
+  }
+  function badge(kind, value) {
+    var tones = { critical: 'danger', medium: 'warning', open: 'warning', in_progress: 'info', fixed: 'success' };
+    return el('span', 'hos-badge ' + (tones[value] || String(value).replace(/[^\w-]/g, '')), word(kind, value));
+  }
+  function card(b) {
+    var box = el('div', 'hos-card bug-card'), head = el('div', 'bug-line'), meta = el('p', 'bug-small'), foot = el('div', 'bug-line');
+    head.appendChild(el('span', 'bug-title', b.title));
+    head.appendChild(badge('sev', b.severity));
+    head.appendChild(badge('status', b.status || 'open'));
+    box.appendChild(head);
+    var drawMeta = function () {
+      meta.textContent = [word('cat', b.category), b.version ? 'v' + b.version.replace(/^v/, '') : '', b.reporter_name || '', ago(b.created_at),
+        b.votes > 0 ? window.i18n.tn('bugs.votes', b.votes) : ''].filter(Boolean).join(' | ');
+    };
+    drawMeta();
+    box.appendChild(meta);
+    if (b.description) box.appendChild(el('p', 'bug-words', b.description));
+    if (b.browser_info || b.page_url) box.appendChild(el('p', 'bug-small', T('sent_by', { name: b.reporter_name || '?', browser: b.browser_info || '?', page: b.page_url || '?' })));
+    var vote = el('button', 'hos-button secondary sm', T('vote'));
+    vote.type = 'button';
+    vote.setAttribute('aria-label', T('vote_label') + ': ' + b.title);
+    window.i18n.hint(vote, 'bugs.vote_hint');
+    vote.addEventListener('click', function () {
+      vote.disabled = true;
+      castVote(b.id).then(function (d) {
+        b.votes = d.votes;
+        drawMeta();
+        vote.textContent = T('voted'); // counted now or before: either way this person's vote is in
+        notice('');
+      }, function (e) { vote.disabled = false; notice(e.message); });
+    });
+    foot.appendChild(vote);
+    box.appendChild(foot);
+    return box;
   }
 
-  function renderBugs(bugs) {
-    if (!bugs.length) {
-      bugList.innerHTML = '<div class="empty-state">' + escapeHtml(i18n.t('bugs.none_found')) + '</div>';
-      return;
-    }
-
-    bugList.innerHTML = bugs.map(function (b) {
-      var statusLabel = wordsFor(STATUS_KEYS, b.status);
-      var ago = timeAgo(b.created_at);
-      var desc = b.description.length > 150 ? b.description.substring(0, 150) + '...' : b.description;
-
-      return '<div class="bug-card" data-id="' + b.id + '">' +
-        '<div class="bug-card-top">' +
-          '<span class="badge badge-' + escapeHtml(b.severity) + '">' + escapeHtml(wordsFor(SEVERITY_KEYS, b.severity)) + '</span>' +
-          '<span class="badge badge-' + escapeHtml(b.status) + '">' + escapeHtml(statusLabel) + '</span>' +
-          '<span class="bug-card-title">' + escapeHtml(b.title) + '</span>' +
-        '</div>' +
-        '<div class="bug-card-desc">' + escapeHtml(desc) + '</div>' +
-        '<div class="bug-card-meta">' +
-          '<span>' + escapeHtml(wordsFor(CATEGORY_KEYS, b.category || 'other')) + '</span>' + // i18n-exempt: 'other', the server's category value
-          '<span>' + ago + '</span>' +
-          // Only in the admins' and moderators' list (POST /api/bugs/details).
-          (b.reporter_name ? '<span>' + escapeHtml(i18n.t('bugs.by', { name: b.reporter_name })) + '</span>' : '') +
-          '<button class="vote-btn" data-i18n-aria-label="bugs.vote_label" data-i18n-tip="bugs.vote_hint" ' + hosOn.attr('click', '__voteBug(' + hosNum(b.id) + ', this)') + '>' +
-            '\u25B2 ' + b.votes +
-          '</button>' +
-        '</div>' +
-        (b.browser_info || b.page_url
-          ? '<div class="bug-card-from">' + escapeHtml(i18n.t('bugs.sent_by', { name: b.reporter_name || '?', browser: b.browser_info || '?', page: b.page_url || '?' })) + '</div>'
-          : '') +
-      '</div>';
-    }).join('');
-    i18n.apply(bugList);
+  // POST /api/bugs/{id}/vote takes { voter_key, timestamp, sig }: a signature by voter_key over
+  // "bug_vote\n<bug>" (src/relay/signed_request.rs), which getPqSignedAuth (web/shared/pq-relay-auth.js,
+  // with /chat/pq.js) builds from the key Chat keeps on this device; null when there is none.
+  function castVote(id) {
+    return window.getPqSignedAuth('bug_vote\n' + id).then(function (auth) {
+      if (!auth) throw new Error(T('no_identity'));
+      return fetch('/api/bugs/' + id + '/vote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ voter_key: auth.key, timestamp: auth.timestamp, sig: auth.sig })
+      }).then(answer).catch(function (e) { throw new Error(T('vote_failed', { error: e.message })); });
+    });
   }
 
-  // ---- Voting ----
-  //
-  // POST /api/bugs/{id}/vote takes { voter_key, timestamp, sig } and checks
-  // them with signed_request::check (src/relay/signed_request.rs): the timestamp
-  // at most 5 minutes old and used once, and sig a Dilithium3 signature by
-  // voter_key over the request bytes "hum/request/v2\n<server address>\nbug_vote\n<bug>\n<timestamp>".
-  // getPqSignedAuth('bug_vote\n' + id)
-  // (web/shared/pq-relay-auth.js, loaded by bugs.html together with
-  // /chat/pq.js) builds exactly that preimage and returns { key, timestamp,
-  // sig }, with key the Dilithium public key hex the relay knows people by.
-  // It reads the seed from the backup Chat leaves in localStorage, so it
-  // works on browsers without WebCrypto Ed25519 too. It returns null when
-  // this device has no such backup (then the bugs.no_identity words say what to do).
-
-  function signVote(id) {
-    if (typeof window.getPqSignedAuth !== 'function') {
-      console.warn('Bug vote: pq-relay-auth.js not loaded');
-      return Promise.resolve(null);
-    }
-    return window.getPqSignedAuth('bug_vote\n' + id); // names the bug (the relay's bug_vote_purpose)
+  function ago(ms) {
+    var m = Math.floor((Date.now() - ms) / 60000);
+    if (m < 1) return T('just_now');
+    if (m < 60) return T('minutes_ago', { n: m });
+    if (m < 1440) return T('hours_ago', { n: Math.floor(m / 60) });
+    if (m < 43200) return T('days_ago', { n: Math.floor(m / 1440) });
+    return T('months_ago', { n: Math.floor(m / 43200) });
   }
 
-  window.__voteBug = function (id, btn) {
-    if (btn.disabled) return;
-    btn.disabled = true;
-
-    signVote(id)
-      .then(function (auth) {
-        if (!auth) {
-          alert(i18n.t('bugs.no_identity'));
-          return null;
-        }
-        return fetch(API_BASE + '/api/bugs/' + id + '/vote', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            voter_key: auth.key,
-            timestamp: auth.timestamp,
-            sig: auth.sig
-          })
-        }).then(function (res) {
-          // Errors come back as plain text, not JSON.
-          if (!res.ok) return res.text().then(function (t) { throw new Error(t || ('HTTP ' + res.status)); });
-          return res.json();
-        });
-      })
-      .then(function (data) {
-        if (!data) return;
-        // voted is false only when this key had already voted for the bug;
-        // either way this person's vote is counted, so show it as theirs.
-        btn.classList.add('voted');
-        btn.innerHTML = '\u25B2 ' + data.votes;
-      })
-      .catch(function (err) {
-        alert(i18n.t('bugs.vote_failed', { error: err && err.message ? err.message : i18n.t('bugs.network_error') }));
-      })
-      .then(function () { btn.disabled = false; });
-  };
-
-  // ---- Utilities ----
-  function escapeHtml(str) {
-    var div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
-
-  function timeAgo(ms) {
-    var diff = Date.now() - ms;
-    var s = Math.floor(diff / 1000);
-    if (s < 60) return i18n.t('bugs.just_now');
-    var m = Math.floor(s / 60);
-    if (m < 60) return i18n.t('bugs.minutes_ago', { n: m });
-    var h = Math.floor(m / 60);
-    if (h < 24) return i18n.t('bugs.hours_ago', { n: h });
-    var d = Math.floor(h / 24);
-    if (d < 30) return i18n.t('bugs.days_ago', { n: d });
-    return i18n.t('bugs.months_ago', { n: Math.floor(d / 30) });
-  }
-
-  // ---- Filter listeners ----
-  filterStatus.addEventListener('change', loadBugs);
-  filterSeverity.addEventListener('change', loadBugs);
-  filterCategory.addEventListener('change', loadBugs);
-  var detailsBtn = document.getElementById('btn-details');
-  if (detailsBtn) detailsBtn.addEventListener('click', function () { showDetails = true; loadBugs(); });
-
-  // ---- Init ----
-  loadBugs();
+  ['status', 'severity', 'category'].forEach(function (k) { $('filter-' + k).addEventListener('change', load); });
+  $('btn-refresh').addEventListener('click', load);
+  $('btn-details').addEventListener('click', function () { notice(''); details = true; load(); });
+  load();
 })();

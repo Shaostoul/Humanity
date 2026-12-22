@@ -1,6 +1,6 @@
 # Ore to parts: real rock, feedstock, and 3D printing as the way most things are made
 
-<!-- planned files: data/asteroids/rock.ron data/feedstock/materials.ron data/feedstock/forms.ron data/printing/printers.ron data/printing/made_how.ron data/recipe_mass_notes.ron data/mining/drones.ron tests/recipe_mass_lint.rs -->
+<!-- planned files: data/asteroids/rock.ron data/feedstock/materials.ron data/feedstock/forms.ron data/printing/printers.ron data/printing/made_how.ron data/recipe_mass_notes.ron data/mining/drones.ron -->
 
 **Status (2026-12-22): the whole plan; nothing here is built yet.** Section 9 lists the rungs in
 order. **Owns:** how rock becomes material, how material moves, what prints it, and the rule that no
@@ -80,8 +80,12 @@ Why not kilograms with decimals: every count in the save, the network messages, 
 fleet ledger is a whole number today, and whole grams keep them exact. Why not keep the ingot: a 5 kg
 bar is the reason a 20 g ring costs 5 kg.
 
-**Bars do not vanish.** A cast bar stays an item, for the smith's forge and for show, and any bar, tool
-or broken thing goes in the recycler and comes back as its weight in material.
+**One item a metal** (changed while building rung 1, 2026-12-22; this said a cast bar would stay). A metal
+is its beads, counted by weight, and the ingots, the wire counted by the piece and the plastic and rubber
+sheets are gone: a bar beside the beads would be the same iron under two names, and every recipe, shop
+and machine would have to say which it takes. The smith's rod and strip come in rung 4, by weight too. A
+glass pane stays a thing, since a window takes a pane; glass beads are for lenses and small parts. Any
+tool or broken thing goes in the recycler (rung 4) and comes back as its weight in material.
 
 ## 4. The chain
 
@@ -253,18 +257,18 @@ The amounts never differ, only the handling: a ring weighs the same in both.
 
 `tests/recipe_mass_lint.rs` reads the shipped files and holds all of them:
 
-1. **Nothing makes more than goes in**, unless the row's new `mass_note` names a reason that adds weight
-   (water taken up by dough, air taken up by rust or fire, rock already on the site).
+1. **Nothing makes more than goes in**, with no exceptions: a recipe that takes up water has the water in
+   its inputs. (Built in rung 1.)
 2. **Nothing loses more than a tenth without saying where it went**: steam, smoke, the peel in the compost,
    chips to the recycler. A loss worth having is an output instead of a note.
-3. `data/recipe_mass_notes.ron` holds the reasons, each with whether it adds or takes away and its line
-   for the recipe's card.
+3. `data/recipe_mass_notes.ron` holds the reasons for a loss, each with its line for the recipe's card.
 4. **Each metal balances on its own**: no gold comes out of a recipe that took none.
 5. **Every printable thing** balances by its rule; every kind of item is in `made_how.ron`; every feedstock
    item is made by something and used by something.
 6. The refinery's table for each class adds to 1,000 kg or less.
 
-It starts with a list of the recipes that are wrong today, and the list may only shrink.
+Rule 1 and the check on every item counted in grams are in the test now; the others come with the rung
+that needs them, rule 2 with a list of the recipes that lose today, which may only shrink.
 
 ## 9. The rungs
 
@@ -274,7 +278,11 @@ Each one works in the game and is checked before the next.
    quest message a craft; the feedstock items (beads, pellets, powder) made by the smelter from today's
    ores by true weight; **every recipe that takes a whole bar takes grams**, and every recipe that makes
    matter from nothing is corrected. *Done when:* the ring takes 21 g, the truck 2,000 kg, and the
-   test's first rule holds for all 393 with no exceptions.
+   test's first rule holds for every recipe with no exceptions. **Built 2026-12-22**, for all 373: 21 of
+   the 393 were removed because they gave something else than their name (BUG-642), and one was added
+   (glass beads, from sand). What it left for later: gold, silver and platinum still pour far too much for
+   real ore (rung 2), stainless steel has no chromium until the refinery gives some (rung 2), and 113
+   recipes still lose over half without saying where it went (the test's second rule, rung 4).
 2. **Real rock.** `rock.ron`, asteroids by class and size, the drone's 85 kg of rock by weight, the
    refinery machine and its table, slag. The old asteroid ores go. *Done when:* a drone trip to M-12 comes
    home as rock and leaves the refinery as iron, nickel, slag and a trace of platinum that adds up.

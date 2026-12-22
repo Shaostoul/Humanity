@@ -8,7 +8,7 @@
         description: "Expand your habitat with more sophisticated construction techniques and materials.",
         steps: [
             (
-                description: "Smelt steel ingots for structural framing (10)",
+                description: "Smelt steel for the frame (10 batches)",
                 objective: Craft(recipe_id: "smelt_steel", quantity: 10),
             ),
             (
@@ -40,12 +40,12 @@
                 objective: Build(blueprint_id: "metal_wall"),
             ),
             (
-                description: "Gather steel ingots for upper framing (16)",
-                objective: Gather(item_id: "steel_ingot_0", quantity: 16),
+                description: "Gather steel for the upper frame (56 kg)",
+                objective: Gather(item_id: "steel_beads_g", quantity: 56000),
             ),
         ],
         rewards: [
-            ("steel_ingot_0", 20),
+            ("steel_beads_g", 70000),
         ],
         after: Quest("construction_advanced_habitat"),
     ),

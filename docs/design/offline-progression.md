@@ -195,7 +195,7 @@ itself, so shaping the starting home keeps working. Revisit at launch.
   storage (never the backpack: BUG-150, 2026-10-04), spends them
   then, runs the recipe's craft time, files the product in home storage
   and starts again; it rests at its keep target (the mill's 20 flour); what
-  one machine makes feeds the next (ore to ingot to hammer) from the moment
+  one machine makes feeds the next (ore to iron to hammer) from the moment
   it is made; a batch in flight at the save lands when it was due and the
   machine carries on from there; a batch still running when the time runs
   out is left running, where the player finds it. The outputs get the XP

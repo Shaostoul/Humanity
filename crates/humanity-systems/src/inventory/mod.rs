@@ -594,13 +594,16 @@ pub struct ItemRegistry {
     pub items: HashMap<String, ItemDef>,
 }
 
+/// How many of an item fill one slot: what its row says, or, with no item data at hand, what its id
+/// does (99 of a thing, a tonne of a material counted in grams).
+pub fn stack_limit(items: Option<&ItemRegistry>, item_id: &str) -> u32 {
+    items.map_or_else(|| humanity_core::amount::slot_limit(item_id), |r| r.max_stack_for(item_id))
+}
+
 impl ItemRegistry {
-    /// Look up max stack size for an item, defaulting to 99 if unknown.
+    /// Look up max stack size for an item, by its id alone if unknown (`amount::slot_limit`).
     pub fn max_stack_for(&self, item_id: &str) -> u32 {
-        self.items
-            .get(item_id)
-            .map(|def| def.max_stack)
-            .unwrap_or(DEFAULT_MAX_STACK)
+        self.items.get(item_id).map_or_else(|| humanity_core::amount::slot_limit(item_id), |def| def.max_stack)
     }
 
     /// Uses before one unit wears out (0 = never, or unknown).
@@ -1165,7 +1168,7 @@ mod transfer_tests {
         assert!(ts.pending.is_empty() && ts.settled.contains("t-1"), "{:?}", *ts);
         let notices = crate::notices::said(&data);
         assert_eq!(notices.len(), 1, "the rope that was not there is said: {notices:?}");
-        assert!(notices[0].contains("1 x rope_0"), "{notices:?}");
+        assert!(notices[0].contains("1 rope_0"), "{notices:?}");
     }
 
     /// BUG-136: the tick records the worn gear's carry bonus (the Inventory
@@ -1219,7 +1222,7 @@ fn apply_transfer(inv: &mut Inventory, op: &TransferOp, registry: Option<&ItemRe
     if !op.add {
         return inv.remove_worn(&op.item_id, op.qty, op.wear, op.quality);
     }
-    let max_stack = registry.map(|r| r.max_stack_for(&op.item_id)).unwrap_or(DEFAULT_MAX_STACK);
+    let max_stack = stack_limit(registry, &op.item_id);
     // Volume-gated (Stage A slice 2): a full backpack refuses the transfer
     // instead of over-filling.
     let unit_vol = registry.map(|r| r.volume_for(&op.item_id)).unwrap_or(0.0);
@@ -1311,7 +1314,7 @@ impl System for InventorySystem {
                             .map_or(op.item_id.as_str(), |d| d.name.as_str());
                         if let Some(n) = data.get::<std::sync::Mutex<Vec<String>>>("player_notices") {
                             if let Ok(mut n) = n.lock() {
-                                n.push(crate::words::tf("hud.trade_item_gone", &[("n", &short), ("item", &name)]));
+                                n.push(crate::words::tf("hud.trade_item_gone", &[("n", &humanity_core::amount::amount(&op.item_id, short)), ("item", &name)]));
                             }
                         }
                     }
@@ -1334,9 +1337,7 @@ impl System for InventorySystem {
 
             match op {
                 InventoryOp::Add { item_id, quantity } => {
-                    let max_stack = registry
-                        .map(|r| r.max_stack_for(&item_id))
-                        .unwrap_or(DEFAULT_MAX_STACK);
+                    let max_stack = stack_limit(registry, &item_id);
                     let overflow = inventory.add_item(&item_id, quantity, max_stack);
                     if overflow > 0 {
                         log::debug!(

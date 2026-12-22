@@ -53,21 +53,33 @@
   // What the picker offers: the chat's attach button's kinds (the server refuses any other).
   const ACCEPT = '.png,.jpg,.jpeg,.gif,.webp,.heic,.heif,.avif,.pdf,.txt,.md,.json,.zip,.tar.gz,.mp3,.mp4,.webm,.ogg,.wav,.blend,.stl,.obj,.gltf,.glb';
 
+  /** A word by its key: the page's own i18n, or the English table where there is none (the tests). */
+  function word(key, vars) {
+    if (root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key, vars);
+    let cur = root.HOS_I18N_EN;
+    if (!cur && typeof module === 'object' && module && module.exports) cur = require('../../data/i18n/en.json');
+    for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? cur[part] : undefined;
+    if (typeof cur !== 'string') return key;
+    return cur.replace(/\{\{(\w+)\}\}/g, (m, name) => (vars && vars[name] !== undefined ? String(vars[name]) : m));
+  }
+
+  // Each by key (data/i18n/en.json, the desktop app's own where it says the same), read when it is
+  // shown, never once at load, so choosing another language changes it.
   const WORDS = Object.freeze({
-    upload: 'Upload a file',
-    uploadTip: 'Upload files from this device to Shared Files, for anyone to download. You can also drop files on this page.',
+    get upload() { return word('files.shared_files.upload_a_file'); },
+    get uploadTip() { return word('files.shared_files.web_upload_hint'); },
     // The desktop's step (files_upload_step.rs).
-    checking: 'Checking the file for hidden details...',
-    go: 'Upload',
-    cancel: 'Cancel',
+    get checking() { return word('files_policy.checking'); },
+    get go() { return word('files.shared_upload_step.upload'); },
+    get cancel() { return word('common.cancel'); },
     // Why the button is not offered (and why a drop does nothing).
-    noIdentity: 'Not signed in on this page. Open Chat in this browser first (it keeps your identity here), then load this page again. A passphrase-protected identity cannot be read by this page yet.',
-    signingIn: 'Signing in to this server...',
-    cannotUpload: 'Your role on this server cannot upload files, so Upload a file is not offered. An admin can change that in Server Settings > Roles.',
-    // The chat's and the desktop's own (attach_send.rs `not_signed_in_yet`, chat.attach_send.not_signed_in_yet).
-    notSignedInYet: 'The file was not sent: this server has not finished signing you in yet. Try again in a moment.',
-    checkerMissing: 'This page could not load its file checker, so nothing can be uploaded. Reload the page and try again.',
-    unreachable: 'the server could not be reached.',
+    get noIdentity() { return word('files.shared_files.web_no_identity'); },
+    get signingIn() { return word('files.web.page.signing_in'); },
+    get cannotUpload() { return word('files.shared_files.web_cannot_upload'); },
+    // The chat's and the desktop's own (attach_send.rs `not_signed_in_yet`).
+    get notSignedInYet() { return word('chat.attach_send.not_signed_in_yet'); },
+    get checkerMissing() { return word('files.shared_files.web_no_checker'); },
+    get unreachable() { return word('files.shared_files.web_unreachable'); },
   });
 
   function mbOf(bytes) {
@@ -75,25 +87,25 @@
   }
   /** Several over the limit, named in one line (files.rs, a picked set). */
   function overLimitWords(limit, names) {
-    return 'Not uploaded, over the ' + mbOf(limit) + ' MB limit for you on this server: ' + names.join(', ') + '.';
+    return word('files.shared_files.over_limit', { mb: mbOf(limit), names: names.join(word('common.list_separator')) });
   }
   /** One file over the limit (files.rs start_shared_upload). */
   function tooLargeWords(name, limit) {
-    return name + ' is too large (' + mbOf(limit) + ' MB max for you on this server).';
+    return word('files.shared_files.too_large', { name, mb: mbOf(limit) });
   }
   function uploadingWords(name) {
-    return 'Uploading ' + name + '...';
+    return word('files.shared_files.web_uploading', { name });
   }
   function uploadedWords(name) {
-    return 'Uploaded ' + name + '. It is in the list below.';
+    return word('files.shared_files.web_uploaded', { name });
   }
   function failedWords(why) {
-    return 'Not uploaded: ' + why;
+    return word('files.shared_upload_step.not_uploaded', { why });
   }
   /** The server's refusal in its own words, or plain ones for an empty body or a proxy's HTML page. */
   function refusalWords(status, body) {
     const text = String(body == null ? '' : body).trim();
-    return text && !text.startsWith('<') ? text : 'the server refused it (' + status + ').';
+    return text && !text.startsWith('<') ? text : word('chat.attach_send.server_refused', { code: status });
   }
 
   /**
@@ -155,8 +167,8 @@
       const s = state();
       if (!s || s.status === 'no_identity') return WORDS.noIdentity;
       if (s.status === 'connecting' || s.status === 'idle') return WORDS.signingIn;
-      if (s.status === 'refused') return 'The server did not accept this page\'s sign-in: ' + s.refusal;
-      if (s.status === 'closed') return 'Lost the connection to the server. Trying again in ' + (s.retryInSeconds || 5) + ' seconds.';
+      if (s.status === 'refused') return word('market.trades.sign_in_refused', { why: s.refusal });
+      if (s.status === 'closed') return word('market.trades.lost_connection', { n: s.retryInSeconds || 5 });
       if (!s.role) return WORDS.cannotUpload;
       const def = roleDef();
       if (def && def.can_upload !== true) return WORDS.cannotUpload;
@@ -241,7 +253,7 @@
       try {
         clean = await cleaner.cleanFile(file);
       } catch (e) {
-        say(failedWords(file.name + ' could not be read.'));
+        say(failedWords(word('files.shared_files.web_unreadable', { name: file.name })));
         return;
       }
       let decided;
@@ -283,7 +295,7 @@
         if (ctx.protectedOn) {
           if (something) kids.push(mk('p', { className: 'sf-step-protected', text: W.protectedLine }));
         } else if (something) {
-          box = mk('input', { type: 'checkbox', id: 'sf-upload-remove', checked: remove });
+          box = mk('input', { type: 'checkbox', className: 'hos-check', id: 'sf-upload-remove', checked: remove });
           kids.push(mk('label', { className: 'sf-step-switch' }, [box, doc.createTextNode(' ' + W.switchLabel)]));
         }
         const off = mk('p', { id: 'sf-upload-off', className: 'sf-step-off' });

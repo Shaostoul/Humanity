@@ -502,16 +502,14 @@ pub fn preserved_event_key(item_id: &str) -> String {
     format!("{PRESERVED_EVENT}{item_id}")
 }
 
-/// A procedure that came out safe reports one `preserved_` event per unit of food it made.
+/// A procedure that came out safe reports one `preserved_` event for each food, counting every unit made.
 pub fn credit(data: &DataStore, r: &PreserveResult, outputs: &[(String, u32)]) {
     if r.state != PreserveState::Safe {
         return;
     }
     for (item, qty) in outputs {
         if crate::food::consume_kinds().contains_key(item) {
-            for _ in 0..*qty {
-                crate::quests::push_quest_event(data, preserved_event_key(item));
-            }
+            crate::quests::push_quest_events(data, preserved_event_key(item), *qty);
         }
     }
 }

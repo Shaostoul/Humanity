@@ -2345,7 +2345,7 @@ impl FarmingSystem {
                             stressed_health_sum += crop_season_health;
                         }
                         let max_stack =
-                            item_registry.map(|r| r.max_stack_for(&yield_item)).unwrap_or(99);
+                            crate::inventory::stack_limit(item_registry, &yield_item);
                         for (inv, basket, _ctrl) in world.query_mut::<(
                             &mut crate::inventory::Inventory,
                             &mut basket::HarvestBasket,
@@ -2384,7 +2384,7 @@ impl FarmingSystem {
                             {
                                 let seed_id = format!("seed_{plant_id}_0");
                                 let seed_stack =
-                                    item_registry.map(|r| r.max_stack_for(&seed_id)).unwrap_or(99);
+                                    crate::inventory::stack_limit(item_registry, &seed_id);
                                 let seed_vol =
                                     item_registry.map(|r| r.volume_for(&seed_id)).unwrap_or(0.0);
                                 inv.add_item_volume_gated(&seed_id, taken.seeds, seed_stack, seed_vol);

@@ -52,6 +52,7 @@ function memoryRuns(start) {
 
 async function boot(o) {
   o = o || {};
+  const slow = o.fetch || ((get) => get);
   const doc = H.fakeDocument();
   const root = doc.createElement("main");
   root.setAttribute("id", "howto-root");
@@ -63,11 +64,13 @@ async function boot(o) {
   let clock = o.now || 1_792_789_331_000;
   const location = { hash: o.hash || "" };
   const page = PAGE.createHowToPage({
-    document: doc, root, announce, fetch: net.fetch, storage: H.fakeStorage(), runs,
+    document: doc, root, announce, fetch: slow(net.fetch), storage: H.fakeStorage(), runs,
     now: () => clock, location, history: null, setInterval: null, logic: L, panes: PANES, how: HOW, win: null,
     copy: () => {},
   });
-  await page.start();
+  const started = page.start();
+  if (o.meanwhile) await o.meanwhile(root);
+  await started;
   await settle();
   return { doc, root, announce, net, runs, page, location, advance: (ms) => { clock += ms; } };
 }
@@ -76,6 +79,23 @@ const settle = () => new Promise((r) => setTimeout(r, 0));
 const all = (root) => { const out = []; const walk = (n) => { for (const c of n.children) { out.push(c); walk(c); } }; walk(root); return out; };
 const textOf = (root) => root.textContent;
 const buttons = (root, words) => all(root).filter((e) => e.tagName === "BUTTON" && e.textContent === words);
+
+// Seen on the live site over a slow connection, 2026-12-22: "title", "line", "loading" where the words belong.
+test("until the page's words come it shows none of their names; the words come before the lists do", async () => {
+  let words, lists;
+  const wordsCame = new Promise((r) => { words = r; }), listsCame = new Promise((r) => { lists = r; });
+  const { root } = await boot({
+    fetch: (get) => async (u, i) => { await (/words\.json/.test(u) ? wordsCame : listsCame); return get(u, i); },
+    meanwhile: async (r) => {
+      await settle();
+      assert.equal(textOf(r), "", "nothing yet");
+      words(); for (let n = 0; n < 10; n++) await settle();
+      assert.ok(textOf(r).startsWith("How-to") && textOf(r).includes("Loading the how-tos..."), "its title, and that it is reading them: " + textOf(r).slice(0, 80));
+      lists();
+    },
+  });
+  assert.ok(!textOf(root).includes("Loading the how-tos..."), "then the how-tos");
+});
 
 test("1. the page reads the same four files as the desktop, and lists every how-to and every planned one", async () => {
   const { root, net } = await boot();

@@ -38,7 +38,7 @@ use crate::assets::GltfCpuMesh;
 use crate::engine::plot_gardens::{self, Bed};
 use crate::engine::state::EngineState;
 use crate::engine::zone_view::ZoneViewState;
-use crate::renderer::plot_pictures::PlotPictures;
+use crate::renderer::plot_pictures::{PictureLevel, PlotPictures};
 
 /// How often, at most, the pictures are drawn again: after a file they come from changes, and all
 /// the time with reuse switched off (a bake takes a worker a few seconds).
@@ -178,7 +178,8 @@ pub(crate) fn step(state: &mut EngineState, ship_stamp: u64) {
             far.report.error = Some(why);
         }
         Ok(b) => {
-            let uploaded = gpu!(state).renderer.upload_plot_pictures(&b.pictures);
+            let levels: Vec<Vec<PictureLevel>> = b.pictures.iter().map(|p| p.iter().map(|l| PictureLevel { px: l.px, layers: [&l.colour, &l.surface, &l.light] }).collect()).collect();
+            let uploaded = gpu!(state).renderer.upload_plot_pictures(&levels);
             let far = &mut state.zone_view.far;
             let names: Vec<String> = b.names.iter().map(|(kind, plan)| format!("{kind}/{}", plan.as_deref().unwrap_or("bare"))).collect();
             log::info!("the far homes: {} pictures from above in {:.0} ms on the worker ({})", b.pictures.len(), b.ms, names.join(", "));
@@ -198,7 +199,7 @@ pub(crate) fn bind(state: &mut EngineState) {
     for (id, &m) in look_materials.iter() {
         let Some(floor) = ring_of(id).and_then(|i| floors.get(i)) else { continue };
         if far.bound.insert(m) {
-            renderer.set_plot_floor(m, floor, pictures);
+            renderer.set_plot_floor(m, floor.width, floor.height, &floor.texels, pictures);
         }
     }
 }

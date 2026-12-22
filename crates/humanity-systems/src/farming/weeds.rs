@@ -52,6 +52,7 @@ use humanity_core::hot_reload::data_store::DataStore;
 use super::soil_ph::{soil_of, SoilPhData};
 use super::PlantDef;
 use crate::words;
+use humanity_core::amount::amount;
 
 /// The shipped copy, so a bare exe with no data folder still has weeds.
 pub const WEEDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/garden/weeds.ron"));
@@ -571,11 +572,11 @@ impl Weeds {
                     if !took {
                         super::push_reply(
                             store,
-                            words::tf("garden.weeds.needs_item", &[("control", &control.name), ("area", &name), ("m2", &format!("{m2:.1}")), ("need", &need), ("item", &item_name(&control.item)), ("have", &have)]),
+                            words::tf("garden.weeds.needs_item", &[("control", &control.name), ("area", &name), ("m2", &format!("{m2:.1}")), ("need", &amount(&control.item, need)), ("item", &item_name(&control.item)), ("have", &amount(&control.item, have))]),
                         );
                         return;
                     }
-                    spent = Some(words::tf("garden.weeds.took", &[("need", &need), ("item", &item_name(&control.item))]));
+                    spent = Some(words::tf("garden.weeds.took", &[("need", &amount(&control.item, need)), ("item", &item_name(&control.item))]));
                 }
             }
         }

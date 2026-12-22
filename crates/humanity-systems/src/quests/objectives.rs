@@ -23,9 +23,10 @@ pub enum QuestObjective {
     Craft { recipe_id: String, quantity: u32 },
     /// Make items by ANY recipe that produces them (2026-10-02): counts the
     /// units made, whichever way. Smelting iron with coal and with graphite
-    /// are two recipes; "make an iron ingot" is one goal, and a `Craft` step
+    /// are two recipes; "make 5 kg of iron" is one goal, and a `Craft` step
     /// naming one recipe left the other route uncounted. The crafting system
-    /// reports each unit it produces as a `make_<item_id>` event.
+    /// reports what it produces as a `make_<item_id>` event with how many (grams for a
+    /// material, `humanity_core::amount`).
     Make { item_id: String, quantity: u32 },
     /// Harvest crops — tracked via progress counter from farming system.
     Harvest { crop_id: String, quantity: u32 },

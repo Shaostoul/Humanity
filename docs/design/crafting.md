@@ -26,7 +26,7 @@ section 7. Dormant: half the fields of `schemas/recipe.toml`, and `Manufacturing
 
 ## 1. What it is for
 
-Crafting turns items into other items: ore and charcoal into an ingot, planks and nails into a
+Crafting turns items into other items: ore and charcoal into iron, planks and nails into a
 chest, flour and water into bread, parts into a rover. It is the middle of the game's loop, between
 gathering (farming, mining, foraging, the trading post) and using or selling what was made.
 
@@ -62,7 +62,10 @@ when this version can read all of it, else the copy built into the exe, with one
 
 `from_csv` uses the shared CSV reader (`humanity_core::data_parse::parse_csv`: `#` lines are
 comments, columns are matched by the header). `Recipe::parse_ingredients` (`:64`) reads
-`item:qty|item:qty`; a missing quantity is 1. An empty `station_required` means "by hand".
+`item:qty|item:qty`; a missing quantity is 1, and one that is not a whole number is 1 with a line in the
+log. **An item id that ends in `_g` is a material counted in grams** (`steel_beads_g:3500` is 3.5 kg;
+`crates/humanity-core/src/amount.rs`, which also words every amount a person sees, with its web copy
+`web/shared/amount.js`), and every other id is counted each. An empty `station_required` means "by hand".
 
 The recipe book keeps its own list, `GuiState.acting.craft_recipes`, read by
 `load_crafting_recipes` (`src/gui/loaders.rs:1129`) from the same file once at startup
@@ -361,7 +364,7 @@ fails the economy checks ([game-economy.md](game-economy.md) section 5).
   `manufacturing.ron` (production stages, assembly configs, waste products, pipelines) is read by
   nothing else. Its loader also looks for `assembly_lines` where the file says `assembly_configs`.
 - **Smaller data gaps** (PRIORITIES, "Economy and crafting follow-ups", 2026-10-04, rechecked
-  2026-12-11): `craft_optical_fiber` makes `wire_0`, there being no optical fibre item; a sterile
+  2026-12-11): a sterile
   bandage recipe yields 8 against the plain one's 5; `herbal_tea_0` and `brass_key_0` are named by
   data (`lock_types.ron`, `tech_tree.ron`) but are not items.
 

@@ -85,6 +85,7 @@ that caused it):
 | `page_change_lint` | `active_page` is written outside `src/gui/history.rs`, so a page change would skip Back and Forward |
 | `page_parity_lint` | a paired page's native and web sources stop reading the same data file |
 | `page_registry_lint` | a `GuiPage` variant or a `web/pages/*.html` file is missing from `docs/PAGES.md`, a count there is wrong, or the menu file names a page that does not exist |
+| `recipe_mass_lint` | a recipe makes more than goes in (every row is weighed, with no exceptions), an amount is not a whole number, or an item counted in grams (its id ends in `_g`) does not weigh a gram |
 | `recipe_sources_lint` | a recipe needs an input nothing in the game ever gives a player |
 | `relay_log_privacy_lint` | a relay log line names a person (key, key prefix or name) at a routine event, or an internet address at a refusal |
 | `repo_root_lint` | Rust names the repo root any way but `env!("HUMANITY_REPO_ROOT")` (no `CARGO_MANIFEST_DIR`, no file-relative `include_str!("../data/...")`) |

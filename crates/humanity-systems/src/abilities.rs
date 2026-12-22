@@ -659,7 +659,7 @@ mod tests {
         );
         data.insert("build_request", std::sync::Mutex::new(Vec::<crate::construction::BuildRequest>::new()));
         data.insert("build_status", std::sync::Mutex::new(String::new()));
-        data.insert("quest_events", std::sync::Mutex::new(Vec::<String>::new()));
+        data.insert("quest_events", crate::quests::QuestEvents::default());
         data.insert(
             "item_registry",
             crate::inventory::ItemRegistry::from_csv(include_bytes!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/items.csv"))).unwrap(),

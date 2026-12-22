@@ -19,7 +19,7 @@
 
 use egui::{RichText, Ui};
 use humanity_core::i18n::{t, tf, tn};
-use humanity_systems::home_actions::{Act, Answer, Controls, Machines, Reason, MAX_KEEP};
+use humanity_systems::home_actions::{max_keep, Act, Answer, Controls, Machines, Reason};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, Hint};
@@ -134,7 +134,7 @@ pub fn act_words(act: &Act, state: &GuiState) -> String {
     match act {
         Act::Makes { machines, recipe, keep } => {
             let what = match keep {
-                Some(k) => tf("home_acts.makes_keeps", &[("recipe", &recipe_name(state, recipe)), ("n", k)]),
+                Some(k) => tf("home_acts.makes_keeps", &[("recipe", &recipe_name(state, recipe)), ("n", &humanity_core::amount::amount(&made_by(state, recipe), *k))]),
                 None => tf("home_acts.makes", &[("recipe", &recipe_name(state, recipe))]),
             };
             format!("{}: {what}", machines_words(state, machines))
@@ -174,7 +174,7 @@ pub fn refusal_words(reason: &Reason, state: &GuiState) -> String {
         Reason::NotInThisHome { machine } => tf(key, &[("machine", &machine_name(state, machine))]),
         Reason::NoSuchControl { machine } => tf(key, &[("machine", &machine_name(state, machine))]),
         Reason::NotItsRecipe { recipe } => tf(key, &[("recipe", &recipe_name(state, recipe))]),
-        Reason::KeepOutOfRange { max } => tf(key, &[("max", max)]),
+        Reason::KeepOutOfRange { item, max } => tf(key, &[("max", &humanity_core::amount::amount(item, *max))]),
         Reason::SetpointOutOfRange { min, max } => tf(key, &[("min", &format!("{min:.0}")), ("max", &format!("{max:.0}"))]),
         Reason::NoSuchAsteroid { target } => tf(key, &[("target", target)]),
         Reason::DroneBusy { target } => tf(key, &[("target", &asteroid_name(state, target))]),
@@ -191,18 +191,22 @@ pub fn draw_refusal(ui: &mut Ui, theme: &Theme, state: &GuiState, from: Surface)
 
 // ── The shared controls ─────────────────────────────────────────────────────────────────────
 
-/// The next keep target up or down from `k` (None: no limit): by 1 under 10, 5 under 100, 50 above;
-/// down from 1 is no limit, up from no limit is 1.
-pub fn keep_step(k: Option<u32>, up: bool) -> Option<u32> {
-    match (k, up) {
-        (None, true) => Some(1),
-        (None, false) => None,
-        (Some(1), false) => None,
-        (Some(v), _) => {
-            let step = if v < 10 || (!up && v == 10) { 1 } else if v < 100 || (!up && v == 100) { 5 } else { 50 };
-            Some(if up { (v + step).min(MAX_KEEP) } else { v.saturating_sub(step).max(1) })
-        }
+/// The next keep target of `item` up or down from `k` (None: no limit): by 1 under 10, 5 under 100,
+/// 50 above, in kilograms for a material; down from 1 is no limit, up from no limit is 1.
+pub fn keep_step(item: &str, k: Option<u32>, up: bool) -> Option<u32> {
+    let unit = humanity_core::amount::price_unit(item);
+    let Some(have) = k else { return up.then_some(unit) };
+    let v = have / unit;
+    if !up && have <= unit {
+        return None;
     }
+    let step = if v < 10 || (!up && v == 10) { 1 } else if v < 100 || (!up && v == 100) { 5 } else { 50 };
+    Some(if up { (v + step) * unit } else { v.saturating_sub(step).max(1) * unit }.min(max_keep(item)))
+}
+
+/// What a recipe makes first, the item its machine's keep target counts (empty when unknown).
+pub fn made_by(state: &GuiState, recipe: &str) -> String {
+    state.acting.craft_recipes.iter().find(|r| r.id == recipe).and_then(|r| r.outputs.first()).map_or_else(String::new, |(id, _)| id.clone())
 }
 
 /// A draft value kept beside a control while it is changed, reset when the value it started from
@@ -246,20 +250,21 @@ fn step_button(ui: &mut Ui, theme: &Theme, glyph: &str, enabled: bool, hint: &'s
     widgets::Button::secondary(glyph).disabled(!enabled).hint(hint).show(ui, theme)
 }
 
-/// The keep target: − and + on a draft, then Set. Returns the keep to send (Some(None): no limit).
-pub fn keep_control(ui: &mut Ui, theme: &Theme, salt: &str, current: Option<u32>) -> Option<Option<u32>> {
+/// The keep target of `item`: − and + on a draft, then Set. Returns the keep to send (Some(None): no
+/// limit).
+pub fn keep_control(ui: &mut Ui, theme: &Theme, salt: &str, item: &str, current: Option<u32>) -> Option<Option<u32>> {
     let id = ui.make_persistent_id(("home_acts_keep", salt));
     let mut d = draft(ui, id, &current);
     let mut send = None;
     ui.horizontal(|ui| {
         ui.label(RichText::new(t("home_acts.keep")).size(theme.font_size_small).color(theme.text_secondary()));
         if step_button(ui, theme, "-", d.is_some(), "home_acts.keep_less_hint") {
-            d = keep_step(d, false);
+            d = keep_step(item, d, false);
         }
-        let words = d.map_or_else(|| t("home_acts.keep_none").to_string(), |k| k.to_string());
+        let words = d.map_or_else(|| t("home_acts.keep_none").to_string(), |k| humanity_core::amount::amount(item, k));
         ui.label(RichText::new(words).size(theme.font_size_body).color(theme.text_primary()));
-        if step_button(ui, theme, "+", d != Some(MAX_KEEP), "home_acts.keep_more_hint") {
-            d = keep_step(d, true);
+        if step_button(ui, theme, "+", d != Some(max_keep(item)), "home_acts.keep_more_hint") {
+            d = keep_step(item, d, true);
         }
         if d != current && widgets::Button::secondary(t("home_acts.set")).hint("home_acts.keep_set_hint").show(ui, theme) {
             send = Some(d);
@@ -336,7 +341,7 @@ pub fn draw_card_controls(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
     let Some(card) = state.homes.home_acts.card.clone() else { return };
     let one = || Machines::Ids(vec![card.machine.clone()]);
     if let Some((recipe, keep)) = &card.controls.makes {
-        if let Some(k) = keep_control(ui, theme, &card.machine, *keep) {
+        if let Some(k) = keep_control(ui, theme, &card.machine, &made_by(state, recipe), *keep) {
             state.homes.home_acts.send(Surface::Card, Act::Makes { machines: one(), recipe: recipe.clone(), keep: k }, None);
         }
     }
@@ -362,13 +367,20 @@ mod tests {
     /// going down: "10 down is Some(5)".
     #[test]
     fn the_keep_steps_are_the_judges_range() {
-        assert_eq!(keep_step(None, true), Some(1));
-        assert_eq!(keep_step(Some(1), false), None, "down from 1 is no limit");
-        assert_eq!(keep_step(Some(9), true), Some(10));
-        assert_eq!(keep_step(Some(10), false), Some(9), "10 down is {:?}", keep_step(Some(10), false));
-        assert_eq!(keep_step(Some(10), true), Some(15));
-        assert_eq!(keep_step(Some(100), false), Some(95));
-        assert_eq!(keep_step(Some(100), true), Some(150));
-        assert_eq!(keep_step(Some(MAX_KEEP), true), Some(MAX_KEEP));
+        const ITEM: &str = "iron_ore_0";
+        assert_eq!(keep_step(ITEM, None, true), Some(1));
+        assert_eq!(keep_step(ITEM, Some(1), false), None, "down from 1 is no limit");
+        assert_eq!(keep_step(ITEM, Some(9), true), Some(10));
+        assert_eq!(keep_step(ITEM, Some(10), false), Some(9), "10 down is {:?}", keep_step(ITEM, Some(10), false));
+        assert_eq!(keep_step(ITEM, Some(10), true), Some(15));
+        assert_eq!(keep_step(ITEM, Some(100), false), Some(95));
+        assert_eq!(keep_step(ITEM, Some(100), true), Some(150));
+        assert_eq!(keep_step(ITEM, Some(max_keep(ITEM)), true), Some(max_keep(ITEM)));
+        // A material goes by the kilogram, over the same range.
+        const STEEL: &str = "steel_beads_g";
+        assert_eq!(keep_step(STEEL, None, true), Some(1_000));
+        assert_eq!(keep_step(STEEL, Some(1_000), false), None);
+        assert_eq!(keep_step(STEEL, Some(10_000), true), Some(15_000));
+        assert_eq!(keep_step(STEEL, Some(max_keep(STEEL)), true), Some(9_999_000), "9,999 kg");
     }
 }

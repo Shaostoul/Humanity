@@ -153,7 +153,7 @@ pub(crate) fn on_game_message(state: &mut EngineState, v: &serde_json::Value) ->
 pub(crate) fn on_meal(state: &mut EngineState, v: &serde_json::Value) {
     let item = v.get("meal_item").and_then(|x| x.as_str()).filter(|_| v.get("success").and_then(|s| s.as_bool()) == Some(true));
     let eaten = item.is_some_and(|item| {
-        let max_stack = state.data_store.get::<humanity_systems::inventory::ItemRegistry>("item_registry").map_or(99, |r| r.max_stack_for(item));
+        let max_stack = humanity_systems::inventory::stack_limit(state.data_store.get::<humanity_systems::inventory::ItemRegistry>("item_registry"), item);
         feed(&mut state.game_world.world, &mut state.gui_state, item, max_stack)
     });
     let said = meal_sentence(v, eaten);
@@ -223,13 +223,14 @@ pub(crate) fn on_give_result(gs: &mut GuiState, world: &mut hecs::World, v: &ser
         }
         held
     };
-    if let Some(h) = held {
+    if let Some(h) = &held {
+        let what = humanity_core::amount::named(&h.item_id, h.qty, &h.name);
         gs.homes.fleet.status = if !ok {
-            i18n::tf("fleet.give_refused", &[("n", &h.qty), ("item", &h.name), ("why", &refusal_words(why))])
+            i18n::tf("fleet.give_refused", &[("items", &what), ("why", &refusal_words(why))])
         } else if h.creative || v.get("kind").and_then(|k| k.as_str()) == Some("item_creative") {
-            i18n::tf("fleet.give_creative", &[("n", &h.qty), ("item", &h.name)])
+            i18n::tf("fleet.give_creative", &[("items", &what)])
         } else {
-            i18n::tf("fleet.give_done", &[("n", &h.qty), ("item", &h.name)])
+            i18n::tf("fleet.give_done", &[("items", &what)])
         };
     }
     mirror_held(gs, world);
@@ -378,7 +379,7 @@ pub(crate) fn process_outbox(gs: &mut GuiState, world: &mut hecs::World) {
         let queued: u32 = ts.pending.iter().flat_map(|(_, m)| m.iter()).filter(|o| !o.add && o.item_id == give.item_id).map(|o| o.qty).sum();
         let free = inv.count_item(&give.item_id).saturating_sub(promised + to_storage + queued);
         if free < give.qty {
-            gs.homes.fleet.status = i18n::tf("fleet.give_not_free", &[("free", &free), ("item", &give.name)]);
+            gs.homes.fleet.status = i18n::tf("fleet.give_not_free", &[("free", &humanity_core::amount::amount(&give.item_id, free)), ("item", &give.name)]);
             continue;
         }
         // Held at the age they had, so a refused give comes back as old as it left (S6).
@@ -400,7 +401,7 @@ pub(crate) fn process_outbox(gs: &mut GuiState, world: &mut hecs::World) {
             creative: gs.player.creative_mode,
             age_s,
         });
-        gs.homes.fleet.status = i18n::tf("fleet.giving_now", &[("n", &taken), ("item", &give.name)]);
+        gs.homes.fleet.status = i18n::tf("fleet.giving", &[("items", &humanity_core::amount::named(&give.item_id, taken, &give.name))]);
     }
     mirror_held(gs, world);
 }

@@ -376,7 +376,7 @@ pub(crate) fn frame(state: &mut EngineState) {
     let keys = &state.gui_state.prefs.keybinds;
     let hint = match (&placed, &short) {
         _ if refusal.is_some() => refusal.clone().unwrap_or_default(),
-        (Ok(_), Some((item, more))) => short_hint(&name, item, *more),
+        (Ok(_), Some((item, more))) => short_hint(&name, item, more),
         (Ok(g), None) => placing_hint(
             &name,
             turns,
@@ -462,10 +462,10 @@ pub(crate) fn off_plot_reason(guest: bool) -> &'static str {
 }
 
 /// What the player's pack is short of for `blueprint_id`: the item's name
-/// and how many more, or None when they carry enough
+/// and how much more, in words, or None when they carry enough
 /// (`construction::materials_short` with no home storage, the rule the
 /// ConstructionSystem applies to a planet build).
-fn carried_short(state: &EngineState, blueprint_id: &str) -> Option<(String, u32)> {
+fn carried_short(state: &EngineState, blueprint_id: &str) -> Option<(String, String)> {
     use humanity_core::ecs::components::Controllable;
     use humanity_systems::inventory::{Inventory, ItemRegistry};
     let bp = state.data_store.get::<BlueprintRegistry>("blueprint_registry")?.get(blueprint_id)?;
@@ -477,8 +477,8 @@ fn carried_short(state: &EngineState, blueprint_id: &str) -> Option<(String, u32
         .data_store
         .get::<ItemRegistry>("item_registry")
         .and_then(|r| r.items.get(&id).map(|d| d.name.clone()))
-        .unwrap_or(id);
-    Some((name, more))
+        .unwrap_or_else(|| id.clone());
+    Some((name, humanity_core::amount::amount(&id, more)))
 }
 
 /// Why Interact will not build `blueprint_id` where the player stands, as the
@@ -523,7 +523,7 @@ pub(crate) fn build_refusal(
 
 /// The line under the crosshair on a planet when the pack holds too little:
 /// what is missing, and why the home's storage does not count.
-pub(crate) fn short_hint(name: &str, item: &str, more: u32) -> String {
+pub(crate) fn short_hint(name: &str, item: &str, more: &str) -> String {
     i18n::tf("building.short_hint", &[("name", &name), ("n", &more), ("item", &item)])
 }
 
@@ -728,7 +728,7 @@ pub(crate) fn apply_take_down(
         .iter()
         .map(|(id, q)| {
             let item = items.and_then(|r| r.items.get(id).map(|d| d.name.clone())).unwrap_or_else(|| id.clone());
-            i18n::tf("building.count_item", &[("n", &q), ("item", &item)])
+            humanity_core::amount::named(id, *q, &item)
         })
         .collect();
     if got.is_empty() {
@@ -1108,7 +1108,7 @@ mod tests {
         assert!(cannot_build_hint("Bed", CannotBuild::OpenSpace).contains("open space"));
         assert!(cannot_build_hint("Bed", CannotBuild::NotOnGround).contains("stand on the ground"));
         assert!(cannot_build_hint("Bed", CannotBuild::OnWater).contains("water"));
-        let short = short_hint("Wood Wall", "Wood Plank", 4);
+        let short = short_hint("Wood Wall", "Wood Plank", "4");
         assert!(short.contains("carry 4 more Wood Plank") && short.contains("what you carry") && !short.contains("build here"), "{short}");
     }
 
@@ -1407,7 +1407,7 @@ mod shared_world_tests {
         data.insert("item_registry", ItemRegistry::from_csv(include_bytes!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/items.csv"))).unwrap());
         data.insert("build_request", Mutex::new(Vec::<BuildRequest>::new()));
         data.insert("build_status", Mutex::new(String::new()));
-        data.insert("quest_events", Mutex::new(Vec::<String>::new()));
+        data.insert("quest_events", humanity_systems::quests::QuestEvents::default());
         data.insert("inventory_transfer_ops", Mutex::new(Vec::<TransferOp>::new()));
         data.insert(contract::OUT_CHANNEL, contract::OutQueue::default());
         data

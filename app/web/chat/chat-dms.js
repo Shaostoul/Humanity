@@ -96,8 +96,8 @@ function openDmConversation(partnerKey, partnerName) {
   renderChannelList(); // Deselect server channels
   if (typeof renderGroupList === 'function') renderGroupList(); // Deselect groups
 
-  // No pins in a DM: the bar, the list and the composer's count (chat-messages.js).
-  if (typeof hidePinsForPrivateView === 'function') hidePinsForPrivateView(); // chat-messages.js
+  // What belongs to the room left behind goes: its pins, and who can read it (chat-messages.js).
+  if (typeof leaveRoomForPrivateView === 'function') leaveRoomForPrivateView();
 
   // Update channel header.
   renderDmHeader();
@@ -113,7 +113,7 @@ function openDmConversation(partnerKey, partnerName) {
   // Enable input.
   const input = document.getElementById('msg-input');
   input.disabled = false;
-  input.placeholder = `Message ${partnerName}`; // native: "Message Ada"
+  input.placeholder = i18n.t('chat.composer_hint.dm', { name: partnerName }); // native: "Message Ada"
   document.getElementById('send-btn').disabled = false;
   // The attach button follows Files in messages (chat-messages.js).
   if (typeof updateAttachButton === 'function') updateAttachButton();
@@ -140,21 +140,17 @@ function renderDmHeader() {
   const header = document.getElementById('channel-header');
   if (!header || !activeDmPartner) return;
   const blocked = typeof isBlockedKey === 'function' && isBlockedKey(activeDmPartner);
-  const blockTitle = blocked
-    ? 'Unblock them: they can reach you again as your safety settings allow.'
-    : 'Block them: you will not see anything from them, and they are not told.';
+  const blockHint = blocked ? 'chat.dm_web.unblock_hint' : 'chat.dm_web.block_hint';
   // Native's DM header (chat.rs draw_center_panel): a Back button, then "DM: Ada" in the DM ink
   // at the heading size, then Report and Block.
   // Call, as the phone app's direct-message menu has it (2026-12-01, BUG-453): the operator could
   // not find a way to start a call on the website, whose only Call was a small icon beside an
   // online person in the people list. On a phone the room bar's menu lists this button too
   // (chat-phone.js reads the header's buttons).
-  const tr = (k) => (window.i18n && typeof i18n.t === 'function' ? i18n.t(k) : k);
-  const callHint = tr('chat.phone.call_hint');
-  header.innerHTML = `<button type="button" class="hos-button ghost ch-back" ${hosOn.attr('click', `closeDmView()`)} data-tip-desc="Return to the channel.">Back</button><span class="ch-name ch-dm">DM: ${esc(activeDmPartnerName)}</span>`
-    + `<button type="button" class="vr-btn dm-call-btn" ${hosOn.attr('click', `callActiveDm()`)} title="${esc(callHint)}" data-tip-desc="${esc(callHint)}" style="float:right;font-size:0.7rem;margin-left:var(--space-xs);">${esc(tr('chat.phone.call'))}</button>`
-    + `<button class="vr-btn dm-block-btn" ${hosOn.attr('click', `toggleBlockActiveDm()`)} title="${esc(blockTitle)}" style="float:right;font-size:0.7rem;${blocked ? '' : 'color:var(--danger);'}">${blocked ? 'Unblock' : 'Block'}</button>`
-    + `<button class="vr-btn dm-report-btn" ${hosOn.attr('click', `reportActiveDm()`)} title="Report them to this server's admins, with their messages you choose as evidence. They are not told who reported them." style="float:right;font-size:0.7rem;margin-right:var(--space-xs);color:var(--danger);">Report</button>`;
+  header.innerHTML = `<button type="button" class="hos-button ghost ch-back" ${hosOn.attr('click', `closeDmView()`)} data-tip-desc="${i18n.html('chat.dm_web.back_hint')}">${i18n.html('chat.page.back')}</button><span class="ch-name ch-dm">${i18n.html('chat.phone.dm_title', { name: activeDmPartnerName })}</span>`
+    + `<button type="button" class="vr-btn dm-call-btn" ${hosOn.attr('click', `callActiveDm()`)} title="${i18n.html('chat.phone.call_hint')}" data-tip-desc="${i18n.html('chat.phone.call_hint')}" style="float:right;font-size:0.7rem;margin-left:var(--space-xs);">${i18n.html('chat.phone.call')}</button>`
+    + `<button class="vr-btn dm-block-btn" ${hosOn.attr('click', `toggleBlockActiveDm()`)} title="${i18n.html(blockHint)}" style="float:right;font-size:0.7rem;${blocked ? '' : 'color:var(--danger);'}">${i18n.html(blocked ? 'chat.blocking.unblock' : 'chat.block')}</button>`
+    + `<button class="vr-btn dm-report-btn" ${hosOn.attr('click', `reportActiveDm()`)} title="${i18n.html('chat.dm_web.report_hint')}" style="float:right;font-size:0.7rem;margin-right:var(--space-xs);color:var(--danger);">${i18n.html('chat.report')}</button>`;
   header.style.display = 'block';
 }
 
@@ -182,7 +178,7 @@ function renderDmConversationFromStore(partnerKey) {
   msgsEl.innerHTML = '';
   const banner = document.createElement('div');
   banner.style.cssText = 'text-align:center;font-size:0.7rem;padding:var(--space-sm);color:var(--text-muted);';
-  banner.innerHTML = hosIcon('lock', 14) + ' End-to-end encrypted, sender sealed inside (post-quantum). History lives on your devices; the server keeps no readable copy.';
+  banner.innerHTML = hosIcon('lock', 14) + ' ' + esc(i18n.t('chat.dm_web.banner'));
   msgsEl.appendChild(banner);
   if (!(window.hosDmStore && hosDmStore.ready)) {
     if (typeof renderFileTransferRows === 'function') renderFileTransferRows(partnerKey);
@@ -192,7 +188,7 @@ function renderDmConversationFromStore(partnerKey) {
   if (msgs.length > 0) {
     const notice = document.createElement('div');
     notice.id = 'history-notice';
-    notice.textContent = `── ${msgs.length} earlier messages ──`;
+    notice.textContent = `── ${i18n.tn('chat.dm_web.earlier', msgs.length)} ──`;
     msgsEl.appendChild(notice);
   }
   for (const m of msgs) {
@@ -223,7 +219,7 @@ function loadDmListFromStore() {
     partner_name: (window.peerData && peerData[s.peer]?.display_name)
       || dmConversations.find(c => c.partner_key === s.peer)?.partner_name
       || shortKey(s.peer),
-    last_message: (s.lastFromMe ? 'You: ' : '') + dmSafePreview(s.lastText),
+    last_message: s.lastFromMe ? i18n.t('chat.dm_web.preview_you', { text: dmSafePreview(s.lastText) }) : dmSafePreview(s.lastText),
     last_timestamp: s.lastTs,
     unread_count: s.unread ? 1 : 0,
   })).concat(localOnly);
@@ -240,7 +236,7 @@ function purgeServerMailbox() {
   // after a deliberate ~1.5s hold, never a stray click.
   if (ws && ws.readyState === WebSocket.OPEN) {
     ws.send(JSON.stringify({ type: 'dm_purge' }));
-    if (typeof addSystemMessage === 'function') addSystemMessage('Clearing your server mailbox…');
+    if (typeof addSystemMessage === 'function') addSystemMessage(i18n.t('chat.dm_web.clearing_mailbox'));
   }
 }
 
@@ -269,7 +265,7 @@ function addDmMessage(author, body, timestamp, fromKey, toKey, isEncrypted) {
   const isBotMsg2 = fromKey && fromKey.startsWith('bot_');
   const identiconSrc = (!isBotMsg2 && fromKey) ? generateIdenticon(fromKey, 32) : '';
   const identiconHtml = isBotMsg2 ? '<span class="identicon" style="font-size:calc(var(--avatar-size) * 0.75);line-height:var(--avatar-size);text-align:center;">🤖</span>' : (identiconSrc ? `<img src="${identiconSrc}" class="identicon" alt="">` : '');
-  const e2eeBadge = isEncrypted ? '<span class="dm-e2ee" title="End-to-end encrypted" style="opacity:0.6;margin-left:var(--space-xs);">' + hosIcon('lock', 12) + '</span>' : '';
+  const e2eeBadge = isEncrypted ? '<span class="dm-e2ee" title="' + esc(i18n.t('chat.dm_web.encrypted')) + '" style="opacity:0.6;margin-left:var(--space-xs);">' + hosIcon('lock', 12) + '</span>' : '';
 
   const metaHtml = `<div class="meta"><span class="author${isMe ? ' you' : ''}">${esc(author)}</span></div>`;
 
@@ -374,7 +370,6 @@ function addDmMessage(author, body, timestamp, fromKey, toKey, isEncrypted) {
 // Sending is chat-messages.js (sendEncryptedAttachment).
 // Test: scripts/tests/private-files-web.test.js
 
-const PRIVATE_FILE_FAILED = 'This file could not be opened.';
 // The picture types shown inline, the ones formatBody shows from a link. Any
 // other type (an SVG, which can carry a script) is a card with Save instead.
 const PRIVATE_FILE_PICTURE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
@@ -420,10 +415,10 @@ function privateFileWay(meta) {
 function privateFileNote(meta) {
   const way = privateFileWay(meta);
   if (way === 'desktop') {
-    return 'This file is ' + _fmtBytes(privateFileSize(meta)) + ', more than a browser can open (up to ' + _mbWords(PRIVATE_FILE_SAVE_MAX) + '). Open it in the HumanityOS desktop app.';
+    return i18n.t('chat.dm_web.too_large_browser', { size: _fmtBytes(privateFileSize(meta)), limit: _mbWords(PRIVATE_FILE_SAVE_MAX) });
   }
   if (way === 'save' && privateFileIsPicture(meta)) {
-    return 'This picture is ' + _fmtBytes(privateFileSize(meta)) + ', larger than is shown here (up to ' + _mbWords(PRIVATE_PICTURE_INLINE_MAX) + '). Save it to see it.';
+    return i18n.t('chat.dm_web.picture_too_large', { size: _fmtBytes(privateFileSize(meta)), limit: _mbWords(PRIVATE_PICTURE_INLINE_MAX) });
   }
   return '';
 }
@@ -462,9 +457,6 @@ function privateFileHidden(fromKey) {
 // ── Files in messages (part 3) ──
 // The files the person pressed Accept on, by address, for this page.
 const privateFilesAccepted = new Set();
-// The line under a file whose sender's app could not check it (part 2): /shared/upload-clean.js's words.
-const PRIVATE_FILE_UNCHECKED = (window.HosUploadClean && HosUploadClean.WORDS && HosUploadClean.WORDS.recipientLine)
-  || "The sender's app could not check this file for hidden location.";
 
 /** This device's Files in messages settings, or null when /shared/files-in-messages.js is not loaded. */
 function privateFilesSettings() {
@@ -535,13 +527,15 @@ function privateFilePictureNow(meta, fromKey) {
 /** The words on a file that was not downloaded: "Ann sent a file. You accept files only from friends. Accept this one?" */
 function privateFileAskWords(fromKey, meta) {
   const name = typeof reachDisplayName === 'function' ? reachDisplayName(fromKey)
-    : ((typeof peerData !== 'undefined' && peerData && peerData[fromKey] && peerData[fromKey].display_name) || 'Someone');
+    : ((typeof peerData !== 'undefined' && peerData && peerData[fromKey] && peerData[fromKey].display_name) || i18n.t('add_page.someone'));
   // The sender's profile card's own words first (always ask, over its size, never).
   const T = (k, v) => (window.i18n && typeof i18n.t === 'function' ? i18n.t(k, v) : k);
   const personLine = window.HosPersonControls ? HosPersonControls.verdictLine(privateFilePersonVerdict(meta, fromKey), name, T) : null;
   if (personLine) return personLine;
   const settings = privateFilesSettings();
-  return window.HosFilesInMessages ? HosFilesInMessages.askWords(name, settings) : `${name} sent a file. Accept this one?`;
+  // The words of /shared/files-in-messages.js askWords, by their keys.
+  if (!settings) return i18n.t('chat.dm_web.file_accept', { name });
+  return i18n.t(settings.accept === 'nobody' ? 'files_policy.not_accepted_nobody' : 'files_policy.not_accepted_friends', { sender: name });
 }
 
 /** The body of a message that is a file: the protected setup's line, or the card. */
@@ -606,7 +600,7 @@ function privateFileBodyHtml(meta, fromKey) {
   if (!privateFileAccepted(meta, fromKey)) {
     // Never, from the sender's profile card: the line alone, nothing to press.
     if (privateFilePersonVerdict(meta, fromKey).id === 'never') return '<div class="enc-attach-ask"></div>';
-    return '<div class="enc-attach-ask"></div><button type="button" class="enc-attach-accept">Accept</button>';
+    return '<div class="enc-attach-ask"></div><button type="button" class="enc-attach-accept">' + esc(i18n.t('chat.transfer_rows.accept')) + '</button>';
   }
   const way = privateFileWay(meta);
   const now = way === 'picture' && privateFilePictureNow(meta, fromKey);
@@ -616,14 +610,14 @@ function privateFileBodyHtml(meta, fromKey) {
   return way === 'desktop'
     ? note
     : way === 'save'
-      ? note + '<button type="button" class="enc-attach-dl">Save</button>'
+      ? note + '<button type="button" class="enc-attach-dl">' + esc(i18n.t('common.save')) + '</button>'
       : now
-        ? '<div class="enc-attach-loading">Opening image…</div>'
+        ? '<div class="enc-attach-loading">' + esc(i18n.t('chat.dm_web.opening_picture')) + '</div>'
         : privateFileOnMobileData()
           // On mobile data: its name, its size and Load (chat-data-saving.js; escaped words).
           ? '<span class="enc-attach-data">' + esc(HosDataSaving.waitingWords(meta.name || 'picture', Number(meta.size) || null)) + '</span> '
             + '<button type="button" class="enc-attach-load" data-tip-desc="' + esc(i18n.t('chat.picture_load_hint')) + '">' + esc(i18n.t('chat.picture_load')) + '</button>'
-          : '<button type="button" class="enc-attach-load">' + hosIcon('image', 14) + ' Image (click to load)</button>';
+          : '<button type="button" class="enc-attach-load">' + hosIcon('image', 14) + ' ' + esc(i18n.t('chat.dm_web.picture_load')) + '</button>';
 }
 
 /**
@@ -732,7 +726,7 @@ async function hydratePrivateFile(el, meta, fromKey) {
   if (!bodyEl) return;
   if (meta && meta.unchecked === true) {
     const line = card.querySelector('.enc-attach-unchecked');
-    if (line) line.textContent = PRIVATE_FILE_UNCHECKED;
+    if (line) line.textContent = i18n.t('files_policy.unchecked_line'); // /shared/upload-clean.js's recipientLine
   }
   // What kind of file it is, by its name (and its first bytes, when it was opened here before).
   privateFileCaution(card, meta);
@@ -761,7 +755,7 @@ async function hydratePrivateFile(el, meta, fromKey) {
  * once it is opened.
  */
 async function hydratePrivateFileBody(bodyEl, meta, fromKey, card) {
-  const failed = () => { bodyEl.innerHTML = '<div class="enc-attach-failed">' + esc(PRIVATE_FILE_FAILED) + '</div>'; };
+  const failed = () => { bodyEl.innerHTML = '<div class="enc-attach-failed">' + esc(i18n.t('chat.attach_view.cannot_open')) + '</div>'; };
   const way = privateFileWay(meta);
   const words = privateFileNote(meta);
   if (words) {
@@ -778,7 +772,7 @@ async function hydratePrivateFileBody(bodyEl, meta, fromKey, card) {
     btn.onclick = async (e) => {
       if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
       btn.disabled = true;
-      btn.textContent = 'Saving…';
+      btn.textContent = i18n.t('chat.attach_view.saving');
       const blob = await openPrivateFile(meta, PRIVATE_FILE_SAVE_MAX);
       if (!blob) { failed(); return; }
       // Opened: what is inside it may say more than its name did (a "picture" that is a program).
@@ -792,19 +786,19 @@ async function hydratePrivateFileBody(bodyEl, meta, fromKey, card) {
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
       btn.disabled = false;
-      btn.textContent = 'Save';
+      btn.textContent = i18n.t('common.save');
     };
     return;
   }
 
   const show = async () => {
-    bodyEl.innerHTML = '<div class="enc-attach-loading">Opening image…</div>';
+    bodyEl.innerHTML = '<div class="enc-attach-loading">' + esc(i18n.t('chat.dm_web.opening_picture')) + '</div>';
     const url = await openPrivatePicture(meta);
     if (!url) { failed(); return; }
     privateFileCaution(card, meta);
     const img = document.createElement('img');
     img.src = url;
-    img.alt = meta.name || 'image';
+    img.alt = meta.name || i18n.t('server_settings.page.new_role_image');
     img.className = 'enc-attach-img';
     img.loading = 'lazy';
     img.onclick = () => window.open(url, '_blank');
@@ -863,7 +857,6 @@ function hydrateVoiceNote(box, meta, fromKey, ms) {
 
 window.privateFileHtml = privateFileHtml;
 window.hydratePrivateFile = hydratePrivateFile;
-window.PRIVATE_FILE_FAILED = PRIVATE_FILE_FAILED;
 
 // DM previews loaded from the zero-knowledge relay arrive as the raw E2EE
 // envelope ({"v":1,"r":{...}}), the relay can't decrypt them. Never show that
@@ -872,13 +865,13 @@ window.PRIVATE_FILE_FAILED = PRIVATE_FILE_FAILED;
 function dmSafePreview(raw) {
   raw = String(raw || '');
   if (/^\s*\{\s*"v"\s*:\s*\d/.test(raw) || raw.includes('"ek_ct') || /"r"\s*:\s*\{/.test(raw)) {
-    return '🔒 Encrypted message';
+    return '🔒 ' + i18n.t('chat.dm_web.preview_encrypted');
   }
   // Encrypted attachment marker: show a friendly label, never the base64.
   const fm = (typeof pqParseFileMarker === 'function') ? pqParseFileMarker(raw) : null;
   // A voice message: "(a voice message)", as the desktop app's list and footer say it (rows.rs preview).
   if (fm && privateFileVoiceMs(fm) !== null && window.i18n && typeof i18n.t === 'function') return i18n.t('chat.preview_voice_message');
-  if (fm) return ((fm.mime || '').startsWith('image/') ? '🔒 Photo' : '🔒 ' + (fm.name || 'File'));
+  if (fm) return ((fm.mime || '').startsWith('image/') ? '🔒 ' + i18n.t('chat.dm_web.preview_photo') : '🔒 ' + (fm.name || i18n.t('chat.reply_preview.file')));
   // An invitation to a group: its name, never its ticket (chat-people.js).
   const inv = typeof hosPeople !== 'undefined' ? hosPeople.parseInvite(raw) : null;
   if (inv) return window.i18n ? i18n.t('chat.invite.preview', { group: inv.groupName || i18n.t('chat.invite.unnamed') }) : inv.groupName;
@@ -897,7 +890,7 @@ function renderDmList() {
   const requestsHtml = statusHtml + ((typeof contactRequestsSidebarHtml === 'function') ? contactRequestsSidebarHtml() : '');
   if (dmConversations.length === 0) {
     // The desktop's one line (left_panel.rs: small, muted, 16 px in).
-    const none = (window.i18n && i18n.t) ? i18n.t('chat.left_panel.no_dms') : 'No conversations yet';
+    const none = i18n.t('chat.left_panel.no_dms');
     list.innerHTML = requestsHtml + '<div class="section-empty">' + esc(none) + '</div>';
     if (typeof wireContactRequestButtons === 'function') wireContactRequestButtons(list);
     if (typeof window.refreshUnifiedLeftHeaderCounts === 'function') window.refreshUnifiedLeftHeaderCounts();
@@ -921,7 +914,8 @@ function renderDmList() {
     // desktop's right-click; a right-click on the row opens the same menu.
     const dmBell = window.HosChatNotify ? HosChatNotify.dmBellHtml(c.partner_key) : '';
     // Unread, its name in the primary text colour, as the desktop's (sidebar.css; left_panel.rs).
-    return `<div class="dm-item${isActive ? ' active' : ''}" data-unread="${c.unread_count > 0 ? 1 : 0}" data-dm-key="${esc(c.partner_key)}" ${hosOn.attr('click', `openDmConversation(${hosArg(c.partner_key)}, ${hosArg(c.partner_name)})`)}>
+    const rowClass = isActive ? 'dm-item active' : 'dm-item'; // i18n-exempt: a CSS class, not words
+    return `<div class="${rowClass}" data-unread="${c.unread_count > 0 ? 1 : 0}" data-dm-key="${esc(c.partner_key)}" ${hosOn.attr('click', `openDmConversation(${hosArg(c.partner_key)}, ${hosArg(c.partner_name)})`)}>
       <span class="dm-name">${esc(c.partner_name)} ${unread}</span>
       <span class="dm-time">${timeStr}</span>${dmBell}
     </div>`;

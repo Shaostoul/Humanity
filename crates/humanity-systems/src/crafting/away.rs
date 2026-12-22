@@ -151,7 +151,7 @@ pub fn notice(report: &AwayReport, items: Option<&ItemRegistry>) -> Option<Strin
     let name = |id: &str| items.and_then(|r| r.items.get(id).map(|d| d.name.clone())).unwrap_or_else(|| id.to_string());
     let mut parts = Vec::new();
     if !report.made.is_empty() {
-        let list: Vec<String> = report.made.iter().map(|(id, q)| words::tf("building.count_item", &[("n", q), ("item", &name(id))])).collect();
+        let list: Vec<String> = report.made.iter().map(|(id, q)| humanity_core::amount::named(id, *q, &name(id))).collect();
         parts.push(words::tf("away.machines_made", &[("items", &words::list_and(&list))]));
     }
     for kind in &report.unpowered {

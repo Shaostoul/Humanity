@@ -5,11 +5,11 @@
     // ── Tab navigation ──
     function showTab(id) {
       document.querySelectorAll('.prof-tab').forEach(function(t) { t.classList.remove('active'); });
-      document.querySelectorAll('.prof-section-btn').forEach(function(b) { b.classList.remove('active'); });
+      document.querySelectorAll('.prof-section-btn').forEach(function(b) { b.classList.remove('active'); b.removeAttribute('aria-current'); });
       var tab = document.getElementById('tab-' + id);
       if (tab) tab.classList.add('active');
       var btn = document.querySelector('[data-tab="' + id + '"]');
-      if (btn) btn.classList.add('active');
+      if (btn) { btn.classList.add('active'); btn.setAttribute('aria-current', 'true'); }
     }
 
     // ── Field map: id → key ──
@@ -20,7 +20,7 @@
       'first-name','last-name','dob','timezone','city','country',
       'emergency-name','emergency-rel','emergency-phone',
       'allergies','medical','private-notes',
-      'display-name','pronouns','bio','location','website','avatar-url','banner-url',
+      'pronouns','bio','location','website','avatar-url','banner-url',
       'directory-listed',
       'interests','skills','looking-for',
       'yt-enabled','yt-key','yt-rtmp',
@@ -97,7 +97,7 @@
       data.live = pageLive;
       localStorage.setItem(STORE_KEY, JSON.stringify(data));
       var st = document.getElementById('save-status');
-      st.textContent = '✓ Saved';
+      st.textContent = i18n.t('profile.saved');
       st.className = 'saved';
       setTimeout(function() { st.textContent = ''; st.className = ''; }, 2500);
     }
@@ -109,7 +109,7 @@
       saveTimer = setTimeout(saveAll, 800);
     });
 
-    // ── Per-field privacy (public 🌐 <-> friends only) ──
+    // ── Per-field privacy: each field's Friends only box, as the app's (profile.rs) ──
     // Persisted in its own key so it round-trips on page reload; folded into the
     // canonical `humanity_profile` privacy map on sync.
     var PRIVACY_KEY = 'humanity_profile_privacy';
@@ -134,21 +134,8 @@
     }
 
     function renderPrivacyLock(field) {
-      var btn = document.getElementById('privacy-' + field);
-      if (!btn) return;
-      var isPrivate = privacyWord(field) === 'private';
-      btn.classList.toggle('is-private', isPrivate);
-      btn.setAttribute('aria-pressed', isPrivate ? 'true' : 'false');
-      var name = field.charAt(0).toUpperCase() + field.slice(1);
-      if (isPrivate) {
-        btn.textContent = '🔒 Friends';
-        btn.title = 'Visible to friends only, click to make it public';
-        btn.setAttribute('aria-label', name + ' visibility: friends only. Activate to make it public.');
-      } else {
-        btn.textContent = '🌐 Public';
-        btn.title = 'Visible to everyone, click to make it friends only';
-        btn.setAttribute('aria-label', name + ' visibility: public. Activate to make it visible to friends only.');
-      }
+      var box = document.getElementById('privacy-' + field);
+      if (box) box.checked = privacyWord(field) === 'private';
     }
 
     function togglePrivacy(field) {
@@ -185,13 +172,14 @@
       return linkWord('profile_links.why_' + key, vars);
     }
 
-    /** Both status lines (the Network Profile's and the Social links'): one save, said where it was asked. */
-    function setSyncStatus(text, colour) {
+    /** Both status lines (the Network Profile's and the Social links'): one save, said where it was
+     *  asked, in its tone ('good', 'warn' or 'bad'). */
+    function setSyncStatus(text, tone) {
       ['sync-status', 'links-status'].forEach(function (id) {
         var el = document.getElementById(id);
         if (!el) return;
         el.textContent = text;
-        el.style.color = colour;
+        el.className = 'prof-small ' + tone;
       });
     }
 
@@ -245,7 +233,7 @@
       if (bioChars > BIO_MAX) {
         var refused = document.getElementById('sync-status');
         refused.textContent = i18n.t('profile.bio_over_limit', { n: bioChars, limit: BIO_MAX });
-        refused.style.color = 'var(--danger)';
+        refused.className = 'prof-small bad';
         var bioBox = document.getElementById('f-bio');
         if (bioBox) bioBox.focus();
         return;
@@ -283,10 +271,10 @@
       // and push to the relay right away; if not, it syncs on next connect. Said on the Network
       // Profile and on Social links, wherever the save was asked for.
       if (linksLeftOut) {
-        setSyncStatus(linkWord('profile_links.saved_without_links', { why: linksLeftOut }), 'var(--warning)');
+        setSyncStatus(linkWord('profile_links.saved_without_links', { why: linksLeftOut }), 'warn');
         return;
       }
-      setSyncStatus(linkWord('profile.saved_syncing'), 'var(--success)');
+      setSyncStatus(linkWord('profile.saved_syncing'), 'good');
       setTimeout(function() { setSyncStatus('', ''); }, 5000);
     }
 
@@ -341,7 +329,9 @@
     /** One checkbox with its words and hint, for a link's row. */
     function linkCheck(labelKey, hintKey, checked, onChange) {
       var label = document.createElement('label');
+      label.className = 'prof-check';
       var box = document.createElement('input');
+      box.className = 'hos-check';
       box.type = 'checkbox';
       box.checked = checked;
       box.setAttribute('data-i18n-tip', hintKey);
@@ -354,18 +344,13 @@
       return label;
     }
 
-    /**
-     * One link's row: its mark on the one tile (the site's real logo where the brand allows it, else
-     * a neutral icon), the words beside it (the person's handle beside a logo, the site's name beside
-     * a neutral icon, the host for a plain link), the link, Friends only, I stream here, Remove; and,
-     * where a platform's rule is why there is no logo, that reason in words under the row (the
-     * desktop's pages/profile_links.rs editor row).
-     */
-    function linkRow(link, i) {
+    /** A link's line: its mark, the words beside it, the link; and why there is no logo, where a
+     *  platform's rule is why (profile_links.rs `marked`). */
+    function linkLine(link) {
       var L = window.HosProfileLinks;
       var site = L ? L.siteFor(link.url, SITES) : null;
-      var row = document.createElement('div');
-      row.className = 'link-row';
+      var line = document.createElement('div');
+      line.className = 'link-line';
       var name = document.createElement('span');
       name.className = 'link-site';
       var mark = L && TILE ? L.mark(link.url, site, TILE) : null;
@@ -390,14 +375,40 @@
       a.textContent = link.url;
       a.setAttribute('data-i18n-tip', 'profile_links.open_hint');
       a.setAttribute('data-tip-desc', linkWord('profile_links.open_hint'));
-      row.appendChild(name);
-      row.appendChild(a);
-      row.appendChild(linkCheck('profile_links.friends_only', 'profile_links.friends_only_hint', link.friends !== false, function (on) {
+      line.appendChild(name);
+      line.appendChild(a);
+      return { line: line, why: whyWords };
+    }
+
+    /**
+     * One link's row: its mark on the one tile (the site's real logo where the brand allows it, else
+     * a neutral icon), the words beside it (the person's handle beside a logo, the site's name beside
+     * a neutral icon, the host for a plain link), the link, Friends only, I stream here, Remove; and,
+     * where a platform's rule is why there is no logo, that reason in words under the row (the
+     * desktop's pages/profile_links.rs editor row).
+     */
+    function linkRow(link, i) {
+      var row = document.createElement('div');
+      row.className = 'link-row';
+      var drawn = linkLine(link);
+      row.appendChild(drawn.line);
+      // Why this link shows a plain icon, where a platform's rule is why (CLAUDE.md, "Saying what we
+      // will not build, and why").
+      if (drawn.why) {
+        var note = document.createElement('p');
+        note.className = 'prof-small';
+        note.textContent = drawn.why;
+        row.appendChild(note);
+      }
+      var choices = document.createElement('div');
+      choices.className = 'link-line';
+      row.appendChild(choices);
+      choices.appendChild(linkCheck('profile_links.friends_only', 'profile_links.friends_only_hint', link.friends !== false, function (on) {
         pageLinks[i].friends = on;
         saveAll();
         renderLive();
       }));
-      row.appendChild(linkCheck('profile_links.stream', 'profile_links.stream_hint', link.stream === true, function (on) {
+      choices.appendChild(linkCheck('profile_links.stream', 'profile_links.stream_hint', link.stream === true, function (on) {
         pageLinks[i].stream = on;
         if (!pageLinks.some(function (l) { return l.stream; })) pageLive = null;
         saveAll();
@@ -405,20 +416,12 @@
       }));
       var remove = document.createElement('button');
       remove.type = 'button';
-      remove.className = 'link-remove';
+      remove.className = 'hos-button secondary';
       remove.textContent = linkWord('profile_links.remove');
       remove.setAttribute('data-i18n-tip', 'profile_links.remove_hint');
       remove.setAttribute('data-tip-desc', linkWord('profile_links.remove_hint'));
       remove.addEventListener('click', function () { removeLink(i); });
-      row.appendChild(remove);
-      // Why this link shows a plain icon, where a platform's rule is why (CLAUDE.md, "Saying what we
-      // will not build, and why").
-      if (whyWords) {
-        var note = document.createElement('p');
-        note.className = 'field-hint link-why';
-        note.textContent = whyWords;
-        row.appendChild(note);
-      }
+      choices.appendChild(remove);
       return row;
     }
 
@@ -428,7 +431,7 @@
       while (list.firstChild) list.removeChild(list.firstChild);
       if (!pageLinks.length) {
         var none = document.createElement('p');
-        none.className = 'field-hint';
+        none.className = 'prof-small';
         none.textContent = linkWord('profile_links.none');
         list.appendChild(none);
         return;
@@ -474,7 +477,19 @@
       }
       if (streams.length && streams.every(function (l) { return l.friends !== false; })) lines.push(linkWord('profile_links.live_friends'));
       note.textContent = lines.join(' ');
-      note.classList.toggle('is-live', box.checked);
+      // On, since when in the danger colour; no stream link to be live on, the warning (draw_live_switch).
+      note.className = 'prof-small' + (box.checked ? ' bad' : streams.length ? '' : ' warn');
+      // The links marked I stream here, as the app's Streaming lists them.
+      var list = document.getElementById('live-streams');
+      if (!list) return;
+      while (list.firstChild) list.removeChild(list.firstChild);
+      if (!streams.length) {
+        var none = document.createElement('p');
+        none.className = 'prof-small';
+        none.textContent = linkWord('profile_links.no_streams');
+        list.appendChild(none);
+      }
+      streams.forEach(function (l) { list.appendChild(linkLine(l).line); });
     }
 
     /** The switch turned: on says "I'm live" now, off takes it away; either goes to the server at once. */
@@ -501,6 +516,7 @@
           } catch (e) { SITES = []; TILE = null; return; }
           renderSitePicker();
           renderLinks();
+          renderLive(); // its stream links wear their marks too
         })
         .catch(function () { /* offline: links show as plain links, and any link can still be added */ });
     }
@@ -525,14 +541,14 @@
         return { name: p.name, enabled: enabled && enabled.checked, key: key && key.value, rtmp: rtmp && rtmp.value };
       }).filter(function(p) { return p.enabled && p.key && p.rtmp; });
       if (platforms.length === 0) {
-        alert('Enter at least one stream key + RTMP server first.');
+        alert(i18n.t('profile.streaming.copy_need_key'));
         return;
       }
       var config = platforms.map(function(p) {
         return '# ' + p.name + '\n[rtmp]\nServer=' + p.rtmp + '\nKey=' + p.key + '\n';
       }).join('\n');
       navigator.clipboard.writeText(config).then(function() {
-        alert('OBS multistream config copied to clipboard!\n\nPaste into OBS → Tools → obs-multi-rtmp or your multistream plugin config.');
+        alert(i18n.t('profile.streaming.copied'));
       }).catch(function() {
         var textarea = document.createElement('textarea');
         textarea.value = config;
@@ -540,9 +556,16 @@
         textarea.select();
         document.execCommand('copy');
         document.body.removeChild(textarea);
-        alert('Copied!');
+        alert(i18n.t('profile.streaming.copied'));
       });
     }
+
+    // The name people see, as the server last said it (chat-my-name.js, settings-account.js keep it).
+    function showNetworkName() {
+      document.getElementById('network-name').textContent = localStorage.getItem('humanity_name') || i18n.t('names.none');
+    }
+    showNetworkName();
+    window.addEventListener('storage', function(e) { if (e.key === 'humanity_name') showNetworkName(); });
 
     // Backfill the network-profile fields from the canonical `humanity_profile`
     // store (what Chat reads/pushes) for anything the page's own store doesn't
@@ -619,7 +642,9 @@
     // The same skills, families and named stages as the game, read from data/skills/ (skills.csv,
     // families.json, stages.json); every word comes from data/i18n/en.json by key. This tab is the
     // real-life twin (skills.md section 5): your own record of where you stand, kept in this browser.
-    // The native twin is the Skills section of Profile in the app (src/gui/pages/profile_skills.rs).
+    // The game's own sheet (the skills earned by playing) is the app's Avatar page's Skills section
+    // (src/gui/pages/avatar/skills.rs, since 2026-12-20), shown on the website's Avatar example; the
+    // app's Profile has no real-life twin yet.
     var SKILLS = [];          // [{ id, family, base, ladder: [{ stage, from_level, can: [keys] }] }]
     var SKILL_FAMILIES = [];  // family ids, in page order
     var SKILL_STAGES = [];    // stage ids, Untrained first
@@ -812,17 +837,12 @@
       list.innerHTML = SKILL_FAMILIES.map(function (f) {
         var total = skill_familySkills(f).length;
         var done = skill_practised(f);
-        var pct = total ? (done / total * 100).toFixed(1) : 0;
         var isActive = skill_activeFamily === f;
-        return '<div class="domain-item' + (isActive ? ' active' : '') + '" style="--domain-color:var(--accent)" data-id="' + f + '" role="button" tabindex="0"' +
+        return '<button type="button"' +
+          (isActive ? ' class="active" aria-current="true"' : '') + // i18n-exempt: ' active' is a class name
+          ' data-id="' + f + '"' +
           ' data-i18n-tip="skills_page.family_hint" data-tip-desc="' + skill_t('skills_page.family_hint') + '" ' + hosOn.attr('click', 'skill_selectFamily(' + hosArg(f) + ')') + '>' +
-          '<div class="domain-dot"></div>' +
-          '<div style="flex:1;min-width:0">' +
-            '<div class="domain-name">' + skill_t('skill_families.' + f + '.name') + '</div>' +
-            '<div class="domain-bar-wrap"><div class="domain-bar-fill" style="width:' + pct + '%"></div></div>' +
-          '</div>' +
-          '<div class="domain-avg">' + done + '/' + total + '</div>' +
-        '</div>';
+          skill_t('skill_families.' + f + '.name') + ' ' + done + '/' + total + '</button>';
       }).join('');
       if (skill_activeFamily) {
         var countEl = document.getElementById('panel-avg-level');
@@ -835,8 +855,8 @@
       skill_activeFamily = fam;
       var emptyEl = document.getElementById('empty-state');
       var contentEl = document.getElementById('domain-content');
-      if (emptyEl) emptyEl.style.display = 'none';
-      if (contentEl) contentEl.style.display = 'block';
+      if (emptyEl) emptyEl.hidden = true;
+      if (contentEl) contentEl.hidden = false;
       document.getElementById('panel-domain-title').textContent = skill_t('skill_families.' + fam + '.name');
       document.getElementById('panel-domain-desc').textContent = skill_t('skill_families.' + fam + '.desc');
       skill_renderGrid(fam);
@@ -865,50 +885,47 @@
       for (var i = 0; i < reached; i++) done = done.concat(sk.ladder[i].can);
       var endorsement = skillEndorsements[sk.id];
       var endorseBadge = endorsement && endorsement.count > 0
-        ? '<span style="font-size:0.7rem;color:var(--pg-gold-ink);margin-top:var(--space-xs);display:block;">🏅 ' + endorsement.count + '</span>'
+        ? '<span class="hos-badge warning">' + endorsement.count + '</span>'
         : '';
       var guideSlug = (SKILL_GUIDES[sk.id] || {})[stage];
       var stageOptions = SKILL_STAGES.map(function (st, idx) {
         return '<option value="' + idx + '"' + (idx === reached ? ' selected' : '') + '>' + skill_stageName(st) + '</option>';
       }).join('');
       var practise = function (n) {
-        return '<button class="xp-btn" data-i18n-tip="skills_page.log_practice_hint" data-tip-desc="' + skill_t('skills_page.log_practice_hint') + '"' +
+        return '<button type="button" class="hos-button secondary" data-i18n-tip="skills_page.log_practice_hint" data-tip-desc="' + skill_t('skills_page.log_practice_hint') + '"' +
           ' ' + hosOn.attr('click', 'skill_addXp(' + hosArg(sk.id) + ', ' + hosNum(n) + ', hosOn.byId(' + hosArg('card-' + sk.id) + '))') + '>' + skill_t('skills_page.log_practice', { xp: n }) + '</button>';
       };
-      return '<div class="skill-card" id="card-' + sk.id + '">' +
-        '<div class="skill-card-header">' +
-          '<div>' +
-            '<div class="skill-name">' + name + '</div>' +
-            '<div class="skill-tags">' + skill_t('skills_page.stage_level', { stage: skill_stageName(stage), level: s.level }) + '</div>' +
-          '</div>' +
-          '<div style="text-align:center">' + endorseBadge + '</div>' +
+      return '<div class="hos-card skill-card" id="card-' + sk.id + '">' +
+        '<div class="link-line">' +
+            '<h4 class="skill-name">' + name + '</h4>' +
+            '<span class="skill-tags">' + skill_t('skills_page.stage_level', { stage: skill_stageName(stage), level: s.level }) + '</span>' + endorseBadge +
         '</div>' +
-        '<div class="skill-desc">' + skill_t('skills.' + sk.id + '.desc') + '</div>' +
+        '<div>' + skill_t('skills.' + sk.id + '.desc') + '</div>' +
         '<div class="xp-bar-wrap" data-i18n-tip="skills_page.progress_hint" data-tip-desc="' + skill_t('skills_page.progress_hint') + '">' +
           '<div class="xp-bar-fill" style="width:' + pct + '%"></div>' +
-          '<div class="xp-bar-text">' + (next ? skill_t('skills_page.next_stage', { stage: skill_stageName(next.stage), level: next.from_level }) : skill_t('skills_page.at_master')) + '</div>' +
         '</div>' +
+        '<div class="xp-bar-text">' + (next ? skill_t('skills_page.next_stage', { stage: skill_stageName(next.stage), level: next.from_level }) : skill_t('skills_page.at_master')) + '</div>' +
         (skillWhy[sk.id]
-          ? '<div class="skill-why" data-i18n-tip="skills_page.last_practice_hint" data-tip-desc="' + skill_t('skills_page.last_practice_hint') + '">' +
+          ? '<div data-i18n-tip="skills_page.last_practice_hint" data-tip-desc="' + skill_t('skills_page.last_practice_hint') + '">' +
             skillWhy[sk.id].map(function (l) { return '<div>' + l + '</div>'; }).join('') + '</div>'
           : '') +
         (guideSlug
-          ? '<div class="skill-guide">' + skill_t('skills_page.guide_for_stage', { title: SKILL_GUIDE_TITLES[guideSlug] || guideSlug }) +
-            ' <a class="xp-btn" href="/library#' + guideSlug + '" data-i18n-tip="skills_page.guide_open_web_hint" data-tip-desc="' + skill_t('skills_page.guide_open_web_hint') + '">' +
+          ? '<div>' + skill_t('skills_page.guide_for_stage', { title: SKILL_GUIDE_TITLES[guideSlug] || guideSlug }) +
+            ' <a href="/library#' + guideSlug + '" data-i18n-tip="skills_page.guide_open_web_hint" data-tip-desc="' + skill_t('skills_page.guide_open_web_hint') + '">' +
             skill_t('skills_page.guide_open') + '</a></div>'
           : '') +
         (done.length
           ? '<div class="skill-can-head">' + skill_t('skills_page.can_now') + '</div>' + skill_list(done, 'done')
           : '<div class="skill-can-head">' + skill_t('skills_page.untrained_web') + '</div>') +
         (next ? '<div class="skill-can-head">' + skill_t('skills_page.can_next', { stage: skill_stageName(next.stage) }) + '</div>' + skill_list(next.can, 'next') : '') +
-        '<div class="xp-actions">' +
-          '<label class="xp-current">' + skill_t('skills_page.my_stage') + ' ' +
-            '<select data-i18n-tip="skills_page.my_stage_hint" data-tip-desc="' + skill_t('skills_page.my_stage_hint') + '"' +
+        '<div class="prof-buttons">' +
+          '<label class="prof-check">' + skill_t('skills_page.my_stage') + ' ' +
+            '<select class="hos-text" data-i18n-tip="skills_page.my_stage_hint" data-tip-desc="' + skill_t('skills_page.my_stage_hint') + '"' +
             ' ' + hosOn.attr('change', 'skill_setStage(' + hosArg(sk.id) + ', this.value, hosOn.byId(' + hosArg('card-' + sk.id) + '))') + '>' + stageOptions + '</select>' +
           '</label>' +
           practise(10) + practise(50) +
-          '<button class="xp-btn" style="margin-left:auto;font-size:0.65rem" data-i18n-tip="skills_page.find_hint" data-tip-desc="' + skill_t('skills_page.find_hint') + '"' +
-          ' ' + hosOn.attr('click', 'skill_findUsers(' + hosArg(sk.id) + ', ' + hosArg(name) + ')') + '>' + hosIcon('users', 14) + ' ' + skill_t('skills_page.find') + '</button>' +
+          '<button type="button" class="hos-button ghost" data-i18n-tip="skills_page.find_hint" data-tip-desc="' + skill_t('skills_page.find_hint') + '"' +
+          ' ' + hosOn.attr('click', 'skill_findUsers(' + hosArg(sk.id) + ', ' + hosArg(name) + ')') + '>' + skill_t('skills_page.find') + '</button>' +
         '</div>' +
       '</div>';
     }
@@ -936,7 +953,8 @@
                      ladder: (stages.ladders || {})[c[col('id')]] || [] };
           }).sort(function (a, b) { return skill_t('skills.' + a.id + '.name').localeCompare(skill_t('skills.' + b.id + '.name')); });
           // Practice quality and each stage's guide (rung 2); the Library's titles for the guides.
-          return Promise.all([text('/data/skills/practice_quality.json'), text('/data/skills/guides.json'), text('/data/library/index.json')]);
+          return Promise.all([text('/data/skills/practice_quality.json'), text('/data/skills/guides.json'),
+            text('/data/library/index.json').then(function (j) { return i18n.texts('library/index.json', JSON.parse(j || '{}')); })]);
         })
         .then(function (more) {
           if (!more) return;
@@ -949,7 +967,7 @@
               if (o.file && o.title) SKILL_GUIDE_TITLES[o.file.replace(/\.md$/i, '').replace(/_/g, '-').toLowerCase()] = o.title;
               Object.keys(o).forEach(function (k) { if (typeof o[k] === 'object') walk(o[k]); });
             };
-            walk(JSON.parse(more[2] || '{}'));
+            walk(more[2]);
           } catch (e) { /* no titles: the slug stands in */ }
           skill_renderHow();
         })
@@ -968,41 +986,35 @@
 
     /** Show a modal listing community members who have this skill */
     function skill_findUsers(skillId, skillName) {
-      var overlay = document.createElement('div');
-      overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:var(--z-shade);display:flex;align-items:center;justify-content:center;padding:var(--space-xl);';
-      overlay.innerHTML =
-        '<div style="background:var(--pg-card-bg);border:1px solid var(--pg-line);border-radius:12px;padding:var(--space-2xl);width:100%;max-width:420px;max-height:80vh;overflow-y:auto;font-family:\'Segoe UI\',system-ui,sans-serif;color:var(--pg-card-ink);">' +
-          '<h2 style="font-size:0.95rem;font-weight:700;color:var(--accent);margin-bottom:var(--space-sm)">' + hosIcon('users', 16) + ' ' + skillName + '</h2>' +
-          '<p style="font-size:0.73rem;color:var(--pg-dim-ink);margin-bottom:var(--space-xl)">Community members with this skill (from relay database):</p>' +
-          '<div id="skill-find-results" style="font-size:0.82rem;">Loading…</div>' +
-          '<div style="display:flex;justify-content:flex-end;margin-top:var(--space-xl);">' +
-            '<button ' + hosOn.attr('click', 'this.closest(\'[style*=fixed]\').remove()') + ' style="background:none;border:1px solid var(--pg-quiet-line);color:var(--pg-quiet-ink);border-radius:7px;padding:var(--space-md) var(--space-xl);font-size:0.82rem;cursor:pointer;">Close</button>' +
-          '</div>' +
-        '</div>';
-      document.body.appendChild(overlay);
-      overlay.addEventListener('click', function(e) { if (e.target === overlay) overlay.remove(); });
+      var box = document.createElement('dialog');
+      box.id = 'skill-people';
+      box.className = 'hos-card';
+      box.innerHTML =
+        '<h2 class="hos-card-title">' + hosEsc(skillName) + '</h2>' +
+        '<p class="prof-small">' + hosEsc(skill_t('skills_page.find_intro')) + '</p>' +
+        '<div id="skill-find-results">' + hosEsc(skill_t('chat.rows.group_loading')) + '</div>' +
+        '<form method="dialog" class="prof-buttons"><button class="hos-button secondary" data-i18n-tip="profile_form.skill_people_close_hint" data-tip-desc="Closes this list.">' + hosEsc(skill_t('common.close')) + '</button></form>';
+      document.body.appendChild(box);
+      box.addEventListener('close', function () { box.remove(); });
+      box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
+      box.showModal();
 
       var resultsEl = document.getElementById('skill-find-results');
       fetch('/api/skills/search?skill=' + encodeURIComponent(skillId) + '&min_level=1&limit=20')
         .then(function(res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
         .then(function(users) {
           if (!users || users.length === 0) {
-            resultsEl.innerHTML = '<span style="color:var(--pg-faint-ink)">No community members found with this skill yet. Be the first to level it up!</span>';
+            resultsEl.innerHTML = '<span class="prof-small">' + hosEsc(skill_t('skills_page.find_none')) + '</span>';
             return;
           }
-          var lvColors = ['#555','#888','#aaa','#6ab0f5','#4ec87a','#f0c040','#f0a500','#e57c00','#e53935','#c62828','#9c27b0'];
           resultsEl.innerHTML = users.map(function(u) {
-            var lv = u.level || 0;
-            var c = lvColors[Math.min(lv, lvColors.length-1)];
-            return '<div style="display:flex;align-items:center;gap:var(--space-md);padding:var(--space-sm) 0;border-bottom:1px solid var(--pg-row-line);">' +
-              '<div style="width:28px;height:28px;border-radius:50%;background:var(--pg-chip-bg);display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;flex-shrink:0;color:' + c + '">' + lv + '</div>' +
-              '<span style="flex:1;font-weight:600">' + hosEsc(u.display_name || u.public_key.slice(0,12) + '…') + '</span>' +
-              '<span style="font-size:0.68rem;color:var(--pg-faint-ink)">' + (u.reality_xp|0) + ' XP</span>' +
-            '</div>';
+            return '<div class="skill-person"><span class="hos-badge">' + hosNum(u.level || 0) + '</span>' +
+              '<span>' + hosEsc(u.display_name || u.public_key.slice(0,12) + '…') + '</span>' +
+              '<span class="prof-small">' + hosEsc(skill_t('tasks.quest_xp_amount', { n: u.reality_xp|0 })) + '</span></div>';
           }).join('');
         })
         .catch(function(e) {
-          resultsEl.innerHTML = '<span style="color:#e55">Error: ' + hosEsc(e.message) + '</span>';
+          resultsEl.innerHTML = '<span class="prof-small bad">' + hosEsc(skill_t('skills_page.find_error', { error: e.message })) + '</span>';
         });
     }
 

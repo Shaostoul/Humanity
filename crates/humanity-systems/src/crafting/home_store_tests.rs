@@ -6,6 +6,7 @@ use std::sync::Mutex;
 
 use super::home_store::{HAND_MADE_TO_STORAGE, HOME_STORAGE_HERE};
 use super::{CraftingSystem, RecipeRegistry};
+use humanity_core::amount::slot_limit;
 use humanity_core::ecs::components::{Controllable, Vehicle};
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
@@ -83,7 +84,7 @@ fn vehicles(world: &hecs::World) -> Vec<String> {
 /// big for the backpack, is filed in home storage with the crafter's grade.
 /// Seen red before the fix: "the craft started: []" (left: 0, right: 1):
 /// refused, because the backpack alone was short. And against a split that
-/// took storage first: "titanium_ingot_0: the backpack is used first"
+/// took storage first: "titanium_beads_g: the backpack is used first"
 /// (left: 7, right: 2).
 #[test]
 fn a_vehicle_built_from_the_backpack_and_home_storage_uses_exactly_its_parts() {
@@ -93,7 +94,7 @@ fn a_vehicle_built_from_the_backpack_and_home_storage_uses_exactly_its_parts() {
     let split = |i: usize, need: u32| if i == 0 { (need + 2, 5) } else { (need / 2, need - need / 2 + 3) };
     for (i, (id, need)) in bill.iter().enumerate() {
         let (pack, home) = split(i, *need);
-        world.get::<&mut Inventory>(player).unwrap().add_item(id, pack, 999);
+        world.get::<&mut Inventory>(player).unwrap().add_item(id, pack, 1_000_000);
         put_in_storage(&data, id, home);
     }
     let mut sys = CraftingSystem::new();
@@ -129,7 +130,7 @@ fn a_craft_short_in_both_places_is_refused_and_spends_nothing() {
     let last = bill.len() - 1;
     for (i, (id, need)) in bill.iter().enumerate() {
         let (pack, home) = if i == last { (0, need - 1) } else { (need / 2, need - need / 2) };
-        world.get::<&mut Inventory>(player).unwrap().add_item(id, pack, 999);
+        world.get::<&mut Inventory>(player).unwrap().add_item(id, pack, 1_000_000);
         put_in_storage(&data, id, home);
     }
     let mut sys = CraftingSystem::new();
@@ -169,9 +170,9 @@ fn another_players_home_storage_is_never_touched() {
     let mut neighbours_pack = Inventory::new(36);
     neighbours_pack.ensure_slots(400);
     for (id, need) in &bill {
-        world.get::<&mut Inventory>(player).unwrap().add_item(id, need / 2, 999);
+        world.get::<&mut Inventory>(player).unwrap().add_item(id, need / 2, slot_limit(id));
         put_in_storage(&data, id, need + 3);
-        neighbours_pack.add_item(id, need * 2, 999);
+        neighbours_pack.add_item(id, need * 2, slot_limit(id));
     }
     let neighbour = world.spawn((neighbours_pack,));
     let mut sys = CraftingSystem::new();
@@ -197,7 +198,7 @@ fn a_result_too_big_for_the_backpack_goes_to_home_storage() {
     let (mut data, mut world, player) = real_home(&[]);
     // A hand-cart (7.6 L) from a backpack with room: into the backpack.
     for (id, need) in parts(&data, "build_hand_cart") {
-        world.get::<&mut Inventory>(player).unwrap().add_item(&id, need * 3, 999);
+        world.get::<&mut Inventory>(player).unwrap().add_item(&id, need * 3, slot_limit(&id));
     }
     let mut sys = CraftingSystem::new();
     craft(&mut sys, &mut world, &data, "build_hand_cart");
@@ -235,7 +236,7 @@ fn a_result_too_big_for_the_backpack_goes_to_home_storage() {
 fn a_rover_from_home_storage_still_rolls_out() {
     let (data, mut world, player) = real_home(&[]);
     for (id, need) in parts(&data, "build_rover") {
-        world.get::<&mut Inventory>(player).unwrap().add_item(&id, need / 3, 999);
+        world.get::<&mut Inventory>(player).unwrap().add_item(&id, need / 3, slot_limit(&id));
         put_in_storage(&data, &id, need - need / 3);
     }
     let mut sys = CraftingSystem::new();
@@ -256,7 +257,7 @@ fn a_rover_from_home_storage_still_rolls_out() {
 fn a_pod_started_aboard() -> (DataStore, hecs::World, hecs::Entity, CraftingSystem) {
     let (data, mut world, player) = real_home(&[]);
     for (id, need) in parts(&data, "build_spacecraft_pod") {
-        world.get::<&mut Inventory>(player).unwrap().add_item(&id, need, 999);
+        world.get::<&mut Inventory>(player).unwrap().add_item(&id, need, slot_limit(&id));
     }
     let mut sys = CraftingSystem::new();
     craft(&mut sys, &mut world, &data, "build_spacecraft_pod");
@@ -323,7 +324,7 @@ fn a_result_bigger_than_the_backpack_is_refused_away_with_advice_that_works() {
     data.insert("stations_where", Mutex::new(StationsWhere::Nowhere));
     let bill = parts(&data, "build_spacecraft_pod");
     for (id, need) in &bill {
-        world.get::<&mut Inventory>(player).unwrap().add_item(id, *need, 999);
+        world.get::<&mut Inventory>(player).unwrap().add_item(id, *need, slot_limit(id));
     }
     let mut sys = CraftingSystem::new();
     craft(&mut sys, &mut world, &data, "build_spacecraft_pod");

@@ -60,7 +60,7 @@ validating importer is written straight from them. Design source of truth:
 
 ## Conventions
 
-- **IDs** use `snake_case` (e.g. `iron_ingot_0`, `laser_rifle_mk2`)
+- **IDs** use `snake_case` (e.g. `hammer_0`, `laser_rifle_mk2`); an item id that ends in `_g` is a material counted in grams (`steel_beads_g`)
 - **The `_0` suffix** means "default style variant" (e.g. `t_shirt_0` is the plain version)
 - **Pipe-separated lists** for multi-value fields (e.g. `steel:2|copper:1`)
 - **Colon-separated pairs** for key:value data (e.g. `iron_ore:0.8` means iron ore at 80% abundance)

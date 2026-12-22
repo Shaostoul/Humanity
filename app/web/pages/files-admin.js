@@ -43,6 +43,9 @@
 
   const M = typeof module === 'object' && module && module.exports ? require('./files-app.js') : root.FilesPage;
 
+  // Words by key (data/i18n/en.json): files-edit.js's helper.
+  const wordsOf = (typeof module === 'object' && module && module.exports ? require('./files-edit.js') : root.FilesEdit).words;
+
   // General: the relay refuses a category list without it ("General (category 1)
   // cannot be removed", storage/files.rs GENERAL_CATEGORY_ID); it can be renamed.
   const GENERAL_ID = 1;
@@ -51,16 +54,16 @@
   const SAVE_WAIT_MS = 15000;
 
   const ADMIN_WORDS = Object.freeze({
-    noSession: 'This page is not signed in to this server yet, so these settings cannot be read or saved here.',
-    waitingSettings: "Waiting for this server's settings...",
-    saved: 'Saved.',
-    notSaved: 'This page is not signed in to this server, so nothing was saved.',
-    noAnswer: 'The server did not answer, so the settings may not have been saved. Refresh to see what it holds now, then try again.',
-    lostConnection: 'The connection to the server dropped before it answered, so the settings may not have been saved. Check them once this page is signed in again.',
-    outOfDate: 'That was not the item you were looking at: the list was out of date, so it has been loaded again. Nothing was changed.',
-    generalStays: 'General stays: it holds the items of removed categories.',
-    noSuggestions: 'No suggestions are waiting.',
-    removeWaiting: 'Remove this upload and delete the file.',
+    get noSession() { return wordsOf('files.web.admin.no_session'); },
+    get waitingSettings() { return wordsOf('files.web.admin.waiting_settings'); },
+    get saved() { return wordsOf('files.item_view.saved'); },
+    get notSaved() { return wordsOf('files.web.admin.not_saved'); },
+    get noAnswer() { return wordsOf('files.web.admin.no_answer'); },
+    get lostConnection() { return wordsOf('files.web.admin.lost_connection'); },
+    get outOfDate() { return wordsOf('files.web.admin.out_of_date'); },
+    get generalStays() { return wordsOf('files.web.admin.general_stays'); },
+    get noSuggestions() { return wordsOf('files.web.admin.no_suggestions'); },
+    get removeWaiting() { return wordsOf('files.web.admin.remove_waiting'); },
   });
 
   function hex(bytes) {
@@ -92,13 +95,18 @@
     return M.purposes.categories(hex(digest));
   }
 
+  /** "by Ann", or "by someone". */
+  function byWords(x) {
+    return wordsOf('files.tiles.by', { name: x.uploader_name || wordsOf('files.api.someone') });
+  }
+
   /** "Deleted at <time> unless it is published." for an upload waiting to be published. */
   function expiresWords(ms) {
     const n = Number(ms);
     if (!Number.isFinite(n) || n <= 0) return '';
     let when = '';
     try { when = new Date(n).toLocaleString(); } catch (e) { when = ''; }
-    return when ? 'Deleted ' + when + ' unless it is published.' : '';
+    return when ? wordsOf('files.web.admin.deleted_at', { when }) : '';
   }
 
   /**
@@ -189,7 +197,7 @@
       };
     }
     function renderSettings() {
-      els.settings.replaceChildren(h('h3', { text: 'Who sees the Files page' }));
+      els.settings.replaceChildren(h('h3', { text: wordsOf('files.admin.who_sees') }));
       const s = settingsNow();
       if (!session || !session.state || session.state.status !== 'bound') {
         els.settings.appendChild(h('p', { className: 'files-hint', text: ADMIN_WORDS.noSession }));
@@ -202,27 +210,27 @@
       if (!st.settingsDirty || !st.settingsDraft) st.settingsDraft = draftFrom(s);
       const d = st.settingsDraft;
       const dirty = () => { st.settingsDirty = true; st.settingsMsg = ''; };
-      const pub = h('input', { type: 'radio', name: 'files-admin-visibility', value: 'public', id: 'files-admin-vis-public', checked: d.media_visibility === 'public' });
-      const mem = h('input', { type: 'radio', name: 'files-admin-visibility', value: 'members', id: 'files-admin-vis-members', checked: d.media_visibility === 'members' });
+      const pub = h('input', { type: 'radio', className: 'hos-radio', name: 'files-admin-visibility', value: 'public', id: 'files-admin-vis-public', checked: d.media_visibility === 'public' });
+      const mem = h('input', { type: 'radio', className: 'hos-radio', name: 'files-admin-visibility', value: 'members', id: 'files-admin-vis-members', checked: d.media_visibility === 'members' });
       pub.addEventListener('change', () => { if (pub.checked) { d.media_visibility = 'public'; dirty(); } });
       mem.addEventListener('change', () => { if (mem.checked) { d.media_visibility = 'members'; dirty(); } });
-      const budget = h('input', { type: 'number', id: 'files-admin-budget', className: 'files-input files-input-number', min: 1, value: String(d.media_budget_mb) });
+      const budget = h('input', { type: 'number', id: 'files-admin-budget', className: 'hos-text files-input files-input-number', min: 1, value: String(d.media_budget_mb) });
       budget.addEventListener('input', () => { d.media_budget_mb = Math.round(Number(budget.value)); dirty(); });
-      const share = h('input', { type: 'number', id: 'files-admin-share', className: 'files-input files-input-number', min: 1, value: String(d.media_per_person_mb) });
+      const share = h('input', { type: 'number', id: 'files-admin-share', className: 'hos-text files-input files-input-number', min: 1, value: String(d.media_per_person_mb) });
       share.addEventListener('input', () => { d.media_per_person_mb = Math.round(Number(share.value)); dirty(); });
-      const save = h('button', { type: 'button', id: 'files-admin-save', className: 'files-btn files-btn-primary', text: st.saving ? 'Saving...' : 'Save', disabled: !!st.saving });
+      const save = h('button', { type: 'button', id: 'files-admin-save', className: 'hos-button primary', text: st.saving ? wordsOf('files.edit.saving') : wordsOf('common.save'), disabled: !!st.saving });
       save.addEventListener('click', saveSettings);
       // (A missing line is left out: append() would write a null as the word "null".)
       els.settings.append(...[
         h('div', { className: 'files-field' }, [
-          h('label', { className: 'files-check' }, [pub, ' Public']),
-          h('label', { className: 'files-check' }, [mem, ' Members only']),
+          h('label', { className: 'files-check' }, [pub, ' ' + wordsOf('files.admin.public')]),
+          h('label', { className: 'files-check' }, [mem, ' ' + wordsOf('files.admin.members_only')]),
         ]),
         typeof s.media_members_note === 'string' && s.media_members_note
           ? h('p', { id: 'files-admin-members-note', className: 'files-hint', text: s.media_members_note })
           : null,
-        h('label', { className: 'files-field' }, ['File space (MB)', budget]),
-        h('label', { className: 'files-field' }, ["Each person's share (MB)", share]),
+        h('label', { className: 'files-field' }, [wordsOf('files.admin.file_space_mb'), budget]),
+        h('label', { className: 'files-field' }, [wordsOf('files.admin.share_mb'), share]),
         h('div', { className: 'files-form-buttons' }, [save]),
       ].filter(Boolean));
       const m = msg('files-admin-settings-msg', st.settingsMsg, st.settingsWarn);
@@ -286,7 +294,7 @@
         st.categories = Array.isArray(a.categories) ? a.categories : [];
         st.draft = st.categories.map((c) => ({ id: c.id, name: c.name, description: c.description || '' }));
       } catch (e) {
-        st.catMsg = 'The categories could not be loaded: ' + e.message;
+        st.catMsg = wordsOf('files.web.admin.categories_failed', { why: e.message });
         st.catWarn = true;
       }
       renderCategories();
@@ -301,33 +309,33 @@
       renderCategories();
     }
     function renderCategories() {
-      els.categories.replaceChildren(h('h3', { text: 'Categories' }));
+      els.categories.replaceChildren(h('h3', { text: wordsOf('files.admin.categories') }));
       if (!st.draft) {
         els.categories.appendChild(msg('files-admin-cat-msg', st.catMsg || M.FILES_WORDS.loading, st.catWarn));
         return;
       }
       const list = h('div', { className: 'files-admin-rows', id: 'files-admin-cat-rows' });
       st.draft.forEach((c, i) => {
-        const name = h('input', { type: 'text', className: 'files-input', maxLength: 60, value: c.name, dataset: { catName: i }, attrs: { 'aria-label': 'Category name' } });
+        const name = h('input', { type: 'text', className: 'hos-text files-input', maxLength: 60, value: c.name, dataset: { catName: i }, attrs: { 'aria-label': wordsOf('files.web.admin.category_name') } });
         name.addEventListener('input', () => { c.name = name.value; });
-        const desc = h('input', { type: 'text', className: 'files-input', maxLength: 300, value: c.description || '', placeholder: 'Description (optional)', attrs: { 'aria-label': 'Category description' } });
+        const desc = h('input', { type: 'text', className: 'hos-text files-input', maxLength: 300, value: c.description || '', placeholder: wordsOf('files.admin.cat_description'), attrs: { 'aria-label': wordsOf('files.web.admin.category_description') } });
         desc.addEventListener('input', () => { c.description = desc.value; });
         const general = c.id === GENERAL_ID;
         list.appendChild(h('div', { className: 'files-admin-row', dataset: { catRow: i } }, [
           name, desc,
-          h('button', { type: 'button', className: 'files-btn files-btn-small', text: 'Up', disabled: i === 0, dataset: { catUp: i }, on: { click: () => move(i, -1) } }),
-          h('button', { type: 'button', className: 'files-btn files-btn-small', text: 'Down', disabled: i === st.draft.length - 1, dataset: { catDown: i }, on: { click: () => move(i, 1) } }),
+          h('button', { type: 'button', className: 'hos-button secondary sm', text: wordsOf('files.admin.up'), disabled: i === 0, dataset: { catUp: i }, on: { click: () => move(i, -1) } }),
+          h('button', { type: 'button', className: 'hos-button secondary sm', text: wordsOf('files.admin.down'), disabled: i === st.draft.length - 1, dataset: { catDown: i }, on: { click: () => move(i, 1) } }),
           general
             ? h('span', { className: 'files-hint', text: ADMIN_WORDS.generalStays })
             : h('button', {
-              type: 'button', className: 'files-btn files-btn-small files-btn-danger', text: 'Remove', dataset: { catRemove: i },
-              on: { click: () => { st.draft.splice(i, 1); st.catMsg = 'Its items move to General when you save.'; st.catWarn = false; renderCategories(); } },
+              type: 'button', className: 'hos-button danger sm', text: wordsOf('files.admin.remove'), dataset: { catRemove: i },
+              on: { click: () => { st.draft.splice(i, 1); st.catMsg = wordsOf('files.web.admin.items_move'); st.catWarn = false; renderCategories(); } },
             }),
         ]));
       });
-      const newName = h('input', { type: 'text', id: 'files-admin-cat-new-name', className: 'files-input', maxLength: 60, placeholder: 'New category' });
-      const newDesc = h('input', { type: 'text', id: 'files-admin-cat-new-desc', className: 'files-input', maxLength: 300, placeholder: 'Description (optional)' });
-      const add = h('button', { type: 'button', id: 'files-admin-cat-add', className: 'files-btn', text: 'Add' });
+      const newName = h('input', { type: 'text', id: 'files-admin-cat-new-name', className: 'hos-text files-input', maxLength: 60, placeholder: wordsOf('files.admin.new_category') });
+      const newDesc = h('input', { type: 'text', id: 'files-admin-cat-new-desc', className: 'hos-text files-input', maxLength: 300, placeholder: wordsOf('files.admin.cat_description') });
+      const add = h('button', { type: 'button', id: 'files-admin-cat-add', className: 'hos-button secondary', text: wordsOf('files.admin.add') });
       add.addEventListener('click', () => {
         const n = newName.value.trim();
         if (!n) return;
@@ -335,7 +343,7 @@
         st.catMsg = '';
         renderCategories();
       });
-      const save = h('button', { type: 'button', id: 'files-admin-cat-save', className: 'files-btn files-btn-primary', text: st.catBusy ? 'Saving...' : 'Save categories', disabled: st.catBusy });
+      const save = h('button', { type: 'button', id: 'files-admin-cat-save', className: 'hos-button primary', text: st.catBusy ? wordsOf('files.edit.saving') : wordsOf('files.admin.save_categories'), disabled: st.catBusy });
       save.addEventListener('click', saveCategories);
       els.categories.append(list, h('div', { className: 'files-admin-row' }, [newName, newDesc, add]), h('div', { className: 'files-form-buttons' }, [save]));
       const m = msg('files-admin-cat-msg', st.catMsg, st.catWarn);
@@ -348,7 +356,7 @@
       try {
         const listText = categoriesListText(st.draft);
         const purpose = await categoriesPurpose(listText, env.blake3);
-        if (!purpose) throw new Error('The category list could not be hashed for its signature. Reload the page and try again.');
+        if (!purpose) throw new Error(wordsOf('files.web.admin.not_hashed'));
         const auth = await env.sign(purpose);
         if (!auth) throw new Error(M.FILES_WORDS.cannotSign);
         const a = await M.answerOf(await env.fetch('/api/files/categories', M.jsonPost(categoriesBody(auth, listText))));
@@ -373,14 +381,14 @@
         st.sugMsg = '';
       } catch (e) {
         st.suggestions = st.suggestions || [];
-        st.sugMsg = 'The suggestions could not be loaded: ' + e.message;
+        st.sugMsg = wordsOf('files.web.admin.suggestions_failed', { why: e.message });
       }
       renderSuggestions();
     }
     async function decide(s, accept) {
       try {
         await signedPost('/api/files/suggestions/decide', M.purposes.decide(s.id, accept), { id: s.id, accept });
-        st.sugMsg = (accept ? 'Accepted: "' + s.name + '" is a category now.' : 'Declined.') + ' ' + (s.suggester_name || 'The suggester') + ' is told.';
+        st.sugMsg = wordsOf((accept ? 'files.web.admin.accepted' : 'files.web.admin.declined') + (s.suggester_name ? '' : '_no_name'), { name: s.name, who: s.suggester_name });
         if (accept) { loadCategories(); changed(); }
       } catch (e) {
         st.sugMsg = e.message;
@@ -388,7 +396,7 @@
       loadSuggestions();
     }
     function renderSuggestions() {
-      els.suggestions.replaceChildren(h('h3', { text: 'Suggestions waiting' }));
+      els.suggestions.replaceChildren(h('h3', { text: wordsOf('files.web.admin.suggestions_waiting') }));
       if (!st.suggestions) {
         els.suggestions.appendChild(h('p', { className: 'files-hint', text: M.FILES_WORDS.loading }));
         return;
@@ -398,11 +406,11 @@
         els.suggestions.appendChild(h('div', { className: 'files-admin-row', dataset: { suggestion: s.id } }, [
           h('div', { className: 'files-admin-row-text' }, [
             h('strong', { text: s.name }),
-            h('div', { className: 'files-hint', text: 'Suggested by ' + (s.suggester_name || 'someone without a name') }),
+            h('div', { className: 'files-hint', text: wordsOf('files.web.admin.suggested_by', { who: s.suggester_name || wordsOf('files.web.no_name') }) }),
             s.note ? h('div', { className: 'files-hint', text: s.note }) : null,
           ]),
-          h('button', { type: 'button', className: 'files-btn files-btn-small', text: 'Accept', dataset: { decide: 'accept' }, on: { click: () => decide(s, true) } }),
-          h('button', { type: 'button', className: 'files-btn files-btn-small', text: 'Decline', dataset: { decide: 'decline' }, on: { click: () => decide(s, false) } }),
+          h('button', { type: 'button', className: 'hos-button secondary sm', text: wordsOf('files.admin.accept'), dataset: { decide: 'accept' }, on: { click: () => decide(s, true) } }),
+          h('button', { type: 'button', className: 'hos-button secondary sm', text: wordsOf('files.admin.decline'), dataset: { decide: 'decline' }, on: { click: () => decide(s, false) } }),
         ]));
       }
       const m = msg('files-admin-sug-msg', st.sugMsg, false);
@@ -415,7 +423,7 @@
         st.usage = await signedPost('/api/files/usage', M.purposes.usage());
         st.usageMsg = st.usageMsg || '';
       } catch (e) {
-        st.usageMsg = 'How the space is used could not be loaded: ' + e.message;
+        st.usageMsg = wordsOf('files.web.admin.usage_failed', { why: e.message });
       }
       renderUsage();
     }
@@ -433,12 +441,12 @@
     async function removeFromPrune(target) {
       const words = target.item ? M.removeWords(target.item) : ADMIN_WORDS.removeWaiting;
       const name = target.item ? M.itemName(target.item) : target.waiting.filename;
-      if (!await env.confirm('"' + name + '"\n\n' + words)) return;
+      if (!await env.confirm(wordsOf('files.web.admin.remove_question', { name, words }))) return;
       try {
         const a = target.item
           ? await itemWrite('/api/files/remove', M.purposes.remove(target.item.id), target.item)
           : await signedPost('/api/files/remove', M.purposes.remove(target.waiting.filename), { filename: target.waiting.filename });
-        st.usageMsg = target.item ? M.removedWords(a) : 'Removed, and the file was deleted.';
+        st.usageMsg = target.item ? M.removedWords(a) : wordsOf('files.web.removed_and_deleted');
         changed();
       } catch (e) {
         st.usageMsg = e.message;
@@ -459,11 +467,11 @@
     function pruneList(title, id, rows) {
       return h('div', { className: 'files-admin-prune', id }, [
         h('h4', { text: title }),
-        rows.length ? h('div', { className: 'files-admin-rows' }, rows) : h('p', { className: 'files-hint', text: 'Nothing here.' }),
+        rows.length ? h('div', { className: 'files-admin-rows' }, rows) : h('p', { className: 'files-hint', text: wordsOf('files.web.admin.nothing_here') }),
       ]);
     }
     function renderUsage() {
-      els.usage.replaceChildren(h('h3', { text: 'Space' }));
+      els.usage.replaceChildren(h('h3', { text: wordsOf('files.web.admin.space') }));
       const u = st.usage;
       if (!u) {
         els.usage.appendChild(msg('files-admin-usage-msg', st.usageMsg || M.FILES_WORDS.loading, !!st.usageMsg));
@@ -472,31 +480,31 @@
       const used = Math.max(0, Number(u.used_bytes) || 0);
       const budget = Math.max(1, Number(u.budget_bytes) || 1);
       const pct = Math.min(100, Math.round((used / budget) * 1000) / 10);
-      const fill = h('div', { className: 'files-meter-fill' });
+      const fill = h('div');
       fill.style.width = pct + '%';
       const kept = Math.max(0, Number(u.kept_bytes) || 0);
       els.usage.append(...[
         h('p', { id: 'files-admin-meter', className: 'files-meter-words', text: M.meterWords(used, budget) }),
-        h('div', { className: 'files-meter', id: 'files-admin-meter-bar', attrs: { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': pct } }, [fill]),
+        h('div', { className: 'hos-progress', id: 'files-admin-meter-bar', attrs: { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': pct } }, [fill]),
         // What the server keeps (A7): inside "used", in nobody's share, its own line.
         kept ? h('p', { id: 'files-admin-kept', className: 'files-hint', text: M.keptMeterWords(kept) }) : null,
       ].filter(Boolean));
       const itemRow = (it) => h('div', { className: 'files-admin-row', dataset: { pruneItem: it.id } }, [
-        h('div', { className: 'files-admin-row-text', text: M.itemName(it) + ' · ' + M.sizeWords(it.size_bytes) + ' · by ' + (it.uploader_name || 'someone') }),
-        h('button', { type: 'button', className: 'files-btn files-btn-small', dataset: { pruneKeep: it.id }, text: M.FILES_WORDS.keep, on: { click: () => keepFromPrune(it) } }),
-        h('button', { type: 'button', className: 'files-btn files-btn-small files-btn-danger', dataset: { pruneRemove: it.id }, text: 'Remove', on: { click: () => removeFromPrune({ item: it }) } }),
+        h('div', { className: 'files-admin-row-text', text: [M.itemName(it), M.sizeWords(it.size_bytes), byWords(it)].join(' · ') }),
+        h('button', { type: 'button', className: 'hos-button secondary sm', dataset: { pruneKeep: it.id }, text: M.FILES_WORDS.keep, on: { click: () => keepFromPrune(it) } }),
+        h('button', { type: 'button', className: 'hos-button danger sm', dataset: { pruneRemove: it.id }, text: wordsOf('files.admin.remove'), on: { click: () => removeFromPrune({ item: it }) } }),
       ]);
       const waitingRow = (w) => h('div', { className: 'files-admin-row', dataset: { pruneWaiting: w.filename } }, [
-        h('div', { className: 'files-admin-row-text', text: [w.filename, M.sizeWords(w.size_bytes), 'by ' + (w.uploader_name || 'someone'), expiresWords(w.expires_at)].filter(Boolean).join(' · ') }),
-        h('button', { type: 'button', className: 'files-btn files-btn-small files-btn-danger', text: 'Remove', on: { click: () => removeFromPrune({ waiting: w }) } }),
+        h('div', { className: 'files-admin-row-text', text: [w.filename, M.sizeWords(w.size_bytes), byWords(w), expiresWords(w.expires_at)].filter(Boolean).join(' · ') }),
+        h('button', { type: 'button', className: 'hos-button danger sm', text: wordsOf('files.admin.remove'), on: { click: () => removeFromPrune({ waiting: w }) } }),
       ]);
       els.usage.append(
-        pruneList('Largest', 'files-admin-largest', (u.largest || []).map(itemRow)),
-        pruneList('Oldest', 'files-admin-oldest', (u.oldest || []).map(itemRow)),
-        pruneList('Least viewed', 'files-admin-least-viewed', (u.least_viewed || []).map(itemRow)),
-        pruneList('Waiting to be published', 'files-admin-waiting', (u.waiting || []).map(waitingRow)),
+        pruneList(wordsOf('files.admin.prune_largest'), 'files-admin-largest', (u.largest || []).map(itemRow)),
+        pruneList(wordsOf('files.admin.prune_oldest'), 'files-admin-oldest', (u.oldest || []).map(itemRow)),
+        pruneList(wordsOf('files.admin.prune_least_viewed'), 'files-admin-least-viewed', (u.least_viewed || []).map(itemRow)),
+        pruneList(wordsOf('files.admin.prune_waiting'), 'files-admin-waiting', (u.waiting || []).map(waitingRow)),
         h('div', { className: 'files-form-buttons' }, [
-          h('button', { type: 'button', className: 'files-btn', id: 'files-admin-refresh', text: 'Refresh', on: { click: () => { st.usageMsg = ''; loadUsage(); loadSuggestions(); } } }),
+          h('button', { type: 'button', className: 'hos-button secondary', id: 'files-admin-refresh', text: wordsOf('common.refresh'), on: { click: () => { st.usageMsg = ''; loadUsage(); loadSuggestions(); } } }),
         ]),
       );
       const m = msg('files-admin-usage-msg', st.usageMsg, false);

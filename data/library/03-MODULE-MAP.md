@@ -51,7 +51,7 @@ actually registered and ticking before assuming any of these exist):
 - **welding**: weld process parameters, materials joining outcomes
 - **crochet**, **stained-glass**, **pottery**: creative/craft content (`data/creative_arts.ron`)
 - **swordmaking**: forging flow, geometry, material treatment sequencing (ties to the
-  real ore-to-ingot-to-alloy crafting chain, `crates/humanity-systems/src/crafting/`)
+  real ore-to-metal-to-alloy crafting chain, `crates/humanity-systems/src/crafting/`)
 
 ## Naming conventions
 

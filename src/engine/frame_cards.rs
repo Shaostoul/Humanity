@@ -129,7 +129,7 @@ pub(crate) fn run(state: &mut EngineState) {
                         .and_then(|r| r.items.get(item))
                         .map(|d| d.name.clone())
                         .unwrap_or_else(|| item.clone());
-                    (humanity_core::i18n::tf("hud.vessel_contents", &[("n", &c.current_qty), ("item", &name)]), "ok")
+                    (humanity_core::amount::named(item, c.current_qty, &name), "ok")
                 } else {
                     (humanity_core::i18n::t("hud.vessel_empty").to_string(), "off")
                 };
@@ -309,7 +309,7 @@ pub(crate) fn run(state: &mut EngineState) {
             if take {
                 if let (Some(e), Some((item, qty))) = (cont_entity, contents.clone()) {
                     let unit_vol = item_reg.map(|r| r.volume_for(&item)).unwrap_or(0.0);
-                    let max_stack = item_reg.map(|r| r.max_stack_for(&item)).unwrap_or(99);
+                    let max_stack = humanity_systems::inventory::stack_limit(item_reg, &item);
                     let age = cont_snapshot.as_ref().map_or(0.0, |c| c.content_age_s); // food keeps its age (S6)
                     let mut taken = 0u32;
                     for (inv, _c) in state.game_world.world.query_mut::<(

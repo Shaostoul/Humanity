@@ -558,16 +558,14 @@ pub fn cooked_event_key(item_id: &str) -> String {
 pub const COOKED_EVENT: &str = "cooked_";
 
 /// A dish that came out cooked through (done or overcooked, and safe) reports one `cooked_`
-/// event per unit of food it made.
+/// event for each food, counting every unit made.
 pub fn credit(data: &DataStore, r: &CookResult, outputs: &[(String, u32)]) {
     if !r.cooked_through() {
         return;
     }
     for (item, qty) in outputs {
         if crate::food::consume_kinds().contains_key(item) {
-            for _ in 0..*qty {
-                crate::quests::push_quest_event(data, cooked_event_key(item));
-            }
+            crate::quests::push_quest_events(data, cooked_event_key(item), *qty);
         }
     }
 }

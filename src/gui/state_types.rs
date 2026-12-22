@@ -465,10 +465,10 @@ mod listing_mapping_tests {
                 status: "active".into(),
                 initiator_items: vec![crate::relay::relay::TradeItem {
                     item_type: "item".into(),
-                    name: "Iron Ingot".into(),
+                    name: "Iron Beads".into(),
                     quantity: 10,
                     description: String::new(),
-                    reference_id: Some("iron_ingot_0".into()),
+                    reference_id: Some("iron_beads_g".into()),
                     wear: Some(3),
                     quality: Some(2),
                 }],
@@ -490,11 +490,11 @@ mod listing_mapping_tests {
         assert_eq!(t.id, "trade-9");
         assert_eq!(t.status, "active");
         assert_eq!(t.initiator_items.len(), 1);
-        assert_eq!(t.initiator_items[0].name, "Iron Ingot");
+        assert_eq!(t.initiator_items[0].name, "Iron Beads");
         assert_eq!(t.initiator_items[0].quantity, 10);
         // The id, wear and grade a finished trade moves survive the wire (2026-09-29).
         let i = &t.initiator_items[0];
-        assert_eq!((i.reference_id.as_deref(), i.wear, i.quality), (Some("iron_ingot_0"), 3, 2));
+        assert_eq!((i.reference_id.as_deref(), i.wear, i.quality), (Some("iron_beads_g"), 3, 2));
         assert!(t.initiator_confirmed);
         assert!(!t.recipient_confirmed);
         assert_eq!(t.message, "swap for wheat?");
