@@ -126,7 +126,8 @@ is CPU-projected through `project_to_screen` (cosmos.rs:381) and painted with eg
   wrong way. It is a rotation now, held to JPL Horizons; the Moon's node and perigee turn at
   JPL's rates since v0.1536.0.
 
-**The web mirror** (`web/pages/maps.html`) is ahead in one way and behind in others: it
+**The web mirror** (`web/pages/maps.html`; its list, details and views are the app's since
+2026-12-21, web-native-parity.md, "Maps") is ahead in one way and behind in others: it
 already has a continuous zoom (galaxy, stellar, system, globe, map tiles, cross-faded by
 zoom level), but its stars (30) and planets (9) are inline literals, its globe is a
 canvas-drawn sphere with hand-drawn continents, and its street tiles are fetched from

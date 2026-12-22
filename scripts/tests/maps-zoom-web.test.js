@@ -190,8 +190,8 @@ async function bootMaps({ width, height, withData }) {
   sandbox.self = sandbox;
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
-  // The shared scripts maps.html loads that the drawing reads (the breadcrumbs' click handlers, the
-  // Sun's glare and the orbits, the name placer), then the page itself.
+  // The shared scripts maps.html loads that the drawing reads (the click handlers, the Sun's glare and
+  // the orbits, the name placer), then the page itself.
   for (const rel of ['shared/safe-markup.js', 'shared/sol-orbits.js', 'shared/label-placer.js', 'pages/maps-app.js']) {
     const file = path.join(WEB, rel);
     vm.runInContext(fs.readFileSync(file, 'utf8'), sandbox, { filename: file });
@@ -199,6 +199,7 @@ async function bootMaps({ width, height, withData }) {
   // Let the data fetches (if any) settle: a few turns of the promise queue.
   for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
   const api = vm.runInContext('({ state, render, resize, autoFocusOnZoom, systemView: (a) => renderSystem3D(ctx, a), wheel: null, get W() { return W; }, get H() { return H; } })', sandbox);
+  Object.assign(api.state, { zoomLevel: 0, focusStar: null }); // it opens on the solar system since 2026-12-21; these walk in from the galaxy
   api.wheel = (listeners.wheel || [])[0];
   api.size = size;
   api.log = log;

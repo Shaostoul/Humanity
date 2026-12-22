@@ -9,12 +9,15 @@
 const canvas = document.getElementById('map-canvas');
 const ctx = canvas.getContext('2d');
 const tooltip = document.getElementById('hover-tooltip');
-const infoPanel = document.getElementById('info-panel');
-const infoContent = document.getElementById('info-content');
-const breadcrumbBar = document.getElementById('breadcrumb-bar');
-const scaleReadout = document.getElementById('scale-readout');
-const zoomSlider = document.getElementById('zoom-slider');
-const attribution = document.getElementById('attribution');
+const pageApp = document.getElementById('page-app');
+const detailsBox = document.getElementById('maps-details');
+const mapFooter = document.getElementById('map-footer');
+// The bodies' list and the details (/pages/maps-panels.js).
+const panels = window.HosMapsPanels;
+/** A word of this page's by its key (data/i18n/en.json, the group maps). */
+const mapT = (k, v) => (window.i18n ? window.i18n.t('maps.' + k, v) : k);
+/** The page's own font for what the canvas writes, as the app's map writes in its own. */
+const MAP_FONT = '"Noto Sans", sans-serif';
 
 // ---- Constants ----
 const TWO_PI = Math.PI * 2;
@@ -48,11 +51,14 @@ const state = {
   // For tile view
   tileLat: 0,
   tileLng: 0,
-  // Mode
-  mode: 'sim', // 'sim' or 'real'
   // Animation
   animating: false,
   selectedObject: null,
+  // The chosen body when it is none of PLANETS (an asteroid, say): drawn with its orbit while it is
+  // chosen, as the app's system_view.rs draws one.
+  extraBody: null,
+  // What the solar system draws, by the switches at the map's top right.
+  layers: { orbits: true, names: true, belts: true },
 };
 
 // Zoom thresholds
@@ -134,6 +140,7 @@ if (window.HosSol) {
       const b = s && s.bodies.get(p.name.toLowerCase());
       if (b && b.map_color) p.color = b.map_color;
     }
+    fillBodies();
     requestRender();
   }).catch(() => {});
   HosSol.loadBelts().then((b) => { BELTSET = b; requestRender(); }).catch(() => {});
@@ -399,23 +406,6 @@ function project3D(x, y, z, cx, cy, scale) {
   };
 }
 
-// ---- Mode toggle ----
-function setMode(mode) {
-  state.mode = mode;
-  document.getElementById('btn-sim').classList.toggle('active', mode === 'sim');
-  document.getElementById('btn-real').classList.toggle('active', mode === 'real');
-  if (mode === 'real') {
-    // Real mode: jump to Earth view
-    state.focusStar = STARS[0];
-    state.focusPlanet = PLANETS[2]; // Earth
-    state.tileLat = 20;
-    state.tileLng = 0;
-    animateZoomTo(ZOOM_TILE_MIN + 2);
-  } else {
-    requestRender();
-  }
-}
-
 // ---- Rendering ----
 let W, H;
 let renderScheduled = false;
@@ -485,9 +475,7 @@ function render(ts) {
     renderTiles(ctx, fadeIn);
   }
 
-  updateBreadcrumbs();
-  updateAttribution();
-  zoomSlider.value = z;
+  updateView();
 
   // Continue animating for system/globe views (ambient motion; skipped under reduced motion)
   if (!REDUCED_MOTION &&
@@ -577,16 +565,16 @@ function renderGalaxy(ctx, alpha) {
   ctx.fill();
 
   ctx.fillStyle = '#ffcc33';
-  ctx.font = '11px sans-serif';
+  ctx.font = '11px ' + MAP_FONT;
   ctx.textAlign = 'left';
   ctx.fillText('Sol (You are here)', solX + 8, solY + 4);
 
   if (state.zoomLevel < 2) {
     ctx.fillStyle = 'rgba(200,200,255,0.5)';
-    ctx.font = '14px sans-serif';
+    ctx.font = '14px ' + MAP_FONT;
     ctx.textAlign = 'center';
     ctx.fillText('Milky Way Galaxy', cx, cy - Math.min(W, H) / 2.3);
-    ctx.font = '10px sans-serif';
+    ctx.font = '10px ' + MAP_FONT;
     ctx.fillText('~100,000 ly diameter | ~200 billion stars', cx, cy - Math.min(W, H) / 2.3 + 16);
   }
 
@@ -684,7 +672,7 @@ function renderStellar(ctx, alpha) {
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
   for (const n of named) {
-    ctx.font = (n.star.name === 'Sol' ? 'bold ' : '') + '10px sans-serif';
+    ctx.font = '10px ' + MAP_FONT;
     const w = ctx.measureText(n.star.name).width;
     const spot = labels.place(HosLabels.pointCandidates(n.x, n.y, n.r, w, 12, 3));
     if (spot) ctx.fillText(n.star.name, spot.x0, spot.y0);
@@ -694,7 +682,7 @@ function renderStellar(ctx, alpha) {
   // (right, where they always sat, then left), else just inside it at the
   // top or bottom. A ring with no clear spot goes unlabelled.
   ctx.fillStyle = 'rgba(100,150,200,0.3)';
-  ctx.font = '9px sans-serif';
+  ctx.font = '9px ' + MAP_FONT;
   for (const ring of rings) {
     const w = ctx.measureText(ring.text).width, h = 11;
     const spot = labels.place([
@@ -713,6 +701,8 @@ function renderStellar(ctx, alpha) {
 // 3D SOLAR SYSTEM RENDERER
 // ============================================================================
 function renderSystem3D(ctx, alpha) {
+  const DRAWN = state.extraBody ? PLANETS.concat(state.extraBody) : PLANETS;
+  const orbitOf = (p) => (SOL ? SOL.orbits.get(p.solId || p.name.toLowerCase()) : null);
   ctx.save();
   ctx.globalAlpha = alpha;
 
@@ -793,7 +783,7 @@ function renderSystem3D(ctx, alpha) {
     beltPositions = HS.propagateBelts(BELTSET, tSec);
     beltPositionsT = tSec;
   }
-  const layerKey = [W, H, cx, cy, baseScale, state.orbitTilt, Math.floor(tSec / 600), !!SOL, !!BELTSET, beltPositionsT].join('|');
+  const layerKey = [W, H, cx, cy, baseScale, state.orbitTilt, Math.floor(tSec / 600), !!SOL, !!BELTSET, beltPositionsT, state.layers.orbits, state.layers.belts, state.extraBody && state.extraBody.name].join('|');
   if (!mapsStatic || mapsStatic.key !== layerKey) {
     const dpr = window.devicePixelRatio || 1;
     const off = (mapsStatic && mapsStatic.canvas) || document.createElement('canvas');
@@ -803,7 +793,9 @@ function renderSystem3D(ctx, alpha) {
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     sctx.clearRect(0, 0, W, H);
     // The belts: the real minor planets' dust, a pixel each, rock or ice.
-    if (BELTSET && beltPositions) {
+    if (!state.layers.belts) {
+      // switched off
+    } else if (BELTSET && beltPositions) {
       const tones = BELTSET.classes.map((c) => (c.tone === 'ice' ? cssVar('--map-belt-outer', 'rgba(158,189,224,0.55)') : cssVar('--map-belt', 'rgba(209,189,158,0.55)')));
       for (let c = 0; c < tones.length; c++) {
         sctx.fillStyle = tones[c];
@@ -828,13 +820,13 @@ function renderSystem3D(ctx, alpha) {
     // orbit behind it (orbits.rs trail_alpha), the body itself a vertex.
     // Segments are gathered by brightness (16 steps) into one path each, so a
     // redraw strokes a few dozen paths, not a thousand segments.
-    if (SOL) {
+    if (SOL && state.layers.orbits) {
       const styles = [
         { colour: cssVar('--map-orbit-planet', 'rgba(107,148,219,0.85)'), width: 1.2, paths: [] },
         { colour: cssVar('--map-orbit-minor', 'rgba(179,148,107,0.7)'), width: 0.8, paths: [] },
       ];
-      for (const planet of PLANETS) {
-        const orb = SOL.orbits.get(planet.name.toLowerCase());
+      for (const planet of DRAWN) {
+        const orb = orbitOf(planet);
         if (!orb) continue;
         const st = styles[planet.dwarf ? 1 : 0];
         const E0 = HS.eccentricAnomalyAt(orb, tSec);
@@ -871,8 +863,8 @@ function renderSystem3D(ctx, alpha) {
   // Planets: the real place when sol.json is in, else the old spread.
   const yearFraction = (Date.now() / 1000 / 86400 / 365.25);
   const renderOrder = [];
-  for (const planet of PLANETS) {
-    const orb = SOL && SOL.orbits.get(planet.name.toLowerCase());
+  for (const planet of DRAWN) {
+    const orb = orbitOf(planet);
     let px, py, depth, orbitR;
     if (orb) {
       const s = toScreen(HS.positionAU(orb, tSec));
@@ -960,7 +952,7 @@ function renderSystem3D(ctx, alpha) {
   // Names, through the label placer (the twin of the app's): the Sun first,
   // then the planets bigger on screen first, then dwarf planets; a name with
   // no clear spot is left out rather than printed over another.
-  ctx.font = `${cssVar('--map-label-size', '12.5px')} sans-serif`;
+  ctx.font = `${cssVar('--map-label-size', '12.5px')} ${MAP_FONT}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
   const named = [{ name: 'Sun', x: cx, y: cy, r: sunR, minor: false }].concat(
@@ -969,7 +961,7 @@ function renderSystem3D(ctx, alpha) {
       .sort((a, b) => (a.planet.dwarf ? 1 : 0) - (b.planet.dwarf ? 1 : 0) || b.planetR - a.planetR)
       .map((o) => ({ name: o.planet.name, x: o.px, y: o.py, r: o.planetR, minor: !!o.planet.dwarf }))
   );
-  for (const n of named) {
+  for (const n of state.layers.names ? named : []) {
     const w = ctx.measureText(n.name).width;
     const h = 13;
     const spot = labels ? labels.place(HosLabels.pointCandidates(n.x, n.y, n.r, w, h, 3)) : { x0: n.x - w / 2, y0: n.y - n.r - h - 4 };
@@ -980,23 +972,17 @@ function renderSystem3D(ctx, alpha) {
     ctx.fillText(n.name, spot.x0, spot.y0);
   }
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = 'rgba(200,200,220,0.55)';
-  ctx.font = '10px sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText(SOL ? 'Real positions today; distances not to scale (compressed)' : 'Loading the real orbits...', 10, H - 26);
-  if (BELTSET) ctx.fillText('Belts: real orbits from the Minor Planet Center (IAU MPCORB)', 10, H - 12);
-
   // Belt landmarks (clickable labels; facts from data/world/solar_system.ron)
   for (const belt of BELTS) {
     const br = auToPixels(belt.landmarkAU);
     const bx = cx + br * Math.cos(belt.labelAngle);
     const by = cy + br * Math.sin(belt.labelAngle) * cosTilt;
-    if (br < 50 || bx < 20 || bx > W - 20 || by < 20 || by > H - 20) {
+    if (!state.layers.belts || br < 50 || bx < 20 || bx > W - 20 || by < 20 || by > H - 20) {
       belt._sx = undefined;
       continue;
     }
     ctx.fillStyle = 'rgba(170,160,140,0.55)';
-    ctx.font = 'italic 9px sans-serif';
+    ctx.font = 'italic 10px ' + MAP_FONT;
     ctx.textAlign = 'center';
     ctx.fillText(belt.name, bx, by - 4);
     belt._sx = bx;
@@ -1027,7 +1013,7 @@ function renderSystem3D(ctx, alpha) {
       ctx.lineTo(fx - 4, fy);
       ctx.closePath();
       ctx.fill();
-      ctx.font = '10px sans-serif';
+      ctx.font = '10px ' + MAP_FONT;
       ctx.textAlign = 'left';
       ctx.fillText(ship.name + ' (' + ship.status + ')', fx + 8, fy + 3);
       ship._sx = fx;
@@ -1036,19 +1022,6 @@ function renderSystem3D(ctx, alpha) {
   } else {
     for (const ship of FLEET) ship._sx = undefined;
   }
-
-  // Hint
-  if (!state.focusPlanet) {
-    ctx.fillStyle = 'rgba(255,180,60,0.7)';
-    ctx.font = '13px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('Click a planet to explore it', W / 2, H - 30);
-  }
-
-  ctx.fillStyle = 'rgba(200,200,220,0.4)';
-  ctx.font = '9px sans-serif';
-  ctx.textAlign = 'right';
-  ctx.fillText('3D Orbit View (drag to rotate)', W - 10, H - 10);
 
   ctx.restore();
 }
@@ -1171,13 +1144,13 @@ function renderGlobe(ctx, alpha) {
   ctx.fill();
 
   ctx.fillStyle = 'rgba(220,220,240,0.8)';
-  ctx.font = 'bold 14px sans-serif';
+  ctx.font = '14px ' + MAP_FONT;
   ctx.textAlign = 'center';
   ctx.fillText(planet.name, cx, cy - globeR - 20);
 
   if (planet.name === 'Earth' && state.zoomLevel < ZOOM_TILE_MIN) {
     ctx.fillStyle = 'rgba(200,200,220,0.4)';
-    ctx.font = '11px sans-serif';
+    ctx.font = '11px ' + MAP_FONT;
     ctx.fillText('Keep zooming for street-level map', cx, cy + globeR + 30);
   }
 
@@ -1236,30 +1209,78 @@ function renderTiles(ctx, alpha) {
 // ============================================================================
 // UI helpers
 // ============================================================================
-function updateBreadcrumbs() {
-  const z = state.zoomLevel;
-  let html = '';
-  html += `<span role="button" tabindex="0" class="crumb${z < ZOOM_STELLAR_MIN ? ' current' : ''}" ${hosOn.attr('click', `navigateTo('galaxy')`)}>Galaxy</span>`;
+/** Which of the page's views the zoom is at: the Earth's surface, the solar system (its planets close
+ *  to as well), or the stars. */
+function viewAt(z) {
+  if (z >= ZOOM_TILE_MIN && state.focusPlanet && state.focusPlanet.hasMap) return 'planet';
+  return z >= ZOOM_SYSTEM_MIN ? 'system' : 'galaxy';
+}
 
-  if (z >= ZOOM_STELLAR_MIN) {
-    html += '<span class="sep">&rsaquo;</span>';
-    html += `<span role="button" tabindex="0" class="crumb${z < ZOOM_SYSTEM_MIN || !state.focusStar ? ' current' : ''}" ${hosOn.attr('click', `navigateTo('stellar')`)}>Milky Way</span>`;
+let shownView = null, shownFooter = null;
+/** Say where the zoom has come to: the view's button, the columns beside the map, the words on how it
+ *  is driven and the line at the map's foot. */
+function updateView() {
+  const view = viewAt(state.zoomLevel);
+  if (view !== shownView) {
+    // What is not a body of the solar system (a star, say) is left with the view it was chosen in.
+    if (shownView && state.selectedObject && !solBody(state.selectedObject)) closeInfo();
+    shownView = view;
+    pageApp.dataset.view = view;
+    document.querySelectorAll('[data-map-view]').forEach((b) => {
+      const on = b.dataset.mapView === view;
+      b.classList.toggle('active', on);
+      if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    });
+    const words = document.getElementById('maps-controls-words');
+    words.setAttribute('data-i18n', 'maps.controls_' + view);
+    words.textContent = mapT('controls_' + view);
   }
-  if (z >= ZOOM_SYSTEM_MIN && state.focusStar) {
-    html += '<span class="sep">&rsaquo;</span>';
-    html += `<span role="button" tabindex="0" class="crumb${z < ZOOM_GLOBE_MIN || !state.focusPlanet ? ' current' : ''}" ${hosOn.attr('click', `navigateTo('system')`)}>${state.focusStar.name}</span>`;
-  }
-  if (z >= ZOOM_GLOBE_MIN && state.focusPlanet) {
-    html += '<span class="sep">&rsaquo;</span>';
-    html += `<span role="button" tabindex="0" class="crumb${z < ZOOM_TILE_MIN ? ' current' : ''}" ${hosOn.attr('click', `navigateTo('globe')`)}>${state.focusPlanet.name}</span>`;
-  }
-  if (z >= ZOOM_TILE_MIN && state.focusPlanet && state.focusPlanet.hasMap) {
-    html += '<span class="sep">&rsaquo;</span>';
-    html += '<span class="crumb current">Surface</span>';
-  }
+  // Close to a planet there are no orbits, names or belts to switch.
+  const whole = view === 'system' && state.zoomLevel < ZOOM_SYSTEM_MAX;
+  document.getElementById('maps-layers').hidden = !whole;
+  const place = [state.focusStar && state.focusStar.name, state.focusPlanet && state.focusPlanet.name, getScaleText()].filter(Boolean).join(' · ');
+  const lines = view === 'planet' ? [place + ' · &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors, &copy; <a href="https://carto.com/" target="_blank">CARTO</a>']
+    : view === 'system' ? [place + (whole ? ' · ' + mapT(SOL ? 'compressed' : 'loading_orbits') : ''), mapT('help_system')]
+      : [place];
+  const html = lines.map((l) => '<span>' + l + '</span>').join('');
+  if (html !== shownFooter) { shownFooter = html; mapFooter.innerHTML = html; }
+}
 
-  html += `<span id="scale-readout">${getScaleText()}</span>`;
-  breadcrumbBar.innerHTML = html;
+/** Go to a view: the app's Planet, Solar System and Galaxy tabs (mod.rs view_tab), each a place on
+ *  this map's one zoom. */
+function goToView(view) {
+  closeShipPlan();
+  state.panX = 0;
+  state.panY = 0;
+  if (view === 'planet') {
+    state.focusStar = STARS[0];
+    state.focusPlanet = PLANETS.find((p) => p.name === 'Earth');
+    if (state.zoomLevel < ZOOM_TILE_MIN) { state.tileLat = 20; state.tileLng = 0; }
+    animateZoomTo(ZOOM_TILE_MIN + 2);
+  } else if (view === 'system') {
+    state.focusStar = STARS[0];
+    state.focusPlanet = null;
+    animateZoomTo(ZOOM_SYSTEM_MIN + 2);
+  } else {
+    state.focusStar = null;
+    state.focusPlanet = null;
+    animateZoomTo(ZOOM_STELLAR_MIN + 3);
+  }
+}
+
+/** Where the columns do not fit side by side, show one of them (maps/panes.rs). */
+function showPane(pane) {
+  pageApp.dataset.pane = pane;
+  document.querySelectorAll('[data-map-pane]').forEach((b) => b.classList.toggle('active', b.dataset.mapPane === pane));
+}
+
+/** Switch what the solar system draws. */
+function switchLayer(id) {
+  state.layers[id] = !state.layers[id];
+  const b = document.querySelector('[data-map-layer="' + id + '"]');
+  if (b) b.setAttribute('aria-pressed', String(state.layers[id]));
+  document.getElementById('maps-credit').hidden = !state.layers.belts;
+  requestRender();
 }
 
 function getScaleText() {
@@ -1272,44 +1293,6 @@ function getScaleText() {
   const metersPerPx = EARTH_CIRC * Math.cos(state.tileLat * DEG2RAD) / (256 * Math.pow(2, tileZoom));
   if (metersPerPx > 1000) return `${(metersPerPx / 1000).toFixed(1)} km/px`;
   return `${metersPerPx.toFixed(0)} m/px`;
-}
-
-function updateAttribution() {
-  if (state.zoomLevel >= ZOOM_TILE_MIN && state.focusPlanet && state.focusPlanet.hasMap) {
-    attribution.innerHTML = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors | &copy; <a href="https://carto.com/" target="_blank">CARTO</a>';
-  } else {
-    attribution.innerHTML = '';
-  }
-}
-
-function navigateTo(level) {
-  switch (level) {
-    case 'galaxy':
-      animateZoomTo(0);
-      state.focusStar = null;
-      state.focusPlanet = null;
-      state.panX = 0;
-      state.panY = 0;
-      break;
-    case 'stellar':
-      animateZoomTo(ZOOM_STELLAR_MIN + 1);
-      state.focusStar = null;
-      state.focusPlanet = null;
-      state.panX = 0;
-      state.panY = 0;
-      break;
-    case 'system':
-      animateZoomTo(ZOOM_SYSTEM_MIN + 2);
-      state.focusPlanet = null;
-      state.panX = 0;
-      state.panY = 0;
-      break;
-    case 'globe':
-      animateZoomTo(ZOOM_GLOBE_MIN + 2);
-      state.panX = 0;
-      state.panY = 0;
-      break;
-  }
 }
 
 function animateZoomTo(targetZoom, duration = 600) {
@@ -1330,73 +1313,61 @@ function animateZoomTo(targetZoom, duration = 600) {
   requestAnimationFrame(step);
 }
 
-function showInfo(obj) {
-  state.selectedObject = obj;
-  let html = `<h3>${obj.name}</h3>`;
-  if (obj.desc) html += `<p style="color:var(--text-muted);margin-bottom:10px">${obj.desc}</p>`;
+/** The body of sol.json an object of this page is, or null (a star, a belt, a ship). */
+function solBody(obj) {
+  if (!SOL || !obj) return null;
+  if (obj.solId) return SOL.bodies.get(obj.solId) || null;
+  return obj.map_color !== undefined || PLANETS.includes(obj) || MOONS.includes(obj) || obj.name === 'Sun'
+    ? SOL.bodies.get(String(obj.name).toLowerCase()) || null : null;
+}
 
+/** The facts of a thing sol.json does not list, as the details panel takes them. */
+function otherFacts(obj) {
   const rows = [];
-  if (obj.type) rows.push(['Type', obj.type]);
   if (obj.status) rows.push(['Status', obj.status]);
   if (obj.orbitBody) rows.push(['Orbiting', obj.orbitBody]);
   if (obj.spectral) rows.push(['Spectral Type', obj.spectral]);
   if (obj.temp !== undefined) rows.push(['Temperature', `${obj.temp}${obj.spectral ? ' K' : ' C'}`]);
-  if (obj.tempRange && obj.tempRange.min !== obj.tempRange.max) rows.push(['Temp Range', `${obj.tempRange.min} to ${obj.tempRange.max} C`]);
   if (obj.radius) rows.push(['Radius', typeof obj.radius === 'number' && obj.radius > 100 ? `${obj.radius.toLocaleString()} km` : `${obj.radius} R\u2609`]);
-  if (obj.radiusKm !== undefined) rows.push(['Radius', `${obj.radiusKm.toLocaleString()} km`]);
-  if (obj.gravity) rows.push(['Gravity', obj.gravity]);
-  if (obj.atmo) rows.push(['Atmosphere', obj.atmo]);
   if (obj.mass) rows.push(['Mass', obj.mass]);
   if (obj.semiMajor) rows.push(['Semi-major Axis', `${obj.semiMajor} AU`]);
   if (obj.period) rows.push(['Orbital Period', `${obj.period} yr`]);
-  if (obj.orbitKm !== undefined) rows.push(['Orbit Distance', `${obj.orbitKm.toLocaleString()} km`]);
-  if (obj.periodDays !== undefined) rows.push(['Orbital Period', `${obj.periodDays} days`]);
-  if (obj.dayLength !== undefined) rows.push(['Day Length', `${obj.dayLength} h`]);
-  if (obj.ecc !== undefined) rows.push(['Eccentricity', obj.ecc.toFixed(3)]);
-  if (obj.moons !== undefined) rows.push(['Known Moons', obj.moons]);
-  if (obj.moonNames && obj.moonNames.length) rows.push(['Major Moons', obj.moonNames.join(', ')]);
-  if (obj.resources && obj.resources.length) rows.push(['Resources', obj.resources.join(', ')]);
   if (obj.mag !== undefined) rows.push(['Apparent Mag', obj.mag.toFixed(2)]);
   if (obj.absMag !== undefined) rows.push(['Absolute Mag', obj.absMag.toFixed(2)]);
-
-  for (const [label, val] of rows) {
-    html += `<div class="info-row"><span class="info-label">${label}</span><span class="info-value">${val}</span></div>`;
-  }
-
-  if (STARS.includes(obj)) {
-    html += `<button class="info-action-btn" ${hosOn.attr('click', `zoomToStarAt(${hosNum(STARS.indexOf(obj))})`)}>Zoom to System</button>`;
-  }
-  if (PLANETS.includes(obj)) {
-    html += `<button class="info-action-btn" ${hosOn.attr('click', `zoomToPlanetAt(${hosNum(PLANETS.indexOf(obj))})`)}>Zoom to ${obj.name}</button>`;
-    if (obj.hasMap) {
-      html += `<button class="info-action-btn" ${hosOn.attr('click', `viewSurfaceMapAt(${hosNum(PLANETS.indexOf(obj))})`)} style="margin-top:4px">View Surface Map</button>`;
-    }
-  }
-
-  infoContent.innerHTML = html;
-  infoPanel.classList.add('open');
+  return { name: obj.name, sub: obj.type || '', sections: rows.length ? [{ rows }] : [], about: obj.desc || '' };
 }
 
-function closeInfo() {
-  infoPanel.classList.remove('open');
-  state.selectedObject = null;
+const findBody = (id) => (SOL ? SOL.bodies.get(id) : null);
+const bodyList = panels ? panels.list(document.getElementById('maps-body-list'), { choose: (b) => { showInfo(b); focusBody(b); } }) : null;
+function fillBodies() { if (bodyList && SOL) bodyList.fill([...SOL.bodies.values()], findBody); }
+
+/** Show what is known of `obj` (null: nothing chosen) in the details, and mark it in the list. */
+function showInfo(obj) {
+  state.selectedObject = obj;
+  if (!panels) return;
+  const b = solBody(obj), minor = b && b.type === 'asteroid';
+  state.extraBody = minor ? { solId: b.id, name: b.name, dwarf: true, color: b.map_color || '#888888', radius: b.physical.radius_km || 1, moons: 0 } : null;
+  const earth = b && b.id === 'earth';
+  panels.show(detailsBox, obj && (b ? panels.details(b, findBody) : otherFacts(obj)), {
+    focus: b ? () => focusBody(b) : STARS.includes(obj) && obj.name === 'Sol' ? () => goToView('system') : null,
+    surface: earth ? () => goToView('planet') : null,
+    choose: (m) => { showInfo(m); focusBody(m); },
+  });
+  if (bodyList) bodyList.mark(b ? b.id : null);
+  // A star's (or another thing's) details stand beside the map in the views without the columns; a
+  // body's belong to the solar system, as the app's.
+  pageApp.classList.toggle('chosen', !!obj && !b);
+  requestRender();
 }
 
-// The info panel's buttons name a star or planet by its place in STARS or PLANETS, which a page
-// handler cannot index (were inline onclicks: zoomToStar(STARS[3]) and the like).
-function zoomToStarAt(i) { zoomToStar(STARS[i]); }
-function zoomToPlanetAt(i) { zoomToPlanet(PLANETS[i]); }
-function viewSurfaceMapAt(i) {
-  zoomToPlanet(PLANETS[i]);
-  setTimeout(() => animateZoomTo(ZOOM_TILE_MIN + 2), 700);
-}
+function closeInfo() { if (state.selectedObject) showInfo(null); }
 
-function zoomToStar(star) {
-  state.focusStar = star;
-  state.focusPlanet = null;
-  state.panX = 0;
-  state.panY = 0;
-  animateZoomTo(ZOOM_SYSTEM_MIN + 3);
+/** Take the map to a body of sol.json: a planet up close, a moon by its planet, the Sun or an asteroid
+ *  in the whole solar system. */
+function focusBody(b) {
+  const near = (id) => PLANETS.find((p) => p.name.toLowerCase() === id);
+  const planet = near(b.id) || (b.type === 'moon' && near(b.parent));
+  if (planet) { state.focusStar = STARS[0]; zoomToPlanet(planet); } else goToView('system');
 }
 
 function zoomToPlanet(planet) {
@@ -1424,13 +1395,9 @@ function zoomOut() {
 }
 
 function resetView() {
-  state.focusStar = null;
-  state.focusPlanet = null;
-  state.panX = 0;
-  state.panY = 0;
   state.orbitTilt = 0.4;
   state.orbitRotation = 0;
-  animateZoomTo(0);
+  goToView('system');
 }
 
 function autoFocusOnZoom() {
@@ -1441,10 +1408,11 @@ function autoFocusOnZoom() {
   }
   if (state.zoomLevel >= ZOOM_GLOBE_MIN && !state.focusPlanet) {
     // Keep the promised "seamless galaxy to street" zoom flowing instead of
-    // hitting an invisible wall: if the user zooms past the solar-system tier
-    // without having clicked a planet, dive into Earth (their home world) so
-    // the wheel and the slider continue all the way to the surface map.
-    state.focusPlanet = PLANETS.find(function (p) { return p.name === 'Earth'; }) || PLANETS[2];
+    // hitting an invisible wall: past the solar-system tier it goes to the chosen
+    // planet, or to Earth (their home world) when none is, so the wheel continues
+    // all the way to the surface map.
+    state.focusPlanet = (PLANETS.includes(state.selectedObject) && state.selectedObject)
+      || PLANETS.find((p) => p.name === 'Earth') || PLANETS[2];
     state.tileLat = 20;
     state.tileLng = 0;
   }
@@ -1755,7 +1723,6 @@ function handleClick(mx, my) {
       const hitR = Math.max(14, planet._sr * 1.5);
       if (dx * dx + dy * dy < hitR * hitR) {
         showInfo(planet);
-        zoomToPlanet(planet);
         return;
       }
     }
@@ -1822,17 +1789,14 @@ function handleHover(mx, my, clientX, clientY) {
   }
 }
 
-// ---- Zoom slider ----
-zoomSlider.addEventListener('input', () => {
-  state.zoomLevel = parseFloat(zoomSlider.value);
-  autoFocusOnZoom();
-  if (state.zoomLevel < ZOOM_SYSTEM_MIN) { state.focusStar = null; state.focusPlanet = null; }
-  if (state.zoomLevel < ZOOM_GLOBE_MIN) state.focusPlanet = null;
-  requestRender();
-});
-
 // ---- Init ----
 window.addEventListener('resize', resize);
+// The columns beside the map come and go with the view, and the canvas takes the room they leave.
+if (window.ResizeObserver) new ResizeObserver(resize).observe(document.getElementById('map-wrap'));
+// It opens on the solar system, as the app's does (MapsState::default).
+state.focusStar = STARS[0];
+state.zoomLevel = ZOOM_SYSTEM_MIN + 2;
+showInfo(null);
 resize();
 requestRender();
 
@@ -1874,6 +1838,8 @@ function drawShipPlan() {
 }
 function openShipPlan() {
   document.getElementById('ship-plan').classList.add('open');
+  document.querySelector('[data-map-view="ship"]').classList.add('active');
+  document.querySelectorAll('[data-map-view]:not([data-map-view="ship"])').forEach((b) => b.classList.remove('active'));
   const show = () => {
     if (!shipPlan.view) {
       // Open on your home, a room's name readable.
@@ -1891,6 +1857,8 @@ function openShipPlan() {
 }
 function closeShipPlan() {
   document.getElementById('ship-plan').classList.remove('open');
+  shownView = null; // the view's own button lights again
+  requestRender();
 }
 shipCanvas.addEventListener('mousedown', (e) => { shipPlan.drag = [e.clientX, e.clientY]; shipCanvas.classList.add('dragging'); });
 window.addEventListener('mouseup', () => { shipPlan.drag = null; shipCanvas.classList.remove('dragging'); });

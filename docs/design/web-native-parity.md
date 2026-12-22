@@ -476,6 +476,22 @@ here and built in rungs, each checked side by side before the next: the app's sn
      at the body size where the app's drop-downs are egui's own small ones; the server's data folder,
      whose three columns keep the data browser's styles. Tests: `scripts/tests/files-look-web.test.js`,
      six, each seen red on main at b14c3e8c8.
+   - **Maps, 2026-12-21.** As the app's (`maps/mod.rs`, `body_list.rs`, `panes.rs`): it opens on the
+     solar system, the bodies in a list down the left, the page's name with Planet, Solar System and
+     Galaxy over the map, the chosen body's details at the right, the three taking turns on a phone.
+     The map is still one zoom from the galaxy to a street, the operator's choice of 2026-10-20 for
+     both apps ([maps-zoom-to-anything.md](maps-zoom-to-anything.md), section 7): the views are the
+     places on it a press goes to, and the lit one says where you are. The list, its order, the
+     details and their number formats come from `data/star_systems/sol.json`, the app's own file
+     (`web/pages/maps-panels.js`); a press on the map chooses a body, one in the list goes to it, an
+     asteroid draws with its orbit while chosen, and Orbits, Names and Belts switch what is drawn.
+     Gone: the address line, the slider, and the Sim and Real switch, which only jumped to the Earth
+     ([two-realities.md](two-realities.md)). Kept apart: Your ship, the plan's button, where the app's
+     level picker stands in the Solar System view; the three zoom buttons for a person without a
+     wheel; the lead above the page, left out on a phone. Not here yet: Night Sky, Compare ships, the
+     stations, the clock's controls, sky events, Lagrange points and Diagram; the Earth up close is
+     still drawn by hand and the stars are 30 where the app has the real catalogue. Tests:
+     `scripts/tests/maps-look-web.test.js`, five, each seen red on main at b14c3e8c8.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused

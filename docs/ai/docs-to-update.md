@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-21, "The website's Maps looks like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/maps: it opens on the solar system instead of a drawn
+galaxy, with a list of the planets, moons and asteroids down the left and the chosen one's facts at
+the right. Planet, Solar System, Galaxy and Your ship are buttons beside the page's name; the slider,
+the address line and the Sim / Real switch are gone. Scrolling still goes from the galaxy to a street.
+
+Check: guides that tell someone to use the slider, "Real", or a click on a planet to visit it on the
+website (a click now shows its facts; its name in the list, or Focus, goes there): grep "/maps",
+"slider" and "Surface Map" in `docs/user/` and `data/help/`.
+
 ### 2026-12-21, "The website's Files looks like the app's" (web-native-parity.md rung 4)
 
 What a person sees on united-humanity.us/files: the app's Files. Add to Files, Suggest a category,
