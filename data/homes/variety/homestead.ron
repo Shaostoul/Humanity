@@ -10,13 +10,18 @@
 //
 // The choices so far (section 13.6's rungs add the rest: hand, glass, cladding, roof, fence, tint):
 // - garden: which plan of data/homes/gardens/ fills the plot's 34 x 34 m garden. The kitchen garden
-//   is the start garden (minimum-home.md), so it is the one picked most.
+//   is the start garden (minimum-home.md). The market garden is dealt as often: its long beds make up
+//   for the few in the orchard, the lawn and the wild garden, so the homes keep between them the
+//   144 m2 of beds each that data/ship/air.ron counts on. Change a weight or a plan's beds and the test
+//   `the_planted_areas_are_the_garden_plans` says what air.ron should read.
 (
     choices: [
         (choice: "garden", options: [
             (pick: "kitchen_garden", weight: 2.0),
-            (pick: "market_garden", weight: 1.0),
+            (pick: "market_garden", weight: 2.0),
             (pick: "orchard", weight: 1.0),
+            (pick: "lawn_and_beds", weight: 1.0),
+            (pick: "wild_garden", weight: 1.0),
         ]),
     ],
 )

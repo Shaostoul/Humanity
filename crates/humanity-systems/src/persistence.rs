@@ -81,7 +81,7 @@ pub struct WorldSave {
     pub ship_place: Option<ShipPlace>,
     /// Where this character wakes after a death, by place id (game-setting-and-intro.md 5.6,
     /// rung 2, crates/humanity-ship/src/respawners.rs): None is "home", their home's respawner;
-    /// else the zone id of a public one ("general-services-1"). Changed by pressing E at a
+    /// else the zone id of a public one ("town-centre"). Changed by pressing E at a
     /// respawner (engine/wake.rs); the death screen lists it first.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wake_at: Option<String>,
@@ -1124,7 +1124,7 @@ mod tests {
             household: "solo".to_string(),
             server: String::new(),
             ship_place: Some(ShipPlace { ship_id: "mothership-1".into(), ship_hash: "abc".into(), plot: "c2".into() }),
-            wake_at: Some("general-services-1".into()),
+            wake_at: Some("town-centre".into()),
             ship_meals: ShipMeals { taken: 2, next_at_game_s: 28_800.0, water_l: 1.5 },
             character_name: "Test Character".to_string(),
             appearance: Default::default(),
@@ -1255,7 +1255,7 @@ mod tests {
         assert_eq!(loaded.ship_place, save.ship_place);
         assert_eq!(loaded.ship_meals, save.ship_meals);
         // Where the character wakes after a death (game-setting-and-intro.md rung 2).
-        assert_eq!(loaded.wake_at.as_deref(), Some("general-services-1"));
+        assert_eq!(loaded.wake_at.as_deref(), Some("town-centre"));
 
         // Clean up
         let _ = std::fs::remove_file(&path);

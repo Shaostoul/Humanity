@@ -18605,10 +18605,6 @@
     }
   },
   "ship_rooms": {
-    "general_services_1": {
-      "gs_barracks": "营房",
-      "gs_medbay": "医疗舱"
-    },
     "home_pod": {
       "pod_lift": "升降梯",
       "pod_services": "水和空气",
@@ -18616,6 +18612,31 @@
       "pod_trunk": "主干管线",
       "pod_water": "备用水",
       "pod_works": "工坊"
+    },
+    "mall": {
+      "mall_arcade": "室内步行街",
+      "mall_cafe": "咖啡馆",
+      "mall_food_hall": "美食广场",
+      "provisions_market": "食品杂货市场",
+      "service_yard": "后勤区",
+      "shop_apothecary": "药铺",
+      "shop_clothing": "服装店",
+      "shop_electronics": "维修店",
+      "shop_garden": "园艺店",
+      "shop_home": "家具店",
+      "shop_tools": "工具店"
+    },
+    "town_centre": {
+      "council_chamber": "议事厅",
+      "gs_barracks": "营房",
+      "gs_hall": "综合服务厅",
+      "gs_medbay": "医疗舱",
+      "meeting_room": "会议室",
+      "quiet_room": "静室",
+      "reading_room": "阅览室",
+      "town_foyer": "市政厅",
+      "town_offices": "市政办公室",
+      "town_square": "广场"
     }
   },
   "home_systems": {
@@ -18657,11 +18678,12 @@
   "ship_zones": {
     "commons": "公共广场",
     "commons_2": "南公共广场",
-    "general_services_1": "综合服务厅",
     "home": "你的家",
     "home_pod": "家用舱",
+    "mall": "商场",
     "spine": "主街",
-    "street_n": "第 {{n}} 街"
+    "street_n": "第 {{n}} 街",
+    "town_centre": "镇中心"
   },
   "skill_families": {
     "arts": {
@@ -43198,10 +43220,6 @@
       }
     },
     "ship_rooms": {
-      "general_services_1": {
-        "gs_barracks": "962d3d",
-        "gs_medbay": "5f4d9b"
-      },
       "home_pod": {
         "pod_lift": "f539ea",
         "pod_services": "0b522d",
@@ -43209,6 +43227,31 @@
         "pod_trunk": "480c16",
         "pod_water": "3adb90",
         "pod_works": "2bccce"
+      },
+      "mall": {
+        "mall_arcade": "c798dd",
+        "mall_cafe": "c29066",
+        "mall_food_hall": "2f404a",
+        "provisions_market": "b1bf1f",
+        "service_yard": "e54710",
+        "shop_apothecary": "f618e3",
+        "shop_clothing": "921c88",
+        "shop_electronics": "8b2027",
+        "shop_garden": "95c7f8",
+        "shop_home": "d217dd",
+        "shop_tools": "984245"
+      },
+      "town_centre": {
+        "council_chamber": "90b395",
+        "gs_barracks": "962d3d",
+        "gs_hall": "805054",
+        "gs_medbay": "5f4d9b",
+        "meeting_room": "5bcc25",
+        "quiet_room": "c12deb",
+        "reading_room": "ed4973",
+        "town_foyer": "6be193",
+        "town_offices": "fa149f",
+        "town_square": "18f2c5"
       }
     },
     "home_systems": {
@@ -43250,11 +43293,12 @@
     "ship_zones": {
       "commons": "bb9656",
       "commons_2": "915b5a",
-      "general_services_1": "805054",
       "home": "1b2ec6",
       "home_pod": "ff4259",
+      "mall": "f0dc33",
       "spine": "61dcc2",
-      "street_n": "62dc0c"
+      "street_n": "62dc0c",
+      "town_centre": "7f32d9"
     },
     "skill_families": {
       "arts": {

@@ -2890,7 +2890,12 @@
     "general services": {
       "term": "General Services",
       "category": "gaming",
-      "definition": "The ship's public hall beside the Medical Bay, with a respawner anyone may wake in, bunks you can sleep in and a medbay. It is where you wake if you have no home of your own aboard."
+      "definition": "The public hall at one end of the town hall, in the ship's town centre, with a respawner anyone may wake in, bunks you can sleep in and a medbay. It is where you wake if you have no home of your own aboard."
+    },
+    "town centre": {
+      "term": "Town centre",
+      "category": "gaming",
+      "definition": "The place in the middle of the ship's ring, on Main Street, where everyone may go: an open square with fruit trees, and the town hall beside it with a council chamber, a reading room, a quiet room, and General Services."
     },
     "ship_reactor": {
       "term": "Ship's Reactor",

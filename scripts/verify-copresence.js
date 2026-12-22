@@ -2372,7 +2372,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
     g.doors = dp.doors;
     g.commons = commons ? { min: commons.min, max: commons.max } : null;
     // Where a guest wakes after a death (game-setting-and-intro.md rung 2): General Services.
-    const services = dp.places.find((p) => p.id === "zone:general-services-1");
+    const services = dp.places.find((p) => p.id === "zone:town-centre");
     g.generalServices = services ? { min: services.min, max: services.max } : null;
     // The ship's default plot: the first the relay hands out, where a guest's home comes back.
     g.defaultPlot = Array.isArray(manifest.plots) && manifest.plots.length ? manifest.plots[0].id : null;

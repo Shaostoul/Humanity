@@ -986,7 +986,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // more than 100 m from its door first, then judges it stands where the relay respawned it.
     //
     // A PLACE instead of "1" (2026-11-21, game-setting-and-intro.md 5.6, rung 2): {"respawn":
-    // "home"} or {"respawn":"general-services-1"} presses that place on the death screen's list of
+    // "home"} or {"respawn":"town-centre"} presses that place on the death screen's list of
     // where to wake (engine/wake.rs), so scripts/verify-respawn.js wakes at each and is judged
     // where it stands. "1" presses the first, the usual place, as the button did. "door" wakes
     // at the front door as before respawners (engine/wake.rs `DEV_DOOR`, for verify-copresence).

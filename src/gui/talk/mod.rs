@@ -121,8 +121,12 @@ pub struct Opening<'a> {
 pub fn place_map(dests: Option<&humanity_systems::quests::DestinationList>, ship: Option<&humanity_systems::quests::ShipPlaces>) -> PlaceMap {
     use humanity_systems::quests::in_a_sentence;
     let mut map = PlaceMap::default();
-    // "Mess hall" inside a sentence: "the mess hall".
+    // "Mess hall" inside a sentence: "the mess hall"; "The square": "the square"; and a name of its own
+    // as it is, "General Services" (2026-12-22, when it became a room of the town centre).
     let room = |label: &str| {
+        if label.starts_with("The ") || label.split(' ').skip(1).any(|w| w.starts_with(char::is_uppercase)) {
+            return Some(in_a_sentence(label));
+        }
         let mut c = label.chars();
         c.next().map(|f| format!("the {}{}", f.to_lowercase(), c.as_str()))
     };

@@ -929,15 +929,20 @@ pub fn zone_origin(ship: &Option<ShipStructure>, idx: usize) -> Vec3 {
 }
 
 impl ShipStructure {
-    /// Total electrical draw of every switched-ON placed light, in watts
-    /// (v0.967, homestead increment 5). `watts_of` maps a light type id to
+    /// Total electrical draw of the HOUSEHOLD's switched-ON placed lights, in watts
+    /// (v0.967, homestead increment 5): the home's and its own pod's (BUG-663). The lamps of the
+    /// streets, the shared places and the neighbours' pods are the ship's, whose reactor feeds its
+    /// own machines (`humanity_systems::ship_power::SHIP_MACHINES`), and are on no home's meter;
+    /// no ledger counts them yet. `watts_of` maps a light type id to
     /// its draw (the caller passes the light_types.ron lookup; taking a
     /// closure keeps this module renderer-free and unit-testable). Lights
     /// with `on: false` cost nothing - flipping a switch changes the bill.
     pub fn lighting_watts(&self, watts_of: impl Fn(&str) -> f32) -> f32 {
-        self.zones
-            .iter()
-            .flat_map(|z| z.body.lights.iter())
+        let (home, pod) = (self.zone_index(HOME_ZONE_ID).filter(|&i| !self.is_away_home(i)), self.home_pod_index());
+        [home, pod]
+            .into_iter()
+            .flatten()
+            .flat_map(|i| self.zones[i].body.lights.iter())
             .filter(|l| l.on)
             .map(|l| watts_of(&l.type_id))
             .sum()

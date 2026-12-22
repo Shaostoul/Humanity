@@ -430,6 +430,9 @@ fn a_permit_check_answers_as_a_build_would() {
 /// 290 m from p6 went 25.7 m behind the spawn and a fore street came into view ("290 m: nothing
 /// comes into view on the way back: [\"zone:street-13\"]"). The walk starts at p1's street door
 /// (the plot's front edge on its corridor's line), where the spawn stood before.
+///
+/// Restated 2026-12-22, when the mall took the pair beside the town centre and p2 crossed to the fore
+/// side: the plot first past 250 m aft of p1's door, 296 m along, is p5 where it was p6.
 #[test]
 fn a_frame_comes_into_view_at_250_m_and_leaves_past_300() {
     let (mut world, _db) = ship("view", &[(1, Some("p1"))]);
@@ -442,8 +445,8 @@ fn a_frame_comes_into_view_at_250_m_and_leaves_past_300() {
     let p1 = p1_ship.plots.iter().find(|p| p.id == "p1").expect("the ship has p1");
     // p1's street door: its front edge (the plot's corner's x) on its corridor's centreline.
     let door = Vec3::new(p1.origin.0, spawn.y, p1.door.lat);
-    let x6 = world.ship_plots.plot("p6").expect("the ship has p6").origin.0;
-    let p6_street = world.ship_plots.door_zones.iter().find(|(p, _)| p == "p6").map(|(_, z)| format!("zone:{z}")).expect("p6's street");
+    let x5 = world.ship_plots.plot("p5").expect("the ship has p5").origin.0;
+    let p5_street = world.ship_plots.door_zones.iter().find(|(p, _)| p == "p5").map(|(_, z)| format!("zone:{z}")).expect("p5's street");
     // Across the floor from `at` to a frame's box.
     let floor_gap = |f: &humanity_ship::build_frames::BuildFrame, at: Vec3| {
         let dx = (f.origin.x - at.x).max(at.x - (f.origin.x + f.size.x)).max(0.0);
@@ -451,17 +454,17 @@ fn a_frame_comes_into_view_at_250_m_and_leaves_past_300() {
         (dx * dx + dz * dz).sqrt()
     };
     // The parks across Main Street (2026-12-20) are plots too, each a frame nobody holds, and a walk
-    // along the row passes within view of them at their own distances: this walk is about p6, so
+    // along the row passes within view of them at their own distances: this walk is about p5, so
     // they are left out of what it compares.
     let not_a_park = |ids: Vec<String>| -> Vec<String> {
         ids.into_iter().filter(|f| !f.strip_prefix("plot:").is_some_and(|p| humanity_ship::ring_plots::shared_cell_plot(p).is_some())).collect()
     };
     let want: Vec<String> =
         not_a_park(world.pieces.frames.frames.iter().filter(|f| floor_gap(f, door) <= in_m).map(|f| f.id.clone()).collect());
-    for must in ["zone:commons", "zone:general-services-1", "plot:p1", "plot:p2", "plot:p3"] {
+    for must in ["zone:commons", "zone:town-centre", "plot:p1", "plot:p2", "plot:p3"] {
         assert!(want.iter().any(|w| w == must), "{must} is in view from p1's door: {want:?}");
     }
-    assert!(!want.iter().any(|w| w == "plot:p6" || *w == p6_street), "p6 and its street are out of view from p1's door: {want:?}");
+    assert!(!want.iter().any(|w| w == "plot:p5" || *w == p5_street), "p5 and its street are out of view from p1's door: {want:?}");
     let book = &mut world.pieces;
     book.views.insert(id, Viewer::new(&key(1)));
     let mut at = |x: f32| {
@@ -471,15 +474,15 @@ fn a_frame_comes_into_view_at_250_m_and_leaves_past_300() {
     let (came, went) = at(door.x);
     assert_eq!(came, want, "the frames in view at p1's door");
     assert!(went.is_empty());
-    // p6's floor starts at x6 and spans the door's z, so standing in the row the distance is x6 - x.
-    assert_eq!(at(x6 - 260.0), (vec![], vec![]), "260 m: p6 not yet in view");
-    assert_eq!(at(x6 - 249.0), (vec![p6_street.clone(), "plot:p6".to_string()], vec![]), "249 m: p6 comes into view, and its street");
-    let (came, went) = at(x6 - 290.0);
+    // p5's floor starts at x5 and spans the door's z, so standing in the row the distance is x5 - x.
+    assert_eq!(at(x5 - 260.0), (vec![], vec![]), "260 m: p5 not yet in view");
+    assert_eq!(at(x5 - 249.0), (vec![p5_street.clone(), "plot:p5".to_string()], vec![]), "249 m: p5 comes into view, and its street");
+    let (came, went) = at(x5 - 290.0);
     assert!(came.is_empty(), "290 m: nothing comes into view on the way back: {came:?}");
-    assert_eq!(went, Vec::<String>::new(), "290 m keeps p6 in view / left: {went:?} / right: []");
-    assert_eq!(at(x6 - 301.0), (vec![], vec!["plot:p6".to_string()]), "301 m: p6 leaves the view, its street stays");
+    assert_eq!(went, Vec::<String>::new(), "290 m keeps p5 in view / left: {went:?} / right: []");
+    assert_eq!(at(x5 - 301.0), (vec![], vec!["plot:p5".to_string()]), "301 m: p5 leaves the view, its street stays");
     let mut still = want.clone();
-    still.push(p6_street);
+    still.push(p5_street);
     still.sort();
     assert_eq!(not_a_park(world.pieces.frames_in_view(id)), still);
 }
