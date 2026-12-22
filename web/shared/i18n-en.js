@@ -20742,7 +20742,8 @@ window.HOS_I18N_EN = {
       "spectral_type": "Spectral Type",
       "status": "Status",
       "temperature": "Temperature",
-      "years": "{{n}} yr"
+      "years": "{{n}} yr",
+      "hours": "{{n}} h"
     },
     "find": {
       "aboard": "a place aboard",

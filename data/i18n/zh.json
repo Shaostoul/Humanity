@@ -21097,7 +21097,8 @@
       "spectral_type": "光谱类型",
       "status": "状态",
       "temperature": "温度",
-      "years": "{{n}} 年"
+      "years": "{{n}} 年",
+      "hours": "{{n}} 小时"
     },
     "find": {
       "aboard": "飞船上的某个地方",
@@ -44767,7 +44768,8 @@
         "spectral_type": "134d9b",
         "status": "5ef20f",
         "temperature": "d6043a",
-        "years": "41085e"
+        "years": "41085e",
+        "hours": "7dd870"
       },
       "find": {
         "aboard": "744efd",
