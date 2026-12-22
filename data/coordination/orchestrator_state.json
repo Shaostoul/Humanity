@@ -214,6 +214,11 @@
       "date": "2026-12-22",
       "decision": "Docs condense pass, tonight: builds.md and orchestrator.md (4bb9e6a32), character-animation.md, music.md and music-page.md (98a7260c0, 5e45eb4ea) are done. Two helpers are on blocking-and-safe-mode, platforms and typography, and on game-setting-and-intro, intro-departure and quest-chains; a third checks the 25 food and first-aid lines against official sources and corrects the English (list: shared notes folder, english-food-safety-doubts.md). The food landing waits for the Chinese lane's first landing, which then needs every changed line with its row id. Left for later: release.md and files-showcase.md (four-corners has them open), navigation-redesign.md, and the home and ship docs fold (Homesteads, Mothership and Play pages are working in them).",
       "why": "The operator asked for the cleanup on 2026-12-18; people may cook from these lines."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "The story, departure and quest docs are split (7487071c9, 2793f535e), every operator quote kept. Canon still open for the operator, to ask one at a time when he is back, never settled by an agent: is the strike real or a dream (raised 2026-12-09); how many the transport seats (72 recommended); does a late starter's prologue memory include the strike and the departure (new, not asked yet); the motherships' jump that needs no thrust, master plan question 10b.",
+      "why": "The split lists where his statements differ; the newer is marked current in the docs, and these four have no newest answer."
     }
   ],
   "active_scopes_to_avoid": [

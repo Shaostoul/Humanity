@@ -10334,3 +10334,11 @@ he noticed the "2+ hour task".
 - **Where the engines are now**: the disc at the train's stern holds the jump reactors (`docs/design/ship-generator.md`, "The disc at the stern"; master plan 1.18).
 - **Fix (planned)**: a source names a part of the generated ship, and its place comes from the ship as it is generated, so the next change to the ship moves the hum with it. A test: the hum is louder beside the drive than at the home, on the shipped order.
 - **In the same change**, comments that still name the removed file: `data/audio/hum_sources.ron`, `data/music/places.ron` (whose zone rules the generated ship also lacks, so rooms and hours alone choose the mood; `docs/design/music.md` section 7) and `crates/humanity-music/src/bed.rs`; and `src/gui/pages/music/queue.rs` says an imported piece's id starts `own:`, where the code writes `own_`.
+
+## BUG-617: the opening quest sends a new player to places that have moved (OPEN, found 2026-12-22)
+
+- **Found**: by the pass that split `docs/design/quest-chains.md`, reading the shipped quests against the pages. Read in the code, not seen in a boot.
+- **What a person meets**: four steps name the garden and the mining drone where they were before 2026-12-20, when both moved from Avatar to Your home (`src/gui/pages/your_home/garden.rs`, `machines.rs`): "Plant: press I, Garden > Variety Greens and Beans > Plant" and "Avatar > Mining" in `data/quests/getting_started.ron`, and two steps in `data/quests/survival.ron` ("press I, Garden"). Pressing I opens Avatar, which has neither.
+- **Why no test saw it**: `every_step_of_the_opening_names_what_the_game_shows` looks for a Garden section anywhere in the source, not on the page the step names.
+- **Fix (planned)**: the steps say where the garden and the drone are now, in the words of the page's own buttons; the test checks each "press X, Section" against the sections of the page that key opens, for every shipped quest, not the opening alone.
+- **Note**: the corner pages are being folded, so check the names again once that has landed. The Chinese quests follow the English.
