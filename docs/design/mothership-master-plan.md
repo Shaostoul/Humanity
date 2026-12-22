@@ -653,7 +653,9 @@ His words, after the discs' and collars' water was shown to be 47% of a home's s
   refuge on the underside under each home, and the comment on `Shield::Bare` in
   `crates/humanity-ship/src/ship_gen/mod.rs`, which still says the discs and collars keep the water.
   *Checked against the code 2026-12-20: the disc is a dry frame (one, at the stern, since 1.18) and
-  the `Shield::Bare` comment says so; the refuge is not built yet.*
+  the `Shield::Bare` comment says so; the refuge is not built yet.* Its design (2026-12-22, proposed):
+  one steel room of 25 m3 at the foot of each home's lift, for storms and for lost air alike
+  ([ship-life-support.md](ship-life-support.md) section 13.4).
 
 ### 1.17 Decided 2026-12-20: the Captain, his day and year, and shared hangar halls
 
@@ -3575,7 +3577,10 @@ changes is the physics:
   three times the average.
 - **A lock keeps its air:** a chamber for the hall's largest craft (the C-130 class of 1.12, about
   45 x 35 m and the underside's 13 m) holds about 20,000 m3, some 25 t of air at sea-level density, so
-  its air is pumped into tanks and back, never let out, and smaller craft use smaller chambers.
+  its air is pumped into tanks and back, never let out, and smaller craft use smaller chambers. Both its
+  doors lift inward, toward the air they hold, so no motor and no intruder can open one against
+  the pressure; the chamber is a strong box of its own, not hung from the deck
+  ([ship-life-support.md](ship-life-support.md) sections 13.3 and 13.4, 2026-12-22, proposed).
 - **Drones:** a home's drone can then live in its own hangar and leave by the hall's lock, which
   [drone-mining.md](drone-mining.md)'s question 3 (the drone's home, recommended the bow's bay
   while no hangar had a way out) can now weigh.

@@ -224,6 +224,10 @@ pub struct WorldSave {
     /// a save from before it; the meter then starts at zero.
     #[serde(default)]
     pub ship_supply: crate::ship_power::ShipSupplyLedger,
+    /// The ship's own air, each ring's (2026-12-21, systems::ship_air), and the moment it stands
+    /// at. Empty until the ship's air has first run; it then starts settled.
+    #[serde(default, skip_serializing_if = "crate::ship_air::ShipAir::is_empty")]
+    pub ship_air: crate::ship_air::ShipAir,
     /// The relay trades whose items this backpack has already moved
     /// (2026-10-02, systems::inventory::TradeSettlements), by trade id. Saved
     /// with the inventory it changed, so a restart can neither settle a trade
@@ -479,6 +483,7 @@ impl WorldSave {
             machine_levels: Vec::new(),
             machine_day_energy: Default::default(),
             ship_supply: Default::default(),
+            ship_air: Default::default(),
             settled_trades: Vec::new(),
             home_id: String::new(),
             fleet_held: Vec::new(),
@@ -1132,6 +1137,7 @@ mod tests {
             machine_levels: Vec::new(),
             machine_day_energy: Default::default(),
             ship_supply: Default::default(),
+            ship_air: Default::default(),
             settled_trades: Vec::new(),
             home_id: String::new(),
             fleet_held: Vec::new(),

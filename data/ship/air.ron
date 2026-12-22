@@ -1,0 +1,107 @@
+// THE SHIP'S AIR: what each ring's plants, soil, people and machines do to the air everyone in it
+// breathes (docs/design/ship-life-support.md section 12). Read by
+// crates/humanity-systems/src/ship_air.rs at startup; if this file is missing or does not parse the
+// game uses the copy built into it and says so in the log.
+//
+// CHANGE ANYTHING HERE. Every number is a plain number and nothing else has to change with it: the
+// air starts a new game settled, whatever the numbers are (as much growing as is burned, rotted and
+// eaten), and then goes where they take it. Halve the condensers' `air_changes_h`, say, and watch the
+// humidity.
+//
+// WHAT IS NOT HERE, because it is written down once somewhere else:
+//   - how big a ring is, how much air it holds and how many homes stand on it: the ship generator
+//     works it out from data/ship/orders/ and data/ship/gen_rules.ron;
+//   - when the sunline lights the plants: data/ship/sunline.ron (`dawn_h` to `dusk_h`);
+//   - a person's breath, how plants slow in thinner carbon dioxide, how cold a coil is and what a
+//     scrubber is rated at: data/life_support.ron.
+//
+// Each source was read on 2026-12-21; the full list with links is section 12.11 of the design.
+(
+    // The ring's air, C. It is held here: a failure that would really warm the ring does not yet
+    // (section 12.3, "Heat").
+    temp_c: 20.0,
+
+    // What the air holds when a world starts.
+    //   co2_ppm   400: about what the plants below settle near, and what a person is used to.
+    //   o2_pct    20.95: ordinary air.
+    //   humidity  0.50: inside the 40 to 60% that is healthiest (minimum-home.md 6.1).
+    start: (co2_ppm: 400.0, o2_pct: 20.95, humidity: 0.50),
+
+    // One person a home (home-grid.md, "1 person, 1 plot, 1 lift"), eating what the one-person
+    // homestead's resident eats (data/machines/home_cell.ron's Food loop): 0.78 kg of carbon
+    // dioxide a day by data/life_support.ron's reference person.
+    people_per_home: 1.0,
+    kcal_per_person_day: 2200.0,
+
+    // THE PLANTS, one row a kind of ground, each home's share of the ring's.
+    //   m2_per_home      its area, the homes' own and their share of the parks and commons. A test
+    //                    holds the first two rows to the garden plans (data/homes/gardens/, by
+    //                    data/homes/variety/homestead.ron's weights).
+    //   co2_g_m2_day     what a square metre catches in a day of the sunline's light, everything
+    //                    counted (before the plant burns any of it), in air at `at_ppm`. In other
+    //                    air it follows data/life_support.ron's crop law.
+    //   burned           the share of that the plants burn again themselves, within `fresh_days`.
+    //   water_l_m2_day   what a square metre breathes out in a day of light, litres.
+    plants: [
+        // Grass and trees: gardens' open ground, the open grass, parks and commons, less their beds.
+        // 24.4 is the middle of two measurements: European grassland at its best, "6900 g CO2 m-2
+        // year-1 in intensively managed Atlantic grasslands" (Gilmanov et al. 2007), 18.9 a day; and
+        // a Singapore lawn lit all year as the ring is, "mean ecosystem respiration of 7.9 +/- 1.1
+        // umol m-2 s-1" with "the system ... in approximate carbon balance" (Ng et al. 2015), 30 a
+        // day. burned 0.625: the middle of Ng's "49-76%" of what a lawn gives back.
+        (id: "grass_and_trees", m2_per_home: 1348.0, co2_g_m2_day: 24.4, at_ppm: 400.0, burned: 0.625, water_l_m2_day: 2.34),
+        // The gardens' soil beds, 2 x 1 m each. NASA's median crop keeps 28.24 g a square metre a
+        // day at 1,100 ppm (data/life_support.ron's rows); it is taken to burn as much again
+        // (assumed: 0.5, near the low end of the lawn's range, a crop being mostly young leaf). The
+        // water is NASA's median crop's too, 2.34 L, used for the grass as well: the sunline's light
+        // carries the energy to lift about 2.5.
+        (id: "garden_beds", m2_per_home: 145.5, co2_g_m2_day: 56.5, at_ppm: 1100.0, burned: 0.5, water_l_m2_day: 2.34),
+        // The four greenhouses, as an area of the same crop: the homestead's catch 1.51 kg a day at
+        // about 400 ppm (ship-life-support.md section 11, measured in the game), which 77 m2 of the
+        // row above would. Their water stays behind their glass, where their own coils return it.
+        (id: "greenhouses", m2_per_home: 77.4, co2_g_m2_day: 56.5, at_ppm: 1100.0, burned: 0.5, water_l_m2_day: 0.0),
+    ],
+
+    // THE ANIMALS, one row a kind of data/livestock/care.ron (its `breath` says what one breathes, for
+    // its weight in data/creatures.csv).
+    //   per_home   kept at every home: three hens (home-grid.md section 3).
+    //   a_ring     the ring's own herd, heads. None yet: which herds graze the ring is the
+    //              operator's to decide (ship-life-support.md 12.4 recommends about 500 sheep and
+    //              goats on the parks' grass). Write a number here and the air counts them; nothing
+    //              is placed in the world.
+    animals: [
+        (creature: "chicken", per_home: 3.0, a_ring: 0.0),
+        (creature: "sheep", per_home: 0.0, a_ring: 0.0),
+        (creature: "goat", per_home: 0.0, a_ring: 0.0),
+        (creature: "cow", per_home: 0.0, a_ring: 0.0),
+    ],
+
+    // How many days, on average, a plant holds the sugar it goes on to burn. When the sugar was cut
+    // off from a forest's roots, "decreases of up to 37% were detected within 5 days", heading for
+    // "about 54%" (Hogberg et al. 2001): 5 / ln(0.54 / 0.17) = 4.3.
+    fresh_days: 4.33,
+
+    // How many years, on average, before what grew has rotted or been eaten: soil, litter, stores.
+    // About 15 near the Equator, 23 for the whole Earth (Carvalhais et al. 2014).
+    rot_years: 15.0,
+
+    // THE CONDENSERS, which return the plants' water. The ring needs them every hour: without them it
+    // is foggy in about four hours of daylight.
+    //   hold_humidity    where they hold the air (0.50, as the home's own handlers do).
+    //   air_changes_h    how much of the ring's air passes their cold coils an hour, flat out. 0.75
+    //                    lets the day rise to about 57% and the night bring it back.
+    condensers: (hold_humidity: 0.50, air_changes_h: 0.75),
+
+    // THE CO2 SCRUBBERS, the backup: off while the plants keep up.
+    //   rated_kg_day     what a ring's take out a day at data/life_support.ron's rated level (more in
+    //                    thicker air, in proportion). 19,000: every person's and every hen's breath
+    //                    on the ring, about 3.4 MW at the home scrubber's 4.35 kWh a kilogram.
+    //   on_above_ppm     where they switch on.
+    //   give_back_below_ppm  under this they let what they caught out again, so the crops never go
+    //                    short and no carbon is thrown away.
+    scrubbers: (rated_kg_day: 19000.0, on_above_ppm: 1000.0, give_back_below_ppm: 300.0),
+
+    // THE METHANE BURNER: how much of the ring's air passes it an hour. None while no herd gives off
+    // any; 600 sheep would add about 4 ppm a year, so even then it can wait.
+    methane_burner_air_changes_h: 0.0,
+)
