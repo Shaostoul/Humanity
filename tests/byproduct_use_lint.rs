@@ -49,7 +49,7 @@ use std::path::PathBuf;
 /// Every byproduct item a recipe makes on the side. Add a row when a recipe
 /// starts leaving something behind; the tests below then insist it is used.
 const BYPRODUCTS: &[(&str, &str)] = &[
-    ("slag_0", "smelting copper and iron ore (smelt_copper, smelt_copper_graphite, smelt_iron, smelt_iron_graphite)"),
+    ("slag_g", "smelting ore (smelt_copper, smelt_iron, smelt_gold and the rest) and refining asteroid rock (data/asteroids/rock.ron)"),
     ("whey_0", "making cheese (cook_cheese)"),
     ("apple_pomace_0", "pressing apple juice (cook_juice)"),
     ("sawdust_0", "sawing logs into planks (saw_planks, saw_planks_hand)"),
@@ -413,7 +413,7 @@ fn every_byproduct_is_used_by_a_recipe_or_the_garden() {
 /// ore leaves none, because there the charcoal is the ore's reducing agent and
 /// its ash melts into the slag (data/recipes.csv carries both sources). Seen
 /// red two ways: fire_porcelain's wood_ash_0 removed (the fuel-only check named
-/// it), and wood_ash_0:1 added to smelt_nickel (the ore check named it).
+/// it), and wood_ash_0:1 added to an ore smelt (the ore check named it).
 #[test]
 fn charcoal_fires_leave_their_ash_and_ore_smelts_do_not() {
     let d = load();
@@ -445,7 +445,7 @@ fn charcoal_fires_leave_their_ash_and_ore_smelts_do_not() {
             }
         }
     }
-    assert!(fuel_only >= 8 && ore_smelts >= 6, "checked {fuel_only} fuel fires and {ore_smelts} ore smelts");
+    assert!(fuel_only >= 8 && ore_smelts >= 5, "checked {fuel_only} fuel fires and {ore_smelts} ore smelts");
     assert!(problems.is_empty(), "\n\n[FAIL] charcoal ash:\n\n{}\n", problems.join("\n"));
 }
 

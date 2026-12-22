@@ -62,7 +62,12 @@ pub(crate) fn publish_stations(state: &mut EngineState) {
         .iter()
         .flat_map(|hm| {
             let rows = hm.instances.iter().map(|i| (i.machine.as_str(), i.zone.as_str()));
-            rows.chain(hm.arrays.iter().map(|a| (a.machine.as_str(), a.zone.as_str())))
+            let rows = rows.chain(hm.arrays.iter().map(|a| (a.machine.as_str(), a.zone.as_str())));
+            // Each as its own type, and as every other it works as (the refinery is a smelter too).
+            rows.flat_map(|(m, zone)| {
+                let also = hm.catalog.get(m).map_or(&[][..], |d| &d.works_as);
+                std::iter::once(m).chain(also.iter().map(String::as_str)).map(move |m| (m, zone))
+            })
         })
         .collect();
     let types = station_types_here(
@@ -75,9 +80,12 @@ pub(crate) fn publish_stations(state: &mut EngineState) {
     // Electric stations here with no power, for the Crafting page.
     let mut unpowered = std::collections::HashSet::new();
     if let Some(frame) = here.frame() {
-        for mt in world.query::<&humanity_core::ecs::components::MachineType>().iter() {
-            if humanity_systems::crafting::CraftingSystem::station_unpowered_at(world, &mt.0, frame, None).is_some() {
-                unpowered.insert(mt.0.clone());
+        use humanity_core::ecs::components::{MachineType, WorksAs};
+        for (mt, also) in world.query::<(&MachineType, Option<&WorksAs>)>().iter() {
+            for station in std::iter::once(&mt.0).chain(also.iter().flat_map(|w| &w.0)) {
+                if humanity_systems::crafting::CraftingSystem::station_unpowered_at(world, station, frame, None).is_some() {
+                    unpowered.insert(station.clone());
+                }
             }
         }
     }

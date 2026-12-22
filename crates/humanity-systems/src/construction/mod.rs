@@ -384,15 +384,15 @@ impl BuildRequest {
 /// station with no power (`CraftingSystem::station_unpowered_at`), and it is
 /// wired the tick its site gains power.
 pub fn wire_built_stations(world: &mut hecs::World, registry: &BlueprintRegistry) {
-    use humanity_core::ecs::components::{MachineType, PowerCircuit, PowerConsumer, PowerGenerator, StationLoad};
+    use humanity_core::ecs::components::{MachineType, PowerCircuit, PowerConsumer, PowerGenerator, StationLoad, WorksAs};
     let electric = |s: &Structure| {
         let bp = registry.get(&s.blueprint_id)?;
-        let station = bp.stations.first()?.clone();
-        (bp.power_watts > 0.0).then(|| (station, bp.power_watts, bp.idle_watts, bp.power_priority.max(1)))
+        bp.stations.first()?;
+        (bp.power_watts > 0.0).then(|| (bp.stations.clone(), bp.power_watts, bp.idle_watts, bp.power_priority.max(1)))
     };
     // Not wired yet: new, or restored from a save, or a planet station whose
     // site had no power when it was last looked at.
-    let todo: Vec<(hecs::Entity, String, f32, f32, u8, Option<PlanetSite>)> = world
+    let todo: Vec<(hecs::Entity, Vec<String>, f32, f32, u8, Option<PlanetSite>)> = world
         .query::<(hecs::Entity, hecs::Without<(&Structure, Option<&PlanetSite>), &PowerConsumer>)>()
         .iter()
         .filter_map(|(e, (s, site))| electric(s).map(|(st, w, i, p)| (e, st, w, i, p, site.cloned())))
@@ -409,12 +409,14 @@ pub fn wire_built_stations(world: &mut hecs::World, registry: &BlueprintRegistry
         .into_iter()
         .max_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal))
         .map_or(0, |(i, _)| i);
-    for (e, station, watts, idle, priority, site) in todo {
+    for (e, mut stations, watts, idle, priority, site) in todo {
         let island = match &site {
             None => Some(home_island),
             Some(s) => site_power_island(world, s),
         };
-        let _ = world.insert(e, (MachineType(station), StationLoad { active_watts: watts, idle_watts: idle }));
+        // Its first station is its type, and it works as the others besides (the refinery: a smelter too).
+        let station = stations.remove(0);
+        let _ = world.insert(e, (MachineType(station), WorksAs(stations), StationLoad { active_watts: watts, idle_watts: idle }));
         if let Some(island) = island {
             let _ = world.insert(e, (PowerConsumer { draw_watts: idle, priority, enabled: true }, PowerCircuit { island }));
         }

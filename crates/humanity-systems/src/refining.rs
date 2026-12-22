@@ -1,0 +1,390 @@
+//! Rock and the refinery (docs/design/ore-to-parts.md sections 4.1 and 4.2, 2026-12-22).
+//!
+//! An asteroid is rock, and `data/asteroids/rock.ron` says what a tonne of each kind holds. This
+//! module reads that table and works out from it what the refinery makes of a batch: grams of iron,
+//! nickel, water, carbon and sulfur, a trace of copper, platinum and gold, and the slag that is left,
+//! which together never weigh more than the rock did. The answers are ordinary [`Recipe`]s, put in the
+//! recipe registry beside the ones recipes.csv lists ([`RockBook::put_in`]), so the crafting system,
+//! the time away, Your home and the Crafting page run and show them like any other.
+//!
+//! TWO MODES (Settings > Gameplay > Machine speed, [`Pace`]). The amounts are the same in both.
+//! Simplified: one setting, everything out, as many times faster than real as
+//! `data/gameplay/levels.json` says. Realistic: the machine's real hours, and the light metals
+//! (aluminium, titanium, chromium) are a second setting with the long hours their electricity takes.
+//! The level changes the RECIPES, so nothing that runs one has to know about it.
+//!
+//! LESS THAN A GRAM IS KEPT, NOT LOST. Five kilograms of stony rock hold a thousandth of a gram of
+//! gold. A recipe's [`Recipe::parts`] are such parts of a whole item; a finished batch puts them in the
+//! home's [`Kept`] store, and out comes a gram when a gram is there ([`goods_of`]), the way the garden's
+//! basket keeps a part of a radish (`farming::basket`).
+
+use std::borrow::Cow;
+use std::collections::BTreeMap;
+use std::sync::Mutex;
+
+use humanity_core::hot_reload::data_store::DataStore;
+use serde::Deserialize;
+
+use crate::crafting::{Recipe, RecipeRegistry};
+use crate::farming::basket::HarvestBasket;
+
+/// The rock table, relative to the data directory.
+pub const FILE: &str = "asteroids/rock.ron";
+/// How far over a tonne a kind's figures may add, grams: a published table rounds each of them.
+const ROUNDING_G: f64 = 1_000.0;
+/// DataStore key of the table (`RockBook`).
+pub const BOOK_KEY: &str = "rock_book";
+/// DataStore key of the parts of a whole item the home's machines have made so far (`Mutex<Kept>`).
+pub const KEPT_KEY: &str = "machine_parts_kept";
+/// DataStore key of the pace the refinery's recipes were made for (`Pace`).
+pub const PACE_KEY: &str = "machine_pace";
+/// The parts of a whole item kept until they make one, by item: the garden basket's own rule.
+pub type Kept = HarvestBasket;
+
+/// A recipe's id and its name.
+type Named = (String, String);
+
+/// One kind of rock.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RockKind {
+    pub id: String,
+    /// The spectral class astronomers give an asteroid of this kind: "S", "C", "M".
+    pub class: String,
+    /// The word key of its name.
+    pub words: String,
+    /// The rock as an item, counted in grams.
+    pub item: String,
+    /// Tonnes in a cubic metre of an asteroid of it.
+    pub density_t_m3: f64,
+    /// The recipe that takes its metals.
+    pub recipe: Named,
+    /// The recipe that takes its light metals too, where it holds any.
+    #[serde(default)]
+    pub light: Option<Named>,
+    /// Grams of each element in a tonne.
+    pub holds: BTreeMap<String, f64>,
+}
+
+impl RockKind {
+    /// What an asteroid of this kind and this many metres across weighs, in tonnes.
+    pub fn tonnes(&self, diameter_m: f64) -> f64 {
+        let d = diameter_m.max(0.0);
+        std::f64::consts::PI / 6.0 * d * d * d * self.density_t_m3
+    }
+}
+
+/// An element the refinery takes, and what it comes out as.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Take {
+    pub element: String,
+    pub item: String,
+    /// Grams of the item one gram of the element makes: hydrogen leaves as water.
+    #[serde(default = "one")]
+    pub makes: f64,
+}
+
+fn one() -> f64 {
+    1.0
+}
+
+/// The refinery's own rules.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Refinery {
+    pub station: String,
+    /// The recipe that runs whichever rock is on hand, and what it says it waits for.
+    pub any_rock: Named,
+    pub any_rock_words: String,
+    pub about: String,
+    pub about_light: String,
+    pub skill: String,
+    pub skill_level: u32,
+    pub batch_kg: f64,
+    pub kg_an_hour: f64,
+    pub light_kg_an_hour: f64,
+    pub takes: Vec<Take>,
+    pub takes_light: Vec<Take>,
+    pub slag: String,
+    pub slag_oxygen: BTreeMap<String, f64>,
+    pub gases: Vec<String>,
+}
+
+/// data/asteroids/rock.ron.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RockBook {
+    pub kinds: Vec<RockKind>,
+    pub refinery: Refinery,
+}
+
+/// How a machine that works at a real speed is run: the level of Settings > Gameplay > Machine speed.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Pace {
+    /// This many times faster than the real machine, with one setting that takes everything out.
+    Simplified { faster: f32 },
+    /// The real machine's hours, setting by setting.
+    Realistic,
+}
+
+impl Pace {
+    /// The pace a level of data/gameplay/levels.json names, with its number; None for one this
+    /// module does not know.
+    pub fn from_level(level: &str, value: f32) -> Option<Self> {
+        match level {
+            "simplified" if value.is_finite() && value >= 1.0 => Some(Pace::Simplified { faster: value }),
+            "realistic" => Some(Pace::Realistic),
+            _ => None,
+        }
+    }
+}
+
+/// What a tonne of rock comes apart into, in grams.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Apart {
+    /// (item, grams), the refinery's order.
+    pub taken: Vec<(String, f64)>,
+    pub slag_g: f64,
+    /// Oxygen and nitrogen, to the ship's air.
+    pub gas_g: f64,
+}
+
+impl RockBook {
+    /// Read and check the file's text: every kind is named once and has a density, nothing holds more
+    /// than a tonne in a tonne, and the refinery's sums come out for all of them.
+    pub fn from_ron(text: &str) -> Result<Self, String> {
+        let book: Self = ron::from_str(text).map_err(|e| e.to_string())?;
+        if book.kinds.is_empty() {
+            return Err("no kind of rock is listed".to_string());
+        }
+        let r = &book.refinery;
+        if !(r.batch_kg > 0.0 && r.kg_an_hour > 0.0 && r.light_kg_an_hour > 0.0) {
+            return Err("the refinery's batch_kg, kg_an_hour and light_kg_an_hour must be above 0".to_string());
+        }
+        for (i, k) in book.kinds.iter().enumerate() {
+            if book.kinds[..i].iter().any(|o| o.id == k.id || o.item == k.item || o.recipe.0 == k.recipe.0) {
+                return Err(format!("the rock {:?} shares its id, item or recipe with another kind", k.id));
+            }
+            if !(k.density_t_m3 > 0.0) {
+                return Err(format!("the rock {:?} needs a density above 0", k.id));
+            }
+            let sum: f64 = k.holds.values().sum();
+            if k.holds.values().any(|g| !g.is_finite() || *g < 0.0) || sum > 1_000_000.0 + ROUNDING_G {
+                return Err(format!("the rock {:?} holds {sum:.0} g in a tonne", k.id));
+            }
+            for light in [false, true] {
+                let a = book.apart(k, light);
+                if a.slag_g < 0.0 || a.gas_g < -0.5 {
+                    return Err(format!("the rock {:?} does not hold the oxygen its water and slag would need", k.id));
+                }
+            }
+        }
+        Ok(book)
+    }
+
+    /// Disk first (modding), the copy built into the game when the disk copy is missing or this
+    /// version cannot read it.
+    pub fn load(data_dir: &std::path::Path) -> Option<Self> {
+        match humanity_core::embedded_data::load_text_or_embedded(data_dir, FILE, Self::from_ron) {
+            Ok(b) => Some(b),
+            Err(e) => {
+                log::warn!("{e}; there is no rock to mine and nothing to refine until it is fixed");
+                None
+            }
+        }
+    }
+
+    pub fn kind(&self, id: &str) -> Option<&RockKind> {
+        self.kinds.iter().find(|k| k.id == id)
+    }
+
+    /// A tonne of `kind` taken apart, with the light metals too when `light`.
+    pub fn apart(&self, kind: &RockKind, light: bool) -> Apart {
+        let r = &self.refinery;
+        // Rounded figures may name a few grams over the tonne: every one is then that hair smaller.
+        let named: f64 = kind.holds.values().sum();
+        let fit = (1_000_000.0 / named).min(1.0);
+        let holds = |e: &str| kind.holds.get(e).copied().unwrap_or(0.0) * fit;
+        let takes: Vec<&Take> = r.takes.iter().chain(r.takes_light.iter().filter(|_| light)).collect();
+        let taken: Vec<(String, f64)> = takes.iter().map(|t| (t.item.clone(), holds(&t.element) * t.makes)).filter(|(_, g)| *g > 0.0).collect();
+        // What is neither taken nor a gas stays in the slag with the oxygen it is bound to; the rock's
+        // own oxygen covers that and the water's, and the rest of it is freed.
+        let left: f64 = kind
+            .holds
+            .iter()
+            .filter(|(e, _)| !r.gases.contains(e) && !takes.iter().any(|t| t.element == **e))
+            .map(|(e, g)| g * fit * (1.0 + r.slag_oxygen.get(e).copied().unwrap_or(0.0)))
+            .sum();
+        let out: f64 = taken.iter().map(|(_, g)| g).sum();
+        // Where the table names less than the tonne, what it does not name is in the slag.
+        let named = named * fit;
+        Apart { taken, slag_g: left + (1_000_000.0 - named), gas_g: named - out - left }
+    }
+
+    /// The recipes the refinery runs at `pace`. `grams` is what one of an item weighs: an item counted
+    /// in grams is one gram, a lump of sulfur half a kilogram.
+    pub fn recipes(&self, pace: Pace, grams: &dyn Fn(&str) -> f64) -> Vec<Recipe> {
+        let r = &self.refinery;
+        let seconds = |kg_an_hour: f64| r.batch_kg / kg_an_hour * 3600.0;
+        let batch = |kind: &RockKind, named: &Named, light: bool, about: &str, craft_time: f64| {
+            let a = self.apart(kind, light);
+            let share = r.batch_kg / 1000.0;
+            let (mut outputs, mut parts) = (Vec::new(), Vec::new());
+            for (item, g) in a.taken.iter().map(|(i, g)| (i, *g)).chain([(&r.slag, a.slag_g)]) {
+                let n = g * share / grams(item).max(1e-9);
+                // A hair under a whole one is the sum's rounding, not a part.
+                let whole = (n + 1e-9).floor();
+                if whole >= 1.0 {
+                    outputs.push((item.clone(), whole as u32));
+                }
+                if n - whole > 1e-9 {
+                    parts.push((item.clone(), n - whole));
+                }
+            }
+            Recipe {
+                id: named.0.clone(),
+                name: named.1.clone(),
+                inputs: vec![(kind.item.clone(), (r.batch_kg * 1000.0).round() as u32)],
+                outputs,
+                parts,
+                craft_time: craft_time as f32,
+                required_station: Some(r.station.clone()),
+                skill_required: Some(r.skill.clone()).filter(|s| !s.is_empty()),
+                skill_level: r.skill_level,
+                category: "refining".to_string(),
+                description: about.to_string(),
+                ..Recipe::default()
+            }
+        };
+        let mut out = Vec::new();
+        for k in &self.kinds {
+            match pace {
+                Pace::Simplified { faster } => out.push(batch(k, &k.recipe, true, &r.about, seconds(r.kg_an_hour) / f64::from(faster.max(1.0)))),
+                Pace::Realistic => {
+                    out.push(batch(k, &k.recipe, false, &r.about, seconds(r.kg_an_hour)));
+                    if let Some(light) = &k.light {
+                        out.push(batch(k, light, true, &r.about_light, seconds(r.kg_an_hour) + seconds(r.light_kg_an_hour)));
+                    }
+                }
+            }
+        }
+        out.push(Recipe {
+            id: r.any_rock.0.clone(),
+            name: r.any_rock.1.clone(),
+            required_station: Some(r.station.clone()),
+            category: "refining".to_string(),
+            description: r.about.clone(),
+            one_of: self.kinds.iter().map(|k| k.recipe.0.clone()).collect(),
+            one_of_words: r.any_rock_words.clone(),
+            ..Recipe::default()
+        });
+        out
+    }
+
+    /// Put the refinery's recipes for `pace` in the registry, in place of the ones it had. A batch of
+    /// a setting the new pace does not have (the light metals' own, back at Simplified) finishes as the
+    /// kind's ordinary one, so no rock is ever lost to a changed setting.
+    pub fn put_in(&self, registry: &mut RecipeRegistry, pace: Pace, items: Option<&crate::inventory::ItemRegistry>) {
+        let grams = |id: &str| grams_of(items, id);
+        for id in self.recipe_ids() {
+            registry.recipes.remove(&id);
+        }
+        for r in self.recipes(pace, &grams) {
+            registry.recipes.insert(r.id.clone(), r);
+        }
+        registry.became.clear();
+        for k in &self.kinds {
+            if let Some(light) = k.light.as_ref().filter(|l| !registry.recipes.contains_key(&l.0)) {
+                registry.became.insert(light.0.clone(), k.recipe.0.clone());
+            }
+        }
+    }
+
+    /// Every recipe id the refinery can have, at any pace.
+    pub fn recipe_ids(&self) -> Vec<String> {
+        let own = self.kinds.iter().flat_map(|k| [Some(&k.recipe), k.light.as_ref()]).flatten().map(|n| n.0.clone());
+        own.chain([self.refinery.any_rock.0.clone()]).collect()
+    }
+}
+
+/// What one of an item weighs, in grams: one, for an item counted in them.
+fn grams_of(items: Option<&crate::inventory::ItemRegistry>, id: &str) -> f64 {
+    match items.and_then(|r| r.items.get(id)) {
+        _ if humanity_core::amount::in_grams(id) => 1.0,
+        Some(d) => f64::from(d.mass_kg) * 1000.0,
+        None => 1000.0,
+    }
+}
+
+/// The kind of rock `kind`, and what the refinery makes of `grams` of it at the pace in play: how many
+/// of each item, in its own order, the slag last. None for a kind the table does not have.
+pub fn makes_of<'a>(data: &'a DataStore, kind: &str, grams: f64) -> Option<(&'a RockKind, Vec<(String, f64)>)> {
+    let book = data.get::<RockBook>(BOOK_KEY)?;
+    let kind = book.kind(kind)?;
+    let a = book.apart(kind, !matches!(pace(data), Some(Pace::Realistic)));
+    let items = data.get::<crate::inventory::ItemRegistry>("item_registry");
+    let all = a.taken.into_iter().chain([(book.refinery.slag.clone(), a.slag_g)]);
+    Some((kind, all.map(|(id, g)| (id.clone(), g * grams / 1e6 / grams_of(items, &id).max(1e-9))).collect()))
+}
+
+/// Put the rock table in the store, and the refinery's recipes (at their real pace) in the recipe
+/// registry, which must be loaded first. Run where the registries load; `set_pace` then follows the
+/// person's level.
+pub fn load_into(data: &mut DataStore, data_dir: &std::path::Path) {
+    if let Some(book) = RockBook::load(data_dir) {
+        data.insert(BOOK_KEY, book);
+        set_pace(data, Pace::Realistic);
+    }
+}
+
+/// The pace the refinery's recipes are at now; None before they are loaded.
+pub fn pace(data: &DataStore) -> Option<Pace> {
+    data.get::<Pace>(PACE_KEY).copied()
+}
+
+/// Make the refinery's recipes anew for `pace`. Nothing without a rock table or a recipe registry.
+pub fn set_pace(data: &mut DataStore, pace: Pace) {
+    let Some(book) = data.get::<RockBook>(BOOK_KEY) else { return };
+    let Some(mut registry) = data.get::<RecipeRegistry>("recipe_registry").cloned() else { return };
+    book.put_in(&mut registry, pace, data.get::<crate::inventory::ItemRegistry>("item_registry"));
+    data.insert("recipe_registry", registry);
+    data.insert(PACE_KEY, pace);
+}
+
+/// A finished recipe as what it really hands over: its whole goods, and a whole one more of anything
+/// whose kept parts have come to one. The parts still short of one stay in the home's [`Kept`] store.
+/// The recipe itself, untouched, for one that makes only whole things.
+pub fn goods_of<'a>(data: &DataStore, recipe: &'a Recipe) -> Cow<'a, Recipe> {
+    if recipe.parts.is_empty() {
+        return Cow::Borrowed(recipe);
+    }
+    let Some(Ok(mut kept)) = data.get::<Mutex<Kept>>(KEPT_KEY).map(|m| m.lock()) else { return Cow::Borrowed(recipe) };
+    let mut full = recipe.clone();
+    for (item, part) in &recipe.parts {
+        let whole = kept.add(item, *part);
+        if whole > 0 {
+            match full.outputs.iter_mut().find(|(id, _)| id == item) {
+                Some((_, n)) => *n += whole,
+                None => full.outputs.push((item.clone(), whole)),
+            }
+        }
+    }
+    Cow::Owned(full)
+}
+
+/// The parts of whole items kept, for the save.
+pub fn kept(data: &DataStore) -> Kept {
+    data.get::<Mutex<Kept>>(KEPT_KEY).and_then(|m| m.lock().ok().map(|k| k.clone())).unwrap_or_default()
+}
+
+/// Put back the parts a save carried.
+pub fn set_kept(data: &DataStore, saved: Kept) {
+    if let Some(Ok(mut k)) = data.get::<Mutex<Kept>>(KEPT_KEY).map(|m| m.lock()) {
+        *k = saved;
+    }
+}
+
+#[cfg(test)]
+#[path = "refining_tests.rs"]
+mod tests;

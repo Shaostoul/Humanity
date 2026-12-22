@@ -405,6 +405,7 @@ pub struct DroneView {
     pub target: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub back_at: Option<f64>,
+    /// Grams of rock in its hold, and what the hold carries.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub cargo: u32,
     pub capacity: u32,
@@ -908,7 +909,7 @@ fn machines(world: &hecs::World, data: &DataStore) -> Vec<AutoMachine> {
         .map(|(_e, (auto, id, mt))| {
             let id = id.map(|i| i.0.clone()).unwrap_or_default();
             let state = lines.iter().find(|l| !id.is_empty() && l.machine.as_deref() == Some(id.as_str())).map(|l| l.state.clone());
-            let recipe_name = recipes.and_then(|r| r.recipes.get(&auto.recipe_id)).map_or_else(|| auto.recipe_id.clone(), |r| r.name.clone());
+            let recipe_name = recipes.and_then(|r| r.running(&auto.recipe_id)).map_or_else(|| auto.recipe_id.clone(), |r| r.name.clone());
             (id, AutoMachine { ids: Vec::new(), machine: type_of(mt), recipe: auto.recipe_id.clone(), recipe_name, keep: auto.keep, state })
         })
         .collect();
@@ -930,13 +931,13 @@ fn drone(world: &hecs::World, data: &DataStore, now: f64) -> Option<DroneView> {
     if readout.is_none() && flying.is_none() {
         return None;
     }
-    let mut v = DroneView { capacity: crate::mining::DRONE_CAPACITY, ..Default::default() };
+    let mut v = DroneView { capacity: crate::mining::load_g(data.get::<crate::mining::DroneSpec>(crate::mining::SPEC_KEY)), ..Default::default() };
     if let Some(r) = &readout {
         v.pack_pct = if r.pack_capacity_wh > 0.0 { r0((r.pack_wh / r.pack_capacity_wh * 100.0).clamp(0.0, 100.0)) } else { 100.0 };
         v.trips_left = r.trips_left;
         v.held_launch = r.held_target.clone();
     }
-    v.keep_mining = crate::mining::standing_order(data).map(|(target, _)| target);
+    v.keep_mining = crate::mining::standing_order(data);
     if let Some(d) = flying {
         v.phase = match d.phase {
             DronePhase::Outbound => DronePhaseView::Outbound,

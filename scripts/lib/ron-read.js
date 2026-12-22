@@ -1,8 +1,9 @@
 // A reader for the RON the game's data files use (data/music/*.ron and the like), for scripts that
 // turn that data into JSON for the website. It reads: Name(...) and (...) structs (field: value),
-// anonymous tuples (a, b, c) as arrays, [lists], "strings" with escapes, numbers, true/false,
+// anonymous tuples (a, b, c) as arrays, [lists], {"key": value} maps with string keys as objects,
+// "strings" with escapes, numbers, true/false,
 // Some(x) as x and None as null, bare identifiers (enum variants) as their names, // and /* */
-// comments, and trailing commas. Not the whole of RON (no maps, chars or raw strings): what the
+// comments, and trailing commas. Not the whole of RON (no chars or raw strings): what the
 // data uses. A file it cannot read throws with the place it stopped.
 'use strict';
 
@@ -111,6 +112,26 @@ function parseRon(text) {
         ws();
         if (text[i] === ',') i++;
         else if (text[i] !== ']') err('a comma or a closing bracket');
+      }
+    }
+    if (c === '{') {
+      i++;
+      const out = {};
+      for (;;) {
+        ws();
+        if (text[i] === '}') {
+          i++;
+          return out;
+        }
+        if (text[i] !== '"') err('a key in quotes');
+        const k = str();
+        ws();
+        if (text[i] !== ':') err('a colon');
+        i++;
+        out[k] = value();
+        ws();
+        if (text[i] === ',') i++;
+        else if (text[i] !== '}') err('a comma or a closing bracket');
       }
     }
     if (c === '(') return group();

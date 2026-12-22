@@ -14,8 +14,8 @@
 /// branches. For each shipped home: a Craft step's recipe has its station placed, a Make
 /// step's item comes from a recipe whose station is placed, and every material a Build step
 /// uses is in the home's stores (data/places/seed.json) or sold at a trading post the home
-/// places (data/trade_goods.ron). Ore is not checked here: the drone on the Avatar page
-/// mines it in every home, and tests/recipe_sources_lint.rs checks every quest item has a
+/// places (data/trade_goods.ron). Rock is not checked here: the drone on Your home
+/// brings it to every home, and tests/recipe_sources_lint.rs checks every quest item has a
 /// source.
 ///
 /// Red, run on the shipped files before this: "home_solo.ron: First Steps, step 2 (Smelt an
@@ -49,6 +49,8 @@ fn every_shipped_home_has_what_the_starter_quests_need() {
     let quests = QuestRegistry::from_ron_dir(&root.join("data").join("quests"));
     let recipes = crate::crafting::RecipeRegistry::from_csv(&std::fs::read(root.join("data").join("recipes.csv")).unwrap())
         .expect("recipes.csv parses");
+    // The refinery's, which data/asteroids/rock.ron gives (2026-12-22).
+    let refined = crate::refining::RockBook::load(&root.join("data")).expect("rock.ron").recipes(crate::refining::Pace::Realistic, &|_| 1000.0);
     let blueprints = crate::construction::BlueprintRegistry::from_ron(&std::fs::read(root.join("data").join("blueprints").join("basic.ron")).unwrap())
         .expect("basic.ron parses");
     let goods = crate::economy::TradeGoodsRegistry::from_ron(&std::fs::read(root.join("data").join("trade_goods.ron")).unwrap())
@@ -150,7 +152,8 @@ fn every_shipped_home_has_what_the_starter_quests_need() {
                         to_hand.extend(r.outputs.iter().map(|(id, _)| id.clone()));
                     }
                     QuestObjective::Make { item_id, .. } => {
-                        let makers = recipes.recipes_producing(item_id);
+                        let mut makers = recipes.recipes_producing(item_id);
+                        makers.extend(refined.iter().filter(|r| r.outputs.iter().any(|(id, _)| id == item_id)));
                         if !makers.iter().any(|r| has(&station(r))) {
                             let list: Vec<String> = makers.iter().map(|r| format!("{} at {}", r.id, station(r).unwrap_or_else(|| "hand".into()))).collect();
                             problems.push(format!("{at}: no recipe that makes {item_id} has its station placed ({})", list.join(", ")));

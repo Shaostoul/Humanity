@@ -82,19 +82,19 @@ pub struct HomesArea {
     /// order becomes a STANDING order that auto-relaunches the same trip each
     /// time a haul is delivered, until the asteroid depletes or this goes false.
     pub auto_mine_enabled: bool,
-    /// reuse: the person's intent, not a kept result: the most recently launched drone order, so
+    /// reuse: the person's intent, not a kept result: the asteroid the drone was last sent to, so
     /// RE-CHECKING "Keep mining" mid-flight (after unchecking it) can re-arm the standing order --
     /// the checkbox otherwise only took effect at launch time (review fix).
-    pub last_drone_order: Option<(String, Vec<(String, u32)>)>,
+    pub last_drone_order: Option<String>,
     /// Previous frame's `auto_mine_enabled`, for rising-edge detection in the
     /// lib.rs bridge.
     pub prev_auto_mine_enabled: bool,
     /// True while a drone is in flight (synced) — one drone per player, so the panel
     /// shows the active drone instead of the builder + disables Launch.
     pub drone_active: bool,
-    /// Asteroids (name + remaining ore), synced from the ECS for the Mining panel.
+    /// Asteroids and their rock, synced from the ECS for the Mining panel.
     pub asteroids: Vec<GuiAsteroid>,
-    /// Active mining drones (ore / phase / cargo), synced from the ECS.
+    /// Active mining drones (phase / cargo), synced from the ECS.
     pub drones: Vec<GuiDrone>,
     /// The drone's running costs as the drone system last showed them (first-hour audit
     /// S5, 2026-10-12): its battery, its wear and what its service takes. None with no

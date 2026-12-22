@@ -69,6 +69,11 @@ fn opening_store() -> DataStore {
     data.insert("skill_registry", SkillRegistry::from_csv(&read("skills/skills.csv")).expect("skills.csv"));
     let tools = humanity_systems::crafting::tools::load(&dir);
     data.insert("recipe_registry", RecipeRegistry::from_csv(&read("recipes.csv")).expect("recipes.csv").with_tools(&tools));
+    // The refinery at the speed a new player starts with (data/gameplay/levels.json, `making`).
+    humanity_systems::refining::load_into(&mut data, &dir);
+    let (level, faster) = ("simplified", crate::gui::gameplay_levels::number_of("making", "simplified").expect("levels.json has the machine speed"));
+    humanity_systems::refining::set_pace(&mut data, humanity_systems::refining::Pace::from_level(level, faster).expect("a pace"));
+    data.insert(humanity_systems::refining::KEPT_KEY, Mutex::new(humanity_systems::refining::Kept::default()));
     data.insert("blueprint_registry", BlueprintRegistry::from_ron(&read("blueprints/basic.ron")).expect("basic.ron"));
     data.insert("plant_registry", PlantRegistry::from_csv(&read("plants.csv")).expect("plants.csv"));
     data.insert(
@@ -84,7 +89,7 @@ fn opening_store() -> DataStore {
     data.insert("plant_tower_request", Mutex::new(Option::<(String, Vec<String>)>::None));
     data.insert("plant_bed_request", Mutex::new(Option::<(String, String, u32)>::None));
     data.insert("showcase_tower_request", Mutex::new(Option::<(String, String)>::None));
-    data.insert("commission_drone", Mutex::new(Option::<(String, Vec<(String, u32)>)>::None));
+    data.insert("commission_drone", Mutex::new(Option::<String>::None));
     data.insert("build_request", Mutex::new(Vec::<BuildRequest>::new()));
     data.insert("build_status", Mutex::new(String::new()));
     data.insert("creative_mode", Mutex::new(false));
@@ -248,12 +253,13 @@ impl Game {
         // (engine::quest_hooks).
         publish_front_door(&mut data, Some(&ship));
         data.insert("camera_position", ship.home_spawn_world().unwrap());
-        // The asteroid the drone mines iron from (lib.rs spawns M-12 at boot).
+        // The asteroid the drone goes to first (data/asteroids/belt.ron).
         world.spawn((AsteroidBody {
             id: "m12".to_string(),
-            name: "Asteroid M-12 (metallic)".to_string(),
-            classification: "M".to_string(),
-            ores: vec![("iron_ore_0".to_string(), 120.0)],
+            name: "Asteroid M-12".to_string(),
+            kind: "metallic".to_string(),
+            diameter_m: 100.0,
+            rock_t: 2.2e6,
             position: [60.0, 12.0, -30.0],
         },));
         Game {
@@ -841,7 +847,7 @@ fn walk_the_opening(mut game: Game, walk: &str, chest_at: (f32, f32)) {
     let said = game.until_past(1, 2, &format!("{walk}: eating a ration"));
     expect_step_notice(&game, &said, 2);
 
-    // 3. Plant: press I, Garden > Variety Greens and Beans > Plant. The
+    // 3. Plant: Your home > Garden > Variety Greens and Beans > Plant. The
     //    button sends the tower design and one plant per cup (inventory.rs).
     let towers = crate::gui::load_tower_configs(&data_dir());
     let greens = towers.iter().find(|t| line(&game, 2).contains(&t.name)).expect("the step names a tower design");
@@ -857,25 +863,16 @@ fn walk_the_opening(mut game: Game, walk: &str, chest_at: (f32, f32)) {
     expect_step_notice(&game, &said, 4);
     assert_eq!(game.world.get::<&Inventory>(game.player).unwrap().count_item("fishing_rod_0"), 1, "{walk}: the rod is in the backpack");
 
-    // 5. Get 3 iron ore: Avatar > Mining. The drone's 15-second trip
-    //    lands the ore in home storage.
-    *game.data.get::<Mutex<Option<(String, Vec<(String, u32)>)>>>("commission_drone").unwrap().lock().unwrap() =
-        Some(("m12".into(), vec![("iron_ore_0".into(), 3)]));
-    let said = game.until_past(4, 30, &format!("{walk}: the drone's iron ore"));
+    // 5. Get rock: Your home > Mining > M-12 > Launch drone. The drone's
+    //    15-second trip lands its 85 kg of rock in home storage.
+    game.request("commission_drone", "m12");
+    let said = game.until_past(4, 30, &format!("{walk}: the drone's rock"));
     expect_step_notice(&game, &said, 5);
 
-    // 6. Smelt iron: Crafting > Smelt Iron (coal: the trading post). The
-    //    trading post sells the coal (the frame bridge's vendor_buy), the
-    //    hand craft takes the ore from home storage and the coal from the pack.
-    {
-        let goods = humanity_systems::economy::TradeGoodsRegistry::from_ron(&read("trade_goods.ron")).expect("trade_goods.ron");
-        let items = game.data.get::<ItemRegistry>("item_registry");
-        let mut q = game.world.query_one::<(&mut Inventory, &mut Wallet)>(game.player);
-        let (inv, wallet) = q.get().unwrap();
-        humanity_systems::economy::vendor_buy(inv, &mut wallet.credits, &goods, items, "coal_0", 1).expect("the trading post sells coal");
-    }
-    game.request("craft_request", "smelt_iron");
-    let said = game.until_past(5, 20, &format!("{walk}: smelting the iron"));
+    // 6. Get iron: Crafting > Refine Metallic Rock, at the home's refinery, which takes the rock from
+    //    home storage: 5 kg in half a minute, and nothing to burn (first-hour audit Friction 4).
+    game.request("craft_request", "refine_metal");
+    let said = game.until_past(5, 40, &format!("{walk}: refining the rock"));
     expect_step_notice(&game, &said, 6);
 
     // 7. Build a chest: Crafting > Structures > Build, aim, then E. Eight
@@ -1201,6 +1198,8 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
     let crafting = src("src/gui/pages/crafting.rs");
     let keys = String::from_utf8(read("keymaps.ron")).unwrap();
     let recipes = RecipeRegistry::from_csv(&read("recipes.csv")).unwrap();
+    // The refinery's recipes, which rock.ron gives, not recipes.csv.
+    let refined = humanity_systems::refining::RockBook::load(&data_dir()).expect("rock.ron").recipes(humanity_systems::refining::Pace::Realistic, &|_| 1000.0);
     let items = ItemRegistry::from_csv(&read("items.csv")).unwrap();
     let blueprints = BlueprintRegistry::from_ron(&read("blueprints/basic.ron")).unwrap();
     let towers = crate::gui::load_tower_configs(&data_dir());
@@ -1293,9 +1292,7 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
                     }
                 }
                 QuestObjective::Plant { .. } => {
-                    has(t, "press I", "the key");
-                    has(t, "Garden", "the section");
-                    assert!(inventory.contains("(\"inv_sec\", \"garden\"), t(\"inventory.garden\")"), "the Avatar page has the inventory's Garden section");
+                    has(t, "I > Your home > Garden", "the key, the page and the section");
                     assert!(inventory.contains("t(\"inventory.garden_plant_tower\")"), "a tower design's button plants it");
                     let tower = towers.iter().find(|tw| t.contains(&tw.name)).unwrap_or_else(|| panic!("the opening's line {t:?} names a tower design"));
                     assert!(
@@ -1306,13 +1303,17 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
                 }
                 QuestObjective::Make { item_id, .. } => {
                     has(t, "Crafting > ", "Avatar's Crafting column");
-                    let named: Vec<&str> = recipes.recipes_producing(item_id).iter().map(|r| r.name.as_str()).filter(|n| t.contains(n)).collect();
+                    let mut makers = recipes.recipes_producing(item_id);
+                    makers.extend(refined.iter().filter(|r| r.outputs.iter().any(|(id, _)| id == item_id)));
+                    let named: Vec<&str> = makers.iter().map(|r| r.name.as_str()).filter(|n| t.contains(n)).collect();
                     assert!(!named.is_empty(), "the opening's line {t:?} names none of the recipes that make {item_id}");
                 }
                 QuestObjective::Gather { .. } => {
-                    has(t, "Avatar > Mining", "the drone");
-                    has(t, "trading post (E)", "the vendor, and the key that opens it");
-                    assert!(inventory.contains("(\"inv_sec\", \"mining\"), t(\"inventory.mining\")"), "the Avatar page has the inventory's Mining section");
+                    has(t, "I > Your home > Mining", "the key, the page and the section");
+                    has(t, humanity_core::i18n::t("inventory.launch_drone"), "the button that sends the drone");
+                    // The asteroid it names is one a new world has, by the short of its name.
+                    let belt = String::from_utf8(read("asteroids/belt.ron")).unwrap();
+                    assert!(t.contains("M-12") && belt.contains("name: \"Asteroid M-12\""), "the opening's line {t:?} names an asteroid of the belt");
                 }
                 QuestObjective::Build { blueprint_id } => {
                     has(t, "Crafting > Structures", "the section");
@@ -1353,6 +1354,45 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
     for want in ["gs_first_steps"] {
         assert!(read_openings.iter().any(|id| id == want), "{want} was read, as an offered start's opening: {read_openings:?}");
     }
+}
+
+/// A QUEST STEP SENDS THE PLAYER TO THE PAGE THE THING IS ON (BUG-617, 2026-12-22): every section a
+/// step of any shipped quest names stands on the page its words say. The garden, the mining drone and
+/// the storage left Avatar for Your home on 2026-12-20, and four steps went on naming them there:
+/// "every_step_of_the_opening_names_what_the_game_shows" looked for the sections in the source, not on
+/// the page. Read from the two pages' own layout files (data/gui/avatar.ron, data/gui/your_home.ron).
+///
+/// Seen red 2026-12-22 on the steps as they were: "Plant: press I, Garden > Variety Greens and Beans >
+/// Plant: Garden is on Your home".
+#[test]
+fn every_quest_step_names_the_page_its_section_is_on() {
+    use crate::gui::pages::{avatar, your_home};
+    let text = |rel: &str| String::from_utf8(read(rel)).unwrap();
+    let you = avatar::layout::parse(&text("gui/avatar.ron")).expect("avatar.ron reads");
+    let on_avatar: Vec<&str> = you.columns.iter().flat_map(|c| &c.sections).map(|s| avatar::layout::name(s)).collect();
+    let home = your_home::layout::parse(&text("gui/your_home.ron")).expect("your_home.ron reads");
+    let at_home: Vec<&str> = home.things.iter().map(|s| humanity_core::i18n::t_dyn(&format!("inventory.{s}"))).collect();
+    assert!(on_avatar.contains(&"Status") && at_home.contains(&"Garden") && at_home.contains(&"Mining"), "{on_avatar:?} {at_home:?}");
+    let page = humanity_core::i18n::t("your_home.title");
+    let reg = QuestRegistry::from_ron_dir(&data_dir().join("quests"));
+    let (mut wrong, mut named) = (Vec::new(), 0);
+    for s in reg.quests.values().flat_map(|q| &q.steps) {
+        // The way a step says it: "I > Your home > Mining > M-12", "press I, Avatar > Status".
+        let way: Vec<&str> = s.description.split([':', '>', ',']).map(str::trim).collect();
+        for (i, w) in way.iter().enumerate() {
+            let before = i.checked_sub(1).map_or("", |j| way[j]);
+            if at_home.contains(w) {
+                named += 1;
+                if before != page {
+                    wrong.push(format!("{}: {w} is on {page}", s.description));
+                }
+            } else if on_avatar.contains(w) && before == page {
+                wrong.push(format!("{}: {w} is on Avatar", s.description));
+            }
+        }
+    }
+    assert!(named >= 4, "the garden's and the drone's steps were read, {named}");
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 // ── A returning player ─────────────────────────────────────────────────

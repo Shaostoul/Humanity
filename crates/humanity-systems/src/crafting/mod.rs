@@ -26,8 +26,8 @@ use crate::inventory::containers;
 use crate::inventory::Inventory;
 use crate::words;
 
-/// A crafting recipe parsed from CSV.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// A crafting recipe: a row of recipes.csv, or one the refinery's table makes (`crate::refining`).
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Recipe {
     /// Unique recipe ID.
     pub id: String,
@@ -37,6 +37,14 @@ pub struct Recipe {
     pub inputs: Vec<(String, u32)>,
     /// Produced outputs: (item_id, quantity).
     pub outputs: Vec<(String, u32)>,
+    /// Parts of a whole item it also makes, each under 1: the 0.16 g of gold in five lumps of ore. They
+    /// are kept until they make a whole one (`refining::goods_of`).
+    #[serde(default)]
+    pub parts: Vec<(String, f64)>,
+    /// What it is for: the first thing its line names, which a machine's keep target counts. Read it
+    /// through [`Recipe::product`].
+    #[serde(default)]
+    pub first: String,
     /// Seconds to complete crafting.
     pub craft_time: f32,
     /// Required workstation type (None = hand-craftable).
@@ -58,9 +66,53 @@ pub struct Recipe {
     /// home's storage too, where that storage counts (tools.ron `at_home`).
     #[serde(default)]
     pub tools_at_home: Vec<String>,
+    /// What it does, in a line (recipes.csv `description`).
+    #[serde(default)]
+    pub description: String,
+    /// Not a craft of its own but a machine's choice of these: it runs the first whose inputs are on
+    /// hand (the refinery takes whichever rock there is). Empty for every ordinary recipe.
+    #[serde(default)]
+    pub one_of: Vec<String>,
+    /// What a machine on `one_of` says it waits for ("Asteroid Rock").
+    #[serde(default)]
+    pub one_of_words: String,
 }
 
 impl Recipe {
+    /// What it is for: gold for Smelt Gold, whose five lumps of ore give 0.16 g of it and 37 kg of slag.
+    /// A recipe the game works out names no first thing, and is for the first of its outputs.
+    pub fn product(&self) -> Option<&str> {
+        if self.first.is_empty() { self.outputs.first().map(|(id, _)| id.as_str()) } else { Some(&self.first) }
+    }
+
+    /// The first id a line of ingredients or products names.
+    pub fn first_of(line: &str) -> String {
+        line.split(['|', ':']).next().unwrap_or("").trim().to_string()
+    }
+
+    /// What a recipe makes, from the same pipe-separated list as its ingredients: whole things, and the
+    /// part under one of any amount written with decimals ("gold_beads_g:0.16").
+    pub fn parse_outputs(s: &str) -> (Vec<(String, u32)>, Vec<(String, f64)>) {
+        let (mut whole, mut parts) = (Vec::new(), Vec::new());
+        for pair in s.split('|') {
+            let (id, qty) = pair.split_once(':').map_or((pair.trim(), "1"), |(i, q)| (i.trim(), q.trim()));
+            if id.is_empty() {
+                continue;
+            }
+            let n = qty.parse::<f64>().ok().filter(|n| *n > 0.0 && *n <= f64::from(u32::MAX)).unwrap_or_else(|| {
+                log::warn!("recipes: {id}'s amount {qty:?} is not a number above 0, so 1 is used");
+                1.0
+            });
+            if n >= 1.0 {
+                whole.push((id.to_string(), n.floor() as u32));
+            }
+            if n.fract() > 0.0 {
+                parts.push((id.to_string(), n.fract()));
+            }
+        }
+        (whole, parts)
+    }
+
     /// Parse pipe-separated ingredient string like "iron_ore:2|coal:1".
     pub fn parse_ingredients(s: &str) -> Vec<(String, u32)> {
         if s.is_empty() {
@@ -91,9 +143,26 @@ impl Recipe {
 #[derive(Debug, Clone, Default)]
 pub struct RecipeRegistry {
     pub recipes: HashMap<String, Recipe>,
+    /// Recipes a changed setting took away, and the one a batch already under way finishes as
+    /// (`refining::RockBook::put_in`).
+    pub became: HashMap<String, String>,
 }
 
 impl RecipeRegistry {
+    /// The recipe a batch under way (or a machine's setting) is on, or the one it became.
+    pub fn running(&self, id: &str) -> Option<&Recipe> {
+        self.recipes.get(id).or_else(|| self.recipes.get(self.became.get(id)?))
+    }
+
+    /// What a machine set to the recipe `id` may start: the recipe, or each of a choice's in order.
+    pub fn choices(&self, id: &str) -> Vec<&Recipe> {
+        match self.running(id) {
+            Some(r) if !r.one_of.is_empty() => r.one_of.iter().filter_map(|o| self.recipes.get(o)).collect(),
+            Some(r) => vec![r],
+            None => Vec::new(),
+        }
+    }
+
     /// Find all recipes that can produce a given item.
     pub fn recipes_producing(&self, item_id: &str) -> Vec<&Recipe> {
         self.recipes
@@ -131,13 +200,16 @@ impl RecipeRegistry {
         let mut recipes = HashMap::new();
         for row in rows {
             let station = row.station_required.trim();
+            let (outputs, parts) = Recipe::parse_outputs(&row.outputs);
             recipes.insert(
                 row.id.clone(),
                 Recipe {
                     id: row.id,
                     name: row.name,
                     inputs: Recipe::parse_ingredients(&row.inputs),
-                    outputs: Recipe::parse_ingredients(&row.outputs),
+                    outputs,
+                    parts,
+                    first: Recipe::first_of(&row.outputs),
                     craft_time: row.craft_time_sec,
                     required_station: if station.is_empty() {
                         None
@@ -154,12 +226,12 @@ impl RecipeRegistry {
                     },
                     skill_level: row.skill_level,
                     category: row.category,
-                    tools: Vec::new(),
-                    tools_at_home: Vec::new(),
+                    description: row.description,
+                    ..Recipe::default()
                 },
             );
         }
-        Ok(Self { recipes })
+        Ok(Self { recipes, became: HashMap::new() })
     }
 
     /// Give every recipe the hand tools `rules` say it needs.
@@ -173,9 +245,7 @@ impl RecipeRegistry {
     }
 }
 
-/// One row of `recipes.csv` — the columns `RecipeRegistry` consumes (the
-/// category/description columns are still ignored; skill_required + skill_level
-/// are now parsed to drive skill XP + tech-unlock gating).
+/// One row of `recipes.csv`.
 #[derive(Debug, Deserialize)]
 struct RecipeRow {
     id: String,
@@ -194,6 +264,8 @@ struct RecipeRow {
     skill_required: String,
     #[serde(default)]
     skill_level: u32,
+    #[serde(default)]
+    description: String,
 }
 
 #[cfg(test)]
@@ -285,7 +357,7 @@ mod crafting_end_to_end_tests {
         );
         assert_eq!(
             recipe.outputs,
-            vec![("iron_beads_g".to_string(), 5000), ("slag_0".to_string(), 1)],
+            vec![("iron_beads_g".to_string(), 5000), ("slag_g".to_string(), 1400)],
             "5 kg of iron and its slag (2026-09-26, in grams since 2026-12-22)"
         );
         assert!(recipe.craft_time > 0.0, "smelt_iron should be a timed craft");
@@ -623,12 +695,10 @@ impl CraftingSystem {
     /// it can: an electric station (one with a power role) needs at least one
     /// of its machines powered. Stations with no power role always can.
     pub fn station_unpowered(world: &hecs::World, machine_type: &str) -> Option<String> {
+        use humanity_core::ecs::components::{MachineType, PowerConsumer, WorksAs};
         let mut electric = false;
-        for (mt, pc) in world
-            .query::<(&humanity_core::ecs::components::MachineType, &humanity_core::ecs::components::PowerConsumer)>()
-            .iter()
-        {
-            if mt.0 == machine_type {
+        for (mt, also, pc) in world.query::<(&MachineType, Option<&WorksAs>, &PowerConsumer)>().iter() {
+            if mt.serves(also, machine_type) {
                 if pc.enabled {
                     return None;
                 }
@@ -651,14 +721,14 @@ impl CraftingSystem {
         frame: Option<&crate::construction::PlanetSite>,
         items: Option<&crate::inventory::ItemRegistry>,
     ) -> Option<String> {
-        use humanity_core::ecs::components::{MachineType, PowerConsumer, StationLoad};
+        use humanity_core::ecs::components::{MachineType, PowerConsumer, StationLoad, WorksAs};
         use crate::construction::{site::in_frame, PlanetSite};
         let (mut electric, mut off_grid) = (false, false);
-        for (mt, pc, load, site) in world
-            .query::<(&MachineType, Option<&PowerConsumer>, Option<&StationLoad>, Option<&PlanetSite>)>()
+        for (mt, also, pc, load, site) in world
+            .query::<(&MachineType, Option<&WorksAs>, Option<&PowerConsumer>, Option<&StationLoad>, Option<&PlanetSite>)>()
             .iter()
         {
-            if mt.0 != machine_type || !in_frame(site, frame) {
+            if !mt.serves(also, machine_type) || !in_frame(site, frame) {
                 continue;
             }
             match pc {
@@ -1128,7 +1198,7 @@ impl System for CraftingSystem {
                         || (inst_id.is_some() && c.machine_id.as_deref() == inst_id)
                 }) {
                     // Mid-batch: report real progress.
-                    if let Some(r) = recipes.recipes.get(&craft.recipe_id) {
+                    if let Some(r) = recipes.running(&craft.recipe_id) {
                         let pct = if r.craft_time > 0.0 {
                             ((1.0 - craft.time_remaining / r.craft_time) * 100.0).clamp(0.0, 99.0)
                         } else {
@@ -1142,12 +1212,12 @@ impl System for CraftingSystem {
                 // Switched off by its owner (companion play rung 2): a batch already under way
                 // finishes above (its inputs are spent), and no new one starts.
                 if off.is_some() {
-                    let recipe_name = recipes.recipes.get(&auto.recipe_id).map(|r| r.name.clone()).unwrap_or_default();
+                    let recipe_name = recipes.running(&auto.recipe_id).map(|r| r.name.clone()).unwrap_or_default();
                     let state = AutoState::SwitchedOff;
                     statuses.push(AutoLine { machine: inst_id.map(str::to_string), recipe: auto.recipe_id.clone(), recipe_name, state });
                     continue;
                 }
-                if recipes.recipes.contains_key(&auto.recipe_id) {
+                if recipes.running(&auto.recipe_id).is_some() {
                     auto_starts.push((machine, auto.recipe_id.clone(), auto.keep, inst_id.map(str::to_string)));
                 } else {
                     let state = AutoState::UnknownRecipe;
@@ -1155,11 +1225,20 @@ impl System for CraftingSystem {
                 }
             }
             for (machine, recipe_id, keep, inst_id) in auto_starts {
-                let recipe = recipes.recipes.get(&recipe_id).cloned();
-                let Some(recipe) = recipe else { continue };
+                // A machine with a choice (the refinery, and whichever rock there is) takes the first
+                // it has everything for.
+                let feed = containers::vessel_takes(world, data, machine);
+                let have = |id: &str| {
+                    containers::vessel_units(world, machine, id) + home_count(id) + fluids.map_or(0, |t| crate::fluids::tap_units(t, world, id))
+                };
+                let choices = recipes.choices(&recipe_id);
+                let ready = choices.iter().find(|r| r.inputs.iter().all(|(id, qty)| have(id) >= *qty));
+                let Some(recipe) = ready.or(choices.first()).map(|r| (*r).clone()) else { continue };
+                // Waiting, a choice speaks for all of it: "Refine Rock", waiting for "Asteroid Rock".
+                let choice = recipes.recipes.get(&recipe_id).filter(|r| !r.one_of.is_empty() && ready.is_none()).cloned();
                 // Authoritative check at consume time (not a stale snapshot):
                 // inputs present AND output space available. Failures report WHY.
-                let line = |state: AutoState| AutoLine { machine: inst_id.clone(), recipe: recipe.id.clone(), recipe_name: recipe.name.clone(), state };
+                let line = |state: AutoState| AutoLine { machine: inst_id.clone(), recipe: recipe.id.clone(), recipe_name: choice.as_ref().map_or_else(|| recipe.name.clone(), |c| c.name.clone()), state };
                 let blocked: Option<AutoState> = match world.get::<&Inventory>(player_e) {
                     Ok(inv) => {
                         // First missing input, by name, with the shortfall.
@@ -1168,14 +1247,13 @@ impl System for CraftingSystem {
                         // tap water, the tanks: never the backpack (BUG-150),
                         // and the line says where the machine looks, so logs in
                         // the backpack beside an idle sawmill are never a mystery.
-                        let feed = containers::vessel_takes(world, data, machine);
                         let missing = recipe.inputs.iter().find_map(|(id, qty)| {
-                            let have = containers::vessel_units(world, machine, id)
-                                + home_count(id)
-                                + fluids.map_or(0, |t| crate::fluids::tap_units(t, world, id));
+                            let have = have(id);
                             (have < *qty).then(|| {
-                                let name = item_registry
-                                    .and_then(|r| r.items.get(id).map(|d| d.name.clone()))
+                                let name = choice
+                                    .as_ref()
+                                    .map(|c| c.one_of_words.clone())
+                                    .or_else(|| item_registry.and_then(|r| r.items.get(id).map(|d| d.name.clone())))
                                     .unwrap_or_else(|| id.clone());
                                 let in_drum = feed.as_ref().is_some_and(|f| f.takes(id));
                                 AutoState::Waiting { item: id.clone(), name, short: qty - have, in_drum }
@@ -1185,12 +1263,12 @@ impl System for CraftingSystem {
                         // hand counts the backpack as well (counting is not
                         // taking): a mill rests while the player carries the
                         // flour its keep target asks for.
-                        let stocked = keep.zip(recipe.outputs.first()).and_then(|(k, (out, _))| {
+                        let stocked = keep.zip(recipe.product()).and_then(|(k, out)| {
                             (inv.count_item(out) + home_count(out) >= k).then(|| {
                                 let name = item_registry
                                     .and_then(|r| r.items.get(out).map(|d| d.name.clone()))
-                                    .unwrap_or_else(|| out.clone());
-                                AutoState::Resting { item: out.clone(), name, keep: k }
+                                    .unwrap_or_else(|| out.to_string());
+                                AutoState::Resting { item: out.to_string(), name, keep: k }
                             })
                         });
                         if let Some(m) = missing {
@@ -1259,7 +1337,7 @@ impl System for CraftingSystem {
                     .ok()
                     .map(|i| i.0.clone());
                 self.active_crafts.push(ActiveCraft {
-                    recipe_id,
+                    recipe_id: recipe.id.clone(),
                     time_remaining: recipe.craft_time.max(0.01),
                     crafter: machine,
                     auto: true,
@@ -1278,7 +1356,7 @@ impl System for CraftingSystem {
         if let Some(recipes) = recipe_registry {
             let requests: Vec<_> = self.pending_requests.drain(..).collect();
             for request in requests {
-                let recipe = match recipes.recipes.get(&request.recipe_id) {
+                let recipe = match recipes.recipes.get(&request.recipe_id).filter(|r| r.one_of.is_empty()) {
                     Some(r) => r.clone(),
                     None => {
                         log::warn!("Unknown recipe: {}", request.recipe_id);
@@ -1579,6 +1657,12 @@ impl System for CraftingSystem {
                 continue;
             }
             craft.pause_notified = false;
+            // A machine set faster (Settings > Gameplay > Machine speed) finishes at its new speed.
+            // A dish's or a preserve's time is its procedure's own, never cut.
+            let own_time = craft.cook.is_some() || craft.preserve.is_some();
+            if let Some(r) = recipe_registry.and_then(|r| r.running(&craft.recipe_id)).filter(|_| !own_time) {
+                craft.time_remaining = craft.time_remaining.min(r.craft_time.max(0.01));
+            }
             craft.time_remaining -= sdt;
             if craft.time_remaining <= 0.0 {
                 completed.push(i);
@@ -1591,7 +1675,7 @@ impl System for CraftingSystem {
             let mut craft = self.active_crafts.remove(i);
 
             if let Some(recipes) = recipe_registry {
-                if let Some(recipe) = recipes.recipes.get(&craft.recipe_id) {
+                if let Some(recipe) = recipes.running(&craft.recipe_id) {
                     // NOTHING IS LOST (2026-09-25). A finished craft whose
                     // outputs will not fit the backpack WAITS for room, with
                     // one notice, instead of being added with the overflow
@@ -1685,16 +1769,16 @@ impl System for CraftingSystem {
             .map(|c| c.machine_id.as_ref().and_then(|id| machines_by_id.get(id)).copied().unwrap_or(c.crafter))
             .collect();
         let mut claimed: std::collections::HashSet<String> = std::collections::HashSet::new();
-        for (e, (mt, load, pc)) in world.query_mut::<(hecs::Entity, (
+        for (e, (mt, also, load, pc)) in world.query_mut::<(hecs::Entity, (
             &humanity_core::ecs::components::MachineType,
+            Option<&humanity_core::ecs::components::WorksAs>,
             &humanity_core::ecs::components::StationLoad,
             &mut humanity_core::ecs::components::PowerConsumer,
         ))>() {
             // A station with a craft on it keeps its working demand even while
             // shed (2026-09-26): dropping it would let the station switch back
             // on, un-hold the craft, and shed again, every other tick.
-            let busy = busy_machines.contains(&e)
-                || (busy_types.contains(&mt.0) && claimed.insert(mt.0.clone()));
+            let busy = busy_machines.contains(&e) || busy_types.iter().any(|t| mt.serves(also, t) && claimed.insert(t.clone()));
             pc.draw_watts = if busy { load.active_watts } else { load.idle_watts };
         }
 
@@ -1783,6 +1867,9 @@ impl CraftingSystem {
         // How a preserving procedure came out (preserving rung 1); None for every other craft.
         preserve: Option<&crate::preserving::PreserveResult>,
     ) {
+        // Its whole goods, and a whole one of anything its parts have now come to.
+        let full = crate::refining::goods_of(data, recipe);
+        let recipe = full.as_ref();
         let graded = Self::deliver_goods(world, data, recipe, target, pad, item_registry, vehicle_kits, to_storage, overflow_home, say, rng, cook, preserve);
         match cook {
             // A burnt dish made nothing: no quest counts it, but the cook still practised.
@@ -1958,9 +2045,9 @@ mod refining_chain_tests {
     use super::*;
     use crate::inventory::ItemRegistry;
 
-    /// The ores mined by drones (#5) must be refineable: smelt recipes exist for
-    /// nickel + platinum, and a 2-tier alloy (stainless = iron + nickel)
-    /// proves the ore → metal → alloy chain — with every input/output a real item.
+    /// The rock a drone brings (#5) must come to something: the refinery takes nickel and platinum out
+    /// of every kind of it, and a 2-tier alloy (stainless = iron + nickel) proves the rock → metal →
+    /// alloy chain, with every input and output a real item.
     #[test]
     fn nickel_platinum_refining_chain_is_wired() {
         let recipes = RecipeRegistry::from_csv(include_bytes!(concat!(
@@ -1976,11 +2063,14 @@ mod refining_chain_tests {
 
         let valid = |id: &str| items.items.contains_key(id);
 
-        for (recipe_id, want_out) in [
-            ("smelt_nickel", "nickel_beads_g"),
-            ("smelt_platinum", "platinum_beads_g"),
-            ("smelt_stainless", "stainless_steel_beads_g"),
-        ] {
+        let rock = crate::refining::RockBook::from_ron(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/asteroids/rock.ron"))).expect("rock.ron");
+        for kind in &rock.kinds {
+            let taken = rock.apart(kind, false).taken;
+            for metal in ["nickel_beads_g", "platinum_beads_g"] {
+                assert!(valid(metal) && taken.iter().any(|(id, g)| id == metal && *g > 0.0), "{} rock holds {metal}", kind.id);
+            }
+        }
+        for (recipe_id, want_out) in [("smelt_platinum", "platinum_beads_g"), ("smelt_stainless", "stainless_steel_beads_g")] {
             let r = recipes
                 .recipes
                 .get(recipe_id)
@@ -1992,13 +2082,13 @@ mod refining_chain_tests {
                 assert!(valid(id), "{recipe_id} output {id} is not a real item");
             }
             assert!(
-                r.outputs.iter().any(|(id, _)| id == want_out),
+                r.outputs.iter().map(|(id, _)| id).chain(r.parts.iter().map(|(id, _)| id)).any(|id| id == want_out),
                 "{recipe_id} should produce {want_out}"
             );
         }
 
-        // Multi-tier depth: stainless consumes nickel_beads_g, which is itself
-        // smelt_nickel's output — ore → metal → alloy, not a flat one-step tree.
+        // Multi-tier depth: stainless consumes nickel_beads_g, which the refinery takes out of rock:
+        // rock → metal → alloy, not a flat one-step tree.
         let stainless = recipes.recipes.get("smelt_stainless").unwrap();
         assert!(
             stainless.inputs.iter().any(|(id, _)| id == "nickel_beads_g"),
@@ -2751,8 +2841,8 @@ mod auto_refine_tests {
     }
 
     /// THE LIVING-ECOSYSTEM CHAIN (operator vision, 2026-07-01): commission ONE
-    /// mining drone and then touch nothing -- the drone mines + delivers iron ore
-    /// to the home stock, the smelter auto-refines it into iron, and the
+    /// mining drone and then touch nothing -- the drone brings home a load of rock (2026-12-22; ore
+    /// until then), the refinery takes it apart into iron and the rest, and the
     /// workbench auto-crafts some of the iron + a wood plank into a hammer. Raw rock in
     /// space becomes a tool on the shelf with zero further interaction.
     ///
@@ -2761,16 +2851,16 @@ mod auto_refine_tests {
     /// it, never on the backpack, and this test plays the main loop's part
     /// (each tick, what was filed is put away). The backpack is never touched.
     #[test]
-    fn full_chain_drone_ore_becomes_a_hammer_untouched() {
+    fn full_chain_drone_rock_becomes_a_hammer_untouched() {
         use humanity_core::ecs::components::AsteroidBody;
 
         let mut data = real_data();
-        data.insert(
-            "commission_drone",
-            std::sync::Mutex::new(Option::<(String, Vec<(String, u32)>)>::None),
-        );
-        // The home already holds the auxiliary inputs; the IRON comes from space.
-        stock_home(&mut data, &[("coal_0", 1), ("wood_plank_0", 1)]);
+        crate::refining::load_into(&mut data, &std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
+        crate::refining::set_pace(&mut data, crate::refining::Pace::Simplified { faster: 60.0 });
+        // The ONLY player action in this test: commission the drone.
+        data.insert("commission_drone", std::sync::Mutex::new(Some("rock".to_string())));
+        // The home already holds the hammer's wood; the IRON comes from space.
+        stock_home(&mut data, &[("wood_plank_0", 1)]);
         data.insert("home_stock_outputs", std::sync::Mutex::new(Vec::<(String, u32)>::new()));
         // The main loop after each tick: what was filed joins home storage.
         let put_away = |data: &DataStore| {
@@ -2792,19 +2882,13 @@ mod auto_refine_tests {
         world.spawn((AsteroidBody {
             id: "rock".to_string(),
             name: "rock".to_string(),
-            classification: "M".into(),
-            ores: [("iron_ore_0".to_string(), 2.0)].into_iter().collect(),
+            kind: "metallic".into(),
+            diameter_m: 100.0,
+            rock_t: 2.0e6,
             position: [0.0, 0.0, 0.0],
         },));
-        world.spawn((AutoRefine { recipe_id: "smelt_iron".to_string(), keep: None },));
+        world.spawn((AutoRefine { recipe_id: "refine_rock".to_string(), keep: None },));
         world.spawn((AutoRefine { recipe_id: "craft_hammer".to_string(), keep: None },));
-
-        // The ONLY player action in this test: commission the drone.
-        *data
-            .get::<std::sync::Mutex<Option<(String, Vec<(String, u32)>)>>>("commission_drone")
-            .unwrap()
-            .lock()
-            .unwrap() = Some(("rock".to_string(), vec![("iron_ore_0".to_string(), 2)]));
 
         let mut drones = crate::mining::DroneSystem::new();
         let mut crafting = CraftingSystem::new();
@@ -2816,9 +2900,9 @@ mod auto_refine_tests {
 
         assert!(
             stored(&data, "hammer_0") >= 1,
-            "drone ore should have become a hammer with zero interaction (have: iron={} g, ore={})",
+            "drone rock should have become a hammer with zero interaction (have: iron={} g, rock={} g)",
             stored(&data, "iron_beads_g"),
-            stored(&data, "iron_ore_0"),
+            stored(&data, "rock_metal_g"),
         );
         let inv = world.get::<&Inventory>(player).unwrap();
         assert_eq!(inv.slots.iter().flatten().count(), 0, "the backpack was never touched");

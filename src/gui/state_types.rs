@@ -613,6 +613,13 @@ pub struct GuiRecipe {
     pub category: String,
     pub inputs: Vec<(String, u32)>,
     pub outputs: Vec<(String, u32)>,
+    /// Parts of a whole item it also makes, each under 1 (`Recipe::parts`).
+    pub parts: Vec<(String, f64)>,
+    /// What it is for (`Recipe::product`): named first, and what a machine's keep target counts.
+    pub product: String,
+    /// A machine's choice of other recipes (`Recipe::one_of`): a machine is set to it, and nobody
+    /// crafts it, so the list leaves it out.
+    pub choice: bool,
     pub craft_time_sec: f32,
     pub station_required: String,
     /// Canonical skill id required to craft (None = none), for the #8b tech-unlock
@@ -633,6 +640,23 @@ pub struct GuiRecipe {
     /// (backpack, or home storage when too big, BUG-147).
     pub output_volume_l: f32,
     pub rolls_out: bool,
+}
+
+#[cfg(feature = "native")]
+impl GuiRecipe {
+    /// Everything it makes with its amount, what it is for first and the parts under one added in:
+    /// 0.16 g of gold, then 37 kg of slag.
+    pub fn makes(&self) -> Vec<(String, f64)> {
+        let mut all: Vec<(String, f64)> = self.outputs.iter().map(|(id, n)| (id.clone(), f64::from(*n))).collect();
+        for (id, part) in &self.parts {
+            match all.iter_mut().find(|(o, _)| o == id) {
+                Some((_, n)) => *n += part,
+                None => all.push((id.clone(), *part)),
+            }
+        }
+        all.sort_by_key(|(id, _)| *id != self.product);
+        all
+    }
 }
 
 /// One vendor-tradeable good for GUI display (v0.747, ladder rung 3).
@@ -737,16 +761,23 @@ pub struct GuiVitals {
     pub care: Vec<humanity_systems::wounds::CareLine>,
 }
 
-/// An asteroid (with remaining ore) for GUI display.
+/// An asteroid and its rock for GUI display (data/asteroids/rock.ron, belt.ron).
 #[cfg(feature = "native")]
 #[derive(Debug, Clone, Default)]
 pub struct GuiAsteroid {
     /// Stable id used to target this asteroid for a mining run.
     pub id: String,
     pub name: String,
-    pub classification: String,
-    /// Remaining ore by item id.
-    pub ores: Vec<(String, f32)>,
+    /// Its spectral class ("M"), for its colour, and the word key of its kind of rock.
+    pub class: String,
+    pub words: String,
+    /// Metres across, and tonnes of rock left.
+    pub diameter_m: f64,
+    pub rock_t: f64,
+    /// Grams of rock a trip brings home, and what the refinery makes of them: (item id, how many of
+    /// it), its own order, the slag last.
+    pub load_g: u32,
+    pub load_makes: Vec<(String, f64)>,
     /// World position (km) + straight-line distance from home, for the map + UI.
     pub position: [f32; 3],
     pub distance: f32,
@@ -770,10 +801,8 @@ pub struct GuiVehicle {
 #[cfg(feature = "native")]
 #[derive(Debug, Clone, Default)]
 pub struct GuiDrone {
-    /// The fetch order — `(ore_id, units)` — shown as the drone's manifest.
-    pub manifest: Vec<(String, u32)>,
     pub phase: String,
-    /// Total units currently in the hold.
+    /// Grams of rock in the hold.
     pub cargo_total: u32,
     /// Progress 0..1 through the current mission phase (for the panel's bar).
     pub phase_progress: f32,

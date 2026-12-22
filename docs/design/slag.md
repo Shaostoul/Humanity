@@ -97,12 +97,14 @@ leave 169 to 299 million tonnes of rock (computed). Water from ice-rich bodies l
 sit in H-chondrite metal and 72 ppm in LL metal (A26), so a well-separated slag carries almost none.
 "Mining the slag for trace metals" is therefore a small use; the metal product is where the value is.
 
-**The current game** already makes slag: `smelt_iron` turns 2 iron ore and 1 coal into 5 kg of iron
-and 1 slag, `smelt_copper` leaves 6 slag (data/recipes.csv, with worldsteel's and Gorai's ratios in
-its comments), `slag_0` is a 1 kg item (data/items.csv), `make_concrete_slag` uses it in place of
+**The current game** already makes slag, by weight (checked 2026-12-22): the refinery leaves what it does
+not take of each kind of rock ([ore-to-parts.md](ore-to-parts.md) section 4.2; 1.3 kg from a drone's 85
+kg of metallic rock, and far more from stony), `smelt_iron` turns 2 iron ore and 1 coal into 5 kg of iron
+and 1.4 kg of slag, `smelt_copper` leaves 6.2 kg (data/recipes.csv, with worldsteel's and Gorai's ratios
+in its comments), `slag_g` is counted in grams (data/items.csv), `make_concrete_slag` uses it in place of
 half the gravel, and `tests/byproduct_use_lint.rs` keeps every byproduct used (docs/FEATURES.md,
-"Byproducts and Machine Output to Storage"). The drones' ore comes from C, S and M asteroids
-(data/asteroids/belt.ron).
+"Byproducts and Machine Output to Storage"). The drones' rock comes from C, S and M asteroids
+(data/asteroids/belt.ron, rock.ron).
 
 ## 2. Every use
 
@@ -349,9 +351,9 @@ vote absorb it (a deep armour, heavy ship).
 
 ### 4.2 What a player sees and does
 
-- **At the smelter:** the slag pours out with each batch as today. In realistic mode the player
+- **At the refinery:** the slag pours out with each batch as today. In realistic mode the player
   picks the tap: quench (grains), cool (stone) or cast (a mould: block, paver, tile); in simplified
-  mode it is plain `slag_0`.
+  mode it is plain `slag_g`.
 - **At the slag intake:** "Deliver slag to the hull" takes slag from the home's storage (the Barn,
   where machine output already goes); the fleet ledger credits a `slag` line in tonnes, the way it
   credits meals and oxygen (data/ship/fleet_ledger.ron).
@@ -409,7 +411,7 @@ Infinite-of-x (CLAUDE.md): every slag kind, product, recipe and vote step is a r
 | File | Rows (Proposal) |
 |---|---|
 | `data/chemistry/slags.csv` (new) | one row per slag kind (stony H, L, LL; carbonaceous CI, CM; metallic inclusions; Earth blast-furnace for reference): oxide wt%, density, specific heat (758 J/kg K, F24), the lime-to-silica and acidity ratios, source |
-| `data/items.csv` | `slag_0` (exists); `slag_granules_0` (quenched glass), `rock_dust_0` (milled slag or tailings for the soil), `cast_slag_block_0`, `slag_paver_0`, `cast_slag_tile_0`, `slag_wool_0`, `phosphorus_slag_0` (a spent filter bed) |
+| `data/items.csv` | `slag_g` (exists); `slag_granules_0` (quenched glass), `rock_dust_0` (milled slag or tailings for the soil), `cast_slag_block_0`, `slag_paver_0`, `cast_slag_tile_0`, `slag_wool_0`, `phosphorus_slag_0` (a spent filter bed) |
 | `data/recipes.csv` | `quench_slag`, `mill_slag`, `cast_slag_block`, `cast_slag_paver`, `cast_slag_tile`, `spin_slag_wool`, `bind_slag_alkali` (slag grains + `lye_0` + water), `filter_phosphorus`, `electrolyse_slag` (slag + power → oxygen + iron + silicon + `aluminum_ingot_0`), each with its `power_required_watts` from section 2 |
 | `data/machines/home.ron`, `data/machines/ship.ron` | the slag mill, the casting bed, the wool spinner; on the ship the slag intake and hull packer (beside the ore intake in data/ship/space_program.toml), the balance winches, the heat store, the mass driver, the electrolysis cell |
 | `data/materials.csv` | `cast_slag` (2.9 t/m3, 550 MPa compressive, F13), `slag_aggregate` (up to 1.94 t/m3, F7), `slag_wool` (about 0.04 W/m K, F15) |
@@ -422,7 +424,7 @@ Infinite-of-x (CLAUDE.md): every slag kind, product, recipe and vote step is a r
 
 | | Realistic | Simplified |
 |---|---|---|
-| Slag | composition by ore class; residue per tonne of metal as section 1 (stony ore leaves 2.3 t or more) | one `slag_0` item at today's ratios |
+| Slag | composition by ore class; residue per tonne of metal as section 1 (stony ore leaves 2.3 t or more) | the same weights, one `slag_g` material |
 | The tap | quench, cool or cast, each feeding its own uses | automatic |
 | Uses | each checks its chemistry: binders need glassy slag, fibre needs added silica, a swelling test before slag goes into a confined wall | every use takes slag one for one |
 | Soil | a metals test before food soil | none |

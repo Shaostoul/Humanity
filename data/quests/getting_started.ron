@@ -57,7 +57,7 @@
     (
         id: "gs_first_steps",
         name: "First Steps",
-        description: "Your first ten minutes aboard: check on yourself, eat, plant, make a tool, bring in iron and smelt it, build something, then step out of your own front door.",
+        description: "Your first ten minutes aboard: check on yourself, eat, plant, make a tool, bring home a load of asteroid rock and make iron of it, build something, then step out of your own front door.",
         steps: [
             (
                 description: "Check your vitals: press I, see Avatar > Status",
@@ -73,7 +73,7 @@
                 // hold plants), and it sows one seed from the backpack per cup whose
                 // plant the player has a seed for (lettuce, tomato, carrot and bean
                 // in the starting kit; data/world/player.ron).
-                description: "Plant: press I, Garden > Variety Greens and Beans > Plant",
+                description: "Plant: I > Your home > Garden > Variety Greens and Beans",
                 objective: Plant(quantity: 1),
             ),
             (
@@ -83,18 +83,16 @@
                 objective: Make(item_id: "fishing_rod_0", quantity: 1),
             ),
             (
-                // The drone, or the trading post in the vehicle bay: E at it
-                // opens its card, whose Trade button opens the shop.
-                description: "Get 3 iron ore: Avatar > Mining, or trading post (E)",
-                objective: Gather(item_id: "iron_ore_0", quantity: 3),
+                // The drone's own trip: M-12 is nine tenths iron (data/asteroids/rock.ron), and
+                // one load is 85 kg. The rock lands in the home's storage.
+                description: "Get rock: I > Your home > Mining > M-12 > Launch drone",
+                objective: Gather(item_id: "rock_metal_g", quantity: 5000), // grams: one batch
             ),
             (
-                // The smelter burns coal: the starting Barn holds 5 (data/places/seed.json,
-                // first-hour audit Friction 4), and the trading post sells more; the
-                // graphite a drone brings from asteroid C-3 smelts it too
-                // ("Smelt Iron (graphite)"), and either way makes 5 kg of iron.
-                description: "Smelt iron: Crafting > Smelt Iron (coal is in the Barn)",
-                objective: Make(item_id: "iron_beads_g", quantity: 1000), // grams: one smelt is 5 kg
+                // The refinery below deck takes the rock by itself, 5 kg at a time, and so does
+                // the recipe by hand: 4.5 kg of iron, some nickel and a trace of platinum.
+                description: "Get iron: Crafting > Refine Metallic Rock, or just wait",
+                objective: Make(item_id: "iron_beads_g", quantity: 1000), // grams: one batch is 4.5 kg
             ),
             (
                 // The Storage Chest, the one chest in the Structures list: eight
