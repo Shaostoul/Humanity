@@ -1315,7 +1315,7 @@
           type: 'button', className: 'files-thumb files-veil', dataset: { veil: item.id },
           on: { click: () => { st.revealed.add(item.id); renderGrid(); renderFeatured(); } },
         }, [
-          h('span', { className: 'files-veil-labels', text: labels.map((l) => l.label).join(i18n.t('common.list_separator')) }),
+          h('span', { className: 'files-veil-labels', text: labels.map((l) => l.label).join(word('common.list_separator')) }),
           h('span', { className: 'files-veil-show', text: FILES_WORDS.clickToShow }),
         ]);
       }

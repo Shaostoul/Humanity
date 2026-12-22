@@ -2638,7 +2638,7 @@ A short guided tour on both apps (2026-10-23): the recovery phrase written down,
 message, the first steps in the world, and where help lives. A small card in the corner, never
 over the page; skippable, resumable (Hide for now keeps the place), steps that tick themselves
 when the app sees them done. Starts by itself after the desktop first-run setup; Settings >
-Appearance > Guided tour on the desktop, Take Tour or the help button on the website.
+Appearance > Guided tour on the desktop, "Take the tour" at the bottom of a page or the help button on the website.
 - Steps: `data/onboarding/tour.json` (words are keys in `data/i18n/`), checked by
   `scripts/tests/first-minutes.test.js`
 - Native: `src/gui/first_minutes.rs` (state in `config.json` `first_minutes`)
@@ -2676,8 +2676,8 @@ system"; the website's side: `docs/design/ui-system.md`, "Every writing system o
 5 languages (one file each in `data/i18n/`): English complete, Simplified Chinese (简体中文) translated
 by AI since 2026-12-21, Spanish, French and Japanese only started. Every word of a page (both apps)
 comes from `data/i18n/en.json` by key (about 20,000 lines; since 2026-12-21 the pages that still held
-words in the code have them there too, but for the menu, the title screen and the Tasks pages), a missing word falls back to English then to the
-key, and ratchets keep the hardcoded words shrinking (`tests/i18n_lint.rs`,
+words in the code have them there too, and since 2026-12-22 the menu, the first run and the sentences the
+simulation makes), a missing word falls back to English then to the key, and ratchets keep the hardcoded words shrinking (`tests/i18n_lint.rs`,
 `scripts/tests/i18n-web.test.js`). The language picker is in Settings.
 - Translations that stay true (2026-12-21, docs/design/words-i18n.md section 9): each line of
   `data/i18n/zh.json` remembers the English it was made from (`made_from`), both apps show the
@@ -2710,6 +2710,12 @@ key, and ratchets keep the hardcoded words shrinking (`tests/i18n_lint.rs`,
   `i18n.texts`, `i18n.table`, `howToIndex` in `scripts/gen-i18n.js`; words-i18n.md section 10.
 - Chinese brackets, question and exclamation marks are drawn by the Chinese font, not egui's icon font
   (`src/gui/fonts/mod.rs` `hide_cjk_forms`).
+- Text written without spaces is handled as such (2026-12-22): sentences and lists join as the
+  language joins them (`i18n::sentences`, `clauses`, `list_and`; the simulation's through
+  `humanity_core::words`), the Library's Define words finds a dictionary term inside a Chinese line
+  (`Glossary::cut`, web `glossary.cut`), a note's words are counted by character
+  (`text::word_count`, web `i18n.wordCount`), and the HUD's long notes break between characters
+  (`text::wrap`).
 - Big numbers are said in a language's own steps (`earth_market.steps`: 19 亿, 1.9 billion).
 - Task labels and note tags split on the Chinese and Japanese commas as well (2026-12-21).
 - A language AI translated says so beside the choice (`meta.made_by`), in the first run and in

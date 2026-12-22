@@ -1891,7 +1891,7 @@ document.addEventListener('keydown', e => {
  * same-origin static JSON; on failure the embedded fallbacks keep the page
  * functional offline. ── */
 Promise.allSettled([
-  fetch('/data/tasks/scopes.json').then(r => r.ok ? r.json() : null).then(d => {
+  fetch('/data/tasks/scopes.json').then(r => r.ok ? r.json() : null).then(d => window.i18n.texts('tasks/scopes.json', d)).then(d => { // in the reader's language
     if (d && Array.isArray(d.scopes) && d.scopes.length) SCOPES = d.scopes;
   }),
   fetch('/data/skills/xp_curve.json').then(r => r.ok ? r.json() : null).then(d => {

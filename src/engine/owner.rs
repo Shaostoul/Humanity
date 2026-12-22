@@ -453,7 +453,7 @@ pub(crate) fn fp_needed(name: &str, asked: Option<humanity_protocol::key_card::A
 /// until the app restarts.
 pub(crate) fn mismatch_words(name: &str) -> String {
     let name = owner::shown_name(name);
-    format!("{} {}", tf("owner.fp_mismatch", &[("name", &name)]), tf("owner.fp_blocked", &[("name", &name)]))
+    humanity_core::i18n::sentences(&[&tf("owner.fp_mismatch", &[("name", &name)]), &tf("owner.fp_blocked", &[("name", &name)])])
 }
 
 /// Judge the groups typed for the chosen member (Check these groups, and every change before it is

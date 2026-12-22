@@ -226,8 +226,7 @@ pub(crate) fn guest_arrival(welcome: &serde_json::Value, starts: &Starts) -> Str
         let list = i18n::list_and(&kinds);
         let mut chars = list.chars();
         let list = chars.next().map(|c| c.to_uppercase().collect::<String>() + chars.as_str()).unwrap_or_default();
-        said.push(' ');
-        said.push_str(&i18n::tf("shared_world.guest_free", &[("homes", &list)]));
+        i18n::add_sentence(&mut said, &i18n::tf("shared_world.guest_free", &[("homes", &list)]));
     }
     said
 }

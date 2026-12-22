@@ -670,7 +670,7 @@ test("11. sizes, the share and the meter read as the design writes them", () => 
 // and Shared Files are its places now, so the menus link /files once and /shared-files never.
 test("12. the page is in the nav beside Watch and loads its scripts in order", () => {
   const shell = fs.readFileSync(path.join(WEB, "shared", "shell.js"), "utf8");
-  assert.ok(/mobileLink\('\/watch',\s*'Watch'\)\s*\+[\s\S]{0,400}?mobileLink\('\/files',\s*'Files'\)/.test(shell), "the nav links the page");
+  assert.ok(/mobileLink\('\/watch',\s*'Watch', 'nav\.watch'\)\s*\+[\s\S]{0,400}?mobileLink\('\/files',\s*'Files', 'nav\.files'\)/.test(shell), "the nav links the page");
   // The top row is data since 2026-11-03 (data/gui/navigation.json, navigation rung 1), written into
   // shell.js as NAV_ROW by gen-navigation.js.
   const tabs = require(path.join(H.ROOT, "scripts", "gen-navigation.js")).shellRow(shell).flatMap((g) => g.tabs);

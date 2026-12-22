@@ -1059,12 +1059,10 @@ impl FoodSystem {
                 inv.remove_item(item_id, 1);
             } else {
                 for line in self.illnesses.helps_lines(effects, registry) {
-                    message.push(' ');
-                    message.push_str(&line);
+                    crate::words::add_sentence(&mut message, &line);
                 }
                 for w in self.wounds.lines(effects, registry) {
-                    message.push(' ');
-                    message.push_str(&crate::words::tf("illness.for_name", &[("name", &w.name), ("help", &w.line)]));
+                    crate::words::add_sentence(&mut message, &crate::words::tf("illness.for_name", &[("name", &w.name), ("help", &w.line)]));
                 }
             }
             log::info!("[Medical] {} {item_id}: {message}", if out.used { "used" } else { "kept" });

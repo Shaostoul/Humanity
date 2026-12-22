@@ -84,7 +84,7 @@
   }).catch(function (e) { $('ops-map').textContent = T('map_failed', { error: e.message }); });
 
   // ── The repository's commands ──
-  read('/data/admin/dev_commands.json').then(function (list) {
+  read('/data/admin/dev_commands.json').then(function (list) { return window.i18n.texts('admin/dev_commands.json', list); }).then(function (list) {
     list.groups.forEach(function (g) {
       var part = el('div'), dl = el('dl');
       g.commands.forEach(function (c) { dl.append(el('dt', '', c.run), el('dd', '', c.what)); });

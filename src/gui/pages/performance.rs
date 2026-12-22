@@ -190,8 +190,7 @@ pub fn build_spec(
                 GpuTiming::CpuFallback => {
                     let mut s = t("performance.gpu_foot_fallback").to_string();
                     if !unmeasurable.is_empty() {
-                        s.push(' ');
-                        s.push_str(&tf(
+                        humanity_core::i18n::add_sentence(&mut s, &tf(
                             "performance.gpu_foot_unmeasurable",
                             &[("rows", &unmeasurable.join(t("common.list_separator")))],
                         ));
@@ -203,8 +202,7 @@ pub fn build_spec(
             // every row above; the ring's refusal count says so.
             let untimed = untimed_note(snap.gpu_untimed_passes);
             if !untimed.is_empty() {
-                foot.push(' ');
-                foot.push_str(&untimed);
+                humanity_core::i18n::add_sentence(&mut foot, &untimed);
             }
             (tf("performance.per_frame", &[("ms", &fmt_ms(snap.frame_ms as f64))]), foot)
         }

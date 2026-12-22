@@ -10539,3 +10539,17 @@ he noticed the "2+ hour task".
 - **Cause**: `scripts/sync-web-root.sh` publishes only the data files the repo tracks, and of `data/i18n/` only the JSON ones. The documents are Markdown. On a developer's own computer the whole folder is served, so they worked there. `i18n.texts` fell back to the English and told nobody.
 - **Fix**: the script publishes `data/i18n/<language>/library/*.md` too. A document shown in English to a reader of another language now says why under its title, in both apps: it is not translated yet, or (the website) its translation could not be loaded.
 - **Held by**: `scripts/tests/web-root-retired.test.js`, "the data step publishes every translated file the pages ask for": the list the pages ask by (`window.HOS_I18N_LANGUAGES`) against the list the script publishes. Seen red with the old line, naming the twelve files. `scripts/tests/i18n-texts.test.js` holds the two notes.
+
+## BUG-651: the website's menu headings, footer and help panel stayed in English in every language (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: Grok (GitHub #96), on the live site after the Chinese landed: "Main (mirrors the app)", "Community and trade", "Tools and system" and "Take Tour".
+- **Cause**: `web/shared/shell.js` wrote these, and about forty more words of the menu, the footer, the mirror note and the keyboard help panel, straight into the page. The count of words written into the code (`scripts/tests/fixtures/i18n-web-budget.txt`) held them at 55, so nothing new was added, but nothing said they were the words on every page.
+- **Fix**: they are read by key, in the English built into `shell.js` until the chosen language is in (`BAR_KEYS` in `scripts/gen-navigation.js`). The link is now "Take the tour", the name Settings gives the same tour. The count is 22: marks, names and the developer's own notes.
+- **Held by**: the lowered count, and "shell.js carries the English of every word it draws before i18n.js" in `scripts/tests/i18n-web.test.js`.
+
+## BUG-652: about 160 lines the desktop app says stayed in English in every language (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: reading every string literal the app can show, after the pages were done: `tests/i18n_lint.rs` counts only what a page writes into a label, not a sentence made in the simulation, the engine or a data loader and handed to the page.
+- **What**: wounds and illness notices, a machine's faults, storage and structure notes, the first-run screens, file pages, the save notes. Where two sentences met they were glued with a space, which Chinese does not have, and the HUD broke long notes only at spaces, so a Chinese one ran off the screen.
+- **Fix**: each is said by key through `humanity_core::words` (the app in the person's language, a server in English); joins go through `sentences` and `list_and`; `text::wrap` breaks between characters.
+- **Held by**: the first run's count in `tests/i18n_literal_budget.txt`, `text.rs`'s and `words.rs`'s tests. Nothing yet stops a new English sentence outside `src/gui`: docs/design/words-i18n.md, "What a new loader must do", is the rule.

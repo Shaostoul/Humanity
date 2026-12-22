@@ -155,6 +155,9 @@ const BAR_KEYS = [
   // bar's name, the Menu's realm notes and the WIP badge with the warning it opens.
   'realm.clock_format', 'realm.clock_utc', 'realm.clock_label', 'realm.clock_hint', 'realm.door_label', 'realm.door_hint_web',
   'realm.bottom_bar_name', 'realm.view_note', 'realm.all_note',
+  // The help button and panel, and the header buttons' look (shell.js, GitHub #96, 2026-12-22).
+  'keymap.close_help', 'help.open', 'help.button_hint', 'help.page_title',
+  'nav.button_style_both', 'nav.button_style_icon', 'nav.button_style_text',
   // More, at the end of a corner's buttons (13.22, 2026-12-21).
   'nav.more', 'realm.more_hint', 'realm.parts_label',
   'wip.badge', 'wip.label', 'wip.badge_hint', 'wip.badge_heading', 'wip.line', 'wip.more', 'wip.more_hint', 'wip.version',

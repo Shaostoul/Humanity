@@ -37,6 +37,37 @@ pub fn list_or<S: AsRef<str>>(words: &[S]) -> String {
     }
 }
 
+/// Short pieces on one line, "dusk.png, 2.7 MB", joined as the person's language joins them
+/// (`common.clause_separator`): Chinese has its own comma, with no space after it. Empty pieces are
+/// left out.
+pub fn clauses(pieces: &[&str]) -> String {
+    let said: Vec<&str> = pieces.iter().copied().filter(|p| !p.is_empty()).collect();
+    said.join(t("common.clause_separator"))
+}
+
+/// Whole sentences one after the other (`common.two_sentences`): Chinese puts no space between them.
+/// Empty ones are left out.
+pub fn sentences(said: &[&str]) -> String {
+    sentences_of(said)
+}
+
+/// `sentences` for a list built as it went.
+pub fn sentences_of<S: AsRef<str>>(said: &[S]) -> String {
+    let mut line = String::new();
+    for s in said {
+        add_sentence(&mut line, s.as_ref());
+    }
+    line
+}
+
+/// One more sentence at the end of `line`, as `sentences` puts it.
+pub fn add_sentence(line: &mut String, more: &str) {
+    if more.is_empty() {
+        return;
+    }
+    *line = if line.is_empty() { more.to_string() } else { tf("common.two_sentences", &[("first", &*line), ("second", &more)]) };
+}
+
 /// The server's half: English from data/i18n/en.json, with the same calls the desktop has.
 #[cfg(not(feature = "native"))]
 mod english {
@@ -99,6 +130,8 @@ mod tests {
         assert_eq!(tn("inventory.items_count", 14, &[]), "14 items");
         assert_eq!(list_and(&["A", "B", "C"]), "A, B and C");
         assert_eq!(list_or(&["A", "B", "C"]), "A, B or C");
+        assert_eq!(clauses(&["dusk.png", "", "2.7 MB"]), "dusk.png, 2.7 MB");
+        assert_eq!(sentences(&["It is on.", "", "It hums."]), "It is on. It hums.", "an empty one leaves no space behind");
         assert_eq!(t("no.such.key"), "no.such.key", "a missing word shows its key, never nothing");
     }
 }

@@ -267,8 +267,16 @@ fn grouped(things: &Things, links: &[BackLink]) -> Vec<(String, Vec<Ref>)> {
 /// up in data/glossary.json; each term once, in the order found.
 fn glossary_words_in(text: &str) -> Vec<String> {
     let gl = crate::gui::glossary::glossary();
-    let words: Vec<&str> = text.split(|c: char| !(c.is_alphanumeric() || c == '-' || c == '\'')).filter(|w| w.len() > 1).collect();
     let mut out: Vec<String> = Vec::new();
+    // Text written without spaces: the terms' own names in it.
+    for (name, _) in gl.cut(text).into_iter().filter(|(_, known)| *known) {
+        if let Some(e) = gl.lookup(name) {
+            if !out.contains(&e.term) {
+                out.push(e.term.clone());
+            }
+        }
+    }
+    let words: Vec<&str> = text.split(|c: char| !(c.is_alphanumeric() || c == '-' || c == '\'')).filter(|w| w.len() > 1).collect();
     for n in [3usize, 2, 1] {
         for w in words.windows(n) {
             let candidate = w.join(" ");

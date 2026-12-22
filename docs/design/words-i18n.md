@@ -399,6 +399,12 @@ the characters round them are: egui's icon font also holds them, narrow and heav
 - A sentence made outside `src/gui`, in a crate the server compiles too, asks `humanity_core::words`
   (`t`, `tf`, `tn`, `list_and`), never `format!` with English in it: the app answers in the person's
   language, the server in English.
+- Two sentences, or the pieces of a line, are never joined with `" "` or `", "`: `sentences(&[a, b])`,
+  `sentences_of(&list)`, `add_sentence(&mut line, more)`, `clauses` and `list_and` (both `i18n` and
+  `words` have them; web `common.two_sentences`, `common.list_separator`). Chinese has no space after
+  a full stop and a comma of its own.
+- Nothing finds a word by looking for spaces: `text::word_count`, `text::wrap` and `Glossary::cut`
+  (web `i18n.wordCount`, `i18n.spaced`, `glossary.cut`) know the scripts that have none.
 - A string that reached the page another way than through its file (kept in a static read once in
   English, saved with a home, sent by the server) is said where it is drawn:
   `data_words::said(&["machines/home.ron"], &text)` gives the words that file has for that English,

@@ -1630,7 +1630,7 @@ pub fn ventilate(world: &mut hecs::World, data: &DataStore, d: &HumidityData, ar
         ),
         None => words::t("garden.air.vent_stays").to_string(),
     };
-    format!("{vented} {then}")
+    words::sentences(&[&vented, &then])
 }
 
 /// "40 minutes of game time", "2.0 hours of game time".

@@ -146,20 +146,17 @@ pub fn apply(
     }
     let mut message = t.used.clone();
     if cares {
-        message.push(' ');
-        message.push_str(&wounds.care.given);
+        words::add_sentence(&mut message, &wounds.care.given);
     }
     if heal > 0.0 {
-        message.push(' ');
-        message.push_str(&words::tf("treatment.health_to", &[("from", &format!("{before:.0}")), ("to", &format!("{:.0}", health.current))]));
+        words::add_sentence(&mut message, &words::tf("treatment.health_to", &[("from", &format!("{before:.0}")), ("to", &format!("{:.0}", health.current))]));
     }
     if !ended.is_empty() {
         let names: Vec<&str> = ended
             .iter()
             .map(|id| registry.and_then(|r| r.get(id)).map_or(id.as_str(), |d| d.name.as_str()))
             .collect();
-        message.push(' ');
-        message.push_str(&words::tf("treatment.ended", &[("names", &names.join(words::t("common.list_separator")))]));
+        words::add_sentence(&mut message, &words::tf("treatment.ended", &[("names", &names.join(words::t("common.list_separator")))]));
     }
     Outcome { used: true, message }
 }

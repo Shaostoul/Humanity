@@ -448,23 +448,8 @@ pub fn list_and<S: AsRef<str>>(words: &[S]) -> String {
     }
 }
 
-/// Short pieces on one line, "dusk.png, 2.7 MB", joined as the person's language joins them
-/// (`common.clause_separator`): Chinese has its own comma, with no space after it. Empty pieces are
-/// left out.
-pub fn clauses(pieces: &[&str]) -> String {
-    let said: Vec<&str> = pieces.iter().copied().filter(|p| !p.is_empty()).collect();
-    said.join(t("common.clause_separator"))
-}
-
-/// Whole sentences one after the other (`common.two_sentences`): Chinese puts no space between them.
-/// Empty ones are left out.
-pub fn sentences(said: &[&str]) -> String {
-    let mut out = String::new();
-    for s in said.iter().filter(|s| !s.is_empty()) {
-        out = if out.is_empty() { s.to_string() } else { tf("common.two_sentences", &[("first", &out), ("second", s)]) };
-    }
-    out
-}
+// Pieces and sentences joined as the language joins them, shared with the server's build.
+pub use crate::words::{add_sentence, clauses, sentences, sentences_of};
 
 /// Choose the language by code ("es"). False (and no change) for a code no
 /// file provides. The choice is the person's; `config.rs` keeps it.

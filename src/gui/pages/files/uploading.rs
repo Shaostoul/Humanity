@@ -398,8 +398,7 @@ fn publish_entry(state: &mut GuiState, local: u64, filename: String) {
 fn attach_more(state: &mut GuiState, published: &Value, more: Vec<resumable::MoreFile>) {
     let item = published.get("item").and_then(api::Item::from_json).and_then(|i| i.reference().ok());
     let Some(item) = item else {
-        state.tools.files.status.push(' ');
-        state.tools.files.status.push_str(t("files.uploading.more_not_added"));
+        humanity_core::i18n::add_sentence(&mut state.tools.files.status, t("files.uploading.more_not_added"));
         return;
     };
     let mut started = 0;
@@ -408,17 +407,15 @@ fn attach_more(state: &mut GuiState, published: &Value, more: Vec<resumable::Mor
         let to = super::api_items::AttachTo { id: item.id, filename: item.filename.clone(), role: super::api_items::FileRole::File };
         match start_attach(state, &m.path, &m.name, m.size, to) {
             Ok(()) => started += 1,
-            Err(words) => problems.push(format!("{}: {words}", m.name)),
+            Err(words) => problems.push(humanity_core::i18n::tf("common.label_value", &[("label", &m.name), ("value", &words)])),
         }
     }
     let mut line = std::mem::take(&mut state.tools.files.status);
     if started > 0 {
-        line.push(' ');
-        line.push_str(&tn("files.uploading.more_uploading", started, &[]));
+        humanity_core::i18n::add_sentence(&mut line, &tn("files.uploading.more_uploading", started, &[]));
     }
     for p in problems {
-        line.push(' ');
-        line.push_str(&p);
+        humanity_core::i18n::add_sentence(&mut line, &p);
     }
     state.tools.files.status = line;
 }

@@ -515,7 +515,7 @@ pub(crate) fn restore_from_phrase(state: &mut GuiState, phrase: &str) -> Result<
 
 /// Does the line under Recover Identity say it failed? It begins with the failure's own words
 /// (`settings.account.recover_error` with its reason left out), in whatever language is shown.
-fn recover_failed(status: &str) -> bool {
+pub(crate) fn recover_failed(status: &str) -> bool {
     let prefix = humanity_core::i18n::tf("settings.account.recover_error", &[("reason", &"")]);
     !prefix.trim().is_empty() && status.starts_with(prefix.trim_end())
 }

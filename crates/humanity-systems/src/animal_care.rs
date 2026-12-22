@@ -1045,7 +1045,7 @@ fn hint_text(cd: &CareData) -> String {
         ));
     }
     said.push(words::t("animals.hint_forgiving").to_string());
-    said.join(" ")
+    words::sentences_of(&said)
 }
 
 #[cfg(test)]

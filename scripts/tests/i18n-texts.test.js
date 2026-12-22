@@ -110,6 +110,15 @@ test('a search written without spaces is cut into its words, and one with spaces
   assert.ok(i18n.spaced('罐头盖鼓起来了').trim().split(/\s+/).length > 2);
 });
 
+test('words are counted by character in Chinese and by the spaces elsewhere, as the desktop app counts them', () => {
+  // The same lines as crates/humanity-core/src/text.rs words_are_counted_with_and_without_spaces.
+  assert.strictEqual(i18n.wordCount('Water the beans - twice.'), 5);
+  assert.strictEqual(i18n.wordCount('给豆子浇水。'), 5);
+  assert.strictEqual(i18n.wordCount('用 HumanityOS 0.1595 版浇水'), 6);
+  assert.strictEqual(i18n.wordCount('把pH调到6'), 5);
+  assert.strictEqual(i18n.wordCount('  \n'), 0);
+});
+
 test("each language's How-to list is made from its how-tos (node scripts/gen-i18n.js)", () => {
   // The names of things (`names/...`) also follow the English list, which another change may move: those show in English until the script runs again.
   const own = (o) => Object.fromEntries(Object.entries(o.words).filter(([k]) => k.startsWith('how_tos/')));

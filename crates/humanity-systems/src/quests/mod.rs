@@ -793,7 +793,7 @@ pub fn completion_notice(
         return line;
     }
     let kept: Vec<String> = stored.iter().map(|(id, q)| words::tf("quests.reward_item", &[("n", q), ("item", &item(id))])).collect();
-    format!("{line} {}", words::tf("quests.reward_to_storage", &[("items", &words::list_and(&kept))]))
+    words::sentences(&[&line, &words::tf("quests.reward_to_storage", &[("items", &words::list_and(&kept))])])
 }
 
 /// Put one item reward in the backpack as far as its room takes it, by volume as every pickup is

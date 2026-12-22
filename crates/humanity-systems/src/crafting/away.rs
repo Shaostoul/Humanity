@@ -157,7 +157,7 @@ pub fn notice(report: &AwayReport, items: Option<&ItemRegistry>) -> Option<Strin
     for kind in &report.unpowered {
         parts.push(words::tf("away.machine_no_power", &[("machine", &super::CraftingSystem::machine_words(kind, items))]));
     }
-    (!parts.is_empty()).then(|| parts.join(" "))
+    (!parts.is_empty()).then(|| words::sentences_of(&parts))
 }
 
 /// One automated machine, as the time away sees it.

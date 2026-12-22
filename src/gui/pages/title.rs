@@ -10,6 +10,7 @@ use crate::gui::{connect_target, GuiPage, GuiState, OFFICIAL_SERVER, VERSION};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::widgets::Hint;
+use humanity_core::i18n::{t, tf};
 use crate::gui::widgets::window_fit::Fitted as _; // every window fits a phone (2026-11-23)
 
 #[cfg(test)]
@@ -92,45 +93,38 @@ fn draw_storage_chooser(ctx: &egui::Context, theme: &Theme) {
         .show_fitted(ctx, |ui| {
             ui.vertical_centered(|ui| {
                 ui.add_space(24.0);
-                ui.label(RichText::new("Welcome to").size(16.0).color(theme.text_secondary()));
+                ui.label(RichText::new(t("onboarding.welcome_to")).size(16.0).color(theme.text_secondary()));
                 ui.label(RichText::new("HumanityOS").size(32.0).color(theme.accent()));
                 ui.add_space(18.0);
                 ui.label(
-                    RichText::new("Where should HumanityOS keep your files?")
+                    RichText::new(t("onboarding.files.title"))
                         .size(17.0)
                         .strong()
                         .color(theme.text_primary()),
                 );
                 ui.add_space(4.0);
                 ui.label(
-                    RichText::new("Saves, settings, your identity, and editable game data.")
+                    RichText::new(t("onboarding.files.body"))
                         .size(13.0)
                         .color(theme.text_muted()),
                 );
                 ui.add_space(18.0);
 
-                if widgets::Button::primary("My user folder (recommended)").show(ui, theme) {
+                if widgets::Button::primary(t("onboarding.files.user_folder")).show(ui, theme) {
                     humanity_core::storage::choose_installed();
                 }
                 ui.label(
-                    RichText::new(
-                        "Kept safe in your user profile. The app can be moved,\n\
-                         updated, or deleted without losing anything.",
-                    )
+                    RichText::new(t("onboarding.files.user_folder_note"))
                     .size(12.5)
                     .color(theme.text_secondary()),
                 );
                 ui.add_space(14.0);
 
-                if widgets::Button::secondary("Next to the app (portable)").show(ui, theme) {
+                if widgets::Button::secondary(t("onboarding.files.portable")).show(ui, theme) {
                     humanity_core::storage::choose_portable();
                 }
                 ui.label(
-                    RichText::new(
-                        "Everything stays in this folder, so a USB or external\n\
-                         drive carries the whole thing between computers.\n\
-                         Best if the app is in its own folder.",
-                    )
+                    RichText::new(t("onboarding.files.portable_note"))
                     .size(12.5)
                     .color(theme.text_secondary()),
                 );
@@ -193,45 +187,39 @@ pub(crate) const PROTECTED_SLUG: &str = "what-is-protected";
 fn draw_step_welcome(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.vertical_centered(|ui| {
         ui.add_space(30.0);
-        ui.label(RichText::new("Welcome to").size(18.0).color(theme.text_secondary()));
+        ui.label(RichText::new(t("onboarding.welcome_to")).size(18.0).color(theme.text_secondary()));
         ui.add_space(4.0);
         ui.label(RichText::new("HumanityOS").size(36.0).color(theme.accent()));
         ui.add_space(8.0);
-        ui.label(RichText::new("End poverty. Unite humanity.").size(14.0).color(theme.text_secondary()));
+        ui.label(RichText::new(t("humanity.mission")).size(14.0).color(theme.text_secondary()));
         ui.add_space(30.0);
 
-        ui.label(RichText::new(
-            "A free platform for communication, survival education,\n\
-             resource management, and 3D simulation."
-        ).size(14.0).color(theme.text_primary()));
+        ui.label(RichText::new(t("onboarding.what_it_is")).size(14.0).color(theme.text_primary()));
 
         ui.add_space(12.0);
 
-        ui.label(RichText::new(
-            "Your identity is a post-quantum cryptographic key.\n\
-             No sign-up, no passwords stored on any server, no tracking. You own your data."
-        ).size(13.0).color(theme.text_muted()));
+        ui.label(RichText::new(t("onboarding.identity_is")).size(13.0).color(theme.text_muted()));
 
         ui.add_space(30.0);
 
-        if widgets::primary_button(ui, theme, "   Get Started   ") {
+        if widgets::primary_button(ui, theme, &format!("   {}   ", t("onboarding.get_started"))) {
             state.shell.onboarding_step = 1;
         }
         ui.add_space(8.0);
-        if crate::gui::widgets::touch::small_button(ui, "Skip setup (offline mode)").clicked() {
+        if crate::gui::widgets::touch::small_button(ui, t("onboarding.skip_setup")).clicked() {
             skip_setup(state);
             state.save_settings();
         }
         ui.add_space(4.0);
         // Back to the language step, which comes first (2026-12-08).
-        if crate::gui::widgets::touch::small_button(ui, humanity_core::i18n::t("onboarding.back")).hint("onboarding.welcome_back_hint").clicked() {
+        if crate::gui::widgets::touch::small_button(ui, t("onboarding.back")).hint("onboarding.welcome_back_hint").clicked() {
             state.shell.onboarding_step = language::STEP;
         }
         ui.add_space(12.0);
         // What is protected, and what is not (2026-12-08, gap F3 of docs/design/mobile-pilot.md):
         // the short page in plain words, in a window over the setup (bottom_strip.rs
         // `open_library_doc`), so it is read without leaving the setup.
-        if crate::gui::widgets::touch::link(ui, RichText::new(humanity_core::i18n::t("onboarding.protected_link")).size(13.0).color(theme.accent()).underline())
+        if crate::gui::widgets::touch::link(ui, RichText::new(t("onboarding.protected_link")).size(13.0).color(theme.accent()).underline())
             .on_hover_cursor(egui::CursorIcon::PointingHand)
             .hint("onboarding.protected_link_hint")
             .clicked()
@@ -276,7 +264,7 @@ fn choose_server_to_check(state: &mut GuiState) -> String {
 /// pressed Skip ended with no server, as an empty field means (BUG-160).
 fn empty_field_note() -> String {
     let host = OFFICIAL_SERVER.trim_start_matches("https://");
-    format!("With the field empty, Connect uses {host}, the official community server.")
+    tf("onboarding.server.empty_note", &[("host", &host)])
 }
 
 #[cfg(test)]
@@ -308,7 +296,7 @@ fn poll_server_check(state: &mut GuiState) {
         Err(std::sync::mpsc::TryRecvError::Empty) => {} // still checking
         Err(std::sync::mpsc::TryRecvError::Disconnected) => {
             state.servers.server_connected = false;
-            state.servers.server_check_error = "Check failed unexpectedly (no response).".to_string();
+            state.servers.server_check_error = t("onboarding.server.check_died").to_string();
             state.servers.server_check_rx = None;
         }
     }
@@ -319,18 +307,15 @@ fn draw_step_server(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     poll_server_check(state);
     ui.vertical_centered(|ui| {
         ui.add_space(20.0);
-        ui.label(RichText::new("Connect to a Server").size(24.0).color(theme.accent()));
+        ui.label(RichText::new(t("onboarding.server.title")).size(24.0).color(theme.accent()));
         ui.add_space(8.0);
-        ui.label(RichText::new(
-            "Servers host communities. You can join any server\n\
-             or run your own. This step is optional."
-        ).size(13.0).color(theme.text_secondary()));
+        ui.label(RichText::new(t("onboarding.server.body")).size(13.0).color(theme.text_secondary()));
         ui.add_space(24.0);
     });
 
     ui.horizontal(|ui| {
         ui.add_space(side_pad(ui));
-        ui.label(RichText::new("Server URL:").size(14.0).color(theme.text_primary()));
+        ui.label(RichText::new(t("onboarding.server.address")).size(14.0).color(theme.text_primary()));
     });
     ui.add_space(4.0);
     ui.horizontal(|ui| {
@@ -364,12 +349,12 @@ fn draw_step_server(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if state.servers.server_connected {
         ui.horizontal(|ui| {
             ui.add_space(side_pad(ui));
-            ui.label(RichText::new("Reachable!").size(14.0).color(theme.success()));
+            ui.label(RichText::new(t("onboarding.server.reachable")).size(14.0).color(theme.success()));
         });
     } else if state.servers.server_check_rx.is_some() {
         ui.horizontal(|ui| {
             ui.add_space(side_pad(ui));
-            ui.label(RichText::new("Checking...").size(14.0).color(theme.text_muted()));
+            ui.label(RichText::new(t("onboarding.server.checking")).size(14.0).color(theme.text_muted()));
         });
     } else if !state.servers.server_check_error.is_empty() {
         ui.horizontal(|ui| {
@@ -382,7 +367,7 @@ fn draw_step_server(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.vertical_centered(|ui| {
         if !state.servers.server_connected {
             let checking = state.servers.server_check_rx.is_some();
-            if widgets::primary_button(ui, theme, if checking { "  Checking...  " } else { "  Connect  " }) && !checking {
+            if widgets::primary_button(ui, theme, &format!("  {}  ", t(if checking { "onboarding.server.checking" } else { "chat.left_panel.connect" }))) && !checking {
                 // A real lightweight reachability probe (GET .../health, the
                 // same endpoint every relay exposes) on a background thread --
                 // see poll_server_check's doc comment for why this isn't the
@@ -399,22 +384,22 @@ fn draw_step_server(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                         let result = crate::net::http::get(&health_url)
                             .call()
                             .map(|_| ())
-                            .map_err(|e| format!("Could not reach {health_url}: {e}"));
+                            .map_err(|e| tf("server_settings.page.health_unreachable", &[("path", &health_url), ("error", &e)]));
                         let _ = tx.send(result);
                     });
                 }
             }
         } else {
-            if widgets::primary_button(ui, theme, "  Continue  ") {
+            if widgets::primary_button(ui, theme, &format!("  {}  ", t("onboarding.language_continue"))) {
                 state.shell.onboarding_step = 2;
             }
         }
         ui.add_space(8.0);
-        if crate::gui::widgets::touch::small_button(ui, "Skip (stay offline)").clicked() {
+        if crate::gui::widgets::touch::small_button(ui, t("onboarding.server.skip")).clicked() {
             skip_server_step(state);
         }
         ui.add_space(4.0);
-        if crate::gui::widgets::touch::small_button(ui, "Back").clicked() {
+        if crate::gui::widgets::touch::small_button(ui, t("onboarding.back")).clicked() {
             state.shell.onboarding_step = 0;
         }
     });
@@ -657,23 +642,20 @@ fn indented_note(ui: &mut egui::Ui, text: RichText) {
 }
 
 /// The button that closes the first-run backup card once the words are written down.
-pub(crate) const FIRST_RUN_DONE: &str = "I wrote them down";
+pub(crate) const FIRST_RUN_DONE: &str = "onboarding.identity.wrote_them";
 
 fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.vertical_centered(|ui| {
         ui.add_space(20.0);
-        ui.label(RichText::new("Your Identity").size(24.0).color(theme.accent()));
+        ui.label(RichText::new(t("onboarding.identity.title")).size(24.0).color(theme.accent()));
         ui.add_space(8.0);
-        ui.label(RichText::new(
-            "Pick the name people will see. There is nothing to sign\n\
-             up for: the app creates a secret key that stays on your device."
-        ).size(13.0).color(theme.text_secondary()));
+        ui.label(RichText::new(t("onboarding.identity.body")).size(13.0).color(theme.text_secondary()));
         ui.add_space(16.0);
     });
 
     ui.horizontal(|ui| {
         ui.add_space(side_pad(ui));
-        ui.label(RichText::new("Display Name:").size(14.0).color(theme.text_primary()));
+        ui.label(RichText::new(t("onboarding.identity.name")).size(14.0).color(theme.text_primary()));
     });
     ui.add_space(4.0);
     ui.horizontal(|ui| {
@@ -682,7 +664,7 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         let size = Vec2::new(field_width(ui), 30.0);
         let name = widgets::emoji::text_box::show_sized(
             egui::TextEdit::singleline(&mut state.profile.user_name).touch(ui)
-                .hint_text("Enter your name")
+                .hint_text(t("onboarding.identity.name_box"))
                 .layouter(&mut widgets::emoji::text_box::one_line),
             ui,
             size,
@@ -700,7 +682,7 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if state.identity.identity_keys.is_none() {
         ui.horizontal(|ui| {
             ui.add_space(side_pad(ui));
-            if widgets::primary_button(ui, theme, "  Generate New Identity  ") {
+            if widgets::primary_button(ui, theme, &format!("  {}  ", t("settings.account.generate"))) {
                 let seed = crate::net::identity::generate_new_seed();
                 state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
                 state.apply_pq_identity(); // derive Dilithium+Kyber + connect
@@ -710,7 +692,7 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 // only backup of their account (first-run friction pass).
                 state.prefs.settings.seed_phrase_visible = true;
                 state.prefs.settings.seed_phrase_recovery_status =
-                    "Identity created. Your 24 recovery words are below, covered until you show them: write them down before you continue.".to_string();
+                    t("onboarding.identity.created").to_string();
                 state.identity.passphrase_needed = true;
                 state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
             }
@@ -718,7 +700,7 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(4.0);
         indented_note(
             ui,
-            RichText::new("Creates a fresh 24-word recovery phrase (your only backup). Or recover an existing one below.")
+            RichText::new(t("onboarding.identity.create_note"))
                 .size(11.0)
                 .color(theme.text_secondary()),
         );
@@ -738,18 +720,14 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             ui.add_space(10.0);
             indented_note(
                 ui,
-                RichText::new("Write these 24 words on paper, in this order. They ARE your account.")
+                RichText::new(t("onboarding.identity.write_words"))
                     .size(13.0)
                     .strong()
                     .color(theme.warning()),
             );
             indented_note(
                 ui,
-                RichText::new(
-                    "Anyone who has them can be you, and if you lose them nobody can reset or \
-                     recover your account -- not even us. Paper beats a screenshot: photos get \
-                     synced, hacked, and lost.",
-                )
+                RichText::new(t("onboarding.identity.write_words_why"))
                 .size(11.0)
                 .color(theme.text_secondary()),
             );
@@ -758,7 +736,7 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             // `dm_mailbox_ttl_days` (src/relay/storage/dms.rs, 30 by default), older ones live only
             // here, and deleting the app's data (an uninstall on a phone, android/README.md) takes
             // the key with it.
-            indented_note(ui, RichText::new(humanity_core::i18n::t("onboarding.lost_device")).size(11.0).color(theme.text_secondary()));
+            indented_note(ui, RichText::new(t("onboarding.lost_device")).size(11.0).color(theme.text_secondary()));
             ui.add_space(8.0);
             // Covered until the person shows them (widgets/phrase_cover.rs): a streamer showing
             // people what first run looks like must not put their words on screen by accident.
@@ -769,12 +747,12 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             ui.add_space(8.0);
             ui.horizontal(|ui| {
                 ui.add_space(side_pad(ui));
-                if widgets::secondary_button(ui, theme, FIRST_RUN_DONE) {
+                if widgets::secondary_button(ui, theme, t(FIRST_RUN_DONE)) {
                     state.prefs.settings.seed_phrase_visible = false;
                     // The tour's first step (gui/first_minutes.rs) is already done.
                     state.shell.first_minutes.phrase_written = true;
                     state.prefs.settings.seed_phrase_recovery_status =
-                        "Good. Keep that paper somewhere safe -- you can see the words again any time in Settings -> Identity.".to_string();
+                        t("onboarding.identity.keep_paper").to_string();
                 }
             });
             ui.add_space(8.0);
@@ -784,8 +762,9 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // ── Restore from Recovery Phrase ──
     ui.horizontal(|ui| {
         ui.add_space(side_pad(ui));
-        if crate::gui::widgets::touch::small_button(ui, 
-            if state.prefs.settings.seed_phrase_show_recover { "Cancel recovery" } else { "Restore an existing account from its recovery phrase" }
+        if crate::gui::widgets::touch::small_button(
+            ui,
+            t(if state.prefs.settings.seed_phrase_show_recover { "onboarding.identity.cancel_restore" } else { "onboarding.identity.restore" }),
         ).clicked() {
             state.prefs.settings.seed_phrase_show_recover = !state.prefs.settings.seed_phrase_show_recover;
             state.prefs.settings.seed_phrase_recovery_status.clear();
@@ -796,7 +775,7 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // words take. On a desktop the scanner says scanning is on the phone and takes the pasted code.
     ui.horizontal(|ui| {
         ui.add_space(side_pad(ui));
-        if widgets::Button::secondary(humanity_core::i18n::t("scan.this_account")).hint("scan.this_account_hint").show(ui, theme) {
+        if widgets::Button::secondary(t("scan.this_account")).hint("scan.this_account_hint").show(ui, theme) {
             let now = ui.ctx().input(|i| i.time);
             crate::gui::scan::open(state, crate::gui::scan::ScanFor::ThisAccount, now);
         }
@@ -811,7 +790,7 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     .id(egui::Id::unique(PHRASE_BOX_ID))
                     .desired_width(field_width(ui))
                     .desired_rows(2)
-                    .hint_text("Enter your 24-word recovery phrase"));
+                    .hint_text(t("onboarding.identity.phrase_box")));
                 // On a phone, a keyboard with no suggestions that learns nothing (BUG-461).
                 crate::gui::text_input::mark_private(ui.ctx(), phrase_box.id);
                 // On a phone, kept above the keyboard with the line being typed showing, and the
@@ -819,18 +798,18 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 crate::gui::visible_area::keep_in_view(ui, &phrase_box);
                 widgets::phrase_typed::numbered(ui, theme, "first_run_restore", &state.prefs.settings.seed_phrase_input);
                 ui.add_space(4.0);
-                if widgets::primary_button(ui, theme, "Recover") {
+                if widgets::primary_button(ui, theme, t("onboarding.identity.recover")) {
                     let phrase = state.prefs.settings.seed_phrase_input.trim().to_string();
                     match crate::net::identity::seed_from_phrase(&phrase).map(|s| s.to_vec()) {
                         // Restoring from the words means they are on paper already.
                         Ok(privkey_bytes) => recover_from_seed(state, privkey_bytes, true),
                         Err(e) => {
-                            state.prefs.settings.seed_phrase_recovery_status = format!("Error: {}", e);
+                            state.prefs.settings.seed_phrase_recovery_status = tf("settings.account.recover_error", &[("reason", &e)]);
                         }
                     }
                 }
                 if !state.prefs.settings.seed_phrase_recovery_status.is_empty() {
-                    let color = if state.prefs.settings.seed_phrase_recovery_status.starts_with("Error") {
+                    let color = if crate::gui::pages::settings::recover_failed(&state.prefs.settings.seed_phrase_recovery_status) {
                         theme.danger()
                     } else {
                         theme.success()
@@ -847,12 +826,12 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.horizontal(|ui| {
             ui.add_space(side_pad(ui));
             let key = &state.profile.profile_public_key;
-            let display = if key.len() > 16 {
-                format!("Identity: {}...{}", humanity_core::text::prefix(&key, 8), humanity_core::text::suffix(&key, 8))
+            let short = if key.len() > 16 {
+                format!("{}...{}", humanity_core::text::prefix(&key, 8), humanity_core::text::suffix(&key, 8))
             } else {
-                format!("Identity: {}", key)
+                key.clone()
             };
-            ui.label(RichText::new(display).size(11.0).color(theme.success()));
+            ui.label(RichText::new(tf("onboarding.identity.key", &[("key", &short)])).size(11.0).color(theme.success()));
         });
     }
 
@@ -860,7 +839,7 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.vertical_centered(|ui| {
         let has_identity = state.identity.identity_keys.is_some();
         if has_identity {
-            if widgets::primary_button(ui, theme, "  Finish Setup  ") {
+            if widgets::primary_button(ui, theme, &format!("  {}  ", t("onboarding.identity.finish"))) {
                 // Step F's recovery-phrase guard on the display name (it is sent whenever the app
                 // connects): holding the phrase, setup stops there and the field goes back to the
                 // name last saved.
@@ -875,11 +854,11 @@ fn draw_step_identity(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         } else {
             // Cannot finish without an identity — that was the ghost-
             // account bug. Force Generate or Recover first.
-            ui.label(RichText::new("Generate or recover an identity above to continue.")
+            ui.label(RichText::new(t("onboarding.identity.need_one"))
                 .size(12.0).color(theme.warning()));
         }
         ui.add_space(4.0);
-        if crate::gui::widgets::touch::small_button(ui, "Back").clicked() {
+        if crate::gui::widgets::touch::small_button(ui, t("onboarding.back")).clicked() {
             state.shell.onboarding_step = 1;
         }
     });
@@ -897,7 +876,7 @@ pub(crate) fn recover_from_seed(state: &mut GuiState, privkey_bytes: Vec<u8>, on
     // wallet's key is derived under its own label).
     // The key holder first (src/net/keys.rs): the identity is asked of it, never derived here.
     let Some(keys) = crate::net::keys::IdentityKeys::from_seed(&privkey_bytes) else {
-        state.prefs.settings.seed_phrase_recovery_status = "Error deriving PQ identity: not a 32-byte key".to_string();
+        state.prefs.settings.seed_phrase_recovery_status = tf("settings.account.recover_error", &[("reason", &"not a 32-byte key")]);
         return;
     };
     match keys.pq_identity() {
@@ -905,10 +884,9 @@ pub(crate) fn recover_from_seed(state: &mut GuiState, privkey_bytes: Vec<u8>, on
             if on_paper {
                 state.shell.first_minutes.phrase_written = true;
             }
-            state.prefs.settings.seed_phrase_recovery_status = format!(
-                "Recovered: {}...{}",
-                humanity_core::text::prefix(&pq.dilithium_hex, 8),
-                humanity_core::text::suffix(&pq.dilithium_hex, 8)
+            state.prefs.settings.seed_phrase_recovery_status = tf(
+                "onboarding.identity.recovered",
+                &[("key", &format!("{}...{}", humanity_core::text::prefix(&pq.dilithium_hex, 8), humanity_core::text::suffix(&pq.dilithium_hex, 8)))],
             );
             state.identity.identity_keys = Some(keys);
             // Canonical: derive Dilithium+Kyber and
@@ -923,8 +901,7 @@ pub(crate) fn recover_from_seed(state: &mut GuiState, privkey_bytes: Vec<u8>, on
             state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
         }
         Err(e) => {
-            state.prefs.settings.seed_phrase_recovery_status =
-                format!("Error deriving PQ identity: {}", e);
+            state.prefs.settings.seed_phrase_recovery_status = tf("settings.account.recover_error", &[("reason", &e)]);
         }
     }
 }
@@ -933,22 +910,22 @@ pub(crate) fn recover_from_seed(state: &mut GuiState, privkey_bytes: Vec<u8>, on
 fn draw_step_ready(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.vertical_centered(|ui| {
         ui.add_space(side_pad(ui));
-        ui.label(RichText::new("You're Ready!").size(28.0).color(theme.accent()));
+        ui.label(RichText::new(t("onboarding.ready.title")).size(28.0).color(theme.accent()));
         ui.add_space(16.0);
 
         let name_display = if state.profile.user_name.is_empty() {
-            "Explorer".to_string()
+            t("onboarding.ready.no_name").to_string()
         } else {
             state.profile.user_name.clone()
         };
-        ui.label(RichText::new(format!("Welcome, {}.", name_display)).size(16.0).color(theme.text_primary()));
+        ui.label(RichText::new(tf("onboarding.ready.welcome", &[("name", &name_display)])).size(16.0).color(theme.text_primary()));
 
         ui.add_space(8.0);
 
         let server_status = if state.servers.server_connected {
-            format!("Connected to {}", state.servers.server_url)
+            tf("onboarding.ready.connected", &[("server", &state.servers.server_url)])
         } else {
-            "Offline mode".to_string()
+            t("onboarding.ready.offline").to_string()
         };
         ui.label(RichText::new(server_status).size(13.0).color(theme.text_secondary()));
         ui.add_space(8.0);
@@ -956,7 +933,7 @@ fn draw_step_ready(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
         ui.add_space(side_pad(ui));
 
-        if widgets::primary_button(ui, theme, "  Enter HumanityOS  ") {
+        if widgets::primary_button(ui, theme, &format!("  {}  ", t("onboarding.ready.enter"))) {
             finish_onboarding(state);
             state.save_settings();
         }
@@ -965,10 +942,7 @@ fn draw_step_ready(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // The keys are the 3D world's: a phone has neither the world nor the keys
         // (docs/design/phone-tester-path.md).
         if humanity_core::platform::device::has(humanity_core::platform::device::Capability::World3d) {
-            ui.label(RichText::new(
-                "Press Escape anytime to open the menu.\n\
-                 Press Enter to toggle chat."
-            ).size(12.0).color(theme.text_muted()));
+            ui.label(RichText::new(t("onboarding.ready.keys")).size(12.0).color(theme.text_muted()));
         }
     });
 }
@@ -1026,13 +1000,12 @@ pub(crate) fn finish_onboarding(state: &mut GuiState) {
 fn where_you_start(state: &GuiState) -> &'static str {
     // A phone has no 3D world yet: Finish Setup opens the Chat page there (finish_onboarding).
     if !humanity_core::platform::device::has(humanity_core::platform::device::Capability::World3d) {
-        return humanity_core::i18n::t("onboarding.phone_start");
+        return t("onboarding.phone_start");
     }
     if state.servers.server_connected {
-        "Your character will play in this server's shared world."
+        t("onboarding.ready.shared_world")
     } else {
-        "You start in your own home, playing alone. To play with\n\
-         others, open Characters and pick a server under Open Net."
+        t("onboarding.ready.own_home")
     }
 }
 
@@ -1068,7 +1041,6 @@ fn where_you_start(state: &GuiState) -> &'static str {
 ///
 /// Every word by key; one scroll, which a flick keeps going unless Reduce motion is on.
 fn draw_hub(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    use humanity_core::i18n::t;
     use humanity_core::platform::device::{self, Capability};
     let menu = crate::gui::navigation::menu();
     let world = device::has(Capability::World3d);

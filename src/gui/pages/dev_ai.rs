@@ -118,8 +118,8 @@ fn draw_engine(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     ("secs", &since.elapsed().as_secs()),
                 ],
             ),
-            State::Crashed { why } => format!("{} {}", t("ai.state.crashed"), super::settings::ai::why_words(why)),
-            State::Halted { why } => format!("{} {}", t("ai.state.halted"), super::settings::ai::why_words(why)),
+            State::Crashed { why } => humanity_core::i18n::sentences(&[t("ai.state.crashed"), &super::settings::ai::why_words(why)]),
+            State::Halted { why } => humanity_core::i18n::sentences(&[t("ai.state.halted"), &super::settings::ai::why_words(why)]),
             State::Refused { error } => {
                 let fill = error.fill();
                 let vars: Vec<(&str, &dyn std::fmt::Display)> = fill.iter().map(|(k, v)| (*k, v as &dyn std::fmt::Display)).collect();

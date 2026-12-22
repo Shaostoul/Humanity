@@ -142,7 +142,7 @@ pub(crate) fn write_data_files(gui: &GuiState, data_dir: &Path, machines_path: &
     if errors.is_empty() {
         Ok(note)
     } else {
-        Err(format!("{note} {}", errors.join(" ")).trim().to_string())
+        Err(i18n::sentences(&[&note, &i18n::sentences_of(&errors)]))
     }
 }
 

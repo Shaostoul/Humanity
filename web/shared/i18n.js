@@ -556,6 +556,17 @@
       });
     },
 
+    /** How many words a text has: the runs between spaces, and in Chinese and Japanese each
+     *  character, as the app counts them (crates/humanity-core/src/text.rs word_count). */
+    wordCount(text) {
+      var own = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]/gu;
+      return String(text).split(/\s+/).filter(Boolean).reduce(function (n, word) {
+        var single = word.match(own);
+        if (!single) return n + 1;
+        return n + single.length + (word.replace(own, ' ').match(/[\p{L}\p{N}]+/gu) || []).length;
+      }, 0);
+    },
+
     /** Who made the words now showing: the language file's `meta.made_by` ('ai'), or null. */
     madeBy() {
       return (currentLang !== DEFAULT_LANG && strings.meta && strings.meta.made_by) || null;

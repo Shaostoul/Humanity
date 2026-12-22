@@ -619,7 +619,7 @@ impl Weeds {
         drop(mem);
         said.extend(spent);
         log::info!("[Farming] {} on {area}: {before:.3} ({m2:.2} m2)", control.id);
-        super::push_reply(store, said.join(" "));
+        super::push_reply(store, words::sentences_of(&said));
     }
 }
 

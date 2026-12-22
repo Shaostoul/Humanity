@@ -1177,7 +1177,7 @@ pub(crate) fn draw_ingame_chat(ctx: &egui::Context, theme: &Theme, state: &mut G
                                         let content = match (m.origin.voice(), protected::withheld(state, m)) {
                                             (Some(voice), _) => voice.text().to_string(),
                                             (None, Some(rest)) if rest.trim().is_empty() || rest == line => line.to_string(),
-                                            (None, Some(rest)) => format!("{rest} {line}"),
+                                            (None, Some(rest)) => humanity_core::i18n::sentences(&[&rest, line]),
                                             (None, None) => m.content.clone(),
                                         };
                                         (

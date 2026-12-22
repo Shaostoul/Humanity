@@ -584,7 +584,7 @@ pub(crate) fn picked_all(state: &mut GuiState, form: &mut EditForm, role: FileRo
         }
     }
     let started = paths.len() - problems.len();
-    form.problem = problems.join(" ");
+    form.problem = humanity_core::i18n::sentences_of(&problems);
     if started > 1 {
         state.tools.files.status = tf("files.edit.uploading_many", &[("count", &started)]);
     }
