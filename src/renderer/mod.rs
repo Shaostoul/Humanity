@@ -848,6 +848,9 @@ pub struct Renderer {
     /// ring_light`): set each frame by engine/frame_sky_light.rs from `zone_view::ring_light`, all
     /// zeros outside a ring of the world ship; stamped by `lit_uniform` into every pass it fills.
     pub ring_light: [[f32; 4]; 2],
+    /// The box round every scene light's range (`light::reach_rows`, `CameraUniforms::lamp_reach`):
+    /// worked out with each upload of the lights, stamped wherever their count is.
+    lamp_reach: [[f32; 4]; 2],
     /// Underwater extinction strength (v0.1054): 0 = unlimited visibility (the
     /// old behaviour), 1 = full physical seawater absorption. Driven by the
     /// Settings "Underwater clarity" slider, and zero unless the camera is
@@ -1340,6 +1343,7 @@ impl Renderer {
                 taa: [0.0; 4],
                 taa_hash: [0.0; 4],
                 ring_light: [[0.0; 4]; 2],
+                lamp_reach: [[0.0; 4]; 2],
             }),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
@@ -2088,6 +2092,7 @@ impl Renderer {
             sea_crest_m: humanity_terrain::ocean_waves::MAX_WAVE_HEIGHT_M,
             ocean_event_rows: [[0.0; 4]; 14],
             ring_light: [[0.0; 4]; 2],
+            lamp_reach: [[0.0; 4]; 2],
             underwater_ext: 0.0,
             water_caster_mats: Vec::new(),
             cloud_temporal: None,
@@ -2579,6 +2584,7 @@ impl Renderer {
         // gets clobbered by the full camera-uniform write at offset 0; this is
         // the authoritative copy). (v0.571)
         self.cur_lights = lights.to_vec();
+        self.lamp_reach = light::reach_rows(lights);
     }
 
     /// Upload the frame's environment regions (v0.1329).
@@ -2633,6 +2639,7 @@ impl Renderer {
         u.fill_direction = [fd[0], fd[1], fd[2], fi];
         u.fill_color = [fc[0], fc[1], fc[2], 0.0];
         u.ring_light = self.ring_light;
+        u.lamp_reach = self.lamp_reach;
         u
     }
 

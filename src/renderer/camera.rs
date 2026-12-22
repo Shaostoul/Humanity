@@ -169,6 +169,11 @@ pub struct CameraUniforms {
     /// light at each fragment's own up from it (80-fragment-shared.wgsl `key_light_dir`). The camera
     /// fills zeros; `Renderer::lit_uniform` stamps `Renderer::ring_light`.
     pub ring_light: [[f32; 4]; 2],
+    /// THE LAMPS' REACH (2026-12-22): one box round every scene light's range (`light::reach_rows`):
+    /// row 0 = its centre, w = 1 while it holds; row 1 = its half size. A fragment outside it leaves
+    /// the light loop out (80-fragment-shared.wgsl `frag_tail`). The camera fills zeros (never
+    /// skip); the renderer stamps `Renderer::lamp_reach` wherever it stamps the light count.
+    pub lamp_reach: [[f32; 4]; 2],
 }
 
 // ── Camera mode enum ─────────────────────────────────────────
@@ -645,6 +650,7 @@ impl Camera {
             taa: [0.0; 4],
             taa_hash: [0.0; 4],
             ring_light: [[0.0; 4]; 2],
+            lamp_reach: [[0.0; 4]; 2],
         }
     }
 
@@ -1868,8 +1874,9 @@ mod uniform_layout_tests {
     fn ocean_event_block_sits_at_the_struct_tail() {
         assert_eq!(std::mem::offset_of!(CameraUniforms, ocean_event), 672);
         // + the TAA tail (2026-11-13): the previous view-projection (64), the jitter row (16) and
-        // the hashed-alpha row (16, rung 1b); + the sunline's two rows (32, 2026-12-19).
-        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32);
+        // the hashed-alpha row (16, rung 1b); + the sunline's two rows (32, 2026-12-19); + the
+        // lamps' reach (32, 2026-12-22).
+        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32);
     }
 }
 

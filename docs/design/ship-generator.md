@@ -504,6 +504,9 @@ kilometres away, the 1,000,000 module from thousands, and single homes from a fe
   - **Video memory:** up to about 120 MB kept (three budgets' worth) and about 40 MB in view.
   - **CPU:** up to `build_ms` (2 ms) a frame while building, then the selection alone.
   - **Measured:** at the vantages in rung 1.
+- **The world ship round the home (rung 3), measured 2026-12-22** on the RTX 4070 at 2560 x 1387,
+  the whole frame's graphics time: 17.8 ms across the ring, 18.6 down the street, 16.5 toward the bow, 14.2 from 60 m above the home and 11.1 straight up, about 4.6 of it Earth's clouds, which nothing aboard shows. The ship's surfaces themselves
+  (triangles and flat colour) take 1 to 5 ms of it, their patterns about 1, and their light the rest.
 - **Memory:** a plan is kilobytes. The far field of a 15 km ring is ship-geometry's rung 6.
 - **Network:** none. Orders are local data files. A server's generated ship will send its order,
   a few hundred bytes, never its triangles.

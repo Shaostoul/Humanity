@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "The ship's surfaces no longer ask every lamp about every pixel" (BUG-631)
+
+What a person sees: the same picture, drawn in about half the time at home on the ship (the graphics card's work a frame, down from 27 to 36 ms to 11 to 19).
+Updated in the commit: BUGS.md, frame-cost-arc.md, ship-generator.md's costs. Out of date: nothing
+known.
+
 ### 2026-12-22, "The underside's ways: fire walls, roads, lanes, the round tram line, the edge wall's lifts" (ship generator, home-grid.md 12.5 to 12.9)
 
 What a person sees: on the Maps page's ship lineup, five new parts named on the underside and at the
