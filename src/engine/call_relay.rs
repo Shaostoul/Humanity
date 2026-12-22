@@ -49,6 +49,8 @@ pub(crate) fn wanted_scope(gs: &GuiState) -> Option<CallScope> {
 pub(crate) fn pump(gs: &mut GuiState) {
     // The caller's ring wait, first: it needs no WebRTC manager (BUG-456).
     ring_out_timeout(gs, Instant::now());
+    // Whoever is off the voice room's list and did not come back.
+    crate::engine::voice_roster::hang_up_on_the_gone(gs, Instant::now());
     // A manager whose thread ended carries no call: its call ends, and a new one takes its place.
     replace_ended_manager(gs, Instant::now());
     // How this person's calls connect (10p): the setting, the protected setup applied, handed to

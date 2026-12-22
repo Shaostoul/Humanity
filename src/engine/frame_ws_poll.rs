@@ -671,6 +671,9 @@ pub(crate) fn on_frame(
                         );
                     }
                 }
+                // A room the list leaves out is one we may not be in, and whoever is off our
+                // room's list is hung up on (engine/voice_roster.rs).
+                crate::engine::voice_roster::on_list(gs, &val, std::time::Instant::now());
                 // Phase C (v0.492): if we are joined to a
                 // voice room, dial the incumbents present in
                 // our first post-join roster (the web's
