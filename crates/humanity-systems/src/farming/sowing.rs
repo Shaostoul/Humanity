@@ -48,6 +48,7 @@ use glam::Vec3;
 use humanity_core::ecs::components::{CropInstance, STAGE_DEAD};
 use humanity_core::hot_reload::data_store::DataStore;
 use crate::grow_machines::{GrowMedium, Takes};
+use crate::words;
 
 use super::lighting::GrowPlot;
 use super::outlook::{self, WaterSupply};
@@ -118,7 +119,7 @@ pub fn places(plots: &[GrowPlot], instances: Option<&HashMap<String, Vec<(String
                 Some(a) => (a.to_string(), Some(p.id.clone())),
                 None => (p.id.clone(), None),
             };
-            out.push(Place { tag, also, name: "aeroponic tower".to_string(), unit: "cup", capacity: p.cups, takes, pos: p.pos, radius_m });
+            out.push(Place { tag, also, name: words::t("garden.sow.tower").to_string(), unit: words::t("garden.sow.unit_cup"), capacity: p.cups, takes, pos: p.pos, radius_m });
             continue;
         }
         let Some(&(ty, n)) = of_instance.get(p.id.as_str()) else { continue };
@@ -131,7 +132,7 @@ pub fn places(plots: &[GrowPlot], instances: Option<&HashMap<String, Vec<(String
             tag: p.id.clone(),
             also: None,
             name: ty.replace('_', " "),
-            unit: if m.stacked { "shelf" } else { "plot" },
+            unit: if m.stacked { words::t("garden.sow.unit_shelf") } else { words::t("garden.sow.unit_plot") },
             capacity: n.max(1),
             takes: m.takes,
             pos: p.pos,
@@ -216,40 +217,25 @@ pub fn choose(places: &[Place], taken: &HashSet<(String, u32)>, kind: Takes, fee
     Err(Refusal::OutOfReach { kind, name: p.name.clone(), distance_m, other_deck })
 }
 
-/// How a refusal names a kind of seed: what is sown, where it goes, and how
-/// "all of them are full" is said.
-fn kind_words(k: Takes) -> (&'static str, &'static str, &'static str) {
-    match k {
-        Takes::Fungi => ("spawn", "mushroom rack", "every shelf of every mushroom rack is already growing"),
-        _ => ("a seed", "bed, tray, field or tower", "every bed, tray, field and tower cup already has a plant"),
-    }
-}
-
 /// The refusal as the player reads it.
 pub fn refusal_words(r: &Refusal) -> String {
-    let (what, places_word, full) = kind_words(match r {
-        Refusal::NoPlace(k) | Refusal::Full(k) | Refusal::OutOfReach { kind: k, .. } => *k,
-    });
     match r {
-        Refusal::NoPlace(Takes::Fungi) => "Nothing planted: mushroom spawn grows on a mushroom rack, and there is none here.".to_string(),
-        Refusal::NoPlace(_) => "Nothing planted: a seed is sown into a bed, tray, field or tower, and there is none here.".to_string(),
-        Refusal::Full(_) => super::nothing_planted_notice(false, full),
-        Refusal::OutOfReach { name, distance_m, other_deck, .. } => {
-            let where_ = if *other_deck { "on another deck".to_string() } else { format!("{distance_m:.0} m away") };
-            format!(
-                "Nothing planted: you sow {what} where you stand, and no {places_word} with room is within {PLANT_REACH_M:.0} m of you. \
-                 The nearest with room is the {name}, {where_}."
-            )
+        Refusal::NoPlace(Takes::Fungi) => words::t("garden.sow.no_rack").to_string(),
+        Refusal::NoPlace(_) => words::t("garden.sow.no_bed").to_string(),
+        Refusal::Full(Takes::Fungi) => super::nothing_planted_notice(false, words::t("garden.sow.full_racks")),
+        Refusal::Full(_) => super::nothing_planted_notice(false, words::t("garden.sow.full_beds")),
+        Refusal::OutOfReach { kind, name, distance_m, other_deck } => {
+            let where_ = if *other_deck {
+                words::t("garden.sow.other_deck").to_string()
+            } else {
+                words::tf("garden.sow.away", &[("m", &format!("{distance_m:.0}"))])
+            };
+            let reach = format!("{PLANT_REACH_M:.0}");
+            match kind {
+                Takes::Fungi => words::tf("garden.sow.far_spawn", &[("reach", &reach), ("name", name), ("where", &where_)]),
+                _ => words::tf("garden.sow.far_seed", &[("reach", &reach), ("name", name), ("where", &where_)]),
+            }
         }
-    }
-}
-
-/// How far a sown place is, for the notice: "beside you", "3 m from you".
-fn near_words(distance_m: Option<f32>) -> String {
-    match distance_m {
-        Some(d) if d < 1.0 => " beside you".to_string(),
-        Some(d) => format!(" {d:.0} m from you"),
-        None => String::new(),
     }
 }
 
@@ -281,7 +267,7 @@ pub(super) fn sow_from_backpack(
 ) {
     let Some(def) = super::plant_id_from_seed(seed_id).and_then(|p| plants.and_then(|r| r.get(&p))) else {
         log::debug!("[Farming] no plant def for seed {seed_id}; not planted");
-        super::push_reply(data, format!("Nothing planted: the garden has no growing data for {seed_id}."));
+        super::push_reply(data, words::tf("garden.sow.no_data", &[("name", &seed_id)]));
         return;
     };
     let media = crate::grow_machines::load_grow_media(&humanity_core::storage::data_dir());
@@ -316,7 +302,7 @@ pub(super) fn sow_from_backpack(
                 .get::<crate::inventory::ItemRegistry>("item_registry")
                 .and_then(|r| r.items.get(seed_id))
                 .map_or(seed_id.to_string(), |d| d.name.to_lowercase());
-            super::push_reply(data, format!("Nothing planted: your backpack holds no {name}."));
+            super::push_reply(data, words::tf("garden.sow.no_item", &[("name", &name)]));
             return;
         }
     }
@@ -351,17 +337,22 @@ pub(super) fn sow_from_backpack(
     super::push_reply(data, planted_words(def, &spot, &said));
 }
 
-/// The notice for a seed sown: where, when it ripens, and its water.
+/// The notice for a seed sown: where ("beside you", "3 m from you"), when it ripens, and its water.
 pub fn planted_words(def: &PlantDef, spot: &Spot, said: &outlook::CropOutlook) -> String {
-    format!(
-        "Planted {} in the {}{}, {} {} of {}. It ripens in {}. {} Look after it in Avatar > Garden.",
-        def.name.to_lowercase(),
-        spot.name,
-        near_words(spot.distance_m),
-        spot.unit,
-        spot.slot + 1,
-        spot.capacity,
-        said.ripens,
-        said.water
-    )
+    let (plant, slot, m) = (def.name.to_lowercase(), spot.slot + 1, format!("{:.0}", spot.distance_m.unwrap_or(0.0)));
+    let vars: [(&str, &dyn std::fmt::Display); 8] = [
+        ("plant", &plant),
+        ("place", &spot.name),
+        ("m", &m),
+        ("unit", &spot.unit),
+        ("n", &slot),
+        ("total", &spot.capacity),
+        ("when", &said.ripens),
+        ("water", &said.water),
+    ];
+    match spot.distance_m {
+        Some(d) if d < 1.0 => words::tf("garden.sow.planted_beside", &vars),
+        Some(_) => words::tf("garden.sow.planted_near", &vars),
+        None => words::tf("garden.sow.planted", &vars),
+    }
 }

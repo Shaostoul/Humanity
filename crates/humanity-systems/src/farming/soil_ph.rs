@@ -55,6 +55,7 @@ use humanity_core::ecs::components::{CropInstance, CropSoil, SoilMemory, UnitPh,
 use humanity_core::hot_reload::data_store::DataStore;
 
 use super::PlantDef;
+use crate::words;
 
 /// The shipped copy, so a bare exe with no data folder still has the model.
 pub const SOIL_PH_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/garden/soil_ph.ron"));
@@ -521,11 +522,11 @@ pub struct OutOfWindow {
     pub hi: f64,
 }
 
-fn soil_of(area: &str) -> String {
+pub(super) fn soil_of(area: &str) -> String {
     if area.is_empty() {
-        "the soil your hand-planted crops grow in".to_string()
+        words::t("garden.soil_hand").to_string()
     } else {
-        format!("the soil in {}", area.replace('_', " "))
+        words::tf("garden.soil_in", &[("area", &area.replace('_', " "))])
     }
 }
 
@@ -548,28 +549,20 @@ impl PhRuntime {
         for area in areas {
             let o = &out_now[area];
             let acid = o.ph < o.lo;
-            let fix = ph
-                .amendments
-                .iter()
-                .find(|a| a.raises() == acid)
-                .map_or(String::new(), |a| format!(" Use {} in the Garden panel.", a.name));
-            let word = if acid { "acid" } else { "alkaline" };
-            let why = if acid {
-                " Nitrogen fertilizer, stored urine too, acidifies soil as it turns to nitrate.".to_string()
+            let (soil, plant) = (capitalize(&soil_of(area)), o.plant.to_lowercase());
+            let (now, lo, hi) = (format!("{:.1}", o.ph), format!("{:.1}", o.lo), format!("{:.1}", o.hi));
+            let mut said = vec![if acid {
+                words::tf("garden.ph.too_acid", &[("soil", &soil), ("plant", &plant), ("ph", &now), ("lo", &lo), ("hi", &hi)])
             } else {
-                String::new()
-            };
-            super::push_notice(
-                data,
-                format!(
-                    "{} is too {word} for its {}: pH {:.1}, and it grows best at {:.1} to {:.1}.{fix}{why}",
-                    capitalize(&soil_of(area)),
-                    o.plant.to_lowercase(),
-                    o.ph,
-                    o.lo,
-                    o.hi
-                ),
-            );
+                words::tf("garden.ph.too_alkaline", &[("soil", &soil), ("plant", &plant), ("ph", &now), ("lo", &lo), ("hi", &hi)])
+            }];
+            if let Some(a) = ph.amendments.iter().find(|a| a.raises() == acid) {
+                said.push(words::tf("garden.ph.use", &[("name", &a.name)]));
+            }
+            if acid {
+                said.push(words::t("garden.ph.nitrogen_acidifies").to_string());
+            }
+            super::push_notice(data, said.join(" "));
             self.told.insert(area.clone());
         }
     }
@@ -608,11 +601,14 @@ pub(super) fn handle_request(
     let place = soil_of(area);
     let Some(medium) = ph.medium_for(area) else { return };
     let Some(soil) = medium.soil else {
-        let why = match medium.held_ph {
-            Some(p) => format!("its pH is held at {p:.1} by the tower's dosing"),
-            None => "it is not soil".to_string(),
-        };
-        super::push_reply(data, format!("{} is for soil, and {} is {}: {why}.", am.name, area.replace('_', " "), medium.name.to_lowercase()));
+        let (name, what) = (area.replace('_', " "), medium.name.to_lowercase());
+        super::push_reply(
+            data,
+            match medium.held_ph {
+                Some(p) => words::tf("garden.ph.held", &[("name", &am.name), ("area", &name), ("medium", &what), ("ph", &format!("{p:.1}"))]),
+                None => words::tf("garden.ph.not_soil", &[("name", &am.name), ("area", &name), ("medium", &what)]),
+            },
+        );
         return;
     };
     let plants = data.get::<super::PlantRegistry>("plant_registry");
@@ -623,7 +619,7 @@ pub(super) fn handle_request(
         .filter_map(|c| c.tower_slot.map(|s| (s, c.crop_def_id.clone())))
         .collect();
     if crops.is_empty() {
-        super::push_reply(data, format!("There are no planted units to treat in {}.", area.replace('_', " ")));
+        super::push_reply(data, words::tf("garden.ph.nothing_planted", &[("area", &area.replace('_', " "))]));
         return;
     }
     let units = world
@@ -661,14 +657,14 @@ pub(super) fn handle_request(
         plan.push((*slot, grams, shift, now + shift));
     }
     if plan.is_empty() {
-        let dir = if am.raises() { "up to" } else { "down to" };
+        let (soil, name) = (capitalize(&place), am.name.to_lowercase());
         super::push_reply(
             data,
-            format!(
-                "{} is already {dir} the pH its crops want (counting what is still reacting): {} would take it past their window.",
-                capitalize(&place),
-                am.name.to_lowercase()
-            ),
+            if am.raises() {
+                words::tf("garden.ph.already_up", &[("soil", &soil), ("name", &name)])
+            } else {
+                words::tf("garden.ph.already_down", &[("soil", &soil), ("name", &name)])
+            },
         );
         return;
     }
@@ -697,12 +693,7 @@ pub(super) fn handle_request(
         if !took {
             super::push_reply(
                 data,
-                format!(
-                    "{} for {} takes {:.2} kg, {bags} x {item_name}; you have {have}.",
-                    am.name,
-                    place,
-                    total_g / 1000.0
-                ),
+                words::tf("garden.ph.needs_item", &[("name", &am.name), ("soil", &place), ("kg", &format!("{:.2}", total_g / 1000.0)), ("need", &bags), ("item", &item_name), ("have", &have)]),
             );
             return;
         }
@@ -720,28 +711,35 @@ pub(super) fn handle_request(
     let potash = credit_potash(world, area, &doses, am.k2o_g_per_g);
     let lo = plan.iter().map(|p| p.3).fold(f64::INFINITY, f64::min);
     let hi = plan.iter().map(|p| p.3).fold(f64::NEG_INFINITY, f64::max);
-    let toward = if hi - lo < 0.05 { format!("pH {lo:.1}") } else { format!("pH {lo:.1} to {hi:.1}") };
-    let mut s = format!(
-        "{} on {place}: {:.2} kg of {} for {} unit{}, toward {toward}. It works slowly: about half of it has reacted after {:.0} garden days.",
-        am.name,
-        total_g / 1000.0,
-        item_name.to_lowercase(),
-        plan.len(),
-        if plan.len() == 1 { "" } else { "s" },
-        am.half_life_days
-    );
+    let toward = if hi - lo < 0.05 {
+        format!("pH {lo:.1}")
+    } else {
+        words::tf("garden.ph.range", &[("lo", &format!("{lo:.1}")), ("hi", &format!("{hi:.1}"))])
+    };
+    let mut said = vec![words::tn(
+        "garden.ph.done",
+        plan.len() as i64,
+        &[
+            ("name", &am.name),
+            ("soil", &place),
+            ("kg", &format!("{:.2}", total_g / 1000.0)),
+            ("item", &item_name.to_lowercase()),
+            ("ph", &toward),
+            ("days", &format!("{:.0}", am.half_life_days)),
+        ],
+    )];
     if potash > 0.0 {
-        s.push_str(&format!(" It also gives the soil {potash:.1} g of potash (K2O), which the crops can take at once."));
+        said.push(words::tf("garden.ph.potash", &[("g", &format!("{potash:.1}"))]));
     }
     if capped {
-        let who = am.cap_note.as_deref().map_or(String::new(), |n| format!(" ({n})"));
-        s.push_str(&format!(
-            " That is as much {} as one application should give{who}; give it again once this has worked.",
-            am.name.to_lowercase()
-        ));
+        let name = am.name.to_lowercase();
+        said.push(match am.cap_note.as_deref() {
+            Some(note) => words::tf("garden.ph.capped_note", &[("name", &name), ("note", &note)]),
+            None => words::tf("garden.ph.capped", &[("name", &name)]),
+        });
     }
     log::info!("[Farming] {} on {area}: {:.1} g over {} units", am.id, total_g, plan.len());
-    super::push_reply(data, s);
+    super::push_reply(data, said.join(" "));
 }
 
 /// Add the potash an amendment carries (`k2o_per_g` grams of K2O per gram,

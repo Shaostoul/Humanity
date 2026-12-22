@@ -66,6 +66,8 @@ use serde::Deserialize;
 
 use humanity_core::ecs::components::AreaPests;
 
+use crate::words;
+
 /// The shipped copy, so a bare exe with no data folder still has pests.
 pub const PESTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/garden/pests.ron"));
 
@@ -706,9 +708,9 @@ pub fn apply_control(area: &mut AreaPests, data: &PestData, control: &ControlDef
 /// "the crops in ntower 3", or "your hand-planted crops" for the "" area.
 pub fn place(area: &str) -> String {
     if area.is_empty() {
-        "your hand-planted crops".to_string()
+        words::t("garden.hand_planted").to_string()
     } else {
-        format!("the crops in {}", area.replace('_', " "))
+        words::tf("garden.crops_in", &[("area", &area.replace('_', " "))])
     }
 }
 
@@ -726,24 +728,25 @@ fn pct(level: f64) -> String {
 /// first for aphids on a tower, where laying one is refused).
 pub fn appeared_notice(data: &PestData, pest: &PestDef, areas: &[String], soil: bool, indoors: bool) -> String {
     // "Aphids have", but "Gray mold has".
-    let verb = if pest.disease { "has" } else { "have" };
-    let wherever = match areas {
-        [one] => format!("{} {verb} appeared on {}.", pest.name, place(one)),
-        many => format!("{} {verb} appeared in {} grow areas.", pest.name, many.len()),
-    };
+    let mut said = vec![match (areas, pest.disease) {
+        ([one], true) => words::tf("garden.pests.has_on", &[("name", &pest.name), ("place", &place(one))]),
+        ([one], false) => words::tf("garden.pests.have_on", &[("name", &pest.name), ("place", &place(one))]),
+        (many, true) => words::tf("garden.pests.has_in", &[("name", &pest.name), ("n", &many.len())]),
+        (many, false) => words::tf("garden.pests.have_in", &[("name", &pest.name), ("n", &many.len())]),
+    }];
+    if !pest.advice.is_empty() {
+        said.push(pest.advice.clone());
+    }
     let controls: Vec<&str> = data
         .controls_for(&pest.id)
         .iter()
         .filter(|c| (soil || !c.needs_soil) && (indoors || !c.indoors_only))
         .map(|c| c.name.as_str())
         .collect();
-    let ladder = if controls.is_empty() {
-        String::new()
-    } else {
-        format!(" Controls, gentlest first: {}.", controls.join(", then "))
-    };
-    let advice = if pest.advice.is_empty() { String::new() } else { format!(" {}", pest.advice) };
-    format!("{wherever}{advice}{ladder}")
+    if !controls.is_empty() {
+        said.push(words::tf("garden.pests.ladder", &[("list", &controls.join(words::t("garden.pests.ladder_step")))]));
+    }
+    said.join(" ")
 }
 
 /// The line said after a control is applied.
@@ -756,47 +759,44 @@ pub fn outcome_notice(
     out: &ControlOutcome,
 ) -> String {
     let name_of = |id: &str| data.pest(id).map_or(id.to_string(), |p| p.name.to_lowercase());
-    let water = if water_l > 0.0 { format!(", {water_l:.0} L of water") } else { String::new() };
-    let mut s = format!("{} on {} ({plants} plants{water})", control.name, place(area));
+    let at = place(area);
+    let what = if water_l > 0.0 {
+        words::tn("garden.pests.did_water", plants as i64, &[("control", &control.name), ("place", &at), ("water", &format!("{water_l:.0}"))])
+    } else {
+        words::tn("garden.pests.did", plants as i64, &[("control", &control.name), ("place", &at)])
+    };
     let moved: Vec<String> = out
         .changed
         .iter()
         .filter(|(_, b, _)| *b >= FORGET_BELOW)
-        .map(|(id, b, a)| format!("{} {} to {}", name_of(id), pct(*b), pct(*a)))
+        .map(|(id, b, a)| words::tf("garden.pests.moved", &[("name", &name_of(id)), ("from", &pct(*b)), ("to", &pct(*a))]))
         .collect();
-    if !moved.is_empty() {
-        s.push_str(&format!(": {}.", moved.join(", ")));
+    let mut said = vec![if !moved.is_empty() {
+        words::tf("garden.pests.did_moved", &[("what", &what), ("moved", &moved.join(words::t("common.list_separator")))])
     } else if out.released {
-        s.push('.');
+        words::tf("garden.pests.did_released", &[("what", &what)])
     } else {
-        s.push_str(&format!(": nothing it works on is there. {}", control.note));
-        return s;
-    }
+        return words::tf("garden.pests.did_nothing", &[("what", &what), ("note", &control.note)]);
+    }];
+    let days = format!("{:.0}", control.lasts_days);
     if out.released && !control.removes_per_day.is_empty() {
         let mut prey: Vec<String> = control.removes_per_day.keys().map(|p| name_of(p)).collect();
         prey.sort();
-        if control.stays_without_prey {
-            s.push_str(&format!(" They will work on the {} for {:.0} garden days.", prey.join(" and "), control.lasts_days));
+        let names = words::list_and(&prey);
+        said.push(if control.stays_without_prey {
+            words::tf("garden.pests.works_for", &[("names", &names), ("n", &days)])
         } else {
-            s.push_str(&format!(
-                " They will work on the {} for up to {:.0} days, while there are any.",
-                prey.join(" and "),
-                control.lasts_days
-            ));
-        }
+            words::tf("garden.pests.works_up_to", &[("names", &names), ("n", &days)])
+        });
     }
     if out.released && !control.protects.is_empty() {
         let mut guarded: Vec<String> = control.protects.keys().map(|p| name_of(p)).collect();
         guarded.sort();
-        s.push_str(&format!(
-            " It guards the leaves against {} for about {:.0} garden days.",
-            guarded.join(" and "),
-            control.lasts_days
-        ));
+        said.push(words::tf("garden.pests.guards", &[("names", &words::list_and(&guarded)), ("n", &days)]));
     }
     if !out.untouched.is_empty() {
         let names: Vec<String> = out.untouched.iter().map(|p| name_of(p)).collect();
-        s.push_str(&format!(" It does nothing to the {} there.", names.join(" or ")));
+        said.push(words::tf("garden.pests.does_nothing_to", &[("names", &words::list_or(&names))]));
     }
     if !out.ended.is_empty() {
         // A spray kills the natural enemies released there; a release of
@@ -807,16 +807,16 @@ pub fn outcome_notice(
             .iter()
             .partition(|e| data.control(e).map_or(true, |c| c.kind == ControlKind::Biological));
         let names = |v: &[&String]| -> String {
-            v.iter().map(|e| data.control(e).map_or((*e).clone(), |c| c.name.to_lowercase())).collect::<Vec<_>>().join(", ")
+            v.iter().map(|e| data.control(e).map_or((*e).clone(), |c| c.name.to_lowercase())).collect::<Vec<_>>().join(words::t("common.list_separator"))
         };
         if !killed.is_empty() {
-            s.push_str(&format!(" It also killed what you released there ({}).", names(killed.as_slice())));
+            said.push(words::tf("garden.pests.also_killed", &[("names", &names(killed.as_slice()))]));
         }
         if !taken_down.is_empty() {
-            s.push_str(&format!(" You took down the {} there first.", names(taken_down.as_slice())));
+            said.push(words::tf("garden.pests.took_down", &[("names", &names(taken_down.as_slice()))]));
         }
     }
-    s
+    said.join(" ")
 }
 
 // -- The control request, from the "pest_control_request" channel ------------------
@@ -866,7 +866,7 @@ pub(super) fn handle_request(
         })
         .collect();
     if plants == 0 {
-        super::push_reply(data, format!("There are no crops to treat in {}.", area.replace('_', " ")));
+        super::push_reply(data, words::tf("garden.pests.no_crops", &[("area", &area.replace('_', " "))]));
         return;
     }
     // Encarsia wasps and cucumeris mites are for greenhouses (UC IPM: not
@@ -875,7 +875,7 @@ pub(super) fn handle_request(
     if control.indoors_only && super::is_field_area(area) {
         super::push_reply(
             data,
-            format!("{} is for greenhouses, not an outdoor field like {}. {}", control.name, area.replace('_', " "), control.note),
+            words::tf("garden.pests.greenhouse_only", &[("control", &control.name), ("area", &area.replace('_', " ")), ("note", &control.note)]),
         );
         return;
     }
@@ -884,17 +884,13 @@ pub(super) fn handle_request(
     if control.needs_soil && !has_soil(data, area) {
         super::push_reply(
             data,
-            format!(
-                "A {} lies over a bed or a field, and {} has no soil to lay it on: a tower grows in a nutrient mist and a mushroom rack in its own substrate.",
-                control.name.to_lowercase(),
-                area.replace('_', " ")
-            ),
+            words::tf("garden.pests.needs_soil", &[("control", &control.name.to_lowercase()), ("area", &area.replace('_', " "))]),
         );
         return;
     }
     // One cover at a time.
     if control.is_cover() && cover_on(world, area, control) {
-        super::push_reply(data, format!("There is already a {} over {}.", control.name.to_lowercase(), place(area)));
+        super::push_reply(data, words::tf("garden.pests.already_covered", &[("control", &control.name.to_lowercase()), ("place", &place(area))]));
         return;
     }
     // A control whose label forbids a crop growing here (sulfur burns the
@@ -906,7 +902,7 @@ pub(super) fn handle_request(
             .unwrap_or_else(|| plant.replace('_', " "));
         super::push_reply(
             data,
-            format!("{} is not for the {name} in {}. {}", control.name, area.replace('_', " "), control.note),
+            words::tf("garden.pests.not_for", &[("control", &control.name), ("name", &name), ("area", &area.replace('_', " ")), ("note", &control.note)]),
         );
         return;
     }
@@ -917,7 +913,7 @@ pub(super) fn handle_request(
     }
     let water_l = control.water_l_per_plant.max(0.0) * plants as f64;
     if water_l > 0.0 && !water_available {
-        super::push_reply(data, format!("The water tanks are empty: nothing to {} with.", control.name.to_lowercase()));
+        super::push_reply(data, words::tf("garden.pests.no_water", &[("control", &control.name.to_lowercase())]));
         return;
     }
     // A cover is sized by the ground it spans, everything else by the plants.
@@ -942,15 +938,14 @@ pub(super) fn handle_request(
             break;
         }
         if !took {
-            let what = if control.m2_per_item > 0.0 {
-                format!("the {ground_m2:.0} m2 of ground")
+            let name = area.replace('_', " ");
+            let short = if control.m2_per_item > 0.0 {
+                let m2 = format!("{ground_m2:.0}");
+                words::tf("garden.pests.needs_ground", &[("control", &control.name), ("need", &need), ("item", &item_name), ("m2", &m2), ("area", &name), ("have", &have)])
             } else {
-                format!("the {plants} plants")
+                words::tf("garden.pests.needs_plants", &[("control", &control.name), ("need", &need), ("item", &item_name), ("plants", &plants), ("area", &name), ("have", &have)])
             };
-            super::push_reply(
-                data,
-                format!("{} needs {need} x {item_name} for {what} in {}; you have {have}.", control.name, area.replace('_', " ")),
-            );
+            super::push_reply(data, short);
             return;
         }
     }
@@ -1075,15 +1070,6 @@ fn insect_pollinated(data: &humanity_core::hot_reload::data_store::DataStore, pl
     names
 }
 
-/// "a, b and c".
-fn and_list(items: &[String]) -> String {
-    match items {
-        [] => String::new(),
-        [one] => one.clone(),
-        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
-    }
-}
-
 /// The line said when a cover goes on: what it took, what it keeps out and
 /// what it cannot (the pests already under it), how much it warms the
 /// crops, and the crops there that need bees at flowering.
@@ -1098,11 +1084,16 @@ fn cover_notice(
     state: &AreaPests,
     bees: &[String],
 ) -> String {
-    let what = if pieces > 0 { format!(" ({pieces} x {item_name}, {ground_m2:.0} m2 of ground)") } else { String::new() };
-    let mut s = format!("{} laid over {}{what}.", cover.name, place(area));
+    let at = place(area);
+    let mut said = vec![if pieces > 0 {
+        let m2 = format!("{ground_m2:.0}");
+        words::tf("garden.cover.laid_with", &[("cover", &cover.name), ("place", &at), ("n", &pieces), ("item", &item_name), ("m2", &m2)])
+    } else {
+        words::tf("garden.cover.laid", &[("cover", &cover.name), ("place", &at)])
+    }];
     let mut kept: Vec<String> = cover.excludes.keys().filter_map(|p| data.pest(p).map(|d| d.name.to_lowercase())).collect();
     kept.sort();
-    s.push_str(&format!(" It keeps most new {} off", and_list(&kept)));
+    let kept = words::list_and(&kept);
     let mut inside: Vec<(String, f64)> = state
         .pressure
         .iter()
@@ -1110,26 +1101,18 @@ fn cover_notice(
         .filter_map(|(id, st)| data.pest(id).map(|p| (p.name.to_lowercase(), st.level)))
         .collect();
     inside.sort_by(|a, b| a.0.cmp(&b.0));
-    if inside.is_empty() {
-        s.push('.');
+    said.push(if inside.is_empty() {
+        words::tf("garden.cover.keeps_off", &[("names", &kept)])
     } else {
         let list: Vec<String> = inside.iter().map(|(n, l)| format!("{n} {}", pct(*l))).collect();
-        s.push_str(&format!(
-            ", but it cannot shut out what is already under it: {}, which go on breeding there.",
-            and_list(&list)
-        ));
-    }
-    s.push_str(&format!(
-        " It warms the crops about {:.0} C in sun and {:.0} C at night.",
-        cover.warms_day_c, cover.warms_night_c
-    ));
+        words::tf("garden.cover.keeps_off_but", &[("names", &kept), ("inside", &words::list_and(&list))])
+    });
+    let (day, night) = (format!("{:.0}", cover.warms_day_c), format!("{:.0}", cover.warms_night_c));
+    said.push(words::tf("garden.cover.warms", &[("day", &day), ("night", &night)]));
     if !bees.is_empty() {
-        s.push_str(&format!(
-            " The {} here need bees to carry their pollen, and bees cannot get under it: take it off when they flower.",
-            and_list(bees)
-        ));
+        said.push(words::tf("garden.cover.needs_bees", &[("names", &words::list_and(bees))]));
     }
-    s
+    said.join(" ")
 }
 
 /// Take `off.takes_off` off `area` and put its pieces back in the backpack
@@ -1148,7 +1131,7 @@ fn take_off_cover(
         return;
     };
     if !cover_on(world, area, cover) {
-        super::push_reply(data, format!("There is no {} over {}.", cover.name.to_lowercase(), place(area)));
+        super::push_reply(data, words::tf("garden.cover.none_there", &[("cover", &cover.name.to_lowercase()), ("place", &place(area))]));
         return;
     }
     // The pieces this cover took when it was laid, not a recount of the
@@ -1161,7 +1144,8 @@ fn take_off_cover(
         .unwrap_or(0);
     let items = data.get::<crate::inventory::ItemRegistry>("item_registry");
     let item_name = items.and_then(|r| r.items.get(&cover.item).map(|d| d.name.clone())).unwrap_or_else(|| cover.item.clone());
-    let mut back = String::new();
+    let (name, at) = (cover.name.to_lowercase(), place(area));
+    let mut done = words::tf("garden.cover.taken_off", &[("cover", &name), ("place", &at)]);
     if pieces > 0 && !creative {
         let stack = items.map_or(99, |r| r.max_stack_for(&cover.item)).max(1);
         let mut fitted = false;
@@ -1177,11 +1161,11 @@ fn take_off_cover(
         if !fitted {
             super::push_reply(
                 data,
-                format!("Your pack has no room for the {pieces} x {item_name} of the {}: make room and take it off again.", cover.name.to_lowercase()),
+                words::tf("garden.cover.no_room", &[("n", &pieces), ("item", &item_name), ("cover", &name)]),
             );
             return;
         }
-        back = format!(" and folded {pieces} x {item_name} back into your pack");
+        done = words::tf("garden.cover.taken_off_back", &[("cover", &name), ("place", &at), ("n", &pieces), ("item", &item_name)]);
     }
     let memory = super::soil::soil_memory_entity(world);
     if let Ok(mut mem) = world.get::<&mut humanity_core::ecs::components::SoilMemory>(memory) {
@@ -1191,7 +1175,7 @@ fn take_off_cover(
         }
     }
     log::info!("[Farming] {} off {area}: {pieces} pieces back", cover.id);
-    super::push_reply(data, format!("You took the {} off {}{back}.", cover.name.to_lowercase(), place(area)));
+    super::push_reply(data, done);
 }
 
 /// One grow area's row-cover line for the Garden panel (2026-09-27).
@@ -1274,10 +1258,8 @@ pub fn cover_row(
     let laid = covers.iter().find_map(|c| on.and_then(|s| s.releases.get(&c.id)).map(|left| (*c, *left)));
     Some(match laid {
         Some((c, left)) => {
-            let mut line = format!(
-                "{} on · {left:.0} garden days of wear left · about {:.0} C warmer in sun",
-                c.name, c.warms_day_c
-            );
+            let (days, warm) = (format!("{left:.0}"), format!("{:.0}", c.warms_day_c));
+            let mut line = words::tf("garden.cover.on", &[("cover", &c.name), ("days", &days), ("warm", &warm)]);
             // Flowering under it, with bees shut out.
             let mut flowering: Vec<String> = living
                 .iter()
@@ -1291,7 +1273,7 @@ pub fn cover_row(
             flowering.dedup();
             let warn = !flowering.is_empty();
             if warn {
-                line.push_str(&format!(" · {} in flower under it: take it off so bees can reach them", and_list(&flowering)));
+                line = words::tf("garden.cover.in_flower", &[("line", &line), ("names", &words::list_and(&flowering))]);
             }
             let controls = data
                 .controls
@@ -1302,7 +1284,7 @@ pub fn cover_row(
             CoverRow { area: area.to_string(), line, warn, controls }
         }
         None => {
-            let line = format!("No {}", covers.first().map_or("cover".to_string(), |c| c.name.to_lowercase()));
+            let line = words::tf("garden.cover.none", &[("cover", &covers[0].name.to_lowercase())]);
             let controls = covers.iter().map(|c| (c.id.clone(), c.name.clone(), c.note.clone())).collect();
             CoverRow { area: area.to_string(), line, warn: false, controls }
         }
