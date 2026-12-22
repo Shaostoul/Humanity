@@ -1010,7 +1010,7 @@ working before the next:
   `WALK_MPS`, 1.4 m/s. The page keeps the ways while the ship and the homes on it stand as they are (`ship_rev`; unless reuse is off),
   with the meshes the walks so far have built; each request adds its points after a `mark` and
   takes them away with `rewind`.
-- **On the Map page** (`src/gui/pages/maps/search.rs`): a Find box at the top left while you are
+- **On the Map page** (`src/gui/pages/maps/search.rs`, the way in `directions.rs`): a Find box at the top left while you are
   aboard (the Home key leaves the box's cursor alone). Choosing a result flies the map to it (`MapAnchor::Aboard`, a point in the ship's frame
   that turns with the ship) and shows its level. The route from where you stand is drawn on the
   decks in the accent colour, with a pin at the find, and a card says "Directions": the distance,
@@ -1096,7 +1096,7 @@ working before the next:
   (`route::next_leg`). In a lift's car the ring is at the other stop, and the room card already says
   which keys send the car. The way also lies on the floor as a thin accent line, hidden by walls.
 - **Worked out again as you walk**: at every step of 0.25 m, from your feet, over the ways Directions
-  use (`search::way_to`). So leaving the way finds a new one, and a turn is never behind you: in a doorway the way goes
+  use (`directions::way_to`). So leaving the way finds a new one, and a turn is never behind you: in a doorway the way goes
   straight on through it (`Ways::add_point`), not back to the step inside first. On a
   stair or in a moving car, where a fresh way would lead back to where the climb began, you go on
   along the one you had (`Ways::stands_on_a_floor`, `route::go_on`). Where no way runs (outdoors, or a

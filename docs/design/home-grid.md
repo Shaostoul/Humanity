@@ -1222,7 +1222,7 @@ working before many"):
    **The hand-offs dissolve: built 2026-12-21.** The near level swapped for the far at 30 m and
    the far vanished at 72 m in one frame (the fidelity review of 2026-12-20). Over the last 12% of
    each reach the outgoing level dissolves out and the incoming one in, the two splitting the screen
-   pixel by pixel through the Bayer threshold (`plot_gardens::levels_at`, `FADE_SHARE`), so a plot
+   pixel by pixel through the Bayer threshold (`plot_gardens::levels_at`, `humanity_ship::gardens::FADE_SHARE`), so a plot
    is never drawn twice over nor thinned; the beds fade with the far level only.
    **The parks and commons on the ring: built 2026-12-20.** A shared cell whose kind names a design
    (`gen_rules.ron`'s `shared_cells`, `design`) and that falls across Main Street from the drawn
@@ -1231,8 +1231,17 @@ working before many"):
    it: no start offers its kind. Its front walk crosses a 1 m verge on Main Street's far side. On the
    steel ship those are four parks, on rows 23, 31, 39 and 47; no commons falls there. They are
    drawn and planted as the neighbours' homes are, through the same garden drawing.
-   Still to do: the verges planted, the far plots past 72 m (rung 3b), and the trees as procedural
-   trees, a real banana form among them.
+   **The far gardens' trees: built 2026-12-21.** Past 72 m every garden stood bare, so from any
+   home ten of the other eleven homes' gardens were ground and nothing on it. Now each garden's trees and
+   bushes go on past the far level as pictures of themselves out to 600 m, the impostors
+   ([plant-impostors.md](plant-impostors.md) rung 1): one picture a plant and growth, taken from 64
+   directions, drawn one quad a tree in one draw and lit live, the far mesh dissolving into them
+   over its last 12% (`plot_gardens::levels_at`, `Level::Picture`); the beds' boxes go on to 600 m
+   with them. Settings > Graphics > Far gardens turns them off, and the `impostors` pin is the red
+   twin.
+   Still to do: the verges planted, the beds' tall crops past 72 m
+   ([plant-impostors.md](plant-impostors.md) rung 2), the gardens past 600 m (rung 3b), and the
+   trees as procedural trees, a real banana form among them.
 
 ## 16. Open questions for the operator
 
