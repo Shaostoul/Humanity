@@ -19,7 +19,8 @@
 // a real one is made or loaded: that is left out on purpose. Lead is as rare in asteroid rock as silver
 // (docs/reference/findings/2026-12-22-real-ore-and-printing.md), so what is cast in lead on Earth is iron here.
 //
-// A thing recipes.csv already has a recipe for keeps that one, and none is worked out.
+// A thing recipes.csv already has a recipe for at this bench, or by hand, keeps that one, and none is worked
+// out. One that is forged can be put together as well: the home a person starts in has no forge.
 (
     // What it is called in the recipe book; {item} is the thing's own name.
     name: "Put Together {item}",
@@ -80,6 +81,11 @@
         (of: {"wood": 0.8, "stone": 0.2}, skill: Some("woodworking"), items: ["macuahuitl_0"]),
         (of: {"stone": 1.0}, kinds: ["weapon/axe", "weapon/blade", "weapon/blunt"], materials: ["stone"]),
 
+        // ── Blades and heads with a grip on them.
+        (of: {"steel": 0.85, "leather": 0.15}, items: ["sword_0"]),
+        (of: {"steel": 0.75, "leather": 0.25}, items: ["knife_combat_0"]),
+        (of: {"steel": 0.6, "wood": 0.4}, items: ["mace_0"]),
+
         // ── Bows and what throws.
         (of: {"steel": 0.6, "wood": 0.38, "cloth": 0.02}, items: ["arbalest_0"]),
         (of: {"steel": 0.7, "wood": 0.3}, items: ["air_rifle_0"]),
@@ -95,7 +101,7 @@
         (of: {"wood": 1.0}, skill: Some("woodworking"), kinds: ["weapon/thrown"]),
 
         // ── Shields.
-        (of: {"steel": 0.85, "leather": 0.15}, items: ["shield_tower_0"]),
+        (of: {"steel": 0.8, "leather": 0.2}, items: ["shield_tower_0", "shield_round_0"]),
         (of: {"wood": 0.8, "leather": 0.1, "iron": 0.1}, skill: Some("woodworking"), items: ["shield_round_wooden_0", "shield_kite_0", "shield_heater_0", "scutum_0"]),
         (of: {"wood": 0.8, "leather": 0.15, "brass": 0.05}, skill: Some("woodworking"), items: ["targe_0"]),
         (of: {"wood": 0.85, "bronze": 0.15}, skill: Some("woodworking"), items: ["hoplon_0"]),

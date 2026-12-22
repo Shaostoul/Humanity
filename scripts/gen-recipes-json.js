@@ -201,8 +201,9 @@ for (const [category, p] of machineMade) {
 }
 
 // What a person puts together from printed parts, for everything of several materials that recipes.csv has no
-// recipe for.
-for (const k of kits(tables, itemObjects, new Set(lines.map((line) => splitRow(line)[col.outputs].split(/[|:]/)[0])))) {
+// recipe for at the same bench or by hand.
+const atTheBench = lines.map(splitRow).filter((f) => ['', 'none', tables.kits.station].includes(f[col.station_required]));
+for (const k of kits(tables, itemObjects, new Set(atTheBench.map((f) => f[col.outputs].split(/[|:]/)[0])))) {
   const goods = (list) => list.map(([id, qty]) => ({ id, label: nameOf(id), qty }));
   recipes.push({
     id: k.id,

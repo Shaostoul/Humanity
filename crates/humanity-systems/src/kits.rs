@@ -9,7 +9,8 @@
 //! weight and what data/printing/put_together.ron says it is made of. A mod adds one by adding an item.
 //!
 //! It takes the thing's own weight, no more: what the milling loses was lost where the parts were printed. A
-//! thing recipes.csv has a recipe for keeps that one.
+//! thing recipes.csv has a recipe for at the same bench, or by hand, keeps that one. One that is forged gets
+//! a kit as well, because the home a person starts in has no forge.
 //!
 //! The two modes are the forms' (`crate::feedstock`): Realistic asks for printed parts, and Simplified for the
 //! material they are printed from, the card saying the parts come first.
@@ -108,9 +109,9 @@ impl Kits {
         self.kits.iter().find(|k| printing::fits(&k.items, &k.kinds, &k.materials, item))
     }
 
-    /// The recipe of every kit no recipe in `registry` makes already, by name.
+    /// The recipe of every kit that no recipe in `registry` makes at this bench or by hand already, by name.
     pub fn recipes(&self, made: &MadeHow, items: &ItemRegistry, registry: &RecipeRegistry) -> Vec<Recipe> {
-        let has_one: HashSet<&str> = registry.recipes.values().filter_map(|r| r.product()).collect();
+        let has_one: HashSet<&str> = registry.recipes.values().filter(|r| r.required_station.as_ref().is_none_or(|s| *s == self.station)).filter_map(|r| r.product()).collect();
         let mut out: Vec<Recipe> = items
             .items
             .values()

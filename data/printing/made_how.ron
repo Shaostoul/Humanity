@@ -41,6 +41,8 @@
             "red_dot_sight_0", "holographic_sight_0", "pistol_reflex_sight_0", "prism_sight_4x_0", "scope_3_9x40_0", "scope_1_6x24_0",
             "scope_5_25x56_0", "scope_pso1_0", "flip_magnifier_3x_0", "weapon_light_0", "pistol_light_0", "laser_aiming_module_0",
             "shotshell_birdshot_0", "shotshell_buckshot_0", "shotshell_slug_0",
+            // A grip or a shaft on steel, as their recipes at the forge have it.
+            "sword_0", "knife_combat_0", "mace_0", "shield_round_0", "bolt_crossbow_0",
             // Small rounds, made many at a time.
             "sling_bullet_iron_0", "musket_ball_0", "patched_round_ball_0", "minie_ball_0", "paper_cartridge_0", "air_pellet_0",
             // A weight on wood or in a cloth pouch.

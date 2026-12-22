@@ -37,7 +37,8 @@ fn one(id: &str, n: u32) -> Vec<(String, u32)> {
 
 /// A smith does not hammer beads: where a recipe worked by hand takes them, its card says the bar, the flat
 /// bar or the wire comes first, in the app and in the website's book alike. In Realistic the mill made it, so
-/// nothing is said.
+/// nothing is said. Seen red 2026-12-22 with the "is it beads" check taken out (craft_crowbar in Realistic: "rod"),
+/// and on a website book made before the notes (craft_hammer: nothing there, "rod" in the app).
 #[test]
 fn the_smiths_bar_comes_first() {
     let (easy, real) = (store(SIMPLIFIED), store(Pace::Realistic));
@@ -111,7 +112,7 @@ fn a_smith_asks_for_rod_and_strip_in_realistic_only() {
     assert_eq!(inputs(&data, "craft_ring_gold"), one("gold_wire_g", 21));
     assert_eq!(inputs(&data, "craft_sword")[0], ("steel_strip_g".to_string(), 1_400));
     assert_eq!(inputs(&data, "craft_anvil"), one("steel_beads_g", 31_500), "an anvil is cast");
-    let changed = registry(&data).written.len();
+    let changed = registry(&data).written.keys().filter(|id| written.recipes.contains_key(*id)).count();
     assert!((40..100).contains(&changed), "{changed} recipes ask for a form");
     for pace in [SIMPLIFIED, Pace::Realistic, SIMPLIFIED] {
         refining::set_pace(&mut data, pace);
@@ -129,9 +130,11 @@ fn the_mill_makes_what_is_asked_and_no_form_is_a_dead_end() {
         let data = store(pace);
         let (reg, forms) = (registry(&data), data.get::<Forms>(BOOK_KEY).unwrap());
         for m in &forms.materials {
-            for f in m.forms.values() {
+            for (way, f) in &m.forms {
                 let asked = reg.recipes.values().any(|r| !r.takes_apart() && r.inputs.iter().any(|(id, _)| id == f));
-                assert!(!asked || reg.recipes.contains_key(&format!("roll_{f}")), "{pace:?}: something asks for {f}, and the mill does not make it");
+                // The printers make the parts a person puts together (kits_tests.rs), and the mill the rest.
+                let maker = if *way == forms.printed { crate::printing::print_id(f) } else { format!("roll_{f}") };
+                assert!(!asked || reg.recipes.contains_key(&maker), "{pace:?}: something asks for {f}, and nothing makes it");
                 let back = &reg.recipes[&recycling::recycle_id(f)];
                 assert!(back.outputs.iter().any(|(id, _)| *id == m.beads), "{f} melts back into {}: {back:?}", m.beads);
             }

@@ -323,9 +323,9 @@ card says it in a line. A test makes sure none is left out.
   recipes, corrected by weight. Printing is the quick way, not the only way, and the only way to a
   masterwork is still a person.
 - **Weapons, armor and ammunition are all made at home** (question 1, answered 2026-12-22). Of the 354 pieces
-  (counted from `items.csv`), 136 are of one material and come off a printer whole. The other 218 are put together at
-  the home's workbench: 13 have a recipe of their own in `recipes.csv`, and `data/printing/put_together.ron` works out
-  the other 205 from what share of the thing's own weight is steel, plastic, wood, cloth and so on. The shares are the plan's guess. In Full
+  (counted from `items.csv`), 131 are of one material and come off a printer whole. The other 223 are put together at
+  the home's workbench: 12 have a recipe of their own there or by hand in `recipes.csv`, and `data/printing/put_together.ron` works out
+  the other 211 from what share of the thing's own weight is steel, plastic, wood, cloth and so on. The shares are the plan's guess. In Full
   mode a kit asks for printed parts by weight (`steel_parts_g` and five more), which the printers make half a kilogram at a
   time; in Simplified it asks for the beads and its card says the parts come first. Nothing goes in or comes out
   that the scales do not count: a plank bigger than the haft leaves its rest as sawdust.

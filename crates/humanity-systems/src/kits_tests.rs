@@ -40,12 +40,14 @@ fn is_arms(i: &ItemDef) -> bool {
 /// EVERY WEAPON, PIECE OF ARMOR AND ROUND IS MADE AT HOME (the operator, 2026-12-22: "They'd offer everything
 /// since players need to be able to print everything at their home."): each has a recipe, at a station a home
 /// has, and every one the printers can make whole is on a printer's list. Every line of the table is
-/// somebody's, and every thing sorted as a kit has a line.
+/// somebody's, and every thing sorted as a kit has a line. Seen red 2026-12-22 with the guns sorted as made by
+/// hand ("dory_0 is made another way: by_hand"), and with no line for the iron ones.
 #[test]
 fn every_weapon_and_piece_of_armor_is_made_at_home() {
     let data = store(SIMPLIFIED);
     let (book, made) = (data.get::<Kits>(BOOK_KEY).expect("put_together.ron loads"), data.get::<MadeHow>(crate::printing::MADE_KEY).unwrap());
-    let at_home = ["workbench_0", "forge_0", "metal_printer_0", "plastic_printer_0", "ceramic_printer_0"];
+    // What stands in the pod a person starts with: no forge.
+    let at_home = ["workbench_0", "metal_printer_0", "plastic_printer_0", "ceramic_printer_0"];
     let (mut printed, mut kits) = (0, 0);
     for i in items(&data).items.values() {
         let way = made.way_of(i).unwrap();
@@ -78,13 +80,25 @@ fn every_weapon_and_piece_of_armor_is_made_at_home() {
             assert!(items(&data).items.get(id).is_some_and(|i| its(&i)), "line {n} names {id}, which it does not make");
         }
     }
+    // A table that does not hold together is refused, and says why.
+    let text = std::fs::read_to_string(data_dir().join(FILE)).unwrap();
+    for (from, to, why) in [
+        ("{\"iron\": 0.6, \"wood\": 0.4}", "{\"iron\": 0.7, \"wood\": 0.4}", "come to 1"),
+        ("{\"stone\": 1.0}", "{\"granite\": 1.0}", "does not say what that is"),
+        ("makes: 200", "makes: 0", "at least one"),
+    ] {
+        assert!(text.contains(from), "put_together.ron still says {from}");
+        let err = Kits::from_ron(&text.replacen(from, to, 1)).unwrap_err();
+        assert!(err.contains(why), "{to}: {err}");
+    }
     for id in book.from.values().chain(book.rest.values()).chain(book.kits.iter().flat_map(|k| k.with.keys())) {
         assert!(items(&data).items.contains_key(id), "{id} is an item");
     }
 }
 
 /// A KIT WEIGHS WHAT THE THING WEIGHS, to a gram for each material: what goes in comes out, the offcuts counted.
-/// A musket of 4.5 kg is 2.7 kg of iron and a plank, whose other 700 g is sawdust.
+/// A musket of 4.5 kg is 2.7 kg of iron and a plank, whose other 700 g is sawdust. Seen red 2026-12-22 with the
+/// sawdust left out: "kit_arrow_stone_point_0: 2680 g in, 600 g out".
 #[test]
 fn a_kit_weighs_what_the_thing_weighs() {
     let data = store(SIMPLIFIED);
@@ -107,7 +121,7 @@ fn a_kit_weighs_what_the_thing_weighs() {
 
 /// In Realistic the hard parts come off the printers first: a musket asks for iron PARTS, and the metal
 /// printer makes those by the half kilogram. In Simplified it asks for beads, its card says the parts come
-/// first, and no printer lists parts nobody asks for. What recipes.csv makes by hand keeps its recipe.
+/// first, and no printer lists parts nobody asks for. What recipes.csv makes at the bench keeps its recipe.
 #[test]
 fn in_realistic_a_kit_asks_for_printed_parts() {
     let (real, easy) = (store(Pace::Realistic), store(SIMPLIFIED));
@@ -128,11 +142,14 @@ fn in_realistic_a_kit_asks_for_printed_parts() {
         assert!(registry(&real).recipes.contains_key(&print_id(id)) && !registry(&easy).recipes.contains_key(&print_id(id)), "{id} is printed in Realistic only");
         assert!(!registry(&real).recipes.contains_key(&format!("roll_{id}")), "and the rolling mill does not make {id}");
     }
-    assert!(registry(&easy).recipes.contains_key("craft_crossbow") && !registry(&easy).recipes.contains_key("kit_crossbow_0"));
+    let has = |id: &str| registry(&easy).recipes.contains_key(id);
+    assert!(has("craft_crossbow") && !has("kit_crossbow_0"), "made at the bench already");
+    assert!(has("craft_sword") && has("kit_sword_0"), "forged, or put together where there is no forge");
 }
 
 /// The website's recipe book has the same kits, as a new player meets them (scripts/lib/print.js works them
-/// out from the same tables).
+/// out from the same tables). Seen red 2026-12-22 on a book without the musket, and on one that took 2,600 g of
+/// iron for it.
 #[test]
 fn the_website_puts_together_the_same_things() {
     let data = store(SIMPLIFIED);

@@ -7133,7 +7133,7 @@ The operator: "We'll have really advanced 3D printers in the future so let's mak
 
 ### Every weapon, piece of armor and round is made at home (2026-12-22)
 The operator: "They'd offer everything since players need to be able to print everything at their home."
-- **All 354 of them.** A sword, a helmet or a breastplate comes off the metal printer whole. A bow, a gun, a spear or a padded coat is put together at the workbench: the printers make its metal, plastic and ceramic parts, and the wood, cloth and leather are cut to fit. A kit weighs what the thing weighs, and the rest of a plank is sawdust.
+- **All 354 of them.** A longsword, a steel helmet or a breastplate comes off the metal printer whole. A bow, a gun, a spear or a padded coat is put together at the workbench: the printers make its metal, plastic and ceramic parts, and the wood, cloth and leather are cut to fit. A kit weighs what the thing weighs, and the rest of a plank is sawdust.
 - **With Machine speed on Realistic** the parts are printed first (steel parts, iron parts and so on, half a kilogram at a time); in Simplified the kit takes the beads and its card says so.
 - **A game, not a manual**: a recipe says what a thing is made of by weight, and nothing of how a real gun or round is made.
 - **Crafting's search** finds things by kind, material, station and skill as well as by name ("armor", "steel", "tailoring"), in the app as on the website.

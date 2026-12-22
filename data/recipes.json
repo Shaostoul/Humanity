@@ -1,5 +1,5 @@
 {
-  "count": 909,
+  "count": 910,
   "categories": [
     "assembly",
     "chemistry",
@@ -21753,39 +21753,6 @@
       ]
     },
     {
-      "id": "print_knife_combat_0",
-      "name": "Print Combat Knife",
-      "named": "Print {item}",
-      "category": "printing",
-      "inputs": [
-        {
-          "id": "steel_beads_g",
-          "label": "Steel Beads",
-          "qty": 401
-        }
-      ],
-      "outputs": [
-        {
-          "id": "knife_combat_0",
-          "label": "Combat Knife",
-          "qty": 1
-        }
-      ],
-      "craft_time_sec": 5,
-      "station": "Metal Printer",
-      "by_machine": true,
-      "skill": "",
-      "skill_level": 1,
-      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
-      "tools": [],
-      "dish": null,
-      "preserve": null,
-      "kinds": [
-        "weapon",
-        "blade"
-      ]
-    },
-    {
       "id": "print_helmet_conical_steppe_0",
       "name": "Print Conical Steppe Helmet",
       "named": "Print {item}",
@@ -22047,39 +22014,6 @@
       "kinds": [
         "weapon",
         "accessory"
-      ]
-    },
-    {
-      "id": "print_bolt_crossbow_0",
-      "name": "Print Crossbow Bolt",
-      "named": "Print {item}",
-      "category": "printing",
-      "inputs": [
-        {
-          "id": "steel_beads_g",
-          "label": "Steel Beads",
-          "qty": 81
-        }
-      ],
-      "outputs": [
-        {
-          "id": "bolt_crossbow_0",
-          "label": "Crossbow Bolt",
-          "qty": 1
-        }
-      ],
-      "craft_time_sec": 1,
-      "station": "Metal Printer",
-      "by_machine": true,
-      "skill": "",
-      "skill_level": 1,
-      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
-      "tools": [],
-      "dish": null,
-      "preserve": null,
-      "kinds": [
-        "weapon",
-        "ammo"
       ]
     },
     {
@@ -24954,39 +24888,6 @@
       ]
     },
     {
-      "id": "print_mace_0",
-      "name": "Print Mace",
-      "named": "Print {item}",
-      "category": "printing",
-      "inputs": [
-        {
-          "id": "steel_beads_g",
-          "label": "Steel Beads",
-          "qty": 2502
-        }
-      ],
-      "outputs": [
-        {
-          "id": "mace_0",
-          "label": "Mace",
-          "qty": 1
-        }
-      ],
-      "craft_time_sec": 30,
-      "station": "Metal Printer",
-      "by_machine": true,
-      "skill": "",
-      "skill_level": 1,
-      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
-      "tools": [],
-      "dish": null,
-      "preserve": null,
-      "kinds": [
-        "weapon",
-        "blunt"
-      ]
-    },
-    {
       "id": "print_machete_0",
       "name": "Print Machete",
       "named": "Print {item}",
@@ -27099,39 +27000,6 @@
       ]
     },
     {
-      "id": "print_shield_round_0",
-      "name": "Print Round Shield",
-      "named": "Print {item}",
-      "category": "printing",
-      "inputs": [
-        {
-          "id": "steel_beads_g",
-          "label": "Steel Beads",
-          "qty": 3002
-        }
-      ],
-      "outputs": [
-        {
-          "id": "shield_round_0",
-          "label": "Round Shield",
-          "qty": 1
-        }
-      ],
-      "craft_time_sec": 36,
-      "station": "Metal Printer",
-      "by_machine": true,
-      "skill": "",
-      "skill_level": 1,
-      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
-      "tools": [],
-      "dish": null,
-      "preserve": null,
-      "kinds": [
-        "weapon",
-        "defense"
-      ]
-    },
-    {
       "id": "print_salad_spinner_0",
       "name": "Print Salad Spinner",
       "named": "Print {item}",
@@ -28482,39 +28350,6 @@
       "kinds": [
         "tool",
         "kitchen"
-      ]
-    },
-    {
-      "id": "print_sword_0",
-      "name": "Print Sword",
-      "named": "Print {item}",
-      "category": "printing",
-      "inputs": [
-        {
-          "id": "steel_beads_g",
-          "label": "Steel Beads",
-          "qty": 1501
-        }
-      ],
-      "outputs": [
-        {
-          "id": "sword_0",
-          "label": "Sword",
-          "qty": 1
-        }
-      ],
-      "craft_time_sec": 18,
-      "station": "Metal Printer",
-      "by_machine": true,
-      "skill": "",
-      "skill_level": 1,
-      "description": "The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.",
-      "tools": [],
-      "dish": null,
-      "preserve": null,
-      "kinds": [
-        "weapon",
-        "blade"
       ]
     },
     {
@@ -31502,6 +31337,47 @@
       ]
     },
     {
+      "id": "kit_knife_combat_0",
+      "name": "Put Together Combat Knife",
+      "named": "Put Together {item}",
+      "category": "assembly",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 300
+        },
+        {
+          "id": "leather_g",
+          "label": "Leather",
+          "qty": 100
+        }
+      ],
+      "outputs": [
+        {
+          "id": "knife_combat_0",
+          "label": "Combat Knife",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 30,
+      "station": "Workbench",
+      "skill": "Mechanics",
+      "skill_level": 1,
+      "description": "A person fits its parts together at the workbench.",
+      "tools": [],
+      "dish": null,
+      "preserve": null,
+      "kept": false,
+      "kinds": [
+        "weapon",
+        "blade"
+      ],
+      "notes": [
+        "crafting.first.parts"
+      ]
+    },
+    {
       "id": "kit_bow_horse_0",
       "name": "Put Together Composite Horse Bow",
       "named": "Put Together {item}",
@@ -33772,6 +33648,52 @@
       ]
     },
     {
+      "id": "kit_mace_0",
+      "name": "Put Together Mace",
+      "named": "Put Together {item}",
+      "category": "assembly",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1500
+        },
+        {
+          "id": "wood_plank_0",
+          "label": "Wood Plank",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "id": "mace_0",
+          "label": "Mace",
+          "qty": 1
+        },
+        {
+          "id": "sawdust_0",
+          "label": "Sawdust",
+          "qty": 1.5
+        }
+      ],
+      "craft_time_sec": 30,
+      "station": "Workbench",
+      "skill": "Mechanics",
+      "skill_level": 1,
+      "description": "A person fits its parts together at the workbench.",
+      "tools": [],
+      "dish": null,
+      "preserve": null,
+      "kept": true,
+      "kinds": [
+        "weapon",
+        "blunt"
+      ],
+      "notes": [
+        "crafting.first.parts"
+      ]
+    },
+    {
       "id": "kit_macuahuitl_0",
       "name": "Put Together Macuahuitl",
       "named": "Put Together {item}",
@@ -35832,6 +35754,47 @@
       ]
     },
     {
+      "id": "kit_shield_round_0",
+      "name": "Put Together Round Shield",
+      "named": "Put Together {item}",
+      "category": "assembly",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 2400
+        },
+        {
+          "id": "leather_g",
+          "label": "Leather",
+          "qty": 600
+        }
+      ],
+      "outputs": [
+        {
+          "id": "shield_round_0",
+          "label": "Round Shield",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 30,
+      "station": "Workbench",
+      "skill": "Mechanics",
+      "skill_level": 1,
+      "description": "A person fits its parts together at the workbench.",
+      "tools": [],
+      "dish": null,
+      "preserve": null,
+      "kept": false,
+      "kinds": [
+        "weapon",
+        "defense"
+      ],
+      "notes": [
+        "crafting.first.parts"
+      ]
+    },
+    {
       "id": "kit_plate_sapi_m_0",
       "name": "Put Together SAPI Plate (medium)",
       "named": "Put Together {item}",
@@ -36820,6 +36783,52 @@
       ]
     },
     {
+      "id": "kit_spear_0",
+      "name": "Put Together Spear",
+      "named": "Put Together {item}",
+      "category": "assembly",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 900
+        },
+        {
+          "id": "wood_plank_0",
+          "label": "Wood Plank",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "id": "spear_0",
+          "label": "Spear",
+          "qty": 1
+        },
+        {
+          "id": "sawdust_0",
+          "label": "Sawdust",
+          "qty": 1.4
+        }
+      ],
+      "craft_time_sec": 30,
+      "station": "Workbench",
+      "skill": "Mechanics",
+      "skill_level": 1,
+      "description": "A person fits its parts together at the workbench.",
+      "tools": [],
+      "dish": null,
+      "preserve": null,
+      "kept": true,
+      "kinds": [
+        "weapon",
+        "polearm"
+      ],
+      "notes": [
+        "crafting.first.parts"
+      ]
+    },
+    {
       "id": "kit_atlatl_0",
       "name": "Put Together Spear-Thrower (Atlatl)",
       "named": "Put Together {item}",
@@ -37234,6 +37243,47 @@
       ]
     },
     {
+      "id": "kit_sword_0",
+      "name": "Put Together Sword",
+      "named": "Put Together {item}",
+      "category": "assembly",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 1275
+        },
+        {
+          "id": "leather_g",
+          "label": "Leather",
+          "qty": 225
+        }
+      ],
+      "outputs": [
+        {
+          "id": "sword_0",
+          "label": "Sword",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 30,
+      "station": "Workbench",
+      "skill": "Mechanics",
+      "skill_level": 1,
+      "description": "A person fits its parts together at the workbench.",
+      "tools": [],
+      "dish": null,
+      "preserve": null,
+      "kept": false,
+      "kinds": [
+        "weapon",
+        "blade"
+      ],
+      "notes": [
+        "crafting.first.parts"
+      ]
+    },
+    {
       "id": "kit_sword_frog_0",
       "name": "Put Together Sword Frog",
       "named": "Put Together {item}",
@@ -37434,6 +37484,47 @@
       "kinds": [
         "weapon",
         "blunt"
+      ]
+    },
+    {
+      "id": "kit_shield_tower_0",
+      "name": "Put Together Tower Shield",
+      "named": "Put Together {item}",
+      "category": "assembly",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 6400
+        },
+        {
+          "id": "leather_g",
+          "label": "Leather",
+          "qty": 1600
+        }
+      ],
+      "outputs": [
+        {
+          "id": "shield_tower_0",
+          "label": "Tower Shield",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 30,
+      "station": "Workbench",
+      "skill": "Mechanics",
+      "skill_level": 1,
+      "description": "A person fits its parts together at the workbench.",
+      "tools": [],
+      "dish": null,
+      "preserve": null,
+      "kept": false,
+      "kinds": [
+        "weapon",
+        "defense"
+      ],
+      "notes": [
+        "crafting.first.parts"
       ]
     },
     {

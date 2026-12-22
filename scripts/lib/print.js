@@ -71,7 +71,7 @@ function prints(book, items) {
   return out.sort(byName);
 }
 
-/** Every kit, by name: what the workbench puts together that nothing in `hasOne` makes already (kits.rs). */
+/** Every kit, by name: what the workbench puts together for everything not in `hasOne` (kits.rs). */
 function kits(book, items, hasOne) {
   const k = book.kits;
   const grams = (id) => (/_g$/.test(id) ? 1 : Math.round(Number(items.find((i) => i.id === id).weight_kg) * 1e7) / 1e4);

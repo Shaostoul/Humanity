@@ -78,7 +78,7 @@ fn everything_is_made_some_way_and_every_rule_is_somebodys() {
 }
 
 /// Everything called printed has a printer that melts its material and has room for it, every feed is
-/// an item counted in grams. A sword is printed like a hammer (the operator, 2026-12-22, on what home printers
+/// an item counted in grams. A longsword is printed like a hammer (the operator, 2026-12-22, on what home printers
 /// offer: "They'd offer everything").
 #[test]
 fn everything_printed_has_a_printer() {
@@ -103,7 +103,7 @@ fn everything_printed_has_a_printer() {
         }
     }
     assert!(printed > 250, "only {printed} things are printed");
-    assert_eq!(book.printer_for(made, &items.items["sword_0"]).map(|p| p.station.as_str()), Ok("metal_printer_0"));
+    assert_eq!(book.printer_for(made, &items.items["longsword_0"]).map(|p| p.station.as_str()), Ok("metal_printer_0"));
     assert_eq!(book.printer_for(made, &items.items["musket_0"]).unwrap_err(), NoPrint::MadeAnotherWay, "a musket is iron and wood");
 }
 
