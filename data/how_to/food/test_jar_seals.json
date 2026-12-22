@@ -139,7 +139,7 @@
       "safety": {
         "level": "lethal",
         "short": "Never taste food from a jar whose lid came unsealed, or that shows signs of spoilage.",
-        "full": ["Check each jar again when you take it to use (the problems below say what to look for). If in doubt, throw it out: never taste food to see if it is safe.", "Boil home-canned tomatoes, foods made with them (sauce or salsa, for example), and every low-acid home-canned food (vegetables, meat, fish and others) in a saucepan before eating them: 10 minutes below 1,000 feet (300 m), and 1 minute more for each 1,000 feet higher."]
+        "full": ["Check each jar again when you take it to use (the problems below say what to look for). If in doubt, throw it out: never taste food to see if it is safe.", "Boil home-canned tomatoes, foods made with them (sauce or salsa, for example), and every low-acid home-canned food (vegetables, meat, fish and others) in a saucepan before eating them: 10 minutes below 1,000 feet (300 m), and 1 minute more for each 1,000 feet (300 m) higher."]
       },
       "cites": ["usda", "cdc_canned"]
     }
@@ -221,7 +221,7 @@
       "note": "Its list: difficulty swallowing, muscle weakness, double vision, drooping eyelids, blurry vision, slurred speech, difficulty breathing, difficulty moving the eyes; foodborne botulism may also bring vomiting, nausea, stomach pain and diarrhea. Read through a page reader."
     }
   ],
-  "review": { "status": "sourced", "hash": "80ebed652e55dc350af8c6e7dc2ea448d1c0e1f99af90cb4e33a65a23d32d489", "checked": "2026-10-24", "by": "two refutation passes (AI)", "person": null },
+  "review": { "status": "sourced", "hash": "3d025a36248ed74fedd840749bacbee2cabf4ae1832b088a4cfbc5c0f0bc60fd", "checked": "2026-12-22", "by": "two refutation passes (AI) in October 2026, and a third on 2026-12-22 of the storing step, where a metric height was added", "person": null },
   "written_by": "ai",
-  "updated": "2026-10-23"
+  "updated": "2026-12-22"
 }
