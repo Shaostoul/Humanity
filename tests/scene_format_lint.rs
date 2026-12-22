@@ -52,6 +52,8 @@ const SCENE_BUILDERS: &[&str] = &[
     "SsaoPass::new(",
     "CloudCompositePass::new(",
     "StarRenderer::new(",
+    "PlantImpostors::new(",
+    ".rebuild_for_scene_format(",
 ];
 
 /// The two spellings of the display format.

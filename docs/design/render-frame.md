@@ -67,6 +67,7 @@ When a page covers the world, `frame_world_passes::run` only clears the swapchai
 | 9 | SSAO | `scene_draw.rs:633`, `ssao.rs` | scene colour, multiplied | the celestial depth | `gpu.ssao` |
 | 10 | Room probe update (compute) | `engine/room_gi.rs` `before_scene`, `room_probes_gpu.rs` | the room probe atlas (group 0 binding 5) | the room table | `gpu.room_probes` |
 | 11 | Scene Overlay Pass (despite the label, the opaque near scene) | `scene_draw.rs:300` `render_scene_onto` | scene colour (loaded), motion (cleared only if no celestial pass ran), depth (**cleared**) | everything group 0 and 3 hold; compute-skins near bodies first | `gpu.skinning`, `gpu.scene` |
+| 11b | The far gardens' pictures (2026-12-21) | `frame_world_passes.rs` after `render_scene_onto`, `plant_impostors.rs` `render_impostors_onto` | scene colour, motion and depth (all loaded; depth written) | the picture arrays (its own group 1), the camera (group 0); its instances from `plot_gardens::impostor_instances`. Skipped when none are in reach or Far gardens is off | `gpu.impostors` |
 | 12 | Film blur, then Transparent Pass | `scene_draw.rs:376`, `film_blur.rs` | the film colour pyramid; then scene colour (blended), motion mask | scene colour and depth | `gpu.film_far`, `gpu.film_blur`, `gpu.transparent` |
 | 13 | TAA Resolve (compute) and TAA Sharpen | `taa.rs:644` `taa_resolve` | the history (ping-pong); the sharpened result back into the scene target | scene colour, motion, depth, last history | `gpu.taa` |
 | 14 | Overlay Pass (editor gizmos) | `scene_draw.rs:504` | scene colour, motion (loaded), depth (**cleared**) | none | `gpu.overlay` |
@@ -154,7 +155,7 @@ whose controls are rows in `data/gui/graphics_settings.ron` (text, editable, eac
 `data/gui/shadow_levels.json` (atlas side, lights, near sun tile and extent, taps; read at start, so a
 change takes effect at the next start). The frame reads these each frame in
 `frame_world_passes.rs` (lines 314 to 372, and `:596` for GPU particles): terrain detail distance,
-tree silhouette distance, sun shadows, room light shadows level, frosted plastic, shadow strength,
+tree silhouette distance, sun shadows, room light shadows level, frosted plastic, far gardens, shadow strength,
 god ray intensity, water clarity, SSAO strength, anti-aliasing mode and sharpening. A slider at 0
 skips its pass entirely (god rays, SSAO).
 

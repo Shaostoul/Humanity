@@ -42,6 +42,15 @@
 //! frame. Memory: two levels a design, tens of megabytes at most. Measured at the noon vantage in
 //! the rig: see docs/design/home-grid.md rung 9.
 //!
+//! THE PICTURES (2026-12-21, docs/design/plant-impostors.md rung 1). Past the far mesh level, out to
+//! `PICTURE_M`, each garden's lone plants (its trees and bushes) are drawn as pictures: the plant
+//! seen from 64 directions ahead of time, one picture a crop and growth whatever the garden, drawn
+//! one quad a plant and lit live (renderer/plant_impostors.rs). The far mesh dissolves into them
+//! over its last 12%, as the near mesh dissolves into the far one (`levels_at`), and they dissolve
+//! to nothing over their own last 12%; the beds' boxes go on to there too. Before them every garden
+//! past 72 m stood bare, so from any home ten of the other eleven gardens were ground and nothing on
+//! it. Settings > Graphics > Far gardens and the `impostors` pin turn them off (the red twin).
+//!
 //! THE GROUND (2026-12-20). Under the plants, each plan's `ground` (crates/humanity-ship/src/
 //! gardens.rs, "THE GROUND"): its areas drawn in their looks from data/ship/looks.ron over every
 //! planted plot, the player's own included whether or not they garden it, at every distance
@@ -52,7 +61,7 @@ use std::rc::Rc;
 
 use glam::{Quat, Vec3};
 use humanity_core::vertex::Vertex;
-use humanity_ship::gardens::GardenPlan;
+use humanity_ship::gardens::{GardenPlan, FADE_SHARE, FAR_M, FAR_SHARE, NEAR_M, PICTURE_M};
 use humanity_ship::home_structure::SLAB_DRAW_LIFT_M;
 use humanity_ship::home_variety::{Recipe, GARDEN_CHOICE};
 use humanity_ship::neighbours::NeighbourView;
@@ -64,20 +73,6 @@ use crate::engine::plant_pass::{CropDraw, GroupJob, GroupLayout};
 use crate::engine::state::EngineState;
 use crate::renderer::RenderObject;
 
-/// The near level is drawn while a plot is within this of the eye (metres).
-pub const NEAR_M: f32 = 30.0;
-/// The far level out to here; past it no plot's garden is drawn (the same reach as the
-/// neighbours' rooms lit, `neighbour_rooms::LIT_RANGE_M`).
-pub const FAR_M: f32 = 72.0;
-/// The share of a plot's clumps the far level draws, each widened to cover the same ground.
-pub const FAR_SHARE: f32 = 0.25;
-/// The share of a level's reach over which it dissolves into the next, or into nothing at
-/// `FAR_M`: its last 12%, 3.6 m before `NEAR_M` and 8.6 m before `FAR_M`, so the change takes the
-/// same share of the view at both. A level fading out and its partner fading in split the screen
-/// pixel by pixel (`RenderObject::fade`, the Bayer threshold), so a plot is never drawn twice over
-/// and never thinned while both are drawn. A distance-dithered hand-off, as engines cross-fade a
-/// model's levels of detail.
-pub const FADE_SHARE: f32 = 0.12;
 /// The plant pass's key prefix for a design's garden: never drawn where it was built (at the
 /// origin, in the design's own metres) but at each plot (`push_draws`).
 pub const GROUP_PREFIX: &str = "plot-garden:";
@@ -278,19 +273,8 @@ pub(crate) fn jobs(state: &EngineState) -> Vec<GroupJob> {
         return Vec::new();
     }
     let data_dir = humanity_core::storage::data_dir();
-    let showcase = humanity_systems::grow_machines::load_showcase(&data_dir);
-    let reg = state.data_store.get::<humanity_systems::farming::PlantRegistry>("plant_registry");
     let media = &state.gui_state.homes.grow_media;
-    let crop_of = |bed: &Bed| -> Option<(String, Option<f32>)> {
-        let crop = match (&bed.crop, &bed.machine) {
-            (Some(c), _) => c.clone(),
-            (None, Some(m)) => showcase.as_ref()?.bed_crops.get(m)?.clone(),
-            (None, None) => return None,
-        };
-        let def = reg?.get(&crop)?;
-        Some((crop, def.area_per_plant_m2))
-    };
-    let plots_of = |machine: &str| media.iter().find(|m| m.matches(machine)).map_or(1, |m| m.plots.max(1));
+    let (crop_of, plots_of) = bed_readers(state, &data_dir);
     let mut out = Vec::new();
     for garden in gardens {
         let Some(design) = HomeDesign::built_in_ref(&garden.0) else { continue };
@@ -351,14 +335,14 @@ pub(crate) fn prepare(state: &mut EngineState) {
     let gardens = planted_gardens_now(state);
     let reuse = humanity_core::reuse::enabled();
     let data_dir = humanity_core::storage::data_dir();
-    for (kind, plan) in gardens {
-        let bk = bed_key(&kind, &plan);
+    for (kind, plan) in &gardens {
+        let bk = bed_key(kind, plan);
         let have = BEDS.with(|b| b.borrow().get(&bk).copied());
         if have.is_some() && reuse {
             continue;
         }
-        let Some(design) = HomeDesign::built_in_ref(&kind) else { continue };
-        let beds = design_beds(&data_dir, &plan, design, &state.gui_state.homes.grow_media);
+        let Some(design) = HomeDesign::built_in_ref(kind) else { continue };
+        let beds = design_beds(&data_dir, plan, design, &state.gui_state.homes.grow_media);
         if !beds.iter().any(|b| b.machine.is_some()) {
             continue;
         }
@@ -378,6 +362,7 @@ pub(crate) fn prepare(state: &mut EngineState) {
         };
         BEDS.with(|b| b.borrow_mut().insert(bk, slot));
     }
+    prepare_pictures(state, gardens);
 }
 
 thread_local! {
@@ -441,6 +426,9 @@ struct Planted {
     /// The zone of the own design that the own plot's plan fills (its `zone`), for `own_unworked`;
     /// None with the home put away or its plot dealt no plan.
     own_zone: Option<String>,
+    /// Each garden's lone plants (`lone_plants`), every garden a plot is dealt, for their pictures
+    /// past the far mesh level (`prepare_pictures`).
+    lone: BTreeMap<Garden, Vec<LonePlant>>,
     /// Each look's mesh and material, kept across rebuilds (a look gone holds an empty mesh).
     slots: BTreeMap<String, (usize, usize)>,
     /// This frame's draws: each look with ground, its (mesh, material).
@@ -495,11 +483,32 @@ fn prepare_planted(state: &mut EngineState) {
     let plans = plot_plans(ship, &data_dir);
     let own_zone = ship.home_plot().and_then(|p| all.iter().find(|(id, _)| Some(id) == plans.get(&p.id))).map(|(_, plan)| plan.zone.clone());
     let meshes = ground_meshes(ship, &all, &plans);
+    // Each garden's lone plants, once a garden whatever the plots it is dealt, as its far job draws
+    // them (`lone_plants`).
+    let mut lone: BTreeMap<Garden, Vec<LonePlant>> = BTreeMap::new();
+    {
+        let (crop_of, plots_of) = bed_readers(state, &data_dir);
+        let media = &state.gui_state.homes.grow_media;
+        for p in &ship.plots {
+            let Some(plan) = plans.get(&p.id) else { continue };
+            let garden = (p.kind.clone(), plan.clone());
+            if lone.contains_key(&garden) {
+                continue;
+            }
+            let Some(design) = HomeDesign::built_in_ref(&p.kind) else { continue };
+            let beds = design_beds(&data_dir, plan, design, media);
+            let plants = lone_plants(&garden, &beds, &crop_of, &plots_of);
+            lone.insert(garden, plants);
+        }
+    }
     PLANTED.with(|g| {
         let mut g = g.borrow_mut();
         g.plans = plans;
         g.own_zone = own_zone;
+        g.lone = lone;
     });
+    // The pictures' stands were worked out from the plants just replaced (`prepare_pictures`).
+    PICTURES.with(|p| p.borrow_mut().built_from = None);
     let looks = match ShipLooks::load(&data_dir) {
         Ok(l) => l,
         Err(e) => {
@@ -547,45 +556,74 @@ fn prepare_planted(state: &mut EngineState) {
     });
 }
 
+/// A level a plot's garden is drawn at: its near mesh, its far mesh, or the pictures of its lone
+/// plants (the impostors, renderer/plant_impostors.rs, docs/design/plant-impostors.md).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Level {
+    Near,
+    Far,
+    Picture,
+}
+
 /// Which levels of a plot's garden are drawn with its plot `d` metres from the eye, each with its
-/// `RenderObject::fade`: `(false, _)` the near level, `(true, _)` the far one. Inside the last
-/// `FADE_SHARE` of the near reach the near level dissolves out while the far one dissolves in, the
-/// two fades partitioning the screen; inside the last `FADE_SHARE` of the far reach the far level
-/// dissolves to nothing. Elsewhere one level drawn whole (fade 0), and none past `FAR_M`.
-pub fn levels_at(d: f32) -> [Option<(bool, f32)>; 2] {
+/// `RenderObject::fade`. Inside the last `FADE_SHARE` of a level's reach it dissolves out while the
+/// next level out dissolves in, the two fades partitioning the screen; the last level dissolves to
+/// nothing. Elsewhere one level drawn whole (fade 0). The levels out from the plot: the near mesh
+/// to `NEAR_M`, the far mesh to `FAR_M`, and with `pictures` (the Far gardens setting on, the
+/// `impostors` pin not "0") the pictures to `PICTURE_M`; without them the far mesh is the last.
+pub fn levels_at(d: f32, pictures: bool) -> [Option<(Level, f32)>; 2] {
     // How far into a level's closing band `d` stands: 0 before it, rising to 1 at the reach.
     let into = |reach: f32| ((d - reach * (1.0 - FADE_SHARE)) / (reach * FADE_SHARE)).clamp(0.0, 1.0);
-    if d <= NEAR_M {
-        match into(NEAR_M) {
-            0.0 => [Some((false, 0.0)), None],
-            t => [Some((false, -t)), Some((true, t))],
+    // A level whole, or in its closing band handing over to the next level out (or to nothing).
+    let level = |this: Level, next: Option<Level>, reach: f32| {
+        let t = into(reach);
+        match next {
+            _ if t <= 0.0 => [Some((this, 0.0)), None],
+            Some(next) => [Some((this, -t)), Some((next, t))],
+            None => [Some((this, -t)), None],
         }
+    };
+    if d <= NEAR_M {
+        level(Level::Near, Some(Level::Far), NEAR_M)
     } else if d <= FAR_M {
-        [Some((true, -into(FAR_M))), None]
+        level(Level::Far, pictures.then_some(Level::Picture), FAR_M)
+    } else if pictures && d <= PICTURE_M {
+        level(Level::Picture, None, PICTURE_M)
     } else {
         [None, None]
     }
 }
 
+/// A plot whose lone plants are drawn as pictures this frame: its garden, where its plot stands
+/// (home metres) and the pictures' fade (`levels_at`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Pictured {
+    pub garden: Garden,
+    pub origin: Vec3,
+    pub fade: f32,
+}
+
 /// This frame's gardens into `out`: for each neighbour plot, and `own` (the player's own plot while
-/// nobody gardens it), within `FAR_M` of the eye, the garden of the plan `plans` gives it (by plot
-/// id) on its design, at the levels its distance
-/// picks, each with its fade (`levels_at`), moved to its plot. The beds are the same boxes at both
-/// levels, so they are drawn once, fading only as the far level dissolves to nothing; they wait,
-/// as the plants do, until a level of the design's garden is built. `slots(key)` is the plant
-/// pass's meshes of a key (mesh, material).
-pub fn draws(ship: &ShipStructure, plans: &BTreeMap<String, String>, own: Option<&Plot>, eye: Vec3, slots: &dyn Fn(&str) -> Option<Vec<(usize, usize)>>, out: &mut Vec<RenderObject>) {
+/// nobody gardens it), within reach of the eye, the garden of the plan `plans` gives it (by plot id)
+/// on its design, at the levels its distance picks, each with its fade (`levels_at`, `pictures`
+/// passed on), moved to its plot. The beds are the same boxes at every level, so they are drawn
+/// once, fading only as the last level drawn dissolves to nothing; they wait, as the plants do,
+/// until a mesh level of the design's garden is built (in the pictures' band, its far one).
+/// `slots(key)` is the plant pass's meshes of a key (mesh, material). Returns the plots drawn at
+/// the picture level, for their impostors (`impostor_instances`).
+pub fn draws(ship: &ShipStructure, plans: &BTreeMap<String, String>, own: Option<&Plot>, eye: Vec3, pictures: bool, slots: &dyn Fn(&str) -> Option<Vec<(usize, usize)>>, out: &mut Vec<RenderObject>) -> Vec<Pictured> {
     let view = humanity_ship::neighbours::neighbour_view(ship);
     let plots = view.neighbours.iter().map(|n| (&n.plot, n.design.kind.as_str())).chain(own.map(|p| (p, p.kind.as_str())));
+    let mut pictured = Vec::new();
     for (plot, kind) in plots {
         let Some(plan) = plans.get(&plot.id) else { continue };
         let o = Vec3::new(plot.origin.0, plot.origin.1, plot.origin.2);
         let s = Vec3::new(plot.size.0, plot.size.1, plot.size.2);
         let d = (o - eye).max(eye - (o + s)).max(Vec3::ZERO).length();
-        let levels = levels_at(d);
+        let levels = levels_at(d, pictures);
         let beds_fade = match levels {
             [None, None] => continue,
-            [Some((true, fade)), None] => fade,
+            [Some((Level::Far | Level::Picture, fade)), None] => fade,
             _ => 0.0,
         };
         let obj = |(mesh, material): (usize, usize), fade: f32| RenderObject {
@@ -597,8 +635,13 @@ pub fn draws(ship: &ShipStructure, plans: &BTreeMap<String, String>, own: Option
             material,
         };
         let mut built = false;
-        for (far, fade) in levels.into_iter().flatten() {
-            let Some(meshes) = slots(&key(kind, plan, far)) else { continue };
+        for (level, fade) in levels.into_iter().flatten() {
+            if level == Level::Picture {
+                pictured.push(Pictured { garden: (kind.to_string(), plan.clone()), origin: o, fade });
+                built |= slots(&key(kind, plan, true)).is_some();
+                continue;
+            }
+            let Some(meshes) = slots(&key(kind, plan, level == Level::Far)) else { continue };
             built = true;
             out.extend(meshes.into_iter().map(|m| obj(m, fade)));
         }
@@ -606,14 +649,17 @@ pub fn draws(ship: &ShipStructure, plans: &BTreeMap<String, String>, own: Option
             out.extend(slots(&bed_key(kind, plan)).unwrap_or_default().into_iter().map(|m| obj(m, beds_fade)));
         }
     }
+    pictured
 }
 
 /// The gardens to draw this frame (`home_meshes::push_home_plants`): their ground, one draw a look
 /// at every distance (`ground_meshes`, its vertices already in the home frame), and their plants
-/// (the plant pass's meshes of `GROUP_PREFIX` keys) and beds at every planted plot near the eye.
+/// (the plant pass's meshes of `GROUP_PREFIX` keys) and beds at every planted plot near the eye;
+/// the plots drawn at the picture level are kept for this frame's impostors (`impostor_instances`).
 pub(crate) fn push_draws(state: &EngineState, out: &mut Vec<RenderObject>) {
     let Some(ship) = state.gui_state.build.ship_structure.as_ref() else { return };
     if gpu_ref!(state).renderer.room_gi.neighbours_off {
+        PICTURED.with(|p| p.borrow_mut().clear());
         return;
     }
     PLANTED.with(|g| {
@@ -636,7 +682,273 @@ pub(crate) fn push_draws(state: &EngineState, out: &mut Vec<RenderObject>) {
         }
     };
     let own = own_plot(state);
-    PLANTED.with(|p| draws(ship, &p.borrow().plans, own, eye, &slots, out));
+    let pictures = !gpu_ref!(state).renderer.plant_impostors.off;
+    let pictured = PLANTED.with(|p| draws(ship, &p.borrow().plans, own, eye, pictures, &slots, out));
+    PICTURED.with(|p| *p.borrow_mut() = pictured);
+}
+
+thread_local! {
+    /// This frame's plots at the picture level (`push_draws`), for `impostor_instances`.
+    static PICTURED: std::cell::RefCell<Vec<Pictured>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// One lone plant of a garden (a tree or bush standing in the open ground, `Bed::machine` None):
+/// its crop and growth (the picture it is drawn with past the far mesh level is `picture_look`'s),
+/// where it stands in the design's own metres, and the seed
+/// of its slot in the garden's far job (`plant_pass::slot_seed`), which places and turns its far
+/// mesh.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LonePlant {
+    pub crop: String,
+    pub t: f32,
+    pub pos: Vec3,
+    pub seed: u64,
+}
+
+/// The picture of a crop with no stage model at growth `t`: one a crop and growth, whatever garden it
+/// stands in (the growths are the few `GROWTH` gives, or a plan's own).
+pub fn picture_key(crop: &str, t: f32) -> String {
+    format!("{crop}@{t:.2}")
+}
+
+/// The picture a lone plant of `crop` at growth `t` is drawn with, and whether it is a stage
+/// model's (2026-12-21). A stage model's picture is the model the far job draws the plant with
+/// (`plant_pass::stage_model_name`, its growth's quartile), so the growths one model covers share
+/// one picture (an apple at 0.55 and at 0.75 is the one model apple_3, baked once, not twice); a
+/// plant with none is pictured from its recipe at its own growth (`picture_key`), which grows with
+/// it. `has_model` says whether a stage model exists: None while that is not known yet.
+pub(crate) fn picture_look(crop: &str, t: f32, visuals: &humanity_terrain::plant_mesh::PlantVisualRegistry, has_model: &dyn Fn(&str) -> Option<bool>) -> Option<(String, bool)> {
+    let name = crate::engine::plant_pass::stage_model_name(crop, t, visuals);
+    Some(if has_model(&name)? { (name, true) } else { (picture_key(crop, t), false) })
+}
+
+/// The lone plants of a garden's `beds` as its far job draws them (`garden_job`, the same
+/// `crop_of` and `plots_of`): each found at its slot of that job, so its growth is the one drawn
+/// and its seed the one its far mesh is placed and turned by. A lone plant the far job leaves out
+/// (a crop the plant data does not know) is left out here too.
+pub(crate) fn lone_plants(garden: &Garden, beds: &[Bed], crop_of: &dyn Fn(&Bed) -> Option<(String, Option<f32>)>, plots_of: &dyn Fn(&str) -> u32) -> Vec<LonePlant> {
+    let Some(job) = garden_job(garden, beds, crop_of, plots_of, true) else { return Vec::new() };
+    let GroupLayout::Plots { rects, .. } = &job.layout else { return Vec::new() };
+    beds.iter()
+        .filter(|b| b.machine.is_none())
+        .filter_map(|b| {
+            let crop = b.crop.as_ref()?;
+            let c = job.crops.iter().find(|c| {
+                let r = &rects[c.slot as usize];
+                &c.def_id == crop && r.center == [b.pos.x, b.pos.z] && r.size == [LONE_PLANT_M; 2]
+            })?;
+            Some(LonePlant { crop: crop.clone(), t: c.t, pos: b.pos, seed: crate::engine::plant_pass::slot_seed(&job.key, c.slot) })
+        })
+        .collect()
+}
+
+/// What the gardens' jobs read a bed by: the crop it grows (its own, else the one
+/// data/world/showcase.ron sows in its machine) with its ground per plant, known to the plant data;
+/// and the plots a machine's medium holds (`jobs`, `prepare_planted`).
+fn bed_readers<'a>(state: &'a EngineState, data_dir: &std::path::Path) -> (impl Fn(&Bed) -> Option<(String, Option<f32>)> + 'a, impl Fn(&str) -> u32 + 'a) {
+    let showcase = humanity_systems::grow_machines::load_showcase(data_dir);
+    let reg = state.data_store.get::<humanity_systems::farming::PlantRegistry>("plant_registry");
+    let media = &state.gui_state.homes.grow_media;
+    let crop_of = move |bed: &Bed| -> Option<(String, Option<f32>)> {
+        let crop = match (&bed.crop, &bed.machine) {
+            (Some(c), _) => c.clone(),
+            (None, Some(m)) => showcase.as_ref()?.bed_crops.get(m)?.clone(),
+            (None, None) => return None,
+        };
+        let def = reg?.get(&crop)?;
+        Some((crop, def.area_per_plant_m2))
+    };
+    let plots_of = move |machine: &str| media.iter().find(|m| m.matches(machine)).map_or(1, |m| m.plots.max(1));
+    (crop_of, plots_of)
+}
+
+/// Where a lone plant's far mesh stands and how it is turned, as `plant_pass::build_group` places
+/// it in its far job: its spot in its one-metre plot (one plant, at most one drawn: the far job's
+/// share of one is one) and, for a stage model, the model's turn about +Y and height factor. A
+/// picture of a stage model is drawn at that spot, so turned and that tall (uniformly), so the far
+/// mesh dissolves into a picture of itself; a recipe-built plant's picture is one plant of its
+/// kind (its shape differs plant to plant), at the spot, unturned.
+fn far_placement(plant: &LonePlant, model: bool) -> (Vec3, f32, f32) {
+    use crate::engine::plant_pass::{model_turn, spot_seed};
+    let spot = crate::engine::plant_layout::plot_plants([LONE_PLANT_M; 2], 1, 1, plant.seed).spots[0];
+    let (yaw, tall) = if model { model_turn(spot_seed(plant.seed, 0)) } else { (0.0, 1.0) };
+    (Vec3::new(spot[0], 0.0, spot[1]), yaw, tall)
+}
+
+/// One lone plant's picture as it stands in its garden (`pictures_of`): the picture's layer, the
+/// plant's spot in the design's own metres, its turn and its height factor (`far_placement`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Stand {
+    layer: usize,
+    spot: Vec3,
+    turn: Quat,
+    tall: f32,
+}
+
+/// The pictures of a set of gardens (`pictures_of`).
+#[derive(Debug, Default)]
+struct PictureSet {
+    /// Each picture and a plant it shows (its crop and growth), in key order, which is the order of
+    /// their layers.
+    wanted: BTreeMap<String, (String, f32)>,
+    /// Each garden's plants, every one with its picture.
+    stands: BTreeMap<Garden, Vec<Stand>>,
+}
+
+/// The pictures `gardens` want and where each stands, from their lone plants (`Planted::lone`). None
+/// while it is not known whether some plant has a stage model (`picture_look`).
+fn pictures_of(lone: &BTreeMap<Garden, Vec<LonePlant>>, gardens: &BTreeSet<Garden>, visuals: &humanity_terrain::plant_mesh::PlantVisualRegistry, has_model: &dyn Fn(&str) -> Option<bool>) -> Option<PictureSet> {
+    let mut set = PictureSet::default();
+    let mut placed: Vec<(&Garden, String, Vec3, Quat, f32)> = Vec::new();
+    for (garden, plants) in lone.iter().filter(|(g, _)| gardens.contains(*g)) {
+        for plant in plants {
+            let (picture, model) = picture_look(&plant.crop, plant.t, visuals, has_model)?;
+            let (spot, yaw, tall) = far_placement(plant, model);
+            set.wanted.insert(picture.clone(), (plant.crop.clone(), plant.t));
+            placed.push((garden, picture, plant.pos + spot, Quat::from_rotation_y(yaw), tall));
+        }
+    }
+    // The layers once every picture is known: a picture's place in the keys' order.
+    let layers: BTreeMap<&String, usize> = set.wanted.keys().zip(0..).collect();
+    for (garden, picture, spot, turn, tall) in placed {
+        let stand = Stand { layer: layers[&picture], spot, turn, tall };
+        set.stands.entry(garden.clone()).or_default().push(stand);
+    }
+    Some(set)
+}
+
+/// The far gardens' pictures as last worked out (`prepare_pictures`).
+#[derive(Default)]
+struct Pictures {
+    /// The gardens and the plant recipes' hash they were worked out from; None: again, their plants
+    /// having changed (`prepare_planted`).
+    // reuse: site: the pictures' list and every plant's stand; worked out every frame with the switch off.
+    built_from: Option<(BTreeSet<Garden>, u64)>,
+    set: PictureSet,
+    /// The pictures' keys, in layer order, and the version they are asked for under.
+    keys: Vec<String>,
+    version: u64,
+}
+
+thread_local! {
+    /// The far gardens' pictures (`prepare_pictures`), for `impostor_instances`.
+    static PICTURES: std::cell::RefCell<Pictures> = std::cell::RefCell::new(Pictures::default());
+}
+
+/// The pictures to draw this frame (frame_world_passes, after the scene pass): every lone plant of
+/// every plot at the picture level (`push_draws`), in render space, its picture's layer and frame
+/// (`PlantImpostors::picture`), standing and turned as its far mesh is (`Stand`), fading with its
+/// plot. A plant whose picture is not baked yet is left out until it is.
+pub(crate) fn impostor_instances(state: &EngineState) -> Vec<crate::renderer::plant_impostors::ImpostorInstance> {
+    let r = &gpu_ref!(state).renderer;
+    if r.plant_impostors.off || r.room_gi.neighbours_off {
+        return Vec::new();
+    }
+    let frame = state.home_frame();
+    let up = frame.rot * Vec3::Y;
+    let mut out = Vec::new();
+    PICTURES.with(|pictures| {
+        let pictures = pictures.borrow();
+        PICTURED.with(|pictured| {
+            for p in pictured.borrow().iter() {
+                for s in pictures.set.stands.get(&p.garden).into_iter().flatten() {
+                    let Some(pf) = r.plant_impostors.picture(s.layer) else { continue };
+                    // A stage model is scaled `tall` up only (`bake_copy`); the picture, a sphere, takes it whole.
+                    let centre = frame.to_render(p.origin + s.spot + s.turn * (pf.centre * Vec3::new(1.0, s.tall, 1.0)));
+                    let fwd = frame.rot * (s.turn * Vec3::Z);
+                    out.push(crate::renderer::plant_impostors::ImpostorInstance {
+                        centre_radius: [centre.x, centre.y, centre.z, pf.radius * s.tall],
+                        up_fade: [up.x, up.y, up.z, p.fade],
+                        fwd_layer: [fwd.x, fwd.y, fwd.z, s.layer as f32],
+                    });
+                }
+            }
+        })
+    });
+    out
+}
+
+/// THE PICTURES (renderer/plant_impostors.rs): the pictures the lone plants of `gardens`, this
+/// frame's, are drawn with past the far mesh level (`pictures_of`, worked out again only when the
+/// gardens, their plants or the plant recipes change), asked for under the version of what they are
+/// built from (the pictures and the plant recipes' hash), and baked one at a time (the last one
+/// finished first, when its readback has landed): the plant built exactly as the gardens build it
+/// (the plant pass's own `build_group`, one plant at the origin, its stage model or its recipe),
+/// its stage model's material read for its texture. None is asked for until the gardens' own build
+/// has loaded, or found missing, every stage model they use (`jobs` builds every planted garden's
+/// far job, whatever its distance, so it does), so the list is asked for once, not again as each
+/// model lands. Off (the setting, the pin) asks for none.
+fn prepare_pictures(state: &mut EngineState, gardens: BTreeSet<Garden>) {
+    use std::hash::{Hash, Hasher};
+    if gpu!(state).renderer.plant_impostors.off {
+        return;
+    }
+    // The impostors' whole CPU cost is one line: this, their instances and their draw (frame_world_passes).
+    let _cost = humanity_core::frame_costs::stage("cpu.impostors");
+    let Some((visuals, vis_hash)) = state.garden_draw.plants.picture_inputs() else { return };
+    let built_from = Some((gardens, vis_hash));
+    let same = PICTURES.with(|p| p.borrow().built_from == built_from);
+    if !(same && humanity_core::reuse::enabled()) {
+        let pass = &state.garden_draw.plants;
+        let missing = &state.hero_plant_missing;
+        let has_model = |name: &str| match pass.model(name) {
+            Some(_) => Some(true),
+            None => missing.contains(name).then_some(false),
+        };
+        let gardens = built_from.as_ref().map(|(g, _)| g);
+        let set = gardens.and_then(|g| PLANTED.with(|p| pictures_of(&p.borrow().lone, g, &visuals, &has_model)));
+        let Some(set) = set else { return };
+        let keys: Vec<String> = set.wanted.keys().cloned().collect();
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        keys.hash(&mut h);
+        vis_hash.hash(&mut h);
+        let version = h.finish();
+        PICTURES.with(|p| *p.borrow_mut() = Pictures { built_from, set, keys, version });
+    }
+    let r = &mut gpu!(state).renderer;
+    let device = r.device.clone();
+    PICTURES.with(|p| {
+        let p = p.borrow();
+        r.plant_impostors.want(&device, &p.keys, p.version);
+    });
+    if r.finish_impostor_bake() && humanity_core::reuse::enabled() {
+        let (done, wanted) = r.plant_impostors.baked();
+        if done == wanted {
+            log::info!("[Impostors] {done} plant pictures baked, {:.1} MB", r.plant_impostors.vram_bytes() as f64 / 1.0e6);
+        }
+    }
+    let Some(key) = r.plant_impostors.next_to_bake() else { return };
+    let Some((crop, t)) = PICTURES.with(|p| p.borrow().set.wanted.get(&key).cloned()) else { return };
+    let job = GroupJob {
+        key: format!("picture:{key}"),
+        sig: 1,
+        layout: GroupLayout::Plots { pos: Vec3::ZERO, yaw_deg: 0.0, rects: vec![PlotRect { center: [0.0, 0.0], size: [LONE_PLANT_M, LONE_PLANT_M], floor: 0.0 }] },
+        crops: vec![CropDraw { def_id: crop, slot: 0, t, wilt: 0.0, dead: false, holds: 1 }],
+        cap_share: 1.0,
+    };
+    let pass = &state.garden_draw.plants;
+    let mut built = crate::engine::plant_pass::build_group(&job, &visuals, &mut |name: &str| pass.model(name).map(|(cpu, _)| cpu));
+    // Pictured at the origin, unturned, as each is then drawn where and turned as its far mesh is
+    // (`far_placement`): a stage model as it is (not the turned, heightened copy the job made), a
+    // recipe-built plant moved back from the spot its one-metre plot gave it (`plot_plants`, which
+    // nudges a plant only when the plant data sets a cap: `plot_draw_cap`).
+    let models: Vec<(std::sync::Arc<crate::assets::GltfCpuMesh>, usize)> = built.models.iter().filter_map(|(name, _)| pass.model(name)).collect();
+    if visuals.plot_visual_cap != 0 {
+        let spot = crate::engine::plant_layout::plot_plants([LONE_PLANT_M; 2], 1, 1, crate::engine::plant_pass::slot_seed(&job.key, 0)).spots[0];
+        for v in built.procedural.vertices.iter_mut().chain(built.rigid.vertices.iter_mut()) {
+            v.position[0] -= spot[0];
+            v.position[2] -= spot[1];
+        }
+    }
+    use crate::renderer::plant_impostors::PicturePart;
+    let mut parts = vec![
+        PicturePart { vertices: &built.procedural.vertices, indices: &built.procedural.indices, material: None },
+        PicturePart { vertices: &built.rigid.vertices, indices: &built.rigid.indices, material: None },
+    ];
+    parts.extend(models.iter().map(|(cpu, material)| PicturePart { vertices: &cpu.vertices, indices: &cpu.indices, material: Some(*material) }));
+    if gpu!(state).renderer.bake_impostor(&key, &parts).is_none() {
+        log::info!("[Impostors] the picture {key} holds nothing: its plants past {FAR_M} m are left out");
+    }
 }
 
 #[cfg(test)]
@@ -769,7 +1081,7 @@ mod tests {
         // Every plot dealt the kitchen garden, so this test is the levels', not the deal's.
         let plans: BTreeMap<String, String> = ship.plots.iter().map(|p| (p.id.clone(), "kitchen_garden".to_string())).collect();
         let mut out = Vec::new();
-        draws(&ship, &plans, None, eye, &slots, &mut out);
+        draws(&ship, &plans, None, eye, false, &slots, &mut out);
         let plot = |id: &str| ship.plots.iter().find(|p| p.id == id).cloned().unwrap();
         let dist = |id: &str| {
             let p = plot(id);
@@ -792,7 +1104,7 @@ mod tests {
         let own = ship.home_plot().cloned().expect("p1 is the home's");
         let mid = Vec3::new(own.origin.0 + own.size.0 / 2.0, 1.7, own.origin.2 + own.size.2 / 2.0);
         let mut with_own = Vec::new();
-        draws(&ship, &plans, Some(&own), mid, &slots, &mut with_own);
+        draws(&ship, &plans, Some(&own), mid, false, &slots, &mut with_own);
         assert_eq!(at(&with_own, "p1"), vec![7], "the own plot, given, draws its garden");
     }
 
@@ -800,44 +1112,150 @@ mod tests {
     /// each level's share of the screen (its `RenderObject::fade` read as the share of the Bayer
     /// threshold it keeps: a fade t > 0 keeps t, -t keeps 1 - t, 0 keeps all) changes by at most 5%
     /// a step; the levels together never cover more than the whole, and they cover all of it until
-    /// the far level's closing band; past `FAR_M` nothing is drawn. The fidelity review of
-    /// 2026-12-20 saw the near level swap for the far at 30 m, and the far vanish at 72 m, in one
-    /// frame.
+    /// the last level's closing band; past its reach nothing is drawn. With the pictures (Far
+    /// gardens on) that last level is the pictures', out to `PICTURE_M`, the far mesh handing over
+    /// to them as the near hands over to the far; without them the far mesh is the last, to `FAR_M`.
+    /// The fidelity review of 2026-12-20 saw the near level swap for the far at 30 m, and the far
+    /// vanish at 72 m, in one frame.
     ///
     /// Seen red 2026-12-21 with every level drawn whole (fade 0): "the near level jumps from 1.00 to
-    /// 0.00 of the screen at 30.01 m".
+    /// 0.00 of the screen at 30.01 m"; and again with `levels_at` ignoring the pictures: "the garden
+    /// is thinned at 63.37 m (pictures true): [0.0, 0.9988428, 0.0]".
     #[test]
     fn a_garden_dissolves_between_its_levels() {
         let kept = |fade: f32| if fade > 0.0 { fade } else if fade < 0.0 { 1.0 + fade } else { 1.0 };
-        let cover = |d: f32| {
-            let mut c = [0.0f32; 2];
-            for (far, fade) in levels_at(d).into_iter().flatten() {
-                c[far as usize] += kept(fade);
+        let cover = |d: f32, pictures: bool| {
+            let mut c = [0.0f32; 3];
+            for (level, fade) in levels_at(d, pictures).into_iter().flatten() {
+                c[level as usize] += kept(fade);
             }
             c
         };
-        let name = ["near", "far"];
-        let mut last = cover(0.0);
-        assert_eq!(last, [1.0, 0.0], "at the plot the near level is drawn whole");
-        for step in 1..=((FAR_M + 1.0) * 100.0) as u32 {
-            let d = step as f32 / 100.0;
-            let c = cover(d);
-            for level in 0..2 {
-                assert!(
-                    (c[level] - last[level]).abs() <= 0.05,
-                    "the {} level jumps from {:.2} to {:.2} of the screen at {d:.2} m",
-                    name[level],
-                    last[level],
-                    c[level]
-                );
+        let name = ["near", "far", "picture"];
+        for (pictures, reach) in [(false, FAR_M), (true, PICTURE_M)] {
+            let mut last = cover(0.0, pictures);
+            assert_eq!(last, [1.0, 0.0, 0.0], "at the plot the near level is drawn whole");
+            for step in 1..=((reach + 1.0) * 100.0) as u32 {
+                let d = step as f32 / 100.0;
+                let c = cover(d, pictures);
+                for level in 0..3 {
+                    assert!(
+                        (c[level] - last[level]).abs() <= 0.05,
+                        "the {} level jumps from {:.2} to {:.2} of the screen at {d:.2} m (pictures {pictures})",
+                        name[level],
+                        last[level],
+                        c[level]
+                    );
+                }
+                let sum = c[0] + c[1] + c[2];
+                assert!(sum <= 1.0 + 1e-4, "two levels drawn over each other at {d:.2} m (pictures {pictures}): {c:?}");
+                if d < reach * (1.0 - FADE_SHARE) {
+                    assert!((sum - 1.0).abs() < 1e-4, "the garden is thinned at {d:.2} m (pictures {pictures}): {c:?}");
+                }
+                last = c;
             }
-            assert!(c[0] + c[1] <= 1.0 + 1e-4, "both levels drawn over each other at {d:.2} m: {c:?}");
-            if d < FAR_M * (1.0 - FADE_SHARE) {
-                assert!((c[0] + c[1] - 1.0).abs() < 1e-4, "the garden is thinned at {d:.2} m: {c:?}");
-            }
-            last = c;
+            assert_eq!(cover(reach + 0.5, pictures), [0.0; 3], "nothing past the last level's reach (pictures {pictures})");
         }
-        assert_eq!(cover(FAR_M + 0.5), [0.0, 0.0], "nothing past the far reach");
+        assert_eq!(cover(FAR_M + 0.5, true), [0.0, 0.0, 1.0], "past the far mesh, the pictures whole");
+        assert_eq!(cover(FAR_M + 0.5, false), [0.0; 3], "and without them, nothing (the red twin)");
+    }
+
+    /// THE FAR GARDENS WANT FEW PICTURES (2026-12-21, docs/design/plant-impostors.md section 4): a
+    /// picture is what it shows (`picture_look`): a stage model's is the model its growth's quartile
+    /// draws, a recipe plant's is its crop at its growth, whatever garden or plot. So the steel ship's
+    /// lone trees and bushes, in the twelve homes' gardens (dealt three plans between them) and the
+    /// four parks', want few: at most 16 (about 45 MB of video memory at 2.8 MB a picture, the
+    /// design's budget). Every lone plant stands in the pictures' set once (`pictures_of`), its layer
+    /// the place of its own picture in the keys' order, which is the order they are baked in; and the
+    /// growths one model draws share its picture while a recipe plant's grows with it. Whether a stage model exists is
+    /// read here from its folder in assets/models/plants/, as `a_design_s_garden_plan_is_its_garden`
+    /// reads it; the game reads it from the plant pass's loaded and missing models.
+    ///
+    /// Seen red 2026-12-21 with a picture for each plant's place: "70 pictures for 276 lone plants";
+    /// and, once main placed the four parks, with every picture its plant's crop and growth (before
+    /// `picture_look`): "17 pictures for 352 lone plants". And 2026-12-22 with each stand's layer
+    /// taken as the picture was met, not in the keys' order: "the fig at 0.9 is drawn with its own
+    /// picture", left "apple_4", right "fig@0.90".
+    #[test]
+    fn the_far_gardens_want_few_pictures() {
+        let ship = ship_on_p1();
+        let plans = plot_plans(&ship, &data());
+        let media = humanity_systems::grow_machines::load_grow_media(&data());
+        let crop_of = |b: &Bed| b.crop.clone().map(|c| (c, None));
+        let plots_of = |m: &str| media.iter().find(|x| x.matches(m)).map_or(1, |x| x.plots.max(1));
+        let mut lone_of = BTreeMap::new();
+        let mut plants = 0;
+        for p in &ship.plots {
+            let (Some(plan), Some(design)) = (plans.get(&p.id), HomeDesign::built_in_ref(&p.kind)) else { continue };
+            let beds = design_beds(&data(), plan, design, &media);
+            let lone = lone_plants(&(p.kind.clone(), plan.clone()), &beds, &crop_of, &plots_of);
+            let trees = beds.iter().filter(|b| b.machine.is_none() && b.crop.is_some()).count();
+            assert_eq!(lone.len(), trees, "{}: every tree and bush is found at its slot of the far job", p.id);
+            plants += lone.len();
+            lone_of.insert((p.kind.clone(), plan.clone()), lone);
+        }
+        let visuals_text = std::fs::read_to_string(data().join("plants_visual.ron")).expect("data/plants_visual.ron");
+        let visuals = humanity_terrain::plant_mesh::PlantVisualRegistry::from_ron(&visuals_text).expect("data/plants_visual.ron parses");
+        let models = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("assets").join("models").join("plants");
+        let has_model = |name: &str| Some(models.join(name).is_dir());
+        let look = |crop: &str, t: f32| picture_look(crop, t, &visuals, &has_model).expect("known");
+        let gardens: BTreeSet<Garden> = lone_of.keys().cloned().collect();
+        let set = pictures_of(&lone_of, &gardens, &visuals, &has_model).expect("every model is known");
+        let pictures: Vec<&String> = set.wanted.keys().collect();
+        assert!(plants >= 12, "the gardens have lone plants to picture: {plants}");
+        assert!(pictures.len() <= 16, "{} pictures for {plants} lone plants", pictures.len());
+        for (garden, lone) in &lone_of {
+            let stands = set.stands.get(garden).map_or(&[][..], Vec::as_slice);
+            assert_eq!(stands.len(), lone.len(), "{garden:?}: every lone plant stands once");
+            for (l, s) in lone.iter().zip(stands) {
+                assert_eq!(*pictures[s.layer], look(&l.crop, l.t).0, "{garden:?}: the {} at {} is drawn with its own picture", l.crop, l.t);
+            }
+        }
+        let one: BTreeSet<Garden> = set.stands.keys().take(1).cloned().collect();
+        assert!(pictures_of(&lone_of, &one, &visuals, &has_model).expect("known").stands.keys().eq(one.iter()), "only the gardens asked for");
+        assert!(pictures_of(&lone_of, &gardens, &visuals, &|_: &str| None).is_none(), "nothing is worked out until every stage model is known");
+        assert_eq!(look("apple", 0.55), ("apple_3".to_string(), true), "an apple at 0.55 is pictured as the model it is drawn with");
+        assert_eq!(look("apple", 0.55), look("apple", 0.75), "two growths one stage model draws share its picture");
+        assert_ne!(look("apple", 0.75), look("apple", 0.9), "the next quartile's model is another picture");
+        assert_ne!(look("fig", 0.55), look("fig", 0.75), "a recipe plant's picture grows with it");
+        let mb = pictures.len() as f64 * crate::renderer::plant_impostors::picture_bytes(1) as f64 / 1.0e6;
+        assert!(mb < 50.0, "the pictures take {mb:.0} MB");
+    }
+
+    /// A TREE'S PICTURE STANDS AS ITS FAR MESH (2026-12-21): a stage model's far mesh, as the plant
+    /// pass builds it from the garden's far job, and its picture's stand (`pictures_of`, from the slot
+    /// `lone_plants` found it at) put the model's foot, side and tip in the same places, so
+    /// the far mesh dissolves into a picture of itself and not into a twin turned another way. The bed
+    /// before the tree takes slots 0 and 1, so the tree's slot is the far job's (2), not its place in
+    /// the list (1).
+    ///
+    /// Seen red 2026-12-21 with the picture turned by its slot's seed instead of its spot's: "vertex 1:
+    /// the picture puts it at [3.0146048, 0, 1.9931912], the far mesh at [3.6180599, 0, 2.5749238]"; and
+    /// 2026-12-22 with the stand left unturned: "the picture puts it at [3.6270804, 0, 2.4803762]".
+    #[test]
+    fn a_tree_s_picture_stands_as_its_far_mesh() {
+        let bed = Bed { machine: Some("grow_bed".into()), crop: Some("potato".into()), pos: Vec3::new(6.0, 0.0, 12.0), yaw_deg: 0.0, size: (2.0, 0.4, 1.0), growth: None };
+        let fig = Bed { machine: None, crop: Some("fig".into()), pos: Vec3::new(3.0, 0.0, 2.5), yaw_deg: 0.0, size: (0.0, 0.0, 0.0), growth: Some(0.8) };
+        let beds = [bed, fig];
+        let crop_of = |b: &Bed| Some((b.crop.clone().unwrap(), Some(if b.machine.is_none() { 16.0 } else { 0.25 })));
+        let plots_of = |_: &str| 2u32;
+        let lone = lone_plants(&kitchen(), &beds, &crop_of, &plots_of);
+        assert_eq!(lone.len(), 1, "the fig is the garden's one lone plant");
+        let job = garden_job(&kitchen(), &beds, &crop_of, &plots_of, true).expect("a far garden");
+        // A stand-in stage model: its foot at the origin, a side 0.5 m along +x, its tip 2 m up.
+        let v = |p: [f32; 3]| Vertex { position: p, normal: [0.0, 0.0, 1.0], uv: [0.0, 0.0] };
+        let model = std::sync::Arc::new(crate::assets::GltfCpuMesh { vertices: vec![v([0.0, 0.0, 0.0]), v([0.5, 0.0, 0.0]), v([0.0, 2.0, 0.0])], indices: vec![0, 1, 2] });
+        let visuals = humanity_terrain::plant_mesh::PlantVisualRegistry { plot_visual_cap: 128, plot_vertex_budget: 65_536, ..Default::default() };
+        let built = crate::engine::plant_pass::build_group(&job, &visuals, &mut |name: &str| name.starts_with("fig_").then(|| model.clone()));
+        let (_, far) = built.models.iter().find(|(name, _)| name.starts_with("fig_")).expect("the fig's far mesh is its stage model");
+        let gardens = BTreeSet::from([kitchen()]);
+        let set = pictures_of(&BTreeMap::from([(kitchen(), lone)]), &gardens, &visuals, &|_: &str| Some(true)).expect("known");
+        let stand = set.stands[&kitchen()][0];
+        for (k, local) in [Vec3::ZERO, Vec3::new(0.5, 0.0, 0.0), Vec3::new(0.0, 2.0, 0.0)].into_iter().enumerate() {
+            let pictured = stand.spot + stand.turn * (local * Vec3::new(1.0, stand.tall, 1.0));
+            let meshed = Vec3::from(far.vertices[k].position);
+            assert!((pictured - meshed).length() < 1.0e-4, "vertex {k}: the picture puts it at {pictured}, the far mesh at {meshed}");
+        }
     }
 
     /// EACH PLOT DRAWS THE GARDEN IT WAS DEALT (2026-12-20, home-grid.md 13.6 rung 3). On the
@@ -874,7 +1292,7 @@ mod tests {
             let mid = Vec3::new(p.origin.0 + p.size.0 / 2.0, 1.7, p.origin.2 + p.size.2 / 2.0);
             let own = (home.as_ref() == Some(&p.id)).then_some(p);
             let mut out = Vec::new();
-            draws(&ship, &plans, own, mid, &slots, &mut out);
+            draws(&ship, &plans, own, mid, false, &slots, &mut out);
             let here: Vec<usize> = out.iter().filter(|o| o.position == Vec3::new(p.origin.0, p.origin.1, p.origin.2)).map(|o| o.mesh).collect();
             let dealt = plans.get(&p.id).expect("every homestead plot is dealt a garden");
             let want = 100 + at_offer(dealt).expect("it was dealt an offered garden");
