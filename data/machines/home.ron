@@ -1143,7 +1143,7 @@
             id: "recycler_1",
             machine: "recycler",
             room: "room-forge",
-            offset: (10.2, 0.0, 4.1),
+            offset: (10.2, 0.0, 1.05),
             rotation: 270.0,
             zone: "home",
         ),
@@ -1151,7 +1151,7 @@
             id: "rolling_mill_1",
             machine: "rolling_mill",
             room: "room-forge",
-            offset: (10.2, 0.0, 5.2),
+            offset: (10.2, 0.0, 7.3),
             rotation: 270.0,
             zone: "home",
         ),
@@ -2182,11 +2182,11 @@
         ),
         // THE BEAD PIPE (2026-12-22, docs/design/ore-to-parts.md section 4.4): from the refinery's hopper
         // along the wall, past each machine that takes beads, with the recycler's hopper on it too.
-        (from: "refinery_1", to: "metal_printer_1", kind: "beads", spec: None),
+        (from: "refinery_1", to: "recycler_1", kind: "beads", spec: None),
+        (from: "recycler_1", to: "metal_printer_1", kind: "beads", spec: None),
         (from: "metal_printer_1", to: "plastic_printer_1", kind: "beads", spec: None),
-        (from: "plastic_printer_1", to: "recycler_1", kind: "beads", spec: None),
-        (from: "recycler_1", to: "rolling_mill_1", kind: "beads", spec: None),
-        (from: "rolling_mill_1", to: "ceramic_printer_1", kind: "beads", spec: None),
+        (from: "plastic_printer_1", to: "ceramic_printer_1", kind: "beads", spec: None),
+        (from: "ceramic_printer_1", to: "rolling_mill_1", kind: "beads", spec: None),
         (
             from: "uplink_1",
             to: "server_1",
