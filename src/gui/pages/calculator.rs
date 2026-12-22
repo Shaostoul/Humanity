@@ -72,160 +72,178 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 return;
             }
 
-            ui.horizontal(|ui| {
-                // Left: calculator pad
-                ui.vertical(|ui| {
-                    ui.set_min_width(320.0);
-                    ui.set_max_width(320.0);
-
-                    // The display: the sum being typed; once worked out, its answer with the sum over it.
-                    widgets::card(ui, theme, |ui| {
-                        ui.with_layout(egui::Layout::top_down(egui::Align::Max), |ui| {
-                            ui.label(
-                                RichText::new(state.tools.calc.small())
-                                    .size(theme.font_size_small)
-                                    .color(theme.text_muted()),
-                            );
-                            let big = big_line(&state.tools.calc);
-                            // A long sum is smaller, and goes on under itself. There is room for its
-                            // second line from the start, so the keys stay where they are.
-                            ui.set_min_height(theme.font_size_small * 1.4 + theme.font_size_heading * 2.8);
-                            let size = if big.chars().count() > 16 { theme.font_size_heading } else { 32.0 };
-                            ui.add(egui::Label::new(RichText::new(big).size(size).color(theme.text_primary())).wrap_mode(egui::TextWrapMode::Wrap));
+            // The history beside the pad; under it where there is no room for both (a phone held
+            // upright), and there the pad has the whole width, as on the website.
+            ScrollArea::vertical().id_salt("calc_scroll").show(ui, |ui| {
+                let calc = &mut state.tools.calc;
+                let room = ui.available_width();
+                if room < PAD_WIDTH + HISTORY_WIDTH + theme.spacing_md * 3.0 {
+                    draw_pad(ui, theme, calc, room);
+                    ui.add_space(theme.spacing_md);
+                    draw_history(ui, theme, calc);
+                } else {
+                    ui.horizontal_top(|ui| {
+                        ui.vertical(|ui| {
+                            ui.set_max_width(PAD_WIDTH);
+                            draw_pad(ui, theme, calc, PAD_WIDTH);
                         });
+                        ui.add_space(theme.spacing_md);
+                        ui.vertical(|ui| draw_history(ui, theme, calc));
                     });
-
-                    ui.add_space(theme.spacing_sm);
-
-                    // The functions, two rows of six, and under them the keys, four across; each row
-                    // the pad's whole width.
-                    let gap = ui.spacing().item_spacing.x;
-                    let across = |n: f32| ((320.0 - gap * (n - 1.0)) / n).floor();
-                    for row in FUNCTION_KEYS.chunks(6) {
-                        ui.horizontal(|ui| {
-                            for &(label, types, hint) in row {
-                                let resp = ui.add(
-                                    egui::Button::new(
-                                        RichText::new(label).size(theme.font_size_small).color(Theme::c32(&theme.info)),
-                                    )
-                                    .fill(theme.bg_card())
-                                    .min_size(Vec2::new(across(6.0), 32.0)),
-                                )
-                                .hint(hint);
-                                if resp.clicked() {
-                                    state.tools.calc.press(types);
-                                }
-                            }
-                        });
-                    }
-
-                    ui.add_space(theme.spacing_xs);
-
-                    let btn_size = Vec2::new(across(4.0), 48.0);
-                    let rows: &[&[&str]] = &[
-                        &["C", "(", ")", "/"],
-                        &["7", "8", "9", "*"],
-                        &["4", "5", "6", "-"],
-                        &["1", "2", "3", "+"],
-                        &["0", ".", "DEL", "="],
-                    ];
-
-                    for row in rows {
-                        ui.horizontal(|ui| {
-                            for &label in *row {
-                                let (text_color, fill) = key_colours(theme, label);
-                                let display_label = if label == "DEL" { t("calculator.del") } else { label };
-                                let resp = ui.add(
-                                    egui::Button::new(
-                                        RichText::new(display_label)
-                                            .size(theme.font_size_heading)
-                                            .color(text_color),
-                                    )
-                                    .fill(fill)
-                                    .corner_radius(CornerRadius::same(6))
-                                    .min_size(btn_size),
-                                )
-                                .hint(key_hint(label));
-                                if resp.clicked() {
-                                    state.tools.calc.press(label);
-                                }
-                            }
-                        });
-                    }
-
-                    ui.add_space(theme.spacing_sm);
-                    ui.label(
-                        RichText::new(t("calculator.keyboard_tip"))
-                            .size(theme.font_size_small)
-                            .color(theme.text_muted()),
-                    );
-                });
-
-                ui.add_space(theme.spacing_md);
-
-                // Right: history panel
-                ui.vertical(|ui| {
-                    ui.set_min_width(220.0);
-
-                    widgets::card_with_header(ui, theme, t("calculator.history"), |ui| {
-                        if state.tools.calc.history.is_empty() {
-                            ui.label(
-                                RichText::new(t("calculator.no_history"))
-                                    .color(theme.text_muted()),
-                            );
-                        } else {
-                            ScrollArea::vertical()
-                                .id_salt("calc_history")
-                                .max_height(350.0)
-                                .show(ui, |ui| {
-                                    let mut back = None;
-                                    for (which, past) in state.tools.calc.history.iter().enumerate() {
-                                        let frame = egui::Frame::NONE
-                                            .fill(Color32::TRANSPARENT)
-                                            .corner_radius(CornerRadius::same(4))
-                                            .inner_margin(4.0);
-                                        frame.show(ui, |ui| {
-                                            let resp = ui.label(
-                                                RichText::new(tf("calculator.answer_is", &[("sum", &past.sum), ("answer", &sums::shown(past.answer))]))
-                                                    .size(theme.font_size_small)
-                                                    .color(theme.text_secondary()),
-                                            );
-                                            // A click puts the sum and its answer back.
-                                            let resp = resp
-                                                .interact(egui::Sense::click())
-                                                .hint("calculator.history_reuse_hint");
-                                            if resp.clicked() {
-                                                back = Some(which);
-                                            }
-                                            if resp.hovered() {
-                                                ui.painter().rect_stroke(
-                                                    resp.rect,
-                                                    CornerRadius::same(4),
-                                                    Stroke::new(1.0_f32, theme.accent()),
-                                                    egui::StrokeKind::Outside,
-                                                );
-                                            }
-                                        });
-                                    }
-                                    if let Some(which) = back {
-                                        state.tools.calc.put_back(which);
-                                    }
-                                });
-                        }
-                    });
-
-                    if !state.tools.calc.history.is_empty() {
-                        ui.add_space(theme.spacing_sm);
-                        if widgets::Button::danger(t("calculator.clear_history"))
-                            .hint("calculator.clear_history_hint")
-                            .show(ui, theme)
-                        {
-                            state.tools.calc.history.clear();
-                        }
-                    }
-                });
+                }
             });
         }));
+}
+
+/// The pad beside the history, and the least the history is given there.
+const PAD_WIDTH: f32 = 320.0;
+const HISTORY_WIDTH: f32 = 220.0;
+
+/// The display, the functions and the keys, `wide` across.
+fn draw_pad(ui: &mut egui::Ui, theme: &Theme, calc: &mut sums::Pad, wide: f32) {
+    ui.set_min_width(wide);
+    // The display: the sum being typed; once worked out, its answer with the sum over it.
+    widgets::card(ui, theme, |ui| {
+        ui.with_layout(egui::Layout::top_down(egui::Align::Max), |ui| {
+            ui.label(
+                RichText::new(calc.small())
+                    .size(theme.font_size_small)
+                    .color(theme.text_muted()),
+            );
+            let big = big_line(calc);
+            // A long sum is smaller, and goes on under itself. There is room for its second line from
+            // the start, so the keys stay where they are.
+            ui.set_min_height(theme.font_size_small * 1.4 + theme.font_size_heading * 2.8);
+            let size = if big.chars().count() > 16 { theme.font_size_heading } else { 32.0 };
+            ui.add(egui::Label::new(RichText::new(big).size(size).color(theme.text_primary())).wrap_mode(egui::TextWrapMode::Wrap));
+        });
+    });
+
+    ui.add_space(theme.spacing_sm);
+
+    // The functions, two rows of six, and under them the keys, four across; each row the pad's whole
+    // width.
+    let gap = ui.spacing().item_spacing.x;
+    let across = |n: f32| ((wide - gap * (n - 1.0)) / n).floor();
+    for row in FUNCTION_KEYS.chunks(6) {
+        ui.horizontal(|ui| {
+            for &(label, types, hint) in row {
+                let resp = ui.add(
+                    egui::Button::new(
+                        RichText::new(label).size(theme.font_size_small).color(Theme::c32(&theme.info)),
+                    )
+                    .fill(theme.bg_card())
+                    .min_size(Vec2::new(across(6.0), 32.0)),
+                )
+                .hint(hint);
+                if resp.clicked() {
+                    calc.press(types);
+                }
+            }
+        });
+    }
+
+    ui.add_space(theme.spacing_xs);
+
+    let btn_size = Vec2::new(across(4.0), 48.0);
+    let rows: &[&[&str]] = &[
+        &["C", "(", ")", "/"],
+        &["7", "8", "9", "*"],
+        &["4", "5", "6", "-"],
+        &["1", "2", "3", "+"],
+        &["0", ".", "DEL", "="],
+    ];
+
+    for row in rows {
+        ui.horizontal(|ui| {
+            for &label in *row {
+                let (text_color, fill) = key_colours(theme, label);
+                let display_label = if label == "DEL" { t("calculator.del") } else { label };
+                let resp = ui.add(
+                    egui::Button::new(
+                        RichText::new(display_label)
+                            .size(theme.font_size_heading)
+                            .color(text_color),
+                    )
+                    .fill(fill)
+                    .corner_radius(CornerRadius::same(6))
+                    .min_size(btn_size),
+                )
+                .hint(key_hint(label));
+                if resp.clicked() {
+                    calc.press(label);
+                }
+            }
+        });
+    }
+
+    ui.add_space(theme.spacing_sm);
+    ui.label(
+        RichText::new(t("calculator.keyboard_tip"))
+            .size(theme.font_size_small)
+            .color(theme.text_muted()),
+    );
+}
+
+/// The past sums, newest first; a click puts one back.
+fn draw_history(ui: &mut egui::Ui, theme: &Theme, calc: &mut sums::Pad) {
+    ui.set_min_width(HISTORY_WIDTH);
+    widgets::card_with_header(ui, theme, t("calculator.history"), |ui| {
+        if calc.history.is_empty() {
+            ui.label(
+                RichText::new(t("calculator.no_history"))
+                    .color(theme.text_muted()),
+            );
+        } else {
+            ScrollArea::vertical()
+                .id_salt("calc_history")
+                .max_height(350.0)
+                .show(ui, |ui| {
+                    let mut back = None;
+                    for (which, past) in calc.history.iter().enumerate() {
+                        let frame = egui::Frame::NONE
+                            .fill(Color32::TRANSPARENT)
+                            .corner_radius(CornerRadius::same(4))
+                            .inner_margin(4.0);
+                        frame.show(ui, |ui| {
+                            // A click puts the sum and its answer back; on a phone the line is as tall
+                            // as a finger needs.
+                            let resp = widgets::touch::link(
+                                ui,
+                                RichText::new(tf("calculator.answer_is", &[("sum", &past.sum), ("answer", &sums::shown(past.answer))]))
+                                    .size(theme.font_size_small)
+                                    .color(theme.text_secondary()),
+                            )
+                            .hint("calculator.history_reuse_hint");
+                            if resp.clicked() {
+                                back = Some(which);
+                            }
+                            if resp.hovered() {
+                                ui.painter().rect_stroke(
+                                    resp.rect,
+                                    CornerRadius::same(4),
+                                    Stroke::new(1.0_f32, theme.accent()),
+                                    egui::StrokeKind::Outside,
+                                );
+                            }
+                        });
+                    }
+                    if let Some(which) = back {
+                        calc.put_back(which);
+                    }
+                });
+        }
+    });
+
+    if !calc.history.is_empty() {
+        ui.add_space(theme.spacing_sm);
+        if widgets::Button::danger(t("calculator.clear_history"))
+            .hint("calculator.clear_history_hint")
+            .show(ui, theme)
+        {
+            calc.history.clear();
+        }
+    }
 }
 
 /// The big line in words: the sum or its answer, or why there is none.
