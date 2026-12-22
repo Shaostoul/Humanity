@@ -36,6 +36,9 @@
 //
 //   7. A session another session launched, working in the shared checkout instead of a worktree of
 //      its own (2026-12-21): scripts/hooks/main-checkout.js, which says why and who it holds.
+//   8. On Windows, `git worktree add` outside .claude/worktrees (2026-12-22). Cargo finds the build
+//      slot's settings by looking up the folders, so a build in a scratchpad worktree never waits
+//      its turn: one held 10 GB while 21 compiles waited. The disk guard does not see it either.
 //
 // Exit 2 refuses the command and shows the reason to the agent; exit 0 lets it run. Any error
 // inside this script lets the command run (fail open): a broken guard must never stop work.
@@ -422,6 +425,36 @@ function checkCargoPathFilter(command, platform = process.platform) {
   return ['On Windows cargo and rustc print paths with backslashes (src\\gui\\x.rs:12:5: error[E0308]), so this filter for a forward-slash path matches nothing and a build with errors looks clean (2026-12-10, six errors hidden). Filter on the message instead: grep -E "error|warning|Finished|could not compile" (the last line proves the filter saw the end); to match a path, take both separators: src[/\\\\]. docs/ai/builds.md, "Filtering cargo\'s output".'];
 }
 
+/** `word` with each `$NAME` the same command sets filled in; null when one is set somewhere else. */
+function withVariables(word, fullCommand) {
+  let known = true;
+  const out = word.replace(/\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?/g, (all, name) => {
+    const set = fullCommand.match(new RegExp('(?:^|[\\s;&(])\\$?' + name + '\\s*=\\s*("([^"]*)"|\'([^\']*)\'|([^\\s;&]+))'));
+    if (!set) known = false;
+    return set ? set[2] || set[3] || set[4] || '' : all;
+  });
+  return known ? out : null;
+}
+
+/** Rule 8: on Windows, a worktree of this repo made where the build slot cannot see it. */
+function checkWorktreeAdd(command, cwd, platform = process.platform) {
+  if (platform !== 'win32') return [];
+  for (const segment of segments(command)) {
+    const a = gitArgs(segment, 'worktree');
+    if (!a || a[0] !== 'add') continue;
+    const repo = withVariables(gitDir(segment, command, cwd), command);
+    if (repo === null || /^\/tmp\/|[\\/]te?mp[\\/]/i.test(repo + '/')) continue; // a throwaway repo, not this one
+    let i = 1;
+    while (i < a.length && a[i].startsWith('-')) i += /^(-b|-B|--reason)$/.test(a[i]) ? 2 : 1;
+    const target = a[i] && withVariables(a[i], command);
+    if (!target) continue;
+    const where = /^([A-Za-z]:|[\\/])/.test(target) ? target : repo + '/' + target;
+    if (inWorktree(where)) continue;
+    return ['Make worktrees under C:\\Humanity\\.claude\\worktrees\\ (git worktree add -b <branch> C:/Humanity/.claude/worktrees/<name> origin/main). Outside it cargo does not find the build slot, so the builds there take memory without waiting their turn and starve every other session (2026-12-22: 10 GB held, 21 compiles waiting), and the disk guard never clears its target folder. docs/ai/builds.md, "Where it lives".'];
+  }
+  return [];
+}
+
 function withoutHeredocBodies(command) {
   const kept = [];
   let tag = null;
@@ -445,7 +478,7 @@ function review(input) {
   const held = mainCheckout.review(input, shell);
   if (held.length || !command) return held;
   const commandsOnly = tool === 'Bash' ? withoutHeredocBodies(command) : command;
-  const problems = [...checkGit(commandsOnly, cwd), ...checkFmt(commandsOnly), ...checkLiveDb(commandsOnly)];
+  const problems = [...checkGit(commandsOnly, cwd), ...checkFmt(commandsOnly), ...checkLiveDb(commandsOnly), ...checkWorktreeAdd(commandsOnly, cwd)];
   // In the PowerShell tool every write counts. From bash, only an actual powershell call does, and
   // only its cmdlets: a `>` in that command line is bash's own, which writes bytes unchanged.
   if (tool === 'PowerShell') problems.push(...checkPowerShellWrites(command, true));
@@ -456,7 +489,7 @@ function review(input) {
 
 const shell = { segments, tokens, gitDir };
 
-module.exports = { review, shell, checkGit, checkFmt, checkPowerShellWrites, checkBackticks, checkCargoPathFilter };
+module.exports = { review, shell, checkGit, checkFmt, checkPowerShellWrites, checkBackticks, checkCargoPathFilter, checkWorktreeAdd };
 
 if (require.main === module) {
   let raw = '';

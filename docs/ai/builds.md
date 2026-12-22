@@ -233,6 +233,13 @@ from the main checkout and every worktree under it. Both are gitignored on purpo
 relative path would point each worktree at a wrapper of its own, and Linux CI and the servers have
 none.
 
+**A worktree anywhere else builds outside the slot (2026-12-22).** Two lanes had landing worktrees in
+their scratchpads; one's `cargo check` held 10 GB with 3.8 GB of the PC free, while 21 compiles
+waited. So worktrees go under `C:\Humanity\.claude\worktrees\`, and the tool guard refuses `git
+worktree add` elsewhere (rule 8). One that is already elsewhere joins the slot with these two set for
+each cargo command: `RUSTC_WORKSPACE_WRAPPER=C:/Humanity/.cargo/hos-build-slot.exe` and
+`CARGO_BUILD_JOBS=4`. The disk guard clears only the target folders under `C:\Humanity` too.
+
 ### Two known troubles
 
 **A compile "running" for hours at 0 MB is a dead entry (seen 2026-12-14).** The slot takes a process
