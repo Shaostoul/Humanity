@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2138 Rust files (1,012,935 lines) under `src/` and `crates/*/src/`; 228 JavaScript files (132,298 lines) under `web/`.
+2138 Rust files (1,014,262 lines) under `src/` and `crates/*/src/`; 228 JavaScript files (132,304 lines) under `web/`.
 
 ## Folders
 
@@ -202,7 +202,7 @@
 - `skin_data.rs` (127): Skinned models and animation clips as plain imported data (character animation rung 1, 2026-11-08, docs/design/character-animation.md section 2.2). Main items: SkinJointData, SkinnedPrimitiveData, MorphDeltas, ChannelPath, Interpolation, AnimChannelData, AnimClipData, SkinnedModelData (+1 more).
 - `stance.rs` (296): HOW A PERSON STANDS, AS THE NETWORK CARRIES IT (character animation rung 2a, 2026-11-09; docs/design/character-animation.md section 8.5, "What crosses the network"). Main items: Stance, Posture, AnchorIds, Act, Doing, pitch_to_json, pitch_from_json, AIRBORNE_BIT (+3 more).
 - `storage.rs` (1018): Storage-mode resolution (v0.707): WHERE HumanityOS keeps a user's files. Main items: StorageMode, SwitchProgress, data_dir, assets_dir, assets_dir_for, choices_made, exe_dir, test_stand_in_root (+19 more).
-- `surface_patches.rs` (543): The adaptive patch tree for ANY surface (docs/design/ship-geometry.md sections 2 and 7; rung 1, 2026-12-17): which patches of a surface to draw this frame, small near the eye and large far away, an... Main items: PatchKey, PatchSurface, SelectParams, Selection, Kept, CacheParams, CacheFrame, PatchCache (+3 more).
+- `surface_patches.rs` (608): The adaptive patch tree for ANY surface (docs/design/ship-geometry.md sections 2 and 7; rung 1, 2026-12-17): which patches of a surface to draw this frame, small near the eye and large far away, an... Main items: PatchKey, PatchSurface, SelectParams, Selection, Kept, CacheParams, CacheFrame, PatchCache (+3 more).
 - `test_clock.rs` (65): A clock that a test moves by hand (BUG-152). Main items: ManualClock.
 - `test_gpu.rs` (92): May a test use the GPU right now? Main items: may_use, BUSY_VAR, SKIPPED_VAR.
 - `test_log.rs` (83): The warnings a test's own code writes to the log, read back (BUG-163). Main items: capture.
@@ -379,7 +379,7 @@
 - `conduits.rs` (336): Procedural CONDUIT ROUTING (v0.535): the realistic routed pipes/cords the operator asked for -- "the straight lines that pass through everything for the pipes is wrong. Main items: ConduitKind, ConduitFitting, FittingKind, ConduitRoute, route_conduit, add_slab_passthroughs.
 - `door_panels.rs` (649): Door/window PANEL PLACEMENT (v0.537): the static, world-space geometry of the panel that fills each opening cut into a wall. Main items: ResolvedLock, PanelPlacement, ship_panel_placements, neighbour_panel_placements, feet_reach_door, door_actor_distance, corridor_panel_placements, panel_placements (+4 more).
 - `door_points.rs` (434): DOOR POINTS (increment 2 of docs/design/ship-homes-and-logistics.md, "Meet in the Commons"): the ship's places and every corridor's door points, computed by the Rust corridor geometry, so a rig tha... Main items: RoutePlace, RouteDoor, StoreyWalls, DoorPoints, door_points, STEP_IN_M.
-- `drums.rs` (435): `data/ship/drums.ron`: the generated ship the world shows, where it stands in the ship's frame, and the patch tree's settings for drawing its shell (docs/design/ship-geometry.md section 9, rung 1;... Main items: PatchSettings, Lineup, RoleMaterial, Drums, DRUMS_FILE, PATCH_IDLE_FRAMES.
+- `drums.rs` (493): `data/ship/drums.ron`: the generated ship the world shows, where it stands in the ship's frame, and the patch tree's settings for drawing its shell (docs/design/ship-geometry.md section 9, rung 1;... Main items: PatchSettings, Lineup, RoleMaterial, Drums, DRUMS_FILE, PATCH_IDLE_FRAMES.
 - `fibonacci.rs` (2022): Room layout generator. Main items: LayoutStyle, WallKind, WallSet, OpeningKind, Opening, RoomConfig, HomesteadLayout, TrimProfiles (+16 more).
 - `finds.rs` (477): FIND ABOARD (Maps increment 4, rung 1, 2026-12-20; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"). Main items: FindKind, Find, ShipThing, Hangar, FindInputs, ship_things, hangars, room_is_named (+9 more).
 - `gardens.rs` (483): GARDEN PLANS: what fills a home's garden, as data (2026-12-20; docs/design/home-grid.md section 13, "Homes that differ", and its rung 9, "Real plants on the topside"). Main items: GardenPlan, GroundArea, BedBlock, Planting, Placed, GARDENS_DIR, GROUND_ROOM.
@@ -396,7 +396,7 @@
 - `pipe_marking.rs` (917): Pipe MARKING (2026-10-04): the coloured bands that say what flows inside a pipe, the way real piping is marked, generated from what the line actually carries. Main items: MarkingMode, PlacementRules, SchemeColour, ContentMarking, MarkingScheme, MarkingSchemes, MarkerReason, MarkerSite (+7 more).
 - `pipe_materials.rs` (210): What a pipe, hose or cable is MADE OF, as drawn today (2026-10-04; since 2026-11-02 a view of the one material catalog). Main items: BodyLook, PipeMaterials, pipe_materials.
 - `respawners.rs` (214): RESPAWNERS AS PLACES (docs/design/game-setting-and-intro.md section 5.6, rung 2, 2026-11-21). Main items: Access, Respawner, WakePlace, ShipWake, is_respawner, wake_floor, respawners_in, wake_places (+6 more).
-- `ring_plots.rs` (816): THE WORLD SHIP'S PLACES (the ship generator's goal 3, 2026-12-18; docs/design/ship-generator.md section 9): where homes and the shared places stand on the generated world ship, read from its first... Main items: HomePod, CellDesign, SharedPlaces, SharedPlace, pod_zone_id, pod_plot, shared_cell_plot, cell_designs (+10 more).
+- `ring_plots.rs` (856): THE WORLD SHIP'S PLACES (the ship generator's goal 3, 2026-12-18; docs/design/ship-generator.md section 9): where homes and the shared places stand on the generated world ship, read from its first... Main items: HomePod, CellDesign, SharedPlaces, SharedPlace, pod_zone_id, pod_plot, shared_cell_plot, cell_designs (+10 more).
 - `room_casings.rs` (282): DOOR AND WINDOW CASINGS (room finishes rung 2, docs/design/room-finishes.md): the board a joiner fits round every opening on each face that has a room in front of it, as a profile from data/bluepri... Main items: OpeningId, LineOpening, Line, Frame, FitRoom, fit, rip, frame_sweeps (+2 more).
 - `room_finishes.rs` (622): ROOM FINISHES, rungs 1 and 2 (docs/design/room-finishes.md): the catalog of trim profiles (skirting, crown, casing, window sill, chair rail, picture rail) and trim materials (data/blueprints/room_f... Main items: ProfileKind, TrimProfile, TrimFit, TrimLookKind, TrimMaterial, TrimLook, Finish, WallFinish (+10 more).
 - `room_trim.rs` (816): THE TRIM SWEPT ALONG EVERY ROOM'S WALLS (room finishes rungs 1 and 2, docs/design/room-finishes.md): a skirting at the foot of each wall face and a crown where the wall meets the ceiling, and where... Main items: TrimDetail, Src, Piece, Run, Layout, Swept, trim_drawn, set_trim_drawn (+6 more).
@@ -407,7 +407,7 @@
 - `run_benders.rs` (193): Benders, as data: `data/piping/benders.ron` (2026-11-02, spline routing rung 0, `docs/design/spline-routing.md` sections 5.3 and 6.2). Main items: BenderKind, BenderSize, Bender, Benders, benders.
 - `run_fittings.rs` (217): Fittings for runs, as data: `data/piping/fittings.ron` (2026-11-02, spline routing rung 0, `docs/design/spline-routing.md` sections 5.3 and 6.2). Main items: FittingKind, Centreline, FittingMesh, Fitting, Fittings, fittings.
 - `run_rules.rs` (783): The "to code" rules for runs, as data: `data/piping/run_rules.ron` (2026-11-02, spline routing rung 0, `docs/design/spline-routing.md` section 7.1). Main items: Standing, Applies, BendMin, Near, Target, Lay, Zone, Shared (+14 more).
-- `ship_looks.rs` (249): `data/ship/looks.ron`: how each material of the generated ships is drawn in the MATERIALS LOOK (goal 2 of the operator's order of work, 2026-12-18: "Our second goal is to get them to render with pr... Main items: Pattern, Look, ShipLooks, LOOKS_FILE.
+- `ship_looks.rs` (293): `data/ship/looks.ron`: how each material of the generated ships is drawn in the MATERIALS LOOK (goal 2 of the operator's order of work, 2026-12-18: "Our second goal is to get them to render with pr... Main items: Pattern, Look, ShipLooks, LOOKS_FILE, MAX_SIZE_M.
 - `ship_space.rs` (495): Where a point is in the ship (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale"): aboard or not, and whose air it breathes. Main items: Aabb, AirSpaces, AirAt, tube_box, in_box, aboard_at, home_air_volume_m3, air_top (+3 more).
 - `ship_structure.rs` (3904): ShipStructure: MANY enclosed zones on one ship (increment A of docs/design/ship-superstructure.md, v0.754). Main items: ShipCorridor, CorridorAxis, CorridorGeom, CorridorMouth, ShipZone, PlotDoor, Plot, HomeBerth (+26 more).
 - `sight.rs` (879): WHAT THE EYE CAN SEE ABOARD, IN THREE DIMENSIONS (ship homes increment 7 review). Main items: SlabBox, PieceTop, PieceSolid, SightBlockers, ReachBlockers, Foot, solid_pieces, ship_solid_pieces (+7 more).
@@ -441,10 +441,10 @@
 
 ## crates/humanity-ship/src/ship_gen/
 
-- `mod.rs` (800): The SHIP GENERATOR: every size of colony ship from one short order (docs/design/ship-generator.md). Main items: RingSize, Vaults, Roof, RingShape, Shield, Parking, Head, Tail (+32 more).
-- `parts.rs` (356): The parts every ring, hub and head is made of (docs/design/ship-generator.md, section 4). Main items: PATH_DEPTH_M.
-- `shell.rs` (2058): A ship plan's shell as surfaces the patch tree can draw (docs/design/ship-generator.md section 9, rung 1; ship-geometry.md sections 2 and 7): the recipes the plan writes, in memory, never a file. Main items: Cutaway, Face, SurfaceShape, Member, Cut, ShellSurface, Shell, PatchMesh (+1 more).
-- `sizing.rs` (596): The ship generator's arithmetic, ported from the sizing research's scripts (docs/reference/research/2026-12-15-ship-sizing/: ring-sizes.js, colony-module.js, colony-any-size.js, colony-locomotive.j... Main items: RingGrid, HullFigure, MassFigures, PowerFigures, LocomotiveFigure, Figures, ring_length, radius_for_homes (+8 more).
+- `mod.rs` (923): The SHIP GENERATOR: every size of colony ship from one short order (docs/design/ship-generator.md). Main items: RingSize, Vaults, VaultsRun, Roof, RingShape, Shield, Parking, Head (+35 more).
+- `parts.rs` (416): The parts every ring, hub and head is made of (docs/design/ship-generator.md, section 4). Main items: PATH_DEPTH_M.
+- `shell.rs` (2424): A ship plan's shell as surfaces the patch tree can draw (docs/design/ship-generator.md section 9, rung 1; ship-geometry.md sections 2 and 7): the recipes the plan writes, in memory, never a file. Main items: Cutaway, Face, SurfaceShape, Member, Cut, ShellSurface, Shell, PatchMesh (+1 more).
+- `sizing.rs` (840): The ship generator's arithmetic, ported from the sizing research's scripts (docs/reference/research/2026-12-15-ship-sizing/: ring-sizes.js, colony-module.js, colony-any-size.js, colony-locomotive.j... Main items: RingGrid, HullFigure, MassFigures, PowerFigures, LocomotiveFigure, Figures, ring_length, radius_for_homes (+13 more).
 - tests: `tests.rs`
 
 ## crates/humanity-ship/src/station/
@@ -1066,7 +1066,7 @@
 - `text_input.rs` (568): THE PHONE'S KEYBOARD, TYPED THROUGH A REAL TEXT CONNECTION (2026-12-04, BUG-461; docs/design/platforms.md rung A1 "The keyboard", android/README.md "The Java in the APK"). Main items: KeyboardText, Report, Ask, Bridge, utf16_to_char, char_to_utf16, events_between, key_events (+5 more).
 - `theme.rs` (1557): Theme system loaded from data/gui/theme.ron. Main items: Theme, translucent, unmultiplied, load_theme, default_theme.
 - `trade_types.rs` (81): The P2P trade value types (moved out of `state_types.rs` 2026-09-29, when an offer line gained the item id a finished trade moves, and that file was at its size budget). Main items: GuiTradeItem, GuiTrade.
-- `ui_snapshots.rs` (9127): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+2 more).
+- `ui_snapshots.rs` (9128): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+2 more).
 - `visible_area.rs` (327): The part of the window a person can see (2026-11-22, the phone; android/README.md, "What the code does differently on a phone"). Main items: CoveredPx, Covered, covered_px, in_points, before_frame, apply, covered, keep_in_view (+8 more).
 - `wake_view.rs` (40): What the death screen shows of where you can wake, and what it asked for (docs/design/game-setting-and-intro.md 5.6, rung 2, 2026-11-21). Main items: WakeEntry, WakeView.
 - `world_entry.rs` (94): Whether the person is in a world, and the world held still and quiet until they are (BUG-253, 2026-11-06).
@@ -1339,7 +1339,7 @@
 
 ## src/gui/pages/colony/
 
-- `market.rs` (428): THE MARKET CARD of the Colony page (2026-12-21, docs/design/colonies.md rung 3): what things cost in a colony and how much of each is made in a year, from the market file the colony names (Earth: `... Main items: Market, Good, Price, Amount, Origin, Printed, big, dollars (+7 more).
+- `market.rs` (472): THE MARKET CARD of the Colony page (2026-12-21, docs/design/colonies.md rung 3): what things cost in a colony and how much of each is made in a year, from the market file the colony names (Earth: `... Main items: Market, Good, Price, Amount, Origin, Printed, big, dollars (+7 more).
 
 ## src/gui/pages/construction/
 
@@ -1421,7 +1421,7 @@
 - `diagram.rs` (115): The Maps page's DIAGRAM mode (Maps increment 2, decision 5 of docs/design/maps-zoom-to-anything.md, accepted 2026-10-20): the simplified mode of the dual-mode rule, the textbook orrery. Main items: radial_au, helio_au, display_radius_m, near_offset.
 - `galaxy_view.rs` (381): The Maps page's Galaxy view: the real HYG catalog (`data/stars-map.bin`) drawn top-down around Sol at light-year scale, with the curated nearby list as the fallback when the catalog file is missing.
 - `labels.rs` (155): Names on the Solar System view (Maps increment 2, docs/design/maps-zoom-to-anything.md 5.5): every body's name goes through the map label placer (`widgets/label_placer.rs`, already used by the Gala... Main items: LabelOffer, priority, offered, place_and_paint, paint_with_halo.
-- `lineup_view.rs` (753): The Maps page's COMPARE SHIPS view: every order in data/ship/orders/ side by side, cut in half along its spin axis and painted flat in its parts' zone colours (docs/design/ship-generator.md, sectio... Main items: LineupState, tab, draw_lineup_view.
+- `lineup_view.rs` (791): The Maps page's COMPARE SHIPS view: every order in data/ship/orders/ side by side, cut in half along its spin axis and painted flat in its parts' zone colours (docs/design/ship-generator.md, sectio... Main items: LineupState, tab, draw_lineup_view.
 - `mod.rs` (340): The Maps page: one page, four views (Planet, Solar System, Galaxy, Night Sky), drawn by `draw` from `GuiState.tools.maps` (`gui/state_types/maps.rs`). Main items: MapView, draw.
 - `night_sky.rs` (255): The Maps page's Night Sky view: the celestial sphere from Earth on an RA/Dec grid, the bright-star catalog and the constellation figures (their myths, seasons and key stars on hover).
 - `numbers.rs` (29): How the Maps page writes its numbers and names: distances in km, thousands with commas, a body's name with its first letter capitalised.
@@ -1580,7 +1580,7 @@
 - `cards.rs` (451): Cards that use the width (operator, 2026-10-30, of the Home page: "everything is left aligned. Main items: Grid, columns_for, detail_heading, status_badge, plain_badge, gauge, fold, fold_is_open (+6 more).
 - `chat_button.rs` (228): The chat button (2026-12-18, docs/design/navigation-redesign.md 13.17; the notice bell before it, notifications rung 2, 2026-10-31): a square button with the chat's icon and, when some notices are... Main items: Shown, count_text, chat_button, chat_button_on, paint_pill, label_for, notices_label, label_with.
 - `cover_tile.rs` (185): A cover slot and the small pieces of a library shelf (2026-10-19, first used by the Games page; the Apps page's since, pages/apps.rs): Main items: fill_uv, paint_cover, paint_cover_without_letter, thin_bar, fixed_cell, choice_pills.
-- `data_table.rs` (287): A compact table, spreadsheet-like (operator, 2026-10-30: "Like an excel spreadsheet for compact detail"): a heading row, then one striped row per thing, every column the same width from row to row. Main items: Column, Opening, widths, show, show_with_details, row_words, text_cell, dot.
+- `data_table.rs` (296): A compact table, spreadsheet-like (operator, 2026-10-30: "Like an excel spreadsheet for compact detail"): a heading row, then one striped row per thing, every column the same width from row to row. Main items: Column, Opening, widths, show, show_with_details, row_words, text_cell, dot.
 - `dialog.rs` (382): Themed dialog (Window) wrapper, replaces the dozens of bare `egui::Window::new(...)` calls scattered across pages with a consistent frame, padding, title styling, and close behaviour. Main items: dialog, dialog_scrolling, body_room, dialog_anchored.
 - `drop_down.rs` (27): A list that drops down under (or up over) the button that opens it (2026-12-06, the egui 0.32 step of the 0.31 to 0.38 upgrade). Main items: drop_down.
 - `file_badge.rs` (183): A file's type, always shown beside its name (2026-10-17): a drawing, a word and a colour, so that someone who reads little or nothing still knows what kind of file they are looking at (the operator... Main items: level_color, hover_words, show, measure, paint, folder, paint_icon.
@@ -2055,7 +2055,7 @@
 - `ground_textures.rs` (1990): Ground PBR texture array: the close-range surface materials the planet terrain blends between underfoot. Main items: GroundTextures, GroundMaterialDef, GroundMaterialTable, BakedGround, material_table, bake_all, load, upload (+1 more).
 - `hashed_alpha.rs` (275): HASHED ALPHA under temporal anti-aliasing: rung 1b of the renderer roadmap (2026-11-13; the plan of record is docs/design/renderer-roadmap.md sections 3.3 and 12). Main items: ign, threshold, foliage_kept, hair_kept, fade_kept, card_far_coverage, is_hair_fringe, IGN (+4 more).
 - `hologram.rs` (552): Solar system hologram, miniature display for room-scale rendering. Main items: BodyType, HologramBody, SolarSystemHologram, generate_hologram_from_cosmos, sphere_mesh, pin_marker_mesh, pin_marker_data, orbit_ring_mesh (+3 more).
-- `key_lights.rs` (861): The engine's KEY lights, as testable math (extracted from `lib.rs`'s frame loop in v0.1104 alongside the indirect-light work; it is the same subject and it was the only untested part of it). Main items: FillLight, BodyDraw, CameraAir, DiscCandidate, moon_fill, camera_day_factor, sky_body_sun, sky_body_params (+15 more).
+- `key_lights.rs` (862): The engine's KEY lights, as testable math (extracted from `lib.rs`'s frame loop in v0.1104 alongside the indirect-light work; it is the same subject and it was the only untested part of it). Main items: FillLight, BodyDraw, CameraAir, DiscCandidate, moon_fill, camera_day_factor, sky_body_sun, sky_body_params (+15 more).
 - `lattice_noise.rs` (667): CPU twin of the megashader's shared 2D lattice value noise (`lattice_hash` / `value_noise` in `assets/shaders/pbr/10-lighting-patterns.wgsl`), plus the old float `hash21` that the per-pixel jitters... Main items: lattice_hash, value_noise_corners, value_noise, hash21, LATTICE_HASH_KX, LATTICE_HASH_KY, LATTICE_HASH_M1, LATTICE_HASH_M2.
 - `light_tiles.rs` (219): Screen-tile light binning (light clustering L1, v0.951): CPU-side Forward+ first rung. Main items: BinLight, bin_lights, TILE_COLS, TILE_ROWS, TILE_COUNT, TILE_CAP.
 - `light.rs` (518): Light TYPES registry (v0.571): the data-driven catalog of placeable lights, loaded from `data/lighting/light_types.ron`. Main items: LightKind, LightType, RoomLight, light_types, light_type, sample_strip_path, strip_emission_segments, gpu_packed (+5 more).
@@ -2314,7 +2314,7 @@
 - `hold-confirm.js` (168): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (144): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: readOpen, writeOpen, createFold.
 - `how-to-logic.js` (523): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+34 more).
-- `i18n-en.js` (17033): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (17039): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (372): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, segments, plain, fillVars, lookup, fetchLang, matchLanguage, storedLanguage (+6 more).
 - `icons.js` (170): HumanityOS Shared Icon System
 - `kept-files.js` (364): ── kept-files.js ───────────────────────────────────────────────────────── Main items: cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req, openDb (+15 more).

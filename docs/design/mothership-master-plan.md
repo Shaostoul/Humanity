@@ -472,7 +472,8 @@ Asked which house goes with it, he chose "34 x 55 house (Recommended)".
   beside it is new room for the garden to grow.
 - **One 55 x 55 m hangar on the underside under each pair of facing homes.** A row pair is 74 m along the
   axis (two plots and a 6 m lane), so the hangar sits under the pair with a 9.5 m strip under each
-  home's outer side for its lift, its pod and the freight lanes: 1,512 m2 of hangar a home. Under
+  home's outer side for its lift, its pod and the freight lanes (since 2026-12-22 freight goes round
+  the ring in the hangar halls instead, home-grid.md section 14): 1,512 m2 of hangar a home. Under
   home-grid.md's proposed 13 m underside it takes F-22s (18.9 m long, 13.6 m across the wings,
   5.1 m tall; S, the US Air Force's fact sheet), two or three a home, or a C-130J (29.3 m long,
   40.4 m across, 11.8 m tall; S, the Air Force's and Lockheed Martin's fact sheets), towed.
@@ -553,6 +554,9 @@ His words, after ring D was set beside the widest steel, maraging steel and carb
   54 GW, because `material-rings.js` left the air off the hull. The generator counted it, as
   glass-roof.js case 10 does, and came out at 592 mm. The generator was right; the script now
   counts the air the same way, and both give 45.6 kPa and 592 mm.
+- **Checked against the generator 2026-12-22:** with the roof counted whole (3.21.3's note) the hull
+  carries 55.6 kPa and is 722 mm thick, 5.67 t/m2, and the ship weighs 0.89 Gt. The weights and
+  energies above are from before that count.
 - **One working before many:** the other seven ships of 3.22.14's lineup follow once the steel ship
   and its homes work.
 - **What follows, in the generator's lane:** the steel ship's order, the ring's radius and length,
@@ -705,7 +709,8 @@ same day** (question 37): "Also, let's only have one disc." What he wants from t
   20 km in under 5 (derived).
 - **The steel ship** falls from 0.75 to 0.72 Gt, from 1,103 to about 1,051 TWh and from 32 to 31 GWh a
   home (derived: one cap's frame less, 0.026 Gt and 52 TWh in steel, the fleet-train research's
-  `material-rings.js`, section 3). Every ship of 3.22.14 drops half its caps' share, 1 to 3.5%.
+  `material-rings.js`, section 3). Every ship of 3.22.14 drops half its caps' share, 1 to 3.5%. (The
+  generator now makes it 0.89 Gt, because it counts the roof whole: 3.21.3's note of 2026-12-21.)
 - **What it costs:** one disc is one place where the drive and the jump can fail, but the rings live
   on without it (1.16: each ring is sealed by its own edge walls and has its own plants). A train
   that splits needs a second disc built first, by the yard (3.22.5), for the half that leaves.
@@ -887,7 +892,8 @@ percentage is the share of the view that comes through.
      gutters as long, so nothing is added. The price: the view round the ring between about 14
      and 30 degrees, toward the far side's homes, falls from 66% to 29% at 20 degrees (coated);
      and the columns stand in every third street, 2 m wide every 21 m in a 6 m street
-     (home-grid.md 12.2), instead of on the cross paths. Vaults one row pair long (74 m) do a
+     (home-grid.md 12.2), instead of on the cross paths. (Built 2026-12-22 at 28.5 m apart, so that
+     none stands in a home's car berth or gate's walk, 5,544 in all: ship-generator.md.) Vaults one row pair long (74 m) do a
      little better and take a third of the bars' steel, with three times the columns and
      gutters, each carrying a third of the load.
   3. **The bow ring's front wall, glazed, with its promenade** (1.19): 89% straight ahead, coated,
@@ -2794,7 +2800,8 @@ One ring of the 1,000,000 module, the full drum against the greenhouse roof:
 | Heat | caps hold it in | the roof is a radiator; its coating sets how much |
 
 Neither counts the underside, 13 m of clear space under the floor (3.20.2): up to about 15 t of air
-a person more in both.
+a person more in both. With the roof counted whole, the generator makes the roof column's two loads 266
+and 55 kPa (checked 2026-12-22).
 
 **The roof's saving grows with the ring.** A drum holds about half its radius of air over every
 square metre of floor; the roof holds 55 m whatever the ring:

@@ -133,8 +133,9 @@ Each is checked working before the next.
    "about" before a number its source calls an estimate; the year beside a number only when it is not
    the file's newest, which the card names once; "not found" where no free source prints it. Pressing a
    row opens its details right under it, one at a time: for each number, what it counts, how the source
-   prints it, the source, its table, the day it was read, and a button that opens it. On a phone the
-   tables leave the United States to the details. The card takes the page's whole width (`wide` in
+   prints it, the source, its table, the day it was read, and a button that opens it. Nothing is
+   cut short, on a computer or a phone, where a row's words take two lines and the tables leave the
+   United States to the details. The card takes the page's whole width (`wide` in
    `data/gui/colony.json`). New shared parts: `data_table::show_with_details` (a table whose rows open;
    the website's `.data-table tr.row-opens`) and `KeptJsonAt`. One list of cases
    (`scripts/tests/fixtures/market/shown.json`) holds the app and the website to the same words for a

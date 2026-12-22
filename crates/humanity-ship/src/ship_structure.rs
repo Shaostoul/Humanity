@@ -637,7 +637,23 @@ fn preserved_header(path: &Path) -> Option<String> {
 /// Move an unloadable file aside (`<name>.invalid-<unix>.ron`) so the fallback can never
 /// overwrite the player's data, and the file stays on disk for hand recovery. Best-effort: a
 /// failed rename leaves the file in place (still safe: saves only write what actually loaded).
+///
+/// NEVER INSIDE A GIT CHECKOUT (BUG-615, 2026-12-20): a test run renamed the repository's own
+/// data/homes/homestead.ron while it was mid-edit, since many tests load the home design straight
+/// from the checkout's data/. A checkout keeps every version of its files, and tests, other
+/// sessions and the operator's dev runs read them meanwhile, so there the file stays where it is,
+/// and the log says so. Nothing is saved over it: a design that did not load assembles no home, and
+/// `save_assembled` refuses a file that does not load. A player's install folder is no checkout: it
+/// quarantines as before.
 fn quarantine(path: &Path, why: &str) {
+    if let Some(root) = checkout_holding(path) {
+        log::error!(
+            "{} {why}; LEFT IN PLACE: it is in the git checkout {}, whose files tests and other sessions read (nothing of it is used until it loads, and no Save writes over it)",
+            path.display(),
+            root.display()
+        );
+        return;
+    }
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
@@ -654,6 +670,14 @@ fn quarantine(path: &Path, why: &str) {
             path.display()
         ),
     }
+}
+
+/// The git checkout a file is in: the nearest folder above it holding `.git` (a folder in a clone,
+/// a file in a worktree), or None. The path is made absolute first, so a relative one (`data/...`
+/// from the folder a dev run starts in) finds the checkout above that folder too.
+fn checkout_holding(path: &Path) -> Option<PathBuf> {
+    let abs = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    abs.ancestors().skip(1).find(|dir| dir.join(".git").exists()).map(Path::to_path_buf)
 }
 
 /// The whole ship: a list of zones. Always at least one (validation enforces it).
@@ -2260,6 +2284,11 @@ impl ShipStructure {
             .home_design()
             .ok_or_else(|| "this ship was not assembled from a plot, so it has no home file to save".to_string())?;
         let home_path: PathBuf = data_dir.join(HOME_DESIGNS_DIR).join(format!("{}.ron", design.kind));
+        // A file someone is halfway through editing (it does not load) is theirs, never written over
+        // (BUG-615): the home stays in the game, and the next Save after the file loads writes it.
+        if let Some(why) = std::fs::read_to_string(&home_path).ok().and_then(|text| HomeDesign::parse(&text, &design.kind).err()) {
+            return Err(format!("your home was not saved: {} {why}", home_path.display()));
+        }
         design.save(&home_path).map_err(|e| format!("your home was not saved: {e}"))?;
         Ok("Saved your home.".to_string())
     }
@@ -2787,6 +2816,53 @@ mod tests {
             .filter_map(|e| e.ok())
             .any(|e| e.file_name().to_string_lossy().starts_with("ship_structure.invalid-"));
         assert!(quarantined, "the bad file is preserved under ship_structure.invalid-<ts>.ron");
+    }
+
+    /// A broken file in a git checkout stays where it is (BUG-615, 2026-12-20). A test run in the
+    /// homestead lane's worktree renamed the repository's own data/homes/homestead.ron to
+    /// homestead.invalid-<time>.ron while the file was mid-edit: many tests load the home design
+    /// straight from the checkout's data/, and the quarantine renamed whatever failed to parse. A
+    /// checkout keeps every version of its files, and tests and other sessions read them while a
+    /// test or a dev run goes, so there the file is left in place, and no Save writes over it. A scratch folder holding `.git` stands in for the checkout,
+    /// as a clone (a folder) and as a worktree (a file), so the repository's data/ is never touched.
+    /// Red first, 2026-12-20, against the quarantine that renamed wherever it was:
+    ///   the checkout's broken home design was renamed (clone)
+    #[test]
+    fn bug_615_a_broken_file_in_a_checkout_is_left_where_it_is() {
+        for (kind, dot_git_is_a_file) in [("clone", false), ("worktree", true)] {
+            let root = temp_path(&format!("quarantine_checkout_{kind}"));
+            std::fs::create_dir_all(&root).unwrap();
+            if dot_git_is_a_file {
+                std::fs::write(root.join(".git"), "gitdir: ../main/.git/worktrees/lane\n").unwrap();
+            } else {
+                std::fs::create_dir_all(root.join(".git")).unwrap();
+            }
+            let data = root.join("data");
+            let designs = data.join(HOME_DESIGNS_DIR);
+            std::fs::create_dir_all(&designs).unwrap();
+            let design = designs.join("broken.ron");
+            std::fs::write(&design, "(this is not a home design").unwrap();
+            assert!(HomeDesign::load(&data, "broken").is_err(), "a broken design does not load ({kind})");
+            assert!(design.exists(), "the checkout's broken home design was renamed ({kind})");
+            let ship = data.join("ship_structure.ron");
+            std::fs::write(&ship, "(zones: [this is not valid RON").unwrap();
+            assert!(ShipStructure::load(&ship).is_none(), "a broken ship file does not load ({kind})");
+            assert!(ship.exists(), "the checkout's broken ship file was renamed ({kind})");
+            let aside: Vec<String> = std::fs::read_dir(&designs)
+                .unwrap()
+                .chain(std::fs::read_dir(&data).unwrap())
+                .filter_map(|e| e.ok())
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .filter(|n| n.contains(".invalid-"))
+                .collect();
+            assert!(aside.is_empty(), "moved aside in the checkout ({kind}): {aside:?}");
+        }
+        // The repository's own home designs are in a checkout, so the rule covers the real data/.
+        let own = Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join(HOME_DESIGNS_DIR).join("homestead.ron");
+        assert!(checkout_holding(&own).is_some(), "{} is not seen as in a checkout", own.display());
+        // A scratch folder is no checkout: the quarantine still moves a broken file there
+        // (an_unparseable_file_is_quarantined_not_left_to_be_clobbered).
+        assert!(checkout_holding(&temp_path("quarantine_no_checkout").join("x.ron")).is_none());
     }
 
     #[test]
@@ -3448,6 +3524,27 @@ mod tests {
         // The file under data/ that a person edits to change the default is the one the exe embeds.
         let repo = std::fs::read_to_string(data_dir().join(&shipped_rel)).unwrap().replace("\r\n", "\n");
         assert_eq!(repo, shipped_home_design("homestead").unwrap().replace("\r\n", "\n"), "data/{shipped_rel} is not what the exe embeds");
+    }
+
+    /// A Save never writes over a design file someone is halfway through editing (BUG-615,
+    /// 2026-12-21): the home was loaded, the file on disk then stopped loading, and the Save is
+    /// refused with the file and the line until it loads again.
+    /// Seen red 2026-12-22 without the check in `save_assembled`: "a Save over a half-written file is
+    /// refused" (it answered "Saved your home.").
+    #[test]
+    fn bug_615_a_save_never_writes_over_a_design_that_does_not_load() {
+        let dir = temp_data_dir("save_over_a_broken_design");
+        let ship = ShipStructure::load_and_assemble(&dir, None).expect("assembles");
+        ship.save_assembled(&dir).expect("a Save writes the home");
+        let file = dir.join(HOME_DESIGNS_DIR).join("homestead.ron");
+        let whole = std::fs::read_to_string(&file).unwrap();
+        let half: String = whole.chars().take(whole.chars().count() / 2).collect();
+        std::fs::write(&file, &half).unwrap();
+        let why = ship.save_assembled(&dir).expect_err("a Save over a half-written file is refused");
+        assert!(why.starts_with("your home was not saved: ") && why.contains("homestead.ron"), "{why}");
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), half, "the half-written file is as it was");
+        std::fs::write(&file, &whole).unwrap();
+        ship.save_assembled(&dir).expect("and once it loads again, the Save goes through");
     }
 
     /// The plot a home of a kind goes on when nothing names one: the default plot when it is of

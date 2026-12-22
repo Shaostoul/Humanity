@@ -107,11 +107,10 @@ pub struct Printed {
 // is asked for; with the "turn off all reuse" switch off, read every frame (gui/kept_json.rs).
 static MARKET: KeptJsonAt<Market> = KeptJsonAt::new();
 
-/// The narrowest a kind's table may be: as many tables stand side by side as fit at it.
-const TABLE_WIDTH: f32 = 560.0;
-
-/// The width under which a table leaves out the United States (its details still give it).
-const NARROW: f32 = 480.0;
+/// The narrowest a table with all four columns may be, so that no line of Earth's market is cut in it
+/// (`nothing_in_earths_market_is_cut`): as many tables stand side by side as fit at it, and a table
+/// with less room (a phone's) leaves out the United States, which its details still give.
+const TABLE_WIDTH: f32 = 610.0;
 
 /// A number to three figures, in words from a million up: `1.9 billion`, `843.8 million` as `844
 /// million`, `26,000`, `1.8`. Which powers of ten have a word is the language's own
@@ -286,15 +285,16 @@ pub fn draw(ui: &mut Ui, theme: &Theme, rel: &str) {
 
 /// One kind's table; the id of the good whose row was pressed.
 fn table<'a>(ui: &mut Ui, theme: &Theme, kind: &str, goods: &[&'a Good], m: &Market, newest: u16, open: Option<&str>) -> Option<&'a str> {
-    let narrow = ui.available_width() < NARROW;
+    // A point of slack: the columns' own widths are rounded.
+    let narrow = ui.available_width() < TABLE_WIDTH - 1.0;
     // The kind's name heads the first column, so no heading stands over a table that has one.
     let mut columns = vec![
-        data_table::Column::new(t_dyn(&format!("earth_market.kind.{kind}")), 1.0, 96.0),
-        data_table::Column::new(t("earth_market.price"), 1.0, 104.0),
-        data_table::Column::new(t("earth_market.world"), 1.3, 130.0),
+        data_table::Column::new(t_dyn(&format!("earth_market.kind.{kind}")), 2.0, 96.0),
+        data_table::Column::new(t("earth_market.price"), 1.5, 104.0),
+        data_table::Column::new(t("earth_market.world"), 1.0, 130.0),
     ];
     if !narrow {
-        columns.push(data_table::Column::new(t("earth_market.usa"), 1.3, 130.0));
+        columns.push(data_table::Column::new(t("earth_market.usa"), 1.0, 130.0));
     }
     let open_row = goods.iter().position(|g| open == Some(g.id.as_str()));
     let mut detail = |ui: &mut Ui, row: usize| details(ui, theme, goods[row], m, newest);
@@ -325,7 +325,7 @@ fn details(ui: &mut Ui, theme: &Theme, g: &Good, m: &Market, newest: u16) {
     let small = |ui: &mut Ui, words: &str, color| {
         ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_small).color(color)).wrap());
     };
-    cards::Grid::new(("colony_market_details", &g.id)).min_width(200.0).gap(theme.spacing_md).plain().top_aligned().show(ui, theme, parts.len(), |ui, i| {
+    cards::Grid::new(("colony_market_details", &g.id)).min_width(180.0).gap(theme.spacing_md).plain().top_aligned().show(ui, theme, parts.len(), |ui, i| {
         let (head, part) = &parts[i];
         ui.label(RichText::new(t(*head)).size(theme.font_size_small).strong().color(theme.text_secondary()));
         let Some((line, from)) = part else {
@@ -337,7 +337,7 @@ fn details(ui: &mut Ui, theme: &Theme, g: &Good, m: &Market, newest: u16) {
             small(ui, &words, theme.text_secondary());
         }
         ui.add_space(theme.spacing_xs);
-        if widgets::Button::secondary(t("earth_market.open_source")).hint("earth_market.open_source_hint").show(ui, theme) {
+        if widgets::Button::secondary(t("earth_market.open_source")).size(widgets::ButtonSize::Small).hint("earth_market.open_source_hint").show(ui, theme) {
             ui.ctx().open_url(egui::OpenUrl::new_tab(&from.url));
         }
     });
@@ -421,6 +421,50 @@ mod tests {
         let car = good("car").price.as_ref().expect("a car's price");
         assert!(price_line(car, car.from.year).ends_with(" each"));
         assert!(price_line(car, car.from.year + 1).ends_with(&format!("({})", car.from.year)), "an older year is said");
+    }
+
+    /// NOTHING IS CUT SHORT: the card drawn for real with the app's own fonts, two tables across as in
+    /// a 1280-point window and at a phone's width with its touch sizes, a good open, has no words
+    /// ending in "..." (2026-12-22: the first pictures cut "Building materials" and "a kilogram").
+    #[test]
+    fn nothing_in_earths_market_is_cut() {
+        fn cut(shape: &egui::Shape, out: &mut Vec<String>, seen: &mut usize) {
+            match shape {
+                egui::Shape::Text(t) => {
+                    *seen += 1;
+                    if t.galley.elided {
+                        out.push(t.galley.job.text.clone());
+                    }
+                }
+                egui::Shape::Vec(v) => v.iter().for_each(|s| cut(s, out, seen)),
+                _ => {}
+            }
+        }
+        let theme = crate::gui::theme::load_theme();
+        for (width, phone) in [(1254.0, false), (386.0, true)] {
+            let ctx = crate::gui::headless::context();
+            crate::gui::fonts::install_font_fallbacks(&ctx);
+            theme.apply_to_egui(&ctx);
+            if phone {
+                theme.touch_style(&ctx);
+            }
+            open(&ctx, "milk");
+            let (mut short, mut seen) = (Vec::new(), 0);
+            for _ in 0..3 {
+                short.clear();
+                seen = 0;
+                let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(width, 6000.0));
+                let input = egui::RawInput { screen_rect: Some(screen), ..Default::default() };
+                let shown = ctx.run_pass(input, |ctx| {
+                    ctx.root_ui(|root| {
+                        egui::CentralPanel::default().frame(egui::Frame::NONE).show(root, |ui| draw(ui, &theme, "market/earth.json"));
+                    });
+                });
+                shown.shapes.iter().for_each(|s| cut(&s.shape, &mut short, &mut seen));
+            }
+            assert!(seen > 100, "the tables were drawn at {width}: {seen} words");
+            assert!(short.is_empty(), "cut short at {width} points: {short:?}");
+        }
     }
 
     /// The next table goes under the shortest column, so the columns end near one height.

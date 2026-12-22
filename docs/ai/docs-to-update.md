@@ -101,6 +101,22 @@ put right (its Chinese then shows as outdated until it is translated again):
 - The Accord's closing line ends in a stray ", Michael Boisson" (check how the Accord is versioned
   and hashed before touching it).
 
+### 2026-12-21, "A channel the desktop could not read says so, and loads by itself after the server's wait" (BUG-613)
+
+What a person sees: when the desktop app cannot read a channel's messages, the top of the channel
+says so, with the server's own words and Try again; when the server asked this address to wait, it
+says for how many seconds and then loads by itself. Until now the channel stood empty.
+docs/design/chat-access.md was updated in the commit. To update: data/help/topics.json, if a topic
+about channels should say what the message means.
+
+### 2026-12-21, "The desktop refreshes an open private group with two reads and waits when the server asks" (BUG-612)
+
+What a person sees: when a private group cannot be read, the desktop app keeps what it showed, and
+a group that could not be read when it was opened says "This group's messages could not be read
+just now. Trying again…". docs/design/p2p-groups.md was updated in the commit. To update:
+docs/design/desktop-network-client.md, if it should name `src/net/read_wait.rs` (the server's
+`Retry-After` on group reads) beside the other waits.
+
 ### 2026-12-18, the home and ship design docs: fold the overlaps (the operator's ask)
 
 Not a code landing: a cleanup the operator asked for. When the home pod landing (3ee6b2c90) had to
@@ -133,10 +149,11 @@ branch, landing after review). The rest is yours, ranked by how often it is read
 
 1. **`docs/PRIORITIES.md` TIER 0:** done 2026-12-19 (144 KB to about 6 KB, and the fenced arcs to a
    line each; the old text word for word in `docs/history/priorities-archive-2026-12.md`).
-2. **The agent docs local sessions read on every compile or release:** `docs/ai/builds.md`
-   (47 KB), `docs/ai/release.md` (41 KB) and `docs/ai/orchestrator.md` (33 KB). Cut repetition
-   and move incident stories to `docs/history/gotcha-incidents.md`, keeping every command, path,
-   number and rule. Start after the CLAUDE.md trim lands, since it may move text into them.
+2. **The agent docs local sessions read on every compile or release:** done 2026-12-22 for
+   `docs/ai/builds.md` and `docs/ai/orchestrator.md` (the stories and measurements word for word at
+   the end of `docs/history/gotcha-incidents.md`). Left: `docs/ai/release.md` (41 KB), the same way:
+   cut repetition and move incident stories to that file, keeping every command, path, number and
+   rule.
 3. **Superseded design docs:** done 2026-12-19 for the twelve `docs/design/README.md` listed as
    superseded (each successor ends with "Earlier documents this replaces" and the commit). Then 29 more
    outside docs/design (docs/game, network, native, contributor, reference), the same way. Left
@@ -155,6 +172,12 @@ branch, landing after review). The rest is yours, ranked by how often it is read
    (95 KB), `platforms.md` (129 KB), `typography.md` (125 KB), `quest-chains.md` (124 KB) and
    `navigation-redesign.md` (108 KB; check what the four corners work has overtaken). Check
    whether each pair overlaps enough to merge.
+   - `character-animation.md`: done 2026-12-22 (179 KB to 82 KB; the build log, the measurements
+     and the questions as asked are in `docs/history/2026-11-character-animation.md`).
+   - `music.md` and `music-page.md`: done 2026-12-22 (157 KB to 105 KB and 98 KB to 63 KB; their
+     records are `docs/history/2026-11-music.md` and `docs/history/2026-11-music-page.md`). Not
+     merged: one is the engine and the other the page, they overlap only in cross-references, and
+     code cites the same section numbers in each.
 
 Leave alone: `docs/BUGS.md` (1.3 MB), `docs/FEATURES.md` (826 KB) and `docs/ai/code-map.md`
 (453 KB, generated) are only ever searched, so their size costs nothing until a line is read; the
@@ -187,33 +210,3 @@ smallest first, keeps each reviewable.
   - the in-app help and the glossary: "sunline", "yard disc", "end disc", "mirror-relay
     window";
   - if the fleet ledger's rungs are built, the Fleet ledger page's help.
-
-### 2026-12-21, "The roof's vaults run round the ring, on 2 m panes of coated glass" (ship generator, master plan 1.21 and question 40)
-
-- **What changed:** the steel ship's glass roof is turned. Its vaults now run round the ring,
-  each arching along the ship from one valley to the next over every third street (222 m), so
-  from a plot the dark ribs run toward the ship's open ends and the view along the ring passes
-  between them. A gutter rings the ship over every third street and the columns stand in those
-  streets, not on the cross paths, every 28.5 m round so none stands in a home's car berth or
-  gate's walk (`gen_rules.ron`'s new `roof_column_clear_m`). Which way the vaults run is a field of the order
-  (`runs: Round(streets_per_vault: 3)` or `Along(blocks_per_vault: 1)`), and the Maps page's
-  ship lineup changes it with two buttons. The panes are 2 m between round ribs with no mullions
-  (question 39), and the glass is coated and laminated (four surfaces), drawn passing less light
-  the more slantwise it is seen (`looks.ron`'s new `surfaces` and `coated`). Fixed in the
-  commit: the design doc (ship-generator.md), FEATURES.md, the modder guide ship-and-home.md and
-  its Library copy, and a dated line under question 39's cost in mothership-master-plan.md.
-- **Out of date:** the master plan's figures worked with the 0.3 t roof: 1.14's hull (45.6 kPa,
-  592 mm; the generator now 55.6 kPa, 722 mm), 1.18's 0.72 Gt (the generator 0.89), 3.21.7's
-  hull loads (255 and 43 kPa; the generator 266 and 55), and 1.21's "columns every 21 m" (28.5 m,
-  to clear the berths). A help topic or guide that describes looking up at the roof may want the
-  turned ribs.
-
-### 2026-12-22, "Tram lines under every third cross path, and a public stair over each stop" (ship generator, home-grid.md 12.6)
-
-What a person sees: on the Maps page, the ship lineup's "Rail along the ring" is now "Tram lines
-along the ring, under the floor", and "Freight lanes under the floor" is gone (freight goes round the
-ring in the hangars). The ship's 218 public stair plots stand over the tram's 210 stops, 8 spread
-elsewhere; homes near Main Street, the parks and the other shared plots did not move. Nothing of the
-trams can be ridden yet. Updated in the commit: ship-generator.md, home-grid.md section 14,
-FEATURES.md, the modder guide ship-and-home.md and its Library copy. Out of date:
-mothership-master-plan.md 1.12's freight lanes under the homes' backs (they go in the hangars).

@@ -4,6 +4,8 @@
 same evening** (section 9 says what each rung adds and what is built). The background is BUG-223 in `docs/BUGS.md`; the rule that governs is CLAUDE.md's
 2026-10-09 one: "We must protect the users", safe by default, people open up what they want.
 
+**Checked against the code 2026-12-21 (BUG-613, the desktop's failed read of a room):** section 7, "Opening a room in the chat"; `room_history.rs` `pump`, `draw_failed`.
+
 **Checked against the code 2026-12-20 (BUG-590, the website's opening of a room):** section 7, "Opening a room in the chat"; `web/chat/app.js` `loadHistory`, `web/chat/chat-room-history.js` `roomOpenFailed`.
 
 **Checked against the code 2026-12-20 (BUG-580):** a channel's pages of history go by the posts' time, and `older` and `before` are times (section 8, "Pages of history"); `src/relay/storage/channels.rs` `load_channel_page`.
@@ -235,7 +237,9 @@ allowance), the words say so and how long, and the room is read again by itself 
 channel's messages could not be read, with the server's own words when it gave any, and Try again.
 A linked server's copy (`federated_chat`) is drawn as its live copy is, under its server
 (`roomDrawLine`). The desktop app files each answer under the room it names, so it never drew
-another room's lines.
+another room's lines; a read that fails is said there by the same rules and in the same words since
+2026-12-21 (BUG-613, `src/gui/pages/chat/room_history.rs` `RoomFailed`), and the server's wait
+holds its private groups' reads too (`src/net/read_wait.rs`).
 
 ## 8. Enforcement (all of it on the server)
 

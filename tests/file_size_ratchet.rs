@@ -56,6 +56,8 @@ fn repo() -> &'static Path {
 ///   boot (everything the app keeps between frames, built with or without the GPU) moved out of
 ///   `resumed` into `EngineState::boot`, `src/engine/engine_boot.rs` (1_269 lines left that day). lib.rs
 ///   keeps the window, the GPU, the event loop and the frame's dispatcher.
+/// - 2026-12-22: `gui/pages/chat/p2p_groups.rs` 800 -> 565: loading and refreshing the open group
+///   moved out whole into `p2p_group_load.rs` (545 and 288 lines that day), which joins the list.
 /// - 2026-11-15: `src/lib.rs` 2_400 -> 1_930, the headless sim runner's increment 1
 ///   (docs/design/headless-sim-runner.md): the world's simulation at startup (the DataStore's
 ///   slots, every system, the live save, the starter vehicles, the save's progress) moved to
@@ -498,7 +500,8 @@ const BUDGETS: &[(&str, usize)] = &[
     ("src/gui/pages/chat/composer.rs", 680),
     ("src/gui/pages/chat/left_panel.rs", 1_900),
     ("src/gui/pages/chat/modals.rs", 1_550),
-    ("src/gui/pages/chat/p2p_groups.rs", 800),
+    ("src/gui/pages/chat/p2p_groups.rs", 565),
+    ("src/gui/pages/chat/p2p_group_load.rs", 300),
     ("src/gui/pages/chat/right_panel.rs", 600),
     ("src/gui/mod.rs", 1_079),
     ("src/gui/state_types.rs", 1_850),

@@ -462,11 +462,12 @@ rotate-journal keep="40":
 check-signing:
     @node scripts/check-release-signing.js
 
-# Check recent CI deploy runs
+# The latest runs on main: the tests (Verify) first, then the deploys
 ci:
-    gh run list --repo Shaostoul/Humanity --workflow "Deploy to VPS" --limit 8
+    gh run list --repo Shaostoul/Humanity --branch main --workflow verify.yml --limit 5
+    gh run list --repo Shaostoul/Humanity --branch main --workflow "Deploy to VPS" --limit 5
 
-# Watch CI run in real time (uses the most recent run)
+# Watch the most recent deploy in real time (a test run: gh run watch <id>)
 ci-watch:
     gh run watch --repo Shaostoul/Humanity $(gh run list --repo Shaostoul/Humanity --workflow "Deploy to VPS" --limit 1 --json databaseId --jq '.[0].databaseId')
 
@@ -694,8 +695,8 @@ music-quiet-budgets *args:
 # Before a push (operator, 2026-12-20: "Yeah, let's try it and see how things go"): only the checks
 # the change touches, against the merge base with origin/main (commits, staged, unstaged and
 # untracked files alike). It prints first what it will run and which changed paths triggered each:
-# always the doc checks, CI's quick node checks, `just lints` and both warnings ratchets; the lib
-# tests of the workspace members that changed, or whose sources name a changed data/ file or read
+# always the doc checks, CI's quick node checks and `just lints`; both warnings ratchets when the
+# change can add a warning; the lib tests of the workspace members that changed, or whose sources name a changed data/ file or read
 # its folder whole, and every member depending on them (from cargo metadata); validate-data for
 # data/, rig-tests for web/ or scripts/ or a data/ file a script reads, the KATs when a file they
 # read changed, the Library check

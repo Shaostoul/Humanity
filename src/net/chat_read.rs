@@ -28,10 +28,13 @@ pub fn signed_body(base: &str, keys: &crate::net::keys::IdentityKeys, key: &str,
 /// Read `channel`'s latest `limit` messages from the server at `base` (no trailing `/`), or the
 /// latest before row id `before` (an earlier answer's `older`, BUG-552): signed when a seed is
 /// given, as a visitor otherwise. The answer's body, or why there is none. Blocking: call it on a
-/// background thread.
+/// background thread. While the server has asked this app to wait (net/read_wait.rs), nothing is sent.
 pub fn fetch_history(agent: &ureq::Agent, base: &str, keys: Option<&crate::net::keys::IdentityKeys>, key: &str, channel: &str, limit: usize, before: Option<u64>) -> Result<String, String> {
     use crate::net::http::RequestExt;
     let url = format!("{base}/api/messages");
+    if crate::net::read_wait::held(base).is_some() {
+        return Err("the server asked this app to wait before it reads again".to_string());
+    }
     let answer = match keys {
         Some(keys) if !key.is_empty() => {
             let ts = crate::net::identity::next_request_timestamp();
@@ -48,6 +51,7 @@ pub fn fetch_history(agent: &ureq::Agent, base: &str, keys: Option<&crate::net::
     match crate::net::http::refusal(answer) {
         Ok(resp) => crate::net::http::text(resp).map_err(|e| e.to_string()),
         Err(crate::net::http::Failed::Refused(code, resp)) => {
+            crate::net::read_wait::note(&url, &resp);
             let why = crate::net::http::text(resp).ok().and_then(|b| serde_json::from_str::<serde_json::Value>(&b).ok()).and_then(|v| v["error"].as_str().map(str::to_string));
             Err(match why {
                 Some(words) => format!("HTTP {code}: {words}"),

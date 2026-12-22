@@ -113,6 +113,9 @@ pub struct ChatArea {
     /// unreachable it stalled every frame loop ~21 s per reconnect cycle
     /// (the 2026-08-13 "app froze in chat" report).
     pub history_rx: Option<std::sync::mpsc::Receiver<(String, Result<String, String>)>>,
+    /// The open room's newest read failed (gui/pages/chat/room_history.rs `RoomFailed`): said at the
+    /// top of its list, until it is read or another room is opened.
+    pub(crate) room_failed: Option<crate::gui::pages::chat::room_history::RoomFailed>,
     /// Reading the open room back, page by page, to its first post (BUG-552,
     /// gui/pages/chat/room_history.rs `ReadBack`): None until the room's newest read says what lies
     /// before it, and again once another room is opened.
@@ -208,6 +211,15 @@ pub struct ChatArea {
     /// Decapsulated 32-byte AES key for the current epoch. None = we don't have
     /// a copy yet (no epoch issued, or it isn't sealed to us).
     pub p2p_group_chat_epoch_key: Option<Vec<u8>>,
+    /// Every epoch key read for the open group (epoch → key): what a light refresh opens the log
+    /// with (p2p_group_load.rs `poll_open_group`). Cleared when another group opens.
+    pub p2p_group_epoch_keys: std::collections::HashMap<u64, Vec<u8>>,
+    /// When the open group was last loaded in full (roster, every key, the creator's re-key), as
+    /// opposed to refreshed.
+    pub p2p_group_last_full: Option<std::time::Instant>,
+    /// The open group's last read gave no messages (the server refused or did not answer): said in
+    /// an empty view, which would otherwise read as "no messages".
+    pub p2p_group_read_failed: bool,
     /// When we last KICKED OFF a background refresh of the open group — drives
     /// the periodic reload cadence.
     pub p2p_group_last_fetch: Option<std::time::Instant>,
@@ -418,6 +430,7 @@ impl Default for ChatArea {
             upload_limits: Default::default(),
             upload_token: None,
             history_rx: None,
+            room_failed: None,
             read_back: None,
             chat_box: Default::default(),
             reveal_held: false,
@@ -494,6 +507,9 @@ impl Default for ChatArea {
             p2p_group_active_id: String::new(),
             p2p_group_chat_epoch: 0,
             p2p_group_chat_epoch_key: None,
+            p2p_group_epoch_keys: Default::default(),
+            p2p_group_last_full: None,
+            p2p_group_read_failed: false,
             p2p_group_last_fetch: None,
             p2p_group_fp_to_key: std::collections::HashMap::new(),
             p2p_group_fp_to_name: std::collections::HashMap::new(),

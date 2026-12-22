@@ -179,6 +179,31 @@
       "date": "2026-12-22",
       "decision": "Lanes run the engine's full tests on GitHub when this PC's build line is long: docs/ai/builds.md, \"When the build line is long\". First used by the Grok lane, then for the orchestrator's own push (run 51008800296).",
       "why": "One 20 GB test compile fits on the PC at a time, and four sessions were waiting for it."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "The invasion plan's seven questions are decided (operator, in the invasion session: \"Yes, all seven\"): docs/design/alien-invasions.md section 11. Added the same night: beings from other dimensions and other forms of existence (\"what about interdimensional or extradimensional creatures? Other forms existence?\"), and raids on derelict alien stations, which break freely, while no player ever holes a fleet ship (\"the lore of the story is humanity is united in peaceful harmony. We don't want humans doing anything reckless on the fleet ships but, by all means blow holes in the derelict alien station they're raiding.\"). The session writes both into the plan; rung 1 (one attacker that respects a shut door) is being built.",
+      "why": "PvP stays in the Arena and drills."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "The roof's vaults run round the ring (74140a8e6). The operator has the before and after pictures and judges it later (\"I'll think about the roof tomorrow.\"). Recommendation given: keep it. The switch is `runs` in data/ship/orders/steel_ship.ron.",
+      "why": "It opens the view toward the bow; the view round the ring toward the far side's homes gets a little worse."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "Main's lib tests on GitHub finish once started (a10f0eac9): the newest push waits instead of cancelling the running one. Eight in a row had been cancelled that night.",
+      "why": "Nothing on main was being tested whole while pushes came every few minutes."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "The week's usage reached 96% at 02:20 and the lanes were told to commit and land first; the operator then used a reset, so it stood at 0% by 02:25 and every lane was told to carry on. His exe is 7c760070b (delivered 01:59), and C:\\Humanity's tree is held there because the roof changed looks.ron's shape, so pull and build together. The release waits for the corner buttons (four-corners lane) and brings public.guide and the desktop the name fixes. Food-safety doubts from the Chinese lane's readers go in the shared notes folder, to be checked against their sources and fixed after that lane's first landing.",
+      "why": "Where the night stands."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "Decided (operator): real amounts of metal in the ores, with the recipes and asteroids changed to match, designed around advanced 3D printers. \"Yeah, let's do that. We'll have really advanced 3D printers in the future so let's make sure we design around that. Like filaments and bearings and other forms of transmitting material filament like. We're not really concerned about dollar value. We need sheer volume.\" The Play pages lane (your-home-page) plans the whole chain first: rock by the ton, refinery, feedstock in standard forms, printers, parts. Measured on main: of 393 recipes, 212 give back less than half the weight put in and 52 give more; 169 use whole ingots.",
+      "why": "Real gold ore holds 1 to 4 g a ton, so plenty has to come from volume. Poorer ore alone would break crafting: a 20 g ring uses a 5 kg ingot today."
     }
   ],
   "active_scopes_to_avoid": [

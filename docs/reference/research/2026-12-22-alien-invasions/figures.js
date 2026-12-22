@@ -40,3 +40,27 @@ console.log('the main caste of the examples', JSON.stringify(shown, null, 1));
 const rec = { id: 41, place: 'ring-1', species: ['7F3A-19C2-0B6E-44D1'], strength: 180, ways: [{ way: 'cargo_lock', at: [1240.5, -18.0, 622.0] }, { way: 'roof', at: [1290.0, 54.0, 640.0] }], wants: 'metal', seen_at: 1797929636, arrives_at: 1797933236, state: 'warned' };
 console.log('attack record bytes', Buffer.byteLength(JSON.stringify(rec)));
 console.log('a player with 200 attackers near (30 at 10 Hz, 170 at 2 Hz)', pl(30, 170), 'B/s');
+
+// ---- Raids on derelict stations (section 13): what a hole does to the people who made it ----
+const q = Cd * flux / rho; // m3 of the room's air a second through each m2 of hole
+const say = s => s < 120 ? s.toFixed(1) + ' s' : s < 7200 ? (s / 60).toFixed(1) + ' min' : (s / 3600).toFixed(1) + ' h';
+console.log('\nraids: how long a holed place keeps its air (to 70%, to 30%)');
+for (const [n, V] of [['a cabin 5 x 4 x 2.5 m', 50], ['a hall 20 x 10 x 5 m', 1000], ['a whole small station 50,000 m3', 5e4]])
+  for (const [h, a] of [['a fist, 0.01 m2', 0.01], ['a doorway charge, 2 m2', 2], ['a hull charge, 12 m2', 12]])
+    console.log(' ', n.padEnd(34), h.padEnd(24), say(-V / (q * a) * Math.log(0.7)).padEnd(10), say(-V / (q * a) * Math.log(0.3)));
+console.log('wind towards a 2 m2 hole, open room (air drawn evenly from a half ball):');
+for (const r of [1.5, 2, 3, 5, 10]) { const v = q * 2 / (2 * Math.PI * r * r); console.log('  at', r, 'm', v.toFixed(1), 'm/s; push on a person (0.7 m2)', (0.5 * rho * v * v * 0.7).toFixed(0), 'N'); }
+for (const [n, a] of [['a corridor 2.5 x 2.5 m', 6.25], ['a hall 10 x 5 m', 50]]) { const v = q * 2 / a; console.log('  all along', n, v.toFixed(0), 'm/s; push', (0.5 * rho * v * v * 0.7).toFixed(0), 'N'); }
+// the push the escaping air gives the station: choked jet into nothing, 1.27 p A for air
+const jet = p * (g + 1) * (2 / (g + 1)) ** (g / (g - 1)); // N per m2 of hole
+const perKg = jet / flux; // N s for each kg let out
+console.log('push from a 2 m2 hole at first', (Cd * jet * 2 / 1e3).toFixed(0), 'kN; each kg let out gives', perKg.toFixed(0), 'N s');
+const M = 5e6, R0 = 40, I = M * R0 * R0; // a 5,000 t ring station of 40 m radius
+for (const [n, V] of [['one hall of 1,000 m3', 1000], ['the whole 50,000 m3', 5e4]]) { const J = V * rho * perKg; console.log('  a 5,000 t station after losing', n, ': drifts at', (J / M).toFixed(2), 'm/s; let out sideways at the rim it turns once in', (2 * Math.PI / (J * R0 / I)).toFixed(0), 's'); }
+const vr = Math.sqrt(9.80665 * R0);
+console.log('a 40 m radius station turning for 1 g: once in', (2 * Math.PI * R0 / vr).toFixed(1), 's, rim', vr.toFixed(1), 'm/s; ten seconds after falling through the floor you are', (Math.sqrt(R0 ** 2 + (vr * 10) ** 2) - R0).toFixed(0), 'm out');
+// a torn suit: pure oxygen at 29.6 kPa
+const RO = 259.8, fluxO = 29.6e3 / Math.sqrt(T) * Math.sqrt(g / RO) * ((g + 1) / 2) ** (-(g + 1) / (2 * (g - 1)));
+for (const cm2 of [0.1, 1]) console.log('a', cm2, 'cm2 tear in a suit at 29.6 kPa of oxygen loses', (Cd * fluxO * cm2 * 1e-4 * 1e3).toFixed(2), 'g/s; 0.5 kg lasts', say(0.5 / (Cd * fluxO * cm2 * 1e-4)));
+// a practice wreck swung on a cable
+for (const r of [100, 225]) { const w1 = Math.sqrt(9.80665 / r); console.log('a wreck swung on', r, 'm of cable for 1 g turns once in', (2 * Math.PI / w1).toFixed(0), 's; what falls off leaves at', (w1 * r).toFixed(0), 'm/s'); }
