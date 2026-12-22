@@ -173,6 +173,15 @@ Where the rules live: the relay refuses (the line never posts, and the sender's 
 unverified poster's links and picture addresses as plain words, so a line posted before rung 1
 looks the same as one posted after.
 
+Links in a message (2026-12-22, GitHub #94), one set of rules in both apps
+(`web/shared/message-links.js`, `src/gui/widgets/msg_links.rs`, held together by
+`scripts/tests/fixtures/message-links-v1.json`): a web address links to itself, and a named link
+(its words in square brackets, then its address in round ones, with or without angle brackets
+inside them) shows its words as the link. Words can hide where a link goes, so the site it opens
+always stands beside them ("Release notes (github.com)"), and words that are an address of another
+site make no such link: the message shows as typed. Where links stay plain words (an unverified
+poster, the read-only view), the whole address stands beside the words.
+
 ## 6. What the screens say
 
 - **The line just above the box you type in**, in both apps, says who can read the channel:
