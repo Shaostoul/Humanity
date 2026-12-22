@@ -72,10 +72,10 @@ fn rock_words(tonnes: f64) -> String {
 
 /// What one load of an asteroid's rock comes apart into at the refinery: a bar for each product that
 /// is a real share of it, and the traces in one line under them.
-fn load_table(ui: &mut egui::Ui, theme: &Theme, ast: &GuiAsteroid) {
+fn load_table(ui: &mut egui::Ui, theme: &Theme, items: &humanity_systems::inventory::ItemRegistry, ast: &GuiAsteroid) {
     let grams = |id: &str, n: f64| if humanity_core::amount::in_grams(id) { n } else { 0.0 };
     let most = ast.load_makes.iter().map(|(id, n)| grams(id, *n)).fold(1.0, f64::max);
-    let name = |id: &str| crate::gui::pages::crafting::pretty_id(id);
+    let name = |id: &str| crate::gui::names::item(items, id);
     let (shares, traces): (Vec<_>, Vec<_>) = ast.load_makes.iter().partition(|(id, n)| grams(id, *n) >= 100.0 || (grams(id, *n) == 0.0 && *n >= 0.01));
     for (id, n) in shares {
         ui.horizontal(|ui| {
@@ -1177,7 +1177,7 @@ fn mining_modal(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     .color(theme.text_primary())
                     .size(theme.font_size_small),
             );
-            load_table(ui, theme, &ast);
+            load_table(ui, theme, &state.prefs.item_registry, &ast);
             ui.add_space(theme.spacing_sm);
             // Standing order (economy automation, v0.663): with this checked, the
             // drone re-launches the same trip automatically after every delivery
