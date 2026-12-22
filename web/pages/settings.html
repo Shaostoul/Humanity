@@ -1376,7 +1376,7 @@
         <div class="setting-row">
           <div class="setting-label">
             <label for="pref-launch-chat" data-i18n="settings.web.app.launch_chat">Launch to Chat</label>
-            <span data-i18n="settings.web.app.launch_chat_hint">Open the Network chat on app start</span>
+            <span data-i18n="settings.web.app.launch_chat_hint">Open Chat when the app starts</span>
           </div>
           <input type="checkbox" class="hos-check" id="pref-launch-chat" data-on-change="savePref()">
         </div>
@@ -1443,7 +1443,7 @@
         <div class="setting-row danger-row">
           <div class="setting-label">
             <strong data-i18n="settings.web.account.clear">Clear All Local Data</strong>
-            <span data-i18n="settings.web.account.clear_hint">Wipe skills, inventory, notes, log and quests from this device</span>
+            <span data-i18n="settings.web.account.clear_hint">Wipe skills, notes, log and quests from this device</span>
           </div>
           <button class="hos-button danger" data-on-click="clearAllData()" data-i18n="settings.web.account.clear_button">Clear Data</button>
         </div>
@@ -2055,7 +2055,7 @@
             <div class="cmd-row"><code>/lockdown</code>, <span data-i18n="settings.web.server.cmd.lockdown">Toggle registration lock</span></div>
             <div class="cmd-row"><code>/channel-create &lt;name&gt; [desc]</code>, <span data-i18n="settings.web.server.cmd.channel_create">Create channel</span></div>
             <div class="cmd-row"><code>/channel-delete &lt;name&gt;</code>, <span data-i18n="settings.web.server.cmd.channel_delete">Delete channel</span></div>
-            <div class="cmd-row"><code>/wipe</code>, <span data-i18n="settings.web.server.cmd.wipe">Delete all chat history</span></div>
+            <div class="cmd-row"><code>/wipe</code>, <span data-i18n="settings.web.server.cmd.wipe">Delete this channel's chat history</span></div>
           </div>
           <div class="cmd-group">
             <h4>🔧 <span data-i18n="settings.web.server.commands_utility">Utility</span></h4>
@@ -2169,11 +2169,8 @@
                padding:var(--space-xl) 1.1rem;margin-bottom:var(--space-2xl);max-width:640px">
             <span style="font-size:1.4rem;flex-shrink:0">🔑</span>
             <div style="flex:1">
-              <div style="font-size:.85rem;font-weight:700;color:var(--accent);margin-bottom:var(--space-sm)" data-i18n="settings.web.vault.nudge_title">Your Humanity identity isn't backed up here yet</div>
-              <div style="font-size:.78rem;color:var(--text-muted);line-height:1.55;margin-bottom:var(--space-lg)" data-i18n="settings.web.vault.nudge">
-                Your chat identity has a 24-word recovery phrase, like a master key written in plain English.
-                Save it here and you can always recover your account, even if your device is lost or your browser is wiped.
-              </div>
+              <div style="font-size:.85rem;font-weight:700;color:var(--accent);margin-bottom:var(--space-sm)" data-i18n="settings.web.vault.nudge_title">Your recovery phrase is not in this vault</div>
+              <div style="font-size:.78rem;color:var(--text-muted);line-height:1.55;margin-bottom:var(--space-lg)" data-i18n="settings.web.vault.nudge">Your chat identity has a 24-word recovery phrase, like a master key written in plain English. Write it on paper first and keep it somewhere safe: this vault is stored in this browser, so it is lost with the device or when the browser is wiped. You can keep a copy here as well.</div>
               <div style="display:flex;gap:var(--space-lg);flex-wrap:wrap">
                 <a href="/chat" style="background:var(--accent);color:var(--set-on-accent);border:none;border-radius:6px;
                    padding:var(--space-sm) var(--space-xl);font-size:.78rem;font-weight:700;cursor:pointer;text-decoration:none" data-i18n="settings.web.vault.nudge_go">
@@ -2191,11 +2188,7 @@
           <!-- Welcome / empty state -->
           <div id="vault-sec-welcome">
             <h2><span data-i18n="settings.web.vault.unlocked">Your vault is unlocked</span> 🔓</h2>
-            <p data-i18n="settings.web.vault.unlocked_intro">
-              Add anything you want to keep private, recovery phrases, passwords, secure notes.
-              Everything is encrypted with your passphrase before it's saved.
-              Nothing leaves your device.
-            </p>
+            <p data-i18n="settings.web.vault.unlocked_intro">Add anything you want to keep private, recovery phrases, passwords, secure notes. Everything is encrypted with your passphrase before it's saved. Nothing leaves your device unless you press Sync, and then only the encrypted copy.</p>
             <div class="quick-add-grid" id="vault-sec-quick-add-grid">
               <button class="quick-add-btn" data-on-click="vault_openNewEntryModal('seed_phrase')">
                 <span class="qa-icon">🔑</span>
