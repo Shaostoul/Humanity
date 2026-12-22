@@ -274,6 +274,21 @@
       "date": "2026-12-22",
       "decision": "Names may use any language's letters, but never two alphabets mixed in one name; scripts one language uses together (Japanese, Korean, Chinese with Bopomofo) count as one, and lookalikes of a taken name are refused. No filter on what a name says. The Chinese lane writes the design, then builds it for the server and both apps.",
       "why": "The operator: \"I guess we'll do that.\" Only A to Z worked, so nobody could take a Chinese name; mixing alphabets is how people fake someone else's name."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "The fleet designs' open questions are answered as recommended: a holed hall stays open and the deck's flaps let the ring's air down, a refuge at the foot of every home's lift, 1% spare air a ring (ship-life-support.md 13.10); one pasture belt a ring, hens, sheep, goats, cows and bees first, pigs last (ship-animals.md 10); two gene vaults a ring and one in the disc, about 100,000 kinds at the start (gene-vault.md 9). The Fleet design lane builds sealing rungs 1 and 2 first, then the herds as counts, then the vault as data.",
+      "why": "The operator: \"I like your suggestions, let's go with that.\""
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "Arena combat is a simulation, so the Arena is not split: it stays in the town, every weapon can be used, and nothing in it touches the ship, its air, a home or a person. Raids and invasions stay real.",
+      "why": "The operator, in place of the recommended split: \"We'd treat any arena combat as simulation, not \"real-world\" combat. Like a holodeck or VR sim so it can appear a gorey/destructive as it would normally but, \"not real\" to the fleet.\""
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "Whole vehicles are printed at the ship's dock and ordered from home, not printed at home.",
+      "why": "The operator: \"We'll start with the dock.\""
     }
   ],
   "active_scopes_to_avoid": [
