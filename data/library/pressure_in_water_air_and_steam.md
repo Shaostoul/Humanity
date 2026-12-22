@@ -625,7 +625,7 @@ nothing else in this guide.
   `data/environment/climate.ron` (Earth's is 101.325 kPa), and the body
   heat model uses it (`crates/humanity-systems/src/env_layer1.rs`,
   `src/engine/survival_env.rs`, `crates/humanity-systems/src/body_heat.rs`).
-- **The home's air.** The Homes page's Live air card shows the sealed
+- **The home's air.** The Home plans page's Live air card shows the sealed
   home's oxygen, carbon dioxide, temperature and pressure, the pressure in
   atmospheres (`src/gui/pages/homes.rs`).
 
