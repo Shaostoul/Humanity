@@ -2154,6 +2154,7 @@
       "connecting": "Connecting…",
       "erase_unfinished": "Erase not finished",
       "erased_by_admin": "Erased by a server admin",
+      "name_taken": "Name taken",
       "other_name": "Choose a different name",
       "reconnecting": "Reconnecting…",
       "reconnecting_in": "Reconnecting in {{seconds}}s…",
@@ -3355,7 +3356,9 @@
       "waiting": {
         "one": "1 change waiting to go to your other devices.",
         "other": "{{n}} changes waiting to go to your other devices."
-      }
+      },
+      "why_gone": "{{path}} is not there",
+      "why_unread": "{{path}} could not be read: {{why}}"
     },
     "theme": "Theme",
     "notifications": "Notifications",
@@ -13712,6 +13715,19 @@
     "windows_body": "Windows 10 or newer. This zip is the full game: the program with its models and textures (the download button at the top names its size). Right-click the zip, choose Extract All, then open the HumanityOS folder inside and double-click HumanityOS-windows-x64.exe. Do not run it from inside the zip without extracting it first: it would start without the game's files. Keep the program in that folder: it reads the game's models and textures from beside it. If Windows shows a blue warning, that is normal (see below). The release page also lists a bare HumanityOS-windows-x64.exe: that is only the program, without the game's files, for updating a copy you already have.",
     "your_device": "your device"
   },
+  "download_why": {
+    "file_more_than": "{{file}}: more than its published {{total}} bytes arrived",
+    "file_other_sum": "{{file}}: its SHA-256 is {{got}}, the published one is {{want}}",
+    "file_part": "{{file}}: {{have}} of its {{total}} bytes arrived",
+    "more_than": "more than the published {{total}} bytes arrived",
+    "other_pack": "it says it is {{name}} version {{version}}, the catalog lists {{want}} version {{want_version}}",
+    "other_sum": "its SHA-256 is {{got}}, the published one is {{want}}",
+    "pack_size": "{{have}} bytes arrived, the pack is {{total}} bytes",
+    "part_arrived": "{{have}} of the pack's {{total}} bytes arrived; downloading again resumes from there",
+    "server_size": "the server's file is {{have}} bytes, the published pack is {{total}} bytes",
+    "stopped": "the download stopped: {{why}}",
+    "stopped_at": "the download stopped after {{have}} of {{total}} bytes ({{why}}); downloading again resumes from there"
+  },
   "drop_files": {
     "and_more": "and {{n}} more",
     "folder": "Folder",
@@ -20142,6 +20158,7 @@
     }
   },
   "fleet": {
+    "a_store": "The fleet's store",
     "asking_ledger": "Asking the server for your ledger...",
     "asking_meal": "Asking for a meal...",
     "at_store": "At a fleet store",
@@ -21810,6 +21827,7 @@
     "equipment": "Equipment",
     "pick_asteroid": "Pick an asteroid to mine. A drone mines ONE asteroid per run; the haul is capped by what that rock holds.",
     "places": "You and your places",
+    "a_vehicle": "Vehicle",
     "ability_needs": "Needs {{skill}} level {{level}}",
     "ability_no_effect": "Does nothing yet - a later arc wires it",
     "act_clear": "Clear",

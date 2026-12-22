@@ -109,7 +109,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         {
             state.gui_state.homes.vehicles.push(crate::gui::GuiVehicle {
                 bits: e.to_bits().into(),
-                name: name.map(|n| n.0.clone()).unwrap_or_else(|| "Vehicle".into()),
+                name: name.map(|n| n.0.clone()).unwrap_or_else(|| humanity_core::i18n::t("inventory.a_vehicle").into()),
                 distance: (tf.position - cam_pos).length(),
                 in_transit: route.is_some(),
             });

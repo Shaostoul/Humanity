@@ -922,7 +922,7 @@ pub(crate) fn on_frame(
                     gs.chat.chat_users.iter()
                         .find(|u| u.public_key == from)
                         .map(|u| u.name.clone())
-                        .unwrap_or_else(|| "Someone".to_string())
+                        .unwrap_or_else(|| humanity_core::i18n::t("chat.incoming.someone").to_string())
                 } else {
                     from_name
                 };

@@ -341,7 +341,7 @@ fn store_of(e: &serde_json::Value) -> Option<FleetStore> {
     let p = e.get("position")?.as_array()?;
     Some(FleetStore {
         entity_id: e.get("entity_id")?.as_u64()?,
-        name: e.get("components").and_then(|c| c.get("name")).and_then(|n| n.as_str()).unwrap_or("The fleet's store").to_string(),
+        name: e.get("components").and_then(|c| c.get("name")).and_then(|n| n.as_str()).unwrap_or(humanity_core::i18n::t("fleet.a_store")).to_string(),
         position: [p.first()?.as_f64()? as f32, p.get(1)?.as_f64()? as f32, p.get(2)?.as_f64()? as f32],
     })
 }

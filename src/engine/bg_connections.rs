@@ -423,7 +423,7 @@ fn bg_apply_dm(
     };
     let sender_display = if is_from_me {
         if gs.profile.user_name.is_empty() {
-            "You".to_string()
+            humanity_core::i18n::t("chat_find.you").to_string()
         } else {
             gs.profile.user_name.clone()
         }
@@ -890,7 +890,7 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
         Some("name_taken") | Some("name_held") => {
             // Retrying with the same name would loop forever; stop redialing
             // and surface why. The user resolves it from the active side.
-            let msg = val.get("message").and_then(|v| v.as_str()).unwrap_or("Name taken");
+            let msg = val.get("message").and_then(|v| v.as_str()).unwrap_or(humanity_core::i18n::t("chat.status.name_taken"));
             let conn = &mut gs.chat.connections[ci];
             conn.ws = None;
             conn.identified = false;

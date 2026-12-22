@@ -380,7 +380,7 @@ fn prune_kept() {
 /// folder that could not be listed is not a folder whose files were all removed).
 fn read_folder(root: &Path, limits: Limits, now: u64) -> Result<Read, String> {
     if !root.is_dir() {
-        return Err(format!("{} is not there", root.display()));
+        return Err(humanity_core::i18n::tf("settings.synced.why_gone", &[("path", &root.display())]));
     }
     let mut listed = Vec::new();
     let mut not_carried = Vec::new();
@@ -392,7 +392,7 @@ fn read_folder(root: &Path, limits: Limits, now: u64) -> Result<Read, String> {
     while let Some((dir, rel, depth)) = stack.pop() {
         let entries = match std::fs::read_dir(&dir) {
             Ok(e) => e,
-            Err(e) if depth == 0 => return Err(format!("{} could not be read: {e}", dir.display())),
+            Err(e) if depth == 0 => return Err(humanity_core::i18n::tf("settings.synced.why_unread", &[("path", &dir.display()), ("why", &e)])),
             // Removed between the listing and now: it is gone, as the reading says.
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
             Err(_) => {
@@ -403,7 +403,7 @@ fn read_folder(root: &Path, limits: Limits, now: u64) -> Result<Read, String> {
         for entry in entries {
             let entry = match entry {
                 Ok(e) => e,
-                Err(e) if depth == 0 => return Err(format!("{} could not be read: {e}", dir.display())),
+                Err(e) if depth == 0 => return Err(humanity_core::i18n::tf("settings.synced.why_unread", &[("path", &dir.display()), ("why", &e)])),
                 Err(_) => {
                     unreadable.push(rel.clone());
                     break;

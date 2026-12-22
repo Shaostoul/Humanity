@@ -146,7 +146,7 @@ pub(crate) fn reload_dm_channel(gui_state: &mut GuiState, peer: &str) {
         .iter()
         .map(|m| crate::gui::ChatMessage {
             sender_name: if m.from == gui_state.profile.profile_public_key {
-                if gui_state.profile.user_name.is_empty() { "You".to_string() } else { gui_state.profile.user_name.clone() }
+                if gui_state.profile.user_name.is_empty() { humanity_core::i18n::t("chat_find.you").to_string() } else { gui_state.profile.user_name.clone() }
             } else {
                 dm_display_name(gui_state, &m.from)
             },
@@ -193,7 +193,7 @@ pub(crate) fn load_scratchpad(gui_state: &mut GuiState) {
         return;
     }
     let Some(store) = gui_state.chat.dm_store.as_ref() else { return };
-    let name = if gui_state.profile.user_name.is_empty() { "You".to_string() } else { gui_state.profile.user_name.clone() };
+    let name = if gui_state.profile.user_name.is_empty() { humanity_core::i18n::t("chat_find.you").to_string() } else { gui_state.profile.user_name.clone() };
     let notes: Vec<crate::gui::ChatMessage> = store
         .scratch_notes()
         .iter()
@@ -318,7 +318,7 @@ pub(crate) fn ingest_dm(gui_state: &mut GuiState, inner: &DmInner) -> bool {
         let server = crate::gui::pages::chat::norm_server_url(&gui_state.servers.server_url);
         gui_state.chat.chat_messages.push(crate::gui::ChatMessage {
             sender_name: if is_from_me {
-                if gui_state.profile.user_name.is_empty() { "You".to_string() } else { gui_state.profile.user_name.clone() }
+                if gui_state.profile.user_name.is_empty() { humanity_core::i18n::t("chat_find.you").to_string() } else { gui_state.profile.user_name.clone() }
             } else {
                 dm_display_name(gui_state, &inner.from)
             },
