@@ -82,7 +82,12 @@ fn draw(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, columns: &[Col
         // A row that is pressed is a finger's size on a phone.
         row_h = row_h.max(super::touch::min(ui).y);
     }
-    let head_h = theme.font_size_small + theme.spacing_md;
+    let mut head_h = theme.font_size_small + theme.spacing_md;
+    if let (true, Some(c), Some(w)) = (opening.is_some(), columns.first(), ws.first()) {
+        // What the rows are is said whole: a narrow table's first heading takes a second line.
+        let words = ui.fonts_mut(|f| f.layout(c.title.to_string(), egui::FontId::proportional(theme.font_size_body), theme.text_primary(), (w - pad).max(1.0)).size().y);
+        head_h = head_h.max(words + theme.spacing_xs);
+    }
     let mut body = |ui: &mut Ui| {
         ui.spacing_mut().item_spacing.x = 0.0;
         // The heading row and the line under it.
@@ -92,7 +97,8 @@ fn draw(ui: &mut Ui, theme: &Theme, id_salt: impl egui::AsIdSalt, columns: &[Col
                 let (size, color) = if k == 0 && opening.is_some() { (theme.font_size_body, theme.text_primary()) } else { (theme.font_size_small, theme.text_secondary()) };
                 fixed_cell(ui, *w, head_h, |ui| {
                     ui.add_space(pad);
-                    ui.add(egui::Label::new(RichText::new(c.title).size(size).strong().color(color)).truncate());
+                    let label = egui::Label::new(RichText::new(c.title).size(size).strong().color(color));
+                    ui.add(if k == 0 && opening.is_some() { label.wrap() } else { label.truncate() });
                 });
             }
         });
@@ -181,14 +187,17 @@ fn opening_name(ui: &mut Ui, theme: &Theme, name: &str, open: bool) {
     row_words(ui, theme, name, theme.text_primary(), true);
 }
 
-/// A cell's words in a row that opens: one line, cut with "..." and whole on hover when it does not
-/// fit, and never taking the press from its row (text that can be selected would).
+/// A cell's words in a row that opens, never taking the press from it (text that can be selected
+/// would): on as many lines as the row has height for, which on a phone, where a row is a finger's
+/// size, is two; in a one-line row cut with "..." and whole on hover when they do not fit.
 pub fn row_words(ui: &mut Ui, theme: &Theme, text: &str, color: Color32, strong: bool) {
     let mut rich = RichText::new(text).size(theme.font_size_small).color(color);
     if strong {
         rich = rich.strong();
     }
-    ui.add(egui::Label::new(rich).truncate().selectable(false));
+    let line = ui.fonts_mut(|f| f.row_height(&egui::FontId::proportional(theme.font_size_small)));
+    let label = egui::Label::new(rich).selectable(false);
+    ui.add(if ui.available_height() >= 2.0 * line { label.wrap() } else { label.truncate() });
 }
 
 /// A cell's words on one line, cut with "..." when they do not fit, whole on hover when cut.

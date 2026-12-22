@@ -66,7 +66,10 @@ verify selectively, never re-run a battery that passed on unchanged code, never 
 workflow whose output is already on disk. Consistent with both, the 2026-10-22 rule in
 CLAUDE.md (Dual modes): a waste of 5% or more (frame time, build time, tokens) is worth a fix.
 
-The AI CANNOT see the subscription usage meter. The operator calibrates it with
+**In the desktop app the meter can be read (2026-12-22):** `mcp__ccd_session_mgmt__get_usage` gives the
+week's percent used and when it resets. Read it at the hourly check. Near the end of the week, every lane
+commits and lands what is finished before starting anything new, because the cutoff stops them all at once.
+Elsewhere the AI cannot see the subscription usage meter, and the operator calibrates it with
 one-line readings in chat whenever convenient: "usage: 36%, resets 9pm" (5-hour
 window) and occasionally "weekly: 40%". Between readings the AI self-tracks
 roughly: each Workflow run reports subagent tokens back (maps ~1M, adversarial

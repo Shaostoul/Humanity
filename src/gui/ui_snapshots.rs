@@ -6840,19 +6840,20 @@ fn snapshot_colony() {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_colony_earth() {
-    render_page_png("colony_earth", 1280, 1400, |ctx, theme, state| {
+    render_page_png("colony_earth", 1280, 1300, |ctx, theme, state| {
         crate::gui::pages::colony::choose(ctx, "earth".to_string());
         crate::gui::pages::colony::market::open(ctx, "milk");
         crate::gui::pages::colony::draw(ctx, theme, state);
     });
 }
 
-/// The same at a phone's size: one table under another without the United States' column, and milk's
-/// details one number under another.
+/// The same at a phone's width, in one long picture: one table under another without
+/// the United States' column, and cement's details one number under another.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_colony_earth_phone() {
-    render_page_png_covered("colony_earth_phone", PHONE_UPRIGHT.0, PHONE_UPRIGHT.1, 200.0, PHONE_BARS, |ctx, theme, state| {
+    render_page_png_covered("colony_earth_phone", PHONE_UPRIGHT.0, 7000, 200.0, PHONE_BARS, |ctx, theme, state| {
+        theme.touch_style(ctx);
         crate::gui::pages::colony::choose(ctx, "earth".to_string());
         crate::gui::pages::colony::market::open(ctx, "cement");
         crate::gui::pages::colony::draw(ctx, theme, state);
