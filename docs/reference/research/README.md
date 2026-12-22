@@ -57,3 +57,4 @@ you add a folder.
 - [`2026-12-18-band-roof-forms/`](2026-12-18-band-roof-forms/README.md): The band's roof: vaults, domes, one tube, opaque, or vaults with the shield at the ends (2026-12-18)
 - [`2026-12-18-fleet-train/`](2026-12-18-fleet-train/README.md): The fleet as a train: the standard ring, the disc locomotive, still homes, the jump, build pace and food by sunlight (2026-12-18)
 - [`2026-12-19-home-items/`](2026-12-19-home-items/README.md): The home's linens, bathroom and cleaning things: real masses (2026-12-19)
+- [`2026-12-22-alien-invasions/`](2026-12-22-alien-invasions/README.md): Alien invasions: the species test and the sums (2026-12-22)

@@ -200,6 +200,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Death and your pack](death-and-your-pack.md)
 - [Respawn and revival: the field lifeline, Hardcore's costs, and magic](respawn-and-revival.md)
 - [Creatures and combat: damage, hits, death, loot and creature behaviour as built](creatures-and-combat.md)
+- [Alien invasions: endless attackers from data, and an attack from first warning to clean-up (proposal, 2026-12-22)](alien-invasions.md)
 - [Detection & sensing -- multi-modal "seeing" (sight / RF / smell / sound / seismic)](detection-sensing.md)
 - [Vehicles and flight: driving a vehicle, and the gravity a body feels aboard](vehicles-and-flight.md)
 - [The game's economy: credits, the trading post and its prices](game-economy.md)
