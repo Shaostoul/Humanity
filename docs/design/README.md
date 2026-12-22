@@ -268,6 +268,8 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [HumanityOS UI System](ui-system.md)
 - [Words (i18n): every word a person reads, by key, from one file for both apps](words-i18n.md)
 - [Typography: one typeface, and why the dyslexia font is not it](typography.md)
+  (the rules, the numbers to hold to, what is still open, and how every writing system is drawn; the
+  evaluations, their studies and the measurements: [the record](../history/2026-09-typography.md))
 - [The markdown reader: drawing documents in the app and on the website](markdown-reader.md)
 - [The web shell: how the website's pages load and share one frame](web-shell.md)
 - [Web ⇄ Native Parity: rebuild plan](web-native-parity.md)
