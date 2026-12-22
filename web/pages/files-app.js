@@ -463,7 +463,11 @@
       err.status = res ? res.status : 0;
       throw err;
     }
-    return res.json();
+    const a = await res.json();
+    // The content labels a server ships (data/files/labels.json) in the reader's language; one its
+    // operator wrote stays in the operator's words.
+    if (a && Array.isArray(a.labels) && typeof window !== 'undefined' && window.i18n && window.i18n.texts) await window.i18n.texts('files/labels.json', a);
+    return a;
   }
 
   /**

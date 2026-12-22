@@ -2702,6 +2702,13 @@ key, and ratchets keep the hardcoded words shrinking (`tests/i18n_lint.rs`,
   own English, laid over by the one data loader (`load_data_or_embedded`), so every registry and page
   has them; choosing a language reads the registries again. A traded item is named by its id, in the
   reader's own words. `scripts/lib/data-tables.js`, `registry_reload_tests.rs`.
+- The website's own data files translate too (2026-12-22): the front page's search answers in Chinese
+  from that language's own list of search words, the How-to, Library, Maps, Files, Avatar, Your home,
+  Colony and wallet guide pages read their lists in the reader's language, and the recipe book names
+  things as the item table does. A search typed without spaces is cut into words (`i18n.spaced`).
+  `i18n.texts`, `i18n.table`, `howToIndex` in `scripts/gen-i18n.js`; words-i18n.md section 10.
+- Chinese brackets, question and exclamation marks are drawn by the Chinese font, not egui's icon font
+  (`src/gui/fonts/mod.rs` `hide_cjk_forms`).
 - Big numbers are said in a language's own steps (`earth_market.steps`: 19 亿, 1.9 billion).
 - Task labels and note tags split on the Chinese and Japanese commas as well (2026-12-21).
 - A language AI translated says so beside the choice (`meta.made_by`), in the first run and in

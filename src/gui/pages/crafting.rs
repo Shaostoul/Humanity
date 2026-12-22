@@ -162,7 +162,7 @@ fn kind_picker(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     ui.separator();
                     ui.label(RichText::new(&group.name).size(theme.font_size_small).color(theme.text_muted()));
                     for cat in &group.categories {
-                        if ui.selectable_label(current.as_deref() == Some(cat.as_str()), cat).hint("crafting.category_hint").clicked() {
+                        if ui.selectable_label(current.as_deref() == Some(cat.as_str()), names::kind(cat)).hint("crafting.category_hint").clicked() {
                             picked = Some(Some(cat.clone()));
                         }
                     }

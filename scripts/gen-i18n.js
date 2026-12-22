@@ -16,6 +16,10 @@
  * offered once this runs again, with no other change; the desktop app reads
  * the same files (`humanity_core::i18n::languages`).
  *
+ * And it writes each language's data/i18n/<code>/how_to/index.json: the How-to list the website
+ * shows and searches (data/how_to/index.json is itself made from the how-tos), put together from
+ * that language's translated how-tos, so it is never translated twice.
+ *
  * Usage:
  *   node scripts/gen-i18n.js           # write web/shared/i18n-en.js
  *   node scripts/gen-i18n.js --check   # exit 1 when it is out of date
@@ -23,6 +27,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { fingerprint } = require('../web/shared/i18n.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const I18N_DIR = path.join(ROOT, 'data', 'i18n');
@@ -37,6 +42,39 @@ function textsOf(dir, at = '') {
     e.isDirectory() ? textsOf(path.join(dir, e.name), at + e.name + '/') : [at + e.name]);
 }
 
+/** The website's How-to list in one language: each how-to's title and summary, the words its search
+ *  reads, and the names of the things they need, from the translations there are. The search words
+ *  are the language's own, so they carry no fingerprint and always stand. Null without any. */
+function howToIndex(dir, code) {
+  const read = (at) => { try { return JSON.parse(fs.readFileSync(at, 'utf8')); } catch (_) { return {}; } };
+  const own = (file) => read(path.join(dir, code, file));
+  const out = { words: {}, made_from: {} };
+  const put = (at, words, made) => { out.words[at] = words; if (made) out.made_from[at] = made; };
+  for (const file of textsOf(path.join(dir, code, 'how_to')).filter((f) => f.includes('/'))) {
+    const { words, made_from: made } = own('how_to/' + file);
+    const at = 'how_tos/' + path.basename(file, '.json') + '/';
+    for (const field of ['title', 'summary']) if (words[field]) put(at + field, words[field], made[field]);
+    put(at + 'search', Object.keys(words).filter((k) => /^(title|summary|for|steps\/[^/]+\/text|problems\/[^/]+\/(sign|fix))$/.test(k)).map((k) => words[k]).join(' ').toLowerCase());
+  }
+  if (!Object.keys(out.words).length) return null;
+  const names = read(path.join(dir, '..', 'how_to', 'index.json')).names || {};
+  const items = own('items.csv.json').words || {};
+  const skills = read(path.join(dir, code + '.json')).skills || {};
+  const topics = own('curriculum/syllabus.json').words || {};
+  const words = {
+    items: (_, name) => items['name/' + name],
+    skills: (id) => skills[id] && skills[id].name,
+    topics: (id) => topics['topics/' + id + '/title'],
+  };
+  for (const [kind, find] of Object.entries(words)) {
+    for (const [id, name] of Object.entries(names[kind] || {})) {
+      const said = find(id, name);
+      if (said) put('names/' + kind + '/' + id, said, fingerprint(name));
+    }
+  }
+  return out;
+}
+
 /** Every language file's code and own name, English first, then by code. */
 function languageList(dir) {
   dir = dir || I18N_DIR;
@@ -46,8 +84,9 @@ function languageList(dir) {
     try { meta = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')).meta || {}; } catch (_) { continue; }
     const code = file.slice(0, -'.json'.length);
     const row = { code, name: meta.language || code };
-    // The game's own tables (items.csv.json) are the desktop app's: the website reads none of them.
-    const texts = textsOf(path.join(dir, code)).filter((f) => !/\.(csv|ron)\.json$/.test(f));
+    // The game's own tables are the desktop app's, but for the two the website's recipe book names
+    // things from (web/shared/i18n.js `table`).
+    const texts = textsOf(path.join(dir, code)).filter((f) => !/\.(csv|ron)\.json$/.test(f) || /^(items|recipes)\.csv\.json$/.test(f));
     if (texts.length) row.texts = texts;
     out.push(row);
   }
@@ -69,6 +108,13 @@ function build(enText, languages) {
 }
 
 function main() {
+  // Written, never checked: an index behind its how-tos shows those lines in English until this runs again.
+  if (!process.argv.includes('--check')) {
+    for (const code of fs.readdirSync(I18N_DIR).filter((f) => /^[\w-]+\.json$/.test(f)).map((f) => f.slice(0, -5))) {
+      const index = howToIndex(I18N_DIR, code);
+      if (index) fs.writeFileSync(path.join(I18N_DIR, code, 'how_to', 'index.json'), JSON.stringify(index, null, 2) + '\n');
+    }
+  }
   const want = build(fs.readFileSync(EN_PATH, 'utf8'));
   if (process.argv.includes('--check')) {
     const have = fs.existsSync(OUT_PATH) ? fs.readFileSync(OUT_PATH, 'utf8').replace(/\r\n/g, '\n') : '';
@@ -84,4 +130,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { build, languageList, textsOf, EN_PATH, OUT_PATH };
+module.exports = { build, languageList, howToIndex, textsOf, EN_PATH, OUT_PATH };

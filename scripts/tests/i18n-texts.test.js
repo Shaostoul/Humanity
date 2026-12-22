@@ -83,11 +83,11 @@ test('a translated text belongs to an English file that is there', () => {
 
 test('a page asks only for a translation that is there, and shows English when it cannot be had', async () => {
   const asked = [];
-  const answers = { '/data/i18n/zh/a.json': { words: { t: '甲' }, made_from: { t: i18n.fingerprint('A') } } };
+  const answers = { '/data/i18n/zh/a.json': { words: { t: '甲' }, made_from: { t: i18n.fingerprint('A') } }, '/data/i18n/zh/own.json': { same: [['水']] } };
   const en = { meta: { language: 'English' } };
   const store = { humanity_language: 'zh' };
   const document = { currentScript: { async: false }, readyState: 'complete', documentElement: { setAttribute() {} }, querySelectorAll: () => [], addEventListener() {}, dispatchEvent() {} };
-  const window = { HOS_I18N_EN: en, HOS_I18N_LANGUAGES: [{ code: 'en', name: 'English' }, { code: 'zh', name: '简体中文', texts: ['a.json', 'broken.json'] }], document };
+  const window = { HOS_I18N_EN: en, HOS_I18N_LANGUAGES: [{ code: 'en', name: 'English' }, { code: 'zh', name: '简体中文', texts: ['a.json', 'broken.json', 'own.json'] }], document };
   const fetch = (url) => { asked.push(url); return Promise.resolve(answers[url] ? { ok: true, json: async () => answers[url] } : { ok: false, status: 404 }); };
   class XMLHttpRequest { open() {} send() { this.status = 200; this.responseText = '{"meta":{"language":"简体中文"}}'; } }
   const localStorage = { getItem: (k) => store[k] || null, setItem() {} };
@@ -98,6 +98,27 @@ test('a page asks only for a translation that is there, and shows English when i
   assert.deepStrictEqual(await window.i18n.texts('none.json', { t: 'A' }), { t: 'A' });
   assert.deepStrictEqual(asked, ['/data/i18n/zh/a.json'], 'nothing is asked for a file no one translated');
   assert.deepStrictEqual(await window.i18n.texts('broken.json', { t: 'A' }), { t: 'A' }, 'a failed answer shows the English');
+  assert.deepStrictEqual(await window.i18n.texts('own.json', { same: [['a', 'b']] }), { same: [['水']] }, "a language's own list stands whole");
+});
+
+test('a search written without spaces is cut into its words, and one with spaces stays as it is', () => {
+  assert.strictEqual(i18n.spaced('boil water'), 'boil water');
+  assert.deepStrictEqual(i18n.spaced('番茄 24 mm水').split(/\s+/).filter(Boolean), ['番茄', '24', 'mm', '水']);
+  assert.ok(i18n.spaced('罐头盖鼓起来了').trim().split(/\s+/).length > 2);
+});
+
+test("each language's How-to list is made from its how-tos (node scripts/gen-i18n.js)", () => {
+  // The names of things (`names/...`) also follow the English list, which another change may move: those show in English until the script runs again.
+  const own = (o) => Object.fromEntries(Object.entries(o.words).filter(([k]) => k.startsWith('how_tos/')));
+  let n = 0;
+  for (const l of gen.languageList()) {
+    const made = gen.howToIndex(path.join(ROOT, 'data', 'i18n'), l.code);
+    if (!made) continue;
+    n++;
+    const at = path.join(ROOT, 'data', 'i18n', l.code, 'how_to', 'index.json');
+    assert.deepStrictEqual(own(JSON.parse(fs.readFileSync(at, 'utf8'))), own(made), at + ' is behind its how-tos: run node scripts/gen-i18n.js');
+  }
+  assert.ok(n >= 1, 'Chinese has one');
 });
 
 test('the chat command list is drawn in the language chosen, and does what it did', async () => {

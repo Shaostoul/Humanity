@@ -5041,6 +5041,7 @@ window.HOS_I18N_EN = {
     "artillery": "Artillery",
     "ash_ite": "Ash",
     "ash_wood": "Ash wood",
+    "assembly": "Assembly",
     "axe": "Axe",
     "baked": "Baked",
     "bamboo": "Bamboo",
@@ -5069,6 +5070,7 @@ window.HOS_I18N_EN = {
     "ceramic": "Ceramic",
     "charcoal": "Charcoal",
     "chemical": "Chemical",
+    "chemistry": "Chemistry",
     "chitin": "Chitin",
     "clay": "Clay",
     "cleaning": "Cleaning",
@@ -5244,6 +5246,7 @@ window.HOS_I18N_EN = {
     "rawhide": "Rawhide",
     "recording": "Recording",
     "reference": "Reference",
+    "refining": "Refining",
     "resin": "Resin",
     "rest": "Rest",
     "roof": "Roof",
@@ -23880,4 +23883,4 @@ window.HOS_I18N_EN = {
   }
 };
 // The languages there are, each by its own name, English first (data/i18n/*.json).
-window.HOS_I18N_LANGUAGES = [{"code":"en","name":"English"},{"code":"es","name":"Español"},{"code":"fr","name":"Français"},{"code":"ja","name":"日本語"},{"code":"zh","name":"简体中文","texts":["admin/ops_registry.json","commands.json","constellations.json","crafting/categories.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","donate/routes.json","external/catalog.json","files/kinds.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/join_a_server.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/start_an_organisation.json","how_to/humanityos/trade_with_another_player.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/content-policy.md","library/getting-started.md","library/how_humanityos_helps.md","library/humanity_accord.md","library/humanitys_mission.md","library/index.json","library/privacy_policy.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/who_can_read_your_messages.md","market/categories.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","star_systems/sol.json","studio/sources.json","web/sites.json"]}];
+window.HOS_I18N_LANGUAGES = [{"code":"en","name":"English"},{"code":"es","name":"Español"},{"code":"fr","name":"Français"},{"code":"ja","name":"日本語"},{"code":"zh","name":"简体中文","texts":["admin/ops_registry.json","commands.json","constellations.json","crafting/categories.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","donate/routes.json","external/catalog.json","federation/seed_servers.json","files/kinds.json","files/labels.json","fleet.json","front_door/search_words.json","game_example.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/join_a_server.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/start_an_organisation.json","how_to/humanityos/trade_with_another_player.json","how_to/index.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","items.csv.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/content-policy.md","library/getting-started.md","library/how_humanityos_helps.md","library/humanity_accord.md","library/humanitys_mission.md","library/index.json","library/privacy_policy.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/who_can_read_your_messages.md","maps/ship_find.json","maps/ship_plan.json","market/categories.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","solar-system.json","star_systems/sol.json","studio/sources.json","wallet/guide.json","web/sites.json"]}];

@@ -242,6 +242,11 @@ node scripts/gen-i18n.js
 
 `i18n-web.test.js` fails while that copy is out of date.
 
+The front page's search needs one file you write yourself, not a translation: the words people type in
+your language. Copy `data/i18n/zh/front_door/search_words.json` to your language's folder and replace its
+rows. A row holds words that mean the same thing to someone in trouble, and only those: a near match in
+a row about health sends a person to the wrong guide.
+
 ## Adding new words to the app (for developers)
 
 A new key in the program needs its English words in `en.json`. Add them with

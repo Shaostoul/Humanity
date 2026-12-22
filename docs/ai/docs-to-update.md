@@ -89,6 +89,16 @@ conditions and ways to deliver are words by key too (`market.words.*`: "sq ft" n
 old name in a picture or a sentence, if any. The translators' list of English lines in the data that
 look wrong (food safety, chemistry, growing, recipe products) goes to the operator in their report.
 
+Third part (2026-12-22): the website's pages that still showed English lists in Chinese no longer do
+(the front page's search, How-to, Library, Maps, Files, Avatar, Your home, Colony, the wallet guide). In
+English too, the website's recipe book now names things as the item table does ("Raw Clay", not "Clay
+Raw"). To update: none found. The wallet guide's English (`data/wallet/guide.json`) has claims its second
+reader found untrue or misleading, not changed here: "worth exactly $1" and "nobody can freeze it" (the
+companies behind USDC and USDT can freeze an address, and USDC fell to about $0.88 in March 2023);
+"slightly higher fees" for card services; "any Solana-based tokens" (the Send tab offers SOL and USDC); the
+24 words "double as a Solana wallet" (another wallet app would show a different, empty one); and no word that
+buying is not allowed in some countries, which needs a dated finding first.
+
 Two of the app's own sentences were false about someone's safety and now say what is true, words only,
 each logged in BUGS.md with the fix wanted: the website's "Protect Key" (a readable copy of the key
 stays in the browser) and the Studio's Go Live (it always sends the whole window to the HumanityOS

@@ -360,6 +360,28 @@ tables, wounds and treatments, garden pests, machines, building pieces, rooms, t
 layers, the planets, the constellations, the donation answers, the laws' titles, the operator's map.
 `texts.json` keeps them in two groups, "things in the game" (CSV, RON) and "lists in files" (JSON).
 
+**On the website, page by page (2026-12-22).** A page that fetches a data file passes it through
+`i18n.texts(file, data)` before it draws or searches it: a fetch without it shows English in every
+language, and nothing says so. Three cases go another way:
+
+- **A page whose file repeats the names of a table** (`data/recipes.json`, built from the item and
+  recipe tables) asks for the table's own translation, `i18n.table('items.csv')`, so a name is
+  translated once. `gen-i18n.js` lists only the two tables the website uses.
+- **The How-to page's list** (`data/how_to/index.json`) holds each how-to's title, summary and search
+  words again. `node scripts/gen-i18n.js` writes its translation, `data/i18n/<code>/how_to/index.json`,
+  from the translated how-tos; nobody edits it by hand.
+- **A list a language must write for itself**, not translate: the front page's search words
+  (front-door.md, section 7.4). A file of the language's folder with no `words` in it is taken whole.
+
+**Searching text written without spaces.** Chinese and Japanese put none between words, so
+`i18n.spaced(text)` cuts what someone typed into words with the browser's own `Intl.Segmenter` before a
+search splits it at spaces; text with spaces comes back as it was. The front page, the How-to page and
+the Library use it.
+
+**Full-width marks.** Chinese brackets, question and exclamation marks are drawn by the Chinese font, as
+the characters round them are: egui's icon font also holds them, narrow and heavy, so
+`src/gui/fonts/mod.rs` `hide_cjk_forms` takes them out of its character map.
+
 **What a new loader must do:**
 
 - A file read through `embedded_data::load_data_or_embedded` needs only its line in `texts.json`
