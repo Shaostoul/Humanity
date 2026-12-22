@@ -31,7 +31,7 @@
 // FIELD REFERENCE
 //   tags[]      the construction words a material may carry and a rule may name (armour, shield,
 //               fibre...): id, meaning. A tag used anywhere and not declared here fails the test.
-//   kinds[]     which material each of today's four drawn conduit kinds (crates/humanity-ship/src/conduits.rs,
+//   kinds[]     which material each of today's five drawn conduit kinds (crates/humanity-ship/src/conduits.rs,
 //               ConduitKind::id) is drawn in. WHICH kind carries a given content is decided there,
 //               including the potable-water rule recorded in that file. These rows go when rung 1
 //               gives every run its own material (no source: they are a mapping, not a fact).
@@ -44,7 +44,7 @@
 //     form        Pipe (any fluid line: pipe, tube, hose), Cable (wire, cable, fibre), Raceway (a
 //                 conduit or tray that holds cables)
 //     carries     what it may carry (Electricity, Water, HotWater, Air, Data, Fuel, Nutrient,
-//                 Waste); for a raceway, what the cables pulled through it may. The FIRST is the
+//                 Waste, Beads); for a raceway, what the cables pulled through it may. The FIRST is the
 //                 content the cable and data checks file its sizes under.
 //     conductor   for a cable, what conducts: Copper, Aluminum, Superconductor, Glass; for copper
 //                 tube, Copper; absent for a wall that conducts nothing modelled
@@ -96,6 +96,7 @@
         (kind: "flexible_hose", material: "hose_rubber"),
         (kind: "power_cord", material: "power_cord"),
         (kind: "data_cable", material: "data_cable"),
+        (kind: "bead_pipe", material: "steel_sch40"),
     ],
     materials: [
         (
@@ -309,7 +310,7 @@
             name: "Steel pipe, Schedule 40 (black)",
             behaviour: Rigid,
             form: Pipe,
-            carries: [Water, HotWater, Air, Fuel, Waste],
+            carries: [Water, HotWater, Air, Fuel, Waste, Beads],
             look: (srgb: (60, 62, 64), metallic: 0.0, roughness: 0.7, note: "Black steel pipe's mill-scale finish, drawn as a dark dielectric rather than bare metal. Ours."),
             source: [R(5), R(9), Ours("the look and contents are ours")],
             note: "Joined by threaded or welded fittings. Aboard a ship 46 CFR 56.80-5 lets steel pipe be bent by any hot or cold method to any radius meeting ASME B31.1 (R5); no pipe bender row is here yet, so it turns with fittings until one is.",

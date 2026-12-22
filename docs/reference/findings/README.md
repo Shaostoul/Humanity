@@ -1093,6 +1093,12 @@ what we will say about it.
   Sources: NCHFP, FDA, CDC, WHO, EFSA, BfR, FSANZ, NHS, MedlinePlus, NCCIH, EMA, OSHA, Poison Control and
   university extensions. Still open: boiling times for green bean pods and lima beans, and 500 mL jars.
   Not medical advice.
+- [`2026-12-22-recycling-losses.md`](2026-12-22-recycling-losses.md),
+  how much of a thing is lost when it is melted and used again, for the home's recycler. Not a legal
+  question: the game's numbers rest on it. Clean thick scrap comes back almost whole (steel 98%, aluminium
+  and copper 99%, glass 98%); foil, paint and dirt cost metal; plastic loses 7 to 16%; gold a hundredth of
+  a percent. An arc furnace took 0.7 kWh a kilogram. Sources: EPA, DOE, the Bureau of Mines, USGS, JOM 2005,
+  LLNL, LBMA. No source read for nickel, stainless steel, bronze, platinum or rubber.
 - [`2026-12-22-real-ore-and-printing.md`](2026-12-22-real-ore-and-printing.md),
   how much metal real ore and real asteroid rock hold, and how fast real printers lay metal and plastic.
   Not a legal question: it is here because the game's numbers rest on it. Gold mines dig 1.29 g a tonne

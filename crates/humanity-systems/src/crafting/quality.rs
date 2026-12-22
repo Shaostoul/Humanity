@@ -50,6 +50,8 @@ fn yes() -> bool {
 #[derive(Debug, Clone, Default)]
 pub struct QualityLevels {
     pub levels: Vec<QualityLevel>,
+    /// What the trading post counts a second of making as, credits (BUG-643, `economy::parts::Work`).
+    pub making_pays_per_second: f64,
 }
 
 /// A beginner's skill factor: level 1 of any skill is a competent beginner
@@ -66,12 +68,17 @@ impl QualityLevels {
         struct File {
             #[serde(default)]
             quality_levels: Vec<QualityLevel>,
+            #[serde(default)]
+            making_pays_per_second: f64,
         }
         let s = std::str::from_utf8(bytes).map_err(|e| e.to_string())?;
         let f: File = ron::from_str(s).map_err(|e| format!("{}: {e}", Self::FILE))?;
         let mut levels = f.quality_levels;
         levels.sort_by(|a, b| a.threshold_min.partial_cmp(&b.threshold_min).unwrap_or(std::cmp::Ordering::Equal));
-        Ok(Self { levels })
+        if !(0.0..=1000.0).contains(&f.making_pays_per_second) {
+            return Err(format!("{}: making_pays_per_second is {}, which is not 0 to 1000", Self::FILE, f.making_pays_per_second));
+        }
+        Ok(Self { levels, making_pays_per_second: f.making_pays_per_second })
     }
 
     /// The grade stored as `q` (index + 1); None for 0 (ungraded).

@@ -56,6 +56,31 @@ test('a document is translated a section at a time, and one that lost a link is 
   fs.rmSync(dir, { recursive: true });
 });
 
+test('no translated document holds a numbered line of an answer file', () => {
+  // Issue 104: a batch answered in both forms left "2|..." at the end of a section, live on the site.
+  // Read from the files themselves: `check` passes over a section whose English has changed since.
+  let read = 0;
+  const found = [];
+  for (const l of gen.languageList()) {
+    for (const f of gen.textsOf(path.join(ROOT, 'data', 'i18n', l.code)).filter((x) => x.endsWith('.md'))) {
+      read++;
+      fs.readFileSync(path.join(ROOT, 'data', 'i18n', l.code, f), 'utf8').split(/\r?\n/).forEach((line, i) => {
+        if (/^\s*\d+\|/.test(line)) found.push('data/i18n/' + l.code + '/' + f + ':' + (i + 1) + ' ' + line.slice(0, 40));
+      });
+    }
+  }
+  assert.ok(read >= 12, 'the translated documents are found: ' + read);
+  assert.deepStrictEqual(found, [], 'lines left behind by a translation batch: take them out');
+});
+
+test('a section that swallowed the numbered answer after it is refused', () => {
+  const lang = { meta: { code: 'zh' }, words: new Map(), made: new Map(), keepsMade: true };
+  const at = [{ key: 'library/w.md#top', en: '# Water\n\nBoil it.' }];
+  const { merged, refused } = tool.mergeAnswers(lang, at, tool.readAnswers('<!-- 1 -->\n# 水\n\n煮开。\n\n2|盖好。\n'));
+  assert.strictEqual(merged, 0);
+  assert.match(refused[0].why, /starts "2\|"/);
+});
+
 test('a line that only moved keeps its translation, and a line that changed does not', () => {
   const was = ['Boil it.', 'Cover it.', 'Label it.'];
   const zh = ['煮开。', '盖好。', '贴标签。'];
@@ -213,12 +238,23 @@ test('every name in the website\'s recipe book is one its tables hold', () => {
   const odd = new Set();
   const ask = (said, ...ways) => { if (said && !held(said, ways)) odd.add(said); };
   for (const r of JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'recipes.json'), 'utf8')).recipes) {
-    ask(r.name, ['recipes.csv', 'name'], ['asteroids/rock.ron', 'recipe']);
-    ask(r.description, ['recipes.csv', 'description'], ['asteroids/rock.ron', 'about']);
+    if (r.named) ask(r.named, ['printing/printers.ron', 'name'], ['feedstock/forms.ron', 'name']);
+    else ask(r.name, ['recipes.csv', 'name'], ['asteroids/rock.ron', 'recipe']);
+    assert.ok(!r.named || r.name === r.named.replace('{item}', r.outputs[0].label), r.name + ' is not named from its words and what it makes');
+    ask(r.description, ['recipes.csv', 'description'], ['asteroids/rock.ron', 'about'], ['printing/printers.ron', 'about'], ['feedstock/forms.ron', 'about']);
     ask(r.station, ['items.csv', 'name'], ['machines/catalog.ron', 'label']);
     for (const x of [...r.inputs, ...r.outputs, ...(r.tools || [])]) ask(x.label, ['items.csv', 'name']);
   }
   assert.deepStrictEqual([...odd], []);
+});
+
+// The words over the book's kinds of recipe, in the app and on the website. Red, 2026-12-22: "printing", a
+// kind the home's printers make up by themselves, so that no table names it.
+test('every kind of recipe in the recipe book has words', () => {
+  const { kinds } = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'i18n', 'en.json'), 'utf8'));
+  const { categories } = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'recipes.json'), 'utf8'));
+  assert.ok(categories.length > 5);
+  assert.deepStrictEqual(categories.filter((c) => !kinds[c]), []);
 });
 
 test('one English name in the tables is translated once', () => {

@@ -115,7 +115,7 @@ pages-first too"), the measurements and the causes of slow page frames in
    - the meshes and rooms as data (`ShipStructure::generate_meshes`), the build editor pointed at the
      home zone, the save's frame published and the save's built pieces carried to this plot
      (`publish_home_frame_on`, `carry_loaded_save_home`, the vehicles on its berth with them), then a
-     brand-new home's starter vehicles parked at its berth on its street (`sim_boot::park_starters`,
+     brand-new home's starter vehicles parked at its berth on its street (`sim_boot::park_arrivals`,
      BUG-578);
    - the walk and sight colliders (`ship_wall_segments`, `ship_sight_segments`), the room box, the air
      spaces and the ship's "aboard" box (`survival_env::ship_spaces`);

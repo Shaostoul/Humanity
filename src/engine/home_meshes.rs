@@ -773,6 +773,8 @@ pub(crate) fn sync_machine_entities(state: &mut EngineState, placements: &[human
         .game_world
         .world
         .query::<(hecs::Entity, &MachineInstanceId)>()
+        // The ship's own are in no home's layout, so no edit of one takes them away.
+        .without::<&humanity_core::ecs::components::SharedMachine>()
         .iter()
         .map(|(e, mid)| (mid.0.clone(), e))
         .collect();
@@ -823,6 +825,8 @@ pub(crate) fn sync_machine_entities(state: &mut EngineState, placements: &[human
             }
         }
     }
+    // A bead pipe drawn or cut takes effect at once, for the machines that were there as well.
+    crate::engine::home_spawn::mark_the_bead_pipe(&mut state.game_world.world, home, &all);
 }
 
 pub(crate) fn rebuild_machine_objects(state: &mut EngineState) {

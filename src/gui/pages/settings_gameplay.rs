@@ -135,10 +135,10 @@ fn chosen_level(state: &GuiState, s: &Setting) -> Option<String> {
 }
 
 /// A level's sentence with its numbers filled in: the walking pace's speeds come from
-/// data/game.csv (published by engine::walk_pace) and the machine speed's from the level itself, so
+/// data/game.csv (published by engine::walk_pace) and the machine speed's and the slag's from the level itself, so
 /// the words never drift from the numbers.
 fn fill(state: &GuiState, s: &Setting, level: &str, words: &str) -> String {
-    if s.id == "making" {
+    if matches!(s.id.as_str(), "making" | "slag") {
         return words.replace("{{n}}", &s.level(level).and_then(|l| l.value).map_or_else(|| "?".to_string(), |v| v.to_string()));
     }
     if s.id != "walk_pace" {

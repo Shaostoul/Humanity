@@ -9,6 +9,11 @@ use crate::engine::frame_prelude::*;
 /// Settles this frame's world results into the GUI and the GUI's intents into the world.
 pub(crate) fn run(state: &mut EngineState) {
     humanity_core::frame_costs::span("cpu.span.settles");
+    // A vehicle the dock's printer finished parks at the home's berth (before the world is built, its build does
+    // it, once the home stands on its plot).
+    if state.world_loaded {
+        crate::engine::sim_boot::park_arrivals(&mut state.game_world.world, state.gui_state.build.ship_structure.as_ref());
+    }
     // ── Bridge ECS/DataStore state into GuiState for GUI pages ──
 
     // The world's game clock, for what below runs on game time (the attack alert does not: it
@@ -287,7 +292,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     category: g.category.clone(),
                     buy_price: goods.vendor_sell_price(&g.id).unwrap_or(1),
                     sell_price: goods.vendor_buy_price(&g.id).unwrap_or(0),
-                    parts_price: goods.parts_price(&g.id),
+                    making: goods.parts_price(&g.id),
                 })
                 .collect();
             list.sort_by(|a, b| {
@@ -296,6 +301,14 @@ pub(crate) fn run(state: &mut EngineState) {
             });
             state.gui_state.acting.vendor_goods = list;
         }
+    }
+    if let Some((id, qty)) = state.gui_state.acting.pending_vendor_sell_home.take() {
+        let sold = crate::engine::stock_piles::sell_from_storage(&state.game_world.world, &mut state.data_store, &mut state.gui_state.build.placed_items, &id, qty);
+        state.gui_state.acting.vendor_status = sold.unwrap_or_else(|why| why);
+    }
+    if let Some(grams) = state.gui_state.acting.pending_yard_gift.take() {
+        let said = crate::engine::stock_piles::give_to_the_yard(&state.game_world.world, &mut state.data_store, &mut state.gui_state.build.placed_items, grams);
+        humanity_systems::notices::reply(&state.data_store, said.unwrap_or_else(|why| why));
     }
     // Settle Buy/Sell intents against the ECS inventory + Wallet.
     let vendor_ops = (
@@ -339,6 +352,8 @@ pub(crate) fn run(state: &mut EngineState) {
                         items,
                         &id,
                         qty,
+                        // Aboard with the home here, its freight door takes what the pack cannot.
+                        humanity_systems::crafting::home_store::HomeStore::here(&state.data_store).door(&state.data_store),
                     )
                 } else if let Some((id, qty, grade)) = vendor_ops.1 {
                     humanity_systems::economy::vendor_sell(

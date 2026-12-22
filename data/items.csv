@@ -137,6 +137,7 @@ bullet_rifle_0,Rifle Ammo,weapon,ammo,brass,0.02,100,0,Long-arm cartridge,solid,
 #
 # === FURNITURE ===
 chair_0,Chair,furniture,seating,oak,5.0,1,200,Four-leg wooden chair,solid,55.6
+chair_leg_0,Chair Leg,furniture,part,aluminum,0.4,20,0,A printed leg with a honeycomb inside: light and stiff,solid,0.37
 table_dining_0,Dining Table,furniture,table,oak,20.0,1,250,Six-seat family table,solid,222.2
 table_work_0,Work Table,furniture,table,pine,15.0,1,200,Reinforced utility table,solid,245.1
 desk_0,Desk,furniture,table,oak,18.0,1,220,Writing and computer desk,solid,200.0
@@ -251,6 +252,8 @@ iron_beads_g,Iron Beads,material,feedstock,iron,0.001,1000000,0,Small iron balls
 steel_beads_g,Steel Beads,material,feedstock,steel,0.001,1000000,0,Small steel balls counted by weight: what most strong parts are made from,solid,0.000212
 tin_beads_g,Tin Beads,material,feedstock,tin,0.001,1000000,0,Small tin balls counted by weight: for bronze and solder and plating,solid,0.000229
 bronze_beads_g,Bronze Beads,material,feedstock,bronze,0.001,1000000,0,Small copper-tin balls counted by weight: hard and slow to corrode,solid,0.00019
+zinc_beads_g,Zinc Beads,material,feedstock,zinc,0.001,1000000,0,Small zinc balls counted by weight: melted with copper into brass,solid,0.000233
+brass_beads_g,Brass Beads,material,feedstock,brass,0.001,1000000,0,Small copper-zinc balls counted by weight: for taps and lamps and instruments,solid,0.000196
 copper_ore_0,Copper Ore,material,ore,copper,4.2,20,0,Unrefined cupric mineral,solid,0.78
 platinum_ore_0,Platinum Ore,material,ore,platinum,8.0,20,0,Unrefined platinum-group mineral,solid,0.62
 gold_ore_0,Gold Ore,material,ore,gold,7.5,20,0,Gold-bearing mineral rock,solid,0.65
@@ -298,6 +301,16 @@ concrete_block_0,Concrete Block,material,processed_stone,concrete,12.0,5,0,Cured
 glass_pane_0,Glass Pane,material,processed,glass,2.5,10,0,Flat transparent glass sheet,solid,1.67
 rope_0,Rope,material,cordage,hemp,0.5,20,0,Braided hemp line 10m,solid,0.56
 copper_wire_g,Copper Wire,material,electrical,copper,0.001,1000000,0,Copper wire off a spool and counted by weight,solid,0.000186
+aluminum_wire_g,Aluminum Wire,material,electrical,aluminum,0.001,1000000,0,Aluminum wire off a spool and counted by weight: half the weight of copper carries the same power,solid,0.000615
+steel_rod_g,Steel Rod,material,form,steel,0.001,1000000,0,Round steel bar counted by weight: what a smith forges most tools from,solid,0.000166
+steel_strip_g,Steel Strip,material,form,steel,0.001,1000000,0,Flat steel strip counted by weight: for blades and sheet and pipe,solid,0.000153
+steel_wire_g,Steel Wire,material,form,steel,0.001,1000000,0,Steel wire off a spool and counted by weight,solid,0.000211
+iron_rod_g,Iron Rod,material,form,iron,0.001,1000000,0,Round iron bar counted by weight: what a smith forges most tools from,solid,0.000165
+iron_strip_g,Iron Strip,material,form,iron,0.001,1000000,0,Flat iron strip counted by weight: for blades and sheet and pipe,solid,0.000152
+iron_wire_g,Iron Wire,material,form,iron,0.001,1000000,0,Iron wire off a spool and counted by weight,solid,0.000211
+aluminum_rod_g,Aluminum Rod,material,form,aluminum,0.001,1000000,0,Round aluminum bar counted by weight: what a smith forges most tools from,solid,0.000481
+silver_wire_g,Silver Wire,material,form,silver,0.001,1000000,0,Silver wire off a spool and counted by weight,solid,0.000158
+gold_wire_g,Gold Wire,material,form,gold,0.001,1000000,0,Gold wire off a spool and counted by weight,solid,0.000086
 nail_box_0,Nail Box,material,fastener,steel,0.5,20,0,Box of 100 steel nails,solid,0.11
 screw_box_0,Screw Box,material,fastener,steel,0.5,20,0,Box of 100 steel screws,solid,0.11
 bolt_box_0,Bolt Box,material,fastener,steel,0.8,20,0,Box of 50 steel bolts,solid,0.17
@@ -324,19 +337,36 @@ ice_block_0,Ice Block,material,frozen,ice,10.0,5,0,Solid frozen water block,soli
 fiber_bundle_0,Fiber Bundle,material,raw,plant_fiber,0.5,20,0,Raw plant fiber bundle,solid,0.69
 rubber_pellets_g,Rubber Pellets,material,feedstock,rubber,0.001,1000000,0,Rubber grains counted by weight: pressed or printed into soles and seals and tires,solid,0.00152
 glass_beads_g,Glass Beads,material,feedstock,glass,0.001,1000000,0,Clear glass beads counted by weight: for lenses and small glass parts,solid,0.000667
+ceramic_powder_g,Ceramic Powder,material,feedstock,ceramic,0.001,1000000,0,Fine mineral powder counted by weight: for plates and pots and heat shields,solid,0.000833
 latex_0,Natural Rubber Latex,material,raw,rubber,1.0,10,0,Field latex tapped from a rubber tree; about a third of it by weight is rubber and the rest mostly water,liquid,1.02
 raw_rubber_0,Raw Rubber,material,processed,rubber,1.0,10,0,A sheet of set latex; soft and sticky until it is cured with sulfur and heat,solid,1.09
 sulfur_powder_0,Rubber Sulfur,material,chemical,hdpe,0.1,20,0,100 g of powdered sulfur for curing (vulcanizing) rubber,dry_goods,0.09
 plastic_pellets_g,Plastic Pellets,material,feedstock,hdpe,0.001,1000000,0,Plastic grains counted by weight: melted and molded or printed into parts,solid,0.00174
 carbon_fiber_sheet_0,Carbon Fiber Sheet,material,processed,carbon_fiber_mat,0.3,10,0,Woven carbon composite panel,solid,0.31
-glass_fiber_0,Glass Fiber Roving,material,processed,glass,2.4,10,0,Spool of continuous drawn glass filament,solid,2.00
+glass_fiber_g,Glass Fiber,material,processed,glass,0.001,1000000,0,Continuous drawn glass filament off a spool and counted by weight,solid,0.00083
 fiberglass_sheet_0,Fiberglass Sheet,material,processed,fiberglass,1.8,10,0,Rigid glass-reinforced polyester laminate panel,solid,1.00
 leather_hide_0,Raw Hide,material,raw,leather,2.0,5,0,Untanned animal skin; salt and tan it into leather before it spoils,solid,3.88
-cloth_bolt_0,Cloth Bolt,material,processed,cotton,1.0,10,0,Rolled cotton fabric length,solid,1.08
+cloth_g,Cloth,material,processed,cotton,0.001,1000000,0,Woven cotton off the roll and counted by weight,solid,0.00108
 # Byproducts (2026-09-26): what crafting leaves behind; each is used by a recipe, which
 # tests/byproduct_use_lint.rs enforces. volume_l follows scripts/gen-item-volumes.js except where a
 # measured bulk density exists: sawdust 243 kg/m3 (NRAES-54 Table A.1: 410 lb per cubic yard) and
 # wheat bran about 270 kg/m3 (published measurements run 220-317).
+steel_scrap_g,Steel Scrap,material,scrap,steel,0.001,1000000,0,Worn-out and broken pieces of steel counted by weight: the recycler melts them back into beads,solid,0.00051
+iron_scrap_g,Iron Scrap,material,scrap,iron,0.001,1000000,0,Worn-out and broken pieces of iron counted by weight: the recycler melts them back into beads,solid,0.000508
+stainless_steel_scrap_g,Stainless Steel Scrap,material,scrap,stainless_steel,0.001,1000000,0,Worn-out and broken pieces of stainless steel counted by weight: the recycler melts them back into beads,solid,0.000506
+aluminum_scrap_g,Aluminum Scrap,material,scrap,aluminum,0.001,1000000,0,Worn-out and broken pieces of aluminum counted by weight: the recycler melts them back into beads,solid,0.00148
+copper_scrap_g,Copper Scrap,material,scrap,copper,0.001,1000000,0,Worn-out and broken pieces of copper counted by weight: the recycler melts them back into beads,solid,0.000446
+bronze_scrap_g,Bronze Scrap,material,scrap,bronze,0.001,1000000,0,Worn-out and broken pieces of bronze counted by weight: the recycler melts them back into beads,solid,0.000455
+brass_scrap_g,Brass Scrap,material,scrap,brass,0.001,1000000,0,Worn-out and broken pieces of brass counted by weight: the recycler melts them back into beads,solid,0.000471
+titanium_scrap_g,Titanium Scrap,material,scrap,titanium,0.001,1000000,0,Worn-out and broken pieces of titanium counted by weight: the recycler melts them back into beads,solid,0.000889
+nickel_scrap_g,Nickel Scrap,material,scrap,nickel,0.001,1000000,0,Worn-out and broken pieces of nickel counted by weight: the recycler melts them back into beads,solid,0.000449
+gold_scrap_g,Gold Scrap,material,scrap,gold,0.001,1000000,0,Worn-out and broken pieces of gold counted by weight: the recycler melts them back into beads,solid,0.000207
+silver_scrap_g,Silver Scrap,material,scrap,silver,0.001,1000000,0,Worn-out and broken pieces of silver counted by weight: the recycler melts them back into beads,solid,0.000381
+platinum_scrap_g,Platinum Scrap,material,scrap,platinum,0.001,1000000,0,Worn-out and broken pieces of platinum counted by weight: the recycler melts them back into beads,solid,0.000186
+glass_scrap_g,Glass Scrap,material,scrap,glass,0.001,1000000,0,Worn-out and broken pieces of glass counted by weight: the recycler melts them back into beads,solid,0.0016
+ceramic_scrap_g,Ceramic Scrap,material,scrap,ceramic,0.001,1000000,0,Broken pots and tiles counted by weight: the recycler grinds them back into powder,solid,0.00167
+plastic_scrap_g,Plastic Scrap,material,scrap,hdpe,0.001,1000000,0,Worn-out and broken pieces of plastic counted by weight: the recycler melts them back into pellets,solid,0.00417
+rubber_scrap_g,Rubber Scrap,material,scrap,rubber,0.001,1000000,0,Worn-out and broken pieces of rubber counted by weight: the recycler melts them back into pellets,solid,0.00364
 slag_g,Slag,material,byproduct,stone,0.001,1000000,0,The glassy stone left when the metal is out of ore or rock: it can stand in for gravel,solid,0.000641
 sawdust_0,Sawdust,material,byproduct,pine,1.0,20,0,Fine wood left by the saw cut; rich in carbon and slow to rot alone,dry_goods,4.11
 wood_slab_0,Wood Slab,material,byproduct,pine,1.5,20,0,Slabs edgings and off-cuts left by the sawmill; firewood or charcoal,solid,3.0
@@ -379,7 +409,7 @@ generator_portable_0,Portable Generator,machine,power,steel,25.0,1,300,Gasoline 
 # above carry.
 generator_diesel_0,Diesel Generator,machine,power,steel,235.0,1,300,Diesel electric generator 6.5kW,solid,74.84
 solar_panel_0,Solar Panel,machine,power,glass,12.0,1,250,Photovoltaic electricity panel,solid,12.0
-wind_turbine_small_0,Small Wind Turbine,machine,power,aluminum,20.0,1,300,Rooftop wind generator 1kW,solid,18.5
+wind_turbine_small_0,Small Wind Turbine,machine,power,steel,20.0,1,300,Rooftop wind generator 1kW,solid,18.5
 water_pump_0,Water Pump,machine,fluid,steel,8.0,1,200,Electric water extraction pump,solid,2.55
 air_filter_unit_0,Air Filter Unit,machine,climate,steel,5.0,1,150,Powered air purification system,solid,1.59
 heater_0,Heater,machine,climate,steel,10.0,1,200,Electric space heater,solid,3.18
@@ -407,7 +437,11 @@ microscope_0,Microscope,machine,science,steel,3.0,1,150,Optical magnification in
 telescope_0,Telescope,machine,science,aluminum,5.0,1,150,Celestial observation instrument,solid,4.63
 radio_0,Radio,machine,communication,abs_plastic,1.5,1,120,Two-way voice transceiver,solid,3.57
 computer_terminal_0,Computer Terminal,machine,computing,aluminum,8.0,1,200,Networked computing workstation,solid,7.41
-printer_3d_0,3D Printer,machine,fabrication,steel,15.0,1,200,Additive manufacturing device,solid,4.78
+metal_printer_0,Metal Printer,machine,fabrication,steel,205.0,1,500,Melts metal beads with a laser and mills the part true: tools and pots and brackets,solid,65.3
+plastic_printer_0,Plastic Printer,machine,fabrication,steel,120.0,1,500,Melts plastic pellets and lays them down in a thin bead: boxes and handles and buckets,solid,38.2
+ceramic_printer_0,Glass and Ceramic Printer,machine,fabrication,steel,90.0,1,500,Prints glass and ceramic and fires them in its own oven: cups and jars and plates and tiles,solid,75.0
+recycler_0,Recycler,machine,fabrication,steel,180.0,1,500,Melts scrap and worn-out things back into beads: each material by itself,solid,57.3
+rolling_mill_0,Rolling Mill,machine,fabrication,steel,240.0,1,500,Rolls beads into rod and strip and draws wire,solid,94.0
 sawmill_0,Sawmill,machine,processing,steel,80.0,1,400,Powered lumber cutting station,solid,25.5
 smelter_0,Smelter,machine,processing,brick,70.0,1,400,Furnace that melts metal out of ore,solid,92.1
 refinery_0,Refinery,machine,processing,steel,300.0,1,500,The home's machine that takes asteroid rock apart into metals and water and slag,solid,95.5
@@ -438,6 +472,7 @@ helicopter_0,Helicopter,vehicle,aircraft,aluminum,1500.0,1,500,Rotary-wing verti
 airplane_small_0,Small Airplane,vehicle,aircraft,aluminum,800.0,1,500,Single-engine fixed-wing plane,solid,1185.2
 rover_0,Rover,vehicle,motorized,aluminum,500.0,1,400,All-terrain exploration vehicle,solid,740.7
 spacecraft_pod_0,Spacecraft Pod,vehicle,spacecraft,titanium,2000.0,1,600,Single-seat orbital vehicle,solid,1777.8
+mining_tug_0,Mining Tug,vehicle,spacecraft,aluminum,300.0,1,500,Small uncrewed craft that flies to an asteroid and brings back tonnes of rock. Bring it into service from the Mining panel,solid,266.7
 hovercraft_0,Hovercraft,vehicle,motorized,fiberglass,600.0,1,400,Air-cushion surface vehicle,solid,1333.3
 sled_0,Sled,vehicle,human_powered,pine,5.0,1,150,Snow-surface sliding vehicle,solid,39.2
 raft_0,Raft,vehicle,watercraft,bamboo,20.0,1,100,Simple floating platform,solid,200.0
@@ -485,13 +520,13 @@ spacecraft_explorer_0,Explorer,vehicle,spacecraft,titanium,12000.0,1,700,Long-ra
 #
 # === MECHS ===
 mech_light_0,Light Mech,vehicle,mech,titanium,3000.0,1,600,Bipedal exosuit for rough terrain,solid,2666.7
-mech_heavy_0,Heavy Mech,vehicle,mech,titanium,8000.0,1,1000,Armored combat walker,solid,7111.1
+mech_heavy_0,Heavy Mech,vehicle,mech,steel,8000.0,1,1000,Armored combat walker,solid,7111.1
 mech_construction_0,Construction Mech,vehicle,mech,steel,6000.0,1,800,Industrial lifter with crane arms,solid,3057.3
 mech_mining_0,Mining Mech,vehicle,mech,steel,7000.0,1,900,Drill-equipped tunnel borer,solid,3566.9
 mech_scout_0,Scout Mech,vehicle,mech,aluminum,2000.0,1,500,Fast recon walker with sensors,solid,2963.0
 #
 # === ELECTRIC VEHICLES ===
-car_electric_0,Electric Car,vehicle,electric,aluminum,1800.0,1,500,Battery-powered sedan,solid,2666.7
+car_electric_0,Electric Car,vehicle,electric,steel,1800.0,1,500,Battery-powered sedan,solid,2666.7
 truck_electric_0,Electric Truck,vehicle,electric,steel,3500.0,1,600,Battery-powered cargo hauler,solid,1783.4
 scooter_electric_0,Electric Scooter,vehicle,electric,aluminum,15.0,1,200,Personal mobility scooter,solid,22.2
 bike_electric_0,Electric Bike,vehicle,electric,aluminum,22.0,1,250,Pedal-assist bicycle,solid,32.6
@@ -508,7 +543,7 @@ rail_segment_0,Rail Segment,vehicle,rail,steel,50.0,10,2000,10m track section,so
 defibrillator_0,Defibrillator,medical,equipment,plastic,3.5,1,200,Cardiac rhythm restoration device,solid,12.3
 painkillers_0,Painkillers,medical,medicine,plastic,0.02,50,1,Oral pain relief tablets,solid,0.07
 antibiotics_0,Antibiotics,medical,medicine,plastic,0.02,30,1,Bacterial infection treatment,solid,0.07
-antivenom_0,Antivenom,medical,medicine,glass,0.05,10,1,Venom neutralization serum,solid,0.07
+antivenom_0,Antivenom,medical,medicine,glass,0.05,10,1,Antibodies from the blood of horses or sheep that were given venom: each kind treats the bites of certain animals only,solid,0.07
 blood_bag_0,Blood Bag,medical,supplies,plastic,0.5,10,1,Stored transfusion blood,solid,1.75
 stim_pack_0,Stim Pack,medical,combat_med,plastic,0.1,20,1,Fast-acting combat stimulant,solid,0.35
 #
@@ -1061,7 +1096,7 @@ infernal_ash_0,Infernal Ash,material,exotic,ash_ite,0.05,20,0,Exotic residue fro
 infernal_plate_0,Infernal Plate,material,exotic,keratin,0.05,20,0,Exotic residue from a creature,solid,0.08
 ink_sac_0,Ink Sac,material,creature_part,animal_tissue,0.2,20,0,Organic extract from a creature,solid,0.3
 ivory_0,Ivory,material,creature_part,bone,0.3,20,0,Skeletal material from a creature,solid,0.45
-leather_0,Leather,material,processed,leather,0.7,20,0,Tanned leather ready to cut and stitch,solid,1.05
+leather_g,Leather,material,processed,leather,0.001,1000000,0,Tanned leather counted by weight: ready to cut and stitch,solid,0.0015
 legendary_shard_0,Legendary Shard,material,exotic,quartz,0.3,20,0,Energetic material from a creature,solid,0.45
 lens_0,Lens,material,salvage,glass,0.8,20,0,Salvage from a mechanical creature,solid,1.2
 lightning_shard_0,Lightning Shard,material,exotic,quartz,0.3,20,0,Energetic material from a creature,solid,0.45
@@ -1247,7 +1282,7 @@ potassium_bicarbonate_0,Potassium Bicarbonate,material,agricultural,hdpe,0.454,1
 # Trade goods made into items (2026-10-04, BUG-143). data/trade_goods.ron listed these but they were not
 # items, and the vendor offers only goods that are both, so it never sold them. Each mass is the trade row's
 # own figure and the same order as a comparable row above (the ores beside iron_ore_0 and bauxite_0, the
-# cloth beside cloth_bolt_0, the medkit beside medkit_0): game estimates,
+# cloth beside cloth_g, the medkit beside medkit_0): game estimates,
 # as are the stack sizes and the lockpick's and sextant's durability. The ores take their metal as
 # base_material as the ores above do, except uranium_ore_0, which is mostly rock. volume_l follows
 # scripts/gen-item-volumes.js with each base material's density from data/materials.csv: sulfur, saltpeter,

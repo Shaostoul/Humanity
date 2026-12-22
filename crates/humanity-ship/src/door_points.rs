@@ -275,7 +275,7 @@ mod tests {
             assert_eq!(d.ship_hash, ship.ship_hash());
             let ids: Vec<&str> = d.places.iter().map(|p| p.id.as_str()).collect();
             assert_eq!(ids, shipped_place_ids(&ship), "on {own}");
-            assert!(ids.contains(&"zone:general-services-1"), "General Services is a place of the ship: {ids:?}");
+            assert!(ids.contains(&"zone:town-centre"), "the town centre is a place of the ship: {ids:?}");
             assert_eq!(d.doors.len(), shipped_door_count(&ship), "on {own}: {:?}", d.doors);
             for x in &d.doors {
                 for (step, end) in x.steps.iter().zip([&x.from, &x.to]) {

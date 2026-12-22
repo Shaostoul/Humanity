@@ -51,8 +51,9 @@ const CELL_ROUTE = {
   landing: [31.6, 43.28],
   landing_zone: "room-warm",
   pod_landing_zone: "pod-works",
-  // Round the shaft's west side to the stores' aisle in front of their shelves, and back.
-  pod_walk: [[31.6, 41.5], [27.7, 41.5]],
+  // Round the shaft, between the rolling mill at its back and the trunk, to the stores' aisle in front of
+  // their shelves, and back.
+  pod_walk: [[31.6, 40.6], [27.7, 40.6]],
   pod_walk_ends_in: "pod-stores",
 };
 

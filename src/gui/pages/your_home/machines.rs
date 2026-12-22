@@ -34,6 +34,9 @@ pub(super) fn machines(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &Home
             ui.add(egui::Label::new(RichText::new(counted(state, &m.machine, m.ids.len() as u32)).size(theme.font_size_body).strong().color(theme.text_primary())).wrap());
         });
         super::line(ui, theme, &words, colour(theme, s));
+        if !m.doing.is_empty() {
+            super::line(ui, theme, &tf("your_home.machine_on", &[("recipe", &m.doing)]), theme.text_secondary());
+        }
         // What it makes and keeps, set as the walk-up card sets it, for every machine of the fold.
         let salt = m.ids.join(",");
         let options = home_acts::station_options(state, &m.machine);
@@ -43,8 +46,17 @@ pub(super) fn machines(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &Home
         } else if let Some(recipe) = home_acts::recipe_control(ui, theme, &salt, &m.recipe, &options) {
             sends.push(Act::Makes { machines: fold(), recipe, keep: m.keep });
         }
-        if let Some(keep) = home_acts::keep_control(ui, theme, &salt, &home_acts::made_by(state, &m.recipe), m.keep) {
-            sends.push(Act::Makes { machines: fold(), recipe: m.recipe.clone(), keep });
+        let item = home_acts::made_by(state, &m.recipe);
+        if !item.is_empty() {
+            if let Some(keep) = home_acts::keep_control(ui, theme, &salt, &item, m.keep) {
+                sends.push(Act::Makes { machines: fold(), recipe: m.recipe.clone(), keep });
+            }
+        }
+        // Its list, as it stands this step where the world is here (the view is up to a second old).
+        let live = state.homes.makers.iter().find(|n| n.ids.iter().any(|i| m.ids.contains(i)) && !n.list.is_empty());
+        let (id, list) = live.map_or((m.ids.first(), &m.list), |n| (n.ids.first(), &n.list));
+        if let Some(act) = id.and_then(|id| home_acts::list_control(ui, theme, id, list)) {
+            sends.push(act);
         }
     }
     if !view.switches.is_empty() {

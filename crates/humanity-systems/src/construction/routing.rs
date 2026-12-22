@@ -76,6 +76,7 @@ impl Default for RoutingRules {
         lanes.insert("fuel".into(), LaneRule { lane: 0.30, radius: 0.024 });
         lanes.insert("water".into(), LaneRule { lane: 0.20, radius: 0.028 });
         lanes.insert("nutrient".into(), LaneRule { lane: 0.00, radius: 0.030 });
+        lanes.insert("beads".into(), LaneRule { lane: 0.10, radius: 0.030 });
         lanes.insert("waste".into(), LaneRule { lane: -0.15, radius: 0.034 });
         Self {
             base_run_height: 3.0,

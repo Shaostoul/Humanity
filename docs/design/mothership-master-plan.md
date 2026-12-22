@@ -1,7 +1,7 @@
 # The mothership master plan: the whole ship, where everyone lives, and the fresh start
 
 <!-- planned files: data/fleet/drive.ron data/ship/sectors/half_ring.toml data/fleet/ships.ron
-data/mining/drones.ron data/ship/discs/yard.ron data/ship/discs/end.ron
+data/ship/discs/yard.ron data/ship/discs/end.ron
 data/ship/orders/fleet_train_1m.ron data/ship/fleet_stock.ron -->
 
 Status: a PLAN, written 2026-11-06. Nothing in it is built, and the wipe waits for the operator to

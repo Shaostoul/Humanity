@@ -522,7 +522,7 @@ pub fn draw(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                                 ui.horizontal(|ui| {
                                     ui.add_space(theme.spacing_sm);
                                     egui::ComboBox::from_id_salt(("conn_kind", ri)).selected_text(utility_word(&state.homes.home_conn_kind).to_string()).width(80.0).show_ui(ui, |ui| {
-                                        for k in ["power", "water", "nutrient", "fuel", "air", "waste"] {
+                                        for k in ["power", "water", "nutrient", "fuel", "air", "waste", "beads"] {
                                             ui.selectable_value(&mut state.homes.home_conn_kind, k.to_string(), utility_word(k)).hint("construction.page.rooms_conn_kind_option_hint");
                                         }
                                     }).response.hint("construction.page.rooms_conn_kind_hint");
@@ -2321,7 +2321,7 @@ fn draw_conduit_nodes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 });
                 ui.horizontal(|ui| {
                     egui::ComboBox::from_id_salt("cd_kind").width(82.0).selected_text(kind_word(&state.build.conduit_kind).to_string()).show_ui(ui, |ui| {
-                        for k in ["water", "power", "greywater", "gas"] { ui.selectable_value(&mut state.build.conduit_kind, k.to_string(), kind_word(k)).hint("construction.page.kind_option_hint"); }
+                        for k in ["water", "power", "greywater", "gas", "beads"] { ui.selectable_value(&mut state.build.conduit_kind, k.to_string(), kind_word(k)).hint("construction.page.kind_option_hint"); }
                     }).response.hint("construction.page.conduit_kind_hint");
                     if ui.button(t("construction.page.conduit_branch")).hint("construction.page.conduit_branch_hint").clicked() {
                         add_edge = Some((state.build.conduit_from.clone(), state.build.conduit_to.clone(), state.build.conduit_kind.clone()));
@@ -3552,7 +3552,7 @@ fn draw_machines_and_connections(ui: &mut egui::Ui, theme: &Theme, state: &mut G
                 });
                 ui.horizontal(|ui| {
                     egui::ComboBox::from_id_salt("hs_conn_kind").width(82.0).selected_text(kind_word(&state.homes.home_conn_kind).to_string()).show_ui(ui, |ui| {
-                        for k in ["water", "power", "data", "greywater", "gas"] {
+                        for k in ["water", "power", "data", "greywater", "gas", "beads"] {
                             ui.selectable_value(&mut state.homes.home_conn_kind, k.to_string(), kind_word(k)).hint("construction.page.kind_option_hint");
                         }
                     }).response.hint("construction.page.lines_kind_hint");

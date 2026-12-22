@@ -535,7 +535,6 @@ impl Weeds {
                     let base = items.map_or(0, |r| r.durability_for(&control.tool));
                     let levels = store.get::<crate::crafting::quality::QualityLevels>("quality_levels");
                     let mut have = false;
-                    let mut broke = 0;
                     for (inv, _c) in world.query_mut::<(&mut Inventory, &Controllable)>() {
                         have = inv.has_item(&control.tool, 1);
                         for _ in 0..uses {
@@ -543,7 +542,7 @@ impl Weeds {
                                 break;
                             }
                             if inv.wear_item(&control.tool, |q| levels.map_or(base, |l| l.durability(base, q))) {
-                                broke += 1;
+                                spent = Some(crate::recycling::worn_out(store, inv, &control.tool));
                             }
                         }
                         break;
@@ -551,9 +550,6 @@ impl Weeds {
                     if !have {
                         super::push_reply(store, words::tf("garden.weeds.needs_tool", &[("control", &control.name), ("tool", &item_name(&control.tool).to_lowercase())]));
                         return;
-                    }
-                    if broke > 0 {
-                        spent = Some(words::tf("crafting.tool_wore_out", &[("tool", &item_name(&control.tool).to_lowercase())]));
                     }
                 }
                 WeedControlKind::Mulch => {

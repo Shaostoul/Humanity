@@ -59,7 +59,7 @@ fn frames_of_the_shipped_ship() {
     want_plots.extend([23, 31, 39, 47].map(|row| format!("park-r{row}")));
     assert_eq!(plots, want_plots, "twelve homesteads, p1 to p12, and four parks");
     assert_eq!(ids[0], "zone:commons", "the Commons first, where a guest arrives");
-    for zone in ["zone:general-services-1", "zone:commons-2", "zone:spine"] {
+    for zone in ["zone:town-centre", "zone:commons-2", "zone:spine"] {
         assert!(ids.contains(&zone), "{zone} is a frame: {ids:?}");
     }
     for (game, ship) in [("assembled at p1", assembled("p1")), ("assembled at p2", assembled("p2"))] {

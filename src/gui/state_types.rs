@@ -615,11 +615,16 @@ pub struct GuiRecipe {
     pub outputs: Vec<(String, u32)>,
     /// Parts of a whole item it also makes, each under 1 (`Recipe::parts`).
     pub parts: Vec<(String, f64)>,
+    /// Keys of the lines its card shows under what it makes: where the weight it loses goes
+    /// (data/recipe_mass_notes.ron), and the bar a smith makes of the beads first (data/feedstock/forms.ron).
+    pub notes: Vec<String>,
     /// What it is for (`Recipe::product`): named first, and what a machine's keep target counts.
     pub product: String,
-    /// A machine's choice of other recipes (`Recipe::one_of`): a machine is set to it, and nobody
-    /// crafts it, so the list leaves it out.
+    /// What a machine is set to and nobody crafts, so the list leaves it out: a choice of other
+    /// recipes (`Recipe::one_of`), or the machine's own list (`Recipe::to_order`).
     pub choice: bool,
+    /// Only a machine makes it (a print): it goes on that machine's list, with no Craft button.
+    pub by_machine: bool,
     pub craft_time_sec: f32,
     pub station_required: String,
     /// Canonical skill id required to craft (None = none), for the #8b tech-unlock
@@ -642,23 +647,6 @@ pub struct GuiRecipe {
     pub rolls_out: bool,
 }
 
-#[cfg(feature = "native")]
-impl GuiRecipe {
-    /// Everything it makes with its amount, what it is for first and the parts under one added in:
-    /// 0.16 g of gold, then 37 kg of slag.
-    pub fn makes(&self) -> Vec<(String, f64)> {
-        let mut all: Vec<(String, f64)> = self.outputs.iter().map(|(id, n)| (id.clone(), f64::from(*n))).collect();
-        for (id, part) in &self.parts {
-            match all.iter_mut().find(|(o, _)| o == id) {
-                Some((_, n)) => *n += part,
-                None => all.push((id.clone(), *part)),
-            }
-        }
-        all.sort_by_key(|(id, _)| *id != self.product);
-        all
-    }
-}
-
 /// One vendor-tradeable good for GUI display (v0.747, ladder rung 3).
 #[cfg(feature = "native")]
 #[derive(Debug, Clone)]
@@ -671,11 +659,11 @@ pub struct GuiTradeGood {
     /// What the PLAYER RECEIVES selling one ungraded or standard (vendor buy
     /// price, 0.5x base).
     pub sell_price: i64,
-    /// The least its parts cost at the vendor, which caps what a better grade
-    /// fetches (BUG-146, `TradeGoodsRegistry::parts_price`); None when nothing
-    /// the vendor sells can be made into it. The Sell tab prices each grade
+    /// What one costs to make from goods the vendor sells, its parts and the work, which caps
+    /// what a better grade fetches (BUG-146, `TradeGoodsRegistry::parts_price`); None when
+    /// nothing the vendor sells can be made into it. The Sell tab prices each grade
     /// with `economy::parts::graded_pay`, the function a sale settles with.
-    pub parts_price: Option<f64>,
+    pub making: Option<humanity_systems::economy::parts::Making>,
 }
 
 /// A buildable structure blueprint for GUI display (v0.746, ladder rung 2):

@@ -18,7 +18,14 @@
 //!      kilogram, and takes at least the room its solid material does and no more than three times that
 //!      (beads and pellets leave air between them).
 //!
-//! A recipe that LOSES weight is not a fault: offcuts, steam, smoke and slag are real.
+//!   4. a recipe that loses over a tenth of its weight says where it went, in data/recipe_mass_notes.ron
+//!      (steam, smoke, gas, peel, what runs off), or gives it as an output (sawdust, slag). Seen red
+//!      2026-12-22 on the recipes as they were: 174 of 378, a T-shirt out of 2 kg of cloth among them. The
+//!      file's own list of recipes that still take far too much may only get shorter;
+//!   5. each metal balances: beads of a metal come from that metal or its ore, an alloy's from its metals in
+//!      the shares data/chemistry/alloys.csv gives, and a thing called after a metal takes more of it than of
+//!      any other. Seen red 2026-12-22: three machines called aluminium or titanium were mostly steel, and a
+//!      compass, a tap and an oil lamp of brass took copper or iron.
 //!
 //! Standalone by design: std only, imports nothing from the crate, reads the repo files at runtime.
 //! Run it the way `just lints` does:
@@ -112,7 +119,8 @@ fn material_faults(items: &str, materials: &str) -> Vec<String> {
         }
         match density.get(&r["base_material"]) {
             // A gram of solid is 1 / density (g per litre) litres, and kg per cubic metre IS g per litre.
-            Some(d) if (1.0..=3.0).contains(&(num("volume_l") * d)) => {}
+            // Beads and powder settle to under three times that; broken pieces lie looser.
+            Some(d) if (1.0..=if r["subcategory"] == "scrap" { 5.0 } else { 3.0 }).contains(&(num("volume_l") * d)) => {}
             Some(d) => faults.push(format!("{id} takes {} L a gram; solid {} takes {:.6}", r["volume_l"], r["base_material"], 1.0 / d)),
             None => faults.push(format!("{id}: no material {}", r["base_material"])),
         }
@@ -124,6 +132,130 @@ fn material_faults(items: &str, materials: &str) -> Vec<String> {
 fn no_recipe_makes_more_than_goes_in() {
     let faults = recipe_faults(&read("data/recipes.csv"), &read("data/items.csv"));
     assert!(faults.is_empty(), "{} recipes cannot be weighed or make more than goes in:\n  {}", faults.len(), faults.join("\n  "));
+}
+
+/// Everything quoted between `from` and the first `to` after it, notes left out.
+fn quoted<'a>(text: &'a str, from: &str, to: &str) -> Vec<&'a str> {
+    let start = text.find(from).unwrap_or_else(|| panic!("no {from}")) + from.len();
+    let end = start + text[start..].find(to).unwrap_or_else(|| panic!("no {to} after {from}"));
+    let lines = text[start..end].lines().filter(|l| !l.trim_start().starts_with("//"));
+    lines.flat_map(|l| l.split('"').skip(1).step_by(2)).collect()
+}
+
+/// Every recipe that loses over a tenth and is in no list of data/recipe_mass_notes.ron, and every one in a
+/// list that loses no such thing. `worked_out` are the ids the refinery's own table gives.
+fn loss_faults(recipes: &str, items: &str, notes: &str, worked_out: &[&str]) -> Vec<String> {
+    let weigh: HashMap<String, f64> = rows(items).iter().map(|r| (r["id"].clone(), r["weight_kg"].parse().unwrap())).collect();
+    let mut said: Vec<&str> = Vec::new();
+    for (at, _) in notes.match_indices("recipes: [") {
+        said.extend(quoted(&notes[at..], "recipes: [", "]"));
+    }
+    let mut faults = Vec::new();
+    for r in rows(recipes) {
+        let id = r["id"].as_str();
+        let mass = |cell: &str, made: bool| side(cell, made).unwrap_or_default().iter().map(|(i, n)| weigh.get(i).unwrap_or(&0.0) * n).sum::<f64>();
+        let (taken, made) = (mass(&r["inputs"], false), mass(&r["outputs"], true));
+        let loses = made < taken * 0.9;
+        if loses && !said.contains(&id) {
+            faults.push(format!("{id} makes {made:.2} kg out of {taken:.2} kg and does not say where the rest went"));
+        } else if !loses && said.contains(&id) {
+            faults.push(format!("{id} loses under a tenth and needs no line"));
+        }
+        said.retain(|s| *s != id);
+    }
+    faults.extend(said.iter().filter(|s| !worked_out.contains(s)).map(|s| format!("{s} is not a recipe")));
+    faults
+}
+
+/// Every recipe whose metals do not balance, one line each.
+fn metal_faults(recipes: &str, items: &str, alloys: &str) -> Vec<String> {
+    let item: HashMap<String, (String, f64)> =
+        rows(items).iter().map(|r| (r["id"].clone(), (r["base_material"].clone(), r["weight_kg"].parse().unwrap()))).collect();
+    let family = |m: &str| match m {
+        "steel" | "cast_iron" | "enameled_steel" | "aluminized_steel" => "iron".to_string(),
+        m => m.to_string(),
+    };
+    let metals = ["iron", "stainless_steel", "aluminum", "copper", "bronze", "brass", "titanium", "nickel", "gold", "silver", "platinum", "tin", "zinc", "lead", "chromium"];
+    // The alloys poured as beads, each by the row of alloys.csv it is; and the metals their shares name.
+    let poured = [("brass", "brass_c260"), ("bronze", "tin_bronze"), ("stainless_steel", "stainless_304")];
+    let named = |e: &str| [("Cu", "copper"), ("Zn", "zinc"), ("Sn", "tin"), ("Fe", "iron"), ("Cr", "chromium"), ("Ni", "nickel")].iter().find(|(s, _)| *s == e).map(|(_, m)| *m);
+    let mut faults = Vec::new();
+    for r in rows(recipes) {
+        let id = &r["id"];
+        let (Ok(taken), Ok(made)) = (side(&r["inputs"], false), side(&r["outputs"], true)) else { continue };
+        let mut metal: HashMap<String, f64> = HashMap::new();
+        for (i, n) in &taken {
+            if let Some((m, kg)) = item.get(i).map(|(m, kg)| (family(m), kg)).filter(|(m, _)| metals.contains(&m.as_str())) {
+                *metal.entry(m).or_insert(0.0) += kg * n;
+            }
+        }
+        let has = |m: &str| metal.get(m).copied().unwrap_or(0.0);
+        for (n_out, (i, n)) in made.iter().enumerate() {
+            let Some((m, kg)) = item.get(i).map(|(m, kg)| (family(m), kg)) else { continue };
+            if !metals.contains(&m.as_str()) {
+                continue;
+            }
+            if i.ends_with("_g") {
+                let made_kg = kg * n;
+                let alloy = poured.iter().find(|(a, _)| *a == m).map(|(_, row)| *row).filter(|_| has(&m) < made_kg);
+                if let Some(row) = alloy {
+                    let mix = rows(alloys).into_iter().find(|a| a["id"] == row).unwrap_or_else(|| panic!("alloys.csv has {row}"));
+                    for part in mix["composition"].split('|') {
+                        let (e, share) = part.split_once(':').unwrap();
+                        let (share, all) = (share.parse::<f64>().unwrap() / 100.0, metal.values().sum::<f64>());
+                        if let Some(p) = named(e).filter(|p| (has(p) / all - share).abs() > 0.05) {
+                            faults.push(format!("{id}: {i} is {:.0}% {p}, and {:.0}% of what goes in is", share * 100.0, has(p) / all * 100.0));
+                        }
+                    }
+                } else if has(&m) < made_kg * 0.999 {
+                    faults.push(format!("{id} makes {made_kg:.3} kg of {m} out of {:.3} kg of it", has(&m)));
+                }
+            } else if n_out == 0 {
+                let most = metals.iter().map(|x| (*x, has(x))).fold(("", 0.0), |a, b| if b.1 > a.1 { b } else { a });
+                if has(&m) < most.1 * 0.999 || most.1 == 0.0 {
+                    faults.push(format!("{id}: {i} is called {m}, and what it takes most of is {}", if most.1 > 0.0 { most.0 } else { "no metal" }));
+                }
+            }
+        }
+    }
+    faults
+}
+
+#[test]
+fn a_recipe_that_loses_weight_says_where_it_went() {
+    let (notes, rock) = (read("data/recipe_mass_notes.ron"), read("data/asteroids/rock.ron"));
+    let worked_out: Vec<&str> = rock.split('"').skip(1).step_by(2).filter(|s| s.starts_with("refine_")).collect();
+    let faults = loss_faults(&read("data/recipes.csv"), &read("data/items.csv"), &notes, &worked_out);
+    assert!(faults.is_empty(), "{} recipes:\n  {}", faults.len(), faults.join("\n  "));
+}
+
+#[test]
+fn every_metal_balances() {
+    let faults = metal_faults(&read("data/recipes.csv"), &read("data/items.csv"), &read("data/chemistry/alloys.csv"));
+    assert!(faults.is_empty(), "{} metals from nowhere:\n  {}", faults.len(), faults.join("\n  "));
+}
+
+/// The two new scales on recipes made to fail them.
+#[test]
+fn the_scales_catch_a_lost_kilogram_and_a_metal_from_nowhere() {
+    let items = "id,base_material,weight_kg\ncopper_beads_g,copper,0.001\nzinc_beads_g,zinc,0.001\nbrass_beads_g,brass,0.001\ntap_0,brass,0.6\nlog_0,pine,8\ncoal_0,charcoal,1\n";
+    let recipes = "id,inputs,outputs\nburn,log_0:1,coal_0:1\nsaw,log_0:1,coal_0:2\ntap,copper_beads_g:600,tap_0:1\npoor,copper_beads_g:900|zinc_beads_g:100,brass_beads_g:1000\n\
+                   good,copper_beads_g:700|zinc_beads_g:300,brass_beads_g:1000\nfrom_air,log_0:1,zinc_beads_g:5\nwhole,copper_beads_g:5,copper_beads_g:5\n";
+    let notes = "(lost: [(words: \"w\", recipes: [\"burn\", \"whole\",\n// \"saw\"\n\"refine_x\", \"gone\", \"from_air\"])])";
+    assert_eq!(
+        loss_faults(recipes, items, notes, &["refine_x"]),
+        vec!["saw makes 2.00 kg out of 8.00 kg and does not say where the rest went", "whole loses under a tenth and needs no line", "gone is not a recipe"]
+    );
+    let alloys = "id,composition\nbrass_c260,Cu:70|Zn:30\n";
+    assert_eq!(
+        metal_faults(recipes, items, alloys),
+        vec![
+            "tap: tap_0 is called brass, and what it takes most of is copper",
+            "poor: brass_beads_g is 70% copper, and 90% of what goes in is",
+            "poor: brass_beads_g is 30% zinc, and 10% of what goes in is",
+            "from_air makes 0.005 kg of zinc out of 0.000 kg of it",
+        ]
+    );
 }
 
 #[test]

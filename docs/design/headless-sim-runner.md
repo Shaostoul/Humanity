@@ -212,7 +212,7 @@ the same code in both paths:
   (a test gives a scratch one) and the config as read.
 - `src/engine/world_sim.rs` (`build(Parts) -> WorldSim`): at world entry, the ship assembled with
   the home on its plot, the save's pieces carried to it, a brand-new home's starter vehicles parked
-  at its kerb (`sim_boot::park_starters`, BUG-578, 2026-12-20), the walls and sight walls, the room
+  at its kerb (`sim_boot::park_arrivals`, BUG-578, 2026-12-20), the walls and sight walls, the room
   boxes, whose air each place breathes, where the player arrives, the household's machines as
   live entities with their levels, the herd, the wilds and the home's air space, with the home's
   geometry returned as data (world_sim.rs about 600 lines with the herd and the wilds; world_load.rs

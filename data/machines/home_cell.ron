@@ -3,7 +3,7 @@
 // data/homes/starts.ron). The acre's two households (home.ron for a family, home_solo.ron for one)
 // stay beside this file as they were: they are laid out for the 55 x 89 m acre, which went with the
 // seed ship on the operator's yes of 2026-12-18, and no start names them now.
-// Every position is measured from the home's TRUNK, (5.5, 24.35) in the design: the shaft at the
+// Every position is measured from the home's TRUNK, (30.65, 39.5) in the design: the shaft at the
 // pillar's foot where every line from the ship comes up (home-grid.md section 5).
 //
 // WHAT IS HERE: the house's furniture and fixtures (home-grid.md section 2's "Living" row: the bed,
@@ -444,7 +444,7 @@
     },
 
     // Placed instances: the cell home's furniture, fixtures and growing (the header above).
-    // OFFSETS are metres from the design's trunk, (5.5, 24.35) in data/homes/homestead.ron (the
+    // OFFSETS are metres from the design's trunk, (30.65, 39.5) in data/homes/homestead.ron (the
     // header above).
     instances: [
         // The ship's lines in the trunk's shaft: the water main's header tank, and the power board
@@ -496,13 +496,22 @@
         // too wide for the 1.18 m between the shaft and the aft wall) and its stores (the Barn: the household's stock is filed there,
         // data/places/seed.json). home-grid.md section 2's machines, those the catalog has: the
         // workbench, the refinery (minimum-home.md section 7 row 11, since 2026-12-22; the smelter stood
-        // in for it until then), the electronics bench, the mushroom cabinet, the battery, the CO2 scrubber, the 1,000 L reserve
-        // tank, the greywater recycler and the composter.
+        // in for it until then), the metal, the plastic, and the glass and ceramic printer (row 13), the recycler (row 14), the rolling
+        // mill, the electronics bench, the mushroom cabinet, the battery, the CO2 scrubber, the 1,000 L
+        // reserve tank, the greywater recycler and the composter.
         (id: "pod_workbench", machine: "workbench", room: "pod-works", offset: (7.48, 0.0, 1.0), rotation: 270.0, zone: "home-pod"),
         (id: "pod_refinery", machine: "refinery", room: "pod-works", offset: (7.435, 0.0, 2.35), rotation: 270.0, zone: "home-pod"),
         (id: "pod_electronics", machine: "electronics_bench", room: "pod-works", offset: (7.436, 0.0, 3.8), rotation: 270.0, zone: "home-pod"),
         (id: "pod_mushrooms", machine: "mushroom_rack", room: "pod-works", offset: (7.48, 0.0, 5.75), rotation: 270.0, zone: "home-pod"),
+        (id: "pod_ceramic_printer", machine: "ceramic_printer", room: "pod-works", offset: (7.535, 0.0, 6.9), rotation: 270.0, zone: "home-pod"),
         (id: "pod_battery", machine: "battery_bank", room: "pod-works", offset: (6.3, 0.0, 0.47), rotation: 0.0, zone: "home-pod"),
+        // The two 3D printers (2026-12-22), side by side on the wall by the reserve tank: in reach of
+        // the refinery that feeds them, and clear of the roller door their rock comes in by.
+        (id: "pod_metal_printer", machine: "metal_printer", room: "pod-printers", offset: (2.97, 0.0, 0.52), rotation: 0.0, zone: "home-pod"),
+        (id: "pod_plastic_printer", machine: "plastic_printer", room: "pod-printers", offset: (2.34, 0.0, 0.52), rotation: 0.0, zone: "home-pod"),
+        // The recycler beside them, so what they mill off has a short way back.
+        (id: "pod_recycler", machine: "recycler", room: "pod-printers", offset: (3.66, 0.0, 0.565), rotation: 0.0, zone: "home-pod"),
+        (id: "pod_rolling_mill", machine: "rolling_mill", room: "pod-printers", offset: (3.15, 0.0, 3.61), rotation: 180.0, zone: "home-pod"),
         (id: "pod_air", machine: "air_recycler", room: "pod-works", offset: (5.5, 0.0, 0.42), rotation: 0.0, zone: "home-pod"),
         (id: "pod_tank", machine: "water_tank", room: "pod-water", offset: (1.1, 0.0, 1.1), rotation: 270.0, zone: "home-pod"),
         (id: "pod_purifier", machine: "water_purifier", room: "pod-services", offset: (3.6, 0.0, 7.5), rotation: 270.0, zone: "home-pod"),
@@ -584,7 +593,7 @@
             pages: ["chat", "tasks", "calendar", "profile"],
         ),
     ],
-    // The one cable so far: the ship's line at the trunk to the pod's battery, 18 m down the shaft,
+    // The one cable so far, and the pod's bead pipe. THE CABLE: the ship's line at the trunk to the pod's battery, 18 m down the shaft,
     // the home's store for when the ship's power is cut (home-grid.md section 3). The ship's feed on
     // its circuit charges it, metered as drawn (systems::electrical: the feed charges the batteries
     // of a fed island whose own generation covers its loads), so it fills and stays full while the
@@ -593,6 +602,14 @@
     // home's cables go in with its loops (WHAT IS NOT YET, above).
     connections: [
         (from: "trunk_power_1", to: "pod_battery", kind: "power", spec: None),
+        // THE BEAD PIPE (2026-12-22, docs/design/ore-to-parts.md section 4.4): from the refinery's hopper
+        // along the aft wall to the rolling mill, the recycler (its hopper is on it too) and the printers,
+        // and a branch along the outer wall to the glass and ceramic one.
+        (from: "pod_refinery", to: "pod_rolling_mill", kind: "beads", spec: None),
+        (from: "pod_rolling_mill", to: "pod_recycler", kind: "beads", spec: None),
+        (from: "pod_recycler", to: "pod_metal_printer", kind: "beads", spec: None),
+        (from: "pod_metal_printer", to: "pod_plastic_printer", kind: "beads", spec: None),
+        (from: "pod_refinery", to: "pod_ceramic_printer", kind: "beads", spec: None),
     ],
     // THE FOOD LOOP (BUG-568, 2026-12-20): one person's 2,200 kcal a day, as the acre's solo household
     // (home_solo.ron). Its supply is the crops this home places (`MachineHome::grown_kcal_per_day`),

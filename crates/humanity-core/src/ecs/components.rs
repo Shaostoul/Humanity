@@ -1299,6 +1299,25 @@ pub struct AutoDefault(pub String);
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SwitchedOff;
 
+/// A machine that takes beads, pellets or powder and that no bead pipe reaches (2026-12-22,
+/// `MachineHome::off_the_bead_pipe`). At the real speed it starts no batch and says so; Simplified pays
+/// it no mind (docs/design/ore-to-parts.md section 4.4).
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
+pub struct OffTheBeadPipe;
+
+/// A machine of the ship's that this home puts work on and has no place for (`MachineDef::shared`, the
+/// dock's printer): it has no pose, and a build edit at home never takes it away.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
+pub struct SharedMachine;
+
+/// A vehicle delivered to the home and not parked yet, with its body's length and width, metres: a new home's
+/// starters, before there is a ship to park them on, and what the dock's printer finished. The app parks
+/// it at the home's berth (`engine/sim_boot.rs` `park_arrivals`).
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
+pub struct ToPark {
+    pub size: (f32, f32),
+}
+
 /// A thermostat its owner can set (companion play rung 2, 2026-11-29): the
 /// lowest and highest setting, C, of a machine whose `SpaceHeater::setpoint_c`
 /// a person may change (`MachineDef::heat_setpoint_range_c` in

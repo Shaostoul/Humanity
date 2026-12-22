@@ -167,6 +167,8 @@ struct Machine {
     kind: String,
     recipe: String,
     keep: Option<u32>,
+    /// What a person put on its list, still to be started.
+    list: Vec<crate::home_actions::Order>,
     /// On the grid (a PowerConsumer).
     electric: bool,
     /// What it draws over its idle draw while a batch runs, watts. A steady
@@ -331,7 +333,8 @@ impl CraftingSystem {
         kits: Option<&crate::vehicles::VehicleKitRegistry>,
         fluids: Option<&crate::fluids::FluidTable>,
     ) -> AwayReport {
-        use humanity_core::ecs::components::{AutoRefine, MachineInstanceId, MachineType, PowerConsumer, StationLoad, SwitchedOff, Transform};
+        use humanity_core::ecs::components::{AutoRefine, MachineInstanceId, MachineType, OffTheBeadPipe, PowerConsumer, StationLoad, SwitchedOff, Transform};
+        let real = crate::refining::at_the_real_speed(data);
         let mut report = AwayReport::default();
         let window = work.secs;
         if !(window > 0.0) {
@@ -348,6 +351,7 @@ impl CraftingSystem {
         let spare_w = f64::from(balance_w.max(0.0));
         let mut used_wh = 0.0_f64;
 
+        let mut lists = crate::home_actions::orders(data);
         let mut machines: Vec<Machine> = world
             .query::<(hecs::Entity, (
                 &AutoRefine,
@@ -356,14 +360,17 @@ impl CraftingSystem {
                 Option<&PowerConsumer>,
                 Option<&StationLoad>,
                 Option<&Transform>,
+                Option<&OffTheBeadPipe>,
             ))>()
-            // A machine its owner switched off runs nothing while they are away either.
+            // A machine its owner switched off runs nothing while they are away either, nor at the real
+            // speed does one no bead pipe reaches.
             .without::<&SwitchedOff>()
             .iter()
-            .filter(|(_, (auto, ..))| recipes.running(&auto.recipe_id).is_some())
-            .map(|(entity, (auto, id, kind, pc, load, tf))| Machine {
+            .filter(|(_, (auto, .., no_pipe))| recipes.running(&auto.recipe_id).is_some() && !(real && no_pipe.is_some()))
+            .map(|(entity, (auto, id, kind, pc, load, tf, _))| Machine {
                 entity,
                 id: id.map(|i| i.0.clone()),
+                list: id.and_then(|i| lists.remove(&i.0)).unwrap_or_default(),
                 kind: kind.map_or_else(|| auto.recipe_id.clone(), |k| k.0.clone()),
                 recipe: auto.recipe_id.clone(),
                 keep: auto.keep,
@@ -431,7 +438,7 @@ impl CraftingSystem {
                 m.batch = None;
                 m.free_at = done;
                 if let Some(recipe) = recipes.running(&rid) {
-                    let full = crate::refining::goods_of(data, recipe);
+                    let full = crate::refining::goods_of(data, recipe, |id| ledger.in_store(id));
                     let recipe = full.as_ref();
                     Self::deliver_goods(world, data, recipe, player, m.pad, items, kits, true, false, crate::notices::world, self.draws.rng(data), None, None);
                     ledger.collect_filed(data);
@@ -461,18 +468,23 @@ impl CraftingSystem {
                     if m.batch.is_some() || m.free_at > now {
                         continue;
                     }
-                    // The first of its choices it could start (the refinery's rocks), as in a session.
-                    let mut pick: Option<(&Recipe, f64, Start)> = None;
-                    for recipe in recipes.choices(&m.recipe) {
+                    // The first thing on its list it could start, then the first of its choices (the
+                    // refinery's rocks), as in a session. The number it keeps in stock is of its
+                    // choices, never of its list.
+                    let listed = m.list.iter().filter_map(|o| recipes.running(&o.recipe)).map(|r| (r, true));
+                    let standing = recipes.choices(&m.recipe).into_iter().filter(|r| !r.to_order()).map(|r| (r, false));
+                    let mut pick: Option<(&Recipe, bool, f64, Start)> = None;
+                    for (recipe, on_list) in listed.chain(standing) {
                         let energy_wh = f64::from(m.working_extra_w) * f64::from(recipe.craft_time.max(0.0)) / 3600.0;
-                        let start = Self::away_start(m, recipe, now, world, &ledger, kits, balance_w, spare_w, used_wh, energy_wh);
+                        let keep = m.keep.filter(|_| !on_list);
+                        let start = Self::away_start(m, recipe, keep, now, world, &ledger, kits, balance_w, spare_w, used_wh, energy_wh);
                         let blocked = matches!(start, Start::Blocked);
-                        pick = Some((recipe, energy_wh, start));
+                        pick = Some((recipe, on_list, energy_wh, start));
                         if !blocked {
                             break;
                         }
                     }
-                    let Some((recipe, energy_wh, start)) = pick else { continue };
+                    let Some((recipe, on_list, energy_wh, start)) = pick else { continue };
                     match start {
                         Start::Now => {
                             // Its own feed vessel first (the refinery's drum of
@@ -482,6 +494,10 @@ impl CraftingSystem {
                                 ledger.spend(world, id, *q - from_vessel);
                             }
                             used_wh += energy_wh;
+                            if let Some(id) = m.id.as_ref().filter(|_| on_list) {
+                                crate::home_actions::order_started(data, id, &recipe.id);
+                                crate::home_actions::take_one(&mut m.list, &recipe.id);
+                            }
                             m.batch = Some((now + f64::from(recipe.craft_time.max(0.01)), recipe.id.clone()));
                             started += 1;
                             any = true;
@@ -556,6 +572,7 @@ impl CraftingSystem {
     fn away_start(
         m: &Machine,
         recipe: &Recipe,
+        keep: Option<u32>,
         now: f64,
         world: &hecs::World,
         ledger: &Ledger,
@@ -569,16 +586,13 @@ impl CraftingSystem {
         if recipe.inputs.iter().any(|(id, q)| ledger.available(world, id) + in_vessel(id) < *q) {
             return Start::Blocked;
         }
-        if let (Some(k), Some(out)) = (m.keep, recipe.product()) {
-            if ledger.on_hand(world, out) >= k {
+        if let (Some(k), Some(out)) = (keep, recipe.product()) {
+            if ledger.on_hand(world, out) + Self::standing(world, out) >= k {
                 return Start::Blocked;
             }
         }
-        if Self::has_vehicle_output(recipe, kits) {
-            let (base, rot) = m.pad.unwrap_or((glam::Vec3::ZERO, glam::Quat::IDENTITY));
-            if Self::free_pad_lane(world, base, rot).is_none() {
-                return Start::Blocked;
-            }
+        if Self::has_vehicle_output(recipe, kits) && !Self::room_for_vehicle(world, m.pad) {
+            return Start::Blocked;
         }
         if m.electric {
             if balance_w < 0.0 {

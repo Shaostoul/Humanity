@@ -1,0 +1,137 @@
+// HumanityOS GARDEN PLAN: the wild garden, one of the homestead's gardens. Which plots get it is
+// data/homes/variety/homestead.ron's "garden" choice, picked per plot by a seed (docs/design/
+// home-grid.md section 13.1). Read by crates/humanity-ship/src/gardens.rs and drawn by
+// src/engine/plot_gardens.rs on every plot nobody gardens.
+//
+// Edit it in Notepad: a tree is one line, a block of beds is one line. Positions are the design's
+// metres, as data/homes/homestead.ron measures them: x along the ship's axis (0 is the street),
+// z round the floor (0 is the fence to the next plot round). The garden is x 0 to 34, z 0 to 34;
+// the walk from the gate on the street (0, 31) to the house's front door (31.5, 34) stays clear
+// (crates/humanity-ship/src/gardens.rs). Every plant is a row of data/plants.csv.
+//
+// WHY THIS LAYOUT. Somebody let it go, a little: nothing stands in a row but the kitchen beds.
+// - A copse, a bramble and loose groups of the minimum home's trees (minimum-home.md: "The garden
+//   square is 5 m tall and holds dwarf fig, citrus and banana.") round two open glades, so the view
+//   from the walk goes in and out of the green instead of along rows.
+// - Coffee stands under the bananas: data/plants.csv gives banana as its companion.
+// - The palms are young, 3.2 m, under the garden's 5 m.
+// - Two short rows of kitchen beds by the walk, so the household still picks its own salad.
+(
+    name: "Wild garden",
+    default_for: [],
+    zone: "room-garden",
+    beds: [
+        // The kitchen beds, near the door.
+        (machine: "grow_bed", crops: ["lettuce", "bean", "strawberry", "garlic"], origin: (7.0, 24.9), rows: 2, cols: 8, spacing: (2.6, 1.6)),
+    ],
+    plants: [
+        // The copse in the far corner on the street side: palms over bananas, coffee in their shade.
+        (plant: "palm", at: (1.6, 3.3), growth: Some(0.9)),
+        (plant: "palm", at: (8.9, 2.8), growth: Some(0.9)),
+        (plant: "palm", at: (5.8, 5.1), growth: Some(0.9)),
+        (plant: "banana", at: (6.1, 9.0), growth: Some(0.9)),
+        (plant: "banana", at: (6.0, 1.1), growth: Some(0.85)),
+        (plant: "banana", at: (10.3, 9.9), growth: Some(0.8)),
+        (plant: "banana", at: (1.5, 8.5), growth: Some(0.9)),
+        (plant: "banana", at: (10.7, 7.4), growth: Some(0.85)),
+        (plant: "coffee", at: (3.9, 3.4), growth: Some(0.9)),
+        (plant: "coffee", at: (2.3, 5.3), growth: Some(0.9)),
+        (plant: "coffee", at: (3.0, 12.0), growth: Some(0.9)),
+        (plant: "coffee", at: (4.5, 10.3), growth: Some(0.9)),
+        (plant: "coffee", at: (3.2, 9.8), growth: Some(0.9)),
+        // Oranges and lemons along the far fence, let grow where they came up.
+        (plant: "orange", at: (14.1, 6.3), growth: Some(0.9)),
+        (plant: "orange", at: (18.4, 4.7), growth: Some(0.85)),
+        (plant: "orange", at: (23.1, 7.9), growth: Some(0.8)),
+        (plant: "orange", at: (19.6, 1.3), growth: Some(0.9)),
+        (plant: "orange", at: (23.5, 2.8), growth: Some(0.85)),
+        (plant: "lemon", at: (29.7, 8.1), growth: Some(0.9)),
+        (plant: "lemon", at: (28.7, 0.8), growth: Some(0.85)),
+        (plant: "lemon", at: (26.3, 9.2), growth: Some(0.9)),
+        (plant: "lemon", at: (27.0, 3.7), growth: Some(0.85)),
+        // Figs on the aft side, with gooseberries between them.
+        (plant: "fig", at: (28.6, 18.3), growth: Some(0.9)),
+        (plant: "fig", at: (25.1, 18.9), growth: Some(0.85)),
+        (plant: "fig", at: (27.4, 12.8), growth: Some(0.8)),
+        (plant: "fig", at: (33.2, 17.1), growth: Some(0.9)),
+        (plant: "fig", at: (32.8, 22.6), growth: Some(0.85)),
+        (plant: "gooseberry", at: (28.5, 16.1), growth: Some(0.9)),
+        (plant: "gooseberry", at: (32.4, 13.0), growth: Some(0.9)),
+        (plant: "gooseberry", at: (28.2, 22.4), growth: Some(0.9)),
+        (plant: "gooseberry", at: (30.8, 10.7), growth: Some(0.9)),
+        (plant: "gooseberry", at: (30.4, 15.7), growth: Some(0.9)),
+        (plant: "gooseberry", at: (26.9, 20.3), growth: Some(0.9)),
+        // The bramble: a raspberry thicket by the street fence.
+        (plant: "raspberry", at: (1.2, 17.9), growth: Some(0.9)),
+        (plant: "raspberry", at: (3.0, 13.7), growth: Some(0.9)),
+        (plant: "raspberry", at: (6.3, 19.3), growth: Some(0.9)),
+        (plant: "raspberry", at: (5.0, 13.7), growth: Some(0.9)),
+        (plant: "raspberry", at: (3.8, 17.7), growth: Some(0.9)),
+        (plant: "raspberry", at: (6.6, 21.4), growth: Some(0.9)),
+        (plant: "raspberry", at: (0.8, 19.8), growth: Some(0.9)),
+        (plant: "raspberry", at: (1.1, 21.2), growth: Some(0.9)),
+        (plant: "raspberry", at: (8.0, 18.6), growth: Some(0.9)),
+        // Prickly pears on the driest ground, at the glades' edge.
+        (plant: "prickly_pear", at: (21.7, 18.1), growth: Some(0.9)),
+        (plant: "prickly_pear", at: (17.4, 13.3), growth: Some(0.9)),
+        (plant: "prickly_pear", at: (18.3, 19.6), growth: Some(0.9)),
+        (plant: "prickly_pear", at: (19.8, 13.5), growth: Some(0.9)),
+        // Sunflowers, sown by the birds round the glades.
+        (plant: "sunflower", at: (20.5, 16.5), growth: Some(0.9)),
+        (plant: "sunflower", at: (19.5, 16.8), growth: Some(0.9)),
+        (plant: "sunflower", at: (17.8, 10.6), growth: Some(0.9)),
+        (plant: "sunflower", at: (20.5, 18.7), growth: Some(0.9)),
+        (plant: "sunflower", at: (21.8, 20.0), growth: Some(0.9)),
+        (plant: "sunflower", at: (13.3, 20.3), growth: Some(0.9)),
+        (plant: "sunflower", at: (20.8, 21.7), growth: Some(0.9)),
+        (plant: "sunflower", at: (14.9, 22.1), growth: Some(0.9)),
+        (plant: "sunflower", at: (24.4, 15.8), growth: Some(0.9)),
+        (plant: "sunflower", at: (20.1, 7.0), growth: Some(0.9)),
+        (plant: "sunflower", at: (18.7, 15.3), growth: Some(0.9)),
+        (plant: "sunflower", at: (20.1, 9.6), growth: Some(0.9)),
+        (plant: "sunflower", at: (15.4, 20.3), growth: Some(0.9)),
+        (plant: "sunflower", at: (16.4, 11.6), growth: Some(0.9)),
+        // Dandelions in the glades: the bees' first flower, and salad for the hens.
+        (plant: "dandelion", at: (12.2, 18.9), growth: Some(0.75)),
+        (plant: "dandelion", at: (15.5, 15.9), growth: Some(0.75)),
+        (plant: "dandelion", at: (13.0, 18.1), growth: Some(0.75)),
+        (plant: "dandelion", at: (9.8, 14.5), growth: Some(0.75)),
+        (plant: "dandelion", at: (8.8, 13.3), growth: Some(0.75)),
+        (plant: "dandelion", at: (15.2, 14.4), growth: Some(0.75)),
+        (plant: "dandelion", at: (10.5, 17.2), growth: Some(0.75)),
+        (plant: "dandelion", at: (10.1, 12.5), growth: Some(0.75)),
+        (plant: "dandelion", at: (13.0, 12.1), growth: Some(0.75)),
+        (plant: "dandelion", at: (9.2, 14.0), growth: Some(0.75)),
+        (plant: "dandelion", at: (13.9, 13.0), growth: Some(0.75)),
+        (plant: "dandelion", at: (14.3, 17.2), growth: Some(0.75)),
+        (plant: "dandelion", at: (9.1, 16.0), growth: Some(0.75)),
+        (plant: "dandelion", at: (11.5, 16.6), growth: Some(0.75)),
+        (plant: "dandelion", at: (12.6, 17.0), growth: Some(0.75)),
+        (plant: "dandelion", at: (12.2, 14.0), growth: Some(0.75)),
+        (plant: "dandelion", at: (10.0, 17.8), growth: Some(0.75)),
+        (plant: "dandelion", at: (16.2, 12.5), growth: Some(0.75)),
+        (plant: "dandelion", at: (16.8, 16.8), growth: Some(0.75)),
+        (plant: "dandelion", at: (11.1, 14.9), growth: Some(0.75)),
+        (plant: "dandelion", at: (16.4, 15.1), growth: Some(0.75)),
+        (plant: "dandelion", at: (14.8, 17.8), growth: Some(0.75)),
+        (plant: "dandelion", at: (8.7, 14.4), growth: Some(0.75)),
+        (plant: "dandelion", at: (13.7, 18.4), growth: Some(0.75)),
+        (plant: "dandelion", at: (12.3, 12.3), growth: Some(0.75)),
+        (plant: "dandelion", at: (13.8, 15.0), growth: Some(0.75)),
+        (plant: "dandelion", at: (24.9, 11.9), growth: Some(0.75)),
+        (plant: "dandelion", at: (24.1, 11.5), growth: Some(0.75)),
+        (plant: "dandelion", at: (24.3, 14.3), growth: Some(0.75)),
+        (plant: "dandelion", at: (23.7, 12.8), growth: Some(0.75)),
+        (plant: "dandelion", at: (25.0, 13.0), growth: Some(0.75)),
+        (plant: "dandelion", at: (23.2, 11.7), growth: Some(0.75)),
+        (plant: "dandelion", at: (20.5, 10.8), growth: Some(0.75)),
+        (plant: "dandelion", at: (22.4, 11.1), growth: Some(0.75)),
+        (plant: "dandelion", at: (23.0, 10.6), growth: Some(0.75)),
+        (plant: "dandelion", at: (21.2, 12.0), growth: Some(0.75)),
+    ],
+    // The same ground as the kitchen garden: grass and soil over the garden and the open grass.
+    ground: [
+        (look: "soil_on_steel_deck", from: (0.0, 0.0), to: (34.0, 34.0)),
+        (look: "soil_on_steel_deck", from: (0.0, 34.0), to: (13.0, 55.0)),
+    ],
+)

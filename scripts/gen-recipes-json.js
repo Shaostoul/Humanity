@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const { parseRon } = require('./lib/ron-read.js');
 const { rockBook, makes } = require('./lib/rock.js');
+const { printBook, prints, rolled, shapedFirst } = require('./lib/print.js');
 
 const CSV = path.join('data', 'recipes.csv');
 const OUT = path.join('data', 'recipes.json');
@@ -170,6 +171,54 @@ for (const k of book.kinds) {
     preserve: null,
     kept: true,
   });
+}
+
+// What the home's printers can print, each from its own weight of beads or pellets, and the wire its rolling
+// mill draws.
+const itemRows = fs.readFileSync(path.join('data', 'items.csv'), 'utf8').split(/\r?\n/).filter((l) => l.trim() && !l.startsWith('#')).map((l) => l.split(','));
+const itemObjects = itemRows.slice(1).map((f) => Object.fromEntries(itemRows[0].map((name, i) => [name, f[i]])));
+const tables = printBook();
+const machineMade = [...prints(tables, itemObjects).map((p) => ['printing', p]), ...rolled(tables, itemObjects).map((p) => ['rolling', p])];
+for (const [category, p] of machineMade) {
+  recipes.push({
+    id: p.id,
+    name: p.name,
+    // The website names it in the reader's language from these words and what it makes.
+    named: p.template,
+    category,
+    inputs: [{ id: p.feed, label: nameOf(p.feed), qty: p.grams }],
+    outputs: [{ id: p.item, label: nameOf(p.item), qty: p.qty }],
+    craft_time_sec: Math.max(1, Math.round((p.hours * 3600) / book.faster)),
+    station: stationName(p.station),
+    by_machine: true,
+    skill: '',
+    skill_level: 1,
+    description: p.about,
+    tools: [],
+    dish: null,
+    preserve: null,
+  });
+}
+
+// What the dock's printer builds: recipes.csv's own rows, by the machine alone and at its speed
+// (crates/humanity-systems/src/printing.rs `take_on`).
+const stationOf = Object.fromEntries(lines.map((line) => { const f = splitRow(line); return [f[col.id], f[col.station_required]]; }));
+for (const r of recipes) {
+  const p = tables.printers.find((q) => q.station === stationOf[r.id]);
+  if (!p) continue;
+  const kg = r.outputs.reduce((sum, o) => sum + (weights[o.id] / 1000) * o.qty, 0);
+  r.by_machine = true;
+  r.skill = '';
+  r.craft_time_sec = Math.max(1, Math.round((kg / p.kg_an_hour) * 3600 / book.faster));
+}
+
+// The lines a card shows under what the recipe makes: the bar a smith makes of the beads first
+// (data/feedstock/forms.ron), and where the weight it loses goes (data/recipe_mass_notes.ron).
+const losses = parseRon(fs.readFileSync(path.join('data', 'recipe_mass_notes.ron'), 'utf8')).lost;
+for (const r of recipes) {
+  const form = shapedFirst(tables.forms, stationOf[r.id], r.inputs.map((i) => i.id), itemObjects.find((i) => i.id === (r.outputs[0] || {}).id));
+  const notes = [...(form ? [`crafting.first.${form}`] : []), ...losses.filter((l) => l.recipes.includes(r.id)).map((l) => l.words)];
+  if (notes.length) r.notes = notes;
 }
 
 const categories = [...new Set(recipes.map((r) => r.category))].sort();

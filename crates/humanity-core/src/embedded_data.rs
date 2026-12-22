@@ -31,6 +31,12 @@ pub const GASES_CSV: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/d
 pub const TOXINS_CSV: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/chemistry/toxins.csv"));
 
 // ── Asteroids ───────────────────────────────────────────────────────
+/// The home's 3D printers, and how every kind of thing is made (docs/design/ore-to-parts.md rung 3).
+pub const PRINTERS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/printing/printers.ron"));
+pub const MADE_HOW_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/printing/made_how.ron"));
+pub const RECIPE_MASS_NOTES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/recipe_mass_notes.ron"));
+pub const RECYCLER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/printing/recycler.ron"));
+pub const FEEDSTOCK_FORMS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/feedstock/forms.ron"));
 pub const ASTEROID_ROCK_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/asteroids/rock.ron"));
 /// The asteroids a new world starts with (ship homes increment 6: moved out of lib.rs's startup so
 /// a server save made fresh starts with the same belt; src/save_load.rs `fresh_asteroids`).
@@ -290,7 +296,11 @@ pub const GROW_MEDIA_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT")
 pub const VEHICLE_KITS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/vehicles/kits.ron"));
 /// The mining drone's running costs: its energy a trip, its dock's charger and its service
 /// (first-hour audit S5, 2026-10-12: systems::mining::DroneSpec).
-pub const MINING_DRONE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/mining/drone.ron"));
+pub const MINING_DRONES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/mining/drones.ron"));
+/// The yard that builds the ship's next ring (docs/design/ore-to-parts.md section 5).
+pub const SHIP_YARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/yard.ron"));
+/// The ship's hauler, and what one home's share of a load is (docs/design/ore-to-parts.md section 4.5).
+pub const MINING_HAULER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/mining/hauler.ron"));
 pub const AEROPONIC_CONFIGS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/towers/aeroponic_configs.ron"));
 pub const PLACES_SEED_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/places/seed.json"));
 pub const HOME_OUTLINE_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/home_outline.json"));
@@ -425,6 +435,11 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "chemistry/compounds.csv" => Some(COMPOUNDS_CSV),
         "chemistry/gases.csv" => Some(GASES_CSV),
         "chemistry/toxins.csv" => Some(TOXINS_CSV),
+        "printing/printers.ron" => Some(PRINTERS_RON),
+        "printing/made_how.ron" => Some(MADE_HOW_RON),
+        "recipe_mass_notes.ron" => Some(RECIPE_MASS_NOTES_RON),
+        "printing/recycler.ron" => Some(RECYCLER_RON),
+        "feedstock/forms.ron" => Some(FEEDSTOCK_FORMS_RON),
         "asteroids/rock.ron" => Some(ASTEROID_ROCK_RON),
         "asteroids/belt.ron" => Some(ASTEROID_BELT_RON),
         "food/ship_stores.ron" => Some(SHIP_STORES_RON),
@@ -600,7 +615,9 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "ship/orders/steel_ship.ron" => Some(SHIP_ORDER_STEEL_SHIP_RON),
         "garden/grow_media.ron" => Some(GROW_MEDIA_RON),
         "vehicles/kits.ron" => Some(VEHICLE_KITS_RON),
-        "mining/drone.ron" => Some(MINING_DRONE_RON),
+        "mining/drones.ron" => Some(MINING_DRONES_RON),
+        "mining/hauler.ron" => Some(MINING_HAULER_RON),
+        "ship/yard.ron" => Some(SHIP_YARD_RON),
         "towers/aeroponic_configs.ron" => Some(AEROPONIC_CONFIGS_RON),
         "places/seed.json" => Some(PLACES_SEED_JSON),
         "home_outline.json" => Some(HOME_OUTLINE_JSON),
@@ -955,6 +972,11 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "chemistry/compounds.csv",
     "chemistry/gases.csv",
     "chemistry/toxins.csv",
+    "printing/printers.ron",
+    "printing/made_how.ron",
+    "recipe_mass_notes.ron",
+    "printing/recycler.ron",
+    "feedstock/forms.ron",
     "asteroids/rock.ron",
     "asteroids/belt.ron",
     "food/ship_stores.ron",
@@ -1063,7 +1085,9 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "ship/orders/steel_ship.ron",
     "garden/grow_media.ron",
     "vehicles/kits.ron",
-    "mining/drone.ron",
+    "mining/drones.ron",
+    "mining/hauler.ron",
+    "ship/yard.ron",
     "towers/aeroponic_configs.ron",
     "places/seed.json",
     "home_outline.json",

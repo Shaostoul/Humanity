@@ -17,7 +17,7 @@ A vehicle is defined across three files inside `data`:
 
 - `data/vehicles/kits.ron` : one record describing the vehicle (its name, size, and speed). RON is just a text format, a list of labeled values inside parentheses. You will see it in a moment.
 - `data/items.csv` : two rows, one for the kit and one for the assembled vehicle. CSV means "comma-separated values": each line is one item, and commas separate the columns, like a spreadsheet saved as plain text.
-- `data/recipes.csv` (optional) : a crafting recipe so players can build your kit at a workbench, or have a vehicle assembler machine produce the finished vehicle directly.
+- `data/recipes.csv` (optional) : a crafting recipe so players can build your kit at a workbench, or have the ship's printer at the dock make the finished vehicle directly.
 
 ## Step by step
 
@@ -59,7 +59,7 @@ The easiest way to make something new is to copy something that already works an
    - The vehicle line keeps `vehicle` in the category column (subcategory `motorized`).
    - Change the name, weight, and description to fit your vehicle. Do not add extra commas: a comma starts a new column.
 8. Save the file.
-9. Optional: open `data/recipes.csv` and add a recipe that produces your kit at a workbench, or a `vehicle_assembler` recipe that produces the assembled vehicle directly. Copy an existing vehicle recipe line and change the ids, the same way as above. Without a recipe, your vehicle still exists, it just cannot be crafted by players yet.
+9. Optional: open `data/recipes.csv` and add a recipe that produces your kit at a workbench, or a recipe at `dock_printer_0`, the ship's printer at the dock, which makes the assembled vehicle directly and parks it by your home. Copy an existing vehicle recipe line and change the ids, the same way as above. Without a recipe, your vehicle still exists, it just cannot be crafted by players yet.
 
 ## Seeing it in the game
 

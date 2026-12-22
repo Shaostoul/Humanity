@@ -78,7 +78,7 @@ pub(crate) fn name_of(w: &WakePlace) -> String {
     if w.is_home() {
         t("hud.wake_home").to_string()
     } else {
-        w.respawner.zone_label.clone()
+        w.respawner.place_name.clone()
     }
 }
 
@@ -157,7 +157,7 @@ pub(crate) fn respawn_spot(state: &mut EngineState) -> Option<Vec3> {
 /// The `wake` field of the join a respawn in the shared world causes: the home's own pod in
 /// PLOT-LOCAL metres, its floor (`{"place":"home","at":[x,y,z]}`), so the relay stands the player
 /// there on whichever plot it holds for them, upstairs included; a ship's respawner (a cabin
-/// block's, General Services') by its zone (`{"place":"general-services-1"}`), which the relay
+/// block's, General Services') by its zone (`{"place":"town-centre"}`), which the relay
 /// looks up and checks itself. None for a home pod with no plot (offline play never joins).
 pub(crate) fn join_field(ship: Option<&ShipStructure>, w: &WakePlace) -> Option<serde_json::Value> {
     if w.respawner.access == Access::Own {

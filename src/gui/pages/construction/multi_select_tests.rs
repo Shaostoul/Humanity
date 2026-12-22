@@ -20,6 +20,7 @@ fn box_def() -> MachineDef {
         auto_recipe: None,
         irrigates: false,
         household_use: false,
+        shared: false,
         auto_keep: None,
         lights_crops: false,
         pollinates_crops: false,

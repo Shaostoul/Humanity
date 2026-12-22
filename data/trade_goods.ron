@@ -50,8 +50,9 @@
 // rise with it. Done the same day: see the VEHICLES section below.
 //
 // A hand-made good of a better grade (data/manufacturing.ron) fetches its
-// grade's multiple of the 0.5x price, but never more than its parts cost at
-// the vendor (BUG-146, 2026-10-05, crates/humanity-systems/src/economy/parts.rs), so no grade
+// grade's multiple of the 0.5x price, but never more than its parts and the
+// work in it cost (the work: data/manufacturing.ron making_pays_per_second;
+// BUG-146, 2026-10-05, and BUG-643, crates/humanity-systems/src/economy/parts.rs), so no grade
 // loops either; the test no_grade_sells_back_for_more_than_its_parts_cost
 // checks every recipe at every grade. A base value here can therefore rise to
 // the BUG-145 limit without opening a loop at any grade.
@@ -131,6 +132,8 @@
     (id: "copper_beads_g",    name: "Copper Beads",       category: "processed",       base_value: 4,    weight_kg: 0.001, description: "Small copper balls, by the kilogram, for wiring and alloys"),
     (id: "tin_beads_g",       name: "Tin Beads",          category: "processed",       base_value: 5,    weight_kg: 0.001, description: "Small tin balls, by the kilogram, for bronze and solder"),
     (id: "bronze_beads_g",    name: "Bronze Beads",       category: "processed",       base_value: 6,    weight_kg: 0.001, description: "Copper-tin alloy, by the kilogram, durable and slow to corrode"),
+    (id: "zinc_beads_g",      name: "Zinc Beads",         category: "processed",       base_value: 4,    weight_kg: 0.001, description: "Small zinc balls, by the kilogram, for brass"),
+    (id: "brass_beads_g",     name: "Brass Beads",        category: "processed",       base_value: 5,    weight_kg: 0.001, description: "Copper-zinc alloy, by the kilogram, for taps and lamps"),
     (id: "iron_beads_g",      name: "Iron Beads",         category: "processed",       base_value: 4,    weight_kg: 0.001, description: "Small iron balls, by the kilogram, the backbone of industry"),
     (id: "steel_beads_g",     name: "Steel Beads",        category: "processed",       base_value: 6,    weight_kg: 0.001, description: "Small steel balls, by the kilogram, for strong parts"),
     (id: "aluminum_beads_g",  name: "Aluminum Beads",     category: "processed",       base_value: 15,   weight_kg: 0.001, description: "Small aluminum balls, by the kilogram, for light parts"),
@@ -141,18 +144,20 @@
     (id: "rubber_pellets_g",  name: "Rubber Pellets",     category: "processed",       base_value: 8,    weight_kg: 0.001, description: "Rubber grains, by the kilogram, for seals, tires and soles"),
     (id: "plastic_pellets_g", name: "Plastic Pellets",    category: "processed",       base_value: 12,   weight_kg: 0.001, description: "Plastic grains, by the kilogram, for lightweight parts"),
     (id: "glass_beads_g",     name: "Glass Beads",        category: "processed",       base_value: 3,    weight_kg: 0.001, description: "Clear glass beads, by the kilogram, for lenses and small glass parts"),
-    (id: "cloth_bolt_0",      name: "Cloth Bolt",         category: "processed",       base_value: 5,    weight_kg: 1.0,   description: "Rolled length of woven cotton fabric"),
+    (id: "ceramic_powder_g",  name: "Ceramic Powder",     category: "processed",       base_value: 2,    weight_kg: 0.001, description: "Fine mineral powder, by the kilogram, for plates and tiles"),
+    (id: "cloth_g",           name: "Cloth",              category: "processed",       base_value: 5,    weight_kg: 0.001, description: "Woven cotton fabric, by the kilogram"),
     (id: "linen_cloth_0",     name: "Linen Cloth",        category: "processed",       base_value: 6,    weight_kg: 0.3,   description: "Woven flax fabric, breathable"),
-    (id: "leather_0",         name: "Leather",            category: "processed",       base_value: 12,   weight_kg: 1.0,   description: "Tanned hide, durable and flexible"),
+    (id: "leather_g",         name: "Leather",            category: "processed",       base_value: 17,   weight_kg: 0.001, description: "Tanned hide, by the kilogram, durable and flexible"),
     (id: "silk_cloth_0",      name: "Silk Cloth",         category: "processed",       base_value: 25,   weight_kg: 0.2,   description: "Woven silk fabric, luxurious"),
     (id: "gunpowder_0",       name: "Gunpowder",         category: "processed",       base_value: 15,   weight_kg: 0.3,   description: "Explosive propellant compound"),
     (id: "cement_0",          name: "Cement",             category: "processed",       base_value: 5,    weight_kg: 5.0,   description: "Powdered calcium silicate binding agent"),
     (id: "gasoline_0",        name: "Gasoline",           category: "processed",       base_value: 10,   weight_kg: 0.745, description: "A litre of petrol for spark-ignition engines and generators"),
     (id: "diesel_0",          name: "Diesel",             category: "processed",       base_value: 11,   weight_kg: 0.847, description: "A litre of diesel fuel for compression-ignition engines"),
     (id: "copper_wire_g",     name: "Copper Wire",        category: "processed",       base_value: 17,   weight_kg: 0.001, description: "Drawn copper wire, by the kilogram, for electrical connections"),
+    (id: "aluminum_wire_g",   name: "Aluminum Wire",      category: "processed",       base_value: 24,   weight_kg: 0.001, description: "Drawn aluminum wire, by the kilogram, for a home's own wiring"),
     (id: "nail_box_0",        name: "Nail Box",           category: "processed",       base_value: 2,    weight_kg: 0.5,   description: "Steel fasteners, box of 100"),
     (id: "bolt_box_0",        name: "Bolts",              category: "processed",       base_value: 3,    weight_kg: 0.3,   description: "Steel bolt and nut sets, box of 50"),
-    (id: "pipe_metal_0",      name: "Metal Pipe",         category: "processed",       base_value: 10,   weight_kg: 3.0,   description: "Hollow steel tube for plumbing and structure"),
+    (id: "pipe_metal_0",      name: "Metal Pipe",         category: "processed",       base_value: 11,   weight_kg: 3.0,   description: "Hollow steel tube for plumbing and structure"),
     (id: "steel_plate_0",     name: "Steel Plate",        category: "processed",       base_value: 18,   weight_kg: 5.0,   description: "Flat steel sheet for armor and construction"),
     (id: "carbon_fiber_sheet_0",name: "Carbon Fiber Sheet", category: "processed",       base_value: 15,   weight_kg: 0.3,   description: "Ultra-strong lightweight composite material"),
     (id: "ceramic_plate_0",   name: "Ceramic Plate",      category: "processed",       base_value: 12,   weight_kg: 1.5,   description: "Heat-resistant fired ceramic for armor and insulation"),
@@ -261,7 +266,7 @@
     // no_recipe_resells_for_more_than_its_inputs_cost). Most sit near 1.6 times their
     // parts: motorcycle parts 1561, spacecraft pod 44425, light mech 74961, shuttle
     // 122111, fighter 136161, heavy mech 176540, freighter 406708. The rowboat (parts 57)
-    // and the sailboat (270) keep their old 80 and 300: wood is cheap. No recipe makes the
+    // and the sailboat (367) keep their old 80 and 400: wood is cheap. No recipe makes the
     // sedan, cargo truck, motorboat, small airplane, helicopter or submarine, so they are
     // priced against bills of materials estimated the same way (parts about 9000, 29000,
     // 4000, 12300, 22700 and 30000): 1.6 times those, except the small airplane and the
@@ -275,7 +280,7 @@
     (id: "car_sedan_0",       name: "Sedan",              category: "vehicle",         base_value: 14500, weight_kg: 1400.0,description: "Four-wheel enclosed motor vehicle"),
     (id: "truck_cargo_0",     name: "Cargo Truck",        category: "vehicle",         base_value: 40000, weight_kg: 5000.0,description: "Heavy cargo hauling vehicle"),
     (id: "boat_rowboat_0",    name: "Rowboat",            category: "vehicle",         base_value: 80,    weight_kg: 40.0,  description: "Small oar-powered watercraft"),
-    (id: "boat_sailboat_0",   name: "Sailboat",           category: "vehicle",         base_value: 300,   weight_kg: 200.0, description: "Wind-powered sailing vessel"),
+    (id: "boat_sailboat_0",   name: "Sailboat",           category: "vehicle",         base_value: 400,   weight_kg: 200.0, description: "Wind-powered sailing vessel"),
     (id: "boat_motorboat_0",  name: "Motorboat",          category: "vehicle",         base_value: 6400,  weight_kg: 400.0, description: "Engine-powered speedboat"),
     (id: "helicopter_0",      name: "Helicopter",         category: "vehicle",         base_value: 44000, weight_kg: 1500.0,description: "Rotary-wing aircraft for vertical flight"),
     (id: "airplane_small_0",  name: "Small Airplane",     category: "vehicle",         base_value: 24000, weight_kg: 800.0, description: "Single-engine propeller aircraft"),
@@ -297,6 +302,7 @@
     (id: "med_kit_advanced_0",name: "Advanced Medkit",     category: "medical",         base_value: 50,   weight_kg: 1.0,   description: "Surgical-grade medical supplies"),
     (id: "antidote_0",        name: "Antidote",           category: "medical",         base_value: 20,   weight_kg: 0.1,   description: "Neutralizes common poisons and venoms"),
     (id: "antibiotics_0",     name: "Antibiotics",        category: "medical",         base_value: 5,    weight_kg: 0.1,   description: "Anti-bacterial medicine for infections"),
+    (id: "antivenom_0",       name: "Antivenom",          category: "medical",         base_value: 30,   weight_kg: 0.05,  description: "Antibodies against the venom of certain animals, from the blood of horses or sheep"),
     (id: "painkillers_0",     name: "Painkillers",        category: "medical",         base_value: 1,    weight_kg: 0.05,  description: "Analgesic tablets for pain management"),
     (id: "ors_sachet_0",      name: "Oral Rehydration Salts", category: "medical",     base_value: 1,    weight_kg: 0.022, description: "One sachet to mix into a litre of drinking water for vomiting or diarrhoea"),
     (id: "splint_0",          name: "Splint",             category: "medical",         base_value: 5,    weight_kg: 0.3,   description: "Rigid support for broken bones"),
@@ -326,15 +332,21 @@
     // MACHINES, Crafting stations and production equipment
     // =========================================================================
 
+    // No good here may sell for less than the pieces a recycler makes of it, or people would buy anvils
+    // for their steel: economy/parts.rs works every one out from the real grams (2026-12-22).
     (id: "workbench_0",       name: "Workbench",          category: "machine",         base_value: 30,   weight_kg: 20.0,  description: "Basic crafting station for hand assembly"),
     (id: "smelter_0",         name: "Smelter",            category: "machine",         base_value: 80,   weight_kg: 50.0,  description: "High-heat furnace for ore processing"),
     (id: "forge_0",           name: "Forge",              category: "machine",         base_value: 100,  weight_kg: 60.0,  description: "Metalworking station for shaping hot metal"),
-    (id: "anvil_0",           name: "Anvil",              category: "machine",         base_value: 50,   weight_kg: 80.0,  description: "Heavy iron block for hammering and shaping"),
+    (id: "anvil_0",           name: "Anvil",              category: "machine",         base_value: 110,  weight_kg: 80.0,  description: "Heavy iron block for hammering and shaping"),
     (id: "loom_0",            name: "Loom",               category: "machine",         base_value: 40,   weight_kg: 25.0,  description: "Weaving frame for cloth production"),
-    (id: "stove_0",           name: "Stove",              category: "machine",         base_value: 60,   weight_kg: 20.0,  description: "Four-burner cooking range"),
+    (id: "stove_0",           name: "Stove",              category: "machine",         base_value: 72,   weight_kg: 20.0,  description: "Four-burner cooking range"),
     (id: "chemistry_set_0",   name: "Chemistry Set",      category: "machine",         base_value: 90,   weight_kg: 5.0,   description: "Laboratory glassware for chemical processing"),
     (id: "electronics_bench_0",name: "Electronics Bench", category: "machine",         base_value: 50,   weight_kg: 25.0,  description: "Precision workstation for circuit assembly"),
-    (id: "printer_3d_0",      name: "3D Printer",         category: "machine",         base_value: 220,  weight_kg: 15.0,  description: "Additive manufacturing for complex parts"),
+    (id: "metal_printer_0",   name: "Metal Printer",      category: "machine",         base_value: 900,  weight_kg: 205.0, description: "Prints tools and pots and brackets from metal beads"),
+    (id: "plastic_printer_0", name: "Plastic Printer",    category: "machine",         base_value: 530,  weight_kg: 120.0, description: "Prints boxes and handles and buckets from plastic pellets"),
+    (id: "ceramic_printer_0", name: "Glass and Ceramic Printer", category: "machine",  base_value: 500,  weight_kg: 90.0,  description: "Prints cups, jars, plates and tiles and fires them"),
+    (id: "recycler_0",        name: "Recycler",           category: "machine",         base_value: 750,  weight_kg: 180.0, description: "Melts scrap and worn-out things back into beads"),
+    (id: "rolling_mill_0",    name: "Rolling Mill",       category: "machine",         base_value: 700,  weight_kg: 240.0, description: "Rolls beads into rod and strip and draws wire"),
     (id: "water_purifier_0",  name: "Water Purifier",     category: "machine",         base_value: 80,   weight_kg: 15.0,  description: "Filters and sterilizes water for safe drinking"),
 
     // =========================================================================

@@ -56,8 +56,9 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
     put(store, data_dir, "recipes.csv", "recipe_registry", |b: &[u8]| {
         humanity_systems::crafting::RecipeRegistry::from_csv(b).map(|r| r.with_tools(&tool_rules))
     });
-    // What the refinery makes of asteroid rock (data/asteroids/rock.ron, 2026-12-22), beside them, at the
-    // real machine's pace; engine::refinery then follows the person's level.
+    // What the refinery makes of asteroid rock (data/asteroids/rock.ron, 2026-12-22) and what the
+    // printers print (data/printing/), beside them, at the real machines' pace; engine::machine_speed
+    // then follows the person's level.
     humanity_systems::refining::load_into(store, data_dir);
     put(store, data_dir, "plants.csv", "plant_registry", humanity_systems::farming::PlantRegistry::from_csv);
     // Cooking (2026-11-21, rung 1): the dishes, food classes and methods of food_system.ron (the
@@ -332,12 +333,13 @@ mod tests {
         let levels = store
             .get::<humanity_systems::crafting::quality::QualityLevels>("quality_levels")
             .expect("the grades load");
-        let parts = goods.parts_price("hammer_0").expect("the game's trading post has no parts price for the hammer");
+        let made = goods.parts_price("hammer_0").expect("the game's trading post has no parts price for the hammer");
+        let by_hand = made.by_hand.expect("nobody makes the hammer by hand");
         let top = levels.levels.len() as u8;
         let master = goods.vendor_buy_price_graded("hammer_0", top, Some(levels)).expect("it buys a masterwork hammer");
         assert!(
-            (master as f64) < parts,
-            "a masterwork hammer fetches {master} at the loaded trading post, its parts cost {parts:.2} there"
+            (master as f64) < by_hand,
+            "a masterwork hammer fetches {master} at the loaded trading post, making one by hand costs {by_hand:.2} there"
         );
         assert!(goods.parts.len() >= 60, "only {} goods have a parts price", goods.parts.len());
     }

@@ -94,7 +94,7 @@ date; re-check before trusting one. The container data basis is
   `tests/byproduct_use_lint.rs` keeps every byproduct used, keeps those
   recipes from creating mass, and stops a recipe handing back more of an
   input than it took. Fixed on the way: tanning turns one raw hide into one
-  leather (`leather_0`, which the leatherwork recipes now take) instead of
+  leather (`leather_g`, which the leatherwork recipes now take) instead of
   two hides; the sawmill no longer cuts an 8 kg log into 10 kg of planks
   (it takes two logs); the grain mill grinds wheat, not paddy rice; the
   corn-seed oil recipe and the wheat-seed fertilizer are replaced. Added

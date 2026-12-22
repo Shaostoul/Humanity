@@ -245,7 +245,9 @@ pub fn fresh_save(data_dir: &Path, starts: &Starts, start: &str, household: &str
     // A fresh body: a save with none gives the body a new character starts with. And a new mining
     // drone, full and unworn, with no standing order.
     save.body = None;
-    save.mining_drone = None;
+    save.mining_craft = None;
+    save.hauler_share = Default::default();
+    save.yard_given_t = 0.0;
     save.keep_mining = None;
     save.machine_parts_kept = Default::default();
     save.machine_settings = Vec::new();

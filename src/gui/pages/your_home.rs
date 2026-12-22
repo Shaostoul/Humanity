@@ -900,7 +900,8 @@ fn machines_standing(view: &HomeView) -> (Standing, String) {
         match &m.state {
             Some(AutoState::Working { .. }) | Some(AutoState::Starting) => working += n,
             Some(AutoState::Waiting { .. }) => waiting += n,
-            Some(AutoState::Resting { .. }) => resting += n,
+            // Enough on hand, or a printer with nothing on its list: neither is a fault.
+            Some(AutoState::Resting { .. } | AutoState::NothingListed) => resting += n,
             // Switched off by its owner (rung 2): their choice, not a fault.
             Some(AutoState::SwitchedOff) => off += n,
             Some(_) => stopped += n,
@@ -1088,6 +1089,8 @@ pub fn auto_state_words(state: Option<&AutoState>) -> (Standing, String) {
         Some(AutoState::NoHome) => (Standing::Watch, t("your_home.auto_no_home").to_string()),
         Some(AutoState::UnknownRecipe) => (Standing::Act, t("your_home.auto_unknown").to_string()),
         Some(AutoState::SwitchedOff) => (Standing::Good, t("your_home.auto_off").to_string()),
+        Some(AutoState::NothingListed) => (Standing::Good, t("your_home.auto_nothing_listed").to_string()),
+        Some(AutoState::NoPipe) => (Standing::Act, t("your_home.auto_no_pipe").to_string()),
         None => (Standing::Good, t("your_home.machines_unreported").to_string()),
     }
 }

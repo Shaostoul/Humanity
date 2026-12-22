@@ -9,7 +9,7 @@
 //!
 //! RUNNING COSTS (first-hour audit S5, 2026-10-12). The drone used to fly for nothing
 //! but a click. Now it is a real machine with a battery and parts that wear, its numbers
-//! in data/mining/drone.ron (`DroneSpec`, a DJI FlyCart 100, the cargo drone that
+//! in data/mining/drones.ron (`DroneSpec`, a DJI FlyCart 100, the cargo drone that
 //! carries the hold):
 //!
 //! - ENERGY. Each trip takes a full charge of its battery (`trip_wh`). Between trips its
@@ -26,8 +26,13 @@
 //!   trip's charge is refused with the reason. Simplified (the default): the dock charges
 //!   it anyway, so a flat home only delays the trip (a Launch waits for the charge and
 //!   then goes by itself), and it wears at `simplified_wear_share` of the rate.
-//! - SAVED with the home (`WorldSave::mining_drone`): its charge, its wear and a launch
-//!   waiting for its charge. A save without it gets a new drone: full, unworn.
+//! - SAVED with the home (`WorldSave::mining_craft`): each craft's charge, its wear and a launch
+//!   waiting for its charge. A save without them gets a new drone: full, unworn.
+//!
+//! MORE THAN ONE CRAFT (docs/design/ore-to-parts.md section 4.5, 2026-12-22). The file has a row a craft
+//! (`Drones`): the drone the home comes with, and a tug a person builds, whose load the rocket equation
+//! sets (`Rocket`). The home's `Hangar` holds those it has, each as it was left; one of them flies at a
+//! time, the one chosen on the Mining panel.
 //!
 //! With no `DroneSpec` registered (the tests that predate it, a headless relay) the
 //! drone runs as it always did, free.
@@ -42,10 +47,10 @@ use crate::refining::{RockBook, BOOK_KEY};
 use crate::words;
 use std::sync::Mutex;
 
-/// DataStore key of the drone's data (`DroneSpec`), registered at startup by `register`.
-pub const SPEC_KEY: &str = "mining_drone_spec";
-/// DataStore key of the drone's own state (`Mutex<DroneUnit>`): saved with the home.
-pub const UNIT_KEY: &str = "mining_drone_unit";
+/// DataStore key of the craft there are (`Drones`), registered at startup by `register`.
+pub const CRAFT_KEY: &str = "mining_craft";
+/// DataStore key of the home's own (`Mutex<Hangar>`): saved with the home.
+pub const HANGAR_KEY: &str = "mining_hangar";
 /// DataStore key of the Mining panel's request (`Mutex<Option<DroneRequest>>`).
 pub const REQUEST_KEY: &str = "mining_drone_request";
 /// DataStore key of what the Mining panel shows (`Mutex<Option<DroneReadout>>`), written
@@ -89,12 +94,30 @@ impl Mode {
     }
 }
 
-/// The drone's running costs, data/mining/drone.ron (whose comments carry the sources).
+/// data/mining/drones.ron (whose comments carry the sources): every craft that mines for a home, the one
+/// it comes with first.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Drones {
+    pub drones: Vec<DroneSpec>,
+}
+
+/// One craft and its running costs.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct DroneSpec {
+    pub id: String,
+    /// Its name's key.
+    pub words: String,
+    /// The item that brings one into service; None for the one every home comes with.
+    #[serde(default)]
+    pub item: Option<String>,
     /// The real machine the numbers come from, for the panel and the log.
     pub model: String,
-    /// Kilograms it lifts at its most: the rock a trip brings home.
+    /// A line about it for the Mining panel, while it is the one that flies.
+    #[serde(default)]
+    pub about: Option<String>,
+    /// Kilograms its hold takes at the most: what a trip brings home, where `rocket` allows it.
     pub payload_kg: f32,
     /// Watt-hours one round trip takes out of its battery.
     pub trip_wh: f32,
@@ -110,16 +133,86 @@ pub struct DroneSpec {
     pub simplified_wear_share: f32,
     /// What a service takes: (item id, quantity).
     pub service_parts: Vec<(String, u32)>,
+    /// The engine of a craft that flies on its own propellant.
+    #[serde(default)]
+    pub rocket: Option<Rocket>,
+}
+
+/// A craft's own engine: what it can bring home falls with the distance.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Rocket {
+    pub dry_kg: f64,
+    pub propellant_kg: f64,
+    /// How fast its engine throws the propellant.
+    pub exhaust_m_s: f64,
+    /// The share of the propellant it never plans to use.
+    pub reserve: f64,
+    /// How long a flight one way takes: a further rock is flown to faster.
+    pub leg_minutes: f64,
+    /// The water a trip's propellant is made of, litres.
+    pub water_l: f32,
+}
+
+impl Rocket {
+    /// The most it can bring home from `km` away, kilograms: out empty, back with the load, speeding up and
+    /// slowing down on each leg, with the reserve still aboard. The rocket equation, worked for the load.
+    pub fn brings_kg(&self, km: f64) -> f64 {
+        let cruise = km.max(0.0) * 1000.0 / (self.leg_minutes * 60.0);
+        // Mass before over mass after, for one leg's two changes of speed.
+        let k = crate::det_math::exp(2.0 * cruise / self.exhaust_m_s);
+        let at_the_rock = (self.dry_kg + self.propellant_kg) / k;
+        let home = self.dry_kg + self.propellant_kg * self.reserve;
+        ((at_the_rock - k * home) / (k - 1.0).max(1e-9)).max(0.0)
+    }
+}
+
+impl Drones {
+    /// Path of the file, relative to the data directory.
+    pub const FILE: &'static str = "mining/drones.ron";
+
+    /// Parse and check the file's text: every craft is named once, the first needs no item and the rest do,
+    /// and each one's numbers hold (`DroneSpec::check`).
+    pub fn from_ron(text: &str) -> Result<Self, String> {
+        let all: Self = ron::from_str(text).map_err(|e| e.to_string())?;
+        if all.drones.is_empty() {
+            return Err("no craft is listed".to_string());
+        }
+        for (i, s) in all.drones.iter().enumerate() {
+            if all.drones[..i].iter().any(|o| o.id == s.id) {
+                return Err(format!("the craft {:?} is listed twice", s.id));
+            }
+            if (i == 0) != s.item.is_none() {
+                return Err(format!("{:?}: the first craft comes with the home and names no item; every other names one", s.id));
+            }
+            s.check().map_err(|e| format!("{:?}: {e}", s.id))?;
+        }
+        Ok(all)
+    }
+
+    /// Disk first (modding), the copy built into the game when the disk copy is missing
+    /// or this version cannot read it (`embedded_data::load_text_or_embedded`). None when
+    /// neither loads: the drone then flies free, which the log says.
+    pub fn load(data_dir: &std::path::Path) -> Option<Self> {
+        match humanity_core::embedded_data::load_text_or_embedded(data_dir, Self::FILE, Self::from_ron) {
+            Ok(s) => Some(s),
+            Err(e) => {
+                log::warn!("{e}; the mining drone flies free (no energy, no wear) until it is fixed");
+                None
+            }
+        }
+    }
+
+    /// The craft `id`, or the one a home comes with for an id the file no longer has.
+    pub fn of(&self, id: &str) -> &DroneSpec {
+        self.drones.iter().find(|s| s.id == id).unwrap_or(&self.drones[0])
+    }
 }
 
 impl DroneSpec {
-    /// Path of the file, relative to the data directory.
-    pub const FILE: &'static str = "mining/drone.ron";
-
-    /// Parse and check the file's text: a trip fits in the battery, the dock charges,
-    /// and a service takes something.
-    pub fn from_ron(text: &str) -> Result<Self, String> {
-        let s: Self = ron::from_str(text).map_err(|e| e.to_string())?;
+    /// A trip fits in the battery, the dock charges, a service takes something, and an engine works.
+    fn check(&self) -> Result<(), String> {
+        let s = self;
         if !(s.trip_wh > 0.0 && s.trip_wh <= s.pack_wh) {
             return Err(format!("trip_wh {} must be above 0 and no more than pack_wh {}", s.trip_wh, s.pack_wh));
         }
@@ -138,20 +231,20 @@ impl DroneSpec {
         if s.service_parts.is_empty() || s.service_parts.iter().any(|(_, q)| *q == 0) {
             return Err("service_parts must name at least one part, each at least 1".to_string());
         }
-        Ok(s)
-    }
-
-    /// Disk first (modding), the copy built into the game when the disk copy is missing
-    /// or this version cannot read it (`embedded_data::load_text_or_embedded`). None when
-    /// neither loads: the drone then flies free, which the log says.
-    pub fn load(data_dir: &std::path::Path) -> Option<Self> {
-        match humanity_core::embedded_data::load_text_or_embedded(data_dir, Self::FILE, Self::from_ron) {
-            Ok(s) => Some(s),
-            Err(e) => {
-                log::warn!("{e}; the mining drone flies free (no energy, no wear) until it is fixed");
-                None
+        if let Some(r) = &s.rocket {
+            let all = [r.dry_kg, r.propellant_kg, r.exhaust_m_s, r.leg_minutes, f64::from(r.water_l)];
+            if all.iter().any(|v| !(*v > 0.0 && v.is_finite())) || !(0.0..1.0).contains(&r.reserve) {
+                return Err("rocket's numbers must be above 0, its reserve from 0 up to 1".to_string());
             }
         }
+        Ok(())
+    }
+
+    /// Grams of rock it brings home from `km` away.
+    pub fn load_g(&self, km: f32) -> u32 {
+        let hold = f64::from(self.payload_kg);
+        let kg = self.rocket.as_ref().map_or(hold, |r| r.brings_kg(f64::from(km)).min(hold));
+        (kg * 1000.0).round() as u32
     }
 
     /// The wear one trip adds in `mode`, in trips.
@@ -203,13 +296,49 @@ impl DroneUnit {
     }
 }
 
+/// The craft a home has, by the file's id, each as it was left, and the one that flies.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct Hangar {
+    pub flies: String,
+    pub craft: std::collections::BTreeMap<String, DroneUnit>,
+}
+
+impl Hangar {
+    /// A new home's: the drone it comes with.
+    pub fn new(all: &Drones) -> Self {
+        Self::with(&all.drones[0], DroneUnit::new(&all.drones[0]))
+    }
+
+    /// One craft of `spec`, as `unit`, and it flies.
+    pub fn with(spec: &DroneSpec, unit: DroneUnit) -> Self {
+        Hangar { flies: spec.id.clone(), craft: [(spec.id.clone(), unit)].into() }
+    }
+}
+
 /// What the Mining panel asks of the drone.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DroneRequest {
     /// Service it with the parts `DroneSpec::service_parts` names.
     Repair,
     /// Drop a Launch that is waiting for the battery.
     CancelHeld,
+    /// Have this craft fly from now on. One the home does not have yet is brought into service first, out
+    /// of its item.
+    Fly(String),
+    /// From now on, a share of the ship's hauler in this kind of rock, or none (`crate::hauler`).
+    Share(Option<String>),
+}
+
+/// One craft of the file as the Mining panel offers it.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Craft {
+    pub id: String,
+    pub name: String,
+    pub flies: bool,
+    /// The home has it, in service.
+    pub owned: bool,
+    /// Its item is in the backpack or home storage, so it could be brought into service now.
+    pub built: bool,
 }
 
 /// One part of a service, with how many the player can reach now.
@@ -226,6 +355,12 @@ pub struct ServicePart {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct DroneReadout {
     pub realistic: bool,
+    /// Every craft of the file, the one that flies among them.
+    pub craft: Vec<Craft>,
+    /// What there is to say about the one that flies.
+    pub about: Option<String>,
+    /// The home's share of the ship's hauler.
+    pub share: Option<crate::hauler::Shown>,
     /// At its dock (no trip in the air).
     pub docked: bool,
     pub trip_wh: f32,
@@ -263,12 +398,13 @@ impl DroneReadout {
 /// Register the drone's data, its state (a new drone), the panel's request and readout,
 /// and the mode (Simplified until the Settings value is published). lib.rs, at startup.
 pub fn register(data_store: &mut DataStore) {
-    let Some(spec) = DroneSpec::load(&humanity_core::storage::data_dir()) else { return };
-    data_store.insert(UNIT_KEY, Mutex::new(DroneUnit::new(&spec)));
-    data_store.insert(SPEC_KEY, spec);
+    let Some(all) = Drones::load(&humanity_core::storage::data_dir()) else { return };
+    data_store.insert(HANGAR_KEY, Mutex::new(Hangar::new(&all)));
+    data_store.insert(CRAFT_KEY, all);
     data_store.insert(REQUEST_KEY, Mutex::new(Option::<DroneRequest>::None));
     data_store.insert(READOUT_KEY, Mutex::new(Option::<DroneReadout>::None));
     data_store.insert(MODE_KEY, Mutex::new(Mode::Simplified));
+    crate::hauler::register(data_store);
 }
 
 /// Publish the Settings level (each frame, and before a save's time away is run).
@@ -278,16 +414,37 @@ pub fn publish_mode(data: &DataStore, mode: Mode) {
     }
 }
 
-/// The drone's state as it stands, for the save. None with no drone data registered.
-pub fn unit(data: &DataStore) -> Option<DroneUnit> {
-    data.get::<Mutex<DroneUnit>>(UNIT_KEY).and_then(|m| m.lock().ok().map(|u| u.clone()))
+/// The home's craft as they stand, for the save. None with no drone data registered.
+pub fn hangar(data: &DataStore) -> Option<Hangar> {
+    data.get::<Mutex<Hangar>>(HANGAR_KEY).and_then(|m| m.lock().ok().map(|h| h.clone()))
 }
 
-/// Put back the state a save carried; None (a save from before) is a new drone.
-pub fn set_unit(data: &DataStore, saved: Option<DroneUnit>) {
-    let Some(spec) = data.get::<DroneSpec>(SPEC_KEY) else { return };
-    if let Some(Ok(mut u)) = data.get::<Mutex<DroneUnit>>(UNIT_KEY).map(|m| m.lock()) {
-        *u = saved.unwrap_or_else(|| DroneUnit::new(spec));
+/// Put back the craft a save carried; None is a new home's.
+pub fn set_hangar(data: &DataStore, saved: Option<Hangar>) {
+    let Some(all) = data.get::<Drones>(CRAFT_KEY) else { return };
+    if let Some(Ok(mut h)) = data.get::<Mutex<Hangar>>(HANGAR_KEY).map(|m| m.lock()) {
+        *h = saved.unwrap_or_else(|| Hangar::new(all));
+    }
+}
+
+/// The craft that flies and its state; None with no drone data registered.
+fn in_use(data: &DataStore) -> Option<(DroneSpec, DroneUnit)> {
+    let all = data.get::<Drones>(CRAFT_KEY)?;
+    let h = hangar(data).unwrap_or_else(|| Hangar::new(all));
+    let spec = all.of(&h.flies);
+    Some((spec.clone(), h.craft.get(&spec.id).cloned().unwrap_or_else(|| DroneUnit::new(spec))))
+}
+
+/// The state of the craft that flies. None with no drone data registered.
+pub fn unit(data: &DataStore) -> Option<DroneUnit> {
+    in_use(data).map(|(_, u)| u)
+}
+
+/// Keep the state of the craft that flies.
+fn keep_unit(data: &DataStore, spec: &DroneSpec, u: &DroneUnit) {
+    if let Some(Ok(mut h)) = data.get::<Mutex<Hangar>>(HANGAR_KEY).map(|m| m.lock()) {
+        h.flies = spec.id.clone();
+        h.craft.insert(spec.id.clone(), u.clone());
     }
 }
 
@@ -312,8 +469,8 @@ pub struct DroneCharger;
 /// Settings > Gameplay > Mining drone's hint: what each mode does, with the numbers read
 /// from the data it describes, so the two cannot drift.
 pub fn mode_hint() -> String {
-    static SHIPPED: std::sync::OnceLock<Option<DroneSpec>> = std::sync::OnceLock::new();
-    hint_text(SHIPPED.get_or_init(|| DroneSpec::load(&humanity_core::storage::data_dir())).as_ref())
+    static SHIPPED: std::sync::OnceLock<Option<Drones>> = std::sync::OnceLock::new();
+    hint_text(SHIPPED.get_or_init(|| Drones::load(&humanity_core::storage::data_dir())).as_ref().map(|all| &all.drones[0]))
 }
 
 /// The hint's words for `spec` (none: the drone flies free in both modes).
@@ -341,7 +498,8 @@ fn hint_text(spec: Option<&DroneSpec>) -> String {
 
 /// Kilowatt-hours, for the player: "4.3 kWh".
 pub fn kwh(wh: f32) -> String {
-    format!("{:.1} kWh", wh / 1000.0)
+    let kwh = wh / 1000.0;
+    format!("{kwh:.*} kWh", usize::from(kwh < 100.0))
 }
 
 /// Minutes or hours, for the player: "about 43 min", "about 2.5 h".
@@ -354,18 +512,20 @@ fn span(secs: f64) -> String {
     let mins = (secs / 60.0).ceil().max(1.0);
     if mins < 90.0 {
         words::tf("away.span_minutes", &[("m", &format!("{mins:.0}"))])
+    } else if mins >= 48.0 * 60.0 {
+        words::tn("your_home.span_days", (mins / 1440.0).round() as i64, &[])
     } else {
         words::tf("maps.fact.hours", &[("n", &format!("{:.1}", mins / 60.0))])
     }
 }
 
-/// Grams of rock a trip brings home where the drone's own data is missing: data/mining/drone.ron's
-/// 85 kg.
+/// Grams of rock a trip brings home where the drone's own data is missing: the 85 kg of
+/// data/mining/drones.ron's first row.
 const DEFAULT_LOAD_G: u32 = 85_000;
 
-/// Grams of rock the drone's hold carries.
-pub fn load_g(spec: Option<&DroneSpec>) -> u32 {
-    spec.map_or(DEFAULT_LOAD_G, |s| (s.payload_kg * 1000.0).round() as u32)
+/// Grams of rock the craft that flies brings home from `km` away.
+pub fn load_g(data: &DataStore, km: f32) -> u32 {
+    in_use(data).map_or(DEFAULT_LOAD_G, |(s, _)| s.load_g(km))
 }
 
 /// What a drone needs done to OTHER entities this tick — computed while iterating
@@ -374,7 +534,7 @@ pub fn load_g(spec: Option<&DroneSpec>) -> u32 {
 enum DroneIntent {
     /// Fill the drone's hold with rock from its ONE target asteroid (bounded by what that
     /// asteroid holds; no cross-asteroid spillover).
-    Mine { drone: hecs::Entity, target: String },
+    Mine { drone: hecs::Entity, target: String, km: f32 },
     /// Deliver the drone's whole `cargo` into `home`'s inventory, then despawn it.
     /// `target` is the trip's, for when it comes back empty.
     Deliver { drone: hecs::Entity, home: u64, target: String, cargo: Vec<(String, u32)> },
@@ -401,15 +561,20 @@ impl System for DroneSystem {
 
     fn tick(&mut self, world: &mut hecs::World, dt: f32, data: &DataStore) {
         let item_registry = data.get::<ItemRegistry>("item_registry");
-        // Running costs (first-hour audit S5): with no drone data the drone flies free.
-        let spec: Option<DroneSpec> = data.get::<DroneSpec>(SPEC_KEY).cloned();
         let mode = Mode::from_store(data);
         let sdt = crate::time::scaled_dt(dt, data);
-        let mut unit: Option<DroneUnit> = spec.as_ref().map(|s| unit(data).unwrap_or_else(|| DroneUnit::new(s)));
+        // The panel's Repair, Cancel and choice of craft, the choice first: the rest is about the chosen one.
+        let mut req = data.get::<Mutex<Option<DroneRequest>>>(REQUEST_KEY).and_then(|m| m.lock().ok().and_then(|mut r| r.take()));
+        match req.take() {
+            Some(DroneRequest::Fly(id)) => fly(world, data, &id),
+            Some(DroneRequest::Share(rock)) => crate::hauler::ask_for(data, rock),
+            other => req = other,
+        }
+        crate::hauler::tick(data, f64::from(sdt));
+        // Running costs (first-hour audit S5): with no drone data the drone flies free.
+        let (spec, mut unit) = in_use(data).unzip();
         let mut charge = Charging::Aboard;
         if let (Some(spec), Some(u)) = (spec.as_ref(), unit.as_mut()) {
-            // The panel's Repair and Cancel.
-            let req = data.get::<Mutex<Option<DroneRequest>>>(REQUEST_KEY).and_then(|m| m.lock().ok().and_then(|mut r| r.take()));
             match req {
                 Some(DroneRequest::Repair) => service(world, data, spec, u, item_registry),
                 Some(DroneRequest::CancelHeld) => {
@@ -417,7 +582,7 @@ impl System for DroneSystem {
                         reply(data, words::t("mining.launch_cancelled").to_string());
                     }
                 }
-                None => {}
+                Some(DroneRequest::Fly(_) | DroneRequest::Share(_)) | None => {}
             }
             // Off (2026-11-11): the battery is always full, so the dock never asks the home for power.
             if mode == Mode::Off {
@@ -457,7 +622,7 @@ impl System for DroneSystem {
             if docked && u.charged(spec) && !u.stays_docked(spec, mode) {
                 if let Some(target) = u.waiting_for.take() {
                     if launch(world, data, &target) {
-                        pay_for_trip(spec, mode, u);
+                        pay_for_trip(world, spec, mode, u);
                     }
                 }
             }
@@ -475,7 +640,7 @@ impl System for DroneSystem {
         {
             let any_drone = world.query::<&Drone>().iter().next().is_some();
             let ready = match (spec.as_ref(), unit.as_ref()) {
-                (Some(spec), Some(u)) => u.waiting_for.is_none() && u.charged(spec) && !u.stays_docked(spec, mode),
+                (Some(spec), Some(u)) => u.waiting_for.is_none() && u.charged(spec) && !u.stays_docked(spec, mode) && !dry(world, spec, mode),
                 _ => true,
             };
             if !any_drone && ready {
@@ -501,7 +666,7 @@ impl System for DroneSystem {
                 DronePhase::Outbound if drone.phase_time >= dur => {
                     drone.phase = DronePhase::Mining;
                     drone.phase_time = 0.0;
-                    intents.push(DroneIntent::Mine { drone: entity, target: drone.target.clone() });
+                    intents.push(DroneIntent::Mine { drone: entity, target: drone.target.clone(), km: drone.distance() });
                 }
                 DronePhase::Mining if drone.phase_time >= dur => {
                     drone.phase = DronePhase::Returning;
@@ -525,8 +690,8 @@ impl System for DroneSystem {
         //    query borrow is released now, so these &mut World gets are conflict-free).
         for intent in intents {
             match intent {
-                DroneIntent::Mine { drone, target } => {
-                    let collected = mine(world, data, &target, load_g(spec.as_ref()));
+                DroneIntent::Mine { drone, target, km } => {
+                    let collected = mine(world, data, &target, load_g(data, km));
                     if let Ok(mut d) = world.get::<&mut Drone>(drone) {
                         d.cargo = collected;
                     }
@@ -556,9 +721,7 @@ impl System for DroneSystem {
             if let Some(Ok(mut r)) = data.get::<Mutex<Option<DroneReadout>>>(READOUT_KEY).map(|m| m.lock()) {
                 *r = Some(shown);
             }
-            if let Some(Ok(mut slot)) = data.get::<Mutex<DroneUnit>>(UNIT_KEY).map(|m| m.lock()) {
-                *slot = u.clone();
-            }
+            keep_unit(data, spec, u);
         }
     }
 }
@@ -697,8 +860,60 @@ fn charge_at_dock(world: &mut hecs::World, spec: &DroneSpec, mode: Mode, u: &mut
     how
 }
 
-/// A trip leaves: its charge comes out of the battery and it wears the drone.
-fn pay_for_trip(spec: &DroneSpec, mode: Mode, u: &mut DroneUnit) {
+/// The water a trip takes out of the home's tanks, litres: a rocket's propellant, in Realistic. In the other
+/// modes the ship's stores fill it.
+fn water_l(spec: &DroneSpec, mode: Mode) -> f32 {
+    spec.rocket.as_ref().filter(|_| mode == Mode::Realistic).map_or(0.0, |r| r.water_l)
+}
+
+/// Are the home's tanks too low for a trip's water?
+fn dry(world: &hecs::World, spec: &DroneSpec, mode: Mode) -> bool {
+    crate::fluids::tank_litres(world) < water_l(spec, mode)
+}
+
+/// Have the craft `id` fly from now on, bringing it into service out of its item where the home has none yet.
+/// Not while one is out, and a launch waiting for the battery of the one put away is dropped.
+fn fly(world: &mut hecs::World, data: &DataStore, id: &str) {
+    let Some(spec) = data.get::<Drones>(CRAFT_KEY).and_then(|all| all.drones.iter().find(|s| s.id == id)) else { return };
+    if world.query::<&Drone>().iter().next().is_some() {
+        reply(data, words::t("mining.craft.wait_home").to_string());
+        return;
+    }
+    let owned = hangar(data).is_some_and(|h| h.craft.contains_key(id));
+    if let Some(item) = spec.item.as_ref().filter(|_| !owned) {
+        if !free_resources(data) && !take_one(world, data, item) {
+            reply(data, words::tf("mining.craft.build_first", &[("name", &words::t_dyn(&spec.words))]));
+            return;
+        }
+    }
+    if let Some(Ok(mut h)) = data.get::<Mutex<Hangar>>(HANGAR_KEY).map(|m| m.lock()) {
+        let was = std::mem::replace(&mut h.flies, id.to_string());
+        if let Some(u) = h.craft.get_mut(&was) {
+            u.waiting_for = None;
+        }
+        // One just built has made no propellant yet.
+        h.craft.entry(id.to_string()).or_insert_with(|| DroneUnit { pack_wh: 0.0, ..DroneUnit::new(spec) });
+    }
+    reply(data, words::tf("mining.craft.flies_now", &[("name", &words::t_dyn(&spec.words))]));
+}
+
+/// Take one of `item` from the backpack, else home storage; whether there was one.
+fn take_one(world: &mut hecs::World, data: &DataStore, item: &str) -> bool {
+    for (_c, inv) in world.query_mut::<(&Controllable, &mut Inventory)>() {
+        if inv.count_item(item) > 0 {
+            inv.remove_item(item, 1);
+            return true;
+        }
+    }
+    let store = crate::crafting::home_store::HomeStore::here(data);
+    let there = store.count(item) > 0;
+    store.take(item, u32::from(there));
+    there
+}
+
+/// A trip leaves: its charge comes out of the battery, its water out of the tanks, and it wears the drone.
+fn pay_for_trip(world: &mut hecs::World, spec: &DroneSpec, mode: Mode, u: &mut DroneUnit) {
+    crate::fluids::draw_from_tanks(world, water_l(spec, mode));
     u.pack_wh = (u.pack_wh - spec.trip_wh).max(0.0);
     u.wear_trips += spec.wear_per_trip(mode);
 }
@@ -753,8 +968,17 @@ fn commission_with_costs(
         }
         return;
     }
+    if dry(world, spec, mode) {
+        reply(data, words::tf("mining.cannot_dry", &[("l", &format!("{:.0}", water_l(spec, mode)))]));
+        return;
+    }
+    let km = world.query::<&AsteroidBody>().iter().find(|a| a.id == target).map(|a| glam::Vec3::from(a.position).length());
+    if km.is_some_and(|km| spec.load_g(km) == 0) {
+        reply(data, words::t("mining.cannot_too_far").to_string());
+        return;
+    }
     if launch(world, data, target) {
-        pay_for_trip(spec, mode, u);
+        pay_for_trip(world, spec, mode, u);
         u.waiting_for = None;
     }
 }
@@ -872,6 +1096,8 @@ fn build_readout(
     let trips_left = ((spec.service_trips - u.wear_trips).max(0.0) / per + 1e-3).floor() as u32;
     let blocked = if u.stays_docked(spec, mode) {
         Some(words::t("mining.blocked_service").to_string())
+    } else if docked && dry(world, spec, mode) {
+        Some(words::tf("mining.cannot_dry", &[("l", &format!("{:.0}", water_l(spec, mode)))]))
     } else if docked && !u.charged(spec) && mode == Mode::Realistic {
         Some(words::tf("mining.blocked_battery", &[("have", &kwh(u.pack_wh)), ("kwh", &kwh(spec.trip_wh))]))
     } else {
@@ -880,8 +1106,21 @@ fn build_readout(
     let held_target = u.waiting_for.as_ref().map(|t| {
         world.query::<&AsteroidBody>().iter().find(|a| a.id == *t).map(|a| a.name.clone()).unwrap_or_else(|| t.clone())
     });
+    let store = crate::crafting::home_store::HomeStore::here(data);
+    let have = hangar(data).unwrap_or_default();
+    let in_pack = |item: &str| world.query::<(&Controllable, &Inventory)>().iter().any(|(_, inv)| inv.count_item(item) > 0);
+    let craft = data.get::<Drones>(CRAFT_KEY).map(|all| all.drones.as_slice()).unwrap_or_default().iter().map(|s| Craft {
+        id: s.id.clone(),
+        name: words::t_dyn(&s.words).to_string(),
+        flies: s.id == spec.id,
+        owned: have.craft.contains_key(&s.id),
+        built: s.item.as_ref().is_some_and(|i| free || store.count(i) > 0 || in_pack(i)),
+    });
     DroneReadout {
         realistic: mode == Mode::Realistic,
+        craft: craft.collect(),
+        about: spec.about.as_deref().map(|k| words::t_dyn(k).to_string()),
+        share: crate::hauler::shown(data, scale, duration_words),
         docked,
         trip_wh: spec.trip_wh,
         pack_wh: u.pack_wh,
@@ -1130,9 +1369,8 @@ pub fn advance_away(world: &mut hecs::World, data: &DataStore, secs: f64, spare_
         return away;
     }
     let item_registry = data.get::<ItemRegistry>("item_registry");
-    let spec: Option<DroneSpec> = data.get::<DroneSpec>(SPEC_KEY).cloned();
     let mode = Mode::from_store(data);
-    let mut unit: Option<DroneUnit> = spec.as_ref().map(|s| unit(data).unwrap_or_else(|| DroneUnit::new(s)));
+    let (spec, mut unit) = in_use(data).unzip();
     // The dock's rate while away, W: what the home pays, and in all (Simplified
     // makes up the rest).
     let (paid_w, rate_w) = match &spec {
@@ -1164,7 +1402,8 @@ pub fn advance_away(world: &mut hecs::World, data: &DataStore, secs: f64, spare_
                 let held = unit.as_ref().and_then(|u| u.waiting_for.clone());
                 let Some(target) = held.or_else(|| standing_order(data)) else { break };
                 if let (Some(spec), Some(u)) = (spec.as_ref(), unit.as_mut()) {
-                    if u.stays_docked(spec, mode) {
+                    // Worn out, or no water left to make its propellant of.
+                    if u.stays_docked(spec, mode) || dry(world, spec, mode) {
                         break;
                     }
                     // Off: always charged, the time away included.
@@ -1191,7 +1430,7 @@ pub fn advance_away(world: &mut hecs::World, data: &DataStore, secs: f64, spare_
                     break;
                 }
                 if let (Some(spec), Some(u)) = (spec.as_ref(), unit.as_mut()) {
-                    pay_for_trip(spec, mode, u);
+                    pay_for_trip(world, spec, mode, u);
                     u.waiting_for = None;
                 }
                 match first_drone(world) {
@@ -1214,7 +1453,7 @@ pub fn advance_away(world: &mut hecs::World, data: &DataStore, secs: f64, spare_
             t += left;
             match d.phase {
                 DronePhase::Outbound => {
-                    let cargo = mine(world, data, &d.target, load_g(spec.as_ref()));
+                    let cargo = mine(world, data, &d.target, load_g(data, d.distance()));
                     if let Ok(mut live) = world.get::<&mut Drone>(drone_e) {
                         live.phase = DronePhase::Mining;
                         live.phase_time = 0.0;
@@ -1259,9 +1498,7 @@ pub fn advance_away(world: &mut hecs::World, data: &DataStore, secs: f64, spare_
         if first_drone(world).is_none() {
             charge(u, spec, secs - t, &mut away.drawn_wh);
         }
-        if let Some(Ok(mut slot)) = data.get::<Mutex<DroneUnit>>(UNIT_KEY).map(|m| m.lock()) {
-            *slot = u.clone();
-        }
+        keep_unit(data, spec, u);
     }
     away
 }

@@ -37,7 +37,7 @@
       "expect": "Standing in General Services' hall beside the public respawner, on the ground floor of the ship.",
       "regressions": ["at the front door or in the Commons instead"],
       "camera": { "station": "home", "pose": "53.5,1.7,40.5,0,0", "time": 20.15 },
-      "final_showcase": [{ "die": "a rig's check" }, { "respawn": "general-services-1" }],
+      "final_showcase": [{ "die": "a rig's check" }, { "respawn": "town-centre" }],
       "final_settle_s": 5,
       "settle_s": 3,
       "probe_after": true

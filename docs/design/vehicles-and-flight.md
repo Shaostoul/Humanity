@@ -44,8 +44,7 @@ gated; `src/engine/frame_keys.rs:282`, `src/engine/frame_house_power.rs`), descr
 1. **A kit.** Each vehicle is two items in `data/items.csv`: the kit (category `vehicle`,
    subcategory `kit`) and the assembled vehicle (subcategory `motorized`). A row in
    `data/vehicles/kits.ron` ties them together (`VehicleKitDef`). The kit is made at a workbench
-   from `data/recipes.csv`, or the assembled vehicle comes straight out of the vehicle assembler
-   machine (below).
+   from `data/recipes.csv`, or the assembled vehicle is printed at the dock (below).
 2. **Deploy.** The Avatar page shows Deploy on a kit (`src/gui/pages/inventory.rs:1009`). It
    sets `GuiState.acting.pending_deploy_kit`, bridged into the `deploy_kit_request` channel
    (`src/engine/frame_sim_requests.rs:102`). `VehicleSystem::handle_deploy` looks the kit up in
@@ -53,9 +52,11 @@ gated; `src/engine/frame_keys.rs:282`, `src/engine/frame_house_power.rs`), descr
    deploys free), and spawns the vehicle 6 m in front of the camera at floor level, facing where
    you look. The entity is `Vehicle { item_id }`, `Transform`, `Velocity`, a `VehicleSeat`
    (`pilot`) and a `Name`. Deploying practises the `deploy_vehicle` skill.
-3. **Or roll out of the factory.** The `vehicle_assembler` machine (`data/machines/home.ron`)
-   runs vehicle recipes; a vehicle output spawns on the machine's pad in the first free lane
-   (`crafting/mod.rs:1840-1870`, the v0.679 pad-lane model). Bills of materials weigh what the
+3. **Or have it printed at the dock** (2026-12-22, [ore-to-parts.md](ore-to-parts.md) section 5). The `dock_printer` is the
+   ship's machine, on nobody's plot (`MachineDef::shared`), and is asked for a vehicle from the Crafting page like any
+   other. What it finishes parks at the home's berth (`ToPark`, `sim_boot::park_arrivals`), and waits, saved, while the
+   berth is full. A vehicle made by a machine that has a place of its own rolls out onto its pad in the first free lane
+   (the v0.679 pad-lane model). Bills of materials weigh what the
    vehicle weighs (BUG-145, fixed v0.1455.0).
 4. **Saved where it stands.** Every vehicle is written to the save as a
    `persistence::VehicleSave` (item id, position, yaw) and the save is authoritative on load:
@@ -63,7 +64,7 @@ gated; `src/engine/frame_keys.rs:282`, `src/engine/frame_house_power.rs`), descr
    A brand-new home with no vehicles gets the kits marked `starter: true` (`starter_vehicles` in
    `src/engine/sim_boot.rs`); today that is the Nova. Since 2026-12-20 (BUG-578) they park nose to
    tail at the home's berth on its street, the home design's `berth` (docs/design/home-grid.md
-   section 12.10), once the world's build has the home on its plot (`park_starters`), and a vehicle
+   section 12.10), once the world's build has the home on its plot (`park_arrivals`), and a vehicle
    on the berth goes with the home when it moves plots. Before, they stood at a fixed (14, 0, 10),
    which on the generated ship is the homestead's garden.
 5. **Summon.** The Avatar page's Vehicles section lists every vehicle; Summon sets
@@ -276,9 +277,9 @@ either use `MechState` or remove it under the KISS rule once a mech design exist
 - `src/engine/frame_look_env.rs:92-131`: the vehicle you face and its prompt.
 - `src/engine/frame_lists_world.rs:40-75`: vehicles drawn.
 - `src/engine/sim_boot.rs`: starter vehicles made (`starter_vehicles`) and parked at the home's
-  berth (`park_starters`); `src/engine/home_plot.rs`: carried with the home (`carry_berth_vehicles`).
+  berth, with what the dock printed (`park_arrivals`); `src/engine/home_plot.rs`: carried with the home (`carry_berth_vehicles`).
 - `src/save_load.rs:284`, `:646`: vehicles saved and restored.
-- `crates/humanity-systems/src/crafting/mod.rs:1840`: a factory vehicle on the pad.
+- `crates/humanity-systems/src/crafting/mod.rs` (`deliver_outputs`): a finished vehicle, on its machine's pad or to the berth.
 - `src/gui/pages/inventory.rs`: Deploy, the Vehicles section, Summon and Follow.
 - `src/engine/frame_bridges.rs:58`, `src/engine/survival_env.rs:222`: felt gravity into the body.
 - `crates/humanity-systems/src/food.rs:1490`, `farming/mod.rs:1031`: its two consumers.

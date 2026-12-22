@@ -29,6 +29,9 @@
 //!   word and one sentence for how it stands, what comes next if something has failed, the readings,
 //!   and who takes carbon dioxide in and who gives it back. The ship's own balance
 //!   (`humanity_systems::ship_air`) works it all out; this draws it.
+//! - "yard": the ship's yard (`humanity_systems::yard`, docs/design/ore-to-parts.md rung 7): how far the
+//!   ship's next ring has come, what the yard brings in and lays an hour, what sets its pace, and what your home
+//!   gave it, with a press that sends metal from home storage.
 //! - "ways": a button to the Map, whose Find and Directions (Maps increment 4, aboard) find the
 //!   colony's places, streets, homes, rooms, lifts and hangars. Nothing of the map is drawn twice.
 //! - "captain", "crew", "hangars": the colony's captain, the people who live and work in it, and the
@@ -58,7 +61,7 @@
 
 use egui::{Align2, FontId, RichText, Sense, Ui, Vec2};
 use humanity_core::amount::mass_words;
-use humanity_core::i18n::{fill, t, t_dyn, t_marked, tf};
+use humanity_core::i18n::{fill, t, t_dyn, t_marked, tf, tn};
 use humanity_core::platform::device::{self, Capability};
 use humanity_systems::ship_air::{words as air_words, ShipAirStatus};
 use humanity_terrain::planet::PlanetDef;
@@ -75,7 +78,7 @@ pub(crate) mod market;
 
 /// The widgets this page can draw, by the id `data/gui/colony.json` names them with: the code's own
 /// list of kinds, like Your home's; which show, and in what order, is the file's.
-pub const KINDS: &[&str] = &["where", "planet", "power", "air", "ways", "captain", "crew", "hangars", "market"];
+pub const KINDS: &[&str] = &["where", "planet", "power", "air", "yard", "ways", "captain", "crew", "hangars", "market"];
 
 /// One colony, as its file in `data/colonies/` gives it (its id is the file's name).
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -109,13 +112,13 @@ pub enum Kind {
 
 /// Whether the widget `id` fits `colony`: what a widget can draw depends on what it reads, so this
 /// is the code's rule, not the files'. The power card reads the mothership's plant
-/// (`world.colony_plant`, from data/ship_power.ron), the air card a ring's air (`world.ship_air`),
-/// and the captain, crew and hangars are a ship's;
+/// (`world.colony_plant`, from data/ship_power.ron), the air card a ring's air (`world.ship_air`), the
+/// yard card the ship's yard (`world.yard`), and the captain, crew and hangars are a ship's;
 /// the planet card reads a planet file and the market card the colony's market file; where your home
 /// is and the way to the Map fit any colony.
 pub fn fits(id: &str, colony: &Colony) -> bool {
     match id {
-        "power" | "air" | "captain" | "crew" | "hangars" => colony.kind == Kind::Ship,
+        "power" | "air" | "yard" | "captain" | "crew" | "hangars" => colony.kind == Kind::Ship,
         "planet" => colony.kind == Kind::Planet,
         "market" => colony.market.is_some(),
         _ => true,
@@ -190,6 +193,7 @@ fn words(id: &str) -> (&'static str, &'static str, Option<&'static str>) {
         "planet" => ("colony.planet", "colony.planet_hint", None),
         "power" => ("colony.power", "colony.power_hint", None),
         "air" => ("colony.air", "colony.air_hint", None),
+        "yard" => ("colony.yard", "colony.yard_hint", None),
         "ways" => ("colony.ways", "colony.ways_hint", None),
         "market" => ("colony.market", "colony.market_hint", None),
         "captain" => ("colony.captain", "colony.captain_hint", Some("colony.captain_empty")),
@@ -229,6 +233,8 @@ enum Press {
     Map,
     /// Show this colony.
     Choose(String),
+    /// Send this many grams of metal from home storage to the yard.
+    Give(u32),
 }
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
@@ -245,6 +251,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     match press {
         Some(Press::Map) => state.go(GuiPage::Maps, How::From),
         Some(Press::Choose(id)) => choose(ctx, id),
+        Some(Press::Give(grams)) => state.acting.pending_yard_gift = Some(grams),
         None => {}
     }
 }
@@ -333,6 +340,7 @@ fn widget(ui: &mut Ui, theme: &Theme, state: &GuiState, slot: &Slot, colony: &Co
         "where" => Tint::Green,
         "planet" => Tint::Magenta,
         "power" => Tint::Red,
+        "yard" => Tint::Magenta,
         "ways" => Tint::Blue,
         "captain" | "crew" | "market" => Tint::Yellow,
         _ => Tint::Cyan,
@@ -356,6 +364,7 @@ fn widget(ui: &mut Ui, theme: &Theme, state: &GuiState, slot: &Slot, colony: &Co
             "planet" => planet(ui, theme, colony),
             "power" => power(ui, theme, state),
             "air" => air(ui, theme, state.world.ship_air.as_ref()),
+            "yard" => press = yard(ui, theme, state.world.yard.as_ref()),
             "ways" => {
                 line(ui, theme, t(if colony.kind == Kind::Planet { "colony.ways_lead_planet" } else { "colony.ways_lead" }));
                 ui.add_space(theme.spacing_xs);
@@ -428,7 +437,7 @@ fn planet_lines(def: &PlanetDef) -> [String; 3] {
 /// The colony's power plant and your home's tie to it: the plant, then the meter.
 fn power(ui: &mut Ui, theme: &Theme, state: &GuiState) {
     match &state.world.colony_plant {
-        Some(plant) => line(ui, theme, &tf("colony.power_plant", &[("plant", &plant.reactor), ("mw", &format!("{:.0}", plant.electric_watts / 1.0e6))])),
+        Some(plant) => line(ui, theme, &tf("colony.power_plant", &[("plant", &humanity_core::data_words::said(&["ship_power.ron"], &plant.reactor)), ("mw", &format!("{:.0}", plant.electric_watts / 1.0e6))])),
         None => line(ui, theme, t("colony.power_no_plant")),
     }
     let feed = &state.world.power_ship;
@@ -477,6 +486,68 @@ fn air(ui: &mut Ui, theme: &Theme, air: Option<&ShipAirStatus>) {
             widgets::cover_tile::thin_bar(ui, theme, f.kg_day / most.max(1.0), ui.available_width());
         }
     }
+}
+
+/// The yard: the sector it is on with a bar for the whole ring, what comes in and what is laid, what sets its pace,
+/// then what your home gave, with a press for one tonne and one for ten.
+fn yard(ui: &mut Ui, theme: &Theme, yard: Option<&humanity_systems::yard::Shown>) -> Option<Press> {
+    let Some(y) = yard else {
+        line(ui, theme, t("yard.none"));
+        return None;
+    };
+    for words in yard_lines(y) {
+        line(ui, theme, &words);
+    }
+    widgets::cover_tile::thin_bar(ui, theme, (y.laid_t / y.ring_t) as f32, ui.available_width());
+    ui.add_space(theme.spacing_xs);
+    for (label, value) in yard_readings(y) {
+        widgets::detail_row(ui, theme, label, &value);
+    }
+    ui.add_space(theme.spacing_xs);
+    line(ui, theme, &yard_given(y));
+    let mut press = None;
+    ui.horizontal_wrapped(|ui| {
+        for tonnes in [1_u32, 10] {
+            let grams = tonnes * 1_000_000;
+            let words = tf("yard.give", &[("n", &mass_words(f64::from(grams)))]);
+            if widgets::Button::secondary(&words).hint("yard.give_hint").disabled(y.to_give_g < u64::from(grams)).show(ui, theme) {
+                press = Some(Press::Give(grams));
+            }
+        }
+    });
+    press
+}
+
+/// Tonnes in words, a million of them in the language's own (`37.2 million t`).
+fn big_tonnes(n: f64) -> String {
+    tf("yard.tonnes", &[("n", &market::big(n))])
+}
+
+/// What the yard is doing, and the rings it has finished once there is one.
+fn yard_lines(y: &humanity_systems::yard::Shown) -> Vec<String> {
+    let now = tf("yard.now", &[("sector", &y.sector), ("of", &y.sectors), ("laid", &big_tonnes(y.laid_t)), ("ring", &big_tonnes(y.ring_t))]);
+    let built = (y.built > 0).then(|| tn("yard.built", i64::from(y.built), &[]));
+    built.into_iter().chain([now]).collect()
+}
+
+/// The yard's readings, each with its name.
+fn yard_readings(y: &humanity_systems::yard::Shown) -> [(&'static str, String); 5] {
+    [
+        (t("yard.laid"), tf("yard.an_hour", &[("t", &big_tonnes(y.t_an_hour))])),
+        (t("yard.rock"), tf("yard.loads", &[("t", &big_tonnes(y.load_t)), ("h", &format!("{:.1}", y.load_every_h))])),
+        (t("yard.asteroid"), tf("yard.asteroid_wide", &[("m", &format!("{:.0}", y.asteroid_m))])),
+        (t("yard.limit"), tf(y.limit.words(), &[("gw", &format!("{:.0}", y.power_gw))])),
+        (t("yard.left"), tn("your_home.span_days", y.days_left.ceil() as i64, &[])),
+    ]
+}
+
+/// What your home gave, as hull, or how to give.
+fn yard_given(y: &humanity_systems::yard::Shown) -> String {
+    if y.given_t <= 0.0 {
+        return t("yard.given_none").to_string();
+    }
+    let m2 = if y.given_m2 < 10.0 { format!("{:.1}", y.given_m2) } else { thousands(y.given_m2.round() as usize) };
+    tf("yard.given", &[("t", &mass_words(y.given_t * 1e6)), ("m2", &m2)])
 }
 
 /// What the air comes to next if nobody mends what has failed: in days, or in hours when it is less
@@ -687,6 +758,36 @@ mod tests {
         assert_eq!(air_next(&air).as_deref(), Some("Next, if nobody mends it: fog. Days until then: about 12."));
         air.next = None;
         assert_eq!(air_next(&air), None, "nothing has failed, so nothing is next");
+    }
+
+    /// THE YARD'S CARD: the sector and the tonnes in words, what sets the pace, and what the home gave as hull.
+    #[test]
+    fn the_yard_card_says_how_far_the_ring_is_and_what_your_home_gave() {
+        use humanity_systems::yard::{Limit, Shown};
+        let mut y = Shown {
+            built: 0,
+            sector: 12,
+            sectors: 134,
+            laid_t: 3.0e7,
+            ring_t: 3.48e8,
+            t_an_hour: 39_583.0,
+            days_left: 334.7,
+            limit: Limit::Power,
+            load_every_h: 2.49,
+            load_t: 100_000.0,
+            asteroid_m: 543.0,
+            power_gw: 57.0,
+            given_t: 0.0,
+            given_m2: 0.0,
+            to_give_g: 0,
+        };
+        assert_eq!(yard_lines(&y), ["The yard is laying sector 12 of 134 of the ship's next ring: 30 million t of 348 million t."]);
+        assert!(yard_readings(&y).iter().any(|(_, v)| v.contains("57 GW")), "what sets its pace: {:?}", yard_readings(&y));
+        assert_eq!(yard_readings(&y)[4].1, "335 days");
+        assert!(yard_given(&y).contains("home storage"), "how to give: {}", yard_given(&y));
+        (y.built, y.given_t, y.given_m2) = (2, 12.0, 12.0 / 4.65);
+        assert_eq!(yard_lines(&y).len(), 2, "the rings finished are said too");
+        assert_eq!(yard_given(&y), "Your home has given 12 t of metal: 2.6 square metres of the ring's hull.");
     }
 
     /// Every widget has its heading, its hint and, for a space, its line, all in the word file.

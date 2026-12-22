@@ -714,6 +714,31 @@ when a poison centre or a doctor says so, and only for someone fully awake who c
 **Open question:** the reader recalls guidance, the WHO's for South-East Asia among it, that does advise a pressure bandage
 for snakes whose venom mainly paralyses. It was not read; the cobra and mamba rows keep number 56's sources.
 
+**66. The painkiller recipe** (`recipes.csv`, `craft_painkillers`; read 2026-12-22, each site's robots.txt first). It
+makes tablets from water, coal and salt and said only "Extract and tablet analgesic compounds". Coal and salt are where
+aspirin's chemistry starts, so the ingredients stay and the line says the steps:
+- phenol comes out of coal tar (Science History Institute,
+  https://www.sciencehistory.org/stories/magazine/picric-acids-volatile-history/);
+- phenol and sodium hydroxide, then carbon dioxide under pressure, give mostly salicylic acid
+  (Mohammad and others, 2025, https://pmc.ncbi.nlm.nih.gov/articles/PMC12175050/); the lye comes from salt water and a
+  current (number 54);
+- salicylic acid is what the industry makes aspirin from
+  (https://pmc.ncbi.nlm.nih.gov/articles/PMC11640782/), and Bayer's laboratory made it from acetic anhydride and
+  salicylic acid in 1897 (German Patent and Trade Mark Office,
+  https://www.dpma.de/en/explore/milestones/brands-with-history/aspirin).
+
+The recipe does not list the acetic anhydride, so the line names it. "Never try this at home" is this project's judgement.
+
+**67. The antivenom recipe** (`recipes.csv`, `craft_antivenom`). Wrong, and removed: it brewed antivenom from water,
+antiseptic and table salt. Antivenoms "are made by immunizing donor animals such as horses or sheep with snake venoms",
+and the antibodies are then taken from the animals' plasma (World Health Organization, no date,
+https://www.who.int/teams/control-of-neglected-tropical-diseases/snakebite-envenoming/antivenoms). The game has no such
+animals or work, so antivenom is bought at the shop, and its description says what it is. The price is the game's own.
+
+Not reached for these two: https://www.ncbi.nlm.nih.gov/books/NBK524896/ (a browser check; it was to say that coal tar was
+phenol's only source before the First World War), https://www.thechemicalengineer.com and
+https://www.organic-chemistry.org (both refuse this reader).
+
 ## Checked, and left alone
 
 - **Corrected already by the finding above**, and read again here: potassium iodide (only the thyroid,

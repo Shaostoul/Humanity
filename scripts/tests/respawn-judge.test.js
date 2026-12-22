@@ -32,10 +32,10 @@ const WAKE_GS = [183.6, 1.7, 133];
 function run(over = {}) {
   const v = [
     { id: "respawn-pod-bedroom", screenshot: "respawn-pod-bedroom.png" },
-    { id: "respawn-death-screen", screenshot: "respawn-death-screen.png", probe: { wake: { listed: ["home", "general-services-1"] } } },
+    { id: "respawn-death-screen", screenshot: "respawn-death-screen.png", probe: { wake: { listed: ["home", "town-centre"] } } },
     { id: "respawn-wake-home", screenshot: "respawn-wake-home.png", probe: { camera_end: { pos: WAKE_HOME, yaw: 0, pitch: 0 }, wake: { last: { place: "home" }, storey: { floor: 3.0, room: { name: "Bedroom" } } } } },
-    { id: "respawn-wake-general-services", screenshot: "respawn-wake-general-services.png", probe: { camera_end: WAKE_GS, wake: { last: { place: "general-services-1" }, storey: { floor: 0.0, room: { name: "General Services" } } } } },
-    { id: "respawn-solo-general-services-pod", screenshot: "respawn-solo-general-services-pod.png", probe: { camera_end: { pos: [189, 1.7, 133], yaw: -1.5708, pitch: -0.12 }, household: "solo", wake: { listed: ["home", "general-services-1"], pods_drawn: ["home", "general-services-1"] } } },
+    { id: "respawn-wake-general-services", screenshot: "respawn-wake-general-services.png", probe: { camera_end: WAKE_GS, wake: { last: { place: "town-centre" }, storey: { floor: 0.0, room: { name: "General Services" } } } } },
+    { id: "respawn-solo-general-services-pod", screenshot: "respawn-solo-general-services-pod.png", probe: { camera_end: { pos: [189, 1.7, 133], yaw: -1.5708, pitch: -0.12 }, household: "solo", wake: { listed: ["home", "town-centre"], pods_drawn: ["home", "town-centre"] } } },
     { id: "respawn-family-again", screenshot: "respawn-family-again.png", probe: { camera_end: [53.5, 1.7, 40.5], household: "family" } },
   ];
   for (const [id, f] of Object.entries(over)) {
@@ -88,7 +88,7 @@ test("woke in the Commons instead of General Services", () => {
 // the hall is "General Services" (en.json ship_zones.general_services_1)".
 test("the HUD names General Services' hall by its id: the name check fails", () => {
   assert.equal(DATA.servicesName, "General Services", "the key's words");
-  const r = RJ.judge(run({ "respawn-wake-general-services": (x) => ({ ...x, probe: { ...x.probe, wake: { ...x.probe.wake, storey: { floor: 0, room: { name: "general-services-1:room_3" } } } } }) }), DATA);
+  const r = RJ.judge(run({ "respawn-wake-general-services": (x) => ({ ...x, probe: { ...x.probe, wake: { ...x.probe.wake, storey: { floor: 0, room: { name: "town-centre:room_3" } } } } }) }), DATA);
   assert.deepEqual(failed(r), ["services_hud_names_the_place"]);
 });
 
@@ -110,9 +110,9 @@ test("the solo vantage still on the family household: the solo check fails", () 
 // but its pod not drawn with this home (the world drew only the home's own), and a game from
 // before `pods_drawn` that says nothing. Both fail the check; seen red that way.
 test("the solo household's world does not draw General Services' pod: the check fails", () => {
-  const r = RJ.judge(run({ "respawn-solo-general-services-pod": (x) => ({ ...x, probe: { ...x.probe, wake: { listed: ["home", "general-services-1"], pods_drawn: ["home"] } } }) }), DATA);
+  const r = RJ.judge(run({ "respawn-solo-general-services-pod": (x) => ({ ...x, probe: { ...x.probe, wake: { listed: ["home", "town-centre"], pods_drawn: ["home"] } } }) }), DATA);
   assert.deepEqual(failed(r), ["solo_draws_the_general_services_pod"]);
-  const old = RJ.judge(run({ "respawn-solo-general-services-pod": (x) => ({ ...x, probe: { ...x.probe, wake: { listed: ["home", "general-services-1"], not_drawn: ["general-services-1"] } } }) }), DATA);
+  const old = RJ.judge(run({ "respawn-solo-general-services-pod": (x) => ({ ...x, probe: { ...x.probe, wake: { listed: ["home", "town-centre"], not_drawn: ["town-centre"] } } }) }), DATA);
   assert.deepEqual(failed(old), ["solo_draws_the_general_services_pod"], "a game from before `pods_drawn`");
 });
 

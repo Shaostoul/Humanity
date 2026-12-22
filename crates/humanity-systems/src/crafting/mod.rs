@@ -12,6 +12,7 @@ mod away_tests;
 pub mod home_store;
 #[cfg(test)]
 mod home_store_tests;
+pub mod losses;
 #[cfg(test)]
 mod machine_inputs_tests;
 pub mod quality;
@@ -26,7 +27,8 @@ use crate::inventory::containers;
 use crate::inventory::Inventory;
 use crate::words;
 
-/// A crafting recipe: a row of recipes.csv, or one the refinery's table makes (`crate::refining`).
+/// A crafting recipe: a row of recipes.csv, or one worked out from a table: the refinery's
+/// (`crate::refining`), a printer's (`crate::printing`), the recycler's (`crate::recycling`).
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Recipe {
     /// Unique recipe ID.
@@ -76,9 +78,30 @@ pub struct Recipe {
     /// What a machine on `one_of` says it waits for ("Asteroid Rock").
     #[serde(default)]
     pub one_of_words: String,
+    /// Only a machine makes it (a print): the Crafting page puts it on the machine's list, and nobody
+    /// crafts it by hand.
+    #[serde(default)]
+    pub by_machine: bool,
 }
 
 impl Recipe {
+    /// Does a machine on it only work through its list (a printer with nothing to keep in stock)?
+    pub fn to_order(&self) -> bool {
+        self.by_machine && self.outputs.is_empty()
+    }
+
+    /// Is it something taken apart (`crate::recycling`)? It makes nothing anybody goes without, so a list of
+    /// what can be made or stocked up on leaves it out.
+    pub fn takes_apart(&self) -> bool {
+        self.category == crate::recycling::CATEGORY
+    }
+
+    /// Does it take a whole thing apart, not scrap? Then no machine is ever set to it, or it would eat every
+    /// one there is: it goes on the machine's list, so many at a time.
+    pub fn takes_a_whole_thing_apart(&self) -> bool {
+        self.takes_apart() && self.inputs.iter().any(|(id, _)| !humanity_core::amount::in_grams(id))
+    }
+
     /// What it is for: gold for Smelt Gold, whose five lumps of ore give 0.16 g of it and 37 kg of slag.
     /// A recipe the game works out names no first thing, and is for the first of its outputs.
     pub fn product(&self) -> Option<&str> {
@@ -146,9 +169,49 @@ pub struct RecipeRegistry {
     /// Recipes a changed setting took away, and the one a batch already under way finishes as
     /// (`refining::RockBook::put_in`).
     pub became: HashMap<String, String>,
+    /// The recipes worked out from a table and not listed in recipes.csv, in the order they are shown
+    /// (`work_out`).
+    pub worked_out: Vec<String>,
+    /// What the recipes asked for as they were written, where the pace changed it (`ask_for`).
+    pub written: HashMap<String, Vec<(String, u32)>>,
 }
 
 impl RecipeRegistry {
+    /// Add recipes worked out from a table. One the file already lists under the same id stays the
+    /// file's: somebody wrote it there on purpose.
+    pub fn work_out(&mut self, recipes: Vec<Recipe>) {
+        for r in recipes {
+            if !self.recipes.contains_key(&r.id) {
+                self.worked_out.push(r.id.clone());
+                self.recipes.insert(r.id.clone(), r);
+            }
+        }
+    }
+
+    /// Change what recipes ask for: `asked` gives a recipe's new inputs, or None to leave it
+    /// (`feedstock::Forms::asked`).
+    pub fn ask_for(&mut self, asked: impl Fn(&Recipe) -> Option<Vec<(String, u32)>>) {
+        for r in self.recipes.values_mut() {
+            if let Some(inputs) = asked(r) {
+                self.written.insert(r.id.clone(), std::mem::replace(&mut r.inputs, inputs));
+            }
+        }
+    }
+
+    /// Take out every worked-out recipe and put back what the others asked for as they were written, to
+    /// work them out again.
+    pub fn forget_worked_out(&mut self) {
+        for (id, inputs) in self.written.drain() {
+            if let Some(r) = self.recipes.get_mut(&id) {
+                r.inputs = inputs;
+            }
+        }
+        for id in self.worked_out.drain(..) {
+            self.recipes.remove(&id);
+        }
+        self.became.clear();
+    }
+
     /// The recipe a batch under way (or a machine's setting) is on, or the one it became.
     pub fn running(&self, id: &str) -> Option<&Recipe> {
         self.recipes.get(id).or_else(|| self.recipes.get(self.became.get(id)?))
@@ -231,7 +294,7 @@ impl RecipeRegistry {
                 },
             );
         }
-        Ok(Self { recipes, became: HashMap::new() })
+        Ok(Self { recipes, ..Self::default() })
     }
 
     /// Give every recipe the hand tools `rules` say it needs.
@@ -326,7 +389,8 @@ mod crafting_end_to_end_tests {
         let per_batch = arrows.outputs.iter().find(|(id, _)| id == "arrow_0").map(|(_, q)| *q).expect("makes arrows");
         CraftingSystem::credit_craft(&data, arrows, None);
         assert!(per_batch > 1, "the batch makes several");
-        assert_eq!(crate::quests::take_events(&data), vec![("craft_craft_arrows_batch".to_string(), 1), ("make_arrow_0".to_string(), per_batch)]);
+        let said = crate::quests::take_events(&data);
+        assert_eq!(said[..2], [("craft_craft_arrows_batch".to_string(), 1), ("make_arrow_0".to_string(), per_batch)], "the arrows, then their sawdust: {said:?}");
     }
 
     #[test]
@@ -1027,7 +1091,7 @@ impl System for CraftingSystem {
             match recipe_registry {
                 Some(recipes) => {
                     let mut v: Vec<String> = Vec::new();
-                    for r in recipes.recipes.values() {
+                    for r in recipes.recipes.values().filter(|r| !r.takes_apart()) {
                         for (id, _) in &r.inputs {
                             if !v.iter().any(|x| x == id) {
                                 v.push(id.clone());
@@ -1183,12 +1247,17 @@ impl System for CraftingSystem {
                     .and_then(|m| m.lock().ok().map(|s| s.get(id).copied().unwrap_or(0)))
                     .unwrap_or(0)
             };
+            // What a person put on each machine's list (home_actions::Act::Order): made before the
+            // recipe it stands on.
+            let lists = crate::home_actions::orders(data);
             let mut auto_starts: Vec<(hecs::Entity, String, Option<u32>, Option<String>)> = Vec::new();
-            for (machine, (auto, inst, off)) in world
+            let real = crate::refining::at_the_real_speed(data);
+            for (machine, (auto, inst, off, no_pipe)) in world
                 .query::<(hecs::Entity, (
                     &humanity_core::ecs::components::AutoRefine,
                     Option<&humanity_core::ecs::components::MachineInstanceId>,
                     Option<&humanity_core::ecs::components::SwitchedOff>,
+                    Option<&humanity_core::ecs::components::OffTheBeadPipe>,
                 ))>()
                 .iter()
             {
@@ -1211,9 +1280,10 @@ impl System for CraftingSystem {
                 }
                 // Switched off by its owner (companion play rung 2): a batch already under way
                 // finishes above (its inputs are spent), and no new one starts.
-                if off.is_some() {
+                // At the real speed neither does one no bead pipe reaches.
+                let still = if off.is_some() { Some(AutoState::SwitchedOff) } else { no_pipe.filter(|_| real).map(|_| AutoState::NoPipe) };
+                if let Some(state) = still {
                     let recipe_name = recipes.running(&auto.recipe_id).map(|r| r.name.clone()).unwrap_or_default();
-                    let state = AutoState::SwitchedOff;
                     statuses.push(AutoLine { machine: inst_id.map(str::to_string), recipe: auto.recipe_id.clone(), recipe_name, state });
                     continue;
                 }
@@ -1231,11 +1301,24 @@ impl System for CraftingSystem {
                 let have = |id: &str| {
                     containers::vessel_units(world, machine, id) + home_count(id) + fluids.map_or(0, |t| crate::fluids::tap_units(t, world, id))
                 };
-                let choices = recipes.choices(&recipe_id);
-                let ready = choices.iter().find(|r| r.inputs.iter().all(|(id, qty)| have(id) >= *qty));
-                let Some(recipe) = ready.or(choices.first()).map(|r| (*r).clone()) else { continue };
+                let can = |r: &&Recipe| r.inputs.iter().all(|(id, qty)| have(id) >= *qty);
+                let listed: Vec<&Recipe> = inst_id.as_ref().and_then(|id| lists.get(id)).into_iter().flatten().filter_map(|o| recipes.running(&o.recipe)).collect();
+                let choices: Vec<&Recipe> = recipes.choices(&recipe_id).into_iter().filter(|r| !r.to_order()).collect();
+                // The first thing on its list it has everything for, then what it stands on. With
+                // nothing to start, it waits for the first on its list.
+                let on_list = listed.iter().copied().find(can);
+                let ready = on_list.or_else(|| choices.iter().copied().find(can));
+                let Some(recipe) = ready.or(listed.first().copied()).or(choices.first().copied()).cloned() else {
+                    // Nothing on its list, and it only works through that.
+                    let recipe_name = recipes.running(&recipe_id).map(|r| r.name.clone()).unwrap_or_default();
+                    statuses.push(AutoLine { machine: inst_id, recipe: recipe_id, recipe_name, state: AutoState::NothingListed });
+                    continue;
+                };
+                let listed = on_list.is_some() || (ready.is_none() && !listed.is_empty());
                 // Waiting, a choice speaks for all of it: "Refine Rock", waiting for "Asteroid Rock".
-                let choice = recipes.recipes.get(&recipe_id).filter(|r| !r.one_of.is_empty() && ready.is_none()).cloned();
+                let choice = recipes.recipes.get(&recipe_id).filter(|r| !r.one_of.is_empty() && ready.is_none() && !listed).cloned();
+                // The number it keeps in stock is of what it stands on, never of its list.
+                let keep = keep.filter(|_| !listed);
                 // Authoritative check at consume time (not a stale snapshot):
                 // inputs present AND output space available. Failures report WHY.
                 let line = |state: AutoState| AutoLine { machine: inst_id.clone(), recipe: recipe.id.clone(), recipe_name: choice.as_ref().map_or_else(|| recipe.name.clone(), |c| c.name.clone()), state };
@@ -1264,7 +1347,7 @@ impl System for CraftingSystem {
                         // taking): a mill rests while the player carries the
                         // flour its keep target asks for.
                         let stocked = keep.zip(recipe.product()).and_then(|(k, out)| {
-                            (inv.count_item(out) + home_count(out) >= k).then(|| {
+                            (inv.count_item(out) + home_count(out) + Self::standing(world, out) >= k).then(|| {
                                 let name = item_registry
                                     .and_then(|r| r.items.get(out).map(|d| d.name.clone()))
                                     .unwrap_or_else(|| out.to_string());
@@ -1298,12 +1381,9 @@ impl System for CraftingSystem {
                 // same way a full inventory pauses an item recipe -- otherwise
                 // the assembler grinds materials into coincident overlapping
                 // vehicles forever.
-                if Self::has_vehicle_output(&recipe, vehicle_kits) {
-                    let (base, rot) = pad.unwrap_or((glam::Vec3::ZERO, glam::Quat::IDENTITY));
-                    if Self::free_pad_lane(world, base, rot).is_none() {
-                        statuses.push(line(AutoState::PadFull));
-                        continue;
-                    }
+                if Self::has_vehicle_output(&recipe, vehicle_kits) && !Self::room_for_vehicle(world, pad) {
+                    statuses.push(line(AutoState::PadFull));
+                    continue;
                 }
                 // Consume from the machine's own feed vessel first (2026-10-20:
                 // the refinery draws the crude oil put into its drum), then
@@ -1332,6 +1412,9 @@ impl System for CraftingSystem {
                     crate::fluids::draw_from_tanks(world, owed_l);
                 }
                 statuses.push(line(AutoState::Starting));
+                if let Some(id) = inst_id.as_ref().filter(|_| listed) {
+                    crate::home_actions::order_started(data, id, &recipe.id);
+                }
                 let machine_id = world
                     .get::<&humanity_core::ecs::components::MachineInstanceId>(machine)
                     .ok()
@@ -1356,7 +1439,7 @@ impl System for CraftingSystem {
         if let Some(recipes) = recipe_registry {
             let requests: Vec<_> = self.pending_requests.drain(..).collect();
             for request in requests {
-                let recipe = match recipes.recipes.get(&request.recipe_id).filter(|r| r.one_of.is_empty()) {
+                let recipe = match recipes.recipes.get(&request.recipe_id).filter(|r| r.one_of.is_empty() && !r.by_machine) {
                     Some(r) => r.clone(),
                     None => {
                         log::warn!("Unknown recipe: {}", request.recipe_id);
@@ -1538,7 +1621,7 @@ impl System for CraftingSystem {
                             let base = item_registry.map(|r| r.durability_for(t)).unwrap_or(0);
                             let levels = data.get::<quality::QualityLevels>("quality_levels");
                             if inv.wear_item(t, |q| levels.map_or(base, |l| l.durability(base, q))) {
-                                notice(words::tf("crafting.tool_wore_out", &[("tool", &name_of(t))]));
+                                notice(crate::recycling::worn_out(data, &mut inv, t));
                             }
                         }
                     }
@@ -1806,6 +1889,20 @@ impl CraftingSystem {
         })
     }
 
+    /// Is there somewhere for one more vehicle: a free lane on the machine's own pad, or, for a machine with no
+    /// place here (the dock's printer, whose vehicles park at the home's berth), fewer about than a pad holds.
+    fn room_for_vehicle(world: &hecs::World, pad: Option<(glam::Vec3, glam::Quat)>) -> bool {
+        match pad {
+            Some((base, rot)) => Self::free_pad_lane(world, base, rot).is_some(),
+            None => world.query::<&humanity_core::ecs::components::Vehicle>().iter().count() < MAX_PAD_LANES as usize,
+        }
+    }
+
+    /// How many of the vehicle `item` stand about in the world: on hand, for a machine that keeps some ready.
+    fn standing(world: &hecs::World, item: &str) -> u32 {
+        world.query::<&humanity_core::ecs::components::Vehicle>().iter().filter(|v| v.item_id == item).count() as u32
+    }
+
     /// The world position of pad lane `lane` for a factory at `base`/`rot`.
     fn pad_lane_pos(base: glam::Vec3, rot: glam::Quat, lane: u32) -> glam::Vec3 {
         base + rot * glam::Vec3::new(0.0, 0.0, PAD_OFFSET_M + lane as f32 * PAD_SPACING_M)
@@ -1868,7 +1965,10 @@ impl CraftingSystem {
         preserve: Option<&crate::preserving::PreserveResult>,
     ) {
         // Its whole goods, and a whole one of anything its parts have now come to.
-        let full = crate::refining::goods_of(data, recipe);
+        // A machine at home counts the home's storage wherever the person is; a hand craft, only there.
+        let home = data.get::<std::sync::Mutex<HashMap<String, u32>>>("home_stock").filter(|_| to_storage || home_store::HomeStore::here(data).reachable());
+        let at_home = |id: &str| home.and_then(|m| m.lock().ok()?.get(id).copied()).unwrap_or(0);
+        let full = crate::refining::goods_of(data, recipe, at_home);
         let recipe = full.as_ref();
         let graded = Self::deliver_goods(world, data, recipe, target, pad, item_registry, vehicle_kits, to_storage, overflow_home, say, rng, cook, preserve);
         match cook {
@@ -1922,6 +2022,8 @@ impl CraftingSystem {
         };
 
         if !vehicle_outputs.is_empty() {
+            // A machine with no place here delivers to the home: the app parks what it made at the berth.
+            let delivered = pad.is_none() && !overflow_home;
             let (base, rot) = pad
                 .or_else(|| {
                     world
@@ -1949,7 +2051,7 @@ impl CraftingSystem {
                         0
                     });
                     let pos = Self::pad_lane_pos(base, rot, lane);
-                    world.spawn((
+                    let vehicle = world.spawn((
                         humanity_core::ecs::components::Vehicle { item_id: item_id.clone() },
                         humanity_core::ecs::components::Transform {
                             position: pos,
@@ -1963,6 +2065,9 @@ impl CraftingSystem {
                         },
                         humanity_core::ecs::components::Name(def.display_name.clone()),
                     ));
+                    if delivered {
+                        let _ = world.insert_one(vehicle, humanity_core::ecs::components::ToPark { size: (def.body_m.0, def.body_m.2) });
+                    }
                     log::info!("Factory pad: {} rolled out at {pos}", def.display_name);
                 }
             }
@@ -3098,7 +3203,7 @@ mod vehicle_factory_tests {
     use crate::inventory::{Inventory, ItemRegistry};
     use crate::vehicles::VehicleKitRegistry;
 
-    /// Real data files: recipes (incl. assemble_rover), items, and the vehicle
+    /// Real data files: recipes (assemble_truck among them), items, and the vehicle
     /// kit registry -- the factory branch resolves vehicle outputs through it.
     fn factory_data() -> DataStore {
         let mut data = DataStore::new();
@@ -3129,24 +3234,24 @@ mod vehicle_factory_tests {
         data
     }
 
-    /// What the shipped recipe asks for one rover: its own weight in metal, rubber and plastic,
+    /// What the shipped recipe asks for one truck: its own weight in metal, rubber and plastic,
     /// read from the recipe so these tests follow it (they held a copy of the bill until
     /// 2026-12-22).
-    pub(super) fn rover_bill(data: &DataStore) -> Vec<(String, u32)> {
-        data.get::<RecipeRegistry>("recipe_registry").unwrap().recipes["assemble_rover"].inputs.clone()
+    pub(super) fn truck_bill(data: &DataStore) -> Vec<(String, u32)> {
+        data.get::<RecipeRegistry>("recipe_registry").unwrap().recipes["assemble_truck"].inputs.clone()
     }
 
-    /// One rover's materials in the BACKPACK: what a hand craft spends.
-    fn rover_materials(data: &DataStore, inv: &mut Inventory) {
-        for (id, need) in rover_bill(data) {
+    /// One truck's materials in the BACKPACK: what a hand craft spends.
+    fn truck_materials(data: &DataStore, inv: &mut Inventory) {
+        for (id, need) in truck_bill(data) {
             inv.add_item(&id, need, 1_000_000);
         }
     }
 
-    /// One rover's materials in HOME STORAGE, the only store the assembler,
+    /// One truck's materials in HOME STORAGE, the only store the assembler,
     /// an automated machine, draws on since BUG-150.
-    fn rover_materials_at_home(data: &mut DataStore) {
-        let stock: std::collections::HashMap<String, u32> = rover_bill(data).into_iter().collect();
+    fn truck_materials_at_home(data: &mut DataStore) {
+        let stock: std::collections::HashMap<String, u32> = truck_bill(data).into_iter().collect();
         data.insert("home_stock", std::sync::Mutex::new(stock));
     }
 
@@ -3158,7 +3263,7 @@ mod vehicle_factory_tests {
 
     fn assembler_at(world: &mut hecs::World, pos: glam::Vec3) -> hecs::Entity {
         world.spawn((
-            AutoRefine { recipe_id: "assemble_rover".to_string(), keep: None },
+            AutoRefine { recipe_id: "assemble_truck".to_string(), keep: None },
             Transform { position: pos, rotation: glam::Quat::IDENTITY, scale: glam::Vec3::ONE },
         ))
     }
@@ -3172,29 +3277,29 @@ mod vehicle_factory_tests {
     }
 
     /// THE STAGE 2 HEADLINE: an assembler machine with materials in the home
-    /// stock rolls a REAL rover onto the pad in front of it, untouched -- the
+    /// stock rolls a REAL truck onto the pad in front of it, untouched -- the
     /// vehicle is a world entity, NOT an inventory item.
     #[test]
-    fn auto_assembler_rolls_a_rover_onto_the_pad() {
+    fn auto_assembler_rolls_a_truck_onto_the_pad() {
         let mut data = factory_data();
-        rover_materials_at_home(&mut data);
+        truck_materials_at_home(&mut data);
         let mut world = hecs::World::new();
         let player = world.spawn((Inventory::new(16), Controllable));
         let machine_pos = glam::Vec3::new(10.0, 0.0, -4.0);
         assembler_at(&mut world, machine_pos);
 
         let mut sys = CraftingSystem::new();
-        for _ in 0..125 {
-            sys.tick(&mut world, 1.0, &data); // assemble_rover is a 120s recipe
+        for _ in 0..185 {
+            sys.tick(&mut world, 1.0, &data); // assemble_truck is a 180 s recipe
         }
 
         let v = vehicles(&mut world);
-        assert_eq!(v.len(), 1, "one rover rolled out");
-        assert_eq!(v[0].0, "rover_0");
+        assert_eq!(v.len(), 1, "one truck rolled out");
+        assert_eq!(v[0].0, "truck_pickup_0");
         let expected = machine_pos + glam::Vec3::new(0.0, 0.0, PAD_OFFSET_M);
         assert!(
             (v[0].1 - expected).length() < 1e-3,
-            "rover at the pad in front of the machine (got {:?}, want {expected:?})",
+            "truck at the pad in front of the machine (got {:?}, want {expected:?})",
             v[0].1
         );
         // The spawned entity is a full vehicle (seat + name), same tuple Stage 1 deploys.
@@ -3204,8 +3309,8 @@ mod vehicle_factory_tests {
             "vehicle carries a Name"
         );
         let inv = world.get::<&Inventory>(player).unwrap();
-        assert_eq!(inv.count_item("rover_0"), 0, "the rover is NOT an inventory item");
-        for (id, _) in rover_bill(&data) {
+        assert_eq!(inv.count_item("truck_pickup_0"), 0, "the truck is NOT an inventory item");
+        for (id, _) in truck_bill(&data) {
             assert_eq!(stored(&data, &id), 0, "{id} consumed");
         }
     }
@@ -3214,32 +3319,32 @@ mod vehicle_factory_tests {
     /// garage"): auto machines draw from HOME STORAGE, the mirrored home-stock
     /// map (lib.rs drains that decrement from the GUI containers after the
     /// tick). Since BUG-150 (2026-10-04) it is the only place they draw from:
-    /// a backpack holding a whole rover's materials is left alone, and the
-    /// rover is built from what home storage holds, its spare steel kept.
+    /// a backpack holding a whole truck's materials is left alone, and the
+    /// truck is built from what home storage holds, its spare steel kept.
     /// (Until BUG-150 this test pinned the opposite, "backpack first".)
     #[test]
     fn auto_machine_builds_from_home_stock_and_leaves_the_backpack_alone() {
         let mut data = factory_data();
-        rover_materials_at_home(&mut data);
-        let bill = rover_bill(&data);
-        let steel = bill.iter().find(|(id, _)| id == "steel_beads_g").map(|(_, n)| *n).expect("a rover takes steel");
+        truck_materials_at_home(&mut data);
+        let bill = truck_bill(&data);
+        let steel = bill.iter().find(|(id, _)| id == "steel_beads_g").map(|(_, n)| *n).expect("a truck takes steel");
         data.get::<std::sync::Mutex<std::collections::HashMap<String, u32>>>("home_stock")
             .unwrap()
             .lock()
             .unwrap()
-            .insert("steel_beads_g".to_string(), steel + 5_000); // one rover's, and 5 kg spare
+            .insert("steel_beads_g".to_string(), steel + 5_000); // one truck's, and 5 kg spare
         let mut world = hecs::World::new();
         let mut inv = Inventory::new(16);
-        rover_materials(&data, &mut inv); // a whole rover's worth, carried
+        truck_materials(&data, &mut inv); // a whole truck's worth, carried
         let player = world.spawn((inv, Controllable));
         assembler_at(&mut world, glam::Vec3::ZERO);
 
         let mut sys = CraftingSystem::new();
-        for _ in 0..125 {
+        for _ in 0..185 {
             sys.tick(&mut world, 1.0, &data);
         }
 
-        assert_eq!(vehicles(&mut world).len(), 1, "rover built from home storage");
+        assert_eq!(vehicles(&mut world).len(), 1, "truck built from home storage");
         assert_eq!(stored(&data, "rubber_pellets_g"), 0, "home storage gave the rubber");
         assert_eq!(stored(&data, "steel_beads_g"), 5_000, "and the steel, its spare kept");
         let inv = world.get::<&Inventory>(player).unwrap();
@@ -3254,7 +3359,7 @@ mod vehicle_factory_tests {
     #[test]
     fn full_inventory_does_not_block_the_assembly_line() {
         let mut data = factory_data();
-        rover_materials_at_home(&mut data);
+        truck_materials_at_home(&mut data);
         let mut world = hecs::World::new();
         // Exactly 4 slots, all holding junk. ZERO free slots and no stack
         // headroom for anything new.
@@ -3267,10 +3372,10 @@ mod vehicle_factory_tests {
         assembler_at(&mut world, glam::Vec3::ZERO);
 
         let mut sys = CraftingSystem::new();
-        for _ in 0..125 {
+        for _ in 0..185 {
             sys.tick(&mut world, 1.0, &data);
         }
-        assert_eq!(vehicles(&mut world).len(), 1, "rover produced despite a full backpack");
+        assert_eq!(vehicles(&mut world).len(), 1, "truck produced despite a full backpack");
     }
 
     /// The machine despawning mid-batch (load_world respawns every HomeMachine)
@@ -3278,7 +3383,7 @@ mod vehicle_factory_tests {
     #[test]
     fn machine_despawned_mid_batch_still_rolls_out_at_the_pad() {
         let mut data = factory_data();
-        rover_materials_at_home(&mut data);
+        truck_materials_at_home(&mut data);
         let mut world = hecs::World::new();
         world.spawn((Inventory::new(16), Controllable));
         let machine_pos = glam::Vec3::new(-7.0, 0.0, 2.0);
@@ -3287,7 +3392,7 @@ mod vehicle_factory_tests {
         let mut sys = CraftingSystem::new();
         sys.tick(&mut world, 1.0, &data); // batch starts, pad captured
         world.despawn(machine).expect("despawn machine mid-batch");
-        for _ in 0..125 {
+        for _ in 0..185 {
             sys.tick(&mut world, 1.0, &data);
         }
 
@@ -3301,15 +3406,15 @@ mod vehicle_factory_tests {
         );
     }
 
-    /// A MANUAL vehicle craft (the player clicks Assemble Rover at the station)
-    /// rolls the rover out in front of the PLAYER, not into the inventory.
+    /// A MANUAL vehicle craft (the player clicks Assemble Pickup Truck at the station)
+    /// rolls the truck out in front of the PLAYER, not into the inventory.
     #[test]
     fn manual_vehicle_craft_spawns_at_the_crafter_not_in_inventory() {
         let data = factory_data();
         let mut world = hecs::World::new();
         let mut inv = Inventory::new(16);
-        rover_materials(&data, &mut inv);
-        // assemble_rover requires mechanics level 2 (gating starts at 2).
+        truck_materials(&data, &mut inv);
+        // assemble_truck requires mechanics level 2 (gating starts at 2).
         let mut skills = crate::skills::PlayerSkills::new();
         skills.skills.insert(
             "mechanics".to_string(),
@@ -3324,24 +3429,24 @@ mod vehicle_factory_tests {
         ));
 
         let mut sys = CraftingSystem::new();
-        sys.request_craft("assemble_rover".to_string(), player);
-        for _ in 0..125 {
+        sys.request_craft("assemble_truck".to_string(), player);
+        for _ in 0..185 {
             sys.tick(&mut world, 1.0, &data);
         }
 
         let v = vehicles(&mut world);
-        assert_eq!(v.len(), 1, "manual craft produced the rover");
+        assert_eq!(v.len(), 1, "manual craft produced the truck");
         let inv = world.get::<&Inventory>(player).unwrap();
-        assert_eq!(inv.count_item("rover_0"), 0, "not an inventory item");
+        assert_eq!(inv.count_item("truck_pickup_0"), 0, "not an inventory item");
         assert!(
             (v[0].1 - player_pos).length() <= PAD_OFFSET_M + 1e-3,
-            "rover rolled out next to the player"
+            "truck rolled out next to the player"
         );
     }
 
 
     /// Live production status (v0.681, operator feedback): an idle assembler
-    /// says exactly WHY ("waiting for Steel Beads 170 kg"), and a running batch
+    /// says exactly WHY ("waiting for Steel Beads 1,200 kg"), and a running batch
     /// reports a live percentage instead of an authored "assembling" string.
     #[test]
     fn production_status_reports_why_idle_and_live_progress() {
@@ -3357,16 +3462,16 @@ mod vehicle_factory_tests {
         let status = auto_lines::lines(&data);
         assert_eq!(status.len(), 1);
         assert!(
-            matches!(&status[0].state, auto_lines::AutoState::Waiting { name, short: 170_000, in_drum: false, .. } if name == "Steel Beads"),
+            matches!(&status[0].state, auto_lines::AutoState::Waiting { name, short: 1_200_000, in_drum: false, .. } if name == "Steel Beads"),
             "idle line names the first missing input and where it looks: {status:?}"
         );
 
         // Stock the materials in home storage (BUG-150: where the machine
         // looks): the next ticks report starting, then a percent.
-        rover_materials_at_home(&mut data);
+        truck_materials_at_home(&mut data);
         sys.tick(&mut world, 1.0, &data); // starts
-        for _ in 0..59 {
-            sys.tick(&mut world, 1.0, &data); // ~60s into the 120s batch
+        for _ in 0..89 {
+            sys.tick(&mut world, 1.0, &data); // about 90 s into the 180 s batch
         }
         let status = auto_lines::lines(&data);
         assert_eq!(status.len(), 1);
@@ -3376,59 +3481,53 @@ mod vehicle_factory_tests {
         );
     }
 
-    /// Data wiring lint: the assembler recipes exist in the REAL recipes.csv,
-    /// their outputs resolve as vehicles in the REAL kits.ron, and the REAL
-    /// home.ron catalog ships the vehicle_assembler machine driving them.
+    /// A MACHINE WITH NO PLACE HERE DELIVERS TO THE HOME: the dock's printer, which has no pose, finishes a
+    /// truck out of home storage, and the truck waits to be parked at the home's berth (`ToPark`, with its body's
+    /// size). With a pad's worth of vehicles standing about already it starts none.
     #[test]
-    fn assembler_data_is_wired() {
-        let recipes = RecipeRegistry::from_csv(include_bytes!(concat!(
-            env!("HUMANITY_REPO_ROOT"),
-            "/data/recipes.csv"
-        )))
-        .expect("recipes.csv");
-        let kits = VehicleKitRegistry::from_ron(include_bytes!(concat!(
-            env!("HUMANITY_REPO_ROOT"),
-            "/data/vehicles/kits.ron"
-        )))
-        .expect("kits.ron");
-        for (recipe_id, vehicle_item) in
-            [("assemble_rover", "rover_0"), ("assemble_truck", "truck_pickup_0")]
-        {
-            let r = recipes
-                .recipes
-                .get(recipe_id)
-                .unwrap_or_else(|| panic!("{recipe_id} in recipes.csv"));
-            assert!(
-                r.outputs.iter().any(|(id, _)| id == vehicle_item),
-                "{recipe_id} outputs {vehicle_item}"
-            );
-            assert!(
-                kits.get_vehicle(vehicle_item).is_some(),
-                "{vehicle_item} resolves as a vehicle in kits.ron"
-            );
+    fn a_machine_with_no_place_here_delivers_the_vehicle_to_the_home() {
+        use humanity_core::ecs::components::ToPark;
+        for (standing, made) in [(0, 1), (MAX_PAD_LANES, 0)] {
+            let mut data = factory_data();
+            truck_materials_at_home(&mut data);
+            let mut world = hecs::World::new();
+            world.spawn((Inventory::new(16), Controllable));
+            world.spawn((AutoRefine { recipe_id: "assemble_truck".to_string(), keep: None },));
+            for n in 0..standing {
+                let at = Transform { position: glam::Vec3::X * n as f32 * 6.0, rotation: glam::Quat::IDENTITY, scale: glam::Vec3::ONE };
+                world.spawn((Vehicle { item_id: "rover_0".to_string() }, at));
+            }
+            let mut sys = CraftingSystem::new();
+            for _ in 0..185 {
+                sys.tick(&mut world, 1.0, &data);
+            }
+            let waiting: Vec<(String, (f32, f32))> = world.query::<(&Vehicle, &ToPark)>().iter().map(|(v, p)| (v.item_id.clone(), p.size)).collect();
+            assert_eq!(waiting.len(), made, "beside {standing} standing vehicles: {waiting:?}");
+            if made == 1 {
+                assert!(waiting[0].0 == "truck_pickup_0" && waiting[0].1 .0 > 4.0, "a truck, with its length: {waiting:?}");
+            }
+            assert_eq!(stored(&data, "steel_beads_g") > 0, made == 0, "its materials are {}", if made == 0 { "left alone" } else { "used" });
         }
-        // The assembler's type is the one machine catalog's (minimum-home rung 1, 2026-12-12); the
-        // family home places it.
-        let catalog_ron = include_str!(concat!(
-            env!("HUMANITY_REPO_ROOT"),
-            "/data/machines/catalog.ron"
-        ));
-        let home_ron = include_str!(concat!(
-            env!("HUMANITY_REPO_ROOT"),
-            "/data/machines/home.ron"
-        ));
-        assert!(
-            catalog_ron.contains("\"vehicle_assembler\": ("),
-            "catalog.ron defines the vehicle_assembler"
-        );
-        assert!(
-            home_ron.contains("machine: \"vehicle_assembler\""),
-            "home.ron places the vehicle_assembler"
-        );
-        assert!(
-            catalog_ron.contains("Some(\"assemble_rover\")"),
-            "the assembler auto-runs assemble_rover"
-        );
+    }
+
+    /// The dock printer's data hangs together: each vehicle it finishes is a recipe of its own station whose
+    /// output is a vehicle in kits.ron, and the machine that runs them is the ship's, in no home's layout.
+    #[test]
+    fn the_dock_printers_data_is_wired() {
+        let (data, kits) = (factory_data(), VehicleKitRegistry::from_ron(include_bytes!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/vehicles/kits.ron"))).expect("kits.ron"));
+        let recipes = data.get::<RecipeRegistry>("recipe_registry").unwrap();
+        for (recipe_id, vehicle_item) in [("build_rover", "rover_0"), ("assemble_truck", "truck_pickup_0"), ("assemble_nova", "car_nova_1975_0")] {
+            let r = &recipes.recipes[recipe_id];
+            assert_eq!((r.required_station.as_deref(), r.outputs[0].0.as_str()), (Some("dock_printer_0"), vehicle_item), "{recipe_id}");
+            assert!(kits.get_vehicle(vehicle_item).is_some(), "{vehicle_item} resolves as a vehicle in kits.ron");
+        }
+        let catalog = humanity_ship::machines::MachineCatalog::load(Some(std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data/machines"))));
+        let dock = &catalog.defs()["dock_printer"];
+        assert_eq!((dock.shared, dock.auto_recipe.as_deref()), (true, Some("dock_prints")));
+        for home in ["home.ron", "home_cell.ron", "home_solo.ron"] {
+            let text = std::fs::read_to_string(format!("{}/data/machines/{home}", env!("HUMANITY_REPO_ROOT"))).unwrap();
+            assert!(!text.contains("\"dock_printer\""), "{home} places the ship's own printer");
+        }
     }
 }
 
@@ -3469,10 +3568,10 @@ mod factory_review_fix_tests {
         data
     }
 
-    /// Materials for `n` rovers in HOME STORAGE, the only store the assembler, an
+    /// Materials for `n` trucks in HOME STORAGE, the only store the assembler, an
     /// automated machine, draws on since BUG-150.
-    fn rovers_at_home(data: &mut DataStore, n: u32) {
-        let bill = super::vehicle_factory_tests::rover_bill(data);
+    fn trucks_at_home(data: &mut DataStore, n: u32) {
+        let bill = super::vehicle_factory_tests::truck_bill(data);
         let stock: std::collections::HashMap<String, u32> = bill.into_iter().map(|(id, need)| (id, need * n)).collect();
         data.insert("home_stock", std::sync::Mutex::new(stock));
     }
@@ -3485,12 +3584,12 @@ mod factory_review_fix_tests {
 
     fn assembler_at(world: &mut hecs::World, pos: glam::Vec3) -> hecs::Entity {
         world.spawn((
-            AutoRefine { recipe_id: "assemble_rover".to_string(), keep: None },
+            AutoRefine { recipe_id: "assemble_truck".to_string(), keep: None },
             Transform { position: pos, rotation: glam::Quat::IDENTITY, scale: glam::Vec3::ONE },
         ))
     }
 
-    fn rover_positions(world: &mut hecs::World) -> Vec<glam::Vec3> {
+    fn truck_positions(world: &mut hecs::World) -> Vec<glam::Vec3> {
         world
             .query_mut::<(&Vehicle, &Transform)>()
             .into_iter()
@@ -3500,26 +3599,26 @@ mod factory_review_fix_tests {
 
     /// Review fix (v0.679): consecutive batches must park in DIFFERENT lanes.
     /// The pre-fix per-call lane counter reset every completion, so batch after
-    /// batch spawned coincident rovers at the identical pad point.
+    /// batch spawned coincident trucks at the identical pad point.
     #[test]
     fn second_batch_parks_in_the_next_lane() {
         let mut data = factory_data();
-        rovers_at_home(&mut data, 2); // materials for exactly TWO rovers
+        trucks_at_home(&mut data, 2); // materials for exactly TWO trucks
         let mut world = hecs::World::new();
         world.spawn((Inventory::new(16), Controllable));
         assembler_at(&mut world, glam::Vec3::ZERO);
 
         let mut sys = CraftingSystem::new();
-        for _ in 0..250 {
-            sys.tick(&mut world, 1.0, &data); // two back-to-back 120s batches
+        for _ in 0..370 {
+            sys.tick(&mut world, 1.0, &data); // two back-to-back 180 s batches
         }
 
-        let v = rover_positions(&mut world);
+        let v = truck_positions(&mut world);
         assert_eq!(v.len(), 2, "both batches produced");
         let gap = (v[0] - v[1]).length();
         assert!(
             (gap - PAD_SPACING_M).abs() < 1e-3,
-            "the second rover parks one lane down, not inside the first (gap {gap})"
+            "the second truck parks one lane down, not inside the first (gap {gap})"
         );
     }
 
@@ -3529,7 +3628,7 @@ mod factory_review_fix_tests {
     #[test]
     fn assembly_line_pauses_when_the_pad_is_full_and_resumes_when_freed() {
         let mut data = factory_data();
-        rovers_at_home(&mut data, 1);
+        trucks_at_home(&mut data, 1);
         let mut world = hecs::World::new();
         world.spawn((Inventory::new(16), Controllable));
         assembler_at(&mut world, glam::Vec3::ZERO);
@@ -3537,7 +3636,7 @@ mod factory_review_fix_tests {
         let mut parked = Vec::new();
         for lane in 0..MAX_PAD_LANES {
             parked.push(world.spawn((
-                Vehicle { item_id: "rover_0".to_string() },
+                Vehicle { item_id: "truck_pickup_0".to_string() },
                 Transform {
                     position: CraftingSystem::pad_lane_pos(
                         glam::Vec3::ZERO,
@@ -3553,37 +3652,37 @@ mod factory_review_fix_tests {
         }
 
         let mut sys = CraftingSystem::new();
-        for _ in 0..130 {
+        for _ in 0..190 {
             sys.tick(&mut world, 1.0, &data);
         }
         assert!(stored(&data, "steel_beads_g") > 0, "full pad: the line PAUSES with inputs unconsumed");
         assert_eq!(
-            rover_positions(&mut world).len() as u32,
+            truck_positions(&mut world).len() as u32,
             MAX_PAD_LANES,
-            "no new rover while the pad is full"
+            "no new truck while the pad is full"
         );
 
         // Drive one off the lot (Stage 3 someday; despawn stands in for it).
         world.despawn(parked[3]).unwrap();
-        for _ in 0..130 {
+        for _ in 0..190 {
             sys.tick(&mut world, 1.0, &data);
         }
         assert_eq!(stored(&data, "steel_beads_g"), 0, "line resumed once a lane freed");
         assert_eq!(
-            rover_positions(&mut world).len() as u32,
+            truck_positions(&mut world).len() as u32,
             MAX_PAD_LANES,
-            "the freed lane holds the new rover"
+            "the freed lane holds the new truck"
         );
     }
 
     /// Review fix (v0.679): applying a save mid-batch REWINDS the world -- the
     /// in-flight batch must be dropped (the abort flag the apply site raises),
     /// exactly like an app restart, or the rewound inventory would ALSO receive
-    /// the batch's rover (materials + vehicle from one batch of inputs).
+    /// the batch's truck (materials + vehicle from one batch of inputs).
     #[test]
     fn world_rewind_aborts_in_flight_batches() {
         let mut data = factory_data();
-        rovers_at_home(&mut data, 1);
+        trucks_at_home(&mut data, 1);
         let mut world = hecs::World::new();
         world.spawn((Inventory::new(16), Controllable));
         assembler_at(&mut world, glam::Vec3::ZERO);
@@ -3600,12 +3699,12 @@ mod factory_review_fix_tests {
             .lock()
             .unwrap() = true;
 
-        for _ in 0..130 {
+        for _ in 0..190 {
             sys.tick(&mut world, 1.0, &data);
         }
         assert!(
-            rover_positions(&mut world).is_empty(),
-            "the aborted batch must never deliver its rover"
+            truck_positions(&mut world).is_empty(),
+            "the aborted batch must never deliver its truck"
         );
         // NOTE the follow-on: with materials still gone (this test never ran the
         // actual apply), the machine cannot restart -- matching restart semantics

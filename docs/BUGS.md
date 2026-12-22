@@ -1607,9 +1607,9 @@ builds for offline progression (2026-09-25).
 **Cause:** there was no separate item for tanned leather in the recipe; the
 output reused the input id.
 
-**Fix:** tanning now turns one raw hide into one `leather_0` (tanned
+**Fix:** tanning now turns one raw hide into leather (`leather_g`) (tanned
 leather, 35% of the raw hide's mass per UNIDO's leather mass balance), and
-16 leatherwork recipes take `leather_0`. `tests/byproduct_use_lint.rs`
+16 leatherwork recipes take it. `tests/byproduct_use_lint.rs`
 fails any recipe that hands back more of an input than it takes (four older
 multipliers are allowlisted with reasons; the list may only shrink).
 
@@ -10571,12 +10571,13 @@ and the ceramic composite now give ceramic plates. A real one comes back when it
 does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), enchanting with
 `data/enchantments.csv`, which nothing reads yet.
 
-## BUG-643: the trading post pays next to nothing for good work on small things (OPEN, found 2026-12-22)
+## BUG-643: the trading post pays next to nothing for good work on small things (FIXED 2026-12-22)
 
 - **Found**: by GitHub's check of the real ore amounts (rung 1 of `docs/design/ore-to-parts.md`): `a_masterwork_still_fetches_more_than_a_standard_good` counted 46 goods that pay for skill where it wanted 75. Then measured over the two versions of the data.
 - **What a person meets**: selling a masterwork hammer brings 3 credits, the same as a plain one. 38 of the 90 lasting goods the trading post buys pay no premium for skill any more, and a processor or a circuit board brings 0.
 - **Cause**: the post never pays more for a thing than its parts cost there (BUG-146: a person could otherwise buy the parts, make the thing and sell it back for more, for ever). Since rung 1 a recipe takes the material's real weight, and a hammer's parts (560 g of iron and a plank) cost 3 credits where they cost 16. The rule counts the material alone and the work as nothing, so a thing that is mostly work is worth nothing.
-- **Fix (planned, with rung 3's printers, which give every thing its real hours)**: the parts price takes the hours of work as well as the material, at a wage in a data file, so making things to sell pays that wage and no more. The check that no round of buying, making and selling is free money stays, with the hours in it.
+- **Fix**: what a thing costs to make counts the work as well as the material (`economy::parts::Work`): a second of a recipe's making time is a credit (`making_pays_per_second`, `data/manufacturing.ron`), from `data/trade_goods.ron`'s own scale of a credit a minute of a person's work, with a second at the bench standing for a minute. So making things to sell pays a person that wage and no more. What a machine makes with nobody there (a print, or any recipe of a station `data/machines/catalog.ron` runs by itself) is worth its materials, or a home would earn all night; only a grade above standard, which no machine gives, is priced by the hand's time.
+- **Test**: `a_masterwork_still_fetches_more_than_a_standard_good` (at least 75 goods pay for skill, the hammer and the processor by name), `no_grade_sells_back_for_more_than_its_parts_cost` (no round of buying, making and selling is free money, the work counted), `the_grade_rule_on_hand_numbers`.
 
 ## BUG-644: on a slow connection the website's How-to page showed the names of its words ("title", "line", "loading") until they came (FIXED 2026-12-22, found 2026-12-22)
 
@@ -10716,6 +10717,20 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Now**: whoever may read a channel may be in its voice room and see who is there, and nobody else. Someone who loses that is taken out of the room and told why. A server has this from v0.1596.0 on, so an older one should be updated.
 - **Fix**: `src/relay/handlers/voice_access.rs`, one rule asked on joining, on each signal in a room, before the call port's credentials, for each socket's own copy of the voice list, and again every two seconds for everyone seated. `read_refusal` in `src/relay/chat_access.rs` holds the words, shared with a signed read. Both apps hang up on whoever has been off the room's list for 15 seconds (`web/chat/chat-voice-rooms.js`, `src/engine/voice_roster.rs`). How it works: `docs/design/chat-access.md` section 8.
 - **Tests**, each seen failing without its part: `src/relay/handlers/voice_access_tests.rs`, `each_person_is_sent_only_the_voice_rooms_they_may_join` in `src/relay/features.rs`, `scripts/tests/voice-room-list-web.test.js`, and those in `src/engine/voice_roster.rs`.
+
+## BUG-662: the home pod's trunk shaft stood open on three sides, its walls a metre away (FIXED 2026-12-22)
+
+- **Found by**: the homestead lane, checking where the ore-to-parts lane's two printers could stand in the pod.
+- **Cause**: when the homestead turned on its plot (315a554fe, 2026-12-18), the pod's trunk moved to x 4.3 to 5.0 with its access door's wall, but its other three walls were written at x 3.3 to 4.0. The ship's lines came down beside a stub of wall instead of inside a shaft.
+- **Fix**: the three walls in `data/ship/home_pod.ron` stand round the shaft. The old corner figures in that file's header and in `data/machines/home_cell.ron` were put right too.
+- **Tests**: `the_pod_s_trunk_shaft_is_shut_and_below_the_house_s` (`crates/humanity-ship/src/furniture_fit_tests.rs`), seen failing first: "the pod's trunk shaft is open along its side from (4.3, 1.0) to (5.0, 1.0)".
+
+## BUG-663: every lamp on the ship was billed to the player's own home (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the homestead lane, about to light the town hall's and the mall's rooms, and asking whose power that would be.
+- **Cause**: `ShipStructure::lighting_watts` summed the switched-on lights of every zone of the ship, and `src/engine/frame_house_power.rs` draws that from the home's batteries. It was right when the ship was one home; since then the Commons, the streets' places and every pod had joined the sum.
+- **Fix**: it sums the home's own zone and its pod. The ship's other lamps are on no home's meter; the ship's reactor feeds the ship's own machines, and no ledger counts its lamps yet.
+- **Tests**: `a_home_pays_for_its_own_lamps_and_nobody_else_s` (`crates/humanity-ship/src/lamps_tests.rs`), seen failing first: "the home's lamps draw 254 W and it is billed 1900 W".
 
 ## BUG-661: "Guide me" was hard to see: a hair-thin line, and words under the hotbar and over cards (FIXED 2026-12-22, found 2026-12-22)
 

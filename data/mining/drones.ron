@@ -1,0 +1,126 @@
+// THE CRAFT THAT MINE FOR A HOME, one row each: what each brings home, the electricity a trip takes, how
+// fast its dock charges it, and how many trips it flies before it needs a service. Read by
+// crates/humanity-systems/src/mining.rs (`Drones`); edit here, no code. Add a row and the Mining panel
+// offers it.
+//
+// `item`   what a home needs to have it: built by the dock's printer, then brought into service from the
+//          Mining panel. The first row comes with the home and names none.
+// `about`  a line the Mining panel shows while it is the one that flies (a key of data/i18n/en.json).
+// `payload_kg` is the most its hold takes. `rocket` is for a craft that flies on its own engine: the
+//          further the rock, the less of that hold it can bring home (its figures are explained below).
+//
+// THE DRONE (the first row; first-hour audit S5, 2026-10-12).
+//
+// WHICH REAL MACHINE. No drone flies to asteroids today, so the game's drone is
+// sized as a real cargo drone that carries a load a home can use: asteroid rock by
+// the tens of kilograms (docs/design/ore-to-parts.md). That rules out the DJI FlyCart 30 ("5-30 kg (dual battery)", "5-40 kg (single
+// battery)", https://www.dji.com/flycart-30/specs, read 2026-10-12) and points
+// at the DJI FlyCart 100 (https://www.dji.com/flycart-100/specs, read 2026-10-12):
+//   - "Max Takeoff Weight: 170kg";
+//   - "Weight (without payload): 55.2kg (with Lifting system)", which "Excludes
+//     the weight of the battery";
+//   - two DB2160 batteries, each "41 Ah" at "52 V", "14.7 ± 0.3 kg";
+//   - its range and flight time are quoted "Under 149.9kg takeoff weight: dual
+//     battery 12 km" and "dual battery 14 minutes".
+// So it lifts 170 - 55.2 - 2 x 14.7 = 85.4 kg at its most (payload_kg, rounded
+// down), and that is the rock it brings home every trip, until an asteroid has
+// less left. Up to 65 kg it would fly within the quoted figures; with 85 kg it
+// flies above 149.9 kg, where DJI quotes no range, and a trip is still one full
+// charge.
+// A drone in vacuum would fly on thrusters, not rotors; when the game's drone
+// gets its own design these numbers change with it.
+//
+// ENERGY. DJI gives the batteries in amp-hours and volts only; 2 x 41 Ah x 52 V
+// = 4,264 Wh is our multiplication. One trip is one full charge: its rated range
+// is flown on a full pack. The dock charges it from the home's power at the
+// C12000 charger's single-phase rating, "3,000 W (single-phase 220 V input)"
+// (its three-phase rating is 12,000 W, more than a household line), so a trip's
+// charge takes 4,264 / 3,000 = 1.4 hours of game time. Charger losses are not
+// counted: DJI publishes no efficiency figure for the C12000.
+//
+// The dock is an optional load on the home's grid (priority 5, the first shed
+// when the home is short). In Realistic a dock the home cannot power does not
+// charge the drone, and without a charged battery it cannot take off. In
+// Simplified the dock charges it anyway, so a flat home only delays the trip.
+//
+// WEAR. A service every 100 trips, from a maintenance schedule for the DJI Agras
+// T40, a heavy agricultural drone of the same build: "20 hours or 100 flights",
+// at which propellers are replaced when worn or warped and plastic or rubber
+// parts are checked for aging (Ference Agronomy's maintenance outline in a
+// grant application to the Nebraska Public Service Commission, PDF dated
+// 2024-02-22, read 2026-10-12:
+// https://psc.nebraska.gov/sites/default/files/doc/AgAbove_DroneService_AttachmentC.pdf).
+// That is a farm's own schedule, not DJI's; a DJI dealer's guide for the Agras
+// T50 says "DJI recommends replacing props every 700 flight hours" and the same
+// for motors (https://knowledgebase.agrispraydrones.com/propeller-inspection-for-the-dji-agras-t50-drone,
+// read 2026-10-12). 700 hours at 14 minutes a trip is about 3,000 trips; that
+// motor overhaul is not modelled.
+//
+// The service replaces the propeller blades (carbon fibre composite, as the
+// FlyCart's are) and the rubber parts. Both can be made: Carbon Fiber Sheet at
+// a chemistry set (data/recipes.csv, craft_carbon_fiber from plastic), a
+// kilogram of Rubber Pellets at a forge (vulcanize_rubber), and the trading
+// post sells rubber. Simplified wears at half the rate: 200 trips a service.
+//
+// THE TUG (docs/design/ore-to-parts.md section 4.5 and drone-mining.md section 4, 2026-12-22). A 300 kg
+// craft with a hold of ten tonnes and 200 kg of propellant: hydrogen and oxygen that its dock splits out of
+// the home's water. Every size here is the plan's guess; the sums on them are real:
+//   - how much it can carry is the rocket equation. It speeds up, slows down at the rock, and does both
+//     again with the load, keeping a tenth of its propellant in reserve. A leg takes `leg_minutes`, so a
+//     rock twice as far is flown twice as fast, and that costs load: about 8.4 t from 68 km (M-12), 5.5 t from 100 km
+//     (computed; a test holds the first).
+//   - `exhaust_m_s` 2,942 is a specific impulse of 300 s, modest for hydrogen and oxygen.
+//   - `trip_wh`: splitting water takes about 6.2 kWh a kilogram today (US Department of Energy figures,
+//     docs/reference/research/2026-11-13-mothership-sizes/J-water-and-rain.md, J2 and J3), so 200 kg
+//     is 1,240 kWh a trip. At 50 kW its dock is a day about it. That is more than a home's own panels
+//     give: it takes a home tied to the ship's power.
+//   - `water_l`: the 200 L of water itself, out of the home's tanks. Only in the Realistic mode; in the others the
+//     ship's own stores fill it.
+//   - its service: the same rule as the drone's, with an engine's liners more.
+(
+    drones: [
+        (
+            id: "drone",
+            words: "mining.craft.drone",
+            model: "DJI FlyCart 100, dual battery",
+            payload_kg: 85.0,
+            trip_wh: 4264.0,
+            pack_wh: 4264.0,
+            charger_w: 3000.0,
+            charger_priority: 5,
+            service_trips: 100.0,
+            simplified_wear_share: 0.5,
+            service_parts: [
+                ("carbon_fiber_sheet_0", 2),
+                ("rubber_pellets_g", 1000),
+            ],
+        ),
+        (
+            id: "tug",
+            words: "mining.craft.tug",
+            item: Some("mining_tug_0"),
+            about: Some("mining.craft.tug_about"),
+            model: "a 300 kg tug, the plan's own",
+            payload_kg: 10000.0,
+            trip_wh: 1240000.0,
+            pack_wh: 1240000.0,
+            charger_w: 50000.0,
+            charger_priority: 5,
+            service_trips: 100.0,
+            simplified_wear_share: 0.5,
+            service_parts: [
+                ("carbon_fiber_sheet_0", 4),
+                ("titanium_beads_g", 5000),
+                ("rubber_pellets_g", 1000),
+            ],
+            rocket: Some((
+                dry_kg: 300.0,
+                propellant_kg: 200.0,
+                exhaust_m_s: 2942.0,
+                reserve: 0.1,
+                leg_minutes: 40.0,
+                water_l: 200.0,
+            )),
+        ),
+    ],
+)

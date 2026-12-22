@@ -114,6 +114,70 @@ dioxide in and gives it back. Out of date:
 - docs/STATUS.md: the ship's own air is not listed;
 - any guide that lists Colony's cards (where you live, the power, find your way): the air card is new.
 
+### 2026-12-22, "Real ore amounts, rung 7: the yard on Colony"
+
+What a person sees now: Colony has a card, **The yard**: how far the ship's next ring has come (348 million tonnes, a
+year's work), what sets its pace, and a press that gives it one tonne or ten of a home's iron, steel or nickel, which does not come back. Out of date:
+- any docs/user guide that lists Colony's cards;
+- docs/STATUS.md and docs/ROADMAP.md: the ore, printing and yard work (docs/design/ore-to-parts.md) has no line.
+
+### 2026-12-22, "Real ore amounts, rung 6: the tug, the dock's printer and the ship's hauler"
+
+What a person sees now: the Mining panel chooses which craft flies, the drone (85 kg a trip) or a **mining tug**
+(about 8 t), which is printed at the dock and put into service with one press. Under it, **Your share of the
+ship's hauler**: pick a kind of rock, and what was in 10 t of it comes to home storage by the freight door with
+every load, away or not. Vehicles are made by the **Dock printer**, which is the ship's and is listed on the
+Crafting page; the Vehicle assembler that stood in the older family home's yard is gone. What it finishes parks by the home. Out of
+date:
+- docs/user guides on mining, on getting a vehicle, or on what a home's machines are;
+- docs/ROADMAP.md's vehicle pipeline line (the Vehicle Assembler machine), then `node scripts/roadmap-to-json.js`.
+
+### 2026-12-22, "Real ore amounts, rung 5: the bead pipe, the freight door and the district's plant"
+
+What a person sees now: the Construction page has a new kind of line, **Beads**, from the refinery and the
+recycler to the printers and the rolling mill. With Machine speed on Realistic a printer with no pipe waits
+and says so. At the trading post, what a pack cannot take goes home by the freight door, and the Sell tab
+lists the materials in the home's storage. Settings > Gameplay has **Leftover slag**: a home keeps 500 kg and
+the district's plant takes the rest. Out of date:
+- docs/user guides on wiring a home (water, power, and now beads) or on buying and selling;
+- docs/user/creating/ guides that list a machine's ports or a home's lines (`data/machines/`): `beads` is new;
+
+### 2026-12-22, "Real ore amounts, rung 4: the recycler, the rolling mill, the glass printer and the scales"
+
+The home has a recycler, beside its printers. By itself it melts scrap back into beads; a whole thing goes in
+only from the recipe book's new Recycling kind, with a Recycle button. A tool that wears out now leaves its
+metal in the backpack as scrap, and the message says so. With Machine speed on Realistic the printers leave
+scrap too. Hand tools (hammer, axe, rake and nine more) are forged in one piece from iron or steel, with no
+plank. The website's Crafting page does not list what the recycler takes apart: that is nearly every item,
+and the app lists only the ones a person has. Out of date:
+- docs/user guides that name the home's machines, or say a worn-out tool is gone, or list the hammer's plank;
+- docs/user/creating/: no guide names `data/printing/recycler.ron`, which a modder can edit (its comments
+  explain every line);
+
+Beside it now stand a rolling mill (rod, strip and wire: with Machine speed on Realistic a smith's recipes ask
+for the form they would really use) and a glass and ceramic printer (cups, jars, plates and tiles, from glass
+beads or a powder ground from the refinery's slag). The home's own wiring is aluminium. Cloth and leather are
+counted by weight, woodwork leaves sawdust, brass things take brass, and a recipe's card says where the
+weight it loses went. Out of date as well:
+- docs/user guides that count cloth in bolts or leather in pieces, or make brass things from copper;
+- docs/user/creating/: no guide names `data/feedstock/forms.ron` or `data/recipe_mass_notes.ron` (a modder who
+  adds a recipe that loses over a tenth of its weight adds its line there, or `tests/recipe_mass_lint.rs` says so).
+
+### 2026-12-22, "Real ore amounts, rung 3: the home's metal and plastic printers"
+
+What a person sees now: two printers stand by the refinery. In Crafting, a tool, a pot or a plastic box shows
+"On your machine" with a number and **Print**: it goes on the printer's list, and the printer makes it from
+its own weight of beads or pellets, one after another, also while you are away. Every machine that works by
+itself has such a list (on its card and on Your home). Every item's card says how it is made. A better hand-made
+thing sells for more at the trading post again, because the post counts your time. The old "3D Printer" item,
+which printed nothing, is gone: there is a Metal Printer and a Plastic Printer.
+
+Docs it leaves out of date (`docs/design/ore-to-parts.md` sections 5 and 6 have the facts):
+
+- any guide in `docs/user/` or `data/help/` that sends a person to the workbench or the forge for a plain tool
+  could say the printer makes one, and that a person's hands make a better one
+- any guide on selling crafts (what a better grade fetches: `data/manufacturing.ron`)
+
 ### 2026-12-22, "Real ore amounts, rung 2: the drone brings home rock, and the refinery takes it apart"
 
 What a person sees now: an asteroid is a lump of one kind of rock (metallic, stony or carbon-rich) that
@@ -268,9 +332,9 @@ Fourth part (2026-12-22, GitHub #95): the website serves the Library's Chinese d
 in English there, and a document shown in English to a reader of another language says why under its
 title, in the app too. To update: none found.
 
-Two of the app's own sentences were false about someone's safety and now say what is true, words only,
-each logged in BUGS.md with the fix wanted: the website's "Protect Key" (a readable copy of the key
-stays in the browser) and the Studio's Go Live (it always sends the whole window to the HumanityOS
+Fifth part (2026-12-22, GitHub #104): `node scripts/i18n-translate.js check` reads the longer texts too, and
+refuses a document holding a line left over from an answer file; a batch with a document in it gives every
+line in one form. Updated in the commit: words-i18n.md, the modder guide translations.md. To update: none.
 
 Two of the app's own sentences were false about someone's safety, corrected and then fixed (BUGS.md,
 BUG-621 and BUG-622): the website's "Protect Key" (a readable copy of the key stayed in the browser
@@ -290,7 +354,6 @@ put right (its Chinese then shows as outdated until it is translated again):
   settings sync, and mail is deleted read or not; "How it is built": not every word is in
   `en.json` yet.
 - `docs/user/getting-started.md`, "Who is it for?": `../ai/` is no Library link.
-- `docs/legal/content-policy.md`, the operators' section: the button is "Delete post".
 - The how-tos (their review hash means each change needs its second reader again):
   `change_furnace_filter`'s two "Stop and call" lines say only "call 911"; `test_jar_seals` gives
   "each 1,000 feet higher" and `boil_water_safe` 6,500 feet and 1 quart with no metric beside them.

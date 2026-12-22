@@ -382,6 +382,20 @@ pub struct AutoMachine {
     pub keep: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub state: Option<AutoState>,
+    /// What it is on now, where that is not `recipe`: the rock the refinery took, a thing on its list.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub doing: String,
+    /// Its list (`home_actions::Act::Order`): each recipe, its name, and how many are still to be made.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub list: Vec<Listed>,
+}
+
+/// One line of a machine's list.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Listed {
+    pub recipe: String,
+    pub name: String,
+    pub left: u32,
 }
 
 /// Where the mining drone is.
@@ -897,9 +911,13 @@ fn storage(data: &DataStore) -> Storage {
     }
 }
 
-fn machines(world: &hecs::World, data: &DataStore) -> Vec<AutoMachine> {
+/// The home's automated machines, like ones together: for the view, and each step for the pages that
+/// set them (`GuiState.homes.makers`).
+pub fn machines(world: &hecs::World, data: &DataStore) -> Vec<AutoMachine> {
     let recipes = data.get::<crate::crafting::RecipeRegistry>("recipe_registry");
     let lines = auto_lines::lines(data);
+    let mut lists = crate::home_actions::orders(data);
+    let named = |id: &str| recipes.and_then(|r| r.running(id)).map_or_else(|| id.to_string(), |r| r.name.clone());
     let mut out: Vec<AutoMachine> = Vec::new();
     // The home's own machines only: the page sets these (rung 2), and the ship's are not the home's
     // (`home_actions::home_machine`).
@@ -909,18 +927,21 @@ fn machines(world: &hecs::World, data: &DataStore) -> Vec<AutoMachine> {
         .iter()
         .map(|(_e, (auto, id, mt))| {
             let id = id.map(|i| i.0.clone()).unwrap_or_default();
-            let state = lines.iter().find(|l| !id.is_empty() && l.machine.as_deref() == Some(id.as_str())).map(|l| l.state.clone());
-            let recipe_name = recipes.and_then(|r| r.running(&auto.recipe_id)).map_or_else(|| auto.recipe_id.clone(), |r| r.name.clone());
-            (id, AutoMachine { ids: Vec::new(), machine: type_of(mt), recipe: auto.recipe_id.clone(), recipe_name, keep: auto.keep, state })
+            let line = lines.iter().find(|l| !id.is_empty() && l.machine.as_deref() == Some(id.as_str()));
+            let recipe_name = named(&auto.recipe_id);
+            let doing = line.map(|l| l.recipe_name.clone()).filter(|n| *n != recipe_name).unwrap_or_default();
+            let list = lists.remove(&id).unwrap_or_default().into_iter().map(|o| Listed { name: named(&o.recipe), recipe: o.recipe, left: o.left }).collect();
+            let row = AutoMachine { machine: type_of(mt), recipe: auto.recipe_id.clone(), recipe_name, keep: auto.keep, state: line.map(|l| l.state.clone()), doing, list, ..Default::default() };
+            (id, row)
         })
         .collect();
     rows.sort_by(|x, y| x.0.cmp(&y.0));
     for (id, row) in rows {
-        // Like machines fold: the same type, recipe, keep target and state.
-        if let Some(f) = out.iter_mut().find(|f| f.machine == row.machine && f.recipe == row.recipe && f.keep == row.keep && f.state == row.state) {
-            f.ids.push(id);
-        } else {
-            out.push(AutoMachine { ids: vec![id], ..row });
+        // Like machines fold: the same in everything but their ids. One with a list is a row of its own,
+        // for a list is one machine's.
+        match out.iter_mut().find(|f| f.list.is_empty() && AutoMachine { ids: Vec::new(), ..(**f).clone() } == row) {
+            Some(f) => f.ids.push(id),
+            None => out.push(AutoMachine { ids: vec![id], ..row }),
         }
     }
     out
@@ -932,7 +953,9 @@ fn drone(world: &hecs::World, data: &DataStore, now: f64) -> Option<DroneView> {
     if readout.is_none() && flying.is_none() {
         return None;
     }
-    let mut v = DroneView { capacity: crate::mining::load_g(data.get::<crate::mining::DroneSpec>(crate::mining::SPEC_KEY)), ..Default::default() };
+    // What it can bring home from where it is going; from no distance at all, the hold.
+    let km = flying.as_ref().map_or(0.0, |d| d.distance());
+    let mut v = DroneView { capacity: crate::mining::load_g(data, km), ..Default::default() };
     if let Some(r) = &readout {
         v.pack_pct = if r.pack_capacity_wh > 0.0 { r0((r.pack_wh / r.pack_capacity_wh * 100.0).clamp(0.0, 100.0)) } else { 100.0 };
         v.trips_left = r.trips_left;

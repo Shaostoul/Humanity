@@ -1,0 +1,53 @@
+// The forms a metal comes in, and the home's rolling mill, which makes one from another
+// (docs/design/ore-to-parts.md section 4.3, 2026-12-22; crates/humanity-systems/src/feedstock.rs). Edit this
+// in Notepad and save: the game reads it again.
+//
+// Beads pour, so the printers and the big machines take beads. Wire carries power. A smith works rod and
+// strip: a crowbar is a bent rod, a sword is a long strip. Every form is an item counted in grams
+// (data/items.csv).
+//
+// Settings > Gameplay > Machine speed is the switch between the two modes:
+// - Simplified: any form of a metal counts as that metal, so a recipe asks for beads, as data/recipes.csv
+//   writes it, and the mill makes only what is in `both`.
+// - Realistic: a recipe worked by hand (`worked_at`) asks for the form its thing wants (`wants`; the first
+//   line that fits). A metal without that form is worked from beads.
+//
+// A form nobody wants any more goes in the recycler and comes back as beads.
+(
+    // What each is called in the recipe book; {item} is the form's own name.
+    name: "Make {item}",
+    station: "rolling_mill_0",
+    // The recipe the mill stands on (its own list), and its name.
+    list: ("forms_to_order", "Roll to Order"),
+    about: "The rolling mill squeezes hot metal between grooved rollers into rod and flat strip, and pulls rod through a die into wire, which makes it stronger. The ends it cuts off are scrap.",
+    // How much goes through in an hour, the share cut off the ends, and how much one go makes. All three are
+    // this plan's guess: a home mill is far smaller than any whose figures have been read.
+    kg_an_hour: 20.0,
+    lost: 0.02,
+    batch_g: 1000,
+    materials: [
+        (beads: "steel_beads_g", forms: {"rod": "steel_rod_g", "strip": "steel_strip_g", "wire": "steel_wire_g"}),
+        (beads: "iron_beads_g", forms: {"rod": "iron_rod_g", "strip": "iron_strip_g", "wire": "iron_wire_g"}),
+        (beads: "aluminum_beads_g", forms: {"rod": "aluminum_rod_g", "wire": "aluminum_wire_g"}),
+        (beads: "copper_beads_g", forms: {"wire": "copper_wire_g"}),
+        (beads: "silver_beads_g", forms: {"wire": "silver_wire_g"}),
+        (beads: "gold_beads_g", forms: {"wire": "gold_wire_g"}),
+    ],
+    // Wire that things ask for by name: machines take copper, a home's own wiring aluminium.
+    both: ["copper_wire_g", "aluminum_wire_g"],
+    worked_at: ["forge_0", "workbench_0", "anvil_station_0"],
+    wants: [
+        // Drawn: nails, rings and chains, and the strings of an instrument.
+        (form: "wire", items: ["nail_box_0"]),
+        (form: "wire", kinds: ["decoration/jewelry", "decoration/instrument"]),
+        // Rolled flat: blades, sheet, and pipe, which is strip rolled up and welded.
+        (form: "strip", items: ["saw_hand_0", "scythe_0", "barrel_coopered_0", "chandelier_0"]),
+        (form: "strip", kinds: ["weapon/blade", "weapon/defense", "furniture/container", "container/storage", "material/plumbing", "tool/digging", "tool/masonry"]),
+        // Bar for everything else a hammer shapes. An anvil is cast, so it is not here.
+        (form: "rod", kinds: [
+            "material/fastener", "tool/carving", "tool/cutting", "tool/fastening", "tool/finishing",
+            "tool/gardening", "tool/gripping", "tool/mining", "tool/prying", "tool/striking",
+            "furniture/lighting", "weapon/ammo", "weapon/blunt", "weapon/polearm", "weapon/ranged",
+        ]),
+    ],
+)

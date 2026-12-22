@@ -158,7 +158,8 @@ mod tests {
     }
 
     /// The four drawn kinds keep the look they had before the catalog grew (2026-11-02): the merge
-    /// moved rows, it did not repaint a pipe. The values are the 2026-10-04 rows'.
+    /// moved rows, it did not repaint a pipe. The values are the 2026-10-04 rows', and the bead pipe is the
+    /// catalog's black steel.
     #[test]
     fn the_drawn_kinds_keep_their_looks_through_the_catalog_merge() {
         let cat = shipped();
@@ -168,6 +169,7 @@ mod tests {
             (ConduitKind::FlexibleHose, (51, 56, 61), 0.0, 0.75),
             (ConduitKind::PowerCord, (26, 26, 31), 0.0, 0.6),
             (ConduitKind::DataCable, (168, 170, 172), 0.0, 0.55),
+            (ConduitKind::BeadPipe, (60, 62, 64), 0.0, 0.7),
         ] {
             let m = reg.for_kind(kind).unwrap_or_else(|| panic!("{kind:?} has a material"));
             assert_eq!((m.look.srgb, m.look.metallic, m.look.roughness), (srgb, metallic, roughness), "{kind:?} is drawn as before");

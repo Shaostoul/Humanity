@@ -292,9 +292,9 @@ mod tests {
                 }
             }
         }
-        // Weights 2, 1 and 1 (data/homes/variety/homestead.ron), to the nearest cell.
+        // Each garden its weight's share (data/homes/variety/homestead.ron), to the nearest cell.
         let homes: u64 = gardens.values().sum();
-        for (garden, share) in [("kitchen_garden", 0.5), ("market_garden", 0.25), ("orchard", 0.25)] {
+        for (garden, share) in [("kitchen_garden", 2.0 / 7.0), ("market_garden", 2.0 / 7.0), ("orchard", 1.0 / 7.0), ("lawn_and_beds", 1.0 / 7.0), ("wild_garden", 1.0 / 7.0)] {
             let have = gardens.get(garden).copied().unwrap_or(0) as f64;
             assert!((have - share * homes as f64).abs() <= 1.0, "{garden}: {have} of {homes}");
         }

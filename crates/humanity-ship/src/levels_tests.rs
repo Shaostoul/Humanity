@@ -61,7 +61,9 @@ fn undersides_drawn(m: &HomesteadMeshes, o: Vec3, slabs: &[FloorSlab]) -> Vec<(f
 /// 44 levels: [0.0, 0.0, 0.0, ..., 3.0, 3.0, 3.0]" (every body's storeys, one level each). Seen red
 /// 2026-12-18 on the ring with floors merged only within a millimetre: "the shipped ship has 3
 /// levels: [0.0, 0.23697281, 3.0]". Seen red 2026-12-18 when the home pods went in, before this
-/// test knew of them: "the shipped ship has 3 levels: [-18.0, 0.0, 3.0]".
+/// test knew of them: "the shipped ship has 3 levels: [-18.0, 0.0, 3.0]". Seen red 2026-12-22 with
+/// the town hall's roof 4.25 m up, a storey nobody can reach: "the shipped ship has 4 levels: [-18.0,
+/// 0.0, 3.0, 4.25]"; it stands 3.5 m up now, within a step of the houses' roofs.
 #[test]
 fn the_shipped_ship_has_the_deck_and_the_upper_floor() {
     let ship = shipped();
@@ -118,7 +120,9 @@ fn a_level_under_the_deck_is_a_basement() {
 /// the cell's glass.
 ///
 /// Seen red 2026-10-22 with `storey_cut` cutting every body at the storey the level is on, above
-/// it or not: "the ground level cuts a one-storey body at (65.0, 20.0): The Commons is cut".
+/// it or not: "the ground level cuts a one-storey body at (65.0, 20.0): The Commons is cut". Seen red
+/// 2026-12-22 once the town hall's roof stood 3.5 m up, on the houses' roofs' level and half a metre
+/// over its floor: "nothing is above the top level".
 #[test]
 fn the_ground_level_cuts_the_two_storey_homes_and_no_one_storey_zone() {
     let ship = shipped();

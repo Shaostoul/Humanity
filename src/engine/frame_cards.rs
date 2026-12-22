@@ -30,6 +30,7 @@ pub(crate) fn run(state: &mut EngineState) {
             .data_store
             .get::<std::sync::Mutex<Option<humanity_systems::ship_air::ShipAirStatus>>>(humanity_systems::ship_air::STATUS_KEY)
             .and_then(|m| m.lock().ok().and_then(|s| s.clone()));
+        state.gui_state.world.yard = humanity_systems::yard::shown(&state.data_store);
     }
     // The machines' day record (2026-10-22), copied when an hour completes.
     if humanity_ship::machines::day_energy::revision(&state.data_store) != state.gui_state.build.machine_day_energy.revision {

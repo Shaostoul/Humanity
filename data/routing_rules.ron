@@ -42,6 +42,7 @@
         "fuel":     (lane: 0.30, radius: 0.024),  // flammable
         "water":    (lane: 0.20, radius: 0.028),  // potable, ~1 inch copper trunk
         "nutrient": (lane: 0.00, radius: 0.030),  // process / fertigation
+        "beads":    (lane: 0.10, radius: 0.030),  // the bead pipe, 2 inch steel; what is in it is dry, but it stays under the power
         "waste":    (lane: -0.15, radius: 0.034), // drain / greywater, lowest, fattest
     },
     // Kinds that are fluids get a shutoff valve at the destination inlet (IPC 606).

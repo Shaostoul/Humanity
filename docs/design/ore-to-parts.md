@@ -1,9 +1,8 @@
 # Ore to parts: real rock, feedstock, and 3D printing as the way most things are made
 
-<!-- planned files: data/feedstock/materials.ron data/feedstock/forms.ron data/printing/printers.ron data/printing/made_how.ron data/recipe_mass_notes.ron data/mining/drones.ron -->
-
-**Status (2026-12-22): rungs 1 and 2 are built** (true weights in grams; real rock and the refinery);
-the rest is the plan. Section 9 lists the rungs in order. **Owns:** how rock becomes material, how material moves, what prints it, and the rule that no
+**Status (2026-12-22): all seven rungs are built**: true weights in grams, real rock and the refinery, the home's
+printers, the recycler and the scales, the bead pipe and the freight door, the tug, the dock's printer and the shared
+hauler, and the yard. Section 9 lists the rungs in order, and what each left for later. **Owns:** how rock becomes material, how material moves, what prints it, and the rule that no
 recipe makes matter from nothing. **Beside it:** [crafting.md](crafting.md) (recipes, hand tools,
 grades, the queue), [drone-mining.md](drone-mining.md) (the trip to the rock), [slag.md](slag.md)
 (what is left), [minimum-home.md](minimum-home.md) section 7 and [home-grid.md](home-grid.md) section 3
@@ -129,8 +128,15 @@ One machine takes rock and gives everything in it. What it does in what order, f
   Step 3 is a second setting, for a home with power to spare: taking all the oxygen out of a tonne costs
   about 34 MWh by today's best measured cell, so a home takes a little aluminium and leaves the rest.
 - **On the ship:** a district's plant and the yard's do all four steps at full scale.
-- **Leftovers are pooled** (proposed, question 2): slag goes out of the pod's freight door to the
-  district's plant, which finishes it and credits the home with the copper, silver and tin in it.
+- **Leftovers are pooled** (built 2026-12-22; the default waits on question 2): a home keeps 500 kg of slag
+  for its ceramic printer and its concrete, and what comes on top goes out of the pod's freight door to the
+  district's plant. At the real speed the plant sends back the aluminium, titanium and chromium still in it
+  (computed: 11 kg, 0.6 kg and 3.5 kg from the slag of a tonne of stony rock), what the 17-hour setting would
+  have taken. There is no copper, silver or tin to credit: the refinery takes those itself. **Settings >
+  Gameplay > Leftover slag** sends it on or keeps it all, each person's own choice for their own home; the
+  500 kg is a guess of the plan's, one number in `data/gameplay/levels.json`.
+- **The oxygen goes to the ship's air** (built 2026-12-22): 23.8 kg from a tonne of stony rock, 35.7 kg with
+  the light metals out (computed), added to the ring your home is on. One home's is too little to see there.
 - The machine shows a table before it starts: this rock, this many kilograms, these grams of each metal,
   these hours, this much power.
 - **What rung 2 built:** the `refinery` machine stands where the smelter did in the pod and in the older
@@ -148,9 +154,9 @@ One machine takes rock and gives everything in it. What it does in what order, f
 
 ### 4.3 Feedstock: the standard forms
 
-`data/feedstock/forms.ron` has one row a form, `data/feedstock/materials.ron` one row a material with the
-item each form is. The mix of an alloy comes from `data/chemistry/alloys.csv`, which exists and nothing
-reads (brass is copper and zinc, stainless is iron, chromium and nickel).
+`data/feedstock/forms.ron` has one row a metal with the item each form of it is, what the home's rolling mill
+needs to make them, and which things want which form. The mix of an alloy comes from `data/chemistry/alloys.csv`, which exists and nothing
+read until the scales did (section 8): brass is copper and zinc, stainless is iron, chromium and nickel.
 
 | Form | What it is | How it travels | Best for | Real today |
 |---|---|---|---|---|
@@ -169,6 +175,25 @@ reads (brass is copper and zinc, stainless is iron, chromium and nickel).
   the head. That is where the energy is saved.
 - **Changing form** is a small machine: a drawing die turns rod into wire, a mill rolls strip, an atomiser
   makes powder.
+- **The rolling mill, as built (rung 4):** one machine rolls rod and strip and draws wire, 20 kg an hour on 3 kW
+  (this plan's guess), from beads and from a person's list, or keeps so much wire in stock. In Simplified a
+  recipe asks for beads whatever the form (a smithing recipe's card says a bar is welded or cast from them
+  first, so the lesson stays true), and the mill makes only the wire that things ask for by name:
+  copper for machines, **aluminium for the home's own wiring** (half the weight of copper carries the same
+  power, computed from `data/chemistry/elements.csv`). In Realistic the recipes a person works by hand, over
+  fifty of them, ask for the form a smith would use: a crowbar from rod, a sword from strip, nails from wire,
+  a ring from gold wire. `data/recipes.csv` says beads and stays as it is; the table says who wants what.
+  A form nobody wants any more goes in the recycler.
+- **The recycler, as built (rung 4):** `data/printing/recycler.ron` says what each material comes back as and
+  what the melt loses ([the finding](../reference/findings/2026-12-22-recycling-losses.md)), and everything
+  the machine has room for (64 litres) can go in, with no recipe to write. A thing of one material comes back
+  as its own weight of it. A thing put together comes apart into what its recipe took: panes, motors and
+  boards come off whole, the metals are melted one by one, cloth and glue burn off. Where several recipes make
+  a thing, only what all of them took comes back, so nothing is ever gained by taking a thing apart (a test
+  tries every one). By itself the machine melts **scrap** and never a whole thing: worn-out tools leave
+  theirs in the backpack, and a printer at the real speed leaves the 3% it mills off. A whole thing goes in
+  when a person puts it on the machine's list, from the recipe book's Recycling kind. 10 kg an hour on 7 kW,
+  sixty times faster in Simplified.
 
 ### 4.4 How it moves
 
@@ -176,8 +201,15 @@ reads (brass is copper and zinc, stainless is iron, chromium and nickel).
   hopper to the printers; spools, rods and cans go by hand to a rack. Finished parts ride the goods lift.
 - **Along the ring:** the freight lanes carry rock, slag and drums of beads by cart
   ([home-grid.md](home-grid.md)); a bead main beside the lane serves the workshops.
-- **In the game:** the pipe is a new kind of line beside water and power, so the build tools, the
-  line colours and the checks treat it like the others. Until rung 5 the machines draw from home storage.
+- **In the game** (built 2026-12-22): the bead pipe is a kind of line beside water and power (`beads`), so the
+  build tools, the pipe materials, the marking schemes and the build report treat it like the others. The
+  refinery and the recycler pour into it; the printers and the rolling mill draw from it. In the pod and in
+  both older homes one line joins them all. At the real speed a machine no pipe reaches starts nothing and
+  says so, on its card and on Your home; at the Simplified speed beads come from home storage without one.
+- **The freight door** (built 2026-12-22) works at the trading post. What your pack cannot take of a purchase
+  goes to your home's storage, and the post buys materials straight out of that storage, by the tonne.
+  Away from your ship both are off: you trade what you carry. Finished things still go in the pack, because
+  the post pays for how well they are made.
 
 ### 4.5 Haulers
 
@@ -187,11 +219,26 @@ by the rocket sums of [drone-mining.md](drone-mining.md) section 4 (computed, 30
 | Hauler | Brings home a trip | Whose |
 |---|---|---|
 | Drone (today's) | 85 kg | yours, with the home |
-| Tug: 300 kg, 200 kg of propellant | 9.7 t near by, 4.4 t further out | yours, built from printed parts |
-| Hauler: 30 t, 45 t of propellant | 1,000 t (its hold is the limit) | a district's; your share is what you book |
+| Tug: 300 kg, 200 kg of propellant | 9.7 t from 60 km, 5.5 t from 100 km | yours, printed at the dock |
+| Hauler: 30 t, 45 t of propellant | 1,000 t (its hold is the limit) | the ship's; a hundred homes share a load |
 | Harvester | 100,000 t | the fleet's |
 
 A sector of a mothership is 2.6 million tonnes: 2,600 hauler loads or 26 harvester loads.
+
+**As built (rung 6).** The tug is a row beside the drone in `drones.ron`: a mod adds a third with a text editor.
+What it brings is worked out for the trip, from the rocket equation: out empty, back full, a tenth of its
+propellant held back. Its propellant is made from the home's own water with the dock's power (Realistic takes
+the water; Simplified does not), and it has a service of its own every 100 trips. It is printed at the dock as a thing you
+carry home, and one press puts it into service. One craft flies at a time, and each keeps its own charge and wear.
+
+**The hauler is a share, not a craft of yours.** A home's refinery works through 10 kg of rock an hour, so
+9 t of rock is already five weeks of its work (computed, at the real speed), and 1,000 t would be eleven years of it.
+So a home does not get the rock. It picks a kind of rock on the Mining panel, and 10 t of every load is its own:
+the district's plant takes that apart as the refinery does, light metals and all, and what was in it comes by the
+freight door, each 200 hours at the real speed, or 3 hours 20 minutes at the simplified one. Ten tonnes of metallic
+rock is 9.1 t of iron and 0.8 t of nickel. It costs the home nothing, because nothing here is about price, and it stops
+when the home has 1,000 t of what it gets most of, so nobody's storage fills for ever while they are away. Its numbers are in
+`data/mining/hauler.ron` and are this plan's guesses.
 
 ## 5. The printers
 
@@ -203,19 +250,34 @@ source beside the game's**, so the card can show both. All proposed:
 |---|---|---|---|---|---|---|
 | **Metal printer** | the pod | beads, powder | 5 kg | 0.4 m cube | 5 kW | 10 times a fine printer (0.5 kg), as fine; 1.0 kWh a kg, where coarse arc printing measured 5.4 and fine titanium 17 to 104. Melting alone needs 0.37 |
 | **Plastic printer** | the pod | pellets, fibre | 5 kg | 0.4 m cube | 2 kW | today's big pellet machine does 13.6 kg, a filament one 0.9 |
-| **Ceramic and glass printer** | the pod | powder, paste, pellets | 1 kg | 0.3 m cube, then the kiln | 1 kW | about today's |
-| **Workshop printer** | shared, one a district hall | beads, wire | 100 kg | 2 x 2 x 1 m | 100 kW | 20 times the one real machine that size (5.2 kg) |
+| **Ceramic and glass printer** | the pod | powder, paste, pellets | 1 kg | 0.3 m cube, fired inside | 1 kW | about today's |
 | **Dock printer** | the docks and hangars | wire, melt | 5 t | 30 x 12 x 12 m | 5 MW | about 275 times the fastest real head (18 kg), by using many |
 | **Yard head** | the disc that builds rings | melt | 10 t a head | no limit: it travels | from the yard's 57 GW | 550 times |
 
 - **The yard:** a new steel ring is 348 Mt in a year's leg, so 0.95 Mt a day, 40,000 t an hour, or 2.7 t an
   hour for each metre of the disc's 14.8 km rim: one 10 t head every 3.7 m, 4,000 of them (computed). The
   master plan's energy for it, 1.44 kWh a kilogram from rock to ring, still holds.
+- **As built (rung 7): a sum on the game's clock**, shown on Colony (`data/ship/yard.ron`, `systems::yard`). Three things
+  could hold it back, and the least of them sets its pace: five harvesters bring 100,000 t of metal rock each, ten hours
+  there and back; 4,000 heads lay 10 t an hour each; and 57 GW melts 39,583 t an hour, which is the least. So a ring is
+  366 days, and it eats one metal asteroid 543 m across (computed). It runs at the real speed whatever a home's
+  machine speed is set to, because the ring is the whole ship's; players on one server's clock see the same ring, but each home counts only
+  its own gifts so far. **A home can give it metal** from home storage, which counts
+  toward the ring for good: a hauler share of metallic rock is 9.9 t, about 2 square metres of hull. When a ring is
+  whole the next begins. No ring is added to the ship a person walks in yet: that is the ship generator's.
 - **People and ship on the same rules:** the 34,110 homes of the steel ship, each with its refinery
   running, work through 3.0 Mt of rock a year, a little more than one sector's 2.6 Mt.
-- **Each size prints the next.** Pod printers make the workshop printer's parts, and so on up. Vehicles
-  are printed at the docks, because a truck does not fit in a pod.
+- **No printer between the home's and the dock's.** The plan had a workshop printer in every district. Left out
+  2026-12-22: everything of one material that a recipe asks for fits the home's own printers, and what does not is a
+  vehicle, which belongs at the dock. One more shared machine would have had nothing to do.
 - **A part bigger than the printer** is refused with the reason and the printer that can.
+- **As built (rungs 3 and 4):** `printers.ron` holds the metal, the plastic, the glass and ceramic, and the dock printer. The glass and ceramic printer fires its parts in its own oven, so nothing
+  goes to a kiln after it; a toilet or a sink is bigger than it and is still shaped from clay by hand. Its
+  ceramic powder is ground from the slag the refinery leaves (the oxides of silicon, magnesium, aluminium and
+  calcium, which is what ceramics are made of), or milled from clay and sand. Window panes and mirrors are
+  not printed, because layers scatter the light. The metal printer smooths its own parts in the same frame, which no real machine this small does:
+  the one real printer that mills is 3.2 x 4.65 m ([minimum-home.md](minimum-home.md) section 7). The plan's
+  guess is that the ship's day has shrunk it; the frame, 0.61 x 0.61 x 1.3 m, is a real powder printer's.
 
 ### What a print costs, and how long
 
@@ -229,6 +291,16 @@ source beside the game's**, so the card can show both. All proposed:
 - **The queue:** a printer works down a list a person puts together from the Crafting column's own list of
   things to make, or keeps so many of something in stock, as machines do today. It runs while they are away on the
   power the home can spare.
+- **As built (rung 3):** every machine that works by itself has a list, the refinery and the mill as well as the
+  printers. A press asks for how many are still to be made, so a press sent twice never doubles it. The list
+  is done first, in order; an entry whose material is short is passed over until there is some; then the
+  machine goes back to what it keeps in stock. A print is made by a machine and never by hand
+  (`Recipe::by_machine`), and one thing at a time.
+
+- **As built (rung 6): the dock's printer** makes the 21 vehicles that are not kits and the tug, 5 t an hour, taking the same
+  bill of materials the vehicle factory did. It is the ship's: it stands at the dock, on nobody's plot, and it is in the list
+  of machines on the Crafting page like the home's own, its power the ship's. A pickup is 24 minutes at the real speed. What it finishes parks at the
+  home's berth; when the berth is full it waits, saved, and takes the next free place. The vehicle factory on the home's plot is gone.
 
 ## 6. What is not printed, and why
 
@@ -278,8 +350,15 @@ The amounts never differ, only the handling: a ring weighs the same in both.
    item is made by something and used by something.
 6. The refinery's table for each class adds to 1,000 kg or less.
 
-Rule 1 and the check on every item counted in grams are in the test now; the others come with the rung
-that needs them, rule 2 with a list of the recipes that lose today, which may only shrink.
+Rules 1 to 4 and the check on every item counted in grams are in the test; rules 5 and 6 are held by the
+printers' and the refinery's own tests. **As built (rung 4):** 174 of the 378 recipes lost over a tenth. Half of
+them did because cloth, leather and planks were counted in whole pieces, so a T-shirt took 2 kg of cloth: cloth
+and leather are weighed now, and woodwork gives its sawdust and stone its chips. The rest say on their cards
+where it goes: steam, smoke, gas, peel, or what runs off. Fifteen dishes took a half kilogram of
+salt or sugar or a bottle of oil each; they are made in honest batches now (half a kilogram of flour and a
+litre of milk is 19 pancakes). The metals balance too:
+zinc and tin are smelted, the refinery catches both, and it melts brass, bronze and stainless steel together in the
+shares of `data/chemistry/alloys.csv`, so a brass tap takes brass.
 
 ## 9. The rungs
 
@@ -306,17 +385,29 @@ Each one works in the game and is checked before the next.
    box), and the nitrogen and oxygen it frees going to the ship's air (with rung 5).
 3. **The home's printers.** `printers.ron`, `made_how.ron`, the metal and the plastic printer as machines, the
    list of things to print in Crafting with a search, the queue. *Done when:* a hammer, a pot and a chair
-   leg are printed from rock mined that day, in the home and while away.
+   leg are printed from rock mined that day, in the home and while away. **Built 2026-12-22.** The two
+   printers offer 128 things (computed), stand in the pod and in both older homes, and a test takes 85 kg of
+   stony rock through the refinery and the printer to those three, both ways. The chair leg goes into a
+   chair at the workbench. Plastic can be made from rock now, from its carbon and water. The trading post
+   counts a maker's time as well as the material (BUG-643), so hand work still pays beside a printer.
+   Still to come: the printers' own models (they are plain boxes).
 4. **Forms and the recycler.** Wire, rod and strip, powder, fibre; the drawing die and the rolling mill; the
    recycler takes anything back to its material; Full mode's forms; the test's second rule reaches zero.
+   **Built 2026-12-22:** the recycler, the rolling mill, the scales, and the glass and ceramic printer with its
+   ceramic powder (sections 4.3, 5 and 8). Their models are still to come (they are plain boxes). Metal
+   powder and its atomiser are left out until something needs them:
+   the printers take beads for everything metal.
 5. **Lines and the freight door.** The bead pipe in the pod, drums and rock through the freight door, the
-   district's plant and the pooled leftovers.
-6. **Volume.** The tug and the shared hauler, the workshop and dock printers, the largest part, vehicles
-   printed at the dock.
+   district's plant and the pooled leftovers. **Built 2026-12-22** (sections 4.2 and 4.4). The district's plant
+   is a rule, not yet a place to walk to: its hall comes with the ring's working decks.
+6. **Volume.** The tug and the shared hauler, the dock printer, the largest part, vehicles printed at the dock.
+   **Built 2026-12-22** (sections 4.5 and 5). The workshop printer was left out, for want of anything to print.
+   Still to come: the tug's and the dock printer's own models, and the hauler as a ship a person can see.
 7. **The yard.** The harvesters, melt heads, a sector and then a ring built from real tonnes, shown on
-   Colony beside what the ship makes and uses.
+   Colony beside what the ship makes and uses. **Built 2026-12-22** as a count (section 5). Still to come, in the
+   ship generator's lane: the yard, its harvesters and the growing ring as things a person can see, and the finished ring joining the ship.
 
-The ceramic printer comes with rung 4. The look and place of every machine belong to Homesteads and
+The look and place of every machine belong to Homesteads and
 the Mothership lane; this plan gives them the rows.
 
 **The budget:** nothing here draws or ticks per bead. A machine is one timer; the pipe's flow is one
@@ -331,7 +422,8 @@ Asteroids, hauls and queues are a few numbers each, saved with the home.
    offers any.
 2. **Are leftovers pooled?** A home gets its iron from its own rock, but a kilogram of its silver is in 17,000 t of stony
    rock. **Recommendation:** yes, by default: slag goes to the district's plant, which credits each home
-   with what was in it. A home may keep its own. Rung 5 rests on this; nothing before it does.
+   with what was in it. A home may keep its own. Rung 5 was built this way; if he says no, the default in
+   `data/gameplay/levels.json` becomes `kept` and nothing else changes.
 
 ## 11. What this changes elsewhere
 
