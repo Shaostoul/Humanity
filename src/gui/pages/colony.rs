@@ -437,7 +437,7 @@ fn planet_lines(def: &PlanetDef) -> [String; 3] {
 /// The colony's power plant and your home's tie to it: the plant, then the meter.
 fn power(ui: &mut Ui, theme: &Theme, state: &GuiState) {
     match &state.world.colony_plant {
-        Some(plant) => line(ui, theme, &tf("colony.power_plant", &[("plant", &plant.reactor), ("mw", &format!("{:.0}", plant.electric_watts / 1.0e6))])),
+        Some(plant) => line(ui, theme, &tf("colony.power_plant", &[("plant", &humanity_core::data_words::said(&["ship_power.ron"], &plant.reactor)), ("mw", &format!("{:.0}", plant.electric_watts / 1.0e6))])),
         None => line(ui, theme, t("colony.power_no_plant")),
     }
     let feed = &state.world.power_ship;

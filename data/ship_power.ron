@@ -41,6 +41,7 @@
 // homes of a fleet is the fleet ledger's job, not built yet
 // (docs/design/ship-life-support.md, section 8).
 (
-    reactor: "KLT-40S (Akademik Lomonosov class)",
+    // Colony's power card says it as "Its power plant: <reactor>, 30 MW."
+    reactor: "a small ship's reactor (KLT-40S, the kind that powers the town of Pevek in Russia)",
     electric_watts: 30000000.0,
 )

@@ -67,7 +67,9 @@
         ]),
         // What is in the bottle matters, not the bottle.
         (way: "mixed", items: ["shampoo_bottle_0", "toothpaste_0", "laundry_detergent_0", "dish_soap_0", "soap_bar_0", "ink_bottle_0", "candle_0", "flare_0", "sandpaper_0", "charcoal_stick_0"]),
-        (way: "mixed", items: ["antidote_0", "stimulant_0", "vitamins_0", "antiseptic_0", "poultice_0", "blood_pack_0", "antivenom_0"]),
+        (way: "mixed", items: ["antidote_0", "stimulant_0", "vitamins_0", "antiseptic_0", "poultice_0", "blood_pack_0"]),
+        // Antibodies out of the blood of animals raised for it.
+        (way: "grown", items: ["antivenom_0"]),
         (way: "found", items: ["clay_sculpting_0"]),
         (way: "by_hand", items: ["map_paper_0", "torch_handheld_0"]),
         (way: "sewn", items: [

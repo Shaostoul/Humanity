@@ -570,7 +570,7 @@ manufacture_camera,Manufacture Camera,electronics,aluminum_beads_g:140|glass_bea
 craft_bandage_sterile,Craft Sterile Bandage,chemistry,cloth_g:430|water_purified_0:1,bandage_0:8,8,,first_aid,0,Cut and sterilize wound dressing strips
 craft_medkit_full,Assemble Full Medkit,chemistry,bandage_0:5|splint_0:2|painkillers_0:5|antibiotics_0:3|plastic_pellets_g:250,medkit_0:1,20,workbench_0,first_aid,3,Pack a comprehensive field medical kit
 craft_splint_padded,Craft Padded Splint,chemistry,aluminum_beads_g:250|cloth_g:610,splint_0:4,10,workbench_0,first_aid,1,Bend and cushion fracture immobilizers
-craft_painkillers,Synthesize Painkillers,chemistry,water_purified_0:2|coal_0:1|salt_food_0:1,painkillers_0:10,30,chemistry_set_0,medicine,3,Extract and tablet analgesic compounds
+craft_painkillers,Synthesize Painkillers,chemistry,water_purified_0:2|coal_0:1|salt_food_0:1,painkillers_0:10,30,chemistry_set_0,medicine,3,Aspirin as a factory makes it: phenol out of coal tar with lye and carbon dioxide gives salicylic acid and acetic anhydride turns that into aspirin: in life buy it at a pharmacy and never try this at home
 # No recipe makes antibiotics (2026-10-05, the review of BUG-146). Culture Antibiotics (craft_antibiotics)
 # made five from three litres of purified water, a bag of flour and a bag of sugar at a chemistry set, and
 # with the water drawn free from the home's tanks it sold back at the trading post for more than the flour
@@ -578,7 +578,6 @@ craft_painkillers,Synthesize Painkillers,chemistry,water_purified_0:2|coal_0:1|s
 # fermentation, purification and quality control (data/self_sufficiency/cannot_close.ron) and are taken on
 # a prescription, as the Library's Preventing and Spotting Infection says. The trading post sells them
 # (data/trade_goods.ron), and craft_medkit_full packs bought ones.
-craft_antivenom,Brew Antivenom,chemistry,water_purified_0:2|antiseptic_0:2|salt_food_0:1,antivenom_0:3,45,chemistry_set_0,medicine,4,Prepare venom neutralization serum
 craft_surgical_kit,Assemble Surgical Kit,chemistry,steel_beads_g:800|cloth_g:1000|antiseptic_0:3,surgical_kit_0:1,40,workbench_0,medicine,5,Sterilize and pack field surgery instruments
 craft_stim_pack,Synthesize Stim Pack,chemistry,water_purified_0:1|sugar_0:2|salt_food_0:1,stim_pack_0:5,25,chemistry_set_0,medicine,3,Mix fast-acting combat stimulant formula
 #

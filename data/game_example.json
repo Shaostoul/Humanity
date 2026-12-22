@@ -97,7 +97,7 @@
     ]
   },
   "colony_plant": {
-    "reactor": "KLT-40S (Akademik Lomonosov class)",
+    "reactor": "a small ship's reactor (KLT-40S, the kind that powers the town of Pevek in Russia)",
     "mw": 30
   },
   "colonies": [

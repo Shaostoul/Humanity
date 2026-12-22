@@ -342,6 +342,8 @@
     "description/Neutralizes common poisons and venoms": "中和常见的毒药和毒液",
     "name/Antibiotics": "抗生素",
     "description/Anti-bacterial medicine for infections": "治疗感染的抗菌药",
+    "name/Antivenom": "抗毒血清",
+    "description/Antibodies against the venom of certain animals, from the blood of horses or sheep": "对抗特定动物毒液的抗体，取自马或羊的血液",
     "name/Painkillers": "止痛药",
     "description/Analgesic tablets for pain management": "镇痛药片，用来缓解疼痛",
     "name/Oral Rehydration Salts": "口服补液盐",

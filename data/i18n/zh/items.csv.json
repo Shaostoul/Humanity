@@ -853,7 +853,7 @@
     "name/Antibiotics": "抗生素",
     "description/Bacterial infection treatment": "治疗细菌感染的药",
     "name/Antivenom": "抗毒血清",
-    "description/Venom neutralization serum": "中和动物毒液的血清",
+    "description/Antibodies from the blood of horses or sheep that were given venom: each kind treats the bites of certain animals only": "来自注射过毒液的马或羊血液中的抗体：每一种只能治疗特定动物的咬伤",
     "name/Blood Bag": "血袋",
     "description/Stored transfusion blood": "储存的输血用血液",
     "name/Stim Pack": "战斗兴奋剂",

@@ -1,5 +1,5 @@
 {
-  "count": 540,
+  "count": 539,
   "categories": [
     "assembly",
     "chemistry",
@@ -11351,48 +11351,7 @@
       "station": "Chemistry Set",
       "skill": "Medicine",
       "skill_level": 3,
-      "description": "Extract and tablet analgesic compounds",
-      "tools": [],
-      "dish": null,
-      "preserve": null,
-      "lost": [
-        "crafting.lost.steam",
-        "crafting.lost.drained"
-      ]
-    },
-    {
-      "id": "craft_antivenom",
-      "name": "Brew Antivenom",
-      "category": "chemistry",
-      "inputs": [
-        {
-          "id": "water_purified_0",
-          "label": "Purified Water",
-          "qty": 2
-        },
-        {
-          "id": "antiseptic_0",
-          "label": "Antiseptic",
-          "qty": 2
-        },
-        {
-          "id": "salt_food_0",
-          "label": "Salt",
-          "qty": 1
-        }
-      ],
-      "outputs": [
-        {
-          "id": "antivenom_0",
-          "label": "Antivenom",
-          "qty": 3
-        }
-      ],
-      "craft_time_sec": 45,
-      "station": "Chemistry Set",
-      "skill": "Medicine",
-      "skill_level": 4,
-      "description": "Prepare venom neutralization serum",
+      "description": "Aspirin as a factory makes it: phenol out of coal tar with lye and carbon dioxide gives salicylic acid and acetic anhydride turns that into aspirin: in life buy it at a pharmacy and never try this at home",
       "tools": [],
       "dish": null,
       "preserve": null,
