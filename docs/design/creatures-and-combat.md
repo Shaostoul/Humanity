@@ -267,6 +267,11 @@ Written plans, summarised:
   that is humans vs nonhumans to symbolize a united humanity." PvP comes first because it "allows us
   to get better at combat and helps us balance/test gear before we have PvE properly working." Point
   defense covers debris and invasions, with human raiders only as drills.
+- **The Arena is a simulation (the operator, 2026-12-22):** "We'd treat any arena combat as simulation, not
+  "real-world" combat. Like a holodeck or VR sim so it can appear a gorey/destructive as it would normally
+  but, "not real" to the fleet." So every weapon, walker and craft can be used in it, and nothing in a match
+  reaches the ship, its air or a real body. The rules that follow from it, and what a loss costs (nothing,
+  recommended), are in [ship-life-support.md](ship-life-support.md) 13.7.
 - **[ROADMAP.md](../ROADMAP.md) (future items):** an armory with a firing range and an arena (zone
   types added 2026-06-30, interiors not populated), gated behind the peaceful survival, construction
   and economy loop; a non-LLM tactical combat AI trained by self-play, no design work started.
