@@ -228,7 +228,7 @@ function sectionProblems(en, text) {
   keep('code samples', /```([\s\S]*?)```/g);
   keep('list items', /^( *(?:[-*]|\d+\.)) /gm);
   keep('table rows', /^(\|)/gm);
-  keep('quotes', /^(> )/gm);
+  keep('quotes', /(?:^(>) .*(?:\n|$))+/gm); // a quote, however many lines it is broken over
   if (/<!--/.test(text)) out.push('a comment mark <!--');
   return out;
 }

@@ -17,7 +17,7 @@
     "countries/7/also/1/for": "儿童处于危险中",
     "countries/8/name": "西班牙",
     "countries/9/name": "意大利",
-    "countries/9/also/0/for": "执法部门（来源给出的是 112 或 113）",
+    "countries/9/also/0/for": "执法部门（资料来源给出的是 112 或 113）",
     "countries/10/name": "荷兰",
     "countries/11/name": "墨西哥",
     "countries/12/name": "巴西",
@@ -29,7 +29,7 @@
     "countries/15/name": "日本",
     "countries/16/name": "南非",
     "countries/17/name": "尼日利亚",
-    "countries/17/note": "拨打 112 会接通来电者所在州的紧急中心；来源没有说每个州都有正在运行的中心。"
+    "countries/17/note": "拨打 112 会接通来电者所在州的紧急中心；资料来源没有说每个州都有正在运行的中心。"
   },
   "made_from": {
     "default/emergency_text": "8c0bef",
