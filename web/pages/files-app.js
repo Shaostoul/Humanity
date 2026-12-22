@@ -456,6 +456,8 @@
     return (await refusalOf(res)).words;
   }
 
+  /** A data file's words in the person's language, where there is a translation (docs/design/words-i18n.md, section 10). */
+  const inLanguage = (file, data) => (typeof window !== 'undefined' && window.i18n && window.i18n.texts ? window.i18n.texts(file, data) : data);
   /** A JSON answer, or throws Error(the relay's words) with `status` on it. */
   async function answerOf(res) {
     if (!res || !res.ok) {
@@ -464,10 +466,7 @@
       throw err;
     }
     const a = await res.json();
-    // The content labels a server ships (data/files/labels.json) in the reader's language; one its
-    // operator wrote stays in the operator's words.
-    if (a && Array.isArray(a.labels) && typeof window !== 'undefined' && window.i18n && window.i18n.texts) await window.i18n.texts('files/labels.json', a);
-    return a;
+    return a && Array.isArray(a.labels) ? inLanguage('files/labels.json', a) : a; // a label the operator wrote stays in their words
   }
 
   /**
@@ -1856,8 +1855,6 @@
     // ── Report a Media item (context `media`, evidence {kind: "media", id}; /shared/report.js) ──
     let reasonsCache = null;
     let helpCache = null;
-    /** A data file's words in the person's language, where there is a translation (docs/design/words-i18n.md, section 10). */
-    const inLanguage = (file, data) => (typeof window !== 'undefined' && window.i18n && window.i18n.texts ? window.i18n.texts(file, data) : data);
     async function loadReasons() {
       if (reasonsCache && reasonsCache.length) return reasonsCache;
       try {

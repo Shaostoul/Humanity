@@ -100,7 +100,12 @@ fn no_snapshot_png_outlives_the_test_that_wrote_it() {
                 continue;
             }
             if let Some(stem) = p.file_stem().and_then(|s| s.to_str()) {
-                if !tests.contains(stem) {
+                // A picture drawn in another language is `<name>.<code>.png` (HUMANITY_SNAPSHOT_LANG).
+                let name = match stem.rsplit_once('.') {
+                    Some((name, code)) if repo_root().join("data/i18n").join(format!("{code}.json")).is_file() => name,
+                    _ => stem,
+                };
+                if !tests.contains(name) {
                     orphans.push(stem.to_string());
                 }
             }
