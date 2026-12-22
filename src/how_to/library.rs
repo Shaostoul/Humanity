@@ -12,6 +12,7 @@
 //! when the page first opens (pages/how_to.rs); past about 3,000 files the index comes first and
 //! bodies on open.
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -83,10 +84,32 @@ pub struct Locale {
 /// resolved.
 pub type Pages = HashMap<String, Vec<String>>;
 
+/// `english`, the bytes of data/`file`, with the person's language laid over them where it is
+/// translated. The server builds this too and has nobody's language: there the English stays.
+fn laid_over<'a>(file: &str, english: &'a [u8]) -> Cow<'a, [u8]> {
+    #[cfg(feature = "native")]
+    let words = humanity_core::i18n_texts::json(file, english);
+    #[cfg(not(feature = "native"))]
+    let words = {
+        let _ = file;
+        Cow::Borrowed(english)
+    };
+    words
+}
+
+/// The language the how-tos are read in.
+fn reading_in() -> &'static str {
+    #[cfg(feature = "native")]
+    let code = humanity_core::i18n::language();
+    #[cfg(not(feature = "native"))]
+    let code = "en";
+    code
+}
+
 /// One of the page's own files, in the person's language where it is translated.
 fn in_language<T: serde::de::DeserializeOwned>(data_dir: &Path, file: &str) -> Result<T, String> {
     let bytes = std::fs::read(data_dir.join(file)).map_err(|e| e.to_string())?;
-    serde_json::from_slice(&humanity_core::i18n_texts::json(file, &bytes)).map_err(|e| e.to_string())
+    serde_json::from_slice(&laid_over(file, &bytes)).map_err(|e| e.to_string())
 }
 
 impl Library {
@@ -94,7 +117,7 @@ impl Library {
     pub fn load(data_dir: &Path, pages: Option<Pages>) -> Library {
         let t0 = std::time::Instant::now();
         let dir = data_dir.join("how_to");
-        let mut lib = Library { language: humanity_core::i18n::language(), ..Default::default() };
+        let mut lib = Library { language: reading_in(), ..Default::default() };
         // The website reads the same two files (web/pages/how-to-app.js; tests/page_parity_lint.rs).
         match in_language::<CategoriesFile>(data_dir, "how_to/categories.json") {
             Ok(f) => lib.categories = f.categories,
@@ -131,9 +154,9 @@ impl Library {
                     let review_current = !findings.iter().any(|f| f.code == Code::ReviewHashStale);
                     // The check and the hash are of the English, the words a reviewer read; what is
                     // shown is the person's language laid over it (humanity_core::i18n_texts).
-                    let theirs = match humanity_core::i18n_texts::json(&format!("how_to/{rel}"), &bytes) {
-                        std::borrow::Cow::Owned(theirs) => serde_json::from_slice(&theirs).ok(),
-                        std::borrow::Cow::Borrowed(_) => None,
+                    let theirs = match laid_over(&format!("how_to/{rel}"), &bytes) {
+                        Cow::Owned(theirs) => serde_json::from_slice(&theirs).ok(),
+                        Cow::Borrowed(_) => None,
                     };
                     let translated = theirs.is_some();
                     let how_to = theirs.unwrap_or(how_to);
