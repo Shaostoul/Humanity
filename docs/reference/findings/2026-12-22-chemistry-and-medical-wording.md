@@ -544,9 +544,13 @@ three days then drying three days, which removes about 86 percent. Of boiling, s
 it says "None of these are reliable".
 
 - Said: "...bitter kinds or any you are not sure of need days of soaking or fermenting first..."
-- Now: "...bitter kinds or any you are not sure of are made safe only by six days of soaking then grating
-  and four days of fermenting - or three days soaking and three days drying - and then cooking because
-  cooking alone is not reliable"
+- Now: "...bitter kinds or any you are not sure of need six days of soaking then grating and four days of
+  fermenting and then cooking because shorter ways leave more of the poison in and cooking alone is not
+  reliable"
+- The page read again the same day, before merging: this pass had first offered the three-day way as an
+  equal choice. It leaves about 14 percent of the poison in, against 2 percent, so the line no longer offers
+  it. The page also lists a flour method (ground, wetted 1 to 1.25 by weight, spread 1 cm thin and stood
+  5 hours at 30 C), which the line leaves out: it is for flour, not for a root.
 
 **44. Fresh fava beans** (`food_system.ron`, `legumes_fresh`). Right: the dry and cooked rows carried the
 favism warning and the fresh row did not, though fresh fava beans are the best-known trigger. Sources are

@@ -365,7 +365,7 @@
             minerals: (iron: 0.27, calcium: 16.0, zinc: 0.34, potassium: 271.0),
             spoilage_rate_hours: 168.0,
             raw_consumption_risk: 0.30,
-            description: "Fresh cassava root. A staple for hundreds of millions of people, and it spoils within days of digging. Never eat it raw: it can release cyanide. Peel sweet cassava, cut it small, soak it, boil it until soft and pour the water away. Bitter cassava, or any you are not sure of, is made safe only by soaking it six days, then grating and fermenting it four days (this takes out 98% of the cyanide), or by soaking it three days and drying it three days, and then cooking it. Cooking alone is not reliable (FSANZ).",
+            description: "Fresh cassava root. A staple for hundreds of millions of people, and it spoils within days of digging. Never eat it raw: it can release cyanide. Peel sweet cassava, cut it small, soak it, boil it until soft and pour the water away. Bitter cassava, or any you are not sure of, needs six days of soaking, then grating and four days of fermenting (this takes out 98% of the poison), and then cooking. Shorter ways leave more of it in, and cooking alone is not reliable (Food Standards Australia New Zealand).",
         ),
 
         // --- Legumes, nuts and seeds ---
