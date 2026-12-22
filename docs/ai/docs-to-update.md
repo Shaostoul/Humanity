@@ -103,6 +103,10 @@ put right (its Chinese then shows as outdated until it is translated again):
   the Cheats page. `studio.remove_source_hint`: the source goes from every scene, not Preview only.
 - `docs/design/apps-page.md` line 116 (`WINGET_MISSING`) and `docs/design/dev-pages.md` line 119 with
   the `data/gui/dev_tests.json` comment: `label` now matches a row's English name.
+- Big files between two people: `chat.big_file.over_limit_line` ("straight to ... instead of through
+  the server") and `chat.transfer_rows.comes_straight` are not true by default: the file passes through
+  the server's call relay, which keeps nothing (`chat.big_file.direct_setting_off` says it right). The
+  same sentence is in `src/net/file_offer.rs`, `src/engine/file_transfer.rs` and the spec their tests quote.
 - The Ops page lists `just build`, `dev-desktop` and `build-desktop`, which do not exist, and Tauri.
 - The technical front page: one crate and no workspace, an Ed25519 wallet label, a guardian setup.
 - The download page: 380 MB in one place and 600 in another; opening the app on a Mac by right-click

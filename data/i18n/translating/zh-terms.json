@@ -436,6 +436,8 @@
     "sidebar": { "zh": "侧边栏", "note": "never 侧栏" },
     "create (a channel, a group)": { "zh": "创建" },
     "push-to-talk key": { "zh": "说话键" },
-    "review (checking a submission)": { "zh": "审核", "note": "审查 is censorship" }
+    "review (checking a submission)": { "zh": "审核", "note": "审查 is censorship" },
+    "direct (a call, a connection)": { "zh": "直连" },
+    "carry calls (a server)": { "zh": "中转通话" }
   }
 }

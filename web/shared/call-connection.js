@@ -176,6 +176,8 @@
     wordsPromise = Promise.resolve()
       .then(() => f(DATA_URL, { cache: 'no-cache' }))
       .then((r) => (r && r.ok ? r.json() : null))
+      // In the person's language, where someone translated it (web/shared/i18n.js `texts`).
+      .then((w) => (w && root.i18n && root.i18n.texts ? root.i18n.texts('net/call_connection.json', w) : w))
       .then((w) => { wordsLoaded = w && typeof w === 'object' ? w : null; return wordsLoaded; })
       .catch(() => { wordsPromise = null; return null; });
     return wordsPromise;
