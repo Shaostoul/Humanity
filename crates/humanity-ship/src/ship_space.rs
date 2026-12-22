@@ -14,8 +14,7 @@
 //! put away a kilometre off the ship, stretched that box over a kilometre of space. Now each home
 //! has its own air, sized from its own design (`home_air_volume_m3`), a player is in it only
 //! inside their own home, and the ship's shared spaces (its zones, corridors and the other plots)
-//! breathe the ship's air. The game simulates only its own home's air; the ship's is the ship's
-//! life support, kept at the standard the home starts at, until it gets a model of its own.
+//! breathe the ship's air: the ring's own balance since 2026-12-22 (humanity_systems::ship_air).
 
 use crate::home_structure::HomeStructure;
 use crate::ship_structure::{CorridorAxis, CorridorGeom, HomeDesign, ShipStructure, HOME_ZONE_ID};

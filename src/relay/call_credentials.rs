@@ -10,7 +10,7 @@
 //! {"type":"call_credentials","file":"<transfer id>","peer":"<the other person's key>","file_pass":{...}}
 //! ```
 //!
-//! answered only when the asker is in that voice room's live roster (`RelayState::voice_rooms`),
+//! answered only when the asker is in that voice room and may be (handlers/voice_access.rs `is_in`),
 //! in an open call with that person (`handlers/reach.rs`, a ring that was let through), or, for a
 //! file, holds a file pass for it (pq_crypto `verify_file_pass`) that checks with (issuer,
 //! grantee) = (peer, asker) or (asker, peer) and whose `id` is the `file` asked for (32 lowercase
@@ -445,11 +445,6 @@ pub fn refused_reply(state: &RelayState, who: &str, raw: &serde_json::Value) {
     let _ = state.broadcast_tx.send(RelayMessage::CallCredentials { to: who.to_string(), creds });
 }
 
-/// Is `key` in voice room `room` right now?
-async fn in_voice_room(state: &RelayState, key: &str, room: &str) -> bool {
-    state.voice_rooms.read().await.get(room).is_some_and(|r| r.participants.iter().any(|(k, _)| k == key))
-}
-
 /// Does `file_pass` let `me` and `peer` have forwarder credentials for transfer `file`? The pass
 /// must check out on this relay with (issuer, grantee) = (peer, me) or (me, peer), its `id` must
 /// be `file`, and `peer` must be someone else (the shapes, part 2). Either of the two may ask: the
@@ -486,7 +481,7 @@ pub async fn handle(state: &Arc<RelayState>, my_key: &str, raw: &serde_json::Val
         return refuse(state, my_key, asked, TOO_MANY);
     }
     let (scope, metered) = match (asked.room, asked.call, asked.file) {
-        (Some(r), None, None) if in_voice_room(state, my_key, r).await => (state.calls.keys().room_scope(r), false),
+        (Some(r), None, None) if crate::relay::handlers::voice_access::is_in(state, my_key, r).await => (state.calls.keys().room_scope(r), false),
         (None, Some(c), None) if crate::relay::handlers::reach::call_is_open(state, my_key, c) => {
             (state.calls.keys().call_scope(my_key, c), false)
         }

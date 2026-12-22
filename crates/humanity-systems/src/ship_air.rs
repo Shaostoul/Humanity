@@ -33,7 +33,16 @@
 //!
 //! COST. Areas and heads are counted, never plants: a step is a few sums a ring,
 //! the same for 17,055 gardens as for one. `a_step_is_cheap` measures it. Only
-//! gameplay state; nothing is drawn, and nothing is sent yet (rung c).
+//! gameplay state; nothing is drawn.
+//!
+//! TWO PLAYERS AGREE WITH NOTHING SENT. Every game steps the air on the same quarter
+//! hours of the shared clock (`SLICES_A_DAY`) and starts it the same way, a month
+//! before it is first asked for (`RUN_UP_D`), so whoever joins a server when reads
+//! the same figures (`two_players_on_one_clock_agree`). A failure under way is the one
+//! thing a game cannot work out from the clock: the server will send it (rung e).
+//!
+//! WHO READS IT. The ship's shared places (`engine::survival_env`, through
+//! `ring_air`), and the Colony page's card (`ShipAirStatus`).
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -57,14 +66,34 @@ pub const MODEL_KEY: &str = "ship_air_model";
 /// DataStore key of the air itself, `Mutex<ShipAir>`.
 pub const STATE_KEY: &str = "ship_air";
 
+/// DataStore key of what the Colony page's card shows, `Mutex<Option<ShipAirStatus>>`:
+/// None until the air's first reading.
+pub const STATUS_KEY: &str = "ship_air_status";
+
+/// The ring the player's home stands on, counted from 0 at the bow: the world ship's
+/// homes stand on its first ring (`humanity_ship::ring_plots`).
+pub const HOME_RING: usize = 0;
+
 /// The longest slice of a day solved in one go, in days: a quarter of an hour,
 /// the home's own (`life_support::MAX_SLICE_H`), since a plant's catch is taken
 /// from the air as the slice found it.
 const MAX_SLICE_D: f64 = life_support::MAX_SLICE_H / 24.0;
 
-/// The air is stepped once this much of a day has passed (three minutes on a
-/// 24-hour dial), not every frame: nothing in it moves faster.
-const MIN_STEP_D: f64 = 0.05 / 24.0;
+/// The air moves on the day's own quarter hours, never on the moment a frame
+/// happens to fall, so that every game on one clock takes the same steps.
+const SLICES_A_DAY: f64 = 24.0 / life_support::MAX_SLICE_H;
+
+/// A clock set back by less than this, in days, leaves the air where it is until the clock
+/// catches up: on a server each word of the shared clock moves a player's by the trip's delay, and
+/// a quarter hour must not be lived twice for it.
+const NUDGE_BACK_D: f64 = 1.0 / 24.0;
+
+/// How long before its first reading a new air starts, in days: from the start's
+/// settled air into the day's own swing.
+const RUN_UP_D: f64 = 30.0;
+
+/// How far ahead the next line is looked for while something is failing, in days.
+const LOOK_AHEAD_D: f64 = 60.0;
 
 /// The longest gap caught up after a jump of the clock, in days. A ring left
 /// alone is steady, so a longer time away ends where this one does.
@@ -132,6 +161,18 @@ pub struct Scrubbers {
     pub give_back_below_ppm: f64,
 }
 
+/// Where a reading stops being ordinary: `watch` is worth knowing, `act` is harming
+/// people or about to (air.ron, THE LINES).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Lines {
+    pub watch_co2_ppm: f64,
+    pub act_co2_ppm: f64,
+    pub act_o2_pct: f64,
+    pub watch_humidity: f64,
+    pub act_humidity: f64,
+}
+
 /// What data/ship/air.ron holds. Its comments carry every source.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -147,6 +188,7 @@ pub struct ShipAirData {
     pub condensers: Condensers,
     pub scrubbers: Scrubbers,
     pub methane_burner_air_changes_h: f64,
+    pub lines: Lines,
 }
 
 impl ShipAirData {
@@ -220,6 +262,23 @@ pub struct Working {
 impl Default for Working {
     fn default() -> Self {
         Self { lights: 1.0, condensers: 1.0, scrubbers: 1.0, plants: BTreeMap::new(), animals: BTreeMap::new() }
+    }
+}
+
+impl Working {
+    /// The reason (`words`) that names what is not whole, the most urgent first: the
+    /// condensers' hours, the lights' days, then what takes weeks.
+    fn failed(&self) -> Option<&'static str> {
+        let lost = |m: &BTreeMap<String, f64>| m.values().any(|v| *v < 1.0);
+        [
+            (self.condensers < 1.0, words::CONDENSERS),
+            (self.lights < 1.0, words::LIGHTS),
+            (lost(&self.plants), words::PLANTS),
+            (self.scrubbers < 1.0, words::SCRUBBERS),
+            (lost(&self.animals), words::ANIMALS),
+        ]
+        .into_iter()
+        .find_map(|(failed, why)| failed.then_some(why))
     }
 }
 
@@ -585,26 +644,217 @@ impl ShipAirModel {
         day.dew += r.over;
     }
 
-    /// Bring the whole ship's air up to day `now`. A ship with no air yet, or one
-    /// saved with another number of rings, starts settled; a clock set back only
-    /// takes the new time.
-    pub fn advance(&self, ship: &mut ShipAir, now: f64) {
+    /// Bring the whole ship's air up to the last quarter hour before day `now`; true when
+    /// it moved. A ship with no air yet, or one saved with another number of rings, starts
+    /// settled `RUN_UP_D` before; a clock set back (past `NUDGE_BACK_D`) only takes the new time.
+    pub fn advance(&self, ship: &mut ShipAir, now: f64) -> bool {
         if !now.is_finite() {
-            return;
+            return false;
         }
+        // The hair more is for a quarter hour an f64 holds as just under itself.
+        let to = (now * SLICES_A_DAY + 1e-6).floor() / SLICES_A_DAY;
         if ship.rings.len() != self.rings {
-            *ship = ShipAir { at_day: now, rings: vec![self.settled(); self.rings] };
-            return;
+            let mut ring = self.settled();
+            self.step(&mut ring, to.floor() - RUN_UP_D, to);
+            *ship = ShipAir { at_day: to, rings: vec![ring; self.rings] };
+            return true;
         }
-        let gone = now - ship.at_day;
-        if gone < 0.0 {
-            ship.at_day = now;
-        } else if gone >= MIN_STEP_D {
-            let from = now - gone.min(MAX_CATCH_UP_D);
+        let gone = to - ship.at_day;
+        if gone > 0.0 {
+            // Whole days are left out of a long gap, so the hour the air stands at is kept.
+            let from = ship.at_day + (gone - MAX_CATCH_UP_D).max(0.0).ceil();
             for ring in &mut ship.rings {
-                self.step(ring, from, now);
+                self.step(ring, from, to);
             }
-            ship.at_day = now;
+        } else if gone > -NUDGE_BACK_D {
+            return false;
+        }
+        ship.at_day = to;
+        true
+    }
+
+    /// The air a person breathes on a ring whose air is `air`.
+    pub fn breathed(&self, air: &RingAir) -> BreathedAir {
+        BreathedAir {
+            temp_c: self.data.temp_c as f32,
+            humidity: self.humidity(air).clamp(0.0, 1.0) as f32,
+            o2_pct: self.o2_pct(air) as f32,
+        }
+    }
+}
+
+// -- What a person breathes, and what the page shows -----------------------------------
+
+/// The air at a place on the ring, as the survival context wants it. Its pressure is
+/// ordinary: nothing lets the air out yet (rung e).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BreathedAir {
+    pub temp_c: f32,
+    /// Relative humidity, 0 to 1.
+    pub humidity: f32,
+    /// Oxygen, percent of the mix.
+    pub o2_pct: f32,
+}
+
+impl BreathedAir {
+    /// Enough oxygen to breathe, by the home's own line (`atmosphere`).
+    pub fn breathable(&self) -> bool {
+        self.o2_pct >= crate::atmosphere::O2_WARNING_THRESHOLD
+    }
+}
+
+/// The air on ring `ring` now; None with no ship, or before its first step.
+pub fn ring_air(data: &DataStore, ring: usize) -> Option<BreathedAir> {
+    let model = data.get::<ShipAirModel>(MODEL_KEY)?;
+    let ship = data.get::<Mutex<ShipAir>>(STATE_KEY)?.lock().ok()?;
+    ship.rings.get(ring).map(|air| model.breathed(air))
+}
+
+/// Every key a `ShipAirStatus` can carry, in data/i18n/en.json.
+pub mod words {
+    pub const GOOD: &str = "ship_air.state.good";
+    pub const WATCH: &str = "ship_air.state.watch";
+    pub const ACT: &str = "ship_air.state.act";
+    /// The reason is one whole sentence: what has failed, else which line is passed.
+    pub const STEADY: &str = "ship_air.reason.steady";
+    pub const LIGHTS: &str = "ship_air.reason.lights";
+    pub const CONDENSERS: &str = "ship_air.reason.condensers";
+    pub const PLANTS: &str = "ship_air.reason.plants";
+    pub const ANIMALS: &str = "ship_air.reason.animals";
+    pub const SCRUBBERS: &str = "ship_air.reason.scrubbers";
+    pub const CO2_HARM: &str = "ship_air.reason.co2_harm";
+    pub const O2_LOW: &str = "ship_air.reason.o2_low";
+    pub const FOG: &str = "ship_air.reason.fog";
+    pub const CO2_HIGH: &str = "ship_air.reason.co2_high";
+    pub const DAMP: &str = "ship_air.reason.damp";
+    /// The lines `next` can name.
+    pub const LINE_CO2_WATCH: &str = "ship_air.line.co2_watch";
+    pub const LINE_CO2_ACT: &str = "ship_air.line.co2_act";
+    pub const LINE_O2_ACT: &str = "ship_air.line.o2_act";
+    pub const LINE_DAMP: &str = "ship_air.line.damp";
+    pub const LINE_FOG: &str = "ship_air.line.fog";
+    /// Who takes carbon dioxide in and who gives it back.
+    pub const BY_PLANTS: &str = "ship_air.flow.plants";
+    pub const BY_SOIL: &str = "ship_air.flow.soil";
+    pub const BY_PEOPLE: &str = "ship_air.flow.people";
+    pub const BY_ANIMALS: &str = "ship_air.flow.animals";
+    pub const BY_MACHINES: &str = "ship_air.flow.machines";
+
+    pub const ALL: [&str; 24] = [
+        GOOD, WATCH, ACT, STEADY, LIGHTS, CONDENSERS, PLANTS, ANIMALS, SCRUBBERS, CO2_HARM, O2_LOW, FOG, CO2_HIGH, DAMP,
+        LINE_CO2_WATCH, LINE_CO2_ACT, LINE_O2_ACT, LINE_DAMP, LINE_FOG, BY_PLANTS, BY_SOIL, BY_PEOPLE, BY_ANIMALS, BY_MACHINES,
+    ];
+}
+
+/// The next line the air will pass if nobody mends what has failed.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AirNext {
+    /// Its words' key.
+    pub line: &'static str,
+    pub days: f32,
+}
+
+/// One row of who takes carbon dioxide in, or gives it back: the ring's kilograms a day.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AirFlow {
+    /// Its words' key.
+    pub key: &'static str,
+    pub kg_day: f32,
+}
+
+/// What the Colony page's card shows of one ring's air. Words are keys (`words`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShipAirStatus {
+    /// Which ring, counted from 1 at the bow.
+    pub ring: usize,
+    pub state: &'static str,
+    pub reason: &'static str,
+    /// Only while something is failing.
+    pub next: Option<AirNext>,
+    pub co2_ppm: f32,
+    /// The last whole day's lowest and highest.
+    pub co2_low_ppm: f32,
+    pub co2_high_ppm: f32,
+    pub o2_pct: f32,
+    /// Relative humidity, 0 to 1.
+    pub humidity: f32,
+    pub methane_ppm: f32,
+    /// The last whole day's, none of them 0.
+    pub takes_in: Vec<AirFlow>,
+    pub gives_back: Vec<AirFlow>,
+}
+
+impl ShipAirModel {
+    /// The lines `air` is past, the worst first: (the line, the reason it gives, whether
+    /// people are being harmed).
+    fn lines_passed(&self, air: &RingAir) -> Vec<(&'static str, &'static str, bool)> {
+        let l = &self.data.lines;
+        let (co2, o2, rh) = (self.co2_ppm(air), self.o2_pct(air), self.humidity(air));
+        [
+            (co2 >= l.act_co2_ppm, words::LINE_CO2_ACT, words::CO2_HARM, true),
+            (o2 < l.act_o2_pct, words::LINE_O2_ACT, words::O2_LOW, true),
+            (rh >= l.act_humidity, words::LINE_FOG, words::FOG, true),
+            (co2 >= l.watch_co2_ppm, words::LINE_CO2_WATCH, words::CO2_HIGH, false),
+            (rh >= l.watch_humidity, words::LINE_DAMP, words::DAMP, false),
+        ]
+        .into_iter()
+        .filter(|p| p.0)
+        .map(|(_, line, reason, harm)| (line, reason, harm))
+        .collect()
+    }
+
+    /// The next line `air`, standing at day `at`, passes with its failures left as they
+    /// are: the same balance run ahead.
+    fn next_line(&self, air: &RingAir, at: f64) -> Option<AirNext> {
+        let already: Vec<_> = self.lines_passed(air).iter().map(|p| p.0).collect();
+        let mut ahead = air.clone();
+        for i in 0..(LOOK_AHEAD_D * SLICES_A_DAY) as u32 {
+            let from = at + f64::from(i) / SLICES_A_DAY;
+            self.step(&mut ahead, from, at + f64::from(i + 1) / SLICES_A_DAY);
+            if let Some(p) = self.lines_passed(&ahead).into_iter().find(|p| !already.contains(&p.0)) {
+                return Some(AirNext { line: p.0, days: (f64::from(i + 1) / SLICES_A_DAY) as f32 });
+            }
+        }
+        None
+    }
+
+    /// What the page shows of ring `ring` (counted from 0), whose air is `air` at day `at`.
+    pub fn status(&self, ring: usize, air: &RingAir, at: f64) -> ShipAirStatus {
+        let passed = self.lines_passed(air);
+        let failed = air.working.failed();
+        let state = match (passed.iter().any(|p| p.2), passed.is_empty() && failed.is_none()) {
+            (true, _) => words::ACT,
+            (false, true) => words::GOOD,
+            (false, false) => words::WATCH,
+        };
+        let day = &air.yesterday;
+        let (mut takes_in, mut gives_back) = (Vec::new(), Vec::new());
+        for (key, given) in [
+            (words::BY_PLANTS, day.burned - day.caught),
+            (words::BY_SOIL, day.rotted),
+            (words::BY_PEOPLE, day.people),
+            (words::BY_ANIMALS, day.animals),
+            (words::BY_MACHINES, day.given_back - day.scrubbed),
+        ] {
+            let kg_day = self.kg(given.abs()) as f32;
+            if kg_day > 0.0 {
+                let side = if given < 0.0 { &mut takes_in } else { &mut gives_back };
+                side.push(AirFlow { key, kg_day });
+            }
+        }
+        ShipAirStatus {
+            ring: ring + 1,
+            state,
+            reason: failed.or(passed.first().map(|p| p.1)).unwrap_or(words::STEADY),
+            next: failed.and_then(|_| self.next_line(air, at)),
+            co2_ppm: self.co2_ppm(air) as f32,
+            co2_low_ppm: day.co2_low_ppm as f32,
+            co2_high_ppm: day.co2_high_ppm as f32,
+            o2_pct: self.o2_pct(air) as f32,
+            humidity: self.humidity(air) as f32,
+            methane_ppm: self.methane_ppm(air) as f32,
+            takes_in,
+            gives_back,
         }
     }
 }
@@ -615,6 +865,7 @@ impl ShipAirModel {
 /// (`MODEL_KEY`), so that it reloads with them and the air itself does not.
 pub fn register(data_store: &mut DataStore) {
     data_store.insert(STATE_KEY, Mutex::new(ShipAir::default()));
+    data_store.insert(STATUS_KEY, Mutex::new(None::<ShipAirStatus>));
 }
 
 /// The air as it stands, for the save.
@@ -629,7 +880,7 @@ pub fn restore(data: &DataStore, saved: &ShipAir) {
     }
 }
 
-/// Steps the ship's air on the game clock.
+/// Steps the ship's air on the game clock, and says how the home's ring stands each time it moves.
 #[derive(Default)]
 pub struct ShipAirSystem;
 
@@ -647,7 +898,11 @@ impl System for ShipAirSystem {
             return;
         };
         if let Some(Ok(mut ship)) = data.get::<Mutex<ShipAir>>(STATE_KEY).map(|m| m.lock()) {
-            model.advance(&mut ship, now);
+            if model.advance(&mut ship, now) {
+                if let Some(Ok(mut s)) = data.get::<Mutex<Option<ShipAirStatus>>>(STATUS_KEY).map(|m| m.lock()) {
+                    *s = ship.rings.get(HOME_RING).map(|air| model.status(HOME_RING, air, ship.at_day));
+                }
+            }
         }
     }
 }

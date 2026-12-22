@@ -35,6 +35,9 @@ fn repo() -> &'static Path {
 /// commit message.
 ///
 /// RATCHET CLICKS (newest first):
+/// - 2026-12-22: `gui/pages/maps/search.rs` 296 -> 240: the lifts and Guide me took it to 396, so
+///   Directions (the way, its words, its line on the decks) moved out whole into `directions.rs`, which
+///   joins the list (230 and 185 lines that day).
 /// - 2026-12-15: `gui/mod.rs` 4_380 -> 1_079, base-service prep B (docs/design/base-service.md): all
 ///   875 `GuiState` fields carved VERBATIM into 18 areas, one struct each in `gui/areas/`, one commit
 ///   each (the ratchet asked at 3_888, 2_909, 2_179 and 1_599 along the way; 1_048 lines left, set
@@ -527,8 +530,9 @@ const BUDGETS: &[(&str, usize)] = &[
     ("src/engine/map_cut.rs", 75),
     ("src/engine/map_rig_ship.rs", 115),
     ("src/gui/pages/maps/ship_view.rs", 410),
-    // Maps increment 4, rung 1 (2026-12-20): Find and Directions aboard, 287 lines at birth, + 3%.
-    ("src/gui/pages/maps/search.rs", 296),
+    // Maps increment 4: Find aboard, and Directions.
+    ("src/gui/pages/maps/search.rs", 240),
+    ("src/gui/pages/maps/directions.rs", 195),
     ("crates/humanity-ship/src/levels.rs", 200),
     ("src/gui/widgets/level_picker.rs", 160),
     ("src/gui/pages/maps/planet_view.rs", 435),

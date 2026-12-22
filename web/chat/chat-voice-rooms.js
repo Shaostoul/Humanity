@@ -404,6 +404,8 @@ function cleanupRoomAudio() {
   }
   window._roomPeerConnections = {};
   window._currentRoomId = null;
+  for (const timer of roomGone.values()) clearTimeout(timer);
+  roomGone.clear();
   roomCredentials = null;
   // A room joined again says again that it goes device to device (10p).
   for (const k of Array.from(callsToldDirect)) if (k.startsWith('room:')) callsToldDirect.delete(k);
@@ -414,6 +416,45 @@ function cleanupRoomAudio() {
   // Hide peer video viewer in right sidebar
   if (typeof hidePeerStreamViewer === 'function') hidePeerStreamViewer();
   if (typeof renderServerList === 'function') renderServerList();
+}
+
+// End the connection to one person in the room, and take their sound off the page.
+function dropRoomPeer(peerKey, pc) {
+  if (pc) pc.close();
+  if (window._roomPeerConnections[peerKey] === pc) delete window._roomPeerConnections[peerKey];
+  document.querySelectorAll('.room-remote-audio').forEach(el => { if (el.dataset.peerKey === peerKey) el.remove(); });
+}
+
+// Hang up on whoever is off the room's list (2026-12-22). The server takes off it whoever left, whose
+// connection dropped, or who may no longer be there (src/relay/handlers/voice_access.rs), but the
+// voice itself goes between the two devices, so only this page can end it. Someone whose connection
+// dropped signs in again within seconds and is put back, so they are given ROOM_GONE_MS first (the
+// desktop app's: src/engine/voice_roster.rs).
+const ROOM_GONE_MS = 15000;
+const roomGone = new Map(); // their key -> the timer that hangs up on them
+function hangUpOnWhoeverLeft(participants) {
+  const here = new Set(participants.map(p => p.public_key));
+  for (const key of Array.from(roomGone.keys())) {
+    if (here.has(key)) { clearTimeout(roomGone.get(key)); roomGone.delete(key); }
+  }
+  for (const key of Object.keys(window._roomPeerConnections)) {
+    if (here.has(key) || roomGone.has(key)) continue;
+    roomGone.set(key, setTimeout(() => {
+      roomGone.delete(key);
+      dropRoomPeer(key, window._roomPeerConnections[key]);
+    }, ROOM_GONE_MS));
+  }
+}
+
+// A connection that worked was lost while we are both still in the room: make it again. One side
+// dials at once and the other only if that did not reach it, so the two never dial together.
+function redialRoomPeer(peerKey, roomId) {
+  setTimeout(() => {
+    if (String(window._currentRoomId) !== String(roomId) || window._roomPeerConnections[peerKey]) return;
+    const ch = window._voiceChannels.find(c => String(c.id) === String(roomId));
+    const p = ch && ch.participants.find(x => x.public_key === peerKey);
+    if (p) connectToRoomPeer(peerKey, p.display_name, String(roomId), true);
+  }, myKey < peerKey ? 0 : 8000);
 }
 
 async function connectToRoomPeer(peerKey, peerName, roomId, isCaller) {
@@ -436,6 +477,7 @@ async function connectToRoomPeer(peerKey, peerName, roomId, isCaller) {
   // means the server's call port did not answer: in the Private mode no
   // connection can form; in a Direct one it may still, device to device.
   let relayAddresses = 0;
+  let worked = false; // it carried the call for a while
 
   if (window._roomLocalStream) {
     window._roomLocalStream.getTracks().forEach(t => pc.addTrack(t, window._roomLocalStream));
@@ -491,27 +533,23 @@ async function connectToRoomPeer(peerKey, peerName, roomId, isCaller) {
   pc.onconnectionstatechange = () => {
     console.log(`Voice peer ${peerKey.substring(0,8)}: ${pc.connectionState}`);
     if (pc.connectionState === 'connected') {
+      worked = true;
       addSystemMessage('🔊 ' + i18n.t('chat.voice_web.connected'));
       // Over a web connection to the server (the network blocks UDP): said once for the room.
       noteCallRoute(pc, 'room:' + id, null);
     } else if (pc.connectionState === 'failed') {
-      pc.close();
-      delete window._roomPeerConnections[peerKey];
-      const audioEl = document.querySelector(`.room-remote-audio[data-peer-key="${peerKey}"]`);
-      if (audioEl) audioEl.remove();
+      dropRoomPeer(peerKey, pc);
       // Never a direct retry: in the Private mode the connection is through the
       // server or not at all. Credentials came, so it is the network or the relay.
       if (relayAddresses === 0 && !direct) roomCannotConnect(true);
+      else if (worked) redialRoomPeer(peerKey, id);
       else addSystemMessage('⚠️ ' + i18n.t('chat.voice_web.peer_failed'));
     } else if (pc.connectionState === 'disconnected') {
       // Give it a moment, might recover
       setTimeout(() => {
-        if (pc.connectionState === 'disconnected') {
-          pc.close();
-          delete window._roomPeerConnections[peerKey];
-          const audioEl = document.querySelector(`.room-remote-audio[data-peer-key="${peerKey}"]`);
-          if (audioEl) audioEl.remove();
-        }
+        if (pc.connectionState !== 'disconnected') return;
+        dropRoomPeer(peerKey, pc);
+        redialRoomPeer(peerKey, id);
       }, 5000);
     }
   };
@@ -569,17 +607,26 @@ handleMessage = function(msg) {
         sessionStorage.removeItem('_rejoin_room');
       }
     }
-    // If we're in a room, connect to any new participants
-    if (window._currentRoomId && window._roomLocalStream) {
+    // If we're in a room, hang up on whoever is off its list and connect to anyone new. A room missing
+    // from the list is gone, or one I may no longer be in: this page leaves it too.
+    if (window._currentRoomId) {
       const ch = window._voiceChannels.find(c => String(c.id) === String(window._currentRoomId));
-      if (ch) {
-        for (const p of ch.participants) {
-          if (p.public_key !== myKey && !window._roomPeerConnections[p.public_key]) {
-            connectToRoomPeer(p.public_key, p.display_name, String(window._currentRoomId), true);
+      if (!ch) {
+        cleanupRoomAudio();
+      } else {
+        hangUpOnWhoeverLeft(ch.participants);
+        // The room is mine to be in and the list has me out of it: say the join again (the server
+        // refuses it, and nothing more happens, when I may not be there after all).
+        if (!ch.participants.some(p => p.public_key === myKey) && ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'voice_room', action: 'join', room_id: String(window._currentRoomId) }));
+        }
+        if (window._roomLocalStream) {
+          for (const p of ch.participants) {
+            if (p.public_key !== myKey && !window._roomPeerConnections[p.public_key]) {
+              connectToRoomPeer(p.public_key, p.display_name, String(window._currentRoomId), true);
+            }
           }
         }
-      } else {
-        cleanupRoomAudio();
       }
     }
     return;
@@ -622,7 +669,10 @@ async function handleVoiceRoomSignal(msg) {
     // a=recvonly SDP, meaning the remote peer never receives our audio.
     if (!window._roomLocalStream) await ensureRoomAudio();
     if (!window._roomLocalStream) return; // mic denied, can't send audio
-    // Someone is sending us an offer, create connection and answer
+    // Someone is sending us an offer, create connection and answer. One that already stood is over:
+    // they hung up on us while our connection was down, and this is the new one.
+    const stood = window._roomPeerConnections[peerKey];
+    if (stood && stood.remoteDescription) dropRoomPeer(peerKey, stood);
     await connectToRoomPeer(peerKey, '', roomId, false);
     const pc = window._roomPeerConnections[peerKey];
     if (pc) {

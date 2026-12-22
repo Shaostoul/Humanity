@@ -80,6 +80,22 @@ pub fn may_see(db: &Storage, key: &str, channel: &str) -> bool {
     read == ReadLevel::Anyone || read.admits(rank_of(db, key))
 }
 
+/// Why `key` may not read `channel`, in the words they are told, with the level it reads at; None when
+/// they may. A signed read of its history and a join of its voice room (handlers/voice_access.rs) both
+/// ask here, so the two never differ.
+pub fn read_refusal(db: &Storage, key: &str, channel: &str) -> Option<(&'static str, ReadLevel)> {
+    if may_see(db, key, channel) {
+        return None;
+    }
+    let read = levels(db, channel).0;
+    let words = if read == ReadLevel::Verified {
+        "This channel is for verified people on this server. An admin of this server verifies people."
+    } else {
+        "This channel is for people with a name on this server."
+    };
+    Some((words, read))
+}
+
 /// The channel whose words, reactions or pins a message to the sockets carries, if it carries any.
 /// The send loop (relay.rs) passes a message on only to sockets that [`may_see`] it.
 pub fn line_channel(msg: &RelayMessage) -> Option<&str> {
@@ -239,15 +255,10 @@ async fn signed_reader(state: &RelayState, req: &SignedRead, what: &str, channel
         }
         Err(other) => return Err(refuse(other.status(), &other.words(), read)),
     }
-    if !read.admits(rank_of(&state.db, &req.key)) {
-        let words = if read == ReadLevel::Verified {
-            "This channel is for verified people on this server. An admin of this server verifies people."
-        } else {
-            "This channel is for people with a name on this server."
-        };
-        return Err(refuse(StatusCode::FORBIDDEN, words, read));
+    match read_refusal(&state.db, &req.key, channel) {
+        Some((words, read)) => Err(refuse(StatusCode::FORBIDDEN, words, read)),
+        None => Ok(()),
     }
-    Ok(())
 }
 
 /// Which page a read asks for: after a row id (a poll), before a time (scrolling back, the page's

@@ -264,11 +264,12 @@ pub(crate) fn publish(world: &hecs::World, data: &mut DataStore, gui: &mut crate
                 inside_home_context(home, grow_room, breathable, activity, felt_g_now, fire_warmth(world, data, place))
             }
             // The ship's shared spaces (the Commons, First Street, the corridors, a neighbour's
-            // plot): the ship's own air, kept by its life support at the standard a home starts at
-            // (ship homes increment 4: this was the player's home air everywhere in the box
-            // around every room). The ship's air has no model of its own yet, so it is always
-            // breathable here.
-            Whereabouts::InShip => EnvironmentContext { activity_met: activity, g_load: felt_g_now, ..EnvironmentContext::default() },
+            // plot): the air of the ring they stand on, as its plants, people and machines have
+            // made it (`systems::ship_air`, 2026-12-22; until then a fixed good air).
+            Whereabouts::InShip => {
+                use humanity_systems::ship_air;
+                in_ship_context(ship_air::ring_air(data, ship_air::HOME_RING), activity, felt_g_now)
+            }
             Whereabouts::Outside => {
                 // Outside the hull, under whatever the player has built over
                 // themselves (2026-09-27: a roof on three walls keeps the wind
@@ -428,6 +429,17 @@ pub(crate) fn inside_home_context(
         ..base
     };
     warmed_by_fires(inside, fire_w_m2)
+}
+
+/// The context in the ship's SHARED places, as `publish` builds it: sealed, still air at the
+/// ring's own temperature and humidity, breathable while the ring has oxygen enough. With no
+/// reading (no ship generated, or before its air's first step) the ordinary air of the defaults.
+pub(crate) fn in_ship_context(ring: Option<humanity_systems::ship_air::BreathedAir>, activity_met: f32, g_load: f32) -> EnvironmentContext {
+    let base = EnvironmentContext { activity_met, g_load, ..EnvironmentContext::default() };
+    match ring {
+        Some(a) => EnvironmentContext { oxygenated: a.breathable(), ambient_temp_c: a.temp_c, relative_humidity: a.humidity, ..base },
+        None => base,
+    }
 }
 
 /// THE home's air: temperature (C), relative humidity (0 to 1) and pressure

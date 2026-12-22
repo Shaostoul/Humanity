@@ -18472,6 +18472,40 @@
     "sort": "排序",
     "sort_hint": "按这一项排序"
   },
+  "ship_air": {
+    "flow": {
+      "animals": "动物",
+      "machines": "机器",
+      "people": "人",
+      "plants": "植物",
+      "soil": "土壤和堆肥"
+    },
+    "line": {
+      "co2_act": "二氧化碳多到会让人头痛",
+      "co2_watch": "二氧化碳比平时多",
+      "damp": "空气潮湿到会长霉",
+      "fog": "有雾",
+      "o2_act": "氧气太少，无法安全工作"
+    },
+    "reason": {
+      "animals": "环舱里的动物少了一部分，所以呼出的二氧化碳变少了。",
+      "co2_harm": "空气中的二氧化碳太多，人会头痛。",
+      "co2_high": "空气中的二氧化碳比平时多，目前还不会伤害任何人。",
+      "condensers": "一部分给空气除湿的机器停了，所以植物散发的水分留在了空气里。",
+      "damp": "空气潮湿，已经到了会长霉的程度。",
+      "fog": "空气里的水汽已经饱和，所以起了雾，玻璃屋顶也在滴水。",
+      "lights": "环舱里有一部分灯灭了，所以植物吸收的二氧化碳变少了。",
+      "o2_low": "空气中的氧气太少，无法安全工作。",
+      "plants": "环舱里的植物少了一部分，所以吸收的二氧化碳变少了。",
+      "scrubbers": "一部分用来去除二氧化碳的备用机器停了。这项工作仍由植物承担。",
+      "steady": "植物吸收的二氧化碳，和土壤、人、动物放出的一样多。"
+    },
+    "state": {
+      "act": "立即处理",
+      "good": "良好",
+      "watch": "留意"
+    }
+  },
   "ship_gen": {
     "kinds": {
       "hangars": "机库与泊位",
@@ -42357,6 +42391,40 @@
       "show": "742e75",
       "sort": "59a775",
       "sort_hint": "97fc53"
+    },
+    "ship_air": {
+      "flow": {
+        "animals": "7987cf",
+        "machines": "eade61",
+        "people": "90068d",
+        "plants": "c31e3d",
+        "soil": "1f42ba"
+      },
+      "line": {
+        "co2_act": "a67229",
+        "co2_watch": "7b1bd9",
+        "damp": "be001d",
+        "fog": "f3729e",
+        "o2_act": "5aea7e"
+      },
+      "reason": {
+        "animals": "4e8202",
+        "co2_harm": "1668e3",
+        "co2_high": "9162ba",
+        "condensers": "edd7dd",
+        "damp": "68c95a",
+        "fog": "75db61",
+        "lights": "6576e0",
+        "o2_low": "cebbd0",
+        "plants": "3e346e",
+        "scrubbers": "485cf8",
+        "steady": "f5c24e"
+      },
+      "state": {
+        "act": "674cf9",
+        "good": "8c7d82",
+        "watch": "266e24"
+      }
     },
     "ship_gen": {
       "kinds": {
