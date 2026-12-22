@@ -670,6 +670,37 @@ State, https://www.health.ny.gov/environmental/emergency/chemical_terrorism/nerv
 **57. "Clothes it got on"** (the four insecticides), wider than "soaked" and the EPA's own "contaminated clothing". And the
 antiseptic recipe now says to buy "a ready made skin antiseptic", so nobody reads it as household bleach.
 
+## Sixth pass: eyes, fresh air for coral poison, and harm that comes before the signs (the same day)
+
+**58. Palytoxin** (`toxins.csv`). Right: the row never said to leave the room. The CDC's report on aquariums in Alaska
+(https://www.cdc.gov/mmwr/preview/mmwrhtml/mm6431a4.htm): most cases "appear to be related to inhalation or to skin
+exposures through cuts on the hands and fingers", some after hot water was poured on the coral.
+
+**59. Eyes** (the four nerve agents, lewisite). Right: only soap and water was named. New York State's page (number 56)
+says to "flush your eyes with large amounts of water"; NIOSH's lewisite card, "for at least 15 minutes".
+
+**60. Cyanide.** Right: "no mouth-to-mouth" alone could leave a helper doing nothing. Two first-aid sheets of Monash
+University (https://www.monash.edu/hsw/info-docs/chemical-management/first-aid-for-cyanide-poisoning) say to start chest
+compressions and never mouth-to-mouth; the site refuses this reader, so they were read through a search summary.
+
+**61. Manchineel.** Right, and number 56 was wrong that the row had the ambulance rule: it does now. Of 97 people who ate
+the fruit, one had a swollen larynx (Toxicon 2019, PubMed 30826471).
+
+**62. Mustard gas and paraquat.** Right: both do their harm while the person feels fine. NIOSH on mustard
+(https://www.cdc.gov/niosh/ershdb/emergencyresponsecard_29750008.html): it "damages cells within minutes of contact;
+however, the onset of pain and other health effects is delayed until hours after exposure". Paraquat: "If you were
+exposed, get medical care immediately", with signs "within several days to several weeks"
+(https://www.cdc.gov/chemical-emergencies/chemical-fact-sheets/paraquat.html); washing without scrubbing, 15 minutes for
+the eyes, and charcoal quickly are UF Health's (https://ufhealth.org/conditions-and-treatments/paraquat-poisoning).
+
+**63. Smaller ones.** Formaldehyde: rinsing moved up beside fresh air. Widow spiders: "antivenom (rare)" read as if it
+hardly existed; MedlinePlus (002858) says it "must be used carefully" because of allergic reactions, so the row says
+"sometimes". Every MedlinePlus page used here says not to make a person vomit unless told to, so the hint beside every
+poison says it once. Nightshade is unchanged: no source was read on when physostigmine is used.
+
+**Open question:** the reader recalls guidance, the WHO's for South-East Asia among it, that does advise a pressure bandage
+for snakes whose venom mainly paralyses. It was not read; the cobra and mamba rows keep number 56's sources.
+
 ## Checked, and left alone
 
 - **Corrected already by the finding above**, and read again here: potassium iodide (only the thyroid,
