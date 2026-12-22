@@ -512,15 +512,20 @@ fn a_step_is_cheap() {
     assert!(ms < 400.0, "a month took {ms:.0} ms");
 }
 
-/// The ring's animals are counted by the head: three hens a home, and nothing else until the
-/// operator decides on herds. What they do to the air is what the design says: hardly anything.
+/// The ring's animals are counted by the head: three hens a home, and the pasture belt's herds, a cow's young
+/// breathing beside her. What the hens do to the air is what the design says: hardly anything.
 #[test]
 fn the_ring_counts_its_animals_by_the_head() {
     let m = model();
     let hens = m.herds.iter().find(|h| h.creature == "chicken").expect("hens");
     assert_eq!(hens.heads, 51_165.0);
     assert!((hens.co2_g_day / 112.0 - 1.0).abs() < 0.02, "a hen breathes out {:.1} g a day", hens.co2_g_day);
-    assert!(m.herds.iter().filter(|h| h.creature != "chicken").all(|h| h.heads == 0.0), "a herd nobody has decided on");
+    let herds: Vec<(&str, f64)> = m.herds.iter().filter(|h| h.creature != "chicken").map(|h| (h.creature.as_str(), h.heads)).collect();
+    assert_eq!(herds, [("sheep", 440.0), ("goat", 60.0), ("cow", 40.0)]);
+    let all = |of: fn(&Herd) -> f64| m.herds.iter().filter(|h| h.creature != "chicken").map(|h| h.heads * of(h) / 1000.0).sum::<f64>();
+    let (co2, methane) = (all(|h| h.co2_g_day), all(|h| h.methane_g_day));
+    println!("the herds give off {co2:.0} kg of carbon dioxide and {methane:.1} kg of methane a day");
+    assert!((1000.0..1400.0).contains(&co2) && (25.0..40.0).contains(&methane), "{co2} and {methane} kg a day");
     // Every hen lost: the air a year later, against the same ring with them.
     let mut with = Run::new(Working::default());
     let mut without = Run::new(Working { animals: BTreeMap::from([("chicken".to_string(), 0.0)]), ..Working::default() });
@@ -530,12 +535,13 @@ fn the_ring_counts_its_animals_by_the_head() {
     assert!((3.0..30.0).contains(&less), "without the hens the air holds {less:.1} ppm less");
 }
 
-/// 600 sheep, the design's example: their methane builds up by about 4 ppm a year with nothing
+/// 600 sheep and no other herd, the design's example: their methane builds up by about 4 ppm a year with nothing
 /// taking it out, and a burner holds it.
 #[test]
 fn a_flocks_methane_builds_up_slowly_and_a_burner_holds_it() {
     let mut m = model();
-    let sheep = m.herds.iter_mut().find(|h| h.creature == "sheep").expect("a sheep row");
+    m.herds.retain(|h| h.creature == "chicken" || h.creature == "sheep");
+    let sheep = m.herds.iter_mut().find(|h| h.creature == "sheep").expect("the belt's sheep");
     sheep.heads = 600.0;
     assert!((sheep.methane_g_day - 9_000.0 / 365.0).abs() < 1e-9);
     let mut air = m.settled();

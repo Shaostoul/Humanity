@@ -1,11 +1,9 @@
 # The ship's animals: who can share ground, and a pasture belt round each ring
 
-<!-- planned files: data/livestock/sharing.ron data/ship/animal_sections.ron -->
-
-**Status: decided by the operator, 2026-12-22 (section 10). Nothing is placed in the world yet; section 9 says
-which rungs are built.** What works today: an animal at home eats, drinks, gives eggs, milk or wool,
+**Status: decided by the operator, 2026-12-22 (section 10). Rungs 1 and 2 of section 9 are built: the
+sharing table, and the herds as counts. Nobody can see the herds yet.** What works today: an animal at home eats, drinks, gives eggs, milk or wool,
 and breathes (`data/livestock/care.ron`, `crates/humanity-systems/src/animal_care.rs`), and the ring's
-air can count a herd by the head (`data/ship/air.ron`, all but the hens at 0).
+air counts the herds' breath by the head.
 
 **His words, 2026-12-22:** "Maybe we should grid the drum and assign sections to various animals? What
 livestock animals can share a living area and which can't?" His standing rule for them (master plan
@@ -156,11 +154,12 @@ A park could still ask for a visiting flock, as an event.
 
 Two files, both edited in Notepad and read live. A modder's animal, or an alien one, needs rows and no code.
 
-- `data/livestock/sharing.ron` (planned): each pair, with `building`, `together`, `in_turn` and a key for
-  the reason. **A pair nobody has written is kept apart**, so a new animal is safe by default. It also has the
+- `data/livestock/sharing.ron` (`animal_sharing.rs`): each pair, with `building`, `together`, `in_turn` and a key
+  for the reason. **A pair nobody has written is kept apart**, so a new animal is safe by default. It also has the
   worm groups, with the longest stay and the shortest rest.
-- `data/ship/animal_sections.ron` (planned): the sections of a ring, by where they are on the grid, which
-  herds are in them, and how they walk.
+- `data/ship/animal_sections.ron` (`ship_herds.rs`): the sections of a ring, by where they are on the grid, which
+  herds are in them, and how they walk. One that breaks the sharing table, or stays longer on a block than the
+  worms allow, or comes back too soon, is refused with the reason.
 
 **Cost.** Where a herd stands is worked out from the world's clock and never simulated: the block is the
 day divided by the stay. So every player sees the same flock in the same place with nothing sent. A herd is
@@ -171,12 +170,23 @@ a loss, a gate left open.
 
 | Rung | What | Checked by |
 |---|---|---|
-| 1 | The sharing table, and the home obeys it: put a turkey where hens live and the game says why not | all 55 pairs load; an unwritten pair is refused |
-| 2 | The herds as counts: they eat the belt's grass, their milk and wool go to General Services, their breath to the ring's air | grass eaten stays under what grew; carbon still adds up |
+| 1, **built 2026-12-22** | The sharing table, and the home obeys it: put a turkey where hens live and the game says why not | all 55 pairs load; an unwritten pair is refused |
+| 2, **built 2026-12-22** | The herds as counts: they eat the belt's grass, their milk and wool go to General Services, their breath to the ring's air | grass eaten stays under what grew; carbon still adds up |
 | 3 | The belt in the ship generator, with its gates, lane and stairs (ship-gen's files) | every stair still reached; homes counted again |
 | 4 | The animals on it, near you, walking on as the days pass | two players see one flock in one block |
 | 5 | The Yard: arrivals, births, the vault's restored animals | nothing reaches the belt before its days are up |
 | 6 | Trouble from a cause, in Realistic | one ring's flock can be lost and restocked from the other |
+
+**What rungs 1 and 2 do now:**
+
+- **At home,** the starting animals (`data/entities/livestock.ron`) obey the table: of two kinds written into one
+  room that may not share it, the first stays and the game says why the second was left out. A field counts as open
+  ground and a room as a house. The Cheats page still puts any animal anywhere, because that is what it is for.
+- **On the ring,** the ground, the grass, the animals, where each flock stands on a day, and the milk and wool they
+  give are worked out from the two files and the ship's plan. Their breath is in the ring's air.
+- **Not yet:** nobody receives the milk or wool. General Services has no counter for them, so the amounts are known
+  and go nowhere. The 474 homes are still homes, because the belt is not drawn. Turkeys are not in the game; their
+  rows in the table are for whoever adds one.
 
 Rungs 1 and 2 need nothing drawn. Rung 3 is the ship generator's to draw and rung 5's building the
 Homesteads session's, each in a slot of theirs.

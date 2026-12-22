@@ -7817,6 +7817,18 @@ docs/design/ship-life-support.md section 13.
 - Data: `data/ship/parts.ron`
 - Tests: `crates/humanity-systems/src/sealing_tests.rs`
 
+### Which Farm Animals Can Share, and the Ring's Herds (2026-12-22)
+A table of all 55 pairs of eleven kinds says who may live in one house, stand on one field, or follow each other on
+the same ground, each with its reason; a pair nobody has written is kept apart, so a modder's animal is safe from the
+start. A home's starting animals obey it: ducks written into the hens' run are left out and the game says why. The
+ring's own herds, 440 sheep, 60 goats and 40 cows with their young, are counts: the grass they have, the block each
+flock stands on by the world's clock, about 900 L of milk a day and 3.5 t of wool a year, and their breath in the ring's
+air. A herd that stays longer than its worms allow, or comes back too soon, is refused. **Nobody can see the herds yet,
+and nobody receives the milk or wool.** docs/design/ship-animals.md.
+- Native: `crates/humanity-systems/src/animal_sharing.rs` (`Sharing`), `crates/humanity-systems/src/ship_herds.rs` (`ShipHerds`), `src/engine/world_sim.rs` (`spawn_herd`), `crates/humanity-systems/src/ship_air.rs` (`herds`)
+- Data: `data/livestock/sharing.ron`, `data/ship/animal_sections.ron`; the reasons are `animals.share.*` in `data/i18n/en.json`
+- Tests: in the first two files, and `src/engine/world_load_tests.rs` (`a_kind_that_may_not_share_the_coop_is_left_out`)
+
 ### Home Machine Layout
 The data-driven machine layout for the 3D home: a catalog of machine types, placed instances + arrays
 (row x col grids), connections, conduit nodes/edges, and self-sufficiency loops. Machines carry a power

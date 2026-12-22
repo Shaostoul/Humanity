@@ -166,6 +166,10 @@ Each line places some animals of one species in one of the homestead's rooms, or
   says `livestock.ron: <id> has no renewable product`).
 - What each species eats and drinks, what it breathes into the home's air, and what going without
   does, is `data/livestock/care.ron`. A species with no entry there needs nothing.
+- **Two kinds that may not live together are not put in one room.** The line written first keeps the place,
+  and the game tells you why the other was left out: ducks in the hens' run, say, because ducks can carry
+  bird flu without looking ill. Which kinds may share is `data/livestock/sharing.ron`, one line a pair, and
+  a pair with no line is kept apart. So give a new animal its lines there, or a room of its own.
 - Animals of the herd that die stay dead in that save.
 
 Adding a duck, which already has a line in `creatures.csv`:

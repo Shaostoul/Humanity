@@ -322,6 +322,10 @@ pub const ENCHANTMENTS_CSV: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT
 pub const LIVESTOCK_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/entities/livestock.ron"));
 /// What each kept animal eats and drinks (2026-10-12, systems::animal_care).
 pub const LIVESTOCK_CARE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/livestock/care.ron"));
+/// Which farm animals can share ground (2026-12-22, systems::animal_sharing).
+pub const LIVESTOCK_SHARING_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/livestock/sharing.ron"));
+/// The ring's herds and the ground they walk (2026-12-22, systems::ship_herds).
+pub const SHIP_ANIMAL_SECTIONS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/animal_sections.ron"));
 pub const WILD_SPAWNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/entities/wild_spawns.ron"));
 pub const WEATHER_EVENTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/events.ron"));
 /// Environment Layer 1, each world's climate (systems::env_layer1, 2026-09-27).
@@ -451,6 +455,8 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "creatures.csv" => Some(CREATURES_CSV),
         "entities/livestock.ron" => Some(LIVESTOCK_RON),
         "livestock/care.ron" => Some(LIVESTOCK_CARE_RON),
+        "livestock/sharing.ron" => Some(LIVESTOCK_SHARING_RON),
+        "ship/animal_sections.ron" => Some(SHIP_ANIMAL_SECTIONS_RON),
         "entities/wild_spawns.ron" => Some(WILD_SPAWNS_RON),
         "weather/events.ron" => Some(WEATHER_EVENTS_RON),
         "environment/climate.ron" => Some(CLIMATE_RON),
@@ -1106,6 +1112,8 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "enchantments.csv",
     "entities/livestock.ron",
     "livestock/care.ron",
+    "livestock/sharing.ron",
+    "ship/animal_sections.ron",
     "ship/air.ron",
     "ship/parts.ron",
     "entities/wild_spawns.ron",

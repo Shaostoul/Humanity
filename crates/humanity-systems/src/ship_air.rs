@@ -145,14 +145,13 @@ pub struct StartAir {
     pub humidity: f64,
 }
 
-/// One kind of animal the ring keeps (air.ron, THE ANIMALS).
+/// One kind of animal kept at the homes (air.ron, THE ANIMALS).
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AnimalRow {
     /// Its data/creatures.csv and data/livestock/care.ron id.
     pub creature: String,
     pub per_home: f64,
-    pub a_ring: f64,
 }
 
 /// The ring's condensers.
@@ -192,7 +191,7 @@ pub enum Takes {
     Scrubbers,
     /// One kind of plant, by its id in `plants`.
     Plants(String),
-    /// One kind of animal, by its id in `animals`.
+    /// One kind of animal, by its creature's id: one of `animals`, or of the ring's herds.
     Animals(String),
 }
 
@@ -239,11 +238,11 @@ impl ShipAirData {
         for f in &d.failures {
             let known = match &f.takes {
                 Takes::Plants(id) => d.plants.iter().any(|p| p.id == *id),
-                Takes::Animals(id) => d.animals.iter().any(|a| a.creature == *id),
+                // The herds are another file's: `ShipAirModel::load` looks for the animals.
                 _ => true,
             };
             if !known || !(0.0..=1.0).contains(&f.lost) || !(f.back_days >= 0.0 && f.back_days.is_finite()) {
-                return Err(format!("failures row {}: it takes one of the plants or animals named here, lost is a share from 0 to 1, and back_days is not below 0", f.id));
+                return Err(format!("failures row {}: it takes one of the plants named here, lost is a share from 0 to 1, and back_days is not below 0", f.id));
             }
         }
         Ok(d)
@@ -435,22 +434,30 @@ pub struct Herd {
     pub methane_g_day: f64,
 }
 
-/// `data`'s animals on a ring of `size`, each kind's breath from data/livestock/care.ron at its
-/// weight in data/creatures.csv. A kind either file does not know is said in the log and left out.
+/// The animals on a ring of `size`: the homes' own (`data`) and the ring's herds
+/// (data/ship/animal_sections.ron, whose young count as so many more breaths), each kind's breath from
+/// data/livestock/care.ron at its weight in data/creatures.csv. A kind either file does not know is said in
+/// the log and left out, and so are all the herds when their file breaks its own rules.
 pub fn herds(data: &ShipAirData, size: RingSize, data_dir: &Path) -> Result<Vec<Herd>, String> {
     let care = crate::animal_care::CareData::load(data_dir);
     let creatures = humanity_core::embedded_data::load_data_or_embedded(data_dir, "creatures.csv", crate::livestock::CreatureRegistry::from_csv)?;
+    // Each kind, its heads, and how many of it breathe for each head.
+    let mut kinds: Vec<(String, f64, f64)> = data.animals.iter().map(|a| (a.creature.clone(), a.per_home.max(0.0) * size.homes, 1.0)).collect();
+    match crate::ship_herds::ShipHerds::load(data_dir) {
+        Ok(h) => kinds.extend(h.animals().map(|a| (a.creature.clone(), a.heads, 1.0 + a.young))),
+        Err(e) => log::warn!("{}: {e}; the ring keeps no herds", crate::ship_herds::SECTIONS_FILE),
+    }
     let mut out = Vec::new();
-    for a in &data.animals {
-        let (Some(sp), Some(def)) = (care.species.get(&a.creature), creatures.get(&a.creature)) else {
-            log::warn!("{SHIP_AIR_FILE}: animals names '{}', which data/livestock/care.ron and data/creatures.csv do not both hold; it breathes nothing", a.creature);
+    for (creature, heads, breathing) in kinds {
+        let (Some(sp), Some(def)) = (care.species.get(&creature), creatures.get(&creature)) else {
+            log::warn!("the ring's animals: data/livestock/care.ron and data/creatures.csv do not both hold '{creature}'; it breathes nothing");
             continue;
         };
         out.push(Herd {
-            creature: a.creature.clone(),
-            heads: a.per_home.max(0.0) * size.homes + a.a_ring.max(0.0),
-            co2_g_day: sp.breath.day(f64::from(def.weight_kg)).co2_g_day,
-            methane_g_day: sp.breath.methane_g_day(),
+            creature,
+            heads,
+            co2_g_day: sp.breath.day(f64::from(def.weight_kg)).co2_g_day * breathing,
+            methane_g_day: sp.breath.methane_g_day() * breathing,
         });
     }
     Ok(out)
@@ -481,6 +488,13 @@ impl ShipAirModel {
         let sun = humanity_ship::sunline::Sunline::load(data_dir)?;
         let data = ShipAirData::load(data_dir)?;
         let herds = herds(&data, size, data_dir)?;
+        for f in &data.failures {
+            if let Takes::Animals(id) = &f.takes {
+                if !herds.iter().any(|h| h.creature == *id) {
+                    return Err(format!("{SHIP_AIR_FILE}: failures row {} takes '{id}', and the ring has none", f.id));
+                }
+            }
+        }
         Ok(Self::new(
             data,
             size,

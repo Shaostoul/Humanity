@@ -188,6 +188,14 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
         }
         Err(e) => log::warn!("bad air: {e}; it does nothing to anyone"),
     }
+    // Which of them may live together (2026-12-22, ship-animals.md section 2), read by the same pass.
+    match humanity_core::embedded_data::load_text_or_embedded(data_dir, humanity_systems::animal_sharing::SHARING_FILE, humanity_systems::animal_sharing::Sharing::parse) {
+        Ok(s) => {
+            log::info!("Which animals may share: {} pairs", s.pairs.len());
+            store.insert(humanity_systems::animal_sharing::DATA_KEY, s);
+        }
+        Err(e) => log::warn!("{e}; every kind of animal is let in beside every other"),
+    }
     // LivestockSpawnList (v0.751, ladder rung 7): which starter animals the
     // homestead gets and near which field. Read by load_world's spawn pass.
     match load_data_or_embedded(data_dir, "entities/livestock.ron", humanity_systems::livestock::LivestockSpawnList::from_ron) {
