@@ -424,7 +424,9 @@ here and built in rungs, each checked side by side before the next: the app's sn
      cast active) and the comments with their box; its Edit also changes who does it, in one
      `task_update` to the relay. Kanban and Quests are the shared tab row, the quests the shared
      cards, check boxes, badges and buttons (their types' colours are theme colours; the website had
-     its own). On a phone the details sit under the board (the app keeps them beside it
+     its own). While My tasks cannot open (no identity in
+     this browser), the title, the kinds, who sees them and the locked words are all that show, as the
+     app's (added the same day, after the live check). On a phone the details sit under the board (the app keeps them beside it
      and squeezes the columns, BUG-601: the app is the one to change). No bold, no page colour, no style in the
      markup. Kept apart: the website's eli5 words and page hint stay; the Quests tab, which the app
      has not; on the board, the projects are the server's (the app's board offers the same names as

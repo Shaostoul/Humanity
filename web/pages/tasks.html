@@ -51,6 +51,12 @@
     /* What belongs to one kind only (tasks-app.js applyKind puts kind-mine on the body). */
     body.kind-mine .board-only { display: none !important; }
     body:not(.kind-mine) .mine-only { display: none !important; }
+    /* My tasks not open (no identity here, or still opening): the app draws the title, the kinds,
+       who sees them and its locked words, nothing else (tasks.rs returns there), so the header's
+       buttons, the filters, the form and the columns wait. */
+    body.kind-mine.mine-closed .mine-gate { display: none !important; }
+    .mine-locked { margin: var(--space-lg) 0 0; color: var(--text-muted); }
+    .mine-locked[hidden] { display: none; }
 
     /* A row of a label in the secondary colour and its control (ui.horizontal). */
     .tasks-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-sm); }
@@ -331,9 +337,9 @@
   <div class="tasks-head">
     <h1 id="tasks-heading" class="tasks-title" data-i18n="tasks.title">Tasks</h1>
     <div class="tasks-head-tools">
-      <button class="hos-button secondary mine-only" id="btn-suggestions" data-on-click="toggleSuggestions()" data-i18n="tasks.hide_suggestions" data-i18n-tip="tasks.suggestions_hint" data-tip-desc="Shows or hides the suggestions at the top of the first column: step-by-step goals you can make your own. Your own tasks stay where they are.">Hide suggestions</button>
+      <button class="hos-button secondary mine-only mine-gate" id="btn-suggestions" data-on-click="toggleSuggestions()" data-i18n="tasks.hide_suggestions" data-i18n-tip="tasks.suggestions_hint" data-tip-desc="Shows or hides the suggestions at the top of the first column: step-by-step goals you can make your own. Your own tasks stay where they are.">Hide suggestions</button>
       <button class="hos-button secondary board-only" id="btn-refresh" data-on-click="loadTasks()" data-i18n="common.refresh" data-i18n-tip="tasks.refresh_hint" data-tip-desc="Loads the list of tasks again from the server.">Refresh</button>
-      <button class="hos-button primary" id="btn-new-task" data-on-click="toggleNewTask()" data-i18n="tasks.new_task" data-i18n-tip="tasks.new_task_hint" data-tip-desc="Opens the form for adding a new task to the board.">+ New Task</button>
+      <button class="hos-button primary mine-gate" id="btn-new-task" data-on-click="toggleNewTask()" data-i18n="tasks.new_task" data-i18n-tip="tasks.new_task_hint" data-tip-desc="Opens the form for adding a new task to the board.">+ New Task</button>
     </div>
   </div>
 
@@ -345,6 +351,8 @@
   <p class="kind-who" id="kind-who" data-i18n="tasks.kind_mine_who">Only you can see these, on your own devices. They travel between your devices sealed, and no server can read them.</p>
   <!-- Said only when my saved tasks did not open as they were (tasks-app.js renderMineNotice) -->
   <p class="kind-who mine-notice" id="mine-notice" role="status" style="display:none"></p>
+  <!-- My tasks cannot open here, or are opening (tasks-app.js renderMineBoard) -->
+  <p class="mine-locked" id="mine-locked" role="status" hidden></p>
 
   <!-- The board's projects -->
   <div class="tasks-row board-only" id="project-bar">
@@ -363,7 +371,7 @@
   </div>
 
   <!-- My tasks' projects (tasks.rs): the names in data/tasks/default_projects.json, each a label -->
-  <div class="tasks-row mine-only">
+  <div class="tasks-row mine-only mine-gate">
     <label for="mine-project-filter" data-i18n="tasks.project_label">Project:</label>
     <select id="mine-project-filter" class="side-select" data-on-change="renderBoard()" data-i18n-tip="tasks.project_filter_hint" data-tip-desc="Shows only the tasks in the project you pick."><option value="" data-i18n="tasks.all_projects">All Projects</option></select>
   </div>
@@ -382,11 +390,11 @@
   </div>
 
   <!-- Search: and Priority: (widgets::search_bar, then the app's priority list) -->
-  <div class="tasks-row">
+  <div class="tasks-row mine-gate">
     <label for="task-search" data-i18n="common.search_label">Search:</label>
     <input id="task-search" class="hos-text" type="search" placeholder="Filter tasks..." data-i18n-placeholder="tasks.filter_tasks" data-i18n-tip="tasks.filter_tasks_web_hint" data-tip-desc="Type a word to show only the tasks that have it in their title, their description or the name of who does them." data-on-input="renderBoard()">
   </div>
-  <div class="tasks-row">
+  <div class="tasks-row mine-gate">
     <label for="priority-filter" data-i18n="tasks.priority_label">Priority:</label>
     <select id="priority-filter" class="side-select" data-on-change="renderBoard()" data-i18n-tip="tasks.priority_filter_hint" data-tip-desc="Shows only the tasks of the importance you pick.">
       <option value="" data-i18n="tasks.all">All</option>
@@ -402,7 +410,7 @@
   </div>
 
   <!-- The new task form: a card above the columns, as the app's (its rows the board's too) -->
-  <div class="hos-card new-task-form" id="new-task-form" hidden>
+  <div class="hos-card new-task-form mine-gate" id="new-task-form" hidden>
     <h2 class="form-heading" data-i18n="tasks.new_task_heading">New Task</h2>
     <div class="tasks-row">
       <label for="f-title" data-i18n="tasks.title_label">Title:</label>
@@ -461,7 +469,7 @@
   </div>
 
   <!-- The columns (tasks.rs draw_board); Testing is the board's own -->
-  <div class="kanban">
+  <div class="kanban mine-gate">
     <div class="col" data-status="backlog">
       <div class="col-header"><span id="col-backlog-label" data-i18n="tasks.status_backlog">Backlog</span> <span class="col-count" id="count-backlog">0</span></div>
       <div class="col-body" id="col-backlog"><div class="empty-col" data-i18n="common.loading">Loading...</div></div>
@@ -661,6 +669,6 @@
 <!-- The sign-in puzzle a busy server may ask a newcomer for (docs/design/flood-defense.md). -->
 <script src="/shared/blake3.js?v=3"></script>
 <script src="/shared/puzzle.js?v=2"></script>
-<script src="/pages/tasks-app.js?v=2026122102"></script>
+<script src="/pages/tasks-app.js?v=2026122103"></script>
 </body>
 </html>

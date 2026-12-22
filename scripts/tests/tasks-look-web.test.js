@@ -230,6 +230,25 @@ test("the columns and cards are the app's, and Priority: shows only the tasks of
   assert.match(page.el('col-backlog').innerHTML, /Plant the spring greens/, 'the garden task stays');
   assert.doesNotMatch(page.el('col-backlog').innerHTML, /First Steps/, 'the others go');
   assert.equal(page.run('visibleSuggestions().length'), 0, 'no suggestions while a project is picked');
+
+  // My tasks not open (no identity here): the locked words alone, as the app's (tasks.rs returns
+  // after them): the header's buttons, the filters, the form and the columns wait.
+  page.run("mineState = 'none'; renderBoard()");
+  assert.ok(page.el('_body').classList.contains('mine-closed'), 'the page says My tasks are closed');
+  assert.equal(page.el('mine-locked').hidden, false, 'the locked words show');
+  assert.equal(page.el('mine-locked').textContent, word('tasks.mine_locked_web'), 'in the page\'s words');
+  assert.equal(page.el('col-backlog').innerHTML, '', 'not in a column');
+  assert.match(CSS, /body\.kind-mine\.mine-closed \.mine-gate\s*\{\s*display:\s*none/, 'closed, what waits is hidden');
+  for (const id of ['btn-suggestions', 'btn-new-task', 'mine-project-filter', 'task-search', 'priority-filter']) {
+    const at = BODY.indexOf('id="' + id + '"');
+    const holder = id.startsWith('btn-') ? tag(id) : BODY.slice(BODY.lastIndexOf('<div', at), at);
+    assert.ok(classes(id.startsWith('btn-') ? holder : (/<div [^>]*>/.exec(holder) || [''])[0]).includes('mine-gate'), id + ' waits while My tasks are closed');
+  }
+  assert.ok(classes(tag('new-task-form')).includes('mine-gate'), 'and the form');
+  assert.match(BODY, /<div class="kanban mine-gate">/, 'and the columns');
+  page.run("mineState = 'open'; renderBoard()");
+  assert.ok(!page.el('_body').classList.contains('mine-closed'), 'open, they come back');
+  assert.equal(page.el('mine-locked').hidden, true, 'and the locked words go');
 });
 
 test("a suggested card is the app's: the label and count, the title, the purpose, the thin bar, the shared check boxes, Add to my tasks", async () => {
@@ -355,7 +374,7 @@ test("the website's own parts wear the shared widgets, and the page has no bold,
   // The new task form: a card in the page above the columns, as the app's, not a pop-up.
   const form = tag('new-task-form');
   assert.ok(classes(form).includes('hos-card'), 'the new task form is the shared card: ' + form);
-  assert.ok(BODY.indexOf('id="new-task-form"') < BODY.indexOf('class="kanban"'), 'above the columns');
+  assert.ok(BODY.indexOf('id="new-task-form"') < BODY.search(/class="kanban\b/), 'above the columns');
   assert.doesNotMatch(BODY, /class="modal-overlay"/, 'no pop-up for it');
   assert.ok(isButton(tag('btn-submit'), 'primary'), 'Create is the shared primary button');
   assert.match(tag('btn-submit'), /data-i18n="tasks\.create"/, 'its words the app\'s "Create"');

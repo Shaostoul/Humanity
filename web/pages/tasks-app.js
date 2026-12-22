@@ -1285,9 +1285,17 @@ function renderMineBoard() {
   };
   put('testing', '', 0);
   renderMineNotice();
-  if (mineState !== 'open') {
-    const key = mineState === 'opening' ? 'common.loading' : 'tasks.mine_locked_web';
-    put('backlog', `<div class="empty-col">${esc(i18n.t(key))}</div>`, 0);
+  // Not open: the locked words alone under the kinds, as the app's (tasks.rs returns after them);
+  // the body's mine-closed hides the header's buttons, the filters, the form and the columns.
+  const closed = mineState !== 'open';
+  document.body.classList.toggle('mine-closed', closed);
+  const locked = document.getElementById('mine-locked');
+  if (locked) {
+    locked.hidden = !closed;
+    locked.textContent = closed ? i18n.t(mineState === 'opening' ? 'common.loading' : 'tasks.mine_locked_web') : '';
+  }
+  if (closed) {
+    put('backlog', '', 0);
     put('in_progress', '', 0);
     put('done', '', 0);
     return;
