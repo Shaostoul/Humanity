@@ -18,7 +18,7 @@ fn data_dir() -> PathBuf {
 /// build it.
 fn data_store() -> humanity_core::hot_reload::data_store::DataStore {
     let mut data = humanity_core::hot_reload::data_store::DataStore::new();
-    data.insert("auto_mine_order", std::sync::Mutex::new(Option::<(String, Vec<(String, u32)>)>::None));
+    data.insert("auto_mine_order", std::sync::Mutex::new(Option::<String>::None));
     humanity_systems::crafting::register(&mut data);
     humanity_systems::livestock::register(&mut data);
     data
@@ -105,18 +105,18 @@ fn a_fresh_server_save_carries_only_the_look() {
     world.spawn((Drone {
         home: 1,
         target: "m12".into(),
-        manifest: vec![("iron_ore_0".into(), 4)],
         phase: DronePhase::Returning,
         phase_time: 1.0,
-        cargo: vec![("iron_ore_0".into(), 4)],
+        cargo: vec![("rock_metal_g".into(), 85_000)],
         home_pos: [0.0; 3],
         target_pos: [0.0; 3],
     },));
     world.spawn((AsteroidBody {
         id: "m12".into(),
-        name: "Asteroid M-12 (metallic)".into(),
-        classification: "M".into(),
-        ores: vec![("iron_ore_0".into(), 3.0)],
+        name: "Asteroid M-12".into(),
+        kind: "metallic".into(),
+        diameter_m: 100.0,
+        rock_t: 3.0,
         position: [60.0, 12.0, -30.0],
     },));
     world.spawn((

@@ -136,6 +136,8 @@ pub mod fluids;
 /// The words a person reads, by key, in the app's build and the server's (2026-12-22).
 pub mod words;
 pub mod mining;
+/// What rock is made of, and what the refinery makes of it (2026-12-22, ore-to-parts.md rung 2).
+pub mod refining;
 pub mod governance;
 pub mod docking;
 pub mod aging;

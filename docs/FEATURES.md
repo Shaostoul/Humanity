@@ -3502,6 +3502,12 @@ totals: these rows left Your home's power widget), Find your way (opens the Map,
 Directions), and spaces for the captain, the crew and the hangars. The website's `/colony`
 (`colony.html`, `colony-app.js`) is a read-only example from `data/game_example.json`.
 
+**The ship's air (2026-12-22, docs/design/ship-life-support.md section 12.7, rung d).** A card of the
+mothership's, beside its power: the ring your home is on, one word and one sentence for how its air stands,
+what comes next if something has failed, carbon dioxide now and over the last day, oxygen, humidity and
+methane, and what takes carbon dioxide in and gives it back, each with its mass a day. It draws what
+`ship_air::ShipAirStatus` publishes (copied by `engine/frame_cards.rs` while the page shows).
+
 **Two colonies, as data (2026-12-21, docs/design/colonies.md rung 1).** The operator: "let's start
 with 2 colonies. The first one is Earth and the other is the mothership." Each colony is a file in
 `data/colonies/` (`mothership.json`, `earth.json`: name and line by key, kind `ship` or `planet`,
@@ -5104,7 +5110,6 @@ Procedural terrain from heightmaps with 16 biome types.
 ### Voxel Asteroids
 Sparse octree storage, greedy meshing, ore veins by classification, mining.
 - Native: `crates/humanity-terrain/src/asteroid.rs`
-- Data: `data/asteroids/types.csv`
 
 ### Ship Interiors
 Ship layouts from RON, room mesh generation, BFS pathfinding between rooms.
@@ -7003,7 +7008,7 @@ Data-driven quest progression from RON files. 10 objective kinds: Gather, Craft,
 - Native: `crates/humanity-systems/src/quests/mod.rs`, `crates/humanity-systems/src/quests/objectives.rs`
 - Data: `data/quests/*.ron`, `data/entities/destinations.ron`
 
-**The opening: the first ten minutes (2026-10-04).** First Steps (`gs_first_steps`, accepted at spawn) is a new player's first ten minutes, in the order the operator accepted: check your vitals (press I, Inventory > Status), eat (a Basic Ration from the starting kit), plant (Inventory > Garden > the Variety Greens and Beans tower > Plant this tower), craft a tool (I > Crafting > Carve Fishing Rod, a plank and a wire from the Barn at the workbench), get 3 iron ore (Inventory > Mining, or the trading post), smelt iron (Crafting > Smelt Iron, coal from the trading post, or graphite from asteroid C-3), build a Storage Chest (Crafting > Structures > Build, then E), and step out of your own front door. Then Toolsmith and Build First Habitat follow as before. Each step's line is the HUD's quest line (64 characters with its counter) and names the key, page and section as the game shows them. A player who finished the old two-step First Steps keeps it finished (same id).
+**The opening: the first ten minutes (2026-10-04).** First Steps (`gs_first_steps`, accepted at spawn) is a new player's first ten minutes, in the order the operator accepted: check your vitals (press I, Inventory > Status), eat (a Basic Ration from the starting kit), plant (Inventory > Garden > the Variety Greens and Beans tower > Plant this tower), craft a tool (I > Crafting > Carve Fishing Rod, a plank and a wire from the Barn at the workbench), get rock (Your home > Mining > M-12 > Launch drone; iron ore to dig or buy until 2026-12-22), get a kilogram of iron out of it (the refinery does it by itself, or Crafting > Refine Metallic Rock), build a Storage Chest (Crafting > Structures > Build, then E), and step out of your own front door. Then Toolsmith and Build First Habitat follow as before. Each step's line is the HUD's quest line (64 characters with its counter) and names the key, page and section as the game shows them. A player who finished the old two-step First Steps keeps it finished (same id).
 - **Eat** counts what the food system really eats from the backpack (`eat_<item>`, `FoodSystem` on the consume channel; a drink is not eating). **Plant** counts every crop the player sows, from a backpack seed, a tower design or a bed (`plant_<crop>`, `FarmingSystem`; the showcase garden is not the player). Both count any item when the step names none. **View** is a view coming on screen: the Avatar page's Status section marks "vitals" (`GuiState::on_screen`) and `src/engine/quest_hooks.rs` reports it once per opening. A Plant button that plants nothing now says why (no seed in the backpack for what it grows, or every cup or plot already taken).
 - **Travel** is done while the player stands in the place AND it is the current step (`destinations_here`): walking past a place earlier does not count. A destination can be `at: Some(OwnFrontDoor(out_m: 1.5))` instead of a fixed `pos`: the doorstep of the player's OWN front door, on whichever plot they were given (the Commons for a family plot, First Street for a street plot), published every frame from the assembled ship (`front_door_of`, `publish_front_door`, `FRONT_DOOR_KEY`). A step line can say what the door opens on with `{front_door_opens_on}` (`step_text`). A guest (no plot, the home put away) has no front door aboard, and cannot build or craft at the home's stations either, so a guest's opening waits until they hold a plot or play solo.
 - Tests: `src/engine/crossing_tests/quests_opening.rs` (the engine's since the crate split moved tests that reach up) walks the whole opening on the shipped data with the real systems, plus one test per new kind, the HUD's 64 characters for every step of every shipped quest on every plot, the names each step quotes, and a returning player; `every_shipped_home_has_what_the_starter_quests_need` (`crates/humanity-ship/src/machines.rs`) checks both shipped homes have the food, the seeds, the tower, the stations and every recipe input the chain uses.
@@ -7035,8 +7040,8 @@ click: commission a mining drone (with "Keep mining" checked) and raw asteroid o
 becomes finished tools on its own. Three pieces:
 - **AutoRefine machines** (`data/machines/home.ron` `auto_recipe` -> `AutoRefine` ECS
   component): a machine continuously runs one recipe against the HOME inventory
-  whenever the inputs are in stock -- the smelter auto-runs `smelt_iron` (drone ore +
-  coal -> ingots), the NEW workbench machine auto-runs `craft_hammer` (ingot + plank
+  whenever the inputs are in stock -- the refinery auto-runs `refine_rock` (drone rock ->
+  iron and all the rest; the smelter on ore and coal until 2026-12-22), the NEW workbench machine auto-runs `craft_hammer` (iron + plank
   -> hammer). Inputs consumed from home stock, timed batch per machine (machines run
   concurrently), outputs land back in home stock. Deliberately no skill gate: owning
   the machine is the unlock. Data-driven -- any machine gains auto production by
@@ -7054,10 +7059,19 @@ becomes finished tools on its own. Three pieces:
   phase timers, and manufacturing progress all scale with `time_scale`, so
   "accelerated for testing" speeds the whole economy, not just the wall clock
   (previously they all ran on raw frame dt and ignored the time scale).
-Locked by 5 new tests, incl. `full_chain_drone_ore_becomes_a_hammer_untouched`: one
-drone commission -> ore -> auto-smelted ingot -> auto-crafted hammer, untouched.
+Locked by 5 new tests, incl. `full_chain_drone_rock_becomes_a_hammer_untouched`: one
+drone commission -> rock -> refined iron -> auto-crafted hammer, untouched.
 - Native: `crates/humanity-systems/src/crafting/mod.rs` (AutoRefine arm + completion redirect), `crates/humanity-systems/src/mining.rs` (standing order), `crates/humanity-systems/src/time.rs` (`scaled_dt`), `crates/humanity-systems/src/manufacturing.rs`, `crates/humanity-core/src/ecs/components.rs` (`AutoRefine`), `crates/humanity-ship/src/machines.rs` (`MachineDef::auto_recipe`), `src/lib.rs` (spawn + bridge), `src/gui/pages/inventory.rs` ("Keep mining")
-- Data: `data/machines/home.ron` (smelter `auto_recipe` + the new workbench machine)
+- Data: `data/machines/home.ron` (the refinery's `auto_recipe` + the new workbench machine)
+
+### Real amounts of material: grams, real rock and the refinery (2026-12-22)
+The operator: "We're not really concerned about dollar value. We need sheer volume." Rungs 1 and 2 of docs/design/ore-to-parts.md.
+- **Materials are weighed.** An item id that ends in `_g` is counted in grams and shown as "850 g", "3.5 kg" or "2 t" on every page of the app and the website (`humanity_core::amount`, `web/shared/amount.js`); the trading post prices it by the kilogram. No recipe makes more than goes into it (`tests/recipe_mass_lint.rs`).
+- **Asteroids are rock.** Each is a lump of one kind (stony, carbonaceous, metallic) and weighs what its size says; a drone brings home 85 kg of it, and its window says what that makes. What a tonne of each kind holds is real, with its source (`data/asteroids/rock.ron`).
+- **The refinery** takes any of it apart: iron, nickel, water, carbon, sulfur, a trace of copper, tin, silver, gold and platinum, and slag; aluminum, chromium and titanium too. What is less than a gram is kept in the machine until it makes one. It smelts as well, and stands where the smelter did.
+- **Settings > Gameplay > Machine speed**: Simplified (60 times faster, one number in `data/gameplay/levels.json`) or Realistic.
+- Native: `crates/humanity-core/src/amount.rs`, `crates/humanity-systems/src/refining.rs`, `crates/humanity-systems/src/mining.rs`, `src/engine/refinery.rs`; web: `scripts/lib/rock.js` (the recipe book's rows)
+- Tests: `a_trip_to_m12_leaves_the_refinery_as_metal`, `a_tonne_of_rock_comes_apart_into_a_tonne` (refining_tests.rs), `scripts/tests/rock-web.test.js`
 
 ### Economy Automation Phase 2, Stage 1: Vehicle Kits (v0.677)
 The operator's staged vehicle pipeline (decision 2026-07-02: BOTH item and world-spawn

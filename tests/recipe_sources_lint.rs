@@ -43,8 +43,8 @@
 //!     the exact id, else `<id>_0`;
 //!   * an item the vendor sells: a data/trade_goods.ron id that is also in
 //!     items.csv (the vendor catalog in src/lib.rs filters to exactly that);
-//!   * an ore from the three asteroids a new world starts with,
-//!     data/asteroids/belt.ron (ASTEROID_ORES);
+//!   * the rock of an asteroid a new world starts with (data/asteroids/belt.ron), and what the refinery
+//!     makes of it (data/asteroids/rock.ron);
 //!   * what a new character carries: every start's kit in data/homes/starts.ron.
 //!
 //! Standalone by design: std only, imports nothing from the crate, reads the
@@ -57,26 +57,6 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::path::PathBuf;
-
-/// Ores the three asteroids a new world starts with yield. COPIED from
-/// data/asteroids/belt.ron (ship homes increment 6 moved them there from
-/// src/lib.rs's startup): M-12 (metallic), S-7 (silicaceous) and C-3
-/// (carbonaceous). The test `asteroid_ore_list_matches_the_belt` fails if this
-/// list and the belt drift apart, so update both together.
-const ASTEROID_ORES: &[&str] = &[
-    // M-12
-    "iron_ore_0",
-    "nickel_ore_0",
-    "platinum_ore_0",
-    "gold_ore_0",
-    "silver_ore_0",
-    // S-7
-    "copper_ore_0",
-    "bauxite_0",
-    "rutile_0",
-    // C-3
-    "graphite_0",
-];
 
 // -------------------------------------------------------------------------
 // File reading
@@ -403,8 +383,8 @@ fn load() -> Data {
         }
     }
 
-    for ore in ASTEROID_ORES {
-        add(ore, "mined from an asteroid (asteroids/belt.ron)".to_string());
+    for item in asteroid_items() {
+        add(&item, "asteroid rock, or what the refinery makes of it (asteroids/rock.ron)".to_string());
     }
 
     // What a new character carries: every start's `kit` (ship homes increment 6 moved the
@@ -845,32 +825,25 @@ fn showcase_bed_crops_name_real_machines_and_plants() {
     );
 }
 
-/// ASTEROID_ORES is a copy; this keeps it honest against data/asteroids/belt.ron
-/// (each asteroid's `ores: [("id", n), ..]` up to its `position:`).
+/// The rock items and everything the refinery takes out of them, its slag included: the `item:` and
+/// `slag:` of data/asteroids/rock.ron.
+fn asteroid_items() -> Vec<String> {
+    let rock = strip_line_comments(&read("data/asteroids/rock.ron"));
+    let mut out = quoted_after_key(&rock, "item");
+    out.extend(quoted_after_key(&rock, "slag"));
+    out
+}
+
+/// Every kind of rock the table lists is a kind some asteroid of a new world is made of, and the other
+/// way round: a kind with no asteroid would count as a source nobody can reach.
 #[test]
-fn asteroid_ore_list_matches_the_belt() {
-    let belt = strip_line_comments(&read("data/asteroids/belt.ron"));
-    let mut found: BTreeSet<String> = BTreeSet::new();
-    let mut blocks = 0;
-    let mut rest = belt.as_str();
-    while let Some(k) = rest.find("ores:") {
-        blocks += 1;
-        let body = &rest[k..];
-        let end = body.find("position:").unwrap_or(body.len());
-        for (i, s) in body[..end].split('"').enumerate() {
-            if i % 2 == 1 {
-                found.insert(s.to_string());
-            }
-        }
-        rest = &body["ores:".len()..];
-    }
-    let listed: BTreeSet<String> = ASTEROID_ORES.iter().map(|s| s.to_string()).collect();
-    assert!(blocks >= 3, "found only {blocks} asteroids' `ores:` in data/asteroids/belt.ron");
-    assert_eq!(
-        listed, found,
-        "\n\nASTEROID_ORES in tests/recipe_sources_lint.rs no longer matches the ores the \
-         asteroids in data/asteroids/belt.ron yield. Update the list.\n"
-    );
+fn every_kind_of_rock_has_an_asteroid() {
+    let kinds = |rel: &str, key: &str| -> BTreeSet<String> { quoted_after_key(&strip_line_comments(&read(rel)), key).into_iter().collect() };
+    let (listed, mined) = (kinds("data/asteroids/rock.ron", "id"), kinds("data/asteroids/belt.ron", "kind"));
+    assert!(listed.len() >= 3, "data/asteroids/rock.ron lists {listed:?}");
+    assert_eq!(listed, mined, "the kinds of rock.ron, and those of the asteroids in belt.ron");
+    let items = asteroid_items();
+    assert!(items.iter().any(|i| i == "iron_beads_g") && items.iter().any(|i| i == "slag_g"), "the refinery's products are read: {items:?}");
 }
 
 // -------------------------------------------------------------------------

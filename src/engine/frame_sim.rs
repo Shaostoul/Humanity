@@ -119,6 +119,8 @@ pub(crate) fn bridges_slice(parts: SimParts<'_>, place: &BodyPlace<'_>) {
     crate::engine::drone::bridge_gui(gui, data);
     // The rooms the farm keeps air for, and which of them stand open to the ring's.
     humanity_systems::farming::humidity::publish_room_bounds(data, &gui.world.room_bounds, place.air.as_ref());
+    // The refinery's recipes at the Machine speed level in play, and their rows on the Crafting page.
+    crate::engine::refinery::bridge_gui(gui, data);
     // The GUI's requests into the systems' channels (engine/frame_sim_requests.rs).
     crate::engine::frame_sim_requests::carry(gui, data, world);
     // The quests' glue: views that came on screen and guides opened, as quest events

@@ -23,7 +23,7 @@
   var aboutEl = document.getElementById('colony-about');
 
   // Each widget's tint, the desktop's (colony.rs `widget`).
-  var TINT = { where: 'green', planet: 'magenta', power: 'red', ways: 'blue', captain: 'yellow', crew: 'yellow', hangars: 'cyan', market: 'yellow' };
+  var TINT = { where: 'green', planet: 'magenta', power: 'red', air: 'cyan', ways: 'blue', captain: 'yellow', crew: 'yellow', hangars: 'cyan', market: 'yellow' };
 
   function note(parent, words) {
     parent.appendChild(G.el('p', 'game-note', words));
@@ -54,6 +54,7 @@
       note(b, i18n.t('colony.power_plant', { plant: data.colony_plant.reactor, mw: data.colony_plant.mw }));
       note(b, i18n.t('colony.example_power'));
     },
+    air: function (b) { note(b, i18n.t('colony.example_air')); },
     ways: function (b, data, c) {
       note(b, i18n.t(c.kind === 'planet' ? 'colony.ways_lead_planet' : 'colony.ways_lead'));
       var a = G.el('a', 'game-get', i18n.t('colony.ways_open'));

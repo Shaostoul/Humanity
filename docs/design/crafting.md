@@ -26,7 +26,7 @@ section 7. Dormant: half the fields of `schemas/recipe.toml`, and `Manufacturing
 
 ## 1. What it is for
 
-Crafting turns items into other items: ore and charcoal into iron, planks and nails into a
+Crafting turns items into other items: rock into iron, planks and nails into a
 chest, flour and water into bread, parts into a rover. It is the middle of the game's loop, between
 gathering (farming, mining, foraging, the trading post) and using or selling what was made.
 
@@ -38,7 +38,7 @@ There are two ways to craft, and one system runs both:
   stove or a forge) and **hand tools** (a hammer, a saw), and what it makes can come out at a
   **grade** (defective to masterwork) set by the crafter's skill.
 - **An automated machine.** A home machine whose data names an `auto_recipe` (the grain mill, the
-  sawmill, the smelter) keeps running that one recipe by itself against **home storage** (the Barn's
+  sawmill, the refinery) keeps running that one recipe by itself against **home storage** (the Barn's
   crates, garage bags, trunks and chests built in the home: the "organize layer" of the Inventory
   page), and rests once it has `auto_keep` of its product on hand. The machine is its own station and
   its own tool, and needs no skill.
@@ -244,7 +244,7 @@ columns (`RecipeRow`, `crafting/mod.rs:176`):
 | `id` | Unique key. A second row with the same id replaces the first (`tests/recipe_sources_lint.rs` refuses duplicates). |
 | `name` | Display name. |
 | `category` | Groups the recipe under a kind in the recipe book's kind picker; also matched by tool rules. Each category must sit in exactly one leaf of `data/crafting/categories.json`. |
-| `inputs`, `outputs` | `item_id:qty` pairs joined by `|`. Ids are `data/items.csv` ids. |
+| `inputs`, `outputs` | `item_id:qty` pairs joined by `|`. Ids are `data/items.csv` ids; one that ends in `_g` is counted in grams. An output may have a part (`gold_beads_g:0.16`): the part under one is kept until it makes a whole one (2026-12-22). |
 | `craft_time_sec` | Game seconds. 0 or less is instant. |
 | `station_required` | A machine's item id (`smelter_0`); its type is the id without `_0`. Empty: by hand. |
 | `skill_required`, `skill_level` | The skill it trains (a `data/skills/skills.csv` id) and the level needed; 0 and 1 are free. |
@@ -268,9 +268,16 @@ entry.
 
 **`data/machines/*.ron`**: a machine's `auto_recipe` (a recipe id) and `auto_keep` (how many of its
 first output to keep on hand). Shipped: the fuel refinery (`refine_crude`), grain mill
-(`grind_flour`, keep 20), sawmill (`saw_planks`, keep 40), smelter (`smelt_iron`), vehicle assembler
-(`assemble_rover`, keep 1) and workbench (`craft_hammer`, keep 2) in `home.ron`; the smelter and
-workbench in `home_solo.ron`.
+(`grind_flour`, keep 20), sawmill (`saw_planks`, keep 40), refinery (`refine_rock`), vehicle assembler
+(`assemble_rover`, keep 1) and workbench (`craft_hammer`, keep 2) in `home.ron`; the refinery and
+workbench in `home_solo.ron`. A machine whose row says `works_as: ["smelter"]` runs that station's
+recipes too, which is how the refinery took the smelter's place.
+
+**`data/asteroids/rock.ron`** (2026-12-22, [ore-to-parts.md](ore-to-parts.md) section 4): the refinery's
+recipes. They are worked out from the table, not written in `recipes.csv`: one a kind of rock, one with
+the light metals too, and `refine_rock`, which is whichever of them has rock on hand (`Recipe::one_of`;
+the batch takes the real one's name when it starts). `crates/humanity-systems/src/refining.rs`, hours by
+the Machine speed setting (`Pace`).
 
 **`data/containers/fluids.ron`** `tap`: which items are a measure of tap water, drawn from the tanks.
 

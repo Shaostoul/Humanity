@@ -1111,8 +1111,8 @@ has air of its own only under its own lids, the slabs in its design's `floors`:
 | b, **built 2026-12-22** | Animals breathe: the home's own hens into the home's air, then the ring's herds by count | carbon out stays under carbon eaten (24% for the goat to 71% for the hen); three hens add 336 g a day to a home's air; losing all of the ring's hens takes about 18 ppm off its average |
 | c1, **built 2026-12-22** | The ship's shared places (the Commons, the streets, the other plots) breathe the ring's temperature, humidity and oxygen (`engine/survival_env.rs`); every game on one clock works out the same air | a person in the Commons breathes the ring's figure, and foul air on the ring is not the home's (`a_person_in_the_commons_breathes_the_rings_air`); two players agree |
 | c2, **built 2026-12-22** | The player's own open garden and grass read the ring's air; the house airs into it (12.9) | the home's own air is its house and greenhouses, not its garden (`each_home_breathes_its_own_air`); the house settles above the ring by one person's breath, and the water adds up (`a_home_open_to_the_ring_airs_into_it`, `the_cell_home_holds_every_air_and_returns_its_water`) |
-| d, **its data built 2026-12-22** | The figures on Colony: `ShipAirStatus` is published; the card is the Colony page's lane's | the reading's own tests; the card with the lane that owns the page |
-| e | Failures that move it: lamps, condensers, a crop, a herd, and a hole in the hull, which needs the air's own pressure kept as a stock. In four parts, two of them built: 12.11 | each runs to the times in 12.1 |
+| d, **built 2026-12-22** | The figures on Colony: `ShipAirStatus` is published, and the card "The ship's air" (`src/gui/pages/colony.rs` `air`) draws it | the reading's own tests; `the_air_card_says_its_readings_and_what_is_next` |
+| e | Failures that move it: lamps, condensers, a crop, a herd, and a hole in the hull, which needs the air's own pressure kept as a stock. In four parts, three of them built: 12.11 | each runs to the times in 12.1 |
 
 **Two questions were the operator's, and he answered both on 2026-12-22:**
 

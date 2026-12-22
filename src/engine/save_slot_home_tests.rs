@@ -13,7 +13,7 @@ fn data_dir() -> PathBuf {
 /// The DataStore a load reads, as the save half's tests build it.
 fn data_store() -> humanity_core::hot_reload::data_store::DataStore {
     let mut data = humanity_core::hot_reload::data_store::DataStore::new();
-    data.insert("auto_mine_order", std::sync::Mutex::new(Option::<(String, Vec<(String, u32)>)>::None));
+    data.insert("auto_mine_order", std::sync::Mutex::new(Option::<String>::None));
     humanity_systems::crafting::register(&mut data);
     humanity_systems::livestock::register(&mut data);
     data

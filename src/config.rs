@@ -3209,6 +3209,7 @@ mod play_mode_tests {
             ("animation", "simplified"),
             ("death", "off"),
             ("mining_drone", "off"),
+            ("making", "realistic"),
             ("hostile_wildlife", "few"),
             ("garden_pests", "realistic"),
             ("pollination", "off"),
