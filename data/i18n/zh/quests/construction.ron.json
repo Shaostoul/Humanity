@@ -1,0 +1,14 @@
+{
+  "words": {
+    "name/Advanced Habitat Construction": "高级居所建造",
+    "description/Expand your habitat with more sophisticated construction techniques and materials.": "用更先进的建造技术和材料扩建你的居所。",
+    "description/Smelt steel ingots for structural framing (10)": "冶炼 10 个钢锭，用来搭结构框架",
+    "description/Set up a crafting table for your workshop": "为你的工坊摆一张制作台",
+    "description/Build an air filter unit for air quality": "建造一台空气过滤机，改善空气质量",
+    "name/Multi-Level Construction": "多层建造",
+    "description/Learn to build upward with multi-story construction techniques.": "学会用多层建造技术向上盖。",
+    "description/Lay a stone foundation to carry the extra load": "铺设石地基，承受增加的重量",
+    "description/Raise a load-bearing metal wall for the upper level": "竖起一面承重的金属墙，支撑上层",
+    "description/Gather steel ingots for upper framing (16)": "收集 16 个钢锭，用来搭上层框架"
+  }
+}
