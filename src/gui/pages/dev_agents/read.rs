@@ -659,7 +659,7 @@ pub fn running_pids() -> Option<HashSet<u32>> {
         sz_exe_file: [u16; 260],
     }
 
-    #[link(name = "kernel32")]
+    #[link(name = "kernel32")] // i18n-exempt: a Windows library
     extern "system" {
         fn CreateToolhelp32Snapshot(dw_flags: u32, th32_process_id: u32) -> isize;
         fn Process32FirstW(snapshot: isize, entry: *mut ProcessEntry32W) -> i32;

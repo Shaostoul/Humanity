@@ -628,7 +628,7 @@ fn glance_card(ui: &mut egui::Ui, theme: &Theme, g: &Glance) {
     card_title(ui, theme, t("home.glance"), None);
     widgets::detail_row(ui, theme, t("home.rooms"), &g.rooms.to_string());
     widgets::detail_row(ui, theme, t("home.power_demand"), &format!("{} W", g.power_w));
-    widgets::detail_row(ui, theme, t("home.water_demand"), &format!("{} L/day", g.water_l));
+    widgets::detail_row(ui, theme, t("home.water_demand"), &tf("home.litres_per_day", &[("n", &g.water_l)]));
     widgets::detail_row(ui, theme, t("home.distinct_parts"), &g.kinds.to_string());
     widgets::detail_row(ui, theme, t("home.total_parts"), &g.parts.to_string());
 }
@@ -667,8 +667,8 @@ fn water_card(ui: &mut egui::Ui, theme: &Theme, w: LiveWater) {
         cards::gauge(ui, theme, w.production, w.demand, if w.production >= w.demand { theme.success() } else { theme.warning() });
         ui.add_space(theme.spacing_xs);
     }
-    widgets::detail_row(ui, theme, t("home.production"), &format!("{:.1} L/min", w.production));
-    widgets::detail_row(ui, theme, t("home.demand"), &format!("{:.1} L/min", w.demand));
+    widgets::detail_row(ui, theme, t("home.production"), &tf("home.litres_per_minute", &[("n", &format!("{:.1}", w.production))]));
+    widgets::detail_row(ui, theme, t("home.demand"), &tf("home.litres_per_minute", &[("n", &format!("{:.1}", w.demand))]));
     let net = w.production - w.demand;
     if net >= 0.0 {
         coloured_row(ui, theme, t("home.balance"), &tf("home.filling", &[("lpm", &format!("{net:.1}"))]), theme.success());
@@ -696,7 +696,7 @@ fn air_card(ui: &mut egui::Ui, theme: &Theme, a: LiveAir) {
     card_title(ui, theme, t("home.live_air"), Some(t("home.live_air_note")));
     widgets::detail_row(ui, theme, t("home.oxygen"), &format!("{:.1}%", a.o2));
     widgets::detail_row(ui, theme, t("home.co2"), &format!("{:.2}%", a.co2));
-    widgets::detail_row(ui, theme, t("home.pressure"), &format!("{:.2} atm", a.pressure));
+    widgets::detail_row(ui, theme, t("home.pressure"), &format!("{:.2} atm", a.pressure)); // i18n-exempt: atm is a unit
     widgets::detail_row(ui, theme, t("home.temp"), &format!("{:.0} C", a.temp_c));
     ui.add_space(theme.spacing_xs);
     if a.breathable {
@@ -858,11 +858,14 @@ fn draw_tower(ui: &mut egui::Ui, theme: &Theme, tower: &TowerConfig, compat: Opt
     });
 }
 
-/// Humanize a part `source` tag for display ("3d_print" -> "3D-print").
+/// A part's `source` tag as a person reads it ("3d_print" -> "3D-print"); a tag a mod added shows as written.
 fn part_source_label(source: &str) -> &str {
     match source {
-        "3d_print" => "3D-print",
-        "diy" => "DIY",
+        "3d_print" => t("home.part_source_3d_print"),
+        "diy" => t("home.part_source_diy"),
+        "buy" => t("home.part_source_buy"),
+        "trade" => t("home.part_source_trade"),
+        "scavenge" => t("home.part_source_scavenge"),
         other => other,
     }
 }
@@ -882,7 +885,7 @@ fn room_card(ui: &mut egui::Ui, theme: &Theme, r: &DesignRoom) -> bool {
     ui.add_space(theme.spacing_xs);
     widgets::detail_row(ui, theme, t("home.footprint"), &format!("{:.0} x {:.0} m", r.size.x, r.size.z));
     widgets::detail_row(ui, theme, t("home.power"), &format!("{} W", r.requirements.power_watts));
-    widgets::detail_row(ui, theme, t("home.water"), &format!("{} L/day", r.requirements.water_liters_per_day));
+    widgets::detail_row(ui, theme, t("home.water"), &tf("home.litres_per_day", &[("n", &r.requirements.water_liters_per_day)]));
     (!r.environment_notes.is_empty() || !r.requirements.materials.is_empty())
         && cards::fold(ui, theme, ("homes_room_more", r.id.as_str()), t("home.room_more"), "home.room_more_hint")
 }

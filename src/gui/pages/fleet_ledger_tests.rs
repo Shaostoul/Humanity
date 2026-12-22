@@ -239,7 +239,7 @@ fn the_web_shows_the_players_ledger_in_the_same_words() {
     for s in [supply_sentence("unlimited"), supply_sentence("stocked")] {
         assert!(js.contains(s), "the web says {s:?}");
     }
-    assert!(js.contains(&flat(INTRO)) && js.contains(&flat(POWER_NOTE)), "and the same intro and power note");
+    assert!(js.contains(&flat(intro())) && js.contains(&flat(power_note())), "and the same intro and power note");
     let app = std::fs::read_to_string("web/chat/app.js").unwrap();
     assert!(app.contains("case 'game_fleet_ledger':"), "app.js hands the answer to it");
     let index = std::fs::read_to_string("web/chat/index.html").unwrap();
