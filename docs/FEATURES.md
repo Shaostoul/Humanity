@@ -1099,8 +1099,8 @@ loaded ("Labelled: Flashing lights."); the desktop takes only a link to a pictur
 "render.png" in a non-friend's message no longer withholds its card) and removes it word by word;
 sizes round an exact half up on both apps, held to `scripts/tests/fixtures/size-words-cases.json`.
 Website: the thread panel shows cards; an item opened from a card in its framed window signs through
-the chat that opened it when the identity is passphrase-wrapped (`upload-window.js` `sign`, Media
-purposes only); cards no longer on the page are let go.
+the chat that opened it when it has no key of its own (`upload-window.js` `sign`, Media purposes only;
+made for a key locked with a passphrase, which since 2026-12-22 the item window opens itself, BUG-621); cards no longer on the page are let go.
 **Rename a file, and choose a picture already on an item as its cover (v0.1512.0).** In an item's
 Edit window every file has Rename (the item's own file too): a box holding the name without its
 ending, the ending shown fixed after it, so a rename can never turn a model into something else.
@@ -1359,6 +1359,19 @@ enters a handler through `hosArg`/`hosNum`, text enters markup through `hosEsc`.
 Post-quantum cryptographic keypair (Dilithium3 / ML-DSA-65, FIPS 204) IS your identity, derived deterministically from the BIP39 24-word seed. No sign-up, no passwords stored on any server. (Ed25519 survives only as the Solana wallet, its key derived from the seed under its own label since 2026-11-19, and in the hybrid release signature; see the canonical crypto table in `docs/reference/cryptography.md`.)
 - Web: `web/chat/crypto.js` (key derivation), `web/shared/pq-identity.js` (Dilithium signing)
 - Server: `src/relay/relay.rs` (signature verification), `crates/humanity-protocol/src/pq_crypto.rs`
+
+### A passphrase on the website's key (web, 2026-12-22, BUG-621)
+Chat's account menu, Protect Key, sets a passphrase. From then on the browser keeps the key only
+sealed with it: the sealed copy is written, read back and opened before the readable one goes. The
+first page that needs the key asks for the passphrase, once a visit; the site's other tabs get the key
+from the open one, and Not now leaves the page as a visitor's. It locks again when the last tab closes,
+after the time chosen in Settings, Security (Auto-Lock Timer), and with Lock now in the Protect Key
+window; never during a call. Nobody can open it without the passphrase: the recovery phrase brings the
+account back. An account with no passphrase is still kept readable, and Settings says so. The desktop
+app's own: "The base service holds the identity, and locks it", below.
+- Web: `web/shared/key-store.js` (every page that uses the key loads it), `web/chat/chat-profile.js`
+- Design: `docs/design/client_side_identity_keys.md`, "In a browser"
+- Tests: `scripts/tests/identity-unlock-web.test.js`
 
 ### BIP39 Recovery Phrase
 Since v0.1506.0 the 24 words, and the device-link code that carries the same key, start covered
@@ -3807,10 +3820,12 @@ orbits, v0.647.0).
 - **Guide me (Maps increment 4, rung 3, 2026-12-22).** A button on the Directions card that takes you
   into the world and leads you there. A ring on the HUD stands on the way's next turn, with the
   place's name, the metres left and what comes next ("Next: Lift down to Your home pod, 18 s"), and
-  the way lies on the floor as a thin line. It is worked out again at every step, so wandering off
+  the way lies on the floor as a strip as wide as a hand. A machine's card that would lie under the
+  guide's words is left out while it would. It is worked out again at every step, so wandering off
   finds a new way, and it ends with a notice when you are there. A crew member's "Show me the way"
   is the same guide; the newest replaces the last, and "Stop showing the way" ends either. Code:
-  `src/engine/guide.rs`, `Guide` in `src/gui/state_types/maps.rs`, `crates/humanity-ship/src/route.rs`
+  `src/engine/guide.rs`, `src/gui/pages/hud_markers.rs` (every ring on the HUD), `Guide` in
+  `src/gui/state_types/maps.rs`, `crates/humanity-ship/src/route.rs`
   (`next_turn`, `next_leg`, `go_on`); words `maps.find.guide*`, `talk.guide_*`. Proven on every push by
   the headless walk's guided legs. The website has no world to be guided in, so it has none.
 
@@ -4098,8 +4113,8 @@ ring on both sides, the glass roof's panes letting the sky and the sun through, 
 - **The ship's places** (crates/humanity-ship/src/ring_plots.rs): twelve homestead plots on the
   row pairs nearest halfway along the ring, each with its street (the path round the ring) and
   front walk; the spine (the cross path at the floor's lowest point) joining every street; and the
-  seed ship's shared places (the Commons with its mess hall, General Services, the South Commons)
-  moved onto cells of their own with their ids, from data/ship/shared_places.ron. Made again from
+  seed ship's shared places (the Commons with its mess hall, General Services, since 2026-12-22 the
+  town centre round it, the mall, the South Commons) on cells of their own, from data/ship/shared_places.ron. Made again from
   the files at every load, the same on the game and the relay. Since 2026-12-20 a park or commons
   cell that the grid puts across Main Street from the homes stands as a plot of its design's kind
   (gen_rules.ron's `design`), nobody's to claim, with no pod: on the steel ship, four parks, each
@@ -5762,7 +5777,7 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Native: `src/engine/neighbour_rooms.rs` (which neighbours are lit, their rooms and lamps), `src/engine/plot_gardens.rs` (renamed from `neighbour_gardens.rs` 2026-12-20; the gardens' jobs, beds and draws), `src/renderer/room_probes.rs` (`room_ambient_with_unlit`, `ROOM_UNLIT_SHIFT`, `table_order`, `pick_room_counted`, `pack_plot`), `assets/shaders/pbr/85-room-gi.wgsl` (`gi_pick_room`'s plot rows), `src/renderer/room_probes_gpu.rs` (`set_room_gi_neighbours`, ambient-only rooms), `assets/shaders/room_probes_update.wgsl` (`cs_ambient`'s unlit first arrival), `src/engine/plant_pass.rs` (`GroupJob::cap_share`), `crates/humanity-ship/src/home_structure.rs` (`OpenSpan::thickness`), `src/relay/handlers/ship_world.rs` (`quest_places`)
 - Tests: `room_probes::tests::an_unlit_lamp_lights_its_room_with_its_first_arrival`, `neighbour_rooms::tests::a_neighbour_s_room_is_lit_within_range_and_dark_beyond`, `neighbour_rooms::tests::a_fragment_outside_every_room_tests_each_plot_once`, `plot_gardens::tests::a_plot_s_garden_draws`, `plot_gardens::tests::a_design_s_garden_plan_is_its_garden`, `ship_world::tests::the_explore_quest_lists_no_passage`
 
-**Gardens planted from garden plans (2026-12-20, docs/design/home-grid.md rung 9, "Real plants on the topside").** The operator, 2026-12-20: "We could also get orchards planted so it's not just glass. Might as well make the greenery area actually have plants." Every homestead's 34 x 34 m garden stood bare. A garden plan (`data/homes/gardens/<id>.ron`, Notepad-editable: blocks of soil beds sown with crops, and trees and bushes standing alone) now says what grows there, and every plot nobody gardens draws it: the neighbours', and the player's own until they place a bed of their own in the garden. The first plan, the kitchen garden and orchard (one of the three a homestead can be dealt since 2026-12-21, below), holds 56 grow beds in columns of one crop and an orchard of dwarf figs, oranges, lemons and bananas with raspberries along the street fence (minimum-home.md's "dwarf fig, citrus and banana"). The ring's shared cells got designs of their own the same day: the park (`data/homes/shipped/park.ron`: one green with a community orchard round its edges, two blocks of allotment beds and an open lawn, low walls a seat's height) and the neighbourhood commons (`data/homes/shipped/commons.ron`: a 23 x 12 m hall facing Main Street with a mess hall for about 78, parcel lockers and the notice board, a laundry, a tool shed and a first-aid room, on a green of fruit trees and kitchen beds), each with its garden plan; the generator places them as plots of kinds "park" and "commons". Drawn through the neighbours' levelled garden path: one merged mesh a garden and a level, two draws a plot.
+**Gardens planted from garden plans (2026-12-20, docs/design/home-grid.md rung 9, "Real plants on the topside").** The operator, 2026-12-20: "We could also get orchards planted so it's not just glass. Might as well make the greenery area actually have plants." Every homestead's 34 x 34 m garden stood bare. A garden plan (`data/homes/gardens/<id>.ron`, Notepad-editable: blocks of soil beds sown with crops, and trees and bushes standing alone) now says what grows there, and every plot nobody gardens draws it: the neighbours', and the player's own until they place a bed of their own in the garden. The first plan, the kitchen garden and orchard (one of the five a homestead can be dealt since 2026-12-21, below), holds 56 grow beds in columns of one crop and an orchard of dwarf figs, oranges, lemons and bananas with raspberries along the street fence (minimum-home.md's "dwarf fig, citrus and banana"). The ring's shared cells got designs of their own the same day: the park (`data/homes/shipped/park.ron`: one green with a community orchard round its edges, two blocks of allotment beds and an open lawn, low walls a seat's height) and the neighbourhood commons (`data/homes/shipped/commons.ron`: a 23 x 12 m hall facing Main Street with a mess hall for about 78, parcel lockers and the notice board, a laundry, a tool shed and a first-aid room, on a green of fruit trees and kitchen beds), each with its garden plan; the generator places them as plots of kinds "park" and "commons". Drawn through the neighbours' levelled garden path: one merged mesh a garden and a level, two draws a plot.
 - Data: `data/homes/gardens/kitchen_garden.ron`, `park_orchard.ron`, `commons_green.ron`; `data/homes/shipped/park.ron`, `commons.ron` (embedded beside the homestead, `embedded_data::SHIPPED_HOMES`); fig and banana recipes in `data/plants_visual.ron`
 - Native: `crates/humanity-ship/src/gardens.rs` (`GardenPlan`, `for_design`, `placed`, `problems`), `src/engine/plot_gardens.rs` (renamed from `neighbour_gardens.rs`: `design_beds` from the plan, `garden_job`'s lone plants, `own_unworked`, `planted_gardens`, `draws`)
 - Tests: `gardens::tests::every_homestead_garden_is_planted`, `gardens::tests::a_plan_s_beds_are_sown_in_turn`, `gardens::tests::every_garden_plan_fits_its_designs`, `plot_gardens::tests::a_design_s_garden_plan_is_its_garden`, `plot_gardens::tests::a_lone_plant_is_one_plant`, `plot_gardens::tests::the_own_plot_shows_its_plan_until_gardened`, `plot_gardens::tests::a_plot_s_garden_draws`
@@ -5775,7 +5790,7 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Vantage: `home-garden-noon` (tests/visual/vantages.json)
 
 **The homesteads' gardens differ plot to plot, and dissolve between their levels (2026-12-21, docs/design/home-grid.md 13.1 and 13.6 rungs 1 and 3; rung 9's hand-offs).** The operator, 2026-12-20: "we eventually want to have them all look different instead of the same cookie cutter." A home kind's recipe (`data/homes/variety/<kind>.ron`, Notepad-editable) lists choices, each with weighted options; for each choice the ship's plots of that kind are dealt the options in the order of a fixed hash of the ship's id, the plot's id and the choice, each option taking its weight's share, so every computer deals the same and a ring of twelve shows each as often as its weight says. The first choice is the garden: the homestead deals the kitchen garden, a market garden (fourteen long beds of one crop each) and an orchard (five rows of figs, oranges, bananas and lemons with grass between) 2 : 1 : 1. Each garden is baked once, whatever the number of plots dealt it. The gardens' hand-offs dissolve: over the last 12% of the near and far reaches the outgoing level dissolves out and the incoming one in through the Bayer threshold, so a garden no longer pops at 30 m or vanishes at 72 m.
-- Data: `data/homes/variety/homestead.ron`; `data/homes/gardens/market_garden.ron`, `orchard.ron`
+- Data: `data/homes/variety/homestead.ron`; `data/homes/gardens/market_garden.ron`, `orchard.ron`, and since 2026-12-22 `lawn_and_beds.ron` and `wild_garden.ron` (five gardens dealt 2 : 2 : 1 : 1 : 1)
 - Native: `crates/humanity-ship/src/home_variety.rs` (`Recipe`, `plot_looks`, `shares`, `seed_of`), `crates/humanity-ship/src/gardens.rs` (`GardenPlan::load`, `FADE_SHARE`), `src/engine/plot_gardens.rs` (`plot_plans`, `Garden`, `planted_gardens`, `levels_at`, `prepare_planted`)
 - Tests: `home_variety::tests::every_computer_deals_the_same_and_each_option_its_share`, `home_variety::tests::the_shipped_recipes_pick_what_exists`, `gardens::tests::every_homestead_garden_is_planted`, `plot_gardens::tests::each_plot_draws_the_garden_it_was_dealt`, `plot_gardens::tests::a_garden_dissolves_between_its_levels`
 
@@ -5785,6 +5800,16 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Data: the `far_gardens` row in `data/gui/graphics_settings.ron`; `gpu.impostors`, `cpu.impostors` and `vram.impostors` in `data/performance/budget_systems.ron`
 - In-app: Settings > Graphics > View distances > Far gardens (on by default; its picture memory worked out beside it); showcase pin `impostors` ("0" the red twin)
 - Tests: `plant_impostors::tests::the_copies_are_the_megashaders`, `plant_impostors::tests::the_shaders_validate`, `plant_impostors::tests::the_views_cover_the_upper_half_of_the_sphere`, `plant_impostors::tests::a_pictures_mips_keep_each_view_to_itself`, `plant_impostors::tests::a_views_transform_frames_the_sphere`, `plot_gardens::tests::a_garden_dissolves_between_its_levels`, `plot_gardens::tests::the_far_gardens_want_few_pictures`, `plot_gardens::tests::a_tree_s_picture_stands_as_its_far_mesh`
+
+**The town centre: a town hall, a library room and a square with trees (2026-12-22, docs/design/home-grid.md section 11 and its rung 6).** The operator, 2026-12-20: "We also need to come up with a centralized gathering zone like a mall and town hall." Its first cell stands halfway along the ring's homes, on Main Street: 68 m along the ship and 55 m round. The fore half is the town hall, one storey of rooms under a roof: a foyer with the public counter, a council chamber with 60 public seats, a meeting room, a quiet room, the offices, a reading room, and General Services (the public respawner's hall, the barracks and the medbay) where it stood before. The aft half is the square, paved and open its whole length onto Main Street and the next street, with nine lamps and six orange and apple trees, each in a planter whose wall is a seat. Its trees are a garden plan like a plot's, so they are drawn near, far and as pictures out to 600 m. The death screen still offers "General Services": a place to wake is named for the room its pod stands in.
+- Data: `data/ship/shared_places.ron` (`town-centre`), `data/homes/gardens/town_square.ron` (`place`, and `height` on its ground), `data/machines/ship.ron` (its furniture), `data/rooms.ron` (`town_hall`, `library`, `quiet_room`, `square`), `data/blueprints/zone_types.ron`, `data/ships/room_equipment.ron`; its rooms' names in `data/i18n/en.json` (`ship_zones.town_centre`, `ship_rooms.town_centre.*`)
+- Native: `crates/humanity-ship/src/gardens.rs` (`GardenPlan::place`, `for_place`, `height_at`, `GroundArea::height`), `src/engine/plot_gardens.rs` (`PLACE`, `Site`, `sites`, `zones_of`), `crates/humanity-ship/src/respawners.rs` (`Respawner::place_name`)
+- Tests: `gardens::tests::every_place_s_garden_fits_it`, `gardens::tests::a_raised_area_raises_what_stands_on_it`, `plot_gardens::tests::the_square_has_its_trees`, `respawners::tests` (the hall's pod, its place's name), `room_types::tests::every_room_of_the_shipped_ship_reads_as_a_place_never_an_id`
+
+**The mall: a covered walk of shops, a food hall and a provisions market (2026-12-22, docs/design/home-grid.md section 11 and its rung 6).** Across the middle street from the town centre's square, on the ring's next row pair, 68 x 55 m: a walk 8 m wide with five lemon trees and lamps down its middle, open at both ends; a cafe, a food hall for 120 at six counters, six shops (apothecary, clothing, furniture, garden, repair, tools) and a provisions market with a service yard behind. A trading post stands by each shop's door and three in the market, where goods are bought and sold as at the Commons'. One storey for now.
+- Data: `data/ship/shared_places.ron` (`mall`), `data/homes/gardens/mall_arcade.ron`, `data/machines/ship.ron` (its furniture), `data/rooms.ron` (`food_hall`, `market`, `service_yard`, `shop`), `data/blueprints/zone_types.ron`, `data/ships/room_equipment.ron`; its rooms' names in `data/i18n/en.json` (`ship_zones.mall`, `ship_rooms.mall.*`)
+- Vantage: `mall-arcade-noon` (tests/visual/vantages.json)
+- Tests: `furniture_fit_tests::the_town_centre_s_pieces_are_flush_with_their_walls_and_in_none`, `gardens::tests::every_place_s_garden_fits_it`
 
 **A neighbour's glass is glass: their yards in the sun like your own (2026-11-14, BUG-307, docs/design/sun-cascades.md "a neighbour's roof is glass").** A neighbour's home used to be baked all opaque, its glass roof drawn as the concrete ceiling over its whole plot, house and yard, and the hull's top plating, open over every glass zone roof (your own home's among them), closed over every neighbour's plot; since the near sun view draws the homes and the hull near you into the sun's shadow map, the two put every neighbour's yard and upper rooms in shade at noon (82.6 of 255 against your own yard's 199.8). Now a neighbour's glass roof is drawn with the zones' glass roofs (the transparent ceiling pass), its glass slabs with the glass floors, and the hull is open over it, so the sun comes through as through your own; its walls, solid slabs, trim and an opaque roof (the cabin's steel, under shut plating) still cast, so each house's shadow across its own yard at a low sun stays. Showcase `{"neighbour_glass":"0"}` brings back the opaque bake and the shut plating (the red twin, same boot). Since 2026-12-18 the seed ship's hull plating is gone with it (ship generator goal 3, on the operator's "Yes, delete them"); the generated ship's shell is drawn by `engine/zone_view.rs`, so only the neighbour's glass half of this entry stands.
 - Native: `crates/humanity-ship/src/home_structure.rs` (`HomeStructure::bake_shell`, `ShellBake`; `bake_shell_groups` is the all-opaque bake), `crates/humanity-ship/src/neighbours.rs` (`GLASS_DRAWN`, `glass_drawn`, `set_glass_drawn`, the bake routing the glass), `crates/humanity-ship/src/hull.rs` (removed; `hull_geom` opens the plating over a neighbour's glass roof), `crates/humanity-ship/src/ship_structure.rs` (`any_glass_roof` counts a neighbour's), `src/engine/ipc.rs` (showcase `neighbour_glass`)
@@ -6912,7 +6937,9 @@ fell for a while, to go back for."). Either way you wake in the respawner with f
 ### Respawners as places, and General Services (2026-11-21)
 **Since then:** the hand-made ship is gone, and the places below with it (First Street, Cabin Block A, the Medical
 Bay, the upstairs bedroom). The home's respawner stands in its warm greenhouse (`data/machines/home_cell.ron`), and
-General Services is its own place about halfway along the ring (`data/ship/shared_places.ron`).
+General Services is a hall, a barracks and a medbay of the town centre, halfway along the ring
+(`data/ship/shared_places.ron`, zone `town-centre`, rooms `gs-hall`, `gs-barracks`, `gs-medbay`; see "The town
+centre" below). The death screen names a place by the room its pod stands in (`Respawner::place_name`).
 Rung 2 of `docs/design/game-setting-and-intro.md` (rung 1 is the Library shelf "The Game's Story": The Fleet,
 Coming Back as Yourself, What Is Made Up in This Game, and the glossary's lifeline, field lifeline, beacon, respawner,
 general services and frontier). Where you wake after a death is a place, in data:
@@ -7062,8 +7089,8 @@ becomes finished tools on its own. Three pieces:
 - **AutoRefine machines** (`data/machines/home.ron` `auto_recipe` -> `AutoRefine` ECS
   component): a machine continuously runs one recipe against the HOME inventory
   whenever the inputs are in stock -- the refinery auto-runs `refine_rock` (drone rock ->
-  iron and all the rest; the smelter on ore and coal until 2026-12-22), the NEW workbench machine auto-runs `craft_hammer` (iron + plank
-  -> hammer). Inputs consumed from home stock, timed batch per machine (machines run
+  iron and all the rest; the smelter on ore and coal until 2026-12-22), the NEW workbench machine auto-runs `craft_hammer` (840 g of iron
+  -> a hammer; iron and a plank until 2026-12-22). Inputs consumed from home stock, timed batch per machine (machines run
   concurrently), outputs land back in home stock. Deliberately no skill gate: owning
   the machine is the unlock. Data-driven -- any machine gains auto production by
   adding `auto_recipe` in the RON, no code.
@@ -7099,10 +7126,20 @@ The operator: "We'll have really advanced 3D printers in the future so let's mak
 - **Two printers**, metal and plastic, stand in the pod beside the refinery (and in the forge room of both older homes); each can be built at a workbench and placed from the Construction page.
 - **A print needs no recipe**: it takes the part's own weight of its own material and 3% more. The game works out one for everything `data/printing/made_how.ron` calls printed: 128 tools, pots, knives, buckets and parts. `data/printing/printers.ron` says what each printer melts, how fast and how big a part.
 - **A list for every machine that works by itself**: put things on it from Crafting (On your machine), the machine's own card or Your home; it works through them in order, at home and while you are away, and then goes back to what it keeps in stock.
-- **Every item's card says how it is made**: printed, put together, forged, grown, found and so on. No printer offers weapons or armor.
+- **Every item's card says how it is made**: printed, put together, forged, grown, found and so on.
 - **The trading post pays for skill again** (BUG-643): a hand-made thing is worth its material and its maker's time.
 - Native: `crates/humanity-systems/src/printing.rs`, `crates/humanity-systems/src/home_actions/` (the lists), `src/gui/home_acts.rs`, `src/gui/pages/crafting.rs`; web: the recipe book lists the prints (`scripts/lib/print.js`)
 - Tests: `crates/humanity-systems/src/printing_tests.rs` (`a_hammer_a_pot_and_a_chair_leg_from_a_days_rock_at_home`, and the same while away)
+
+### Every weapon, piece of armor and round is made at home (2026-12-22)
+The operator: "They'd offer everything since players need to be able to print everything at their home."
+- **All 354 of them.** A sword, a helmet or a breastplate comes off the metal printer whole. A bow, a gun, a spear or a padded coat is put together at the workbench: the printers make its metal, plastic and ceramic parts, and the wood, cloth and leather are cut to fit. A kit weighs what the thing weighs, and the rest of a plank is sawdust.
+- **With Machine speed on Realistic** the parts are printed first (steel parts, iron parts and so on, half a kilogram at a time); in Simplified the kit takes the beads and its card says so.
+- **A game, not a manual**: a recipe says what a thing is made of by weight, and nothing of how a real gun or round is made.
+- **Crafting's search** finds things by kind, material, station and skill as well as by name ("armor", "steel", "tailoring"), in the app as on the website.
+- `data/printing/put_together.ron` (what each is made of, a text file), `data/printing/made_how.ron`, `data/feedstock/forms.ron` (`printed`)
+- Native: `crates/humanity-systems/src/kits.rs`; web: `scripts/lib/print.js` (the recipe book's rows)
+- Tests: `crates/humanity-systems/src/kits_tests.rs` (`every_weapon_and_piece_of_armor_is_made_at_home`)
 
 ### The recycler, the rolling mill, and glass and ceramic prints (2026-12-22)
 Rung 4 of docs/design/ore-to-parts.md.
@@ -7667,7 +7704,7 @@ Data-driven placeable lights; the renderer evaluates up to 8 point lights. Add l
 click a light to edit it, drag light gizmos (RGB range sphere + diamond). Energy doors emit light
 (emissive-as-light). Sun/global-illumination off toggle.
 - Native: `crates/humanity-ship/src/home_structure.rs` (`PlacedLight`), `src/renderer/light.rs` (loads the registry), editor in `src/gui/pages/construction.rs` (`draw_lights_editor`, `draw_light_detail`)
-- Data: `data/lighting/light_types.ron` (ceiling_panel, warm_lamp, cool_panel, spotlight, strip; kinds Point/Spot/Bar)
+- Data: `data/lighting/light_types.ron` (ceiling_panel, hall_panel, warm_lamp, post_lamp, cool_panel, spotlight, strip; kinds Point/Spot/Bar)
 
 ### Wall and Door Collision (v0.556)
 Geometric first-person collision against walls (substepped so a sprinter can't tunnel a thin wall); door

@@ -2,7 +2,7 @@
 
 <!-- planned files: data/ship/gene_vault.ron -->
 
-**Status: plan, 2026-12-22. Nothing here is built.** The operator decides section 9 first.
+**Status: decided by the operator, 2026-12-22 (section 9). Section 8 says which rungs are built.**
 
 **His words, 2026-12-22:** "We should add a genetic vault to ever mothership ring and disc containing the
 DNA of all the creatures of Earth. Heavily shielded from radiation and damage. Top tier materials"
@@ -148,9 +148,11 @@ tick, and what is stored is one shared answer from the server.
 | 5 | The other four, their tests and refills | one vault emptied is refilled from the others |
 | 6 | Collecting: what is missing, and how it is filled | the shown count only ever comes from real entries |
 
-## 9. For the operator
+## 9. The operator's answers, 2026-12-22
 
-1. **Two in each ring, opposite each other, and one in the disc.** *Recommendation:* yes. One a ring would need
-   50,000 t of something else opposite.
-2. **How full is it when the game begins?** *Recommendation:* what real banks could hold today, about 100,000 kinds,
-   with the rest for players to find and fill. The other choice is a full vault from the start.
+"I like your suggestions, let's go with that."
+
+1. **Two in each ring, opposite each other, and one in the disc.** Yes. (One a ring would need 50,000 t of
+   something else opposite.)
+2. **How full it is when the game begins:** what real banks could hold today, about 100,000 kinds. Players
+   find the rest and fill it.

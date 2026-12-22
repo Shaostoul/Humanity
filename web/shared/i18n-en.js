@@ -5769,7 +5769,7 @@ window.HOS_I18N_EN = {
     "new_task_mine_hint": "Opens the form for a new task of your own. It is kept on your devices, not on any server.",
     "delete_mine_hint": "Deletes this task here and on your other devices.",
     "board_none": "This server's board has no tasks yet.",
-    "mine_locked_web": "Your own tasks need the identity Chat keeps in this browser: open Chat and sign in first. An identity protected with a passphrase cannot be opened from this page yet.",
+    "mine_locked_web": "Your own tasks need the identity Chat keeps in this browser: open Chat and sign in first. If it is locked with a passphrase, reload this page and type the passphrase when it asks.",
     "create_task_mine_hint": "Keeps the new task as one of your own, on your devices and not on any server. It needs a title first.",
     "mine_kept_aside": "Your tasks saved on this device could not be opened, so the file was kept aside as a copy and nothing was written over it. Tasks from your other devices come back here as their notes arrive.",
     "mine_kept_aside_hint": "The copy is in the tasks folder beside your settings, its name ending in .unreadable and the time it was set aside. Nothing deletes it.",
@@ -6792,7 +6792,7 @@ window.HOS_I18N_EN = {
     "keep_hint": "Keeps this event as it is.",
     "kept_aside": "Your events file did not open, so it was kept aside as {{path}} and this calendar started empty.",
     "locked": "Your own events open once your identity is unlocked: they are kept encrypted with its key.",
-    "locked_web": "Your own events need the identity Chat keeps in this browser: open Chat and sign in first. An identity protected with a passphrase cannot be opened from this page yet.",
+    "locked_web": "Your own events need the identity Chat keeps in this browser: open Chat and sign in first. If it is locked with a passphrase, reload this page and type the passphrase when it asks.",
     "mine": "Mine",
     "month_1": "January",
     "month_2": "February",
@@ -17302,8 +17302,8 @@ window.HOS_I18N_EN = {
       "body": "This browser keeps your account's key locked with a passphrase. Type it to use your account here. The key stays open until you close this site's tabs, or leave them unused for the time chosen in Settings, Security.",
       "needed": "This needs your key, and it is locked. Try again and type its passphrase.",
       "new_account": "Make a new account instead",
-      "new_account_cost": "Make a new account in this browser? It is a different account. Your locked one then comes back only with its recovery phrase.",
-      "new_account_hint": "For when you have neither the passphrase nor the recovery phrase. It makes a different account in this browser.",
+      "new_account_cost": "Make a new account in this browser? It is a different account. Your locked one then comes back only with its recovery phrase or a backup file.",
+      "new_account_hint": "For when you have no passphrase, no recovery phrase and no backup file. It makes a different account in this browser.",
       "not_now_hint": "Leaves your key locked. What needs your account asks again when you use it.",
       "title": "Your key is locked",
       "unlock_hint": "Opens your account's key with the passphrase, in this browser only. The passphrase is not sent anywhere."
@@ -18609,10 +18609,6 @@ window.HOS_I18N_EN = {
     }
   },
   "ship_rooms": {
-    "general_services_1": {
-      "gs_barracks": "Barracks",
-      "gs_medbay": "Medbay"
-    },
     "home_pod": {
       "pod_lift": "Lift",
       "pod_services": "Water and air",
@@ -18620,6 +18616,31 @@ window.HOS_I18N_EN = {
       "pod_trunk": "The trunk",
       "pod_water": "Reserve water",
       "pod_works": "Workshop"
+    },
+    "mall": {
+      "mall_arcade": "The arcade",
+      "mall_cafe": "Café",
+      "mall_food_hall": "Food hall",
+      "provisions_market": "Provisions market",
+      "service_yard": "Service yard",
+      "shop_apothecary": "Apothecary",
+      "shop_clothing": "Clothing shop",
+      "shop_electronics": "Repair shop",
+      "shop_garden": "Garden shop",
+      "shop_home": "Furniture shop",
+      "shop_tools": "Tool shop"
+    },
+    "town_centre": {
+      "council_chamber": "Council chamber",
+      "gs_barracks": "Barracks",
+      "gs_hall": "General Services",
+      "gs_medbay": "Medbay",
+      "meeting_room": "Meeting room",
+      "quiet_room": "Quiet room",
+      "reading_room": "Reading room",
+      "town_foyer": "Town hall",
+      "town_offices": "Town offices",
+      "town_square": "The square"
     }
   },
   "home_systems": {
@@ -18661,11 +18682,12 @@ window.HOS_I18N_EN = {
   "ship_zones": {
     "commons": "The Commons",
     "commons_2": "The South Commons",
-    "general_services_1": "General Services",
     "home": "your home",
     "home_pod": "Home pod",
+    "mall": "The mall",
     "spine": "Main Street",
-    "street_n": "Street {{n}}"
+    "street_n": "Street {{n}}",
+    "town_centre": "The town centre"
   },
   "skill_families": {
     "arts": {

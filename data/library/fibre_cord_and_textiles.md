@@ -457,17 +457,19 @@ The game has fibre, rope and cloth as materials and ingredients.
   pressing E (`data/entities/wild_spawns.ron`); and the homestead's two
   sheep give wool the same way (`data/entities/livestock.ron`). Collecting
   from plants and animals counts toward the Farming skill.
-- **From crop to fibre.** At a workbench, three Cotton, Flax, Hemp or
-  Jute make two Fiber Bundles. You can also strip a Wood Log into three
+- **From crop to fibre.** At a workbench, four Cotton, Flax, Hemp or
+  Jute make about two Fiber Bundles. You can also strip a Wood Log into three
   Fiber Bundles by hand (`data/recipes.csv`).
-- **Rope and cloth.** Make Rope, by hand, turns three Fiber Bundles into
-  a 10-metre braided hemp Rope and trains Woodworking. Weave Cloth, at a
-  loom, turns four Fiber Bundles into a Cloth Bolt; Spin Thread, by hand,
-  turns two Fiber Bundles straight into a Cloth Bolt. Both train
-  Tailoring, as does sewing clothes and backpacks at a sewing machine.
-- **What rope and cloth are for.** Rope goes into a hammock (three Cloth
-  Bolts and two Ropes), bows, a sling and backpacks; cloth into clothes,
-  beds, curtains and rugs.
+- **Rope and cloth.** Make Rope, by hand, turns one Fiber Bundle into
+  a 10-metre braided hemp Rope. Cloth is counted by weight. Weave Cloth, at a
+  loom, turns four Fiber Bundles into 1.9 kg of Cloth; Spin Thread, by hand,
+  turns two Fiber Bundles straight into 950 g of Cloth. All
+  three train Spinning and weaving; sewing clothes and backpacks at a
+  sewing machine trains Sewing and tailoring.
+- **What rope and cloth are for.** Rope goes into a hammock (1.15 kg of
+  Cloth and two Ropes), a tent, a loom, boats and bows; cloth into
+  clothes, backpacks, curtains and rugs. Each takes about its own weight
+  of cloth (`data/recipes.csv`, checked 2026-12-22).
 
 **Two settings change this.**
 
@@ -499,8 +501,8 @@ out; retting appears as a growth stage of the flax crop before it is
 mature, and in the description of the Bundle Flax Fiber recipe, where
 in reality it
 happens to the stalks after they are cut or pulled; spinning by hand
-gives a whole Cloth Bolt with no weaving, from fewer fibres than the
-loom uses; every Cloth Bolt is cotton, whatever fibre went into it; no
+gives cloth with no weaving, as much from each fibre as the
+loom does; all Cloth is cotton, whatever fibre went into it; no
 crafting recipe uses wool yet; and growing hemp needs no licence. In the
 game, clothes cannot catch fire, whatever they are made of, and fibre
 makes no dust; in real life those, with a breaking rope, are where the

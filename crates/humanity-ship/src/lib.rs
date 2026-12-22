@@ -63,6 +63,9 @@ mod home_program_tests;
 /// Every piece placed in every shipped home flush with its wall and in none (2026-11-14).
 #[cfg(test)]
 mod furniture_fit_tests;
+/// Whose meter a lamp is on, and no dark room in a shared place (2026-12-22).
+#[cfg(test)]
+mod lamps_tests;
 /// No furniture stands in a doorway, and every room is walked into round its furniture.
 #[cfg(test)]
 mod doorway_tests;

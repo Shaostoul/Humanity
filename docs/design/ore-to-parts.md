@@ -309,7 +309,8 @@ card says it in a line. A test makes sure none is left out.
 
 | How it is made | What | Why it is not simply printed |
 |---|---|---|
-| **Printed** | one material, no moving parts: tools, cutlery, pots, hinges, brackets, jars, statues, blades | it is |
+| **Printed** | one material, no moving parts: tools, cutlery, pots, hinges, brackets, jars, statues, blades, helmets, plate and mail | it is |
+| **Printed, then put together at home** | weapons, armor and ammunition of several materials: bows, guns, spears, shields, arrows, padded coats | the printers make the metal, plastic and ceramic parts, the wood, cloth and leather are cut to fit, and the workbench joins them (`data/printing/put_together.ron`) |
 | **Printed, then assembled** | machines, vehicles, lamps, locks | many materials; a recipe lists them |
 | **Drawn, rolled or forged** | electrical wire, cable, rope wire, springs, sheet | printing sets metal from a melt; drawing makes it three times as strong (1,960 MPa against 653 to 670) |
 | **Grown** | food, wood, cotton, leather, medicine from plants | living cells do the work; the garden, the orchard and the animals |
@@ -321,7 +322,16 @@ card says it in a line. A test makes sure none is left out.
 - **Hand crafts stay as skills people learn.** The forge, the bench, the wheel and the needle keep their
   recipes, corrected by weight. Printing is the quick way, not the only way, and the only way to a
   masterwork is still a person.
-- **Weapons (question 1):** until he answers, a printer offers none, and they are made as today.
+- **Weapons, armor and ammunition are all made at home** (question 1, answered 2026-12-22). Of the 354 pieces
+  (counted from `items.csv`), 136 are of one material and come off a printer whole. The other 218 are put together at
+  the home's workbench: 13 have a recipe of their own in `recipes.csv`, and `data/printing/put_together.ron` works out
+  the other 205 from what share of the thing's own weight is steel, plastic, wood, cloth and so on. The shares are the plan's guess. In Full
+  mode a kit asks for printed parts by weight (`steel_parts_g` and five more), which the printers make half a kilogram at a
+  time; in Simplified it asks for the beads and its card says the parts come first. Nothing goes in or comes out
+  that the scales do not count: a plank bigger than the haft leaves its rest as sawdust.
+- **What the game does not say:** these are things in a game, so a gun's recipe is its materials by weight and
+  no more, and a round lists only its metal and plastic. How a real one is made or loaded is left out on
+  purpose. Lead is as rare in rock as silver, so shot and pellets are cast in iron.
 
 ## 7. Two modes
 
@@ -414,16 +424,16 @@ the Mothership lane; this plan gives them the rows.
 number a second; the printer's glow is the only effect, local and never sent over the network.
 Asteroids, hauls and queues are a few numbers each, saved with the home.
 
-## 10. For the operator to decide
+## 10. For the operator to decide (both answered)
 
-1. **Should a home printer be able to make weapons?** Swords, bows and guns are game items, and invasions are
-   coming. **Recommendation:** blades, bows and armour at home, as the forge makes today; firearms and
-   ammunition only at the ship's Armory, where a crew can see to them. Until he answers, no printer
-   offers any.
+1. **Should a home printer be able to make weapons?** The recommendation was blades, bows and armour at home, and
+   firearms and ammunition only at the ship's Armory. **Answered 2026-12-22, all of them at home:** "They'd offer
+   everything since players need to be able to print everything at their home." Built the same day (section 6). Whole
+   vehicles still come from the dock's printer, because of their size, ordered from home.
 2. **Are leftovers pooled?** A home gets its iron from its own rock, but a kilogram of its silver is in 17,000 t of stony
    rock. **Recommendation:** yes, by default: slag goes to the district's plant, which credits each home
-   with what was in it. A home may keep its own. Rung 5 was built this way; if he says no, the default in
-   `data/gameplay/levels.json` becomes `kept` and nothing else changes.
+   with what was in it. A home may keep its own. Rung 5 was built this way. **Answered 2026-12-22:** "Sounds
+   good." A home keeps 500 kg, the rest goes to the plant, and each person can keep all of it.
 
 ## 11. What this changes elsewhere
 

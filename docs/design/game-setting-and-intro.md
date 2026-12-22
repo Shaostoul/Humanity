@@ -438,7 +438,9 @@ His list includes "better guns". **The fleet's weapons point at things that are 
 > "Just to specify there will be a PvP arena. However the lore of the story is humanity is united in peaceful harmony. We don't want humans doing anything reckless on the fleet ships but, by all means blow holes in the derelict alien station they're raiding." (2026-12-22)
 
 - **People against people: the Arena and drills, and nowhere else.** The Arena is sport, between
-  people who both chose it. A drill is an attack with crew playing the raiders, in bright vests with
+  people who both chose it, and it is a simulation: "Like a holodeck or VR sim so it can appear a
+  gorey/destructive as it would normally but, "not real" to the fleet" (2026-12-22). Every weapon can be
+  used there and nobody is really hurt ([ship-life-support.md](ship-life-support.md) 13.7). A drill is an attack with crew playing the raiders, in bright vests with
   marker weapons ([alien-invasions.md](alien-invasions.md) section 5). There are no human enemies and
   no player war: people settle conflict by vote and by the Accord.
 - **Beings that attack are not human.** An invasion "is an event that'll happen" (2026-12-22), by
@@ -705,8 +707,8 @@ changes the same settings. The receptionist's lines and the desk's cards are dat
 ### 5.5 Never checked in: General Services
 
 - **Who:** anyone who walked past the desk, and anyone whose kind of home is full (a guest).
-- **Where (built):** General Services, one of the ship's shared places (`data/ship/shared_places.ron`),
-  halfway along the ring's homes: its hall with the ship's public respawner, a barracks of bunks you
+- **Where (built):** General Services, in the ship's town centre since 2026-12-22
+  (`data/ship/shared_places.ron`; home-grid.md section 11), halfway along the ring's homes: its hall with the ship's public respawner, a barracks of bunks you
   can sleep in, and a medbay.
 - **What they can do:** everything shared (meals in the mess hall, recreation, the market, missions
   inside the link). Not building, since there is no home; not Hardcore, which is chosen at the desk.
@@ -828,7 +830,7 @@ changes the same settings. The receptionist's lines and the desk's cards are dat
 | One save per world; the look crosses | src/engine/save_slot.rs (`Look`, `fresh_save`); crates/humanity-systems/src/persistence/live_save.rs (`set_aside_erased`) | save fields: checked in, Hardcore, heir, a generation per person per world; the person's "arrival seen" flag |
 | The opening quest | data/quests/getting_started.ron (`gs_first_steps`); destinations `OwnFrontDoor` and `NearestVolume` | a "Go home" step in front |
 | The onboarding tour | data/onboarding/tour.json, src/gui/first_minutes.rs | its world step ticks at docking |
-| The ship's shared places | the Commons, General Services and the South Commons (data/ship/shared_places.ron) | a bay you can walk, an Arrivals hall, the way to the homes |
+| The ship's shared places | the Commons, the town centre (General Services among its rooms), the mall and the South Commons (data/ship/shared_places.ron) | a bay you can walk, an Arrivals hall, the way to the homes |
 | Ambient crew | relay-side crew working chores at sites, with nameplates (docs/FEATURES.md, "Crew Chore AI") | the receptionist's desk; the Welcomer; crew in the hangar |
 | Mission departures | designed (ship-homes-and-logistics.md sections 3 and 5.10), not built | arrivals in the same shape |
 | The fleet ledger | data/ship/fleet_ledger.ron; src/relay/handlers/fleet_ledger.rs (meal, item, power, body) | a kind `reissue`; contributions to fleet projects |

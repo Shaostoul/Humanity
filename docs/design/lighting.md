@@ -82,9 +82,10 @@ sky light, which reads cool and blue (`a_noon_shadow_lands_in_the_physical_band_
 
 ### 2.4 Room lights
 
-**Types are data.** `data/lighting/light_types.ron` lists each kind (`ceiling_panel`, `warm_lamp`,
-`cool_panel`, `spotlight`, `strip`) with its colour, intensity, range, cone angles, strip length
-and electrical watts; the watts feed the house power meter, not the brightness. `LightKind` is a
+**Types are data.** `data/lighting/light_types.ron` lists each kind (`ceiling_panel`, `hall_panel`,
+`warm_lamp`, `post_lamp`, `cool_panel`, `spotlight`, `strip`) with its colour, intensity, range, cone angles, strip length
+and electrical watts; the watts of the home's own lights and its pod's feed the house power meter
+(`ShipStructure::lighting_watts`; the rest of the ship's lamps are on no home's meter), not the brightness. `LightKind` is a
 closed set because each kind is shader work: `Point`, `Spot` (a real cone, v0.639), `Bar` (a line
 light since v0.786: the shader takes the closest point on the segment) and `Emissive` (still drawn
 as a point).
@@ -187,8 +188,8 @@ the sky and water code (`ATMO_EXPOSURE` 4.0, `SKY_LUT_EXPOSURE` 15, `WATER_SKY_L
 - **The global-light checkbox** is construction-page only, unsaved, and its label is an English
   string in code (`construction.rs:815`), outside `data/i18n/en.json`.
 - **Bloom** (`bloom.rs`) is dormant.
-- **Stale comments** (code this document cannot edit): the headers of `light.rs` and
-  `light_types.ron` say the shader "evaluates up to 8 lights" and that bars render as points (both
+- **Stale comments** (code this document cannot edit): the header of `light.rs`
+  says the shader "evaluates up to 8 lights" and that bars render as points (both
   untrue since v0.782 and v0.786); `frame_world_passes.rs:107` says "up to 8 nearest";
   `frame_sky_light.rs:25` says the default restores "the cool fill (0.6)", deleted in v0.1104.
 - **Unresolved here**: `celestial.rs:128` writes the live light count into the celestial pass's

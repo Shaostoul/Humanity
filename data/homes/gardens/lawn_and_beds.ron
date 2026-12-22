@@ -1,0 +1,63 @@
+// HumanityOS GARDEN PLAN: the lawn and beds, one of the homestead's gardens. Which plots get it is
+// data/homes/variety/homestead.ron's "garden" choice, picked per plot by a seed (docs/design/
+// home-grid.md section 13.1). Read by crates/humanity-ship/src/gardens.rs and drawn by
+// src/engine/plot_gardens.rs on every plot nobody gardens.
+//
+// Edit it in Notepad: a tree is one line, a block of beds is one line. Positions are the design's
+// metres, as data/homes/homestead.ron measures them: x along the ship's axis (0 is the street),
+// z round the floor (0 is the fence to the next plot round). The garden is x 0 to 34, z 0 to 34;
+// the walk from the gate on the street (0, 31) to the house's front door (31.5, 34) stays clear
+// (crates/humanity-ship/src/gardens.rs). Every plant is a row of data/plants.csv.
+//
+// WHY THIS LAYOUT. Room to play and sit: a lawn 24 m by 21 m from the borders to the walk, and all the
+// growing round its edge.
+// - A border down each side, two beds deep: the tall crops along the fence (sunflowers, beans on
+//   their poles, corn), the low ones along the lawn, so the border is seen whole from the grass.
+//   The beds are 2 x 1 m grow beds (data/machines/catalog.ron) with 0.8 m between the two lines.
+// - The minimum home's trees (minimum-home.md: "The garden square is 5 m tall and holds dwarf fig,
+//   citrus and banana.") along the far fence, with berry bushes in front of them.
+// - Two trees stand out on the lawn for their shade, off its middle, so the middle stays open.
+(
+    name: "Lawn and beds",
+    default_for: [],
+    zone: "room-garden",
+    beds: [
+        // The street border: tall along the fence, low along the lawn.
+        (machine: "grow_bed", crops: ["sunflower", "bean", "corn", "sunflower"], origin: (1.4, 8.0), rows: 8, cols: 1, spacing: (0.0, 2.3), rotation: 90.0),
+        (machine: "grow_bed", crops: ["strawberry", "flax", "lettuce", "tomato"], origin: (3.2, 8.0), rows: 8, cols: 1, spacing: (0.0, 2.3), rotation: 90.0),
+        // The border on the other side, the same turned about.
+        (machine: "grow_bed", crops: ["strawberry", "garlic", "flax", "lettuce"], origin: (30.8, 8.0), rows: 8, cols: 1, spacing: (0.0, 2.3), rotation: 90.0),
+        (machine: "grow_bed", crops: ["corn", "sunflower", "bean", "sunflower"], origin: (32.6, 8.0), rows: 8, cols: 1, spacing: (0.0, 2.3), rotation: 90.0),
+    ],
+    plants: [
+        // The minimum home's trees along the far fence.
+        (plant: "fig", at: (3.0, 2.2), growth: Some(0.9)),
+        (plant: "orange", at: (7.5, 2.2), growth: Some(0.9)),
+        (plant: "lemon", at: (12.0, 2.2), growth: Some(0.85)),
+        (plant: "banana", at: (16.0, 2.4), growth: Some(0.9)),
+        (plant: "banana", at: (18.4, 2.0), growth: Some(0.8)),
+        (plant: "lemon", at: (22.5, 2.2), growth: Some(0.9)),
+        (plant: "orange", at: (27.0, 2.2), growth: Some(0.85)),
+        (plant: "fig", at: (31.0, 2.2), growth: Some(0.9)),
+        // Berry bushes in front of them, between the trees.
+        (plant: "gooseberry", at: (5.2, 4.4), growth: Some(0.9)),
+        (plant: "raspberry", at: (9.8, 4.4), growth: Some(0.9)),
+        (plant: "coffee", at: (14.2, 4.4), growth: Some(0.9)),
+        (plant: "coffee", at: (20.4, 4.4), growth: Some(0.9)),
+        (plant: "raspberry", at: (24.8, 4.4), growth: Some(0.9)),
+        (plant: "gooseberry", at: (29.2, 4.4), growth: Some(0.9)),
+        // The two shade trees on the lawn.
+        (plant: "fig", at: (10.5, 12.5), growth: Some(0.9)),
+        (plant: "orange", at: (23.0, 19.5), growth: Some(0.9)),
+    ],
+    // The ground: grass and soil under the trees and the two borders, the lawn between them and out to
+    // the house, and the open grass beside it (the hens' forage) as in every garden.
+    ground: [
+        (look: "soil_on_steel_deck", from: (0.0, 0.0), to: (34.0, 6.0)),
+        (look: "soil_on_steel_deck", from: (0.0, 6.0), to: (5.0, 27.0)),
+        (look: "soil_on_steel_deck", from: (29.0, 6.0), to: (34.0, 27.0)),
+        (look: "mown_lawn", from: (5.0, 6.0), to: (29.0, 27.0)),
+        (look: "mown_lawn", from: (0.0, 27.0), to: (34.0, 34.0)),
+        (look: "soil_on_steel_deck", from: (0.0, 34.0), to: (13.0, 55.0)),
+    ],
+)

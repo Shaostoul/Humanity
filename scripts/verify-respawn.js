@@ -8,7 +8,7 @@
 //
 // verify-respawn: proves in the RUNNING game that respawners are places (docs/design/
 // game-setting-and-intro.md rung 2, 2026-11-21, `just verify-respawn`): a rig dies through the
-// showcase `die` verb, respawns through `respawn` (with a place: "home", "general-services-1"),
+// showcase `die` verb, respawns through `respawn` (with a place: "home", "town-centre"),
 // and is judged where it stands.
 //
 // It is a probe sweep (scripts/probe-sweep.js: the freshness gate, the portable rig, the one-GPU

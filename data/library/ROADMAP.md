@@ -137,6 +137,9 @@ automating the real thing.
 - `[done]` Gardening: plant, water, harvest, with a Garden panel (v0.331).
 - `[done]` Drone and asteroid mining: commission, trip, mine a finite asteroid,
   deliver (v0.332).
+- `[done]` Real amounts of material: metal, plastic and glass by weight, asteroid rock
+  taken apart by a refinery, 3D printers, a recycler and a rolling mill at home, a
+  mining tug, and the yard that builds the ship's next ring (2026-12-22).
 - `[done]` Skills and XP, with tech-unlock gating and a quest chain (v0.340 to v0.342).
 - `[done]` Aeroponic towers end to end: curated configs, a compatibility check, a 3D
   placeholder, the inventory tree, plant to grow to harvest, and a real-world parts
@@ -360,8 +363,9 @@ constitution rather than a promise.
   desktop app only received trade updates from v0.1437.0, BUG-113). Escrow
   waits on server-held inventories.
 - `[building]` Vehicle pipeline (economy Phase 2, staged): kits deploy into real
-  vehicles (Stage 1, v0.677), the Vehicle Assembler machine rolls finished rovers
-  onto an occupancy-managed factory pad (Stage 2, v0.679), and a summoned vehicle
+  vehicles (Stage 1, v0.677), the ship's printer at the dock makes whole vehicles
+  from their materials and parks them by your home (Stage 2, v0.679; at the dock
+  since 2026-12-22), and a summoned vehicle
   DRIVES ITSELF to you (Stage 3 first slice, v0.680, with live production status in
   v0.681). Remaining: follow-cam, take-over driving, and the buy-side order flow.
 - `[future]` Learning paths: complete a module, get peer-endorsed, unlock the next.

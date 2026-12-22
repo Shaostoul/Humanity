@@ -572,18 +572,18 @@ that goes.
   item list's Campfire Kit, "Tinder flint and starter bundle", and its
   decorative Candles and Handheld Torches do nothing (`data/items.csv`).
 - **Charcoal without a fire.** The Make Charcoal recipe turns three wood
-  logs into four Coal (the game's charcoal) in a kiln, and the home has a
-  kiln in its forge room; recipes at the smelter, kiln and forge list
-  charcoal among their ingredients (`data/recipes.csv`,
-  `data/machines/home.ron`). In the Normal play mode, where the game
+  logs into four Coal (the game's charcoal) in a kiln, which you build
+  first; recipes at the smelter, kiln and forge list charcoal among
+  their ingredients (`data/recipes.csv`). In the Normal play mode, where the game
   starts, a craft from the Avatar page's Crafting section uses those ingredients up; in
   Creative, and in Dev if you choose it, the page still asks for them but
-  uses none of them up. The home's smelter is different: it runs Smelt
-  Iron by itself, and a machine that runs by itself always uses up real
-  ingredients, its
-  charcoal included, taken from home storage and never from your
-  backpack (`crates/humanity-systems/src/crafting/mod.rs`). No flame or smoke is involved
-  either way.
+  uses none of them up. The home's refinery needs no charcoal at all: it
+  takes asteroid rock apart with electricity and burns nothing. It
+  works as a smelter too, so you can smelt ore at it by hand, and that
+  does use up charcoal. A machine that runs by itself always uses up
+  real ingredients, taken from home storage and never from your backpack
+  (`crates/humanity-systems/src/crafting/mod.rs`). No flame or smoke is
+  involved either way.
 - **Nothing catches fire, and nothing spreads.** A campfire burns its
   own logs and nothing more: it lights nothing near it, throws no sparks
   and makes no smoke, so nothing in the game catches fire or has to be
@@ -850,8 +850,9 @@ where each piece lives now.*
   `src/engine/survival_env.rs`, `crates/humanity-systems/src/body_heat.rs`); the Campfire Kit,
   Candle, Handheld Torch, Coal, Fire Extinguisher and Smoke Detector
   items (`data/items.csv`); the Make Charcoal and other recipes
-  (`data/recipes.csv`); the home's kiln and smelter, and the smelter's
-  Smelt Iron (`data/machines/home.ron`); machines that run by themselves
+  (`data/recipes.csv`); the home's refinery, which works as a smelter
+  too (`data/machines/catalog.ron`, `data/asteroids/rock.ron`, checked
+  2026-12-22); machines that run by themselves
   using real ingredients from home storage only
   (`crates/humanity-systems/src/crafting/mod.rs`); the unregistered fire system
   (`crates/humanity-systems/src/fire.rs`, absent from the system list in `src/lib.rs`).

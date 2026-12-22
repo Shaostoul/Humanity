@@ -1,0 +1,34 @@
+// HumanityOS GARDEN PLAN: the trees down the mall's arcade (docs/design/home-grid.md section 11 and its
+// rung 6; read by crates/humanity-ship/src/gardens.rs and drawn by src/engine/plot_gardens.rs).
+//
+// Edit it in Notepad: a tree is one line. `place` names the shared place it is the garden of
+// (data/ship/shared_places.ron), and positions are that place's metres: x along the ship's axis,
+// z round the floor, Main Street along the z = 0 side. The arcade is x 30 to 38, z 3 to 55. Its five
+// planters are 2 m squares with 0.3 m walls (the place's `walls`): move a planter there and its tree
+// and its soil here. Every plant is a row of data/plants.csv.
+//
+// WHY THESE. Lemons: evergreen, so the walk is green all year, and small, so a tree stands in a 1.4 m
+// square of soil with 3 m of walk on each side of it.
+(
+    name: "The mall's arcade",
+    place: Some("mall"),
+    zone: "mall-arcade",
+    beds: [],
+    plants: [
+        // One tree in the middle of each planter.
+        (plant: "lemon", at: (34.0, 5.5), growth: Some(0.7)),
+        (plant: "lemon", at: (34.0, 16.5), growth: Some(0.7)),
+        (plant: "lemon", at: (34.0, 27.5), growth: Some(0.7)),
+        (plant: "lemon", at: (34.0, 38.5), growth: Some(0.7)),
+        (plant: "lemon", at: (34.0, 49.5), growth: Some(0.7)),
+    ],
+    // The ground: soil in each planter, 7 cm under its rim (`height`, metres over the floor); the walk
+    // round them stays paved.
+    ground: [
+        (look: "soil_on_steel_deck", from: (33.3, 4.65), to: (34.7, 6.35), height: 0.38),
+        (look: "soil_on_steel_deck", from: (33.3, 15.65), to: (34.7, 17.35), height: 0.38),
+        (look: "soil_on_steel_deck", from: (33.3, 26.65), to: (34.7, 28.35), height: 0.38),
+        (look: "soil_on_steel_deck", from: (33.3, 37.65), to: (34.7, 39.35), height: 0.38),
+        (look: "soil_on_steel_deck", from: (33.3, 48.65), to: (34.7, 50.35), height: 0.38),
+    ],
+)

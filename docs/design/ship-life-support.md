@@ -904,7 +904,8 @@ For one home's share of the ring, kg of CO2 a day, at 400 ppm:
 | **Total** | | **41.6** | **41.6** |
 
 - **Areas** come from the garden plans (`data/homes/gardens/`) by their weights (kitchen garden 2,
-  market garden 1, orchard 1), plus the parks and commons shared among the homes. A test holds the
+  market garden 2, orchard 1, lawn and beds 1, wild garden 1 since 2026-12-22, the same bed area a home as
+  before), plus the parks and commons shared among the homes. A test holds the
   data file to the plans.
 - **Grass**: 24.4 g of CO2 a square metre a day, the middle of two measurements:
   - 18.9, European grassland at its best: "6900 g CO2 m−2 year−1 in intensively managed Atlantic
@@ -1192,7 +1193,7 @@ and how long until the next line.
 
 ## 13. When the ship is holed: sealing (the plan, 2026-12-22)
 
-**Status: a plan; nothing here is built.** The operator, 2026-12-22, settling 12.10's second question
+**Status: decided by the operator, 2026-12-22 (13.10); 13.9 says which rungs are built.** The operator, 2026-12-22, settling 12.10's second question
 (the air fails only from a cause): "I guess we should plan for that in the ship design. Like shutters
 or something that can seal the area in the event of decompression? An alien invasion is an event
 that'll happen. Including of infinite different alien species. From techy to animalistic to demons to
@@ -1384,21 +1385,24 @@ Answers to what [alien-invasions.md](alien-invasions.md) section 9 asks:
   outside comes up through the same level, so it is a refuge from air loss and storms, not from
   intruders.
 
-**The Arena cannot harm the ship (proposed).** It is the one place aboard where weapons work on people, so it
-is split by what a weapon can do:
+**The Arena cannot harm the ship, because what happens in it is not real (decided 2026-12-22).** The operator:
 
-| Match | Where | What protects the ship |
-|---|---|---|
-| On foot, with hand weapons | An arena hall in the town, on the grass level | It stands on the floor's soil and deck, never against the hull or the roof |
-| Walkers, craft, heavy guns, charges | Off the ship: a hull of its own out of reach of the fleet's beacon, or open ground on a moon | Distance. Nothing it does can reach a ring |
+> "We'd treat any arena combat as simulation, not "real-world" combat. Like a holodeck or VR sim so it can appear a gorey/destructive as it would normally but, "not real" to the fleet."
 
-- **Its weapons belong to it.** They arm only inside, hearing the Arena's own beacon, and go dead at the
-  door. That is 4.1's lock the other way round. Your own gear is lent a twin for the match (J).
-- **Its walls are a box inside a box:** an inner wall that is meant to be shot and swapped, a gap, and an
-  outer wall that no weapon on the Arena's list can pass even without the inner one. A test holds the list to
-  the wall, so a modder's gun that is too strong is refused indoors, with the reason, and sent outside.
-- **It has its own air and smoke vents,** and its doors shut for the match.
-- **Damage in a match is not damage to the ship.** The server keeps it with the match and drops it at the end.
+So the Arena is one place in the town, and every weapon, walker and craft can be used in it, heavy guns and
+charges too. (An earlier draft of this section split it in two, with the heavy half off the ship.)
+
+- **Nothing fired there reaches the ship.** No shot, blast or fire in a match touches the hull, the ring's air,
+  a home, or a person's real body. In the code that means a match has walls, air and wounds of its own: a hole
+  in the Arena is never a hole of 13.9's list, and a test holds that.
+- **A match is the only thing that keeps its damage,** and the damage is gone when it ends.
+- **It can look exactly as it would for real.** Blood and wreckage at full strength exist, by the two-modes rule,
+  and a softer look is what a new player starts with.
+- **It can be anywhere.** A simulated place need not be a hall: the same floor can be a street, a wood or a derelict.
+- **What a loss costs: nothing.** *Recommended; he has not decided it.* You step out as you went in: no gear
+  lost, no waking up elsewhere. A result, and what your hands learned, is all you take out.
+- **Nothing real is used up either (J).** You fight with a copy of what you carry, or with an issued kit
+  ([loadouts.md](loadouts.md) 13.1).
 
 **A derelict uses the same layers, broken.** A part is the same data on any hull, so a dead station needs no
 code of its own: nothing feeds its parts, its flaps and shutters may be stuck, its doors may have no charge
@@ -1421,22 +1425,23 @@ is found there is the raid plan's (alien-invasions.md section 13).
 
 | Rung | What | Checked by |
 |---|---|---|
-| 1 | A hole as data: its area, which part, when it opened. The times of 13.2 in `atmosphere.rs`, oxygen by its own pressure | the table comes out of the code; the old 5% rule fails it |
+| 1 | A hole as data: its area, which part, what it opens to, what made it, when it opened. The times of 13.2 in `atmosphere.rs`, oxygen by its own pressure | the table comes out of the code; the old 5% rule fails it |
 | 2 | Parts as data (`data/ship/parts.ron` (planned): volume, what feeds it, what shuts it, and whether each door still works, so a derelict can use it) and the deck's flaps | a 16 m2 hole leaves a hall within 5 kPa of the ring; the same part with nothing feeding it empties by 13.2 |
 | 3 | The ring loses the air (rung e of 12.10), the server keeps the parts' states | two players agree |
 | 4 | Patching: the plates of 13.6, by hand and by tug | a hole mended in an hour costs what the table says |
 | 5 | The shutters and the refuge as things in the world | with ship-gen and homestead-decks, whose files those are |
 | 6 | The craft lock's cycle | master plan 3.22.16, rung 3 |
 
-### 13.10 For the operator
+### 13.10 The operator's answers, 2026-12-22
 
-1. **The halls stay open and the deck breathes,** instead of shutters that seal them airtight.
-   Recommended: it saves the people inside and the homes above. The other way is a deck about four times
-   as strong everywhere.
-2. **A refuge at the foot of every home's lift,** one room for both storms and lost air. Recommended.
-3. **Spare air for each ring,** 1% to begin with. Recommended.
-4. **The Arena split in two:** hand weapons in a hall in the town; walkers, craft, heavy guns and charges
-   off the ship. Recommended.
+"I like your suggestions, let's go with that." One is different, the Arena.
+
+1. **The halls stay open and the deck breathes,** instead of shutters that seal them airtight. Yes. (The
+   other way was a deck about four times as strong everywhere.)
+2. **A refuge at the foot of every home's lift,** one room for both storms and lost air. Yes.
+3. **Spare air for each ring,** 1% to begin with. Yes. It still needs its place in the ship's volumes (13.6).
+4. **The Arena:** not split. It is a simulation, his words in 13.7. What a loss there costs a player is still
+   open; nothing at all is recommended.
 
 ### 13.11 Sources, all read 2026-12-22
 

@@ -480,7 +480,7 @@ The game models almost none of this.
   gives back its stones and only the whole logs it has not burned. You
   can then build it again (`src/engine/build_place.rs`).
 - **Building trains you.** Finishing a piece gives experience in the
-  Shelter Building skill (`crates/humanity-systems/src/construction/mod.rs`).
+  Construction skill (`crates/humanity-systems/src/construction/mod.rs`).
 - **The rest of the home does not wear either,** as [Keeping Things
   Working](keeping_things_working.md) and [Rust, Rot and
   Decay](rust_rot_and_decay.md) describe: machines need no servicing,

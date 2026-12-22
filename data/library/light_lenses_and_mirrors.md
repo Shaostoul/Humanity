@@ -407,8 +407,8 @@ and machines leave most of optics out.
   full overcast. Unlike a real panel ([Your First Solar
   Power](/library#first-solar-power) explains tilting one towards the sun), it
   does not matter which way a game panel faces or how it is tilted.
-- **Optical things you can make do nothing yet.** A Mirror (a glass pane
-  coated with silver at a workbench), Binoculars, a Telescope and a
+- **Optical things you can make do nothing yet.** A Mirror (glass
+  coated with a gram of silver, in a wooden frame, at a workbench), Binoculars, a Telescope and a
   Microscope are in the item list with recipes, but none of them shows
   you anything: there is no zoom, no magnifier and no way to light a
   fire with a lens. Under the default settings, the Normal play mode

@@ -151,9 +151,11 @@ pub fn by_ordinal(levels: &[ShipLevel], ordinal: i32) -> Option<ShipLevel> {
 }
 
 /// The storey of body `b` (its corner at `o`) that level `level` is on, when something of the
-/// body is above it (so `HomeStructure::cut_away` cuts it there), else None.
+/// body is above it (so `HomeStructure::cut_away` cuts it there), else None. Found a step over the
+/// level's floor, since a level is every floor within a step of its lowest (`levels_of`): the town
+/// hall's roof, 3.5 m up, is on the level of the houses' roofs at 3 m (2026-12-22).
 fn storey_cut(o: Vec3, b: &HomeStructure, level: &ShipLevel) -> Option<usize> {
-    let k = storey_index(&b.storeys(), level.floor - o.y);
+    let k = storey_index(&b.storeys(), level.floor - o.y + crate::wall_collision::STEP_UP_M);
     (k + 1 < b.storeys().len()).then_some(k)
 }
 

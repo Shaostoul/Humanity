@@ -1947,6 +1947,8 @@ mod tests {
         /// The shipped home's door on p1 and on p2: where the relay spawns their holders and Respawn goes.
         p1_door: Vec3,
         p2_door: Vec3,
+        /// The door on the last home's plot, far past `FAR_FROM_HELD_M` from p1's.
+        last_door: Vec3,
         /// Where a guest arrives: the Commons' spawn (`guest_spawn`).
         commons: Vec3,
         /// The Commons' corner, on the deck.
@@ -1979,6 +1981,7 @@ mod tests {
             Places {
                 p1_door: door("p1"),
                 p2_door: door("p2"),
+                last_door: door(&last.id),
                 commons: ship.guest_spawn().expect("the ship has a Commons"),
                 commons_corner: Vec3::new(commons.origin.0, 0.0, commons.origin.2),
                 p1_to_p2: corner(&p2) - corner(&p1),
@@ -3731,6 +3734,10 @@ mod tests {
     #[test]
     fn a_welcome_while_the_build_editor_is_open_lands_where_it_closes() {
         let (mut w, _, _) = rider_world();
+        // The last home's door, not p2's: with the mall on a pair of its own (2026-12-22) p2 stands
+        // beside p1, 74 m away, near enough for the close to use the build spot.
+        let far = places().last_door;
+        assert!(far.distance(p1_door()) > FAR_FROM_HELD_M, "the last home's door is far from p1's");
         let orbit = Vec3::new(40.0, 14.0, 52.0);
         let (mut camera, mut back, mut ed) = (orbit, Vec3::ZERO, p1_door());
         let standing = Standing {
@@ -3742,14 +3749,14 @@ mod tests {
             driving: &mut None,
             following: &mut None,
         };
-        stand_player_at(&mut w, standing, p2_door());
-        assert_eq!(ed, p2_door(), "closing the editor puts the player back at {ed:?}, where they stood before the welcome");
+        stand_player_at(&mut w, standing, far);
+        assert_eq!(ed, far, "closing the editor puts the player back at {ed:?}, where they stood before the welcome");
         assert_eq!(camera, orbit, "the editor's orbit camera is left alone");
         assert_eq!(back, Vec3::ZERO, "the showroom is shut: its return point is not touched");
-        assert_eq!(body_at(&w), p2_door());
-        // A build spot left in the home on p1, far from p2's door (99 m on the seed ship), where
+        assert_eq!(body_at(&w), far);
+        // A build spot left in the home on p1, far from the last home's door, where
         // the welcome stood them: the close leaves them at the door.
-        assert_eq!(editor_close_spot(Some(p1_door()), ed, true, false, Some(p1_box())).at, p2_door());
+        assert_eq!(editor_close_spot(Some(p1_door()), ed, true, false, Some(p1_box())).at, far);
     }
 
     /// The game's side of an erase in the shared world (ROUND 5, findings 2 and 4): the relay

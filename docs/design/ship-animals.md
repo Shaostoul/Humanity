@@ -2,8 +2,8 @@
 
 <!-- planned files: data/livestock/sharing.ron data/ship/animal_sections.ron -->
 
-**Status: plan, 2026-12-22. Nothing here is built, and nothing is placed in the world.** The operator
-decides section 10 first. What works today: an animal at home eats, drinks, gives eggs, milk or wool,
+**Status: decided by the operator, 2026-12-22 (section 10). Nothing is placed in the world yet; section 9 says
+which rungs are built.** What works today: an animal at home eats, drinks, gives eggs, milk or wool,
 and breathes (`data/livestock/care.ron`, `crates/humanity-systems/src/animal_care.rs`), and the ring's
 air can count a herd by the head (`data/ship/air.ron`, all but the hens at 0).
 
@@ -178,14 +178,16 @@ a loss, a gate left open.
 | 5 | The Yard: arrivals, births, the vault's restored animals | nothing reaches the belt before its days are up |
 | 6 | Trouble from a cause, in Realistic | one ring's flock can be lost and restocked from the other |
 
-Rungs 1 and 2 need nothing drawn. Rungs 3 and 4 wait for his answer below.
+Rungs 1 and 2 need nothing drawn. Rung 3 is the ship generator's to draw and rung 5's building the
+Homesteads session's, each in a slot of theirs.
 
-## 10. For the operator
+## 10. The operator's answers, 2026-12-22
 
-1. **The belt.** *Recommendation:* one at each ring's disc end, for 474 homes a ring. The other choices: more
-   belts (each gives about 53 mL of milk a person a day), or none, with half the parks grazed by 260 sheep.
-2. **Which animals first.** *Recommendation:* hens, sheep, goats, cows and bees. Pigs last, because of flu in
-   shared air.
+"I like your suggestions, let's go with that."
+
+1. **The belt:** one at each ring's disc end, for 474 homes a ring: 440 sheep, 60 goats and 40 cows with their
+   young.
+2. **Which animals first:** hens, sheep, goats, cows and bees. Pigs last, because of flu in shared air.
 
 ## 11. What a vet or a person must still settle
 

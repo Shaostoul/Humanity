@@ -620,7 +620,7 @@ of what kills people on a real first night.
   the wind lets it straight in. The HUD's Shelter line says "Sheltered",
   "Out of the rain and the wind", or how much of the wind still gets in
   (`crates/humanity-systems/src/construction/uses.rs`, `src/gui/pages/hud.rs`). Finishing
-  a structure trains Shelter Building.
+  a structure trains Construction.
 - **Only what you build.** Trees, hollows and a parked vehicle give no
   shelter in the game; only built pieces count.
 - **A fire in the open.** A campfire you build (the Campfire ability)
@@ -852,8 +852,8 @@ County's, read on 5 October 2026.
   and fly mode suspending it: `crates/humanity-systems/src/body_heat.rs` and
   `src/engine/survival_env.rs`. The shelter test and the HUD line:
   `crates/humanity-systems/src/construction/uses.rs` and `src/gui/pages/hud.rs`. The
-  shelter pieces: `data/blueprints/basic.ron`. Building trains Shelter
-  Building: `crates/humanity-systems/src/construction/mod.rs`. Clothing insulation:
+  shelter pieces: `data/blueprints/basic.ron`. Building trains
+  Construction: `crates/humanity-systems/src/construction/mod.rs`. Clothing insulation:
   `data/equipment.csv`.
 - [Cold and Hypothermia](/library#cold-and-hypothermia), [What to Do When You
   Are Lost](/library#what-to-do-when-you-are-lost), [The Hazards Where You
