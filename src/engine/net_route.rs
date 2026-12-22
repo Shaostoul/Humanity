@@ -182,7 +182,7 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
                 return;
             }
             let msg = v.get("message").and_then(|x| x.as_str())
-                .unwrap_or("You are banned from the game world. Chat is unaffected.");
+                .unwrap_or_else(|| humanity_core::i18n::t("shared_world.banned"));
             state.gui_state.servers.game_admin_status = if reason.is_empty() {
                 msg.to_string()
             } else {

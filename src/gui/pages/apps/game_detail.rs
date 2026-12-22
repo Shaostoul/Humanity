@@ -281,25 +281,30 @@ fn mods(ui: &mut egui::Ui, theme: &Theme, page: &g::GamesPart, game: &Game, acts
     let shown = if page.show_all.mods { n } else { FIRST_MODS.min(n) };
     for item in &w.items[..shown] {
         ui.horizontal(|ui| {
-            let (icon, _) = ui.allocate_exact_size(Vec2::splat(theme.font_size_body), Sense::hover());
-            icons::paint_wrench(ui.painter(), icon.shrink(1.0), theme.text_muted());
-            ui.label(RichText::new(tf("apps_shelf.mod_item", &[("id", &item.id)])).size(theme.font_size_body).color(theme.text_primary()));
-            let mut facts = Vec::new();
-            if let Some(size) = item.size {
-                facts.push(g::size_words(size));
-            }
-            if let Some(at) = item.updated {
-                facts.push(tf("apps_shelf.updated_on", &[("day", &g::day_words(at, true))]));
-            }
-            if !facts.is_empty() {
-                ui.label(RichText::new(facts.join(t("common.list_separator"))).size(theme.font_size_small).color(theme.text_muted()));
-            }
+            // The button takes its place first, so a longer language's facts are cut short (whole on
+            // hover) and never run under it.
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if let Some(open) = links::workshop_item(&item.id) {
                     if widgets::Button::ghost(t("apps_shelf.open_in_steam")).size(widgets::ButtonSize::Small).tooltip(t("apps_shelf.mod_open_hint")).show(ui, theme) {
                         acts.push(Act::Open(open));
                     }
                 }
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    let (icon, _) = ui.allocate_exact_size(Vec2::splat(theme.font_size_body), Sense::hover());
+                    icons::paint_wrench(ui.painter(), icon.shrink(1.0), theme.text_muted());
+                    ui.label(RichText::new(tf("apps_shelf.mod_item", &[("id", &item.id)])).size(theme.font_size_body).color(theme.text_primary()));
+                    let mut facts = Vec::new();
+                    if let Some(size) = item.size {
+                        facts.push(g::size_words(size));
+                    }
+                    if let Some(at) = item.updated {
+                        facts.push(tf("apps_shelf.updated_on", &[("day", &g::day_words(at, true))]));
+                    }
+                    if !facts.is_empty() {
+                        let facts = RichText::new(facts.join(t("common.list_separator"))).size(theme.font_size_small).color(theme.text_muted());
+                        ui.add(egui::Label::new(facts).truncate());
+                    }
+                });
             });
         });
     }

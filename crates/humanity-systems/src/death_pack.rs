@@ -38,6 +38,7 @@ use serde::{Deserialize, Serialize};
 
 use humanity_core::ecs::components::Controllable;
 use crate::inventory::{Inventory, ItemRegistry, ItemStack};
+use crate::words;
 
 /// The rules file, relative to the data directory. Loaded once, into the GUI's share
 /// (`DeathPackHud::rules`, through `DeathRules::default` when the `GuiState` is made at
@@ -264,21 +265,43 @@ pub struct DeathPackHud {
 
 /// "1 item", "14 items".
 pub fn items_words(n: u32) -> String {
-    if n == 1 {
-        "1 item".to_string()
-    } else {
-        format!("{n} items")
-    }
+    words::tn("inventory.items_count", i64::from(n), &[])
 }
 
 /// "1 minute", "60 minutes", rounded up (so "gone in 0 minutes" is never said).
 pub fn minutes_words(minutes: f64) -> String {
-    let m = minutes.max(0.0).ceil().max(1.0) as u64;
-    if m == 1 {
-        "1 minute".to_string()
-    } else {
-        format!("{m} minutes")
-    }
+    words::tn("your_home.span_minutes", minutes.max(0.0).ceil().max(1.0) as i64, &[])
+}
+
+/// What the death screen says killed the player, for a cause as the simulation, the save and the
+/// log keep it (English, the same in every language: `Dead::cause`). A cause with no word here (a
+/// new one in data/medical, an illness by its name) is shown as the data writes it.
+pub fn cause_words(cause: &str) -> String {
+    let said = match cause {
+        "starvation" => words::t("hud.cause.starvation"),
+        "dehydration" => words::t("hud.cause.dehydration"),
+        "suffocation" => words::t("hud.cause.suffocation"),
+        "hypothermia" => words::t("hud.cause.hypothermia"),
+        "heatstroke" => words::t("hud.cause.heatstroke"),
+        "crushed by acceleration" => words::t("hud.cause.acceleration"),
+        "injuries" => words::t("hud.cause.injuries"),
+        "a fall" => words::t("hud.cause.fall"),
+        "burns" => words::t("hud.cause.burns"),
+        "blood loss" => words::t("hud.cause.blood_loss"),
+        "an infected wound" => words::t("hud.cause.infected_wound"),
+        "an illness" => words::t("hud.cause.illness"),
+        "killed in combat" => words::t("hud.cause.combat"),
+        _ => {
+            return if let Some(illness) = cause.strip_prefix("dehydration from ") {
+                words::tf("hud.cause.dehydration_from", &[("illness", &illness)])
+            } else if let Some(name) = cause.strip_prefix("killed by a ") {
+                words::tf("hud.cause.killed_by", &[("name", &name)])
+            } else {
+                cause.to_string()
+            };
+        }
+    };
+    said.to_string()
 }
 
 /// The player: the controllable entity with a backpack.

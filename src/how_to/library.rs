@@ -297,24 +297,27 @@ pub fn tops_of(categories: &[Category]) -> HashMap<String, String> {
     out
 }
 
-/// The first two columns of a CSV in data/ (id, name), without comment lines and the header.
-fn csv_names(path: &Path) -> HashMap<String, String> {
-    let text = std::fs::read_to_string(path).unwrap_or_default();
-    text.lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty() && !l.starts_with('#') && !l.starts_with("id,"))
-        .filter_map(|l| {
-            let mut cols = l.split(',');
-            Some((cols.next()?.trim().to_string(), cols.next()?.trim().to_string()))
-        })
+/// The first two columns of a CSV in data/ (id, name), without comment lines and the header, the
+/// names in the person's language (`data_words::text` puts a translated one in quotes).
+fn csv_names(data_dir: &Path, file: &str) -> HashMap<String, String> {
+    let text = std::fs::read_to_string(data_dir.join(file)).unwrap_or_default();
+    let text = humanity_core::data_words::text(file, text);
+    csv::ReaderBuilder::new()
+        .comment(Some(b'#'))
+        .flexible(true)
+        .trim(csv::Trim::All)
+        .from_reader(text.as_bytes())
+        .records()
+        .flatten()
+        .filter_map(|row| Some((row.get(0)?.to_string(), row.get(1)?.to_string())))
         .collect()
 }
 
 /// The names the page shows for the ids how-tos name.
 fn read_names(data_dir: &Path, lib: &mut Library) {
-    lib.item_names = csv_names(&data_dir.join("items.csv"));
+    lib.item_names = csv_names(data_dir, "items.csv");
     // A skill's name is a word by key since skills rung 1 (skills.<id>.name in data/i18n/en.json).
-    lib.skill_names = csv_names(&data_dir.join("skills").join("skills.csv"))
+    lib.skill_names = csv_names(data_dir, "skills/skills.csv")
         .into_keys()
         .map(|id| {
             // The server build has no word source: there a skill is named by its id.
@@ -325,14 +328,14 @@ fn read_names(data_dir: &Path, lib: &mut Library) {
             (id, name)
         })
         .collect();
-    if let Some(v) = json_of(&data_dir.join("curriculum").join("syllabus.json")) {
+    if let Some(v) = words_of(data_dir, "curriculum/syllabus.json") {
         for t in v["topics"].as_array().into_iter().flatten() {
             if let (Some(id), Some(title)) = (t["id"].as_str(), t["title"].as_str()) {
                 lib.topic_titles.insert(id.to_string(), title.to_string());
             }
         }
     }
-    if let Some(v) = json_of(&data_dir.join("library").join("index.json")) {
+    if let Some(v) = words_of(data_dir, "library/index.json") {
         fn walk(v: &serde_json::Value, out: &mut HashMap<String, String>) {
             match v {
                 serde_json::Value::Array(a) => a.iter().for_each(|x| walk(x, out)),
@@ -347,7 +350,7 @@ fn read_names(data_dir: &Path, lib: &mut Library) {
         }
         walk(&v, &mut lib.reading_titles);
     }
-    if let Some(v) = json_of(&data_dir.join("laws").join("laws.json")) {
+    if let Some(v) = words_of(data_dir, "laws/laws.json") {
         for j in v["jurisdictions"].as_array().into_iter().flatten() {
             if let (Some(id), Some(name)) = (j["id"].as_str(), j["name"].as_str()) {
                 lib.place_names.insert(id.to_string(), name.to_string());
@@ -395,6 +398,12 @@ fn csv_ids(path: &Path) -> Option<HashSet<String>> {
 
 fn json_of(path: &Path) -> Option<serde_json::Value> {
     serde_json::from_slice(&std::fs::read(path).ok()?).ok()
+}
+
+/// `json_of` for a file whose words are shown: in the person's language.
+fn words_of(data_dir: &Path, file: &str) -> Option<serde_json::Value> {
+    let text = std::fs::read_to_string(data_dir.join(file)).ok()?;
+    serde_json::from_str(&humanity_core::data_words::text(file, text)).ok()
 }
 
 /// The checker's context, from the data folder: every set the checker resolves against.

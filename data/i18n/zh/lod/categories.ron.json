@@ -1,0 +1,13 @@
+{
+  "words": {
+    "label/Grass": "草",
+    "label/Shrubs": "灌木",
+    "label/Trees": "树木",
+    "label/Small creatures": "小型生物",
+    "label/Large creatures": "大型生物",
+    "label/Water": "水",
+    "controls_note/Water: wave mesh detail slider (this section, above)": "“水面：波浪细节”滑块（在本节上方）",
+    "label/Planet terrain": "行星地形",
+    "controls_note/Terrain sharpness, patch budget, and detail distance sliders (above)": "“地形清晰度”、“同时保留的地面分块数”和“地面精细细节距离”滑块（在上方）"
+  }
+}

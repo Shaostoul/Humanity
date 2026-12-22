@@ -133,6 +133,8 @@ pub mod local_shadows;
 pub mod shadow_gpu; pub mod shadow_transmit; pub mod film_blur;
 /// Mirrors: the planar reflection drawn when a mirror is in view (2026-11-21, docs/design/mirrors.md).
 pub mod mirror;
+/// The far gardens' impostors: lone plants past the far mesh level as pictures lit live (2026-12-21, docs/design/plant-impostors.md).
+pub mod plant_impostors;
 /// Where the stars are (the catalogue's sky turned into the world by the date) and how much of them twilight leaves (2026-10-04, BUG-139).
 pub mod sky_frame;
 pub mod stars;
@@ -393,6 +395,8 @@ pub struct Renderer {
     pub local_shadows: local_shadows::LocalShadows, pub film_blur: film_blur::FilmBlur,
     /// The mirror view (renderer/mirror.rs): the reflection's textures, its counter and pins.
     pub mirror: mirror::MirrorView,
+    /// The far gardens' impostors (renderer/plant_impostors.rs): their pipeline, pictures and instances.
+    pub plant_impostors: plant_impostors::PlantImpostors,
     tile_counts_buffer: wgpu::Buffer,
     tile_indices_buffer: wgpu::Buffer,
     /// Tile pixel sizes for the shadow-uniform poke (0 = tiling off).
@@ -1290,6 +1294,9 @@ impl Renderer {
                 scene_format,
                 &pipeline.camera_bind_group_layout,
             );
+        // The far gardens' impostors (renderer/plant_impostors.rs): their own pipeline over the same
+        // camera layout and a group of their own (the megashader's texture slots are spoken for).
+        let plant_impostors = plant_impostors::PlantImpostors::new(&device, scene_format, &pipeline.camera_bind_group_layout);
         let particle_frame_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Particle Frame UB"),
             size: 32,
@@ -1975,7 +1982,7 @@ impl Renderer {
             emission,
             room_gi,
             sun_cascades: Default::default(),
-            local_shadows, film_blur, mirror: Default::default(),
+            local_shadows, film_blur, mirror: Default::default(), plant_impostors,
             tile_counts_buffer,
             tile_indices_buffer,
             tile_px: (0.0, 0.0),

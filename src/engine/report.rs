@@ -15,13 +15,15 @@
 //! The message pump (frame_ws_poll.rs) reaches this file through `on_frame`, called from its
 //! catch-all arm: the pump sits at its file-size budget, so nothing more goes there.
 
+use humanity_core::i18n;
 use crate::gui::GuiState;
 use crate::net::outside_help;
 use crate::net::report::{self, DraftProblem, Evidence, ReportContext, ReportDialog, ReportDraft};
 
 /// The confirmation `report_received` shows.
-pub(crate) const RECEIVED_LINE: &str =
-    "Report received. This server's admins and moderators will look at it. The person is not told who reported them.";
+pub(crate) fn received_line() -> &'static str {
+    i18n::t("report.received")
+}
 
 fn now_ms() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
@@ -72,7 +74,7 @@ pub(crate) fn open_for_message(gs: &mut GuiState, msg: &crate::gui::ChatMessage)
     let full_key = msg.sender_key.len() == 2 * humanity_protocol::pq_crypto::DILITHIUM_PK_LEN
         && msg.sender_key.bytes().all(|b| b.is_ascii_hexdigit());
     if msg.channel.starts_with("p2pgroup:") && !full_key {
-        gs.shell.pending_notices.push("This group member is not known yet, so they cannot be reported from here. Try again in a moment.".to_string());
+        gs.shell.pending_notices.push(i18n::t("report.member_unknown").to_string());
         return;
     }
     let (context, item) = if msg.channel.starts_with("p2pgroup:") {
@@ -198,7 +200,7 @@ pub(crate) fn prepare_send(gs: &GuiState, ts: u64) -> Result<(String, Option<Str
 pub(crate) fn send(gs: &mut GuiState) {
     if !gs.chat.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
         if let Some(d) = gs.chat.reports.dialog.as_mut() {
-            d.problem = "Not connected to the server, so nothing was sent. Connect and send it again.".to_string();
+            d.problem = i18n::t("report.not_sent_offline").to_string();
         }
         return;
     }
@@ -240,7 +242,7 @@ pub(crate) fn send(gs: &mut GuiState) {
 pub(crate) fn on_frame(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
     match frame.get("type").and_then(|t| t.as_str()) {
         Some("report_received") => {
-            gs.shell.pending_notices.push(RECEIVED_LINE.to_string());
+            gs.shell.pending_notices.push(received_line().to_string());
             true
         }
         Some("reports") => {
@@ -265,7 +267,7 @@ pub(crate) fn on_frame(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
 /// Ask this server for its open or decided reports (as `show_decided` says).
 pub(crate) fn request_list(gs: &mut GuiState) {
     let Some(client) = gs.chat.ws_client.as_ref().filter(|c| c.is_connected()) else {
-        gs.chat.reports.status = "Not connected to the server.".to_string();
+        gs.chat.reports.status = i18n::t("held.not_connected").to_string();
         gs.chat.reports.requested = false; // the page asks again once a socket is up
         return;
     };
@@ -279,7 +281,7 @@ pub(crate) fn request_list(gs: &mut GuiState) {
 /// is asked for again, so the report moves to Decided once the relay has recorded it.
 pub(crate) fn decide(gs: &mut GuiState, id: &serde_json::Value, decision: report::Decision, note: &str) {
     let Some(client) = gs.chat.ws_client.as_ref().filter(|c| c.is_connected()) else {
-        gs.chat.reports.status = "Not connected to the server, so no decision was sent.".to_string();
+        gs.chat.reports.status = i18n::t("report.decision_offline").to_string();
         return;
     };
     if crate::engine::warnings::holds_own_phrase(gs, &[note]) {
@@ -456,7 +458,7 @@ mod tests {
     fn the_relays_answers_confirm_and_fill_the_list() {
         let mut gs = GuiState::default();
         assert!(on_frame(&mut gs, &serde_json::json!({ "type": "report_received", "id": 3 })));
-        assert_eq!(gs.shell.pending_notices, [RECEIVED_LINE]);
+        assert_eq!(gs.shell.pending_notices, [received_line()]);
         gs.chat.reports.asked_decided = true;
         assert!(on_frame(&mut gs, &serde_json::json!({ "type": "reports", "items": [ { "id": 3, "target": "t", "reason": "spam" } ] })));
         assert_eq!((gs.chat.reports.list.len(), gs.chat.reports.list_is_decided), (1, true));

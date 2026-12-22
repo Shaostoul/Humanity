@@ -1,0 +1,79 @@
+// THE PLANT IMPOSTOR BAKE (docs/design/plant-impostors.md section 2; src/renderer/plant_impostors.rs).
+//
+// One plant, seen from the 64 directions of a hemi-octahedral grid, each into its own 64 px frame of
+// a 512 px picture (the viewport places the frame). Two targets at once: the plant's colour with its
+// coverage, and its normal in the plant's own frame with its depth from the frame's centre plane,
+// so the impostor that draws the picture lights it live and writes the plant's own depth.
+//
+// Orthographic, the frame looking at the plant's centre from direction `frame.dir`, standard Z
+// (`Less`), no culling (leaves are one face, seen from both sides).
+
+struct BakeFrame {
+    // Clip from the plant's own metres, for this frame's direction.
+    mvp: mat4x4<f32>,
+    // xyz = the direction this frame looks FROM (plant frame, unit), w = the picture's radius (m).
+    dir: vec4<f32>,
+    // xyz = the picture's centre (plant frame, m), w = how the part's colour is read: 0 = sample
+    // the texture (a stage model), 1 = decode the colour packed in the UV channel (plant_mesh).
+    centre: vec4<f32>,
+};
+@group(0) @binding(0) var<uniform> frame: BakeFrame;
+@group(1) @binding(0) var tex: texture_2d<f32>;
+@group(1) @binding(1) var samp: sampler;
+
+struct VsOut {
+    @builtin(position) pos: vec4<f32>,
+    @location(0) normal: vec3<f32>,
+    @location(1) uv: vec2<f32>,
+    @location(2) local: vec3<f32>,
+};
+
+@vertex
+fn vs_bake(@location(0) pos: vec3<f32>, @location(1) nrm: vec3<f32>, @location(2) uv: vec2<f32>) -> VsOut {
+    var out: VsOut;
+    out.pos = frame.mvp * vec4<f32>(pos, 1.0);
+    out.normal = nrm;
+    out.uv = uv;
+    out.local = pos;
+    return out;
+}
+
+struct BakeOut {
+    @location(0) colour: vec4<f32>,
+    @location(1) normal_depth: vec4<f32>,
+};
+
+@fragment
+fn fs_bake(in: VsOut) -> BakeOut {
+    var albedo: vec3<f32>;
+    if (frame.centre.w > 0.5) {
+        // PACKED COLOUR: the type-20 decode, as 90-fragment-main.wgsl and billboard_bake.rs's
+        // BAKE_WGSL read it: r and g are integers in uv.x, b rides uv.y.
+        let packed = u32(round(max(in.uv.x, 0.0)));
+        albedo = vec3<f32>(
+            f32((packed >> 8u) & 255u) / 255.0,
+            f32(packed & 255u) / 255.0,
+            clamp(in.uv.y, 0.0, 1.0),
+        );
+    } else {
+        let c = textureSampleLevel(tex, samp, in.uv, 0.0);
+        // The foliage cutout softer than the model's 0.5, for billboard_bake.rs's reason: a frame
+        // texel covers many texture texels, so thin leaves that pass 0.5 up close would alias away.
+        if (c.a < 0.3) {
+            discard;
+        }
+        albedo = c.rgb;
+    }
+    // The normal facing the frame: a leaf is one face lit from either side, as the near mesh draws it.
+    var n = normalize(in.normal);
+    if (dot(n, frame.dir.xyz) < 0.0) {
+        n = -n;
+    }
+    // Depth: how far toward the frame this surface stands from the plane through the centre, in
+    // radii, mapped to [0, 1].
+    let s = dot(in.local - frame.centre.xyz, frame.dir.xyz) / max(frame.dir.w, 1.0e-4);
+    var out: BakeOut;
+    out.colour = vec4<f32>(albedo, 1.0);
+    out.normal_depth = vec4<f32>(n * 0.5 + vec3<f32>(0.5), clamp(s * 0.5 + 0.5, 0.0, 1.0));
+    return out;
+}

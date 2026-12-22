@@ -421,7 +421,7 @@
     if (!remove) return { action: 'send', file: c.original, keepMetadata: true, unchecked: false, words: null };
     if (!c.unchecked) return { action: 'send', file: c.cleaned, keepMetadata: false, unchecked: false, words: null };
     const why = c.reason || WORDS.unreadable;
-    if (protectedOn) return { action: 'refuse', file: null, keepMetadata: false, unchecked: false, words: say('files.web.two_sentences', { first: why, second: WORDS.protectedRefused }) };
+    if (protectedOn) return { action: 'refuse', file: null, keepMetadata: false, unchecked: false, words: say('common.two_sentences', { first: why, second: WORDS.protectedRefused }) };
     // A file for a public place that could not be cleaned is the person's to decide (2026-11-06,
     // BUG-260; the operator: "can we have an option to send or refuse?"), "Don't send" first: in
     // the chat since then, and on the Files pages since 2026-11-07 (BUG-264; "Let's do that."),

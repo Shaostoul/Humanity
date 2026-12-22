@@ -85,6 +85,7 @@
 //! (`forget_shared_entities`); the next welcome brings them back.
 
 use humanity_core::ecs::components::Transform;
+use humanity_core::i18n;
 use crate::engine::state::{ConstructionHistory, EditorSnapshot, EngineState};
 use humanity_systems::persistence::ShipPlace;
 use humanity_ship::ship_structure::{HomeBerth, ShipStructure};
@@ -93,21 +94,29 @@ use glam::Vec3;
 
 /// The sentence a player reads when the server's ship is not theirs (one copy, shared with
 /// the relay, which refuses such a join with it).
-pub(crate) const SHIP_MISMATCH: &str = humanity_ship::ship_structure::OTHER_SHIP_SENTENCE;
+pub(crate) fn ship_mismatch() -> &'static str {
+    i18n::t("shared_world.other_ship")
+}
 
 /// The sentence a player reads when the server has no ship at all (relay reason "no_ship").
-pub(crate) const NO_SHIP: &str = humanity_ship::ship_structure::NO_SHIP_SENTENCE;
+pub(crate) fn no_ship() -> &'static str {
+    i18n::t("shared_world.no_ship")
+}
 
 /// The sentence a player reads when their OWN ship did not load (the ship file and the copy
 /// built into the app both failed, and the legacy layout is showing): there is nowhere aboard
 /// to stand and no ship to name in a join. One copy, shared with the relay, which refuses a
 /// join naming an empty ship with it (reason "no_ship_named"). Round 4 of the 1b review: this
 /// case used to read "this server has a different ship from yours".
-pub(crate) const OWN_SHIP: &str = humanity_ship::ship_structure::OWN_SHIP_SENTENCE;
+pub(crate) fn own_ship() -> &'static str {
+    i18n::t("shared_world.own_ship")
+}
 
 /// The sentence a player reads when their account on the server was erased while their figure
 /// stood in its shared world (relay reason "account_erased"). One copy, shared with the relay.
-pub(crate) const ERASED: &str = humanity_ship::ship_structure::ERASED_SENTENCE;
+pub(crate) fn erased() -> &'static str {
+    i18n::t("shared_world.erased")
+}
 
 /// What a `game_join_denied` from the relay means for the shared world (net_route.rs), by its
 /// `reason`: the sentence to refuse it with, kept under the HUD, with no retry on that server
@@ -119,10 +128,10 @@ pub(crate) const ERASED: &str = humanity_ship::ship_structure::ERASED_SENTENCE;
 /// Respawn joined it again, claiming a new plot for the account just erased). Pure.
 pub(crate) fn join_denied_sentence(reason: &str) -> Option<&'static str> {
     match reason {
-        "other_ship" => Some(SHIP_MISMATCH),
-        "no_ship" => Some(NO_SHIP),
-        "no_ship_named" => Some(OWN_SHIP),
-        "account_erased" => Some(ERASED),
+        "other_ship" => Some(ship_mismatch()),
+        "no_ship" => Some(no_ship()),
+        "no_ship_named" => Some(own_ship()),
+        "account_erased" => Some(erased()),
         _ => None,
     }
 }
@@ -130,7 +139,9 @@ pub(crate) fn join_denied_sentence(reason: &str) -> Option<&'static str> {
 
 /// The sentence for a welcome that gives a plot with no id, which only a server of another
 /// version sends. Round 4 of the 1b review: it used to read as another ship.
-pub(crate) const WELCOME_WITHOUT_PLOT_ID: &str = "Not joining the shared world: this server's welcome gave a plot with no id, as a server of another version can, so update whichever of the app and the server is older and reconnect.";
+pub(crate) fn welcome_without_plot_id() -> &'static str {
+    i18n::t("shared_world.plot_without_id")
+}
 
 /// How far the game may stand from where the relay holds the player before a welcome stands
 /// them back there, metres, whatever else it says: one place for the game and the relay since
@@ -170,11 +181,15 @@ pub(crate) enum WelcomeHome {
 
 /// The notice when a guest presses B (engine/editor.rs `toggle_build_editor`): its home is put
 /// away, so there is nothing aboard to edit.
-pub(crate) const GUEST_NO_EDITOR: &str = "You are a guest on this ship, with no plot of your own, so your home is not aboard to build on; it comes back when you step out of the shared world or the server gives you a plot.";
+pub(crate) fn guest_no_editor() -> &'static str {
+    i18n::t("shared_world.guest_no_editor")
+}
 
-/// The first words of the sentence a player reads when a welcome makes them a guest
-/// (`guest_arrival`). They start unlike `GUEST_NO_EDITOR` on purpose: the copresence rig knows the
-/// sentence by them (scripts/lib/copresence-judge.js GUEST_ARRIVAL_START).
+/// The first words, in English, of the sentence a player reads when a welcome makes them a guest
+/// (`guest_arrival`, the `shared_world.guest_arrival` keys). They start unlike `guest_no_editor` on
+/// purpose: the copresence rig, which runs in English, knows the sentence by them
+/// (scripts/lib/copresence-judge.js GUEST_ARRIVAL_START).
+#[cfg(test)]
 pub(crate) const GUEST_ARRIVAL_START: &str = "This server has no home plot free for you";
 
 /// The sentence a player reads when a welcome makes them a guest (first-hour audit 2026-10-04,
@@ -188,12 +203,10 @@ pub(crate) const GUEST_ARRIVAL_START: &str = "This server has no home plot free 
 pub(crate) fn guest_arrival(welcome: &serde_json::Value, starts: &Starts) -> String {
     let id_of = |v: &serde_json::Value| v.as_str().filter(|s| humanity_ship::starts::is_start_id(s)).map(str::to_string);
     let name = |id: &str| starts.get(id).map(|s| s.name.to_lowercase()).unwrap_or_else(|| id.replace(['_', '-'], " "));
-    let mut said = GUEST_ARRIVAL_START.to_string();
-    match welcome.get("home_full").and_then(id_of) {
-        Some(full) => said.push_str(&format!(": no {} is free on its ship, so you are a guest for now.", name(&full))),
-        None => said.push_str(", so you are a guest on its ship for now."),
-    }
-    said.push_str(" You cannot build, and the ship's shared places are open to you.");
+    let mut said = match welcome.get("home_full").and_then(id_of) {
+        Some(full) => i18n::tf("shared_world.guest_arrival_full", &[("home", &name(&full))]),
+        None => i18n::t("shared_world.guest_arrival").to_string(),
+    };
     // The kinds still free, in the starts file's order, then any this game does not know.
     let free: Vec<String> = welcome
         .get("home_free")
@@ -209,15 +222,12 @@ pub(crate) fn guest_arrival(welcome: &serde_json::Value, starts: &Starts) -> Str
         })
         .unwrap_or_default();
     if !free.is_empty() {
-        let plural: Vec<String> = free.iter().map(|id| format!("{}s", name(id))).collect();
-        let list = match plural.split_last() {
-            Some((last, [])) => last.clone(),
-            Some((last, rest)) => format!("{} and {last}", rest.join(", ")),
-            None => String::new(),
-        };
+        let kinds: Vec<String> = free.iter().map(|id| i18n::tf("shared_world.guest_kinds", &[("home", &name(id))])).collect();
+        let list = i18n::list_and(&kinds);
         let mut chars = list.chars();
         let list = chars.next().map(|c| c.to_uppercase().collect::<String>() + chars.as_str()).unwrap_or_default();
-        said.push_str(&format!(" {list} are free: choose one on this server's card under Choose who and where, on the Avatar page."));
+        said.push(' ');
+        said.push_str(&i18n::tf("shared_world.guest_free", &[("homes", &list)]));
     }
     said
 }
@@ -374,9 +384,9 @@ pub(crate) fn stand_where_held(arriving: bool, rejoin: bool, gap_m: Option<f32>)
 pub(crate) fn plan_welcome(ship: Option<&ShipStructure>, welcome: &serde_json::Value, ctx: &WelcomeContext) -> WelcomeHome {
     let refuse = |sentence: &str, give_up_plot: bool| WelcomeHome::Refuse { sentence: sentence.to_string(), give_up_plot };
     let theirs = welcome.get("ship").and_then(|s| s.get("hash")).and_then(|h| h.as_str());
-    let Some(ship) = ship else { return refuse(OWN_SHIP, false) };
+    let Some(ship) = ship else { return refuse(own_ship(), false) };
     if theirs != Some(ship.ship_hash().as_str()) {
-        return refuse(SHIP_MISMATCH, false);
+        return refuse(ship_mismatch(), false);
     }
     // Where the relay holds us right now (our own entry in the snapshot), and whether to stand
     // there.
@@ -390,7 +400,7 @@ pub(crate) fn plan_welcome(ship: Option<&ShipStructure>, welcome: &serde_json::V
         return WelcomeHome::Guest { door, stand_at, away: ship.put_home_away(), join_afresh };
     };
     let Some(id) = hp.get("id").and_then(|i| i.as_str()) else {
-        return refuse(WELCOME_WITHOUT_PLOT_ID, false);
+        return refuse(welcome_without_plot_id(), false);
     };
     if ship.home.as_ref().is_some_and(|a| a.plot == id) {
         let door = own_door(ship);
@@ -546,19 +556,13 @@ fn plain_plot_id(id: &str) -> &str {
 /// every piece it keeps on it, whoever built them (ship homes increment 5, relay home_plots.rs
 /// `give_up_plot_if_asked`), so the sentence says that too (the review of increment 5, finding 7).
 fn cannot_place_sentence(id: &str) -> String {
-    format!(
-        "Not joining the shared world: your home could not be placed on the plot this server gave you ({}), so the plot went back to the server and anything built on it in the shared world was taken down; restart the app, and if it happens again the reason is in logs/game.log.",
-        plain_plot_id(id)
-    )
+    i18n::tf("shared_world.cannot_place", &[("plot", &plain_plot_id(id))])
 }
 
 /// The refusal for a plot our home does not fit (the assembly refused it). The plot goes back,
 /// and what the server kept on it comes down with it (as [`cannot_place_sentence`]).
 fn does_not_fit_sentence(id: &str) -> String {
-    format!(
-        "Not joining the shared world: your home does not fit the plot this server gave you ({}), so the plot went back to the server and anything built on it in the shared world was taken down; change your home's design to fit this ship's plots and reconnect, and logs/game.log says which part did not fit.",
-        plain_plot_id(id)
-    )
+    i18n::tf("shared_world.does_not_fit", &[("plot", &plain_plot_id(id))])
 }
 
 /// Where the holder of the plot this home stands on arrives with it: its door there, else the
@@ -925,12 +929,12 @@ pub(crate) fn apply_welcome_home(state: &mut EngineState, welcome: &serde_json::
             if let Some(ship) = away {
                 log::info!("Co-presence: our home is put away while we are a guest");
                 move_home(state, ship);
-                // A guest cannot build aboard (`GUEST_NO_EDITOR`): an editor opened while the home
+                // A guest cannot build aboard (`guest_no_editor`): an editor opened while the home
                 // was still on a plot (pressed between a reconnect and its welcome) shuts, and its
                 // close stands the player where this welcome does (lib.rs, `editor_close_spot`).
                 if state.gui_state.build.construction_active {
                     state.gui_state.build.construction_active = false;
-                    state.gui_state.shell.pending_notices.push(GUEST_NO_EDITOR.to_string());
+                    state.gui_state.shell.pending_notices.push(guest_no_editor().to_string());
                 }
             }
             // Respawn brings them back to the Commons, where the relay put them.
@@ -1662,23 +1666,19 @@ fn editor_spot_note(why: &humanity_ship::standing::NoStanding, k: usize, moved: 
     use humanity_ship::standing::NoStanding;
     let storey = humanity_ship::storey_edits::storey_name(k).to_lowercase();
     let what = match why {
-        NoStanding::GlassRoof(Some(label)) => format!("on a glass roof ({label}), and nobody stands on a roof"),
-        NoStanding::GlassRoof(None) => "on a glass roof, and nobody stands on a roof".to_string(),
-        NoStanding::Opening => "over an opening in the floor (a stairwell, a shaft or a room open to the roof)".to_string(),
-        NoStanding::OutsideRooms => "on a roof, outside the rooms of that storey".to_string(),
-        NoStanding::InStair => "inside the flight of a stair, under steps too high to stand on there".to_string(),
-        NoStanding::InPiece => "inside a solid piece (a platform, a deck or a wall piece) too high to step onto, with no room to stand on top of it".to_string(),
-        NoStanding::InShaft => "in an elevator's shaft, with its car on another floor".to_string(),
-        NoStanding::Low => "where there is not room to stand up".to_string(),
-        NoStanding::NoStorey => "on a storey the home does not have".to_string(),
+        NoStanding::GlassRoof(Some(label)) => i18n::tf("construction.spot.glass_roof_named", &[("roof", &label)]),
+        NoStanding::GlassRoof(None) => i18n::t("construction.spot.glass_roof").to_string(),
+        NoStanding::Opening => i18n::t("construction.spot.opening").to_string(),
+        NoStanding::OutsideRooms => i18n::t("construction.spot.outside_rooms").to_string(),
+        NoStanding::InStair => i18n::t("construction.spot.in_stair").to_string(),
+        NoStanding::InPiece => i18n::t("construction.spot.in_piece").to_string(),
+        NoStanding::InShaft => i18n::t("construction.spot.in_shaft").to_string(),
+        NoStanding::Low => i18n::t("construction.spot.low").to_string(),
+        NoStanding::NoStorey => i18n::t("construction.spot.no_storey").to_string(),
         NoStanding::Edge if moved => return None,
-        NoStanding::Edge => "against a wall".to_string(),
+        NoStanding::Edge => i18n::t("construction.spot.edge").to_string(),
     };
-    Some(if moved {
-        format!("Your build spot was {what}, so you are on the nearest floor of {storey} you can stand on instead.")
-    } else {
-        format!("Your build spot was {what}, and {storey} has no floor inside its rooms to stand on, so you are back where you stood before building.")
-    })
+    Some(i18n::tf(if moved { "construction.spot.moved" } else { "construction.spot.stayed" }, &[("where", &what), ("storey", &storey)]))
 }
 
 /// What closing the build editor makes of the build-mode avatar (lib.rs, the editor's close): the
@@ -1721,7 +1721,9 @@ pub(crate) fn editor_close_pick(state: &EngineState) -> (Option<Vec3>, Option<St
 
 /// The notice when closing the build editor leaves the player where they stood
 /// (`editor_close_spot`), so the build-mode avatar's spot not being used is explained.
-pub(crate) const EDITOR_HELD_BACK: &str = "You are back where you stood before building: in the shared world, shutting the editor only puts you at your build spot when it is on your own plot and within 90 m, so walk there.";
+pub(crate) fn editor_held_back() -> &'static str {
+    i18n::t("shared_world.editor_held_back")
+}
 
 /// Where closing the build editor stands the player (lib.rs, the editor's close), and whether
 /// it held them back from the editor's own pick.
@@ -1750,7 +1752,7 @@ pub(crate) struct EditorClose {
 ///
 /// `home_away`: the home is put away (a guest, increment 2), so a pick in it (the build-mode
 /// avatar's spot is in the home) is no place to stand, and they stay at `back` with nothing to
-/// explain: the welcome that put the home away shut the editor and said why (`GUEST_NO_EDITOR`).
+/// explain: the welcome that put the home away shut the editor and said why (`guest_no_editor`).
 /// Increment 2 review, finding 1: an editor opened between a reconnect and its guest welcome.
 ///
 /// `own_plot`: the box of the plot the home stands on (None for none). Increment 4: the relay
@@ -2314,7 +2316,7 @@ mod tests {
             assert!(said.contains(words), "the guest sentence does not say {words:?}: {said}");
         }
         // The rig tells the build editor's refusal apart from this one by its first words.
-        assert!(!GUEST_ARRIVAL_START.starts_with(humanity_core::text::prefix(&GUEST_NO_EDITOR, 40)), "the two guest sentences start alike");
+        assert!(!GUEST_ARRIVAL_START.starts_with(humanity_core::text::prefix(&guest_no_editor(), 40)), "the two guest sentences start alike");
         // Once: a reconnect (or a Respawn) while still a guest says nothing more.
         let reconnect = plan_welcome(Some(&ship), &welcome_full(None, &hash, Some(commons().into()), true), &again(commons()));
         assert!(matches!(reconnect, WelcomeHome::Guest { join_afresh: false, .. }), "{reconnect:?}");
@@ -2346,7 +2348,7 @@ mod tests {
             .nth(1)
             .and_then(|s| s.split('"').next())
             .expect("the judge names the sentence's start");
-        assert!(start.len() > 20 && GUEST_NO_EDITOR.starts_with(start), "the rig looks for {start:?}");
+        assert!(start.len() > 20 && guest_no_editor().starts_with(start), "the rig looks for {start:?}");
     }
 
     /// The same for the sentence a guest reads on ARRIVING (`GUEST_ARRIVAL_START`). The rig's guest leg
@@ -2474,7 +2476,7 @@ mod tests {
         ] {
             match plan_welcome(Some(&ship), &w, &arriving(p1_door())) {
                 WelcomeHome::Refuse { sentence, give_up_plot } => {
-                    assert_eq!(sentence, SHIP_MISMATCH);
+                    assert_eq!(sentence, ship_mismatch());
                     assert!(!give_up_plot);
                 }
                 other => panic!("a different ship must be refused: {other:?}"),
@@ -2482,8 +2484,8 @@ mod tests {
         }
         assert!(matches!(plan_welcome(None, &welcome(Some("p1"), &ship.ship_hash()), &arriving(p1_door())), WelcomeHome::Refuse { .. }));
         // One sentence: one full stop, at the end.
-        assert_eq!(SHIP_MISMATCH.matches(". ").count(), 0);
-        assert!(SHIP_MISMATCH.ends_with('.'));
+        assert_eq!(ship_mismatch().matches(". ").count(), 0);
+        assert!(ship_mismatch().ends_with('.'));
     }
 
     /// A plot our home does not fit (here p2 made narrower than the home, on a ship whose hash
@@ -3355,8 +3357,12 @@ mod tests {
     /// guest place when the ship is full."
     #[test]
     fn each_refusal_is_one_sentence_that_says_what_to_do() {
-        assert!(SHIP_MISMATCH.contains("update"), "the other-ship sentence says what to do: {SHIP_MISMATCH}");
-        assert!(NO_SHIP.contains("did not load") && !NO_SHIP.contains("different ship"), "{NO_SHIP}");
+        // This game says a refusal in the person's own language, by its reason; in English, word for
+        // word what the relay sends with it.
+        use humanity_ship::ship_structure::{ERASED_SENTENCE, NO_SHIP_SENTENCE, OTHER_SHIP_SENTENCE, OWN_SHIP_SENTENCE};
+        assert_eq!([ship_mismatch(), no_ship(), own_ship(), erased()], [OTHER_SHIP_SENTENCE, NO_SHIP_SENTENCE, OWN_SHIP_SENTENCE, ERASED_SENTENCE]);
+        assert!(ship_mismatch().contains("update"), "the other-ship sentence says what to do: {}", ship_mismatch());
+        assert!(no_ship().contains("did not load") && !no_ship().contains("different ship"), "{}", no_ship());
         let ship = booted();
         let hash = ship.ship_hash();
         let refusal = |plan: WelcomeHome| match plan {
@@ -3379,12 +3385,12 @@ mod tests {
         let no_fit = refusal(plan_welcome(Some(&narrow), &welcome(Some("p2"), &narrow.ship_hash()), &arriving(p1_door())));
         let causes = [
             ("another ship", other_ship),
-            ("a server with no ship", NO_SHIP.to_string()),
+            ("a server with no ship", no_ship().to_string()),
             ("our own ship did not load", own_ship),
             ("a welcome with no plot id", no_id),
             ("a plot our ship does not have", unknown),
             ("a plot our home does not fit", no_fit),
-            ("our account erased while we stood in the world", ERASED.to_string()),
+            ("our account erased while we stood in the world", erased().to_string()),
         ];
         for (cause, s) in &causes {
             assert_eq!(s.matches(". ").count(), 0, "{cause}: one sentence: {s}");
@@ -3394,8 +3400,8 @@ mod tests {
         // The erased account's way back is a control the app really has (BUG-135): the
         // Chat page's Connect, which signs up again. No control is called "reconnect".
         assert!(
-            ERASED.contains("Chat") && ERASED.contains("Connect") && ERASED.contains("signs you up again") && !ERASED.contains("reconnect"),
-            "the erased sentence names the real way back: {ERASED}"
+            erased().contains("Chat") && erased().contains("Connect") && erased().contains("signs you up again") && !erased().contains("reconnect"),
+            "the erased sentence names the real way back: {}", erased()
         );
         for (i, (a, sa)) in causes.iter().enumerate() {
             for (b, sb) in &causes[i + 1..] {
@@ -3760,7 +3766,7 @@ mod tests {
     fn an_erased_account_leaves_the_shared_world_with_one_sentence() {
         assert_eq!(
             join_denied_sentence("account_erased"),
-            Some(ERASED),
+            Some(erased()),
             "an erase that took our figure out is not acted on"
         );
         for reason in ["other_ship", "no_ship", "no_ship_named"] {

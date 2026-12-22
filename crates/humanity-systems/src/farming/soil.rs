@@ -69,6 +69,7 @@ use serde::Deserialize;
 use humanity_core::ecs::components::Npk;
 
 use super::PlantDef;
+use crate::words;
 
 /// The three nutrients, for naming the scarce one to the player.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -84,9 +85,9 @@ impl Nutrient {
     /// grams are counted as the oxides.
     pub fn word(self) -> &'static str {
         match self {
-            Nutrient::Nitrogen => "nitrogen",
-            Nutrient::Phosphorus => "phosphorus",
-            Nutrient::Potassium => "potassium",
+            Nutrient::Nitrogen => words::t("garden.nutrient.nitrogen"),
+            Nutrient::Phosphorus => words::t("garden.nutrient.phosphorus"),
+            Nutrient::Potassium => words::t("garden.nutrient.potassium"),
         }
     }
 }

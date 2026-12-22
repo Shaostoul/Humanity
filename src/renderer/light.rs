@@ -1,6 +1,6 @@
 //! Light TYPES registry (v0.571): the data-driven catalog of placeable lights, loaded from
 //! `data/lighting/light_types.ron`. Mirrors the `wall_materials` / `lock_types` pattern
-//! (`include_str!` + `OnceLock` + lookup-by-id). Pure serde/data -- no GPU types -- so it parses
+//! (`include_str!` + `PerLanguage` + lookup-by-id). Pure serde/data -- no GPU types -- so it parses
 //! everywhere.
 //!
 //! The renderer's PBR shader evaluates up to 8 lights (pos + colour + intensity + range), plus a
@@ -60,10 +60,10 @@ pub struct LightType {
 
 /// The light catalog, parsed once from the embedded RON.
 pub fn light_types() -> &'static [LightType] {
-    static REG: std::sync::OnceLock<Vec<LightType>> = std::sync::OnceLock::new();
-    REG.get_or_init(|| {
+    static REG: humanity_core::data_words::PerLanguage<Vec<LightType>> = humanity_core::data_words::PerLanguage::new();
+    REG.get(|| {
         const SRC: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/light_types.ron"));
-        match ron::from_str::<Vec<LightType>>(SRC) {
+        match ron::from_str::<Vec<LightType>>(&humanity_core::data_words::text("lighting/light_types.ron", SRC)) {
             Ok(v) => v,
             Err(e) => {
                 log::error!("light_types.ron parse error: {e}");

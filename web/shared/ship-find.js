@@ -244,7 +244,9 @@
 
   /** Fetch what the app wrote (/data/maps/ship_find.json). */
   function load() {
-    return fetch('/data/maps/ship_find.json').then((r) => (r.ok ? r.json() : Promise.reject(new Error(`ship_find.json: ${r.status}`))));
+    return fetch('/data/maps/ship_find.json')
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`ship_find.json: ${r.status}`))))
+      .then((data) => (root.i18n && root.i18n.texts ? root.i18n.texts('maps/ship_find.json', data) : data));
   }
 
   const api = { search, quickest, directions, distanceWords, walkWords, legsWords, kindWords, starts, runs, draw, load, ARRIVED_M, BY };

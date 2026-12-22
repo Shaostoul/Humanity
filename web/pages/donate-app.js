@@ -122,7 +122,8 @@
   async function loadList(path, key) {
     try {
       var resp = await fetch(path, { cache: 'no-cache' });
-      var json = await resp.json();
+      // In the person's language, where there is a translation (docs/design/words-i18n.md, section 10).
+      var json = await i18n.texts(path.replace('/data/', ''), await resp.json());
       return (json && Array.isArray(json[key])) ? json[key] : [];
     } catch (e) {
       return [];

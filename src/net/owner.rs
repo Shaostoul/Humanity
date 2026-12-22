@@ -621,7 +621,7 @@ pub fn fetch_header(base: &str, id: i64, part: usize, grant: &str, caller: &Call
     let purpose = held_seal::caller_purpose("header", grant, id, part as i64, 0);
     match caller.sign(crate::net::http::get(&header_url(base, id, part, grant)), &purpose).call() {
         Ok(r) => header_of(r),
-        Err(ureq::Error::StatusCode(_)) => Err("the server did not give this device the copy's header (the change may have been cancelled or run out of time)".into()),
+        Err(ureq::Error::StatusCode(_)) => Err(t("owner.header_not_given").into()),
         Err(e) => Err(format!("the server could not be reached ({e})")),
     }
 }

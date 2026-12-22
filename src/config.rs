@@ -746,6 +746,11 @@ pub struct AppConfig {
     /// behind it, the default), false = Simple (the cover a plain milky veil over a sharp view).
     #[serde(default = "default_true")]
     pub film_blur: bool,
+    /// Far gardens (2026-12-21, Settings > Graphics > View distances, renderer/plant_impostors.rs):
+    /// true = past the gardens' 3D models their trees and bushes go on as pictures (the default),
+    /// false = a garden there is its soil and beds only.
+    #[serde(default = "default_true")]
+    pub far_gardens: bool,
     /// Mirror reflections (2026-11-21, Settings > Graphics > Light and sky, renderer/mirror.rs): a
     /// level id from data/gui/mirror_levels.json (Off, Low, High). An id the file does not list falls
     /// back to High (`renderer::mirror::DEFAULT_LEVEL`).
@@ -1471,7 +1476,7 @@ pub fn decrypt_private_key(encrypted: &str, salt: &str, passphrase: &str, iterat
     let cipher = Aes256Gcm::new((&derived_key).into());
     let nonce = Nonce::<Aes256Gcm>::try_from(iv).map_err(|_| "Encrypted data too short".to_string())?;
     let plaintext = cipher.decrypt(&nonce, ciphertext)
-        .map_err(|_| "Decryption failed: wrong passphrase or corrupted data".to_string())?;
+        .map_err(|_| humanity_core::i18n::t("passphrase.decrypt_failed").to_string())?;
 
     if plaintext.len() != 32 {
         return Err(format!("Expected 32-byte key, got {}", plaintext.len()));
@@ -1822,6 +1827,7 @@ impl AppConfig {
             local_shadows: state.prefs.settings.local_shadows.clone(),
             anti_aliasing: state.prefs.settings.anti_aliasing.clone(),
             film_blur: state.prefs.settings.film_blur,
+            far_gardens: state.prefs.settings.far_gardens,
             mirror_reflections: state.prefs.settings.mirror_reflections.clone(),
             sharpening: state.prefs.settings.sharpening,
             shadow_strength: state.prefs.settings.shadow_strength,
@@ -2045,6 +2051,10 @@ impl AppConfig {
             humanity_core::i18n::set_language("en");
             "en".to_string()
         };
+        // The connection's first line was made before the language was known: made again in it.
+        if state.chat.ws_client.is_none() {
+            state.chat.ws_status = humanity_core::i18n::t("chat.left_panel.not_connected").to_string();
+        }
         // Rehydrate the saved-server list (identity only; channels and
         // connection state fill in when each server is actually connected).
         for s in &self.saved_servers {
@@ -2184,6 +2194,7 @@ impl AppConfig {
         state.prefs.settings.veg_tree_card_m = self.veg_tree_card_m.clamp(100.0, TREE_CARD_MAX_M);
         state.prefs.settings.sun_shadows = self.sun_shadows;
         state.prefs.settings.film_blur = self.film_blur;
+        state.prefs.settings.far_gardens = self.far_gardens;
         // Checked against the levels file the Settings chooser draws (data/gui/mirror_levels.json).
         state.prefs.settings.mirror_reflections = if crate::renderer::mirror::is_level(&self.mirror_reflections) {
             self.mirror_reflections.clone()

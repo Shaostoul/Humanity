@@ -24,7 +24,7 @@
 //! loop), are the next data layers. See docs/design/homes-as-profiles.md.
 
 use egui::{Frame, RichText, ScrollArea};
-use crate::gui::{GuiState, HomesteadDesign, DesignRoom, TowerConfig, TowerCompat};
+use crate::gui::{names, GuiState, HomesteadDesign, DesignRoom, TowerConfig, TowerCompat};
 use humanity_core::i18n::{t, tf};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, cards};
@@ -84,20 +84,6 @@ fn with_scale<R>(f: impl FnOnce(&mut Scale) -> R) -> R {
     SCALE.with(|s| f(&mut s.borrow_mut()))
 }
 
-/// "steel_ingot_0" -> "Steel Ingot" for display (the data ids are game item ids).
-fn humanize(id: &str) -> String {
-    let base = id.strip_suffix("_0").unwrap_or(id);
-    base.split('_')
-        .map(|w| {
-            let mut c = w.chars();
-            match c.next() {
-                Some(f) => f.to_uppercase().collect::<String>() + c.as_str(),
-                None => String::new(),
-            }
-        })
-        .collect::<Vec<_>>()
-        .join(" ")
-}
 
 /// One civilizational gap the homestead cannot close alone (electronics, ore-scale
 /// metal, medicine synthesis, equipment renewal, raw chemistry inputs). Data-driven
@@ -134,7 +120,7 @@ pub fn load_cannot_close(data_dir: &std::path::Path) -> CannotCloseData {
         Ok(t) => t,
         Err(_) => return CannotCloseData::default(),
     };
-    match ron::from_str::<CannotCloseData>(&text) {
+    match ron::from_str::<CannotCloseData>(&humanity_core::data_words::text("self_sufficiency/cannot_close.ron", text)) {
         Ok(d) => d,
         Err(e) => {
             eprintln!("load_cannot_close: failed to parse {}: {e}", path.display());
@@ -149,8 +135,8 @@ pub fn load_cannot_close(data_dir: &std::path::Path) -> CannotCloseData {
 fn cannot_close() -> &'static CannotCloseData {
     /// reuse: the cannot-close data, read once per run: data read once per run, not a reuse that
     /// can go stale within it.
-    static CACHE: std::sync::OnceLock<CannotCloseData> = std::sync::OnceLock::new();
-    CACHE.get_or_init(|| load_cannot_close(&humanity_core::storage::data_dir()))
+    static CACHE: humanity_core::data_words::PerLanguage<CannotCloseData> = humanity_core::data_words::PerLanguage::new();
+    CACHE.get(|| load_cannot_close(&humanity_core::storage::data_dir()))
 }
 
 /// One required component of the ideal closed-loop homestead (e.g. 4x
@@ -232,8 +218,8 @@ pub fn load_home_outline(data_dir: &std::path::Path) -> HomeOutline {
 fn home_outline() -> &'static HomeOutline {
     /// reuse: the home outline, read once per run from its data file: data read once per run, not
     /// a reuse that can go stale within it.
-    static CACHE: std::sync::OnceLock<HomeOutline> = std::sync::OnceLock::new();
-    CACHE.get_or_init(|| load_home_outline(&humanity_core::storage::data_dir()))
+    static CACHE: humanity_core::data_words::PerLanguage<HomeOutline> = humanity_core::data_words::PerLanguage::new();
+    CACHE.get(|| load_home_outline(&humanity_core::storage::data_dir()))
 }
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
@@ -316,6 +302,8 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         grown_kcal,
         power_meter,
         whose,
+        items: &state.prefs.item_registry,
+        plants: &state.prefs.plant_names,
     };
     draw_design(ui, theme, &design, &state.build.tower_configs, &state.build.tower_compat, &now);
 }
@@ -409,6 +397,9 @@ struct HomeNow<'a> {
     power_meter: Option<(f32, f32)>,
     /// Whose machines the figures count (`home_whose`), None with no household file loaded.
     whose: Option<super::home_whose::Whose>,
+    /// The names of the parts the rooms are built from, and of what the towers grow.
+    items: &'a humanity_systems::inventory::ItemRegistry,
+    plants: &'a std::collections::HashMap<String, String>,
 }
 
 /// The cards in the row of readouts under the scale, in order; a live one only while the sim
@@ -577,7 +568,7 @@ fn draw_design(ui: &mut egui::Ui, theme: &Theme, design: &HomesteadDesign, tower
         ui.add_space(theme.spacing_xs);
         cards::Grid::new("homes_bom_grid").plain().min_width(230.0).gap(theme.spacing_xs).show(ui, theme, bom.len(), |ui, i| {
             let (id, qty) = &bom[i];
-            widgets::detail_row(ui, theme, &humanize(id), &format!("x{qty}"));
+            widgets::detail_row(ui, theme, &names::item(now.items, id), &format!("x{qty}"));
         });
     });
     ui.add_space(theme.spacing_sm);
@@ -611,7 +602,7 @@ fn draw_design(ui: &mut egui::Ui, theme: &Theme, design: &HomesteadDesign, tower
                 theme,
                 tier_rooms.len(),
                 |ui, i| room_card(ui, theme, tier_rooms[i]),
-                |ui, i| room_words(ui, theme, tier_rooms[i]),
+                |ui, i| room_words(ui, theme, tier_rooms[i], now.items),
             );
         });
     }
@@ -619,7 +610,7 @@ fn draw_design(ui: &mut egui::Ui, theme: &Theme, design: &HomesteadDesign, tower
     // ── Aeroponic towers (the food loop; v0.382) ──
     if !towers.is_empty() {
         cards::group_heading(ui, theme, t("home.towers_title"), Some(t("home.towers_note")));
-        cards::Grid::new("homes_towers").min_width(460.0).top_aligned().show(ui, theme, towers.len(), |ui, i| draw_tower(ui, theme, &towers[i], compat.get(i)));
+        cards::Grid::new("homes_towers").min_width(460.0).top_aligned().show(ui, theme, towers.len(), |ui, i| draw_tower(ui, theme, &towers[i], compat.get(i), now.plants));
     }
 }
 
@@ -719,7 +710,7 @@ fn kit_card(ui: &mut egui::Ui, theme: &Theme, kit: &[(&'static str, u32)]) {
 
 /// One aeroponic tower, collapsible: purpose + what it covers / its gaps +
 /// disclaimer + the 50-slot planting list (count, plant, role, note).
-fn draw_tower(ui: &mut egui::Ui, theme: &Theme, tower: &TowerConfig, compat: Option<&TowerCompat>) {
+fn draw_tower(ui: &mut egui::Ui, theme: &Theme, tower: &TowerConfig, compat: Option<&TowerCompat>, plants: &std::collections::HashMap<String, String>) {
     let planted: u32 = tower.plantings.iter().map(|p| p.slots).sum();
     egui::CollapsingHeader::new(
         RichText::new(tf("home.tower_title", &[("name", &tower.name), ("planted", &planted), ("slots", &tower.slots)]))
@@ -817,7 +808,7 @@ fn draw_tower(ui: &mut egui::Ui, theme: &Theme, tower: &TowerConfig, compat: Opt
         for p in &tower.plantings {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(format!("x{}", p.slots)).size(theme.font_size_small).strong().color(theme.accent()));
-                ui.label(RichText::new(humanize(&p.plant)).size(theme.font_size_small).color(theme.text_primary()));
+                ui.label(RichText::new(names::plant(plants, &p.plant)).size(theme.font_size_small).color(theme.text_primary()));
                 if !p.role.is_empty() {
                     ui.label(RichText::new(format!("· {}", p.role)).size(theme.font_size_small).color(theme.text_muted()));
                 }
@@ -891,7 +882,7 @@ fn room_card(ui: &mut egui::Ui, theme: &Theme, r: &DesignRoom) -> bool {
 }
 
 /// A room's opened words, under its row: its environment notes beside the parts it is built from.
-fn room_words(ui: &mut egui::Ui, theme: &Theme, r: &DesignRoom) {
+fn room_words(ui: &mut egui::Ui, theme: &Theme, r: &DesignRoom, items: &humanity_systems::inventory::ItemRegistry) {
     cards::detail_heading(ui, theme, &format!("F{}  {}", r.fibonacci_index, r.name), t("home.room_more"));
     cards::Grid::new(("homes_room_detail", r.id.as_str())).plain().min_width(320.0).max_columns(2).gap(theme.spacing_lg).show(ui, theme, 2, |ui, part| {
         if part == 0 {
@@ -902,7 +893,7 @@ fn room_words(ui: &mut egui::Ui, theme: &Theme, r: &DesignRoom) {
             ui.label(RichText::new(t("home.parts_title")).size(theme.font_size_small).strong().color(theme.text_secondary()));
             cards::Grid::new(("homes_room_parts", r.id.as_str())).plain().min_width(200.0).gap(theme.spacing_xs).show(ui, theme, r.requirements.materials.len(), |ui, k| {
                 if let Some((id, qty)) = r.requirements.materials.get(k) {
-                    widgets::detail_row(ui, theme, &humanize(id), &format!("x{qty}"));
+                    widgets::detail_row(ui, theme, &names::item(items, id), &format!("x{qty}"));
                 }
             });
         }

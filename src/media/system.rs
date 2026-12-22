@@ -40,6 +40,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, OnceLock};
 
+use humanity_core::i18n;
 use kira::Frame;
 use windows::core::{Interface, GUID, HRESULT, PCWSTR};
 use windows::Win32::Media::MediaFoundation::*;
@@ -53,11 +54,15 @@ use super::{push_frame, MediaError, MediaInfo, PassEnd, Push, Shared, VideoFrame
 /// What the app says when this copy of Windows has no Media Foundation (an "N" edition without the
 /// Media Feature Pack). The platform finding's words
 /// (docs/reference/findings/2026-10-17-platform-video-decoders.md, the table at its end).
-pub const NO_DECODERS: &str = "This copy of Windows has no video decoders. Microsoft's free Media Feature Pack adds them.";
+pub fn no_decoders() -> &'static str {
+    i18n::t("video.windows.no_decoders")
+}
 
 /// What the app says for an H.265 video on a Windows without Microsoft's HEVC extension (the same
 /// table).
-pub const NO_HEVC: &str = "This video is H.265. Windows plays it only with Microsoft's HEVC extension, sold separately because of patent licensing.";
+pub fn no_hevc() -> &'static str {
+    i18n::t("video.windows.no_hevc")
+}
 
 /// The `MediaInfo::video_codec` and `audio_codec` of a file this path plays, by its own name; an
 /// unlisted one by the four letters Windows names it with, else "unknown". Windows makes those
@@ -151,7 +156,7 @@ struct Apartment {
 
 impl Apartment {
     fn join() -> Result<Self, MediaError> {
-        let api = api().ok_or_else(|| MediaError::System(NO_DECODERS.to_string()))?;
+        let api = api().ok_or_else(|| MediaError::System(no_decoders().to_string()))?;
         // S_OK or S_FALSE: joined, and balanced by CoUninitialize. RPC_E_CHANGED_MODE: the thread
         // is already in a single-threaded apartment; carry on in it without balancing.
         let joined_com = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok();
@@ -160,7 +165,7 @@ impl Apartment {
                 unsafe { CoUninitialize() };
             }
             log::warn!("media: Media Foundation would not start: {e}");
-            return Err(MediaError::System(NO_DECODERS.to_string()));
+            return Err(MediaError::System(no_decoders().to_string()));
         }
         Ok(Self { joined_com, thread: std::thread::current().id() })
     }
@@ -178,18 +183,18 @@ impl Drop for Apartment {
 }
 
 fn win(e: windows::core::Error) -> MediaError {
-    MediaError::System(format!("Windows could not decode it ({e})"))
+    MediaError::System(i18n::tf("video.windows.not_decoded", &[("error", &e)]))
 }
 
 fn attributes(count: u32) -> Result<IMFAttributes, MediaError> {
-    let api = api().ok_or_else(|| MediaError::System(NO_DECODERS.to_string()))?;
+    let api = api().ok_or_else(|| MediaError::System(no_decoders().to_string()))?;
     let mut raw = std::ptr::null_mut();
     unsafe { (api.create_attributes)(&mut raw, count) }.ok().map_err(win)?;
     Ok(unsafe { IMFAttributes::from_raw(raw) })
 }
 
 fn media_type() -> Result<IMFMediaType, MediaError> {
-    let api = api().ok_or_else(|| MediaError::System(NO_DECODERS.to_string()))?;
+    let api = api().ok_or_else(|| MediaError::System(no_decoders().to_string()))?;
     let mut raw = std::ptr::null_mut();
     unsafe { (api.create_media_type)(&mut raw) }.ok().map_err(win)?;
     Ok(unsafe { IMFMediaType::from_raw(raw) })
@@ -200,7 +205,7 @@ fn media_type() -> Result<IMFMediaType, MediaError> {
 /// so the decoder's output can be had as RGB.
 fn open_reader(path: &Path, stream: MF_SOURCE_READER_CONSTANTS) -> Result<Option<IMFSourceReader>, MediaError> {
     std::fs::metadata(path)?; // a missing file reads as the I/O error the AV1 path gives
-    let api = api().ok_or_else(|| MediaError::System(NO_DECODERS.to_string()))?;
+    let api = api().ok_or_else(|| MediaError::System(no_decoders().to_string()))?;
     let attrs = attributes(1)?;
     if stream == MF_SOURCE_READER_FIRST_VIDEO_STREAM {
         unsafe { attrs.SetUINT32(&MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING, 1) }.map_err(win)?;
@@ -209,7 +214,7 @@ fn open_reader(path: &Path, stream: MF_SOURCE_READER_CONSTANTS) -> Result<Option
     let mut raw = std::ptr::null_mut();
     unsafe { (api.create_source_reader_from_url)(PCWSTR(wide.as_ptr()), attrs.as_raw(), &mut raw) }.ok().map_err(|e| {
         if e.code() == MF_E_UNSUPPORTED_BYTESTREAM_TYPE {
-            MediaError::System("Windows does not know this kind of file.".to_string())
+            MediaError::System(i18n::t("video.windows.unknown_kind").to_string())
         } else {
             win(e)
         }
@@ -403,7 +408,7 @@ pub fn probe(path: &Path) -> Result<MediaInfo, MediaError> {
         })
         .map_err(MediaError::Io)?
         .join()
-        .unwrap_or_else(|_| Err(MediaError::System("Windows stopped while reading the video.".to_string())))
+        .unwrap_or_else(|_| Err(MediaError::System(i18n::t("video.windows.stopped_video").to_string())))
 }
 
 fn probe_here(path: &Path) -> Result<MediaInfo, MediaError> {
@@ -456,7 +461,7 @@ pub fn probe_sound(path: &Path) -> Result<Option<(u32, u16)>, String> {
         })
         .map_err(|e| e.to_string())?
         .join()
-        .unwrap_or_else(|_| Err("Windows stopped while reading the sound.".to_string()))
+        .unwrap_or_else(|_| Err(i18n::t("video.windows.stopped_sound").to_string()))
 }
 
 /// One picture from the video at `path`, for a preview (the file picker's Pictures view,
@@ -514,9 +519,9 @@ impl VideoReader {
         if let Err(e) = unsafe { reader.SetCurrentMediaType(MF_SOURCE_READER_FIRST_VIDEO_STREAM.0 as u32, None, &rgb) } {
             log::warn!("media: no decoder for {codec} video: {e}");
             return Err(MediaError::System(if subtype == MFVideoFormat_HEVC {
-                NO_HEVC.to_string()
+                no_hevc().to_string()
             } else {
-                format!("This computer has no decoder for this video ({codec}).")
+                i18n::tf("video.windows.no_decoder_for", &[("codec", &codec)])
             }));
         }
         let mut me = Self { reader, codec, frame_w: 0, frame_h: 0, left: 0, top: 0, width: 0, height: 0, stride: 0, start_s: 0.0 };
@@ -547,7 +552,7 @@ impl VideoReader {
         };
         let stride = unsafe { current.GetUINT32(&MF_MT_DEFAULT_STRIDE) }.map(|s| s as i32).unwrap_or(frame_w as i32 * 4);
         if width == 0 || height == 0 {
-            return Err(MediaError::System("Windows gave a picture with no size.".to_string()));
+            return Err(MediaError::System(i18n::t("video.windows.no_size").to_string()));
         }
         (self.frame_w, self.frame_h, self.left, self.top, self.width, self.height, self.stride) = (frame_w, frame_h, left, top, width, height, stride);
         Ok(())
@@ -771,7 +776,7 @@ impl SystemAudio {
     /// The sound of a file `probe` read (`info.system`, with a sound track).
     pub fn open(path: &Path, info: &MediaInfo) -> Result<Self, MediaError> {
         if info.sample_rate == 0 || info.channels == 0 {
-            return Err(MediaError::Audio("the file has no sound Windows can decode".into()));
+            return Err(MediaError::Audio(i18n::t("video.windows.no_sound_decoded").into()));
         }
         Ok(Self {
             path: path.to_path_buf(),
@@ -790,8 +795,8 @@ impl SystemAudio {
     fn reader(&mut self) -> Result<&IMFSourceReader, MediaError> {
         if self.reader.is_none() {
             self.apartment = Some(SendApartment { _apartment: Apartment::join()? });
-            let reader = open_reader(&self.path, MF_SOURCE_READER_FIRST_AUDIO_STREAM)?.ok_or_else(|| MediaError::Audio("the file has no sound".into()))?;
-            let format = AudioFormat::set_float(&reader)?.ok_or_else(|| MediaError::Audio("the file has no sound".into()))?;
+            let reader = open_reader(&self.path, MF_SOURCE_READER_FIRST_AUDIO_STREAM)?.ok_or_else(|| MediaError::Audio(i18n::t("video.windows.no_sound").into()))?;
+            let format = AudioFormat::set_float(&reader)?.ok_or_else(|| MediaError::Audio(i18n::t("video.windows.no_sound").into()))?;
             if format.rate != self.rate || format.channels != self.channels {
                 // The probe and this reader disagree: trust the reader for the channels; the rate
                 // was already promised to kira, so say so in the log.

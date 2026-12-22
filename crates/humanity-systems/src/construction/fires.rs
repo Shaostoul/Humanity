@@ -113,6 +113,7 @@ use super::site::PlanetSite;
 use super::{doorway, uses, Blueprint, BlueprintRegistry, DoorOpen, Structure};
 use humanity_core::ecs::components::{Controllable, Transform};
 use crate::inventory::{Inventory, ItemRegistry};
+use crate::words;
 use glam::{DVec3, Vec3};
 use serde::Deserialize;
 
@@ -187,9 +188,9 @@ pub fn burn(world: &mut hecs::World, dt_s: f32) {
 pub fn span(seconds: f32) -> String {
     let minutes = (seconds.max(0.0) / 60.0).round() as u32;
     match (minutes / 60, minutes % 60) {
-        (0, m) => format!("{m} min"),
-        (h, 0) => format!("{h} h"),
-        (h, m) => format!("{h} h {m} min"),
+        (0, m) => words::tf("away.span_minutes", &[("m", &m)]),
+        (h, 0) => words::tf("building.span_even_hours", &[("h", &h)]),
+        (h, m) => words::tf("away.span_hours", &[("h", &h), ("m", &m)]),
     }
 }
 
@@ -220,14 +221,13 @@ pub fn tend_prompt(
         return String::new();
     };
     let left = world.get::<&FireFuel>(fire).map_or(0.0, |f| f.seconds_left);
-    let state = if left <= 0.0 {
-        format!("out: a {fuel_name} lights it again")
+    if left <= 0.0 {
+        words::tf("campfire.tend_out", &[("fuel", &fuel_name), ("name", &name)])
     } else if left + burn.seconds_per_fuel > burn.full_s() + 0.5 {
-        format!("full, {} left", span(left))
+        words::tf("campfire.tend_full", &[("fuel", &fuel_name), ("name", &name), ("time", &span(left))])
     } else {
-        format!("burning, {} left", span(left))
-    };
-    format!("[E] put a {fuel_name} on the {name} ({state})")
+        words::tf("campfire.tend_burning", &[("fuel", &fuel_name), ("name", &name), ("time", &span(left))])
+    }
 }
 
 /// E at a built fire: take one of its fuel items from the player's pack and
@@ -241,11 +241,11 @@ pub fn add_fuel(
     fire: hecs::Entity,
 ) -> String {
     let Some((burn, name, fuel_name)) = fire_of(world, registry, items, fire) else {
-        return "Nothing there to put fuel on".to_string();
+        return words::t("campfire.nothing_there").to_string();
     };
     let left = world.get::<&FireFuel>(fire).map_or(0.0, |f| f.seconds_left);
     if left + burn.seconds_per_fuel > burn.full_s() + 0.5 {
-        return format!("The {name} is full: it holds {} at a time ({} of burning left)", burn.holds, span(left));
+        return words::tf("campfire.full", &[("name", &name), ("n", &burn.holds), ("time", &span(left))]);
     }
     let player = world.query::<(hecs::Entity, (&Inventory, &Controllable))>().iter().next().map(|(e, _)| e);
     // `remove_item` answers how many it could NOT take.
@@ -253,14 +253,14 @@ pub fn add_fuel(
         world.get::<&mut Inventory>(p).is_ok_and(|mut inv| inv.count_item(&burn.fuel) > 0 && inv.remove_item(&burn.fuel, 1) == 0)
     });
     if !taken {
-        return format!("You have no {fuel_name} in your pack to put on the {name}");
+        return words::tf("campfire.no_fuel", &[("fuel", &fuel_name), ("name", &name)]);
     }
     let now = left + burn.seconds_per_fuel;
     let _ = world.insert_one(fire, FireFuel { seconds_left: now });
     if left <= 0.0 {
-        format!("Put a {fuel_name} on the {name} and lit it again: {} of burning", span(now))
+        words::tf("campfire.lit_again", &[("fuel", &fuel_name), ("name", &name), ("time", &span(now))])
     } else {
-        format!("Put a {fuel_name} on the {name}: {} of burning left", span(now))
+        words::tf("campfire.added", &[("fuel", &fuel_name), ("name", &name), ("time", &span(now))])
     }
 }
 

@@ -64,7 +64,7 @@ pub fn load_keymaps(data_dir: &std::path::Path) -> Vec<KeymapContext> {
     let path = data_dir.join("keymaps.ron");
     std::fs::read_to_string(&path)
         .ok()
-        .and_then(|t| ron::from_str::<Vec<KeymapContext>>(&t).ok())
+        .and_then(|t| ron::from_str::<Vec<KeymapContext>>(&humanity_core::data_words::text("keymaps.ron", t)).ok())
         .filter(|v| !v.is_empty())
         .unwrap_or_else(fallback)
 }

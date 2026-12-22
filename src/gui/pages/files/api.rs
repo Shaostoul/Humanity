@@ -295,9 +295,13 @@ pub fn parse_categories(v: Option<&Value>) -> Vec<Category> {
         .unwrap_or_default()
 }
 
-/// Read a label list.
+/// Read a label list, in the person's language: the labels a server ships are data/files/labels.json's,
+/// and its operator's own stay in the operator's words.
 pub fn parse_labels(v: Option<&Value>) -> Vec<Label> {
-    v.and_then(Value::as_array)
+    let said = humanity_core::data_words::text("files/labels.json", json!({ "labels": v }).to_string());
+    let said: Value = serde_json::from_str(&said).unwrap_or_default();
+    said.get("labels")
+        .and_then(Value::as_array)
         .map(|a| {
             a.iter()
                 .filter(|l| !s(l, "id").is_empty())

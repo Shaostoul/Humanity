@@ -100,7 +100,7 @@ fn away_from_a_server_the_counter_serves_the_ships_stores_here() {
     let mut gs = GuiState::default();
 
     let far = take_meal_at(&mut Counter { gs: &mut gs, world: &mut world, data: &mut data, data_dir: &dir, counter_m: Some(12.0) });
-    assert_eq!(far, Meal::No(WALK_TO_COUNTER.into()));
+    assert_eq!(far, Meal::No(walk_to_counter().into()));
     assert_eq!(meter_of(&data).taken, 0);
 
     let meal = take_meal_at(&mut Counter { gs: &mut gs, world: &mut world, data: &mut data, data_dir: &dir, counter_m: Some(1.0) });
@@ -142,7 +142,7 @@ fn filling_bottles_at_the_counter() {
     gs.world_people.copresence_active = true;
     world.get::<&mut Inventory>(p).unwrap().add_item("water_bottle_empty_0", 1, 99);
     let far = fill_bottles_at(&mut Counter { gs: &mut gs, world: &mut world, data: &mut data, data_dir: &dir, counter_m: Some(9.0) });
-    assert_eq!((far.as_str(), count(&world, p, "water_bottle_empty_0")), (WALK_TO_COUNTER, 1), "from across the room nothing is filled");
+    assert_eq!((far.as_str(), count(&world, p, "water_bottle_empty_0")), (walk_to_counter(), 1), "from across the room nothing is filled");
     let said = fill_bottles_at(&mut Counter { gs: &mut gs, world: &mut world, data: &mut data, data_dir: &dir, counter_m: Some(1.5) });
     assert_eq!(said, "Filled 1 x Water Bottle (0.5 L) from the ship's water.");
     assert!((meter_of(&data).water_l - 1.5).abs() < 1e-9);

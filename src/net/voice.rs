@@ -11,6 +11,7 @@ use std::collections::{HashMap, VecDeque};
 use std::time::Duration;
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use humanity_core::i18n;
 // dasp's `Sample` trait (re-exported by cpal) provides the `f32::from_sample(s)`
 // / `T::from_sample(f)` convenience conversions; the `FromSample` bound on those
 // generic fns is what the method requires. Importing `Sample` brings the method
@@ -511,6 +512,12 @@ pub fn mic_test_running() -> bool {
 pub fn mic_level() -> f32 {
     f32::from_bits(MIC_PEAK_BITS.load(Ordering::Relaxed))
 }
+/// Whether the last mic test could not run (its status line then says why). Said by a flag and not
+/// read from the line, which is in the person's own language.
+pub fn mic_test_failed() -> bool {
+    MIC_FAILED.load(Ordering::Relaxed)
+}
+static MIC_FAILED: AtomicBool = AtomicBool::new(false);
 /// The current status line ("Listening...", "Failed: ...", etc.).
 pub fn mic_status() -> String {
     MIC_STATUS.lock().map(|s| s.clone()).unwrap_or_default()
@@ -554,11 +561,13 @@ pub fn start_mic_test(input_name: String, output_name: String) {
     if MIC_RUNNING.swap(true, Ordering::SeqCst) {
         return; // already running
     }
-    set_status("Starting...");
+    MIC_FAILED.store(false, Ordering::Relaxed);
+    set_status(i18n::t("settings.audio.mic_starting"));
     std::thread::spawn(move || {
         if let Err(e) = run_loopback(&input_name, &output_name) {
             log::warn!("Mic test failed: {e}");
-            set_status(&format!("Failed: {e}"));
+            set_status(&i18n::tf("settings.audio.mic_failed", &[("why", &e)]));
+            MIC_FAILED.store(true, Ordering::Relaxed);
             humanity_core::debug::push_debug(format!("Mic test failed: {e}"));
         }
         MIC_RUNNING.store(false, Ordering::SeqCst);
@@ -569,7 +578,7 @@ pub fn start_mic_test(input_name: String, output_name: String) {
 /// Stop the running mic loopback (the worker exits and drops its streams).
 pub fn stop_mic_test() {
     if MIC_RUNNING.load(Ordering::Relaxed) {
-        set_status("Stopped");
+        set_status(i18n::t("settings.audio.mic_stopped"));
     }
     MIC_RUNNING.store(false, Ordering::SeqCst);
 }
@@ -653,7 +662,7 @@ where
             |e| log::warn!("mic stream error: {e}"),
             None,
         )
-        .map_err(|e| format!("open microphone: {e}"))
+        .map_err(|e| i18n::tf("calls.why.open_mic", &[("error", &e)]))
 }
 
 /// Build a speaker output stream for sample type `T`, popping mono f32 from
@@ -687,7 +696,7 @@ where
             |e| log::warn!("speaker stream error: {e}"),
             None,
         )
-        .map_err(|e| format!("open speaker: {e}"))
+        .map_err(|e| i18n::tf("calls.why.open_speaker", &[("error", &e)]))
 }
 
 // ── DSP: the mic input chain (v0.488) ───────────────────────────────────
@@ -1062,8 +1071,8 @@ fn transmit_decision(mode: u8, rms: f32, vad_thresh: f32, ptt_held: bool, vad_ho
 }
 
 fn run_loopback(input_name: &str, output_name: &str) -> Result<(), String> {
-    let input = find_device(input_name, true).ok_or("no input (microphone) device")?;
-    let output = find_device(output_name, false).ok_or("no output (speaker) device")?;
+    let input = find_device(input_name, true).ok_or_else(|| i18n::t("calls.why.no_mic"))?;
+    let output = find_device(output_name, false).ok_or_else(|| i18n::t("calls.why.no_speaker"))?;
 
     // Use each device's actual shared-mode format (rate + sample format + channel
     // count) rather than demanding a specific one. On WASAPI this is whatever the
@@ -1071,10 +1080,10 @@ fn run_loopback(input_name: &str, output_name: &str) -> Result<(), String> {
     // path; we adapt to it (any format, any rate) instead of failing.
     let in_def = input
         .default_input_config()
-        .map_err(|e| format!("microphone has no default format: {e}"))?;
+        .map_err(|e| i18n::tf("calls.why.mic_no_format", &[("error", &e)]))?;
     let out_def = output
         .default_output_config()
-        .map_err(|e| format!("speaker has no default format: {e}"))?;
+        .map_err(|e| i18n::tf("calls.why.speaker_no_format", &[("error", &e)]))?;
     let in_rate: u32 = in_def.sample_rate();
     let out_rate: u32 = out_def.sample_rate();
     let in_fmt = in_def.sample_format();
@@ -1093,18 +1102,18 @@ fn run_loopback(input_name: &str, output_name: &str) -> Result<(), String> {
         cpal::SampleFormat::F32 => build_input::<f32>(&input, &in_cfg, in_ch, mic_tx),
         cpal::SampleFormat::I16 => build_input::<i16>(&input, &in_cfg, in_ch, mic_tx),
         cpal::SampleFormat::U16 => build_input::<u16>(&input, &in_cfg, in_ch, mic_tx),
-        other => return Err(format!("microphone sample format {other:?} not supported")),
+        other => return Err(i18n::tf("calls.why.mic_sample", &[("format", &format!("{other:?}"))])),
     }?;
     let out_stream = match out_fmt {
         cpal::SampleFormat::F32 => build_output::<f32>(&output, &out_cfg, out_ch, spk_rx),
         cpal::SampleFormat::I16 => build_output::<i16>(&output, &out_cfg, out_ch, spk_rx),
         cpal::SampleFormat::U16 => build_output::<u16>(&output, &out_cfg, out_ch, spk_rx),
-        other => return Err(format!("speaker sample format {other:?} not supported")),
+        other => return Err(i18n::tf("calls.why.speaker_sample", &[("format", &format!("{other:?}"))])),
     }?;
 
     in_stream.play().map_err(|e| e.to_string())?;
     out_stream.play().map_err(|e| e.to_string())?;
-    set_status("Listening, speak into your mic (use headphones)");
+    set_status(i18n::t("settings.audio.mic_listening"));
 
     // Worker: mic (in_rate) -> resample to 48 kHz -> gain + filter (DSP) ->
     // transmit gate -> Opus encode -> Opus decode -> resample to out_rate ->
@@ -1231,7 +1240,7 @@ impl Drop for SessionLive {
         if VOICE_SESSION.compare_exchange(self.0, 0, Ordering::SeqCst, Ordering::SeqCst).is_ok() {
             VOICE_TRANSMITTING.store(false, Ordering::Relaxed);
             if std::thread::panicking() {
-                set_voice_status("Voice failed: the voice thread stopped unexpectedly");
+                set_voice_status(&format!("Voice failed: {}", i18n::t("calls.why.thread_stopped")));
             }
         }
     }
@@ -1270,7 +1279,8 @@ pub(crate) fn try_hold_devices() -> Option<std::sync::MutexGuard<'static, ()>> {
 pub fn voice_session_running() -> bool {
     VOICE_SESSION.load(Ordering::SeqCst) != 0
 }
-/// Status line for the voice session ("In voice" / "Voice failed: ...").
+/// How the voice session is ("In voice" / "Voice failed: ..."), read by the code and never shown:
+/// the call bar takes the reason after "Voice failed: ", which is in the person's own language.
 pub fn voice_session_status() -> String {
     VOICE_SESSION_STATUS.lock().map(|s| s.clone()).unwrap_or_default()
 }
@@ -1372,10 +1382,10 @@ pub fn stop_voice_session() {
 }
 
 fn run_voice_session(input_name: &str, output_name: &str, live: &SessionLive) -> Result<(), String> {
-    let input = find_device(input_name, true).ok_or("no input (microphone) device")?;
-    let output = find_device(output_name, false).ok_or("no output (speaker) device")?;
-    let in_def = input.default_input_config().map_err(|e| format!("microphone format: {e}"))?;
-    let out_def = output.default_output_config().map_err(|e| format!("speaker format: {e}"))?;
+    let input = find_device(input_name, true).ok_or_else(|| i18n::t("calls.why.no_mic"))?;
+    let output = find_device(output_name, false).ok_or_else(|| i18n::t("calls.why.no_speaker"))?;
+    let in_def = input.default_input_config().map_err(|e| i18n::tf("calls.why.mic_format", &[("error", &e)]))?;
+    let out_def = output.default_output_config().map_err(|e| i18n::tf("calls.why.speaker_format", &[("error", &e)]))?;
     let in_rate: u32 = in_def.sample_rate();
     let out_rate: u32 = out_def.sample_rate();
     let in_fmt = in_def.sample_format();
@@ -1392,13 +1402,13 @@ fn run_voice_session(input_name: &str, output_name: &str, live: &SessionLive) ->
         cpal::SampleFormat::F32 => build_input::<f32>(&input, &in_cfg, in_ch, mic_tx),
         cpal::SampleFormat::I16 => build_input::<i16>(&input, &in_cfg, in_ch, mic_tx),
         cpal::SampleFormat::U16 => build_input::<u16>(&input, &in_cfg, in_ch, mic_tx),
-        other => return Err(format!("microphone sample format {other:?} not supported")),
+        other => return Err(i18n::tf("calls.why.mic_sample", &[("format", &format!("{other:?}"))])),
     }?;
     let out_stream = match out_fmt {
         cpal::SampleFormat::F32 => build_output::<f32>(&output, &out_cfg, out_ch, spk_rx),
         cpal::SampleFormat::I16 => build_output::<i16>(&output, &out_cfg, out_ch, spk_rx),
         cpal::SampleFormat::U16 => build_output::<u16>(&output, &out_cfg, out_ch, spk_rx),
-        other => return Err(format!("speaker sample format {other:?} not supported")),
+        other => return Err(i18n::tf("calls.why.speaker_sample", &[("format", &format!("{other:?}"))])),
     }?;
     in_stream.play().map_err(|e| e.to_string())?;
     out_stream.play().map_err(|e| e.to_string())?;

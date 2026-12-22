@@ -487,7 +487,7 @@ pub fn start(data: &DataStore, recipe_id: &str) -> Option<PreserveResult> {
 
 /// The line a finished procedure says (words by key, data/i18n/en.json).
 pub fn finished_line(name: &str, r: &PreserveResult) -> String {
-    let t = crate::crafting::home_store::words;
+    let t = crate::words::t;
     let key = match r.state {
         PreserveState::Safe => "preserving.finished_safe",
         PreserveState::Spoils => "preserving.finished_spoils",

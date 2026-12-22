@@ -30,7 +30,7 @@ pub(crate) fn draw_row_action(
     if !admin_erase::may_offer(viewer_role, &state.profile.profile_public_key, key, role) {
         return;
     }
-    let btn = widgets::Button::danger(admin_erase::ACTION_LABEL).hint("server_settings.admin_erase.action_hint");
+    let btn = widgets::Button::danger(admin_erase::action_label()).hint("server_settings.admin_erase.action_hint");
     if super::row_cell(ui, 200.0, |ui| btn.size(widgets::ButtonSize::Small).min_height(super::CHANNEL_ROW_H).show(ui, theme)) {
         state.identity.admin_erase.confirm = Some(EraseConfirm { target: key.to_string(), name: name.to_string(), typed: String::new() });
     }
@@ -44,12 +44,12 @@ pub(crate) fn draw_confirm(ctx: &egui::Context, theme: &Theme, state: &mut GuiSt
     let mut open = true;
     let mut erase = false;
     let mut cancel = false;
-    widgets::dialog(ctx, theme, "admin_erase_confirm", admin_erase::ACTION_LABEL, &mut open, |ui| {
+    widgets::dialog(ctx, theme, "admin_erase_confirm", admin_erase::action_label(), &mut open, |ui| {
         ui.set_min_width(420.0);
         ui.set_max_width(480.0);
         ui.label(RichText::new(admin_erase::confirm_words(&c.name)).color(theme.text_primary()));
         ui.add_space(theme.spacing_md);
-        ui.label(RichText::new(admin_erase::TYPE_LABEL).size(theme.font_size_small).color(theme.text_secondary()));
+        ui.label(RichText::new(admin_erase::type_label()).size(theme.font_size_small).color(theme.text_secondary()));
         ui.add(egui::TextEdit::singleline(&mut c.typed).hint_text(t("server_settings.admin_erase.their_name")).desired_width(240.0))
             .hint("server_settings.admin_erase.name_hint");
         ui.add_space(theme.spacing_sm);
@@ -195,7 +195,7 @@ mod tests {
         for viewer in ["admin", "owner"] {
             let mut state = roster(viewer);
             let out = settled(&ctx, &theme, &mut state);
-            let found = find_text_in_shapes(&out.shapes, admin_erase::ACTION_LABEL).expect("the action is drawn for an admin");
+            let found = find_text_in_shapes(&out.shapes, admin_erase::action_label()).expect("the action is drawn for an admin");
             assert_eq!(found.matches, 2, "an {viewer} is offered it on {} rows", found.matches);
             let ann = find_text_in_shapes(&out.shapes, "Ann").expect("Ann's row").rect;
             assert!((found.rect.center().y - ann.center().y).abs() < 4.0, "the first offer is not on Ann's row");
@@ -203,7 +203,7 @@ mod tests {
         for viewer in ["mod", "moderator", "member", ""] {
             let mut state = roster(viewer);
             let out = settled(&ctx, &theme, &mut state);
-            assert!(find_text_in_shapes(&out.shapes, admin_erase::ACTION_LABEL).is_none(), "a {viewer:?} is offered the erase");
+            assert!(find_text_in_shapes(&out.shapes, admin_erase::action_label()).is_none(), "a {viewer:?} is offered the erase");
         }
     }
 
@@ -221,7 +221,7 @@ mod tests {
         let (client, sent) = crate::net::ws_client::WsClient::recording();
         state.chat.ws_client = Some(client);
 
-        click(&ctx, &theme, &mut state, admin_erase::ACTION_LABEL);
+        click(&ctx, &theme, &mut state, admin_erase::action_label());
         let open = state.identity.admin_erase.confirm.clone().expect("the action opens the confirm");
         assert_eq!((open.target.as_str(), open.name.as_str()), ("ann", "Ann"), "the confirm is for the row clicked");
         assert!(sent.try_iter().next().is_none(), "opening the confirm sent something");

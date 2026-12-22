@@ -12,6 +12,7 @@
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicU8, Ordering};
 use std::sync::Arc;
 
+use humanity_core::i18n::{t, tf};
 use serde::Deserialize;
 
 use super::ogg_opus;
@@ -236,7 +237,7 @@ pub struct Decoded {
 pub fn decode(bytes: &[u8], max_bytes: usize, max_ms: u64) -> Result<Decoded, String> {
     let s = ogg_opus::read(bytes, max_bytes)?;
     if s.duration_ms() > max_ms + PLAY_SLACK_MS {
-        return Err(format!("it is {} s long, more than a voice message may be", s.duration_ms() / 1000));
+        return Err(tf("voice_note.why.too_long", &[("seconds", &(s.duration_ms() / 1000))]));
     }
     let channels = s.head.channels as usize;
     let mut dec = voice::Decoder::with_channels(s.head.channels)?;
@@ -249,14 +250,14 @@ pub fn decode(bytes: &[u8], max_bytes: usize, max_ms: u64) -> Result<Decoded, St
         if pcm.len() >= want {
             break;
         }
-        let n = dec.decode_message(p, &mut buf).ok_or("a packet in it could not be decoded")?;
+        let n = dec.decode_message(p, &mut buf).ok_or_else(|| t("voice_note.why.packet"))?;
         for i in 0..n {
             let v = if channels == 2 { (buf[2 * i] as f32 + buf[2 * i + 1] as f32) * 0.5 } else { buf[i] as f32 };
             pcm.push((v / 32768.0 * gain).clamp(-1.0, 1.0));
         }
     }
     if pcm.len() < want {
-        return Err("it holds less sound than it says".into());
+        return Err(t("voice_note.why.short").into());
     }
     pcm.truncate(want);
     pcm.drain(..pre_skip);
@@ -377,7 +378,7 @@ impl Recorder {
             return None;
         }
         let t = self.thread.take()?;
-        Some(t.join().unwrap_or_else(|_| Err(RecordError::Failed("the recorder stopped unexpectedly".into()))))
+        Some(t.join().unwrap_or_else(|_| Err(RecordError::Failed(humanity_core::i18n::t("voice_note.why.recorder_stopped").into()))))
     }
 }
 

@@ -204,7 +204,7 @@ pub struct WorldDevArea {
     pub play_mark_request: Option<humanity_core::play_journal::MarkAsk>,
     /// One-line outcome of the last capture ("Saved debug/screenshot_3.png (3840x2160)"
     /// or the error), shown under the Testing page's capture buttons.
-    pub screenshot_last_result: Option<String>,
+    pub screenshot_last_result: Option<Result<String, String>>,
     /// Text buffers for the Testing page's custom width/height entry (v0.810).
     pub screenshot_custom_width: String,
     pub screenshot_custom_height: String,

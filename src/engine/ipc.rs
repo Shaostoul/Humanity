@@ -2022,6 +2022,17 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.ensure_film_pyramid();
         log::info!("Showcase: film_blur -> {t} ({:?})", gpu!(state).renderer.film_blur.pin);
     }
+    // {"impostors":"0"}: no far garden pictures, a garden past the far mesh level its ground and beds
+    // only, as before (the red twin, renderer/plant_impostors.rs); "1" draws them whatever Settings
+    // says; "auto" hands it back to Settings > Graphics > Far gardens.
+    if let Some(t) = grab("impostors") {
+        gpu!(state).renderer.plant_impostors.pin = match t.as_str() {
+            "0" => Some(false),
+            "1" => Some(true),
+            _ => None,
+        };
+        log::info!("Showcase: impostors -> {t} ({:?})", gpu!(state).renderer.plant_impostors.pin);
+    }
     // {"film_v1":"1"}: the blur behind the film as merged on 2026-11-13 (its red twin for a same-boot
     // A/B, renderer/film_blur.rs): an encoder and submit of its own, no coverage (the outline borrows
     // what is beside the tent), the whole screen processed; "0" or "auto" puts the one-submit,
@@ -2604,15 +2615,13 @@ pub(crate) fn pump_live_broadcast(state: &mut EngineState, frame_texture: &wgpu:
         Some(true) => {
             let Some(keys) = state.gui_state.identity.identity_keys.clone() else {
                 state.gui_state.world_dev.studio.broadcast_error =
-                    "No identity loaded. Sign in first, then go live.".to_string();
+                    humanity_core::i18n::t("studio.sign_in_first").to_string();
                 state.gui_state.world_dev.studio.is_live = false;
                 return;
             };
             if !gpu!(state).renderer.supports_frame_capture() {
                 state.gui_state.world_dev.studio.broadcast_error =
-                    "This graphics backend cannot capture the window, so there is nothing to \
-                     broadcast."
-                        .to_string();
+                    humanity_core::i18n::t("studio.cannot_capture").to_string();
                 state.gui_state.world_dev.studio.is_live = false;
                 return;
             }
@@ -2846,9 +2855,9 @@ pub(crate) fn execute_screenshot_capture(
         let _ = std::fs::write("debug/cloud_ref_dump.json", dump);
     }
     state.gui_state.world_dev.screenshot_last_result = Some(match &result {
-        Ok(None) => format!("Saved {out_path} (window size)"),
-        Ok(Some((w, h))) => format!("Saved {out_path} ({w}x{h})"),
-        Err(e) => format!("Capture failed: {e}"),
+        Ok(None) => Ok(humanity_core::i18n::tf("testing.shot_saved_window", &[("path", &out_path)])),
+        Ok(Some((w, h))) => Ok(humanity_core::i18n::tf("testing.shot_saved", &[("path", &out_path), ("width", w), ("height", h)])),
+        Err(e) => Err(humanity_core::i18n::tf("testing.shot_failed", &[("why", e)])),
     });
 }
 

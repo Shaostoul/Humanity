@@ -175,6 +175,7 @@
           if (!r.ok) throw new Error('HTTP ' + r.status);
           return r.json();
         })
+        .then(function (d) { return i18n.texts('onboarding/quests.json', d); })
         .then(function (d) {
           data = d;
           render();

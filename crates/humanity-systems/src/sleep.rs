@@ -25,6 +25,7 @@
 use humanity_core::ecs::components::{Controllable, Dead, StatusEffects, Vitals};
 use humanity_core::hot_reload::data_store::DataStore;
 use crate::time::{GameTime, SECONDS_PER_HOUR};
+use crate::words;
 use std::sync::Mutex;
 
 /// Game hours a night's sleep lasts.
@@ -99,9 +100,7 @@ pub const NAP_FLOOR_ENERGY: f32 = 10.0;
 /// The Rest button. Returns the notice to show.
 pub fn short_rest(vitals: &mut Vitals, effects: &mut StatusEffects, energy_decay_per_waking_s: f32) -> String {
     if effects.has(REFRESHED) {
-        return "You rested a little while ago. A nap's lift lasts about two and a half hours; \
-                only a night in a bed puts the sleep back."
-            .to_string();
+        return words::t("sleep.rested_already").to_string();
     }
     // A night of SLEEP_HOURS repays the waking day around it, so each second
     // asleep repays (24 - SLEEP_HOURS) / SLEEP_HOURS seconds awake.
@@ -110,11 +109,9 @@ pub fn short_rest(vitals: &mut Vitals, effects: &mut StatusEffects, energy_decay
     vitals.energy = (vitals.energy + gain).min(vitals.energy_max);
     effects.apply(REFRESHED, NAP_BENEFIT_S);
     if vitals.energy < NAP_FLOOR_ENERGY {
-        "You doze for ten minutes, but you are too exhausted for a nap to help. You need a night in a bed.".to_string()
+        words::t("sleep.nap_too_tired").to_string()
     } else {
-        "You sit down and doze for ten minutes: refreshed for about two and a half hours. \
-         Only a night in a bed restores your energy."
-            .to_string()
+        words::t("sleep.nap_done").to_string()
     }
 }
 
@@ -167,7 +164,7 @@ pub fn tick(asleep: &mut Option<Asleep>, world: &mut hecs::World, data: &DataSto
         // the server's speed for everyone (real time unless its admin set
         // another, 2026-10-04), so nobody can sleep the night away there.
         if crate::time::host_clock_active(data) {
-            notice(data, format!("In a shared world everyone keeps the host's time, so the night can't be slept away here. The {place} is still yours to rest in."));
+            notice(data, words::tf("sleep.shared_world", &[("place", &place)]));
             return;
         }
         if asleep.is_none() && living_player(world) {
@@ -178,7 +175,7 @@ pub fn tick(asleep: &mut Option<Asleep>, world: &mut hecs::World, data: &DataSto
                 place: place.clone(),
             });
             set_clock_hold(data, Some(SLEEP_TIME_SCALE));
-            notice(data, format!("You lie down in the {place} and fall asleep."));
+            notice(data, words::tf("sleep.lie_down", &[("place", &place)]));
         }
         return;
     }
@@ -211,7 +208,7 @@ pub fn tick(asleep: &mut Option<Asleep>, world: &mut hecs::World, data: &DataSto
         let (h, m) = (hour.floor() as u32 % 24, ((hour.fract()) * 60.0).floor() as u32);
         notice(
             data,
-            format!("You slept {SLEEP_HOURS:.0} hours in the {} and woke rested at {h:02}:{m:02}.", a.place),
+            words::tf("sleep.woke", &[("hours", &format!("{SLEEP_HOURS:.0}")), ("place", &a.place), ("time", &format!("{h:02}:{m:02}"))]),
         );
     }
     *asleep = None;

@@ -134,7 +134,7 @@ fn the_corner_buttons_stay_in_the_primary_row() {
             crate::gui::pages::server_strip::draw(ctx, &theme, &mut state);
             crate::gui::pages::keymap::draw_help_toggle(ctx, &theme, &mut state);
         });
-        let switch = drawn(&out, crate::gui::pages::server_strip::SWITCH);
+        let switch = drawn(&out, crate::gui::pages::server_strip::switch_label());
         for (what, id) in [("help", "help_toggle_button"), ("the chat button", "hos_chat_button")] {
             let r = ctx.memory(|m| m.area_rect(egui::Id::unique(id))).unwrap_or_else(|| panic!("{what} is drawn"));
             assert!(row.expand(0.5).contains_rect(r), "on frame {frame} {what} {r:?} is not inside the primary row {row:?}");

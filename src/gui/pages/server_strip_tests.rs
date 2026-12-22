@@ -137,7 +137,7 @@ fn the_strip_shows_on_the_three_pages_and_no_other() {
         if expected {
             let out = out.expect("two frames ran");
             assert!(shows(&out, "united-humanity.us"), "GuiPage::{page:?}: the strip does not name the server's host");
-            assert!(shows(&out, SWITCH), "GuiPage::{page:?}: the strip has no Switch");
+            assert!(shows(&out, switch_label()), "GuiPage::{page:?}: the strip has no Switch");
         }
     }
     // The words: the server's own name and its host, two spaces apart, as on the website.
@@ -165,10 +165,10 @@ fn switching_from_the_strip_parks_and_unparks() {
     let page = GuiPage::ServerSettings;
     let out = settled(&ctx, &mut theme, &mut state, page);
     assert!(shows(&out, "Home server  127.0.0.1:9"), "the strip names the server the app is on");
-    click(&ctx, &mut theme, &mut state, page, SWITCH);
+    click(&ctx, &mut theme, &mut state, page, switch_label());
     let out = settled(&ctx, &mut theme, &mut state, page);
     assert!(shows(&out, "Second server  127.0.0.1:19"), "Switch lists the saved servers");
-    assert!(shows(&out, CURRENT), "the server the app is on is marked");
+    assert!(shows(&out, current_mark()), "the server the app is on is marked");
     click(&ctx, &mut theme, &mut state, page, "Second server");
 
     assert_eq!(state.active_server(), OTHER, "the pick did not switch the app to the second server");
@@ -182,7 +182,7 @@ fn switching_from_the_strip_parks_and_unparks() {
     assert!(state.homes.home_answer.is_none(), "the old server's answer about where you live was kept");
     let out = settled(&ctx, &mut theme, &mut state, page);
     assert!(shows(&out, "Second server  127.0.0.1:19"), "the strip does not name the server switched to");
-    assert!(!shows(&out, LIST_HEAD), "the list stayed open after the pick");
+    assert!(!shows(&out, list_head()), "the list stayed open after the pick");
 }
 
 /// With an upload on its way to this server, a pick asks first, says what a switch does to it,
@@ -216,7 +216,7 @@ fn switching_with_uploads_running_asks_first() {
     // Server Settings from here on: the Media page would read the upload's worker, which fails
     // against the closed port, and the upload would end before the question could be asked.
     let page = GuiPage::ServerSettings;
-    click(&ctx, &mut theme, &mut state, page, SWITCH);
+    click(&ctx, &mut theme, &mut state, page, switch_label());
     click(&ctx, &mut theme, &mut state, page, "Second server");
     assert_eq!(state.active_server(), HOME, "the pick switched with an upload on its way, without asking");
     let out = settled(&ctx, &mut theme, &mut state, page);
@@ -224,13 +224,13 @@ fn switching_with_uploads_running_asks_first() {
     assert!(shows(&out, &question), "the question is not shown in its words: {question:?}");
 
     // Stay here keeps everything as it was.
-    click(&ctx, &mut theme, &mut state, page, STAY);
+    click(&ctx, &mut theme, &mut state, page, stay());
     assert_eq!(state.active_server(), HOME, "Stay here switched");
     assert_eq!(uploads_on_their_way(&state), 1, "Stay here stopped the upload");
     assert!(!shows(&settled(&ctx, &mut theme, &mut state, page), &question), "the question stayed after Stay here");
 
     // Asked again, the switch goes on the answer.
-    click(&ctx, &mut theme, &mut state, page, SWITCH);
+    click(&ctx, &mut theme, &mut state, page, switch_label());
     click(&ctx, &mut theme, &mut state, page, "Second server");
     click(&ctx, &mut theme, &mut state, page, "Switch to Second server");
     assert_eq!(state.active_server(), OTHER, "the answer to switch did not switch");
@@ -272,7 +272,7 @@ fn the_chat_rows_and_the_strip_switch_the_same_way() {
     let mut by_strip = two_servers();
     let (ctx, mut theme) = ctx_and_theme();
     let page = GuiPage::ServerSettings;
-    click(&ctx, &mut theme, &mut by_strip, page, SWITCH);
+    click(&ctx, &mut theme, &mut by_strip, page, switch_label());
     click(&ctx, &mut theme, &mut by_strip, page, "Second server");
 
     assert_eq!(by_row.active_server(), OTHER, "the room did not switch");

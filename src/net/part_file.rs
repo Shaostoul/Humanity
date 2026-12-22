@@ -27,6 +27,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
+use humanity_core::i18n;
+
 /// What every part file's name starts with.
 pub(crate) const PREFIX: &str = ".humanityos-";
 /// What every part file's name ends with.
@@ -57,7 +59,7 @@ impl Part {
     /// A new part file in `dir` (made if missing), open for writing.
     pub(crate) fn create(dir: &Path) -> Result<Part, String> {
         static N: AtomicU64 = AtomicU64::new(0);
-        std::fs::create_dir_all(dir).map_err(|e| format!("The folder could not be made ({e})."))?;
+        std::fs::create_dir_all(dir).map_err(|e| i18n::tf("files.open.no_folder", &[("why", &e)]))?;
         for _ in 0..100 {
             let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
             let name = format!("{PREFIX}{}-{}-{nanos:x}{SUFFIX}", std::process::id(), N.fetch_add(1, Ordering::SeqCst));
@@ -68,10 +70,10 @@ impl Part {
                     return Ok(Part { path, file: Some(file) });
                 }
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
-                Err(e) => return Err(format!("The file could not be written ({e}).")),
+                Err(e) => return Err(i18n::tf("files.open.not_written", &[("why", &e)])),
             }
         }
-        Err("The file could not be written (no free name).".to_string())
+        Err(i18n::t("files.open.not_written_no_name").to_string())
     }
 
     /// Where it is.
@@ -88,7 +90,7 @@ impl Part {
     /// made in), or "name (2)" and so on when that is taken. Returns where it is now.
     pub(crate) fn finish(mut self, dir: &Path, name: &str) -> Result<PathBuf, String> {
         if let Some(file) = self.file.take() {
-            file.sync_all().map_err(|e| format!("The file could not be written ({e})."))?;
+            file.sync_all().map_err(|e| i18n::tf("files.open.not_written", &[("why", &e)]))?;
         }
         let placed = claim_and_move(&self.path, dir, name)?;
         forget(&self.path);
@@ -137,16 +139,16 @@ pub(crate) fn claim_and_move(from: &Path, dir: &Path, name: &str) -> Result<Path
                     drop(claim);
                     std::fs::rename(from, &target).map_err(|e| {
                         let _ = std::fs::remove_file(&target);
-                        format!("The file could not be named ({e}).")
+                        i18n::tf("files.open.not_named", &[("why", &e)])
                     })?;
                     return Ok(target);
                 }
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
-                Err(e) => return Err(format!("The file could not be named ({e}).")),
+                Err(e) => return Err(i18n::tf("files.open.not_named", &[("why", &e)])),
             },
         }
     }
-    Err("There is no free name for the file in that folder.".to_string())
+    Err(i18n::t("files.open.no_free_name").to_string())
 }
 
 /// The app is closing (engine/quit.rs): delete every part this run is still writing.

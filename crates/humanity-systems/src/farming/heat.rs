@@ -113,6 +113,7 @@ use humanity_core::ecs::components::{BurnsFuels, CombustionAir, FuelStove, HeatP
 use crate::inventory::containers::Container;
 use crate::inventory::ItemRegistry;
 use crate::life_support;
+use crate::words;
 
 use super::humidity::{AirMap, GrowRoom, HumidityData};
 
@@ -131,12 +132,15 @@ pub enum HeaterKind {
 }
 
 impl HeaterKind {
-    /// What the Garden panel calls one.
-    pub fn word(self) -> &'static str {
-        match self {
-            Self::Electric => "heater",
-            Self::HeatPump => "heat pump",
-            Self::Stove => "stove",
+    /// What the Garden panel calls one, or `several` of them.
+    pub fn word(self, several: bool) -> &'static str {
+        match (self, several) {
+            (Self::Electric, false) => words::t("garden.heat.heater"),
+            (Self::Electric, true) => words::t("garden.heat.heaters"),
+            (Self::HeatPump, false) => words::t("garden.heat.heat_pump"),
+            (Self::HeatPump, true) => words::t("garden.heat.heat_pumps"),
+            (Self::Stove, false) => words::t("garden.heat.stove"),
+            (Self::Stove, true) => words::t("garden.heat.stoves"),
         }
     }
 }

@@ -329,11 +329,11 @@ pub(crate) fn caution(att: &DmAttachment, saved: Option<&std::path::Path>) -> Op
 /// A file's size in plain words.
 pub(crate) fn size_words(bytes: u64) -> String {
     if bytes < 1024 {
-        format!("{bytes} bytes")
+        humanity_core::i18n::tn("files.api.size_bytes", bytes as i64, &[])
     } else if bytes < 1024 * 1024 {
-        format!("{} KB", (bytes + 512) / 1024)
+        tf("files.api.size_kb", &[("n", &((bytes + 512) / 1024))])
     } else {
-        format!("{:.1} MB", bytes as f64 / (1024.0 * 1024.0))
+        tf("files.api.size_mb", &[("n", &format!("{:.1}", bytes as f64 / (1024.0 * 1024.0)))])
     }
 }
 

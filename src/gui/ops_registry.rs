@@ -70,8 +70,8 @@ pub fn surface_label(surface: &str) -> &'static str {
 /// The registry, parsed once. Disk first (data/admin/ops_registry.json under
 /// the resolved data dir), embedded copy as the fallback.
 pub fn ops_registry() -> &'static OpsRegistry {
-    static REG: std::sync::OnceLock<OpsRegistry> = std::sync::OnceLock::new();
-    REG.get_or_init(|| {
+    static REG: humanity_core::data_words::PerLanguage<OpsRegistry> = humanity_core::data_words::PerLanguage::new();
+    REG.get(|| {
         let disk = humanity_core::storage::data_dir().join("admin/ops_registry.json");
         let text = std::fs::read_to_string(&disk).unwrap_or_else(|e| {
             humanity_core::embedded_data::note_builtin_copy(
@@ -80,7 +80,7 @@ pub fn ops_registry() -> &'static OpsRegistry {
             );
             include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/admin/ops_registry.json")).to_string()
         });
-        match serde_json::from_str::<OpsRegistry>(&text) {
+        match serde_json::from_str::<OpsRegistry>(&humanity_core::data_words::text("admin/ops_registry.json", text)) {
             Ok(r) => r,
             Err(e) => {
                 log::error!("ops_registry.json parse error ({e}); Admin map will be empty");

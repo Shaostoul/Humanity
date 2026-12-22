@@ -233,7 +233,7 @@ pub fn parse_presets(bytes: &[u8]) -> Result<Preset, String> {
 /// Load the protected preset from the data folder, or the copy built into the exe when the
 /// folder's copy is missing or this version cannot read it.
 pub fn load_preset(data_dir: &std::path::Path) -> Result<Preset, String> {
-    humanity_core::embedded_data::load_data_or_embedded(data_dir, PRESETS_FILE, |bytes| parse_presets(&humanity_core::i18n_texts::json(PRESETS_FILE, bytes)))
+    humanity_core::embedded_data::load_data_or_embedded(data_dir, PRESETS_FILE, parse_presets)
 }
 
 // ── The PIN ─────────────────────────────────────────────────────────────────────────────────

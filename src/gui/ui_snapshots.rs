@@ -7207,9 +7207,9 @@ fn crafting_names_tools_like_parts() {
     let drawn = |t: &str| crate::gui::screen_surface::find_text_in_shapes(&shapes, t).is_some();
     for tool in &recipe.tools {
         assert!(!drawn(tool), "the Tools card names {tool} by its item id");
-        assert!(drawn(&crate::gui::pages::crafting::pretty_id(tool)), "{tool} is named as a part is");
+        assert!(drawn(&crate::gui::pages::crafting::item_name(&state, tool)), "{tool} is named as a part is");
     }
-    let first = crate::gui::pages::crafting::pretty_id(&recipe.tools[0]);
+    let first = crate::gui::pages::crafting::item_name(&state, &recipe.tools[0]);
     assert!(drawn(&format!("Needs a {first} in your backpack")), "the greyed button says which tool, by name");
 }
 // The Library as it opens: the catalog's default document, "HumanityOS on One Page" (2026-12-20).
@@ -8139,6 +8139,7 @@ fn hud_room_and_chat_at(name: &str, percent: f32) {
         let types = humanity_ship::room_types::RoomTypeRegistry::load(std::path::Path::new("data"));
         state.world.room_bounds = vec![humanity_ship::room_types::RoomBounds {
             id: "room-common".into(),
+            room_type: "livingroom".into(),
             min: glam::Vec3::splat(-3.0),
             max: glam::Vec3::splat(3.0),
             display_name: types.name("livingroom"),
