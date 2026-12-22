@@ -718,6 +718,16 @@ And three rules about being away:
     it, the hole and the pressure;
   - people get out by the small door in every shutter and by the protected stairs;
   - nobody has to be anywhere in the first 8 seconds, because the hall stays open.
+- **Holes, doors and the air in each room,** as data: rungs 1 and 2 of
+  [ship-life-support.md](ship-life-support.md) 13.9, one code for the fleet's ships, the derelicts and the
+  Arena. What this plan needs from it, told to that lane 2026-12-22:
+  - a hole says who made it, and on a fleet ship it refuses a person, whatever cause is written;
+  - a door says how far open it is, and whether it works, is stuck, welded or broken;
+  - a hull says what is outside it, because outside the base there is air;
+  - a room's air is a list of gases, and a room has its narrowest cross-section, for the wind in a corridor;
+  - a match in the Arena is a hull of its own that is never saved.
+
+  A section held or lost, how long a door withstands breakers, and where on the wall a hole is stay here.
 - **Damage and repair** as records: [ship-geometry.md](ship-geometry.md) section 6.
 - **Walls and doors that bodies respect:** [crowd-navigation.md](crowd-navigation.md) rung 1 is
   built, for people. Attackers use the same since rung 1 (2026-12-22).
