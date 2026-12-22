@@ -3141,6 +3141,41 @@
             container_type: Some("stove_firebox"),
             model: None,
         ),
+        // A shop's upright freezer (2026-12-22), the provisions market's: a type of its own because a
+        // household gives "freezer" its own watts (home_cell.ron), and the ship's things are the same in
+        // every household.
+        "shop_freezer": (
+            shape: "box",
+            // SIZE: a one-door upright shop freezer, 2.0 m tall: kitchenfridge.gltf at that height is
+            // 0.93 x 0.63 m.
+            size: (0.93, 2.0, 0.63),
+            color: (0.88, 0.90, 0.92),
+            label: "Shop freezer",
+            category: "Kitchen",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "frozen food for sale",
+                    status: "ok",
+                ),
+                (
+                    kind: "power",
+                    value: "6.2 kWh a day, the most US law allows one this size",
+                    status: "ok",
+                ),
+            ],
+            // Its power: the US limit for a self-contained upright freezer with solid doors made since
+            // 27 March 2017 (10 CFR 431.66(e)(1), class VCS.SC.L, "0.22 × V + 1.38" kWh a day for V cubic
+            // feet; https://www.law.cornell.edu/cfr/text/10/431.66, read 2026-12-22). V is worked from the
+            // box: 6 cm of insulated wall and a 35 cm compressor base leave 0.81 x 1.53 x 0.51 m, 22 cubic
+            // feet, so 6.2 kWh a day, 259 W averaged. No power role, as the household freezer has none.
+            power: None,
+            ports: [(utility: Electricity, dir: In, label: "compressor (259 W averaged)", watts: 259.0)],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/furniture/kitchenfridge/kitchenfridge.gltf"),
+        ),
         "workbench": (
             shape: "box",
             size: (1.800, 0.850, 0.699),

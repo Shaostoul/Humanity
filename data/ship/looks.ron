@@ -107,6 +107,9 @@
         (material: "paving", pattern: Grid, colour: (164, 163, 158), second: Some((118, 117, 112)), roughness: 0.85, size_m: (1.0, 1.0), line_mm: (8, 8), variation: 0.25),
         // The ground: grass and soil over the deck's plate, in patches up to 30 m.
         (material: "soil_on_steel_deck", pattern: Mottle, colour: (74, 104, 48), second: Some((104, 84, 60)), roughness: 0.9, size_m: (30.0, 0.0), variation: 0.6),
+        // A mown lawn, in the gardens whose plan names it (data/homes/gardens/lawn_and_beds.ron,
+        // 2026-12-22): two greens close together, in patches of 6 m, a mower's width and what it missed.
+        (material: "mown_lawn", pattern: Mottle, colour: (70, 112, 44), second: Some((84, 124, 54)), roughness: 0.9, size_m: (6.0, 0.0), variation: 0.25),
         // The ring's floor: the same grass and soil, and over it every home and garden too far away to
         // be drawn as itself, seen from above (pattern Homes; drums.ron's far_plots).
         (material: "homes_from_above", pattern: Homes, colour: (74, 104, 48), second: Some((104, 84, 60)), roughness: 0.9, size_m: (30.0, 0.0), variation: 0.6),

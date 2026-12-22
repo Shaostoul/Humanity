@@ -48,8 +48,8 @@ fn inside(p: glam::Vec3, a: ((f32, f32), (f32, f32))) -> bool {
 /// The homestead on its cell has its own pod in the warm greenhouse, by the lift (2026-12-18): you
 /// wake on the home's floor, inside that room. The two-storey homestead's households (the test
 /// fixture, `crate::test_homes`) have theirs in the main bedroom, UPSTAIRS: you wake on the upper
-/// floor (3.0 m). The ship's public pod is in General Services' hall on its floor, beside the
-/// Medical Bay.
+/// floor (3.0 m). The ship's public pod is in General Services' hall on its floor, and the place it
+/// offers is named for that room, not for the town centre around it (2026-12-22).
 #[test]
 fn the_homestead_wakes_you_at_home_and_general_services_is_public() {
     let ship = ship_on("p1");
@@ -70,15 +70,13 @@ fn the_homestead_wakes_you_at_home_and_general_services_is_public() {
     }
     // The household merges the ship's rows, so General Services' pod is among them, public.
     let all = respawners_in(&ship, &machines("home_cell.ron"));
-    let gs: Vec<&Respawner> = all.iter().filter(|r| r.zone == "general-services-1").collect();
+    let gs: Vec<&Respawner> = all.iter().filter(|r| r.zone == "town-centre").collect();
     assert_eq!(gs.len(), 1, "one pod in General Services: {all:?}");
     assert_eq!(gs[0].access, Access::Public);
-    assert_eq!(gs[0].zone_label, "General Services");
-    let gs_y = ship.zones.iter().find(|z| z.id == "general-services-1").expect("General Services").origin.1;
+    assert_eq!(gs[0].place_name, "General Services");
+    let gs_y = ship.zones.iter().find(|z| z.id == "town-centre").expect("General Services").origin.1;
     assert!((gs[0].floor.y - gs_y).abs() < 1e-4, "on General Services' floor");
-    let ((x0, x1), (z0, z1)) = area(&ship, "general-services-1", None);
-    // The hall is the zone's floor north of its barracks wall (local z 34).
-    assert!(inside(gs[0].floor, ((x0, x1), (z0 + 34.0, z1))), "in the hall, at {:?}", gs[0].floor);
+    assert!(inside(gs[0].floor, area(&ship, "town-centre", Some("gs-hall"))), "in the hall, at {:?}", gs[0].floor);
 }
 
 /// EVERY HOUSEHOLD DRAWS THE SHIP'S PODS (2026-11-21): the world draws a household's machine file
@@ -115,9 +113,8 @@ fn every_household_draws_the_ships_pods() {
             let placed = home.placements(&std::collections::HashMap::new(), Some(&zones));
             match placed.iter().find(|p| p.id == "respawn_pod_gs") {
                 Some(p) => {
-                    let ((x0, x1), (z0, z1)) = area(&ship, "general-services-1", None);
                     let at = glam::Vec3::new(p.pos.0, p.pos.1, p.pos.2);
-                    assert!(inside(at, ((x0, x1), (z0 + 34.0, z1))), "{}/{} ({}): the pod stands in General Services' hall, at {at:?}", s.id, h.id, h.machines);
+                    assert!(inside(at, area(&ship, "town-centre", Some("gs-hall"))), "{}/{} ({}): the pod stands in General Services' hall, at {at:?}", s.id, h.id, h.machines);
                 }
                 None => {
                     assert!(home.ship_machines.is_none(), "{}/{} ({}) links the ship's rows and still draws no General Services pod", s.id, h.id, h.machines);
@@ -139,16 +136,16 @@ fn every_household_draws_the_ships_pods() {
 #[test]
 fn a_residents_pod_wakes_the_homes_whose_door_opens_on_it_and_nobody_else() {
     let mut ship = ship_on("p1");
-    ship.zones.iter_mut().find(|z| z.id == "general-services-1").expect("General Services").purpose = "residence".to_string();
+    ship.zones.iter_mut().find(|z| z.id == "town-centre").expect("the town centre").purpose = "residence".to_string();
     let all = respawners_in(&ship, &machines("ship.ron"));
     assert!(all.iter().all(|r| r.access != Access::Own), "the ship's rows hold no household's pod");
-    let places = wake_places(&all, true, Some("general-services-1"));
+    let places = wake_places(&all, true, Some("town-centre"));
     let home = places.iter().find(|w| w.is_home()).expect("a resident's home place is the shared pod");
-    assert_eq!(home.respawner.zone, "general-services-1");
+    assert_eq!(home.respawner.zone, "town-centre");
     assert_eq!(home.respawner.access, Access::Residents);
     // Someone whose door opens elsewhere (a street) is not a resident, and it is nobody's public pod.
     let not_theirs = wake_places(&all, true, Some("street-1"));
-    assert!(not_theirs.iter().all(|w| w.respawner.zone != "general-services-1"), "{not_theirs:?}");
+    assert!(not_theirs.iter().all(|w| w.respawner.zone != "town-centre"), "{not_theirs:?}");
 }
 
 /// A guest (no home aboard) may wake only at the public pods: General Services.
@@ -157,7 +154,7 @@ fn a_guest_has_only_general_services() {
     let ship = ship_on("p1");
     let all = respawners_in(&ship, &machines("home_cell.ron"));
     let places: Vec<String> = wake_places(&all, false, None).into_iter().map(|w| w.place).collect();
-    assert_eq!(places, vec!["general-services-1".to_string()]);
+    assert_eq!(places, vec!["town-centre".to_string()]);
 }
 
 /// Where a player wakes: what they asked for when allowed, else their usual place, else home,
@@ -168,16 +165,16 @@ fn the_choice_follows_the_ask_then_the_usual_place_then_home() {
     let all = respawners_in(&ship, &machines("home_cell.ron"));
     let places = wake_places(&all, true, Some("street-1"));
     let ids = |v: &[WakePlace]| v.iter().map(|w| w.place.clone()).collect::<Vec<_>>();
-    assert_eq!(ids(&places), vec!["home", "general-services-1"]);
+    assert_eq!(ids(&places), vec!["home", "town-centre"]);
     assert_eq!(choose(&places, None, None).unwrap().place, "home");
-    assert_eq!(choose(&places, Some("general-services-1"), None).unwrap().place, "general-services-1");
-    assert_eq!(choose(&places, None, Some("general-services-1")).unwrap().place, "general-services-1");
+    assert_eq!(choose(&places, Some("town-centre"), None).unwrap().place, "town-centre");
+    assert_eq!(choose(&places, None, Some("town-centre")).unwrap().place, "town-centre");
     // A place they may not wake (another block's pod) or that does not exist falls back.
     assert_eq!(choose(&places, Some("cabins-1"), Some("nowhere")).unwrap().place, "home");
-    assert_eq!(ids(&usual_first(&places, Some("general-services-1"))), vec!["general-services-1", "home"]);
-    assert_eq!(ids(&usual_first(&places, None)), vec!["home", "general-services-1"]);
+    assert_eq!(ids(&usual_first(&places, Some("town-centre"))), vec!["town-centre", "home"]);
+    assert_eq!(ids(&usual_first(&places, None)), vec!["home", "town-centre"]);
     let guest = wake_places(&all, false, None);
-    assert_eq!(choose(&guest, Some("home"), Some("home")).unwrap().place, "general-services-1", "a guest has no home pod");
+    assert_eq!(choose(&guest, Some("home"), Some("home")).unwrap().place, "town-centre", "a guest has no home pod");
     assert!(choose(&[], None, None).is_none());
 }
 
@@ -186,12 +183,12 @@ fn the_choice_follows_the_ask_then_the_usual_place_then_home() {
 #[test]
 fn the_relay_knows_where_general_services_is() {
     let plots = ShipPlots::load(&data()).expect("the relay's ship loads");
-    let eye = plots.wake_eye("general-services-1", None).expect("the relay's ship has General Services' pod");
+    let eye = plots.wake_eye("town-centre", None).expect("the relay's ship has General Services' pod");
     assert_eq!(plots.public_wake_eye(), Some(eye), "where a guest wakes");
     let ship = ship_on("p1");
     let game = wake_places(&respawners_in(&ship, &machines("home_cell.ron")), false, None);
     assert_eq!(game[0].respawner.eye(), eye, "the game and the relay agree to the millimetre");
-    let gs_y = ship.zones.iter().find(|z| z.id == "general-services-1").expect("General Services").origin.1;
+    let gs_y = ship.zones.iter().find(|z| z.id == "town-centre").expect("General Services").origin.1;
     assert!((eye.y - gs_y - crate::ship_structure::SPAWN_EYE_HEIGHT_M).abs() < 1e-4, "at eye height over General Services' floor");
     assert_eq!(plots.wake_eye("nowhere", None), None);
 }

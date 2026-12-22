@@ -18608,10 +18608,6 @@ window.HOS_I18N_EN = {
     }
   },
   "ship_rooms": {
-    "general_services_1": {
-      "gs_barracks": "Barracks",
-      "gs_medbay": "Medbay"
-    },
     "home_pod": {
       "pod_lift": "Lift",
       "pod_services": "Water and air",
@@ -18619,6 +18615,31 @@ window.HOS_I18N_EN = {
       "pod_trunk": "The trunk",
       "pod_water": "Reserve water",
       "pod_works": "Workshop"
+    },
+    "mall": {
+      "mall_arcade": "The arcade",
+      "mall_cafe": "Café",
+      "mall_food_hall": "Food hall",
+      "provisions_market": "Provisions market",
+      "service_yard": "Service yard",
+      "shop_apothecary": "Apothecary",
+      "shop_clothing": "Clothing shop",
+      "shop_electronics": "Repair shop",
+      "shop_garden": "Garden shop",
+      "shop_home": "Furniture shop",
+      "shop_tools": "Tool shop"
+    },
+    "town_centre": {
+      "council_chamber": "Council chamber",
+      "gs_barracks": "Barracks",
+      "gs_hall": "General Services",
+      "gs_medbay": "Medbay",
+      "meeting_room": "Meeting room",
+      "quiet_room": "Quiet room",
+      "reading_room": "Reading room",
+      "town_foyer": "Town hall",
+      "town_offices": "Town offices",
+      "town_square": "The square"
     }
   },
   "home_systems": {
@@ -18660,11 +18681,12 @@ window.HOS_I18N_EN = {
   "ship_zones": {
     "commons": "The Commons",
     "commons_2": "The South Commons",
-    "general_services_1": "General Services",
     "home": "your home",
     "home_pod": "Home pod",
+    "mall": "The mall",
     "spine": "Main Street",
-    "street_n": "Street {{n}}"
+    "street_n": "Street {{n}}",
+    "town_centre": "The town centre"
   },
   "skill_families": {
     "arts": {
