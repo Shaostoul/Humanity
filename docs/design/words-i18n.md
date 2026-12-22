@@ -319,7 +319,7 @@ in English, so a reader sees from the shelf which are translated.
 report, the warnings under messages, the warnings about files, help outside the server and the
 protected setup (`data/safety/`, `data/gui/safety_presets.json`). Only their words change with the
 language; the ids, numbers and rules come from the English file. The desktop app reads them so
-(`src/net/`, `gui/texts.rs`); the website's half is next. The names of the bodies that take
+(`src/net/`, `gui/texts.rs`), and the website through `i18n.texts`. The names of the bodies that take
 reports stay as they are, so a person can find them. The phrases a warning looks for are English
 still: a scam written in Chinese raises none.
 
