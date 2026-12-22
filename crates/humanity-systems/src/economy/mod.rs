@@ -344,8 +344,9 @@ pub fn vendor_buy(
     let lost = inv.add_item_volume_gated(item_id, qty, max_stack, unit_vol);
     if lost > 0 {
         let Some(Ok(mut door)) = to_home.map(|m| m.lock()) else {
-            // Roll back what did fit.
+            // Roll back what did fit, and its room.
             inv.remove_item(item_id, qty - lost);
+            inv.volume_current_l = (inv.volume_current_l - (qty - lost) as f32 * unit_vol).max(0.0);
             return Err(words::t("vendor.no_room").to_string());
         };
         door.push((item_id.to_string(), lost));
@@ -919,7 +920,8 @@ mod tests {
     /// fit goes home, every gram bought is somewhere, and the receipt says where; away from the ship the
     /// whole purchase is refused and nothing is charged. A tonne leaves home storage the same way.
     ///
-    /// Seen red with the whole purchase sent home beside what fit: "every gram bought is somewhere".
+    /// Seen red 2026-12-22 with a refused purchase keeping the pack's room: "some in the pack and some home:
+    /// ... 100 kg of it did not fit your pack".
     #[test]
     fn what_a_pack_cannot_take_goes_home_by_the_freight_door() {
         use crate::inventory::{Inventory, ItemRegistry};
