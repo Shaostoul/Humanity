@@ -56,6 +56,21 @@ test('a document is translated a section at a time, and one that lost a link is 
   fs.rmSync(dir, { recursive: true });
 });
 
+test('a line that only moved keeps its translation, and a line that changed does not', () => {
+  const was = ['Boil it.', 'Cover it.', 'Label it.'];
+  const zh = ['煮开。', '盖好。', '贴标签。'];
+  const made = (s) => i18n.fingerprint(s);
+  const lang = { meta: { code: 'zh' }, words: new Map(), made: new Map(), keepsMade: true };
+  was.forEach((s, i) => { lang.words.set('help/w.json#body/' + i, zh[i]); lang.made.set('help/w.json#body/' + i, made(s)); });
+  // A new first line, "Label it." reworded, and the same words in another file.
+  const en = new Map([['help/w.json#body/0', 'Filter it.'], ['help/w.json#body/1', 'Boil it.'], ['help/w.json#body/2', 'Cover it.'], ['help/w.json#body/3', 'Label it well.'], ['help/other.json#body/0', 'Boil it.']]);
+  assert.deepStrictEqual(tool.followMoves(en, lang), ['help/w.json#body/1', 'help/w.json#body/2']);
+  assert.strictEqual(lang.words.get('help/w.json#body/1'), '煮开。');
+  assert.strictEqual(lang.words.get('help/w.json#body/2'), '盖好。');
+  const { sum } = tool.statusOf(en, lang);
+  assert.deepStrictEqual([sum.outdated, sum.missing], [['help/w.json#body/0'], ['help/w.json#body/3', 'help/other.json#body/0']]);
+});
+
 test('a translated text belongs to an English file that is there', () => {
   // A translation left behind when its English file moved would never show, and no one would know.
   for (const l of gen.languageList()) {

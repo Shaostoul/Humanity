@@ -110,6 +110,27 @@ renderer, shader or startup work), the relay battery (`just verify-relay` after 
 So after the push watch the commit's Verify (`just ci`) and fix a red one at once. `just verify` is
 unchanged: the whole battery, which the release runs.
 
+### When the build line is long: the same checks on GitHub (2026-12-22)
+
+The engine's lib-test compile needs about 20 GB, so only one runs on this PC at a time, and on
+2026-12-22 four sessions stood in line for it. GitHub's Verify runs the full suite on any branch, in
+about 22 minutes, without the line:
+
+1. Merge `origin/main` into your branch and commit.
+2. `git push origin HEAD:refs/heads/claude/<your lane>-check`
+3. `gh workflow run verify.yml --ref claude/<your lane>-check`, then `gh run watch <id>` in the
+   background.
+4. Green on that exact commit stands in for the local compiled tests and the lints. Push the same
+   commit to main, then delete the check branch (`git push origin --delete claude/<your lane>-check`).
+
+If main moved meanwhile in code or data you also touch, merge and check again; if not, merge, run the
+quick node checks and push. Two limits:
+
+- **It runs on Linux.** Run here whatever only Windows can show: Windows-only code, pictures that need
+  the GPU, game boots.
+- **The repo is public, branches included.** Never push a branch that spells out a security hole still
+  open on the live servers; test that one here.
+
 ## BUG numbers are given at the push, not at the start (2026-12-20)
 
 <!-- bug-numbers:off (this passage explains the placeholder; scripts/bug-numbers.js leaves it alone) -->
