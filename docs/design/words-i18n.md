@@ -345,7 +345,7 @@ creatures, effects and quests live in CSV and RON files. `data/items.csv` in Chi
 corrected in Notepad and stays right wherever a row moves:
 
 ```
-"name/Iron Ingot": "铁锭"
+"name/Antiseptic": "皮肤消毒液"
 ```
 
 `embedded_data::load_data_or_embedded`, the one loader of data files, lays a translation over every
