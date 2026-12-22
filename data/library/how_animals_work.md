@@ -459,9 +459,9 @@ resource nodes such as berry bushes and clay pits. It is in
   body is scaled as if its typical mass were water, which gives a scale
   of about 15 centimetres for a hen and 43 for a sheep (`body_side` in
   `crates/humanity-systems/src/livestock.rs`).
-- **The home's animals.** Three hens, two goats and two sheep live by the
-  fields of the home (`data/entities/livestock.ron`). They amble around
-  the field they were placed at, at about a third of their species'
+- **The home's animals.** Three hens live in the run of the home's coop
+  (`data/entities/livestock.ron`). They amble around
+  the middle of it, at about a third of their species'
   listed speed, and run directly away, at twice that pace, from any
   predator within 12 metres.
 - **Predators.** No wild predator is placed in the default world: wolves

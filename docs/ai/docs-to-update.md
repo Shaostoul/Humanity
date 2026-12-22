@@ -268,9 +268,16 @@ figures at 66 m tall (0.38 to 0.76 Mt, 33 degrees up from 100 m back); built, it
 
 "The Commons and the streets breathe the ring's air" (fleet design lane). The Commons, the streets and the
 neighbours' plots had a fixed good air; they now have the ring's own temperature, humidity and oxygen, worked
-out from its plants, people, animals and machines, and the same for everyone on a server. Your home keeps its
-own air. **Colony shows it now** (the card "The ship's air", with the mothership chosen): how the air of the
-ring your home is on stands, its readings, and what takes carbon dioxide in and gives it back. Out of date:
+out from its plants, people, animals and machines, and the same for everyone on a server. "The homestead's
+open garden breathes the ring's air" (the same day): your house and greenhouses keep their own air, and your
+garden, grass and coop breathe the ring's. **Colony shows it now** (the card "The ship's air", with the
+mothership chosen): how the air of the ring your home is on stands, its readings, and what takes carbon
+dioxide in and gives it back. Out of date:
+- docs/user/skills/heating_a_home_safely.md, about lines 657, 689, 746 and 766 to 779: calls the home's air
+  sealed and gives a whole home's cubic metres and its 3,100 kg of oxygen. In the homestead a stove in a
+  greenhouse or outdoors burns the ring's oxygen, and only one in the house burns the house's;
+- docs/user/skills/cold_storage_without_a_fridge.md, about lines 429, 440 and 577: check whether food left
+  in the open garden still counts as in the home's air;
 - docs/user/creating/ship-and-home.md: does not name `data/ship/air.ron`, which a modder can now edit to
   change what the ring's air does (its comments explain every number, the card's `lines` included);
 - docs/STATUS.md: the ship's own air is not listed;
@@ -294,6 +301,29 @@ Docs it leaves out of date (`docs/design/ore-to-parts.md` section 4 has the fact
 - `docs/user/skills/making_and_controlling_fire.md` (the home's smelter runs Smelt Iron: it is the refinery,
   which burns nothing)
 - any other guide in `docs/user/` or `data/help/` that sends a person to a drone for ore, graphite or coal
+
+"What has failed in the ring's air is kept by the server, and an owner can start a drill" (the same day): a
+world's owner can stop a ring's lamps, condensers, scrubbers, garden crop or hens for everyone aboard, and
+mend them, from Every admin action. Out of date:
+- docs/admin/: the guide that lists what an owner can do in the app does not name the ship's air drills
+  (`air.list`, `air.fail`, `air.mend` in data/admin/actions.json).
+
+"Hours in stuffy or thin air tell on a person" (the same day): a headache, tiredness, a short breath and a
+light head, slowly, in the Realistic level of Settings > Gameplay > Ship life support; only a warning in
+Station-supplied, the default. Out of date:
+- docs/design/body-and-health.md: its list of what the body can feel lacks the four new effects
+  (`air_headache`, `air_tiredness`, `short_of_breath`, `thin_air` in data/status_effects.csv);
+- docs/user/: no guide says what too much carbon dioxide or too little oxygen does to a person. The sources
+  are in docs/design/ship-life-support.md 12.6 and 12.12.
+
+"The homestead keeps three hens" (the same day): they live in the coop's run. The guides and lessons that
+name their place are corrected in the same change. Older than it, and still out of date since farm animals
+began to eat (2026-10-12; docs/design/farm-animals.md has today's numbers):
+- docs/user/skills/chickens_and_eggs.md, about lines 484 to 490: an egg every five minutes. A hen lays about
+  one a day (93,600 s), and only fed and watered;
+- docs/user/skills/keeping_animals.md, about lines 615 to 625 and 644 to 647: milk every 400 seconds and wool
+  every 600 (a day and a year), and a killed animal coming back (it stays dead in that save);
+- docs/user/skills/how_animals_work.md, about lines 455 to 457: "no animal eats".
 
 ### 2026-12-22, "Real ore amounts, rung 1: materials are counted in grams" (BUG-642)
 

@@ -380,6 +380,8 @@ pub struct GameWorld {
     pub fleet_power_last: HashMap<String, f64>,
     /// Accumulator throttling traveling-NPC position broadcasts (not persisted).
     npc_broadcast_accum: f64,
+    /// What has failed in the ship's air, and what was mended lately (ship_air_events.rs). Saved.
+    pub air_events: Vec<humanity_systems::ship_air::AirEvent>,
     /// The mothership's plots (increment 1b of docs/design/ship-homes-and-logistics.md):
     /// what `assign_home` hands out, from the same ship file and home designs the game
     /// assembles from (a ship file on disk that does not load falls back to the copy built
@@ -645,6 +647,7 @@ impl GameWorld {
             fleet_ledger: super::fleet_ledger::LedgerData::load(),
             fleet_power_last: HashMap::new(),
             npc_broadcast_accum: 0.0,
+            air_events: Vec::new(),
             ship_plots: Default::default(),
             rules: humanity_ship::moves::SharedWorldRules::load(std::path::Path::new("data")),
             moves: HashMap::new(),
@@ -1702,11 +1705,13 @@ impl GameWorld {
             entities: &'a HashMap<u64, GameEntity>,
             next_entity_id: u64,
             game_time: f64,
+            air_events: &'a [humanity_systems::ship_air::AirEvent],
         }
         let snap = Snapshot {
             entities: &self.entities,
             next_entity_id: self.next_entity_id,
             game_time: self.game_time,
+            air_events: &self.air_events,
         };
         let json = serde_json::to_string(&snap).map_err(|e| format!("serialize: {e}"))?;
         db.save_game_world(Self::PERSIST_KEY, &json, self.game_time, self.next_entity_id)
@@ -1726,6 +1731,8 @@ impl GameWorld {
             entities: HashMap<u64, GameEntity>,
             next_entity_id: u64,
             game_time: f64,
+            #[serde(default)]
+            air_events: Vec<humanity_systems::ship_air::AirEvent>,
         }
         let snapshot = match db.load_game_world(Self::PERSIST_KEY) {
             Ok(Some(s)) => s,
@@ -1743,6 +1750,7 @@ impl GameWorld {
                 // mark OR the freshly-populated world's — avoids id reuse.
                 self.next_entity_id = snap.next_entity_id.max(self.next_entity_id);
                 self.game_time = snap.game_time;
+                self.air_events = snap.air_events;
                 // The ship-built things from the files, their changing state from the
                 // snapshot (the review of increment 3, finding 10); the rest of the
                 // snapshot back in, each under its stored id unless a freshly built

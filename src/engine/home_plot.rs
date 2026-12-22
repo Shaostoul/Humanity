@@ -631,6 +631,7 @@ pub(crate) fn forget_shared_world(state: &mut EngineState) {
     // The person's own gameplay levels again (engine/server_rules.rs). Respawn's step out and
     // straight back in (`forget_shared_world_keeping_home`) keeps the server's.
     crate::engine::server_rules::forget(&mut state.gui_state);
+    crate::engine::ship_air_events::forget(&state.data_store);
 }
 
 /// `forget_shared_world` with a home put away left away: Respawn steps out and joins again at

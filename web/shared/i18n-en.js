@@ -9347,6 +9347,28 @@ window.HOS_I18N_EN = {
     "send_original_hint": "Sends the picture at its full size instead of phone size. Its hidden details, such as where it was taken, still go or stay as you chose for this file. It uses more data, for you and for everyone who opens it.",
     "why": "Pictures go at most {{long}} pixels on their longest side, sharp on any phone screen, so they use less data for you and for everyone who opens them."
   },
+  "bad_air": {
+    "air_headache": {
+      "off": "The headache from the stuffy air has gone.",
+      "on": "The air has held too much carbon dioxide for hours, and it has given you a headache. It goes slowly in good air.",
+      "warn": "The air here has held enough carbon dioxide, for long enough, to give people headaches. On this setting it does you no harm yet."
+    },
+    "air_tiredness": {
+      "off": "You no longer feel tired from the stuffy air.",
+      "on": "The air holds so much carbon dioxide that it is tiring you: your energy runs down a quarter faster until you have been in good air for hours.",
+      "warn": "The air here holds enough carbon dioxide to make people tired and sick. On this setting it does you no harm yet."
+    },
+    "short_of_breath": {
+      "off": "You have your breath back.",
+      "on": "There is too little oxygen in this air to work hard in, and you are short of breath. You walk more slowly until you reach better air.",
+      "warn": "There is too little oxygen in this air for people to work hard in. On this setting it does you no harm yet."
+    },
+    "thin_air": {
+      "off": "Your head is clear again.",
+      "on": "There is so little oxygen here that your heart races and it is hard to think clearly. Get to better air.",
+      "warn": "There is so little oxygen here that people cannot think clearly. On this setting it does you no harm yet. Get to better air."
+    }
+  },
   "away": {
     "animals": {
       "one": "{{n}} animal was ready to collect from again",
@@ -21995,7 +22017,9 @@ window.HOS_I18N_EN = {
       "damp": "The {{room}} air is at {{pct}}% humidity: its crops breathe out {{litres}} L of water a day. Ventilate it from the Garden panel, or run an exhaust fan or an air handler there.",
       "damp_spread": "The {{room}} air is at {{pct}}% humidity, where {{names}} spread: its crops breathe out {{litres}} L of water a day. Ventilate it from the Garden panel, or run an exhaust fan or an air handler there.",
       "day_gains": "A day: the household and the mushrooms breathe out {{out}} kg of CO2 and the crops take up {{taken}} kg; the crops give out {{o2}} kg of oxygen and {{used}}, so the home's oxygen gains {{net}} kg a day",
+      "day_gains_ring": "A day: the household and the mushrooms breathe out {{out}} kg of CO2 and the crops take up {{taken}} kg; the crops give out {{o2}} kg of oxygen and {{used}}, so the ring's oxygen gains {{net}} kg a day",
       "day_loses": "A day: the household and the mushrooms breathe out {{out}} kg of CO2 and the crops take up {{taken}} kg; the crops give out {{o2}} kg of oxygen and {{used}}, so the home's oxygen loses {{net}} kg a day",
+      "day_loses_ring": "A day: the household and the mushrooms breathe out {{out}} kg of CO2 and the crops take up {{taken}} kg; the crops give out {{o2}} kg of oxygen and {{used}}, so the ring's oxygen loses {{net}} kg a day",
       "fan_idle": "exhaust fan idle",
       "fan_none": "no exhaust fan, its own leakage only",
       "fan_off": "exhaust fan off (no power)",
@@ -22019,6 +22043,7 @@ window.HOS_I18N_EN = {
       "humidifier_off": "humidifier off (no power)",
       "humidifier_on": "humidifier at {{pct}}%, {{w}} W, {{litres}} L of water a day",
       "join": "; ",
+      "open_ring": "open to the ring's air",
       "outdoor": "Outdoor air {{pct}} humidity",
       "room": "Air {{pct}} humidity in the {{room}} ({{litres}} L a day breathed out): {{parts}}",
       "scrubber_idle": "CO2 scrubber idle (it runs above {{ppm}} ppm)",
@@ -22856,8 +22881,8 @@ window.HOS_I18N_EN = {
     "picking_realistic": "Realistic: picked over the season, and a pick you do not take before the next comes ripe is lost, as real produce goes past its best.",
     "life_support": "Ship life support",
     "life_support_note": "Aboard the station every litre the crops breathe out is condensed back out of the air by the air handlers and returned to the tanks, and the crops, the people and the mushrooms trade carbon dioxide and oxygen through the home's air. That happens at every level, so there is no Off: the air is what the garden grows in.",
-    "life_support_station_supplied": "Station-supplied: the ship's reactor supplies whatever your own panels and batteries do not, air machines included, metered on the Home page, so nothing browns out.",
-    "life_support_realistic": "Realistic: your home runs on what it makes and stores, and at full planting the air machines alone use more than the rest of the home."
+    "life_support_station_supplied": "Station-supplied: the ship's reactor supplies whatever your own panels and batteries do not, air machines included, metered on the Home page, so nothing browns out. Stuffy or thin air brings a warning.",
+    "life_support_realistic": "Realistic: your home runs on what it makes and stores, and at full planting the air machines alone use more than the rest of the home. Hours in stuffy air give you a headache and tire you, and thin air leaves you short of breath."
   },
   "inventory": {
     "stash_to": "Stash to",

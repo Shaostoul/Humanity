@@ -390,6 +390,9 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
     // never turned on" story as ConstructionSystem) -- safe no-op until something
     // spawns a ProductionFacility entity.
     system_runner.register(humanity_systems::manufacturing::ManufacturingSystem::new(&data_dir));
+    // What stuffy or thin air does to a person (2026-12-22), before the food system, which spends the
+    // body's energy by it.
+    system_runner.register(humanity_systems::bad_air::BadAirSystem::default());
     // FoodSystem: nutrition (eat -> Vitals + buffs), hunger/thirst decay,
     // and spoilage. Reads consume_request + status_effect_registry from the
     // DataStore. Loads food_system.ron from the data dir at construction.

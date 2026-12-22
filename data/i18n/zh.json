@@ -9344,6 +9344,28 @@
     "send_original_hint": "以完整尺寸发送这张图片，不缩小到手机尺寸。它隐藏的信息，例如拍摄地点，仍按你为这个文件所选的方式保留或去掉。你和每个打开它的人都会用掉更多流量。",
     "why": "图片最长的一边最多 {{long}} 像素，在任何手机屏幕上都很清晰，这样你和每个打开图片的人都能少用流量。"
   },
+  "bad_air": {
+    "air_headache": {
+      "off": "空气闷浊引起的头痛已经消失了。",
+      "on": "空气里的二氧化碳连续几个小时都太多，你开始头痛。到了空气好的地方，头痛会慢慢消退。",
+      "warn": "这里的空气里，二氧化碳的量和持续的时间都已经足以让人头痛。在当前的设置下，它暂时不会伤害你。"
+    },
+    "air_tiredness": {
+      "off": "你不再因为空气闷浊而感到疲倦了。",
+      "on": "空气里的二氧化碳太多，让你感到疲倦：你的精力消耗会快四分之一，直到你在空气好的地方待上几个小时。",
+      "warn": "这里空气中的二氧化碳已经多到会让人疲倦、恶心。在当前的设置下，它暂时不会伤害你。"
+    },
+    "short_of_breath": {
+      "off": "你的呼吸恢复正常了。",
+      "on": "这里的空气氧气太少，干不了重活，你开始气短。在到达空气好一些的地方之前，你会走得更慢。",
+      "warn": "这里的空气氧气太少，人在里面干不了重活。在当前的设置下，它暂时不会伤害你。"
+    },
+    "thin_air": {
+      "off": "你的头脑又清醒了。",
+      "on": "这里的氧气少到让你心跳加快，难以清楚地思考。请到空气好一些的地方去。",
+      "warn": "这里的氧气少到让人无法清楚地思考。在当前的设置下，它暂时不会伤害你。请到空气好一些的地方去。"
+    }
+  },
   "away": {
     "animals": {
       "one": "又可以收取产物的动物 {{n}} 只",
@@ -21992,7 +22014,9 @@
       "damp": "{{room}} 的空气湿度是 {{pct}}%：那里的作物每天散发 {{litres}} L 水。请从“菜园”面板通风，或者在那里开排风扇或空气处理机。",
       "damp_spread": "{{room}} 的空气湿度是 {{pct}}%，这种湿度下 {{names}} 会蔓延：那里的作物每天散发 {{litres}} L 水。请从“菜园”面板通风，或者在那里开排风扇或空气处理机。",
       "day_gains": "每天：家里的人和蘑菇呼出 {{out}} kg 二氧化碳，作物吸收 {{taken}} kg；作物放出 {{o2}} kg 氧气，{{used}}，所以家里的氧气每天增加 {{net}} kg",
+      "day_gains_ring": "每天：家里的人和蘑菇呼出 {{out}} kg 二氧化碳，作物吸收 {{taken}} kg；作物放出 {{o2}} kg 氧气，{{used}}，所以环舱里的氧气每天增加 {{net}} kg",
       "day_loses": "每天：家里的人和蘑菇呼出 {{out}} kg 二氧化碳，作物吸收 {{taken}} kg；作物放出 {{o2}} kg 氧气，{{used}}，所以家里的氧气每天减少 {{net}} kg",
+      "day_loses_ring": "每天：家里的人和蘑菇呼出 {{out}} kg 二氧化碳，作物吸收 {{taken}} kg；作物放出 {{o2}} kg 氧气，{{used}}，所以环舱里的氧气每天减少 {{net}} kg",
       "fan_idle": "排风扇待机",
       "fan_none": "没有排风扇，只靠自身的缝隙换气",
       "fan_off": "排风扇停了（没电）",
@@ -22016,6 +22040,7 @@
       "humidifier_off": "加湿器停了（没电）",
       "humidifier_on": "加湿器开到 {{pct}}%，{{w}} W，每天用 {{litres}} L 水",
       "join": "；",
+      "open_ring": "与环舱的空气相通",
       "outdoor": "室外空气湿度 {{pct}}",
       "room": "{{room}} 的空气湿度 {{pct}}（作物每天散发 {{litres}} L 水）：{{parts}}",
       "scrubber_idle": "二氧化碳净化器待机（超过 {{ppm}} ppm 才运行）",
@@ -22853,8 +22878,8 @@
     "picking_realistic": "写实：在整季里分次采摘，如果在下一批成熟之前没有摘，这一批就损失了，就像真正的果蔬会过了最佳时候。",
     "life_support": "飞船生命维持",
     "life_support_note": "在飞船上，作物散发到空气里的每一升水都由空气处理机从空气中冷凝回来，送回水箱；作物、人和蘑菇通过家里的空气交换二氧化碳和氧气。在每一档都是这样，所以没有“关闭”：菜园就生长在这样的空气里。",
-    "life_support_station_supplied": "飞船供应：你自己的太阳能板和电池不够的部分，由飞船的反应堆供应，空气处理设备也包括在内，并在“家”页面上计量，所以不会出现供电不足。",
-    "life_support_realistic": "写实：你的家靠自己产出和储存的来运行；种满作物时，光是空气处理设备用的电就比家里其他所有东西加起来还多。"
+    "life_support_station_supplied": "飞船供应：你自己的太阳能板和电池不够的部分，由飞船的反应堆供应，空气处理设备也包括在内，并在“家”页面上计量，所以不会出现供电不足。空气闷浊或氧气稀薄时，会发出警告。",
+    "life_support_realistic": "写实：你的家靠自己产出和储存的来运行；种满作物时，光是空气处理设备用的电就比家里其他所有东西加起来还多。在闷浊的空气里待上几个小时，你会头痛、疲倦；空气中氧气稀薄时，你会气短。"
   },
   "inventory": {
     "stash_to": "存放到",
@@ -33796,6 +33821,28 @@
       "send_original": "53b219",
       "send_original_hint": "5eec0b",
       "why": "388ffc"
+    },
+    "bad_air": {
+      "air_headache": {
+        "off": "d874b7",
+        "on": "7f92b5",
+        "warn": "a21353"
+      },
+      "air_tiredness": {
+        "off": "716f1b",
+        "on": "c08f67",
+        "warn": "6b125e"
+      },
+      "short_of_breath": {
+        "off": "d5223b",
+        "on": "8377dc",
+        "warn": "eafe2a"
+      },
+      "thin_air": {
+        "off": "705b9b",
+        "on": "144ce0",
+        "warn": "63fa29"
+      }
     },
     "away": {
       "animals": {
@@ -46445,7 +46492,9 @@
         "damp": "096b15",
         "damp_spread": "452397",
         "day_gains": "383cfe",
+        "day_gains_ring": "bf5efd",
         "day_loses": "430746",
+        "day_loses_ring": "64abd8",
         "fan_idle": "54f5bf",
         "fan_none": "fb6075",
         "fan_off": "28621a",
@@ -46469,6 +46518,7 @@
         "humidifier_off": "1db994",
         "humidifier_on": "429ab3",
         "join": "040b26",
+        "open_ring": "90d58c",
         "outdoor": "26fed8",
         "room": "d6f0af",
         "scrubber_idle": "f2d780",
@@ -47306,8 +47356,8 @@
       "picking_realistic": "425bb7",
       "life_support": "a41945",
       "life_support_note": "9d5b46",
-      "life_support_station_supplied": "d40981",
-      "life_support_realistic": "0a71f3"
+      "life_support_station_supplied": "2c0beb",
+      "life_support_realistic": "ddf930"
     },
     "inventory": {
       "stash_to": "2a39d9",

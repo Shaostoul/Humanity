@@ -477,9 +477,8 @@ hot.
 The game keeps chickens in the simplest way that still lets you collect
 eggs.
 
-- **Three hens at home.** Your home starts with three chickens wandering
-  near the grain field in its fields room, set in
-  `data/entities/livestock.ron`. Look at one up close and the prompt
+- **Three hens at home.** Your home starts with three chickens in the
+  fenced run of its coop, set in `data/entities/livestock.ron`. Look at one up close and the prompt
   reads "[E] collect Egg (Chicken)" when she has one, or how many seconds
   until the next. Press E to take it.
 - **An egg every five minutes.** Each hen gives one egg, then needs 300
@@ -706,7 +705,7 @@ frame stages (`src/engine/frame_*.rs`) and the crates; the generated `docs/ai/co
 where each piece lives now.*
 
 - The homestead's hens: `data/entities/livestock.ron` (three chickens
-  near `grain_field_1`) and the `chicken` row of `data/creatures.csv` (its
+  in `room-coop`) and the `chicken` row of `data/creatures.csv` (its
   `renewable_product` of `egg_0:1:300`); the collect prompt and the herd's
   timers in `crates/humanity-systems/src/livestock.rs`, `src/engine/world_load.rs` and
   `src/lib.rs` (the "[E] collect" prompt); predators within 12 metres in
