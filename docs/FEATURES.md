@@ -240,6 +240,28 @@ Real-time text chat with channels, threads, and message history.
   line column in both apps (registry `channels.length`); the composers count against the room's own
   limit there. `docs/design/chat-channels.md` section 3.
 
+- **Your name on a server, seen and changed (GitHub #87 and #89, 2026-12-21):** the server holds the
+  name and tells every app of yours (`my_name`), so a device with an old name saved undoes nothing.
+  In a room the empty message box says it ("Post as Ada in #general") in both apps, and the
+  website's account button at the top of Chat shows it. Settings > Account changes it at once in
+  both apps, and so does `/nick NAME` typed in a room: letters, digits, `-` and `_`, up to 24, a space
+  becoming a dash; up to five changes a day. The old name stays yours, your old messages show the new
+  one, and a name somebody else has is refused with the reason and nothing changed. The desktop asks
+  every server it is on and shows each one's answer. Relay `src/relay/handlers/names.rs`,
+  `src/relay/storage/names.rs`; desktop `src/gui/pages/own_name.rs`; web `web/chat/chat-my-name.js`,
+  `web/pages/settings-account.js`. `docs/design/accounts-on-a-server.md` 2.7.
+- **Typed commands, one list (GitHub #91, 2026-12-21):** `data/chat_commands.json` holds every command
+  once, and the desktop's help window, the website's help window, Settings and quick actions, and the
+  server's `/help` are all drawn from it. In a room a command goes to the server, which answers you
+  alone, and no message is drawn; one that does not exist is not sent; in a direct message, a group or
+  an organisation's chat a command is stopped and stays in the box. `/help` opens the help
+  window anywhere. A path (`/home/me`) is words.
+  `crates/humanity-core/src/chat_commands.rs`, `src/gui/pages/chat/typed_commands.rs`,
+  `web/shared/chat-commands.js`; a test compares the list with what the relay answers.
+- **Replace Identity on the website (GitHub #88, 2026-12-21):** Settings > Account, the desktop's
+  "Generate New Identity": a warning, the current recovery phrase one press away and a five-second hold
+  first, then a new key and its recovery phrase. The same place shows this account's public key.
+
 ### Direct Messages (E2E Encrypted)
 Private 1-on-1 conversations encrypted with pure Kyber768 / ML-KEM-768 →
 BLAKE3-KDF → AES-256-GCM in the sealed-sender v2 envelope (the sender is inside

@@ -18,6 +18,7 @@
 
 use crate::gui::GuiState;
 use crate::gui::pages::chat::norm_server_url;
+use crate::gui::pages::own_name;
 use crate::net::mailbox_fetch::Live;
 
 /// Per-frame tick: dial, drain, store, redial. `dt` drives the reconnect
@@ -250,7 +251,6 @@ fn dial_missing_saved_servers(gs: &mut GuiState) {
     if targets.is_empty() {
         return;
     }
-    let name = gs.profile.user_name.clone();
     let pubkey = gs.profile.profile_public_key.clone();
     let card = gs.identity.own_key_card.clone();
     let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
@@ -265,6 +265,7 @@ fn dial_missing_saved_servers(gs: &mut GuiState) {
         }
         let ws_url = crate::gui::pages::chat::derive_ws_url(&url);
         log::info!("Background connect: dialing saved server {url}");
+        let name = own_name::offered(gs, &url);
         gs.chat.connections.push(crate::gui::ServerConnection {
             url: n,
             display_url: url.trim().to_string(),
@@ -297,11 +298,12 @@ pub(crate) fn erased_link(gui: &crate::gui::GuiState, url: &str) -> Option<crate
 
 /// Redial dropped background links whose backoff countdown expired.
 fn redial_dropped(gs: &mut GuiState) {
-    let name = gs.profile.user_name.clone();
     let pubkey = gs.profile.profile_public_key.clone();
     let card = gs.identity.own_key_card.clone();
-    for conn in gs.chat.connections.iter_mut() {
-        if redial_due(conn) {
+    for ci in 0..gs.chat.connections.len() {
+        if redial_due(&gs.chat.connections[ci]) {
+            let name = own_name::offered(gs, &gs.chat.connections[ci].url);
+            let conn = &mut gs.chat.connections[ci];
             let ws_url = crate::gui::pages::chat::derive_ws_url(&conn.display_url);
             log::info!(
                 "Background reconnect: {} (attempt {})",
@@ -763,7 +765,7 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
                 }
             }
             let url = conn.url.clone();
-            let my_name = conn.ws.as_ref().map(|w| w.user_name().to_string()).unwrap_or_default();
+            let my_name = own_name::on_link(gs, ci);
             // A live line to the notification rule (engine/notify.rs): a mention of me (by the name
             // I signed in with here), a reply to a line of mine (rung 2: the replied-to line's
             // author, `reply_to.from`), or an ordinary line for a room set to every line; the rule
@@ -819,7 +821,8 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
             }
             // A shared room's line to the notification rule (rung 2), live only, by the name I
             // signed in with here (engine/notify.rs `federated_line`).
-            let (url, my_name) = (conn.url.clone(), conn.ws.as_ref().map(|w| w.user_name().to_string()).unwrap_or_default());
+            let url = conn.url.clone();
+            let my_name = own_name::on_link(gs, ci);
             let now_ms = (crate::notifications::now_secs().max(0) as u64) * 1000;
             let notice = crate::engine::notify::federated_line(gs, &url, &my_name, &val, now_ms);
             let conn = &mut gs.chat.connections[ci];
@@ -888,15 +891,22 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
             crate::gui::pages::chat::line_limit::on_refused(gs, &url, &val, Some(ci));
         }
         Some("name_taken") | Some("name_held") => {
-            // Retrying with the same name would loop forever; stop redialing
-            // and surface why. The user resolves it from the active side.
+            // Retrying with the same name would loop forever: a name that belongs to someone else
+            // there is not offered again, and the link signs in without one; a name held, or a
+            // refusal with no name offered (a ban), stops it, and says why.
+            let again = val["type"] == "name_taken" && own_name::refused_on_link(gs, ci);
             let msg = val.get("message").and_then(|v| v.as_str()).unwrap_or("Name taken");
             let conn = &mut gs.chat.connections[ci];
             conn.ws = None;
             conn.identified = false;
-            conn.manually_disconnected = true;
+            conn.manually_disconnected = !again;
             conn.status = format!("Sign-in refused: {}", msg);
             log::warn!("Background connect to {} refused: {}", conn.url, msg);
+        }
+        // Who this person is on that server, at sign-in and after a change (pages/own_name.rs).
+        Some("my_name") => {
+            let url = gs.chat.connections[ci].url.clone();
+            own_name::on_my_name(gs, &url, &val);
         }
         Some("system") => {
             let msg = val.get("message").and_then(|v| v.as_str()).unwrap_or("");
@@ -910,9 +920,8 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
         // it at once (gui/pages/own_profile.rs, BUG-196). Anyone else's is dropped. When this
         // server asks, the copy other servers keep goes back signed on this socket (BUG-191).
         Some("profile_data") => {
-            let conn = &gs.chat.connections[ci];
-            let name = conn.ws.as_ref().map(|w| w.user_name().to_string()).unwrap_or_default();
-            let url = conn.url.clone();
+            let name = own_name::on_link(gs, ci);
+            let url = gs.chat.connections[ci].url.clone();
             if let Some(signed) = crate::gui::pages::own_profile::take_own_copy(gs, &url, &val, &name) {
                 if let Some(ws) = gs.chat.connections[ci].ws.as_ref() {
                     ws.send(&signed);

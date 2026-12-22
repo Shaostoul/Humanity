@@ -40,7 +40,7 @@
 
 use super::*;
 use crate::gui::layers;
-use humanity_core::i18n::{t, t_marked, tf, tn};
+use humanity_core::i18n::{t, t_dyn, t_marked, tf, tn};
 use crate::gui::widgets::window_fit::Fitted as _; // every window fits a phone (2026-11-23)
 
 // `pub(super)` only because its caller (`draw`, the page frame) stayed in
@@ -1049,104 +1049,26 @@ pub(super) fn draw_help_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
             .max_height(440.0)
             .show(ui, |ui| {
                     let section_color = theme.info();
-                    let cmd_color = theme.text_primary();
                     let desc_color = theme.text_muted();
-
-                    // General
-                    ui.label(RichText::new(t("chat.modals.help_general")).size(theme.font_size_body + 2.0).color(section_color).strong());
-                    ui.add_space(4.0);
-                    let general_cmds = [
-                        ("/help", t("chat.modals.cmd.help")),
-                        ("/link", t("chat.modals.cmd.link")),
-                        ("/revoke <key_prefix>", t("chat.modals.cmd.revoke")),
-                        ("/users", t("chat.modals.cmd.users")),
-                        ("/report <name> [reason]", t("chat.modals.cmd.report")),
-                        // NOTE: /dm was removed server-side in v0.279 (it stored
-                        // plaintext) — DMs go through the DM panel, which encrypts.
-                        ("/dms", t("chat.modals.cmd.dms")),
-                        ("/edit <text>", t("chat.modals.cmd.edit")),
-                        ("/pins", t("chat.modals.cmd.pins")),
-                        ("/friend-code", t("chat.modals.cmd.friend_code")),
-                        ("/redeem <code>", t("chat.modals.cmd.redeem")),
-                        ("/server-list", t("chat.modals.cmd.server_list")),
-                    ];
-                    for (cmd, desc) in &general_cmds {
-                        ui.horizontal(|ui| {
-                            ui.label(RichText::new(*cmd).size(theme.font_size_body).color(cmd_color).monospace());
-                            ui.label(RichText::new(*desc).size(theme.font_size_small).color(desc_color));
-                        });
-                        ui.add_space(2.0);
+                    // What a server answers, from the one list (data/chat_commands.json).
+                    use humanity_core::chat_commands::{groups, Runs, Who};
+                    for group in groups().iter().filter(|g| g.runs == Runs::Server) {
+                        let title = match group.who {
+                            Who::Everyone => section_color,
+                            Who::Staff => theme.warning(),
+                            Who::Admin => theme.danger(),
+                        };
+                        ui.label(RichText::new(t_dyn(&group.title)).size(theme.font_size_body + 2.0).color(title).strong());
+                        ui.add_space(4.0);
+                        for c in &group.commands {
+                            ui.horizontal_wrapped(|ui| {
+                                ui.label(RichText::new(c.usage()).size(theme.font_size_body).color(theme.text_primary()).monospace());
+                                ui.label(RichText::new(t_dyn(&c.does)).size(theme.font_size_small).color(desc_color));
+                            });
+                            ui.add_space(2.0);
+                        }
+                        ui.add_space(10.0);
                     }
-
-                    ui.add_space(10.0);
-                    ui.label(RichText::new(t("chat.modals.help_moderator")).size(theme.font_size_body + 2.0).color(theme.warning()).strong());
-                    ui.add_space(4.0);
-                    let mod_cmds = [
-                        ("/kick <name>", t("chat.modals.cmd.kick")),
-                        ("/mute <name>", t("chat.modals.cmd.mute")),
-                        ("/unmute <name>", t("chat.modals.cmd.unmute")),
-                        ("/pin", t("chat.modals.cmd.pin")),
-                        ("/unpin <N>", t("chat.modals.cmd.unpin")),
-                        ("/invite", t("chat.modals.cmd.invite")),
-                    ];
-                    for (cmd, desc) in &mod_cmds {
-                        ui.horizontal(|ui| {
-                            ui.label(RichText::new(*cmd).size(theme.font_size_body).color(cmd_color).monospace());
-                            ui.label(RichText::new(*desc).size(theme.font_size_small).color(desc_color));
-                        });
-                        ui.add_space(2.0);
-                    }
-
-                    ui.add_space(10.0);
-                    ui.label(RichText::new(t("chat.modals.admin")).size(theme.font_size_body + 2.0).color(theme.danger()).strong());
-                    ui.add_space(4.0);
-                    let admin_cmds = [
-                        ("/ban <name>", t("chat.modals.cmd.ban")),
-                        ("/unban <name>", t("chat.modals.cmd.unban")),
-                        ("/mod <name>", t("chat.modals.cmd.mod")),
-                        ("/unmod <name>", t("chat.modals.cmd.unmod")),
-                        ("/verify <name>", t("chat.modals.cmd.verify")),
-                        ("/donor <name>", t("chat.modals.cmd.donor")),
-                        ("/unverify <name>", t("chat.modals.cmd.unverify")),
-                        ("/lockdown", t("chat.modals.cmd.lockdown")),
-                        ("/wipe", t("chat.modals.cmd.wipe")),
-                        ("/wipe-all", t("chat.modals.cmd.wipe_all")),
-                        ("/gc", t("chat.modals.cmd.gc")),
-                        ("/channel-create <name> [--readonly] [desc]", t("chat.modals.cmd.channel_create")),
-                        ("/channel-delete <name>", t("chat.modals.cmd.channel_delete")),
-                        ("/channel-readonly <name>", t("chat.modals.cmd.channel_readonly")),
-                        ("/channel-reorder <name> <pos>", t("chat.modals.cmd.channel_reorder")),
-                        ("/name-release <name>", t("chat.modals.cmd.name_release")),
-                        ("/reports", t("chat.modals.cmd.reports")),
-                        ("/reports-clear", t("chat.modals.cmd.reports_clear")),
-                    ];
-                    for (cmd, desc) in &admin_cmds {
-                        ui.horizontal(|ui| {
-                            ui.label(RichText::new(*cmd).size(theme.font_size_body).color(cmd_color).monospace());
-                            ui.label(RichText::new(*desc).size(theme.font_size_small).color(desc_color));
-                        });
-                        ui.add_space(2.0);
-                    }
-
-                    ui.add_space(10.0);
-                    ui.label(RichText::new(t("chat.modals.help_federation")).size(theme.font_size_body + 2.0).color(theme.success()).strong());
-                    ui.add_space(4.0);
-                    let fed_cmds = [
-                        ("/server-add <url> [name]", t("chat.modals.cmd.server_add")),
-                        ("/server-remove <id>", t("chat.modals.cmd.server_remove")),
-                        ("/server-trust <id> <0-3>", t("chat.modals.cmd.server_trust")),
-                        ("/server-federate <channel>", t("chat.modals.cmd.server_federate")),
-                        ("/server-connect", t("chat.modals.cmd.server_connect")),
-                    ];
-                    for (cmd, desc) in &fed_cmds {
-                        ui.horizontal(|ui| {
-                            ui.label(RichText::new(*cmd).size(theme.font_size_body).color(cmd_color).monospace());
-                            ui.label(RichText::new(*desc).size(theme.font_size_small).color(desc_color));
-                        });
-                        ui.add_space(2.0);
-                    }
-
-                    ui.add_space(10.0);
                     ui.label(RichText::new(t("chat.modals.help_formatting")).size(theme.font_size_body + 2.0).color(section_color).strong());
                     ui.add_space(4.0);
                     ui.label(RichText::new(t("chat.modals.help_format_marks")).size(theme.font_size_body).color(desc_color));

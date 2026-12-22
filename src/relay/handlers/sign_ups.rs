@@ -176,9 +176,9 @@ pub fn join_as_member(state: &RelayState, public_key: &str, final_name: &Option<
     }
     let member_name = nm; // non-placeholder means non-empty: a real chosen name
     if state.db.is_member(public_key) {
-        // Already a member — update last_seen and name.
+        // Already a member — update last_seen, and the name when they have none.
         let _ = state.db.update_last_seen(public_key);
-        let _ = state.db.update_member_name(public_key, member_name);
+        let _ = state.db.name_member_without_one(public_key, member_name);
         return true;
     }
     match state.db.join_server_unless_erased(public_key, member_name) {

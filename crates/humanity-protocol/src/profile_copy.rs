@@ -346,6 +346,12 @@ pub fn sign_wanted(held: Option<&PublicCopy>, now: &PublicCopy, just_saved: bool
     }
 }
 
+/// Is the copy held here the same as `now` but for the name: the person changed their name and
+/// nothing else. Never of a withdrawal, which a change of name must not undo.
+pub fn only_the_name_differs(held: &PublicCopy, now: &PublicCopy) -> bool {
+    !is_withdrawal(held) && !is_withdrawal(now) && held.name != now.name && PublicCopy { name: now.name.clone(), ..held.clone() } == *now
+}
+
 // ── The time on a copy ──
 
 /// The time a device puts on the next copy it signs for a server: after the clock, after the copy

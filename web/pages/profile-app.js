@@ -20,7 +20,7 @@
       'first-name','last-name','dob','timezone','city','country',
       'emergency-name','emergency-rel','emergency-phone',
       'allergies','medical','private-notes',
-      'display-name','pronouns','bio','location','website','avatar-url','banner-url',
+      'pronouns','bio','location','website','avatar-url','banner-url',
       'directory-listed',
       'interests','skills','looking-for',
       'yt-enabled','yt-key','yt-rtmp',
@@ -543,6 +543,13 @@
         alert('Copied!');
       });
     }
+
+    // The name people see, as the server last said it (chat-my-name.js, settings-account.js keep it).
+    function showNetworkName() {
+      document.getElementById('network-name').textContent = localStorage.getItem('humanity_name') || i18n.t('names.none');
+    }
+    showNetworkName();
+    window.addEventListener('storage', function(e) { if (e.key === 'humanity_name') showNetworkName(); });
 
     // Backfill the network-profile fields from the canonical `humanity_profile`
     // store (what Chat reads/pushes) for anything the page's own store doesn't

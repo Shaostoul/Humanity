@@ -140,7 +140,7 @@ fn a_link_code_redeemed_by_the_owner_keeps_the_owner() {
     assert!(st.db.redeem_link_code(&code, &own).unwrap().is_none(), "by every path");
     assert_eq!(st.db.get_role(&own).unwrap(), "owner", "the owner survives");
     assert_eq!(st.db.owner_keys().unwrap(), [own.clone()]);
-    assert!(st.db.name_for_key(&own).unwrap().as_deref() != Some("Mia"), "never bound under Mia's name");
+    assert!(st.db.current_name_for_key(&own).unwrap().as_deref() != Some("Mia"), "never bound under Mia's name");
     assert!(st.db.redeem_link_code_unless_erased(&code, &person(77).key).unwrap() == LinkRedeemed::Linked("Mia".into()), "the code still works for another device");
     // And the owner's own code redeemed by the owner's own key: refused too, still the owner.
     let code = st.db.create_link_code("Owen", &own).unwrap().expect("test setup: a code for a name its maker holds");

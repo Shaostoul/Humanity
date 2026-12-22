@@ -45,7 +45,7 @@ pub fn rank_of(db: &Storage, key: &str) -> Rank {
     if key.starts_with("bot_") {
         return Rank::Admin;
     }
-    if db.name_for_key(key).ok().flatten().is_none() || db.is_banned(key).unwrap_or(false) {
+    if db.current_name_for_key(key).ok().flatten().is_none() || db.is_banned(key).unwrap_or(false) {
         return Rank::Visitor;
     }
     let role = db.get_role(key).unwrap_or_default();

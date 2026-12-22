@@ -95,23 +95,19 @@ fn the_owner_role_resolves_to_the_admin_role_and_ranks_first() {
         failed.push(format!("the owner's limit tier is admin: {}", db.limit_tier_for_role("owner")));
     }
 
-    // storage/channels.rs list_all_users and storage/pins.rs list_all_users_with_keys: the role a
+    // storage/pins.rs list_all_users_with_keys: the role a
     // name shows is its highest, the owner's above an admin's (the owner's linked laptop is an admin).
     db.register_name("Olive", &owner).unwrap();
-    let shown = |db: &Storage| -> (String, String) {
-        let a = db.list_all_users().unwrap().into_iter().find(|u| u.0 == "Olive").map(|u| u.1).unwrap_or_default();
-        let b = db.list_all_users_with_keys().unwrap().into_iter().find(|u| u.0 == "Olive").map(|u| u.2).unwrap_or_default();
-        (a, b)
-    };
-    let (a, b) = shown(db);
-    if a != "owner" || b != "owner" {
-        failed.push(format!("the user list shows Olive as the owner: {a:?} / {b:?}"));
+    let shown = |db: &Storage| -> String { db.list_all_users_with_keys().unwrap().into_iter().find(|u| u.0 == "Olive").map(|u| u.2).unwrap_or_default() };
+    let role = shown(db);
+    if role != "owner" {
+        failed.push(format!("the user list shows Olive as the owner: {role:?}"));
     }
     db.register_name("Olive", &laptop).unwrap();
     db.set_role(&laptop, "admin").unwrap();
-    let (a, b) = shown(db);
-    if a != "owner" || b != "owner" {
-        failed.push(format!("beside her admin laptop Olive still shows as the owner: {a:?} / {b:?}"));
+    let role = shown(db);
+    if role != "owner" {
+        failed.push(format!("beside her admin laptop Olive still shows as the owner: {role:?}"));
     }
     assert!(failed.is_empty(), "the owner was not read as an admin:\n{}", failed.join("\n"));
 }
@@ -438,7 +434,7 @@ fn the_owner_runs_every_admin_command_on_a_real_relay() {
 
         // relay.rs /help: the moderator and admin commands are listed for those who may run them.
         let help = told_after_line(&st, &mut o, OWNER, "/help").await.join("\n");
-        if !help.contains("Admin commands:") || !help.contains("Moderator commands:") {
+        if !help.contains("/wipe-all") || !help.contains("/kick") {
             failed.push(format!("/help shows the owner the admin commands: {help}"));
         }
 

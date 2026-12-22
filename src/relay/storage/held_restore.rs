@@ -193,7 +193,7 @@ impl Storage {
                 std::fs::rename(staged, dest).map_err(|e| format!("A file could not be put back in its folder ({e}); the files moved so far stay, and Restore can be tried again."))?;
             }
         }
-        let from_name = self.name_for_key(&row.author_key).ok().flatten().filter(|n| !n.is_empty());
+        let from_name = self.current_name_for_key(&row.author_key).ok().flatten().filter(|n| !n.is_empty());
         let raw = serde_json::json!({
             "type": "chat", "from": row.author_key, "from_name": from_name, "content": plan.words,
             "timestamp": row.stamp, "channel": if row.channel.is_empty() { humanity_protocol::chat_access::MAIN_CHANNEL } else { row.channel.as_str() },

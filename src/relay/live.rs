@@ -216,7 +216,7 @@ pub(crate) async fn authenticate(state: &Arc<RelayState>, auth: &AuthFrame, arri
 
     // The stream id IS the publisher's registered name. Resolved server-side, so
     // a publisher cannot claim someone else's id.
-    match state.db.name_for_key(&auth.key) {
+    match state.db.current_name_for_key(&auth.key) {
         Ok(Some(name)) => Some(name.to_lowercase()),
         _ => {
             warn!("live: publisher auth rejected (key has no registered name)");

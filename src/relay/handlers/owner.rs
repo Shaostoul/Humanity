@@ -483,7 +483,7 @@ pub async fn claim(state: &Arc<RelayState>, me: &str, attempt: &str, misses: &mu
             drop(slot);
             remove_claim_file(state);
             tracing::info!("Owner claim: {me} is now this server's owner (claimed at {now} ms).");
-            let name = state.db.name_for_key(me).ok().flatten().unwrap_or_else(|| me.chars().take(8).collect());
+            let name = state.db.current_name_for_key(me).ok().flatten().unwrap_or_else(|| me.chars().take(8).collect());
             let _ = state.broadcast_tx.send(RelayMessage::System { message: format!("{name} claimed this server's ownership with its claim code.") });
             let _ = state.broadcast_tx.send(RelayMessage::OwnerState { has_owner: true });
             crate::relay::handlers::broadcast::broadcast_peer_list(state).await;
@@ -891,7 +891,7 @@ pub fn finish_in(state: &RelayState, me: &str, raw: &Value, folders: Folders, no
 
 /// Tell everyone what changed, and the people it touches what it means for them.
 pub(crate) async fn after_change(state: &Arc<RelayState>, c: &OwnerChange) {
-    let name = |k: &str| state.db.name_for_key(k).ok().flatten().unwrap_or_else(|| k.chars().take(8).collect());
+    let name = |k: &str| state.db.current_name_for_key(k).ok().flatten().unwrap_or_else(|| k.chars().take(8).collect());
     let (owner_name, target_name) = (name(&c.owner), name(&c.target));
     let tell = |to: &str, message: String| {
         let _ = state.broadcast_tx.send(RelayMessage::Private { to: to.to_string(), message });

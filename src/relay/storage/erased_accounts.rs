@@ -627,10 +627,10 @@ mod tests {
         let db = fresh_db("register");
         assert_eq!(db.register_name_unless_erased("Kept", "a1a1").unwrap(), NameRegistered::Registered, "an ordinary key was refused");
         assert!(db.join_server_unless_erased("a1a1", "Kept").unwrap(), "an ordinary key did not join");
-        assert_eq!(db.name_for_key("a1a1").unwrap().as_deref(), Some("Kept"));
+        assert_eq!(db.current_name_for_key("a1a1").unwrap().as_deref(), Some("Kept"));
         db.remember_erased_account("e2e2").unwrap();
         assert_eq!(db.register_name_unless_erased("Gone", "e2e2").unwrap(), NameRegistered::ErasedHere, "the name was registered to a key erased here");
-        assert_eq!(db.name_for_key("e2e2").unwrap(), None, "the name was registered to a key erased here");
+        assert_eq!(db.current_name_for_key("e2e2").unwrap(), None, "the name was registered to a key erased here");
         assert!(!db.join_server_unless_erased("e2e2", "Gone").unwrap());
         assert!(!db.is_member("e2e2"), "a member row was made for a key erased here");
         // Once the person chose to come back (their identify forgot the entry), both write.
@@ -658,7 +658,7 @@ mod tests {
         let code = db.create_link_code("Owner", "0a0a").unwrap().expect("test setup: a code for a name its maker holds");
         db.remember_erased_account("e3e3").unwrap();
         assert_eq!(db.redeem_link_code_unless_erased(&code, "e3e3").unwrap(), LinkRedeemed::ErasedHere, "a key erased here was linked to a name");
-        assert_eq!(db.name_for_key("e3e3").unwrap(), None, "the name was registered to a key erased here");
+        assert_eq!(db.current_name_for_key("e3e3").unwrap(), None, "the name was registered to a key erased here");
         assert_eq!(db.get_role("e3e3").unwrap(), "", "the creator's role was given to a key erased here");
         db.forget_erased_account("e3e3").unwrap();
         assert_eq!(db.redeem_link_code_unless_erased(&code, "e3e3").unwrap(), LinkRedeemed::Linked("Owner".into()), "the refused code was used up");

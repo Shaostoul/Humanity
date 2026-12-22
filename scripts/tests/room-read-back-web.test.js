@@ -250,7 +250,9 @@ function loadChat() {
   run("chat/view/timestampPill.js");
   run("chat/view/messageRow.js");
   run("shared/chat-access.js");
+  run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
   run("chat/app.js");
+  run("chat/chat-my-name.js"); // who I am here, and what a command does
   run("chat/chat-messages.js");
   run("chat/chat-dms.js");
   run("chat/chat-room-history.js");

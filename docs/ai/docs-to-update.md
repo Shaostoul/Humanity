@@ -27,6 +27,23 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-21, "The server holds your name, both apps show and change it, and a command is never a message" (BUG-606 to BUG-610, GitHub #87 to #91)
+
+What a person sees, in both apps: in a room the empty message box says the name a line goes out
+under ("Post as Ada in #general"). Settings > Account changes the name on the server at once
+(letters, numbers, - and _, up to 24; a space becomes a dash), or `/nick NAME` typed in a room does;
+the old name stays theirs and their old messages show the new one; a refusal says why and changes
+nothing. The desktop asks every server it is connected to and shows each one's answer. On the
+website: the account button at the top of Chat shows the name; Settings > Account shows the real
+public key and has Replace Identity (the desktop's "Generate New Identity"); Clear Data and Erase say
+the key stays on the device. A typed command is no longer drawn as a message; one that does not exist
+is not sent; and in a direct message, a group or an organisation's chat a command is stopped instead
+of being sent to the people there. The help window, the website's Settings and `/help` all list the
+same commands, from data/chat_commands.json. docs/design/accounts-on-a-server.md (2.2, 2.7, 3 and 4)
+and docs/FEATURES.md and docs/ai/onboarding.md were updated in the commit. To update:
+data/help/topics.json's Chat and Settings topics, if they should say where the name is changed and
+what `/nick` does; a glossary or how-to that says a name is chosen once, when you connect.
+
 ### 2026-12-18, the home and ship design docs: fold the overlaps (the operator's ask)
 
 Not a code landing: a cleanup the operator asked for. When the home pod landing (3ee6b2c90) had to

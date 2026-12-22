@@ -238,18 +238,7 @@
       changes: root.HosProfileChanges || null,
       setTimeout: (f, ms) => root.setTimeout(f, ms),
       clearTimeout: (t) => root.clearTimeout(t),
-      makeSession: async () => {
-        let identity = null;
-        try { identity = typeof root.getPqIdentity === 'function' ? await root.getPqIdentity() : null; } catch (e) { identity = null; }
-        if (!identity || typeof root.createRelaySession !== 'function') return null;
-        return root.createRelaySession({
-          getIdentity: async () => identity,
-          signBytes: (secret, bytes) => root.pqSignMessage(secret, bytes),
-          WebSocket: root.WebSocket,
-          location: root.location,
-          storage: root.localStorage,
-        });
-      },
+      makeSession: root.HosPageSession, // the page's one connection (settings-account.js)
     });
     section.mount();
     // The chat in another tab used a level or adopted the server's copy of the profile: show it.

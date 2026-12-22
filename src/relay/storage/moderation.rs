@@ -320,7 +320,7 @@ impl Storage {
         // exactly this reason (the v0.247 name-bypass fix); checking one key
         // here would have quietly reopened it on a third path.
         let mut target_keys = vec![target.clone()];
-        if let Ok(Some(n)) = self.name_for_key(&target) {
+        if let Ok(Some(n)) = self.current_name_for_key(&target) {
             if let Ok(more) = self.keys_for_name(&n) {
                 target_keys.extend(more);
             }
@@ -354,7 +354,7 @@ impl Storage {
         if matches!(action.as_str(), "ban" | "unban") && !signer_is_admin {
             return Ok(ModOutcome::NotAuthorized);
         }
-        let name = self.name_for_key(&target).ok().flatten().unwrap_or_default();
+        let name = self.current_name_for_key(&target).ok().flatten().unwrap_or_default();
         match action.as_str() {
             "ban" => self.ban_user(&target, &name)?,
             "unban" => self.unban_user(&target)?,

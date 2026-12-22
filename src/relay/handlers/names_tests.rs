@@ -1,0 +1,219 @@
+//! Changing a name over real sockets (2026-12-21, GitHub #87, #89): the answer, who is told, and
+//! that signing in never renames anyone.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use futures::{SinkExt, StreamExt};
+use serde_json::{json, Value};
+use tokio_tungstenite::tungstenite::Message as WsMsg;
+
+use super::{at_sign_in, change, once_listed, well_formed, NAME_CHANGES_PER_DAY};
+use crate::relay::relay::RelayState;
+
+type Sock = tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
+
+async fn spawn_relay(tag: &str) -> (Arc<RelayState>, u16) {
+    let state = Arc::new(RelayState::new(crate::relay::storage::Storage::open_temp(&format!("names_{tag}"))));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let _ = state.own_names.set(crate::relay::audience::OwnNames::loopback(listener.local_addr().unwrap()));
+    let app = crate::relay::build_router(state.clone());
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>()).await;
+    });
+    (state, port)
+}
+
+/// Sign in with the key of `seed`, offering `name`; the socket, the key and the name the server
+/// says they go by (`my_name`).
+async fn sign_in(port: u16, seed: u8, name: Option<&str>) -> (Sock, String, Value) {
+    let dil = humanity_protocol::pq_crypto::DilithiumKeypair::from_seed(&humanity_protocol::pq_crypto::derive_dilithium_seed(&[seed; 32]));
+    let key = hex::encode(dil.public_key());
+    let (mut sock, _) = tokio_tungstenite::connect_async(format!("ws://127.0.0.1:{port}/ws")).await.expect("connects");
+    say(&mut sock, json!({ "type": "identify", "public_key": key, "display_name": name })).await;
+    let challenge = next_of(&mut sock, "identify_challenge").await;
+    let proof = crate::relay::audience::test_identify_response(&dil, &format!("127.0.0.1:{port}"), challenge["nonce"].as_str().unwrap(), &key);
+    say(&mut sock, proof).await;
+    let mine = next_of(&mut sock, "my_name").await;
+    (sock, key, mine)
+}
+
+async fn say(sock: &mut Sock, frame: Value) {
+    sock.send(WsMsg::Text(frame.to_string().into())).await.unwrap();
+}
+
+/// `content` typed in #global by the key of `seed`, signed as the apps sign it, and never held for
+/// its pace.
+async fn type_line(state: &RelayState, sock: &mut Sock, seed: u8, content: &str) {
+    state.rate_limits.write().await.clear();
+    let dil = humanity_protocol::pq_crypto::DilithiumKeypair::from_seed(&humanity_protocol::pq_crypto::derive_dilithium_seed(&[seed; 32]));
+    let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64;
+    let signature = hex::encode(dil.sign(format!("{content}\n{at}").as_bytes()));
+    say(sock, json!({ "type": "chat", "from": hex::encode(dil.public_key()), "content": content, "timestamp": at, "channel": "global", "pq_signature": signature })).await;
+}
+
+/// The next frame of type `kind`, whatever comes before it.
+async fn next_of(sock: &mut Sock, kind: &str) -> Value {
+    tokio::time::timeout(Duration::from_secs(10), async {
+        while let Some(Ok(msg)) = sock.next().await {
+            let v: Value = msg.into_text().ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
+            if v["type"] == kind {
+                return v;
+            }
+        }
+        Value::Null
+    })
+    .await
+    .unwrap_or(Value::Null)
+}
+
+/// Seen red 2026-12-21 with `at_sign_in` returning what was offered: "an old name saved on another
+/// device undoes nothing" failed (the server said QA-Tester).
+#[tokio::test]
+async fn a_name_is_changed_by_asking_and_never_by_signing_in() {
+    let (state, port) = spawn_relay("change").await;
+    let (mut chat, key, mine) = sign_in(port, 1, Some("QA-Tester")).await;
+    assert_eq!(mine["name"], "QA-Tester", "told who they are: {mine}");
+    let (mut settings, _, _) = sign_in(port, 1, Some("QA-Tester")).await;
+    let (mut bob, _, _) = sign_in(port, 2, Some("Bob")).await;
+    *state.active_stream.write().await = Some(crate::relay::relay::ActiveStream {
+        streamer_key: key.clone(),
+        streamer_name: "QA-Tester".into(),
+        title: "Testing".into(),
+        category: "testing".into(),
+        started_at: 1,
+        viewer_keys: Default::default(),
+        peak_viewers: 0,
+        external_urls: Vec::new(),
+        db_id: None,
+    });
+
+    say(&mut settings, json!({ "type": "name_change", "name": "Grok-Bot" })).await;
+    for sock in [&mut settings, &mut chat] {
+        let told = next_of(sock, "my_name").await;
+        assert_eq!((told["name"].as_str(), told["was"].as_str(), told["refused"].as_str()), (Some("Grok-Bot"), Some("QA-Tester"), None), "every page of theirs: {told}");
+    }
+    let shown = loop {
+        let list = next_of(&mut bob, "full_user_list").await;
+        assert!(!list.is_null(), "the list is sent again");
+        let names: Vec<String> = list["users"].as_array().unwrap().iter().map(|u| u["name"].as_str().unwrap().to_string()).collect();
+        if names.contains(&"Grok-Bot".to_string()) {
+            break names;
+        }
+    };
+    assert_eq!(shown, ["Bob", "Grok-Bot"], "everyone sees one person under the new name");
+    assert_eq!(next_of(&mut bob, "stream_info").await["streamer_name"], "Grok-Bot", "and so does their stream");
+
+    // Another device, with the old name still saved, signs in: it is told the name, and changes nothing.
+    let (_late, _, mine) = sign_in(port, 1, Some("QA-Tester")).await;
+    assert_eq!(mine["name"], "Grok-Bot", "an old name saved on another device undoes nothing");
+    assert_eq!(state.db.current_name_for_key(&key).unwrap().as_deref(), Some("Grok-Bot"));
+    // Nor does one offering a name that could not even be a name.
+    let (_odd, _, mine) = sign_in(port, 1, Some("Grok Bot")).await;
+    assert_eq!(mine["name"], "Grok-Bot", "a bad name saved in an app does not lock its owner out");
+
+    assert_eq!(state.db.keys_for_name("QA-Tester").unwrap(), [key.clone()], "the old name is still theirs");
+}
+
+/// A refusal says why and leaves them who they were; `/nick` is the same question.
+#[tokio::test]
+async fn a_refused_name_changes_nothing_and_says_why() {
+    let (state, port) = spawn_relay("refused").await;
+    let (mut ada, key, _) = sign_in(port, 3, Some("Ada")).await;
+    let (_bob, _, _) = sign_in(port, 4, Some("Bob")).await;
+    for (asked, why) in [("bob", "taken"), ("Grok Bot", "form"), ("", "form"), ("System", "reserved"), ("DesktopUser_1234", "reserved")] {
+        say(&mut ada, json!({ "type": "name_change", "name": asked })).await;
+        let told = next_of(&mut ada, "my_name").await;
+        assert_eq!((told["name"].as_str(), told["refused"].as_str(), told["asked"].as_str()), (Some("Ada"), Some(why), Some(asked)), "{told}");
+    }
+    assert_eq!(state.db.current_name_for_key(&key).unwrap().as_deref(), Some("Ada"));
+
+    // Typed in a room, once past the minute a new account waits: spaces become dashes there, as they
+    // do in Settings.
+    state.db.with_conn(|c| c.execute("UPDATE registered_names SET registered_at = 1", [])).unwrap();
+    let ask = |n: usize| if n == 0 { "/nick Ada Lovelace".to_string() } else { format!("/nick Ada{n}") };
+    for n in 0..NAME_CHANGES_PER_DAY {
+        type_line(&state, &mut ada, 3, &ask(n)).await;
+        let told = next_of(&mut ada, "my_name").await;
+        assert!(told["refused"].is_null() && told["was"].is_string(), "change {n}: {told}");
+        if n == 0 {
+            assert_eq!(told["name"], "Ada-Lovelace");
+        }
+    }
+    say(&mut ada, json!({ "type": "name_change", "name": "Once-More" })).await;
+    assert_eq!(next_of(&mut ada, "my_name").await["refused"], "too_often");
+    assert_eq!(state.db.with_read_conn(|c| c.query_row("SELECT COUNT(*) FROM messages", [], |r| r.get::<_, i64>(0))).unwrap(), 0, "a command is never posted");
+}
+
+/// Someone signed in with no name of their own is told so, and may choose a first one; not while the
+/// server takes nobody new.
+#[tokio::test]
+async fn a_first_name_is_a_sign_up() {
+    let (state, port) = spawn_relay("first").await;
+    let (mut sock, key, mine) = sign_in(port, 5, None).await;
+    assert!(mine["name"].is_null(), "no name yet: {mine}");
+    *state.lockdown.write().await = true;
+    say(&mut sock, json!({ "type": "name_change", "name": "Newcomer" })).await;
+    assert_eq!(next_of(&mut sock, "my_name").await["refused"], "locked");
+    *state.lockdown.write().await = false;
+    say(&mut sock, json!({ "type": "name_change", "name": "Newcomer" })).await;
+    assert_eq!(next_of(&mut sock, "my_name").await["name"], "Newcomer");
+    assert!(state.db.is_member(&key), "a member now");
+}
+
+/// A change made while another socket of theirs is signing in: that socket goes on under the new name.
+/// And a name nobody may go by any more does not lock its owner out: the one they offer names them.
+#[tokio::test]
+async fn a_sign_in_goes_on_under_the_name_of_the_moment() {
+    let state = RelayState::new(crate::relay::storage::Storage::open_temp("names_moment"));
+    let db = &state.db;
+    db.register_name("Ada", "ada_key").unwrap();
+    db.join_server("ada_key", "Ada").unwrap();
+    let began = at_sign_in(&state, "ada_key", None);
+    let peer = crate::relay::relay::Peer { public_key_hex: "ada_key".into(), display_name: began.clone(), upload_token: None, conn_id: 1 };
+    db.change_name("ada_key", "Lovelace", 10).unwrap();
+    state.peers.write().await.insert("ada_key".into(), peer);
+    assert_eq!(once_listed(&state, "ada_key", began).await.as_deref(), Some("Lovelace"));
+    assert_eq!(state.peers.read().await["ada_key"].display_name.as_deref(), Some("Lovelace"), "and is listed so");
+
+    for (key, taken_long_ago) in [("sys_key", "System"), ("odd_key", "Od d")] {
+        db.register_name(taken_long_ago, key).unwrap();
+        db.join_server(key, taken_long_ago).unwrap();
+        assert_eq!(at_sign_in(&state, key, Some("Free".into())).as_deref(), Some("Free"), "{taken_long_ago:?} is nobody's");
+    }
+}
+
+/// The copy of a profile linked servers keep is asked for again under the new name, unless a newer one
+/// was saved on another server.
+#[tokio::test]
+async fn a_change_asks_for_the_profile_copy_under_the_new_name() {
+    let state = Arc::new(RelayState::new(crate::relay::storage::Storage::open_temp("names_copy")));
+    let listed = r#"{"directory":"listed"}"#;
+    let copy = |name: &str, bio: &str| humanity_protocol::profile_copy::public_copy(name, bio, "", "", "{}", "", "", "", listed);
+    let mut told = state.broadcast_tx.subscribe();
+    for (n, elsewhere, asked) in [(1u8, "hello", true), (2, "a newer one, saved elsewhere", false)] {
+        let key = hex::encode([n; 1952]);
+        let (was, name) = (format!("Ada{n}"), format!("Lovelace{n}"));
+        state.db.register_name(&was, &key).unwrap();
+        state.db.join_server(&key, &was).unwrap();
+        state.db.save_profile_extended(&was, "hello", "{}", "", "", "", "", "", listed, None, None).unwrap();
+        assert!(state.db.store_signed_profile(&key, &copy(&was, elsewhere), 1, "sig").unwrap());
+        change(&state, &key, &name).await;
+        let mut sent = Vec::new();
+        while let Ok(m) = told.try_recv() {
+            sent.push(serde_json::to_value(&m).unwrap());
+        }
+        let own: Vec<&Value> = sent.iter().filter(|m| m["type"] == "profile_data").collect();
+        assert_eq!(own.len(), 1, "{sent:?}");
+        assert_eq!((own[0]["name"].as_str(), own[0]["sign_now"].as_bool()), (Some(name.as_str()), Some(asked)), "held elsewhere: {elsewhere}");
+    }
+}
+
+#[test]
+fn what_a_name_may_be() {
+    assert!(well_formed("Grok-Bot") && well_formed("a") && well_formed("Ada_1815"));
+    for bad in ["", "Grok Bot", "Adа", "a.b", "abcdefghijklmnopqrstuvwxy"] {
+        assert!(!well_formed(bad), "{bad:?}");
+    }
+}

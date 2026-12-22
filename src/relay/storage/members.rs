@@ -44,6 +44,25 @@ const MEMBER_DIR_VISIBLE: &str = "(json_extract(p.privacy, '$.directory') = 'lis
 /// directory and the counts name the same roles (BUG-564).
 pub(super) const MEMBER_DIR_ROLE: &str = "COALESCE(NULLIF((SELECT ur.role FROM user_roles ur WHERE ur.public_key = m.public_key), ''), m.role)";
 
+/// `current_name_for_key` on the given connection, so a change reads and writes the same rows.
+pub(super) fn current_name_on(conn: &rusqlite::Connection, public_key: &str) -> Result<Option<String>, rusqlite::Error> {
+    let member: Option<Option<String>> = conn
+        .query_row("SELECT name FROM server_members WHERE public_key = ?1", params![public_key], |row| row.get(0))
+        .optional()?;
+    if let Some(name) = member.flatten().filter(|n| !n.trim().is_empty()) {
+        if super::messages::holds_name_on(conn, &name, public_key)? {
+            return Ok(Some(name));
+        }
+    }
+    // rowid breaks a tie between two names registered in the same ms.
+    conn.query_row(
+        "SELECT name FROM registered_names WHERE public_key = ?1 ORDER BY registered_at DESC, rowid DESC LIMIT 1",
+        params![public_key],
+        |row| row.get(0),
+    )
+    .optional()
+}
+
 impl Storage {
     // ── Server Membership methods ──
 
@@ -368,12 +387,11 @@ impl Storage {
         self.with_conn(|conn| conn.query_row("SELECT public_key FROM server_members WHERE rowid = ?1", params![row], |r| r.get(0)).ok())
     }
 
-    /// The name this key goes by NOW (2026-10-02). `name_for_key` returns any
-    /// one of the names the key ever registered, and `registered_names` keeps
-    /// them all, so after a rename it usually gave back the OLD one; the
-    /// sign-in path then wrote that old name over the member row and undid the
-    /// rename. The member row's name is rewritten on every sign-in that offers
-    /// a real name, so it is the current one. A key with no member row (a bot,
+    /// The name this key goes by NOW (2026-10-02). `registered_names` keeps every
+    /// name the key ever held, so any one of them is, after a rename, usually an
+    /// OLD one; the sign-in path once wrote that over the member row and undid the
+    /// rename. The member row's name is written by the first sign-in and by a
+    /// change (storage/names.rs), so it is the current one. A key with no member row (a bot,
     /// a test client, someone kicked) falls back to the name it registered
     /// most recently.
     ///
@@ -383,42 +401,17 @@ impl Storage {
     /// released name and the inactive-name cleanup, so trusting it alone let a
     /// revoked laptop sign in nameless and come back as its old owner's name.
     pub fn current_name_for_key(&self, public_key: &str) -> Result<Option<String>, rusqlite::Error> {
-        self.with_read_conn(|conn| {
-            let member: Option<Option<String>> = conn
-                .query_row(
-                    "SELECT name FROM server_members WHERE public_key = ?1",
-                    params![public_key],
-                    |row| row.get(0),
-                )
-                .optional()?;
-            if let Some(name) = member.flatten().filter(|n| !n.trim().is_empty()) {
-                let still_ours: Option<i64> = conn
-                    .query_row(
-                        "SELECT 1 FROM registered_names WHERE public_key = ?1 AND name = ?2",
-                        params![public_key, name],
-                        |row| row.get(0),
-                    )
-                    .optional()?;
-                if still_ours.is_some() {
-                    return Ok(Some(name));
-                }
-            }
-            // rowid breaks a tie between two names registered in the same ms.
-            conn.query_row(
-                "SELECT name FROM registered_names WHERE public_key = ?1
-                 ORDER BY registered_at DESC, rowid DESC LIMIT 1",
-                params![public_key],
-                |row| row.get(0),
-            )
-            .optional()
-        })
+        self.with_read_conn(|conn| current_name_on(conn, public_key))
     }
 
-    /// Update a member's name (when they change display name).
-    pub fn update_member_name(&self, public_key: &str, name: &str) -> Result<(), rusqlite::Error> {
+    /// Give a member the name they signed in with, when the one on their row is no name of theirs
+    /// (none yet, or one released from them). A name they hold stays: only asking changes it
+    /// (names.rs `change_name`), so a sign-in that began before a change never undoes it.
+    pub fn name_member_without_one(&self, public_key: &str, name: &str) -> Result<(), rusqlite::Error> {
         self.with_conn(|conn| {
             conn.execute(
-                "UPDATE server_members SET name = ?1 WHERE public_key = ?2",
+                "UPDATE server_members SET name = ?1 WHERE public_key = ?2 AND NOT EXISTS (
+                     SELECT 1 FROM registered_names r WHERE r.public_key = ?2 AND r.name = server_members.name COLLATE NOCASE)",
                 params![name, public_key],
             )?;
             Ok(())

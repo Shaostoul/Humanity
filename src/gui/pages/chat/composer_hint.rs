@@ -1,9 +1,10 @@
 //! Child of chat/composer.rs (#[path]): the words the composer's empty box shows, naming where a
-//! line will go: the person of a direct message, a group, an organisation's chat, a Commons room and
+//! line will go, and in a room the name it is posted under (own_name.rs, GitHub #89): the person of a direct message, a group, an organisation's chat, a Commons room and
 //! the server that carries it, or a room. Moved out of composer.rs whole on 2026-12-14 (the
 //! file-size ratchet: the organisation chat's composer line, rung 3g, took it over its budget).
 
 use super::super::*;
+use crate::gui::pages::own_name;
 use humanity_core::i18n::{t, tf};
 
 /// The empty box's words for the open conversation.
@@ -26,20 +27,47 @@ pub(super) fn words(state: &mut GuiState) -> String {
         // offline private server -- the composer must say
         // where the message will actually go. The send's own route
         // (chat/commons.rs), so the two cannot disagree.
-        let via = match commons_route(state, room) {
-            (true, _) => Some(server_display_name(&state.servers.server_url)),
-            (false, Some(i)) => Some(server_display_name(&state.chat.connections[i].url)),
+        let server = match commons_route(state, room) {
+            (true, _) => Some(&state.servers.server_url),
+            (false, Some(i)) => Some(&state.chat.connections[i].url),
             (false, None) => None,
         };
+        let via = server.map(|url| server_display_name(url));
+        let name = server.and_then(|url| own_name::on_server(state, url));
         if commons_room_read_only(state, room) == Some(true) {
             tf("chat.composer_hint.read_only", &[("room", &room)])
         } else {
-            match via {
-                Some(v) => tf("chat.composer_hint.sends_via", &[("room", &room), ("server", &v)]),
-                None => tf("chat.composer_hint.no_carrier", &[("room", &room)]),
+            match (via, name) {
+                (Some(v), Some(me)) => tf("chat.composer_hint.sends_via_as", &[("room", &room), ("name", &me), ("server", &v)]),
+                (Some(v), None) => tf("chat.composer_hint.sends_via", &[("room", &room), ("server", &v)]),
+                (None, _) => tf("chat.composer_hint.no_carrier", &[("room", &room)]),
             }
         }
     } else {
-        tf("chat.composer_hint.room", &[("room", &state.chat.chat_active_channel)])
+        let room = &state.chat.chat_active_channel;
+        match own_name::on_server(state, &state.servers.server_url) {
+            Some(me) => tf("chat.composer_hint.room_as", &[("room", room), ("name", &me)]),
+            None => tf("chat.composer_hint.room", &[("room", room)]),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// In a room the empty box says the name a line goes out under (GitHub #89); before the server has
+    /// said who this is, no name.
+    #[test]
+    fn a_room_names_who_is_posting() {
+        crate::config::keep_saves_off_disk();
+        let mut gs = GuiState::default();
+        gs.servers.server_url = "https://one.invalid".into();
+        gs.chat.chat_active_channel = "global".into();
+        assert_eq!(words(&mut gs), tf("chat.composer_hint.room", &[("room", &"global")]));
+        own_name::on_my_name(&mut gs, "https://one.invalid/", &serde_json::json!({ "type": "my_name", "name": "Ada" }));
+        assert_eq!(words(&mut gs), tf("chat.composer_hint.room_as", &[("room", &"global"), ("name", &"Ada")]));
+        gs.chat.chat_active_channel = "dm:k1".into();
+        assert!(!words(&mut gs).contains("Ada"), "a person's own box names them");
     }
 }

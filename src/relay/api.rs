@@ -2957,7 +2957,7 @@ pub async fn post_account_export(
         }
     }
 
-    let name = state.db.name_for_key(&req.key).ok().flatten().unwrap_or_default();
+    let name = state.db.current_name_for_key(&req.key).ok().flatten().unwrap_or_default();
     let data = state.db.export_account(&req.key, &name);
     let body = serde_json::to_string_pretty(&data).unwrap_or_else(|_| "{}".to_string());
 

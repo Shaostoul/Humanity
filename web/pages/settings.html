@@ -351,8 +351,8 @@
     #sec-server-info .role-card .perms .no { color:var(--danger); }
     #sec-server-info .cmd-group { margin-bottom:var(--space-xl); }
     #sec-server-info .cmd-group h4 { font-size:0.85rem; color:var(--text,#ddd); margin:var(--space-lg) 0 var(--space-sm); }
-    #sec-server-info .cmd-row { font-size:0.8rem; color:var(--text-muted); padding:var(--space-xs) 0; }
-    #sec-server-info .cmd-row code { background:var(--set-code-bg); padding:var(--space-xs) var(--space-md); border-radius:3px; color:var(--accent,#2a6); font-size:0.78rem; }
+    #sec-server-info .cmd { font-size:0.8rem; color:var(--text-muted); padding:var(--space-xs) 0; }
+    #sec-server-info .cmd code { background:var(--set-code-bg); padding:var(--space-xs) var(--space-md); border-radius:3px; color:var(--accent,#2a6); font-size:0.78rem; }
     #sec-server-info .stat-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:var(--space-xl); }
     #sec-server-info .stat-card { background:var(--bg-secondary); border:1px solid var(--bg-secondary); border-radius:8px; padding:var(--space-xl); text-align:center; }
     #sec-server-info .stat-card .stat-val { font-size:1.4rem; font-weight:700; color:var(--accent,#2a6); }
@@ -1396,17 +1396,24 @@
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Display Name</strong>
-            <span>Your name shown to others in the network</span>
+            <label for="account-name" data-i18n="settings.account.display_name">Display name</label>
+            <span data-i18n="names.settings_note">The name people see on this server, on what you post now and on what you posted before. Letters, numbers, - and _, up to 24; a space becomes a dash.</span>
+            <span id="account-name-said" role="status" aria-live="polite"></span>
           </div>
-          <input type="text" class="hos-text" id="pref-display-name" placeholder="Your name" data-on-input="savePref()">
+          <div style="display:flex;gap:var(--space-md);align-items:center;flex-wrap:wrap;">
+            <input type="text" class="hos-text" id="account-name" maxlength="40" autocomplete="off" data-i18n-tip="settings.account.display_name_hint" data-tip-desc="The name other people see beside your messages. Letters, numbers, - and _, up to 24; a space becomes a dash. Press Enter or Save to ask for it.">
+            <button class="hos-button primary" id="account-name-save" data-i18n="common.save" data-i18n-tip="settings.account.display_name_save_hint" data-tip-desc="Keeps the name you typed and tells the server, so other people see it from now on.">Save</button>
+          </div>
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong>Public Key</strong>
-            <span>Your post-quantum (Dilithium3) identity key, base64, read-only</span>
+            <strong data-i18n="settings.account.public_key">Public key</strong>
+            <span data-i18n="names.key_note">Your account's address: what a server and other people know you by. Safe to share.</span>
           </div>
-          <span id="pubkey-display" style="font-family:monospace;font-size:0.72rem;color:var(--text-muted);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Not connected</span>
+          <div style="display:flex;gap:var(--space-md);align-items:center;">
+            <span id="pubkey-display" style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-muted);"></span>
+            <button class="hos-button secondary" id="pubkey-copy" data-i18n="common.copy" data-i18n-tip="settings.account.copy_key_hint" data-tip-desc="Copies your whole public key, to paste for someone who wants to check that it is really you. It is safe to share.">Copy</button>
+          </div>
         </div>
         <!-- A person's own key fingerprint (2026-11-21, the owner branch's fifth review, H1): the
              groups an owner who hands them the role or names them successor asks them to read out.
@@ -1432,10 +1439,21 @@
 
       <h2 class="settings-group-title" style="color:var(--danger);">Danger Zone</h2>
         <div class="settings-group danger-row hos-card">
+        <!-- A new account in place of this one, the desktop's Replace Identity (2026-12-21, GitHub #88). -->
+        <div class="setting-row danger-row">
+          <div class="setting-label">
+            <strong data-i18n="settings.account.replace_heading">Replace Identity</strong>
+            <span data-i18n="settings.account.replace_web_note">Puts a brand-new account, with its own recovery phrase, in place of the one in this browser. The old one stays on the servers you used until you erase it there, and only its recovery phrase brings it back: write that down first.</span>
+          </div>
+          <div style="display:flex;gap:var(--space-md);flex-wrap:wrap;">
+            <button class="hos-button secondary" data-on-click="settingsOpenSeed()" data-i18n="settings.account.replace_show_phrase" data-i18n-tip="settings.account.replace_show_phrase_hint" data-tip-desc="Shows the 24 words that bring this account back. Write them down on paper before you replace it.">Show my recovery phrase</button>
+            <button class="hos-button danger" data-on-click="settingsReplaceAccount()" data-i18n="settings.account.replace" data-i18n-tip="settings.account.replace_hint" data-tip-desc="Starts replacing the account on this device with a brand-new one. It asks you to confirm first.">Generate New Identity (replace current)</button>
+          </div>
+        </div>
         <div class="setting-row danger-row">
           <div class="setting-label">
             <strong>Clear All Local Data</strong>
-            <span>Wipe skills, inventory, notes, log and quests from this device</span>
+            <span data-i18n="settings.account.clear_data_note">Deletes your skills, quests, notes and log from this browser. Your account stays: to change accounts, use Replace Identity above.</span>
           </div>
           <button class="hos-button danger" data-on-click="clearAllData()">Clear Data</button>
         </div>
@@ -1993,71 +2011,8 @@
       <div class="info-section">
         <h2>📜 Commands Reference</h2>
         <div class="info-body">
-          <div class="cmd-group">
-            <h4>👥 Social</h4>
-            <div class="cmd-row"><code>/follow &lt;name&gt;</code>, Follow a user</div>
-            <div class="cmd-row"><code>/unfollow &lt;name&gt;</code>, Unfollow a user</div>
-            <div class="cmd-row"><code>/block &lt;name&gt;</code>, Block a user</div>
-            <div class="cmd-row"><code>/unblock &lt;name&gt;</code>, Unblock a user</div>
-            <div class="cmd-row"><code>/blocklist</code>, Show blocked users</div>
-          </div>
-          <div class="cmd-group">
-            <h4>💬 DMs &amp; Groups</h4>
-            <div class="cmd-row"><code>/dm &lt;name&gt; &lt;msg&gt;</code>, Send a direct message</div>
-            <div class="cmd-row"><code>/dms</code>, List DM conversations</div>
-            <div class="cmd-row"><code>/group-create &lt;name&gt;</code>, Create a group chat</div>
-            <div class="cmd-row"><code>/group-join &lt;code&gt;</code>, Join group by invite code</div>
-            <div class="cmd-row"><code>/group-invite</code>, Copy current group's invite code</div>
-            <div class="cmd-row"><code>/group-leave</code>, Leave current group</div>
-            <div class="cmd-row"><code>/friendcode</code>, Generate a one-time friend code (auto-mutual follow)</div>
-            <div class="cmd-row"><code>/redeem &lt;code&gt;</code>, Redeem a friend code (both users follow each other)</div>
-          </div>
-          <div class="cmd-group">
-            <h4>✏️ Profile</h4>
-            <div class="cmd-row"><code>/bio &lt;text&gt;</code>, Set your bio</div>
-            <div class="cmd-row"><code>/social &lt;platform&gt; &lt;handle&gt;</code>, Set social link</div>
-            <div class="cmd-row"><code>/profile</code>, Edit profile</div>
-            <div class="cmd-row"><code>/name &lt;name&gt;</code>, Change display name</div>
-          </div>
-          <div class="cmd-group">
-            <h4>📌 Pins</h4>
-            <div class="cmd-row"><code>/pin</code>, Pin the last message (mod/admin)</div>
-            <div class="cmd-row"><code>/unpin &lt;N&gt;</code>, Unpin by index (mod/admin)</div>
-            <div class="cmd-row"><code>/mypin</code>, Pin your last message (for yourself)</div>
-            <div class="cmd-row"><code>/unmypin &lt;N&gt;</code>, Unpin your pin by index</div>
-            <div class="cmd-row"><code>/pins</code>, View pins</div>
-          </div>
-          <div class="cmd-group">
-            <h4>📞 Voice</h4>
-            <div class="cmd-row"><code>/call</code>, Start a voice call (or use 📞 button)</div>
-          </div>
-          <div class="cmd-group">
-            <h4>🛡️ Moderation</h4>
-            <div class="cmd-row"><code>/kick &lt;name&gt;</code>, Disconnect a user</div>
-            <div class="cmd-row"><code>/mute &lt;name&gt;</code>, Mute a user</div>
-            <div class="cmd-row"><code>/ban &lt;name&gt;</code>, Ban a user</div>
-            <div class="cmd-row"><code>/report &lt;name&gt; [reason]</code>, Report a user</div>
-          </div>
-          <div class="cmd-group">
-            <h4>👑 Admin</h4>
-            <div class="cmd-row"><code>/verify &lt;name&gt;</code>, Verify a user</div>
-            <div class="cmd-row"><code>/unverify &lt;name&gt;</code>, Remove verified</div>
-            <div class="cmd-row"><code>/mod &lt;name&gt;</code>, Promote to moderator</div>
-            <div class="cmd-row"><code>/unmod &lt;name&gt;</code>, Remove moderator</div>
-            <div class="cmd-row"><code>/donor &lt;name&gt;</code>, Set donor role</div>
-            <div class="cmd-row"><code>/lockdown</code>, Toggle registration lock</div>
-            <div class="cmd-row"><code>/channel-create &lt;name&gt; [desc]</code>, Create channel</div>
-            <div class="cmd-row"><code>/channel-delete &lt;name&gt;</code>, Delete channel</div>
-            <div class="cmd-row"><code>/wipe</code>, Delete all chat history</div>
-          </div>
-          <div class="cmd-group">
-            <h4>🔧 Utility</h4>
-            <div class="cmd-row"><code>/help</code>, Show help</div>
-            <div class="cmd-row"><code>/export</code>, Download identity backup</div>
-            <div class="cmd-row"><code>/link</code>, Link another device</div>
-            <div class="cmd-row"><code>/revoke &lt;key&gt;</code>, Remove a device</div>
-            <div class="cmd-row"><code>/users</code>, List all users</div>
-          </div>
+          <!-- From data/chat_commands.json (/shared/chat-commands.js). -->
+          <div class="cmd-group" data-chat-commands></div>
         </div>
       </div>
     </section>
@@ -2368,9 +2323,11 @@
 <!-- The sign-in puzzle a busy server may ask a newcomer for (docs/design/flood-defense.md). -->
 <script src="/shared/blake3.js?v=3"></script>
 <script src="/shared/puzzle.js?v=2"></script>
-<script src="/shared/relay-session.js?v=2026112951"></script>
+<script src="/shared/relay-session.js?v=2026122101"></script>
 <script src="/shared/privacy-tiers.js?v=1"></script>
-<script src="/pages/settings-privacy.js?v=20261128"></script>
+<script src="/pages/settings-account.js?v=1"></script>
+<script src="/pages/settings-privacy.js?v=20261221"></script>
+<script src="/shared/chat-commands.js?v=1"></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/hold-confirm.js?v=1"></script>
 <!-- Files kept from messages: the encrypted copies the chat keeps of private files opened. -->
@@ -2379,6 +2336,6 @@
 <!-- Audio & Video > Sound levels (2026-11-06): each notification sound's level, kept in this browser. -->
 <script src="/shared/sound-levels.js?v=2"></script>
 <script src="/shared/widgets.js?v=1"></script>
-<script src="/pages/settings-app.js?v=2026122002"></script>
+<script src="/pages/settings-app.js?v=2026122101"></script>
 </body>
 </html>

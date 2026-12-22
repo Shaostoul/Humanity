@@ -208,6 +208,9 @@ pub const I18N_FR_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), 
 pub const I18N_JA_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/i18n/ja.json"));
 pub const I18N_ZH_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/i18n/zh.json"));
 
+// ── The chat's commands (JSON): both apps' help and the server's /help ──
+pub const CHAT_COMMANDS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/chat_commands.json"));
+
 // ── The first five minutes (JSON): the guided tour's steps, shared with the website ──
 pub const ONBOARDING_TOUR_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/onboarding/tour.json"));
 
