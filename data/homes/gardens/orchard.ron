@@ -71,9 +71,11 @@
         (plant: "raspberry", at: (27.0, 27.0)),
         (plant: "raspberry", at: (30.0, 27.0)),
     ],
-    // The same ground as the kitchen garden: grass and soil over the garden and the open grass.
+    // The same ground as the kitchen garden: grass and soil over the garden and the open grass,
+    // straw in the hens' run.
     ground: [
         (look: "soil_on_steel_deck", from: (0.0, 0.0), to: (34.0, 34.0)),
         (look: "soil_on_steel_deck", from: (0.0, 34.0), to: (13.0, 55.0)),
+        (look: "straw_and_earth", from: (13.0, 34.0), to: (21.0, 39.0)),
     ],
 )

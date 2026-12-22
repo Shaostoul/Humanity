@@ -65,13 +65,15 @@
         (plant: "raspberry", at: (1.2, 23.0)),
         (plant: "raspberry", at: (1.2, 26.0)),
     ],
-    // The ground the garden stands on, so neither the garden nor the open grass beside the house
-    // (the hens' forage) shows the deck's bare steel: grass and soil in patches, data/ship/looks.ron's
-    // "soil_on_steel_deck". An area may cover only an open garden of the design (room type
-    // "garden"), never the house, the greenhouses or the coop. To try another look, change `look`
-    // to another row of looks.ron.
+    // The ground the garden stands on, so neither the garden, the open grass beside the house (the
+    // hens' forage) nor the hens' run shows the deck's bare steel: grass and soil in patches,
+    // data/ship/looks.ron's "soil_on_steel_deck", and in the run its "straw_and_earth". An area may
+    // cover only an open garden of the design or an animals' run (room types "garden" and "ranch"),
+    // never the house or the greenhouses. To try another look, change `look` to another row of
+    // looks.ron.
     ground: [
         (look: "soil_on_steel_deck", from: (0.0, 0.0), to: (34.0, 34.0)),
         (look: "soil_on_steel_deck", from: (0.0, 34.0), to: (13.0, 55.0)),
+        (look: "straw_and_earth", from: (13.0, 34.0), to: (21.0, 39.0)),
     ],
 )

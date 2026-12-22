@@ -77,18 +77,26 @@ fn a_ring_holds_the_air_the_generator_gives_it() {
 }
 
 /// air.ron's garden areas are the garden plans': each home garden by its weight in the homestead's
-/// recipe, with the home's share of the parks and commons by the generator's shared cells.
+/// recipe, with the home's share of the parks and commons by the generator's shared cells. Only ground
+/// that grows is counted: the straw in the hens' run (2026-12-22) takes up no carbon dioxide. Seen red
+/// with it counted: "air.ron has 1348 m2 of grass and trees a home, the plans 1388.2".
 #[test]
 fn the_planted_areas_are_the_garden_plans() {
     use humanity_ship::gardens::GardenPlan;
     let dir = data_dir();
     const BED_M2: f64 = 2.0; // data/machines/catalog.ron "grow_bed", 2 x 1 m
-    // (beds, ground) of a plan, m2. The ground is every look laid over the design's floor.
+    // Whether a look of data/ship/looks.ron laid as a garden's ground is green.
+    let grows = |look: &str| match look {
+        "soil_on_steel_deck" | "mown_lawn" => true,
+        "straw_and_earth" => false,
+        other => panic!("a garden's ground is {other}, and this test does not know whether it grows"),
+    };
+    // (beds, ground) of a plan, m2. The ground is every look laid over the design's floor that grows.
     let areas = |id: &str| -> (f64, f64) {
         let p = GardenPlan::load(&dir, id).unwrap_or_else(|| panic!("no garden plan {id}"));
         assert!(p.beds.iter().all(|b| b.machine == "grow_bed"), "{id} has a bed this test does not know the size of");
         let beds: f64 = p.beds.iter().map(|b| f64::from(b.rows * b.cols)).sum::<f64>() * BED_M2;
-        let ground = p.ground.iter().map(|g| { let r = g.rect(); f64::from((r.2 - r.0) * (r.3 - r.1)) }).sum();
+        let ground = p.ground.iter().filter(|g| grows(&g.look)).map(|g| { let r = g.rect(); f64::from((r.2 - r.0) * (r.3 - r.1)) }).sum();
         (beds, ground)
     };
     let recipe = humanity_ship::home_variety::Recipe::load(&dir, "homestead").expect("the homestead's recipe");

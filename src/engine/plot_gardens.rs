@@ -1415,8 +1415,8 @@ mod tests {
 
     /// EVERY PLANTED PLOT STANDS ON ITS GROUND (2026-12-20). With the home on p1, every homestead
     /// plot of the ring, the neighbours' and p1's own, has its plan's ground: its garden's 34 x 34 m
-    /// and its open grass covered whole, whatever looks its plan names (soil, a lawn), a centimetre
-    /// over its floor, its uv its ship metres; every vertex of the ground lies inside some plot, or in
+    /// and its open grass and its hens' run covered whole, whatever looks its plan names (soil, a
+    /// lawn, straw), a centimetre over its floor, its uv its ship metres; every vertex of the ground lies inside some plot, or in
     /// the town centre's square. A
     /// room built where the own garden was (the own design's garden zone no longer a garden) takes
     /// the own plot's garden ground away and leaves the neighbours theirs.
@@ -1453,12 +1453,13 @@ mod tests {
             area / ((rect.2 - rect.0) * (rect.3 - rect.1))
         };
         let whole = |share: f32| (share - 1.0).abs() < 1e-3;
-        let (garden, grass) = ((0.0, 0.0, 34.0, 34.0), (0.0, 34.0, 13.0, 55.0));
+        let (garden, grass, run) = ((0.0, 0.0, 34.0, 34.0), (0.0, 34.0, 13.0, 55.0), (13.0, 34.0, 21.0, 39.0));
         let all = quads(&ship);
         for p in &homesteads {
-            let (g, o) = (covered(&all, p, garden), covered(&all, p, grass));
+            let (g, o, r) = (covered(&all, p, garden), covered(&all, p, grass), covered(&all, p, run));
             assert!(whole(g), "plot {}'s garden stands on the bare deck: {g} of it is covered", p.id);
             assert!(whole(o), "plot {}'s open grass stands on the bare deck: {o} of it is covered", p.id);
+            assert!(whole(r), "plot {}'s hens' run stands on the bare deck: {r} of it is covered", p.id);
         }
         let rooms = [("town-centre", "town-square"), ("mall", "mall-arcade")].map(|(place, room)| {
             let place = ship.zones.iter().find(|z| z.id == place).unwrap_or_else(|| panic!("no shared place {place}"));
