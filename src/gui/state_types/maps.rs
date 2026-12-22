@@ -367,11 +367,11 @@ pub struct MapFind {
     pub ways_of: Option<FindAboard>,
 }
 
-/// What Find's list and ways are made from, so a change to any of it makes them again: the ship (its
-/// hash) and every machine standing in it, the ship's and your household's.
+/// What Find's list and ways are made from, so a change to any of it makes them again: the ship and the
+/// homes on it (`BuildArea::ship_rev`) and every machine standing in it, the ship's and your household's.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct FindAboard {
-    pub ship: String,
+    pub ship_rev: u64,
     pub things: Vec<humanity_ship::finds::Thing>,
     pub footprints: Vec<humanity_ship::crowd_nav::mesh::Footprint>,
 }

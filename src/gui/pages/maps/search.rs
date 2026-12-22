@@ -178,7 +178,7 @@ fn aboard(state: &GuiState, ship: &ShipStructure) -> FindAboard {
         Some(home) => finds::things_of(home, ship),
         None => finds::ship_things(&humanity_core::storage::data_dir(), ship),
     };
-    FindAboard { ship: ship.ship_hash(), things, footprints }
+    FindAboard { ship_rev: state.build.ship_rev, things, footprints }
 }
 
 /// What can be found aboard, made for the ship and the machines as they stand (and kept while they

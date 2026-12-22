@@ -1007,7 +1007,7 @@ working before the next:
   crowd's own walk over the place's navigation mesh (`crowd_nav`), built from the walls and the
   furniture, so a route never goes through a wall or a table. An end tucked among furniture is put
   on the nearest floor the walk can reach. The route is Dijkstra's shortest walk, timed at
-  `WALK_MPS`, 1.4 m/s. The page keeps the ways while the ship's hash holds (unless reuse is off),
+  `WALK_MPS`, 1.4 m/s. The page keeps the ways while the ship and the homes on it stand as they are (`ship_rev`; unless reuse is off),
   with the meshes the walks so far have built; each request adds its points after a `mark` and
   takes them away with `rewind`.
 - **On the Map page** (`src/gui/pages/maps/search.rs`): a Find box at the top left while you are
@@ -1017,7 +1017,7 @@ working before the next:
   the minutes on foot and each place walked through. Where no way reaches yet, the card says why:
   the ship has no way down to a hangar yet (rung 5; until rung 2 your pod was the same), you are on
   no floor aboard, or you are already there. Standing in a doorway, between two places' boxes, you are at the nearer one
-  within 2 m. The list of finds is kept while the ship's hash holds, unless reuse is off.
+  within 2 m. The list of finds is kept the same way.
 - **The website** (`web/shared/ship-find.js`, in the ship plan's dialog on `web/pages/maps.html`)
   reads the same finds and ways from `data/maps/ship_find.json`, which the app writes
   (`the_web_ship_plan_finds_are_current`). It cannot know where you stand, so a walk starts from
@@ -1109,7 +1109,13 @@ working before the next:
   `between_two_floors_a_person_goes_on_along_the_way_they_had`), `search_tests.rs`
   (`guide_me_leads_into_the_world_and_one_button_stops_it`) and `hud.rs`
   (`the_guide_marks_the_next_turn_and_says_what_comes_next`).
-- **Cost** (GUIDED_COST): nothing while you stand still or nothing guides you.
+- **Cost** (`route::tests::what_a_request_costs`, 2026-12-22, an optimized build on the RTX 4070 PC with
+  other builds running): a step works the way out again in 0.12 ms (the route 0.04 ms, the ship's
+  levels for the words 0.08 ms), at most 20 times a second at a run. Every 40 steps, 10 m, it looks
+  whether the ship or a machine has changed, 0.6 ms. That look used the ship's hash at first, 4.7 ms,
+  a dropped frame at 120 fps every 10 m; it also could not see a wall built in your own home
+  (BUG-627), so a counter raised with the walls took its place. Nothing runs while you stand still or
+  nothing guides you, and nothing is sent over the network.
 
 ### Increment 5: every body a real globe
 

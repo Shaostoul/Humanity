@@ -10333,3 +10333,10 @@ he noticed the "2+ hour task".
 - **Where the engines are now**: the disc at the train's stern holds the jump reactors (`docs/design/ship-generator.md`, "The disc at the stern"; master plan 1.18).
 - **Fix (planned)**: a source names a part of the generated ship, and its place comes from the ship as it is generated, so the next change to the ship moves the hum with it. A test: the hum is louder beside the drive than at the home, on the shipped order.
 - **In the same change**, comments that still name the removed file: `data/audio/hum_sources.ron`, `data/music/places.ron` (whose zone rules the generated ship also lacks, so rooms and hours alone choose the mood; `docs/design/music.md` section 7) and `crates/humanity-music/src/bed.rs`; and `src/gui/pages/music/queue.rs` says an imported piece's id starts `own:`, where the code writes `own_`.
+
+## BUG-627: the Map's Directions walked through a wall you had just built at home (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the desktop pages lane, measuring what "Guide me" costs: looking whether the ship had changed took 4.7 ms, and what it looked at could not see your home. Read in the code, not reported by a person.
+- **Cause**: Find's list and ways (`src/gui/pages/maps/search.rs`, Maps increment 4) were kept while the ship's hash held. `ShipStructure::ship_hash` is the shared ship file's, "never anyone's home", so a wall, a door or a room changed in the home editor left them as they were until a machine moved.
+- **Fix**: `GuiState.build.ship_rev` goes up each time the ship aboard or a home on it changes. The one function that sets the walls a body meets raises it (`src/engine/home_meshes.rs` `set_walls`, called by the home's rebuild, by a neighbour's plot opening and by the world's load), so no change to the walls can miss it. `FindAboard` compares it in place of the hash, which costs nothing.
+- **Held by**: `src/gui/pages/maps/search_tests.rs` `bug_627_a_wall_built_at_home_is_gone_round_by_the_next_way`. SEEN_RED_WALL

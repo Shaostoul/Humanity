@@ -12,9 +12,9 @@
 //! there it is over, and a notice says so.
 //!
 //! Its cost: nothing while nothing guides you or you stand still; a step works the way out again
-//! (COST_STEP, `route::tests::what_a_request_costs`). The ship and its machines are looked at again when
-//! it starts and every `CHECK_STEPS` steps after (COST_CHECK), so a wall built meanwhile is gone round; with the Dev page's
-//! "turn off all reuse" on, at every step.
+//! (0.12 ms, `route::tests::what_a_request_costs`). Whether the ship or a machine in it has changed is
+//! looked at when it starts and every `CHECK_STEPS` steps after (0.6 ms), so a wall built meanwhile is gone
+//! round; with the Dev page's "turn off all reuse" on, the ways are built again at every step.
 //!
 //! Proof: the headless walk's `guide` step (engine/sim_walk.rs) walks a body that only ever heads for the
 //! ring, from your front door to the Commons and down your lift to your pod.

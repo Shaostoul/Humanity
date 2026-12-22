@@ -145,6 +145,45 @@ fn moving_one_of_your_machines_makes_the_list_and_the_ways_again() {
     assert_ne!(state.tools.maps.find.ways_of, ways_before, "the ways go round it where it now stands");
 }
 
+/// BUG-627: A WALL BUILT AT HOME IS GONE ROUND BY THE NEXT WAY: with a wall 3 m long built across the way
+/// out of your home to the Commons, the next way there is longer, round its end. The ways were kept by
+/// the ship's hash, which is the shared ship file's and says nothing of your home.
+///
+/// Seen red SEEN_RED_WALL
+#[test]
+fn bug_627_a_wall_built_at_home_is_gone_round_by_the_next_way() {
+    let (ship, rooms, _, list) = shipped();
+    let door = front_door(&ship);
+    let commons = by_id(&list, "zone:commons").clone();
+    let mut state = crate::gui::GuiState::default();
+    state.build.ship_structure = Some(ship);
+    state.world.room_bounds = rooms;
+    state.homes.home_machines = Some(household());
+    let way = |state: &mut GuiState| {
+        refresh_ways(state);
+        match directions(state.build.ship_structure.as_ref().unwrap(), state.tools.maps.find.ways.as_mut().unwrap(), door, &commons) {
+            MapDirections::Walk { line, length_m, .. } => (line, length_m),
+            other => panic!("no way to the Commons: {other:?}"),
+        }
+    };
+    let (line, before) = way(&mut state);
+    let ship = state.build.ship_structure.as_mut().unwrap();
+    let plot = ship.home_plot().unwrap().clone();
+    let home = ship.zones.iter_mut().find(|z| z.id == "home").expect("your home is aboard");
+    // Across the middle of the longest stretch of the way inside your home.
+    let inside = |p: &Vec3| p.x >= plot.origin.0 && p.x <= plot.origin.0 + home.body.width && p.z >= plot.origin.2 && p.z <= plot.origin.2 + home.body.depth;
+    let (a, b) = line.windows(2).map(|w| (w[0].0, w[1].0)).filter(|(a, b)| inside(a) && inside(b)).max_by(|p, q| p.0.distance(p.1).total_cmp(&q.0.distance(q.1))).expect("the way starts at home");
+    let (mid, along) = ((a + b) * 0.5 - home.origin_vec(), (b - a).normalize());
+    let mut wall = home.body.walls[0].clone();
+    (wall.a, wall.b) = ((mid.x - along.z * 1.5, mid.z + along.x * 1.5), (mid.x + along.z * 1.5, mid.z - along.x * 1.5));
+    (wall.base, wall.height) = (0.0, 3.0);
+    wall.openings.clear();
+    home.body.walls.push(wall);
+    state.build.ship_rev += 1; // what the game does with the walls it sets (home_meshes::set_walls)
+    let (_, after) = way(&mut state);
+    assert!(after > before + 0.1, "the way goes round the new wall: {after} m, {before} m before it was built");
+}
+
 /// DISTANCES AND MINUTES READ PLAINLY: metres to a whole metre under a kilometre, kilometres to one
 /// place over it; a way of a minute or less says so, a longer one its minutes rounded up; one with a
 /// lift in it says "by lift".
