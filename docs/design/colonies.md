@@ -1,13 +1,12 @@
 # The colonies: Earth and the mothership, Earth's real market, and what drones mine
 
-<!-- planned files: data/market/earth.json scripts/market-data.js docs/reference/research/2026-12-21-real-market-data/ -->
-
 Code: `src/gui/pages/colony.rs` (the Colony page), `src/gui/kept_json.rs` (the files it reads, read
 again when saved), `web/pages/colony.html` and `colony-app.js` (the website's example),
 `scripts/gen-game-example.js` (writes the example's colonies). Data: `data/colonies/*.json` (one file
 per colony), `data/gui/colony.json` (the page's widgets), `data/planets/earth.ron` (the in-game
-Earth), `data/ship_power.ron` (the mothership's plant). Planned: `data/market/earth.json` (Earth's
-real market, rung 2), `scripts/market-data.js` (its refresh, rung 2).
+Earth), `data/ship_power.ron` (the mothership's plant), `data/market/earth.json` (Earth's real
+market). Its refresh: `scripts/market-data.js` (fetches and writes), `scripts/market-recipes.json`
+(which number, from which table), `scripts/lib/market-read.js` (the readers).
 
 ## 1. What the operator asked (2026-12-21)
 
@@ -38,17 +37,15 @@ build it in rungs").
    steel, milk, automobiles and a broad starter set: staple foods, metals and ores, energy, building
    materials, vehicles. Every number was read at its source; each row keeps its value, unit, year,
    the source's id in `data/sources/registry.json` and the URL of the table it came from, and the day
-   it was read. `data/` ships as CC0, so public-domain US federal sources come first (USGS Mineral
-   Commodity Summaries, USDA, EIA, BLS, BEA); a CC BY source needs a dated finding in
-   `docs/reference/findings/` first and its own licence notice in place of the CC0 folder. A good a
-   source does not cover stays out rather than being guessed. Rows that match a game item name it
-   (`data/items.csv`), so the game can compare.
+   it was read. `data/` ships as CC0, so public-domain US federal sources come first (the USGS's
+   Mineral Commodity Summaries, the USDA, the EIA, the Census Bureau, the Federal Reserve); what may and may not
+   be taken is [the dated finding](../reference/findings/2026-12-21-real-market-data.md), and a new
+   source needs its own. A good a source does not cover stays out rather than being guessed.
 4. **The numbers are refreshed by a script now and from the app later.** `scripts/market-data.js`
-   reads each source's machine-readable release, writes `data/market/earth.json` and prints what
-   changed; the in-app control (a button on the market widget, or the Dev page) comes after, logged
+   downloads each source's release, writes `data/market/earth.json` and prints what changed; the in-app control (a button on the market widget, or the Dev page) comes after, logged
    in [in-app-ops.md](in-app-ops.md) until then.
 5. **Presented cleanly, the app first.** A market widget for a colony that has one: goods grouped by
-   kind, each with its price in words a person reads ("$4.07 a gallon"), what the world makes in a
+   kind, each with its price in words a person reads ("$1.07 a liter"), what the world makes in a
    year ("1.9 billion tonnes"), the year, and where the number came from in its hint. The website's
    example mirrors it.
 6. **The mothership's market is the game's** (a later rung): the trading post's base values
@@ -77,13 +74,36 @@ again when one is added, removed or saved, and all of them every frame with the 
 switch off. A file that does not read is named in a warning and the rest are shown. The planet file
 is read with `KeptRon`, the one asked for last.
 
-### 3.2 Earth's market (`data/market/earth.json`, rung 2)
+### 3.2 Earth's market (`data/market/earth.json`)
 
-One row per good: `id`, `name` (a key), `kind` (food, metals, energy, building, vehicles), `item` (the
-`data/items.csv` row it matches, if any), `price` (`value`, `unit`, `year`, `what`: which price,
-such as a US average retail price or a world average), `production` (`value`, `unit`, `year`, `scope`:
-world or United States), and `sources` (each `source`, an id in the registry, with `url`, `table` and
-`read`, the day it was read). The units are a short list the page turns into words.
+`kinds` gives the groups in order (food, metals, energy, building, vehicles); `goods` has one row per
+good: `id`, `name` (a key), `kind`, and up to three numbers, each left out where no free source has it:
+
+| Number | What it is |
+|---|---|
+| `price` | `usd`, US dollars per the measure in `per` (`kg`, `t`, `g`, `l`, `m3`, `bbl`, `dozen`, `kwh`, `each`). |
+| `world` | `amount` in `unit` (`t`, `bbl`, `m3`, `kwh`, `each`): what the world produced in the year. |
+| `usa` | The same for the United States. |
+
+Each number carries `year`; `what`, the key of the sentence saying which price or which count it is ("What
+shops in the United States charge for whole milk."); `printed`, the number and unit exactly as the
+source prints it, where it prints one (a sum of countries or an average of months is worked out);
+`estimate` where the source calls it one; `months` where a year's average has a month missing;
+`source` (an id in `data/sources/registry.json`), `url`, `table` (where in it) and `read` (the day).
+Its words are `earth_market.*` in `data/i18n/en.json`.
+
+**To refresh it:** `node scripts/market-data.js` (about 350 MB of downloads, read and deleted). It needs
+curl and pdftotext. Once a year each source brings out a new edition at a new address (the USGS in
+February): change the address in `scripts/market-recipes.json` first. A number it cannot read keeps the
+value it had, and the script says which and why and ends with an error. **To add a good:** a row in the
+recipes, its words, and the script with `--only <id>`. **To check it without the network:** `--check`,
+which `scripts/tests/market-data.test.js` also runs.
+
+What it refuses, so a wrong number is not written: a table whose heading, unit or column has changed;
+a USGS number with a footnote's mark glued to it (the PDFs print footnote 8 before 222,000 as
+"8222,000"), caught by its commas or by a jump of more than double or less than half in a year; two
+rows where one was expected; and a year that is not over, for which the sources print projections.
+Checked against the code 2026-12-21.
 
 ## 4. The rungs
 
@@ -96,9 +116,14 @@ Each is checked working before the next.
    lines need the 3D world. The website's example (`/colony`) has the same switch, from
    `data/game_example.json`'s `colonies`, and an engine test holds its widget lists to the app's
    `fits`. **Built 2026-12-21.** Checked against the code 2026-12-21.
-2. **Earth's real market data**: the source scan in
-   `docs/reference/research/2026-12-21-real-market-data/`, then `data/market/earth.json` and
-   `scripts/market-data.js`, the sources in the registry.
+2. **Earth's real market data**: 101 numbers for 38 goods in `data/market/earth.json` (section 3.2),
+   read by `scripts/market-data.js` from the releases of six US federal agencies and one national
+   laboratory's book, almost all for 2025. The sources compared:
+   [the scan](../reference/research/2026-12-21-real-market-data/README.md); what may be taken:
+   [the finding](../reference/findings/2026-12-21-real-market-data.md). **No free source found for:**
+   lumber, glass, potatoes, a price for coffee, and the world's eggs, uranium, vehicles, sand and
+   gravel, and crushed stone.
+   **Built 2026-12-21.**
 3. **The market widget**, egui first, the website mirroring it.
 4. **The drone note**: section 5 filled with the numbers.
 5. Later, each its own rung: the mothership's market (item 6 above); the in-app refresh; more

@@ -38,8 +38,9 @@ buttons. A new colony is a new file in data/colonies/ and its words (Notepad). U
 commit: docs/design/colonies.md (new), top-menu-and-game-pages.md section 10, in-app-ops.md, the
 design README, FEATURES.md, the in-app help's Colony topic and docs/user/every-page.md (with its
 Library copy). Out of date: none found (a search of docs/user, docs/admin, data/help and
-docs/OVERVIEW.md for the Colony page found no other page that describes it). Rungs 2 to 4 (Earth's
-real market data, its presentation, the drone note) follow.
+docs/OVERVIEW.md for the Colony page found no other page that describes it). Rung 2 (Earth's real
+market data, `data/market/earth.json`, read by `node scripts/market-data.js`) is a data file nothing
+shows yet; rungs 3 and 4 (its card on Colony, the drone note) follow.
 
 ### 2026-12-21, "The server holds your name, both apps show and change it, and a command is never a message" (BUG-606 to BUG-610, GitHub #87 to #91)
 

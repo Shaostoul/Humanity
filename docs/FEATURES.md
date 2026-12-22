@@ -3462,6 +3462,18 @@ and names the lines that need the 3D world. The folder is read by `KeptJsonDir` 
   `which_widgets_fit_each_kind`, `the_website_example_fits_as_the_desktop_does`,
   `with_no_first_home_none_is_yours`; `scripts/tests/game-example.test.js` (the colonies).
 
+**Earth's real market, the data (2026-12-21, docs/design/colonies.md section 3.2).** The operator: "how
+to provide real market data on things like steel and milk and automobiles and everything ... filling
+in data with whatever we can actually find." `data/market/earth.json`: 38 goods (food, metals and ores,
+energy, building materials, vehicles), 101 numbers: a price in US dollars, and what the world and the
+United States produce in a year, almost all for 2025. Each was read at its source and keeps the
+address, the table, the figure as printed and the day. `node scripts/market-data.js` reads them again
+(recipes: `scripts/market-recipes.json`; readers: `scripts/lib/market-read.js`), refusing a table that
+changed rather than guessing. Where the numbers may come from:
+docs/reference/findings/2026-12-21-real-market-data.md.
+- Tests: `scripts/tests/market-data.test.js` (the readers on the sources' own text, the units, the
+  refusals, and that every number has a registered source, an address, a day and its words).
+
 ### Your things: what your home keeps, on Your home (2026-12-20)
 The brief of 2026-12-20, Play's second page: "Home is where you wake and keep your things." The home's storage (every room and container with what is in it, Stash to and Take to backpack), the garden (its grow areas and towers, with its sow, harvest and hoe buttons), the asteroids the mining drone can reach and the vehicles moved from the Avatar page's Your home column to a **Your things** widget on the Your home page, under its own heading, side by side as many as fit at the layout's card width (all four on his TV, two in a 1280 window). Which sections it holds, in what order, is `data/gui/your_home.ron`'s `things` (Notepad); the widget itself shows, hides and moves with the others in Arrange. It is drawn even before the home's view is built, since the places come from the save. What opened Avatar at one of these (a chest's Open storage, an asteroid on the Maps page) opens Your home there, scrolled to it and outlined (`GuiState::go_your_home_at`); the inventory wall screen (`wall_screen_1`) shows Your home, and the Garden data is built only while Your home is drawn. The website's `/your-home` (new) is a read-only example: the home as the default start gives it (who lives there, what stands in each room) and Your things, from `data/game_example.json`, drawn by `web/shared/game-example.js` and `.css`, which the website's Avatar now shares. Open for the operator: the garden's own hand-job buttons beside the dashboard's crops view, which only lists them (docs/design/top-menu-and-game-pages.md section 10).
 - Native: `src/gui/pages/your_home.rs` (`draw`, `draw_page`, `dashboard`, `things`), `src/gui/pages/your_home/layout.rs` (`THINGS`, `Layout::things`), `src/gui/pages/inventory.rs` (`section`, `before`, `after`), `src/gui/history.rs` (`go_your_home_at`), `src/engine/built_uses.rs`, `src/gui/pages/maps/system_view.rs`, `src/engine/home_view.rs` (`read_this_frame`), `src/engine/frame_ui_run.rs` and `src/engine/screens.rs` (the Garden data)

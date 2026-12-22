@@ -1061,3 +1061,11 @@ what we will say about it.
   licences are not compatible with the major software licences (both quoted). Recommends the vectors
   in a test fixture folder with the licence and a source note beside them, never in CC0 `data/`, a
   line in `LICENSING.md` when they arrive, and no REUSE headers. Not legal advice.
+- [`2026-12-21-real-market-data.md`](2026-12-21-real-market-data.md),
+  whether the numbers of Earth's real market (prices and a year's production of 38 goods, in
+  `data/market/earth.json`) may ship in CC0 `data/`. Yes: each is one figure a year, a fact copyright
+  does not cover (*Feist*), and 99 of the 101 were read in US federal publications (17 U.S.C. 105; the
+  EIA's and USGS's own statements quoted). The two new-vehicle prices come from a book with no stated
+  licence, so they are cited as facts only. Prices companies gather and the USGS prints: one yearly
+  average per metal and no more, a judgement. Not used: the World Bank's and FAO's CC BY 4.0 data,
+  FRED, OICA, and every source that refuses automated reading. A new source needs its own finding.

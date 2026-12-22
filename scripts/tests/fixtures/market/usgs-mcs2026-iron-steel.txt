@@ -1,0 +1,22 @@
+IRON AND STEEL1
+(Data in million metric tons, metal, unless otherwise specified)
+Salient Statistics--United States: 2021 2022 2023 2024 2025e
+Pig iron production 22.2 20.0 22.5 20.6 21
+Raw steel production 85.8 80.5 81.4 79.5 82
+Continuously cast steel, percent 99.8 99.7 99.7 99.7 99.7
+World Production:
+Pig iron Raw steel
+2024 2025e 2024 2025e
+United States 20.6 21 79.5 82
+Brazil 27 28 34 35
+China 852 830 1,010 980
+Germany 24 25 37 38
+India 90 98 150 160
+Iran 4 4 31 32
+Japan 61 59 84 81
+Korea, Republic of 44 41 64 60
+Russia 51 47 71 65
+Turkey 10 10 37 37
+Vietnam 14 14 22 23
+Other countries 78 93 269 280
+World total (rounded) 1,280 1,300 1,880 1,900
