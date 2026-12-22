@@ -191,6 +191,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Cooking: heat, time and doneness](cooking.md)
 - [Ingredients and labels: a real-life ingredient record, and a label reader that runs on your own device](ingredients-and-labels.md)
 - [Crafting: recipes, hand tools, grades and the craft queue](crafting.md)
+- [Ore to parts: real rock, feedstock, and 3D printing as the way most things are made](ore-to-parts.md)
 - [Pulleys: the block and tackle as real gear](pulleys.md)
 - [Building in the world: the rules a built piece follows](building-in-the-world.md)
 - [Construction Architecture (next-generation)](construction-architecture.md)
