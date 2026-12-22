@@ -10290,49 +10290,6 @@ he noticed the "2+ hour task".
 - **Fix**: `src/relay/relay.rs` sends the line after the peer list and the name.
 - **Held by**: `src/relay/features.rs` `the_unclaimed_notice_goes_to_the_signing_in_socket_only`.
 
-## BUG-637: the website's Files page hung its empty middle and right panes a third of the way down the page (FIXED 2026-12-21, found 2026-12-21)
-
-- **Found by**: the four-corners lane, picturing the page beside the app's for web-native-parity.md rung 4 (Files): at 1600 wide the list began at 235 px, the empty middle pane at 429 and the empty details at 373. Until an item was chosen, and so on opening the page, the three never started level.
-- **Cause**: `web/shared/files-places.css` (2026-10-19) gave `.files-pane-empty` a `margin-top: 30%`, meant for a line of words in an empty pane of Shared files (`files-shared.js`). The panes themselves wear the same class while nothing is chosen (`files-item.js`, `files.css`), and a margin in percent is of the width, so each moved down by a third of its own.
-- **Fix**: the rule names the line alone, `.files-hint.files-pane-empty`.
-- **Held by**: `scripts/tests/files-look-web.test.js`, "the three panes start level", seen red on main at b14c3e8c8 ("files-places.css .files-pane-empty moves a pane: margin-top: 30%"). In a browser the three now begin at the same height with nothing chosen, an item open, its Edit open, and in Shared files.
-
-## BUG-638: the website's Dev page could not show a single file: "Could not load asset manifest. Is the server running?" (FIXED 2026-12-21, found 2026-12-21)
-
-- **Found by**: the four-corners lane, moving the page into the app's look (web-native-parity.md rung 4). The live server answers with 235 files; the page said the server might be down.
-- **Cause**: `web/pages/dev-app.js` read short names (`n`, `p`, `s`, `c`) from a list typed into the page long ago; the server's answer (`src/relay/api.rs` `AssetEntry`) says `filename`, `path`, `size_bytes`, `category`. The first file threw, and the catch blamed the server. Two more under it: the website's own icons are listed as `/web/shared/icons/...`, an address that is not served (the website's root is `web/`), and the kinds' names were read from what is their counts.
-- **Fix**: the page reads the answer's own names, opens a file at its served address, names each kind by key, and a refusal shows what the server said. Upload and Delete went: both were refused every time (no session token since 2026-10-11), and neither acts on these files.
-- **Held by**: `scripts/tests/dev-look-web.test.js`, "Files shows the server's own list", whose stand-in must have exactly the fields `AssetEntry` declares; seen red with the page reading `f.n` again.
-
-## BUG-640: a bug report from the website never carried the version, the name or the key, and three of its boxes were shown to nobody (FIXED 2026-12-21, found 2026-12-21)
-
-- **Found by**: the four-corners lane, moving the page into the app's look (web-native-parity.md rung 4). The page says "Sent with your report: ... the app version, and your name and key if you are signed in"; it sent none of the three.
-- **Cause**: `web/pages/bugs-app.js` read the version from page parts that have not held one since the footer changed (`.site-footer .version`), and the name and key from `localStorage` names nothing writes (`displayName`, `publicKeyHex`) or from Chat's own `myIdentity`, which this page never had. Steps, expected and actual were stored (`src/relay/api.rs`) and drawn by neither app.
-- **Fix**: the version is the site's own (`__HOS_WEB_VERSION`), the key is the one Chat keeps here (`getPqIdentity`), the name the one the person goes by (`humanity_name`). The three boxes went; the description asks for all of it. No report had been lost: this server held none on 2026-12-21.
-- **Held by**: `scripts/tests/bugs-look-web.test.js`, "a report carries the version, the name and the key, and never the recovery phrase", seen red with each of the two put back as it was.
-
-## BUG-641: the website's Ops page always said "0 online", and offered commands that were gone (FIXED 2026-12-21, found 2026-12-21)
-
-- **Found by**: the four-corners lane, moving the page into the app's look (web-native-parity.md rung 4).
-- **Cause**: `web/pages/ops-app.js` read `online_users` from `/api/stats`, which answers `connected_peers` (`src/relay/api.rs`). Its typed list of commands kept `just build`, `just dev-desktop` and `just build-desktop` after the justfile lost them, and a path in a folder only the old Tauri app had.
-- **Fix**: the right field; the commands are `data/admin/dev_commands.json`, without `just db` and `just sql`, which open the live server's database (never done since 2026-11-22). The Widget Playground's numerals also drew 0 for a number past 2147483647 (`n | 0`); they draw it now.
-- **Held by**: `scripts/tests/ops-look-web.test.js`, each part seen red.
-
-## BUG-632: a Calculator that could not be read, and one that could not be believed (FIXED 2026-12-22, found 2026-12-22)
-
-- **Found by**: the four-corners lane, moving the website's page into the app's look (web-native-parity.md rung 4), by reading both.
-- **Cause**: in the app, the keys + - * / were drawn in the ink made for the accent (#0d0d0d) on the secondary fill (#010101), 1.07 to 1 (`src/gui/pages/calculator.rs`). On the website, the hints of sin, cos and tan still said radians two months after the sums became degrees (2026-10-24), the pow key typed `pow(`, which needs a comma no key gave, and the Currency tab promised "Live exchange rates coming soon".
-- **Fix**: a key's ink and fill come from one place (`key_colours`), those four in the accent (8.3 to 1). The hints say degrees with a worked example; pow is the app's, the square; Currency says it looks up no rates.
-- **Held by**: `calculator::tests::every_key_can_be_read`; `scripts/tests/calculator-look-web.test.js`, "every key works" and "no hint says radians", seen red.
-
-## BUG-636: the website's Wallet can reach nothing: no balance, history or tokens, and no payment, trade or stake can go out (OPEN, found 2026-12-22)
-
-- **Found by**: the four-corners lane, reading the page before moving it into the app's look (web-native-parity.md rung 4). Measured from a page on the live site.
-- **Seen**: only the address and the SOL price can appear. The desktop's send card (`wallet.send_not_built`) sends people to this page to pay.
-- **Cause**, seven parts in `web/shared/wallet.js`, `web/pages/wallet-app.js` and `wallet-qrcode-loader.js`: (1) `api.mainnet-beta.solana.com` answers 403 "Access forbidden" to any request with an `Origin` header, which every browser sends (the same request without one answers 200). (2) `quote-api.jup.ag/v6` no longer answers. (3) `simulateTransaction` hands over the message without its signature slots, and Solana answers "failed to deserialize transaction"; `sendSOL` and `sendSPLToken` run it first, so no payment ever got past it. (4) the QR script is asked for at `/chat/qrcode.js`, a 404; the site's own is `/shared/qrcode.js`. (5) "Transaction confirmed!" shows when a transaction has only been handed over: `confirmTransaction` is never called. (6) "Staking transaction submitted!" shows though `stakeSOL` only prepares one. (7) the desktop's words above.
-- **Nobody lost money by it**: nothing could be sent.
-- **Not fixed here**: it needs the relay to pass a fixed list of read and send calls to Solana (`src/relay/api_v2_solana.rs` already answers `/api/v2/solana/balance/{address}`, which works and which nobody calls), and a payment path is tested against a stand-in before anything else. The page keeps its old look until then.
-
 ## BUG-612: the desktop app loaded an open private group from nothing every 2 seconds, went on asking after the server said to wait, and emptied the group when a read failed (FIXED 2026-12-21, found 2026-12-20)
 
 - **Found by**: the bug lane, looking into the operator's empty website chat (BUG-590): in the minute before it, his desktop app at the same address had sent 153 signed group reads, 77 of them refused, which spent the address's allowance for the website too.
@@ -10380,27 +10337,6 @@ he noticed the "2+ hour task".
 - **Where the engines are now**: the disc at the train's stern holds the jump reactors (`docs/design/ship-generator.md`, "The disc at the stern"; master plan 1.18).
 - **Fix (planned)**: a source names a part of the generated ship, and its place comes from the ship as it is generated, so the next change to the ship moves the hum with it. A test: the hum is louder beside the drive than at the home, on the shipped order.
 - **In the same change**, comments that still name the removed file: `data/audio/hum_sources.ron`, `data/music/places.ron` (whose zone rules the generated ship also lacks, so rooms and hours alone choose the mood; `docs/design/music.md` section 7) and `crates/humanity-music/src/bed.rs`; and `src/gui/pages/music/queue.rs` says an imported piece's id starts `own:`, where the code writes `own_`.
-
-## BUG-633: the website's Organisations page could show everything twice (FIXED 2026-12-22, found 2026-12-22)
-
-- **Found by**: the four-corners lane, a check of the page's new look that failed now and then.
-- **Cause**: `render()` in `web/pages/orgs-app.js` emptied the page, then waited for the identity and the kept organisations before filling it. A second one starting in that wait (a press while the page was still opening, or a change arriving from another member) emptied the same page, and both filled it: two forms, or every member listed twice.
-- **Fix**: each draws into a part of its own, shown whole once done, and only if nothing newer began. The page no longer goes blank while it waits, either.
-- **Held by**: `scripts/tests/forms-look-web.test.js`, "Organisations has its buttons beside the title", which presses twice at once; seen red with the old way put back.
-
-## BUG-634: the website's Download page gave a Mac with an Apple chip the Intel program, and steps that no longer open it (FIXED 2026-12-22, found 2026-12-22)
-
-- **Found by**: the four-corners lane, reading the page before moving it into the app's look.
-- **Seen**: Chrome and Edge on a Mac answer "arm" when asked for the processor, and the page looked for "arm64", so the big button was the Intel zip. Safari and Firefox cannot be asked and always say "Intel", so they got it too. An iPad, which calls itself a Macintosh, was offered a Mac program. The steps said to right-click the program and choose Open, which macOS stopped allowing with Sequoia (macOS 15); `docs/design/platforms.md` had said so since the phone work, and the page did not. It also said the download is about 380 MB (it is 640).
-- **Fix**: `deviceOf` in `web/pages/download-app.js`. A Mac that will not say its chip is offered the Apple file with a second button for an Intel chip, an iPad and a Linux computer with an Arm processor get the website, and the Mac steps go through System Settings, Privacy & Security. Sizes come from the release list, never typed.
-- **Held by**: `scripts/tests/download-web.test.js`, "each kind of device gets its own card"; seen red with the old rule put back.
-
-## BUG-635: the welcome step's name box covered its own Join button on a phone, and a card's hint ran its lines together (FIXED 2026-12-22, found 2026-12-22)
-
-- **Found by**: the four-corners lane, in pictures of the front door before and after its new look.
-- **Cause**: two rules of the shared hints in `web/shared/shell.js`. A hint opened on any focus not given by a press, so a box the page itself puts the cursor in opened one at once, over Join the community. And a control with no name of its own was titled by its `textContent`, which runs a card's lines together ("Grow foodOn a balcony or a doorstep").
-- **Fix**: focus opens a hint only once a key has been pressed; the title is the first line on the screen with a word in it.
-- **Held by**: `scripts/tests/hints-web.test.js`, "a box the page itself puts the cursor in"; `scripts/tests/front-door-look-web.test.js`. Both seen red.
 
 ## BUG-617: the opening quest sends a new player to places that have moved (OPEN, found 2026-12-22)
 
@@ -10507,6 +10443,88 @@ he noticed the "2+ hour task".
 - **Cause**: `scripts/bug-numbers.js` took a heading on a changed line, whose number main also heads, for a second bug under a number main took meanwhile. Marking an entry FIXED changes its heading's line.
 - **Fix**: a number counts as taken twice only when the push heads it more often than the commit it started from. When one of the two is main's own entry with its heading changed, the script cannot tell which is new, and says so instead of guessing.
 - **Tests**: 6b and 6c in `scripts/tests/bug-numbers.test.js`, both seen failing first ("BUG-579 -> BUG-580 (origin/main took BUG-579 meanwhile)").
+
+## BUG-630: the generated ship worked out every patch's size and error again each frame, so its choosing took five times as long as it needed to (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the ship generator's session, looking for why the far side's glass took about 20 s to sharpen after a quarter turn on Main Street (the roof commit's rig pictures).
+- **Cause**: `select` (`crates/humanity-core/src/surface_patches.rs`) asked the ship's shell for each patch's bound and error afresh every frame, the bound twice, for every patch it considered. Both need the true surface's points (sines, cosines and arcs), and neither changes while the ship does not.
+- **Fix (2026-12-22)**: `PatchCache` keeps each patch's measure (bound, error, whether it draws) from the first time it meets it. `clear` and the new `rekey` (the zone view's reload of an edited ship file) drop every measure with the surface it was taken from; with the reuse switch off each frame measures afresh; measures no frame asks for go once they outnumber the ones asked for. The time allowed for building patches (2 ms a frame) now starts at the first build, not before the choosing.
+- **Measured** (one optimised run of the steel ship's shell, a still camera at the home, the whole ship in view): 8.6 ms a frame measuring afresh, 1.7 ms through the cache. In the running game (2026-12-22, a busy PC, 24 to 30 frames a second) the zone view's whole share of a frame is 1.6 to 2.0 ms. After a quarter turn on Main Street, at three spots, the picture is the settled one within 1 to 2 s; what still changes after that is the usual flicker along edges.
+- **Why it had taken 20 s and more**: the time allowed for building patches started before the patches were chosen, so choosing alone used it up and one patch was built a frame. On the same roof before the fix, the rig pictures showed coarse blocks at 8 s, few at 20 s and none at 40 s. A build from before the roof was turned, timed the same way as the fix, spent 10.6 to 12.1 ms a frame on the zone view; it was still changing at about 28 s at one spot and when the 45 s ended at the other two. It has a different roof, so it shows the same fault but is not an exact comparison.
+- **Held by**: `surface_patch_cache_measures_each_patch_once` (before the fix a still camera's frame measured 1,322 patches again) and `surface_patch_cache_forgets_its_measures_with_its_surface` (seen red with `rekey` keeping the measures).
+
+## BUG-631: every pixel of the ship was checked against every lamp, two thirds of the graphics card's time at home (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the ship generator's session, asking why the ship draws at 25 to 30 frames a second: parts of the shader switched off one at a time in one running game (`scripts/probe-hot-ab.js`), at three views.
+- **Cause**: the light loop (`frag_tail`, `assets/shaders/pbr/80-fragment-shared.wgsl`) reads every lamp in the scene for every pixel and leaves out, one by one, those too far away to matter. That is cheap for a room; the ship's roof, floor and far side fill the screen, the glass several layers deep, nearly all of it out of every lamp's reach. Without the loop on the ship's own surfaces, the graphics time fell from 35.6 to 10.8 ms (looking up), 35.9 to 14.4 (across the ring) and 42.3 to 22.2 (down the street).
+- **Fix**: one box round the reach of every lamp is worked out when the lamps are sent to the graphics card (`light::reach_rows`), and a pixel outside it leaves the loop out. A lamp already gave nothing past its range, so no pixel changes.
+- **Measured** (one PC, a busy one, the build before and the build with it, graphics milliseconds a frame): across the ring 35.9 to 17.8, down the street 35.0 to 18.6, straight up 34.9 to 11.1, toward the bow 29.2 to 16.5, from 60 m above the home 27.0 to 14.2. The same again in one running game with the box switched off and on: 35.6 and 17.1 across the ring, 37.9 and 10.8 straight up, the glass overhead alone 19.3 and 2.6.
+- **Left**: a pixel inside the box still asks every lamp. The lasting answer is the light grid with depth (docs/design/frame-cost-arc.md, item 5 of its order).
+- **Held by**: `the_lamps_reach_holds_every_point_a_light_touches` (`src/renderer/light.rs`), seen red 2026-12-22 on two broken copies compiled on their own outside the engine: with a strip light's far end left out of the box, "[-24, 2, 9] toward [1, 0, 0] is lit and must not be skipped", and with the check for a number that is not one left out, the rows holding (left 1.0, right 0.0).
+
+## BUG-640: a bug report from the website never carried the version, the name or the key, and three of its boxes were shown to nobody (FIXED 2026-12-21, found 2026-12-21)
+
+- **Found by**: the four-corners lane, moving the page into the app's look (web-native-parity.md rung 4). The page says "Sent with your report: ... the app version, and your name and key if you are signed in"; it sent none of the three.
+- **Cause**: `web/pages/bugs-app.js` read the version from page parts that have not held one since the footer changed (`.site-footer .version`), and the name and key from `localStorage` names nothing writes (`displayName`, `publicKeyHex`) or from Chat's own `myIdentity`, which this page never had. Steps, expected and actual were stored (`src/relay/api.rs`) and drawn by neither app.
+- **Fix**: the version is the site's own (`__HOS_WEB_VERSION`), the key is the one Chat keeps here (`getPqIdentity`), the name the one the person goes by (`humanity_name`). The three boxes went; the description asks for all of it. No report had been lost: this server held none on 2026-12-21.
+- **Held by**: `scripts/tests/bugs-look-web.test.js`, "a report carries the version, the name and the key, and never the recovery phrase", seen red with each of the two put back as it was.
+
+## BUG-641: the website's Ops page always said "0 online", and offered commands that were gone (FIXED 2026-12-21, found 2026-12-21)
+
+- **Found by**: the four-corners lane, moving the page into the app's look (web-native-parity.md rung 4).
+- **Cause**: `web/pages/ops-app.js` read `online_users` from `/api/stats`, which answers `connected_peers` (`src/relay/api.rs`). Its typed list of commands kept `just build`, `just dev-desktop` and `just build-desktop` after the justfile lost them, and a path in a folder only the old Tauri app had.
+- **Fix**: the right field; the commands are `data/admin/dev_commands.json`, without `just db` and `just sql`, which open the live server's database (never done since 2026-11-22). The Widget Playground's numerals also drew 0 for a number past 2147483647 (`n | 0`); they draw it now.
+- **Held by**: `scripts/tests/ops-look-web.test.js`, each part seen red.
+
+## BUG-632: a Calculator that could not be read, and one that could not be believed (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the four-corners lane, moving the website's page into the app's look (web-native-parity.md rung 4), by reading both.
+- **Cause**: in the app, the keys + - * / were drawn in the ink made for the accent (#0d0d0d) on the secondary fill (#010101), 1.07 to 1 (`src/gui/pages/calculator.rs`). On the website, the hints of sin, cos and tan still said radians two months after the sums became degrees (2026-10-24), the pow key typed `pow(`, which needs a comma no key gave, and the Currency tab promised "Live exchange rates coming soon".
+- **Fix**: a key's ink and fill come from one place (`key_colours`), those four in the accent (8.3 to 1). The hints say degrees with a worked example; pow is the app's, the square; Currency says it looks up no rates.
+- **Held by**: `calculator::tests::every_key_can_be_read`; `scripts/tests/calculator-look-web.test.js`, "every key works" and "no hint says radians", seen red.
+
+## BUG-633: the website's Organisations page could show everything twice (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the four-corners lane, a check of the page's new look that failed now and then.
+- **Cause**: `render()` in `web/pages/orgs-app.js` emptied the page, then waited for the identity and the kept organisations before filling it. A second one starting in that wait (a press while the page was still opening, or a change arriving from another member) emptied the same page, and both filled it: two forms, or every member listed twice.
+- **Fix**: each draws into a part of its own, shown whole once done, and only if nothing newer began. The page no longer goes blank while it waits, either.
+- **Held by**: `scripts/tests/forms-look-web.test.js`, "Organisations has its buttons beside the title", which presses twice at once; seen red with the old way put back.
+
+## BUG-634: the website's Download page gave a Mac with an Apple chip the Intel program, and steps that no longer open it (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the four-corners lane, reading the page before moving it into the app's look.
+- **Seen**: Chrome and Edge on a Mac answer "arm" when asked for the processor, and the page looked for "arm64", so the big button was the Intel zip. Safari and Firefox cannot be asked and always say "Intel", so they got it too. An iPad, which calls itself a Macintosh, was offered a Mac program. The steps said to right-click the program and choose Open, which macOS stopped allowing with Sequoia (macOS 15); `docs/design/platforms.md` had said so since the phone work, and the page did not. It also said the download is about 380 MB (it is 640).
+- **Fix**: `deviceOf` in `web/pages/download-app.js`. A Mac that will not say its chip is offered the Apple file with a second button for an Intel chip, an iPad and a Linux computer with an Arm processor get the website, and the Mac steps go through System Settings, Privacy & Security. Sizes come from the release list, never typed.
+- **Held by**: `scripts/tests/download-web.test.js`, "each kind of device gets its own card"; seen red with the old rule put back.
+
+## BUG-635: the welcome step's name box covered its own Join button on a phone, and a card's hint ran its lines together (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the four-corners lane, in pictures of the front door before and after its new look.
+- **Cause**: two rules of the shared hints in `web/shared/shell.js`. A hint opened on any focus not given by a press, so a box the page itself puts the cursor in opened one at once, over Join the community. And a control with no name of its own was titled by its `textContent`, which runs a card's lines together ("Grow foodOn a balcony or a doorstep").
+- **Fix**: focus opens a hint only once a key has been pressed; the title is the first line on the screen with a word in it.
+- **Held by**: `scripts/tests/hints-web.test.js`, "a box the page itself puts the cursor in"; `scripts/tests/front-door-look-web.test.js`. Both seen red.
+
+## BUG-636: the website's Wallet can reach nothing: no balance, history or tokens, and no payment, trade or stake can go out (OPEN, found 2026-12-22)
+
+- **Found by**: the four-corners lane, reading the page before moving it into the app's look (web-native-parity.md rung 4). Measured from a page on the live site.
+- **Seen**: only the address and the SOL price can appear. The desktop's send card (`wallet.send_not_built`) sends people to this page to pay.
+- **Cause**, seven parts in `web/shared/wallet.js`, `web/pages/wallet-app.js` and `wallet-qrcode-loader.js`: (1) `api.mainnet-beta.solana.com` answers 403 "Access forbidden" to any request with an `Origin` header, which every browser sends (the same request without one answers 200). (2) `quote-api.jup.ag/v6` no longer answers. (3) `simulateTransaction` hands over the message without its signature slots, and Solana answers "failed to deserialize transaction"; `sendSOL` and `sendSPLToken` run it first, so no payment ever got past it. (4) the QR script is asked for at `/chat/qrcode.js`, a 404; the site's own is `/shared/qrcode.js`. (5) "Transaction confirmed!" shows when a transaction has only been handed over: `confirmTransaction` is never called. (6) "Staking transaction submitted!" shows though `stakeSOL` only prepares one. (7) the desktop's words above.
+- **Nobody lost money by it**: nothing could be sent.
+- **Not fixed here**: it needs the relay to pass a fixed list of read and send calls to Solana (`src/relay/api_v2_solana.rs` already answers `/api/v2/solana/balance/{address}`, which works and which nobody calls), and a payment path is tested against a stand-in before anything else. The page keeps its old look until then.
+
+## BUG-637: the website's Files page hung its empty middle and right panes a third of the way down the page (FIXED 2026-12-21, found 2026-12-21)
+
+- **Found by**: the four-corners lane, picturing the page beside the app's for web-native-parity.md rung 4 (Files): at 1600 wide the list began at 235 px, the empty middle pane at 429 and the empty details at 373. Until an item was chosen, and so on opening the page, the three never started level.
+- **Cause**: `web/shared/files-places.css` (2026-10-19) gave `.files-pane-empty` a `margin-top: 30%`, meant for a line of words in an empty pane of Shared files (`files-shared.js`). The panes themselves wear the same class while nothing is chosen (`files-item.js`, `files.css`), and a margin in percent is of the width, so each moved down by a third of its own.
+- **Fix**: the rule names the line alone, `.files-hint.files-pane-empty`.
+- **Held by**: `scripts/tests/files-look-web.test.js`, "the three panes start level", seen red on main at b14c3e8c8 ("files-places.css .files-pane-empty moves a pane: margin-top: 30%"). In a browser the three now begin at the same height with nothing chosen, an item open, its Edit open, and in Shared files.
+
+## BUG-638: the website's Dev page could not show a single file: "Could not load asset manifest. Is the server running?" (FIXED 2026-12-21, found 2026-12-21)
+
+- **Found by**: the four-corners lane, moving the page into the app's look (web-native-parity.md rung 4). The live server answers with 235 files; the page said the server might be down.
+- **Cause**: `web/pages/dev-app.js` read short names (`n`, `p`, `s`, `c`) from a list typed into the page long ago; the server's answer (`src/relay/api.rs` `AssetEntry`) says `filename`, `path`, `size_bytes`, `category`. The first file threw, and the catch blamed the server. Two more under it: the website's own icons are listed as `/web/shared/icons/...`, an address that is not served (the website's root is `web/`), and the kinds' names were read from what is their counts.
+- **Fix**: the page reads the answer's own names, opens a file at its served address, names each kind by key, and a refusal shows what the server said. Upload and Delete went: both were refused every time (no session token since 2026-10-11), and neither acts on these files.
+- **Held by**: `scripts/tests/dev-look-web.test.js`, "Files shows the server's own list", whose stand-in must have exactly the fields `AssetEntry` declares; seen red with the page reading `f.n` again.
 
 ## BUG-639: the website's Governance could keep Submit off for someone signed in (FIXED 2026-12-22, found 2026-12-22)
 

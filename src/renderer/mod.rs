@@ -94,6 +94,9 @@ pub mod light;
 pub mod line;
 pub mod material_bind_groups;
 pub mod materials;
+/// The far homes' pictures and each ring floor's table of them, on the GPU (ship generator rung 3b).
+#[cfg(feature = "native")]
+pub mod plot_pictures;
 pub mod mesh;
 /// Post-passes drawn over a finished frame: orbit lines and particle billboards, CPU and GPU.
 /// Extracted from mod.rs in v0.1319 - see the file's header for why this cluster.
@@ -534,13 +537,11 @@ pub struct Renderer {
     shadow_comparison_sampler: wgpu::Sampler,
     ground_textures: ground_textures::GroundTextures,
     /// Atmosphere LUT textures (sky arc stage 3a): transmittance +
-    /// multiple-scattering, regenerated per frame-locked body. The views are
-    /// bound at group-3 bindings 11/12; updates rewrite the SAME textures so
-    /// no bind group ever rebuilds for a planet change.
+    /// multiple-scattering, regenerated per frame-locked body. Only the sky-view
+    /// pass reads them (its own bind group holds their views); updates rewrite the
+    /// SAME textures so it never rebuilds for a planet change.
     atmo_trans_tex: wgpu::Texture,
-    pub atmo_trans_view: wgpu::TextureView,
     atmo_ms_tex: wgpu::Texture,
-    pub atmo_ms_view: wgpu::TextureView,
     /// reuse: site: params of the last LUT upload: kept while they match (`reuse::keeps`); with
     /// the switch off the tables are built and uploaded every frame (`update_atmo_luts`).
     atmo_lut_params: Option<atmo_luts::TransLutParams>,
@@ -847,6 +848,9 @@ pub struct Renderer {
     /// ring_light`): set each frame by engine/frame_sky_light.rs from `zone_view::ring_light`, all
     /// zeros outside a ring of the world ship; stamped by `lit_uniform` into every pass it fills.
     pub ring_light: [[f32; 4]; 2],
+    /// The box round every scene light's range (`light::reach_rows`, `CameraUniforms::lamp_reach`):
+    /// worked out with each upload of the lights, stamped wherever their count is.
+    lamp_reach: [[f32; 4]; 2],
     /// Underwater extinction strength (v0.1054): 0 = unlimited visibility (the
     /// old behaviour), 1 = full physical seawater absorption. Driven by the
     /// Settings "Underwater clarity" slider, and zero unless the camera is
@@ -1339,6 +1343,7 @@ impl Renderer {
                 taa: [0.0; 4],
                 taa_hash: [0.0; 4],
                 ring_light: [[0.0; 4]; 2],
+                lamp_reach: [[0.0; 4]; 2],
             }),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
@@ -1851,13 +1856,10 @@ impl Renderer {
                     binding: 10,
                     resource: wgpu::BindingResource::Sampler(&ground_textures.sampler),
                 },
+                // The far homes' pictures: none here, so the ground array stands in, unread.
                 wgpu::BindGroupEntry {
                     binding: 11,
-                    resource: wgpu::BindingResource::TextureView(&atmo_trans_view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 12,
-                    resource: wgpu::BindingResource::TextureView(&atmo_ms_view),
+                    resource: wgpu::BindingResource::TextureView(&ground_textures.view),
                 },
                 wgpu::BindGroupEntry {
                     binding: 13,
@@ -1921,13 +1923,10 @@ impl Renderer {
                     binding: 10,
                     resource: wgpu::BindingResource::Sampler(&ground_textures.sampler),
                 },
+                // The far homes' pictures: none here, so the ground array stands in, unread.
                 wgpu::BindGroupEntry {
                     binding: 11,
-                    resource: wgpu::BindingResource::TextureView(&atmo_trans_view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 12,
-                    resource: wgpu::BindingResource::TextureView(&atmo_ms_view),
+                    resource: wgpu::BindingResource::TextureView(&ground_textures.view),
                 },
                 wgpu::BindGroupEntry {
                     binding: 13,
@@ -2093,6 +2092,7 @@ impl Renderer {
             sea_crest_m: humanity_terrain::ocean_waves::MAX_WAVE_HEIGHT_M,
             ocean_event_rows: [[0.0; 4]; 14],
             ring_light: [[0.0; 4]; 2],
+            lamp_reach: [[0.0; 4]; 2],
             underwater_ext: 0.0,
             water_caster_mats: Vec::new(),
             cloud_temporal: None,
@@ -2158,9 +2158,7 @@ impl Renderer {
             sky_view: sky_view_pass,
             sky_view_uniform: None,
             atmo_trans_tex,
-            atmo_trans_view,
             atmo_ms_tex,
-            atmo_ms_view,
             atmo_lut_params: None,
             shadow_comparison_sampler,
             sun_shadows: true,
@@ -2586,6 +2584,7 @@ impl Renderer {
         // gets clobbered by the full camera-uniform write at offset 0; this is
         // the authoritative copy). (v0.571)
         self.cur_lights = lights.to_vec();
+        self.lamp_reach = light::reach_rows(lights);
     }
 
     /// Upload the frame's environment regions (v0.1329).
@@ -2640,6 +2639,7 @@ impl Renderer {
         u.fill_direction = [fd[0], fd[1], fd[2], fi];
         u.fill_color = [fc[0], fc[1], fc[2], 0.0];
         u.ring_light = self.ring_light;
+        u.lamp_reach = self.lamp_reach;
         u
     }
 
