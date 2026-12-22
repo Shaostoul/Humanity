@@ -7071,7 +7071,7 @@
     "tx_row_failed": "Failed",
     "tx_sent": "Sent. Waiting for Solana to confirm it, which can take a minute or two...",
     "tx_turned_down": "Solana turned the payment down. The amount is still in your wallet; only the small fee was taken.",
-    "tx_unknown": "The payment was sent, but whether it went through is not known yet. Press Review Send, or open this page again, to look once more. Nothing else is sent meanwhile, because paying again now could pay twice.",
+    "tx_unknown": "The payment was sent, but whether it went through is not known yet. Press Review Send, or open this page again, to look once more. Nothing else is sent from this browser meanwhile. Do not pay again from another device either: paying again now could pay twice.",
     "type": "Type",
     "amount": "Amount",
     "status": "Status",

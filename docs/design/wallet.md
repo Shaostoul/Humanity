@@ -152,6 +152,9 @@ Nobody has made a real payment with this. First:
 
 Known on 2026-12-22 and left as it is.
 
+- **The same recovery phrase on two devices.** A payment whose end is not known yet is known only to the browser that
+  made it. The same account on another device or in another browser, or restored after clearing the site's data, can
+  pay again. The page says so when it cannot tell how a payment ended (`wallet.tx_unknown`).
 - **A payment let go that did go through.** At the fifth *over* or a later one, the page stops waiting even if the
   next look would have said *confirmed*. A device clock that jumps ahead cuts the two minutes short, never the five
   looks. The page then says that it cannot tell, and to look on Solscan before paying again.
