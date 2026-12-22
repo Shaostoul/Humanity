@@ -883,7 +883,8 @@ All five recommendations accepted. His words, quoted exactly, and what they add:
 - **Q3, arenas:** "Agreed. We'll want to create all the standard kits, like sniper, assault,
   defender, demolition, etc. Whatever makes sense." So the arena's issued kits are a set of loadout
   files covering the standard roles (sniper, assault, defender, demolition and whatever else makes
-  sense), shipped in `data/loadouts/`.
+  sense), shipped in `data/loadouts/`. Since 2026-12-22 the Arena is a simulation (his words:
+  [ship-life-support.md](ship-life-support.md) 13.7), so a kit or a copy of your own gear is never used up.
 - **Q4, concealment:** "Agreed."
 - **Q5, the view:** "Agreed. The designer view will end up being a touch screen display in-game
   eventually. But we also want it to work on phones." So the designer is drawn so the same screen

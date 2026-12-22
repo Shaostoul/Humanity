@@ -1306,7 +1306,7 @@ generator turns into a design file. Proposal throughout:
 | Mess halls | each node (the 5-minute rule) and the Concourse's food hall |
 | Gardens | each node's garden court; each homestead's own; the greenbelt's orchards. **The garden's goal** (the operator, 2026-11-06): "Our goal is a minimalist survival garden that provides all the nutrients it possibly can." Designed in [survival-garden.md](survival-garden.md); every new homesteader starts with its comfortable garden (decided 2026-11-07: "The comfortable one."), which fits the homestead's greenhouse (the space program checks it) |
 | The ship's farms | each sector's farm band (3.15); 122.2 m2 of growing floor for each person they feed, the comfortable garden's own figure (3.12), on one level (decided 2026-11-07) |
-| The Arena and the Armory | greenbelt (the field) and the bow (target ranges): sport by consent (decided 2026-11-03) |
+| The Arena and the Armory | greenbelt (the field) and the bow (target ranges): sport by consent (decided 2026-11-03). The Arena is a simulation, so any weapon can be used in it and none touches the ship (decided 2026-12-22, [ship-life-support.md](ship-life-support.md) 13.7) |
 
 *Since 2026-12-20* (1.20, a proposal): the table above is Drum 1's. On the steel ship each ring
 has a neighbourhood commons, with its mess hall, for about every 78 homes, and one town centre at
