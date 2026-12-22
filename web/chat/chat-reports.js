@@ -65,35 +65,6 @@ function repSay(text) {
   if (typeof addSystemMessage === 'function') addSystemMessage(text);
 }
 
-// The shared report modules (/shared/report.js, /shared/group-report.js) are pure rules, read by the
-// tests and by the relay's fixtures, and answer with an English sentence. Here each sentence a person
-// can meet has its key in data/i18n/en.json, whose English is that sentence word for word
-// (scripts/tests/report-web.test.js holds the two together), so it is shown in the reader's language.
-const REPORT_SHARED_KEYS = {
-  'Finding out who created this group...': 'group_report.finding_creator',
-  "Who created this group could not be found out here, so this goes to the server's admins.": 'group_report.creator_unknown',
-  "You created this group: remove them from the group's member list.": 'group_report.you_created',
-  "The person you are reporting created this group, so this goes to the server's admins.": 'group_report.they_created',
-  'This group is not known here.': 'group_report.error.unknown_group',
-  'This person cannot be reported from here: their key is not known.': 'group_report.error.unknown_target',
-  'At most 20 messages can be included. Untick some.': 'group_report.error.too_many_items',
-  'At most 20 items can be included. Untick some.': 'chat.report_web.too_many_items',
-  'A group message is not named.': 'group_report.error.item_not_named',
-  "This report is too long to send to the group's creator (16 KB at most). Shorten the note or include fewer messages.": 'group_report.error.too_long',
-  'Messages with files cannot be included in a report.': 'report.files_not_included',
-  'Choose a reason first.': 'report.problem.no_reason',
-  "You can't report yourself.": 'chat.report_web.self',
-  'Your identity is not ready yet. Try again in a moment.': 'chat.report_web.not_ready',
-  'Signing is not ready yet. Try again in a moment.': 'chat.report_web.signing_not_ready',
-  'Your report could not be signed.': 'chat.report_web.not_signed',
-  'The messages chosen are too long to send together (64 KB at most). Untick some.': 'chat.report_web.too_long',
-};
-
-/** A shared module's sentence in the reader's language; one with no key here is shown as it came. */
-function repShared(line) {
-  return Object.prototype.hasOwnProperty.call(REPORT_SHARED_KEYS, line) ? i18n.t(REPORT_SHARED_KEYS[line]) : line;
-}
-
 /** The member list's name for a key, or a short key. The list is the relay's, so the name is shown
  *  only when honest (app.js shownName), else the refused-name words (the owner branch's eighth
  *  review, a low finding: a relay's sentence in a name went into every report line). */
@@ -474,7 +445,7 @@ function reportDialogHtml(st) {
   if (choices) {
     html += `<h3 style="${h3}">${t('group_report.send_to')}</h3>`;
     if (choices.finding) {
-      html += `<p class="report-send-to-finding" style="${muted}">${repEsc(repShared(choices.line))}</p>`;
+      html += `<p class="report-send-to-finding" style="${muted}">${repEsc(choices.line)}</p>`;
     } else {
       html += '<div role="radiogroup" aria-label="' + t('group_report.send_to') + '">'
         + choices.choices.map((d) =>
@@ -482,7 +453,7 @@ function reportDialogHtml(st) {
           + `<input type="radio" name="report-send-to" value="${d}" data-report-send-to="${d}"${d === dest ? ' checked' : ''}>`
           + `<span>${t('group_report.dest.' + d)}</span></label>`).join('')
         + '</div>';
-      if (choices.line) html += `<p class="report-send-to-why" style="${muted}margin-top:var(--space-xs);">${repEsc(repShared(choices.line))}</p>`;
+      if (choices.line) html += `<p class="report-send-to-why" style="${muted}margin-top:var(--space-xs);">${repEsc(choices.line)}</p>`;
       if (dest === 'creator' || dest === 'both') {
         html += `<p class="report-creator-sees" style="border-left:3px solid var(--info);padding-left:var(--space-sm);color:var(--text);font-size:var(--text-sm);line-height:1.4;margin:var(--space-xs) 0 0;">${t('group_report.creator_sees')}</p>`;
       }
@@ -624,7 +595,7 @@ function closeReportDialog() {
 async function submitReportDialog() {
   const st = reportDialog;
   if (!st || st.sending) return false;
-  const fail = (msg) => { st.sending = false; st.error = repShared(msg); if (reportDialog === st) renderReportDialog(); return false; };
+  const fail = (msg) => { st.sending = false; st.error = msg; if (reportDialog === st) renderReportDialog(); return false; };
   if (!st.reason) return fail(i18n.t('report.problem.no_reason'));
   const dest = reportDialogDestination(st);
   if (dest === null) return fail(i18n.t('group_report.still_finding'));

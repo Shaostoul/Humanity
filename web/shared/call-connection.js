@@ -30,9 +30,26 @@
   const PUBLIC_KEY = 'hos_call_public_stun';
   const MODES = Object.freeze(['private', 'direct', 'direct_public_stun']);
   const DATA_URL = '/data/net/call_connection.json';
-  // The line for a Direct call the server cannot relay, when the data file has not loaded (the
-  // desktop app's DIRECT_WITHOUT_SERVER_FALLBACK, word for word).
-  const DIRECT_WITHOUT_SERVER_FALLBACK = 'This server cannot carry calls yet, so this one connects device to device where your networks allow it. The people in it can see your network address.';
+
+  // The words for when the data file has not loaded, by key (data/i18n/en.json), each read when it is
+  // shown, never once at load, so choosing another language changes it.
+
+  /** A word by its key: the page's own i18n, or the English table where there is none (the tests). */
+  function say(key, vars) {
+    if (root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key, vars);
+    let cur = root.HOS_I18N_EN;
+    if (!cur && typeof module === 'object' && module && module.exports) cur = require('../../data/i18n/en.json');
+    for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? cur[part] : undefined;
+    if (typeof cur !== 'string') return key;
+    return cur.replace(/\{\{(\w+)\}\}/g, (m, name) => (vars && vars[name] !== undefined ? String(vars[name]) : m));
+  }
+
+  // What a mode is called until the data file says.
+  const MODE_NAMES = Object.freeze({
+    get private() { return say('settings.calls.mode_private'); },
+    get direct() { return say('settings.calls.mode_direct'); },
+    get direct_public_stun() { return say('settings.calls.mode_direct_public_stun'); },
+  });
 
   /** A saved value read back: one of MODES, else 'private'. */
   function modeOf(id) {
@@ -79,15 +96,15 @@
     return list.find((s) => s && s.id === chosen) || list[0] || null;
   }
 
-  /** The words for one mode (its id as the label when the file does not describe it). */
+  /** The words for one mode (its plain name as the label when the file does not describe it). */
   function modeWords(words, mode) {
     const list = words && Array.isArray(words.modes) ? words.modes : [];
-    return list.find((m) => m && m.id === mode) || { id: mode, label: mode.replace(/_/g, ' '), summary: '', detail: '' };
+    return list.find((m) => m && m.id === mode) || { id: mode, label: MODE_NAMES[mode] || mode.replace(/_/g, ' '), summary: '', detail: '' };
   }
 
   /** The line said when a Direct call cannot use the server's relay. */
   function directWithoutServerLine(words) {
-    return (words && typeof words.direct_without_server === 'string' && words.direct_without_server) || DIRECT_WITHOUT_SERVER_FALLBACK;
+    return (words && typeof words.direct_without_server === 'string' && words.direct_without_server) || api.DIRECT_WITHOUT_SERVER_FALLBACK;
   }
 
   /** Whether an RTCIceCandidate (or its JSON) is a relayed one. */
@@ -170,7 +187,10 @@
   }
 
   const api = {
-    MODE_KEY, PUBLIC_KEY, MODES, DATA_URL, DIRECT_WITHOUT_SERVER_FALLBACK,
+    MODE_KEY, PUBLIC_KEY, MODES, DATA_URL,
+    // The line for a Direct call the server cannot relay, when the data file has not loaded (the
+    // desktop app's DIRECT_WITHOUT_SERVER_FALLBACK, word for word).
+    get DIRECT_WITHOUT_SERVER_FALLBACK() { return say('settings.calls.direct_without_server'); },
     modeOf, readMode, writeMode, readPublic, writePublic, effective, showsMyAddress, asksPublicStun,
     publicStunOf, modeWords, directWithoutServerLine, isRelayCandidate, routeOfStats, overWebConnection, rtcConfig,
     loadWords, words,

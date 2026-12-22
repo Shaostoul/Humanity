@@ -31,9 +31,15 @@
   // anything that is plainly not a key, the ceiling anything absurd.)
   const BLOCK_KEY_RE = /^[0-9a-f]{16,8192}$/;
 
-  // The one line a block shows (10d), and its unblock twin.
-  const BLOCKED_LINE = 'Blocked. You will not see anything from them. They are not told.';
-  const UNBLOCKED_LINE = 'Unblocked. They can reach you again as your safety settings allow. To be friends again, follow them or send a contact request.';
+  /** A word by its key: the page's own i18n, or the English table where there is none (the tests). */
+  function say(key, vars) {
+    if (root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key, vars);
+    let cur = root.HOS_I18N_EN;
+    if (!cur && typeof module === 'object' && module && module.exports) cur = require('../../data/i18n/en.json');
+    for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? cur[part] : undefined;
+    if (typeof cur !== 'string') return key;
+    return cur.replace(/\{\{(\w+)\}\}/g, (m, name) => (vars && vars[name] !== undefined ? String(vars[name]) : m));
+  }
 
   /** The key in the form the list keeps (lowercase hex), or null when it is not one. */
   function blockKeyNorm(key) {
@@ -83,9 +89,14 @@
   }
 
   const api = {
-    CTL_BLOCK, CTL_UNBLOCK, BLOCK_KEY_RE, BLOCKED_LINE, UNBLOCKED_LINE,
+    CTL_BLOCK, CTL_UNBLOCK, BLOCK_KEY_RE,
+    // The one line a block shows (10d), and its unblock twin: by key (data/i18n/en.json), read when
+    // shown, never once at load, so choosing another language changes them.
+    get BLOCKED_LINE() { return say('chat.safety.blocked_line'); },
+    get UNBLOCKED_LINE() { return say('chat.safety.unblocked_line'); },
     blockKeyNorm, blockNoteText, isBlockNoteText, blockNoteParse, blockNoteFromSelf,
   };
   if (typeof module === 'object' && module && module.exports) module.exports = api;
-  else Object.assign(root, api);
+  // The getters themselves go on window (Object.assign would read each word once, now).
+  else Object.defineProperties(root, Object.getOwnPropertyDescriptors(api));
 })(typeof globalThis !== 'undefined' ? globalThis : this);

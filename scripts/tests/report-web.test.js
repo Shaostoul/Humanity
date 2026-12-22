@@ -764,22 +764,26 @@ test("the member list and /report report a profile; a group message is sent as s
   void ctx;
 });
 
-// The shared report modules answer with English sentences; the dialog shows each in the reader's
-// language through REPORT_SHARED_KEYS. A sentence reworded in one place alone would silently show in
-// English for everyone, so its key's English is the sentence, and the sentence is one they still say.
-test("each sentence of the shared report rules shown here has a key whose English is that sentence", async () => {
-  const { ctx, fn } = await loadChat();
-  const keys = fn("REPORT_SHARED_KEYS");
-  const shared = ["report.js", "group-report.js"].map((f) => fs.readFileSync(path.join(WEB, "shared", f), "utf8")).join("\n");
-  assert.ok(Object.keys(keys).length > 10, "the sentences are listed");
-  for (const [sentence, key] of Object.entries(keys)) {
-    assert.equal(ctx.i18n.t(key), sentence, key);
-    // Two carry a limit the module writes from its constant (20 items or messages).
-    const inCode = sentence.replace(/^At most \d+ /, "");
-    assert.ok(shared.includes(inCode) || shared.includes(inCode.replace(/'/g, "\\'")), `the shared modules still say: ${sentence}`);
+// The shared report modules answer with sentences the dialog shows as they come, so each is asked
+// for by its key when it is said: in the reader's language on a page, and in English without one.
+test("the shared report rules speak the reader's language, and change with it", () => {
+  const EN = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "data", "i18n", "en.json"), "utf8"));
+  const groupReport = require(path.join(WEB, "shared", "group-report.js"));
+assert.equal(report.REPORT_RECEIVED_LINE, EN.chat.report_web.received, "the English, with no page");
+  const had = Object.getOwnPropertyDescriptor(globalThis, "i18n");
+  try {
+    globalThis.i18n = { t: (key, vars) => "zh:" + key + (vars ? JSON.stringify(vars) : ""), tn: (key, n) => "zh:" + key + ":" + n };
+    assert.equal(report.REPORT_PRIVACY_SENTENCE, "zh:privacy.web_modal_signed");
+    assert.equal(report.REPORT_RECEIVED_LINE, "zh:chat.report_web.received");
+    assert.equal(report.outsideHelpDateLine("2031-02-03"), 'zh:outside_help.date_line{"date":"2031-02-03"}');
+    assert.equal(report.reportEvidenceProblem(null), "zh:report.problem.web_not_a_list");
+    assert.equal(groupReport.GROUP_REPORT_DESTINATION_LABELS.creator, "zh:group_report.dest.creator");
+    assert.equal(groupReport.GROUP_REPORT_ACTION_LABELS.block, "zh:group_report.block");
+    assert.equal(groupReport.groupReportCountTitle(2), "zh:group_report.count:2");
+  } finally {
+    if (had) Object.defineProperty(globalThis, "i18n", had); else delete globalThis.i18n;
   }
-  assert.equal(fn("repShared")("Choose a reason first."), "Choose a reason first.");
-  assert.equal(fn("repShared")("words with no key"), "words with no key", "one with no key shows as it came");
+  assert.equal(report.REPORT_RECEIVED_LINE, EN.chat.report_web.received, "and back");
 });
 
 test("the reasons file not loading means no report can be sent, and says so", async () => {

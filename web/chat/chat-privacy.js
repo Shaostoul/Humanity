@@ -92,13 +92,13 @@ if (typeof window.addEventListener === 'function') {
  * is signed, so whoever receives it can show others who wrote it.
  */
 function privacyExplanationText() {
-  const signed = typeof REPORT_PRIVACY_SENTENCE === 'string' ? ' ' + REPORT_PRIVACY_SENTENCE : '';
+  const signed = typeof REPORT_PRIVACY_SENTENCE === 'string' ? REPORT_PRIVACY_SENTENCE : '';
   // "Direct messages", not "your messages" (2026-11-03): channel posts are public (BUG-223). The
   // scope sentence says Settings > Privacy can change it later (true since BUG-237).
-  const words = window.i18n
-    ? [i18n.t('privacy.web_modal_intro'), i18n.t('privacy.web_modal_scope')]
-    : ['', ''];
-  return (words[0] + signed + ' ' + words[1]).trim();
+  if (!window.i18n) return signed;
+  // Joined as the language joins sentences (Chinese puts no space between them).
+  return [signed, i18n.t('privacy.web_modal_scope')].filter(Boolean)
+    .reduce((first, second) => i18n.t('files.web.two_sentences', { first, second }), i18n.t('privacy.web_modal_intro'));
 }
 
 /** First-connect chooser. Called from app.js once identity is confirmed. */

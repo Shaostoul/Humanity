@@ -2480,11 +2480,10 @@ document.querySelectorAll('#sec-server-info .info-section h2').forEach(h2 => {
 // PIN opens them (the chat's Safety page). The setup is read the way
 // /shared/protected.js protectedStateRead reads it: nothing kept, or a setup
 // that says it is off, is off; anything else kept counts as on (fail closed).
-// The three names below must match /shared/protected.js PROTECTED_STORAGE_KEY,
-// PROTECTED_LABELS.phrase_needs_pin and PROTECTED_PRESETS_URL
+// The two names below must match /shared/protected.js PROTECTED_STORAGE_KEY and
+// PROTECTED_PRESETS_URL, and the line's key is its PROTECTED_LABELS.phrase_needs_pin's
 // (scripts/tests/protected-web.test.js checks).
 var SETTINGS_PROTECTED_KEY = 'humanity_protected_setup';
-var SETTINGS_PHRASE_NEEDS_PIN = 'While the protected setup is on, showing the recovery phrase or saving a backup of this identity needs the PIN. In the chat, open Safety and choose Show the recovery phrase.';
 var SETTINGS_PRESETS_URL = '/data/gui/safety_presets.json';
 
 /** Is the protected setup on, on this device? */
@@ -2497,7 +2496,7 @@ function settingsProtectedOn() {
   return !(v && typeof v === 'object' && v.on === false);
 }
 
-/** The line saying where the PIN opens the phrase: the preset's own label when the file has one, else this page's copy. */
+/** The line saying where the PIN opens the phrase: the preset's own label when the file has one, else the app's own words. */
 async function settingsPhraseNeedsPinLine() {
   try {
     var r = await fetch(SETTINGS_PRESETS_URL, { cache: 'no-cache' });
@@ -2507,8 +2506,8 @@ async function settingsPhraseNeedsPinLine() {
     var p = list.find(function (x) { return x && x.id === 'protected'; });
     var own = p && p.labels ? p.labels.phrase_needs_pin : null;
     if (typeof own === 'string' && own) return own;
-  } catch (e) { /* the file could not be read: this page's copy */ }
-  return SETTINGS_PHRASE_NEEDS_PIN;
+  } catch (e) { /* the file could not be read: the app's own words */ }
+  return i18n.t('protected.phrase_needs_pin');
 }
 
 /** With the protected setup on: say so and answer true (the caller shows nothing). Off: false. */

@@ -51,62 +51,55 @@
   const GROUP_REPORT_ID_RE = /^[0-9a-f]{64}$/;
 
   // ── Words ──
+  // By key (data/i18n/en.json), the desktop app's own, each read when it is shown, never once at
+  // load, so choosing another language changes it. The ones with names of their own are at the
+  // end, in `api`.
+
+  /** A word by its key: the page's own i18n, or the English table where there is none (the tests). */
+  function say(key, vars) {
+    if (root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key, vars);
+    let cur = root.HOS_I18N_EN;
+    if (!cur && typeof module === 'object' && module && module.exports) cur = require('../../data/i18n/en.json');
+    for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? cur[part] : undefined;
+    if (typeof cur !== 'string') return key;
+    return cur.replace(/\{\{(\w+)\}\}/g, (m, name) => (vars && vars[name] !== undefined ? String(vars[name]) : m));
+  }
+
+  /** A counted line by its key: `.one` for exactly one, else `.other`. */
+  function sayN(key, n, vars) {
+    if (root.i18n && typeof root.i18n.tn === 'function') return root.i18n.tn(key, n, vars);
+    return say(key + (n === 1 ? '.one' : '.other'), Object.assign({ n }, vars));
+  }
+
   // Who the report goes to (10j), in the dialog's order. "creator" is the default.
   const GROUP_REPORT_DESTINATIONS = ['creator', 'admins', 'both'];
   const GROUP_REPORT_DESTINATION_LABELS = Object.freeze({
-    creator: "The group's creator",
-    admins: "This server's admins",
-    both: 'Both',
+    get creator() { return say('group_report.dest.creator'); },
+    get admins() { return say('group_report.dest.admins'); },
+    get both() { return say('group_report.dest.both'); },
   });
-  const GROUP_REPORT_SEND_TO = 'Send this report to';
-  // The two cases where only the admins remain (10j's sentences).
-  const GROUP_REPORT_YOU_CREATED = "You created this group: remove them from the group's member list.";
-  const GROUP_REPORT_THEY_CREATED = "The person you are reporting created this group, so this goes to the server's admins.";
-  // Not in 10j: the group's creator could not be found out here (the group's
-  // own record did not load, or its signature did not check).
-  const GROUP_REPORT_CREATOR_UNKNOWN = "Who created this group could not be found out here, so this goes to the server's admins.";
-  const GROUP_REPORT_FINDING_CREATOR = 'Finding out who created this group...';
-  // Said before sending whenever the creator is chosen (10j).
-  const GROUP_REPORT_CREATOR_SEES = "The group's creator will see that you sent this.";
-  // Under the group message, when the creator is chosen (beside step D's
-  // REPORT_GROUP_UNPROVEN, which stays for the admins).
-  const GROUP_REPORT_CREATOR_CHECKS = "The group's creator can check these words against their own copy of the group.";
-  // The reporter's confirmation, and the line when the server did not let it through.
-  const GROUP_REPORT_SENT_LINE = "Report sent to the group's creator.";
-  const GROUP_REPORT_REFUSED_LINE = "Your report did not reach the group's creator: this server did not let it through. You can send it to this server's admins instead.";
-
   // The creator's side: Settings > Safety.
-  const GROUP_REPORTS_TITLE = 'Reports about your groups';
-  const GROUP_REPORTS_HELP = 'Members of a group you created can report one of its messages to you. Each report names who sent it. Reports stay on this device until you dismiss them, and are never sent to any server.';
-  const GROUP_REPORTS_NONE = 'No reports about your groups.';
-  const GROUP_REPORT_NOT_FOUND = 'Not found in your copy';
   const GROUP_REPORT_ACTION_LABELS = Object.freeze({
-    remove: 'Remove them from the group',
-    block: 'Block them',
-    dismiss: 'Dismiss',
+    get remove() { return say('group_report.remove'); },
+    get block() { return say('group_report.block'); },
+    get dismiss() { return say('group_report.dismiss'); },
   });
-  const GROUP_REPORT_REMOVED = 'Removed from the group.';
-  const GROUP_REPORT_NOT_IN_GROUP = 'They are not in the group now.';
-  const GROUP_REPORT_BLOCKED = 'You have blocked them.';
-  const GROUP_REPORT_NO_ITEMS = 'No messages were included.';
 
   /** The badge on an item found in the creator's copy (10j). */
   function groupReportFoundBadge(name) {
-    return 'Found in your copy of the group, signed by ' + name;
+    return say('group_report.found_badge', { name });
   }
   /** The line the creator is shown when a report arrives. */
   function groupReportArrivedLine(reporterName, targetName, groupName) {
-    return `${reporterName} sent you a report about ${targetName} in ${groupName}. It is in Safety, under Reports about your groups.`;
+    return say('group_report.arrived', { reporter: reporterName, target: targetName, group: groupName });
   }
   /** The count on the group in the group list: its tooltip. */
   function groupReportCountTitle(n) {
-    return n === 1
-      ? '1 report about this group. See Reports about your groups in Safety.'
-      : `${n} reports about this group. See Reports about your groups in Safety.`;
+    return sayN('group_report.count', n);
   }
   /** The confirmation before a removal (removal cannot be undone; they need a new invite ticket to return). */
   function groupReportRemoveConfirm(name, groupName) {
-    return `Remove ${name} from "${groupName}"? They can come back only with a new invite ticket.`;
+    return say('group_report.remove_confirm', { name, group: groupName });
   }
 
   // ── Rules ──
@@ -144,12 +137,12 @@
    */
   function groupReportChoices(who) {
     const w = who || {};
-    if (w.finding) return { choices: [], chosen: null, line: GROUP_REPORT_FINDING_CREATOR, finding: true };
+    if (w.finding) return { choices: [], chosen: null, line: api.GROUP_REPORT_FINDING_CREATOR, finding: true };
     const creator = keyNorm(w.creator);
     const adminsOnly = (line) => ({ choices: ['admins'], chosen: 'admins', line, finding: false });
-    if (!creator) return adminsOnly(GROUP_REPORT_CREATOR_UNKNOWN);
-    if (sameKey(creator, w.me)) return adminsOnly(GROUP_REPORT_YOU_CREATED);
-    if (sameKey(creator, w.target)) return adminsOnly(GROUP_REPORT_THEY_CREATED);
+    if (!creator) return adminsOnly(api.GROUP_REPORT_CREATOR_UNKNOWN);
+    if (sameKey(creator, w.me)) return adminsOnly(api.GROUP_REPORT_YOU_CREATED);
+    if (sameKey(creator, w.target)) return adminsOnly(api.GROUP_REPORT_THEY_CREATED);
     return { choices: GROUP_REPORT_DESTINATIONS.slice(), chosen: 'creator', line: null, finding: false };
   }
 
@@ -184,21 +177,21 @@
   function groupReportText(fields) {
     const f = fields || {};
     const groupId = idNorm(f.group_id);
-    if (!groupId) return { error: 'This group is not known here.' };
+    if (!groupId) return { error: say('group_report.error.unknown_group') };
     const target = keyNorm(f.target);
-    if (!target) return { error: 'This person cannot be reported from here: their key is not known.' };
-    if (typeof f.reason !== 'string' || !/^[a-z0-9_]{1,64}$/.test(f.reason)) return { error: 'Choose a reason first.' };
+    if (!target) return { error: say('group_report.error.unknown_target') };
+    if (typeof f.reason !== 'string' || !/^[a-z0-9_]{1,64}$/.test(f.reason)) return { error: say('report.problem.no_reason') };
     const items = Array.isArray(f.items) ? f.items : [];
-    if (items.length > GROUP_REPORT_MAX_ITEMS) return { error: `At most ${GROUP_REPORT_MAX_ITEMS} messages can be included. Untick some.` };
+    if (items.length > GROUP_REPORT_MAX_ITEMS) return { error: say('group_report.error.too_many_items') };
     const clean = [];
     for (const it of items) {
-      if (it && hasFile(it.text)) return { error: rep.REPORT_NO_FILES || 'Messages with files cannot be included in a report.' };
+      if (it && hasFile(it.text)) return { error: say('report.files_not_included') };
       const item = it ? groupReportItem(it.id, it.from, it.ts, it.text) : null;
-      if (!item) return { error: 'A group message is not named.' };
+      if (!item) return { error: say('group_report.error.item_not_named') };
       clean.push(item);
     }
     const note = typeof rep.reportNoteNorm === 'function' ? rep.reportNoteNorm(f.note) : String(f.note || '').trim();
-    if (hasFile(note)) return { error: rep.REPORT_NO_FILES || 'Messages with files cannot be included in a report.' };
+    if (hasFile(note)) return { error: say('report.files_not_included') };
     const body = {
       group_id: groupId,
       group_name: String(f.group_name == null ? '' : f.group_name),
@@ -209,7 +202,7 @@
     };
     const text = GROUP_REPORT_MARKER + JSON.stringify(body);
     if (utf8Length(text) > GROUP_REPORT_MAX_BYTES) {
-      return { error: "This report is too long to send to the group's creator (16 KB at most). Shorten the note or include fewer messages." };
+      return { error: say('group_report.error.too_long') };
     }
     return { text };
   }
@@ -315,7 +308,7 @@
   /** The badge on one checked item: found (with the signer's name) or not. */
   function groupReportItemBadge(item, name) {
     if (item && item.found === true) return { found: true, text: groupReportFoundBadge(name) };
-    return { found: false, text: GROUP_REPORT_NOT_FOUND };
+    return { found: false, text: api.GROUP_REPORT_NOT_FOUND };
   }
 
   /** How many kept reports are about this group (the count on the group). */
@@ -327,18 +320,39 @@
 
   const api = {
     GROUP_REPORT_MARKER, GROUP_REPORT_MAX_ITEMS, GROUP_REPORT_MAX_BYTES, GROUP_REPORT_ID_RE,
-    GROUP_REPORT_DESTINATIONS, GROUP_REPORT_DESTINATION_LABELS, GROUP_REPORT_SEND_TO,
-    GROUP_REPORT_YOU_CREATED, GROUP_REPORT_THEY_CREATED, GROUP_REPORT_CREATOR_UNKNOWN,
-    GROUP_REPORT_FINDING_CREATOR, GROUP_REPORT_CREATOR_SEES, GROUP_REPORT_CREATOR_CHECKS,
-    GROUP_REPORT_SENT_LINE, GROUP_REPORT_REFUSED_LINE,
-    GROUP_REPORTS_TITLE, GROUP_REPORTS_HELP, GROUP_REPORTS_NONE, GROUP_REPORT_NOT_FOUND,
-    GROUP_REPORT_ACTION_LABELS, GROUP_REPORT_REMOVED, GROUP_REPORT_NOT_IN_GROUP, GROUP_REPORT_BLOCKED,
-    GROUP_REPORT_NO_ITEMS,
+    GROUP_REPORT_DESTINATIONS, GROUP_REPORT_DESTINATION_LABELS,
+    get GROUP_REPORT_SEND_TO() { return say('group_report.send_to'); },
+    // The two cases where only the admins remain (10j's sentences).
+    get GROUP_REPORT_YOU_CREATED() { return say('group_report.you_created'); },
+    get GROUP_REPORT_THEY_CREATED() { return say('group_report.they_created'); },
+    // Not in 10j: the group's creator could not be found out here (the group's
+    // own record did not load, or its signature did not check).
+    get GROUP_REPORT_CREATOR_UNKNOWN() { return say('group_report.creator_unknown'); },
+    get GROUP_REPORT_FINDING_CREATOR() { return say('group_report.finding_creator'); },
+    // Said before sending whenever the creator is chosen (10j).
+    get GROUP_REPORT_CREATOR_SEES() { return say('group_report.creator_sees'); },
+    // Under the group message, when the creator is chosen (beside step D's
+    // REPORT_GROUP_UNPROVEN, which stays for the admins).
+    get GROUP_REPORT_CREATOR_CHECKS() { return say('group_report.creator_checks'); },
+    // The reporter's confirmation, and the line when the server did not let it through.
+    get GROUP_REPORT_SENT_LINE() { return say('group_report.sent'); },
+    get GROUP_REPORT_REFUSED_LINE() { return say('group_report.refused'); },
+    // The creator's side: Settings > Safety.
+    get GROUP_REPORTS_TITLE() { return say('group_report.title'); },
+    get GROUP_REPORTS_HELP() { return say('group_report.help'); },
+    get GROUP_REPORTS_NONE() { return say('group_report.none'); },
+    get GROUP_REPORT_NOT_FOUND() { return say('group_report.not_found'); },
+    GROUP_REPORT_ACTION_LABELS,
+    get GROUP_REPORT_REMOVED() { return say('group_report.removed'); },
+    get GROUP_REPORT_NOT_IN_GROUP() { return say('group_report.not_in_group'); },
+    get GROUP_REPORT_BLOCKED() { return say('group_report.blocked'); },
+    get GROUP_REPORT_NO_ITEMS() { return say('group_report.no_items'); },
     groupReportFoundBadge, groupReportArrivedLine, groupReportCountTitle, groupReportRemoveConfirm,
     groupReportChoices, groupReportToCreator, groupReportToAdmins, groupReportItem, groupReportText,
     isGroupReportText, groupReportParse, groupReportAccepts, groupReportCheck, groupReportItemBadge,
     groupReportCount,
   };
   if (isNode) module.exports = api;
-  else Object.assign(root, api);
+  // The getters themselves go on window (Object.assign would read each word once, now).
+  else Object.defineProperties(root, Object.getOwnPropertyDescriptors(api));
 })(typeof globalThis !== 'undefined' ? globalThis : this);
