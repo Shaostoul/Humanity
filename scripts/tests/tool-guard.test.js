@@ -1,7 +1,7 @@
 // Tests for scripts/hooks/tool-guard.js (the PreToolUse guard). Run: node scripts/tests/tool-guard.test.js
 'use strict';
 const assert = require('assert');
-const { review, checkCargoPathFilter } = require('../hooks/tool-guard.js');
+const { review, checkCargoPathFilter, checkWorktreeAdd } = require('../hooks/tool-guard.js');
 const MAIN = 'C:/Humanity';
 const WT = 'C:/Humanity/.claude/worktrees/agent-x';
 const bash = (command, cwd = MAIN) => review({ tool_name: 'Bash', tool_input: { command }, cwd });
@@ -113,6 +113,18 @@ const cases = [
   ['a grep of a file on the next line is not a filter of cargo output', checkCargoPathFilter('cargo check\ngrep -n "fn" src/gui/x.rs', 'win32'), false],
   ['a path filter after tee in the same pipeline is still refused', checkCargoPathFilter('cargo check 2>&1 | tee log.txt | grep "src/gui"', 'win32'), true],
   ['a second pipeline that runs cargo again is still checked', checkCargoPathFilter('echo a; cargo check 2>&1 | grep "src/gui"', 'win32'), true],
+  // Rule 8, 2026-12-22: two lanes' landing worktrees in their scratchpads built outside the build slot.
+  ['a landing worktree in the scratchpad', checkWorktreeAdd('git worktree add C:/Users/x/AppData/Local/Temp/claude/s/1/scratchpad/land origin/main', WT, 'win32'), true],
+  ['the same through a variable', checkWorktreeAdd('S="C:/Users/x/AppData/Local/Temp/s"; git -C C:/Humanity worktree add -b local/land "$S/land" origin/main', WT, 'win32'), true],
+  ['the same from PowerShell', checkWorktreeAdd('$S = "C:\\Users\\x\\scratch"; git worktree add --detach "$S\\land" origin/main', MAIN, 'win32'), true],
+  ['a worktree beside the checkout', checkWorktreeAdd('git worktree add ../land origin/main', MAIN, 'win32'), true],
+  ['a worktree where they belong', checkWorktreeAdd('git worktree add -b mine .claude/worktrees/lane origin/main', MAIN, 'win32'), false],
+  ['the same by its whole path, from another worktree', checkWorktreeAdd('git worktree add --detach C:\\Humanity\\.claude\\worktrees\\lane origin/main', WT, 'win32'), false],
+  ['a variable that names the right folder', checkWorktreeAdd('W=/c/Humanity/.claude/worktrees; git worktree add -b mine "$W/lane" origin/main', MAIN, 'win32'), false],
+  ['a variable set somewhere else', checkWorktreeAdd('git worktree add "$ELSEWHERE/lane" origin/main', MAIN, 'win32'), false],
+  ['a throwaway repo in the temp folder', checkWorktreeAdd('cd /tmp/repo && git worktree add ../land', MAIN, 'win32'), false],
+  ['listing and removing worktrees', checkWorktreeAdd('git worktree list && git worktree remove C:/Users/x/scratchpad/land', MAIN, 'win32'), false],
+  ['a worktree anywhere on Linux, which has no build slot', checkWorktreeAdd('git worktree add /home/x/land origin/main', '/home/x/Humanity', 'linux'), false],
 ];
 let failed = 0;
 for (const [name, result, expected] of cases) {
