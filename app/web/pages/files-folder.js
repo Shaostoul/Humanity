@@ -24,12 +24,15 @@
 const FilesFolder = (function () {
   'use strict';
 
+  // Words by key (data/i18n/en.json): files-edit.js's helper, which the page loads before this file.
+  const { words } = typeof module === 'object' && module && module.exports ? require('./files-edit.js') : window.FilesEdit;
+
   /** The place's name: its heading here and its name in the places (files-places.js WORDS.folder). */
-  const PLACE = 'The server\'s data folder';
+  const placeName = () => words('files.places.server_folder');
   /** What the place says about editing these files. */
-  const CAUTION = 'The data folder of the server this website runs on: the files HumanityOS reads for its plants, recipes, maps and the rest. Changing one changes how the app works for everyone on this server.';
+  const caution = () => words('files.web.folder.caution');
   /** Said when this browser holds no identity to sign with: the folder is for this server's admins. */
-  const SIGN_IN = 'Only this server\'s admins can open or change its data folder. Sign in via Chat first, as an admin.';
+  const signIn = () => words('files.web.folder.admins_only');
   let mounted = false;
 
   // ── State ──
@@ -109,7 +112,7 @@ const FilesFolder = (function () {
    */
   async function signedPost(url, purpose, body) {
     const auth = typeof window.getPqSignedAuth === 'function' ? await window.getPqSignedAuth(purpose) : null;
-    if (!auth) throw new Error(SIGN_IN);
+    if (!auth) throw new Error(signIn());
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -216,7 +219,7 @@ const FilesFolder = (function () {
 
   async function refreshTree() {
     const treeList = $('tree-list');
-    treeList.innerHTML = '<div class="loading">Loading...</div>';
+    treeList.innerHTML = '<div class="loading">' + escapeHtml(words('common.loading')) + '</div>';
 
     treeError = '';
     const entries = await fetchDir('data');
@@ -244,7 +247,7 @@ const FilesFolder = (function () {
   // ── File opening ──
   async function openFile(filePath, entry) {
     // Check for unsaved changes.
-    if (isDirty() && !confirm('You have unsaved changes. Discard them?')) return;
+    if (isDirty() && !confirm(words('files.web.folder.discard_question'))) return;
 
     currentPath = filePath;
     updateBreadcrumb(filePath);
@@ -276,7 +279,7 @@ const FilesFolder = (function () {
 
     // Text-based: fetch content.
     if (TEXT_EXTS.has(ext)) {
-      viewer.innerHTML = '<div class="loading">Loading...</div>';
+      viewer.innerHTML = '<div class="loading">' + escapeHtml(words('common.loading')) + '</div>';
       try {
         const data = await signedPost('/api/data-files/read', 'data_files_read\n' + filePath, { path: filePath });
 
@@ -292,7 +295,7 @@ const FilesFolder = (function () {
           showEditor(data.content, filePath);
         }
       } catch (e) {
-        viewer.innerHTML = '<div class="viewer-empty"><p>Error: ' + escapeHtml(e.message) + '</p></div>';
+        viewer.innerHTML = '<div class="viewer-empty"><p>' + escapeHtml(words('tasks.error_message', { message: e.message })) + '</p></div>';
       }
       return;
     }
@@ -308,7 +311,7 @@ const FilesFolder = (function () {
     originalContent = null;
     $('file-viewer').innerHTML =
       '<div class="viewer-empty"><div class="empty-icon">&#128193;</div>' +
-      '<p>Select a file to view or edit</p></div>';
+      '<p>' + escapeHtml(words('files.web.folder.select_line')) + '</p></div>';
     $('file-info').textContent = '';
     $('btn-save').classList.remove('visible');
     $('btn-wrap').classList.remove('visible');
@@ -335,7 +338,7 @@ const FilesFolder = (function () {
     viewer.innerHTML =
       '<div class="editor-wrap">' +
         '<pre class="line-numbers" id="line-nums">' + lineNumsHtml + '</pre>' +
-        '<textarea class="editor-textarea' + (isWrapping ? ' wrap' : '') +
+        '<textarea class="editor-textarea' + (isWrapping ? ' wrap' : '') + // i18n-exempt: a CSS class
         '" id="editor" spellcheck="false">' + escapeHtml(content) + '</textarea>' +
       '</div>';
 
@@ -410,7 +413,7 @@ const FilesFolder = (function () {
 
     // Add a toggle to switch to raw editor.
     const toggle = document.createElement('button');
-    toggle.textContent = 'Edit Raw';
+    toggle.textContent = words('files.web.folder.edit_raw');
     toggle.className = 'btn-wrap visible';
     toggle.style.position = 'absolute';
     toggle.style.top = '8px';
@@ -421,7 +424,7 @@ const FilesFolder = (function () {
   }
 
   function renderJson(obj, depth) {
-    if (obj === null) return '<span class="json-null">null</span>';
+    if (obj === null) return '<span class="json-null">null</span>'; // i18n-exempt: JSON's own word
     if (typeof obj === 'boolean') return '<span class="json-bool">' + obj + '</span>';
     if (typeof obj === 'number') return '<span class="json-num">' + obj + '</span>';
     if (typeof obj === 'string') return '<span class="json-str">"' + escapeHtml(obj) + '"</span>';
@@ -531,7 +534,7 @@ const FilesFolder = (function () {
     $('btn-wrap').classList.remove('visible');
 
     const toggle = document.createElement('button');
-    toggle.textContent = 'Edit Raw';
+    toggle.textContent = words('files.web.folder.edit_raw');
     toggle.className = 'btn-wrap visible';
     toggle.style.cssText = 'position:absolute;top:8px;right:8px;';
     toggle.onclick = () => showEditor(content, filePath);
@@ -550,7 +553,7 @@ const FilesFolder = (function () {
     $('btn-wrap').classList.remove('visible');
 
     const toggle = document.createElement('button');
-    toggle.textContent = 'Edit Raw';
+    toggle.textContent = words('files.web.folder.edit_raw');
     toggle.className = 'btn-wrap visible';
     toggle.style.cssText = 'position:absolute;top:8px;right:8px;';
     toggle.onclick = () => showEditor(content, filePath);
@@ -578,7 +581,7 @@ const FilesFolder = (function () {
     if (entry) {
       html += '<div class="file-meta">' + formatSize(entry.size) + '</div>';
     }
-    html += '<div class="note">Binary files are not served through the file API.<br>Use the native desktop app or external tools to view this file.</div>';
+    html += '<div class="note">' + escapeHtml(words('files.web.folder.not_text')) + '<br>' + escapeHtml(words('files.web.folder.not_text_do')) + '</div>';
     html += '</div>';
     viewer.innerHTML = html;
 
@@ -596,7 +599,7 @@ const FilesFolder = (function () {
         '<div class="file-icon">&#128196;</div>' +
         '<div class="file-name">' + escapeHtml(name) + '</div>' +
         (entry ? '<div class="file-meta">' + formatSize(entry.size) + ' \u2022 .' + escapeHtml(entry.extension) + '</div>' : '') +
-        '<div class="note">This file type cannot be previewed in the browser.<br>Use the native desktop app or an external tool to open it.</div>' +
+        '<div class="note">' + escapeHtml(words('files.web.folder.no_preview')) + '<br>' + escapeHtml(words('files.web.folder.no_preview_do')) + '</div>' +
       '</div>';
 
     $('btn-save').classList.remove('visible');
@@ -615,7 +618,6 @@ const FilesFolder = (function () {
   function updateDirtyState() {
     const dirty = isDirty();
     $('unsaved-dot').classList.toggle('visible', dirty);
-    const name = currentPath ? currentPath.split('/').pop() : PLACE;
   }
 
   // ── Save ──
@@ -624,7 +626,7 @@ const FilesFolder = (function () {
     if (!editor || !currentPath) return;
 
     const content = editor.value;
-    $('btn-save').textContent = 'Saving...';
+    $('btn-save').textContent = words('files.edit.saving');
     $('btn-save').disabled = true;
 
     try {
@@ -632,16 +634,16 @@ const FilesFolder = (function () {
       // signature before). The signature covers the path and the BLAKE3 of the exact content,
       // the words the relay rebuilds in src/relay/api.rs `write_purpose`.
       const hash = typeof window.pqBlake3 === 'function' ? await window.pqBlake3(new TextEncoder().encode(content)) : null;
-      if (!hash) throw new Error(SIGN_IN);
+      if (!hash) throw new Error(signIn());
       await signedPost('/api/data-files/write', 'data_files_write\n' + currentPath + '\n' + Array.from(hash, (b) => b.toString(16).padStart(2, '0')).join(''), { path: currentPath, content });
 
       originalContent = content;
       updateDirtyState();
-      $('btn-save').textContent = 'Saved!';
-      setTimeout(() => { $('btn-save').textContent = 'Save'; }, 1500);
+      $('btn-save').textContent = words('files.web.folder.saved');
+      setTimeout(() => { $('btn-save').textContent = words('common.save'); }, 1500);
     } catch (e) {
-      alert('Save failed: ' + e.message);
-      $('btn-save').textContent = 'Save';
+      alert(words('files.web.folder.save_failed', { why: e.message }));
+      $('btn-save').textContent = words('common.save');
     } finally {
       $('btn-save').disabled = false;
     }
@@ -654,7 +656,7 @@ const FilesFolder = (function () {
     if (editor) {
       editor.classList.toggle('wrap', isWrapping);
     }
-    $('btn-wrap').textContent = isWrapping ? 'No Wrap' : 'Wrap';
+    $('btn-wrap').textContent = isWrapping ? words('files.web.folder.no_wrap') : words('files.web.folder.wrap');
   }
 
   // ── Keyboard shortcut (global Ctrl+S) ──
@@ -682,28 +684,28 @@ const FilesFolder = (function () {
     const left = document.createElement('div');
     left.className = 'files-folder fd-tree';
     left.innerHTML =
-      '<div class="tree-header"><h2 class="files-place-heading">' + PLACE + '</h2>' +
-      '<button class="btn-refresh-tree" ' + hosOn.attr('click', 'FilesFolder.refreshTree()') + ' title="Read the folder again">Refresh</button></div>' +
-      '<div class="tree-list" id="tree-list"><div class="loading">Loading...</div></div>';
+      '<div class="tree-header"><h2 class="files-place-heading">' + escapeHtml(placeName()) + '</h2>' +
+      '<button class="btn-refresh-tree" ' + hosOn.attr('click', 'FilesFolder.refreshTree()') + ' title="' + escapeHtml(words('files.web.folder.refresh_hint')) + '">' + escapeHtml(words('common.refresh')) + '</button></div>' +
+      '<div class="tree-list" id="tree-list"><div class="loading">' + escapeHtml(words('common.loading')) + '</div></div>';
     const middle = document.createElement('div');
     middle.className = 'files-folder fd-middle';
     middle.innerHTML =
       '<div class="fd-topbar">' +
-        '<span class="unsaved-dot" id="unsaved-dot" title="Unsaved changes">*</span>' +
+        '<span class="unsaved-dot" id="unsaved-dot" title="' + escapeHtml(words('files.item_view.discard_title')) + '">*</span>' +
         '<div class="breadcrumb" id="breadcrumb"></div>' +
-        '<button class="btn-wrap" id="btn-wrap" ' + hosOn.attr('click', 'FilesFolder.toggleWrap()') + '>Wrap</button>' +
-        '<button class="btn-save" id="btn-save" ' + hosOn.attr('click', 'FilesFolder.save()') + '>Save</button>' +
+        '<button class="btn-wrap" id="btn-wrap" ' + hosOn.attr('click', 'FilesFolder.toggleWrap()') + '>' + escapeHtml(words('files.web.folder.wrap')) + '</button>' +
+        '<button class="btn-save" id="btn-save" ' + hosOn.attr('click', 'FilesFolder.save()') + '>' + escapeHtml(words('common.save')) + '</button>' +
       '</div>' +
-      '<div class="file-viewer" id="file-viewer"><div class="viewer-empty"><p>Choose a file on the left to read it here.</p></div></div>';
+      '<div class="file-viewer" id="file-viewer"><div class="viewer-empty"><p>' + escapeHtml(words('files.app_folder.choose_line')) + '</p></div></div>';
     const right = document.createElement('div');
     right.className = 'files-folder fd-details';
     const info = document.createElement('p');
     info.className = 'file-info';
     info.id = 'file-info';
-    const caution = document.createElement('p');
-    caution.className = 'files-hint';
-    caution.textContent = CAUTION;
-    right.append(info, caution);
+    const says = document.createElement('p');
+    says.className = 'files-hint';
+    says.textContent = caution();
+    right.append(info, says);
     return {
       left, middle, right,
       start() {
@@ -716,8 +718,8 @@ const FilesFolder = (function () {
 
   // ── Public API ──
   return {
-    PLACE,
-    CAUTION,
+    get PLACE() { return placeName(); },
+    get CAUTION() { return caution(); },
     createFolderPlace,
     refreshTree,
     openDir,

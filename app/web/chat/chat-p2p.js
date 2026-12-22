@@ -278,7 +278,7 @@ async function handleDCIce(signal) {
  */
 function bindDataChannel(dc, peerKey) {
   dc.onopen = () => {
-    addSystemMessage(`🔗 P2P channel open with ${p2pContacts[peerKey]?.name || peerKey.substring(0, 12) + '…'}`);
+    addSystemMessage(i18n.t('chat.p2p_channel_open', { name: p2pContacts[peerKey]?.name || peerKey.substring(0, 12) + '…' }));
     // Flush any queued messages.
     p2pSendQueue = p2pSendQueue.filter(item => {
       if (item.peerKey !== peerKey) return true;
@@ -572,16 +572,16 @@ function confirmSyncMerge(name) {
 function offerDataSync(peerKey) {
   const dc = p2pDataChannels[peerKey];
   if (!dc || dc.readyState !== 'open') {
-    addSystemMessage('⚠️ No open P2P channel to that peer.');
+    addSystemMessage(i18n.t('chat.p2p_no_channel'));
     return;
   }
   if (!isOwnDevice(peerKey)) {
-    addSystemMessage('Data sync works only between your own devices (the ones signed in with your recovery phrase).');
+    addSystemMessage(i18n.t('chat.p2p_sync_own_only'));
     return;
   }
   syncAskedFrom.add(peerKey);
   dc.send(JSON.stringify({ type: 'sync_offer', keys: syncKeys() }));
-  addSystemMessage(`🔄 Sync offer sent to ${p2pContacts[peerKey]?.name || peerKey.slice(0,12) + '…'}`);
+  addSystemMessage(i18n.t('chat.p2p_sync_offered', { name: p2pContacts[peerKey]?.name || peerKey.slice(0,12) + '…' }));
 }
 
 /** Handle an incoming sync frame on a DataChannel. Called from onDCMessage. */
@@ -592,7 +592,7 @@ async function handleSyncFrame(msg, peerKey) {
 
   if (!isOwnDevice(peerKey)) {
     if (msg.type === 'sync_offer' || msg.type === 'sync_data') {
-      addSystemMessage(`Ignored a data-sync request from ${name}: sync works only between your own devices, and nothing was sent or changed.`);
+      addSystemMessage(i18n.t('chat.p2p_sync_ignored', { name }));
     }
     return;
   }
@@ -604,7 +604,7 @@ async function handleSyncFrame(msg, peerKey) {
     const accepted = (msg.keys || []).filter(k => syncKeys().includes(k));
     dc.send(JSON.stringify({ type: 'sync_accept', keys: accepted }));
     dc.send(JSON.stringify({ type: 'sync_data', data: await buildSyncBundle() }));
-    addSystemMessage(`🔄 Sync request from your other device (${name}), sending data…`);
+    addSystemMessage(i18n.t('chat.p2p_sync_sending', { name }));
     return;
   }
 
@@ -618,11 +618,11 @@ async function handleSyncFrame(msg, peerKey) {
     if (!syncAskedFrom.has(peerKey)) return;
     syncAskedFrom.delete(peerKey);
     if (!confirmSyncMerge(name)) {
-      addSystemMessage(`Sync from ${name} not merged.`);
+      addSystemMessage(i18n.t('chat.p2p_sync_not_merged', { name }));
       return;
     }
     await applySyncBundle(msg.data || {});
-    addSystemMessage(`✅ Sync from ${name} complete. Data merged.`);
+    addSystemMessage(i18n.t('chat.p2p_sync_merged', { name }));
   }
 }
 
@@ -633,11 +633,11 @@ async function handleSyncFrame(msg, peerKey) {
 function syncAllPeers() {
   const openKeys = Object.keys(p2pDataChannels).filter(k => p2pDataChannels[k]?.readyState === 'open' && isOwnDevice(k));
   if (openKeys.length === 0) {
-    addSystemMessage('ℹ️ No open connection to another of your own devices. Data sync works only between devices signed in with your recovery phrase.');
+    addSystemMessage(i18n.t('chat.p2p_sync_no_device'));
     return;
   }
   openKeys.forEach(offerDataSync);
-  addSystemMessage(`🔄 Sync initiated with ${openKeys.length} of your device${openKeys.length > 1 ? 's' : ''}…`);
+  addSystemMessage(i18n.tn('chat.p2p_sync_started', openKeys.length));
 }
 
 // ── Patch onDCMessage to handle sync frames ──

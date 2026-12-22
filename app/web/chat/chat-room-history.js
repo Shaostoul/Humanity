@@ -41,9 +41,18 @@
 // is reached (roomTopRender). A server older than this (no `older`) is read as before, with
 // nothing said at the top. The desktop app's twin is room_history.rs, READING BACK.
 //
+// OPENING A ROOM (BUG-590, 2026-12-20; the operator: "the website seems to be having problems
+// displaying chat message history. I've also been having weird issues switching between chats in
+// that it doesn't always load the channel I'm trying to load"). The room's newest read is numbered
+// (roomOpenBegin): an answer that comes after another room was opened, or after a newer read of
+// this one, draws nothing. A read that fails is said at the top of the list (roomOpenFailed), never
+// an empty room without a word: refused for too many requests from this address, it is read again
+// by itself once the server's wait is over. A linked server's copy is drawn as its live copy is
+// (roomDrawLine).
+//
 // Run by app.js: handleMessage's `resync` and first `peer_list` on a new socket call catchUpRoom,
 // its `chat` case asks roomHoldLive first, switchChannel calls roomCatchUpCancel, and loadHistory
-// calls roomReachStart and roomFillScreen. Tested by scripts/tests/room-resync-web.test.js and
+// calls roomOpenBegin, roomOpenCurrent, roomOpenFailed, roomReachStart and roomFillScreen. Tested by scripts/tests/room-resync-web.test.js and
 // scripts/tests/room-read-back-web.test.js.
 
 /** How many of a room's newest lines one read brings: the read app.js loadHistory makes. */
@@ -72,10 +81,65 @@ let roomReach = null;
  */
 let roomCatchUp = null;
 
-/** A room line's key in app.js seenTimestamps: who wrote it and when (the `chat` case's key). */
-function roomRowKey(msg) {
-  return msg.from + ':' + msg.timestamp;
+/**
+ * The newest read of the open room (app.js loadHistory), numbered: only the answer to the latest
+ * one is drawn, and only while its room is what the list shows (BUG-590, 2026-12-20). Each read is
+ * signed and goes to the server and back, so a room opened and left before its answer came had
+ * that answer drawn into the room opened since, under its name.
+ */
+let roomOpenSeq = 0;
+
+/** The read again of a room whose newest read was refused for too many requests, waiting its turn. */
+let roomOpenRetry = 0;
+
+/** A newest read of `channel` begins (app.js loadHistory): its ticket, for roomOpenCurrent. */
+function roomOpenBegin(channel) {
+  roomOpenSeq += 1;
+  roomOpenRetryCancel();
+  return { channel, n: roomOpenSeq };
 }
+
+/** Whether read `t`'s answer is for what the list shows: its room open, and no newer read of it begun. */
+function roomOpenCurrent(t) {
+  return !!t && t.n === roomOpenSeq && roomShown(t.channel);
+}
+
+/** Forget a read again that was waiting its turn (another room opened, or a new read began). */
+function roomOpenRetryCancel() {
+  if (roomOpenRetry) clearTimeout(roomOpenRetry);
+  roomOpenRetry = 0;
+}
+
+/** How long (seconds) to wait before reading again after `resp` refused for too many requests. */
+function roomRetryAfter(resp) {
+  const said = resp && resp.headers && typeof resp.headers.get === 'function' ? Number(resp.headers.get('Retry-After')) : NaN;
+  return Number.isFinite(said) && said >= 1 ? Math.min(Math.ceil(said), 60) : 5;
+}
+
+/**
+ * The newest read of the open room failed (app.js loadHistory, ticket `t`): said at the top of
+ * the list, never an empty room without a word (BUG-590). Refused for too many requests from this
+ * address (429: the relay's per-address allowance, ip_limit.rs), it is read again by itself once
+ * the server's wait (`Retry-After`) is over, with no button: asking during the wait only makes it
+ * longer. Any other failure says so with Try again, and the server's own words when it gave any.
+ */
+function roomOpenFailed(t, resp, data) {
+  if (!roomOpenCurrent(t)) return;
+  const busy = !!resp && resp.status === 429;
+  const seconds = busy ? roomRetryAfter(resp) : 0;
+  const why = !busy && data && typeof data.error === 'string' ? data.error : '';
+  roomReach = { channel: t.channel, older: null, loading: false, failed: false, open: { busy, seconds, why } };
+  roomTopRender();
+  if (busy) {
+    roomOpenRetry = setTimeout(() => {
+      roomOpenRetry = 0;
+      if (roomOpenCurrent(t)) loadRoomReads(t.channel);
+    }, seconds * 1000);
+  }
+}
+
+// A room line's key (roomRowKey) and its drawing (roomDrawLine) are app.js's, beside the live
+// cases they match, so a page or test that loads app.js without this file has them too.
 
 /** Whether room `channel` is what the message list shows: no DM, group or scratch pad over it. */
 function roomShown(channel) {
@@ -101,6 +165,7 @@ function roomHoldLive(msg) {
 function roomCatchUpCancel() {
   roomCatchUp = null;
   roomReach = null;
+  roomOpenRetryCancel();
 }
 
 /**
@@ -192,10 +257,7 @@ function roomPutOlder(messages) {
         lastDate = date;
       }
       seenTimestamps.add(roomRowKey(msg));
-      addChatMessage(
-        resolveSenderName(msg.from_name, msg.from), msg.content, msg.timestamp, msg.from,
-        true, false, msg.reply_to || null, msg.thread_count || null, false, msg.message_id || null
-      );
+      roomDrawLine(msg);
     }
   } finally {
     messagesTarget = null;
@@ -258,7 +320,23 @@ function roomTopRender() {
     list.insertBefore(top, list.firstChild);
   }
   top.textContent = '';
-  if (r.loading) {
+  if (r.open) {
+    // The room's newest read failed (roomOpenFailed): why, and Try again unless it waits its turn.
+    const words = document.createElement('span');
+    words.textContent = r.open.busy
+      ? i18n.t('chat.room_read_busy', { seconds: r.open.seconds })
+      : i18n.t('chat.room_read_failed') + (r.open.why ? ' ' + r.open.why : '') + ' ';
+    top.appendChild(words);
+    if (!r.open.busy) {
+      const again = document.createElement('button');
+      again.type = 'button';
+      again.className = 'history-top-retry';
+      again.textContent = i18n.t('chat.room_read_retry');
+      i18n.hint(again, 'chat.room_read_retry_hint');
+      again.addEventListener('click', () => loadRoomReads(r.channel));
+      top.appendChild(again);
+    }
+  } else if (r.loading) {
     top.textContent = i18n.t('chat.older_loading');
   } else if (r.failed) {
     const words = document.createElement('span');
@@ -277,7 +355,7 @@ function roomTopRender() {
   } else if (r.older === 0) {
     top.textContent = i18n.t('chat.older_start', { channel: r.channel });
   }
-  top.hidden = !r.loading && !r.failed && r.older !== 0;
+  top.hidden = !r.open && !r.loading && !r.failed && r.older !== 0;
 }
 
 /** One read for the catch-up, as JSON, or null when it failed (what is shown of it stays). */
@@ -345,10 +423,7 @@ function takeRoomPage(messages) {
       continue;
     }
     seenTimestamps.add(key);
-    addChatMessage(
-      resolveSenderName(msg.from_name, msg.from), msg.content, msg.timestamp, msg.from,
-      true, false, msg.reply_to || null, msg.thread_count || null, false, msg.message_id || null
-    );
+    roomDrawLine(msg);
     if (!isBlockedKey(msg.from)) drawn++;
   }
   return drawn;

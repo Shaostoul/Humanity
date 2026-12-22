@@ -134,7 +134,7 @@
     if (typeof switchSidebarTab === 'function') switchSidebarTab('groups', true);
     if (typeof renderChannelList === 'function') renderChannelList();
     if (typeof renderDmList === 'function') renderDmList();
-    if (typeof hidePinsForPrivateView === 'function') hidePinsForPrivateView();
+    if (typeof leaveRoomForPrivateView === 'function') leaveRoomForPrivateView();
     const msgsEl = document.getElementById('messages');
     if (msgsEl) { msgsEl.innerHTML = ''; msgsEl.dataset.ctx = 'group'; }
     const input = document.getElementById('msg-input');
@@ -344,6 +344,7 @@
       const text = input ? (input.value || '').trim() : '';
       if (!text) return;
       if (typeof takeTypedClaim === 'function' && takeTypedClaim(text)) { input.value = ''; return; }
+      if (takeWebsiteCommand(text) || stopPrivateCommand(text)) return;
       if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(text)) return;
       input.disabled = true;
       try {

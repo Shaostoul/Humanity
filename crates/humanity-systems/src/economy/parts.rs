@@ -86,6 +86,13 @@
 //! tools a craft wears, a small further cost of every craft, so it is if
 //! anything stricter than play.
 //!
+//! TAKING A THING APART IS NO WAY OF MAKING (2026-12-22, ore-to-parts.md rung 4). The recycler gives back
+//! less than went into a thing (`recycling::tests::nothing_is_gained_by_taking_a_thing_apart`), so its
+//! recipes are left out of what a good costs to make (`ways_of_making`). In the sum, a thing made of its
+//! own pieces and taken apart again would pay for some of them each time round, and the rest would seem to
+//! cost less and less without end. What it could still open is a thing the post sells for less than its
+//! pieces: `nothing_the_post_sells_is_worth_more_in_pieces` holds the prices to that.
+//!
 //! TAP WATER COSTS NOTHING (2026-10-05). A measure of tap water (the `tap`
 //! items of data/containers/fluids.ron, a litre of Purified Water today) is
 //! priced the way a craft really gets it, not at the post's 2 credits a litre:
@@ -206,6 +213,13 @@ pub fn recipe_book(recipes: &RecipeRegistry) -> Vec<&Recipe> {
     book
 }
 
+/// The recipes of `recipe_book` that make things: all but the recycler's (the module notes).
+fn ways_of_making(recipes: &RecipeRegistry) -> Vec<&Recipe> {
+    let mut book = recipe_book(recipes);
+    book.retain(|r| !r.takes_apart());
+    book
+}
+
 /// What a recipe's inputs cost at `costs`; None when one has no cost.
 pub fn inputs_cost(r: &Recipe, costs: &HashMap<String, f64>) -> Option<f64> {
     r.inputs.iter().map(|(id, q)| costs.get(id).map(|c| c * *q as f64)).sum()
@@ -235,7 +249,7 @@ pub fn cheapest_costs(
     work: &Work,
     credit: &dyn Fn(&str) -> f64,
 ) -> Cheapest {
-    let book = recipe_book(recipes);
+    let book = ways_of_making(recipes);
     let mut costs: HashMap<String, f64> = goods
         .goods
         .keys()
@@ -305,7 +319,7 @@ pub fn parts_prices(
         );
     }
     let mut parts: HashMap<String, Making> = HashMap::new();
-    for r in recipe_book(recipes) {
+    for r in ways_of_making(recipes) {
         let Some(cost) = inputs_cost(r, &walk.costs) else { continue };
         for (i, (out, q)) in r.outputs.iter().enumerate() {
             if *q == 0 || goods.get(out).is_none() {
@@ -567,6 +581,33 @@ mod tests {
                 loops.iter().map(|(_, _, m)| m.as_str()).collect::<Vec<_>>().join("\n  ")
             );
         }
+    }
+
+    /// NOTHING THE POST SELLS IS WORTH MORE IN PIECES: a thing bought there never costs less than the least
+    /// its pieces do, so nobody buys anvils for their steel, and taking things apart (which the walk leaves
+    /// out) never gives a material for less than the walk says.
+    ///
+    /// Seen red with the anvil at its old base value: "anvil_0 (base value 50) sells for 63.00 and its
+    /// pieces cost 132.00", and with three more (metal pipe, the plastic printer, the stove).
+    #[test]
+    fn nothing_the_post_sells_is_worth_more_in_pieces() {
+        let (items, recipes, goods, _) = shipped();
+        let standard = |id: &str| standard_each(&goods, id);
+        let walk = cheapest_costs(&items, &goods, &recipes, &shipped_tap(), &shipped_work(&recipes), &standard);
+        let (mut looked, mut wrong) = (0, Vec::new());
+        for r in recipes.recipes.values().filter(|r| r.takes_apart() && !r.inputs.is_empty()) {
+            let (thing, n) = &r.inputs[0];
+            let Some(charge) = vendor_charge(&items, &goods, thing).map(|c| c * f64::from(*n)) else { continue };
+            looked += 1;
+            let pieces: f64 = r.outputs.iter().filter_map(|(id, q)| Some(walk.costs.get(id)?.max(0.0) * f64::from(*q))).sum();
+            if pieces > charge {
+                let base = goods.get(thing).map_or(0, |g| g.base_value);
+                wrong.push(format!("{thing} (base value {base}) sells for {charge:.2} and its pieces cost {pieces:.2}: {:?}", r.outputs));
+            }
+        }
+        assert!(looked >= 60, "only {looked} things the post sells can be taken apart");
+        wrong.sort_unstable();
+        assert!(wrong.is_empty(), "{} things:\n  {}", wrong.len(), wrong.join("\n  "));
     }
 
     /// BUG-146 (2026-10-05): skill still pays at the trading post. A

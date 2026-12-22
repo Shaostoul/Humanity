@@ -30,6 +30,11 @@
 (function (root) {
   'use strict';
 
+  // Words by key (data/i18n/en.json): the page's i18n, which /files and /how-to both load; under
+  // Node, files-edit.js's helper, which reads en.json itself.
+  const words = typeof module === 'object' && module && module.exports ? require('./files-edit.js').words : (key, vars) => root.i18n.t(key, vars);
+  const wordsN = (key, n) => words(key + (n === 1 ? '.one' : '.other'), { n });
+
   /** Where the view and the split are kept in this browser. */
   const LAYOUT_KEY = 'humanity_media_layout';
   /** The narrowest a pane gets side by side, and the shortest stacked (the desktop's MIN_PANE, MIN_PANE_DOWN). */
@@ -49,15 +54,15 @@
   const FOOT_ROOM = 12;
 
   const WORDS = Object.freeze({
-    panes: 'Panes',
-    panesTip: 'The list, the item and its details side by side (one above another on a tall window).',
-    gallery: 'Gallery',
-    galleryTip: 'Every item as a tile across the page. Press one to see it in the panes.',
-    viewLabel: 'How the Files page is shown',
-    choose: 'Choose something in the list to see it here.',
-    details: 'Its details, licence and files show here, with Edit for your own.',
-    handle: 'Drag to change the size of the panes beside it. Double-click to put them back.',
-    handleLabel: 'Resize the panes',
+    get panes() { return words('files.panes.panes'); },
+    get panesTip() { return words('files.web.panes_hint'); },
+    get gallery() { return words('files.panes.gallery'); },
+    get galleryTip() { return words('files.web.gallery_hint'); },
+    get viewLabel() { return words('files.web.view_label'); },
+    get choose() { return words('files.item_view.choose_line'); },
+    get details() { return words('files.item_view.details_line'); },
+    get handle() { return words('files.web.pane_edge_hint'); },
+    get handleLabel() { return words('files.web.pane_edge_label'); },
   });
 
   /**
@@ -305,12 +310,12 @@
     const downloads = Number(item.downloads) || 0;
     const facts = [
       kind,
-      picks + (picks === 1 ? ' pick' : ' picks') + ', ' + downloads + (downloads === 1 ? ' download' : ' downloads'),
+      wordsN('files.tiles.picks', picks) + words('common.list_separator') + wordsN('files.tiles.downloads', downloads),
       lib.sizeWords(Math.max(lib.num(item.total_bytes), lib.num(item.size_bytes))),
     ];
-    if (lib.isFeatured(item)) facts.push(item.featured === 'main' ? 'Featured' : 'Featured in its category');
+    if (lib.isFeatured(item)) facts.push(words(item.featured === 'main' ? 'files.filters.featured' : 'files.filters.featured_in_category'));
     if (item.kept) facts.push(c.keptBadge);
-    if (item.visibility === 'members') facts.push('Members only');
+    if (item.visibility === 'members') facts.push(words('files.tiles.members_only'));
     const labels = lib.labelsOf(item, st.labels).map((l) => l.label);
     const title = lib.itemName(item, st.kinds);
     // The site's hover hint (/shared/shell.js) names it in full (a long title is cut short in the
@@ -323,7 +328,7 @@
       h('span', { className: 'files-row-text' }, [
         h('span', { className: 'files-row-title', text: title }),
         h('span', { className: 'files-row-by', text: MI.byLine(item) }),
-        h('span', { className: 'files-row-facts' + (labels.length ? ' files-row-labelled' : ''), text: facts.concat(labels).join(', ') }),
+        h('span', { className: 'files-row-facts' + (labels.length ? ' files-row-labelled' : ''), text: facts.concat(labels).join(words('common.list_separator')) }),
       ]),
     ]);
   }

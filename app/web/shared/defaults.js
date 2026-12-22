@@ -66,8 +66,6 @@
     'time-fmt': '12h',
     'launch-chat': false,
     autosave: '60',
-    // Account
-    'display-name': '',
     'debug-panel': false,
     'verbose-log': false,
     // Accessibility

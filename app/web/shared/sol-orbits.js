@@ -151,6 +151,7 @@
   function loadSol() {
     return fetch('/data/star_systems/sol.json')
       .then((r) => (r.ok ? r.json() : null))
+      .then((data) => (root.i18n && root.i18n.texts ? root.i18n.texts('star_systems/sol.json', data) : data))
       .then((data) => {
         if (!data || !Array.isArray(data.bodies)) return null;
         const bodies = new Map();

@@ -67,6 +67,10 @@
 (function (root) {
   'use strict';
 
+  // Words by key (data/i18n/en.json): files-edit.js's helper, looked up when a line is said (that file
+  // loads after this one).
+  const wordsOf = (key, vars) => (typeof module === 'object' && module && module.exports ? require('./files-edit.js') : root.FilesEdit).words(key, vars);
+
   const MIB = 1024 * 1024;
   // Where an unfinished upload is remembered in this browser (with its session id), so
   // picking the same file again after a reload carries on instead of starting over.
@@ -191,7 +195,7 @@
     let json = null;
     try { json = text ? JSON.parse(text) : null; } catch (e) { json = null; }
     const words = json && typeof json.error === 'string' && json.error ? json.error
-      : (!text.trim() || text.trim().startsWith('<') || json ? 'The server answered ' + res.status + '.' : text.trim());
+      : (!text.trim() || text.trim().startsWith('<') || json ? wordsOf('server_settings.admin_api.answered', { code: res.status }) : text.trim());
     return { json: json && typeof json === 'object' ? json : null, words };
   }
 
@@ -211,10 +215,10 @@
   async function attachUpload(o) {
     const as = o.to.as === 'cover' ? 'cover' : 'file';
     const auth = await o.sign(attachPurpose(o.to.id, o.add, as));
-    if (!auth) throw new Error(o.cannotSign || 'This page could not sign the request.');
+    if (!auth) throw new Error(o.cannotSign || wordsOf('files.web.upload.cannot_sign'));
     const body = Object.assign({ id: o.to.id, filename: o.to.filename, add: o.add, as }, auth);
     const res = await o.fetch('/api/files/item-files/add', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (!res || !res.ok) throw new Error(res ? (await readAnswer(res)).words : 'The server could not be reached.');
+    if (!res || !res.ok) throw new Error(res ? (await readAnswer(res)).words : wordsOf('files.web.upload.unreachable'));
     return res.json();
   }
 
@@ -361,7 +365,7 @@
     }
 
     function unreadable() {
-      fail('"' + o.file.name + '" can no longer be read on this device (it was moved, changed, or the drive it is on was unplugged), so the upload stopped.', { unreadable: true });
+      fail(wordsOf('files.web.upload.unreadable', { name: o.file.name }), { unreadable: true });
     }
 
     function finish(answer) {
