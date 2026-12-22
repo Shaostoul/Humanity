@@ -95,7 +95,7 @@
     "name/Concussion": "脑震荡",
     "description/Reduces accuracy by 40% and causes periodic blurred vision": "命中率降低 40%，视线时不时变得模糊",
     "name/Infected Wound": "伤口感染",
-    "description/A wound that has gone bad. It takes your health slowly and stops you healing until Antibiotics end it": "伤口已经恶化。它会慢慢消耗你的健康，并让你无法恢复，直到用抗生素治好",
+    "description/A wound that has gone bad. It takes your health slowly and stops you healing until Antibiotics end it. In life see a doctor urgently": "伤口已经恶化。它会慢慢消耗你的健康，并让你无法恢复，直到用抗生素治好。在现实生活中，要尽快去看医生，不能拖",
     "name/Sleep Deprived": "睡眠不足",
     "description/Halves experience gain and reduces accuracy by 20%": "获得的经验值减半，命中率降低 20%",
     "name/Fatigued": "疲劳",
