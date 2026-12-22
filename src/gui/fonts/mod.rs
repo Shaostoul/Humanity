@@ -208,9 +208,9 @@ fn build_font_definitions() -> egui::FontDefinitions {
     // them: every bracket in a Chinese line looked like a stray icon (seen 2026-12-22). They are
     // taken out of its character map, so they are asked of the providers like the rest.
     if let Some(icons) = fonts.font_data.get_mut("emoji-icon-font") {
-        let mut face = (**icons).clone();
-        hide_cjk_forms(face.font.to_mut());
-        *icons = std::sync::Arc::new(face);
+        let mut bytes = icons.bytes().to_vec();
+        hide_cjk_forms(&mut bytes);
+        *icons = std::sync::Arc::new(egui::FontData { font: std::sync::Arc::new(bytes), ..(**icons).clone() });
     }
 
     // ── 4. One family per CJK language, each a copy of Proportional ──
@@ -243,7 +243,7 @@ fn hide_cjk_forms(font: &mut [u8]) {
     for i in 0..groups {
         let from = map + 16 + i * 12;
         let first = be32(font, from).unwrap_or(0);
-        if matches!(first, 0x4E00..=0x9FFF | 0xFE30..=0xFE6F | 0xFF00..=0xFFEF) {
+        if matches!(first, 0x4E00..=0x9FFF | 0xFF00..=0xFFEF) {
             continue;
         }
         font.copy_within(from..from + 12, map + 16 + kept * 12);
