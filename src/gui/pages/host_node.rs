@@ -41,6 +41,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use egui::{Frame, RichText, CornerRadius, Stroke};
+use humanity_core::i18n::{t, tf};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, Hint};
@@ -274,10 +275,7 @@ fn autostart(n: &mut LocalNode, state: &GuiState, background: bool) {
     n.tailnet = state.servers.host_node.tailnet;
     if background {
         n.autostart_waiting = true;
-        n.message = "Your saved node has not started yet: a program opened this copy of \
-                     HumanityOS, not you. It starts when you click into the window, or \
-                     press Start node."
-            .to_string();
+        n.message = t("host_node.autostart_waiting").to_string();
         log::info!(
             "Host node autostart: held back (this instance was launched in the background by \
              a script); the first click into the window starts it on port {}",
@@ -543,7 +541,7 @@ fn panic_text(payload: &Box<dyn std::any::Any + Send>) -> String {
     } else if let Some(s) = payload.downcast_ref::<String>() {
         s.clone()
     } else {
-        "the server thread stopped unexpectedly".to_string()
+        t("host_node.thread_stopped").to_string()
     }
 }
 
@@ -554,11 +552,11 @@ fn fmt_uptime(d: Duration) -> String {
     let m = (secs % 3600) / 60;
     let s = secs % 60;
     if h > 0 {
-        format!("{h}h {m}m")
+        tf("server_settings.page.uptime_hours", &[("h", &h), ("m", &m)])
     } else if m > 0 {
-        format!("{m}m {s}s")
+        tf("server_settings.page.uptime_minutes", &[("m", &m), ("s", &s)])
     } else {
-        format!("{s}s")
+        tf("host_node.uptime_s", &[("s", &s)])
     }
 }
 
@@ -646,8 +644,7 @@ fn plan_start_for(n: &LocalNode, owner: Option<String>) -> Result<NodePlan, Stri
         Ok(p) if (1..=65535).contains(&p) => p as u16,
         _ => {
             return Err(
-                "Port must be a whole number between 1 and 65535. 3210 is the usual one."
-                    .to_string(),
+                t("host_node.port_bad").to_string(),
             )
         }
     };
@@ -655,8 +652,7 @@ fn plan_start_for(n: &LocalNode, owner: Option<String>) -> Result<NodePlan, Stri
     let db = n.db_input.trim().to_string();
     if db.is_empty() {
         return Err(
-            "Pick a file for the database, for example a relay.db inside a folder you own."
-                .to_string(),
+            t("host_node.db_missing").to_string(),
         );
     }
 
@@ -748,10 +744,7 @@ fn start_with(
     if let Some((busy, e)) = port_check(&preflight) {
         n.status = NodeStatus::Failed;
         n.message = if busy.port() == port {
-            format!(
-                "Port {port} is not available ({e}). Another program is already using it, \
-                 possibly a node you started earlier. Try a different port."
-            )
+            tf("host_node.port_busy", &[("port", &port), ("error", &e)])
         } else {
             humanity_core::i18n::tf("host_node.door_port_busy", &[("port", &busy.port().to_string()), ("error", &e.to_string())])
         };
@@ -767,10 +760,7 @@ fn start_with(
         if !parent.as_os_str().is_empty() {
             if let Err(e) = std::fs::create_dir_all(parent) {
                 n.status = NodeStatus::Failed;
-                n.message = format!(
-                    "Cannot create the database folder {}: {e}. Pick a location you can write to.",
-                    parent.display()
-                );
+                n.message = tf("host_node.db_folder_failed", &[("folder", &parent.display()), ("error", &e)]);
                 return;
             }
         }
@@ -791,7 +781,7 @@ fn start_with(
                 Ok(rt) => rt,
                 Err(e) => {
                     let _ = relay_tx
-                        .send(NodeEvent::Failed(format!("Could not start the server runtime: {e}")));
+                        .send(NodeEvent::Failed(tf("host_node.runtime_failed", &[("error", &e)])));
                     return;
                 }
             };
@@ -812,20 +802,17 @@ fn start_with(
             // Bounded so a wedged background task cannot hang the app on exit.
             rt.shutdown_timeout(Duration::from_secs(3));
             let _ = match outcome {
-                Ok(true) => relay_tx.send(NodeEvent::Exited("Stopped.".to_string())),
+                Ok(true) => relay_tx.send(NodeEvent::Exited(t("host_node.stopped").to_string())),
                 Ok(false) => relay_tx.send(NodeEvent::Exited(
-                    "The node stopped on its own. The app log has the details.".to_string(),
+                    t("host_node.stopped_on_its_own").to_string(),
                 )),
-                Err(p) => relay_tx.send(NodeEvent::Failed(format!(
-                    "The node could not run: {}. The app log and crash log have the details.",
-                    panic_text(&p)
-                ))),
+                Err(p) => relay_tx.send(NodeEvent::Failed(tf("host_node.could_not_run", &[("error", &panic_text(&p))]))),
             };
         });
 
     if let Err(e) = spawned {
         n.status = NodeStatus::Failed;
-        n.message = format!("Could not start a thread for the node: {e}");
+        n.message = tf("host_node.thread_failed", &[("error", &e)]);
         return;
     }
 
@@ -868,15 +855,14 @@ fn start_with(
                     return;
                 }
             }
-            let _ = health_tx.send(NodeEvent::Failed(format!(
-                "The node did not answer on port {port} within {} seconds. \
-                 The app log has the details.",
-                READY_TIMEOUT.as_secs()
+            let _ = health_tx.send(NodeEvent::Failed(tf(
+                "host_node.no_answer",
+                &[("port", &port), ("seconds", &READY_TIMEOUT.as_secs())],
             )));
         });
 
     n.status = NodeStatus::Starting;
-    n.message = "Starting the node...".to_string();
+    n.message = t("host_node.starting_node").to_string();
     n.running_port = port;
     n.running_db = db;
     n.running_name = name;
@@ -908,7 +894,7 @@ fn stop(n: &mut LocalNode) {
         let _ = tx.send(());
     }
     n.status = NodeStatus::Stopping;
-    n.message = "Stopping the node...".to_string();
+    n.message = t("host_node.stopping_node").to_string();
 }
 
 /// Apply one worker event. Events that do not match the current phase are
@@ -959,7 +945,7 @@ fn drain(n: &mut LocalNode) {
             Err(TryRecvError::Disconnected) => {
                 if matches!(n.status, NodeStatus::Starting | NodeStatus::Running) {
                     pending.push(NodeEvent::Exited(
-                        "The node stopped unexpectedly. The app log has the details.".to_string(),
+                        t("host_node.stopped_unexpectedly").to_string(),
                     ));
                 }
                 break;
@@ -1007,7 +993,7 @@ pub fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // Nothing here is worth crashing the app over; say so and move on.
         Err(_) => {
             ui.label(
-                RichText::new("Hosting is unavailable in this session (internal state was lost).")
+                RichText::new(t("host_node.unavailable"))
                     .size(theme.font_size_small)
                     .color(theme.danger()),
             );
@@ -1024,19 +1010,17 @@ pub fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::body_hint(
         ui,
         theme,
-        "Run a server on this computer so other people can connect to you directly, \
-         without renting anything. It is the same server a hosted relay runs; starting \
-         it here just saves you a terminal. It serves for as long as HumanityOS is open.",
+        t("host_node.intro"),
     );
     ui.add_space(theme.spacing_sm);
 
     // ── Status line ──
     let (label, color) = match n.status {
-        NodeStatus::Stopped => ("Not running", theme.text_muted()),
-        NodeStatus::Starting => ("Starting", theme.warning()),
-        NodeStatus::Running => ("Running", theme.success()),
-        NodeStatus::Stopping => ("Stopping", theme.warning()),
-        NodeStatus::Failed => ("Not running", theme.danger()),
+        NodeStatus::Stopped => (t("host_node.status_stopped"), theme.text_muted()),
+        NodeStatus::Starting => (t("host_node.status_starting"), theme.warning()),
+        NodeStatus::Running => (t("host_node.status_running"), theme.success()),
+        NodeStatus::Stopping => (t("host_node.status_stopping"), theme.warning()),
+        NodeStatus::Failed => (t("host_node.status_stopped"), theme.danger()),
     };
     ui.horizontal(|ui| {
         dot(ui, color);
@@ -1044,7 +1028,7 @@ pub fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         if n.status == NodeStatus::Running {
             if let Some(t) = n.started_at {
                 ui.label(
-                    RichText::new(format!("up {}", fmt_uptime(t.elapsed())))
+                    RichText::new(tf("host_node.up", &[("time", &fmt_uptime(t.elapsed()))]))
                         .size(theme.font_size_small)
                         .color(theme.text_muted()),
                 );
@@ -1108,10 +1092,10 @@ fn draw_setup(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, n: &mut Lo
 
             field(
                 ui,
-                "Server name",
-                "What people see in their server list when they connect.",
+                t("server_settings.page.server_name_title"),
+                t("host_node.name_hint"),
                 &mut n.name_input,
-                "My HumanityOS node",
+                t("host_node.name_placeholder"),
             );
             field(
                 ui,
@@ -1128,29 +1112,26 @@ fn draw_setup(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, n: &mut Lo
             );
             field(
                 ui,
-                "Port",
-                "The number people include in the address. 3210 unless it is taken.",
+                t("host_node.port"),
+                t("host_node.port_hint"),
                 &mut n.port_input,
                 "3210",
             );
             // Who can connect: the relay's BIND_ADDRESS setting, in plain
             // words. The network choice is the default and what hosting for
             // friends needs; "this computer" listens on 127.0.0.1 only.
-            widgets::form_row(ui, theme, "Who can connect", |ui| {
+            widgets::form_row(ui, theme, t("host_node.who_can_connect"), |ui| {
                 ui.vertical(|ui| {
                     ui.set_max_width(field_w);
                     ui.add_enabled_ui(!starting, |ui| {
-                        ui.radio_value(&mut n.local_only, false, "Devices on my network");
-                        ui.radio_value(&mut n.local_only, true, "Only this computer");
+                        ui.radio_value(&mut n.local_only, false, t("host_node.who_network"));
+                        ui.radio_value(&mut n.local_only, true, t("host_node.who_local"));
                     });
                     ui.label(
                         RichText::new(if n.local_only {
-                            "Nothing else can reach this node, so Windows will not ask about \
-                             the firewall. Good for trying a node out on your own."
+                            t("host_node.who_local_note")
                         } else {
-                            "Anyone on the same network can connect. The first time, Windows \
-                             may ask whether to let HumanityOS through its firewall: allow it \
-                             on private networks, or other devices will not get in."
+                            t("host_node.who_network_note")
                         })
                         .size(theme.font_size_small)
                         .color(theme.text_muted()),
@@ -1160,8 +1141,8 @@ fn draw_setup(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, n: &mut Lo
             draw_reach_choices(ui, theme, n, field_w, starting);
             field(
                 ui,
-                "Database file",
-                "Where this node keeps its messages, channels, and members. Back this file up.",
+                t("host_node.db_file"),
+                t("host_node.db_file_hint"),
                 &mut n.db_input,
                 "relay.db",
             );
@@ -1175,7 +1156,7 @@ fn draw_setup(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, n: &mut Lo
             widgets::form_row(ui, theme, "", |ui| {
                 ui.vertical(|ui| {
                     ui.set_max_width(field_w);
-                    if widgets::Button::secondary("Browse for folder").show(ui, theme) {
+                    if widgets::Button::secondary(t("host_node.browse")).show(ui, theme) {
                         let start = std::path::Path::new(n.db_input.trim())
                             .parent()
                             .filter(|p| p.is_dir())
@@ -1186,9 +1167,7 @@ fn draw_setup(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, n: &mut Lo
                     }
                     ui.label(
                         RichText::new(
-                            "The default lives in your Windows user profile (AppData), which \
-                             survives app updates and needs no admin rights. Pick any folder \
-                             you prefer; a drive you back up is a fine choice.",
+                            t("host_node.db_default_note"),
                         )
                         .size(theme.font_size_small)
                         .color(theme.text_muted()),
@@ -1202,10 +1181,9 @@ fn draw_setup(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, n: &mut Lo
             // (Stop turns it off); the checkbox is the manual override.
             let mut auto = state.servers.host_node.autostart;
             if ui
-                .checkbox(&mut auto, "Start this node automatically when the app opens")
+                .checkbox(&mut auto, t("host_node.autostart"))
                 .on_hover_text(
-                    "Reproduces this exact node (port, database, name, who can connect) at every launch, \
-                     so your self-hosted server is reachable again without visiting this page.",
+                    t("host_node.autostart_hint"),
                 )
                 .changed()
             {
@@ -1214,9 +1192,9 @@ fn draw_setup(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, n: &mut Lo
             }
             ui.add_space(theme.spacing_xs);
             ui.horizontal(|ui| {
-                if widgets::Button::primary(if starting { "Starting..." } else { "Start node" })
+                if widgets::Button::primary(if starting { t("host_node.starting_button") } else { t("host_node.start") })
                     .disabled(starting)
-                    .tooltip("Runs the HumanityOS server on this computer, the same one a hosted relay runs.")
+                    .tooltip(t("host_node.start_hint"))
                     .show(ui, theme)
                 {
                     start(n);
@@ -1234,7 +1212,7 @@ fn draw_setup(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, n: &mut Lo
                         state.save_settings();
                     }
                 }
-                if widgets::Button::ghost("Reset to defaults")
+                if widgets::Button::ghost(t("host_node.reset"))
                     .disabled(starting)
                     .show(ui, theme)
                 {
@@ -1257,7 +1235,7 @@ fn draw_setup(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, n: &mut Lo
                     ui.ctx(),
                     theme,
                     &mut picker,
-                    "Choose a folder for the node database",
+                    t("host_node.pick_folder_title"),
                 ) {
                     FilePickerResult::Open => n.db_picker = Some(picker),
                     FilePickerResult::Cancelled => {}
@@ -1321,7 +1299,6 @@ fn add_to_my_servers(state: &mut GuiState, n: &LocalNode) {
 /// "Also answer on my local network" beside a public address (M1, 2026-11-21) and "This computer
 /// is on a Tailscale network" (L3).
 fn draw_reach_choices(ui: &mut egui::Ui, theme: &Theme, n: &mut LocalNode, field_w: f32, starting: bool) {
-    use humanity_core::i18n::t;
     let note = |ui: &mut egui::Ui, words: String| {
         ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_muted()));
     };
@@ -1370,16 +1347,16 @@ fn draw_running(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, n: &mut 
                             .size(theme.font_size_body)
                             .color(theme.text_primary()),
                     );
-                    if copyable && widgets::Button::ghost("Copy").show(ui, theme) {
+                    if copyable && widgets::Button::ghost(t("common.copy")).show(ui, theme) {
                         ui.ctx().copy_text(value.to_string());
                     }
                 });
             };
 
             if !n.running_name.is_empty() {
-                row(ui, "Server name", &n.running_name.clone(), false);
+                row(ui, t("server_settings.page.server_name_title"), &n.running_name.clone(), false);
             }
-            row(ui, "On this computer", &local_url, true);
+            row(ui, t("host_node.on_this_computer"), &local_url, true);
             widgets::form_row(ui, theme, "", |ui| {
                 ui.label(
                     RichText::new(humanity_core::i18n::t("host_node.owner_door_note"))
@@ -1393,20 +1370,20 @@ fn draw_running(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, n: &mut 
             match &lan_url {
                 _ if n.running_local_only => row(
                     ui,
-                    "On your network",
-                    "not shared: this node accepts this computer only",
+                    t("host_node.on_your_network"),
+                    t("host_node.lan_not_shared"),
                     false,
                 ),
-                _ if !lan_answered => row(ui, "On your network", &humanity_core::i18n::t("host_node.lan_not_answered"), false),
-                Some(u) => row(ui, "On your network", u, true),
+                _ if !lan_answered => row(ui, t("host_node.on_your_network"), &humanity_core::i18n::t("host_node.lan_not_answered"), false),
+                Some(u) => row(ui, t("host_node.on_your_network"), u, true),
                 None => row(
                     ui,
-                    "On your network",
-                    "no local network address found",
+                    t("host_node.on_your_network"),
+                    t("host_node.lan_none"),
                     false,
                 ),
             }
-            row(ui, "Database file", &n.running_db.clone(), true);
+            row(ui, t("host_node.db_file"), &n.running_db.clone(), true);
             if !n.server_pubkey.is_empty() {
                 // Shown truncated (the full key is 64 hex chars); Copy
                 // carries the whole thing. This is the identity another
@@ -1418,14 +1395,14 @@ fn draw_running(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, n: &mut 
                     humanity_core::text::prefix(&n.server_pubkey, 12),
                     humanity_core::text::suffix(&n.server_pubkey, 6)
                 );
-                widgets::form_row(ui, theme, "Federation key", |ui| {
+                widgets::form_row(ui, theme, t("host_node.federation_key"), |ui| {
                     ui.label(
                         RichText::new(short)
                             .size(theme.font_size_body)
                             .monospace()
                             .color(theme.text_primary()),
                     );
-                    if widgets::Button::ghost("Copy").show(ui, theme) {
+                    if widgets::Button::ghost(t("common.copy")).show(ui, theme) {
                         ui.ctx().copy_text(n.server_pubkey.clone());
                     }
                 });
@@ -1440,20 +1417,12 @@ fn draw_running(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, n: &mut 
         public_reach = humanity_core::i18n::tf("host_node.reach_public", &[("port", &n.running_port.to_string())]);
         public_reach.as_str()
     } else if n.running_local_only {
-        "This node was started for this computer only, so no other device can reach it. \
-         To share it, stop it, choose \"Devices on my network\", and start it again."
+        t("host_node.reach_local")
     } else {
-        "Anyone on the same network (same house, same wifi) can connect using the network \
-         address. Reaching it from outside your home also needs a port forward on your \
-         router, which no app can set up for you."
+        t("host_node.reach_network")
     };
     ui.label(
-        RichText::new(format!(
-            "{reach} FEDERATING is different: to pair this node with another server, no \
-             port forward is needed at all. Copy the Federation key above, and on the other \
-             server run: /server-add-key <key> <name>, then /server-trust <key> 2. This node \
-             then connects OUT to that server and the partnership rides that connection."
-        ))
+        RichText::new(tf("host_node.federating", &[("reach", &reach)]))
         .size(theme.font_size_small)
         .color(theme.text_muted()),
     );
@@ -1465,10 +1434,9 @@ fn draw_running(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, n: &mut 
     // app's key alone.
     let share_url = share_url_for(n);
     ui.horizontal(|ui| {
-        if widgets::Button::danger(if stopping { "Stopping..." } else { "Stop node" })
+        if widgets::Button::danger(if stopping { t("host_node.stopping_button") } else { t("host_node.stop") })
             .disabled(stopping)
-            .tooltip("Shuts the server down and frees the port. Nothing is deleted. \
-                      Also turns off launch autostart until you start it again.")
+            .tooltip(t("host_node.stop_hint"))
             .show(ui, theme)
         {
             stop(n);
@@ -1477,15 +1445,15 @@ fn draw_running(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, n: &mut 
             state.servers.host_node.autostart = false;
             state.save_settings();
         }
-        if widgets::Button::secondary("Add to my servers")
+        if widgets::Button::secondary(t("host_node.add_to_my_servers"))
             .disabled(stopping)
-            .tooltip("Puts this node in your Chat server list so you can connect to it like any other.")
+            .tooltip(t("host_node.add_to_my_servers_hint"))
             .show(ui, theme)
         {
             add_to_my_servers(state, n);
             state.go(GuiPage::Chat, crate::gui::How::Beside);
         }
-        if widgets::Button::ghost("Copy address to share").disabled(share_url.is_none()).show(ui, theme) {
+        if widgets::Button::ghost(t("host_node.copy_address")).disabled(share_url.is_none()).show(ui, theme) {
             if let Some(u) = &share_url {
                 ui.ctx().copy_text(u.clone());
             }
