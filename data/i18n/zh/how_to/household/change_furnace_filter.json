@@ -25,7 +25,7 @@
     "steps/filter_kind/options/disposable/label": "一次性",
     "steps/filter_kind/options/washable/label": "可水洗",
     "steps/new_filter/text": "拿一个尺寸相同的新滤网。",
-    "steps/wash/text": "清洗滤网：用自来水从空气流出的那一面喷水穿过滤网，冲净，然后晾干。",
+    "steps/wash/text": "清洗滤网：从空气流出的那一面，用自来水喷洗，让水穿过滤网，再冲净，然后晾干。",
     "steps/wash/detail/0": "逆着空气流动的方向喷水，能把灰尘从它进来的那一面推出去（我们的理解）。不要给滤网上油或涂任何东西：厂家的说明写着，既不建议这样做，也没有必要。",
     "steps/wash/safety/short": "在滤网晾干并装回去之前，让暖风炉一直关着。",
     "steps/wash/safety/full/0": "厂家的说明警告，绝不要在没有滤网的情况下开动暖风炉：这可能造成火灾、受伤或死亡。",

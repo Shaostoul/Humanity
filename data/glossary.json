@@ -442,13 +442,13 @@
     "fiberglass": {
       "term": "Fiberglass",
       "category": "materials",
-      "definition": "A composite material made of glass fibers embedded in a polymer resin. Lightweight, strong, and corrosion-resistant. Used in boats, insulation, and car bodies.",
+      "definition": "Fine glass fibers. Set in a plastic resin they make a light, strong material that does not rust, used in boats and car bodies. Left loose, as a fluffy blanket, they are glass wool: insulation for walls and roofs.",
       "link": "https://en.wikipedia.org/wiki/Fiberglass"
     },
     "steel": {
       "term": "Steel",
       "category": "materials",
-      "definition": "An alloy of iron and carbon (0.2-2.1% carbon). The most widely used metal, with thousands of grades varying in strength, hardness, and corrosion resistance.",
+      "definition": "An alloy of iron and a little carbon (from about 0.02% to 2.1%). The most widely used metal, with thousands of grades varying in strength, hardness, and corrosion resistance.",
       "link": "https://en.wikipedia.org/wiki/Steel"
     },
     "aluminum": {
@@ -2822,7 +2822,7 @@
     "makehuman": {
       "term": "MakeHuman",
       "category": "gaming",
-      "definition": "A free, open-source program for making 3D human bodies. The bodies it ships, and the shapes that change them (height, build, proportions, ancestry), are given away under CC0, free for anyone to use without asking. HumanityOS draws its people with two of its bodies, a woman's and a man's, and the character page's sliders blend its shapes.",
+      "definition": "A free, open-source program for making 3D human bodies. The bodies it ships, and the shapes that change them (height, build, proportions, ancestry), are given away under CC0, free for anyone to use without asking. HumanityOS draws its people with two of its bodies, a woman's and a man's, and the sliders that shape your body on the Character page blend its shapes.",
       "link": "https://github.com/makehumancommunity/makehuman"
     },
     "ai": {

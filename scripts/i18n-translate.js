@@ -113,7 +113,7 @@ function filesLike(pattern) {
 }
 
 /** A field of texts.json as a test of a place: * is one step of the way, ** any number of them. */
-const fieldRe = (f) => new RegExp('^' + f.split('/').map((p) => (p === '**' ? '(?:.*)' : p === '*' ? '.+' : escapeRe(p))).join('/') + '$');
+const fieldRe = (f) => new RegExp('^' + f.split('/').map((p) => (p === '**' ? '(?:.*)' : p.split('*').map(escapeRe).join('[^/]+'))).join('/') + '$');
 
 const isDoc = (file) => file.endsWith('.md');
 
@@ -238,11 +238,12 @@ function problems(en, text, key = '') {
   if (isDoc(key.split('#')[0])) return sectionProblems(en, text);
   const out = [];
   if (!text.trim() && en.trim()) return ['it is empty'];
-  const ph = /\{\{[^{}]*\}\}/g;
+  const ph = /\{\{[^{}]*\}\}|\{[a-z_]+\}/g;
   const a = all(en, ph);
   const b = all(text, ph);
   if (!same(a, b)) out.push('placeholders: the English has ' + list(a) + ', this has ' + list(b));
-  if (all(text, /\{\{/g).length !== b.length || all(text, /\}\}/g).length !== b.length) out.push('a half-written {{placeholder}}');
+  const doubles = b.filter((x) => x.startsWith('{{')).length;
+  if (all(text, /\{\{/g).length !== doubles || all(text, /\}\}/g).length !== doubles) out.push('a half-written {{placeholder}}');
   const ta = terms(en);
   const tb = terms(text);
   if (tb === null) out.push('a half-written [[mark]]');

@@ -303,19 +303,29 @@ how-to has a hash of its reviewed text, a glossary entry has links, a document i
 changed shows in English. The desktop app's `humanity_core::i18n_texts` (`json`, `markdown`) and the
 website's `i18n.texts(file, english)` do it, held to the same cases by
 `scripts/tests/fixtures/i18n-texts.json`. The how-to's check and its hash stay those of the English a
-reviewer read, and a translated one says beside its review that the translation was not checked. The website asks only for files `scripts/gen-i18n.js` found (`texts` in
-`HOS_I18N_LANGUAGES`). When a person chooses another language, the desktop app reads them again
+reviewer read, and a translated one says beside its review that the translation was not checked. The
+website asks only for files `scripts/gen-i18n.js` found (`texts` in `HOS_I18N_LANGUAGES`). When a person chooses another language, the desktop app reads them again
 (`gui/texts.rs`, `i18n_texts::PerLanguage`).
 
 **What is translatable is data**: `data/i18n/translating/texts.json` names each file and which of its
-fields are words. Every command of section 9 takes `--texts dictionary` (or `help`, `how-to`,
-`how-to page`, `library`, `library names`, `all`). A document is translated once it is in `library`'s list,
-a section at a time: `batch` writes each section as Markdown under a line with its number, and `merge`
-refuses one that lost a heading, a link, a list item, a table row or a code sample. The Library shows
-the titles of translated documents in the reader's language and the others in English, so a reader
-sees from the shelf which are translated. Another data file with words in it (item, plant and quest names are the ones a
-player meets most) needs a line there and one call where it is read. `loaders.rs`
-`read_data_json` already makes that call for every file it reads.
+fields are words. Every command of section 9 takes `--texts` with a name from that file
+(`dictionary`, `help`, `how-to`, `library`, ...) or `all`. A document is translated once it is in
+`library`'s list, a section at a time: `batch` writes each section as Markdown under a line with its
+number, and `merge` refuses one that lost a heading, a link, a list item, a table row or a code
+sample. The Library shows the titles of translated documents in the reader's language and the others
+in English, so a reader sees from the shelf which are translated.
+
+**The words that keep a person safe** are among them, and first after the help: the reasons for a
+report, the warnings under messages, the warnings about files, help outside the server and the
+protected setup (`data/safety/`, `data/gui/safety_presets.json`). Only their words change with the
+language; the ids, numbers and rules come from the English file. The desktop app reads them so
+(`src/net/`, `gui/texts.rs`); the website's half is next. The names of the bodies that take
+reports stay as they are, so a person can find them. The phrases a warning looks for are English
+still: a scam written in Chinese raises none.
+
+Another data file with words in it (item, plant and quest names are the ones a player meets most)
+needs a line there and one call where it is read. `loaders.rs` `read_data_json` already makes that
+call for every file it reads.
 
 **The Library: which documents.** It holds 305 documents, 1.6 million words, and most should not be
 translated. The proposal, in order:

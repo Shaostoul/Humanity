@@ -20,14 +20,14 @@
     "steps/which_food/options/leftovers/label": "剩菜和焗菜：74 °C（165 °F）",
     "steps/which_food/why/0": "每种食物都有自己的安全温度。摄氏温度是我们根据美国 CDC 的华氏温度换算的，只有蛋的 71 °C 是 CDC 自己给出的。",
     "steps/measure/text": "烹调食物，然后用食物温度计检查它内部的温度。",
-    "steps/measure/why/0": "除了海鲜，颜色和质地都看不出食物是否安全，温度计才能。",
+    "steps/measure/why/0": "除了海鲜，光看颜色和质地都无法判断食物是否安全，要用温度计才行。",
     "steps/measure/detail/0": "测最厚部分的正中间，那里是最后才热透的地方（我们的理解）。",
     "steps/reached/text": "温度计的读数达到或超过这种食物的安全温度了吗？（整个的蛋：蛋黄和蛋白都凝固了吗？）",
     "steps/rest/text": "如果是整块的牛肉、小牛肉、羔羊肉或猪肉，先静置 3 分钟，再切或吃。",
     "worked_if/0": "在任何人吃之前，温度计的读数至少达到了这种食物的安全温度。",
     "problems/keep_cooking/sign": "温度计的读数低于安全温度。",
     "problems/keep_cooking/why": "内部还没有达到能保证安全的温度。",
-    "problems/keep_cooking/fix": "继续烹调，再测一次，直到达到为止。不要凭颜色判断。"
+    "problems/keep_cooking/fix": "继续烹调，然后再测，直到达到安全温度为止。不要凭颜色判断。"
   },
   "made_from": {
     "title": "2c1622",

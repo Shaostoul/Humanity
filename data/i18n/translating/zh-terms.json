@@ -388,6 +388,22 @@
     "solo": { "zh": "单人" },
     "socket (for a part)": { "zh": "插槽", "note": "in a wall: 插座" },
     "water tank": { "zh": "水箱", "note": "a tank of anything else is 储罐" },
-    "fall (injury)": { "zh": "摔落" }
+    "fall (injury)": { "zh": "摔落" },
+    "process (home canning)": { "zh": "罐藏处理", "note": "heating the filled jars for the time the recipe gives; processing again is 重新罐藏处理" },
+    "canner": { "zh": "罐藏锅" },
+    "furnace (home heating)": { "zh": "暖风炉" },
+    "our reading": { "zh": "我们的理解", "note": "what the writers concluded from a source, not what it says" },
+    "rolling boil": { "zh": "完全沸腾" },
+    "household bleach": { "zh": "漂白水" },
+    "reservoir": { "zh": "储液箱" },
+    "daemon": { "zh": "后台程序" },
+    "food tower": { "zh": "栽培塔" },
+    "camera (of the game)": { "zh": "镜头", "note": "the view into the game; the device is 摄像头" },
+    "antivirus": { "zh": "杀毒软件" },
+    "archive (a file)": { "zh": "压缩包" },
+    "shortcut (a file)": { "zh": "快捷方式" },
+    "protected setup": { "zh": "保护模式" },
+    "working load limit": { "zh": "工作载荷上限" },
+    "safe working load": { "zh": "安全工作负荷" }
   }
 }

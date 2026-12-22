@@ -2655,7 +2655,9 @@ key, and ratchets keep the hardcoded words shrinking (`tests/i18n_lint.rs`,
   beside each page, the how-tos and the Library's documents, each a file of its own at
   `data/i18n/<code>/<the English file's path>`, laid over the English as it is read
   (`humanity_core::i18n_texts`, `src/gui/texts.rs`; web `i18n.texts`). A document goes section by
-  section. A translated how-to says its translation was not checked. Which files:
+  section. A translated how-to says its translation was not checked. The safety words translate too (report
+  reasons, warnings about scams and files, help outside the server, the protected setup) in the
+  desktop app; the website's half is next. Which files:
   `data/i18n/translating/texts.json`. Tests `i18n_texts.rs`, `scripts/tests/i18n-texts.test.js`.
 - Task labels and note tags split on the Chinese and Japanese commas as well (2026-12-21).
 - A language AI translated says so beside the choice (`meta.made_by`), in the first run and in

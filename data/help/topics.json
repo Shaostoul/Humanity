@@ -27,7 +27,7 @@
         "Your Solana wallet is made from your recovery phrase, under a label of its own, so you do not set one up separately and exporting the wallet's key never hands over your identity.",
         "On the website, the Wallet page shows your address, your SOL and token balances and your history, and can send SOL and tokens, swap tokens and stake. In the desktop app, the Wallet page shows the same wallet's address and its QR code; it cannot send yet, and says so, pointing to the website's Wallet page, which sends from the same wallet.",
         "To be paid, copy your wallet address and give it to the person paying you.",
-        "You are responsible for your keys. Back up your recovery phrase. Funds sent to a forgotten address are not recoverable."
+        "You are responsible for your keys. Back up your recovery phrase. Money sent to an address whose key you have lost cannot be recovered."
       ]
     },
     "federation": {
@@ -143,7 +143,7 @@
         "<strong>The chat button</strong> at the top (where the bell used to be) shows how many notices you have not opened yet, and a dot when a conversation is unread. On a computer it opens the chat in a box at the bottom right of whatever page you are on (Alt+C does the same); on a phone it opens Chat. The notices themselves are <strong>Notices</strong>, a place in the chat's list just under the scratch pad: the last 100, each opening its conversation. The list is kept until you close HumanityOS (or the browser tab) and is never saved.",
         "<strong>Muting:</strong> right-click a room or a direct message (on the website, its bell) to mute it for 1 hour, 8 hours or until you unmute it. A server's menu mutes the whole server, and Settings > Notifications > Mute everything mutes all of it. Muting never hides a message or an unread dot. Everything you muted is listed in Settings with Unmute.",
         "<strong>Each room</strong> notifies you about mentions and replies unless you change it: right-click it and choose Every line or Nothing.",
-        "<strong>Quiet hours</strong> silence everything between two hours of your own clock. Two exceptions can let through a friend's direct message (a friend is someone you follow who follows you) and mentions or replies. They are off unless you turn them on, and they are kept on your server so every device you use agrees."
+        "<strong>Quiet hours</strong> silence everything between two hours of your own clock. Two exceptions can let through a friend's direct message (a friend is someone you follow who follows you) and mentions or replies. Quiet hours and both exceptions are off unless you turn them on, and they are kept on your server so every device you use agrees."
       ]
     },
     "home-plans": {
@@ -217,7 +217,7 @@
       "title": "Governance",
       "body": [
         "Governance is where people decide things together. People put forward proposals, members vote on them, and the page shows how each vote stands.",
-        "Every proposal and every vote is signed with the voter's own key, so anyone can check that a vote is real and was not changed."
+        "Every proposal is signed with the key of the person who wrote it, and every vote with the voter's own key, so anyone can check that each is real and was not changed."
       ]
     },
     "laws": {

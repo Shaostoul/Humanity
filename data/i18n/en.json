@@ -9599,6 +9599,9 @@
     "harvest_whole": "Picked {{got}} of {{name}}: {{n}} whole ({{whole}} each), and {{toward}} kept toward the next.",
     "harvest_whole_exact": "Picked {{got}} of {{name}}: {{n}} whole ({{whole}} each)."
   },
+  "file_types": {
+    "no_ending": "no ending"
+  },
   "files": {
     "filters": {
       "all_categories": "All categories",

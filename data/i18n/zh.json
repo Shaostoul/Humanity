@@ -9600,6 +9600,9 @@
     "harvest_whole": "采到 {{got}} {{name}}：{{n}} 个完整的（每个 {{whole}}），另有 {{toward}} 留着凑下一个。",
     "harvest_whole_exact": "采到 {{got}} {{name}}：{{n}} 个完整的（每个 {{whole}}）。"
   },
+  "file_types": {
+    "no_ending": "没有扩展名"
+  },
   "files": {
     "filters": {
       "all_categories": "所有分类",
@@ -26372,6 +26375,9 @@
       "harvest_part": "93679e",
       "harvest_whole": "68ea10",
       "harvest_whole_exact": "7893d3"
+    },
+    "file_types": {
+      "no_ending": "1b186d"
     },
     "files": {
       "filters": {
