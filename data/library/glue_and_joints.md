@@ -393,9 +393,10 @@ The game has one glue, and uses it as an ingredient.
   making animal glue in outline; the item's own data lists its material
   as epoxy, and the game does not tell the two apart (`glue_0` in
   `data/items.csv`).
-- **What uses it.** A tube each goes into duct tape, sandpaper, a blank
-  book, an acoustic guitar and a violin. The duct tape, the book and the
-  two instruments are Woodworking crafts. Furniture, doors and crates
+- **What uses it.** A tube each goes into a batch of duct tape, of
+  sandpaper or of blank books, an acoustic guitar and a violin, and two or
+  three into a wooden boat. The instruments, the sandpaper and the boats
+  are Woodworking crafts. Furniture, doors and crates
   are held together with boxes of nails, not glue, as [Nails, Screws and
   Bolts](/library#nails-screws-and-bolts) describes.
 - **Clamps and a vise** exist as tools you can make, but no craft in the

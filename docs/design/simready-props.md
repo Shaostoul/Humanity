@@ -160,7 +160,8 @@ rest is node, the repo's scripting language.
 2. **Real materials (phase 2 if it fits, else next).** Type 19 learns metallic-roughness, normal and
    occlusion: ONE new group-3 binding, a 2-layer `texture_2d_array` (layer 0 normal, layer 1 ORM;
    both linear, same size), plus the material's metallic and roughness factors. That takes the main
-   pipeline's fragment-stage sampled textures from 12 to 13 of the 16 that `wgpu::Limits::default()`
+   pipeline's fragment-stage sampled textures up by one (12 to 13 when this was written; 14 are bound as of 2026-12-22,
+   [materials-and-pipelines.md](materials-and-pipelines.md)) of the 16 that `wgpu::Limits::default()`
    allows (counted in `src/renderer/pipeline.rs`). Every creation site carries the binding
    (`tests/bind_group_entry_lint.rs`) and `just verify-runtime` boots and enters the world. Models
    and textures are shared by path across instances (today every machine instance uploads its own

@@ -610,17 +610,23 @@ lets you collect from them.
   (`data/entities/livestock.ron`). The ship's homestead keeps no goats or
   sheep yet: there is no field for them. Look at a hen up close and the prompt
   reads "[E] collect Egg (Chicken)" when she has one,
-  or how long until the next. Press E to take it; collecting earns
-  farming experience.
-- **What they give.** A goat gives a litre of milk, then needs 400 seconds
-  on the game clock before the next; a sheep gives 2 wool every 600
-  seconds; a hen gives an egg every 300 seconds (`renewable_product` in
-  `data/creatures.csv`; the litre is in `data/items.csv`). At the default
-  Realistic time speed a game second is a real second, so a goat gives a
-  litre every 6 minutes 40 seconds, far faster than any real animal. Each
-  animal holds one yield until you collect it. Your pack takes as much of
-  it as fits and the rest stays on the animal, which starts its next
-  yield only once you have taken it all.
+  or how long until the next. Press E to take it; collecting trains
+  Keeping animals.
+- **What they give.** A goat gives 3 litres of milk a day; a sheep gives
+  its fleece, 8 wool, once a year; a hen gives an egg about every 26
+  hours (`renewable_product` in `data/creatures.csv`; the litre is in
+  `data/items.csv`). These are real animals' figures, on the game clock.
+  Each animal holds one yield until you collect it. Your pack takes as
+  much of it as fits and the rest stays on the animal, which starts its
+  next yield only once you have taken it all.
+- **What they eat and drink.** Farm animals feed themselves from your
+  home's storage and drink from its water tanks, every day. A hen eats
+  about 96 g of grain, a goat 2.1 kg of hay or grain and a sheep 1.6 kg,
+  each weighed dry (`data/livestock/care.ron`). Short of either they give
+  less, then nothing. Settings > Gameplay > Farm animals says how hard
+  that goes: in Off they need nothing, in Forgiving, the default, they
+  never fall sick, and in Realistic they fall sick and then die. An
+  animal that went short takes days to give its full yield again.
 - **The milk.** Milk spoils after 168 game hours (7 days) at room
   temperature, and twenty times as slowly in the home's Freezer. Because
   the goats' milk is not pasteurised, drinking it carries a 5 percent
@@ -634,10 +640,9 @@ lets you collect from them.
 - **Animals can be killed.** Swinging at one (F by default, with bare hands
   or whatever is in your hands) does damage, and an animal you kill puts
   what its loot table lists into your pack: meat, and by chance hide,
-  bone, wool or feathers. The herd is placed again from the game data
-  each time you enter the world: an animal you killed comes back with
-  its yield ready, and the others keep the time left on theirs
-  (`src/engine/world_load.rs`).
+  bone, wool or feathers. It stays dead: it does not come back the next
+  time you enter that world, and the others keep the time left on their
+  yield (`docs/design/farm-animals.md`).
 
 **Two settings change this.**
 
@@ -657,9 +662,10 @@ lets you collect from them.
   it with its milk, wool or egg ready.
 
 What the game leaves out, so you do not learn it from the game: its
-animals need no water, no feed, no salt, no shelter, no fence and no
-company; they never fall ill, get worms, bloat, breed or age, and they
-die only when something attacks them; they make no manure; they never
+animals fetch their own feed and water from your stores, and need no salt,
+no shelter, no fence and no company; they never catch a disease, get
+worms, bloat, breed or age, and they die only when something attacks them
+or, in Realistic, of hunger or thirst; they make no manure; they never
 kick; and hay never heats. Real animals are the other way round, and
 nearly all of this guide is the work the game leaves out.
 
@@ -896,8 +902,9 @@ where each piece lives now.*
 - The home's animals: `data/entities/livestock.ron` (three chickens
   in the coop's run, and the two goats and two sheep of a home with fields); the `chicken`,
   `goat` and `sheep` rows of `data/creatures.csv` (`renewable_product`
-  `egg_0:1:300`, `milk_0:1:400` and `wool_0:2:600`, and their loot
-  tables); `milk_0` as 1 litre in `data/items.csv`; the collect prompt
+  `egg_0:1:93600`, `milk_0:3:86400` and `wool_0:8:31536000`, and their
+  loot tables, checked 2026-12-22); what they eat and drink in
+  `data/livestock/care.ron`; `milk_0` as 1 litre in `data/items.csv`; the collect prompt
   and the farming experience in `src/lib.rs`; the herd placed at world
   entry in `src/engine/world_load.rs`; timers, and the pack taking as
   much of a yield as fits (`collect_into_pack`), in

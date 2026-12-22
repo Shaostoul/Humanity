@@ -547,7 +547,7 @@ hazards.
   from home storage, so the drum takes only crude oil, and its card says
   so when you carry something else it might have taken (Gasoline, Glue,
   Paint). The gasoline and diesel it makes go to home storage. The
-  recipe asks for Engineering level 2, but a machine that runs by itself
+  recipe asks for Chemistry level 2, but a machine that runs by itself
   skips that check: owning the machine is enough (`data/recipes.csv`,
   `data/machines/home.ron`, `crates/humanity-systems/src/crafting/mod.rs`,
   `crates/humanity-systems/src/inventory/containers.rs`). Each is a litre at its real

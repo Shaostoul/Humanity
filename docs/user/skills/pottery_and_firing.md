@@ -525,23 +525,30 @@ The game has clay, a kiln, and a handful of things fired in it.
   `data/items.csv`. Outside the home, the game places clay deposits you
   can collect from, as [Stone, Clay and Earth](stone_clay_and_earth.md)
   describes.
-- **The kiln.** The default family home already has a kiln in its forge
-  room, beside the forge and the anvil station
-  (`data/machines/home.ron`); the one-person home has none. You can also
-  build one: Build Kiln takes 12 Stone Bricks and 4 Raw Clay and needs
-  Shelter Building level 3 (`data/recipes.csv`).
+- **The kiln.** The home you start in has none
+  (`data/machines/home_cell.ron`). You can build one: Build Kiln takes 15
+  Stone Bricks and 5 Raw Clay and needs Masonry level 3
+  (`data/recipes.csv`).
 - **What the kiln makes** (`data/recipes.csv`): Fire Brick turns 8 Raw
   Clay and 1 Coal (an item whose material is charcoal,
-  `data/items.csv`) into 4 Stone Bricks, leaving wood ash, and trains
-  Metalworking; Shape Planter turns 4 Raw Clay and 1 Paint into 2
-  Planters ("Fire and glaze ornamental plant pots"); Cast Sink takes 5
-  Raw Clay, and Cast Toilet 8 Raw Clay and 1 Purified Water, both
-  training Woodworking; Lay Floor Tiles takes 4 Raw Clay and 1 Cement
-  and gives 6 Stone Bricks; and Fire Ceramic Composite makes Concrete
-  Blocks from clay, sand and carbon fibre. The kiln also makes charcoal.
-  One recipe is worth knowing about so it does not mislead you: Fire
-  Porcelain, from 2 Raw Clay, 1 Sand and 1 Coal, produces a Glass Pane,
-  not a piece of porcelain.
+  `data/items.csv`) into 4 Stone Bricks, leaving wood ash; Shape Planter
+  turns 7 Raw Clay and 1 Paint into 2 Planters ("Fire and glaze
+  ornamental plant pots"); Cast Sink takes 12 Raw Clay, and Cast Toilet
+  27 Raw Clay and 1 Purified Water; Fire Porcelain turns 2 Raw Clay, 1
+  Sand and 1 Coal into 2 Ceramic Plates, which are heat-proof tiles, not
+  dinner plates; and Fire Ceramic Composite makes 4 Ceramic Plates from
+  clay, sand and carbon fibre. All of these train Pottery and ceramics.
+  The kiln also makes charcoal, and grinds clay and sand into Ceramic
+  Powder for the printer below.
+- **The glass and ceramic printer.** One stands in the pod below the home
+  you start in. Press Print on a thing's "On your machine" line in the
+  Avatar page's Crafting section and it makes cups, bowls, dinner plates, teapots,
+  fermentation crocks and planters from Ceramic Powder, and jars,
+  pitchers and drinking glasses from Glass Beads, and fires each in its own
+  oven (`data/printing/printers.ron`). Your refinery grinds the powder
+  from the slag it leaves (Grind Slag to Ceramic Powder). A print teaches
+  you no pottery. A toilet or a sink is too big for it and is still cast
+  and fired in the kiln.
 - **Food and glaze.** The game's container data counts glazed ceramic as
   food-grade and non-absorbent, with the note "Crocks for fermenting and
   storage while the glaze is lead-free and intact", and its Fermenting
@@ -575,8 +582,8 @@ The game has clay, a kiln, and a handful of things fired in it.
   next session as it was in the default home.
 
 What the game simplifies, so you do not learn it from the game: you
-cannot make a pot or a bowl to store or serve food; nothing is shaped,
-dried or bisque-fired; nothing shrinks, cracks, warps or bursts; there
+cannot make a pot or a bowl with your own hands, only have one printed;
+nothing is shaped, dried or bisque-fired; nothing shrinks, cracks, warps or bursts; there
 is no glaze chemistry and no lead; only some kiln recipes burn fuel;
 and the kiln makes no dust, fumes, heat or light that can hurt you. In
 real life those are where both the skill and the injuries are.
@@ -682,10 +689,11 @@ place. Web pages and documents were read on 4 October 2026.
 
 - Clay, the kiln and the kiln recipes: `data/items.csv`,
   `data/recipes.csv` (`fire_brick`, `fire_porcelain`, `craft_planter`,
-  `craft_sink`, `craft_toilet`, `craft_floor_tile`,
+  `craft_sink`, `craft_toilet`, `mill_ceramic_powder`,
   `craft_ceramic_composite`, `make_charcoal`, `build_kiln`). The
-  default home's kiln, forge and anvil station:
-  `data/machines/home.ron` (`kiln_1`, `forge_1`, `anvil_1`).
+  glass and ceramic printer: `data/printing/printers.ron` and
+  `data/machines/home_cell.ron` (`pod_ceramic_printer`), checked
+  2026-12-22.
 - Glazed ceramic and the fermenting crock:
   `data/containers/materials.csv`, `data/containers/types.csv`.
 - The Play mode setting and what it frees (`PlayMode` and
