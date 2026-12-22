@@ -2,7 +2,7 @@
 
 **Written 2026-11-30** from the code and the docs at v0.1576.0. Nothing here was checked on a
 cheap phone: the only phone the docs name is the operator's OnePlus 9 Pro, and several phone
-features are marked "waiting on the phone" in [platforms.md](platforms.md). Sizes and numbers below
+features were marked "waiting on the phone" in [platforms.md](platforms.md) then. Sizes and numbers below
 were read or computed that day; where a claim needs a phone to prove, it says so.
 
 **Status updated 2026-12-08** from the code, the git log and the journal at v0.1589.0 (main a few

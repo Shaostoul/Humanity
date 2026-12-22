@@ -27,7 +27,7 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
-### 2026-12-22, "Real ore amounts, rung 1: materials are counted in grams" (BUG-NEW)
+### 2026-12-22, "Real ore amounts, rung 1: materials are counted in grams" (BUG-625)
 
 What a person sees now: metal, plastic, rubber, glass and copper wire are weighed, not counted. The
 smelter gives 5 kg of Iron Beads instead of an ingot; a gold ring takes 21 g of gold; a pickup truck
@@ -47,6 +47,25 @@ Docs it leaves out of date (what each recipe takes: `data/recipes.csv`):
   `craft_floor_tile` is gone)
 - any other guide in `docs/user/` or `data/help/` that names an ingot, a sheet or a wire as an item
 - `docs/FEATURES.md` and `docs/STATUS.md` (materials by weight; every recipe weighed by a check)
+
+### 2026-12-22, stale lines the safety, platforms and typography split turned up
+
+Not a code landing. Check each against the code, then correct it. The comments in code files go with the
+next change to that file, never alone:
+- docs/accord/conformance_gaps.md, about line 100: leaves out voice messages.
+- docs/reference/cryptography.md, line 34: "until that lands" about household permits, which exist
+  (src/engine/household.rs); its APK row says the phone has no self-updater.
+- web/pages/download.html, about 397 and 472: macOS right-click then Open no longer works; the Windows
+  certificate cost disagrees with the costs finding; an Android update is no longer the whole app.
+- android/README.md, 55 to 62 and 89: the same update text, and "A tap opens the app, not yet the conversation".
+- docs/PRIORITIES.md, about line 500: rungs A1 and A4 "waiting on the phone".
+- docs/admin/torrent-infrastructure.md, 209 to 211: "the desktop still replaces only its exe".
+- docs/FEATURES.md, line 3836: the APK's size (125 MB in v0.1595.0).
+- docs/reference/research/2026-12-06-pq-tls/README.md, line 287: cites platforms.md by line number.
+- Comments in code: src/gui/pages/safety.rs (four kinds of contact, not three), crates/humanity-protocol/src/pq_crypto.rs
+  about 262, src/relay/storage/friend_passes.rs (pass v3, and docs/ai/storage.md for the key files),
+  src/updater.rs `InstallMode`, web/shared/theme.css about 14, src/gui/ui_snapshots.rs about 32,
+  src/gui/pages/settings.rs about 980.
 
 ### 2026-12-22, stale lines the story and quest docs' split turned up
 
@@ -196,6 +215,13 @@ branch, landing after review). The rest is yours, ranked by how often it is read
    - `quest-chains.md`: done 2026-12-22 (128 KB to 95 KB; each fact's sources, the steps as first
      designed and the build notes are in `docs/history/2026-10-quest-chains.md`). The design keeps
      every fact itself, since a step is written from it.
+   - `blocking-and-safe-mode.md`: done 2026-12-22 (172 KB to 122 KB; the survey, the options, the
+     first plan and every step's proofs are in `docs/history/2026-10-blocking-and-safe-mode.md`).
+   - `platforms.md`: done 2026-12-22 (132 KB to 93 KB; how the phone app and the updater were built,
+     every review and the measurements are in `docs/history/2026-11-platforms.md`). Its updater rules
+     and `updater.md` stay two documents: one says why, the other how, step by step.
+   - `typography.md`: done 2026-12-22 (128 KB to 26 KB; the two evaluations, their studies and
+     sources, the proposals, the judges and the measurements are in `docs/history/2026-09-typography.md`).
 
 Leave alone: `docs/BUGS.md` (1.3 MB), `docs/FEATURES.md` (826 KB) and `docs/ai/code-map.md`
 (453 KB, generated) are only ever searched, so their size costs nothing until a line is read; the

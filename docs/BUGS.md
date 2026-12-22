@@ -10383,7 +10383,20 @@ he noticed the "2+ hour task".
 - **Fix wanted**: take the stream key box away until sending to another platform is built (nothing uses it), give the title a field of its own (`stream_title`), and refuse Go Live for a platform that is not built, with a line that says so. A test that sets a key, chooses another platform and asks to go live must find no publisher started.
 - **Beside it**: Pause and AFK only set a mark; the picture keeps going out. That is worth its own look when this is fixed.
 
-## BUG-NEW: 21 recipes gave something else than their name, and 53 made more than went in (FIXED 2026-12-22, found 2026-12-22)
+## BUG-623: Reading Comfort can bring the website's lines closer together (OPEN, found 2026-12-22)
+
+- **Found**: by the pass that split `docs/design/typography.md`. Read in the code, not measured in a browser.
+- **Cause**: `web/shared/theme.css`, about line 663, forces a line height of 1.5 when Reading Comfort is on. The page's own is 1.6, and a person can choose up to 2.5, so the switch meant to open the text up can close it.
+- **Fix (planned)**: Reading Comfort only ever raises the line height, never below the page's or the person's own choice, with a test in a browser at 1.6 and at 2.5. Check the desktop's Reading Comfort for the same.
+
+## BUG-624: keys and recovery words meant to be in fixed-width letters are not (OPEN, found 2026-12-22)
+
+- **Found**: by the same pass. Read in the code, not seen on a screen.
+- **Where**: on the website, the public key in Settings (`web/pages/settings.html`, about line 1414) and your own fingerprint (`web/shared/own-fingerprint.js`, line 43) use `--font-mono`, which no stylesheet defines. On the desktop, the title screen's restore box (`src/gui/pages/title.rs`, about line 810) and the restored-key line (`src/gui/pages/settings.rs`, about line 1164).
+- **Why it matters**: these are read letter by letter and compared, where l, I and 1 must look different.
+- **Fix (planned)**: one token for the fixed-width face in `data/gui/theme.ron`, generated into `theme.css` and used in all four places, and a check that every `var(--...)` the website uses is defined.
+
+## BUG-625: 21 recipes gave something else than their name, and 53 made more than went in (FIXED 2026-12-22, found 2026-12-22)
 
 **What a player met.** "Draw Optical Fiber" gave copper wire, "Synthesize Aerogel" plastic sheets,
 "Assemble Grenade" flares, "Build Reinforced Wall" two of the four concrete blocks it had just taken, and
