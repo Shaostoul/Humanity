@@ -202,15 +202,15 @@
       if (!st.settingsDirty || !st.settingsDraft) st.settingsDraft = draftFrom(s);
       const d = st.settingsDraft;
       const dirty = () => { st.settingsDirty = true; st.settingsMsg = ''; };
-      const pub = h('input', { type: 'radio', name: 'files-admin-visibility', value: 'public', id: 'files-admin-vis-public', checked: d.media_visibility === 'public' });
-      const mem = h('input', { type: 'radio', name: 'files-admin-visibility', value: 'members', id: 'files-admin-vis-members', checked: d.media_visibility === 'members' });
+      const pub = h('input', { type: 'radio', className: 'hos-radio', name: 'files-admin-visibility', value: 'public', id: 'files-admin-vis-public', checked: d.media_visibility === 'public' });
+      const mem = h('input', { type: 'radio', className: 'hos-radio', name: 'files-admin-visibility', value: 'members', id: 'files-admin-vis-members', checked: d.media_visibility === 'members' });
       pub.addEventListener('change', () => { if (pub.checked) { d.media_visibility = 'public'; dirty(); } });
       mem.addEventListener('change', () => { if (mem.checked) { d.media_visibility = 'members'; dirty(); } });
-      const budget = h('input', { type: 'number', id: 'files-admin-budget', className: 'files-input files-input-number', min: 1, value: String(d.media_budget_mb) });
+      const budget = h('input', { type: 'number', id: 'files-admin-budget', className: 'hos-text files-input files-input-number', min: 1, value: String(d.media_budget_mb) });
       budget.addEventListener('input', () => { d.media_budget_mb = Math.round(Number(budget.value)); dirty(); });
-      const share = h('input', { type: 'number', id: 'files-admin-share', className: 'files-input files-input-number', min: 1, value: String(d.media_per_person_mb) });
+      const share = h('input', { type: 'number', id: 'files-admin-share', className: 'hos-text files-input files-input-number', min: 1, value: String(d.media_per_person_mb) });
       share.addEventListener('input', () => { d.media_per_person_mb = Math.round(Number(share.value)); dirty(); });
-      const save = h('button', { type: 'button', id: 'files-admin-save', className: 'files-btn files-btn-primary', text: st.saving ? 'Saving...' : 'Save', disabled: !!st.saving });
+      const save = h('button', { type: 'button', id: 'files-admin-save', className: 'hos-button primary', text: st.saving ? 'Saving...' : 'Save', disabled: !!st.saving });
       save.addEventListener('click', saveSettings);
       // (A missing line is left out: append() would write a null as the word "null".)
       els.settings.append(...[
@@ -308,26 +308,26 @@
       }
       const list = h('div', { className: 'files-admin-rows', id: 'files-admin-cat-rows' });
       st.draft.forEach((c, i) => {
-        const name = h('input', { type: 'text', className: 'files-input', maxLength: 60, value: c.name, dataset: { catName: i }, attrs: { 'aria-label': 'Category name' } });
+        const name = h('input', { type: 'text', className: 'hos-text files-input', maxLength: 60, value: c.name, dataset: { catName: i }, attrs: { 'aria-label': 'Category name' } });
         name.addEventListener('input', () => { c.name = name.value; });
-        const desc = h('input', { type: 'text', className: 'files-input', maxLength: 300, value: c.description || '', placeholder: 'Description (optional)', attrs: { 'aria-label': 'Category description' } });
+        const desc = h('input', { type: 'text', className: 'hos-text files-input', maxLength: 300, value: c.description || '', placeholder: 'Description (optional)', attrs: { 'aria-label': 'Category description' } });
         desc.addEventListener('input', () => { c.description = desc.value; });
         const general = c.id === GENERAL_ID;
         list.appendChild(h('div', { className: 'files-admin-row', dataset: { catRow: i } }, [
           name, desc,
-          h('button', { type: 'button', className: 'files-btn files-btn-small', text: 'Up', disabled: i === 0, dataset: { catUp: i }, on: { click: () => move(i, -1) } }),
-          h('button', { type: 'button', className: 'files-btn files-btn-small', text: 'Down', disabled: i === st.draft.length - 1, dataset: { catDown: i }, on: { click: () => move(i, 1) } }),
+          h('button', { type: 'button', className: 'hos-button secondary sm', text: 'Up', disabled: i === 0, dataset: { catUp: i }, on: { click: () => move(i, -1) } }),
+          h('button', { type: 'button', className: 'hos-button secondary sm', text: 'Down', disabled: i === st.draft.length - 1, dataset: { catDown: i }, on: { click: () => move(i, 1) } }),
           general
             ? h('span', { className: 'files-hint', text: ADMIN_WORDS.generalStays })
             : h('button', {
-              type: 'button', className: 'files-btn files-btn-small files-btn-danger', text: 'Remove', dataset: { catRemove: i },
+              type: 'button', className: 'hos-button danger sm', text: 'Remove', dataset: { catRemove: i },
               on: { click: () => { st.draft.splice(i, 1); st.catMsg = 'Its items move to General when you save.'; st.catWarn = false; renderCategories(); } },
             }),
         ]));
       });
-      const newName = h('input', { type: 'text', id: 'files-admin-cat-new-name', className: 'files-input', maxLength: 60, placeholder: 'New category' });
-      const newDesc = h('input', { type: 'text', id: 'files-admin-cat-new-desc', className: 'files-input', maxLength: 300, placeholder: 'Description (optional)' });
-      const add = h('button', { type: 'button', id: 'files-admin-cat-add', className: 'files-btn', text: 'Add' });
+      const newName = h('input', { type: 'text', id: 'files-admin-cat-new-name', className: 'hos-text files-input', maxLength: 60, placeholder: 'New category' });
+      const newDesc = h('input', { type: 'text', id: 'files-admin-cat-new-desc', className: 'hos-text files-input', maxLength: 300, placeholder: 'Description (optional)' });
+      const add = h('button', { type: 'button', id: 'files-admin-cat-add', className: 'hos-button secondary', text: 'Add' });
       add.addEventListener('click', () => {
         const n = newName.value.trim();
         if (!n) return;
@@ -335,7 +335,7 @@
         st.catMsg = '';
         renderCategories();
       });
-      const save = h('button', { type: 'button', id: 'files-admin-cat-save', className: 'files-btn files-btn-primary', text: st.catBusy ? 'Saving...' : 'Save categories', disabled: st.catBusy });
+      const save = h('button', { type: 'button', id: 'files-admin-cat-save', className: 'hos-button primary', text: st.catBusy ? 'Saving...' : 'Save categories', disabled: st.catBusy });
       save.addEventListener('click', saveCategories);
       els.categories.append(list, h('div', { className: 'files-admin-row' }, [newName, newDesc, add]), h('div', { className: 'files-form-buttons' }, [save]));
       const m = msg('files-admin-cat-msg', st.catMsg, st.catWarn);
@@ -401,8 +401,8 @@
             h('div', { className: 'files-hint', text: 'Suggested by ' + (s.suggester_name || 'someone without a name') }),
             s.note ? h('div', { className: 'files-hint', text: s.note }) : null,
           ]),
-          h('button', { type: 'button', className: 'files-btn files-btn-small', text: 'Accept', dataset: { decide: 'accept' }, on: { click: () => decide(s, true) } }),
-          h('button', { type: 'button', className: 'files-btn files-btn-small', text: 'Decline', dataset: { decide: 'decline' }, on: { click: () => decide(s, false) } }),
+          h('button', { type: 'button', className: 'hos-button secondary sm', text: 'Accept', dataset: { decide: 'accept' }, on: { click: () => decide(s, true) } }),
+          h('button', { type: 'button', className: 'hos-button secondary sm', text: 'Decline', dataset: { decide: 'decline' }, on: { click: () => decide(s, false) } }),
         ]));
       }
       const m = msg('files-admin-sug-msg', st.sugMsg, false);
@@ -483,12 +483,12 @@
       ].filter(Boolean));
       const itemRow = (it) => h('div', { className: 'files-admin-row', dataset: { pruneItem: it.id } }, [
         h('div', { className: 'files-admin-row-text', text: M.itemName(it) + ' · ' + M.sizeWords(it.size_bytes) + ' · by ' + (it.uploader_name || 'someone') }),
-        h('button', { type: 'button', className: 'files-btn files-btn-small', dataset: { pruneKeep: it.id }, text: M.FILES_WORDS.keep, on: { click: () => keepFromPrune(it) } }),
-        h('button', { type: 'button', className: 'files-btn files-btn-small files-btn-danger', dataset: { pruneRemove: it.id }, text: 'Remove', on: { click: () => removeFromPrune({ item: it }) } }),
+        h('button', { type: 'button', className: 'hos-button secondary sm', dataset: { pruneKeep: it.id }, text: M.FILES_WORDS.keep, on: { click: () => keepFromPrune(it) } }),
+        h('button', { type: 'button', className: 'hos-button danger sm', dataset: { pruneRemove: it.id }, text: 'Remove', on: { click: () => removeFromPrune({ item: it }) } }),
       ]);
       const waitingRow = (w) => h('div', { className: 'files-admin-row', dataset: { pruneWaiting: w.filename } }, [
         h('div', { className: 'files-admin-row-text', text: [w.filename, M.sizeWords(w.size_bytes), 'by ' + (w.uploader_name || 'someone'), expiresWords(w.expires_at)].filter(Boolean).join(' · ') }),
-        h('button', { type: 'button', className: 'files-btn files-btn-small files-btn-danger', text: 'Remove', on: { click: () => removeFromPrune({ waiting: w }) } }),
+        h('button', { type: 'button', className: 'hos-button danger sm', text: 'Remove', on: { click: () => removeFromPrune({ waiting: w }) } }),
       ]);
       els.usage.append(
         pruneList('Largest', 'files-admin-largest', (u.largest || []).map(itemRow)),
@@ -496,7 +496,7 @@
         pruneList('Least viewed', 'files-admin-least-viewed', (u.least_viewed || []).map(itemRow)),
         pruneList('Waiting to be published', 'files-admin-waiting', (u.waiting || []).map(waitingRow)),
         h('div', { className: 'files-form-buttons' }, [
-          h('button', { type: 'button', className: 'files-btn', id: 'files-admin-refresh', text: 'Refresh', on: { click: () => { st.usageMsg = ''; loadUsage(); loadSuggestions(); } } }),
+          h('button', { type: 'button', className: 'hos-button secondary', id: 'files-admin-refresh', text: 'Refresh', on: { click: () => { st.usageMsg = ''; loadUsage(); loadSuggestions(); } } }),
         ]),
       );
       const m = msg('files-admin-usage-msg', st.usageMsg, false);

@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-21, "The website's Files looks like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us/files: the app's Files. Add to Files, Suggest a category,
+Refresh (new) and Panes or Gallery sit beside the page's name. The places (Yours on, Your shared
+files, Shared on, Shared files) are always down the left, in the Gallery too, where they were a row
+across the top. On an item's page Edit, Copy link, Remove item and Report are under its name and
+counts, above the description. The three panes start level (a bug, fixed). Nothing shared changes.
+
+Check: any guide or help text that says where those buttons are on the website's Files page (grep
+"Gallery", "Copy link" and "Add to Files" in `docs/user/`, `docs/admin/` and `data/help/`).
+
 ### 2026-12-21, "The website's Profile looks like the app's" (web-native-parity.md rung 4)
 
 What a person sees on united-humanity.us/profile: the app's Profile. A list down the left in three

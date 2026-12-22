@@ -207,14 +207,14 @@
       c.replaceChildren();
       if (!f) return;
       const kids = [
-        h('button', { type: 'button', id: 'files-takedown-close', className: 'files-btn files-viewer-close', text: WORDS.close, on: { click: close } }),
+        h('button', { type: 'button', id: 'files-takedown-close', className: 'hos-button secondary files-viewer-close', text: WORDS.close, on: { click: close } }),
         h('h2', { className: 'files-viewer-title', text: WORDS.title }),
       ];
       if (f.done) {
         kids.push(h('p', { className: 'files-hint', id: 'files-takedown-done', attrs: { role: 'status' }, text: f.done }));
         kids.push(h('p', { className: 'files-hint' }, [h('a', { href: LOG_PAGE, id: 'files-takedown-log-link', text: WORDS.logLink })]));
         kids.push(h('div', { className: 'files-form-buttons' }, [
-          h('button', { type: 'button', id: 'files-takedown-ok', className: 'files-btn files-btn-primary', text: WORDS.close, on: { click: close } }),
+          h('button', { type: 'button', id: 'files-takedown-ok', className: 'hos-button primary', text: WORDS.close, on: { click: close } }),
         ]));
       } else {
         kids.push(h('p', { className: 'files-hint', id: 'files-takedown-lead', text: WORDS.lead }));
@@ -222,20 +222,20 @@
         if (f.fixed) {
           kids.push(h('p', { className: 'files-viewer-meta', id: 'files-takedown-item', text: 'About: ' + itemWords(f.item, f.title) }));
         } else {
-          const itemIn = h('input', { type: 'text', id: 'files-takedown-item-input', className: 'files-input', value: f.itemText, maxLength: 300, attrs: { 'aria-label': WORDS.itemLabel } });
+          const itemIn = h('input', { type: 'text', id: 'files-takedown-item-input', className: 'hos-text files-input', value: f.itemText, maxLength: 300, attrs: { 'aria-label': WORDS.itemLabel } });
           itemIn.addEventListener('input', () => { f.itemText = itemIn.value; f.item = itemNumberFrom(itemIn.value); });
           kids.push(h('label', { className: 'files-field' }, [WORDS.itemLabel, itemIn]));
           kids.push(h('p', { className: 'files-hint', text: WORDS.itemHint }));
         }
-        const name = h('input', { type: 'text', id: 'files-takedown-name', className: 'files-input', value: f.name, maxLength: NAME_MAX, attrs: { autocomplete: 'name' } });
+        const name = h('input', { type: 'text', id: 'files-takedown-name', className: 'hos-text files-input', value: f.name, maxLength: NAME_MAX, attrs: { autocomplete: 'name' } });
         name.addEventListener('input', () => { f.name = name.value; });
-        const contact = h('input', { type: 'text', id: 'files-takedown-contact', className: 'files-input', value: f.contact, maxLength: CONTACT_MAX, attrs: { autocomplete: 'email' } });
+        const contact = h('input', { type: 'text', id: 'files-takedown-contact', className: 'hos-text files-input', value: f.contact, maxLength: CONTACT_MAX, attrs: { autocomplete: 'email' } });
         contact.addEventListener('input', () => { f.contact = contact.value; });
-        const statement = h('textarea', { id: 'files-takedown-statement', className: 'files-input', value: f.statement, maxLength: STATEMENT_MAX, rows: 5, placeholder: WORDS.statementHint });
+        const statement = h('textarea', { id: 'files-takedown-statement', className: 'hos-text files-input', value: f.statement, maxLength: STATEMENT_MAX, rows: 5, placeholder: WORDS.statementHint });
         statement.addEventListener('input', () => { f.statement = statement.value; });
-        const tick = h('input', { type: 'checkbox', id: 'files-takedown-good-faith', checked: f.goodFaith });
+        const tick = h('input', { type: 'checkbox', className: 'hos-check', id: 'files-takedown-good-faith', checked: f.goodFaith });
         const send = h('button', {
-          type: 'button', id: 'files-takedown-send', className: 'files-btn files-btn-danger', text: f.sending ? WORDS.sending : WORDS.send,
+          type: 'button', id: 'files-takedown-send', className: 'hos-button danger', text: f.sending ? WORDS.sending : WORDS.send,
           disabled: f.sending || !f.goodFaith,
         });
         // Ticking the box turns Send on without drawing the form again (what was typed stays put).
@@ -250,7 +250,7 @@
         if (f.error) kids.push(h('p', { className: 'files-warn', id: 'files-takedown-error', attrs: { role: 'alert' }, text: f.error }));
         kids.push(h('div', { className: 'files-form-buttons' }, [
           send,
-          h('button', { type: 'button', id: 'files-takedown-cancel', className: 'files-btn', text: WORDS.cancel, on: { click: close } }),
+          h('button', { type: 'button', id: 'files-takedown-cancel', className: 'hos-button secondary', text: WORDS.cancel, on: { click: close } }),
         ]));
       }
       const overlay = h('div', { id: 'files-takedown-open', className: 'files-viewer', attrs: { role: 'dialog', 'aria-label': WORDS.title } }, [
@@ -386,7 +386,7 @@
       else if (!st.requests.length) kids.push(h('p', { className: 'files-hint', id: 'files-takedowns-none', text: WORDS.adminNone }));
       for (const r of st.requests || []) {
         const busy = st.busy.has(r.id);
-        const note = h('textarea', { className: 'files-input', rows: 2, maxLength: NOTE_MAX, value: st.notes.get(r.id) || '', placeholder: WORDS.adminNotePlaceholder, dataset: { takedownNote: r.id } });
+        const note = h('textarea', { className: 'hos-text files-input', rows: 2, maxLength: NOTE_MAX, value: st.notes.get(r.id) || '', placeholder: WORDS.adminNotePlaceholder, dataset: { takedownNote: r.id } });
         note.addEventListener('input', () => { st.notes.set(r.id, note.value); });
         const item = h('a', { href: '/files/' + (Number(r.item_id) || 0), text: itemWords(Number(r.item_id) || 0, r.item_title) });
         kids.push(h('div', { className: 'files-admin-row files-takedown-row', dataset: { takedown: r.id } }, [
@@ -398,8 +398,8 @@
             h('p', { className: 'files-viewer-desc', text: String(r.statement || '') }),
             note,
           ]),
-          h('button', { type: 'button', className: 'files-btn files-btn-small files-btn-danger', text: WORDS.removeItem, disabled: busy, dataset: { decide: 'removed' }, on: { click: () => decide(r, 'removed') } }),
-          h('button', { type: 'button', className: 'files-btn files-btn-small', text: WORDS.keep, disabled: busy, dataset: { decide: 'kept' }, on: { click: () => decide(r, 'kept') } }),
+          h('button', { type: 'button', className: 'hos-button danger sm', text: WORDS.removeItem, disabled: busy, dataset: { decide: 'removed' }, on: { click: () => decide(r, 'removed') } }),
+          h('button', { type: 'button', className: 'hos-button secondary sm', text: WORDS.keep, disabled: busy, dataset: { decide: 'kept' }, on: { click: () => decide(r, 'kept') } }),
         ]));
       }
       if (st.msg) kids.push(h('p', { className: 'files-hint' + (st.warn ? ' files-warn' : ''), id: 'files-takedowns-msg', text: st.msg }));

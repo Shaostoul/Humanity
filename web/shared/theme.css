@@ -703,6 +703,7 @@ input[type="range"]:focus-visible {
 .hos-button.success { background-color: var(--success); color: var(--text-on-accent); }
 .hos-button.active { background-color: var(--accent); color: var(--text-on-accent); box-shadow: none; }
 .hos-button.full { width: 100%; }
+.hos-button.sm { font-size: var(--text-sm); }
 .hos-button:not(:disabled):not([aria-disabled="true"]):hover { background-image: linear-gradient(var(--bg-hover), var(--bg-hover)); }
 .hos-button:disabled, .hos-button[aria-disabled="true"] { opacity: 0.5; cursor: default; }
 @media (pointer: coarse) { .hos-button { min-height: var(--touch-target); min-width: var(--touch-target); } }
@@ -801,6 +802,7 @@ input[type="range"]:focus-visible {
 .hos-section-nav-group { display: flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--row-gap); font-size: var(--text-sm); color: var(--nav-tint); }
 .hos-section-nav-group::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--nav-tint); }
 .hos-section-nav > button {
+  width: 100%;
   box-sizing: border-box; min-height: 28px; margin-bottom: var(--space-sm); padding: var(--button-pad-y) var(--button-pad-x);
   border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--text-muted);
   font: inherit; font-size: var(--text-base); line-height: normal; text-align: left; cursor: pointer;
@@ -814,6 +816,7 @@ input[type="range"]:focus-visible {
 @media (pointer: coarse) { .hos-section-nav > button { min-height: var(--touch-target); } }
 @media (max-width: 700px) {
   .hos-section-nav { flex-direction: row; flex-wrap: wrap; gap: 0 var(--space-xs); }
+  .hos-section-nav > button { width: auto; }
   .hos-section-nav-group { flex-basis: 100%; }
 }
 

@@ -10286,3 +10286,10 @@ he noticed the "2+ hour task".
 - **Cause**: the server's "This server has no owner yet" line went out before the peer list, which is what tells a page it is signed in, and a page takes a line from the server before that for a refusal. So on every newly set up server the pages that sign in by themselves stopped at it.
 - **Fix**: `src/relay/relay.rs` sends the line after the peer list and the name.
 - **Held by**: `src/relay/features.rs` `the_unclaimed_notice_goes_to_the_signing_in_socket_only`.
+
+## BUG-637: the website's Files page hung its empty middle and right panes a third of the way down the page (FIXED 2026-12-21, found 2026-12-21)
+
+- **Found by**: the four-corners lane, picturing the page beside the app's for web-native-parity.md rung 4 (Files): at 1600 wide the list began at 235 px, the empty middle pane at 429 and the empty details at 373. Until an item was chosen, and so on opening the page, the three never started level.
+- **Cause**: `web/shared/files-places.css` (2026-10-19) gave `.files-pane-empty` a `margin-top: 30%`, meant for a line of words in an empty pane of Shared files (`files-shared.js`). The panes themselves wear the same class while nothing is chosen (`files-item.js`, `files.css`), and a margin in percent is of the width, so each moved down by a third of its own.
+- **Fix**: the rule names the line alone, `.files-hint.files-pane-empty`.
+- **Held by**: `scripts/tests/files-look-web.test.js`, "the three panes start level", seen red on main at b14c3e8c8 ("files-places.css .files-pane-empty moves a pane: margin-top: 30%"). In a browser the three now begin at the same height with nothing chosen, an item open, its Edit open, and in Shared files.

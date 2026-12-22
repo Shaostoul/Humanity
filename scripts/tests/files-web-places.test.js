@@ -398,27 +398,26 @@ test("6. the server's data folder is an admin's alone: a member has no such plac
 // computer', 'files-places-group'], ['What you share', 'files-places-group'], ...]); and with the
 // groups' order swapped (blue before green), the same assertion and 1's "green, then blue".
 test("7. the places come in three groups, red, green, blue, each heading and place in its colour token; the private group says the desktop holds it; every place has its hint", async () => {
-  const css = readText(path.join(WEB, "shared", "files-places.css"));
-  for (const [tint, token] of [["red", "--danger"], ["green", "--success"], ["blue", "--info"]]) {
-    assert.ok(css.includes(".files-places-" + tint + " { --place-tint: var(" + token + "); }"), "the " + tint + " group takes the theme's " + token + " (the launcher's)");
-    assert.ok(css.includes(".files-place-" + tint + " { --place-tint: var(" + token + "); }"), "and its places too");
+  // The shared side list since 2026-12-21 (theme.css .hos-section-nav, the desktop's section_nav).
+  const css = readText(path.join(WEB, "shared", "theme.css"));
+  for (const [tint, token] of [["danger", "--nav-red"], ["success", "--success"], ["info", "--info"]]) {
+    assert.ok(css.includes(".hos-section-nav." + tint + " { --nav-tint: var(" + token + "); }"), "a " + tint + " group and its places take the theme's " + token);
   }
   const { doc } = await openPage({ view: "panes", routes: routes() });
   const nav = byId(doc, "files-places");
-  const groups = nav.children.filter((c) => c.tagName === "P" && c.className.startsWith("files-places-group"));
-  assert.deepEqual(groups.map((g) => [text(g), g.className]), [
-    ["Private, on this computer", "files-places-group files-places-red"],
-    ["What you share", "files-places-group files-places-green"],
-    ["What everyone shares", "files-places-group files-places-blue"],
+  assert.deepEqual(nav.children.map((g) => [text(g.children[0]), g.children[0].className, g.className]), [
+    ["Private, on this computer", "hos-section-nav-group", "hos-section-nav danger"],
+    ["What you share", "hos-section-nav-group", "hos-section-nav success"],
+    ["What everyone shares", "hos-section-nav-group", "hos-section-nav info"],
   ], "Private, on this computer is red, What you share green, What everyone shares blue");
   // In order down the list: each heading, then its places.
-  const order = nav.children.map((c) => (c.tagName === "BUTTON" ? c.id.replace("files-place-", "") : c.dataset.group || "note"));
+  const order = nav.children.flatMap((g) => [g.dataset.group].concat(g.children.slice(1).map((c) => (c.tagName === "BUTTON" ? c.id.replace("files-place-", "") : "note"))));
   assert.deepEqual(order, ["private", "note", "you-share", "yours", "your-shared-files", "everyone-shares", "shared", "shared-files"], "the groups' headings over their places");
-  assert.equal(text(nav.children[1]), FPL.WORDS.privateLine, "the private group says where its places are");
+  assert.equal(text(nav.children[0].children[1]), FPL.WORDS.privateLine, "the private group says where its places are");
   assert.match(FPL.WORDS.privateLine, /desktop app/);
-  for (const [id, tint] of [["yours", "green"], ["your-shared-files", "green"], ["shared", "blue"], ["shared-files", "blue"]]) {
+  for (const [id, tint] of [["yours", "success"], ["your-shared-files", "success"], ["shared", "info"], ["shared-files", "info"]]) {
     const b = byId(doc, "files-place-" + id);
-    assert.ok(b.className.includes("files-place-" + tint), id + " is " + tint);
+    assert.ok(b.parentNode.className.includes(tint), id + " is " + tint);
     assert.ok(b.dataset.tipDesc && b.dataset.tipDesc === FPL.hintOf(id) && !b.dataset.tipDesc.startsWith("files."), id + " has its hint, in words");
   }
   assert.equal(byId(doc, "files-place-shared").getAttribute("aria-current"), "page", "the page still opens on what everyone shares");
@@ -463,7 +462,7 @@ test("8. Yours on <server>: the page's own list asked for by your key alone; no 
   assert.equal(byId(doc, "files-suggest-btn"), null, "no Suggest a category");
   assert.equal(byId(doc, "files-view-panes"), null, "no Panes or Gallery switch");
   assert.ok(byId(doc, "files-add-btn"), "Add to Files stays: it adds to yours");
-  assert.ok(byId(doc, "files-place-yours").className.includes("files-place-active"), "Yours is the place picked");
+  assert.ok(byId(doc, "files-place-yours").className.includes("active"), "Yours is the place picked");
 
   byId(doc, "files-place-shared").click();
   await settle();

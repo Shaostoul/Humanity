@@ -454,6 +454,26 @@ here and built in rungs, each checked side by side before the next: the app's sn
      the website reaches from their own corners' buttons. The stream platforms are still written into
      the page, not a data file (infinite-of-x). Tests: `scripts/tests/profile-look-web.test.js`, five,
      each seen red on main at b14c3e8c8.
+     Its words come from the word file by key (the group `profile_form`) and every control on it has
+     a plain-language hint, where 57 had none: the app's `profile.rs` can take the same keys.
+   - **Files, 2026-12-21** (before Calendar, which waits for the operator's word on the Planner,
+     [tasks.md](tasks.md)). As the app's (`files.rs`, `files/`): the page is the window's width; its
+     name at the title size with Add to Files, Suggest a category, Refresh (new here), the view switch
+     and How this page works beside it; then cards side by side. The places are the shared side list
+     (`.hos-section-nav`) in red, green and blue, at the top of the left pane, and in a card beside the
+     Gallery and the Admin section, where they were a row across the top. A row and a tile show a kind
+     without a picture by the app's painted mark (a play triangle, a box, a picture's frame, a page);
+     a tile is 220 wide, its picture whole in 150, then title, first line, by whom, its facts, and
+     Featured, Kept by the server, Members only and the labels as coloured words where they were
+     pills. An item's details go in the app's order: who and how much, the buttons with Edit first,
+     what was said, the licence, the files. Every button, box, tick and card is a shared widget; the
+     app's small button is new among them, `.hos-button.sm`. The tinted sections' headings and a file
+     badge's words lost their bold everywhere they show, the chat included, as the app has none. The
+     empty panes no longer hang down the page (its entry in docs/BUGS.md). Kept apart: the line saying
+     why this browser is not signed in, with Try again; Close over an item's details; the page's boxes
+     at the body size where the app's drop-downs are egui's own small ones; the server's data folder,
+     whose three columns keep the data browser's styles. Tests: `scripts/tests/files-look-web.test.js`,
+     six, each seen red on main at b14c3e8c8.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused
