@@ -304,7 +304,7 @@
       const when = 'Reported ' + (dayOf(r && r.created_at) || 'on an unknown day') + ', decided ' + (dayOf(r && r.decided_at) || 'on an unknown day');
       const note = r && typeof r.note === 'string' ? r.note.trim() : '';
       list.appendChild(h('li', { className: 'takedown-log-row', dataset: { takedown: id } }, [
-        h('strong', { className: 'takedown-log-outcome takedown-log-' + (r && r.outcome === 'removed' ? 'removed' : 'kept'), text: outcome }),
+        h('span', { className: 'takedown-log-outcome takedown-log-' + (r && r.outcome === 'removed' ? 'removed' : 'kept'), text: outcome }),
         ' ',
         h('span', { className: 'takedown-log-item', text: itemWords(itemId, r && r.item_title) }),
         h('span', { className: 'takedown-log-when', text: ' · ' + when + ' · #' + id }),

@@ -35,7 +35,7 @@ test('the frame, tabs, buttons, boxes and cards are the shared ones, and nothing
   assert.match(HTML, /<details class="hos-fold" id="mp-keys">/, 'the shared fold');
   assert.doesNotMatch(CSS, /font-weight:\s*(500|600|700|800|bold)|text-transform/, 'no bold, no capitals');
   for (const m of HTML.matchAll(/<button [^>]*>/g)) if (!m[0].includes('data-icon=')) assert.match(m[0], /hos-button (primary|secondary|ghost)/, m[0].slice(0, 80));
-  for (const m of HTML.matchAll(/<(input|select) [^>]*>/g)) assert.match(m[0], m[1] === 'input' ? /hos-text/ : /side-select/, m[0].slice(0, 80));
+  for (const m of HTML.matchAll(/<(input|select) [^>]*>/g)) assert.match(m[0], m[1] === 'input' ? /hos-text/ : /hos-select/, m[0].slice(0, 80));
   for (const m of APP.matchAll(/el\('(?:button|a)', '([^']*)'/g)) assert.match(m[1], /hos-button (primary|secondary|ghost)/, m[0]);
 });
 

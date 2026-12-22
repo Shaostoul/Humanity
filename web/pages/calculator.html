@@ -49,13 +49,14 @@
     .calc-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin-top: var(--space-sm); }
     .calc-line .hos-text { width: 12em; max-width: 100%; }
     .calc-line .calc-code { width: 5em; text-transform: uppercase; }
-    .side-select { max-width: 100%; padding: 2px 6px; border: 1px solid var(--text-muted); border-radius: var(--widget-radius); background: var(--bg-card); color: var(--text); font: inherit; font-size: var(--text-base); cursor: pointer; }
+    @media (pointer: coarse) { .calc-key.fn { min-height: var(--touch-target); } }
     @media (max-width: 767px) {
       .calc-pad { width: 100%; }
       .calc-key.fn { min-height: var(--touch-target); }
-      .calc-sum-row, .side-select { min-height: var(--touch-target); }
+      .calc-sum-row { min-height: var(--touch-target); }
       .calc-phone-not { display: none; }
     }
+    .hos-select { font-size: var(--text-base); }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -139,12 +140,12 @@
     <div class="hos-tabs" id="conv-cats" role="tablist"></div>
     <div class="calc-line">
       <input class="hos-text" id="conv-from-val" data-i18n-aria-label="calculator.from_value_label" aria-label="Amount to change" type="number" value="1" data-on-input="doConvert()" data-i18n-tip="calculator.from_value_hint" data-tip-desc="Type the amount you want to change into the other unit.">
-      <select class="side-select" id="conv-from-unit" data-i18n-aria-label="calculator.from_unit_label" aria-label="Unit to change from" data-on-change="doConvert()" data-i18n-tip="calculator.from_unit_hint" data-tip-desc="Picks the unit you are changing from."></select>
+      <select class="hos-select" id="conv-from-unit" data-i18n-aria-label="calculator.from_unit_label" aria-label="Unit to change from" data-on-change="doConvert()" data-i18n-tip="calculator.from_unit_hint" data-tip-desc="Picks the unit you are changing from."></select>
       <button type="button" class="hos-button secondary" data-on-click="swapUnits()" data-i18n="calculator.swap_title" data-i18n-tip="calculator.swap_hint" data-tip-desc="Swaps the two units, so the change goes the other way.">Swap units</button>
     </div>
     <div class="calc-line">
       <input class="hos-text" id="conv-to-val" data-i18n-aria-label="calculator.to_value_label" aria-label="Answer" type="text" readonly data-i18n-tip="calculator.to_value_hint" data-tip-desc="The answer: the same amount in the other unit. You cannot type here.">
-      <select class="side-select" id="conv-to-unit" data-i18n-aria-label="calculator.to_unit_label" aria-label="Unit for the answer" data-on-change="doConvert()" data-i18n-tip="calculator.to_unit_hint" data-tip-desc="Picks the unit you want the answer in."></select>
+      <select class="hos-select" id="conv-to-unit" data-i18n-aria-label="calculator.to_unit_label" aria-label="Unit for the answer" data-on-change="doConvert()" data-i18n-tip="calculator.to_unit_hint" data-tip-desc="Picks the unit you want the answer in."></select>
     </div>
     <p class="calc-small" id="conv-formula"></p>
   </section>

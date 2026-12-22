@@ -53,7 +53,6 @@
     .srv-row > .srv-number, .srv-tier .srv-number { flex: none; }
     .srv-tier > .srv-name { flex: 0 1 220px; }
     .srv-action { margin-bottom: var(--space-sm); }
-    .side-select { max-width: 100%; padding: 2px 6px; border: 1px solid var(--text-muted); border-radius: var(--widget-radius); background: var(--bg-card); color: var(--text); font: inherit; font-size: var(--text-sm); cursor: pointer; }
     /* The last day, a bar an hour; the one under the pointer says its number. */
     .srv-chart { display: flex; align-items: flex-end; gap: 2px; height: 96px; }
     .srv-bar { position: relative; flex: 1; min-width: 2px; border-radius: 2px 2px 0 0; background: var(--accent); }
@@ -70,15 +69,14 @@
     }
     .channel-access-row { display: contents; }
     .channel-access-head { color: var(--text-secondary); font-size: var(--text-sm); }
-    .channel-access-grid .side-select { width: 100%; }
+    .channel-access-grid .hos-select { width: 100%; }
     .channel-access-lines p { margin: 0; }
     #adminlog-scroll { overflow-x: auto; }
     #adminlog-scroll table { border-collapse: collapse; font-size: var(--text-sm); }
     #adminlog-scroll th { color: var(--text-secondary); font-weight: 400; text-align: left; }
     #adminlog-scroll th, #adminlog-scroll td { padding: 2px var(--space-md) 2px 0; vertical-align: top; }
     #dashboard .hos-fold { margin-bottom: var(--space-xs); }
-    @media (pointer: coarse) { .side-select { min-height: var(--touch-target); font-size: var(--text-base); } }
-    @media (max-width: 600px) { .srv-fields { grid-template-columns: minmax(0, 1fr); gap: 2px; } .srv-fields > label > .hos-text, .srv-fields > label > .side-select, .srv-fields > label > .hos-check { margin-bottom: var(--space-sm); } .srv-under { margin-left: 0; } }
+    @media (max-width: 600px) { .srv-fields { grid-template-columns: minmax(0, 1fr); gap: 2px; } .srv-fields > label > .hos-text, .srv-fields > label > .hos-select, .srv-fields > label > .hos-check { margin-bottom: var(--space-sm); } .srv-under { margin-left: 0; } }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -90,7 +88,7 @@
 <script src="/shared/icons.js"></script>
 <script src=/shared/shell.js data-active=ops></script>
 <!-- Which server this page is on, held under the nav while the page scrolls (media-round-5-plan.md 3.11). -->
-<script src="/shared/server-strip.js?v=2026121901"></script>
+<script src="/shared/server-strip.js?v=2026122201"></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/settings.js"></script>
 
@@ -124,7 +122,7 @@
       <div id="alerts-list"><p class="srv-small" data-i18n="common.loading">Loading...</p></div>
       <div class="srv-row">
         <label class="srv-small" for="alert-add-kind" data-i18n="server_settings.alerts.add_label">Add:</label>
-        <select class="side-select" id="alert-add-kind" data-i18n-tip="server_settings.alerts.kind_hint" data-tip-desc="What kind of channel to add: ntfy, Discord, a webhook (Slack and email services take one) or Telegram."></select>
+        <select class="hos-select" id="alert-add-kind" data-i18n-tip="server_settings.alerts.kind_hint" data-tip-desc="What kind of channel to add: ntfy, Discord, a webhook (Slack and email services take one) or Telegram."></select>
         <input class="hos-text" id="alert-add-label" type="text" data-i18n-placeholder="server_settings.alerts.your_name" placeholder="your name for it" data-i18n-aria-label="server_settings.alerts.your_name" aria-label="your name for it" autocomplete="off" data-i18n-tip="server_settings.alerts.label_hint" data-tip-desc="A name for this channel, for you. You can leave it empty.">
         <input class="hos-text" id="alert-add-address" type="password" placeholder="https://ntfy.sh/a-long-random-name" aria-label="https://ntfy.sh/a-long-random-name" autocomplete="off" data-i18n-tip="server_settings.alerts.address_hint" data-tip-desc="The channel's web address, or for Telegram its bot token. It stays on the server; afterwards only its last characters are shown.">
         <input class="hos-text" id="alert-add-chat" type="text" data-i18n-placeholder="server_settings.alerts.chat_number" placeholder="chat number" data-i18n-aria-label="server_settings.alerts.chat_number" aria-label="chat number" autocomplete="off" data-i18n-tip="server_settings.alerts.chat_hint" data-tip-desc="The number of the Telegram chat the alerts go to.">
@@ -318,7 +316,7 @@
 <!-- The action registry (2026-10-22): BLAKE3 for the signed purpose, the shared rules, the panels. -->
 <script src="/shared/blake3.js?v=3"></script>
 <script src="/shared/admin-actions.js?v=2026122101"></script>
-<script src="/pages/server-settings-console.js?v=2026122102"></script>
+<script src="/pages/server-settings-console.js?v=2026122210"></script>
 <script src="/pages/backups-admin.js?v=2026122101"></script>
 <script src="/pages/server-settings-app.js?v=2026122101"></script>
 </body>

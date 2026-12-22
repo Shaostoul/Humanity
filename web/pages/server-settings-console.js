@@ -277,7 +277,7 @@
     if (!peers.length) list.appendChild(small(t('server_settings.federation.no_peers')));
     peers.forEach(function (p) {
       const id = p.server_id;
-      const sel = hint(el('select', { cls: 'side-select', 'aria-label': (p.name || id) + ': ' + t('server_settings.federation.trust_selected', { tier: p.trust_tier || 0 }) }), 'server_settings.federation.trust_hint');
+      const sel = hint(el('select', { cls: 'hos-select', 'aria-label': (p.name || id) + ': ' + t('server_settings.federation.trust_selected', { tier: p.trust_tier || 0 }) }), 'server_settings.federation.trust_hint');
       [0, 1, 2, 3].forEach(function (n) {
         const o = el('option', { value: String(n), text: t('server_settings.federation.tier_' + n) });
         if (n === (p.trust_tier || 0)) o.selected = true;
@@ -413,7 +413,7 @@
 
   /** A picker of `levels`, `chosen` selected, with its hint by key. */
   function levelPicker(levels, chosen, hintKey) {
-    const sel = hint(el('select', { cls: 'side-select' }), hintKey);
+    const sel = hint(el('select', { cls: 'hos-select' }), hintKey);
     for (const l of levels) {
       const o = el('option', { text: window.i18n.t(LEVEL_WORDS[l]) });
       o.value = l;
@@ -572,7 +572,7 @@
       if (i.kind === 'bool') {
         input = hint(el('input', { type: 'checkbox', cls: 'hos-check' }), 'server_settings.all_actions.bool_hint');
       } else if (i.kind === 'choice') {
-        input = hint(el('select', { cls: 'side-select' }), 'server_settings.all_actions.choice_hint');
+        input = hint(el('select', { cls: 'hos-select' }), 'server_settings.all_actions.choice_hint');
         input.appendChild(el('option', { value: '', text: t('server_settings.all_actions.choose') }));
         (i.choices || []).forEach(function (c) { input.appendChild(el('option', { value: c, text: c })); });
       } else {

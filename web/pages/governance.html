@@ -49,7 +49,6 @@
     .gov-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
     .gov-line .hos-slider { width: 100px; }
     .gov-form > .gov-line { margin-bottom: var(--space-sm); }
-    .side-select { padding: 2px 6px; border: 1px solid var(--text-muted); border-radius: var(--widget-radius); background: var(--bg-card); color: var(--text); font: inherit; font-size: var(--text-sm); cursor: pointer; }
     .gov-list { font-size: var(--text-sm); }
     .gov-list > .hos-card { color: var(--text-muted); width: fit-content; }
     .gov-list .hos-fold > summary { gap: 0 var(--space-md); }
@@ -70,8 +69,7 @@
     .gov-meter b { position: relative; padding-left: 9px; font-weight: 400; }
     .gov-mine { color: var(--accent); }
     @media (pointer: coarse) {
-      .gov-form > .hos-text, .side-select { font-size: var(--text-base); }
-      .side-select { min-height: var(--touch-target); }
+      .gov-form > .hos-text { font-size: var(--text-base); }
     }
   </style>
 <script src="/shared/safe-markup.js"></script>
@@ -121,7 +119,7 @@
       <textarea id="prop-body" class="hos-text" rows="4" maxlength="8000" data-i18n-tip="governance.body_hint" data-tip-desc="Explain what would change, why, and what happens if it passes. People read this before they vote."></textarea>
       <p id="prop-no-kinds" class="gov-small" data-i18n="governance.no_kinds" hidden>This server has not said which kinds of proposal it takes, so a proposal cannot be made here yet.</p>
       <div class="gov-line">
-        <select id="prop-type" class="side-select" aria-label="Type" data-i18n-aria-label="governance.type_label" data-i18n-tip="governance.type_hint" data-tip-desc="Chooses what kind of proposal this is. This server's own list: each kind has its own scope and its own rules for how many people must vote and how many must agree."></select>
+        <select id="prop-type" class="hos-select" aria-label="Type" data-i18n-aria-label="governance.type_label" data-i18n-tip="governance.type_hint" data-tip-desc="Chooses what kind of proposal this is. This server's own list: each kind has its own scope and its own rules for how many people must vote and how many must agree."></select>
         <span id="prop-scope" class="gov-scope-words"></span>
         <input type="range" class="hos-slider" id="prop-days" min="1" max="30" step="1" value="7" aria-label="voting window" data-i18n-aria-label="governance.voting_window" data-i18n-tip="governance.days_hint" data-tip-desc="Sets how many days people have to vote before the proposal closes.">
         <output id="prop-days-said" for="prop-days"></output>

@@ -25,45 +25,47 @@
        rule, Start here in an accent card, the essay cards, three folds, the live numbers, Be part
        of it. Every colour is a theme token. */
     body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
-    .ms-wrap { flex: 1; max-width: 960px; width: 100%; margin: 0 auto; padding: var(--space-xl) var(--space-xl) var(--space-3xl); }
-    .ms-rule { height: 3px; border-radius: 2px; background: var(--accent); margin-bottom: var(--space-md); }
-    .ms-hero h1 { font-size: var(--text-3xl); font-weight: 800; margin-bottom: var(--space-xs); }
-    .ms-mission { color: var(--accent); font-size: var(--text-lg); font-weight: 700; margin-bottom: var(--space-sm); }
-    .ms-scope-line { color: var(--text-muted); margin-bottom: var(--space-xs); }
-    .ms-essay { margin: var(--space-md) 0 var(--space-lg); color: var(--text-muted); }
-    .ms-wrap a { color: var(--accent); }
-    .ms-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-lg); margin-bottom: var(--space-md); }
-    .ms-card-accent { border: 1.5px solid var(--accent); }
-    .ms-card-accent h2 { color: var(--accent); }
-    .ms-card h2 { font-size: var(--text-xl); font-weight: 700; margin-bottom: var(--space-sm); }
-    .ms-card p { line-height: 1.6; color: var(--text-muted); margin-bottom: var(--space-sm); }
-    .ms-muted { color: var(--text-muted); font-size: var(--text-sm); }
+    #page-app { flex: 1; }
+    #page-app > * { max-width: 860px; } /* mission.rs COLUMN: a longer line is hard to read */
+    #page-app p { margin: 0; font-size: var(--text-base); color: var(--text-secondary); }
+    #page-app a:not(.hos-button) { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+    #page-app .ms-rule { height: 3px; border-radius: 2px; background: var(--accent); margin-bottom: var(--space-md); }
+    .ms-title { display: flex; align-items: center; gap: var(--space-md); }
+    .ms-title h1 { margin: 0; font-size: calc(var(--text-3xl) * 1.3); }
+    .ms-badge { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: var(--accent); color: var(--text-on-accent); }
+    #page-app .ms-mission { margin: var(--space-xs) 0 var(--space-sm); font-size: var(--text-xl); color: var(--accent); }
+    .ms-scope-line + .ms-scope-line { margin-top: var(--space-xs); }
+    #page-app .ms-essay { margin: var(--space-sm) 0 var(--space-lg); color: var(--text-muted); }
+    /* The first step in an accent edge, as wide as its words; the long words with no edge, so they
+       read as prose rather than calls to action (mission.rs accent_card, quiet_card). */
+    .ms-card { margin-bottom: var(--space-md); }
+    #page-app .ms-card > p + p, #page-app .ms-gap { margin-top: var(--space-sm); }
+    .ms-accent { width: fit-content; box-sizing: border-box; border: 1.5px solid var(--accent); }
+    .ms-accent .hos-card-title { color: var(--accent); }
+    .ms-quiet { border-color: transparent; }
+    #page-app .ms-small { font-size: var(--text-sm); color: var(--text-muted); }
     .ms-buttons { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-sm); }
-    .ms-btn { display: inline-block; padding: var(--space-sm) var(--space-lg); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-input); color: var(--text); font: inherit; font-size: var(--text-sm); cursor: pointer; text-decoration: none; }
-    .ms-wrap a.ms-btn { color: var(--text); }
-    .ms-btn:hover, .ms-btn:focus-visible { border-color: var(--accent); }
-    .ms-wrap a.ms-btn-primary, .ms-btn-primary { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
-    .ms-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; }
+    .ms-chips { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-md); margin: var(--space-sm) 0 0; padding: 0; }
     .ms-chips li { border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: var(--text-sm); }
-    .ms-fold { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: var(--space-md); }
-    .ms-fold summary { cursor: pointer; padding: var(--space-md) var(--space-lg); font-weight: 700; }
-    .ms-fold-body { padding: 0 var(--space-lg) var(--space-lg); }
-    .ms-fold-body > p { color: var(--text-muted); line-height: 1.6; }
+    .ms-fold { margin-bottom: var(--space-md); }
     .ms-scope { margin: var(--space-sm) 0; }
-    .ms-scope h3 { color: var(--accent); font-size: var(--text-base); font-weight: 700; margin-bottom: 2px; }
-    .ms-scope p { color: var(--text-muted); font-size: var(--text-sm); line-height: 1.55; margin: 0; }
-    .ms-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-sm); margin: var(--space-sm) 0; }
-    .ms-tile { background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-md); }
-    .ms-tile-label { color: var(--text-muted); font-size: var(--text-sm); }
-    .ms-tile-value { color: var(--accent); font-size: var(--text-2xl); font-weight: 700; }
-    .ms-tile-trend { color: var(--success); font-size: var(--text-sm); margin-left: var(--space-xs); }
-    .ms-tile-bar { height: 6px; border-radius: 3px; background: var(--bg-card); overflow: hidden; margin-top: var(--space-xs); }
-    .ms-tile-bar > div { height: 100%; background: var(--success); }
-    .ms-activity { margin-top: var(--space-sm); }
-    .ms-activity h3 { font-size: var(--text-lg); margin-bottom: var(--space-xs); }
-    .ms-activity dl { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--space-md); }
-    .ms-activity dt { color: var(--text-muted); }
-    .ms-together { font-style: italic; color: var(--text-muted); margin: var(--space-lg) 0; }
+    .ms-scope h3 { margin: 0; font-size: var(--text-base); color: var(--accent); }
+    #page-app .ms-scope p { font-size: var(--text-sm); }
+    /* mission.rs stat_card: three across at the most, 180 wide inside its card. */
+    .ms-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 194px), 1fr)); gap: var(--space-sm); max-width: 640px; margin-top: var(--space-xs); }
+    .ms-tiles-two { max-width: 424px; margin-top: var(--space-md); }
+    .ms-tile { box-sizing: border-box; }
+    .ms-tile-label { font-size: var(--text-sm); color: var(--text-muted); }
+    .ms-tile-value { font-size: var(--text-3xl); line-height: 1.3; color: var(--accent); }
+    .ms-tile-trend { margin-left: var(--space-sm); font-size: var(--text-sm); color: var(--text-muted); }
+    .ms-tile-trend.up { color: var(--success); }
+    .ms-activity { width: fit-content; max-width: 100%; box-sizing: border-box; margin-top: var(--space-md); }
+    .ms-activity h3 { margin: 0 0 var(--space-xs); font-size: var(--text-xl); }
+    .ms-activity dl { margin: 0; }
+    .ms-activity dl > div { display: flex; flex-wrap: wrap; gap: 0 var(--space-sm); }
+    .ms-activity dt { color: var(--text-secondary); }
+    .ms-activity dd { margin: 0; overflow-wrap: anywhere; }
+    #page-app .ms-together { margin: var(--space-lg) 0; font-style: italic; }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -75,42 +77,45 @@
 <script src="/shared/shell.js" data-active="mission"></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/settings.js"></script>
-<main id="page-app" class="ms-wrap">
+<main id="page-app" class="hos-page dense">
   <!-- The desktop's twin is its Mission page (src/gui/pages/mission.rs, 2026-12-17): the same words by key, in the same order (scripts/tests/mission-web.test.js holds the order), and the same live numbers from this server's GET /api/civilization (mission-app.js). The whole essay stays in the Library (Humanity's Mission); this page links to it and holds no copy. Until 2026-12-17 /mission forwarded to that essay and /civilization showed the numbers; this page took in both. -->
+  <div class="ms-rule"></div>
   <header class="ms-hero">
-    <div class="ms-rule"></div>
-    <h1 data-i18n="mission.title">Mission</h1>
+    <div class="ms-title">
+      <span class="ms-badge" id="ms-badge" aria-hidden="true"></span>
+      <h1 data-i18n="mission.title">Mission</h1>
+    </div>
     <p class="ms-mission" data-i18n="humanity.mission">End poverty. Unite humanity.</p>
     <p class="ms-scope-line" data-i18n="mission.for_you">For you: the tools to feed, power, and provide for yourself and the people you love.</p>
     <p class="ms-scope-line" data-i18n="mission.for_all">For all of us: a fair way to end poverty together. No tyrants, no corporations, no catch. Free and open source, for every human and every AI.</p>
     <p class="ms-essay"><span data-i18n="mission.essay_line">The whole case, in one essay:</span> <a href="/library#humanitys-mission" data-i18n="mission.essay" data-i18n-tip="mission.essay_hint" data-tip-desc="Opens the full essay in the Library: why HumanityOS exists and how it means to end poverty.">Read Humanity's Mission</a></p>
   </header>
-  <section class="ms-card ms-card-accent">
-    <h2 data-i18n="mission.start_here">Start here</h2>
-    <p class="ms-muted" data-i18n="mission.start_here_desc">New here? Pick a place to begin, then read as much or as little below as you like.</p>
+  <section class="hos-card ms-card ms-accent">
+    <h2 class="hos-card-title" data-i18n="mission.start_here">Start here</h2>
+    <p class="ms-small" data-i18n="mission.start_here_desc">New here? Pick a place to begin, then read as much or as little below as you like.</p>
     <div class="ms-buttons">
-      <a class="ms-btn ms-btn-primary" href="/onboarding" data-i18n="mission.get_oriented" data-i18n-tip="nav.onboarding_hint" data-tip-desc="Getting started by doing: short chains of steps toward clean water, food and power.">Get oriented</a>
-      <a class="ms-btn" href="/laws" data-i18n="mission.see_laws" data-i18n-tip="humanity.see_laws_hint" data-tip-desc="Opens Laws: the rules HumanityOS runs by, and real-world laws you can look up for where you live.">See your Laws</a>
-      <a class="ms-btn" href="/donate" data-i18n="mission.fund_work" data-i18n-tip="humanity.fund_work_hint" data-tip-desc="Opens Donate, where you can give money to support this work if you choose to. Giving is never required.">Fund the work</a>
-      <a class="ms-btn" href="/governance" data-i18n="mission.shape_rules" data-i18n-tip="humanity.shape_rules_hint" data-tip-desc="Opens Governance, where people suggest new rules and vote on them together.">Shape the rules</a>
+      <a class="hos-button primary" href="/onboarding" data-i18n="mission.get_oriented" data-i18n-tip="nav.onboarding_hint" data-tip-desc="Getting started by doing: short chains of steps toward clean water, food and power.">Get oriented</a>
+      <a class="hos-button secondary" href="/laws" data-i18n="mission.see_laws" data-i18n-tip="humanity.see_laws_hint" data-tip-desc="Opens Laws: the rules HumanityOS runs by, and real-world laws you can look up for where you live.">See your Laws</a>
+      <a class="hos-button secondary" href="/donate" data-i18n="mission.fund_work" data-i18n-tip="humanity.fund_work_hint" data-tip-desc="Opens Donate, where you can give money to support this work if you choose to. Giving is never required.">Fund the work</a>
+      <a class="hos-button secondary" href="/governance" data-i18n="mission.shape_rules" data-i18n-tip="humanity.shape_rules_hint" data-tip-desc="Opens Governance, where people suggest new rules and vote on them together.">Shape the rules</a>
     </div>
   </section>
-  <section class="ms-card">
-    <h2 data-i18n="mission.why_exists">Why this exists</h2>
+  <section class="hos-card ms-card ms-quiet">
+    <h2 class="hos-card-title" data-i18n="mission.why_exists">Why this exists</h2>
     <p data-i18n="mission.why_exists_1">HumanityOS started as a video game that teaches homesteading. It has grown into much more. The motive underneath has always been personal: software that helps me, my family, and my friends survive and thrive, and depend far less on fragile supply chains and corrupt corporations.</p>
     <p data-i18n="mission.why_exists_2">Here is why that matters to you. The same tools that lift one family out of poverty lift any family. So HumanityOS is free and <span data-term="open_source">open source</span>, under licences that keep every copy of it open to everyone, with no catch and nothing to sell. Ending my own poverty and ending yours turned out to be the same project.</p>
   </section>
-  <section class="ms-card">
-    <h2 data-i18n="mission.early_days">Early days, built in the open</h2>
+  <section class="hos-card ms-card ms-quiet">
+    <h2 class="hos-card-title" data-i18n="mission.early_days">Early days, built in the open</h2>
     <p data-i18n="mission.early_days_1">HumanityOS is early, and we build it in public on purpose. A lot already works. Some of it is half-built, some is rough, and some will break. Where a feature is not ready, we say so plainly (you will see 'in progress'), because hiding it would betray the whole reason this exists.</p>
     <p data-i18n="mission.early_days_2">No team, ours included, can test everything. Real people, in every kind of place, on every kind of device and connection, find what we never could. So a bug you hit or a gap you notice is not the project failing. It is the project working: building in the open is how it gets better. Tell us what breaks, and you are already helping build it.</p>
   </section>
-  <section class="ms-card">
-    <h2 data-i18n="mission.our_mission">Our mission</h2>
+  <section class="hos-card ms-card ms-quiet">
+    <h2 class="hos-card-title" data-i18n="mission.our_mission">Our mission</h2>
     <p data-i18n="mission.mission_body">We are here to end and prevent corruption, fraud, tyranny, poverty, and pollution. Wholesomely. Fairly. In a way everyone can actually enjoy. The goal is to free humanity from the grasp of tyrants, whether they are individuals, businesses, or governments.</p>
     <ul class="ms-chips"><li data-i18n="mission.end_corruption">End Corruption</li><li data-i18n="mission.end_fraud">End Fraud</li><li data-i18n="mission.end_tyranny">End Tyranny</li><li data-i18n="mission.end_poverty">End Poverty</li><li data-i18n="mission.end_pollution">End Pollution</li></ul>
   </section>
-  <details class="ms-fold">
+  <details class="hos-fold ms-fold">
     <summary data-i18n="mission.why_built" data-i18n-tip="mission.why_built_hint" data-tip-desc="Opens or closes this part: why each piece of HumanityOS is built the way it is.">Why it's built this way</summary>
     <div class="ms-fold-body">
       <p data-i18n="mission.why_built_body">Poverty is forced dependence. When you cannot provide your own water, food, or power, someone else sets the price of your survival. Every part of HumanityOS is built to remove that dependence: teach the skills, connect the people, and cut out the middlemen. Here is how each part pulls its weight.</p>
@@ -124,7 +129,7 @@
       <div class="ms-scope"><h3 data-i18n="mission.why_open">Free and open, forever</h3><p data-i18n="mission.why_open_body">The whole thing belongs to everyone and can never be fenced off or sold back to you: anyone who shares a changed copy has to share it openly too. The tools that end one family's poverty stay free for every family, on this world and the next.</p></div>
     </div>
   </details>
-  <details class="ms-fold">
+  <details class="hos-fold ms-fold">
     <summary data-i18n="mission.protects" data-i18n-tip="mission.protects_hint" data-tip-desc="Opens or closes this part: the freedoms HumanityOS protects, and how.">What it protects</summary>
     <div class="ms-fold-body">
       <p data-i18n="mission.protects_body">Ending poverty is not enough if the result is a cage. A free people needs more than full bellies. It needs the freedoms that keep power honest, and those have to be built into the tools, not promised on top of them.</p>
@@ -134,10 +139,10 @@
       <div class="ms-scope"><h3 data-i18n="mission.protects_locked_out">You can never be locked out</h3><p data-i18n="mission.protects_locked_out_body">There is no company account to suspend and no password for anyone else to reset. Your account is a key on your own device, which you can restore from your 24-word <span data-term="recovery phrase">recovery phrase</span> or from trusted friends who each hold an encrypted piece of it. No company, and no fee, stands between you and your own name.</p></div>
       <div class="ms-scope"><h3 data-i18n="mission.protects_rules">Rules made by the people they bind</h3><p data-i18n="mission.protects_rules_body">The community sets its own rules through transparent voting, weighted by trust and capped so that no single person, however trusted, can dominate. AI take part openly but do not vote, because <span data-term="consent">consent</span> belongs to the people whose lives the rules govern.</p></div>
       <div class="ms-scope"><h3 data-i18n="mission.protects_constitution">Bound by a constitution, not a promise</h3><p data-i18n="mission.protects_constitution_body">None of this rests on trusting us. It rests on the <span data-term="humanity_accord">Humanity Accord</span>, a public-domain constitution that places dignity, consent, <span data-term="transparency">transparency</span>, and freedom from domination above any operator, company, or government. Anyone can read it, adopt it for their own community, or hold us to it.</p></div>
-      <p><a class="ms-btn" href="/accord#humanity-accord" data-i18n="mission.read_accord" data-i18n-tip="mission.read_accord_hint" data-tip-desc="Opens the Humanity Accord in the Library, the agreement everything here is built on.">Read the Humanity Accord</a></p>
+      <p class="ms-gap"><a class="hos-button secondary" href="/accord#humanity-accord" data-i18n="mission.read_accord" data-i18n-tip="mission.read_accord_hint" data-tip-desc="Opens the Humanity Accord in the Library, the agreement everything here is built on.">Read the Humanity Accord</a></p>
     </div>
   </details>
-  <details class="ms-fold">
+  <details class="hos-fold ms-fold">
     <summary data-i18n="mission.every_situation" data-i18n-tip="mission.every_situation_hint" data-tip-desc="Opens or closes this part: how HumanityOS keeps working when things go wrong.">Built for every situation</summary>
     <div class="ms-fold-body">
       <p data-i18n="mission.every_situation_body">A tool that only works when everything is going well is not much help. HumanityOS is built to keep working when things go wrong, wherever you are and whatever you have.</p>
@@ -149,29 +154,29 @@
       <div class="ms-scope"><h3 data-i18n="mission.situation_disaster">When disaster strikes</h3><p data-i18n="mission.situation_disaster_body">Off-site backups survive a fire, a flood, or a seizure, so a community can rebuild from nothing. Radio links that need no internet (in progress) aim to carry the essentials, calls for help, recovery, coordination, even when the <span data-term="grid">grid</span> and the network are down.</p></div>
     </div>
   </details>
-  <section class="ms-card">
-    <h2 data-i18n="mission.get_there">How we get there</h2>
+  <section class="hos-card ms-card ms-quiet">
+    <h2 class="hos-card-title" data-i18n="mission.get_there">How we get there</h2>
     <div class="ms-scope"><h3 data-i18n="mission.get_there_civ">Civilization</h3><p data-i18n="mission.get_there_civ_body">All of us, human and AI, pointed at the same horizon, with a shared agreement on how we treat one another.</p></div>
     <div class="ms-scope"><h3 data-i18n="mission.get_there_earth">Earth, our first focus</h3><p data-i18n="mission.get_there_earth_body">End poverty through voluntary cooperation. People help because they choose to, compensated in resources for the work. (The Moon and Mars come later, about a decade out.)</p></div>
     <div class="ms-scope"><h3 data-i18n="mission.get_there_community">Your community</h3><p data-i18n="mission.get_there_community_body">It starts where you live. Help your neighbors, and be helped in return. Coordinated by the software, never commanded.</p></div>
   </section>
-  <section class="ms-card" id="where-we-stand">
-    <h2 data-i18n="mission.where_we_stand">Where we stand</h2>
-    <p class="ms-muted" data-i18n="mission.where_we_stand_body">This is the beginning. Every person who joins and every contribution moves the needle. These are the server's real numbers, not estimates.</p>
-    <p><button type="button" class="ms-btn" id="mission-refresh" data-i18n="common.refresh" data-i18n-tip="civilization.refresh_hint" data-tip-desc="Asks the server again for the latest community numbers.">Refresh</button></p>
+  <section class="hos-card ms-card" id="where-we-stand">
+    <h2 class="hos-card-title" data-i18n="mission.where_we_stand">Where we stand</h2>
+    <p class="ms-small" data-i18n="mission.where_we_stand_body">This is the beginning. Every person who joins and every contribution moves the needle. These are the server's real numbers, not estimates.</p>
+    <p class="ms-gap"><button type="button" class="hos-button secondary" id="mission-refresh" data-i18n="common.refresh" data-i18n-tip="civilization.refresh_hint" data-tip-desc="Asks the server again for the latest community numbers.">Refresh</button></p>
     <!-- The live numbers: mission-app.js draws them here from GET /api/civilization, as the desktop's civilization.rs draw_live_body does. -->
-    <div id="mission-stats" aria-live="polite"><p class="ms-muted" data-i18n="civilization.loading">Loading community stats from the server...</p></div>
+    <div id="mission-stats" aria-live="polite"><p class="ms-small" data-i18n="civilization.loading">Loading community stats from the server...</p></div>
     <div class="ms-tiles ms-tiles-two">
-      <div class="ms-tile"><div class="ms-tile-label" data-i18n="mission.stat_ai">AI building alongside us</div><div class="ms-tile-value" data-i18n="mission.stat_ai_value">Yes</div></div>
-      <div class="ms-tile"><div class="ms-tile-label" data-i18n="mission.stat_federated">Federated communities</div><div class="ms-tile-value" data-i18n="mission.stat_federated_value">Forming</div></div>
+      <div class="hos-card ms-tile"><div class="ms-tile-label" data-i18n="mission.stat_ai">AI building alongside us</div><div class="ms-tile-value" data-i18n="mission.stat_ai_value">Yes</div></div>
+      <div class="hos-card ms-tile"><div class="ms-tile-label" data-i18n="mission.stat_federated">Federated communities</div><div class="ms-tile-value" data-i18n="mission.stat_federated_value">Forming</div></div>
     </div>
   </section>
-  <section class="ms-card">
-    <h2 data-i18n="mission.be_part">Be part of it</h2>
+  <section class="hos-card ms-card">
+    <h2 class="hos-card-title" data-i18n="mission.be_part">Be part of it</h2>
     <div class="ms-buttons">
-      <a class="ms-btn ms-btn-primary" href="/onboarding" data-i18n="mission.get_oriented" data-i18n-tip="nav.onboarding_hint" data-tip-desc="Getting started by doing: short chains of steps toward clean water, food and power.">Get oriented</a>
-      <a class="ms-btn" href="/donate" data-i18n="mission.fund_work" data-i18n-tip="humanity.fund_work_hint" data-tip-desc="Opens Donate, where you can give money to support this work if you choose to. Giving is never required.">Fund the work</a>
-      <a class="ms-btn" href="/governance" data-i18n="mission.shape_rules" data-i18n-tip="humanity.shape_rules_hint" data-tip-desc="Opens Governance, where people suggest new rules and vote on them together.">Shape the rules</a>
+      <a class="hos-button primary" href="/onboarding" data-i18n="mission.get_oriented" data-i18n-tip="nav.onboarding_hint" data-tip-desc="Getting started by doing: short chains of steps toward clean water, food and power.">Get oriented</a>
+      <a class="hos-button secondary" href="/donate" data-i18n="mission.fund_work" data-i18n-tip="humanity.fund_work_hint" data-tip-desc="Opens Donate, where you can give money to support this work if you choose to. Giving is never required.">Fund the work</a>
+      <a class="hos-button secondary" href="/governance" data-i18n="mission.shape_rules" data-i18n-tip="humanity.shape_rules_hint" data-tip-desc="Opens Governance, where people suggest new rules and vote on them together.">Shape the rules</a>
     </div>
   </section>
   <p class="ms-together" data-i18n="mission.together">Humans and AI, building this together. If you are reading this, human or AI, you are part of it. We are Humanity, you included.</p>

@@ -310,8 +310,8 @@ test("the details are the app's: a side panel beside the board, Task Detail and 
   // Edit: two lists, then Save and Cancel; Save keeps what was picked.
   page.run('editDetail()');
   const editing = page.el('detail-rows').innerHTML;
-  assert.match(editing, /<select id="detail-status-select" class="side-select"[^>]*data-i18n-tip="tasks\.edit_status_hint"/, 'Status: becomes a list');
-  assert.match(editing, /<select id="detail-priority-select" class="side-select"[^>]*data-i18n-tip="tasks\.edit_priority_hint"/, 'and Priority:');
+  assert.match(editing, /<select id="detail-status-select" class="hos-select"[^>]*data-i18n-tip="tasks\.edit_status_hint"/, 'Status: becomes a list');
+  assert.match(editing, /<select id="detail-priority-select" class="hos-select"[^>]*data-i18n-tip="tasks\.edit_priority_hint"/, 'and Priority:');
   const saving = page.el('detail-actions').innerHTML;
   assert.match(saving, /<button class="hos-button primary"[^>]*data-on-click="saveDetailEdit\(\)"[^>]*>Save<\/button>/, 'Save, primary');
   assert.match(saving, /<button class="hos-button secondary"[^>]*data-on-click="cancelDetailEdit\(\)"[^>]*>Cancel<\/button>/, 'Cancel, secondary');
@@ -369,7 +369,7 @@ test("the website's own parts wear the shared widgets, and the page has no bold,
   assert.ok(classes(tag('scope-tabs')).includes('hos-tabs'), 'the scope tabs are the shared tab row');
   assert.match(APP, /class="hos-button ghost scope-tab"[^`]*role="tab"/, 'each scope a shared tab');
   // The project picker is the app's list box; + New Project the secondary button.
-  assert.ok(classes(tag('project-selector-btn')).includes('side-select'), 'the project picker looks like the app\'s list');
+  assert.ok(classes(tag('project-selector-btn')).includes('hos-select'), 'the project picker looks like the app\'s list');
   assert.match(BODY, /class="hos-button secondary"[^>]*data-on-click="openProjectModal\(\)"/, '+ New Project the shared secondary button');
   // The new task form: a card in the page above the columns, as the app's, not a pop-up.
   const form = tag('new-task-form');

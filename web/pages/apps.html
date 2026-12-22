@@ -117,6 +117,7 @@
     .app-large { font-size:var(--text-xl); }
     .app-desktop-only { font-size:var(--text-sm); color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .app-desktop-only:hover { color:var(--accent-hover); }
+    @media (pointer:coarse) { .app-desktop-only { display:inline-flex; align-items:center; min-height:var(--touch-target); } }
 
     /* The List (shelf::list_headings and list_row): striped rows, the chosen one in the accent. */
     .apps-table-wrap { overflow-x:auto; }

@@ -37,10 +37,9 @@
     #page-app .muted, .mp-label { font-size: var(--text-sm); color: var(--text-muted); }
     .mp-label { display: grid; gap: 2px; color: var(--text-secondary); }
     .mp-row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-xs) var(--space-md); margin: var(--space-xs) 0; }
-    .mp-label .hos-text, .mp-label .side-select { box-sizing: border-box; width: 232px; max-width: 100%; min-height: 30px; }
+    .mp-label .hos-text, .mp-label .hos-select { width: 232px; max-width: 100%; min-height: 30px; font-size: var(--text-base); }
     #mp-code { flex: 0 1 28rem; width: auto; font-family: var(--font-mono, monospace); }
     #mp-msg { min-height: 1.4em; }
-    .side-select { box-sizing: border-box; padding: 2px 6px; border: 1px solid var(--text-muted); border-radius: var(--widget-radius); background: var(--bg-card); color: var(--text); font: inherit; font-size: var(--text-base); cursor: pointer; }
     /* The app's transport bar, greyed: it plays nothing here. */
     #mp-transport { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin: var(--space-sm) 0; }
     #mp-transport button { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); color: var(--text); }
@@ -66,7 +65,7 @@
     #mp-w-detail a { text-decoration: none; margin: 0 var(--space-xs) var(--space-xs) 0; }
     #mp-keys dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-xs) var(--space-md); margin: 0 0 var(--space-xs); }
     #mp-keys dd { margin: 0; color: var(--text-secondary); }
-    @media (max-width: 767px) { .mp-written { grid-template-columns: minmax(0, 1fr); } .mp-label, .mp-label .hos-text, .mp-label .side-select { width: 100%; } .mp-label .side-select { min-height: var(--touch-target); } }
+    @media (max-width: 767px) { .mp-written { grid-template-columns: minmax(0, 1fr); } .mp-label, .mp-label .hos-text, .mp-label .hos-select { width: 100%; } .mp-label .hos-select { min-height: var(--touch-target); } }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -136,15 +135,15 @@
     <p class="line" data-i18n="music_page.written_intro">Music written down note by note, like a printed score, and played on the game's own instruments at your tuning. Each piece is a file anyone can open and change.</p>
     <div class="mp-row">
       <label class="mp-label"><span data-i18n="music_page.written_search">Search</span><input class="hos-text" type="search" id="mp-w-search" autocomplete="off" data-i18n-tip="music_page.written_search_hint" data-tip-desc="Finds pieces by any word: title, composer, edition, source or instrument."></label>
-      <label class="mp-label"><span data-i18n="music_page.written_sort">Sort by</span><select class="side-select" id="mp-w-sort" data-i18n-tip="music_page.written_sort_hint" data-tip-desc="Orders the list.">
+      <label class="mp-label"><span data-i18n="music_page.written_sort">Sort by</span><select class="hos-select" id="mp-w-sort" data-i18n-tip="music_page.written_sort_hint" data-tip-desc="Orders the list.">
         <option value="title" data-i18n="music_page.sort_title">Title</option>
         <option value="composer" data-i18n="music_page.sort_composer">Composer</option>
         <option value="era" data-i18n="music_page.sort_era">Era</option>
         <option value="year" data-i18n="music_page.sort_year">Year</option>
         <option value="length" data-i18n="music_page.sort_length">Length</option>
       </select></label>
-      <label class="mp-label"><span data-i18n="music_page.written_composer_filter">Composer</span><select class="side-select" id="mp-w-composer" data-i18n-tip="music_page.written_composer_filter_hint" data-tip-desc="Shows only this composer's pieces."></select></label>
-      <label class="mp-label"><span data-i18n="music_page.written_era_filter">Era</span><select class="side-select" id="mp-w-era" data-i18n-tip="music_page.written_era_filter_hint" data-tip-desc="Shows only the pieces of this era."></select></label>
+      <label class="mp-label"><span data-i18n="music_page.written_composer_filter">Composer</span><select class="hos-select" id="mp-w-composer" data-i18n-tip="music_page.written_composer_filter_hint" data-tip-desc="Shows only this composer's pieces."></select></label>
+      <label class="mp-label"><span data-i18n="music_page.written_era_filter">Era</span><select class="hos-select" id="mp-w-era" data-i18n-tip="music_page.written_era_filter_hint" data-tip-desc="Shows only the pieces of this era."></select></label>
       <span class="line" id="mp-w-count" role="status"></span>
     </div>
     <div class="mp-written">

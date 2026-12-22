@@ -124,6 +124,27 @@ under the open footer from y 662, and sideways at y 324 under 273; Settings upri
 After: see the run in this change's commit. Checked against the code 2026-12-20:
 `scripts/phone-web.js` (`COVER`).
 
+### Any page by name, and every page with the app's look held (2026-12-22)
+
+`--pages laws` passed having opened nothing: a name the list lacked was dropped without a word, so
+several pages were called checked that never were. A page asked for by name is now opened and held,
+on the list or not, and a name that is no page of the website is an error. The list gained every page
+rung 4 of web-native-parity.md has moved onto the shared widgets (48 pages, 96 views), four are
+measured at once, and each is measured once it has loaded rather than three seconds after it was asked
+for. What the pages it had never opened showed:
+
+| Fault | Where | Fix |
+|---|---|---|
+| TAP: links 7 to 42 px wide, 19 tall | Devlog, the Follow line | a finger's size on a touch screen (`web/pages/devlog.html`) |
+| TAP: the function keys 32 tall | Calculator sideways | the touch size went by width, not by touch (`web/pages/calculator.html`) |
+| TAP: links 16 to 23 tall | Library, a link that is a table cell's or a short line's only link | `web/pages/library.html` |
+| TAP: 105 x 19 and 40 tall | Apps, In the desktop app; the Widget Playground's state buttons | `web/pages/apps.html`, `web/pages/widgets.html` |
+| TAP: the notes' order 203 x 31 | Notes upright, signed in | an old 24 px rule by its id won over the shared drop-down's; removed (`web/shared/theme.css`) |
+| KEYBOARD: the stream's name under the server strip | Watch sideways | on a screen under 300 px tall the strip scrolls away with the page (`web/shared/server-strip.js`) |
+| COVER: the page's end, wrongly | Laws, Ops, Home plans | the check read the words inside a shut fold, which nobody can see (`scripts/phone-web.js`) |
+
+Checked against the code 2026-12-22: `scripts/phone-web.js` (`pagesOf`, `settled`).
+
 ### The app (`src/gui/phone_path_tests.rs`, 2026-11-27)
 
 Before, on the tester's own path (the sweep's first run; a fault is counted once per way the phone

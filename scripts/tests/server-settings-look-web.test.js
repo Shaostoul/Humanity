@@ -116,7 +116,7 @@ async function open(width, refuse) {
     }
   };
   if (refuse) await until(() => document.getElementById('auth-status').textContent, null, 'the refusal');
-  else await until(() => document.querySelector('#federation-list .side-select') && document.querySelector('#alerts-list .hos-check') && document.querySelector('.channel-access-grid') && document.querySelector('#flood-view .active') && document.querySelector('#bk-senders .srv-row') && document.querySelector('#actions-list details') && document.querySelector('#system-health dt'), null, 'every panel');
+  else await until(() => document.querySelector('#federation-list .hos-select') && document.querySelector('#alerts-list .hos-check') && document.querySelector('.channel-access-grid') && document.querySelector('#flood-view .active') && document.querySelector('#bk-senders .srv-row') && document.querySelector('#actions-list details') && document.querySelector('#system-health dt'), null, 'every panel');
   return { run, until };
 }
 /** Press the button saying `words` in the row of `list` holding `name`; what the page sent since the last press. */

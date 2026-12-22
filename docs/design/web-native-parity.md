@@ -635,6 +635,21 @@ here and built in rungs, each checked side by side before the next: the app's sn
      out of the page each time; it stays on what takes the pressed control's place. The notice that
      names where a list was kept ran 130 px past a phone's edge.
      Tests: `scripts/tests/stuff-look-web.test.js`, four, each rule seen red with it taken out.
+   - **Humanity, Mission, Roadmap, Devlog, Rules and Laws, 2026-12-22.** The three pairs share a button
+     each since the folds (navigation-redesign.md 13.23), so they are seen side by side, and each had
+     headings, bold letters, pills and a column of its own. They have the app's: the badge and accent
+     line on Humanity and Mission, the Roadmap's bar, pills and themes that fold at their title, the
+     Devlog's cards in the app's sizes (the front page's too), the Rules in one 760-point column whose
+     table of powers becomes cards on a phone, the Laws' two rows of tabs and a rule a row that opens in
+     place. Folding a theme or choosing a filter keeps the keyboard where it was; both lists used to be
+     drawn anew under it. A law nobody has checked, where a mistake costs liberty or life, still never
+     shows its summary (laws.rs `is_gated`), and a test holds that now. The Rules keep their public
+     takedown log on the page, where the app opens it on Files, so a person who is banned can read it.
+     **In the app too:** Mission's words run no wider than People's column (860 points).
+     **Shared:** `.hos-select` (egui's drop-down, ten copies until now) and `.hos-progress`
+     (`widgets::progress_bar`), both on the Widget Playground.
+     Tests: `scripts/tests/society-look-web.test.js`, six: two seen red on the website before it, the
+     others with a rule for each taken out.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused

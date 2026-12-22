@@ -47,6 +47,7 @@
     /* The earlier idea of a button whose border says its state (the Ops page's until 2026-12-21). */
     .wg-state { position: relative; display: inline-grid; place-items: center; min-width: 100px; min-height: 40px; box-sizing: border-box; padding: 0 var(--space-md); border: 1px solid var(--success); border-radius: var(--radius); background: var(--bg-card); color: var(--text); font: inherit; }
     button.wg-state { cursor: pointer; }
+    @media (pointer: coarse) { button.wg-state { min-height: var(--touch-target); } }
     button.wg-state:hover { border-color: var(--info); }
     .wg-state.running { border-color: transparent; animation: channeling 2s linear infinite; }
     .wg-state.pressed, button.wg-state:active { border: 5px solid var(--danger); }
@@ -199,6 +200,12 @@
 
       <h3 class="hos-section-header" data-i18n="widgets_page.text_box">Text box</h3>
       <input type="text" class="hos-text" data-i18n-placeholder="widgets_page.text_placeholder" placeholder="Type here, nothing is sent" data-i18n-tip="widgets_page.text_hint" data-tip-desc="A text box to try. What you type stays on this page.">
+
+      <h3 class="hos-section-header" data-i18n="widgets_page.drop_down">Drop-down list</h3>
+      <select class="hos-select" data-i18n-aria-label="widgets_page.drop_down_label" aria-label="Sample list" data-i18n-tip="widgets_page.drop_down_hint" data-tip-desc="Opens the list and picks one. Nothing else happens."><option data-i18n="widgets_page.drop_down_one">First choice</option><option data-i18n="widgets_page.drop_down_two">Second choice</option></select>
+
+      <h3 class="hos-section-header" data-i18n="widgets_page.progress">Progress bar</h3>
+      <div class="hos-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="43" data-i18n-aria-label="widgets_page.progress_label" aria-label="A sample that is 43 percent done"><span style="width:43%"></span></div>
 
       <h3 class="hos-section-header" data-i18n="widgets_page.rows">List rows</h3>
       <div class="hos-rows">

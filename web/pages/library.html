@@ -230,6 +230,7 @@
       /* The app draws a phone's text a third larger than a desktop's; a document reads at the body size. */
       .md-viewer { font-size:var(--text-base); }
     }
+    @media (pointer:coarse) { .md-viewer td > a:only-child, .md-viewer p > a:only-child { display:inline-flex; align-items:center; min-height:var(--touch-target); } }
     @media (pointer:coarse) { .lib-section, .lib-cat-head, .lib-doc, .lib-tag, .lib-toc summary, .cur-subject > summary { min-height:var(--touch-target); } }
     @media (prefers-reduced-motion: reduce) { .lib-cat-arrow { transition:none; } }
 

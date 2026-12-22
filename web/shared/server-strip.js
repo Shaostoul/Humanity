@@ -101,6 +101,9 @@
     '  color: var(--text-secondary);',
     '  font-size: var(--text-sm);',
     '}',
+    /* A phone held sideways with its keyboard up has about 220 px: the strip scrolls away with the
+       page there, or it lies over the box being typed in. */
+    '@media (max-height: 300px) { .hos-server-strip { position: static; } }',
     '.hos-strip-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--text-muted); }',
     '.hos-strip-dot[data-state="connected"] { background: var(--success); }',
     '.hos-strip-dot[data-state="unreachable"] { background: var(--danger); }',

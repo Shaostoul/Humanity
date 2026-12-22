@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "Six more of the website's pages look like the app's" (web-native-parity.md rung 4)
+
+What a person sees on united-humanity.us: Humanity, Mission, Roadmap, Devlog, Rules and Laws in the app's
+look. A Roadmap theme folds when its title is pressed (the arrow at its right is gone); on Laws a rule opens
+in place. The words are the same, but Laws is headed "Laws and rights" as in the app. web-native-parity.md
+and phone-tester-path.md are updated.
+
+Check: guides that describe the Roadmap's or the Laws page's controls: grep "/roadmap", "/laws" in
+`docs/user/`, `data/how_to/` and `data/help/`.
+
 ### 2026-12-22, "The website's Market looks like the app's" (web-native-parity.md rung 4)
 
 What a person sees on united-humanity.us/market: the categories down the left as in the app, the Directory

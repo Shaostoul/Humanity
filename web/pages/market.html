@@ -45,7 +45,6 @@
     .market-tools label, .market-crumb { color:var(--text-secondary); }
     .market-tools label:has(.hos-check) { display:inline-flex; align-items:center; gap:var(--space-xs); cursor:pointer; }
     .market-crumb { color:var(--accent); }
-    .market-select { box-sizing:border-box; max-width:100%; padding:2px 6px; border:1px solid var(--text-muted); border-radius:var(--radius); background:var(--bg-tertiary); color:var(--text); font:inherit; }
 
     /* The Directory: a card to a row, the whole card the button. */
     .market-rows { display:grid; gap:var(--space-sm); }
@@ -78,7 +77,8 @@
     .market-form h2 { margin:0 0 var(--space-sm); font-size:var(--text-xl); }
     .market-field { display:grid; grid-template-columns:140px minmax(0,1fr); gap:var(--space-xs) var(--space-sm); align-items:center; margin-bottom:var(--space-md); }
     .market-field > .hos-text { width:100%; max-width:280px; }
-    .market-field > .market-select { justify-self:start; }
+    #page-app .hos-select { font-size:var(--text-base); }
+    .market-field > .hos-select { justify-self:start; }
     .market-field > .market-line { grid-column:2; }
     .market-wrong { border-color:var(--danger); }
 
@@ -98,7 +98,7 @@
       .market-field > .market-line { grid-column:1; }
     }
     /* A finger's size on a touch screen: the page's own controls take the theme's touch token. */
-    @media (pointer:coarse) { .market-select, button.star { min-height:var(--touch-target); min-width:var(--touch-target); } }
+    @media (pointer:coarse) { button.star { min-height:var(--touch-target); min-width:var(--touch-target); } }
 </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -167,14 +167,14 @@
     </div>
     <div class="market-line market-tools">
      <label for="market-sort" data-i18n="market.sort_label">Sort:</label>
-     <select id="market-sort" class="market-select" data-on-change="renderMarketListings()" data-i18n-tip="market.sort_hint" data-tip-desc="Chooses the order the listings are shown in.">
+     <select id="market-sort" class="hos-select" data-on-change="renderMarketListings()" data-i18n-tip="market.sort_hint" data-tip-desc="Chooses the order the listings are shown in.">
       <option value="newest" data-i18n="market.sort_newest">Newest</option>
       <option value="oldest" data-i18n="market.sort_oldest">Oldest</option>
       <option value="price_low" data-i18n="market.sort_price_low">Price: Low to High</option>
       <option value="price_high" data-i18n="market.sort_price_high">Price: High to Low</option>
       <option value="alpha" data-i18n="market.sort_alpha">A-Z</option>
      </select>
-     <select id="market-condition-filter" class="market-select" data-on-change="renderMarketListings()" data-i18n-aria-label="market.condition_filter_label" aria-label="Filter by condition" data-i18n-tip="market.condition_filter_hint" data-tip-desc="Shows only the listings in the state you choose.">
+     <select id="market-condition-filter" class="hos-select" data-on-change="renderMarketListings()" data-i18n-aria-label="market.condition_filter_label" aria-label="Filter by condition" data-i18n-tip="market.condition_filter_hint" data-tip-desc="Shows only the listings in the state you choose.">
       <option value="" data-i18n="market.any_condition">Any Condition</option>
       <option value="New" data-i18n="market.condition_new">New</option>
       <option value="Like New" data-i18n="market.condition_like_new">Like New</option>
@@ -207,11 +207,11 @@
      </div>
      <div class="market-field">
       <label for="listing-category" data-i18n="market.form_category">Category</label>
-      <select class="market-select" id="listing-category" data-i18n-tip="market.form_category_hint" data-tip-desc="Chooses the group your listing shows under, so people can find it."></select>
+      <select class="hos-select" id="listing-category" data-i18n-tip="market.form_category_hint" data-tip-desc="Chooses the group your listing shows under, so people can find it."></select>
      </div>
      <div class="market-field">
       <label for="listing-condition" data-i18n="market.form_condition">Condition</label>
-      <select class="market-select" id="listing-condition" data-i18n-tip="market.form_condition_hint" data-tip-desc="Chooses what state the thing is in.">
+      <select class="hos-select" id="listing-condition" data-i18n-tip="market.form_condition_hint" data-tip-desc="Chooses what state the thing is in.">
        <option value="New" data-i18n="market.condition_new">New</option>
        <option value="Like New" data-i18n="market.condition_like_new">Like New</option>
        <option value="Good" data-i18n="market.condition_good">Good</option>
@@ -255,6 +255,6 @@
 <script src="/shared/puzzle.js?v=2"></script>
 <script src="/shared/relay-session.js?v=2026122101"></script>
 <script src="/shared/market-session.js?v=1"></script>
-<script src="/pages/market-app.js?v=2026122202"></script>
+<script src="/pages/market-app.js?v=2026122210"></script>
 </body>
 </html>

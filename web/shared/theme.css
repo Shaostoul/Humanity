@@ -553,7 +553,6 @@ input[type="range"]:focus-visible {
   .footer-toggle,
   .calc-copy,
   .hist-clear,
-  #sort-select,
   .cat-chip {
     min-height: 24px;
     min-width: 24px;
@@ -983,6 +982,27 @@ input[type="range"]:focus-visible {
 }
 .hos-text::placeholder { color: var(--text-muted); }
 
+/* .hos-select: egui's drop-down (ComboBox), and a button that opens a list: the card colour inside a
+   1 px outline in the muted text colour, egui's control corner, 2 px above and below the words and 6
+   at the sides, the small size. */
+.hos-select {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 2px 6px;
+  border: 1px solid var(--text-muted);
+  border-radius: var(--widget-radius);
+  background: var(--bg-card);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+/* .hos-progress: widgets::progress_bar (egui's ProgressBar in the accent), 18 px tall with round
+   ends. role="progressbar" with aria-valuenow, and one child as wide as the part done. */
+.hos-progress { height: 18px; overflow: hidden; border-radius: var(--pill-radius); background: var(--bg-tertiary); }
+.hos-progress > * { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+
 /* .hos-rows > .hos-row: shelf.rs list_row, rows in the corner with every second one in the row
    stripe, the stripe 1.6 times as bright under the pointer, the chosen row the accent at 16 percent
    (.selected or aria-selected="true"). */
@@ -1012,6 +1032,7 @@ input[type="range"]:focus-visible {
   .hos-check:checked::after { background: var(--accent); box-shadow: none; }
   .hos-slider { height: var(--touch-target); }
   .hos-text { min-height: var(--touch-target); }
+  .hos-select { min-height: var(--touch-target); font-size: var(--text-base); }
 }
 
 /* How the top menu shows (web/shared/bar-choices.js, the app's mod.rs bar_choices): each choice its

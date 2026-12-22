@@ -57,7 +57,7 @@ function parts(en, list) {
     const w = wordsOf(en, key);
     if (i > 0 && !/^[,.;:)]/.test(w)) out += ' ';
     if (typeof p === 'string') out += '<span data-i18n="' + key + '">' + text(w) + '</span>';
-    else if (p.b) out += '<strong data-i18n="' + key + '">' + text(w) + '</strong>';
+    else if (p.b) out += '<span class="strong" data-i18n="' + key + '">' + text(w) + '</span>';
     else {
       const href = hrefOf(p.to);
       out += '<a href="' + attr(href) + '"' + (href.startsWith('https://') ? ' target="_blank" rel="noopener"' : '') +
@@ -92,31 +92,30 @@ function blocks(en, list, pad) {
     } else if (b.note) {
       add(para(en, 'p', 'updated', b.note));
     } else if (b.rule) {
-      add('<div class="rule"' + id + '><b data-i18n="' + b.rule[0] + '">' + text(wordsOf(en, b.rule[0])) + '</b>');
-      add('  <span data-i18n="' + b.rule[1] + '">' + text(wordsOf(en, b.rule[1])) + '</span></div>');
+      add('<div class="rule"' + id + '><h3 data-i18n="' + b.rule[0] + '">' + text(wordsOf(en, b.rule[0])) + '</h3>');
+      add('  <p data-i18n="' + b.rule[1] + '">' + text(wordsOf(en, b.rule[1])) + '</p></div>');
     } else if (b.list) {
       add('<ul>');
       for (const item of b.list) add('  ' + para(en, 'li', null, item));
       add('</ul>');
     } else if (b.callout) {
-      add('<div class="callout ' + attr(b.callout) + '">');
+      add('<div class="hos-card callout ' + attr(b.callout) + '">');
       lines.push(...blocks(en, b.blocks, pad + '  '));
       add('</div>');
     } else if (b.powers) {
-      const cell = (key, strong) => strong
-        ? '<td><strong data-i18n="' + key + '">' + text(wordsOf(en, key)) + '</strong></td>'
-        : '<td data-i18n="' + key + '">' + text(wordsOf(en, key)) + '</td>';
-      add('<div class="scroll-x">');
+      // On a phone each power is a card (rules.css under 600 px, as rules.rs powers_table does), so
+      // Who and Reversible carry their heading in the cell too, hidden while the table has a head.
+      const cell = (key, cls, head) => '<td' + (cls ? ' class="' + cls + '"' : '') + '>' +
+        (head ? '<span class="powers-head"><span data-i18n="' + head + '">' + text(wordsOf(en, head)) + '</span>:</span> ' : '') +
+        '<span data-i18n="' + key + '">' + text(wordsOf(en, key)) + '</span></td>';
       add('<table class="powers">');
       add('  <thead><tr>' + ['rules.col_action', 'rules.col_who', 'rules.col_does', 'rules.col_undo'].map((k) => '<th data-i18n="' + k + '">' + text(wordsOf(en, k)) + '</th>').join('') + '</tr></thead>');
       add('  <tbody>');
       for (const p of b.powers) {
-        // A row that cannot be undone has its "No" bold, the key on the bold words themselves.
-        add('    <tr>' + cell(p.action) + cell(p.who) + cell(p.does) + cell(p.undo, p.final) + '</tr>');
+        add('    <tr>' + cell(p.action, 'powers-action') + cell(p.who, 'powers-who', 'rules.col_who') + cell(p.does) + cell(p.undo, null, 'rules.col_undo') + '</tr>');
       }
       add('  </tbody>');
       add('</table>');
-      add('</div>');
     } else if (b.takedown_log) {
       add('<div id="takedown-log" class="takedown-log" aria-live="polite">');
       add('  <p class="takedown-log-empty" data-i18n="rules.log_loading">' + text(wordsOf(en, 'rules.log_loading')) + '</p>');
@@ -132,7 +131,7 @@ function blocks(en, list, pad) {
 
 /** The page's body, between the marks. */
 function render(page, en) {
-  return [BEGIN, '<div class="rules-wrap">', ...blocks(en, page.blocks, '  '), '</div>', END].join('\n');
+  return [BEGIN, '<main id="page-app" class="hos-page dense">', ...blocks(en, page.blocks, '  '), '</main>', END].join('\n');
 }
 
 /** rules.html with its body written; throws when the marks are missing. */

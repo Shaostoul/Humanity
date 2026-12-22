@@ -852,7 +852,7 @@ function drawDetail() {
   const row = (key, value) => `<div class="detail-row"><span>${esc(i18n.t(key))}</span> <span>${value}</span></div>`;
   // Editing, the row's words name its control (a label for it), for a screen reader too.
   const pickRow = (key, id, hint, values, nameOf, current) =>
-    `<div class="detail-row"><label for="${id}">${esc(i18n.t(key))}</label> <select id="${id}" class="side-select" data-i18n-tip="${hint}">${values.map(v =>
+    `<div class="detail-row"><label for="${id}">${esc(i18n.t(key))}</label> <select id="${id}" class="hos-select" data-i18n-tip="${hint}">${values.map(v =>
       `<option value="${v}"${v === current ? ' selected' : '' /* i18n-exempt: an attribute */}>${esc(nameOf(v))}</option>`).join('')}</select></div>`;
 
   document.getElementById('detail-title').textContent = t.title || '';

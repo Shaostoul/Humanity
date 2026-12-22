@@ -39,7 +39,7 @@ test('the frame and the controls are the shared ones, and no hint says radians',
   assert.doesNotMatch(CSS, /font-weight:\s*(500|600|700|800|bold)/, 'no bold');
   assert.doesNotMatch(CSS, /#[0-9a-fA-F]{3,8}\b(?!-)[;\s]|rgba?\(/, 'theme tokens only');
   for (const m of HTML.matchAll(/<button [^>]*>/g)) assert.match(m[0], /class="(hos-button (ghost|secondary|danger)( sm)?|calc-key( fn| op| red| equals)?)".*data-i18n-tip=/, m[0].slice(0, 90));
-  for (const m of HTML.matchAll(/<(input|select) [^>]*>/g)) assert.match(m[0], /class="(hos-text( calc-code)?|side-select)".*data-i18n-tip=/, m[0].slice(0, 90));
+  for (const m of HTML.matchAll(/<(input|select) [^>]*>/g)) assert.match(m[0], /class="(hos-text( calc-code)?|hos-select)".*data-i18n-tip=/, m[0].slice(0, 90));
   assert.equal((HTML.match(/class="calc-keys"/g) || []).length, 1, 'one pad');
   for (const [k, words] of Object.entries(EN)) if (typeof words === 'string') assert.doesNotMatch(words, /radian|coming soon/i, k);
 });

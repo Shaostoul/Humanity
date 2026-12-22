@@ -159,8 +159,7 @@ textarea.files-input { width: 480px; }
 .files-input.files-input-number { width: 120px; }
 .files-admin-row .files-input { width: 170px; }
 .files-admin-row .files-input + .files-input { width: 260px; }
-.files-meter { height: 18px; margin-bottom: var(--space-sm); overflow: hidden; border-radius: var(--pill-radius); background: var(--bg-tertiary); }
-.files-meter-fill { height: 100%; background: var(--accent); }
+#files-root .hos-progress { margin-bottom: var(--space-sm); }
 .files-meter-words { margin-bottom: var(--space-xs); }
 /* Round 5, lane 2A: the card's first line, the item's own page (files-item.js) and its Edit form
    with the licence picker and the hosting paragraph (files-edit.js). */

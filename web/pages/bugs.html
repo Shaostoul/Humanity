@@ -34,7 +34,6 @@
     #bug-form > .hos-text { display: block; box-sizing: border-box; width: 100%; margin-bottom: var(--space-sm); }
     #bug-form > .bug-line { margin-bottom: var(--space-sm); }
     #bug-description { min-height: 6em; resize: vertical; }
-    .side-select { padding: 2px 6px; border: 1px solid var(--text-muted); border-radius: var(--widget-radius); background: var(--bg-card); color: var(--text); font: inherit; font-size: var(--text-sm); cursor: pointer; }
     #bug-filters { margin-bottom: var(--space-sm); }
     .bug-card { margin-bottom: var(--space-xs); overflow-wrap: anywhere; }
     .bug-card .bug-small { margin: 0; }
@@ -45,7 +44,6 @@
     .hos-badge.low, .hos-badge.cosmetic { background: var(--text-secondary); }
     .hos-badge.wont_fix, .hos-badge.duplicate { background: var(--text-muted); }
     #bug-said[hidden] { display: none; }
-    @media (pointer: coarse) { .side-select { min-height: var(--touch-target); font-size: var(--text-base); } }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -69,8 +67,8 @@
     <label for="bug-description" data-i18n="bugs.description">Description</label>
     <textarea class="hos-text" id="bug-description" rows="4" maxlength="10000" placeholder="Steps to reproduce, expected vs actual behavior..." data-i18n-placeholder="bugs.description_placeholder" data-i18n-tip="bugs.description_hint" data-tip-desc="Say what you were doing, what you expected, and what happened instead."></textarea>
     <div class="bug-line">
-      <span class="bug-pair"><label for="bug-severity" data-i18n="bugs.severity_label">Severity:</label> <select class="side-select" id="bug-severity" data-i18n-tip="bugs.severity_hint" data-tip-desc="Choose how badly this gets in the way, from Low to Critical."></select></span>
-      <span class="bug-pair"><label for="bug-category" data-i18n="bugs.category_label">Category:</label> <select class="side-select" id="bug-category" data-i18n-tip="bugs.category_hint" data-tip-desc="Choose which part of the app the problem is in."></select></span>
+      <span class="bug-pair"><label for="bug-severity" data-i18n="bugs.severity_label">Severity:</label> <select class="hos-select" id="bug-severity" data-i18n-tip="bugs.severity_hint" data-tip-desc="Choose how badly this gets in the way, from Low to Critical."></select></span>
+      <span class="bug-pair"><label for="bug-category" data-i18n="bugs.category_label">Category:</label> <select class="hos-select" id="bug-category" data-i18n-tip="bugs.category_hint" data-tip-desc="Choose which part of the app the problem is in."></select></span>
     </div>
     <p class="bug-small" data-i18n="bugs.auto_captured">Sent with your report: your browser's name and window size, this page's address, the app version, and your name and key if you are signed in. Everyone can read your report; who sent it and from where go only to this server's admins and moderators.</p>
     <p class="bug-small" id="screenshot-note" data-i18n="bugs.screenshot_note">A report carries words only for now. To show what you saw, take a <span data-term="screenshot">screenshot</span>, then post it in the chat with the report's number (Bug #12, say): the chat's attach button sends pictures, from a phone too.</p>
@@ -82,9 +80,9 @@
 
   <h2 data-i18n="bugs.on_this_server">Reports on this server</h2>
   <div class="bug-line" id="bug-filters">
-    <select class="side-select" id="filter-status" data-i18n-aria-label="bugs.filter_status_label" aria-label="Show reports with this status" data-i18n-tip="bugs.filter_status_hint" data-tip-desc="Shows only the reports with the status you choose."><option value="" data-i18n="bugs.all_statuses">All Statuses</option><option value="open" data-i18n="bugs.status_open">Open</option><option value="in_progress" data-i18n="bugs.status_in_progress">In Progress</option><option value="fixed" data-i18n="bugs.status_fixed">Fixed</option><option value="wont_fix" data-i18n="bugs.status_wont_fix">Won't Fix</option><option value="duplicate" data-i18n="bugs.status_duplicate">Duplicate</option></select>
-    <select class="side-select" id="filter-severity" data-i18n-aria-label="bugs.filter_severity_label" aria-label="Show reports this serious" data-i18n-tip="bugs.filter_severity_hint" data-tip-desc="Shows only the reports as serious as you choose."><option value="" data-i18n="bugs.all_severities">All Severities</option></select>
-    <select class="side-select" id="filter-category" data-i18n-aria-label="bugs.filter_category_label" aria-label="Show reports about this part of the app" data-i18n-tip="bugs.filter_category_hint" data-tip-desc="Shows only the reports about the part of the app you choose."><option value="" data-i18n="bugs.all_categories">All Categories</option></select>
+    <select class="hos-select" id="filter-status" data-i18n-aria-label="bugs.filter_status_label" aria-label="Show reports with this status" data-i18n-tip="bugs.filter_status_hint" data-tip-desc="Shows only the reports with the status you choose."><option value="" data-i18n="bugs.all_statuses">All Statuses</option><option value="open" data-i18n="bugs.status_open">Open</option><option value="in_progress" data-i18n="bugs.status_in_progress">In Progress</option><option value="fixed" data-i18n="bugs.status_fixed">Fixed</option><option value="wont_fix" data-i18n="bugs.status_wont_fix">Won't Fix</option><option value="duplicate" data-i18n="bugs.status_duplicate">Duplicate</option></select>
+    <select class="hos-select" id="filter-severity" data-i18n-aria-label="bugs.filter_severity_label" aria-label="Show reports this serious" data-i18n-tip="bugs.filter_severity_hint" data-tip-desc="Shows only the reports as serious as you choose."><option value="" data-i18n="bugs.all_severities">All Severities</option></select>
+    <select class="hos-select" id="filter-category" data-i18n-aria-label="bugs.filter_category_label" aria-label="Show reports about this part of the app" data-i18n-tip="bugs.filter_category_hint" data-tip-desc="Shows only the reports about the part of the app you choose."><option value="" data-i18n="bugs.all_categories">All Categories</option></select>
   </div>
   <p class="hos-alert warning" id="bug-said" role="status" hidden></p>
   <div id="bug-list"></div>

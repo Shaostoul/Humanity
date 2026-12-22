@@ -43,6 +43,15 @@ test('every page on the tester path is served as the site serves it', async () =
   }
 });
 
+// Seen red 2026-12-22 with a name the list lacks dropped, as it was: "a page the list lacks".
+test('a page asked for by name is opened and held, on the list or not', () => {
+  assert.equal(PW.pagesOf(LIST.pages, null), LIST.pages, 'the whole list by itself');
+  assert.deepEqual(PW.pagesOf(LIST.pages, ['laws']), [{ name: 'laws', url: '/laws', held: true }], 'a page the list lacks');
+  const listed = LIST.pages.find((p) => !p.held);
+  assert.deepEqual(PW.pagesOf(LIST.pages, [listed.name]), [{ ...listed, held: true }], 'a page only listed is held when asked for');
+  assert.throws(() => PW.pagesOf(LIST.pages, ['lawz']), /no page "lawz"/, 'a slip of the pen is said');
+});
+
 test('the touch target comes from the one theme', () => {
   const ron = fs.readFileSync(path.join(ROOT, 'data', 'gui', 'theme.ron'), 'utf8');
   const m = /touch_target:\s*([0-9.]+)/.exec(ron);

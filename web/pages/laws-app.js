@@ -20,41 +20,87 @@
       var categoriesEl = document.getElementById('laws-categories');
       var searchEl = document.getElementById('laws-search');
 
-      function escapeHtml(s) {
-        return String(s).replace(/[&<>"']/g, function (c) {
-          return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
-        });
+      function make(tag, cls, words) {
+        var e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (words != null) e.textContent = words;
+        return e;
       }
 
       function renderJurisdictionSelect() {
-        var html = '';
+        selectEl.replaceChildren();
         (lawsData.jurisdictions || []).forEach(function (j) {
-          var label = j.level ? i18n.t('laws.location_option', { name: j.name, level: j.level }) : j.name;
-          html += '<option value="' + escapeHtml(j.id) + '"' +
-            (j.id === state.location ? ' selected' : '') + '>' +
-            escapeHtml(label) + '</option>';
+          var o = make('option', '', j.level ? i18n.t('laws.location_option', { name: j.name, level: j.level }) : j.name);
+          o.value = j.id;
+          o.selected = j.id === state.location;
+          selectEl.appendChild(o);
         });
-        selectEl.innerHTML = html;
       }
 
       function renderBreadcrumb() {
         breadcrumbEl.textContent = logic.locationBreadcrumb(lawsData, state.location);
       }
 
+      /** Mark the one tab of `bar` that `isOn` picks (theme.css .hos-tabs reads aria-selected). */
+      function markTabs(bar, isOn) {
+        bar.querySelectorAll('[role="tab"]').forEach(function (b) { b.setAttribute('aria-selected', isOn(b) ? 'true' : 'false'); });
+      }
+
+      /** The categories, made once so the keyboard stays on the one pressed. */
       function renderCategories() {
         var cats = lawsData.categories || [];
-        if (!cats.length) { categoriesEl.hidden = true; return; }
-        categoriesEl.hidden = false;
-        var html = '<button class="category-pill' + (state.category === '' ? ' active' : '') +
-          '" type="button" data-category="" data-i18n-tip="laws.all_categories_hint" data-tip-desc="' +
-          escapeHtml(i18n.t('laws.all_categories_hint')) + '">' + escapeHtml(i18n.t('laws.all_categories')) + '</button>';
-        var catHint = escapeHtml(i18n.t('laws.category_hint'));
-        cats.forEach(function (cat) {
-          html += '<button class="category-pill' + (state.category === cat ? ' active' : '') +
-            '" type="button" data-category="' + escapeHtml(cat) + '" data-i18n-tip="laws.category_hint" data-tip-desc="' +
-            catHint + '">' + escapeHtml(cat) + '</button>';
-        });
-        categoriesEl.innerHTML = html;
+        categoriesEl.hidden = !cats.length;
+        if (!cats.length) return;
+        if (!categoriesEl.children.length) {
+          [''].concat(cats).forEach(function (cat) {
+            var tab = make('button', 'hos-button ghost', cat || i18n.t('laws.all_categories'));
+            tab.type = 'button';
+            tab.setAttribute('role', 'tab');
+            tab.dataset.category = cat;
+            window.i18n.hint(tab, cat ? 'laws.category_hint' : 'laws.all_categories_hint');
+            categoriesEl.appendChild(tab);
+          });
+        }
+        markTabs(categoriesEl, function (b) { return b.dataset.category === state.category; });
+      }
+
+      /** One rule (laws.rs): its kind, category, title and the start of its summary on one line, which
+          opens in place into the whole summary, its source, when it was checked and its tags. */
+      function lawRow(r) {
+        var base = logic.isBase(r);
+        var checked = r.verified && r.verified.on;
+        // The gate. For rules whose failure mode is prison, deportation or
+        // death (use of force, weapons carry and discharge, protection
+        // orders, mandatory reporting, immigration), a SUMMARY IS THE DEFECT:
+        // the compression is exactly what removes the condition that would
+        // have saved the reader. If nobody has checked it, do not show it in
+        // the answer position at all. Show the citation and a human to ask.
+        var gated = r.risk_class === 'liberty_or_life' && !checked;
+        var row = make('details', 'hos-fold law-row');
+        row.open = !!expanded[r.id];
+        row.addEventListener('toggle', function () { expanded[r.id] = row.open; });
+        var head = make('summary');
+        window.i18n.hint(head, 'laws.row_hint');
+        head.appendChild(make('span', 'kind-chip ' + (base ? 'base' : 'real'), i18n.t(base ? 'laws.badge_base' : 'laws.badge_real')));
+        if (r.category) head.appendChild(make('span', 'law-cat', r.category));
+        head.appendChild(make('span', 'law-title', r.title));
+        head.appendChild(make('span', 'law-preview', gated ? i18n.t('laws.gated_preview') : r.summary));
+        row.appendChild(head);
+
+        var detail = make('div', 'law-detail');
+        detail.appendChild(gated
+          ? make('p', 'law-gated', i18n.t('laws.gated_lead') + ' ' + i18n.t('laws.gated_rest'))
+          : make('p', '', r.summary));
+        if (r.source) detail.appendChild(make('p', 'law-small', i18n.t('laws.source', { source: r.source })));
+        // Provenance travels WITH the entry, because the entry is what
+        // travels: people screenshot one row, or open a deep link to it, and
+        // a caveat that lives at the top of the page does not go with it.
+        detail.appendChild(make('p', 'law-small', checked
+          ? i18n.t(r.verified.human_reviewed ? 'laws.checked_reviewed' : 'laws.checked_not_reviewed', { date: r.verified.on })
+          : i18n.t('laws.never_checked')));
+        if (r.tags && r.tags.length) detail.appendChild(make('p', 'law-small', i18n.t('laws.tags', { tags: r.tags.join(', ') })));
+        row.appendChild(detail);
+        return row;
       }
 
       function renderRules() {
@@ -64,70 +110,20 @@
           search: state.search
         });
         if (!rules.length) {
-          var msg = (lawsData.rules || []).length
-            ? i18n.t('laws.no_match')
-            : i18n.t('laws.no_data');
-          listEl.innerHTML = '<div class="empty-state">' + escapeHtml(msg) + '</div>';
+          listEl.replaceChildren(make('p', 'laws-empty', i18n.t((lawsData.rules || []).length ? 'laws.no_match' : 'laws.no_data')));
           return;
         }
         // Grouped under jurisdiction headers, broadest (Humanity) first,
         // exactly like the native page.
-        var html = '';
         var lastJur = null;
-        var rowHint = escapeHtml(i18n.t('laws.row_hint'));
+        listEl.replaceChildren();
         rules.forEach(function (r) {
           if (r.jurisdiction !== lastJur) {
             lastJur = r.jurisdiction;
-            html += '<h3 class="jur-header">' +
-              escapeHtml(logic.jurisdictionName(lawsData.jurisdictions, r.jurisdiction)) + '</h3>';
+            listEl.appendChild(make('h2', 'jur-header', logic.jurisdictionName(lawsData.jurisdictions, r.jurisdiction)));
           }
-          var base = logic.isBase(r);
-          var isOpen = !!expanded[r.id];
-
-          // Provenance travels WITH the entry, because the entry is what
-          // travels: people screenshot one row, or open a deep link to it, and
-          // a caveat that lives at the top of the page does not go with it.
-          var prov;
-          if (r.verified && r.verified.on) {
-            prov = escapeHtml(i18n.t(r.verified.human_reviewed ? 'laws.checked_reviewed' : 'laws.checked_not_reviewed',
-              { date: r.verified.on }));
-          } else {
-            prov = escapeHtml(i18n.t('laws.never_checked'));
-          }
-
-          // The gate. For rules whose failure mode is prison, deportation or
-          // death (use of force, weapons carry and discharge, protection
-          // orders, mandatory reporting, immigration), a SUMMARY IS THE DEFECT:
-          // the compression is exactly what removes the condition that would
-          // have saved the reader. If nobody has checked it, do not show it in
-          // the answer position at all. Show the citation and a human to ask.
-          var gated = r.risk_class === 'liberty_or_life' && !(r.verified && r.verified.on);
-          var preview = gated
-            ? escapeHtml(i18n.t('laws.gated_preview'))
-            : escapeHtml(r.summary);
-          html += '<div class="law-row">' +
-            '<button class="law-row-head" type="button" data-rule-id="' + escapeHtml(r.id) + '"' +
-              ' aria-expanded="' + (isOpen ? 'true' : 'false') + '" data-i18n-tip="laws.row_hint" data-tip-desc="' +
-              rowHint + '">' +
-              '<span class="kind-chip ' + (base ? 'base' : 'real') + '">' +
-              escapeHtml(i18n.t(base ? 'laws.badge_base' : 'laws.badge_real')) + '</span>' +
-              (r.category ? '<span class="law-cat">' + escapeHtml(r.category) + '</span>' : '') +
-              '<span class="law-title">' + escapeHtml(r.title) + '</span>' +
-              '<span class="law-summary-preview">' + preview + '</span>' +
-            '</button>' +
-            '<div class="law-detail"' + (isOpen ? '' : ' hidden') + '>' +
-              (gated
-                ? '<p><strong>' + escapeHtml(i18n.t('laws.gated_lead')) + '</strong> ' + escapeHtml(i18n.t('laws.gated_rest')) + '</p>'
-                : '<p>' + escapeHtml(r.summary) + '</p>') +
-              (r.source ? '<p class="law-source">' + escapeHtml(i18n.t('laws.source', { source: r.source })) + '</p>' : '') +
-              '<p class="law-source">' + prov + '</p>' +
-              (r.tags && r.tags.length
-                ? '<p class="law-tags">' + escapeHtml(i18n.t('laws.tags', { tags: r.tags.join(', ') })) + '</p>'
-                : '') +
-            '</div>' +
-          '</div>';
+          listEl.appendChild(lawRow(r));
         });
-        listEl.innerHTML = html;
       }
 
       function renderAll() {
@@ -143,39 +139,27 @@
         renderAll();
       });
 
-      document.getElementById('laws-kind-tabs').addEventListener('click', function (e) {
-        var btn = e.target.closest('.kind-tab');
+      var kindsEl = document.getElementById('laws-kind-tabs');
+      kindsEl.addEventListener('click', function (e) {
+        var btn = e.target.closest('[role="tab"]');
         if (!btn) return;
         state.kindTab = parseInt(btn.dataset.kind, 10) || 0;
-        document.querySelectorAll('.kind-tab').forEach(function (b) {
-          b.classList.toggle('active', b === btn);
-        });
-        renderRules();
+        markTabs(kindsEl, function (b) { return b === btn; });
+        if (lawsData) renderRules();
       });
 
       categoriesEl.addEventListener('click', function (e) {
-        var btn = e.target.closest('.category-pill');
+        var btn = e.target.closest('[role="tab"]');
         if (!btn) return;
-        var cat = btn.dataset.category || '';
         // Click the active category again to clear it (native chip behavior).
-        state.category = (cat !== '' && state.category === cat) ? '' : cat;
+        state.category = state.category === btn.dataset.category ? '' : btn.dataset.category;
         renderCategories();
         renderRules();
       });
 
       searchEl.addEventListener('input', function () {
         state.search = searchEl.value;
-        renderRules();
-      });
-
-      listEl.addEventListener('click', function (e) {
-        var head = e.target.closest('.law-row-head');
-        if (!head) return;
-        var id = head.dataset.ruleId;
-        expanded[id] = !expanded[id];
-        head.setAttribute('aria-expanded', expanded[id] ? 'true' : 'false');
-        var detail = head.parentElement.querySelector('.law-detail');
-        if (detail) detail.hidden = !expanded[id];
+        if (lawsData) renderRules();
       });
 
       // ── Load the shared data file (same JSON the native app reads) ──
@@ -202,6 +186,6 @@
         })
         .catch(function (err) {
           console.warn('[HOS] Could not load laws data:', err);
-          listEl.innerHTML = '<div class="empty-state">' + escapeHtml(i18n.t('laws.load_failed')) + '</div>';
+          listEl.replaceChildren(make('p', 'laws-empty', i18n.t('laws.load_failed')));
         });
     })();

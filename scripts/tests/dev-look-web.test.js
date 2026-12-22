@@ -37,7 +37,7 @@ const API = read(ROOT, 'src', 'relay', 'api.rs');
 test('the frame and the controls are the shared ones, each with a hint, and every kind has a word', () => {
   assert.match(HTML, /<main id="page-app" class="hos-page">\s*<h1 data-i18n="nav\.dev"/, 'the shared page frame');
   assert.doesNotMatch(CSS, /font-weight:\s*(500|600|700|800|bold)|text-transform/, 'no bold, no capitals');
-  for (const m of HTML.matchAll(/<(button|input|select) [^>]*>/g)) assert.match(m[0], /class="(hos-(button|text|slider)|side-select).*data-i18n-tip=/, m[0].slice(0, 90));
+  for (const m of HTML.matchAll(/<(button|input|select) [^>]*>/g)) assert.match(m[0], /class="(hos-(button|text|slider)|hos-select).*data-i18n-tip=/, m[0].slice(0, 90));
   const dirs = API.slice(API.indexOf('const ASSET_DIRS'), API.indexOf('];', API.indexOf('const ASSET_DIRS')));
   const kinds = [...dirs.matchAll(/\("[^"]+",\s*"([^"]+)"/g)].map((m) => m[1]);
   assert.ok(kinds.length >= 9, 'read ' + kinds.length + ' kinds');

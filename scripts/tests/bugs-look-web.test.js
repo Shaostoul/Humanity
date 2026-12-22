@@ -34,7 +34,7 @@ const RUST = read(ROOT, 'src', 'gui', 'pages', 'bugs.rs');
 test("the frame and the controls are the shared ones, and the words are the app's, by key", () => {
   assert.match(HTML, /<main id="page-app" class="hos-page">/, 'the shared page frame');
   assert.doesNotMatch(CSS, /font-weight:\s*(500|600|700|800|bold)|text-transform/, 'no bold, no capitals');
-  for (const m of HTML.matchAll(/<(button|input|select|textarea) [^>]*>/g)) assert.match(m[0], /class="(hos-button \w+|hos-text|side-select)".*data-i18n-tip=/, m[0].slice(0, 90));
+  for (const m of HTML.matchAll(/<(button|input|select|textarea) [^>]*>/g)) assert.match(m[0], /class="(hos-button \w+|hos-text|hos-select)".*data-i18n-tip=/, m[0].slice(0, 90));
   for (const key of ['report_a_bug', 'version', 'title_label', 'title_placeholder', 'title_required', 'description', 'description_placeholder', 'description_required', 'severity_label', 'category_label',
     'screenshot_note', 'submit', 'sending_to_server', 'saved', 'on_this_server', 'loading', 'none_yet', 'load_failed', 'show_details', 'votes']) {
     assert.ok(RUST.includes('"bugs.' + key + '"'), 'the app: ' + key);

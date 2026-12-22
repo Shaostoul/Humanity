@@ -45,8 +45,8 @@
     #add-site h2 { margin: 0; }
     #add-site label { display: grid; gap: 2px; font-size: var(--text-sm); color: var(--text-secondary); }
     #add-site .sites-row { margin: 0; }
-    .side-select { box-sizing: border-box; padding: 2px 6px; border: 1px solid var(--text-muted); border-radius: var(--widget-radius); background: var(--bg-card); color: var(--text); font: inherit; font-size: var(--text-base); cursor: pointer; }
-    @media (max-width: 767px) { #site-search { width: 100%; } .site-card { min-height: 0; } .side-select { min-height: var(--touch-target); } }
+    @media (max-width: 767px) { #site-search { width: 100%; } .site-card { min-height: 0; } .hos-select { min-height: var(--touch-target); } }
+    .hos-select { font-size: var(--text-base); }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -74,7 +74,7 @@
     <label for="add-about"><span data-i18n="websites_page.add_about">What it is, if you like</span>
       <input type="text" id="add-about" class="hos-text" autocomplete="off" data-i18n-tip="websites_page.add_about_hint" data-tip-desc="A few words under its name."></label>
     <label for="add-topic"><span data-i18n="websites_page.add_topic">Topic</span>
-      <select id="add-topic" class="side-select" data-i18n-tip="websites_page.add_topic_hint" data-tip-desc="The group it stands in."></select></label>
+      <select id="add-topic" class="hos-select" data-i18n-tip="websites_page.add_topic_hint" data-tip-desc="The group it stands in."></select></label>
     <p id="add-says" role="status" hidden></p>
     <div class="sites-row">
       <button type="submit" class="hos-button primary" data-i18n="websites_page.save" data-i18n-tip="websites_page.save_hint" data-tip-desc="Keeps it in your list, only in this browser.">Save</button>

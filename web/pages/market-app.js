@@ -427,7 +427,7 @@ function renderDetailReviews(listingId, data) {
 function reviewOrder(listingId, chosen) {
   var s = document.createElement('select');
   s.id = 'review-sort-select';
-  s.className = 'market-select';
+  s.className = 'hos-select';
   s.setAttribute('aria-label', i18n.t('market.sort_reviews_label'));
   i18n.hint(s, 'market.sort_reviews_hint');
   s.append(new Option(i18n.t('market.sort_newest'), 'newest'), new Option(i18n.t('market.sort_highest'), 'highest'), new Option(i18n.t('market.sort_lowest'), 'lowest'));

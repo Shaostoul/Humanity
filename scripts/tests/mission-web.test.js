@@ -121,7 +121,7 @@ test('3. the live numbers are the desktop\'s tiles, from the same answer; Refres
   const texts = all(box).map((e) => e.textContent);
   assert.ok(texts.includes('#<b>welcome</b>'), 'a channel\'s name is shown as text, never markup');
   assert.ok(texts.includes(t('civilization.activity')) && texts.includes('31'), 'the activity lines');
-  assert.strictEqual(all(box).filter((e) => e.className === 'ms-tile').length, 8);
+  assert.strictEqual(all(box).filter((e) => /\bms-tile\b/.test(e.className) && !/ms-tile-/.test(e.className)).length, 8);
   down = true;
   doc.getElementById('mission-refresh').click();
   await H.settle();

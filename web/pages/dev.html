@@ -32,7 +32,6 @@
     .dev-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-sm); font-size: var(--text-sm); }
     .dev-line label, .dev-line > span:first-child { color: var(--text-secondary); }
     .dev-line .hos-slider { width: 200px; max-width: 50%; }
-    .side-select { padding: 2px 6px; border: 1px solid var(--text-muted); border-radius: var(--widget-radius); background: var(--bg-card); color: var(--text); font: inherit; font-size: var(--text-sm); cursor: pointer; }
     /* The strip under the top bar lists the same pages (navigation-redesign.md 13.23); this row stays
        for the two rows and the one-row bar, which have no strip. */
     .devtools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); margin-bottom: var(--space-sm); }
@@ -99,7 +98,7 @@
     .claude-line .claude-text, .claude-tier0 li { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .claude-date { flex: none; color: var(--accent); }
     .claude-tier0 { margin: 0; padding-left: 0; list-style-position: inside; }
-    @media (pointer: coarse) { .side-select { min-height: var(--touch-target); font-size: var(--text-base); } .dev-files.list .dev-file { min-height: var(--touch-target); } }
+    @media (pointer: coarse) { .dev-files.list .dev-file { min-height: var(--touch-target); } }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -146,7 +145,7 @@
         <input type="range" class="hos-slider" id="weight" min="0.5" max="6" step="0.25" value="2" data-i18n-tip="dev_page.weight_hint" data-tip-desc="Drag to change how thick the lines of the first row are.">
         <output id="weight-said" for="weight">2</output>
         <label for="weight-size" data-i18n="dev_page.size_label">Size</label>
-        <select class="side-select" id="weight-size" data-i18n-tip="dev_page.size_hint" data-tip-desc="Chooses how big the drawings below are."><option>24</option><option>32</option><option selected>48</option><option>64</option><option>96</option></select>
+        <select class="hos-select" id="weight-size" data-i18n-tip="dev_page.size_hint" data-tip-desc="Chooses how big the drawings below are."><option>24</option><option>32</option><option selected>48</option><option>64</option><option>96</option></select>
       </div>
       <div id="weights"></div>
     </section>

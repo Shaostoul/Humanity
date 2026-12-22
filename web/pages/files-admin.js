@@ -472,12 +472,12 @@
       const used = Math.max(0, Number(u.used_bytes) || 0);
       const budget = Math.max(1, Number(u.budget_bytes) || 1);
       const pct = Math.min(100, Math.round((used / budget) * 1000) / 10);
-      const fill = h('div', { className: 'files-meter-fill' });
+      const fill = h('div');
       fill.style.width = pct + '%';
       const kept = Math.max(0, Number(u.kept_bytes) || 0);
       els.usage.append(...[
         h('p', { id: 'files-admin-meter', className: 'files-meter-words', text: M.meterWords(used, budget) }),
-        h('div', { className: 'files-meter', id: 'files-admin-meter-bar', attrs: { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': pct } }, [fill]),
+        h('div', { className: 'hos-progress', id: 'files-admin-meter-bar', attrs: { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': pct } }, [fill]),
         // What the server keeps (A7): inside "used", in nobody's share, its own line.
         kept ? h('p', { id: 'files-admin-kept', className: 'files-hint', text: M.keptMeterWords(kept) }) : null,
       ].filter(Boolean));
