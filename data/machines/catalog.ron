@@ -1982,6 +1982,41 @@
             container_type: None,
             model: None,
         ),
+        // The refinery (docs/design/ore-to-parts.md section 4.2, 2026-12-22): asteroid rock in, and out come
+        // water, carbon, sulfur, iron, nickel, a trace of copper, platinum and gold, and slag. What it makes
+        // of each rock, and its hours, are data/asteroids/rock.ron's. 10 kW while it works (proposed there,
+        // inside minimum-home.md's 3 to 10), nothing while it waits. It melts whatever a smelter does, so a
+        // home with one needs no smelter. By itself it takes whichever rock is in the home's storage.
+        "refinery": (
+            shape: "box",
+            size: (0.7, 1.9, 0.7),
+            color: (0.42, 0.45, 0.5),
+            label: "Refinery",
+            category: "Production",
+            stats: [
+                (
+                    kind: "heat",
+                    value: "rock into metal, water and slag",
+                    status: "ok",
+                ),
+                (
+                    kind: "power",
+                    value: "10 kW while it works",
+                    status: "warn",
+                ),
+            ],
+            power: Some(Consumer(
+                watts: 10000.0,
+                priority: 5,
+                idle_watts: Some(0.0),
+            )),
+            ports: [],
+            storage: [],
+            auto_recipe: Some("refine_rock"),
+            works_as: ["smelter"],
+            container_type: None,
+            model: None,
+        ),
         "smelter": (
             shape: "box",
             size: (0.7, 0.9, 0.7),

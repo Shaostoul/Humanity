@@ -22,10 +22,14 @@ pub(crate) fn run(state: &mut EngineState) {
         state.gui_state.world.power_autonomy_hours = ps.autonomy_hours;
         state.gui_state.world.power_ship = ps.ship;
     }
-    // The colony's power plant, for the Colony page (2026-12-20): what the store holds, copied only on
-    // the frames that draw the page, on the main screen or a wall screen.
+    // The colony's power plant and its ring's air, for the Colony page (2026-12-20, 2026-12-22): what the
+    // store holds, copied only on the frames that draw the page, on the main screen or a wall screen.
     if crate::engine::screens::page_drawn(state.gui_state.shell.active_page, &state.screens.framed_pages, crate::gui::GuiPage::Colony) {
         state.gui_state.world.colony_plant = state.data_store.get::<humanity_systems::ship_power::ShipPowerData>(humanity_systems::ship_power::DATA_KEY).cloned();
+        state.gui_state.world.ship_air = state
+            .data_store
+            .get::<std::sync::Mutex<Option<humanity_systems::ship_air::ShipAirStatus>>>(humanity_systems::ship_air::STATUS_KEY)
+            .and_then(|m| m.lock().ok().and_then(|s| s.clone()));
     }
     // The machines' day record (2026-10-22), copied when an hour completes.
     if humanity_ship::machines::day_energy::revision(&state.data_store) != state.gui_state.build.machine_day_energy.revision {

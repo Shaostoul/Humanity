@@ -360,7 +360,7 @@ impl CraftingSystem {
             // A machine its owner switched off runs nothing while they are away either.
             .without::<&SwitchedOff>()
             .iter()
-            .filter(|(_, (auto, ..))| recipes.recipes.contains_key(&auto.recipe_id))
+            .filter(|(_, (auto, ..))| recipes.running(&auto.recipe_id).is_some())
             .map(|(entity, (auto, id, kind, pc, load, tf))| Machine {
                 entity,
                 id: id.map(|i| i.0.clone()),
@@ -430,7 +430,9 @@ impl CraftingSystem {
                 }
                 m.batch = None;
                 m.free_at = done;
-                if let Some(recipe) = recipes.recipes.get(&rid) {
+                if let Some(recipe) = recipes.running(&rid) {
+                    let full = crate::refining::goods_of(data, recipe);
+                    let recipe = full.as_ref();
                     Self::deliver_goods(world, data, recipe, player, m.pad, items, kits, true, false, crate::notices::world, self.draws.rng(data), None, None);
                     ledger.collect_filed(data);
                     Self::credit_craft(data, recipe, None);
@@ -459,9 +461,19 @@ impl CraftingSystem {
                     if m.batch.is_some() || m.free_at > now {
                         continue;
                     }
-                    let Some(recipe) = recipes.recipes.get(&m.recipe) else { continue };
-                    let energy_wh = f64::from(m.working_extra_w) * f64::from(recipe.craft_time.max(0.0)) / 3600.0;
-                    match Self::away_start(m, recipe, now, world, &ledger, kits, balance_w, spare_w, used_wh, energy_wh) {
+                    // The first of its choices it could start (the refinery's rocks), as in a session.
+                    let mut pick: Option<(&Recipe, f64, Start)> = None;
+                    for recipe in recipes.choices(&m.recipe) {
+                        let energy_wh = f64::from(m.working_extra_w) * f64::from(recipe.craft_time.max(0.0)) / 3600.0;
+                        let start = Self::away_start(m, recipe, now, world, &ledger, kits, balance_w, spare_w, used_wh, energy_wh);
+                        let blocked = matches!(start, Start::Blocked);
+                        pick = Some((recipe, energy_wh, start));
+                        if !blocked {
+                            break;
+                        }
+                    }
+                    let Some((recipe, energy_wh, start)) = pick else { continue };
+                    match start {
                         Start::Now => {
                             // Its own feed vessel first (the refinery's drum of
                             // crude oil, 2026-10-20), as a session draws.
@@ -470,7 +482,7 @@ impl CraftingSystem {
                                 ledger.spend(world, id, *q - from_vessel);
                             }
                             used_wh += energy_wh;
-                            m.batch = Some((now + f64::from(recipe.craft_time.max(0.01)), m.recipe.clone()));
+                            m.batch = Some((now + f64::from(recipe.craft_time.max(0.01)), recipe.id.clone()));
                             started += 1;
                             any = true;
                         }
@@ -557,7 +569,7 @@ impl CraftingSystem {
         if recipe.inputs.iter().any(|(id, q)| ledger.available(world, id) + in_vessel(id) < *q) {
             return Start::Blocked;
         }
-        if let (Some(k), Some((out, _))) = (m.keep, recipe.outputs.first()) {
+        if let (Some(k), Some(out)) = (m.keep, recipe.product()) {
             if ledger.on_hand(world, out) >= k {
                 return Start::Blocked;
             }

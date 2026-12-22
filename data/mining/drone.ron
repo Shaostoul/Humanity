@@ -4,9 +4,8 @@
 // crates/humanity-systems/src/mining.rs (`DroneSpec`); edit here, no code.
 //
 // WHICH REAL MACHINE. No drone flies to asteroids today, so the game's drone is
-// sized as the real cargo drone that carries its hold: 10 units of ore, 45 kg of
-// iron ore and at most 80 kg (platinum ore, 8.0 kg a unit in data/items.csv).
-// That rules out the DJI FlyCart 30 ("5-30 kg (dual battery)", "5-40 kg (single
+// sized as a real cargo drone that carries a load a home can use: asteroid rock by
+// the tens of kilograms (docs/design/ore-to-parts.md). That rules out the DJI FlyCart 30 ("5-30 kg (dual battery)", "5-40 kg (single
 // battery)", https://www.dji.com/flycart-30/specs, read 2026-10-12) and points
 // at the DJI FlyCart 100 (https://www.dji.com/flycart-100/specs, read 2026-10-12):
 //   - "Max Takeoff Weight: 170kg";
@@ -16,9 +15,10 @@
 //   - its range and flight time are quoted "Under 149.9kg takeoff weight: dual
 //     battery 12 km" and "dual battery 14 minutes".
 // So it lifts 170 - 55.2 - 2 x 14.7 = 85.4 kg at its most (payload_kg, rounded
-// down): every hold fits, which a test holds to the ore data. Up to 65 kg it
-// flies within the quoted figures; a heavier hold (platinum, gold, silver) flies
-// above 149.9 kg, where DJI quotes no range, and a trip is still one full charge.
+// down), and that is the rock it brings home every trip, until an asteroid has
+// less left. Up to 65 kg it would fly within the quoted figures; with 85 kg it
+// flies above 149.9 kg, where DJI quotes no range, and a trip is still one full
+// charge.
 // A drone in vacuum would fly on thrusters, not rotors; when the game's drone
 // gets its own design these numbers change with it.
 //

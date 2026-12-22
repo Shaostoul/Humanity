@@ -205,6 +205,22 @@ test('the ship\'s list to find a place in is offered for translation whole, what
   assert.deepStrictEqual(left.map((f) => f.name).join(', '), '');
 });
 
+// The website's recipe book asks each name of the table it comes from, so a name made up from an id
+// ("Rock Stony", "Vehicle Assembler") would stay English in every language. Red on both, 2026-12-22.
+test('every name in the website\'s recipe book is one its tables hold', () => {
+  const en = tool.textsEnglish('things in the game').en;
+  const held = (said, ways) => ways.some(([file, field]) => en.has(file + '#' + field + '/' + said));
+  const odd = new Set();
+  const ask = (said, ...ways) => { if (said && !held(said, ways)) odd.add(said); };
+  for (const r of JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'recipes.json'), 'utf8')).recipes) {
+    ask(r.name, ['recipes.csv', 'name'], ['asteroids/rock.ron', 'recipe']);
+    ask(r.description, ['recipes.csv', 'description'], ['asteroids/rock.ron', 'about']);
+    ask(r.station, ['items.csv', 'name'], ['machines/catalog.ron', 'label']);
+    for (const x of [...r.inputs, ...r.outputs, ...(r.tools || [])]) ask(x.label, ['items.csv', 'name']);
+  }
+  assert.deepStrictEqual([...odd], []);
+});
+
 test('one English name in the tables is translated once', () => {
   const key = (file, field, s) => file + '#' + field + '/' + s;
   const en = new Map([['items.csv', 'Bread'], ['recipes.csv', 'Bread'], ['items.csv', 'Rope'], ['trade_goods.ron', 'Rope']].map(([f, s]) => [key(f, 'name', s), s]));

@@ -178,6 +178,8 @@ pub fn understood(setting: &str, level: &str) -> bool {
         "carry" => sys::encumbrance::CarryMode::from_level(level).is_some(),
         "death" => sys::death_pack::DeathMode::from_level(level).is_some(),
         "mining_drone" => sys::mining::Mode::from_level(level).is_some(),
+        // How fast the refinery works (2026-12-22): the level's own number, so it is read with it.
+        "making" => sys::refining::Pace::from_level(level, number_of(setting, level).unwrap_or(0.0)).is_some(),
         "animation" => matches!(level, "realistic" | "simplified"),
         // Its id names data/game.csv's rows: any id is read, and the test checks the rows exist.
         "walk_pace" => !level.is_empty(),
@@ -199,12 +201,17 @@ pub fn understood(setting: &str, level: &str) -> bool {
     }
 }
 
+/// The number the file gives `level` of the setting `setting_id`.
+pub fn number_of(setting_id: &str, level: &str) -> Option<f32> {
+    setting(setting_id).and_then(|s| s.level(level)).and_then(|l| l.value)
+}
+
 fn setting_has_value(setting_id: &str, level: &str) -> bool {
-    setting(setting_id).and_then(|s| s.level(level)).is_some_and(|l| l.value.is_some_and(|v| v.is_finite() && v >= 0.0))
+    number_of(setting_id, level).is_some_and(|v| v.is_finite() && v >= 0.0)
 }
 
 fn share_of(setting_id: &str, level: &str) -> bool {
-    setting(setting_id).and_then(|s| s.level(level)).and_then(|l| l.value).is_some_and(|v| (0.0..=1.0).contains(&v))
+    number_of(setting_id, level).is_some_and(|v| (0.0..=1.0).contains(&v))
 }
 
 #[cfg(test)]

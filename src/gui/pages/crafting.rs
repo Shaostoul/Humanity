@@ -385,6 +385,7 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, list_h: 
                 .acting.craft_recipes
                 .iter()
                 .enumerate()
+                .filter(|(_, r)| !r.choice)
                 .filter(|(_, r)| {
                     filter_cat.as_deref().map_or(true, |f| category_matches(f, &r.category))
                 })
@@ -427,7 +428,7 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, list_h: 
                     if !wide {
                         ui.add(egui::Label::new(RichText::new(&recipe.name).size(theme.font_size_body).color(theme.text_primary())).truncate());
                         let (station, skill) = station_and_skill(state, recipe);
-                        let mut facts = vec![tf("crafting.seconds", &[("n", &recipe.craft_time_sec)])];
+                        let mut facts = vec![time_words(recipe.craft_time_sec)];
                         facts.extend([station, skill].into_iter().filter(|w| w != "-"));
                         ui.add(egui::Label::new(RichText::new(facts.join(" · ")).size(theme.font_size_small).color(theme.text_secondary())).truncate());
                         ui.add(egui::Label::new(RichText::new(materials_line(state, recipe)).size(theme.font_size_small).color(theme.text_muted())).truncate());
@@ -441,7 +442,7 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, list_h: 
                         });
                         col(ui, CRAFT_TIME_W, |ui| {
                             ui.label(
-                                RichText::new(tf("crafting.seconds", &[("n", &recipe.craft_time_sec)]))
+                                RichText::new(time_words(recipe.craft_time_sec))
                                     .size(theme.font_size_small)
                                     .color(theme.text_muted()),
                             );
@@ -471,6 +472,18 @@ fn draw_recipes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, list_h: 
         });
 }
 
+/// How long a craft takes, as people say it: "30s", "30 min", "17.5 h".
+fn time_words(secs: f32) -> String {
+    let one = |n: f32| if n < 10.0 && (n * 10.0).round() % 10.0 != 0.0 { format!("{n:.1}") } else { format!("{n:.0}") };
+    if secs < 120.0 {
+        tf("crafting.seconds", &[("n", &secs)])
+    } else if secs < 7200.0 {
+        tf("crafting.minutes", &[("n", &one(secs / 60.0))])
+    } else {
+        tf("crafting.hours", &[("n", &one(secs / 3600.0))])
+    }
+}
+
 /// A recipe's station and skill as the list shows them, "-" for none.
 fn station_and_skill(state: &GuiState, recipe: &GuiRecipe) -> (String, String) {
     let station = if recipe.station_required.is_empty() || recipe.station_required == "none" {
@@ -491,9 +504,9 @@ fn materials_line(state: &GuiState, recipe: &GuiRecipe) -> String {
         let have = count_in_inventory(state, id);
         format!("{} {}/{}", item_name(state, id), humanity_core::amount::amount(id, have), humanity_core::amount::amount(id, *qty))
     }).collect::<Vec<_>>().join(t("common.list_separator"));
-    let outs = recipe.outputs.iter().map(|(id, qty)| {
-        if *qty > 1 {
-            tf("crafting.item_count", &[("item", &item_name(state, id)), ("n", &humanity_core::amount::badge(id, *qty))])
+    let outs = recipe.makes().iter().map(|(id, qty)| {
+        if *qty != 1.0 {
+            tf("crafting.item_count", &[("item", &item_name(state, id)), ("n", &humanity_core::amount::badge_part(id, *qty))])
         } else {
             item_name(state, id)
         }
@@ -533,7 +546,7 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
     ui.horizontal(|ui| {
         ui.label(RichText::new(t("crafting.craft_time_label")).size(theme.font_size_small).color(theme.text_muted()));
         ui.label(
-            RichText::new(tf("crafting.seconds", &[("n", &recipe.craft_time_sec)]))
+            RichText::new(time_words(recipe.craft_time_sec))
                 .size(theme.font_size_small)
                 .color(theme.text_primary()),
         );
@@ -624,14 +637,17 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
     };
     let no_room = too_big && not_here.is_some();
     widgets::card_with_header(ui, theme, t("crafting.produces"), |ui| {
-        for (item_id, qty) in &recipe.outputs {
+        for (item_id, qty) in &recipe.makes() {
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new(tf("crafting.item_count", &[("item", &item_name(state, item_id)), ("n", &humanity_core::amount::badge(item_id, *qty))]))
+                    RichText::new(tf("crafting.item_count", &[("item", &item_name(state, item_id)), ("n", &humanity_core::amount::badge_part(item_id, *qty))]))
                         .size(theme.font_size_body)
                         .color(theme.text_primary()),
                 );
             });
+        }
+        if !recipe.parts.is_empty() {
+            ui.label(RichText::new(t("crafting.parts_kept")).size(theme.font_size_small).color(theme.text_secondary()));
         }
         ui.label(
             RichText::new(destination)

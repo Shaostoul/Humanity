@@ -48,6 +48,8 @@
     (id: "sawmill", name: "Sawmill", category: "machine", materials: [("sawmill_0", 1)], build_time: 5.0, size: (2.0, 1.2, 1.0), snap_to: ["foundation"], mount: OnTop, health: 250.0, provides: Some("crafting_station"), stations: ["sawmill"]),
     (id: "grain_mill", name: "Grain Mill", category: "machine", materials: [("grain_mill_0", 1)], build_time: 5.0, size: (1.0, 1.2, 1.0), snap_to: ["foundation"], mount: OnTop, health: 200.0, provides: Some("crafting_station"), stations: ["grain_mill"]),
     (id: "fuel_refinery", name: "Fuel Refinery", category: "machine", materials: [("fuel_refinery_0", 1)], build_time: 5.0, size: (1.5, 2.0, 1.5), snap_to: ["foundation"], mount: OnTop, health: 300.0, provides: Some("crafting_station"), stations: ["fuel_refinery"]),
+    // The home's refinery as a piece to build (2026-12-22): rock into metal, and a smelter besides.
+    (id: "refinery", name: "Refinery", category: "machine", materials: [("refinery_0", 1)], build_time: 5.0, size: (0.7, 1.9, 0.7), snap_to: ["foundation"], mount: OnTop, health: 400.0, provides: Some("crafting_station"), stations: ["refinery", "smelter"], power_watts: 10000.0, idle_watts: 0.0, power_priority: 5),
     (id: "water_purifier", name: "Water Purifier", category: "machine", materials: [("water_purifier_0", 1)], build_time: 5.0, size: (0.6, 1.0, 0.5), snap_to: ["foundation"], mount: OnTop, health: 100.0, provides: Some("crafting_station"), stations: ["water_purifier"]),
     // A SOLAR PANEL to set down (2026-09-27): the first buildable power source, so a
     // planet site can power its stove and a home can offset what it draws from the

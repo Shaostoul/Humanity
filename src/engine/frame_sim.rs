@@ -117,6 +117,8 @@ pub(crate) fn bridges_slice(parts: SimParts<'_>, place: &BodyPlace<'_>) {
     // The mining drone: its Settings mode, the Mining panel's Repair/Cancel, its battery and wear
     // on the panel (first-hour audit S5).
     crate::engine::drone::bridge_gui(gui, data);
+    // The refinery's recipes at the Machine speed level in play, and their rows on the Crafting page.
+    crate::engine::refinery::bridge_gui(gui, data);
     // The GUI's requests into the systems' channels (engine/frame_sim_requests.rs).
     crate::engine::frame_sim_requests::carry(gui, data, world);
     // The quests' glue: views that came on screen and guides opened, as quest events

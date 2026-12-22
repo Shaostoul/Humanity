@@ -1201,33 +1201,27 @@ pub fn load_crafting_recipes(data_dir: &std::path::Path) -> Vec<GuiRecipe> {
     .ok();
     let rolls = |id: &str| kits.as_ref().is_some_and(|k| k.get_vehicle(id).is_some());
     rows.into_iter()
-        .map(|r| GuiRecipe {
-            graded: humanity_systems::crafting::Recipe::parse_ingredients(&r.outputs)
-                .iter()
-                .any(|(o, _)| durable.contains(o.as_str())),
-            output_volume_l: humanity_systems::crafting::Recipe::parse_ingredients(&r.outputs)
+        .map(|r| {
+            let (outputs, parts) = humanity_systems::crafting::Recipe::parse_outputs(&r.outputs);
+            let tools = tool_rules.tools_for(&r.id, r.station_required.trim(), &r.category, &outputs);
+            GuiRecipe {
+            graded: outputs.iter().any(|(o, _)| durable.contains(o.as_str())),
+            output_volume_l: outputs
                 .iter()
                 .filter(|(o, _)| !rolls(o))
                 .map(|(o, q)| litres.get(o.as_str()).copied().unwrap_or(0.0) * *q as f32)
                 .sum(),
-            rolls_out: humanity_systems::crafting::Recipe::parse_ingredients(&r.outputs).iter().any(|(o, _)| rolls(o)),
-            tools: tool_rules.tools_for(
-                &r.id,
-                r.station_required.trim(),
-                &r.category,
-                &humanity_systems::crafting::Recipe::parse_ingredients(&r.outputs),
-            ),
-            tools_at_home: tool_rules.kept_at_home(&tool_rules.tools_for(
-                &r.id,
-                r.station_required.trim(),
-                &r.category,
-                &humanity_systems::crafting::Recipe::parse_ingredients(&r.outputs),
-            )),
+            rolls_out: outputs.iter().any(|(o, _)| rolls(o)),
+            tools_at_home: tool_rules.kept_at_home(&tools),
+            tools,
             id: r.id,
             name: r.name,
             category: r.category,
             inputs: humanity_systems::crafting::Recipe::parse_ingredients(&r.inputs),
-            outputs: humanity_systems::crafting::Recipe::parse_ingredients(&r.outputs),
+            outputs,
+            parts,
+            product: humanity_systems::crafting::Recipe::first_of(&r.outputs),
+            choice: false,
             craft_time_sec: r.craft_time_sec,
             station_required: r.station_required,
             skill_required: {
@@ -1240,6 +1234,50 @@ pub fn load_crafting_recipes(data_dir: &std::path::Path) -> Vec<GuiRecipe> {
             },
             skill_level: r.skill_level,
             description: r.description,
+            }
+        })
+        .collect()
+}
+
+/// The refinery's recipes as the recipe registry has them now (`systems::refining`), as rows after
+/// recipes.csv's: one for each rock and setting, and the choice between them a machine is set to,
+/// which carries its first rock's products so its keep target has something to count.
+#[cfg(feature = "native")]
+pub fn refinery_rows(data: &humanity_core::hot_reload::data_store::DataStore) -> Vec<GuiRecipe> {
+    let (Some(book), Some(recipes)) = (
+        data.get::<humanity_systems::refining::RockBook>(humanity_systems::refining::BOOK_KEY),
+        data.get::<humanity_systems::crafting::RecipeRegistry>("recipe_registry"),
+    ) else {
+        return Vec::new();
+    };
+    let items = data.get::<humanity_systems::inventory::ItemRegistry>("item_registry");
+    let litres = |id: &str| items.and_then(|r| r.items.get(id)).map_or(0.0, |d| d.volume_l);
+    book.recipe_ids()
+        .iter()
+        .filter_map(|id| recipes.recipes.get(id))
+        .map(|r| {
+            let made = recipes.choices(&r.id).first().copied();
+            let outputs = made.map_or_else(Vec::new, |c| c.outputs.clone());
+            GuiRecipe {
+                id: r.id.clone(),
+                name: r.name.clone(),
+                category: r.category.clone(),
+                inputs: r.inputs.clone(),
+                output_volume_l: outputs.iter().map(|(o, q)| litres(o) * *q as f32).sum(),
+                outputs,
+                parts: r.parts.clone(),
+                product: made.and_then(|c| c.product()).unwrap_or("").to_string(),
+                choice: !r.one_of.is_empty(),
+                craft_time_sec: r.craft_time,
+                station_required: r.required_station.clone().unwrap_or_default(),
+                skill_required: r.skill_required.clone(),
+                skill_level: r.skill_level,
+                description: r.description.clone(),
+                tools: Vec::new(),
+                tools_at_home: Vec::new(),
+                graded: false,
+                rolls_out: false,
+            }
         })
         .collect()
 }

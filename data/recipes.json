@@ -1,5 +1,5 @@
 {
-  "count": 373,
+  "count": 376,
   "categories": [
     "assembly",
     "chemistry",
@@ -35,9 +35,9 @@
           "qty": 5000
         },
         {
-          "id": "slag_0",
+          "id": "slag_g",
           "label": "Slag",
-          "qty": 1
+          "qty": 1400
         }
       ],
       "craft_time_sec": 10,
@@ -72,9 +72,9 @@
           "qty": 2800
         },
         {
-          "id": "slag_0",
+          "id": "slag_g",
           "label": "Slag",
-          "qty": 6
+          "qty": 6200
         }
       ],
       "craft_time_sec": 10,
@@ -82,38 +82,6 @@
       "skill": "Metallurgy",
       "skill_level": 1,
       "description": "Reduce copper ore into copper beads and skim off the slag",
-      "tools": [],
-      "dish": null,
-      "preserve": null
-    },
-    {
-      "id": "smelt_nickel",
-      "name": "Smelt Nickel",
-      "category": "smelting",
-      "inputs": [
-        {
-          "id": "nickel_ore_0",
-          "label": "Nickel Ore",
-          "qty": 2
-        },
-        {
-          "id": "coal_0",
-          "label": "Coal",
-          "qty": 1
-        }
-      ],
-      "outputs": [
-        {
-          "id": "nickel_beads_g",
-          "label": "Nickel Beads",
-          "qty": 3200
-        }
-      ],
-      "craft_time_sec": 10,
-      "station": "Smelter",
-      "skill": "Metallurgy",
-      "skill_level": 2,
-      "description": "Reduce nickel ore into nickel beads",
       "tools": [],
       "dish": null,
       "preserve": null
@@ -138,7 +106,12 @@
         {
           "id": "platinum_beads_g",
           "label": "Platinum Beads",
-          "qty": 6500
+          "qty": 0.096
+        },
+        {
+          "id": "slag_g",
+          "label": "Slag",
+          "qty": 15500
         }
       ],
       "craft_time_sec": 18,
@@ -158,12 +131,17 @@
         {
           "id": "iron_beads_g",
           "label": "Iron Beads",
-          "qty": 3150
+          "qty": 2590
+        },
+        {
+          "id": "chromium_beads_g",
+          "label": "Chromium Beads",
+          "qty": 630
         },
         {
           "id": "nickel_beads_g",
           "label": "Nickel Beads",
-          "qty": 350
+          "qty": 280
         },
         {
           "id": "coal_0",
@@ -187,7 +165,39 @@
       "station": "Smelter",
       "skill": "Metallurgy",
       "skill_level": 3,
-      "description": "Alloy iron with nickel into corrosion-resistant stainless steel",
+      "description": "Alloy iron with chromium and nickel into steel that does not rust",
+      "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "melt_steel",
+      "name": "Make Steel",
+      "category": "smelting",
+      "inputs": [
+        {
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 4950
+        },
+        {
+          "id": "graphite_g",
+          "label": "Graphite",
+          "qty": 50
+        }
+      ],
+      "outputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 4900
+        }
+      ],
+      "craft_time_sec": 15,
+      "station": "Refinery",
+      "skill": "Metallurgy",
+      "skill_level": 2,
+      "description": "Melt iron with a little carbon into steel",
       "tools": [],
       "dish": null,
       "preserve": null
@@ -252,9 +262,9 @@
           "qty": 2800
         },
         {
-          "id": "slag_0",
+          "id": "slag_g",
           "label": "Slag",
-          "qty": 3
+          "qty": 3000
         }
       ],
       "craft_time_sec": 20,
@@ -313,7 +323,12 @@
         {
           "id": "gold_beads_g",
           "label": "Gold Beads",
-          "qty": 5000
+          "qty": 0.16
+        },
+        {
+          "id": "slag_g",
+          "label": "Slag",
+          "qty": 37000
         }
       ],
       "craft_time_sec": 25,
@@ -340,7 +355,12 @@
         {
           "id": "silver_beads_g",
           "label": "Silver Beads",
-          "qty": 3000
+          "qty": 11
+        },
+        {
+          "id": "slag_g",
+          "label": "Slag",
+          "qty": 25500
         }
       ],
       "craft_time_sec": 20,
@@ -1218,9 +1238,9 @@
           "qty": 3
         },
         {
-          "id": "slag_0",
+          "id": "slag_g",
           "label": "Slag",
-          "qty": 5
+          "qty": 5000
         },
         {
           "id": "water_purified_0",
@@ -6904,6 +6924,62 @@
       "skill_level": 3,
       "description": "Construct an ore-melting furnace",
       "tools": [],
+      "dish": null,
+      "preserve": null
+    },
+    {
+      "id": "build_refinery",
+      "name": "Build Refinery",
+      "category": "assembly",
+      "inputs": [
+        {
+          "id": "steel_beads_g",
+          "label": "Steel Beads",
+          "qty": 236000
+        },
+        {
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 30000
+        },
+        {
+          "id": "copper_wire_g",
+          "label": "Copper Wire",
+          "qty": 10000
+        },
+        {
+          "id": "stone_brick_0",
+          "label": "Stone Brick",
+          "qty": 12
+        },
+        {
+          "id": "circuit_board_0",
+          "label": "Circuit Board",
+          "qty": 4
+        }
+      ],
+      "outputs": [
+        {
+          "id": "refinery_0",
+          "label": "Refinery",
+          "qty": 1
+        }
+      ],
+      "craft_time_sec": 90,
+      "station": "Workbench",
+      "skill": "Mechanics",
+      "skill_level": 4,
+      "description": "Build the machine that takes asteroid rock apart",
+      "tools": [
+        {
+          "id": "wrench_adjustable_0",
+          "label": "Adjustable Wrench"
+        },
+        {
+          "id": "screwdriver_flat_0",
+          "label": "Flat Screwdriver"
+        }
+      ],
       "dish": null,
       "preserve": null
     },
@@ -16220,7 +16296,7 @@
         }
       ],
       "craft_time_sec": 120,
-      "station": "Vehicle Assembler",
+      "station": "Vehicle assembler",
       "skill": "Mechanics",
       "skill_level": 2,
       "description": "Assemble a complete rover on the factory pad",
@@ -16277,7 +16353,7 @@
         }
       ],
       "craft_time_sec": 180,
-      "station": "Vehicle Assembler",
+      "station": "Vehicle assembler",
       "skill": "Mechanics",
       "skill_level": 2,
       "description": "Assemble a complete pickup truck on the factory pad",
@@ -16296,9 +16372,9 @@
           "qty": 2
         },
         {
-          "id": "graphite_0",
+          "id": "graphite_g",
           "label": "Graphite",
-          "qty": 1
+          "qty": 1100
         }
       ],
       "outputs": [
@@ -16308,9 +16384,9 @@
           "qty": 5000
         },
         {
-          "id": "slag_0",
+          "id": "slag_g",
           "label": "Slag",
-          "qty": 1
+          "qty": 1400
         }
       ],
       "craft_time_sec": 10,
@@ -16333,9 +16409,9 @@
           "qty": 2
         },
         {
-          "id": "graphite_0",
+          "id": "graphite_g",
           "label": "Graphite",
-          "qty": 1
+          "qty": 1100
         }
       ],
       "outputs": [
@@ -16345,9 +16421,9 @@
           "qty": 2800
         },
         {
-          "id": "slag_0",
+          "id": "slag_g",
           "label": "Slag",
-          "qty": 6
+          "qty": 6200
         }
       ],
       "craft_time_sec": 10,
@@ -16355,38 +16431,6 @@
       "skill": "Metallurgy",
       "skill_level": 1,
       "description": "Reduce copper ore using asteroid graphite and skim off the slag",
-      "tools": [],
-      "dish": null,
-      "preserve": null
-    },
-    {
-      "id": "smelt_nickel_graphite",
-      "name": "Smelt Nickel (graphite)",
-      "category": "smelting",
-      "inputs": [
-        {
-          "id": "nickel_ore_0",
-          "label": "Nickel Ore",
-          "qty": 2
-        },
-        {
-          "id": "graphite_0",
-          "label": "Graphite",
-          "qty": 1
-        }
-      ],
-      "outputs": [
-        {
-          "id": "nickel_beads_g",
-          "label": "Nickel Beads",
-          "qty": 3200
-        }
-      ],
-      "craft_time_sec": 10,
-      "station": "Smelter",
-      "skill": "Metallurgy",
-      "skill_level": 2,
-      "description": "Reduce nickel ore using asteroid graphite",
       "tools": [],
       "dish": null,
       "preserve": null
@@ -16440,7 +16484,7 @@
         }
       ],
       "craft_time_sec": 240,
-      "station": "Vehicle Assembler",
+      "station": "Vehicle assembler",
       "skill": "Mechanics",
       "skill_level": 3,
       "description": "Assemble a complete 1975 Chevy Nova on the factory pad",
@@ -16587,6 +16631,245 @@
       "tools": [],
       "dish": null,
       "preserve": null
+    },
+    {
+      "id": "refine_stony",
+      "name": "Refine Stony Rock",
+      "category": "refining",
+      "inputs": [
+        {
+          "id": "rock_stony_g",
+          "label": "Stony Rock",
+          "qty": 5000
+        }
+      ],
+      "outputs": [
+        {
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 1360
+        },
+        {
+          "id": "nickel_beads_g",
+          "label": "Nickel Beads",
+          "qty": 85.5
+        },
+        {
+          "id": "water_purified_0",
+          "label": "Purified Water",
+          "qty": 0.0357
+        },
+        {
+          "id": "graphite_g",
+          "label": "Graphite",
+          "qty": 11.8
+        },
+        {
+          "id": "sulfur_0",
+          "label": "Sulfur",
+          "qty": 0.2
+        },
+        {
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 0.45
+        },
+        {
+          "id": "tin_beads_g",
+          "label": "Tin Beads",
+          "qty": 0.00195
+        },
+        {
+          "id": "platinum_beads_g",
+          "label": "Platinum Beads",
+          "qty": 0.0079
+        },
+        {
+          "id": "gold_beads_g",
+          "label": "Gold Beads",
+          "qty": 0.0011
+        },
+        {
+          "id": "silver_beads_g",
+          "label": "Silver Beads",
+          "qty": 0.0003
+        },
+        {
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 55.5
+        },
+        {
+          "id": "chromium_beads_g",
+          "label": "Chromium Beads",
+          "qty": 17.5
+        },
+        {
+          "id": "titanium_beads_g",
+          "label": "Titanium Beads",
+          "qty": 3.15
+        },
+        {
+          "id": "slag_g",
+          "label": "Slag",
+          "qty": 3150
+        }
+      ],
+      "craft_time_sec": 30,
+      "station": "Refinery",
+      "skill": "Metallurgy",
+      "skill_level": 1,
+      "description": "Takes rock apart: water, carbon and sulfur first, then the metals; what is left is slag.",
+      "tools": [],
+      "dish": null,
+      "preserve": null,
+      "kept": true
+    },
+    {
+      "id": "refine_carbon",
+      "name": "Refine Carbon-Rich Rock",
+      "category": "refining",
+      "inputs": [
+        {
+          "id": "rock_carbon_g",
+          "label": "Carbon-Rich Rock",
+          "qty": 5000
+        }
+      ],
+      "outputs": [
+        {
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 1050
+        },
+        {
+          "id": "nickel_beads_g",
+          "label": "Nickel Beads",
+          "qty": 62.5
+        },
+        {
+          "id": "water_purified_0",
+          "label": "Purified Water",
+          "qty": 0.514
+        },
+        {
+          "id": "graphite_g",
+          "label": "Graphite",
+          "qty": 116
+        },
+        {
+          "id": "sulfur_0",
+          "label": "Sulfur",
+          "qty": 0.3
+        },
+        {
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 0.645
+        },
+        {
+          "id": "tin_beads_g",
+          "label": "Tin Beads",
+          "qty": 0.00465
+        },
+        {
+          "id": "platinum_beads_g",
+          "label": "Platinum Beads",
+          "qty": 0.0055
+        },
+        {
+          "id": "gold_beads_g",
+          "label": "Gold Beads",
+          "qty": 0.00076
+        },
+        {
+          "id": "silver_beads_g",
+          "label": "Silver Beads",
+          "qty": 0.00065
+        },
+        {
+          "id": "aluminum_beads_g",
+          "label": "Aluminum Beads",
+          "qty": 57
+        },
+        {
+          "id": "chromium_beads_g",
+          "label": "Chromium Beads",
+          "qty": 15.4
+        },
+        {
+          "id": "titanium_beads_g",
+          "label": "Titanium Beads",
+          "qty": 3.05
+        },
+        {
+          "id": "slag_g",
+          "label": "Slag",
+          "qty": 2540
+        }
+      ],
+      "craft_time_sec": 30,
+      "station": "Refinery",
+      "skill": "Metallurgy",
+      "skill_level": 1,
+      "description": "Takes rock apart: water, carbon and sulfur first, then the metals; what is left is slag.",
+      "tools": [],
+      "dish": null,
+      "preserve": null,
+      "kept": true
+    },
+    {
+      "id": "refine_metal",
+      "name": "Refine Metallic Rock",
+      "category": "refining",
+      "inputs": [
+        {
+          "id": "rock_metal_g",
+          "label": "Metallic Rock",
+          "qty": 5000
+        }
+      ],
+      "outputs": [
+        {
+          "id": "iron_beads_g",
+          "label": "Iron Beads",
+          "qty": 4530
+        },
+        {
+          "id": "nickel_beads_g",
+          "label": "Nickel Beads",
+          "qty": 395
+        },
+        {
+          "id": "copper_beads_g",
+          "label": "Copper Beads",
+          "qty": 0.75
+        },
+        {
+          "id": "platinum_beads_g",
+          "label": "Platinum Beads",
+          "qty": 0.144
+        },
+        {
+          "id": "gold_beads_g",
+          "label": "Gold Beads",
+          "qty": 0.003
+        },
+        {
+          "id": "slag_g",
+          "label": "Slag",
+          "qty": 74.1
+        }
+      ],
+      "craft_time_sec": 30,
+      "station": "Refinery",
+      "skill": "Metallurgy",
+      "skill_level": 1,
+      "description": "Takes rock apart: water, carbon and sulfur first, then the metals; what is left is slag.",
+      "tools": [],
+      "dish": null,
+      "preserve": null,
+      "kept": true
     }
   ]
 }

@@ -277,19 +277,21 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
         "stock_seeds_request",
         std::sync::Mutex::new(Option::<Vec<String>>::None),
     );
-    // Mining: commission the player's drone with a MANIFEST (ores + units to
-    // fetch); DroneSystem launches one drone per player.
+    // Mining: send the player's drone to an asteroid for a load of its rock; DroneSystem launches one
+    // drone per player.
     data_store.insert(
         "commission_drone",
-        std::sync::Mutex::new(Option::<(String, Vec<(String, u32)>)>::None),
+        std::sync::Mutex::new(Option::<String>::None),
     );
     // Mining: STANDING order (economy automation, v0.663). While Some, the
     // drone's Deliver arm re-commissions the same trip automatically ("Keep
     // mining" toggle on the Mining panel). Cleared when the toggle goes off.
     data_store.insert(
         "auto_mine_order",
-        std::sync::Mutex::new(Option::<(String, Vec<(String, u32)>)>::None),
+        std::sync::Mutex::new(Option::<String>::None),
     );
+    // The refinery's parts of a gram, kept until they make one (systems::refining).
+    data_store.insert(humanity_systems::refining::KEPT_KEY, std::sync::Mutex::new(humanity_systems::refining::Kept::default()));
     // The home's host for actions (companion play rung 2): the one judge the walk-up card, the
     // Mining panel and Your home send through, and the person's machine settings it keeps.
     humanity_systems::home_actions::register(&mut data_store);
@@ -629,6 +631,8 @@ pub(crate) fn apply_home_save(
             // The player's modes before the time-away catch-up below, which charges the drone
             // (and decides whether the ship powers it) by them (first-hour audit S5).
             humanity_systems::mining::publish_mode(data_store, humanity_systems::mining::Mode::from_level(gui_state.prefs.settings.level("mining_drone")).unwrap_or_default());
+            // And the refinery's pace, which the time away runs it at.
+            crate::engine::refinery::bridge_gui(gui_state, data_store);
             // The garden's and the ship's levels too (2026-11-12): who powers the air machines, and
             // the garden levels the catch-up's growth plays at.
             crate::engine::garden_levels::GardenLevels::of(gui_state.prefs.settings.rules_map()).publish(data_store, &mut gui_state.homes.garden_pests);

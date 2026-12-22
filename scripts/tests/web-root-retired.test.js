@@ -265,7 +265,7 @@ test('the data step publishes the CSVs the pages read and no other', () => {
   for (const want of ['data/things/categories.csv', 'data/things/columns.csv', 'data/plants.csv', 'data/chemistry/elements.csv', 'data/enchantments.csv', 'data/skills/skills.csv', 'data/skills/families.json']) {
     assert.ok(files.includes(want), `${want} is not published (${files.length} files)`);
   }
-  for (const not of ['data/stars.csv', 'data/game.csv', 'data/asteroids/types.csv']) {
+  for (const not of ['data/stars.csv', 'data/game.csv']) {
     assert.ok(!files.includes(not), `${not} is published, and no page reads it`);
   }
   // Every list the catalog names is published (a new list is one row in categories.csv and nothing else).
