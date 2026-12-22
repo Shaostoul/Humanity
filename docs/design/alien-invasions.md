@@ -2,9 +2,8 @@
 
 <!-- planned files: data/species/families/ data/species/parts/ data/species/parts/fears.ron data/species/named/ data/species/names_never.txt data/species/sizes.ron data/attacks/ways_in.ron data/attacks/schedule.ron data/attacks/jobs.ron data/colonies/attacks.ron -->
 
-**Status: proposal, 2026-12-22. Nothing here is built,** and nothing is to be built until the
-operator has seen the headline answers (section 1) and the questions (section 11). What works
-today is in [creatures-and-combat.md](creatures-and-combat.md); section 10 starts from it. (J)
+**Status: direction decided 2026-12-22.** The operator took all seven recommendations of section 11
+the same day ("Yes, all seven"). Section 10 says which rungs are built. What works today is in [creatures-and-combat.md](creatures-and-combat.md); section 10 starts from it. (J)
 marks a judgement: a number or a choice nobody has measured or decided yet.
 
 **Related:** [forward-operating-base.md](forward-operating-base.md) (the base that is attacked
@@ -229,7 +228,7 @@ One body plan is modelled and checked before a second is started.
 - **It always ends.** Every attack has a longest length (about 40 minutes for the largest, J).
   After that they leave with what they have.
 
-**Who they are, in the story (a proposal).** The canon already has the reason there is no end of
+**Who they are, in the story** (decided, section 11). The canon already has the reason there is no end of
 kinds. The trap has been catching travellers for millennia, and "many are still alive just trying
 to figure out how to get out" (10.5.2). So the attackers at Agartha are mostly **others who are
 stuck too**: hungry, short of metal, water and power, or sure that the newcomers brought the way
@@ -382,7 +381,7 @@ server's shared world the server's rules decide both, as they do today.
 |---|---|
 | Off | None, on the ship or at a base. Nothing in the game needs an attack to be finished |
 | Drills only | Practice, when you join one |
-| **Few (recommended to start with)** | The ship seldom, with a long warning. The base on its schedule, small |
+| **Few (the one to start with, decided)** | The ship seldom, with a long warning. The base on its schedule, small |
 | Normal | The ship now and then, the base often |
 
 **Fighting**: Forgiving (the one to start with) or Realistic.
@@ -458,11 +457,11 @@ compares every creature with every other, so it must use a grid first.
 
 ## 8. What can be lost
 
-Three ways to do it, with a recommendation:
+Three ways were weighed, and B was decided (section 11):
 
 - **A. Nothing lasts.** Everything is as it was when the attack ends. Safe, but repair means
   nothing and the base's "constant fight" has no stakes.
-- **B. Shared things break and are mended; what is yours is safe. Recommended.**
+- **B. Shared things break and are mended; what is yours is safe. Decided.**
 - **C. Everything can be lost.** The most tense, and it breaks a rule already set: nobody comes
   back to "a ruin I could not prevent" ([offline-progression.md](offline-progression.md)).
 
@@ -539,24 +538,27 @@ Each works by itself and is checked before the next. The first five use one atta
 The base's own rung 4 ("One attack") is this plan's rungs 1 to 3 at the base's gate. Whichever
 place exists first gets them first.
 
-## 11. Questions for the operator
+## 11. The seven questions, decided 2026-12-22
+
+Asked "Go with all seven recommendations in the invasion plan?", the operator answered "Yes, all
+seven". Each recommendation stands as decided.
 
 1. **Do real attacks come before the trap?** The film says the first three systems are empty and
-   the galaxy reads as silent. *Recommended:* on the story servers, before the tragedy there are
+   the galaxy reads as silent. *Decided:* on the story servers, before the tragedy there are
    only drills, debris and derelict stations, so the first real attack lands as a shock. Solo games
    and other servers follow their own Attacks setting.
-2. **What can be lost?** *Recommended:* B in section 8. Shared things break and are mended, your
+2. **What can be lost?** *Decided:* B in section 8. Shared things break and are mended, your
    home is never the target, and nothing of yours is lost while you are away, except what you chose
    to build outside the base's walls.
-3. **Can the base ever fall?** *Recommended:* no. It can be pushed back zone by zone to the
+3. **Can the base ever fall?** *Decided:* no. It can be pushed back zone by zone to the
    barracks, which always holds. A server may choose "the base can fall".
-4. **What do Attacks start at?** *Recommended:* Few. The base's page says a setting like Hostile
-   wildlife, which starts at Off, but you have since said an invasion "is an event that'll happen".
+4. **What do Attacks start at?** *Decided:* Few, because an invasion "is an event that'll happen".
+   Hostile wildlife stays a setting of its own, and still starts at Off.
 5. **May some attacks end by talking or giving, and may some kinds become neighbours?**
-   *Recommended:* yes to both.
-6. **Who are they, at Agartha?** *Recommended:* mostly others caught in the same trap, some of the
+   *Decided:* yes to both.
+6. **Who are they, at Agartha?** *Decided:* mostly others caught in the same trap, some of the
    old war's machines, and things that come through the makers' devices.
-7. **What is "demon-like" in the fleet's world?** *Recommended:* the crew's word for whatever comes
+7. **What is "demon-like" in the fleet's world?** *Decided:* the crew's word for whatever comes
    through the makers' devices, never anything from a real religion. This touches the open question
    of what "magic" is ([respawn-and-revival.md](respawn-and-revival.md)).
 
