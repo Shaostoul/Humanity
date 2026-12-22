@@ -1135,7 +1135,7 @@
     "year": 1979,
     "discoverer": "David Jewitt & G. Edward Danielson (Voyager 2)"
    },
-   "description": "Second innermost moon of Jupiter. One of the smallest moons in the solar system.",
+   "description": "Second innermost moon of Jupiter. The smallest of Jupiter's four small inner moons.",
    "map_color": "#595959",
    "map_color_source": "grey at the body's albedo 0.1 (no colour map yet)"
   },
@@ -1308,7 +1308,7 @@
     "year": 1789,
     "discoverer": "William Herschel"
    },
-   "description": "Smallest astronomical body known to be in hydrostatic equilibrium. Famous for the Herschel crater giving it a resemblance to the Death Star.",
+   "description": "Smallest and innermost of Saturn's major moons, not quite big enough to be round. Famous for the Herschel crater giving it a resemblance to the Death Star.",
    "map_color": "#fbfbfb",
    "map_color_source": "grey at the body's albedo 0.962 (no colour map yet)"
   },
@@ -1893,7 +1893,7 @@
     "year": 1989,
     "discoverer": "Voyager 2 (Stephen Synnott)"
    },
-   "description": "Second-largest moon of Neptune. Nearly as large as Mimas but irregularly shaped, the largest irregularly shaped body in the solar system.",
+   "description": "Second-largest moon of Neptune. Slightly larger than Mimas, with an odd, box-like shape instead of a round one.",
    "map_color": "#575757",
    "map_color_source": "grey at the body's albedo 0.096 (no colour map yet)"
   },
@@ -2290,7 +2290,7 @@
     "year": 2005,
     "discoverer": "Mike Brown, Chad Trujillo, David Rabinowitz"
    },
-   "description": "Second-largest known Kuiper Belt object after Pluto. Extremely cold surface covered in methane and ethane ices.",
+   "description": "Second-brightest Kuiper Belt object seen from Earth, after Pluto. Extremely cold surface covered in methane and ethane ices.",
    "map_color": "#e8e8e8",
    "map_color_source": "grey at the body's albedo 0.81 (no colour map yet)"
   },
@@ -2856,7 +2856,7 @@
    "rings": false,
    "moons": [],
    "discovery": null,
-   "description": "The shortest-period named comet, source of the Taurid meteor showers.",
+   "description": "A comet with one of the shortest orbits known, once round the Sun every 3.3 years. Source of the Taurid meteor showers.",
    "map_color": "#383838",
    "map_color_source": "grey at the body's albedo 0.04 (no colour map yet)"
   },
