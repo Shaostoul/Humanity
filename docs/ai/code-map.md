@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2140 Rust files (1,015,188 lines) under `src/` and `crates/*/src/`; 229 JavaScript files (132,676 lines) under `web/`.
+2140 Rust files (1,015,188 lines) under `src/` and `crates/*/src/`; 230 JavaScript files (132,697 lines) under `web/`.
 
 ## Folders
 
@@ -117,7 +117,7 @@
 - `web/` (1 files)
 - `web/chat/` (46 files)
 - `web/chat/view/` (4 files)
-- `web/pages/` (75 files)
+- `web/pages/` (76 files)
 - `web/shared/` (103 files)
 
 ## Files
@@ -2224,11 +2224,12 @@
 - `download-app.js` (277): Moved out of web/pages/download.html (2026-11-20) so the site's Content-Security-Policy can refuse
 - `files-add.js` (1053): ── files-add.js ────────────────────────────────────────────────────────── Main items: postFavoriteKey, postFavorites, togglePostFavorite, postChoices, postText, createAddForm.
 - `files-admin.js` (519): ── files-admin.js ──────────────────────────────────────────────────────── Main items: hex, categoriesListText, categoriesBody, categoriesPurpose, expiresWords, storedAs, answersSave, otherNotice (+1 more).
-- `files-app.js` (2514): ── files-app.js ────────────────────────────────────────────────────────── Main items: num, parseKinds, kindWords, removeWords, removedWords, ownFilePath, fileRoute, storedName (+20 more).
+- `files-app.js` (2441): ── files-app.js ────────────────────────────────────────────────────────── Main items: num, removeWords, removedWords, ownFilePath, fileRoute, isAdminRole, isStaffRole, listParams (+11 more).
 - `files-edit.js` (875): ── files-edit.js ───────────────────────────────────────────────────────── Main items: english, words, editingWords, badgeIcon, fileBadge, fillFileBadges, fileTypesKnown, loadFileTypes (+21 more).
 - `files-folder.js` (733): ── files-folder.js ─────────────────────────────────────────────────────── Main items: formatSize, formatDate, getExtension, escapeHtml, updateBreadcrumb, signedPost, fetchDir, fileIcon (+21 more).
 - `files-frame.js` (8): Moved out of web/pages/files.html (2026-11-20) so the site's Content-Security-Policy can refuse
 - `files-item.js` (1137): ── files-item.js ───────────────────────────────────────────────────────── Main items: hiddenBy, discardWords, sinceLine, counted, countsLine, byLine, firstLine, filesBadge (+6 more).
+- `files-names.js` (94): ── files-names.js ──────────────────────────────────────────────────────── Main items: parseKinds, kindWords, storedName, itemFileName, itemName, downloadName, labelsOf, isFeatured (+1 more).
 - `files-panes.js` (347): ── files-panes.js ──────────────────────────────────────────────────────── Main items: arrangeFor, checked, drag, resetPair, template, defaultLayout, readLayout, saveLayout (+3 more).
 - `files-places.js` (312): ── files-places.js ─────────────────────────────────────────────────────── Main items: english, lookup, words, listed, groupOf, placeOf, addressOf, shownPlace (+7 more).
 - `files-shared.js` (213): ── files-shared.js ─────────────────────────────────────────────────────── Main items: subLine, matching, storedOf, mineOf, createSharedPlace.

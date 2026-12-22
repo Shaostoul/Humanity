@@ -122,7 +122,7 @@ const PARITY_PAIRS: &[ParityPair] = &[
     ParityPair {
         page: "Websites",
         native: &["src/gui/loaders.rs", "src/gui/mod.rs", "src/gui/pages/websites.rs"],
-        web: &["web/pages/websites.html"],
+        web: &["web/pages/websites-app.js"],
         data_file: "web/sites.json",
         reads: &[],
     },

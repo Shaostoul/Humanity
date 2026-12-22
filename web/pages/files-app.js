@@ -245,27 +245,9 @@
   const SP = typeof module === 'object' && module && module.exports ? require('./files-space.js') : root.FilesSpace;
   const { sizeWords, shareLeftWords, shareStop, limitStop, togetherStop, MORE_LEAD, moreWords, budgetStop, meterWords, keptMeterWords, resetsWords } = SP;
 
-  // ── The kinds (data/files/kinds.json) ──
-
-  /** The kinds file read into [{id, label, one, mark}]; an empty list when it is not one. */
-  function parseKinds(data) {
-    const list = data && Array.isArray(data.kinds) ? data.kinds : [];
-    return list
-      .filter((k) => k && typeof k.id === 'string' && k.id.trim() && typeof k.label === 'string' && k.label.trim())
-      .map((k) => ({
-        id: k.id,
-        label: k.label,
-        one: typeof k.one === 'string' && k.one ? k.one : k.label,
-        mark: typeof k.mark === 'string' && k.mark ? k.mark : 'page',
-      }));
-  }
-
-  /** A kind in words, from the kinds file: as one, as many, and its mark. A kind it does not list reads as the server named it. */
-  function kindWords(kind, kinds) {
-    const k = (Array.isArray(kinds) ? kinds : []).find((x) => x.id === kind);
-    if (k) return { one: k.one, many: k.label, mark: k.mark };
-    return { one: String(kind || ''), many: String(kind || ''), mark: 'page' };
-  }
+  // The kinds, and what an item and its file are called (/pages/files-names.js, 2026-12-22).
+  const NM = typeof module === 'object' && module && module.exports ? require('./files-names.js') : root.FilesNames;
+  const { parseKinds, kindWords, storedName, itemFileName, itemName, downloadName, labelsOf, isFeatured, itemIdOf } = NM;
 
   /**
    * The confirmation for Remove, naming what happens to the file: each item
@@ -317,47 +299,6 @@
     return { public: path };
   }
 
-  /** The stored file name from an upload's address ("/uploads/x.png" is "x.png"). */
-  function storedName(url) {
-    const s = String(url || '');
-    return s.startsWith('/uploads/') ? s.slice('/uploads/'.length) : s;
-  }
-
-  /**
-   * The item's stored file name, which every write on an item names (the
-   * relay's W5): the item's `filename` when the server's answer carries one,
-   * else the name in its /uploads/ address. '' when neither says it (a
-   * members-only item's address is its number, not its file).
-   */
-  function itemFileName(item) {
-    const bare = (s) => (/^[^/\\]+$/.test(s) && s !== '.' && s !== '..' ? s : '');
-    if (item && typeof item.filename === 'string' && item.filename) return bare(storedName(item.filename.trim()));
-    const url = String((item && item.url) || '');
-    return url.startsWith('/uploads/') ? bare(storedName(url)) : '';
-  }
-
-  /** What an item is called: its title, else its file's name, else its kind. */
-  function itemName(item, kinds) {
-    if (item && typeof item.title === 'string' && item.title.trim()) return item.title.trim();
-    if (item && typeof item.original_name === 'string' && item.original_name.trim()) return item.original_name.trim();
-    const url = String((item && item.url) || '');
-    if (url.startsWith('/uploads/')) return storedName(url);
-    return kindWords(item && item.kind, kinds).one || 'This item';
-  }
-
-  /** The name a downloaded file is saved under: the uploader's own name for it, else its stored name. */
-  function downloadName(item, kinds) {
-    if (item && typeof item.original_name === 'string' && item.original_name.trim()) return item.original_name.trim();
-    return itemFileName(item) || itemName(item, kinds);
-  }
-
-  /** An item's labels as the server describes them, in its order; an unknown id as itself. */
-  function labelsOf(item, labels) {
-    const ids = Array.isArray(item && item.labels) ? item.labels : [];
-    const known = Array.isArray(labels) ? labels : [];
-    return ids.map((id) => known.find((l) => l && l.id === id) || { id, label: id, desc: '' });
-  }
-
   // Who counts as an admin or a moderator, the owner an admin (BUG-332's sweep).
   const ROLES = typeof module === 'object' && module && module.exports ? require('../shared/roles.js') : root.HosRoles;
   function isAdminRole(role) {
@@ -367,20 +308,6 @@
   /** Admins and moderators: the people who may keep an item on the server (media.rs keep_core). */
   function isStaffRole(role) {
     return ROLES.isStaffRole(role);
-  }
-
-  /**
-   * Whether an item is on a featured shelf (round 5: the relay sends "main", "category" or
-   * "none"; it was a bool).
-   */
-  function isFeatured(item) {
-    return !!item && (item.featured === 'main' || item.featured === 'category');
-  }
-
-  /** The item an address names: /files/<n> is item n (3.6, the shape nginx sends to the relay); else null. */
-  function itemIdOf(path) {
-    const m = /^\/files\/(\d{1,15})$/.exec(String(path || ''));
-    return m ? Number(m[1]) : null;
   }
 
   /** The licence an item gets when none is chosen (the relay's DEFAULT_LICENCE). */
