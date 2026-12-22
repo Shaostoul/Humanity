@@ -322,6 +322,12 @@ else Windows has."
 (2026-12-21: with the four corners the three share one button, Planner, and a strip across each to go
 between them, [navigation-redesign.md](navigation-redesign.md) 13.23. That is a step, not this page.)
 
+(2026-12-21, the second mockup, awaiting his word and so not built: one page, Planner, of one kind of
+entry, where a checkbox makes it a task, a time an event, neither a note. The views in one row: Days
+ahead, Day, Week, Month as the usual grid, Year, Board, List. One line adds anything, the chosen day's
+entries sit beside the view, and what has no day waits in a tray to be dragged onto one. It is
+`planner-mockup-2.html`, with pictures of the month and the week, in the four-corners lane's notes.)
+
 So the next mockup shows the same entries through several views, switched from one place: the
 scrolling Today and coming days, a Day, a Week, the Month grid a calendar is expected to have (and
 a Year), the project Board, and a List or Details table. The views are data, not a fixed list
