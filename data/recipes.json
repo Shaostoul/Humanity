@@ -50,7 +50,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.smoke"
       ]
     },
@@ -127,7 +127,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.smoke"
       ]
     },
@@ -167,7 +167,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.smoke"
       ]
     },
@@ -367,7 +367,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.smoke"
       ]
     },
@@ -417,7 +417,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.smoke"
       ]
     },
@@ -489,7 +489,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.smoke"
       ]
     },
@@ -529,7 +529,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.smoke"
       ]
     },
@@ -569,7 +569,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.smoke"
       ]
     },
@@ -673,7 +673,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.smoke"
       ]
     },
@@ -713,7 +713,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.smoke"
       ]
     },
@@ -753,7 +753,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.smoke"
       ]
     },
@@ -793,7 +793,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.steam",
         "crafting.lost.smoke"
       ]
@@ -839,7 +839,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.steam",
         "crafting.lost.smoke"
       ]
@@ -986,7 +986,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.gas"
       ]
     },
@@ -1208,7 +1208,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.smoke"
       ]
     },
@@ -1238,7 +1238,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.smoke"
       ]
     },
@@ -1268,7 +1268,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.drained"
       ]
     },
@@ -1352,7 +1352,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.steam"
       ]
     },
@@ -1397,7 +1397,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.smoke"
       ]
     },
@@ -1437,7 +1437,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.drained"
       ]
     },
@@ -1477,7 +1477,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.gas"
       ]
     },
@@ -1596,7 +1596,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.gas"
       ]
     },
@@ -1631,7 +1631,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.gas"
       ]
     },
@@ -1720,7 +1720,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.steam",
         "crafting.lost.trimmings"
       ]
@@ -1751,7 +1751,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.steam",
         "crafting.lost.trimmings"
       ]
@@ -1787,7 +1787,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.steam"
       ]
     },
@@ -1950,7 +1950,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.drained"
       ]
     },
@@ -1985,7 +1985,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.gas"
       ]
     },
@@ -2014,7 +2014,10 @@
       "description": "Forge a claw hammer",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_screwdriver_flat",
@@ -2041,7 +2044,10 @@
       "description": "Forge a slotted screwdriver",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_screwdriver_phillips",
@@ -2068,7 +2074,10 @@
       "description": "Forge a cross-head screwdriver",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_wrench",
@@ -2100,7 +2109,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_pliers",
@@ -2132,7 +2144,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_saw_hand",
@@ -2164,7 +2179,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.strip"
+      ]
     },
     {
       "id": "craft_axe",
@@ -2196,7 +2214,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_hatchet",
@@ -2228,7 +2249,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_pickaxe",
@@ -2260,7 +2284,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_shovel",
@@ -2292,7 +2319,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.strip"
+      ]
     },
     {
       "id": "craft_hoe",
@@ -2324,7 +2354,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_chisel",
@@ -2356,7 +2389,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_crowbar",
@@ -2388,7 +2424,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_knife_utility",
@@ -2420,7 +2459,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.strip"
+      ]
     },
     {
       "id": "craft_trowel",
@@ -2452,7 +2494,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.strip"
+      ]
     },
     {
       "id": "craft_rake",
@@ -2484,7 +2529,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_scythe",
@@ -2516,7 +2564,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.strip"
+      ]
     },
     {
       "id": "craft_anvil",
@@ -2585,7 +2636,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_clamp",
@@ -2617,7 +2671,10 @@
       "description": "Forge adjustable workpiece clamps",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_file",
@@ -2649,7 +2706,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_bolt_cutter",
@@ -2686,7 +2746,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_pipe_wrench",
@@ -2718,7 +2781,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_pruning_shears",
@@ -2750,7 +2816,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_knife_combat",
@@ -2787,7 +2856,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.strip"
+      ]
     },
     {
       "id": "craft_sword",
@@ -2824,7 +2896,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.strip"
+      ]
     },
     {
       "id": "craft_spear",
@@ -2866,7 +2941,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_mace",
@@ -2908,7 +2986,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_bow_recurve",
@@ -2987,7 +3068,10 @@
       "description": "Assemble a cam-levered bow",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_crossbow",
@@ -3029,7 +3113,10 @@
       "description": "Assemble a trigger-release crossbow",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_sling",
@@ -3125,7 +3212,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.strip"
+      ]
     },
     {
       "id": "craft_shield_tower",
@@ -3162,7 +3252,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.strip"
+      ]
     },
     {
       "id": "craft_arrow",
@@ -3204,7 +3297,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_bolt_crossbow",
@@ -3241,7 +3337,10 @@
       "description": "Forge short heavy bolts",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_quiver",
@@ -4365,7 +4464,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.strip"
+      ]
     },
     {
       "id": "build_picture_frame",
@@ -4451,7 +4553,7 @@
         }
       },
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.steam"
       ]
     },
@@ -4493,7 +4595,7 @@
         }
       },
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.steam"
       ]
     },
@@ -4538,7 +4640,7 @@
       ],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.steam",
         "crafting.lost.drained"
       ]
@@ -4688,7 +4790,7 @@
           }
         ]
       },
-      "lost": [
+      "notes": [
         "crafting.lost.trimmings"
       ]
     },
@@ -4797,7 +4899,7 @@
           }
         ]
       },
-      "lost": [
+      "notes": [
         "crafting.lost.trimmings"
       ]
     },
@@ -4906,7 +5008,7 @@
           }
         ]
       },
-      "lost": [
+      "notes": [
         "crafting.lost.trimmings"
       ]
     },
@@ -5119,7 +5221,7 @@
         }
       },
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.trimmings"
       ]
     },
@@ -5203,7 +5305,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.drained"
       ]
     },
@@ -5233,7 +5335,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.drained"
       ]
     },
@@ -5273,7 +5375,7 @@
         "class": "fruit",
         "tested": []
       },
-      "lost": [
+      "notes": [
         "crafting.lost.steam",
         "crafting.lost.trimmings"
       ]
@@ -5314,7 +5416,7 @@
         "class": "vegetables",
         "tested": []
       },
-      "lost": [
+      "notes": [
         "crafting.lost.steam",
         "crafting.lost.trimmings"
       ]
@@ -5350,7 +5452,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.steam",
         "crafting.lost.drained"
       ]
@@ -5413,7 +5515,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.steam",
         "crafting.lost.trimmings"
       ]
@@ -6451,7 +6553,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.wire"
+      ]
     },
     {
       "id": "craft_screws",
@@ -6483,7 +6588,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_bolts",
@@ -6515,7 +6623,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_tape_duct",
@@ -9150,7 +9261,10 @@
       "description": "Weld a portable compartmented case",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.strip"
+      ]
     },
     {
       "id": "craft_locker",
@@ -9182,7 +9296,10 @@
       "description": "Assemble a vertical locking cabinet",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.strip"
+      ]
     },
     {
       "id": "craft_safe",
@@ -9219,7 +9336,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.strip"
+      ]
     },
     {
       "id": "craft_fuel_drum",
@@ -9251,7 +9371,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.strip"
+      ]
     },
     {
       "id": "craft_water_tank",
@@ -10093,7 +10216,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.gas"
       ]
     },
@@ -10133,7 +10256,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.gas"
       ]
     },
@@ -10168,7 +10291,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.gas"
       ]
     },
@@ -10198,7 +10321,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.gas"
       ]
     },
@@ -10238,7 +10361,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.gas"
       ]
     },
@@ -10278,7 +10401,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.gas"
       ]
     },
@@ -10354,7 +10477,10 @@
       "description": "Assemble a standing room light",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_lamp_desk",
@@ -10391,7 +10517,10 @@
       "description": "Assemble an adjustable task light",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_chandelier",
@@ -10563,7 +10692,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.strip"
+      ]
     },
     {
       "id": "craft_carbon_fiber",
@@ -10591,7 +10723,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.gas"
       ]
     },
@@ -10626,7 +10758,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.gas"
       ]
     },
@@ -10666,7 +10798,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.steam"
       ]
     },
@@ -10706,7 +10838,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.gas"
       ]
     },
@@ -11236,7 +11368,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.steam"
       ]
     },
@@ -11355,7 +11487,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.steam",
         "crafting.lost.drained"
       ]
@@ -11433,7 +11565,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.steam"
       ]
     },
@@ -11513,7 +11645,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.strip"
+      ]
     },
     {
       "id": "craft_safe_heavy",
@@ -11555,7 +11690,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.strip"
+      ]
     },
     {
       "id": "craft_barrel_coopered",
@@ -11596,7 +11734,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.strip"
+      ]
     },
     {
       "id": "craft_arrows_batch",
@@ -11638,7 +11779,10 @@
       "description": "Whittle shafts and forge broadhead tips",
       "tools": [],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.rod"
+      ]
     },
     {
       "id": "craft_bullets_pistol",
@@ -11676,7 +11820,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.smoke"
       ]
     },
@@ -11716,7 +11860,8 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
+        "crafting.first.rod",
         "crafting.lost.smoke"
       ]
     },
@@ -11756,7 +11901,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.steam"
       ]
     },
@@ -11791,7 +11936,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.steam"
       ]
     },
@@ -11986,7 +12131,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.steam"
       ]
     },
@@ -14948,7 +15093,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.wire"
+      ]
     },
     {
       "id": "craft_ring_silver",
@@ -14980,7 +15128,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.wire"
+      ]
     },
     {
       "id": "craft_necklace_gold",
@@ -15012,7 +15163,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.wire"
+      ]
     },
     {
       "id": "craft_bracelet_silver",
@@ -15044,7 +15198,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.wire"
+      ]
     },
     {
       "id": "craft_amulet",
@@ -15076,7 +15233,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.wire"
+      ]
     },
     {
       "id": "craft_book_blank",
@@ -15390,7 +15550,7 @@
         "safe": null
       },
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.steam"
       ]
     },
@@ -15443,7 +15603,7 @@
         "safe": null
       },
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.steam"
       ]
     },
@@ -15724,7 +15884,7 @@
         }
       },
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.drained"
       ]
     },
@@ -15766,7 +15926,7 @@
         }
       },
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.steam"
       ]
     },
@@ -15803,7 +15963,7 @@
         }
       },
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.steam"
       ]
     },
@@ -15840,7 +16000,7 @@
         }
       },
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.steam"
       ]
     },
@@ -16110,7 +16270,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.strip"
+      ]
     },
     {
       "id": "craft_faucet",
@@ -16175,7 +16338,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.steam"
       ]
     },
@@ -16205,7 +16368,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.steam"
       ]
     },
@@ -16373,7 +16536,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.wire"
+      ]
     },
     {
       "id": "craft_violin",
@@ -16424,7 +16590,10 @@
         }
       ],
       "dish": null,
-      "preserve": null
+      "preserve": null,
+      "notes": [
+        "crafting.first.wire"
+      ]
     },
     {
       "id": "craft_flute_wood",
@@ -16895,7 +17064,7 @@
       "tools": [],
       "dish": null,
       "preserve": null,
-      "lost": [
+      "notes": [
         "crafting.lost.smoke"
       ]
     },
@@ -17231,7 +17400,7 @@
       "dish": null,
       "preserve": null,
       "kept": true,
-      "lost": [
+      "notes": [
         "crafting.lost.gas"
       ]
     },
@@ -17332,7 +17501,7 @@
       "dish": null,
       "preserve": null,
       "kept": true,
-      "lost": [
+      "notes": [
         "crafting.lost.gas"
       ]
     },

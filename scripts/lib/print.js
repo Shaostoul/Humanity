@@ -11,15 +11,27 @@ const { parseRon } = require('./ron-read.js');
 
 const read = (...p) => fs.readFileSync(path.join(__dirname, '..', '..', 'data', ...p), 'utf8');
 
-/** The way a thing is made: the first rule of made_how.ron that fits it, or null. `item` has the
- *  items.csv columns id, category, subcategory and base_material. */
-function wayOf(made, item) {
+/** Whether a line of a table fits a thing. `item` has the items.csv columns id, category, subcategory and
+ *  base_material. */
+const fits = (rule, item) => {
   const kind = `${item.category}/${item.subcategory}`;
-  const rule = made.rules.find((r) =>
-    (!r.items || r.items.includes(item.id)) &&
-    (!r.kinds || r.kinds.includes(kind) || r.kinds.includes(`${item.category}/*`)) &&
-    (!r.materials || r.materials.includes(item.base_material)));
+  return (!rule.items || rule.items.includes(item.id)) &&
+    (!rule.kinds || rule.kinds.includes(kind) || rule.kinds.includes(`${item.category}/*`)) &&
+    (!rule.materials || rule.materials.includes(item.base_material));
+};
+
+/** The way a thing is made: the first rule of made_how.ron that fits it, or null. */
+function wayOf(made, item) {
+  const rule = made.rules.find((r) => fits(r, item));
   return rule ? made.ways.find((w) => w.id === rule.way) || null : null;
+}
+
+/** The form a person working `made` by hand at `station` makes of its beads first, or null: a smith does not
+ *  hammer beads (feedstock.rs `shaped_first`, held to it by `the_smiths_bar_comes_first`). */
+function shapedFirst(forms, station, inputs, made) {
+  if (!made || !forms.worked_at.includes(station)) return null;
+  const rule = forms.wants.find((w) => fits(w, made));
+  return rule && inputs.some((id) => forms.materials.some((m) => m.beads === id && m.forms[rule.form])) ? rule.form : null;
 }
 
 /** The four tables. */
@@ -63,4 +75,4 @@ function rolled(book, items) {
   return out.sort(byName);
 }
 
-module.exports = { printBook, wayOf, prints, rolled };
+module.exports = { printBook, wayOf, prints, rolled, shapedFirst };

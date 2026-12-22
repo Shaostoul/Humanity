@@ -8687,6 +8687,11 @@ window.HOS_I18N_EN = {
     "hours": "{{n}} h",
     "in_backpack_count": "{{n}} in backpack",
     "in_home_storage_count": "+ {{n}} in home storage",
+    "first": {
+      "rod": "First the beads are welded or cast into a bar, which is then heated and worked into shape.",
+      "strip": "First the beads are welded or cast into a bar, which is then worked flat.",
+      "wire": "First the beads are welded or cast into a bar, and drawn out into wire."
+    },
     "from_tanks": "+ {{n}} from the tanks",
     "needs_printer": "This takes a {{station}}, and your home has none yet. Build one at a workbench, then place it from the Construction page.",
     "needs_qty": "/ needs {{n}}",

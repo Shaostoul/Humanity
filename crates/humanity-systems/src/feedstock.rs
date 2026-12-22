@@ -96,13 +96,26 @@ impl Forms {
     /// What a recipe worked by hand asks for in Realistic: its beads in the form a smith would use. None
     /// when that is what it asks for already.
     pub fn asked(&self, r: &Recipe, items: &ItemRegistry) -> Option<Vec<(String, u32)>> {
+        let form = self.shaped_first(r, items)?;
+        Some(r.inputs.iter().map(|(id, n)| (self.formed(id, form).cloned().unwrap_or_else(|| id.clone()), *n)).collect())
+    }
+
+    /// The form a person working a recipe by hand makes of its beads before anything else: a smith welds
+    /// or casts a bar, and does not hammer beads. Its card says so in Simplified
+    /// (`crafting.first.<form>`). None when nothing it asks for is beads that have that form, as in
+    /// Realistic, where the rolling mill made it.
+    pub fn shaped_first(&self, r: &Recipe, items: &ItemRegistry) -> Option<&str> {
         if !r.required_station.as_ref().is_some_and(|s| self.worked_at.contains(s)) {
             return None;
         }
         let made = items.items.get(&r.outputs.first()?.0)?;
-        let form = &self.wants.iter().find(|w| w.fits(made))?.way;
-        let of = |id: &String| self.materials.iter().find(|m| m.beads == *id)?.forms.get(form).cloned();
-        r.inputs.iter().any(|(id, _)| of(id).is_some()).then(|| r.inputs.iter().map(|(id, n)| (of(id).unwrap_or_else(|| id.clone()), *n)).collect())
+        let form = self.wants.iter().find(|w| w.fits(made))?.way.as_str();
+        r.inputs.iter().any(|(id, _)| self.formed(id, form).is_some()).then_some(form)
+    }
+
+    /// The item a metal's beads are in a form, if it comes in it.
+    fn formed(&self, beads: &str, form: &str) -> Option<&String> {
+        self.materials.iter().find(|m| m.beads == beads)?.forms.get(form)
     }
 
     /// The mill's recipes at `pace`, by name, and its own list last. What it cuts off is scrap, as a

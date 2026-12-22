@@ -130,9 +130,7 @@ every load, away or not. Vehicles are made by the **Dock printer**, which is the
 Crafting page; the Vehicle assembler that stood in the older family home's yard is gone. What it finishes parks by the home. Out of
 date:
 - docs/user guides on mining, on getting a vehicle, or on what a home's machines are;
-- docs/ROADMAP.md's vehicle pipeline line (the Vehicle Assembler machine), then `node scripts/roadmap-to-json.js`;
-- the Chinese names of the new machine, item and recipe (`data/i18n/zh/machines/catalog.ron.json`, `items.csv.json`,
-  recipes): the Chinese lane's.
+- docs/ROADMAP.md's vehicle pipeline line (the Vehicle Assembler machine), then `node scripts/roadmap-to-json.js`.
 
 ### 2026-12-22, "Real ore amounts, rung 5: the bead pipe, the freight door and the district's plant"
 

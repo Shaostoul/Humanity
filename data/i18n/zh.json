@@ -8698,6 +8698,11 @@
     "hours": "{{n}} 小时",
     "in_backpack_count": "背包里有 {{n}}",
     "in_home_storage_count": "+ 家中储物里 {{n}}",
+    "first": {
+      "rod": "先把料珠焊合或铸成一根金属棒，再烧热加工成形。",
+      "strip": "先把料珠焊合或铸成一根金属棒，再把它打平。",
+      "wire": "先把料珠焊合或铸成一根金属棒，再拉成线。"
+    },
     "from_tanks": "+ 水箱里 {{n}}",
     "needs_printer": "这需要{{station}}，而你家还没有。先在工作台造一台，再从“建造”页面放置。",
     "needs_qty": "/ 需要 {{n}}",
@@ -33286,6 +33291,11 @@
       "hours": "7dd870",
       "in_backpack_count": "7453bb",
       "in_home_storage_count": "0e242b",
+      "first": {
+        "rod": "7c5fe3",
+        "strip": "0b0055",
+        "wire": "893044"
+      },
       "from_tanks": "fb74ab",
       "needs_printer": "f30cbf",
       "needs_qty": "b1dbfa",

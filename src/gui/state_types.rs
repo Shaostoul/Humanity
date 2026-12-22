@@ -615,8 +615,9 @@ pub struct GuiRecipe {
     pub outputs: Vec<(String, u32)>,
     /// Parts of a whole item it also makes, each under 1 (`Recipe::parts`).
     pub parts: Vec<(String, f64)>,
-    /// Where the weight it loses goes: keys of the lines its card shows (data/recipe_mass_notes.ron).
-    pub lost: Vec<String>,
+    /// Keys of the lines its card shows under what it makes: where the weight it loses goes
+    /// (data/recipe_mass_notes.ron), and the bar a smith makes of the beads first (data/feedstock/forms.ron).
+    pub notes: Vec<String>,
     /// What it is for (`Recipe::product`): named first, and what a machine's keep target counts.
     pub product: String,
     /// What a machine is set to and nobody crafts, so the list leaves it out: a choice of other

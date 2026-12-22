@@ -7107,7 +7107,7 @@ The operator: "We'll have really advanced 3D printers in the future so let's mak
 ### The recycler, the rolling mill, and glass and ceramic prints (2026-12-22)
 Rung 4 of docs/design/ore-to-parts.md.
 - **The recycler** melts scrap back into beads by itself, and takes a whole thing apart only when a person asks (Crafting, Recycling, or the Recycle button): a thing of one material comes back as its own weight, a thing put together as the parts every recipe for it took. A worn-out tool leaves its metal as scrap. `data/printing/recycler.ron`.
-- **The rolling mill** makes rod, strip and wire. With Machine speed on Realistic, a recipe worked by hand asks for the form a smith would use; in Simplified only wire is made. The home is wired in aluminium. `data/feedstock/forms.ron`.
+- **The rolling mill** makes rod, strip and wire. With Machine speed on Realistic, a recipe worked by hand asks for the form a smith would use; in Simplified it takes beads and its card says the bar comes first, and only wire is made. The home is wired in aluminium. `data/feedstock/forms.ron`.
 - **The glass and ceramic printer** makes cups, jars, plates, pots and tiles from glass beads or ceramic powder, which is ground from the refinery's slag.
 - **Every recipe balances**: cloth and leather are counted by weight, brass takes brass, and a recipe that loses over a tenth of its weight says where it went (`data/recipe_mass_notes.ron`).
 - Native: `crates/humanity-systems/src/recycling.rs`, `feedstock.rs`, `printing.rs`, `crafting/losses.rs`; web: `scripts/lib/print.js`

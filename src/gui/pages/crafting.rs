@@ -728,8 +728,8 @@ fn draw_recipe_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, re
         if !recipe.parts.is_empty() {
             ui.label(RichText::new(t("crafting.parts_kept")).size(theme.font_size_small).color(theme.text_secondary()));
         }
-        // Where the rest of the weight went (data/recipe_mass_notes.ron).
-        for line in &recipe.lost {
+        // The bar a smith makes first, and where the rest of the weight went (`GuiRecipe::notes`).
+        for line in &recipe.notes {
             ui.label(RichText::new(t_dyn(line)).size(theme.font_size_small).color(theme.text_secondary()));
         }
         ui.label(

@@ -1220,7 +1220,7 @@ pub fn load_crafting_recipes(data_dir: &std::path::Path) -> Vec<GuiRecipe> {
             inputs: humanity_systems::crafting::Recipe::parse_ingredients(&r.inputs),
             outputs,
             parts,
-            lost: Vec::new(),
+            notes: Vec::new(),
             product: humanity_systems::crafting::Recipe::first_of(&r.outputs),
             choice: false,
             by_machine: false,
@@ -1243,10 +1243,10 @@ pub fn load_crafting_recipes(data_dir: &std::path::Path) -> Vec<GuiRecipe> {
 
 /// The Crafting page's rows as the store's recipes are now: recipes.csv's keep their places and ask for
 /// what the pace has them ask for (`RecipeRegistry::ask_for`), and what the machines' tables work out
-/// comes after them; each with where the weight it loses goes.
+/// comes after them; each with the lines its card shows.
 #[cfg(feature = "native")]
 pub fn follow_recipes(rows: &mut Vec<GuiRecipe>, data: &humanity_core::hot_reload::data_store::DataStore) {
-    use humanity_systems::crafting::losses;
+    use humanity_systems::{crafting::losses, feedstock::{self, Forms}};
     let Some(recipes) = data.get::<humanity_systems::crafting::RecipeRegistry>("recipe_registry") else { return };
     let worked_out: std::collections::HashSet<&String> = recipes.worked_out.iter().collect();
     rows.retain(|r| recipes.recipes.contains_key(&r.id) && !worked_out.contains(&r.id));
@@ -1254,10 +1254,12 @@ pub fn follow_recipes(rows: &mut Vec<GuiRecipe>, data: &humanity_core::hot_reloa
         row.inputs.clone_from(&recipes.recipes[&row.id].inputs);
     }
     rows.extend(worked_out_rows(data));
-    if let Some(losses) = data.get::<losses::Losses>(losses::KEY) {
-        for row in rows.iter_mut() {
-            row.lost = losses.of(&row.id);
-        }
+    let losses = data.get::<losses::Losses>(losses::KEY);
+    let smith = data.get::<Forms>(feedstock::BOOK_KEY).zip(data.get::<humanity_systems::inventory::ItemRegistry>("item_registry"));
+    for row in rows.iter_mut() {
+        let bar = smith.and_then(|(forms, items)| forms.shaped_first(&recipes.recipes[&row.id], items)).map(|form| format!("crafting.first.{form}"));
+        // A form a mod adds has no words of its own, and the card then says nothing.
+        row.notes = bar.into_iter().filter(|key| humanity_core::i18n::has(key)).chain(losses.map_or_else(Vec::new, |l| l.of(&row.id))).collect();
     }
 }
 
@@ -1284,7 +1286,7 @@ fn worked_out_rows(data: &humanity_core::hot_reload::data_store::DataStore) -> V
                 output_volume_l: outputs.iter().map(|(o, q)| litres(o) * *q as f32).sum(),
                 outputs,
                 parts: r.parts.clone(),
-                lost: Vec::new(),
+                notes: Vec::new(),
                 product: made.and_then(|c| c.product()).unwrap_or("").to_string(),
                 choice: !r.one_of.is_empty() || r.to_order(),
                 by_machine: r.by_machine,

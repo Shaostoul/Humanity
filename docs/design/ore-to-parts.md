@@ -177,7 +177,8 @@ read until the scales did (section 8): brass is copper and zinc, stainless is ir
   makes powder.
 - **The rolling mill, as built (rung 4):** one machine rolls rod and strip and draws wire, 20 kg an hour on 3 kW
   (this plan's guess), from beads and from a person's list, or keeps so much wire in stock. In Simplified a
-  recipe asks for beads whatever the form, and the mill makes only the wire that things ask for by name:
+  recipe asks for beads whatever the form (a smithing recipe's card says a bar is welded or cast from them
+  first, so the lesson stays true), and the mill makes only the wire that things ask for by name:
   copper for machines, **aluminium for the home's own wiring** (half the weight of copper carries the same
   power, computed from `data/chemistry/elements.csv`). In Realistic the recipes a person works by hand, over
   fifty of them, ask for the form a smith would use: a crowbar from rod, a sword from strip, nails from wire,

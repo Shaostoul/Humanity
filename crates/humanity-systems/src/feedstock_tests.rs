@@ -35,6 +35,35 @@ fn one(id: &str, n: u32) -> Vec<(String, u32)> {
     vec![(id.to_string(), n)]
 }
 
+/// A smith does not hammer beads: where a recipe worked by hand takes them, its card says the bar, the flat
+/// bar or the wire comes first, in the app and in the website's book alike. In Realistic the mill made it, so
+/// nothing is said.
+#[test]
+fn the_smiths_bar_comes_first() {
+    let (easy, real) = (store(SIMPLIFIED), store(Pace::Realistic));
+    let first = |data: &DataStore, id: &str| {
+        let (forms, items) = (data.get::<Forms>(BOOK_KEY).unwrap(), data.get::<ItemRegistry>("item_registry").unwrap());
+        forms.shaped_first(&registry(data).recipes[id], items).map(str::to_string)
+    };
+    for (id, form) in [("craft_crowbar", "rod"), ("craft_sword", "strip"), ("craft_nails", "wire"), ("craft_ring_gold", "wire")] {
+        assert_eq!(first(&easy, id).as_deref(), Some(form), "{id}");
+        assert_eq!(first(&real, id), None, "{id}: the mill's {form} is what it asks for");
+    }
+    // An anvil is cast, a printer pours its beads, and a chair has no metal.
+    for id in ["craft_anvil", "print_wrench_adjustable_0", "build_chair"] {
+        assert_eq!(first(&easy, id), None, "{id}");
+    }
+    let book: serde_json::Value = serde_json::from_slice(&std::fs::read(data_dir().join("recipes.json")).unwrap()).unwrap();
+    let mut said = 0;
+    for r in book["recipes"].as_array().unwrap() {
+        let id = r["id"].as_str().unwrap();
+        let web = r["notes"].as_array().into_iter().flatten().find_map(|n| n.as_str()?.strip_prefix("crafting.first."));
+        said += usize::from(web.is_some());
+        assert_eq!(web.map(str::to_string), first(&easy, id), "{id}, on the website and in the app");
+    }
+    assert!(said > 40, "{said} recipes start from a bar");
+}
+
 /// Every form is an item counted in grams, of its beads' own metal; every line of `wants` sorts some recipe
 /// a person works at one of the stations named; and a table that does not hold together is refused.
 #[test]

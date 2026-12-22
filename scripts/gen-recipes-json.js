@@ -10,7 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const { parseRon } = require('./lib/ron-read.js');
 const { rockBook, makes } = require('./lib/rock.js');
-const { printBook, prints, rolled } = require('./lib/print.js');
+const { printBook, prints, rolled, shapedFirst } = require('./lib/print.js');
 
 const CSV = path.join('data', 'recipes.csv');
 const OUT = path.join('data', 'recipes.json');
@@ -212,11 +212,13 @@ for (const r of recipes) {
   r.craft_time_sec = Math.max(1, Math.round((kg / p.kg_an_hour) * 3600 / book.faster));
 }
 
-// Where the weight a recipe loses goes: the lines its card shows (data/recipe_mass_notes.ron).
-const notes = parseRon(fs.readFileSync(path.join('data', 'recipe_mass_notes.ron'), 'utf8'));
+// The lines a card shows under what the recipe makes: the bar a smith makes of the beads first
+// (data/feedstock/forms.ron), and where the weight it loses goes (data/recipe_mass_notes.ron).
+const losses = parseRon(fs.readFileSync(path.join('data', 'recipe_mass_notes.ron'), 'utf8')).lost;
 for (const r of recipes) {
-  const lost = notes.lost.filter((l) => l.recipes.includes(r.id)).map((l) => l.words);
-  if (lost.length) r.lost = lost;
+  const form = shapedFirst(tables.forms, stationOf[r.id], r.inputs.map((i) => i.id), itemObjects.find((i) => i.id === (r.outputs[0] || {}).id));
+  const notes = [...(form ? [`crafting.first.${form}`] : []), ...losses.filter((l) => l.recipes.includes(r.id)).map((l) => l.words)];
+  if (notes.length) r.notes = notes;
 }
 
 const categories = [...new Set(recipes.map((r) => r.category))].sort();
