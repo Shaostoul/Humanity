@@ -19,15 +19,23 @@
 //   colour     sRGB 0 to 255, the plates', panels' or first patches' colour
 //   second     the lines' colour (Plates, Grid) or the other patches' (Mottle); left out, colour
 //   roughness  0 a mirror to 1 chalk          metallic   0 painted or non-metal, 1 bare metal
-//   size_m     a plate or panel (round the surface, along it), metres; for Mottle (patches, 0).
-//              Each must divide 3,000 m, the span the texture coordinates start again after
+//   size_m     a plate or panel (round the surface, along it), metres, in whole centimetres up
+//              to 167.76 m; for Mottle (patches, 0). Each must divide 3,000 m, the span the texture coordinates start again after
 //              (0.5, 1, 1.5, 2, 2.4, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 24, 25, 30 ...), and a
 //              Plates row height must go into it an even number of times, or a seam shows every
 //              3 km (a test checks).
-//   line_mm    the lines' width, millimetres (a weld seam, a frame)
+//   line_mm    the lines' widths, millimetres, under 1,000 (a weld seam, a frame), the same two
+//              ways as size_m: first the lines parting the plates round the surface (each running
+//              along it), then those parting them along it (each running round). Each line is
+//              centred on its multiple of the size, where the roof's ribs stand.
 //   variation  0 to 1: how much the colour and roughness wander plate to plate, patch to patch
-//   alpha      0 to 1: how much of the light behind it a plate or pane stops; below 1 it is
-//              see-through (glass) and its lines (the frames) solid. Left out: 1, solid.
+//   alpha      0 to 1: how much of the light behind it a plate or pane stops, straight on; below
+//              1 it is see-through (glass) and its lines (the frames) solid. Left out: 1, solid.
+//   surfaces   for glass, the air-glass surfaces a line of sight through it crosses (under 100):
+//              each reflects more the more slantwise it is seen, so less of the view passes near
+//              grazing (master plan 1.21). Left out: 0, alpha alone at every angle.
+//   coated     true: those surfaces carry a wide-angle graded coating, reflecting 2% at 20
+//              degrees up where bare glass reflects 16% (master plan 1.21). Left out: false.
 //
 // Where the numbers come from (2026-12-18):
 // - Heavy steel plate is rolled up to about 3 m wide and 12 to 18 m long; a hull is plated in
@@ -42,39 +50,47 @@
 //   before flight and 0.15 after). 235 here is about 83% in linear light; the seams and the
 //   weathering take it a little lower.
 // - A carbon fibre hull is laid up in panels; seen from outside, a dark grey lacquered weave.
-// - The band roofs' ribs run every 2 m along each vault (gen_rules.ron, master plan 3.21.3), so
-//   the panes are 2 m between ribs; 4 m round, in 60 mm aluminium frames.
+// - The band roofs' ribs run every 2 m along each vault (gen_rules.ron, master plan 3.21.3), and
+//   since question 39 (2026-12-20) each pane spans the 2 m between two ribs, about 3 m round, with
+//   a thin sealed seam where two meet.
 // - Radiator panels are white for the same reason as the hull's paint, in 3 by 1.5 m panels.
 // Colours are judgement against those (a photograph's colours depend on its light); change them
 // here.
 (
     looks: [
         // The pressure hull of steel: light grey thermal paint over 12 x 2.5 m plates.
-        (material: "steel_s690ql", pattern: Plates, colour: (196, 198, 196), second: Some((150, 152, 150)), roughness: 0.55, size_m: (12.0, 2.5), line_mm: 12, variation: 0.25),
+        (material: "steel_s690ql", pattern: Plates, colour: (196, 198, 196), second: Some((150, 152, 150)), roughness: 0.55, size_m: (12.0, 2.5), line_mm: (12, 12), variation: 0.25),
         // The pressure hull of carbon fibre composite: dark lacquered panels.
-        (material: "carbon_t700s_composite", pattern: Grid, colour: (46, 48, 52), second: Some((28, 29, 31)), roughness: 0.3, size_m: (6.0, 3.0), line_mm: 8, variation: 0.15),
+        (material: "carbon_t700s_composite", pattern: Grid, colour: (46, 48, 52), second: Some((28, 29, 31)), roughness: 0.3, size_m: (6.0, 3.0), line_mm: (8, 8), variation: 0.15),
         // The other hull materials gen_rules.ron offers, for an order that picks one.
-        (material: "maraging_c250", pattern: Plates, colour: (190, 192, 190), second: Some((145, 147, 145)), roughness: 0.55, size_m: (12.0, 2.5), line_mm: 12, variation: 0.25),
-        (material: "maraging_t250", pattern: Plates, colour: (190, 192, 190), second: Some((145, 147, 145)), roughness: 0.55, size_m: (12.0, 2.5), line_mm: 12, variation: 0.25),
-        (material: "ti_6al_4v", pattern: Plates, colour: (170, 168, 162), second: Some((130, 128, 124)), roughness: 0.4, metallic: 1.0, size_m: (6.0, 2.0), line_mm: 10, variation: 0.2),
-        (material: "al_li_2195_t8", pattern: Plates, colour: (206, 208, 210), second: Some((160, 162, 165)), roughness: 0.45, size_m: (10.0, 2.5), line_mm: 10, variation: 0.2),
-        (material: "al_2219_t87", pattern: Plates, colour: (206, 208, 210), second: Some((160, 162, 165)), roughness: 0.45, size_m: (10.0, 2.5), line_mm: 10, variation: 0.2),
-        (material: "basalt_epoxy", pattern: Grid, colour: (70, 62, 56), second: Some((48, 43, 39)), roughness: 0.35, size_m: (6.0, 3.0), line_mm: 8, variation: 0.15),
-        (material: "aramid_composite", pattern: Grid, colour: (196, 170, 90), second: Some((150, 130, 70)), roughness: 0.4, size_m: (6.0, 3.0), line_mm: 8, variation: 0.15),
+        (material: "maraging_c250", pattern: Plates, colour: (190, 192, 190), second: Some((145, 147, 145)), roughness: 0.55, size_m: (12.0, 2.5), line_mm: (12, 12), variation: 0.25),
+        (material: "maraging_t250", pattern: Plates, colour: (190, 192, 190), second: Some((145, 147, 145)), roughness: 0.55, size_m: (12.0, 2.5), line_mm: (12, 12), variation: 0.25),
+        (material: "ti_6al_4v", pattern: Plates, colour: (170, 168, 162), second: Some((130, 128, 124)), roughness: 0.4, metallic: 1.0, size_m: (6.0, 2.0), line_mm: (10, 10), variation: 0.2),
+        (material: "al_li_2195_t8", pattern: Plates, colour: (206, 208, 210), second: Some((160, 162, 165)), roughness: 0.45, size_m: (10.0, 2.5), line_mm: (10, 10), variation: 0.2),
+        (material: "al_2219_t87", pattern: Plates, colour: (206, 208, 210), second: Some((160, 162, 165)), roughness: 0.45, size_m: (10.0, 2.5), line_mm: (10, 10), variation: 0.2),
+        (material: "basalt_epoxy", pattern: Grid, colour: (70, 62, 56), second: Some((48, 43, 39)), roughness: 0.35, size_m: (6.0, 3.0), line_mm: (8, 8), variation: 0.15),
+        (material: "aramid_composite", pattern: Grid, colour: (196, 170, 90), second: Some((150, 130, 70)), roughness: 0.4, size_m: (6.0, 3.0), line_mm: (8, 8), variation: 0.15),
         // The radiation shield's tanks: their outer wall, the ship's outside, white thermal paint
         // over 12 x 2.5 m plates.
-        (material: "painted_tank_wall", pattern: Plates, colour: (235, 236, 233), second: Some((182, 184, 182)), roughness: 0.6, size_m: (12.0, 2.5), line_mm: 12, variation: 0.2),
+        (material: "painted_tank_wall", pattern: Plates, colour: (235, 236, 233), second: Some((182, 184, 182)), roughness: 0.6, size_m: (12.0, 2.5), line_mm: (12, 12), variation: 0.2),
         // The radiation shield's water, seen where a cut opens its tanks: deep water.
         (material: "water", pattern: Smooth, colour: (18, 52, 70), roughness: 0.05),
-        // The band roofs: laminated glass panes 0.5 m round by 2 m along, between the main ribs
-        // every 2 m and the light mullions every 0.5 m between them (master plan 3.21.3), in dark
-        // bronze aluminium frames, the ribs' finish. Near the eye the ribs themselves are drawn
-        // over the lines every 2 m (data/ship/drums.ron's `members`, centred on them); farther off
-        // these lines are all of the roof's frame. The panes let most of the light through (about
-        // four fifths, clear laminated glass's share at a slant), so the sky and the sun show from
-        // the floor; the frames are solid.
-        (material: "glass_laminated", pattern: Grid, colour: (22, 34, 40), second: Some((46, 42, 38)), roughness: 0.05, size_m: (0.5, 2.0), line_mm: 60, variation: 0.05, alpha: 0.2),
-        // The roof's ribs, gutters and columns: steel finished dark bronze, as the frames of
+        // The band roofs: laminated glass panes 2 m along, spanning from one round rib to the next
+        // with no mullions, and about 3 m round, a 20 mm sealed seam where two meet (master plan
+        // 3.21.3, question 39, 2026-12-20: "Let's proceed with the 2m ones."). Under each rib a
+        // dark 400 mm line: the rib, 38 cm across, and the seat along it that holds the panes'
+        // edges. Near the eye the ribs themselves are drawn over those lines (data/ship/drums.ron's
+        // `members`, centred on them); farther off the lines are all of the roof's frame. Where the
+        // vaults run round the ring their surfaces measure along the axis first (shell.rs's
+        // `metric`), so this same row lays the bar lines along, under the ribs that run that way.
+        // Every glass face carries a wide-angle graded coating, and the scratch pane and both
+        // pressure panes are bonded into one laminated block, the debris pane apart: four surfaces
+        // (master plan 1.21, question 40, 2026-12-20: "I like the sound of this."). So the view
+        // passes 25% at 5 degrees up, 86% at 15 and 93% at 20 (open-view.js), and straight on the
+        // panes stop only what their 27 cm of clear glass takes (5%, judgement); the ribs and seams
+        // are solid, a fifth of the roof.
+        (material: "glass_laminated", pattern: Grid, colour: (22, 34, 40), second: Some((46, 42, 38)), roughness: 0.05, size_m: (3.0, 2.0), line_mm: (20, 400), variation: 0.05, alpha: 0.05, surfaces: 4, coated: true),
+        // The roof's ribs, gutters, columns and deep arches: steel finished dark bronze, as the frames of
         // glasshouses and glass walls are wherever people look out through them. A light frame
         // catches the light, and ribs 2 m apart over a vault 194 m in radius merge into one bright
         // sheet from any distance; a dark one lets the eye through to what is beyond (the
@@ -92,11 +108,11 @@
         // The space under the homes: air, so a cut shows it empty.
         (material: "air", pattern: Void, colour: (0, 0, 0), roughness: 1.0),
         // The floor zone under it: tanks and plant, blue-grey painted steel.
-        (material: "water_and_tanks", pattern: Plates, colour: (108, 124, 134), second: Some((80, 92, 100)), roughness: 0.6, size_m: (10.0, 2.5), line_mm: 10, variation: 0.3),
+        (material: "water_and_tanks", pattern: Plates, colour: (108, 124, 134), second: Some((80, 92, 100)), roughness: 0.6, size_m: (10.0, 2.5), line_mm: (10, 10), variation: 0.3),
         // Radiators: white heat-rejection panels.
-        (material: "radiator_panel", pattern: Grid, colour: (232, 232, 226), second: Some((176, 178, 176)), roughness: 0.5, size_m: (3.0, 1.5), line_mm: 20, variation: 0.1),
+        (material: "radiator_panel", pattern: Grid, colour: (232, 232, 226), second: Some((176, 178, 176)), roughness: 0.5, size_m: (3.0, 1.5), line_mm: (20, 20), variation: 0.1),
         // Everything else (frames, spokes, the hub, the bearing, ribs, rails): painted steel.
-        (material: "steel_panel", pattern: Plates, colour: (138, 140, 144), second: Some((100, 102, 106)), roughness: 0.6, size_m: (6.0, 2.0), line_mm: 10, variation: 0.3),
+        (material: "steel_panel", pattern: Plates, colour: (138, 140, 144), second: Some((100, 102, 106)), roughness: 0.6, size_m: (6.0, 2.0), line_mm: (10, 10), variation: 0.3),
     ],
-    fallback: (pattern: Plates, colour: (138, 140, 144), second: Some((100, 102, 106)), roughness: 0.6, size_m: (6.0, 2.0), line_mm: 10, variation: 0.3),
+    fallback: (pattern: Plates, colour: (138, 140, 144), second: Some((100, 102, 106)), roughness: 0.6, size_m: (6.0, 2.0), line_mm: (10, 10), variation: 0.3),
 )

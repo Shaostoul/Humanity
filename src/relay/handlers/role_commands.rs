@@ -183,7 +183,7 @@ pub fn set_user_role_in(state: &RelayState, me: &str, target: &str, role_id: &st
     let rd = state.db.role_def(&canonical_role(role_id));
     match state.db.set_role(target, role_id) {
         Ok(()) => {
-            let tname = state.db.name_for_key(target).ok().flatten().unwrap_or_else(|| humanity_core::text::prefix(target, 8).to_string());
+            let tname = state.db.current_name_for_key(target).ok().flatten().unwrap_or_else(|| humanity_core::text::prefix(target, 8).to_string());
             (Some(format!("✓ {tname} is now \"{}\".", rd.label)), true)
         }
         Err(e) if is_owner_protected(&e) => (Some("Nobody can change this server's owner's role. Only the owner can hand the role to someone else.".into()), false),

@@ -344,6 +344,7 @@
       const text = input ? (input.value || '').trim() : '';
       if (!text) return;
       if (typeof takeTypedClaim === 'function' && takeTypedClaim(text)) { input.value = ''; return; }
+      if (takeWebsiteCommand(text) || stopPrivateCommand(text)) return;
       if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(text)) return;
       input.disabled = true;
       try {

@@ -7,6 +7,7 @@
       "body": [
         "Your identity on HumanityOS is a cryptographic keypair generated on your device the first time you open the chat. No sign-up: no username, no password, no email.",
         "The key is <strong>self-custody</strong>: only you have it. Losing it means losing access, so back it up with the 24-word recovery phrase in Settings.",
+        "<strong>Your name</strong> is what other people see beside your messages. Change it in Settings > Account, or by typing /nick and the new name in a room, up to five times a day. It can hold letters, numbers, - and _, up to 24 of them; a space becomes a dash. Your older messages show the new name too, and your old name stays yours, so nobody else can take it.",
         "Your wallet is made from the same recovery phrase, under a label of its own, so one phrase backs up both, yet the wallet's key is never your identity's.",
         "<strong>Look someone up</strong>, on the People page (in the desktop app and on the website): type someone's DID (their identity's address, starting did:hum:) and press Look up or Enter to see what the server knows of it: its public key, its trust score and what makes it up, the credentials issued to it, and whether it says it is an AI.",
         "You can move between servers, reinstall the app, or switch devices: enter your recovery phrase and you are yourself again."
@@ -53,6 +54,8 @@
       "body": [
         "<strong>The rooms list</strong> at the side names the server you are on, with its rooms under it. In the desktop app the other servers you have added are listed too, each with its rooms: pressing one of their rooms takes you to that server and opens the room, and a server's cog opens its settings. On a phone, the server's name is at the top of the chat, and the menu there has Switch server.",
         "<strong>Older messages:</strong> scroll up. At the top of a room the app reads the hundred messages before the oldest one shown and puts them above it, keeping your place, until the top says you have reached the start of the room. While a page is on its way the top says so; if one could not be read, press <strong>Try again</strong>.",
+        "<strong>Who you are posting as:</strong> in a room, the empty message box says so, for example \"Post as Ada in #general\".",
+        "<strong>Commands</strong> start with a slash: type /help in a room for the list. A command is never posted for others to read, and one that does not exist is not sent. In a direct message, a group or an organisation's chat, a room command is stopped instead of being sent to the people there.",
         "<strong>\"Too many requests came from your address at once\"</strong> (on the website) means the server asked this device to wait a moment. Everything that uses your home's internet connection counts together, so the app, a second browser and a phone can reach the limit between them. Nothing is lost: the room loads by itself when the wait is over.",
         "<strong>Shared rooms (the Commons):</strong> in the desktop app, a room that two or more of your servers carry is listed once, under Commons. It shows the posts of the server you are on, newest at the bottom, with the other servers' posts mixed in by time. A room you have just opened says it is loading until the server you are on answers. Scrolling up reads older posts through the server you are on, and the other servers' older posts come in at their time as you go.",
         "Reading a room without joining (the website's read view), press <strong>Show older messages</strong> instead."
@@ -344,7 +347,7 @@
       "title": "Settings",
       "body": [
         "Everything you can change about this app. The parts are listed down the side: account, appearance, notifications, wallet, sound and music, graphics, gameplay, controls, privacy, safety, AI, your data, updates and credits. Pick one and the page scrolls to it. (The website has fewer parts; the game's are desktop only.)",
-        "Account holds your identity: back up your recovery phrase, lock this device with a passphrase, and set up recovery through trusted people.",
+        "Account holds your identity: change the name other people see, back up your recovery phrase, lock this device with a passphrase, and set up recovery through trusted people.",
         "In the desktop app, Notifications decides whether the HumanityOS icon shows beside the clock, whether HumanityOS keeps running in the background after you close the game, and whether it stays connected while closed; Account decides what starts when you sign in to this computer and how long your identity stays unlocked.",
         "Every graphics setting says what you will see differently and what it costs on this computer. Rest the pointer on any control for a hint."
       ]
@@ -449,10 +452,12 @@
     "colony": {
       "title": "Colony",
       "body": [
-        "The place your home stands in: today the mothership, later an outpost, a station or a town on Earth. <strong>Where you live</strong> says which colony your home is in and gives its address, the one the Map's Find knows it by.",
+        "The places people live. The buttons at the top name every colony: yours first, marked (your home), then the others, today Earth. Press one to see it. <strong>Where you live</strong> says whether your home is in the colony shown and, in the mothership, gives its address, the one the Map's Find knows it by.",
+        "<strong>The planet</strong> (on a planet, such as Earth) says how big it is, how strongly it pulls and how long its day is, read from the same file the game draws the planet from.",
+        "<strong>What things really cost</strong> (on Earth) lists real prices in US dollars for food, metals, fuels, building materials and vehicles, and how much of each the world and the United States produce in a year. Press a row to see what each number counts, the day it was read, and a button that opens the source it came from.",
         "<strong>The colony's power</strong> shows its power plant, whether your home is tied to it, what your home draws from it and gives back now, and the totals of its meter. Your home's own power (what it makes, uses and stores) is on the Your home page.",
         "<strong>Find your way</strong> opens the Map, which finds anything in the colony (places, streets, homes, rooms, lifts and hangars) and shows the way there, on foot and by lift. <strong>The captain</strong>, <strong>The crew</strong> and <strong>The hangars</strong> will show who leads the colony, who lives and works in it, and what comes and goes; nothing is there yet.",
-        "Which widgets show, and in what order, is the file data/gui/colony.json: edit it in any text editor and the page follows when it is saved. On the website this page is an example of it."
+        "Each colony is a file in data/colonies/, and which widgets show, and in what order, is the file data/gui/colony.json: edit them in any text editor and the page follows when they are saved. On the website this page is an example of it."
       ]
     },
     "game-market": {

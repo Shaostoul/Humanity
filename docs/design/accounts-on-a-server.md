@@ -11,11 +11,15 @@ older than the March 2026 restructure). Roles are data (v0.239). **Planned, not 
 their own per device ([dm-forward-secrecy.md](dm-forward-secrecy.md),
 [client_side_identity_keys.md](client_side_identity_keys.md)), devices backing each other up
 ([device-mesh.md](device-mesh.md)).
+**Checked against the code 2026-12-21** (sections 2.2 and 2.7: the name you go by, changing it and
+replacing the account on a device).
 **Code:** `src/relay/relay.rs` (the sign-in), `src/relay/handlers/sign_ups.rs`,
 `src/relay/handlers/account_erase.rs`, `src/relay/storage/account.rs`,
-`src/relay/storage/erased_accounts.rs`, `src/relay/storage/members.rs`, `src/relay/storage/roles.rs`;
-desktop `src/net/identity.rs`, `src/gui/pages/settings.rs`, `src/gui/pages/own_profile.rs`; website
-`web/chat/crypto.js`, `web/chat/app.js`, `web/chat/chat-privacy.js`.
+`src/relay/storage/erased_accounts.rs`, `src/relay/storage/members.rs`, `src/relay/storage/roles.rs`,
+`src/relay/handlers/names.rs`, `src/relay/storage/names.rs`; desktop `src/net/identity.rs`,
+`src/gui/pages/settings.rs`, `src/gui/pages/own_name.rs`, `src/gui/pages/own_profile.rs`; website
+`web/chat/crypto.js`, `web/chat/app.js`, `web/chat/chat-my-name.js`, `web/chat/chat-privacy.js`,
+`web/pages/settings-account.js`.
 **Data:** server settings (`erased_accounts_ttl_days`, `erased_accounts_cap`), the `roles` table,
 `data/admin/actions.json` (the admin actions). **Related:** [server-owner.md](server-owner.md),
 [roles-system.md](roles-system.md), [direct-messages.md](direct-messages.md),
@@ -79,13 +83,17 @@ server that served it.
    automatic lockdown when no moderator is online) a new name needs an `invite_code` from a moderator
    or admin. By default registration is open (`REGISTRATION_DEFAULT_OPEN`, on unless the server's
    environment turns it off; when on, a saved lockdown is cleared at start and the automatic one never
-   happens).
+   happens). **An offered name only ever names a key that has none here.** A key this server already
+   knows signs in under its own current name whatever the app offers (section 2.7), so an old name
+   saved on a second device undoes nothing.
 7. **The member row** (`sign_ups::join_as_member`): a first sign-in writes `server_members`
-   (`joined_at`, `hide_presence = 1`); a returning member's `last_seen` and name are updated. Bots,
+   (`joined_at`, `hide_presence = 1`); a returning member's `last_seen` is updated, and the row's name
+   only when it holds none of theirs. Bots,
    viewers, test clients and placeholder names ("Anonymous", "Player") get no row.
 8. **The key card** is kept if it checks out and names this key (`key_cards::keep_from_sign_in`).
 9. The socket is bound, the person is listed (shown offline while presence is hidden), and the relay
-   sends their own settings, `owner_state`, and so on.
+   sends `owner_state`, the peer list (which tells the app the sign-in went through: a line of words
+   from the server before it is a refusal), `my_name`, their own settings, and so on.
 
 Leaving: there is no "leave" that keeps the account. A person stops connecting (their rows stay), or
 erases their account (section 2.6). A kick by a moderator deletes the member row and the name
@@ -134,8 +142,9 @@ Two ways, with different consequences:
 
 The relay's devices list (`device_list_request`, `device_label`, `device_revoke`;
 `msg_handlers.rs:2032`) is the keys registered under the person's name, with a label of up to 32
-characters, when each was registered and whether it is online. Revoking takes a key off the name and
-signs it out (`profile_gate::revoke_command`, also `/revoke`). These frames are always on, whatever
+characters, when each was registered and whether it is online. Revoking takes a key off every name the
+person holds, former ones included (a device left holding one could sign in as them), and signs it out
+(`profile_gate::revoke_command`, also `/revoke`). These frames are always on, whatever
 features the owner switches off (`WS_ALWAYS_ON`).
 
 ### 2.5 Roles
@@ -173,8 +182,82 @@ everywhere, `mod` and `moderator` as staff (`is_admin_role`, `is_staff_role` on 
 - **An admin erasing someone else** (`admin_erase`, `src/relay/handlers/account_erase.rs`): admins
   and the owner only, with the person's name typed; never an admin or the owner, never oneself.
 
+### 2.7 Who you are here: seeing it, changing it, replacing it
+
+Decided 2026-12-21, after a tester (an AI signed in on the website) could not find its own name in the
+chat, saved a new one in two places that both kept it and sent it nowhere, and could not start again
+with another account. The same in both apps.
+
+**The server holds the name; an app shows it.** Each server keeps one current name per person
+(`Storage::current_name_for_key`). It tells every socket that signs in, with `my_name`, and an app
+shows that name and keeps it as the one it offers a server that does not know this key yet. No page
+keeps a name of its own.
+
+**Seeing it.**
+- In a room, the empty box you type in says where the line goes and under which name: "Post as
+  Ada in #general". Someone with no name of their own yet sees no name there.
+- On the website the account button at the top of the chat says the name, and its menu names it with a
+  link to change it. Settings > Account shows the name, the public key and its fingerprint.
+- The Profile page shows the name and links to Settings, where it is changed.
+
+**Changing it.** One place, Settings > Account, or `/nick NAME` typed in a room. The app sends
+`name_change { name }` on its signed-in socket and the server answers `my_name { name, was, asked,
+refused }` (`src/relay/handlers/names.rs`; the website's `web/pages/settings-account.js` and
+`web/chat/chat-my-name.js`, the desktop's `src/gui/pages/own_name.rs`). The desktop asks every server
+it is connected to, because a name is per server; each answers for itself, and the page says what each
+one said.
+- Spaces typed in a name become `-` ("Grok Bot" is saved as `Grok-Bot`): a name is 1 to 24 letters,
+  digits, `_` or `-`, so that no two names can look the same.
+- A change is refused, **leaving the person exactly as they were**, when the name is not in that form,
+  is reserved, belongs to someone else, was taken from them by an admin within the day, would be the
+  eleventh name they hold here, or is the sixth change in 24 hours. The answer carries a reason, and
+  the app says it in words. A locked server still lets its own members change their name.
+- Everyone sees it at once: the lists are sent again and the person's other devices are told.
+
+**A name somebody else has, offered at a first sign-in.** The app keeps the name it was given, says it
+was not taken, and signs in there without one, so the person can choose another. (Until 2026-12-21 the
+desktop turned them into "DesktopUser_" and digits, and saved that for good.) Refused with no name
+offered, a ban, it stops.
+
+**What happens to the old name.** It stays theirs. Nobody else can take it, so nobody can pass as them
+under the name people knew, and they can go back to it. It is not listed as a person, and looking it
+up finds them under their current name. An admin's `/name-release` frees it, as it does any name.
+
+**What others see on old messages: the new name.** The server rewrites the name beside what the person
+posted here (room messages and the replies that quote them, reactions, pins, task comments, listings,
+reviews, bug reports, stream chat), and their profile and status move with it, in one step
+(`Storage::change_name`). A line is tied to a key, and the name beside it is only how that key is
+called, so one person never reads as two. Two things keep the old name: words other people typed that
+mention it, and room messages already sent to linked servers. The profile copy linked servers keep is
+signed again with the new name, unless a newer one was saved on another server.
+
+**Linked devices.** A device with a key of its own under the same name (a link code, section 2.4) is the
+same person, so a change moves every key under the name together, and a link code made just before it
+still works. A sign-in that began before a change goes on under the new name.
+
+**Replacing the account on a device.** Settings > Account > "Generate New Identity (replace current)"
+makes a new key and phrase on this device. It is for moving off an exposed key or starting again. It
+always asks first, with the current account's own recovery phrase one press away and the plain fact
+that without those words the old account cannot be brought back; on the website the button is held, not
+clicked. The old account stays on every server it used until it is erased there (section 2.6), so the
+page says to erase first if that is what the person wants. The new account has no name, and the old one's
+is never offered under the new key; the website also forgets the old account's public profile, whom it
+wrote to and its privacy level, and keeps what was the person's own (notes, garden, the Profile page's
+private fields). Nothing else that clears data on the website touches the key, and each says so.
+
+**Commands.** `data/chat_commands.json` lists every command once: what to type, who may use it, where it
+runs and what it does (by word key). The help lists in both apps and the server's `/help` are drawn from
+it (`crates/humanity-core/src/chat_commands.rs`, `web/shared/chat-commands.js`), and tests hold it, and
+the website's palette (`data/commands.json`), to the commands the relay and the website answer. A command is never drawn as a
+post and never leaves as one: in a room it goes to the server, which answers only the person; an
+unknown one is answered on the spot; and in a DM or a group, where no server reads the words, any line
+that starts with a command is stopped and says so. `/help` opens the help window in both apps, wherever
+it is typed: the server's own answer is for bots, and reads as one long line, since nothing a server
+writes may start a line of its own.
+
 ## 3. Data and modding
 
+- **`data/chat_commands.json`**: every chat command (section 2.7).
 - **`erased_accounts_ttl_days`** (server setting, days, default 30): how long an erase is remembered;
   lowering it shortens every entry at once, raising it never lengthens one already made. Set in Server
   Settings (`src/gui/pages/server_settings.rs`).
@@ -187,7 +270,8 @@ everywhere, `mod` and `moderator` as staff (`is_admin_role`, `is_staff_role` on 
 - **Environment at the relay's start:** `ADMIN_KEYS`, `REGISTRATION_DEFAULT_OPEN`,
   `HUMANITY_OWNER_ADMIN_KEY` ([SELF-HOSTING.md](../admin/SELF-HOSTING.md)).
 - **Constants in code:** `NEW_ID_MAX_PER_IP` 5 and `NEW_ID_WINDOW_SECS` 3,600
-  (`handlers/sign_ups.rs`); link codes last 5 minutes (`storage/messages.rs`); names 1 to 24
+  (`handlers/sign_ups.rs`); `NAMES_PER_PERSON` 10 and `NAME_CHANGES_PER_DAY` 5 (`handlers/names.rs`);
+  link codes last 5 minutes (`storage/messages.rs`); names 1 to 24
   characters (`relay.rs`).
 
 ## 4. Interfaces
@@ -196,8 +280,9 @@ everywhere, `mod` and `moderator` as staff (`is_admin_role`, `is_staff_role` on 
 |---|---|
 | `identify`, `identify_challenge`, `identify_response` | sign-in (always on) |
 | `account_erased`, `name_taken`, `name_held` | what a refused or erased sign-in is told |
+| `my_name`, `name_change` | the name you go by here, and changing it (always on) |
 | `device_list_request`, `device_list`, `device_label`, `device_revoke` | devices under a name |
-| `/link`, `/revoke`, `/invite`, `/lockdown` | chat commands for devices and registration |
+| `/link`, `/revoke`, `/invite`, `/lockdown`, `/nick` | chat commands for devices, registration and your name |
 | `privacy_update` | presence hiding (always on) |
 | `account_delete`, `admin_erase`, `admin_erase_done` | erase |
 | `POST /api/account/export` | export, a signed request |
@@ -223,6 +308,8 @@ Who calls it: the desktop's connection code (`src/net/ws_client.rs`, `src/engine
 - **Fail private**: new members join hidden (`hide_presence = 1`) and unlisted (BUG-241).
 - **Every gate reads the role through one helper** (`tests/role_gate_lint.rs`), and the owner counts
   as admin in each.
+- **Signing in never renames anyone**, and a refused change changes nothing: `names_tests.rs`.
+- **One person, one name in every list** (`list_all_users_with_keys` leaves former names out).
 - **Export and erase cover the same tables**: `account_left_behind_tests.rs` (BUG-279, 2026-11-07),
   `an_erase_leaves_nothing_of_the_person_and_the_export_holds_what_it_missed`.
 
@@ -250,6 +337,7 @@ posts.
 ## 8. Where to look
 
 - `src/relay/relay.rs`: `Identify` (:673), the sign-in steps (from about :3140 to :3430).
+- `src/relay/handlers/names.rs`, `src/relay/storage/names.rs`: the name you go by, and changing it.
 - `src/relay/handlers/sign_ups.rs`: the new-key cap, `join_as_member`, the erase memory at sign-in.
 - `src/relay/handlers/account_erase.rs`: `carry_out`, `handle_admin_erase`.
 - `src/relay/handlers/msg_handlers.rs`: `handle_account_delete`, the device handlers (:2032).

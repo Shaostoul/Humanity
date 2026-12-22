@@ -25,7 +25,7 @@ use std::time::{Duration, Instant};
 
 use egui::{Align2, Color32, FontId, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 use humanity_core::i18n::{t, t_dyn, tf};
-use humanity_ship::ship_gen::{self, GenData, Head, Order, Parking, Refusal, RingShape, RingSize, Roof, Shape, Shield, ShipPlan, Tail, ZoneKinds};
+use humanity_ship::ship_gen::{self, GenData, Head, Order, Parking, Refusal, RingShape, RingSize, Roof, Shape, Shield, ShipPlan, Tail, VaultLayout, VaultsRun, ZoneKinds};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
@@ -218,6 +218,10 @@ fn refusal_words(r: &Refusal, data: &GenData) -> String {
             tf("ship_gen.refusals.no_radius", &[("max", &format!("{:.0}", max_radius_m / 1000.0)), ("homes", &commas(*homes as f64))])
         }
         Refusal::NoEndCapsToBerthIn => t("ship_gen.refusals.no_end_caps").to_string(),
+        Refusal::RoofRibsTooThin { diameter_m, mpa, working_mpa, needs_m } => tf(
+            "ship_gen.refusals.roof_ribs_too_thin",
+            &[("across", &format!("{:.0}", diameter_m * 100.0)), ("mpa", &format!("{:.0}", mpa)), ("working", &format!("{:.0}", working_mpa)), ("needs", &format!("{:.0}", (needs_m * 100.0).ceil()))],
+        ),
     }
 }
 
@@ -248,9 +252,24 @@ fn cut_rects<'a>(plan: &'a ShipPlan, data: &'a GenData, m_per_px: f64) -> Vec<Cu
         let kind = part.kind.as_str();
         match part.shape {
             Shape::Ring { x0, x1, r_in, r_out } => layers[0].push(CutRect { x0, x1, r0: r_in, r1: r_out, kind, part: i, shell: true, shared: None }),
-            Shape::Vaults { x0, x1, spring_r, rise_m, .. } => {
-                layers[0].push(CutRect { x0, x1, r0: spring_r - rise_m, r1: spring_r, kind, part: i, shell: true, shared: None })
-            }
+            Shape::Vaults { x0, x1, spring_r, rise_m, layout } => match layout.springs_along() {
+                // Vaults running along the axis, cut along it: the band from the crown to the
+                // gutters that their arches fill round the ring.
+                None => layers[0].push(CutRect { x0, x1, r0: spring_r - rise_m, r1: spring_r, kind, part: i, shell: true, shared: None }),
+                // Vaults running round the ring lie in the cut as arches: each drawn in steps, a
+                // line at the glass's height over each.
+                Some(springs) => {
+                    const STEPS: usize = 24;
+                    for w in springs.windows(2) {
+                        let step = (w[1] - w[0]) / STEPS as f64;
+                        for k in 0..STEPS {
+                            let (a, b) = (w[0] + k as f64 * step, w[0] + (k + 1) as f64 * step);
+                            let h = layout.height(spring_r, rise_m, 0.0, (a + b) / 2.0);
+                            layers[0].push(CutRect { x0: a, x1: b, r0: spring_r - h - min_m, r1: spring_r - h, kind, part: i, shell: true, shared: None });
+                        }
+                    }
+                }
+            },
             Shape::RingsAlong { x0, pitch_m, count, width_m, r_in, r_out } => {
                 if width_m < min_m || count > MAX_REPEATS {
                     continue;
@@ -260,13 +279,15 @@ fn cut_rects<'a>(plan: &'a ShipPlan, data: &'a GenData, m_per_px: f64) -> Vec<Cu
                     layers[1].push(CutRect { x0: a, x1: a + width_m, r0: r_in, r1: r_out, kind, part: i, shell: false, shared: None });
                 }
             }
-            Shape::Arches { x0, pitch_m, count, width_m, depth_m, gap_m, spring_r, rise_m, .. } => {
-                // Each rib seen from the side: from its top at the crown to the gutters.
-                if width_m < min_m || count > MAX_REPEATS {
+            Shape::Arches { first_m, pitch_m, count, width_m, depth_m, gap_m, spring_r, rise_m, layout, .. } => {
+                // Each rib seen from the side: from its top at the crown to the gutters. Arches over
+                // vaults that run round the ring lie along the cut on the glass's own line, so
+                // the roof's arches show them.
+                if width_m < min_m || count > MAX_REPEATS || matches!(layout, VaultLayout::Round { .. }) {
                     continue;
                 }
                 for k in 0..count {
-                    let a = x0 + k as f64 * pitch_m;
+                    let a = first_m + k as f64 * pitch_m;
                     layers[1].push(CutRect { x0: a, x1: a + width_m, r0: spring_r - rise_m - gap_m - depth_m, r1: spring_r, kind, part: i, shell: false, shared: None });
                 }
             }
@@ -661,10 +682,27 @@ fn order_panel(ctx: &egui::Context, theme: &Theme, lineup: &mut LineupState, mat
                 edit.order.shape = RingShape::Drum;
             }
             if widgets::Button::secondary(t("ship_gen.lineup.shape_band")).active(!drum).hint("ship_gen.lineup.shape_band_hint").show(ui, theme) && drum {
-                // Master plan 3.21.3's vaults: one a block, gutters 30 m up, rising 36 m more.
-                edit.order.shape = RingShape::Band { roof: Roof::Vaults { blocks_per_vault: 1, rise_m: 36.0, spring_m: 30.0 } };
+                // Master plan 3.21.3's vaults, gutters 30 m up, rising 36 m more, turned round the
+                // ring over every third street (1.21).
+                edit.order.shape = RingShape::Band { roof: Roof::Vaults { runs: VaultsRun::Round { streets_per_vault: 3 }, rise_m: 36.0, spring_m: 30.0 } };
             }
         });
+        // Which way a glass roof's vaults run (master plan 1.21, question 40): both built from the
+        // same members, to compare by eye.
+        if let RingShape::Band { roof: Roof::Vaults { runs, .. } } = &mut edit.order.shape {
+            ui.horizontal(|ui| {
+                ui.label(t("ship_gen.lineup.vaults_run"));
+                let along = matches!(runs, VaultsRun::Along { .. });
+                if widgets::Button::secondary(t("ship_gen.lineup.vaults_along")).active(along).hint("ship_gen.lineup.vaults_along_hint").show(ui, theme) && !along {
+                    // One vault a block round (master plan 3.21.3).
+                    *runs = VaultsRun::Along { blocks_per_vault: 1 };
+                }
+                if widgets::Button::secondary(t("ship_gen.lineup.vaults_round")).active(!along).hint("ship_gen.lineup.vaults_round_hint").show(ui, theme) && along {
+                    // Valleys over every third street (master plan 1.21).
+                    *runs = VaultsRun::Round { streets_per_vault: 3 };
+                }
+            });
+        }
         ui.horizontal(|ui| {
             ui.label(t("ship_gen.lineup.shield"));
             for (shield, word, hint) in [

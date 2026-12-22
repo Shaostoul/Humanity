@@ -1,0 +1,948 @@
+# Alien invasions: endless attackers from data, and an attack from first warning to clean-up
+
+<!-- planned files: data/species/families/ data/species/parts/ data/species/parts/fears.ron data/species/named/ data/species/names_never.txt data/species/sizes.ron data/attacks/ways_in.ron data/attacks/schedule.ron data/attacks/jobs.ron data/colonies/attacks.ron data/gameplay/aboard.ron data/derelicts/ data/derelicts/practice_wreck.ron -->
+
+**Status: direction decided 2026-12-22.** The operator took all seven recommendations of section 11
+the same day ("Yes, all seven"). Section 10 says which rungs are built. What works today is in
+[creatures-and-combat.md](creatures-and-combat.md); section 10 starts from it. (J) marks a judgement: a
+number or a choice nobody has measured or decided yet.
+
+Added the same evening from two more things he said: other forms of existence (2.8), raids on derelict
+stations (section 13), and nobody being reckless on our own ships (4.1).
+
+**Related:** [forward-operating-base.md](forward-operating-base.md) (the base that is attacked
+most), [game-setting-and-intro.md](game-setting-and-intro.md) 3.5 and 10.5 (the story),
+[mothership-master-plan.md](mothership-master-plan.md) (the ship), [ship-geometry.md](ship-geometry.md)
+section 6 (damage), [detection-sensing.md](detection-sensing.md) (the senses),
+[crowd-navigation.md](crowd-navigation.md) (how bodies find their way),
+[loadouts.md](loadouts.md) section 7 (strikes and hit places),
+[gravity-and-movement.md](gravity-and-movement.md) (moving without weight),
+[server-rules.md](server-rules.md), [offline-progression.md](offline-progression.md),
+[turret-defense-minigame.md](../game/turret-defense-minigame.md).
+
+## 0. His words (quoted exactly)
+
+> "An alien invasion is an event that'll happen. Including of infinite different alien species. From techy to animalistic to demons to whatever else we can dream up." (2026-12-22)
+
+> "strictly PvE content that is humans vs nonhumans to symbolize a united humanity" (2026-11-14)
+
+> "I like the idea of point defense turrets, flying around is fighter craft, and invasions of aliens, robots, demons, whatever. We could have human raiders as practice runs similar to fire drills or RimPac or whatever." (2026-11-14)
+
+> "Aliens will regularly attack the FOB so, it'll be a constant fight." (2026-12-20)
+
+> "what about interdimensional or extradimensional creatures? Other forms existence?" (2026-12-22, on what "demon-like" means)
+
+> "Oh, kind of like the aliens from the movie Titan AE." (2026-12-22, on beings made of energy)
+
+> "Just to specify there will be a PvP arena. However the lore of the story is humanity is united in peaceful harmony. We don't want humans doing anything reckless on the fleet ships but, by all means blow holes in the derelict alien station they're raiding." (2026-12-22)
+
+And on derelicts before the trap: "We could even do mock exploration missions of derelict stations to
+start testing combat." (2026-12-20, [game-setting-and-intro.md](game-setting-and-intro.md) 10.5.2)
+
+Invasions are not a new idea of his. The project's design of 2019 to 2023 already lists "Fleet
+Events: Server-wide scenarios (alien invasions affecting facilities)"
+([project-universe-design.md](../history/project-universe-design.md)). The same old writing greets
+aliens as friends and has an alliance with some of them, so this plan never makes "alien" mean
+"enemy".
+
+## 1. In short
+
+- **A species is twelve choices from lists in text files**: where it comes from, body, skin, how
+  it moves, what it breathes, what it senses, how it gets in, its weapon, how it decides, what it
+  wants, what scares it, what it leaves behind. A number (the seed) makes the choices, and each
+  choice rules out what would not fit it. Size sets its strength, and its speed by a law measured
+  on real animals.
+- **There is no end to them, and we can say how many you would notice.** A test list of 117 parts
+  in five families makes 71.7 million different part lists. A person tells them apart by fewer
+  things, and 100,000 seeds gave about 7,800 that differ at a glance. More variety comes from
+  adding parts, which anyone can do in Notepad.
+- **Every species has an answer that is not a bigger gun.** The game refuses any species that
+  cannot be beaten in at least two different kinds of way.
+- **Some of them are not bodies at all:** a thing made of energy, a thing only partly in our space,
+  one mind in many bodies, a life at another speed, a tune that spreads. They are rare, each has a
+  rule of its own to learn, and many mean no harm (2.8).
+- **Everyone on a server meets the same species**, because the server makes it once and sends the
+  finished sheet, about 1.2 KB.
+- **An attack has seven steps:** warning, approach, breach, the fight inside, holding or losing a
+  section, retreat, clean-up. Every step has work for people who never fight, and it is real
+  work: finding a leak, treating the hurt, feeding the crew, moving animals, making power safe.
+- **Attackers want something**, and some attacks end when they get it, get it back, or are talked
+  to.
+- **Homes are never the target, and nobody comes back to a ruin.** Shared places really break and
+  wait to be repaired. What you own is safe while you are away, except what you chose to build
+  outside the base's walls.
+- **You choose how much of it you meet:** Attacks can be Off, Drills only, Few or Normal.
+- **It goes the other way too.** Crews raid derelict alien stations, and there every wall, door and
+  hull can be blown open, with everything that follows (section 13).
+- **On our own ships nobody is reckless.** Holes there come from attackers, debris or accidents,
+  never from a player (4.1).
+- **First to build:** one attacker kind, that respects walls and doors, at one gate.
+
+## 2. A species from data
+
+### 2.1 The parts
+
+A species is one choice from each of twelve lists, in this order. Each list is a file in
+`data/species/parts/`, and a part is a few lines a person can add in a text editor.
+
+| Slot | Examples | What it changes in play |
+|---|---|---|
+| Where it comes from | a dark world, a heavy world, a sea world, open space, built, "elsewhere" | what it can stand: weight, cold, no air |
+| Body | two legs, six low legs, limbless, shell dome, wheel, floating bag, a cloud of small ones | size, which doors and ducts it fits, where to aim |
+| Skin | hide, fur, horn plate, slime, metal plate, crystal, bark, embers | armour, and what hurts it |
+| Moves by | walking, running, climbing, leaping, burrowing, rolling, drifting | speed, and where it can reach |
+| Breathes | our air, its own air from a tank, nothing (it runs on power), heat, light | whether venting, chilling or cutting power stops it |
+| Senses most | sight, light, radio, smell, sound, shaking of the ground | how to hide from it or mislead it (the six channels of [detection-sensing.md](detection-sensing.md)) |
+| Gets in by | the door, cutting, acid, digging, drop pods, hidden in cargo, a tear, the ship's network | what the warning looks like and what must be repaired |
+| Weapon | bite, claws, ram, sting, acid, spines, shock, cutter, bolts, beam, dust | one of today's five kinds of damage, near or far |
+| Decides like | a swarm, a pack, raiders, a siege, a stalker, following orders, led by one, curious | how a wave behaves |
+| Wants | food, a nest, metal, power, heat, water, quiet, the way out, something it lost, territory | where it heads, and how it might end without a fight |
+| Fears | bright light, fire, water spray, loud sound, cold, dry air, losing its leader, losses | what drives it off |
+| Leaves behind | bodies, wreck and parts, eggs, spores, acid pools, ash, shards, foul air, live batteries | the clean-up, and what can be learnt or salvaged |
+
+**Families** say which parts belong together and set the look and the sound of the names. Each is one
+file in `data/species/families/`. These five are bodies; 2.8 adds five that are not:
+
+- **Animal-like:** living creatures, hungry, frightened or defending something.
+- **Machine-like:** somebody's machines, or machines left running after their makers died. Never
+  "the AIs": the ship's own AIs, like its people, are on the defending side.
+- **Demon-like:** the crew's word for one family that comes through from elsewhere. They live on
+  heat, dread one plain thing, and leave ash. No names, signs or figures from any living religion.
+  Not everything from elsewhere is demon-like (2.8).
+- **Fungus-like:** slow, patient, spreading by spores.
+- **Crystal-like:** stone and light, eats metal and rock.
+
+One more family is one more file. So is a species written by hand for the story, in
+`data/species/named/`: it fills in the same twelve choices, picked instead of drawn.
+
+### 2.2 How a seed makes a species that hangs together
+
+1. The seed picks the family.
+2. The slots are filled in the order above. Each part carries plain tags: what it **gives**
+   (`legs`), what it **needs** (`legs`, to run), and what it **refuses** (`heavy`, to climb). Only
+   parts that fit the tags so far can be drawn, and each has a weight saying how common it is.
+3. Size is drawn inside the body's range, small ones as likely as large ones.
+4. **Speed, health and strength come from size, not from more dice.** Top speed follows a published
+   law measured over hundreds of kinds of animal (section 12). Health and damage grow with mass by
+   one rule in `data/species/sizes.ron`, and plate adds health and costs speed.
+5. The species gets up to four **kinds of body**: scouts, the main body, breakers (large, few) and
+   a leader. They are the same species at different sizes.
+6. **The answers check** (2.4). A species with too few answers is thrown away and drawn again.
+7. It gets two names. The crew's nickname is made from what you notice first ("the grey
+   drillers"). Its own name is built from the family's sounds and checked against
+   `data/species/names_never.txt`, which lists insults and names from other people's games, films
+   and books.
+
+Checked on 100,000 seeds with the test list ([the
+scripts](../reference/research/2026-12-22-alien-invasions/README.md), a calculation and not game
+code): no seed got stuck, and no species came out with fewer than two kinds of answer.
+
+Five species the test made, with their seeds in brackets. They were chosen from the first ten
+printed. Their parts, sizes and speeds are exactly what came out; a person made up the names.
+
+| The crew might call it | What it is | Main body | What works |
+|---|---|---|---|
+| the signal walkers (3, machine-like) | Walks on two legs in metal plate, comes in by the door, fires a beam, follows orders | 57 kg, 5 m/s | It came to stop a radio noise. Switch the noise off and it goes. Radios off hides you; cutting the power it feeds on slows it. |
+| the drillers (17, fungus-like) | A bark-covered dome that digs in from below and chokes the air with dust; a swarm | 180 kg, 4 m/s | It lives on light and wants water: lamps out, a line of fire, or a tank of water opened outside. |
+| the glass mites (21, crystal-like) | Six low legs, crystal shell, drops in pods, settles in and fires a beam | 7 kg, 2 m/s | Brittle, so blunt blows. Radio noise drives it off. It wants metal: give it scrap. |
+| the cold sparks (26, demon-like) | A flying cloud of embers that drinks warmth, through a tear | 43 kg, 5 m/s | Weapons hardly matter. Fire hoses, a chilled section, darkness, or a lamp as a lure. |
+| the lamp runners (41, animal-like) | Six low legs, scales, hidden in cargo, shocks what it touches | 110 kg, 15 m/s | Nobody outruns it, so doors matter. It runs to light and hates cold. It is only hungry. |
+
+### 2.3 "Infinite", said honestly
+
+Two species with different numbers are not different to a person. Writers on generated worlds call
+this the "bowls of oatmeal" problem: ten thousand bowls can each be unique and still look the same
+(section 12). So:
+
+- **We count what people notice:** body, skin, movement, weapon and way of deciding.
+- **A server never sends two alike in a row.** A new species must differ from the last five in at
+  least three of those. In 5,000 attacks in a row that meant drawing again about once in five, and
+  never more than four times.
+- **New parts beat new seeds.** One new body multiplies with everything that fits it. That makes a
+  part the best thing a modder can add.
+- **Species come back.** About half of attacks (J) are by kinds the server has met before, so what
+  people learnt about them is worth something. New players can read it: the crew's notes on a
+  species fill in as people study what it left behind, and are shared by the whole server.
+
+### 2.4 No species without an answer
+
+There are four kinds of answer. A species must have at least two; in the test, 97 in 100 had three
+or four.
+
+- **Fight:** what hurts it more (blunt blows on brittle shells, the joints of plate, its leader).
+- **Hide or mislead:** how to defeat its main sense (stay still, stay dark, lure it with a lamp).
+- **Use the place:** vent or chill the section, cut the power, floodlights, sirens, fire hoses, a
+  shut door.
+- **End it:** give it what it wants, give back what it lost, let it pass, stop what drew it.
+
+The sheet stores the answers, and people discover them. The Simplified mode shows them outright
+(section 6).
+
+### 2.5 The same species for everyone
+
+- **One maker.** On a server, the server makes the species; offline, your own app does. The seed is
+  mixed from the world's own seed and the attack's number, in whole-number arithmetic, so the same
+  world gives the same species on any computer. The random-number library today's simulation uses
+  does not promise the same results between versions, so this needs its own small generator (the
+  same mixing step `sim_seed.rs` already uses).
+- **The finished sheet is sent, not the seed.** It is about 1.2 KB, once. Two players then see the
+  same species even if one has added parts or runs an older version. A player missing a part's
+  model sees the plain body shape.
+- **A species has a code** you can give a friend. With the same part files it makes the same
+  species, for a solo game or a drill.
+
+### 2.6 Adding to it with a text editor
+
+A part, as it would look in `data/species/parts/fears.ron`:
+
+```ron
+(
+    id: "loud_sound",
+    name: "loud sound",
+    families: ["any"],
+    needs: ["hears"],        // only a species that hears can fear noise
+    refuses: [],
+    gives: ["flees_sirens"],
+    weight: 30,              // how common; 10 is ordinary
+    answer: (kind: Place, says: "Sirens and alarms drive it off."),
+)
+```
+
+- Files are read again while the game runs, like the other data files.
+- `just validate-data` checks every part and draws thousands of species from the files. At start, a
+  part that breaks the rules is left out, and the game says which file and line and why.
+- The finished sheet becomes a creature the way a row of `data/creatures.csv` does today, so
+  damage, armour, loot and the Dev page's spawn tool all work on it. An attack may also name a row
+  of `creatures.csv` directly, as [forward-operating-base.md](forward-operating-base.md) section 5
+  expects.
+
+### 2.7 How they look and sound
+
+Today every creature is a box figure. The real technique, one body plan at a time:
+
+- **Modelled parts on a shared skeleton for each body plan**, with sockets where heads, limbs and
+  weapons join, and one skin material for each skin part.
+- **Legs that place themselves on the ground**, so any leg length and any slope walks properly.
+- **Size, colours and patterns from the sheet**, built on each player's computer.
+- **A voice from the sheet too**: a few recorded or synthesised calls per family, shifted by size.
+
+One body plan is modelled and checked before a second is started.
+
+### 2.8 Other forms of existence
+
+He asked: "what about interdimensional or extradimensional creatures? Other forms existence?" Those are
+two questions, so the plan keeps them apart:
+
+- **Where it comes from.** "Elsewhere", another dimension reached through the makers' devices, is one
+  choice of origin. Many kinds can have it.
+- **What sort of being it is.** Five more families are not bodies from another planet. Some come from
+  elsewhere, some from a storm, a cold world or an old recording.
+
+Each has **one rule of its own**, which the crew learn by meeting it, and then it can be dealt with.
+
+**Field-like: made of energy.** A glow that runs along cables, or wraps itself round a piece of metal
+and wears it.
+- *The feel he has in mind:* "Oh, kind of like the aliens from the movie Titan AE." What the plan takes
+  from that is an idea: **their craft and their bodies are the same stuff.** A craft can come apart into
+  a boarding party, and the party can flow back together into a craft. The film's people belong to its
+  studio, so ours share nothing else with them: not the name (it goes on `names_never.txt`), not the
+  blue see-through figures, not their ships' shapes, their ruler or their quarrel with humanity.
+- *Ours:* the colours of hot metal and polar lights, no faces, always moving, wrapped round something
+  solid and plain to see: a ring, a girder, a dead machine. They come from storms and stars, and they
+  follow current as moths follow a lamp.
+- *Its rule:* it cannot hold itself together, so it always rides on something. Take that away and it
+  goes out. A craft of theirs is held by one large solid piece at its heart, and every body that leaves
+  it carries a small piece away.
+- *It notices* live current and radio. It does not see or hear you.
+- *It gets in* along cables and antennas. The warning: lamps dim and brighten slowly, radios hiss,
+  compasses turn.
+- *What works:* blows and bullets go straight through the glow, and the game says so in words at the
+  first one: "Straight through. Hit what it rides on." The solid piece can be hit and broken with
+  anything, and then the glow goes out. Or clip an earthed cable to the piece, or cut the power. Lead it
+  off with a live cable somewhere else. If it came from a storm, show it the way back. So all four kinds
+  of answer (2.4) are there, and nobody is left holding a weapon that does nothing.
+- *Hostile?* Mostly it is a moth at a lamp. Some may live in Agartha's storm as neighbours (J).
+
+**Slice-like: only partly here.** Shapes that appear from nowhere, swell, shrink and are gone. Two
+pieces that do not touch can be one creature.
+- *Its rule:* you see only the slice of it that is passing through our space, as a sheet of paper would
+  see only rings of a hand pushed through it. You can touch it only while a piece is here, and it can
+  touch you only then. A piece stays 2 to 6 seconds, in a rhythm people can learn (J).
+- *It notices* only heavy things moving. Keep still, and swing a loaded crane as a lure.
+- *It gets in* at a thin place: within 30 m of a makers' device or a tear (J). A shut door does not
+  stop it, because it goes round by a way we cannot point to. So it is held to those 30 m, and is never
+  in a home.
+- *What works:* strike while a piece is here. Push a pole or a cable through a piece and it is pinned,
+  like a page on a nail. Or find the part of it that is caught in the device, and free it.
+- *Hostile?* Many do not know we are here.
+- *It leaves* things turned into their own mirror image: a left boot comes back as a right boot, and
+  mirror-image sugar still tastes sweet but does not feed you.
+
+**Shared-mind: one mind in many bodies,** or a mind with no body, which works through machines.
+- *Its rule:* what one of them sees, all of them know. The more that are linked, the cleverer it is.
+  One that is cut off is simple and lost. There is no leader to fell.
+- *It gets in* by doors nobody locked (it knows what a handle is for), in cargo, or as the bodiless
+  sort, through the ship's network. The warning: small animals standing in a row, watching; or machines
+  that all stop at the same moment.
+- *What works:* shut doors between its bodies, or jam the link. Show one of them something false and it
+  fools them all. Thin them out and it grows dull. Or talk: persuade one and you have persuaded all, so
+  this is the easiest kind to make peace with.
+- *Hostile?* It wants room, food, or somebody to talk to.
+- It is not "the AIs". The ship's own AIs are on our side, and they notice this one first.
+
+**Other-pace: living at another speed.** Two sorts.
+- *The quick* live at about twice our pace (J), for seconds at a time. They run hot and must stop to
+  cool. Something moving very slowly is furniture to them, so walk slowly and they pass you by. Hold a
+  door until they overheat, or lay out food: they are always hungry.
+- *The slow* live at about a thousandth of our pace (J): a column or a sheet of stone that crosses a
+  hall in days. Nobody notices until someone compares today's picture with yesterday's. The slow one
+  does not know we are here. Move the warmth it is growing towards, or leave it a message it has time to
+  notice, such as one lamp left lit for a week. This is the one attack with a calendar instead of a
+  clock, and it needs no fighters at all.
+- Only the creature's pace changes, never the player's own time, or two players could not share a room.
+
+**Pattern-like: a tune that spreads.** It has no body. It is a tune, a slow drift of colours or a shape
+growing in frost, and it lives in whatever repeats it: speakers, drones, birds, crew who hum.
+- *Its rule:* each copy makes others. If each makes more than one, it spreads. If each makes fewer than
+  one, it fades, as an illness does.
+- *It gets in* by radio, or in a recording or a piece of salvage somebody brought home (section 13). The
+  warning: the same four notes in two different places.
+- *What it does:* whatever carries it stops its work. Crew stand and hum. They come to no harm, and feel
+  foolish afterwards.
+- *What works:* switch off what repeats it, and shut the section until it fades. Play its opposite. Or
+  finish it: some are somebody's message, and the right answer ends them.
+- **It never works on the player.** It never takes control of your character, and nothing in the game is
+  made to act on the real person: no flashing, no sound meant to unsettle a body. The tune can be turned
+  off and shown in words.
+
+**What is real and what is made up**
+
+| Family | Real | Made up |
+|---|---|---|
+| Field-like | Glowing balls in storms are reported, and what is very likely one was recorded in 2012, with soil in its light. In computer models, dust in hot gas forms twisted strands that copy themselves. The rule is real: such gas cannot hold itself together by its own magnetism alone | One that lasts, moves where it wants and wants things |
+| Slice-like | The geometry is exact: a ball passing through a sheet is a circle that grows and shrinks, and a glove turned through a fourth direction comes back as the other hand. Some theories let gravity, and only gravity, leak into extra dimensions, which is why this one feels weight. Experiments down to 0.05 mm have found no sign of any | An extra dimension big enough to live in |
+| Shared-mind | A swarm of bees chooses a home by a kind of vote that works much as a brain's cells do | One awareness across many bodies, or a mind that moves between machines |
+| Other-pace | Clocks really run at different rates: those on navigation satellites gain about 38 millionths of a second a day. Small, busy animals see faster flicker than large, slow ones. Some microbes deep under the sea floor may take a century to make new cells | A place or a creature whose pace differs enough to see |
+| Pattern-like | Some misfolded proteins pass on their shape with no genes at all. Whale songs pass from one population to the next across an ocean. Whether a thing spreads or fades does turn on one new copy each | A tune that wants to be heard |
+
+This table belongs on the game's planned page "What is made up in this game"
+([game-setting-and-intro.md](game-setting-and-intro.md)).
+
+**Rare, on purpose.** The same test was run with 144 parts for these five (section 12). Nothing got
+stuck, and every one had at least two kinds of answer. But 100,000 seeds gave only 296 that look
+different, against about 7,800 for the bodies. Their strangeness is in the rule, and a rule is new only
+once. So about one attack in ten is one of these (J), and only after a server has met three ordinary
+kinds. The other nine keep the variety.
+
+**In data,** a family file has four more lines, and a family that leaves them out is an ordinary body:
+
+```ron
+here: InSlices(stay_s: (2.0, 6.0), within_m: 30.0),  // or Always, or OnlyInCopies
+touched_by: [Blows, Pins],                           // or [Earthing, ItsCarrier], or []
+minds: OneEach,                                      // or OneForAll
+pace: 1.0,                                           // 2.0 is twice ours
+```
+
+So a person can make a sixth in Notepad out of the same four rules. On the network each costs no more
+than a body: a slice is one entry in the list of section 7, and a pattern is one number for each section
+of the ship.
+
+## 3. How an attack runs
+
+### 3.1 When, how big, and by whom
+
+- **Where and when** is data, in one shape: `data/attacks/schedule.ron` for the ship,
+  `data/colonies/attacks.ron` for a base. The base is attacked often, because going there is
+  choosing the fight. The ship is attacked seldom.
+- **Only in played time.** An attack never starts or runs in a closed solo game. On a server one
+  starts only when enough people are on.
+- **Not in your first hours** (J), and never before you have been offered a drill (section 5).
+- **Sized once, when the warning starts,** from the people on and the crew standing guard. People
+  who join later make it easier. People who leave are replaced by crew.
+- **Points, so any species is a fair fight.** One body's worth is the square root of its health
+  times its damage a second. That follows from Lanchester's square law for groups where everyone
+  can reach everyone (section 12). The five examples come to 12 to 33 points a body, so the same
+  attack is about 80 drillers or 220 glass mites. A wave is a share of the defenders' own points:
+  about half at Few, nine tenths at Normal (J).
+- **A doorway changes the sum.** When only a few can fight at once, numbers count for much less.
+  Holding a door instead of a hall is real tactics, and the game teaches it.
+- **It always ends.** Every attack has a longest length (about 40 minutes for the largest, J).
+  After that they leave with what they have.
+
+**Who they are, in the story** (decided, section 11). The canon already has the reason there is no end of
+kinds. The trap has been catching travellers for millennia, and "many are still alive just trying
+to figure out how to get out" (10.5.2). So the attackers at Agartha are mostly **others who are
+stuck too**: hungry, short of metal, water and power, or sure that the newcomers brought the way
+out. More arrive as the trap catches them. Machine-like ones are the old war's machines, still
+following orders. Demon-like ones, and some of the other forms (2.8), come through the makers' own
+devices.
+
+### 3.2 The ways in, on the steel ship
+
+The ship's own shape decides these. The rings turn once in 96 seconds to give weight, so their rim
+moves at 151 m/s, and anything clinging to the outside hangs from it as if from a ceiling. An
+attacker that lets go is 450 m away ten seconds later. The hull is 592 mm of steel, which no hand
+weapon goes through. So nobody simply walks up and cuts a hole, and each real way in is a place
+with its own defence.
+
+| Way in | Why there | The warning | What holds it |
+|---|---|---|---|
+| The still disc: docks, hangars, the gateway | It does not turn, so it is the easy place to come alongside | Long: seen on approach | Turrets, fighter craft, dock doors |
+| The hangar locks under the rings | Doors in the underside's floor, for craft that match the rim's speed | Long, then seconds | Locks shut, turrets handing the target round the rim |
+| The roof's glass | Panes, not armour; a fall of 54.5 m to the ground | The approach, then breaking glass | Crews on the roof walks, nets, lights. Only over shared ground: parks, squares, Main Street |
+| The bow ring's glass front wall | Glass, facing open space at the train's open end; it moves at the rim's speed | Long | Shutters, turrets, the promenade cleared |
+| Hidden in cargo or salvage, or as eggs | People bring it in themselves | None outside; signs inside: sounds, missing stores, a sick animal | Inspection, quarantine, trackers |
+| A tear | Only near the gateway or a makers' device | Instruments and lights misbehave | Keep the device's hall clear and its doors shut |
+| The ship's network | Machine-like kinds, and a mind with no body | Doors and drones do odd things | Unplug the section, start it again clean |
+| Cables and antennas | Field-like kinds only | Lamps dim and brighten, radios hiss | Earthed cables, power off |
+| A signal or a recording | Pattern-like kinds only | The same few notes in two places | Speakers off, the section shut until it fades |
+
+At the base the ways in are the gate, the wall, the pad, digging, and later the dark tube. Each
+place lists its own in `data/attacks/ways_in.ron`, and an attack only picks a species whose way in
+exists there. So diggers come to bases, never to a steel hull.
+
+**The network attack is only ever in the game's world:** doors, drones and turrets aboard. It never
+touches, or pretends to touch, a player's real computer, files, messages or account.
+
+### 3.3 What a hole does
+
+Worked out for air rushing out through a clean hole (section 12). "Thin" is 70% of normal
+pressure, about the air at 3,000 m. A ring has so much air that a hole there is a repair job. A
+single hangar has so little that it is a run for the door.
+
+| Space | A fist-sized hole | A 1 m2 hole | A 4 x 4 m hole |
+|---|---|---|---|
+| One ring (2.09 billion m3) | about 20 years | 75 days | 5 days |
+| One hangar hall, all the way round the ring (55 m wide, 13 m high) | 37 days | 9 hours | 33 minutes |
+| One 55 x 55 x 13 m hangar, if it were shut off by itself | 3.4 hours | 2 minutes | 8 seconds |
+| A lock and hangar as big as the base's (20 x 60 x 15 m), on an airless world | 1.5 hours | 1 minute | 4 seconds |
+
+These are times to thin air with nobody patching. As drawn today, hangars open onto a hall that runs
+right round the ring between fire walls. So with the largest hole there is a real choice. Leave the
+hall open, and everyone in it has half an hour. Shut off the holed hangar, and the hall is saved,
+but whoever is inside has seconds. **How the ship seals itself is not designed here.** The fleet
+design lane is writing the sealing layers (home, hangars, a section of a ring, the ring, the disc),
+and this plan uses them (section 9). Agartha's own air can be breathed, so a hole in the base lets
+in the storm and its grit, not a vacuum.
+
+### 3.4 The seven steps
+
+| Step | What happens | Length (J) | Fighters | Everyone else |
+|---|---|---|---|---|
+| 1. Warning | Something is seen, or signs are found. What is known goes on every screen, in words, light and sound together | 10 minutes for a usual one, 30 or more for a large one, almost none for a stowaway | Arm, take posts, man turrets | Stow loose things, move animals, fill water, start the pots |
+| 2. Approach | They cross the open ground outside | 2 to 5 minutes | Turrets, fighter craft, decoys | Shut doors in order, power to the turrets, watch the sensors |
+| 3. Breach | They reach a way in and work on it | 1 to 5 minutes | Hold the door | Brace it, weld it, or clear the section and shut the next one |
+| 4. The fight inside | They head for what they want | 5 to 20 minutes | Slow them, use what they fear | Treat the hurt, route power and air round the fight, carry supplies, find what they want |
+| 5. A section held or lost | It is theirs when no defender is left standing in it | any time | Take it back when ready | Keep the next section running without it |
+| 6. Retreat | They are driven off, get what they came for, lose heart, or run out of time | 1 to 3 minutes | Let them go, or follow | Count people, check who is missing |
+| 7. Clean-up | Leaks, acid, eggs, fires, wreckage, the hurt, the tired | hours of ordinary work, whenever people like | Sweep for stragglers | Most of the work, and most of the reward |
+
+**A lost section is never a dead end.** Its doors are shut, its systems are off, and its
+neighbours carry the load. It can be taken back at any time. If nobody does, the crew take it back
+within a day (J).
+
+**What they do there** follows from what they want. Metal-eaters strip a store, hungry ones clear
+growing trays, nesters lay eggs. Most they can take from a shared store is a tenth (J).
+
+### 3.5 For people who do not fight
+
+This is most of the work, so it is most of the design. Each job is a row in `data/attacks/jobs.ron`
+naming its skill, and it pays the same as fighting (J).
+
+| Job | What you really do | Skills it trains |
+|---|---|---|
+| Find the leak | What station crews do: gather, work out how long the air lasts, then shut hatches a part at a time and watch the pressure until the leaking part is found | life_support |
+| Patch and shore | Clean the edge, fit a plate, brace it, weld it, test it | welding, construction, repair |
+| First aid and triage | Sort by who cannot wait, stop bleeding, open airways, hand over | first_aid, medicine |
+| Move people | Lead a street or a hangar's crew to somewhere safe, count heads, find the missing | rescue, leadership |
+| Move animals | Calm them, move them in small groups, keep kinds apart | animal_husbandry |
+| Power and pipes | Make a damaged board safe, feed the turrets another way, close the right valve | electrical, plumbing, hvac |
+| Fire | Find the fuel, shut its air, pick the right extinguisher | firefighting |
+| The network | Unplug the bad section, restore it from a clean copy | networking |
+| Cook | Hot food and water for hundreds, safely, at odd hours | cooking, nutrition |
+| Supply | The right thing to the right door in time | logistics, driving |
+| Watch | Read the sensors, say what is known and what is not | electronics, tactics |
+| Talk | Work out what they want, and offer it | mediation |
+| Clean up and study | Handle acid, spores and sharp waste, wash down, sort salvage, keep notes | sanitation, chemistry, radiation_safety |
+
+A person can also do none of it. Homes are never the target (section 8), so your own home is a safe
+place in every mode, and sitting it out there costs nothing. The storm refuge planned under each
+home ([mothership-master-plan.md](mothership-master-plan.md) 1.16) is on the underside, beside the
+hangars, so it is the place to go only when the attack comes from above.
+
+### 3.6 Ending it without a fight
+
+Every species wants something. If the defenders find out what, they can sometimes give it, return
+it, or stop what drew the attackers. That ends the attack as a win, with the same reward. Some kinds
+cannot be talked to, and the sheet says so once people know them. A kind that was dealt with fairly
+may stop coming, trade, or send a warning about others (a later rung).
+
+### 3.7 Where no player is
+
+Crew hold the sections with no players in them. They are worked out as groups, not as bodies, by
+the same points as in 3.1. For example, 40 crew against 20 equal attackers lose 4 of their own by
+the time half the attackers are down; 20 against 20 lose 10. A section with no player can be
+lost, but nothing in it can be destroyed for good (section 8). Crew who fall wake in a new body, as
+players do.
+
+## 4. What defends
+
+Four layers. Each can be built, looked after and used, which are three different ways to play.
+
+1. **Seeing them early.** Sensors, patrols, and people who notice things.
+2. **Outside: turrets and fighter craft.** Turrets follow
+   [turret-defense-minigame.md](../game/turret-defense-minigame.md): built, fed with power and
+   ammunition, kept in order, then aimed by a person or left to track by themselves. A turret on a
+   turning ring sees a target for only part of each turn, so it hands it to the next; the still
+   disc's turrets keep theirs. Fighter craft meet attackers further out, and need the flying of
+   [vehicles-and-flight.md](vehicles-and-flight.md) first.
+3. **At the door.** Walls, shut doors, lights, sirens, hoses, foam, decoys. These use what a
+   species fears, so they are chosen after the warning says what is coming.
+4. **Inside.** Crew and players, with what they carry. Hand weapons cannot hole the hull, but they
+   can break glass, pipes and cables, and what you break you repair.
+
+### 4.1 On the fleet's ships nobody is reckless
+
+His words: "We don't want humans doing anything reckless on the fleet ships". So a player or a crew
+member never holes a fleet ship, and never fights another person outside the Arena and drills. A hole
+comes only from attackers, from debris, or from an accident, and an accident is a machine that failed or
+a craft that lost control. It is never something a player set out to do.
+
+**It must not feel like an invisible wall,** which is a rule you walk into that nothing in the world
+explains. So four things are always true:
+
+1. **The reason is a real thing you can look at:** a lock on a fuse, a permit on a cutter.
+2. **You are told before you try,** in words, on the thing itself.
+3. **Something always happens.** A clang, a scuff, a lamp that stays green. Never nothing.
+4. **The place where you can is named,** and it is near: the Arena, a job, the practice wreck.
+
+| If you try to | What happens | Why, in the world | Where you can |
+|---|---|---|---|
+| Set off a breaching charge | It clamps on and shows a steady green SAFE: "It hears the ship. It will not arm here." | Its fuse has two locks. One opens only out of reach of the fleet's beacon. The other opens only once everybody in the crew has moved back. Real fuses have two separate safeties too, and one waits until the thing is well away. Charges are kept in one locked store on the still disc and handed out for a raid | The practice wreck, a derelict |
+| Cut the hull or a bulkhead | The cutter stays cold and shows the plate's mark: "Pressure wall. Needs a hull permit from Engineering." | Real yards inspect and sign a permit before anyone cuts. On a repair job the permit comes with the job. In an alarm it lights on any inner door, so nobody is left trapped | A job, the practice wreck, a derelict. In your own home, the builder |
+| Hit a person | Your character pulls the blow short, and says so. Nobody is hurt | The fleet's people do not hit each other. Weapons know a fleet badge and will not fire at one | The Arena, a drill |
+| Smash shared things | It thuds and leaves a scuff the crew wipe off next day. Cups and crates do break | Walls are steel, and shared glass is in layers | The practice wreck |
+| Ram the ship with a craft | The dock takes the controls, brings you in and tells you so | A harbour pilot does the same | Open space, well away |
+| Open the inner and outer doors of an airlock together | The second stays shut and its lamp shows why | One door at a time is what makes it an airlock | Nowhere |
+
+- **During an attack nothing changes.** Charges still will not arm aboard. What the defenders have is
+  doors, light, sound, hoses, foam, nets and hand weapons. Anything a defender breaks in a fight goes on
+  the repair list and is nobody's fault.
+- **On a server, the server decides,** so a changed copy of the game cannot get round it: it takes no
+  record of damage to a fleet ship from a player.
+- **In a solo game these are values in a text file,** `data/gameplay/aboard.ron`, like everything else a
+  person may want to change.
+- **Today** a blow can land only on a creature, and nothing but the builder makes a hole in a wall. So
+  this must arrive with the first charge (13.8), not after it.
+
+## 5. How people learn: drills
+
+- **A drill is an attack with crew playing the raiders**, in bright vests with marker weapons. His
+  comparison is fire drills and naval exercises. It is the only time the attackers are human, apart
+  from arenas.
+- **It runs on the same rules as the real thing**: the same warning, doors, jobs and lengths. A
+  hit marks you out for a minute, and nothing breaks or is used up.
+- **It can be any species.** The raiders act the part, so a crew can practise against a kind the
+  server has met, or a code from a friend.
+- **Anyone can call one** for their own home, crew or section. The ship holds one regularly, and
+  joining is a choice.
+- Drills train the same skills as the real work.
+
+## 6. Two modes, and how much of it you meet
+
+**Settings > Gameplay** gets two rows, as data like the others in `data/gameplay/levels.json`. In a
+server's shared world the server's rules decide both, as they do today.
+
+**Attacks**
+
+| Level | What it means |
+|---|---|
+| Off | None, on the ship or at a base. Nothing in the game needs an attack to be finished |
+| Drills only | Practice, when you join one |
+| **Few (the one to start with, decided)** | The ship seldom, with a long warning. The base on its schedule, small |
+| Normal | The ship now and then, the base often |
+
+**Fighting**: Forgiving (the one to start with) or Realistic.
+
+| Part | Forgiving | Realistic |
+|---|---|---|
+| Knowing the enemy | Its answers are shown when it is first seen | You find them out and write them down |
+| Speed | Never faster than you can run | What its size gives it |
+| Its senses | Sight and sound, simple | All six channels |
+| Hits | Anywhere is the same | Where it lands matters (loadouts.md rung 7) |
+| Wounds | One bar, treated with one kit | By place and kind, treated step by step |
+| Air and holes | A warning, a clear time left, doors that shut themselves | Real pressure, real hatches |
+| Turrets and power | They run while powered | Ammunition, heat, wear, wiring |
+| Repair | One patch, one material | Clean, brace, weld, test |
+| Crew | Hold on their own | Can be ordered, and tire |
+
+**Comfort, separate from both.** These are your own even on a server:
+
+- Leave out demon-like kinds, spider-like bodies, crawling swarms, things that appear from nowhere, or
+  tunes that repeat. In a solo game they are never drawn. On a server you see a plain shape in their place, with the same size and moves.
+- Blood off, which is the level to start with.
+- No strobing lights unless you turn them on. Every alarm is in words, light and sound, so nobody
+  needs to hear it or to see colour.
+
+## 7. Servers and budgets
+
+All of these are targets. None has been measured in the game, because creatures are not on the
+network at all today.
+
+| Shared, decided by the server | Worked out on each computer |
+|---|---|
+| The species sheet, once | Its model, colours, voice, how its legs move |
+| The attack: where, how big, which step it is in | Alarms, lights, music (the score already takes a 0 to 1 intensity) |
+| Where each attacker near you is, and what it is doing | The steps between two updates |
+| Hits, after the server checks distance, timing and line of sight | Sparks, smoke, flames, dust, blood |
+| What broke, and who repaired it | How the broken plate looks |
+| Which sections are held or lost | Attackers too far away to matter |
+
+**Network, for each player in the thick of it**
+
+| What | Size and rate | Bytes a second |
+|---|---|---|
+| The 30 nearest attackers | 12 bytes, 10 times a second | 3,600 |
+| Up to 170 more within 250 m | 12 bytes, twice a second | 4,080 |
+| Hits, damage and section states | a few hundred bytes now and then | under 300 |
+| **Ceiling** | | **8 KB/s; nothing with no attack on** |
+| Once an attack | the attack's record 0.25 KB, each species 1.2 KB | |
+
+- One 200-attacker fight with 100 players in it is about 0.8 MB/s from the server (6 Mbit/s).
+- Today's position messages are text of about 250 bytes. Sent that way, the first two rows would
+  be about 160 KB/s for each player. So attackers need the short binary form
+  [crowd-navigation.md](crowd-navigation.md) section 8 already plans for crew.
+
+**The server's own work:** 1,000 attackers finding their way 10 times a second is about 2 ms a
+time on one core by crowd-navigation.md's figures, or 2% of that core. Today's creature code
+compares every creature with every other, so it must use a grid first.
+
+**Your computer**
+
+| Work | Budget each frame |
+|---|---|
+| Up to 200 attackers with bodies: thinking (solo), moving, animating | 2.0 ms of processor |
+| Drawing them | 2.5 ms of graphics card |
+| Effects: sparks, smoke, flames | 1.0 ms of graphics card |
+
+- A wave of 1,000 is 200 bodies near you and 800 as moving groups further off.
+- The ship's plan already spends the whole 8.3 ms a frame that 120 frames a second allows
+  ([mothership-master-plan.md](mothership-master-plan.md) section 5). So a fight inside holds
+  **60 frames a second** on the operator's graphics card (an RTX 4070), and far scenery steps down
+  first.
+- On a computer that cannot do it, the game says so and names the setting: fewer bodies, more
+  groups, the same attack.
+
+## 8. What can be lost
+
+Three ways were weighed, and B was decided (section 11):
+
+- **A. Nothing lasts.** Everything is as it was when the attack ends. Safe, but repair means
+  nothing and the base's "constant fight" has no stakes.
+- **B. Shared things break and are mended; what is yours is safe. Decided.**
+- **C. Everything can be lost.** The most tense, and it breaks a rule already set: nobody comes
+  back to "a ruin I could not prevent" ([offline-progression.md](offline-progression.md)).
+
+What B means:
+
+| Thing | Can it be damaged? | Can it be gone for good? |
+|---|---|---|
+| Your home and what is in it | No. Homes are never the target | No |
+| Your home, if you are there and chose "fight at my home" | Yes | No: one button puts it back as it was |
+| Shared parts of the ship: docks, stores, parks, Main Street | Yes, and it waits for repair with real materials | No |
+| Shared stores | Up to a tenth taken | The amount taken, yes |
+| The base inside its walls | Yes, zone by zone from the gate. A player's own lot counts as a home | No. The barracks never falls |
+| What someone built outside the walls | Yes | Yes, as already decided. The design is kept, and part of the material lies in the wreck |
+| What you carry | By the Death setting ([death-and-your-pack.md](death-and-your-pack.md)) | By the Death setting |
+| You, and the crew | Yes | No, within the link you wake in a new body |
+| Animals and plants | Yes | That one, yes. Its kind, no: saved seed and the gene vault (the fleet design lane is planning it) bring it back |
+| Skills, notes, names, credit | No | No |
+
+And three rules about being away:
+
+- **Nothing happens to what is yours while you are away.** Not on a server either. The one exception
+  is already decided: what you build outside the base's walls is at your own risk.
+- **Shared damage left alone does not spread.** The crew make it safe within a day (J). The rest
+  waits for anyone who enjoys the work.
+- **If the server restarts, or a solo game is closed, in the middle of an attack,** a server's
+  attack ends as a retreat, and a solo game's picks up where you left it.
+
+## 9. Rules that must stay true, and what this needs from other plans
+
+**Rules**
+
+- New enemies are never human, except in drills and arenas.
+- No player or crew member holes a fleet ship or fights a person aboard, outside the Arena and drills.
+- Nobody raids a station that somebody lives in.
+- No kind is an enemy for what it is. It is an enemy for what it is doing.
+- Every species has at least two kinds of answer.
+- No looks, names or sounds from other people's games, films or books.
+- Nothing about an attack reaches outside the game: no real files, messages, account or devices.
+- No AI model is needed. Attackers decide by rules in data.
+- The game says plainly that an attack is coming, and how to have fewer.
+
+**Needed from other plans**
+
+- **The ship's sealing layers** (the fleet design lane, not landed on 2026-12-22):
+  - which doors shut by themselves and how fast, and which a person can shut, force or weld;
+  - how long each closed part's air lasts with a hole of a given size;
+  - how a part is marked held, lost, sealed or open, in a few bytes;
+  - a way for people to get out of a part that has just shut;
+  - where a hangar's people go in the first 8 seconds of a large hole.
+- **Damage and repair** as records: [ship-geometry.md](ship-geometry.md) section 6.
+- **Walls and doors that bodies respect:** [crowd-navigation.md](crowd-navigation.md) rung 1 is
+  built, for people. Attackers use the same.
+- **Weapons that reach, and hit places:** [loadouts.md](loadouts.md) rungs 7 and 8.
+- **Arenas first.** The operator put player arenas before this kind of fighting, to get combat and
+  gear right. Rungs 1 to 5 below use what combat can do today and need not wait. Rung 6, where
+  species start to fight differently, does.
+
+## 10. The rungs
+
+Each works by itself and is checked before the next. The first five use one attacker kind.
+
+| # | What is built | How we know it works |
+|---|---|---|
+| 1 | **One attacker that behaves.** One row of `creatures.csv` finds its way with the crowd's paths, cannot walk through walls or shut doors, moves at its own speed, and attacks because of a side it is on, not a hard-coded rule. Solo only | A test: with the door shut it never gets in; with it open it arrives by the door. A rig shows it in the world |
+| 2 | **One attack at one gate.** Warning, approach, breach, retreat, from one row of data, against one wall and one door. The Attacks setting | Off gives none. Few gives one, with its warning first. It ends by itself, held or not |
+| 3 | **The other jobs, and the drill.** The broken door is patched and welded, the hurt are treated, and the same row runs as a drill with crew as raiders | A person who never strikes a blow finishes the attack and is credited. After a drill, nothing is changed |
+| 4 | **A turret**, from the turret design's first slice, fed with power and looked after | It stops a set wave when powered and not when unpowered |
+| 5 | **On a server.** The server runs the attackers, in the short binary form | Two players see the same attacker within half a metre. Bytes and frame times are measured against section 7 |
+| 6 | **Species from parts.** The generator and one family, animal-like, with one body plan properly modelled | 100,000 seeds: none stuck, all with two kinds of answer. Two computers agree. A part added in Notepad appears |
+| 7 | **Sections held and lost**, crew holding the ones without players, on top of the ship's sealing layers | A section is lost and taken back. A player away the whole time finds their home untouched |
+| 8 | **Machine-like, then demon-like, then fungus-like and crystal-like**, each with its own way in: the network, the tear | Each family has one attack that is won without weapons |
+| 9 | **The base's constant fight** on its schedule, storm side first and the dark tube later | A week of the schedule on a test server: no zone is lost for good, no player's lot is touched |
+| 10 | **Fighter craft**, once flight is ready | A wave is thinned before it lands |
+| 11 | **Dealing with them:** wants met, trade, kinds that become neighbours | A species that was paid stops coming, and warns of another |
+| 12 | **The other forms of existence** (2.8), one at a time, easiest first: shared mind, field, other pace, pattern, slice | Each is ended once in each of two kinds of way. A person who read its notes does better than one who did not |
+
+**The raids have three rungs of their own** (13.8), fitted between these: the practice wreck after rung
+2, a dead station after rung 6, stations without end after rung 8. The practice wreck is where walls
+first break, because nothing there needs saving. Every later rung in which something breaks through a
+wall uses what was proved there.
+
+The base's own rung 4 ("One attack") is this plan's rungs 1 to 3 at the base's gate. Whichever
+place exists first gets them first.
+
+## 11. The seven questions, decided 2026-12-22
+
+Asked "Go with all seven recommendations in the invasion plan?", the operator answered "Yes, all
+seven". Each recommendation stands as decided.
+
+1. **Do real attacks come before the trap?** The film says the first three systems are empty and
+   the galaxy reads as silent. *Decided:* on the story servers, before the tragedy there are
+   only drills, debris and derelict stations, so the first real attack lands as a shock. Solo games
+   and other servers follow their own Attacks setting.
+2. **What can be lost?** *Decided:* B in section 8. Shared things break and are mended, your
+   home is never the target, and nothing of yours is lost while you are away, except what you chose
+   to build outside the base's walls.
+3. **Can the base ever fall?** *Decided:* no. It can be pushed back zone by zone to the
+   barracks, which always holds. A server may choose "the base can fall".
+4. **What do Attacks start at?** *Decided:* Few, because an invasion "is an event that'll happen".
+   Hostile wildlife stays a setting of its own, and still starts at Off.
+5. **May some attacks end by talking or giving, and may some kinds become neighbours?**
+   *Decided:* yes to both.
+6. **Who are they, at Agartha?** *Decided:* mostly others caught in the same trap, some of the
+   old war's machines, and things that come through the makers' devices.
+7. **What is "demon-like" in the fleet's world?** *Decided:* the crew's word for whatever comes
+   through the makers' devices, never anything from a real religion. This touches the open question
+   of what "magic" is ([respawn-and-revival.md](respawn-and-revival.md)). *Made narrower the same
+   evening* by his "what about interdimensional or extradimensional creatures?": the word is for one
+   family, and 2.8 has the others.
+
+**One question is open,** from the raids:
+
+8. **When does the first real alien station come?** Question 1 allows derelict stations before the
+   trap. His words of 2026-12-20 call those missions "mock", and the film has a silent galaxy. *I would*
+   make every derelict before the trap the fleet's own practice wreck, and keep the first real alien
+   station for the wreckage round Agartha, so that finding one is part of the shock. The other way is one
+   lone alien wreck before the trap, as the first hint that somebody else was here. Solo games and other
+   servers can raid from the start either way.
+
+## 12. Where the numbers come from
+
+The sums and the species test are scripts anyone can run:
+[docs/reference/research/2026-12-22-alien-invasions](../reference/research/2026-12-22-alien-invasions/README.md).
+
+- **Top speed from mass:** Hirt and others, "A general scaling law reveals why the largest animals
+  are not the fastest", Nature Ecology & Evolution, 2017
+  ([page](https://www.nature.com/articles/s41559-017-0241-4)); the numbers for running and flying
+  are in its supplementary table 4. Shares taken off for plate, digging and creeping are (J).
+- **Air through a hole:** the choked-flow equation as NASA Glenn gives it
+  ([page](https://www.grc.nasa.gov/WWW/k-12/airplane/mflchk.html)), for air at 20 C, with 0.6 for a
+  rough-edged hole (J). It comes to 119 m3 of air a second through each square metre.
+- **Finding a leak:** the astronaut Robert Thirsk's account of the space station's drill, 2015
+  ([page](https://robertthirsk.ca/2015/09/25/crew-response-to-rapid-station-depressurization/)).
+- **Groups fighting groups:** Lanchester's laws, 1916, read in summary only
+  ([page](https://en.wikipedia.org/wiki/Lanchester%27s_laws)).
+- **The bowls of oatmeal:** Kate Compton's phrase, read in Rabii and Cook, "Why Oatmeal is Cheap",
+  2023 ([paper](https://ar5iv.labs.arxiv.org/html/2305.02131)).
+- **The other forms of existence.** The test is the same script with 144 more parts. The sources below
+  were read as abstracts and search extracts, not as whole papers:
+  - balls of light in storms: Cen and others, Physical Review Letters, 2014
+    ([news](https://physicsworld.com/a/burning-soil-fuels-ball-lightning/));
+  - dust strands that copy themselves, in a computer model: Tsytovich and others, New Journal of
+    Physics, 2007 ([page](https://iopscience.iop.org/article/10.1088/1367-2630/9/8/263/meta));
+  - hot gas cannot hold itself together alone: Faddeev and others on Shafranov's theorem, 2000
+    ([paper](https://arxiv.org/abs/physics/0009061v2));
+  - gravity and extra dimensions: Adelberger and others, 2003
+    ([review](https://arxiv.org/pdf/hep-ph/0307284)), and Lee and others, 2020, down to 0.052 mm
+    ([paper](https://arxiv.org/pdf/2002.11761));
+  - a glove turned through a fourth direction: a paper on Newton's coat of arms
+    ([paper](https://arxiv.org/pdf/1310.7494)); mirror-image sugar:
+    [L-glucose](https://en.wikipedia.org/wiki/L-Glucose);
+  - bees and brains: Seeley and others, Science, 2012
+    ([news](https://news.cornell.edu/node/271186));
+  - satellite clocks: Richard Pogge, Ohio State
+    ([page](https://www.astronomy.ohio-state.edu/pogge.1/Ast162/Unit5/gps));
+  - who sees faster flicker: Healy and others, Animal Behaviour, 2013
+    ([paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC3791410)); slow microbes: Trembath-Reichert and
+    others, PNAS, 2017 ([abstract](https://ui.adsabs.harvard.edu/abs/2017PNAS..114E9206T)), whose
+    figures run from under a year to hundreds of years, where older methods gave thousands;
+  - shapes that pass themselves on: prions ([paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC33918));
+    whale songs: Garland and others, Current Biology, 2011
+    ([abstract](https://pubmed.ncbi.nlm.nih.gov/21497089/)); spreading or fading:
+    [CDC](https://www.cdc.gov/cfa-behind-the-model/php/data-research/rt-estimates/).
+- **Raids:** the air sums above, with a suit at 29.6 kPa of oxygen (4.3 psi, as NASA's suits:
+  [page](https://en.wikipedia.org/wiki/Extravehicular_Mobility_Unit)). The wind near a hole assumes air
+  drawn evenly from every side. The push on a station takes all the lost air as leaving one way, so it is
+  the most it could be. Two separate safeties in a fuse: the United States standard MIL-STD-1316, read in
+  a slide set about it ([slides](https://ndia.dtic.mil/wp-content/uploads/2010/fuze/IVAHaring.pdf)).
+  Permits before cutting: 29 CFR 1910.252
+  ([text](https://www.law.cornell.edu/cfr/text/29/1910.252)). Weight from a cable: Gemini 11, 1966
+  ([NASA](https://www.nasa.gov/mission/gemini-xi)).
+- **The ship's sizes:** [mothership-master-plan.md](mothership-master-plan.md) 1.14 to 1.21 and
+  3.22.16. **A ring's air:** [ship-life-support.md](ship-life-support.md) section 12.
+
+## 13. Raids on derelict stations: the other direction
+
+His words: "by all means blow holes in the derelict alien station they're raiding." Everything before
+this section is something coming to us. Here a crew goes to a dead alien station and comes back with what
+is worth having. **Nothing there needs saving,** so every wall, door and hull can be cut, blown or pulled
+down. The price is what really follows.
+
+### 13.1 What counts as derelict
+
+- **Nobody lives there.** Many of those in the wreckage round Agartha "are still alive just trying to
+  figure out how to get out" (his words, 2026-12-20). So a raid starts with a call and a wait. If somebody
+  answers, it is a visit, and visits have trade in them, not charges.
+- **Not the swarm.** The stations that make the barrier are shielded, "so no one can get to them"
+  ([game-setting-and-intro.md](game-setting-and-intro.md) 10.5.2). Raids go to the wreckage round the
+  planet.
+- **Before the trap, a practice wreck** (question 8). An old hull the fleet fitted out for the purpose,
+  with drones and crew playing what is aboard. It is to a raid what a drill is to an attack, and it can
+  be blown full of holes and rebuilt.
+
+### 13.2 Getting there
+
+1. **Find it.** Sensors pick it out, a chart from an earlier raid shows it, or somebody sells you the
+   place. You see its size, whether it turns, whether it still holds air, and what moves aboard.
+2. **Choose a way in, and pack for it.** Charges, cutters, lines, air, a stretcher. The store hands out
+   the charges and counts them back in.
+3. **Fly out** from the still disc, which does not turn. Until craft can be flown, the shuttle flies
+   itself. One to eight people (J), and crew fill the empty seats.
+4. **Come alongside.** The craft must match how the station moves. A tumbling one is steadied first with
+   lines, or entered at its middle, where it hardly moves.
+5. **Go in** by a lock that still works, by a hole that is already there, or by one you make.
+6. **Leave in time.** Your air is the clock. The shuttle waits, and says when it cannot wait longer.
+
+### 13.3 What is aboard
+
+A station is made from parts, as a species is: who built it, its shape (ring, spine, cluster, shell),
+its state (air, power, turning, cold), and what has moved in since. The lists are files in
+`data/derelicts/`.
+
+- **It is built for its makers.** Six low legs mean low doors and no chairs. You learn what they were
+  before you find one.
+- **What moves in it:** machines still following orders, animals that nested, or one of the other forms
+  (2.8). Old cables are where a field-like one lives, and an old recording may be better left unplayed.
+- **Or nothing moves,** and the station itself is the danger. Some raids have no fight in them.
+
+### 13.4 What is worth taking
+
+| What | Why anyone wants it |
+|---|---|
+| Metal and parts | Bulk, for repairs and building. Without weight it is easy to lift and still hard to stop |
+| Makers' parts | Rare pieces nobody can make yet |
+| Records | What a species fears, before it ever attacks you. The crew's notes fill in early |
+| Seeds and samples | For the gardens and the gene vault, through quarantine |
+| Charts | Other stations and, on the story servers, clues to the secret that let some of the others leave |
+| Something that belongs to somebody living | Giving it back is worth more than keeping it, and may make a neighbour (3.6) |
+
+- **The dead are not loot.** They are left in peace or taken home to their own.
+- **What comes back goes through quarantine,** because "hidden in cargo" is one of the ways into the ship
+  (3.2). A careless raid is how some attacks begin.
+
+### 13.5 What a hole does to the people who made it
+
+Worked out like the holes in 3.3. "Gone" here is 30% of normal pressure.
+
+| Space | A fist-sized hole | A doorway charge (2 m2) | A hull charge (12 m2) |
+|---|---|---|---|
+| A cabin, 50 m3 | gone in 50 seconds | in a third of a second | at once |
+| A hall, 1,000 m3 | 17 minutes | 5 seconds | under a second |
+| A whole small station with every door open, 50,000 m3 | 14 hours | 4 minutes | 42 seconds |
+
+- **The wind is strongest where there is least room.** In an open hall, a doorway-sized hole pulls hard
+  only close to it: 17 m/s at 1.5 m away, 4 m/s at 3 m. In a corridor it blows at 38 m/s all the way along
+  and pushes with the weight of about 60 kg. So clip on first, stand to one side, and shut the door behind
+  you. It lasts only as long as the air does.
+- **Then it is quiet.** Sound comes only through what you touch. Fires go out. What breathes air dies or
+  runs.
+- **Your suit matters more than your armour.** A tear of 1 cm2 empties half a kilo of oxygen in under two
+  minutes. One of 0.1 cm2 takes 19 minutes. Everybody carries patches.
+- **Test the air before you cut.** Theirs may be poison, or it may burn once it meets yours, and then the
+  spark is the bomb.
+- **In a turning station the floor is the way out.** One of 40 m radius with ordinary weight turns once
+  in 13 seconds. Fall through a hole in its floor and you leave at 20 m/s: ten seconds later you are 160 m
+  away. A line stops that. Without one, the shuttle has to come and get you.
+- **The station moves.** Letting out one hall is nothing you would notice. Letting all the air out of one
+  side of a 5,000-tonne station sets it drifting at up to 6 m/s. Let out sideways at the rim, it could set
+  the whole station turning once in 39 seconds.
+- **What you cut loose keeps going.** Pieces fly off at the speed they left with, and the shuttle has to
+  come back through them. A ten-tonne beam drifting at a walk still crushes whatever it meets.
+- **Cut what holds it up and it comes down.** The same sums that hold up a building decide it
+  ([ship-geometry.md](ship-geometry.md) section 6). Charges are only ever a push of a given size. The game
+  never says what is in one or how to make it.
+- **It stays broken,** for everybody on that server. A stripped station is stripped, and another is
+  found.
+
+| Part | Forgiving | Realistic |
+|---|---|---|
+| Your own side's blast | Knocks you down | Hurts you as it hurts anyone |
+| The wind | Arrows show where it will blow before you fire | You work it out |
+| Suits | Seal themselves, with a clear count of the air left | Patches, by hand |
+| Holes | Clean, with no falling structure | Torn metal, falling structure, a station that starts to turn |
+| Lost outside | The shuttle fetches you | It fetches you if your air lasts |
+
+If you die out there you wake as usual, and your pack follows the Death setting.
+
+### 13.6 For people who do not fight
+
+Flying and docking; reading the air and the gauges; cutting and opening what is stuck; handling lines;
+first aid in a suit; reading the makers' records; sorting and weighing salvage; quarantine at home. A raid
+where nothing moves is finished by these alone, and pays the same (J).
+
+### 13.7 What it needs, and what it costs
+
+- **Built already:** creatures (rung 1 has them find their way), breathing (no air harms you), a spacesuit as
+  an item, and ordinary rooms from data.
+- **Not built:** holes in walls, moving without weight ([gravity-and-movement.md](gravity-and-movement.md)),
+  flying ([vehicles-and-flight.md](vehicles-and-flight.md)), and air pressure kept room by room (today a
+  home has one air, and only its damp is followed for each room).
+- **Sent to each player:** each hole once, a few hundred bytes (ship-geometry.md section 6), and up to 50
+  loose pieces big enough to hurt, as 12-byte entries inside section 7's ceiling of 8 KB/s (J). Dust,
+  sparks and small scraps are each computer's own.
+- **Frame time:** the same allowance as a fight in section 7. A raid and an attack are never in the same
+  place.
+
+### 13.8 The raids' rungs
+
+| # | What is built | How we know it works |
+|---|---|---|
+| R1, after rung 2 | **The practice wreck.** Six rooms from `data/derelicts/practice_wreck.ron`, swung round on 225 m of cable so that it has ordinary weight and needs no new way of moving. A ride out, one attacker aboard, charges and a cutter that open doors, inner walls and the hull. The rules of 4.1 come with it. Solo only | A holed room empties within a tenth of the time in 13.5. The attacker comes through a hole somebody made. The same charge will not arm aboard the ship, and says why |
+| R2, after rung 6 | **A dead station.** No weight, lines and loose pieces, salvage carried home through quarantine | A raid is finished with no fight. A person who lets go is fetched. Something hidden in the salvage is caught, or is not |
+| R3, after rung 8 | **Stations without end,** from parts, with a crew on a server; ones that turn and break up; the other forms once rung 12 has them | 1,000 made stations: every one has a way in, a way out, and something worth taking. Two players see the same hole |
+
+A wreck on 225 m of cable turns once in 30 seconds, and anything that breaks off leaves at 47 m/s. So the
+circle it swings in must never point at the ship.

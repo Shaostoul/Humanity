@@ -1,0 +1,32 @@
+LITHIUM
+(Data in metric tons, lithium content, unless otherwise specified)
+Salient Statistics--United States: 2021 2022 2023 2024 2025e
+Production W W W W W
+Imports for consumption 2,640 3,260 3,390 3,020 3,800
+Exports 1,870 2,440 1,960 1,690 2,000
+Consumption, apparent1 W W W W W
+Price, annual average-real, battery-grade lithium carbonate,
+dollars per metric ton2
+11,700 63,700 39,000 11,800 9,000
+Employment, mine and mill, number 70 70 70 70 70
+Net import reliance3 as a percentage of apparent consumption >25 >25 >50 >50 >50
+World Mine Production and Reserves: Significant revisions were made to the 2024 production for Argentina based on
+company reports and for Mali based on two new operations started in 2024. Reserves for Argentina, Australia, Brazil,
+Canada, Chile, China, the United States, and Zimbabwe were revised based on company and Government reports.
+Mine productione Reserves4
+2024 2025
+United States W W 4,400,000
+Argentina 513,800 23,000 4,400,000
+Australia 82,700 92,000 68,400,000
+Brazil 10,200 12,000 540,000
+Canada 4,820 5,600 1,600,000
+Chile 548,900 56,000 9,200,000
+China 41,400 62,000 4,600,000
+Mali 770 9,400 370,000
+Portugal 380 380 60,000
+Zimbabwe 20,000 28,000 500,000
+Other countries7 -- -- 2,400,000
+World total (rounded) 8222,000 8290,000 37,000,000
+World Resources:4 Owing to continuing exploration, measured and indicated lithium resources have increased
+eEstimated. W Withheld to avoid disclosing company proprietary data. -- Zero.
+8Excludes U.S. production.

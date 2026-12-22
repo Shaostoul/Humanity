@@ -240,6 +240,28 @@ Real-time text chat with channels, threads, and message history.
   line column in both apps (registry `channels.length`); the composers count against the room's own
   limit there. `docs/design/chat-channels.md` section 3.
 
+- **Your name on a server, seen and changed (GitHub #87 and #89, 2026-12-21):** the server holds the
+  name and tells every app of yours (`my_name`), so a device with an old name saved undoes nothing.
+  In a room the empty message box says it ("Post as Ada in #general") in both apps, and the
+  website's account button at the top of Chat shows it. Settings > Account changes it at once in
+  both apps, and so does `/nick NAME` typed in a room: letters, digits, `-` and `_`, up to 24, a space
+  becoming a dash; up to five changes a day. The old name stays yours, your old messages show the new
+  one, and a name somebody else has is refused with the reason and nothing changed. The desktop asks
+  every server it is on and shows each one's answer. Relay `src/relay/handlers/names.rs`,
+  `src/relay/storage/names.rs`; desktop `src/gui/pages/own_name.rs`; web `web/chat/chat-my-name.js`,
+  `web/pages/settings-account.js`. `docs/design/accounts-on-a-server.md` 2.7.
+- **Typed commands, one list (GitHub #91, 2026-12-21):** `data/chat_commands.json` holds every command
+  once, and the desktop's help window, the website's help window, Settings and quick actions, and the
+  server's `/help` are all drawn from it. In a room a command goes to the server, which answers you
+  alone, and no message is drawn; one that does not exist is not sent; in a direct message, a group or
+  an organisation's chat a command is stopped and stays in the box. `/help` opens the help
+  window anywhere. A path (`/home/me`) is words.
+  `crates/humanity-core/src/chat_commands.rs`, `src/gui/pages/chat/typed_commands.rs`,
+  `web/shared/chat-commands.js`; a test compares the list with what the relay answers.
+- **Replace Identity on the website (GitHub #88, 2026-12-21):** Settings > Account, the desktop's
+  "Generate New Identity": a warning, the current recovery phrase one press away and a five-second hold
+  first, then a new key and its recovery phrase. The same place shows this account's public key.
+
 ### Direct Messages (E2E Encrypted)
 Private 1-on-1 conversations encrypted with pure Kyber768 / ML-KEM-768 →
 BLAKE3-KDF → AES-256-GCM in the sealed-sender v2 envelope (the sender is inside
@@ -3425,6 +3447,48 @@ totals: these rows left Your home's power widget), Find your way (opens the Map,
 Directions), and spaces for the captain, the crew and the hangars. The website's `/colony`
 (`colony.html`, `colony-app.js`) is a read-only example from `data/game_example.json`.
 
+**Two colonies, as data (2026-12-21, docs/design/colonies.md rung 1).** The operator: "let's start
+with 2 colonies. The first one is Earth and the other is the mothership." Each colony is a file in
+`data/colonies/` (`mothership.json`, `earth.json`: name and line by key, kind `ship` or `planet`,
+`first_home`, a planet's file); a switch at the top of Colony names them, yours first and marked "(your
+home)", and the cards below are the chosen one's, those that fit its kind (`colony::fits`). Earth's
+new planet card reads the in-game Earth's own file, `data/planets/earth.ron` (12,742 km across,
+gravity 1.00 times Earth's, a 24-hour day). On a phone the page now shows what reads only data files
+and names the lines that need the 3D world. The folder is read by `KeptJsonDir` and the planet by
+`KeptRon` (`src/gui/kept_json.rs`), both kept by modified time under the reuse switch. The website's
+`/colony` has the same switch (`colonies` in `data/game_example.json`).
+- Tests: `colony.rs` `earth_and_the_mothership_ship_as_colonies_with_the_mothership_first`,
+  `every_colony_has_its_words_and_its_planet_file_reads`, `earths_card_reads_the_games_earth`,
+  `which_widgets_fit_each_kind`, `the_website_example_fits_as_the_desktop_does`,
+  `with_no_first_home_none_is_yours`; `scripts/tests/game-example.test.js` (the colonies).
+
+**What things really cost, the market card on Colony (2026-12-21, docs/design/colonies.md rung 3).** The
+operator: "we want to present all of that info in a nice clean fashion." Choose Earth on Colony (under
+Play): a table for each kind of good (building materials, energy, food, metals and ores, vehicles), A to
+Z, side by side where they fit, each row a good, its real price in US dollars and what the world and the
+United States produce in a year, in words a person reads ("$1.07 a liter", "686 million tonnes").
+Pressing a row opens what each number counts, how its source prints it, the source, its table, the day
+it was read and a button to open it. Any colony whose file names a `market` gets the card; the website's
+/colony draws the same one from the same file (`web/pages/colony-market.js`). A table whose rows open is a
+shared widget: `data_table::show_with_details`, and `.data-table tr.row-opens` on the website.
+- Tests: `colony/market.rs` (`a_number_is_said_as_the_website_says_it`,
+  `every_good_of_earths_market_reads_in_words`, `steel_milk_and_a_car_read_plainly`,
+  `tables_go_under_the_shortest_column`), `data_table.rs`
+  (`a_row_that_opens_is_pressed_anywhere_and_shows_its_details_under_it`), the phone check's
+  `page_colony_earth`, and `scripts/tests/market-data.test.js` (the website's half).
+
+**Earth's real market, the data (2026-12-21, docs/design/colonies.md section 3.2).** The operator: "how
+to provide real market data on things like steel and milk and automobiles and everything ... filling
+in data with whatever we can actually find." `data/market/earth.json`: 38 goods (food, metals and ores,
+energy, building materials, vehicles), 101 numbers: a price in US dollars, and what the world and the
+United States produce in a year, almost all for 2025. Each was read at its source and keeps the
+address, the table, the figure as printed and the day. `node scripts/market-data.js` reads them again
+(recipes: `scripts/market-recipes.json`; readers: `scripts/lib/market-read.js`), refusing a table that
+changed rather than guessing. Where the numbers may come from:
+docs/reference/findings/2026-12-21-real-market-data.md.
+- Tests: `scripts/tests/market-data.test.js` (the readers on the sources' own text, the units, the
+  refusals, and that every number has a registered source, an address, a day and its words).
+
 ### Your things: what your home keeps, on Your home (2026-12-20)
 The brief of 2026-12-20, Play's second page: "Home is where you wake and keep your things." The home's storage (every room and container with what is in it, Stash to and Take to backpack), the garden (its grow areas and towers, with its sow, harvest and hoe buttons), the asteroids the mining drone can reach and the vehicles moved from the Avatar page's Your home column to a **Your things** widget on the Your home page, under its own heading, side by side as many as fit at the layout's card width (all four on his TV, two in a 1280 window). Which sections it holds, in what order, is `data/gui/your_home.ron`'s `things` (Notepad); the widget itself shows, hides and moves with the others in Arrange. It is drawn even before the home's view is built, since the places come from the save. What opened Avatar at one of these (a chest's Open storage, an asteroid on the Maps page) opens Your home there, scrolled to it and outlined (`GuiState::go_your_home_at`); the inventory wall screen (`wall_screen_1`) shows Your home, and the Garden data is built only while Your home is drawn. The website's `/your-home` (new) is a read-only example: the home as the default start gives it (who lives there, what stands in each room) and Your things, from `data/game_example.json`, drawn by `web/shared/game-example.js` and `.css`, which the website's Avatar now shares. Open for the operator: the garden's own hand-job buttons beside the dashboard's crops view, which only lists them (docs/design/top-menu-and-game-pages.md section 10).
 - Native: `src/gui/pages/your_home.rs` (`draw`, `draw_page`, `dashboard`, `things`), `src/gui/pages/your_home/layout.rs` (`THINGS`, `Layout::things`), `src/gui/pages/inventory.rs` (`section`, `before`, `after`), `src/gui/history.rs` (`go_your_home_at`), `src/engine/built_uses.rs`, `src/gui/pages/maps/system_view.rs`, `src/engine/home_view.rs` (`read_this_frame`), `src/engine/frame_ui_run.rs` and `src/engine/screens.rs` (the Garden data)
@@ -3824,15 +3888,18 @@ You now live on master plan 1.14's steel ship: two counter-turning rings of S690
 in radius and 2,670 m long, turning once every 96 seconds for 1 g, 34,110 homes in all. A home's
 plot is 34 m along the ring's axis and 55 m round it (master plan 1.12), and a ring is as long as
 its whole row pairs (1.13), so no floor is left over at its ends. The rings carry no water (1.11,
-"bare rings"): their floors and soil shield the homes. The roof's vaults span a block, 225 m, on
-ribs and columns sized for it.
+"bare rings"): their floors and soil shield the homes. The roof's vaults run round the ring, each
+spanning 222 m along the ship between two valleys over every third street, on ribs and columns
+sized for its 225 m end vaults.
 - **The order** (data/ship/orders/steel_ship.ron): the floor's radius, two rings, the band roof,
   shield `Bare`, the hull steel. The world's ship is drums.ron's `world_ship`.
 - **Compare ships** (Maps): a third shield choice, "None on the rings", and the steel ship in the
   row.
 - **Figures:** the hull is 592 mm (4.65 t/m2), the generator and master plan 1.14 agreeing since
   2026-12-19, when material-rings.js began counting the air's push between the roof's ties and the
-  hull and the air's own weight, as the generator does.
+  hull and the air's own weight, as the generator does. Since question 39's roof (2 m panes on
+  round bars over deep arches, in the generator 2026-12-21) it is 722 mm (5.67 t/m2), carrying
+  55.6 kPa: the roof weighs 1.32 t a square metre of floor where 1.14 counts 0.3.
 - **The homestead fills its plot** (2026-12-19): the house and its lift at the plot's back, the
   greenhouses, the hens' run and the grass beside them, and a 34 x 34 m garden from the street,
   its gate where the front walk comes in; the home pod turned under the house. The plot has no roof
@@ -3855,16 +3922,27 @@ ribs and columns sized for it.
 - **A dark roof frame** (2026-12-20): the band roof's ribs, gutters, columns and the glass's frame
   lines are dark bronze (`looks.ron`'s `dark_bronze_steel`), as glasshouse frames are, so the
   view out through the roof is no longer hidden behind a bright sheet of ribs.
+- **The roof turned round the ring, on coated glass** (2026-12-21, master plan 1.21, questions 39
+  and 40): the vaults run round the ring, so from a plot the ribs run toward the ship's open ends
+  and the view along the ring passes between them; a gutter rings the ship over every third street,
+  the columns stand in those streets every 28.5 m round, clear of every home's car berth and gate
+  (`gen_rules.ron`'s `roof_column_clear_m`). The order's `runs` turns them back along the axis
+  (`Along(blocks_per_vault: 1)`), as do the Maps lineup's two buttons. Panes 2 m between round ribs
+  with no mullions; every glass face coated and three panes bonded into one block, so the glass
+  passes 86% of the view at 15 degrees up where four bare panes passed 11%, drawn by the angle it
+  is seen at (`looks.ron`'s `surfaces` and `coated`).
 - **The underside** (2026-12-19): a 55 m hangar under each pair of facing homes, round the ring
   (`gen_rules.ron`'s `stack.hangar_m`), 13 m tall (still a proposal), and between the hangars
-  19 m strips under the homes' backs for their lifts, pods and freight lanes.
+  19 m strips under the homes' backs for their lifts and pods. Since 2026-12-22 tram lines run along
+  the ring under every third cross path (21 on the steel ship, home-grid.md 12.6), and a public
+  stair cell stands over each of their 210 stops (`gen_rules.ron`'s `trams`, `at_tram_stops`).
 - **The disc at the stern** (2026-12-19, one disc since 2026-12-20): one still disc past the last
   ring, 4,682 m across and 30 m off it, the bow open (master plan 1.18: one disc a train, so one side
   of the ship always looks out at the stars, a planet or the Sun). Dry by master plan 1.16 (no
   shield water anywhere on the train): its steel frame alone, with no skirt and no collar
   (`tail: Disc` in the order; sizes in `gen_rules.ron`'s `discs`). The ship is 5,450 m long and
-  0.74 Gt. Raising `water_m` to 10 m gives the disc 3.22.5's water face, skirt and collar back
-  (5,460 m, 0.95 Gt). Compare ships has a "Tail" row: open or the disc.
+  0.89 Gt (0.74 until question 39's heavier roof, 2026-12-21). Raising `water_m` to 10 m gives the
+  disc 3.22.5's water face, skirt and collar back (5,460 m, 1.10 Gt). Compare ships has a "Tail" row: open or the disc.
 - **The colony orders removed** (2026-12-19): the 10,000, 100,000 and 1,000,000 colony modules'
   order files are gone; the row of every size (Z, F9) shows the sector car, Drum 1 train and the
   steel ship. The generator's tests build the three colony sizes in code, so the master plan's
@@ -3909,7 +3987,7 @@ ring on both sides, the glass roof's panes letting the sky and the sun through, 
   workshop (workbench, smelter, electronics bench, mushroom cabinet), its battery, CO2 scrubber,
   cistern, greywater recycler and composter, and its stores (the Barn). Your lift stands in it:
   call it from the landing beside the house, step in, Shift rides down 18 m in 18 seconds, Space
-  rides up. First Steps is walked to its end at home. The pod's roller door onto the freight lane
+  rides up. First Steps is walked to its end at home. The pod's roller door onto the underside
   stays shut until the underside can be walked; Maps shows the pods as Basement 1. No loops between
   the machines yet.
 - **The ship's places** (crates/humanity-ship/src/ring_plots.rs): twelve homestead plots on the
@@ -3944,9 +4022,9 @@ would shimmer, from the hull up close to a 15 km ring far off.
 - Design: docs/design/ship-generator.md section 6, "The materials look"
 
 ### The Band Roof's Ribs, Gutters and Columns: Ship Generator Rung 4 (2026-12-18)
-*Since 2026-12-19 the roof stands over the steel ship (its vaults span a block of four plots, 225 m,
-on ribs and columns sized for it), and since 2026-12-20 its frame is dark bronze; the entry "The Steel
-Ship Is Your Ship" has both.*
+*Since 2026-12-19 the roof stands over the steel ship, since 2026-12-20 its frame is dark bronze,
+and since 2026-12-21 its vaults run round the ring on coated glass; the entry "The Steel Ship Is
+Your Ship" has all three. Below is the roof as first built, its vaults along the axis.*
 Look up from the floor of the 1,000,000-home colony module, or fly over its roof, and the glass
 vaults stand on their frame at its real size: a white steel rib arching over every vault every 2 m
 along the axis, the panes hanging under them; a gutter beam along each valley 30 m up; and a column

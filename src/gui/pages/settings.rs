@@ -705,6 +705,22 @@ fn mode_words(
     }
 }
 
+/// A brand-new account in place of the one on this device: its key, no name (the old one's is never
+/// offered under the new key), its recovery phrase on screen, and a passphrase asked for to lock it.
+pub(crate) fn replace_identity(state: &mut GuiState) {
+    use humanity_core::i18n::t;
+    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&crate::net::identity::generate_new_seed());
+    state.profile.user_name.clear();
+    state.apply_pq_identity();
+    state.prefs.settings.seed_phrase_visible = true;
+    state.prefs.settings.seed_phrase_recovery_status = t("settings.account.generated_above").to_string();
+    state.identity.passphrase_needed = true;
+    state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
+    // Drop the cached device-link QR so it rebuilds for the NEW identity.
+    state.identity.link_device_qr = None;
+    state.identity.link_device_qr_show = false;
+}
+
 pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::{t, t_marked, tf};
     use crate::gui::widgets::Hint;
@@ -821,36 +837,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     // ── Identity: who you are (name, key, recovery phrase, device linking) ──
     widgets::subsection_header(ui, theme, accent, t("settings.account.identity"), "");
     widgets::card(ui, theme, |ui| {
-        widgets::form_row(ui, theme, t("settings.account.display_name"), |ui| {
-            // A name may hold emoji: the pack's pictures (docs/design/emoji.md rung 5).
-            let resp = crate::gui::visible_area::add_kept(ui, egui::TextEdit::singleline(&mut state.profile.user_name).desired_width(200.0).layouter(&mut widgets::emoji::text_box::one_line))
-                .hint("settings.account.display_name_hint");
-            // Commit on Enter or the Save button. WITHOUT this the name was
-            // session-only: it never saved to config (so a restart bounced to a
-            // DesktopUser_NNNN default) and never re-registered with the relay, so
-            // the name never actually stuck (operator-reported, 2026-07-13).
-            let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            let save = widgets::Button::secondary(t("common.save")).hint("settings.account.display_name_save_hint").show(ui, theme);
-            if enter || save {
-                let cleaned: String = state.profile.user_name.trim().chars()
-                    .filter(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-')
-                    .take(24)
-                    .collect();
-                // Step F's recovery-phrase guard, on what was typed (the cleaning drops the spaces
-                // between words): a name holding the phrase is never saved or registered, and the
-                // field goes back to the name last saved.
-                let typed = state.profile.user_name.clone();
-                if crate::engine::warnings::guard_stops(state, &[&typed, &cleaned]) {
-                    state.profile.user_name = crate::config::AppConfig::load().user_name;
-                } else if !cleaned.is_empty() {
-                    state.profile.user_name = cleaned;
-                    // Persist immediately, then reconnect so the relay
-                    // re-registers this name to our key.
-                    state.save_settings();
-                    state.apply_pq_identity();
-                }
-            }
-        });
+        crate::gui::pages::own_name::draw(ui, theme, state);
 
         // The page the app opens on: the title screen (the default, 2026-12-11) or any page of the
         // menu's rows, named by the menu's own words (navigation::Menu::boot_pages).
@@ -1097,16 +1084,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
                 ui.label(RichText::new(t("settings.account.replace_confirm_note")).color(theme.warning()).size(theme.font_size_small));
                 ui.add_space(theme.spacing_xs);
                 if widgets::Button::primary(t("settings.account.replace_yes")).hint("settings.account.replace_yes_hint").show(ui, theme) {
-                    let seed = crate::net::identity::generate_new_seed();
-                    state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
-                    state.apply_pq_identity();
-                    state.prefs.settings.seed_phrase_visible = true;
-                    state.prefs.settings.seed_phrase_recovery_status = t("settings.account.generated_above").to_string();
-                    state.identity.passphrase_needed = true;
-                    state.identity.passphrase_mode = crate::gui::PassphraseMode::SetNew;
-                    // Drop the cached device-link QR so it rebuilds for the NEW identity.
-                    state.identity.link_device_qr = None;
-                    state.identity.link_device_qr_show = false;
+                    replace_identity(state);
                     ui.ctx().data_mut(|d| d.insert_temp(regen_id, false));
                 }
                 if widgets::Button::secondary(t("common.cancel")).hint("settings.account.replace_cancel_hint").show(ui, theme) {

@@ -316,14 +316,7 @@ function handleScratchCommand(content) {
       return true;
     case '/help':
       addSystemMessage(
-        'Scratch Pad Commands:\\n' +
-        '/clear - Clear all scratch messages\\n' +
-        '/echo <text> - Echo text back\\n' +
-        '/md <text> - Preview markdown rendering\\n' +
-        '/time - Show current time\\n' +
-        '/count - Show message count\\n' +
-        '/export - Copy all messages to clipboard\\n' +
-        '/help - Show this help'
+        HosChatCommands.lines('scratchpad').join('\n') || i18n.t('chat.commands.list_failed')
       );
       return true;
     case '/count': {
@@ -601,6 +594,8 @@ async function connect(how) {
   }
 
   localStorage.setItem('humanity_name', myName);
+  // The server says who this key goes by here, which may be another name (chat-my-name.js).
+  if (how === 'enter') nameEntered = myName;
   // Entering after an erase is the person choosing to sign up again (BUG-135): only this
   // connect's first socket tells the server so (openSocket's `signUpAgain`).
   let erasedFlag = null;
@@ -1797,10 +1792,6 @@ async function handleMessage(msg) {
       document.getElementById('msg-input').focus();
       updateStats();
       updatePeerList(msg.peers);
-      // Refresh DM list on connect/reconnect. Groups are sent automatically by the server.
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ type: 'chat', from: myKey, from_name: myName, content: '/dms', timestamp: Date.now(), channel: HosChatAccess.MAIN_CHANNEL }));
-      }
       break;
     case 'full_user_list':
       updateUserList(msg.users || []);
@@ -2105,6 +2096,9 @@ async function handleMessage(msg) {
       }
       break;
     }
+    case 'my_name':
+      takeMyName(msg); // who I am here, at sign-in and after a change (chat-my-name.js)
+      break;
     case 'retry_later':
       // A fault that passes on the server (a database error while checking the name, 2026-11-29):
       // the server's words as a notice; the socket closes and redials with the usual backoff, the
@@ -2316,6 +2310,14 @@ async function sendMessage() {
   // Never my recovery phrase (step F, chat-warnings.js): a post, a reply or a
   // command for the server is stopped, and the text and the reply stay to edit.
   if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(content)) return;
+
+  // A command goes to the server as itself, and is never a message (chat-my-name.js).
+  if (await takeRoomCommand(content)) {
+    input.value = '';
+    input.style.height = 'auto';
+    input.focus();
+    return;
+  }
 
   // Build reply_to reference if replying: only a reply made in this channel
   // (replyRefForChannel), never one made in a group or a DM.
@@ -3409,7 +3411,9 @@ function updateInputForChannel() {
   } else {
     input.disabled = false;
     // Native's hint names where the message goes ("Message #global", chat.rs, the input bar).
-    input.placeholder = 'Message #' + (ch ? ch.name : activeChannel);
+    // And who it goes as, so nobody posts under a name they did not know they had (GitHub #89).
+    const room = ch ? ch.name : activeChannel;
+    input.placeholder = identityConfirmed && myName ? i18n.t('chat.composer_hint.room_as', { room, name: myName }) : i18n.t('chat.composer_hint.room', { room });
     sendBtn.disabled = false;
   }
 }
@@ -3478,9 +3482,6 @@ function rulesAgree() {
   localStorage.setItem('humanity_rules_agreed', 'true');
   updateRulesBanner();
   addSystemMessage('✅ You have agreed to the Humanity Network community rules. Welcome! 💚');
-  if (ws && ws.readyState === WebSocket.OPEN) {
-    ws.send(JSON.stringify({type:'chat',from:myKey,from_name:myName,content:'/rules_agreed',timestamp:Date.now(),channel:'rules'}));
-  }
 }
 
 function rulesDisagree() {

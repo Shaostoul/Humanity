@@ -152,3 +152,13 @@ test("insertKey: sorted place among the keys there, an unsorted group's order ke
   assert.deepStrictEqual(Object.keys(top), ["a", "b", "c"]);
   assert.strictEqual(top.b.z, "3");
 });
+
+// Words are looked up group by group, so { "colony.market": "..." } makes a word nothing ever finds and
+// its raw key shows on the page. 22 words went in that way on 2026-12-21 before a page showed it.
+test("a key with a dot in its own name is refused, and the fragment's other words are still checked", () => {
+  const base = { colony: { title: "Colony" } };
+  const out = ADD.merge(base, { "colony.market": "What things cost", colony: { lead: "The places people live." } }, false);
+  assert.strictEqual(out.conflicts.length, 1);
+  assert.match(out.conflicts[0], /^colony\.market \(a dot in a key/);
+  assert.deepStrictEqual(Object.keys(base), ["colony"], "no word of that name was made");
+});

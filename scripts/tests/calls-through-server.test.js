@@ -321,7 +321,9 @@ function loadChat(opts = {}) {
   // How this person's calls connect (10p); a copy of web/ from before it has none.
   if (fs.existsSync(path.join(WEB, "shared", "call-connection.js"))) run("shared/call-connection.js");
   run("shared/chat-access.js"); // who can read and post (2026-11-02), as web/chat/index.html loads it before app.js
+  run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
   run("chat/app.js");
+  run("chat/chat-my-name.js"); // who I am here, and what a command does
   // Page pieces from scripts this test does not load (chat-ui.js, icons.js, hold-confirm.js).
   for (const name of ["updateUserList", "updateStats", "renderServerList", "renderGroupList", "hosIcon", "shortKey", "holdConfirm", "playNotificationChime"]) {
     if (typeof ctx[name] !== "function") ctx[name] = () => "";

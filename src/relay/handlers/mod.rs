@@ -43,6 +43,8 @@ pub mod key_cards;
 pub mod live_conns;
 pub mod move_check;
 pub mod msg_handlers;
+/// The name a person goes by here, and changing it (2026-12-21).
+pub mod names;
 /// The profile save and request, and the copy for other servers each person's app signs (BUG-191).
 pub mod presence;
 pub mod profile;

@@ -566,7 +566,9 @@ impl Storage {
     /// - the prefix matched as plain characters, never as a LIKE pattern (`%` matched every key, so
     ///   `/revoke %%%%%%` took every other device off the name), at least [`REVOKE_PREFIX_MIN`]
     ///   characters long, without regard to case (keys are lower-case hex);
-    /// - never the caller's own key.
+    /// - never the caller's own key;
+    /// - off EVERY name the caller holds, the former ones included (2026-12-21, names.rs): a device
+    ///   left holding a former one could sign in under it, and take the person's name for its own.
     pub fn revoke_device(&self, caller: &str, name: &str, key_prefix: &str) -> Result<Revoked, rusqlite::Error> {
         let prefix = key_prefix.trim().to_ascii_lowercase();
         if prefix.chars().count() < REVOKE_PREFIX_MIN {
@@ -581,15 +583,19 @@ impl Storage {
                  AND substr(lower(public_key), 1, length(?3)) = ?3",
             )?;
             let keys: Vec<String> = stmt.query_map(params![name, caller, prefix], |row| row.get(0))?.collect::<Result<_, _>>()?;
+            let mut held = conn.prepare("SELECT name FROM registered_names WHERE public_key = ?1")?;
+            let names: Vec<String> = held.query_map(params![caller], |row| row.get(0))?.collect::<Result<_, _>>()?;
 
-            for key in &keys {
-                conn.execute(
-                    "DELETE FROM registered_names WHERE name = ?1 COLLATE NOCASE AND public_key = ?2",
-                    params![name, key],
-                )?;
+            for name in &names {
+                for key in &keys {
+                    conn.execute(
+                        "DELETE FROM registered_names WHERE name = ?1 COLLATE NOCASE AND public_key = ?2",
+                        params![name, key],
+                    )?;
+                }
+                // The revoked devices' link codes go (the caller still holds the name, so its profile stays).
+                super::profile::tidy_released_name(conn, name)?;
             }
-            // The revoked devices' link codes go (the caller still holds the name, so its profile stays).
-            super::profile::tidy_released_name(conn, name)?;
             Ok(Revoked::Keys(keys))
         })
     }
@@ -643,12 +649,14 @@ impl Storage {
         })
     }
 
-    /// Get all keys for a name with their labels and registration dates.
+    /// Get all keys for a name with their labels and the dates each first registered here (under any
+    /// of its names: changing a name makes no device newer).
     pub fn keys_for_name_detailed(&self, name: &str) -> Result<Vec<(String, Option<String>, i64)>, rusqlite::Error> {
         // Read-only: SELECT + query_map. Read pool.
         self.with_read_conn(|conn| {
             let mut stmt = conn.prepare(
-                "SELECT public_key, label, registered_at FROM registered_names WHERE name = ?1 COLLATE NOCASE ORDER BY registered_at"
+                "SELECT public_key, label, (SELECT MIN(f.registered_at) FROM registered_names f WHERE f.public_key = rn.public_key) AS since
+                 FROM registered_names rn WHERE name = ?1 COLLATE NOCASE ORDER BY since, rowid"
             )?;
             let keys = stmt.query_map(params![name], |row| {
                 Ok((row.get(0)?, row.get(1)?, row.get(2)?))
@@ -666,50 +674,6 @@ impl Storage {
                 params![label_val, name, public_key],
             )?;
             Ok(count > 0)
-        })
-    }
-
-    /// List all registered names with their highest role.
-    /// Returns Vec<(name, role, key_count)> sorted alphabetically.
-    pub fn list_all_users(&self) -> Result<Vec<(String, String, usize)>, rusqlite::Error> {
-        // Read-only: SELECT + in-memory grouping (no writes). Read pool.
-        self.with_read_conn(|conn| {
-            let mut stmt = conn.prepare(
-                "SELECT rn.name, rn.public_key, COALESCE(ur.role, '') as role
-                 FROM registered_names rn
-                 LEFT JOIN user_roles ur ON rn.public_key = ur.public_key
-                 ORDER BY rn.name COLLATE NOCASE"
-            )?;
-            let rows: Vec<(String, String, String)> = stmt.query_map([], |row| {
-                Ok((row.get(0)?, row.get(1)?, row.get(2)?))
-            })?.filter_map(|r| r.ok()).collect();
-
-            // Group by name, take highest role.
-            let mut users: std::collections::BTreeMap<String, (String, usize)> = std::collections::BTreeMap::new();
-            let role_priority = |r: &str| -> u8 {
-                // The owner ranks first (the owner's linked devices are admins), and both spellings of moderator count.
-                match r { "owner" => 5, "admin" => 4, "mod" | "moderator" => 3, "donor" => 2, "verified" => 1, _ => 0 }
-            };
-            for (name, _key, role) in &rows {
-                let lower_name = name.to_lowercase();
-                let entry = users.entry(lower_name).or_insert((String::new(), 0));
-                entry.1 += 1; // key count
-                if role_priority(role) > role_priority(&entry.0) {
-                    entry.0 = role.clone();
-                }
-            }
-            // Collect with original-case name from first occurrence.
-            let mut result = Vec::new();
-            let mut seen = std::collections::HashSet::new();
-            for (name, _key, _role) in &rows {
-                let lower = name.to_lowercase();
-                if seen.insert(lower.clone()) {
-                    if let Some((role, count)) = users.get(&lower) {
-                        result.push((name.clone(), role.clone(), *count));
-                    }
-                }
-            }
-            Ok(result)
         })
     }
 

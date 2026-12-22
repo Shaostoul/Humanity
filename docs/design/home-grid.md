@@ -1127,12 +1127,15 @@ Each in its own lane's files, sent through the orchestrator (2026-12-20):
   - the town centre (section 11.2): General Services' row in `shared_places.ron` becomes the town
     hall's block and a market hall's block joins it on pair +1, both four cells round at column 0;
   - tram stops (section 12.6): a stair cell over each of the 210 stops (in the works strips beside
-    every third cross path, at pairs 0 and +1 and every fourth pair outward) instead of evenly spread;
+    every third cross path, at pairs 0 and +1 and every fourth pair outward) instead of evenly spread
+    (built 2026-12-22, `RingGrid::stop_cells`: the last plot before the path, on the pair's fore
+    row);
     a 14 m strip of the middle hangar band (under Street 19) for the round line, its berths 41 m;
-    `rail` respaced to run under every third cross path, 21 lines, Main Street's first;
+    `rail` respaced to run under every third cross path, 21 lines, Main Street's first (built
+    2026-12-22, renamed `trams`);
   - fire walls round the ring along the edges of every hangar band (section 12.5);
   - freight round the ring in the hangar halls: two pods back to back take 16 m of the works
-    strip's 19, so `underside_lane_m`'s lane cannot pass them;
+    strip's 19, so `underside_lane_m`'s lane cannot pass them (dropped 2026-12-22);
   - the pod's place a plot, so the hand flip of section 13 can move it with the lift;
   - a lift up each edge wall at the hub end, from the underside to the spoke lifts' station
     (section 12.7);

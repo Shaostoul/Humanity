@@ -1,0 +1,230 @@
+{
+  "_comment": "Earth's real market, for the Colony page (docs/design/colonies.md section 3.2). Every number was read at the source named beside it, on the day it says, by node scripts/market-data.js; its recipes are scripts/market-recipes.json. usd: US dollars per the measure in per. world and usa: what was produced in that year. printed: the number as the source prints it, where it does (a sum of countries, or an average of months, is worked out from the table named). estimate: the source calls it an estimate. months: how many of the year's months the average is of, when some are missing. source: an id in data/sources/registry.json, whose name is in sources. You can change any of these in Notepad; the next run of the script writes the real ones back. A good with no number for something has none we could find free to use.",
+  "kinds": ["food", "metals", "energy", "building", "vehicles"],
+  "sources": {
+    "census": "United States Census Bureau",
+    "eia": "US Energy Information Administration",
+    "federal-reserve": "Federal Reserve Board",
+    "ornl-tedb": "Transportation Energy Data Book, Edition 41",
+    "usda-ers": "USDA Economic Research Service",
+    "usda-fas": "USDA Foreign Agricultural Service",
+    "usgs": "United States Geological Survey"
+  },
+  "goods": [
+    {
+      "id": "milk", "name": "earth_market.good.milk", "kind": "food",
+      "price": {"usd": 1.074, "per": "l", "year": 2025, "months": 11, "what": "earth_market.what.shop_milk", "source": "usda-ers", "url": "https://www.ers.usda.gov/media/5024/retail-prices-for-beef-pork-poultry-cuts-eggs-and-dairy-products.csv", "table": "Milk, fresh, whole, fortified-gallon retail price: the year's months averaged", "read": "2026-12-21"},
+      "world": {"amount": 686100000, "unit": "t", "year": 2025, "what": "earth_market.what.countries_counted", "source": "usda-fas", "url": "https://apps.fas.usda.gov/psdonline/downloads/psd_alldata_csv.zip", "table": "Dairy, Milk, Fluid: Production, every country added up", "read": "2026-12-21"},
+      "usa": {"amount": 105100000, "unit": "t", "year": 2025, "what": "earth_market.what.farmed", "printed": {"value": 105078, "unit": "thousand_t"}, "source": "usda-fas", "url": "https://apps.fas.usda.gov/psdonline/downloads/psd_alldata_csv.zip", "table": "Dairy, Milk, Fluid: Production, United States", "read": "2026-12-21"}
+    },
+    {
+      "id": "eggs", "name": "earth_market.good.eggs", "kind": "food",
+      "price": {"usd": 4.252, "per": "dozen", "year": 2025, "months": 11, "what": "earth_market.what.shop_eggs", "source": "usda-ers", "url": "https://www.ers.usda.gov/media/5024/retail-prices-for-beef-pork-poultry-cuts-eggs-and-dairy-products.csv", "table": "Eggs, Grade A large retail price: the year's months averaged", "read": "2026-12-21"}
+    },
+    {
+      "id": "beef", "name": "earth_market.good.beef", "kind": "food",
+      "price": {"usd": 14.03, "per": "kg", "year": 2025, "months": 11, "what": "earth_market.what.shop_beef", "source": "usda-ers", "url": "https://www.ers.usda.gov/media/5024/retail-prices-for-beef-pork-poultry-cuts-eggs-and-dairy-products.csv", "table": "All uncooked ground beef retail price: the year's months averaged", "read": "2026-12-21"},
+      "world": {"amount": 62320000, "unit": "t", "year": 2025, "what": "earth_market.what.countries_counted", "source": "usda-fas", "url": "https://apps.fas.usda.gov/psdonline/downloads/psd_alldata_csv.zip", "table": "Meat, Beef and Veal: Production, every country added up", "read": "2026-12-21"},
+      "usa": {"amount": 11840000, "unit": "t", "year": 2025, "what": "earth_market.what.farmed", "printed": {"value": 11839, "unit": "thousand_t"}, "source": "usda-fas", "url": "https://apps.fas.usda.gov/psdonline/downloads/psd_alldata_csv.zip", "table": "Meat, Beef and Veal: Production, United States", "read": "2026-12-21"}
+    },
+    {
+      "id": "pork", "name": "earth_market.good.pork", "kind": "food",
+      "price": {"usd": 9.404, "per": "kg", "year": 2025, "months": 11, "what": "earth_market.what.shop_pork", "source": "usda-ers", "url": "https://www.ers.usda.gov/media/5024/retail-prices-for-beef-pork-poultry-cuts-eggs-and-dairy-products.csv", "table": "All pork chops retail price: the year's months averaged", "read": "2026-12-21"},
+      "world": {"amount": 119800000, "unit": "t", "year": 2025, "what": "earth_market.what.countries_counted", "source": "usda-fas", "url": "https://apps.fas.usda.gov/psdonline/downloads/psd_alldata_csv.zip", "table": "Meat, Swine: Production, every country added up", "read": "2026-12-21"},
+      "usa": {"amount": 12520000, "unit": "t", "year": 2025, "what": "earth_market.what.farmed", "printed": {"value": 12516, "unit": "thousand_t"}, "source": "usda-fas", "url": "https://apps.fas.usda.gov/psdonline/downloads/psd_alldata_csv.zip", "table": "Meat, Swine: Production, United States", "read": "2026-12-21"}
+    },
+    {
+      "id": "chicken", "name": "earth_market.good.chicken", "kind": "food",
+      "price": {"usd": 4.542, "per": "kg", "year": 2025, "months": 11, "what": "earth_market.what.shop_chicken", "source": "usda-ers", "url": "https://www.ers.usda.gov/media/5024/retail-prices-for-beef-pork-poultry-cuts-eggs-and-dairy-products.csv", "table": "Chicken, fresh whole retail price: the year's months averaged", "read": "2026-12-21"},
+      "world": {"amount": 108400000, "unit": "t", "year": 2025, "what": "earth_market.what.countries_counted", "source": "usda-fas", "url": "https://apps.fas.usda.gov/psdonline/downloads/psd_alldata_csv.zip", "table": "Meat, Chicken: Production, every country added up", "read": "2026-12-21"},
+      "usa": {"amount": 21770000, "unit": "t", "year": 2025, "what": "earth_market.what.farmed", "printed": {"value": 21773, "unit": "thousand_t"}, "source": "usda-fas", "url": "https://apps.fas.usda.gov/psdonline/downloads/psd_alldata_csv.zip", "table": "Meat, Chicken: Production, United States", "read": "2026-12-21"}
+    },
+    {
+      "id": "wheat", "name": "earth_market.good.wheat", "kind": "food",
+      "price": {"usd": 0.1859, "per": "kg", "year": 2025, "what": "earth_market.what.farm_gate", "printed": {"value": 5.06, "unit": "usd_wheat_bushel"}, "source": "usda-ers", "url": "https://www.ers.usda.gov/media/5706/wheat-data-all-years.xlsx", "table": "Table 1, All wheat: Weighted-average farm price", "read": "2026-12-21"},
+      "world": {"amount": 843800000, "unit": "t", "year": 2025, "what": "earth_market.what.farmed", "source": "usda-fas", "url": "https://apps.fas.usda.gov/psdonline/downloads/psd_alldata_csv.zip", "table": "Wheat: Production, every country added up", "read": "2026-12-21"},
+      "usa": {"amount": 54140000, "unit": "t", "year": 2025, "what": "earth_market.what.farmed", "printed": {"value": 54137, "unit": "thousand_t"}, "source": "usda-fas", "url": "https://apps.fas.usda.gov/psdonline/downloads/psd_alldata_csv.zip", "table": "Wheat: Production, United States", "read": "2026-12-21"}
+    },
+    {
+      "id": "corn", "name": "earth_market.good.corn", "kind": "food",
+      "price": {"usd": 0.1638, "per": "kg", "year": 2025, "what": "earth_market.what.farm_gate", "printed": {"value": 4.16, "unit": "usd_corn_bushel"}, "source": "usda-ers", "url": "https://www.ers.usda.gov/media/5766/feed-grains-yearbook-tables-all-years.csv", "table": "Table 1, Corn: Price received by farmers", "read": "2026-12-21"},
+      "world": {"amount": 1335000000, "unit": "t", "year": 2025, "what": "earth_market.what.farmed", "source": "usda-fas", "url": "https://apps.fas.usda.gov/psdonline/downloads/psd_alldata_csv.zip", "table": "Corn: Production, every country added up", "read": "2026-12-21"},
+      "usa": {"amount": 430900000, "unit": "t", "year": 2025, "what": "earth_market.what.farmed", "printed": {"value": 430896, "unit": "thousand_t"}, "source": "usda-fas", "url": "https://apps.fas.usda.gov/psdonline/downloads/psd_alldata_csv.zip", "table": "Corn: Production, United States", "read": "2026-12-21"}
+    },
+    {
+      "id": "rice", "name": "earth_market.good.rice", "kind": "food",
+      "price": {"usd": 0.2668, "per": "kg", "year": 2025, "what": "earth_market.what.farm_gate_rice", "printed": {"value": 12.1, "unit": "usd_cwt"}, "source": "usda-ers", "url": "https://www.ers.usda.gov/media/5664/us-rough-and-milled-rice-prices-monthly-and-marketing-year.csv", "table": "Table 15, Rough rice: Average price received by farmers, the marketing year", "read": "2026-12-21"},
+      "world": {"amount": 546900000, "unit": "t", "year": 2025, "what": "earth_market.what.milled_rice", "source": "usda-fas", "url": "https://apps.fas.usda.gov/psdonline/downloads/psd_alldata_csv.zip", "table": "Rice, Milled: Production, every country added up", "read": "2026-12-21"},
+      "usa": {"amount": 6563000, "unit": "t", "year": 2025, "what": "earth_market.what.milled_rice", "printed": {"value": 6563, "unit": "thousand_t"}, "source": "usda-fas", "url": "https://apps.fas.usda.gov/psdonline/downloads/psd_alldata_csv.zip", "table": "Rice, Milled: Production, United States", "read": "2026-12-21"}
+    },
+    {
+      "id": "soybeans", "name": "earth_market.good.soybeans", "kind": "food",
+      "price": {"usd": 0.3748, "per": "kg", "year": 2025, "what": "earth_market.what.farm_gate", "printed": {"value": 10.2, "unit": "usd_soybean_bushel"}, "source": "usda-ers", "url": "https://www.ers.usda.gov/media/5218/all-tables-oil-crops-yearbook.csv", "table": "Table 3, Soybeans: Season-average price received by farmers", "read": "2026-12-21"},
+      "world": {"amount": 430200000, "unit": "t", "year": 2025, "what": "earth_market.what.farmed", "source": "usda-fas", "url": "https://apps.fas.usda.gov/psdonline/downloads/psd_alldata_csv.zip", "table": "Oilseed, Soybean: Production, every country added up", "read": "2026-12-21"},
+      "usa": {"amount": 116000000, "unit": "t", "year": 2025, "what": "earth_market.what.farmed", "printed": {"value": 115966, "unit": "thousand_t"}, "source": "usda-fas", "url": "https://apps.fas.usda.gov/psdonline/downloads/psd_alldata_csv.zip", "table": "Oilseed, Soybean: Production, United States", "read": "2026-12-21"}
+    },
+    {
+      "id": "sugar", "name": "earth_market.good.sugar", "kind": "food",
+      "price": {"usd": 2.259, "per": "kg", "year": 2025, "what": "earth_market.what.shop", "printed": {"value": 102.455, "unit": "cents_lb"}, "source": "usda-ers", "url": "https://www.ers.usda.gov/media/5170/world-us-and-mexican-sugar-and-corn-sweetener-prices.csv", "table": "Table 6, U.S. retail refined sugar price: the calendar year", "read": "2026-12-21"},
+      "world": {"amount": 187100000, "unit": "t", "year": 2025, "what": "earth_market.what.made", "source": "usda-fas", "url": "https://apps.fas.usda.gov/psdonline/downloads/psd_alldata_csv.zip", "table": "Sugar, Centrifugal: Production, every country added up", "read": "2026-12-21"},
+      "usa": {"amount": 8457000, "unit": "t", "year": 2025, "what": "earth_market.what.made", "printed": {"value": 8457, "unit": "thousand_t"}, "source": "usda-fas", "url": "https://apps.fas.usda.gov/psdonline/downloads/psd_alldata_csv.zip", "table": "Sugar, Centrifugal: Production, United States", "read": "2026-12-21"}
+    },
+    {
+      "id": "coffee", "name": "earth_market.good.coffee", "kind": "food",
+      "world": {"amount": 10840000, "unit": "t", "year": 2025, "what": "earth_market.what.green_coffee", "source": "usda-fas", "url": "https://apps.fas.usda.gov/psdonline/downloads/psd_alldata_csv.zip", "table": "Coffee, Green: Production, every country added up", "read": "2026-12-21"}
+    },
+    {
+      "id": "steel", "name": "earth_market.good.steel", "kind": "metals",
+      "price": {"usd": 1.094, "per": "kg", "year": 2025, "what": "earth_market.what.imported_steel", "source": "census", "url": "https://www.census.gov/foreign-trade/Press-Release/steel/steelf_2512.pdf", "table": "FT-900A, Exhibit 1, Total Selected Commodities: the year's value divided by its quantity", "read": "2026-12-21"},
+      "world": {"amount": 1900000000, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.raw_steel", "printed": {"value": 1900, "unit": "million_t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-iron-steel.pdf", "table": "World Production: World total (rounded)", "read": "2026-12-21"},
+      "usa": {"amount": 82000000, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.raw_steel", "printed": {"value": 82, "unit": "million_t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-iron-steel.pdf", "table": "Salient Statistics: Raw steel production", "read": "2026-12-21"}
+    },
+    {
+      "id": "iron_ore", "name": "earth_market.good.iron_ore", "kind": "metals",
+      "price": {"usd": 89, "per": "t", "year": 2025, "estimate": true, "what": "earth_market.what.at_the_mine", "printed": {"value": 89, "unit": "usd_t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-iron-ore.pdf", "table": "Salient Statistics: Price, average unit value reported by mines, dollars per metric ton", "read": "2026-12-21"},
+      "world": {"amount": 2600000000, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.mined_ore", "printed": {"value": 2600000, "unit": "thousand_t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-iron-ore.pdf", "table": "World Mine Production: World total (rounded)", "read": "2026-12-21"},
+      "usa": {"amount": 38000000, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.mined_ore", "printed": {"value": 38000, "unit": "thousand_t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-iron-ore.pdf", "table": "Salient Statistics: Iron ore", "read": "2026-12-21"}
+    },
+    {
+      "id": "aluminum", "name": "earth_market.good.aluminum", "kind": "metals",
+      "price": {"usd": 3.968, "per": "kg", "year": 2025, "estimate": true, "what": "earth_market.what.us_market", "printed": {"value": 180, "unit": "cents_lb"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-aluminum.pdf", "table": "Salient Statistics: Price, ingot, average U.S. market (spot), cents per pound", "read": "2026-12-21"},
+      "world": {"amount": 74000000, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.smelted", "printed": {"value": 74000, "unit": "thousand_t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-aluminum.pdf", "table": "World Smelter Production: World total (rounded)", "read": "2026-12-21"},
+      "usa": {"amount": 660000, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.smelted", "printed": {"value": 660, "unit": "thousand_t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-aluminum.pdf", "table": "Salient Statistics: Primary", "read": "2026-12-21"}
+    },
+    {
+      "id": "copper", "name": "earth_market.good.copper", "kind": "metals",
+      "price": {"usd": 10.8, "per": "kg", "year": 2025, "estimate": true, "what": "earth_market.what.us_market", "printed": {"value": 490, "unit": "cents_lb"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-copper.pdf", "table": "Salient Statistics: Price, annual average, cents per pound: U.S. producer, cathode", "read": "2026-12-21"},
+      "world": {"amount": 23000000, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.mined_metal", "printed": {"value": 23000, "unit": "thousand_t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-copper.pdf", "table": "World Mine and Refinery Production: World total (rounded)", "read": "2026-12-21"},
+      "usa": {"amount": 1000000, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.mined_metal", "printed": {"value": 1000, "unit": "thousand_t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-copper.pdf", "table": "Salient Statistics: Mine, recoverable", "read": "2026-12-21"}
+    },
+    {
+      "id": "nickel", "name": "earth_market.good.nickel", "kind": "metals",
+      "price": {"usd": 15, "per": "kg", "year": 2025, "estimate": true, "what": "earth_market.what.london_market", "printed": {"value": 15000, "unit": "usd_t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-nickel.pdf", "table": "Salient Statistics: Price, average annual, London Metal Exchange: Dollars per metric ton", "read": "2026-12-21"},
+      "world": {"amount": 3900000, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.mined_metal", "printed": {"value": 3900000, "unit": "t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-nickel.pdf", "table": "World Mine Production: World total (rounded)", "read": "2026-12-21"},
+      "usa": {"amount": 10000, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.mined_metal", "printed": {"value": 10000, "unit": "t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-nickel.pdf", "table": "Salient Statistics: Production: Mine", "read": "2026-12-21"}
+    },
+    {
+      "id": "zinc", "name": "earth_market.good.zinc", "kind": "metals",
+      "price": {"usd": 3.285, "per": "kg", "year": 2025, "estimate": true, "what": "earth_market.what.us_market", "printed": {"value": 149, "unit": "cents_lb"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-zinc.pdf", "table": "Salient Statistics: Price, average, cents per pound: North American", "read": "2026-12-21"},
+      "world": {"amount": 13000000, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.mined_metal", "printed": {"value": 13000, "unit": "thousand_t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-zinc.pdf", "table": "World Mine Production: World total (rounded)", "read": "2026-12-21"},
+      "usa": {"amount": 670000, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.mined_metal", "printed": {"value": 670, "unit": "thousand_t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-zinc.pdf", "table": "Salient Statistics: Mine, zinc in concentrates", "read": "2026-12-21"}
+    },
+    {
+      "id": "lead", "name": "earth_market.good.lead", "kind": "metals",
+      "price": {"usd": 2.337, "per": "kg", "year": 2025, "estimate": true, "what": "earth_market.what.us_market", "printed": {"value": 106, "unit": "cents_lb"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-lead.pdf", "table": "Salient Statistics: Price, average, North American, cents per pound", "read": "2026-12-21"},
+      "world": {"amount": 4500000, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.mined_metal", "printed": {"value": 4500, "unit": "thousand_t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-lead.pdf", "table": "World Mine Production: World total (rounded)", "read": "2026-12-21"},
+      "usa": {"amount": 280000, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.mined_metal", "printed": {"value": 280, "unit": "thousand_t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-lead.pdf", "table": "Salient Statistics: Mine, lead in concentrates", "read": "2026-12-21"}
+    },
+    {
+      "id": "tin", "name": "earth_market.good.tin", "kind": "metals",
+      "price": {"usd": 35.27, "per": "kg", "year": 2025, "estimate": true, "what": "earth_market.what.us_market", "printed": {"value": 1600, "unit": "cents_lb"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-tin.pdf", "table": "Salient Statistics: Price, average, cents per pound: New York dealer", "read": "2026-12-21"},
+      "world": {"amount": 290000, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.mined_metal", "printed": {"value": 290000, "unit": "t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-tin.pdf", "table": "World Mine Production: World total (rounded)", "read": "2026-12-21"}
+    },
+    {
+      "id": "gold", "name": "earth_market.good.gold", "kind": "metals",
+      "price": {"usd": 106.1, "per": "g", "year": 2025, "estimate": true, "what": "earth_market.what.us_market", "printed": {"value": 3300, "unit": "usd_ozt"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-gold.pdf", "table": "Salient Statistics: Price, dollars per troy ounce", "read": "2026-12-21"},
+      "world": {"amount": 3300, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.mined_metal", "printed": {"value": 3300, "unit": "t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-gold.pdf", "table": "World Mine Production: World total (rounded)", "read": "2026-12-21"},
+      "usa": {"amount": 160, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.mined_metal", "printed": {"value": 160, "unit": "t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-gold.pdf", "table": "Salient Statistics: Mine", "read": "2026-12-21"}
+    },
+    {
+      "id": "silver", "name": "earth_market.good.silver", "kind": "metals",
+      "price": {"usd": 1.222, "per": "g", "year": 2025, "estimate": true, "what": "earth_market.what.us_market", "printed": {"value": 38, "unit": "usd_ozt"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-silver.pdf", "table": "Salient Statistics: Price, bullion, average, dollars per troy ounce", "read": "2026-12-21"},
+      "world": {"amount": 26000, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.mined_metal", "printed": {"value": 26000, "unit": "t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-silver.pdf", "table": "World Mine Production: World total (rounded)", "read": "2026-12-21"},
+      "usa": {"amount": 1100, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.mined_metal", "printed": {"value": 1100, "unit": "t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-silver.pdf", "table": "Salient Statistics: Mine", "read": "2026-12-21"}
+    },
+    {
+      "id": "platinum", "name": "earth_market.good.platinum", "kind": "metals",
+      "price": {"usd": 38.58, "per": "g", "year": 2025, "estimate": true, "what": "earth_market.what.us_market", "printed": {"value": 1200, "unit": "usd_ozt"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-platinum-group.pdf", "table": "Salient Statistics: Price, dollars per troy ounce: Platinum", "read": "2026-12-21"},
+      "world": {"amount": 170, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.mined_metal", "printed": {"value": 170000, "unit": "kg"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-platinum-group.pdf", "table": "World Mine Production: World total (rounded)", "read": "2026-12-21"},
+      "usa": {"amount": 1.8, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.mined_metal", "printed": {"value": 1800, "unit": "kg"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-platinum-group.pdf", "table": "Salient Statistics: Mine production: Platinum", "read": "2026-12-21"}
+    },
+    {
+      "id": "palladium", "name": "earth_market.good.palladium", "kind": "metals",
+      "price": {"usd": 35.37, "per": "g", "year": 2025, "estimate": true, "what": "earth_market.what.us_market", "printed": {"value": 1100, "unit": "usd_ozt"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-platinum-group.pdf", "table": "Salient Statistics: Price, dollars per troy ounce: Palladium", "read": "2026-12-21"},
+      "world": {"amount": 190, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.mined_metal", "printed": {"value": 190000, "unit": "kg"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-platinum-group.pdf", "table": "World Mine Production: World total (rounded)", "read": "2026-12-21"},
+      "usa": {"amount": 6.2, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.mined_metal", "printed": {"value": 6200, "unit": "kg"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-platinum-group.pdf", "table": "Salient Statistics: Mine production: Palladium", "read": "2026-12-21"}
+    },
+    {
+      "id": "lithium", "name": "earth_market.good.lithium", "kind": "metals",
+      "price": {"usd": 9, "per": "kg", "year": 2025, "estimate": true, "what": "earth_market.what.lithium_carbonate", "printed": {"value": 9000, "unit": "usd_t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-lithium.pdf", "table": "Salient Statistics: Price, annual average-real, battery-grade lithium carbonate: dollars per metric ton", "read": "2026-12-21"},
+      "world": {"amount": 290000, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.mined_lithium", "printed": {"value": 290000, "unit": "t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-lithium.pdf", "table": "World Mine Production: World total (rounded)", "read": "2026-12-21"}
+    },
+    {
+      "id": "cobalt", "name": "earth_market.good.cobalt", "kind": "metals",
+      "price": {"usd": 46.3, "per": "kg", "year": 2025, "estimate": true, "what": "earth_market.what.us_market", "printed": {"value": 21, "unit": "usd_lb"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-cobalt.pdf", "table": "Salient Statistics: Price, average, dollars per pound: U.S. spot, cathode", "read": "2026-12-21"},
+      "world": {"amount": 310000, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.mined_metal", "printed": {"value": 310000, "unit": "t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-cobalt.pdf", "table": "World Mine Production: World total (rounded)", "read": "2026-12-21"},
+      "usa": {"amount": 300, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.mined_metal", "printed": {"value": 300, "unit": "t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-cobalt.pdf", "table": "Salient Statistics: Mine", "read": "2026-12-21"}
+    },
+    {
+      "id": "crude_oil", "name": "earth_market.good.crude_oil", "kind": "energy",
+      "price": {"usd": 63.41, "per": "bbl", "year": 2025, "what": "earth_market.what.oil_producers", "printed": {"value": 63.41, "unit": "usd_bbl"}, "source": "eia", "url": "https://www.eia.gov/totalenergy/data/browser/csv.php?tbl=T09.01", "table": "Table 9.1, Crude Oil Domestic First Purchase Price: the year", "read": "2026-12-21"},
+      "world": {"amount": 30910000000, "unit": "bbl", "year": 2025, "what": "earth_market.what.pumped", "printed": {"value": 84675.4612, "unit": "thousand_bbl_a_day"}, "source": "eia", "url": "https://www.eia.gov/international/data/csv/petroleum_annual.csv", "table": "World, crude oil including lease condensate, production", "read": "2026-12-21"},
+      "usa": {"amount": 4987000000, "unit": "bbl", "year": 2025, "what": "earth_market.what.pumped", "printed": {"value": 13661.934, "unit": "thousand_bbl_a_day"}, "source": "eia", "url": "https://www.eia.gov/totalenergy/data/browser/csv.php?tbl=T03.01", "table": "Table 3.1, Crude Oil Production, Total: the year", "read": "2026-12-21"}
+    },
+    {
+      "id": "gasoline", "name": "earth_market.good.gasoline", "kind": "energy",
+      "price": {"usd": 0.8971, "per": "l", "year": 2025, "what": "earth_market.what.pump", "printed": {"value": 3.396, "unit": "usd_gal"}, "source": "eia", "url": "https://www.eia.gov/totalenergy/data/browser/csv.php?tbl=T09.04", "table": "Table 9.4, All Grades of Gasoline, U.S. City Average Retail Price: the year", "read": "2026-12-21"},
+      "world": {"amount": 10190000000, "unit": "bbl", "year": 2025, "what": "earth_market.what.used", "printed": {"value": 27905.8123, "unit": "thousand_bbl_a_day"}, "source": "eia", "url": "https://www.eia.gov/international/data/csv/petroleum_annual.csv", "table": "World, motor gasoline, consumption", "read": "2026-12-21"}
+    },
+    {
+      "id": "diesel", "name": "earth_market.good.diesel", "kind": "energy",
+      "price": {"usd": 0.9669, "per": "l", "year": 2025, "what": "earth_market.what.pump", "printed": {"value": 3.66, "unit": "usd_gal"}, "source": "eia", "url": "https://www.eia.gov/totalenergy/data/browser/csv.php?tbl=T09.04", "table": "Table 9.4, On-Highway Diesel Fuel Price: the year", "read": "2026-12-21"},
+      "world": {"amount": 10630000000, "unit": "bbl", "year": 2025, "what": "earth_market.what.used_diesel", "printed": {"value": 29136.4064, "unit": "thousand_bbl_a_day"}, "source": "eia", "url": "https://www.eia.gov/international/data/csv/petroleum_annual.csv", "table": "World, distillate fuel oil, consumption", "read": "2026-12-21"}
+    },
+    {
+      "id": "natural_gas", "name": "earth_market.good.natural_gas", "kind": "energy",
+      "price": {"usd": 0.5417, "per": "m3", "year": 2025, "what": "earth_market.what.homes", "printed": {"value": 15.34, "unit": "usd_thousand_ft3"}, "source": "eia", "url": "https://www.eia.gov/totalenergy/data/browser/csv.php?tbl=T09.10", "table": "Table 9.10, Natural Gas Price, Delivered to Consumers, Residential: the year", "read": "2026-12-21"},
+      "world": {"amount": 4270000000000, "unit": "m3", "year": 2025, "what": "earth_market.what.pumped", "printed": {"value": 4269.75672, "unit": "billion_m3"}, "source": "eia", "url": "https://www.eia.gov/international/data/csv/naturalgas_annual.csv", "table": "World, dry natural gas, production", "read": "2026-12-21"},
+      "usa": {"amount": 1113000000000, "unit": "m3", "year": 2025, "what": "earth_market.what.pumped", "printed": {"value": 39287.583, "unit": "billion_ft3"}, "source": "eia", "url": "https://www.eia.gov/totalenergy/data/browser/csv.php?tbl=T04.01", "table": "Table 4.1, Natural Gas (Dry) Production: the year", "read": "2026-12-21"}
+    },
+    {
+      "id": "coal", "name": "earth_market.good.coal", "kind": "energy",
+      "price": {"usd": 49.8, "per": "t", "year": 2025, "what": "earth_market.what.at_the_mine", "printed": {"value": 45.18, "unit": "usd_short_ton"}, "source": "eia", "url": "https://www.eia.gov/coal/annual/xls/table28.xlsx", "table": "Annual Coal Report, Table 28, U.S. Total", "read": "2026-12-21"},
+      "world": {"amount": 8790000000, "unit": "t", "year": 2025, "what": "earth_market.what.mined_ore", "printed": {"value": 8789794.84, "unit": "thousand_t"}, "source": "eia", "url": "https://www.eia.gov/international/data/csv/coal-prod_annual.csv", "table": "World, coal, production", "read": "2026-12-21"},
+      "usa": {"amount": 479400000, "unit": "t", "year": 2025, "what": "earth_market.what.mined_ore", "printed": {"value": 528423.418, "unit": "thousand_short_tons"}, "source": "eia", "url": "https://www.eia.gov/totalenergy/data/browser/csv.php?tbl=T06.01", "table": "Table 6.1, Coal Production: the year", "read": "2026-12-21"}
+    },
+    {
+      "id": "electricity", "name": "earth_market.good.electricity", "kind": "energy",
+      "price": {"usd": 0.173, "per": "kwh", "year": 2025, "what": "earth_market.what.homes", "printed": {"value": 17.3, "unit": "cents_kwh"}, "source": "eia", "url": "https://www.eia.gov/totalenergy/data/browser/csv.php?tbl=T09.08", "table": "Table 9.8, Average Price of Electricity to Ultimate Customers, Residential: the year", "read": "2026-12-21"},
+      "world": {"amount": 31830000000000, "unit": "kwh", "year": 2025, "what": "earth_market.what.generated", "printed": {"value": 31827.217, "unit": "billion_kwh"}, "source": "eia", "url": "https://www.eia.gov/international/data/csv/electricity_annual.csv", "table": "World, electricity, generation", "read": "2026-12-21"},
+      "usa": {"amount": 4430000000000, "unit": "kwh", "year": 2025, "what": "earth_market.what.generated", "printed": {"value": 4429.502, "unit": "billion_kwh"}, "source": "eia", "url": "https://www.eia.gov/totalenergy/data/browser/csv.php?tbl=T07.01", "table": "Table 7.1, Electricity Net Generation, Total: the year", "read": "2026-12-21"}
+    },
+    {
+      "id": "uranium", "name": "earth_market.good.uranium", "kind": "energy",
+      "price": {"usd": 128.6, "per": "kg", "year": 2025, "what": "earth_market.what.uranium_oxide", "printed": {"value": 58.34, "unit": "usd_lb"}, "source": "eia", "url": "https://www.eia.gov/totalenergy/data/browser/csv.php?tbl=T08.02", "table": "Table 8.2, Average Price of Domestic Purchases: the year", "read": "2026-12-21"},
+      "usa": {"amount": 957.1, "unit": "t", "year": 2025, "what": "earth_market.what.uranium_oxide_made", "printed": {"value": 2.11, "unit": "million_lb"}, "source": "eia", "url": "https://www.eia.gov/totalenergy/data/browser/csv.php?tbl=T08.02", "table": "Table 8.2, Domestic Concentrate Production: the year", "read": "2026-12-21"}
+    },
+    {
+      "id": "cement", "name": "earth_market.good.cement", "kind": "building",
+      "price": {"usd": 160, "per": "t", "year": 2025, "estimate": true, "what": "earth_market.what.at_the_plant", "printed": {"value": 160, "unit": "usd_t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-cement.pdf", "table": "Salient Statistics: Price, average mill unit value, dollars per metric ton", "read": "2026-12-21"},
+      "world": {"amount": 3800000000, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.made", "printed": {"value": 3800000, "unit": "thousand_t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-cement.pdf", "table": "World Production and Capacity: World total (rounded)", "read": "2026-12-21"},
+      "usa": {"amount": 84000000, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.made", "printed": {"value": 84000, "unit": "thousand_t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-cement.pdf", "table": "Salient Statistics: Portland, blended, and masonry cement", "read": "2026-12-21"}
+    },
+    {
+      "id": "sand_gravel", "name": "earth_market.good.sand_gravel", "kind": "building",
+      "price": {"usd": 14.5, "per": "t", "year": 2025, "estimate": true, "what": "earth_market.what.at_the_pit", "printed": {"value": 14.5, "unit": "usd_t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-sand-gravel.pdf", "table": "Salient Statistics: Price, average unit value, dollars per metric ton", "read": "2026-12-21"},
+      "usa": {"amount": 870000000, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.dug", "printed": {"value": 870, "unit": "million_t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-sand-gravel.pdf", "table": "Salient Statistics: Sold or used by producers", "read": "2026-12-21"}
+    },
+    {
+      "id": "crushed_stone", "name": "earth_market.good.crushed_stone", "kind": "building",
+      "price": {"usd": 18.5, "per": "t", "year": 2025, "estimate": true, "what": "earth_market.what.at_the_pit", "printed": {"value": 18.5, "unit": "usd_t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-stone-crushed.pdf", "table": "Salient Statistics: Price, average unit value, dollars per metric ton", "read": "2026-12-21"},
+      "usa": {"amount": 1500000000, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.dug", "printed": {"value": 1500, "unit": "million_t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-stone-crushed.pdf", "table": "Salient Statistics: Sold or used by producers", "read": "2026-12-21"}
+    },
+    {
+      "id": "gypsum", "name": "earth_market.good.gypsum", "kind": "building",
+      "price": {"usd": 13, "per": "t", "year": 2025, "estimate": true, "what": "earth_market.what.at_the_mine", "printed": {"value": 13, "unit": "usd_t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-gypsum.pdf", "table": "Salient Statistics: Price, annual average, dollars per metric ton: Crude, free on board (f.o.b.) mine", "read": "2026-12-21"},
+      "world": {"amount": 160000000, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.mined_ore", "printed": {"value": 160000, "unit": "thousand_t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-gypsum.pdf", "table": "World Mine Production: World total (rounded)", "read": "2026-12-21"},
+      "usa": {"amount": 20000000, "unit": "t", "year": 2025, "estimate": true, "what": "earth_market.what.mined_ore", "printed": {"value": 20000, "unit": "thousand_t"}, "source": "usgs", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-gypsum.pdf", "table": "Salient Statistics: Crude", "read": "2026-12-21"}
+    },
+    {
+      "id": "car", "name": "earth_market.good.car", "kind": "vehicles",
+      "price": {"usd": 33340, "per": "each", "year": 2024, "what": "earth_market.what.new_car", "printed": {"value": 33342, "unit": "usd_each"}, "source": "ornl-tedb", "url": "https://tedb.ornl.gov/downloads/spreadsheets/Table10_10.xlsx", "table": "Table 10.10, Total, current dollars", "read": "2026-12-21"},
+      "usa": {"amount": 1280000, "unit": "each", "year": 2025, "what": "earth_market.what.assembled", "printed": {"value": 1.28, "unit": "million"}, "source": "federal-reserve", "url": "https://www.federalreserve.gov/releases/g17/current/table3.htm", "table": "G.17, Table 3, Motor Vehicle Assemblies: Autos, the year's average", "read": "2026-12-21"}
+    },
+    {
+      "id": "light_truck", "name": "earth_market.good.light_truck", "kind": "vehicles",
+      "price": {"usd": 50170, "per": "each", "year": 2024, "what": "earth_market.what.new_light_truck", "printed": {"value": 50170, "unit": "usd_each"}, "source": "ornl-tedb", "url": "https://tedb.ornl.gov/downloads/spreadsheets/Table10_11.xlsx", "table": "Table 10.11, Total, current dollars", "read": "2026-12-21"},
+      "usa": {"amount": 8700000, "unit": "each", "year": 2025, "what": "earth_market.what.assembled", "printed": {"value": 8.7, "unit": "million"}, "source": "federal-reserve", "url": "https://www.federalreserve.gov/releases/g17/current/table3.htm", "table": "G.17, Table 3, Motor Vehicle Assemblies: Light trucks, the year's average", "read": "2026-12-21"}
+    }
+  ]
+}

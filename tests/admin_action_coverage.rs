@@ -47,15 +47,11 @@ const MEMBER_COMMANDS: &[(&str, &str)] = &[
     ("/help", "lists the commands"),
     ("/revoke", "revokes one of your own devices"),
     ("/report", "says how to report someone"),
-    ("/dm", "sends a direct message"),
-    ("/dms", "lists your direct messages"),
     ("/friend-code", "makes your own friend code"),
     ("/redeem", "redeems a friend code"),
+    ("/nick", "changes your own name"),
     ("/pins", "lists the pinned messages"),
     ("/edit", "edits your own last message"),
-    ("/groups", "opens a view in the app (no server action)"),
-    ("/servers", "opens a view in the app (no server action)"),
-    ("/friends", "opens a view in the app (no server action)"),
 ];
 
 /// The registry's own routes.

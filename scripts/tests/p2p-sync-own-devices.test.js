@@ -122,7 +122,9 @@ function loadChat({ confirmAnswer = true, notes: keeps = null } = {}) {
   const run = (rel) => vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   run("shared/events.js");
   run("shared/chat-access.js"); // who can read and post (2026-11-02), as web/chat/index.html loads it before app.js
+  run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
   run("chat/app.js");
+  run("chat/chat-my-name.js"); // who I am here, and what a command does
   for (const name of ["updateUserList", "updateStats", "renderServerList", "hosIcon", "shortKey", "esc", "renderMessage"]) {
     if (typeof ctx[name] !== "function") ctx[name] = () => "";
   }

@@ -44,6 +44,7 @@ pub mod raw_frame;
 pub mod i18n;
 /// The household permit and a refused build's codes (was in `systems::construction::shared`).
 pub mod build_permission;
+pub mod chat_commands; // The commands a person can type in the chat (data/chat_commands.json).
 /// The crash-safe file write (was `persistence::write_atomic`).
 pub mod atomic_write;
 /// JSON Merge Patch (RFC 7396): what changed in a JSON document, for the one writer of config.json

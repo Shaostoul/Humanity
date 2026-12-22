@@ -204,6 +204,8 @@ pub struct RelayState {
     pub connection_count: AtomicUsize,
     /// Per-key last typing indicator time (for typing rate limiting).
     pub typing_timestamps: RwLock<HashMap<String, Instant>>,
+    /// When each key last changed its name, for its limit a day (handlers/names.rs).
+    pub name_changes: RwLock<HashMap<String, Vec<Instant>>>,
     /// Upload token → public key mapping (M-4: per-session upload tokens).
     pub upload_tokens: RwLock<HashMap<String, String>>,
     /// Ten-minute tickets that each open one members-only Media file (R3-8, media_ticket.rs).
@@ -478,6 +480,7 @@ impl RelayState {
             kicked_keys: RwLock::new(HashSet::new()),
             connection_count: AtomicUsize::new(0),
             typing_timestamps: RwLock::new(HashMap::new()),
+            name_changes: RwLock::new(HashMap::new()),
             upload_tokens: RwLock::new(HashMap::new()),
             media_tickets: Default::default(),
             media_marks: Default::default(),
@@ -816,6 +819,15 @@ pub enum RelayMessage {
     NameTaken {
         message: String,
     },
+
+    /// Ask to go by `name` here (2026-12-21, handlers/names.rs); answered with `my_name`.
+    #[serde(rename = "name_change")]
+    NameChange { name: String },
+
+    /// The name this person goes by here, to each socket of theirs: at sign-in, and as the answer to
+    /// a `name_change` or `/nick`: `asked`, with `was` when it changed or why it did not (`refused`).
+    #[serde(rename = "my_name")]
+    MyName { #[serde(skip)] to: String, name: Option<String>, was: Option<String>, asked: Option<String>, refused: Option<String> },
 
     /// Private system message — only delivered to a specific peer.
     /// The `to` field is checked by the send loop; it's stripped before sending.
@@ -3201,7 +3213,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 }
                 return;
             }
-            let mut final_name = display_name.clone();
+            let mut final_name = crate::relay::handlers::names::at_sign_in(&state, &public_key, display_name.clone());
 
                 // Handle link code redemption.
                 if let Some(ref code) = link_code {
@@ -3244,7 +3256,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 // Validate name format: only letters, numbers, underscores, dashes.
                 // WHY: Prevents homoglyph attacks (Cyrillic і vs Latin i, etc.)
                 if let Some(ref name) = final_name {
-                    if !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-') || name.is_empty() || name.len() > 24 {
+                    if !crate::relay::handlers::names::well_formed(name) {
                         let err = RelayMessage::NameTaken {
                             message: "Names can only contain letters (A-Z), numbers, underscores, and dashes. Max 24 characters.".to_string(),
                         };
@@ -3400,6 +3412,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
 
                 // Register peer and upload token mapping.
                 state.peers.write().await.insert(public_key.clone(), peer);
+                let final_name = crate::relay::handlers::names::once_listed(&state, &public_key, final_name).await;
                 // The name may have gone while this socket signed in (a revoke or a release between the
                 // check above and this line, which could not see a socket not yet listed): then this
                 // socket is taken off the list again and closed, before it has an upload token or anyone
@@ -3430,20 +3443,10 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
 
                 info!("Peer connected");
 
-                // Unclaimed-server notice (v0.936): while no admin exists, tell
-                // each connecting (non-bot) user how the owner claims it. Tells
-                // a stranger nothing useful - the code itself only exists on
-                // the host's console/disk. Said on THIS socket only (W9, 2026-10-11): a Private
-                // reaches every socket of the key, so the Chat tab repeated it each time a
-                // standalone page signed in or a socket reconnected.
                 // Whether the server has an owner goes to every socket ("Claim ownership" shows while not).
                 let unclaimed = state.claim_code.read().await.is_some();
                 let owner_state = RelayMessage::OwnerState { has_owner: !unclaimed };
                 let _ = ws_tx.send(Message::Text(serde_json::to_string(&owner_state).unwrap().into())).await;
-                if !public_key.starts_with("bot_") && unclaimed {
-                    let notice = RelayMessage::System { message: crate::relay::handlers::owner::UNCLAIMED_NOTICE.to_string() };
-                    let _ = ws_tx.send(Message::Text(serde_json::to_string(&notice).unwrap().into())).await;
-                }
                 crate::relay::handlers::owner::accept::on_connect(&state, &public_key); // an owner change waiting on this key's check
 
                 // Send current peer list to the new peer, with THIS socket's own upload token
@@ -3456,6 +3459,22 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                     hidden_keys: Vec::new(), // peer_list_for already left them out
                 }).unwrap();
                 let _ = ws_tx.send(Message::Text(list_msg.into())).await;
+
+                // The name they go by here, which their app shows and keeps (handlers/names.rs).
+                let _ = ws_tx.send(Message::Text(serde_json::to_string(&crate::relay::handlers::names::my_name(&public_key, final_name.as_deref())).unwrap().into())).await;
+
+                // Unclaimed-server notice (v0.936): while no admin exists, tell
+                // each connecting (non-bot) user how the owner claims it. Tells
+                // a stranger nothing useful - the code itself only exists on
+                // the host's console/disk. Said on THIS socket only (W9, 2026-10-11): a Private
+                // reaches every socket of the key, so the Chat tab repeated it each time a
+                // standalone page signed in or a socket reconnected.
+                // After the peer list: a System line before it is a refused sign-in to a page
+                // (web/shared/relay-session.js), so Files, Market and Settings read it as one (BUG-611).
+                if !public_key.starts_with("bot_") && unclaimed {
+                    let notice = RelayMessage::System { message: crate::relay::handlers::owner::UNCLAIMED_NOTICE.to_string() };
+                    let _ = ws_tx.send(Message::Text(serde_json::to_string(&notice).unwrap().into())).await;
+                }
 
                 // Send full user list (online + offline) to the new peer.
                 if let Ok(all_users) = state.db.list_all_users_with_keys() {
@@ -3662,7 +3681,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
             // Reports (handlers/reports.rs): the receipt to its reporter, the list to whoever asked for it;
             // call forwarder credentials (call_credentials.rs) to whoever asked for them; an admin's
             // erase receipt (handlers/account_erase.rs) to that admin.
-            if let RelayMessage::ReportReceived { to: ref who, .. } | RelayMessage::Reports { to: ref who, .. } | RelayMessage::HeldItems { to: ref who, .. } | RelayMessage::CallCredentials { to: ref who, .. } | RelayMessage::AdminEraseDone { to: ref who, .. } | RelayMessage::KeyCards { to: ref who, .. }
+            if let RelayMessage::ReportReceived { to: ref who, .. } | RelayMessage::Reports { to: ref who, .. } | RelayMessage::HeldItems { to: ref who, .. } | RelayMessage::CallCredentials { to: ref who, .. } | RelayMessage::AdminEraseDone { to: ref who, .. } | RelayMessage::MyName { to: ref who, .. } | RelayMessage::KeyCards { to: ref who, .. }
                 | RelayMessage::OwnerReply { to: ref who, .. } | RelayMessage::OwnerChangeReady { to: ref who, .. } | RelayMessage::OwnerChangeCheck { to: ref who, .. } = msg {
                 if who != &my_key_for_broadcast { continue; }
             }
@@ -4156,15 +4175,10 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                     continue;
                                 }
 
-                                // Handle slash commands (but not paths like /uploads/...).
-                                // Only the COMMAND WORD may not contain a dot — checking the
-                                // whole message made every dotted-argument command unreachable
-                                // (`/server-add https://example.com`, `/report bob spam.`):
-                                // the text fell through and posted as PUBLIC chat instead.
+                                // A command (chat_commands.rs says what one is; a path is words) is answered to
+                                // the sender alone and never posted. Its list: data/chat_commands.json.
                                 let trimmed = content.trim();
-                                let first_word = trimmed.split_whitespace().next().unwrap_or("");
-                                if trimmed.starts_with('/') && !trimmed.starts_with("/uploads/") && !first_word.contains('.') {
-                                    let cmd = trimmed.split_whitespace().next().unwrap_or("").to_lowercase();
+                                if let Some(cmd) = humanity_core::chat_commands::typed(trimmed) {
                                     match cmd.as_str() {
                                         "/link" => {
                                             // A one-time device link code (private, only the sender sees it), only for a
@@ -4174,72 +4188,11 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                         }
                                         "/help" => {
                                             let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
-                                            let mut help_text = vec![
-                                                "📖 Available commands:".to_string(),
-                                                "  /help — Show this message".to_string(),
-                                                "  /link — Generate a code to link another device".to_string(),
-                                                "  /revoke <key_prefix> — Remove a stolen/lost device from your name".to_string(),
-                                                "  /users — List all registered users (online/offline)".to_string(),
-                                                "  /report - How to report someone (Report on their message, conversation or name)".to_string(),
-                                                "  /dms — List your DM conversations".to_string(),
-                                                "  /edit <text> — Edit your last message".to_string(),
-                                                "  /pins — List pinned messages".to_string(),
-                                                "  /friend-code — Generate a friend code to share outside the platform".to_string(),
-                                                "  /redeem <code> — Redeem a friend code (auto-mutual-follow)".to_string(),
-                                                "  /server-list — List federated servers".to_string(),
-                                                "  /claim <code> - Become the owner of a server that has none (the code is in the server's log; Claim ownership in Server Settings does the same)".to_string(),
-                                            ];
-                                            if is_staff_role(&role) {
-                                                help_text.push("".to_string());
-                                                help_text.push("🛡️ Moderator commands:".to_string());
-                                                help_text.push("  /kick <name> — Disconnect a user".to_string());
-                                                help_text.push("  /mute <name> — Mute a user".to_string());
-                                                help_text.push("  /unmute <name> — Unmute a user".to_string());
-                                                help_text.push("  /pin — Pin the last message in the channel".to_string());
-                                                help_text.push("  /unpin <N> — Unpin a message by its index".to_string());
-                                                help_text.push("  /reports - List the latest reports (the Reports page shows their evidence)".to_string());
-                                            }
-                                            if is_staff_role(&role) {
-                                                help_text.push("  /invite — Generate a one-time invite code for lockdown bypass".to_string());
-                                            }
-                                            if is_admin_role(&role) {
-                                                help_text.push("".to_string());
-                                                help_text.push("👑 Admin commands:".to_string());
-                                                help_text.push("  /ban <name> — Ban a user".to_string());
-                                                help_text.push("  /unban <name> — Unban a user".to_string());
-                                                help_text.push("  /mod <name> — Make a user a moderator".to_string());
-                                                help_text.push("  /unmod <name> — Remove moderator role".to_string());
-                                                help_text.push("  /verify <name> — Mark a user as verified".to_string());
-                                                help_text.push("  /donor <name> — Mark a user as a donor".to_string());
-                                                help_text.push("  /unverify <name> — Remove verified status".to_string());
-                                                help_text.push("  /lockdown — Toggle registration lockdown".to_string());
-                                                help_text.push("  /invite — Generate invite code for lockdown bypass".to_string());
-                                                help_text.push("  /wipe — Clear current channel's history".to_string());
-                                                help_text.push("  /wipe-all — Clear ALL channels' history".to_string());
-                                                help_text.push("  /gc — Garbage collect inactive names (90 days)".to_string());
-                                                help_text.push("  /channel-create <name> [--readonly] [desc] — Create a channel".to_string());
-                                                help_text.push("  /channel-delete <name> — Delete a channel".to_string());
-                                                help_text.push("  /channel-readonly <name> — Toggle read-only on a channel".to_string());
-                                                help_text.push("  /channel-reorder <name> <pos> — Set channel sort order (lower = higher)".to_string());
-                                                help_text.push("  /name-release <name> — Release a name (for account recovery)".to_string());
-                                                help_text.push("  /reports-clear - Delete the decided reports (open ones stay)".to_string());
-                                                help_text.push("".to_string());
-                                                help_text.push("🌐 Federation:".to_string());
-                                                help_text.push("  /server-add <url> [name] — Add a federated server".to_string());
-                                                help_text.push("  /server-remove <id> — Remove a federated server".to_string());
-                                                help_text.push("  /server-trust <id> <0-3> — Set trust tier".to_string());
-                                                help_text.push("  /server-federate <channel> — Toggle federation for a channel".to_string());
-                                                help_text.push("  /server-connect — Connect to all verified federated servers".to_string());
-                                            }
-                                            help_text.push("".to_string());
-                                            help_text.push("💡 Tips:".to_string());
-                                            help_text.push("  • Click ↩ on any message to reply".to_string());
-                                            help_text.push("  • **bold**, *italic*, `code`, ~~strike~~ for formatting".to_string());
-                                            let private = RelayMessage::Private {
-                                                to: my_key_for_recv.clone(),
-                                                message: help_text.join("\n"),
-                                            };
-                                            let _ = state_clone.broadcast_tx.send(private);
+                                            let _ = state_clone.broadcast_tx.send(RelayMessage::Private { to: my_key_for_recv.clone(), message: crate::relay::chat_commands::help(&role) });
+                                        }
+                                        "/nick" => {
+                                            let name = trimmed.split_whitespace().skip(1).collect::<Vec<_>>().join("-");
+                                            crate::relay::handlers::names::change(&state_clone, &my_key_for_recv, &name).await;
                                         }
                                         "/channel-create" => {
                                             let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
@@ -4546,7 +4499,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                         }
                                         "/users" => {
                                             {
-                                                match state_clone.db.list_all_users() {
+                                                match state_clone.db.list_all_users_with_keys() {
                                                     Ok(users) => {
                                                         let online_names: std::collections::HashSet<String> = state_clone.peers.read().await.values()
                                                             .filter_map(|p| p.display_name.clone())
@@ -4554,7 +4507,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                                             .collect();
 
                                                         let mut lines = vec![format!("👥 Registered users ({}):", users.len())];
-                                                        for (name, role, key_count) in &users {
+                                                        for (name, _, role, key_count) in &users {
                                                             let is_online = online_names.contains(&name.to_lowercase());
                                                             let status = if is_online { "🟢" } else { "⚫" };
                                                             let role_badge = match role.as_str() {
@@ -4594,37 +4547,6 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                         // reports_v2, /reports-clear deletes the decided ones.
                                         "/report" | "/reports" | "/reports-clear" => {
                                             crate::relay::handlers::reports::handle_slash(&state_clone, &my_key_for_recv, &cmd).await;
-                                        }
-                                        "/dm" => {
-                                            // v0.279.0 LOW-1 cleanup: the old `/dm <name> <msg>`
-                                            // command built a `RelayMessage::Dm { encrypted: false }`
-                                            // server-side and stored plaintext in `messages` — the
-                                            // operator (anyone with DB read) could see every DM
-                                            // sent via this path. It bypassed `handle_dm` entirely,
-                                            // so the v0.267.0 "reject non-bot encrypted:false DMs"
-                                            // gate never fired here. Independent security review
-                                            // flagged it as LOW-1 ("acceptable with documented
-                                            // caveat") — we're now removing the caveat instead.
-                                            //
-                                            // The CLIENT is the only side that can build an E2EE
-                                            // envelope (recipient's Kyber pubkey + sender's secret);
-                                            // the server can't encrypt for the user. So the only
-                                            // safe `/dm` is one that points back at the chat UI's
-                                            // DM compose flow, which does build the envelope.
-                                            let private = RelayMessage::Private {
-                                                to: my_key_for_recv.clone(),
-                                                message: "/dm is disabled. Use the DM panel on the left side of the chat client — your client will end-to-end encrypt the message before sending. (Removed in v0.279.0: the server-side /dm stored plaintext.)".to_string(),
-                                            };
-                                            let _ = state_clone.broadcast_tx.send(private);
-                                        }
-                                        "/dms" => {
-                                            // Sealed-sender cutover: the relay cannot list
-                                            // conversations any more (it holds no DM graph).
-                                            let private = RelayMessage::Private {
-                                                to: my_key_for_recv.clone(),
-                                                message: "Your DM list lives on your device now — the server keeps no record of who you message. Open the DMs panel to see your conversations.".to_string(),
-                                            };
-                                            let _ = state_clone.broadcast_tx.send(private);
                                         }
                                         "/friend-code" => {
                                             // Text form of FriendCodeRequest — both clients'
@@ -5147,9 +5069,6 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                                 }
                                             }
                                         }
-                                        // Silently ignore client-side-only commands.
-                                        // (/dms has a real arm above; it can't reach here.)
-                                        "/groups" | "/servers" | "/friends" => {}
                                         _ => {
                                             let private = RelayMessage::Private {
                                                 to: my_key_for_recv.clone(),
@@ -6107,6 +6026,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 crate::relay::handlers::account_erase::handle_admin_erase(&state_clone, &my_key_for_recv, target, confirm_name).await;
                             }
                             // ── Privacy ──
+                            RelayMessage::NameChange { name } => crate::relay::handlers::names::change(&state_clone, &my_key_for_recv, &name).await,
                             RelayMessage::PrivacyUpdate { hide_presence } => {
                                 crate::relay::handlers::presence::handle_privacy_update(&state_clone, &my_key_for_recv, hide_presence).await;
                             }

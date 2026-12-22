@@ -131,12 +131,14 @@ building-in-the-world.md, "Building in a shared world").
   from which side (the storm, and later the dark tube as a second front, J), and how long the
   warning is. The schedule is data too, and attacks grow with the colony (J), so the fight stays
   constant. Who the attackers are is the story's, and his: the design needs only a row per kind
-  in `data/creatures.csv` ([creatures-and-combat.md](creatures-and-combat.md)).
+  in `data/creatures.csv` ([creatures-and-combat.md](creatures-and-combat.md)). How attackers are
+  made without end, and how one attack runs step by step, is proposed in
+  [alien-invasions.md](alien-invasions.md) (2026-12-22).
 - **Real damage.** What is hit breaks where it was hit, and repairs are a standing job: a breach
   welded shut while the wave is still at the wall ([educational-gameplay.md](educational-gameplay.md):
   "weld a barricade shut while aliens pound on the other side").
-- **Two modes.** Offline, a setting sets the attacks' size, as Hostile wildlife does today (Off by
-  default; creatures-and-combat.md section 3). On the story server, the server's rules set it.
+- **Two modes.** Offline, a setting of its own, Attacks, sets the attacks' size: Off, Drills only, Few
+  or Normal, starting at Few (decided 2026-12-22, [alien-invasions.md](alien-invasions.md) section 6). On the story server, the server's rules set it.
 - **The budget.** An attack is gameplay state, synced at a low rate: who is where, what was hit,
   and what broke. The storm, the sand and the muzzle flashes are local, never sent over the
   network (CLAUDE.md, compute and bandwidth).

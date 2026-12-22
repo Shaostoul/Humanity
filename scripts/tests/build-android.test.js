@@ -167,8 +167,15 @@ test("the phone app carries the pages' files and not the 3D world's", () => {
   for (const rel of ["data/i18n/en.json", "data/gui/theme.ron", "data/gui/navigation.json"]) {
     if (all.includes(rel)) assert.ok(files.includes(rel), `${rel} is not in the phone's files`);
   }
+  // What the Colony page reads for a planet colony: the planet file each colony names (Earth's card).
+  const colonies = fs.readdirSync(path.join(ROOT, "data", "colonies")).filter((n) => n.endsWith(".json"));
+  for (const n of colonies) {
+    const { planet } = JSON.parse(read(`data/colonies/${n}`));
+    if (planet) assert.ok(files.includes(`data/${planet}`), `data/${planet}, which data/colonies/${n} names, is not in the phone's files`);
+  }
   for (const rel of files) {
-    assert.ok(!rel.startsWith("assets/models/") && !rel.startsWith("assets/textures/") && !rel.startsWith("data/planets/"), `${rel} is the 3D world's`);
+    const planetMap = rel.startsWith("data/planets/") && !rel.endsWith(".ron");
+    assert.ok(!rel.startsWith("assets/models/") && !rel.startsWith("assets/textures/") && !planetMap, `${rel} is the 3D world's`);
     assert.ok(!rel.split("/").includes(".."), `${rel} leaves the folder`);
   }
   assert.ok(read("android/build-apk.sh").includes("release-files.js --phone-list"), "build-apk.sh does not package the phone list");

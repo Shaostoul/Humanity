@@ -6818,6 +6818,32 @@ fn snapshot_colony() {
     });
 }
 
+/// The Colony page with Earth chosen (2026-12-21, docs/design/colonies.md): the switch with Earth
+/// lit, where your home is (not here), the planet card from the in-game Earth's file, the way to the
+/// Map in a planet's words, and Earth's real market with milk's details open under its row.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_colony_earth() {
+    render_page_png("colony_earth", 1280, 1300, |ctx, theme, state| {
+        crate::gui::pages::colony::choose(ctx, "earth".to_string());
+        crate::gui::pages::colony::market::open(ctx, "milk");
+        crate::gui::pages::colony::draw(ctx, theme, state);
+    });
+}
+
+/// The same at a phone's width, in one long picture: one table under another without
+/// the United States' column, and cement's details one number under another.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_colony_earth_phone() {
+    render_page_png_covered("colony_earth_phone", PHONE_UPRIGHT.0, 7000, 200.0, PHONE_BARS, |ctx, theme, state| {
+        theme.touch_style(ctx);
+        crate::gui::pages::colony::choose(ctx, "earth".to_string());
+        crate::gui::pages::colony::market::open(ctx, "cement");
+        crate::gui::pages::colony::draw(ctx, theme, state);
+    });
+}
+
 /// The Profile page's Social links with the real logos (2026-11-29,
 /// docs/reference/findings/2026-11-29-brand-logos-for-profile-links.md): every mark on the same tile,
 /// logos in their brands' colours on white (Twitch, a YouTube channel, Facebook with no word beside

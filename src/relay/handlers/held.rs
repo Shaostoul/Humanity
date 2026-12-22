@@ -474,7 +474,7 @@ fn is_admin(state: &RelayState, key: &str) -> bool {
 }
 
 fn name_or_key(state: &RelayState, key: &str) -> String {
-    match state.db.name_for_key(key).ok().flatten() {
+    match state.db.current_name_for_key(key).ok().flatten() {
         Some(n) if !n.is_empty() => n,
         _ => key.chars().take(8).collect(),
     }
