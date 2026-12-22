@@ -104,7 +104,7 @@
     get comesFrom() { return say('apps_shelf.own_project'); },
     // web: the app's "No Install here." names the button it leaves out; a web page has none.
     noInstall: (why) => say('apps_shelf.web.no_install', { why }),
-    // web: the app's NOT_IN_WINGET, said of the desktop app.
+    // web: the app's `apps_shelf.not_in_winget`, said of the desktop app.
     get notInWinget() { return say('apps_shelf.web.not_in_winget'); },
     get nothingMatches() { return say('apps_shelf.none_match_filters'); },
     get loading() { return say('common.loading'); },
@@ -115,7 +115,7 @@
     get gamesLine() { return say('apps_shelf.web.games_line'); },
     get addedLine() { return say('apps_shelf.web.added_line'); },
     get programsDesktop() { return say('apps_shelf.web.programs_line'); },
-    // The app's WHERE_FROM up to its Install, which a web page does not have (the line above says
+    // The app's `apps_shelf.where_from` up to its Install, which a web page does not have (the line above says
     // what the desktop app does).
     get whereFrom() { return say('apps_shelf.web.where_from'); },
     get toolOpensHere() { return say('apps_shelf.web.tool_opens_here'); },

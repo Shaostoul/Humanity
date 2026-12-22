@@ -20,11 +20,14 @@
 
   var ARTICLES = ['the ', 'a ', 'an '];
 
-  /** Hover notes on the two order chips. The desktop app shows the same words
-      (ORDER_TIP_AZ, ORDER_TIP_SUGGESTED in src/gui/pages/library.rs). */
-  var ORDER_TIP_AZ = 'Every shelf and every document by title, ignoring a leading The, A or An.';
-  var ORDER_TIP_SUGGESTED =
-    'The order the guides are meant to be read in, each one building on the one before.';
+  var NODE = typeof module === 'object' && module && module.exports;
+  /** The words by key (data/i18n/en.json): from i18n.js on a page, from the file itself under Node. */
+  function say(key) {
+    if (root.i18n && typeof root.i18n.t === 'function') return root.i18n.t(key);
+    var cur = NODE ? require('../../data/i18n/en.json') : root.HOS_I18N_EN;
+    key.split('.').forEach(function(part) { cur = cur && typeof cur === 'object' ? cur[part] : undefined; });
+    return typeof cur === 'string' ? cur : key;
+  }
 
   /** Where the choice is kept in this browser: 'az' (the default) or 'suggested'. */
   var ORDER_STORAGE_KEY = 'hos_library_order';
@@ -84,13 +87,15 @@
   }
 
   var api = {
-    ORDER_TIP_AZ: ORDER_TIP_AZ,
-    ORDER_TIP_SUGGESTED: ORDER_TIP_SUGGESTED,
+    /** Hover notes on the two order chips: the desktop app's words, by the same keys, asked for when
+        they are shown. */
+    get ORDER_TIP_AZ() { return say('library.order_az_hint'); },
+    get ORDER_TIP_SUGGESTED() { return say('library.order_suggested_hint'); },
     ORDER_STORAGE_KEY: ORDER_STORAGE_KEY,
     titleSortKey: titleSortKey,
     orderByTitle: orderByTitle,
     railOrder: railOrder,
   };
-  if (typeof module === 'object' && module && module.exports) module.exports = api;
+  if (NODE) module.exports = api;
   else root.hosLibraryOrder = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

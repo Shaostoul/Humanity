@@ -34,10 +34,10 @@ function iconLetter(name) {
 /** Human wording for a record's embed review state (shown on hover) */
 function embedLabel(embed) {
   if (!embed) return '';
-  if (embed.status === 'allowed') return 'Embedding: allowed (' + (embed.basis || '') + ')';
-  if (embed.status === 'forbidden') return 'Embedding: forbidden (' + (embed.basis || '') + ')';
-  if (embed.status === 'unknown') return 'Embedding: terms could not be found';
-  return 'Embedding: not yet reviewed';
+  if (embed.status === 'allowed') return i18n.t('websites.embed_allowed', { basis: embed.basis || '' });
+  if (embed.status === 'forbidden') return i18n.t('websites.embed_forbidden', { basis: embed.basis || '' });
+  if (embed.status === 'unknown') return i18n.t('websites.embed_unknown');
+  return i18n.t('websites.embed_unreviewed');
 }
 
 /** Load the database and render. A missing file leaves only custom bookmarks. */
@@ -77,7 +77,7 @@ function fillCategorySelect() {
   SITE_CATEGORIES.forEach(function(c) {
     html += '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>';
   });
-  html += '<option value="custom" selected>Custom</option>';
+  html += '<option value="custom" selected>' + esc(i18n.t('gameplay.preset.custom')) + '</option>';
   sel.innerHTML = html;
 }
 
@@ -107,7 +107,7 @@ function categoryName(id) {
   for (var i = 0; i < SITE_CATEGORIES.length; i++) {
     if (SITE_CATEGORIES[i].id === id) return SITE_CATEGORIES[i].name;
   }
-  return id === 'custom' ? 'Custom' : id;
+  return id === 'custom' ? i18n.t('gameplay.preset.custom') : id;
 }
 
 /** Collect category ids: the file's order first, then any custom ones */
@@ -129,7 +129,7 @@ function renderFilters() {
   var sites = getAllSites();
   var cats = getCategories(sites);
   var el = document.getElementById('cat-filters');
-  var html = '<span role="button" tabindex="0" class="cat-pill' + (activeCategory === '' ? ' active' : '') + '" ' + hosOn.attr('click', 'setCategory(\'\')') + '>All</span>';
+  var html = '<span role="button" tabindex="0" class="cat-pill' + (activeCategory === '' ? ' active' : '') + '" ' + hosOn.attr('click', 'setCategory(\'\')') + '>' + esc(i18n.t('things.all')) + '</span>';
   cats.forEach(function(c) {
     html += '<span role="button" tabindex="0" class="cat-pill' + (activeCategory === c ? ' active' : '') + '" ' + hosOn.attr('click', 'setCategory(' + hosArg(c) + ')') + '>' + esc(categoryName(c)) + '</span>';
   });
@@ -187,12 +187,12 @@ function renderSites() {
       var color = stringColor(domain || s.name);
       var hasUrl = !!s.url;
       var tag = hasUrl ? 'a' : 'div';
-      var review = s._custom ? 'Your bookmark' : embedLabel(s.embed);
+      var review = s._custom ? i18n.t('websites.web.your_bookmark') : embedLabel(s.embed);
       var hrefAttr = (hasUrl ? ' href="' + esc(s.url) + '" target="_blank" rel="noopener"' : '') +
         ' title="' + esc(s.name + '\n' + (s.url || '') + '\n' + review) + '"';
       var clickHandler = hasUrl ? ' ' + hosOn.attr('click', 'event.preventDefault();openSite(' + hosArg(s.url) + ')') + '' : '';
 
-      html += '<' + tag + ' class="site-card"' + hrefAttr + clickHandler + '>' +
+      html += '<' + tag + ' class="site-card"' + hrefAttr + clickHandler + '>' + // i18n-exempt: a tag's class, not words
         '<div class="site-icon" style="background:' + color + '">' + letter + '</div>' +
         '<div class="site-info">' +
           '<div class="site-name">' + esc(s.name) + '</div>' +
@@ -202,7 +202,7 @@ function renderSites() {
 
       // Delete button for custom bookmarks
       if (s._custom) {
-        html += '<button class="bookmark-delete" ' + hosOn.attr('click', 'event.preventDefault();event.stopPropagation();deleteBookmark(' + hosArg(s.url) + ',' + hosArg(s.name) + ')') + ' title="Remove bookmark" data-tip="Remove" data-tip-desc="Delete this custom bookmark.">✕</button>';
+        html += '<button class="bookmark-delete" ' + hosOn.attr('click', 'event.preventDefault();event.stopPropagation();deleteBookmark(' + hosArg(s.url) + ',' + hosArg(s.name) + ')') + ' title="' + esc(i18n.t('websites.web.remove_title')) + '" data-tip-desc="' + esc(i18n.t('websites.web.remove_hint')) + '">✕</button>';
       }
 
       html += '</' + tag + '>';
@@ -211,7 +211,7 @@ function renderSites() {
   });
 
   if (!html) {
-    html = '<div class="empty-state">No sites match your search.</div>';
+    html = '<div class="empty-state">' + esc(i18n.t('websites.web.none_match')) + '</div>';
   }
 
   document.getElementById('site-list').innerHTML = html;

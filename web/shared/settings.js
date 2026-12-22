@@ -19,10 +19,10 @@
   ];
 
   const FONT_SIZES = [
-    { label: "Small", value: "small", size: "14px" },
-    { label: "Medium", value: "medium", size: "16px" },
-    { label: "Large", value: "large", size: "18px" },
-    { label: "XL", value: "xl", size: "20px" }
+    { label: "Small", value: "small", size: "14px" }, // i18n-exempt: shown by key (SIZE_KEYS below)
+    { label: "Medium", value: "medium", size: "16px" }, // i18n-exempt: shown by key (SIZE_KEYS below)
+    { label: "Large", value: "large", size: "18px" }, // i18n-exempt: shown by key (SIZE_KEYS below)
+    { label: "XL", value: "xl", size: "20px" } // i18n-exempt: shown by key (SIZE_KEYS below)
   ];
 
   const THEMES = {
