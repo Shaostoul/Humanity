@@ -1144,11 +1144,20 @@ Time to three pressures, with nobody patching. The same three numbers work for a
 | One 55 x 55 m hangar, shut | 3.4 hours | 2 minutes | 8 s | 1 s |
 | A home's pod, shut, 192 m3 | 60 s | under 1 s | at once | at once |
 
+**These numbers live here.** [alien-invasions.md](alien-invasions.md) 3.3 quotes them and agrees; a change is
+made in this table first, from `sealing.js`.
+
 These are to 70 kPa. For any space, the seconds are **0.0031 x volume / hole** to 70 kPa and
 **0.0083 x volume / hole** to 37.6 kPa (m3 and m2).
 
-**What can make a hole.** The hull is 592 mm of steel, which no hand weapon or small stone goes
-through. That leaves a craft or a big charge, a worn seal, a roof pane, and the ship's own doors:
+**What can make a hole.** Never a person of the fleet. The operator, 2026-12-22: "Just to specify there will
+be a PvP arena. However the lore of the story is humanity is united in peaceful harmony. We don't want humans
+doing anything reckless on the fleet ships but, by all means blow holes in the derelict alien station they're
+raiding." So a hole here comes from an attacker, from debris, or from an accident. How a player's charge or
+cutter refuses to work aboard is [alien-invasions.md](alien-invasions.md) 4.1.
+
+The hull is 592 mm of steel, which no hand weapon or small stone goes through. That leaves an attacker's
+craft or big charge, a worn seal, a roof pane, and the ship's own doors:
 
 - **A lost 2 x 2 m roof pane** takes 19 days to thin the ring. On the grass 54 m below nobody would
   feel it. On the roof's walk it blows 34 m/s at 1.5 m away and 3 m/s at 5 m, so roof crews clip on.
@@ -1285,6 +1294,27 @@ Answers to what [alien-invasions.md](alien-invasions.md) section 9 asks:
   outside comes up through the same level, so it is a refuge from air loss and storms, not from
   intruders.
 
+**The Arena cannot harm the ship (proposed).** It is the one place aboard where weapons work on people, so it
+is split by what a weapon can do:
+
+| Match | Where | What protects the ship |
+|---|---|---|
+| On foot, with hand weapons | An arena hall in the town, on the grass level | It stands on the floor's soil and deck, never against the hull or the roof |
+| Walkers, craft, heavy guns, charges | Off the ship: a hull of its own out of reach of the fleet's beacon, or open ground on a moon | Distance. Nothing it does can reach a ring |
+
+- **Its weapons belong to it.** They arm only inside, hearing the Arena's own beacon, and go dead at the
+  door. That is 4.1's lock the other way round. Your own gear is lent a twin for the match (J).
+- **Its walls are a box inside a box:** an inner wall that is meant to be shot and swapped, a gap, and an
+  outer wall that no weapon on the Arena's list can pass even without the inner one. A test holds the list to
+  the wall, so a modder's gun that is too strong is refused indoors, with the reason, and sent outside.
+- **It has its own air and smoke vents,** and its doors shut for the match.
+- **Damage in a match is not damage to the ship.** The server keeps it with the match and drops it at the end.
+
+**A derelict uses the same layers, broken.** A part is the same data on any hull, so a dead station needs no
+code of its own: nothing feeds its parts, its flaps and shutters may be stuck, its doors may have no charge
+left, and any of its walls may be cut or blown. The sums of 13.2 then decide how long each room lasts. What
+is found there is the raid plan's (alien-invasions.md section 13).
+
 ### 13.8 What the code has today, and must change
 
 - `atmosphere.rs` empties any unsealed room by 5% a second, whatever the size of the hole or the room.
@@ -1302,7 +1332,7 @@ Answers to what [alien-invasions.md](alien-invasions.md) section 9 asks:
 | Rung | What | Checked by |
 |---|---|---|
 | 1 | A hole as data: its area, which part, when it opened. The times of 13.2 in `atmosphere.rs`, oxygen by its own pressure | the table comes out of the code; the old 5% rule fails it |
-| 2 | Parts as data (`data/ship/parts.ron` (planned): volume, what feeds it, what shuts it) and the deck's flaps | a 16 m2 hole leaves a hall within 5 kPa of the ring |
+| 2 | Parts as data (`data/ship/parts.ron` (planned): volume, what feeds it, what shuts it, and whether each door still works, so a derelict can use it) and the deck's flaps | a 16 m2 hole leaves a hall within 5 kPa of the ring; the same part with nothing feeding it empties by 13.2 |
 | 3 | The ring loses the air (rung e of 12.10), the server keeps the parts' states | two players agree |
 | 4 | Patching: the plates of 13.6, by hand and by tug | a hole mended in an hour costs what the table says |
 | 5 | The shutters and the refuge as things in the world | with ship-gen and homestead-decks, whose files those are |
@@ -1315,6 +1345,8 @@ Answers to what [alien-invasions.md](alien-invasions.md) section 9 asks:
    as strong everywhere.
 2. **A refuge at the foot of every home's lift,** one room for both storms and lost air. Recommended.
 3. **Spare air for each ring,** 1% to begin with. Recommended.
+4. **The Arena split in two:** hand weapons in a hall in the town; walkers, craft, heavy guns and charges
+   off the ship. Recommended.
 
 ### 13.11 Sources, all read 2026-12-22
 
