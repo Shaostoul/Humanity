@@ -5,6 +5,12 @@
 //! itself goes between the devices, so each app has to hang up on them. Someone whose connection
 //! dropped signs in again within seconds and is put back, so they are given [`GONE_FOR`] first (the
 //! website's: web/chat/chat-voice-rooms.js `ROOM_GONE_MS`).
+//!
+//! A connection that worked and was lost while both people are still in the room is made again, as the
+//! website makes it (`redialRoomPeer`): one of the two dials first ([`DIAL_FIRST`]), the other only if
+//! that did not reach it ([`DIAL_SECOND`]), so the two never dial together. The one dialled may not have
+//! noticed yet that the old connection is dead, so a new offer takes the place of one that has gone
+//! quiet (net/webrtc.rs `QUIET_FOR`).
 
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
@@ -13,6 +19,13 @@ use crate::gui::GuiState;
 
 /// How long someone may be off the room's list before this app hangs up on them.
 pub(crate) const GONE_FOR: Duration = Duration::from_secs(15);
+
+/// How long after a connection is lost the smaller key of the two dials again. Not at once: someone who
+/// leaves the room closes their connection a moment before the list without them comes.
+const DIAL_FIRST: Duration = Duration::from_secs(2);
+
+/// How long after it the larger key does, unless they are connected again by then (the website's wait).
+const DIAL_SECOND: Duration = Duration::from_secs(8);
 
 /// A `voice_channel_list` frame, after the rosters it names were taken (frame_ws_poll.rs). It names
 /// every room we may join, so a channel it leaves out has nobody we may see in voice, and being in the
@@ -55,10 +68,42 @@ pub(crate) fn on_list(gs: &mut GuiState, frame: &serde_json::Value, now: Instant
 /// made gets the same wait, since no other list need come.
 pub(crate) fn on_connected(gs: &mut GuiState, peer: &str, now: Instant) {
     gs.calls.voice_connected_peers.insert(peer.to_string());
-    let Some(room) = gs.calls.voice_active_room.as_deref() else { return };
-    let Some(channel) = gs.chat.chat_channels.iter().find(|c| c.id == room && c.voice_joined) else { return };
-    if !channel.voice_participants.iter().any(|(k, _)| k == peer) {
+    if on_my_rooms_list(gs, peer) == Some(false) {
         start_the_wait(gs, peer.to_string(), now);
+    }
+}
+
+/// Whether `peer` is on the list of the voice room I am in; None when I am in none on this server.
+fn on_my_rooms_list(gs: &GuiState, peer: &str) -> Option<bool> {
+    let room = gs.calls.voice_active_room.as_deref()?;
+    let channel = gs.chat.chat_channels.iter().find(|c| c.id == room && c.voice_joined)?;
+    Some(channel.voice_participants.iter().any(|(k, _)| k == peer))
+}
+
+/// The voice connection to `peer` is gone (frame_net.rs). One that worked, to someone still in my room,
+/// is made again by [`dial_the_lost`]. The person I am in a call with is the call's to end.
+pub(crate) fn on_closed(gs: &mut GuiState, peer: &str, now: Instant) {
+    let worked = gs.calls.voice_connected_peers.remove(peer);
+    let in_a_call = gs.calls.call_active.as_ref().is_some_and(|(k, _)| k == peer);
+    if worked && !in_a_call && on_my_rooms_list(gs, peer) == Some(true) {
+        let wait = if gs.profile.profile_public_key.as_str() < peer { DIAL_FIRST } else { DIAL_SECOND };
+        gs.calls.voice_redial.insert(peer.to_string(), now + wait);
+    }
+}
+
+/// Dial whoever's connection was lost, once their wait is over and if they are still in my room and not
+/// connected again. Run beside [`hang_up_on_the_gone`].
+pub(crate) fn dial_the_lost(gs: &mut GuiState, now: Instant) {
+    let due: Vec<String> = gs.calls.voice_redial.iter().filter(|(_, at)| now >= **at).map(|(k, _)| k.clone()).collect();
+    for key in due {
+        gs.calls.voice_redial.remove(&key);
+        if gs.calls.voice_connected_peers.contains(&key) || on_my_rooms_list(gs, &key) != Some(true) {
+            continue;
+        }
+        if let (Some(webrtc), Some(room)) = (&gs.calls.webrtc, &gs.calls.voice_active_room) {
+            log::info!("Voice: the connection to {} was lost, dialling again", humanity_core::text::prefix(&key, 8));
+            webrtc.offer_to_voice(key, room.clone());
+        }
     }
 }
 
@@ -194,6 +239,109 @@ mod tests {
         assert_eq!(joins(), 1, "I am not, and the room is mine to be in");
         list(&mut gs, &[("lounge", &[])], Instant::now());
         assert_eq!(joins(), 0, "a room I may not be in is left, not joined again");
+    }
+
+    /// In "crew" with a call manager of its own, connecting device to device: what it dials is heard.
+    fn dialling_in_crew(me: &str, peers: &[&str], now: Instant) -> GuiState {
+        let mut gs = in_crew(&[]);
+        gs.profile.profile_public_key = me.into();
+        gs.prefs.settings.call_connection = crate::net::call_connection::CallConnection::Direct;
+        let webrtc = crate::net::webrtc::WebrtcManager::start_on(me.into(), String::new(), "127.0.0.1:0");
+        webrtc.set_call_connection(crate::net::call_connection::CallConnection::Direct, Vec::new());
+        gs.calls.webrtc = Some(webrtc);
+        let here: Vec<&str> = peers.iter().copied().chain([me]).collect();
+        list(&mut gs, &[("crew", &here[..])], now);
+        for p in peers {
+            on_connected(&mut gs, p, now);
+        }
+        gs
+    }
+
+    /// Whom the manager has offered a connection to, heard for up to `wait`.
+    fn dialled(gs: &GuiState, wait: Duration) -> Option<String> {
+        let until = Instant::now() + wait;
+        while Instant::now() < until {
+            for said in gs.calls.webrtc.as_ref().unwrap().poll_outbound() {
+                let v: serde_json::Value = serde_json::from_str(&said).unwrap();
+                if v["signal_type"] == "offer" && v["room_id"] == "crew" {
+                    return v["to"].as_str().map(str::to_string);
+                }
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        None
+    }
+
+    const SOON: Duration = Duration::from_secs(10);
+    const NOT_AT_ALL: Duration = Duration::from_millis(300);
+
+    /// Seen red 2026-12-22, one part taken out at a time: with nobody dialled, "the smaller key dials
+    /// again", left None; with no first wait, "not in the first moment", left Some("bo"); with both keys
+    /// dialling first, "the larger key waits for the other", left Some("ann").
+    #[test]
+    fn a_lost_connection_is_made_again_by_one_of_the_two_first() {
+        let start = Instant::now();
+        // My key is the smaller: I dial first, but not in the moment before a list without them.
+        let mut gs = dialling_in_crew("ann", &["bo"], start);
+        on_closed(&mut gs, "bo", start);
+        assert!(connected(&gs).is_empty());
+        dial_the_lost(&mut gs, start + DIAL_FIRST - Duration::from_millis(1));
+        assert_eq!(dialled(&gs, NOT_AT_ALL), None, "not in the first moment");
+        dial_the_lost(&mut gs, start + DIAL_FIRST);
+        assert_eq!(dialled(&gs, SOON).as_deref(), Some("bo"), "the smaller key dials again");
+        // Mine is the larger: I leave it to them, and dial if they did not reach me.
+        let mut gs = dialling_in_crew("bo", &["ann"], start);
+        on_closed(&mut gs, "ann", start);
+        dial_the_lost(&mut gs, start + DIAL_SECOND - Duration::from_millis(1));
+        assert_eq!(dialled(&gs, NOT_AT_ALL), None, "the larger key waits for the other");
+        dial_the_lost(&mut gs, start + DIAL_SECOND);
+        assert_eq!(dialled(&gs, SOON).as_deref(), Some("ann"), "and dials if they did not");
+    }
+
+    /// Seen red 2026-12-22 with each of the five questions taken out, at its own line: "someone who left
+    /// is not dialled", "someone connected again is not dialled", "nobody is dialled in a room I left",
+    /// "a connection that never worked is not dialled again", "a call that ended is not dialled again".
+    #[test]
+    fn only_someone_still_in_the_room_and_not_back_is_dialled_again() {
+        let start = Instant::now();
+        let waiting = |gs: &GuiState| gs.calls.voice_redial.len();
+        // They left: the list without them came after their connection closed.
+        let mut gs = dialling_in_crew("ann", &["bo"], start);
+        on_closed(&mut gs, "bo", start);
+        list(&mut gs, &[("crew", &["ann"])], start);
+        dial_the_lost(&mut gs, start + DIAL_SECOND);
+        assert_eq!((dialled(&gs, NOT_AT_ALL), waiting(&gs)), (None, 0), "someone who left is not dialled");
+        // They reached me first.
+        let mut gs = dialling_in_crew("bo", &["ann"], start);
+        on_closed(&mut gs, "ann", start);
+        on_connected(&mut gs, "ann", start);
+        dial_the_lost(&mut gs, start + DIAL_SECOND);
+        assert_eq!((dialled(&gs, NOT_AT_ALL), waiting(&gs)), (None, 0), "someone connected again is not dialled");
+        // I left.
+        let mut gs = dialling_in_crew("ann", &["bo"], start);
+        gs.calls.voice_active_room = None;
+        on_closed(&mut gs, "bo", start);
+        assert_eq!(waiting(&gs), 0, "nobody is dialled in a room I left");
+        // One that never worked is not tried for ever.
+        let mut gs = dialling_in_crew("ann", &["bo"], start);
+        gs.calls.voice_connected_peers.clear();
+        on_closed(&mut gs, "bo", start);
+        assert_eq!(waiting(&gs), 0, "a connection that never worked is not dialled again");
+        // The person I am in a call with: hanging up on them is not a lost connection.
+        let mut gs = dialling_in_crew("ann", &["bo"], start);
+        gs.calls.call_active = Some(("bo".into(), "Bo".into()));
+        on_closed(&mut gs, "bo", start);
+        assert_eq!(waiting(&gs), 0, "a call that ended is not dialled again");
+    }
+
+    /// Seen red 2026-12-22 with the pump not asking: left None, right Some("bo").
+    #[test]
+    fn the_calls_pump_dials_the_lost() {
+        let mut gs = dialling_in_crew("ann", &["bo"], Instant::now());
+        gs.calls.voice_connected_peers.clear();
+        gs.calls.voice_redial.insert("bo".into(), Instant::now());
+        crate::engine::call_relay::pump(&mut gs);
+        assert_eq!(dialled(&gs, SOON).as_deref(), Some("bo"));
     }
 
     /// Seen red 2026-12-22: with the call not asked about, "the call is not the room's to end", left [].

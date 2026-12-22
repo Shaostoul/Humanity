@@ -145,6 +145,14 @@ Limits: 4,000 connections, 64 per caller address, closed after two minutes idle.
   stream route (`src/net/turn_stream.rs`: TCP plus TLS on a helper thread, then nonblocking on the
   call loop) and carries every TURN message down it. The events it reports up are `RelayReady`
   (with `over_stream`, which the call bar words) and `RelayUnavailable`.
+- **A voice room's connection that worked and was lost is made again** (2026-12-22,
+  `src/engine/voice_roster.rs` `on_closed` and `dial_the_lost`; the website's `redialRoomPeer`),
+  while both people are still in the room: the smaller key of the two dials after 2 seconds, the
+  other after 8 if that did not reach it. The one dialled may not have noticed yet that the old
+  connection is dead (str0m takes about 21 seconds), so a room's connection that has heard nothing
+  for 7 seconds (`QUIET_FOR`, `src/net/webrtc.rs`) gives way to a new offer from the same person.
+  One still heard from does not, so a person's second device never takes the first one's place. It
+  is one try for each loss: a new connection that never comes up is not dialled again.
 - **The call bar** (`src/gui/pages/chat/call_relay_bar.rs`) keeps the line; the room UI is
   `src/gui/pages/chat/voice_room.rs`; the choice in Settings is `src/gui/pages/settings/calls.rs`.
 
