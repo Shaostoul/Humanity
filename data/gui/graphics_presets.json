@@ -94,7 +94,7 @@
       "id": "minimum",
       "name": "Minimum (rigs only)",
       "unlisted": true,
-      "note": "NOT listed in Settings. The graphics the verification rigs run at while the operator uses his PC (2026-10-22, HUMANITY_LOW_IMPACT, src/engine/low_impact.rs; which rigs and when: scripts/lib/rig-needs.js): laid over the sandbox config and never saved. Drawing only: clouds off, bounced light at its Ambient level, sun shadows, god rays, ambient occlusion, grass and the night-sky extras off, rain at its least, few 3D tree models. It never names a setting that changes what the game does: the water waves (water_fft is the float), the trees that stand (tree_density), the rain path (gpu_particles off moves rain to the processor), the terrain shape or streaming, the weather. Keys are config.json names; src/engine/low_impact.rs tests that each one is.",
+      "note": "NOT listed in Settings. The graphics the verification rigs run at while the operator uses his PC (2026-10-22, HUMANITY_LOW_IMPACT, src/engine/low_impact.rs; which rigs and when: scripts/lib/rig-needs.js): laid over the sandbox config and never saved. Drawing only: clouds off, bounced light at its Ambient level, sun shadows, god rays, ambient occlusion, grass and the night-sky extras off, rain at its least, few 3D tree models. It never names a setting that changes what the game does: the water waves (water_fft: floating things ride the same waves that are drawn), the trees that stand (tree_density), the rain path (gpu_particles off moves rain to the processor), the terrain shape or streaming, the weather. Keys are config.json names; src/engine/low_impact.rs tests that each one is.",
       "values": {
         "cloud_quality": "low",
         "planet_clouds": false,

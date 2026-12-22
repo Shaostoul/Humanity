@@ -248,7 +248,7 @@
         // human waste takes to become safe".
         description: "Washing your hands with soap and water, scrubbing for at least 20 seconds, is the best way to get rid of germs in most situations; when soap and water are not at hand, use an alcohol-based hand sanitiser with at least 60% alcohol. Your Waste meter rises as you live: compost it before it passes 75, the level at which this game makes you unsanitary. In real life human waste takes months to years to become safe: see Toilets and Human Waste in the Library.",
         steps: [
-            (description: "Read: Handwashing and Personal Hygiene (Library)", objective: Learn(page: "library:handwashing_and_hygiene")),
+            (description: "Read: Handwashing and Hygiene (Library)", objective: Learn(page: "library:handwashing_and_hygiene")),
             (description: "Keep Waste at 75 or less for 3 days (I, Compost)", objective: Keep(reading: "vital.waste", max: Some(75.0), hours: 72.0)),
         ],
         rewards: [("soap_bar_0", 2)],
