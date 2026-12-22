@@ -418,13 +418,16 @@ function readAnswers(text) {
   return out;
 }
 
-/** Merge one batch's answers into `lang` in place: { merged, refused: [{ key, why }], absent: [key] }. */
-function mergeAnswers(lang, batch, answers) {
+/** Merge one batch's answers into `lang` in place: { merged, refused: [{ key, why }], absent: [key] }.
+ *  With `en`, the English the command read, a line it does not hold is refused: saving would drop it. */
+function mergeAnswers(lang, batch, answers, en) {
   const res = { merged: 0, refused: [], absent: [] };
   batch.forEach((row, i) => {
     const text = answers.get(i + 1);
     if (text === undefined) { res.absent.push(row.key); return; }
-    const why = problems(row.en, text, row.key);
+    const why = en && !en.has(row.key)
+      ? ['the English read has no such line: merge with the --texts the batch was made with, or it is gone since']
+      : problems(row.en, text, row.key);
     if (why.length) { res.refused.push({ key: row.key, line: i + 1, why: why.join('; ') }); return; }
     lang.words.set(row.key, text);
     lang.made.set(row.key, fingerprint(row.en));
@@ -604,7 +607,7 @@ function main() {
     let bad = 0;
     for (const file of o._.slice(1)) {
       const stem = file.replace(/\.[a-zA-Z-]+\.txt$/, '');
-      const res = mergeAnswers(lang, read(stem + '.json'), readAnswers(fs.readFileSync(file, 'utf8')));
+      const res = mergeAnswers(lang, read(stem + '.json'), readAnswers(fs.readFileSync(file, 'utf8')), en);
       const absent = o.partial ? [] : res.absent;
       console.log(path.basename(file) + ': ' + res.merged + ' merged, ' + res.refused.length + ' refused, ' + absent.length + ' unanswered');
       for (const r of res.refused) console.log('  line ' + r.line + ' ' + r.key + ': ' + r.why);
