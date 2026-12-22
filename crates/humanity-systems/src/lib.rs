@@ -171,6 +171,8 @@ pub mod sealing;
 pub mod animal_sharing;
 /// The ring's herds as counts: their grass, their walk, what they give (2026-12-22).
 pub mod ship_herds;
+/// How each kind of life is kept in the gene vault, and what it needs to live again (2026-12-22).
+pub mod gene_vault;
 pub mod ship_power;
 /// The mess hall's counter away from a server: a free crew meal one a meal time, and drinking
 /// water, counted on the save (ship homes increment 6; the shared world's are the server's).

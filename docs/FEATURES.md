@@ -7829,6 +7829,15 @@ and nobody receives the milk or wool.** docs/design/ship-animals.md.
 - Data: `data/livestock/sharing.ron`, `data/ship/animal_sections.ron`; the reasons are `animals.share.*` in `data/i18n/en.json`
 - Tests: in the first two files, and `src/engine/world_load_tests.rs` (`a_kind_that_may_not_share_the_coop_is_left_out`)
 
+### The Gene Vault's Data (2026-12-22)
+For every plant and animal in the game's files: which store of the gene vault it sleeps in (dry seed at -18 C, or cells at
+-196 C), what it needs to live again (ground, a laboratory, a mother, a host hen, eggs of its kind), and whether real
+people can do that today. A kind a modder adds has a place by itself. Aliens, monsters and spirits are kept out of
+Earth's store. **Data only: no vault stands in the ship and no page shows it yet.** docs/design/gene-vault.md.
+- Native: `crates/humanity-systems/src/gene_vault.rs` (`GeneVault`, `Kept`)
+- Data: `data/ship/gene_vault.ron`
+- Tests: in the same file (`every_kind_in_the_game_has_an_answer`)
+
 ### Home Machine Layout
 The data-driven machine layout for the 3D home: a catalog of machine types, placed instances + arrays
 (row x col grids), connections, conduit nodes/edges, and self-sufficiency loops. Machines carry a power
