@@ -244,7 +244,7 @@ fn toxic_threshold(gas: &str) -> Option<f32> {
 const O2_DAMAGE_THRESHOLD: f32 = 10.0;
 
 /// O2 percentage that triggers a warning (but no damage yet).
-const O2_WARNING_THRESHOLD: f32 = 16.0;
+pub(crate) const O2_WARNING_THRESHOLD: f32 = 16.0;
 
 /// Health damage per second from suffocation (at 0% O2).
 const SUFFOCATION_DAMAGE_MAX: f32 = 25.0;

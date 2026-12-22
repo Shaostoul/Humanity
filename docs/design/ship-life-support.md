@@ -1027,15 +1027,18 @@ later studies found no clear effect.
 
 ### 12.7 What the player sees, and where
 
-On **Colony**, never a new page (corrected 2026-12-22: this said Ship status, which was folded into Your
-home on 2026-12-18). The page's lane draws it; this module publishes one
-struct, `ShipAirStatus`, for the ring the player lives on:
+On **Colony**, with the mothership chosen, never a new page (corrected 2026-12-22: this said Ship status,
+which was folded into Your home on 2026-12-18). The page's lane draws it; this module publishes one
+struct, `ShipAirStatus` (DataStore `ship_air_status`, none until the first reading), for the ring the
+player lives on, every word a key in `data/i18n/en.json` (`ship_air::words` in the code):
 
-- CO2 now, with the day's low and high; oxygen; humidity; methane;
-- one word for the state (good, watch, act) and the reason;
-- who takes in and who gives back, kg a day: plants, soil, people, animals, machines;
+- which ring, counted from 1 at the bow;
+- CO2 now, with the last whole day's low and high; oxygen; humidity; methane;
+- one word for the state (good, watch, act) and the reason in one sentence: what has failed, else which
+  line is passed. The lines are `lines` in `data/ship/air.ron`;
+- who takes in and who gives back, kg over the last whole day: plants, soil, people, animals, machines;
 - if something is failing, how long until the next line is crossed, worked out by running the same
-  balance ahead.
+  balance up to 60 days ahead.
 
 ### 12.8 Cost and network
 
@@ -1043,10 +1046,14 @@ struct, `ShipAirStatus`, for the ring the player lives on:
   sums. No garden, plant or animal is stepped. Measured 2026-12-22 in the unoptimised test build:
   3.4 microseconds a ring, once every three game minutes and not every frame. A month away is caught
   up in quarter-hour steps, about 2,900 a ring, in 9.7 ms (`a_step_is_cheap`).
-- **Server worlds need one shared answer.** The relay already owns the shared clock
-  (`game_time_sync`). It will hold each ring's stocks and any failure under way, about 100 bytes a
-  ring, sent when a player joins and when a failure starts or ends. Between those, every game runs the
-  same sums on the same clock and agrees. Nothing is sent every tick.
+- **Server worlds need one shared answer, and get it from the shared clock alone** (settled 2026-12-22;
+  the first plan had the relay hold each ring's stocks). The relay already owns that clock
+  (`game_time_sync`). Every game steps the air on the day's own quarter hours, never on the moment its
+  frame falls, and starts it settled a month before it is first asked for, so whoever joins when reads
+  the same figures (`two_players_on_one_clock_agree`). Nothing is sent.
+- **Rung e must send the failures.** A lamp or a herd lost is the one thing a game cannot work out from
+  the clock. The relay will hold each failure's start, what it took and when it was mended, and send
+  them when a player joins and when one changes.
 
 ### 12.9 What the code has to face at rung c
 
@@ -1067,8 +1074,9 @@ roof since 2026-12-19 (BUG-566). So:
 |---|---|---|
 | a, **built 2026-12-22** | The ring's air as a balance: `crates/humanity-systems/src/ship_air.rs`, `data/ship/air.ron`, reusing `life_support::relax` | carbon adds up; steady for a year with nothing wrong; the table in 12.1 comes out of the code (`ship_air_tests.rs`), and a second program written apart from it gives the same numbers |
 | b, **built 2026-12-22** | Animals breathe: the home's own hens into the home's air, then the ring's herds by count | carbon out stays under carbon eaten (24% for the goat to 71% for the hen); three hens add 336 g a day to a home's air; losing all of the ring's hens takes about 18 ppm off its average |
-| c | The ship's shared places, gardens and grass read the ring's air; the house airs into it; the relay holds the shared copy | a person in the Commons breathes the ring's figure; two players agree |
-| d | The figures on Colony | with the lane that owns the page |
+| c1, **built 2026-12-22** | The ship's shared places (the Commons, the streets, the other plots) breathe the ring's temperature, humidity and oxygen (`engine/survival_env.rs`); every game on one clock works out the same air | a person in the Commons breathes the ring's figure, and foul air on the ring is not the home's (`a_person_in_the_commons_breathes_the_rings_air`); two players agree |
+| c2 | The player's own open garden and grass read the ring's air; the house airs into it (12.9) | the home's sealed air is its house and greenhouses, not its garden |
+| d, **its data built 2026-12-22** | The figures on Colony: `ShipAirStatus` is published; the card is the Colony page's lane's | the reading's own tests; the card with the lane that owns the page |
 | e | Failures that move it: lamps, condensers, a crop, a herd, and a hole in the hull, which needs the air's own pressure kept as a stock | each runs to the times in 12.1 |
 
 **Two questions were the operator's, and he answered both on 2026-12-22:**
@@ -1144,11 +1152,20 @@ Time to three pressures, with nobody patching. The same three numbers work for a
 | One 55 x 55 m hangar, shut | 3.4 hours | 2 minutes | 8 s | 1 s |
 | A home's pod, shut, 192 m3 | 60 s | under 1 s | at once | at once |
 
+**These numbers live here.** [alien-invasions.md](alien-invasions.md) 3.3 quotes them and agrees; a change is
+made in this table first, from `sealing.js`.
+
 These are to 70 kPa. For any space, the seconds are **0.0031 x volume / hole** to 70 kPa and
 **0.0083 x volume / hole** to 37.6 kPa (m3 and m2).
 
-**What can make a hole.** The hull is 592 mm of steel, which no hand weapon or small stone goes
-through. That leaves a craft or a big charge, a worn seal, a roof pane, and the ship's own doors:
+**What can make a hole.** Never a person of the fleet. The operator, 2026-12-22: "Just to specify there will
+be a PvP arena. However the lore of the story is humanity is united in peaceful harmony. We don't want humans
+doing anything reckless on the fleet ships but, by all means blow holes in the derelict alien station they're
+raiding." So a hole here comes from an attacker, from debris, or from an accident. How a player's charge or
+cutter refuses to work aboard is [alien-invasions.md](alien-invasions.md) 4.1.
+
+The hull is 592 mm of steel, which no hand weapon or small stone goes through. That leaves an attacker's
+craft or big charge, a worn seal, a roof pane, and the ship's own doors:
 
 - **A lost 2 x 2 m roof pane** takes 19 days to thin the ring. On the grass 54 m below nobody would
   feel it. On the roof's walk it blows 34 m/s at 1.5 m away and 3 m/s at 5 m, so roof crews clip on.
@@ -1285,6 +1302,27 @@ Answers to what [alien-invasions.md](alien-invasions.md) section 9 asks:
   outside comes up through the same level, so it is a refuge from air loss and storms, not from
   intruders.
 
+**The Arena cannot harm the ship (proposed).** It is the one place aboard where weapons work on people, so it
+is split by what a weapon can do:
+
+| Match | Where | What protects the ship |
+|---|---|---|
+| On foot, with hand weapons | An arena hall in the town, on the grass level | It stands on the floor's soil and deck, never against the hull or the roof |
+| Walkers, craft, heavy guns, charges | Off the ship: a hull of its own out of reach of the fleet's beacon, or open ground on a moon | Distance. Nothing it does can reach a ring |
+
+- **Its weapons belong to it.** They arm only inside, hearing the Arena's own beacon, and go dead at the
+  door. That is 4.1's lock the other way round. Your own gear is lent a twin for the match (J).
+- **Its walls are a box inside a box:** an inner wall that is meant to be shot and swapped, a gap, and an
+  outer wall that no weapon on the Arena's list can pass even without the inner one. A test holds the list to
+  the wall, so a modder's gun that is too strong is refused indoors, with the reason, and sent outside.
+- **It has its own air and smoke vents,** and its doors shut for the match.
+- **Damage in a match is not damage to the ship.** The server keeps it with the match and drops it at the end.
+
+**A derelict uses the same layers, broken.** A part is the same data on any hull, so a dead station needs no
+code of its own: nothing feeds its parts, its flaps and shutters may be stuck, its doors may have no charge
+left, and any of its walls may be cut or blown. The sums of 13.2 then decide how long each room lasts. What
+is found there is the raid plan's (alien-invasions.md section 13).
+
 ### 13.8 What the code has today, and must change
 
 - `atmosphere.rs` empties any unsealed room by 5% a second, whatever the size of the hole or the room.
@@ -1302,7 +1340,7 @@ Answers to what [alien-invasions.md](alien-invasions.md) section 9 asks:
 | Rung | What | Checked by |
 |---|---|---|
 | 1 | A hole as data: its area, which part, when it opened. The times of 13.2 in `atmosphere.rs`, oxygen by its own pressure | the table comes out of the code; the old 5% rule fails it |
-| 2 | Parts as data (`data/ship/parts.ron` (planned): volume, what feeds it, what shuts it) and the deck's flaps | a 16 m2 hole leaves a hall within 5 kPa of the ring |
+| 2 | Parts as data (`data/ship/parts.ron` (planned): volume, what feeds it, what shuts it, and whether each door still works, so a derelict can use it) and the deck's flaps | a 16 m2 hole leaves a hall within 5 kPa of the ring; the same part with nothing feeding it empties by 13.2 |
 | 3 | The ring loses the air (rung e of 12.10), the server keeps the parts' states | two players agree |
 | 4 | Patching: the plates of 13.6, by hand and by tug | a hole mended in an hour costs what the table says |
 | 5 | The shutters and the refuge as things in the world | with ship-gen and homestead-decks, whose files those are |
@@ -1315,6 +1353,8 @@ Answers to what [alien-invasions.md](alien-invasions.md) section 9 asks:
    as strong everywhere.
 2. **A refuge at the foot of every home's lift,** one room for both storms and lost air. Recommended.
 3. **Spare air for each ring,** 1% to begin with. Recommended.
+4. **The Arena split in two:** hand weapons in a hall in the town; walkers, craft, heavy guns and charges
+   off the ship. Recommended.
 
 ### 13.11 Sources, all read 2026-12-22
 
