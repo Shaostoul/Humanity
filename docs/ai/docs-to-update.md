@@ -81,6 +81,8 @@ branch, landing after review). The rest is yours, ranked by how often it is read
    (95 KB), `platforms.md` (129 KB), `typography.md` (125 KB), `quest-chains.md` (124 KB) and
    `navigation-redesign.md` (108 KB; check what the four corners work has overtaken). Check
    whether each pair overlaps enough to merge.
+   - `character-animation.md`: done 2026-12-22 (179 KB to 82 KB; the build log, the measurements
+     and the questions as asked are in `docs/history/2026-11-character-animation.md`).
 
 Leave alone: `docs/BUGS.md` (1.3 MB), `docs/FEATURES.md` (826 KB) and `docs/ai/code-map.md`
 (453 KB, generated) are only ever searched, so their size costs nothing until a line is read; the

@@ -225,7 +225,8 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 
 ## Characters, crowds and AI
 
-- [Character animation: one body, from the player to a ship of crew](character-animation.md)
+- [Character animation: one body, from the player to a ship of crew](character-animation.md) (how each
+  rung was built and measured: [the build record](../history/2026-11-character-animation.md))
 - [Play and Characters: the WHO/WHERE restructure](play-characters.md)
 - [Play's pages: your character, your worlds and their settings, the save editor, the aim upgrade](play-pages.md)
 - [Characters, profiles, and save custody](character-and-save-custody.md)
