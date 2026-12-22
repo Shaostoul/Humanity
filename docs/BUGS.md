@@ -10575,3 +10575,24 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 
 - **Found by**: Grok (GitHub #98). "On the website the Ship plan has the same" was written about Find and Directions; the sentences about Guide me, a desktop feature, were later put in just before it.
 - **Fix**: the website's sentence stands before Guide me and names what it has, "the same Find box and Directions", and Guide me says "(in the desktop app)". The words are `data/help/topics.json`, which both apps show.
+
+## BUG-646: the website's Server Info never said who is connected, how many members or how long it has run (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: Grok (GitHub #102). In Settings, Server Info, "Online", "Registered" and "Uptime" stayed "-".
+- **Cause**: the page asked `/api/stats` for `online`, `registered` and `uptime`. The server has never sent those names there. The desktop app reads the right ones.
+- **Fix**: connections and members come from `/api/server-info`, the uptime from `/health`, in the app's words for a length of time. The two counts are named as the People page names them, "Connected now" and "In the member directory": the server's public count leaves out members who did not choose to be listed (BUG-241), so "Registered" would have been wrong.
+- **Held by**: `scripts/tests/settings-server-info-web.test.js`, which also looks for each field in the server's own code; seen red on the old page and with a field misspelled.
+
+## BUG-647: on the website's How-to cards the difficulty ran into the review line (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: Grok (GitHub #100): "5 min · EasySourced, not yet checked" on every card without a hazard mark, 9 of 16.
+- **Cause**: the line's parts are set apart by a gap between elements, and two of them were bare text. With no mark between them the browser joined them into one.
+- **Fix**: each part is an element of its own, as in the open how-to.
+- **Held by**: `scripts/tests/how-to-web.test.js`, "a card's time, hazard and review are each in a piece of their own"; seen red on the old page.
+
+## BUG-648: with the ship's plan open, the website's Maps still told you how to drive the galaxy (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: Grok (GitHub #101). The Galaxy's or the Solar System's words stayed at the top right. Its scale and its zoom buttons were behind the plan, where the keyboard still reached them and a screen reader still read them.
+- **Cause**: opening the plan lit its own button and nothing else; the page's one place that says which view is showing did not know the plan.
+- **Fix**: the plan is a view like the others (`updateView` in `web/pages/maps-app.js`): its own words ("2D plan · drag to move · scroll to zoom"), and the map's columns, line and zoom buttons away until it is closed.
+- **Held by**: `scripts/tests/maps-look-web.test.js`, "the ship's plan leaves nothing of the map's words and controls", in a browser; seen red on the old page.
