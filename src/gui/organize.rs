@@ -224,7 +224,7 @@ mod return_to_storage_tests {
         let msg = return_to_storage(&mut pool, "rope_0", 4, Some(&origin), "Rope");
         assert_eq!(pool[0].qty, 6, "merged into the Garage stack");
         assert_eq!(pool[1].qty, 1, "the Shed stack is untouched");
-        assert_eq!(msg, "Backpack full: 4 x Rope stayed in Home/Garage");
+        assert_eq!(msg, "Backpack full: 4 Rope stayed in Home/Garage");
 
         let mut empty = Vec::new();
         return_to_storage(&mut empty, "rope_0", 3, Some(&origin), "Rope");

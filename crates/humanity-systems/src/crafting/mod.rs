@@ -752,7 +752,7 @@ impl CraftingSystem {
             if item_registry.map(|r| r.volume_for(item_id)).unwrap_or(0.0) > 0.0 {
                 continue;
             }
-            let max_stack = item_registry.map(|r| r.max_stack_for(item_id)).unwrap_or(99);
+            let max_stack = crate::inventory::stack_limit(item_registry, item_id);
             let headroom: u32 = inventory
                 .slots
                 .iter()
@@ -795,9 +795,7 @@ impl CraftingSystem {
             } else {
                 0
             };
-            let max_stack = item_registry
-                .map(|r| r.max_stack_for(item_id))
-                .unwrap_or(99);
+            let max_stack = crate::inventory::stack_limit(item_registry, item_id);
             // Volume-gated (Stage A slice 2) — outputs_fit pre-checks volume
             // at batch start, so overflow here means the pack filled mid-batch
             // or (BUG-147) the result is bound for home storage.
@@ -980,7 +978,7 @@ impl System for CraftingSystem {
                 let occupied = inv.slots.iter().filter(|s| s.is_some()).count();
                 inv.ensure_slots(occupied + inputs.len());
                 for id in &inputs {
-                    let max_stack = item_registry.map(|r| r.max_stack_for(id)).unwrap_or(99);
+                    let max_stack = crate::inventory::stack_limit(item_registry, id);
                     inv.add_item(id, max_stack, max_stack);
                 }
                 log::info!("Dev: stocked {} material types for the player", inputs.len());

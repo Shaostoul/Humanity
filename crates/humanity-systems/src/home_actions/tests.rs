@@ -423,14 +423,14 @@ fn a_removed_machines_settings_go_with_it() {
 }
 
 /// ENFORCE PUTS BACK ONLY WHAT A PRESS COULD SET (the review, defect 5): it shares the judge's checks,
-/// so a save's keep of 0 (which rests a machine for ever), a keep past `MAX_KEEP` and a setpoint out
+/// so a save's keep of 0 (which rests a machine for ever), a keep past `max_keep` and a setpoint out
 /// of its range are not put back. Seen red 2026-11-29 with enforce's own looser check: "a keep of 0
 /// is not put back", left ("smelt_iron", Some(0)).
 #[test]
 fn enforce_puts_back_only_what_a_press_could_set() {
     let (mut world, mut data) = home();
     register(&mut data);
-    for keep in [0, MAX_KEEP + 1] {
+    for keep in [0, max_keep("iron_beads_g") + 1] {
         restore_settings(&data, &[MachineSetting { machine: "smelter_1".into(), makes: Some(("smelt_iron".into(), Some(keep))), ..Default::default() }]);
         enforce(&mut world, &data);
         assert_eq!(recipe_of(&world, "smelter_1"), ("smelt_iron".to_string(), Some(20)), "a keep of {keep} is not put back");

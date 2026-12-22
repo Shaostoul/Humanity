@@ -904,7 +904,7 @@ fn walk_the_opening(mut game: Game, walk: &str, chest_at: (f32, f32)) {
     assert_eq!(
         game.notices(),
         vec![
-            "Quest complete: First Steps. You received 6 kg of Iron Beads and 30 Smelting and metallurgy XP.".to_string(),
+            "Quest complete: First Steps. You received 6 kg Iron Beads and 30 Smelting and metallurgy XP.".to_string(),
             "New quest: Toolsmith. Forge a hammer: I > Crafting > Craft Hammer > Craft.".to_string(),
         ],
         "{walk}: the end of the opening says what it gave and what comes next"

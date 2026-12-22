@@ -786,7 +786,7 @@ pub fn push_quest_events(data: &DataStore, key: String, count: u32) {
 // next quest began with nothing on screen. These lines go on "player_notices",
 // the channel the main loop shows as a toast that stays up long enough to read.
 
-/// "Quest complete: First Steps. You received 6 kg of Iron Beads and 30 Metalworking
+/// "Quest complete: First Steps. You received 6 kg Iron Beads and 30 Metalworking
 /// XP." Names come from the item and skill registries, falling back to the id.
 /// `stored` is the part of the item rewards the backpack had no room for, which went to home
 /// storage (2026-11-21): the line says so in words, so a reward is never silently somewhere else.
@@ -820,7 +820,7 @@ pub fn completion_notice(
 /// to (`to_storage` false: a unit test's world, the server build) the backpack takes them by count
 /// as it always did, and what the slots refuse is logged.
 pub fn reward_into_pack(inv: &mut Inventory, item_id: &str, quantity: u32, items: Option<&crate::inventory::ItemRegistry>, to_storage: bool) -> u32 {
-    let max_stack = items.map_or(99, |r| r.max_stack_for(item_id));
+    let max_stack = crate::inventory::stack_limit(items, item_id);
     if !to_storage {
         let overflow = inv.add_item(item_id, quantity, max_stack);
         if overflow > 0 {
@@ -2366,7 +2366,7 @@ mod quest_tests {
         assert_eq!(
             notices(&data),
             vec![
-                format!("Quest complete: First Steps. You received 6 kg of Iron Beads and 30 {skill} XP."),
+                format!("Quest complete: First Steps. You received 6 kg Iron Beads and 30 {skill} XP."),
                 "New quest: Toolsmith. Forge a hammer: I > Crafting > Craft Hammer > Craft.".to_string(),
             ],
             "finishing First Steps tells the player"

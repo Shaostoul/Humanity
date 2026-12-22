@@ -360,7 +360,7 @@ fn a_control_spends_real_water_and_items_and_is_refused_without_them() {
     sys.tick(&mut world, 0.016, &data);
     assert!((level(&world, "ntower_1", "aphid") - 0.2).abs() < 1e-4, "no soap, no effect");
     let said = notices(&data);
-    assert!(said.iter().any(|n| n.contains("needs 2 x")), "told it needs two sprays: {said:?}");
+    assert!(said.iter().any(|n| n.contains("needs 2 Insecticidal")), "told it needs two sprays: {said:?}");
 
     // Three sprays: two are used for 25 plants (20 a spray).
     world.get::<&mut Inventory>(player).unwrap().add_item("insecticidal_soap_0", 3, 99);
@@ -672,7 +672,7 @@ fn a_row_cover_is_laid_from_the_pack_and_folded_back_into_it() {
     request(&data, "veg_field_1", "row_cover");
     sys.tick(&mut world, 0.016, &data);
     assert!(!cover_on(&world, "veg_field_1"));
-    assert!(notices(&data).iter().any(|n| n.contains("needs 2 x")));
+    assert!(notices(&data).iter().any(|n| n.contains("needs 2 ")));
     assert_eq!(count(&world, player, "floating_row_cover_0"), 1);
 }
 

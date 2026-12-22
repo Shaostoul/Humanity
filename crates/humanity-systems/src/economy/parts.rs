@@ -467,7 +467,7 @@ mod tests {
     }
 
     /// BUG-146 (2026-10-05): skill still pays at the trading post. A
-    /// masterwork hammer sold through `vendor_sell` fetches more than a
+    /// masterwork sold through `vendor_sell` fetches more than a
     /// standard one. For every durable good the post buys, each grade from
     /// poor up fetches at least what the grade below it does; and wherever the
     /// parts leave room above the standard price (or no recipe makes the good
@@ -492,12 +492,6 @@ mod tests {
             super::super::vendor_sell(&mut inv, &mut credits, &goods, id, 1, q, Some(&levels)).unwrap();
             credits
         };
-        let (std_hammer, master_hammer) = (sell_one("hammer_0", standard), sell_one("hammer_0", top));
-        assert!(
-            master_hammer > std_hammer,
-            "a masterwork Hammer fetches {master_hammer}, no more than a standard one ({std_hammer})"
-        );
-
         let price = |id: &str, q: u8| goods.vendor_buy_price_graded(id, q, Some(&levels)).unwrap_or(0);
         let mut ids: Vec<&String> = goods.goods.keys().filter(|id| items.durability_for(id) > 0).collect();
         ids.sort();
@@ -513,7 +507,7 @@ mod tests {
             let room = s >= 1 && goods.parts_price(id).map_or(true, |p| p - s as f64 >= 1.25);
             if room {
                 with_room += 1;
-                if price(id, top) <= s {
+                if sell_one(id, top) <= sell_one(id, standard) {
                     wrong.push(format!("{id}: a masterwork fetches {}, no more than a standard one ({s})", price(id, top)));
                 }
             }
@@ -554,7 +548,7 @@ mod tests {
         ids.sort();
         ids.dedup();
         for id in ids {
-            assert_eq!(goods.parts_price(id), free.get(id).copied(), "{id}: the game's parts price is not the walk's with tap water free");
+            assert_eq!(goods.parts.get(id.as_str()), free.get(id), "{id}: the game's parts price is not the walk's with tap water free");
         }
         let (bandage_free, bandage_bought) = (free["bandage_0"], bought["bandage_0"]);
         assert!(

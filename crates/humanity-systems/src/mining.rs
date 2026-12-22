@@ -1059,7 +1059,7 @@ fn deliver_haul(
         if *qty == 0 {
             continue;
         }
-        let max_stack = item_registry.map(|r| r.max_stack_for(ore)).unwrap_or(99);
+        let max_stack = crate::inventory::stack_limit(item_registry, ore);
         if let Ok(mut inv) = world.get::<&mut Inventory>(home_e) {
             // Deliberately NOT volume-gated (Stage A slice 2): the operator
             // ruling below (never vanish a haul) predates and outranks the

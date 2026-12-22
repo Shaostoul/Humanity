@@ -328,7 +328,7 @@ pub fn vendor_buy(
     if *credits < total {
         return Err(format!("Not enough credits ({total} CR needed)"));
     }
-    let max_stack = items.map(|r| r.max_stack_for(item_id)).unwrap_or(99);
+    let max_stack = crate::inventory::stack_limit(items, item_id);
     let unit_vol = items.map(|r| r.volume_for(item_id)).unwrap_or(0.0);
     // Refuse on overflow BEFORE charging: paid goods must never be lost.
     let lost = inv.add_item_volume_gated(item_id, qty, max_stack, unit_vol);
@@ -796,10 +796,12 @@ mod tests {
         );
     }
 
-    /// A sale is priced by grade (2026-09-26): a good hammer fetches more than
+    /// A sale is priced by grade (2026-09-26): a good tool fetches more than
     /// an ungraded one, a defective one nothing. Since BUG-146 the price above
     /// standard is `vendor_buy_price_graded`'s (the grade's multiple, capped by
-    /// the parts price), on the registry as the game loads it.
+    /// the parts price), on the registry as the game loads it. The tool is the
+    /// first durable good whose parts cost well over what a standard one
+    /// fetches (a hammer's no longer do, now its iron is weighed truly).
     #[test]
     fn a_sale_is_priced_by_grade() {
         use crate::inventory::Inventory;
@@ -808,13 +810,18 @@ mod tests {
             &std::fs::read(concat!(env!("HUMANITY_REPO_ROOT"), "/data/manufacturing.ron")).unwrap(),
         )
         .unwrap();
-        let base = goods.vendor_buy_price("hammer_0").expect("the vendor buys hammers");
-        let graded = |q: u8| goods.vendor_buy_price_graded("hammer_0", q, Some(&levels)).unwrap();
+        let items = shipped_items();
+        let mut tools: Vec<&str> = goods.goods.keys().map(String::as_str).filter(|id| items.durability_for(id) > 0).collect();
+        tools.sort_unstable();
+        let dear = |id: &str| goods.vendor_buy_price(id).is_some_and(|b| b >= 5 && goods.parts_price(id).is_some_and(|p| p > 2.0 * b as f64));
+        let tool = tools.into_iter().find(|id| dear(id)).expect("a durable good whose parts cost more than twice what it fetches");
+        let base = goods.vendor_buy_price(tool).unwrap();
+        let graded = |q: u8| goods.vendor_buy_price_graded(tool, q, Some(&levels)).unwrap();
         let sell = |quality: u8| {
             let mut inv = Inventory::new(4);
-            inv.add_item_q("hammer_0", 1, 1, quality);
+            inv.add_item_q(tool, 1, 1, quality);
             let mut credits = 0i64;
-            vendor_sell(&mut inv, &mut credits, &goods, "hammer_0", 1, quality, Some(&levels)).unwrap();
+            vendor_sell(&mut inv, &mut credits, &goods, tool, 1, quality, Some(&levels)).unwrap();
             credits
         };
         assert_eq!(sell(0), base, "ungraded: the base price");
@@ -822,18 +829,18 @@ mod tests {
         assert_eq!(sell(2), (base as f64 * 0.4).floor() as i64, "poor: 0.4x");
         assert_eq!(sell(4), graded(4), "good: the graded price");
         assert!(sell(4) > base, "good fetches more than standard");
-        // Defective: refused, and the hammer is kept.
+        // Defective: refused, and the tool is kept.
         let mut inv = Inventory::new(4);
-        inv.add_item_q("hammer_0", 1, 1, 1);
+        inv.add_item_q(tool, 1, 1, 1);
         let mut credits = 0i64;
-        assert!(vendor_sell(&mut inv, &mut credits, &goods, "hammer_0", 1, 1, Some(&levels)).is_err());
-        assert_eq!((inv.count_item("hammer_0"), credits), (1, 0), "nothing taken, nothing paid");
+        assert!(vendor_sell(&mut inv, &mut credits, &goods, tool, 1, 1, Some(&levels)).is_err());
+        assert_eq!((inv.count_item(tool), credits), (1, 0), "nothing taken, nothing paid");
         // Selling the masterwork sells the masterwork, not the defective one beside it.
         let mut inv = Inventory::new(4);
-        inv.add_item_q("hammer_0", 1, 1, 6);
-        inv.add_item_q("hammer_0", 1, 1, 1);
+        inv.add_item_q(tool, 1, 1, 6);
+        inv.add_item_q(tool, 1, 1, 1);
         let mut credits = 0i64;
-        vendor_sell(&mut inv, &mut credits, &goods, "hammer_0", 1, 6, Some(&levels)).unwrap();
+        vendor_sell(&mut inv, &mut credits, &goods, tool, 1, 6, Some(&levels)).unwrap();
         assert_eq!(credits, graded(6), "the masterwork's price");
         assert!(credits > graded(4), "a masterwork fetches more than a good one");
         let left: Vec<u8> = inv.slots.iter().flatten().map(|s| s.quality).collect();

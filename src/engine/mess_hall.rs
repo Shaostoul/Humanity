@@ -141,7 +141,7 @@ pub fn take_meal_at(c: &mut Counter) -> Meal {
     match ship_meals::serve(&mut after, now, &rules) {
         Served::NotYet { ready_in_s } => Meal::No(ship_meals::not_yet_sentence(ready_in_s)),
         Served::Meal { item } => {
-            let max_stack = c.data.get::<humanity_systems::inventory::ItemRegistry>("item_registry").map_or(99, |r| r.max_stack_for(&item));
+            let max_stack = humanity_systems::inventory::stack_limit(c.data.get::<humanity_systems::inventory::ItemRegistry>("item_registry"), &item);
             if !crate::engine::fleet::feed(c.world, c.gs, &item, max_stack) {
                 return Meal::No("No meal: you are not in the world yet.".into());
             }

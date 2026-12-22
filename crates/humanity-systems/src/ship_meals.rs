@@ -206,11 +206,11 @@ pub fn fill_vessels(table: &FluidTable, world: &mut hecs::World, reg: Option<&It
         let give_vol = reg.map_or(0.0, |r| r.volume_for(&f.full));
         inv.remove_item(&f.empty, n);
         inv.volume_current_l = (inv.volume_current_l - n as f32 * take_vol).max(0.0);
-        let lost = inv.add_item_volume_gated(&f.full, n, reg.map_or(99, |r| r.max_stack_for(&f.full)), give_vol);
+        let lost = inv.add_item_volume_gated(&f.full, n, crate::inventory::stack_limit(reg, &f.full), give_vol);
         if lost > 0 {
             let occupied = inv.slots.iter().filter(|s| s.is_some()).count();
             inv.ensure_slots(occupied + lost as usize);
-            inv.add_item(&f.empty, lost, reg.map_or(99, |r| r.max_stack_for(&f.empty)));
+            inv.add_item(&f.empty, lost, crate::inventory::stack_limit(reg, &f.empty));
             inv.volume_current_l += lost as f32 * take_vol;
             out.no_room = true;
         }

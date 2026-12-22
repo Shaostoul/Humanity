@@ -1169,7 +1169,7 @@ fn take_off_cover(
     let item_name = items.and_then(|r| r.items.get(&cover.item).map(|d| d.name.clone())).unwrap_or_else(|| cover.item.clone());
     let mut back = String::new();
     if pieces > 0 && !creative {
-        let stack = items.map_or(99, |r| r.max_stack_for(&cover.item)).max(1);
+        let stack = crate::inventory::stack_limit(items, &cover.item).max(1);
         let mut fitted = false;
         for (inv, _c) in world.query_mut::<(&mut crate::inventory::Inventory, &humanity_core::ecs::components::Controllable)>() {
             let left = inv.add_item(&cover.item, pieces, stack);

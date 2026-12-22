@@ -2903,7 +2903,7 @@ mod drone_row_tests {
             "Not charging: the home has no power to spare",
             "Its battery holds 1.2 kWh",
             "63%: 63 trips to its next service",
-            "2 Carbon Fiber Sheet (you have 3), 1 kg of Rubber Pellets (you have 1 kg)",
+            "Carbon Fiber Sheet x2 (you have 3), Rubber Pellets 1 kg (you have 1 kg)",
         ] {
             assert!(find_text_in_shapes(&out.shapes, text).is_some(), "the energy a trip takes is drawn: {text}");
         }

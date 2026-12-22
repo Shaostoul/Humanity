@@ -1135,7 +1135,7 @@ impl System for FoodSystem {
                 fluids
                     .and_then(|t| t.empty_of(id))
                     .or_else(|| jars.iter().find(|(made, _)| made == id).map(|(_, jar)| jar.as_str()))
-                    .map(|e| (e.to_string(), item_registry.map_or(99, |r| r.max_stack_for(e))))
+                    .map(|e| (e.to_string(), crate::inventory::stack_limit(item_registry, e)))
             };
             if let Some(item_id) = consumed {
                 let back = empty_of(&item_id);
@@ -1242,9 +1242,7 @@ impl System for FoodSystem {
         if do_compost {
             let tank = urine_tank_entity(world);
             let mut tank_level = world.get::<&UrineTank>(tank).map_or(0.0, |t| t.person_days);
-            let max_stack = item_registry
-                .map(|r| r.max_stack_for("fertilizer_0"))
-                .unwrap_or(99);
+            let max_stack = crate::inventory::stack_limit(item_registry, "fertilizer_0");
             // First entity that owns both an inventory and vitals = the player
             // (consistent with the eat pass; no Controllable filter needed).
             for (inv, vitals) in world.query_mut::<(&mut Inventory, &mut Vitals)>() {

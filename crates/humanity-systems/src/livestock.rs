@@ -371,7 +371,7 @@ pub fn collect_into_pack(
         return CollectOutcome::NotReady;
     }
     let n = left_before.unwrap_or(amount);
-    let max_stack = items.map(|r| r.max_stack_for(&item)).unwrap_or(99);
+    let max_stack = crate::inventory::stack_limit(items, &item);
     let unit_l = items.map(|r| r.volume_for(&item)).unwrap_or(0.0);
     let Ok(mut pack) = world.get::<&mut crate::inventory::Inventory>(player) else {
         return CollectOutcome::PackFull { item, unit_l, free_l: 0.0 };

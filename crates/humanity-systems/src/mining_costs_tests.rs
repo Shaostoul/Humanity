@@ -308,7 +308,7 @@ fn a_service_takes_its_parts_from_the_backpack_then_home_storage() {
     assert_eq!(unit_now(&data).wear_trips, spec.service_trips, "no service without the rubber");
     assert_eq!(world.get::<&Inventory>(player).unwrap().count_item("carbon_fiber_sheet_0"), 1, "nothing taken");
     assert_eq!(home(&data, "carbon_fiber_sheet_0"), 5, "nothing taken");
-    assert!(notices(&data).iter().any(|n| n.contains("needs 1 kg of Rubber Pellets more")), "{:?}", notices(&data));
+    assert!(notices(&data).iter().any(|n| n.contains("needs 1 kg Rubber Pellets more")), "{:?}", notices(&data));
     assert!(!shown(&data).can_service, "the panel's Repair is off");
 
     data.get::<Mutex<HashMap<String, u32>>>("home_stock").unwrap().lock().unwrap().insert("rubber_pellets_g".into(), 1000);

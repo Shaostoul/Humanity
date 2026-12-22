@@ -119,7 +119,7 @@ mod tests {
         let drum = AutoState::Waiting { item: "crude_oil_0".into(), name: "Crude Oil".into(), short: 1, in_drum: true };
         assert_eq!(line(drum).words(), "Smelt Iron — waiting for Crude Oil x1 in its drum or home storage");
         let rest = AutoState::Resting { item: "iron_beads_g".into(), name: "Iron Beads".into(), keep: 20_000 };
-        assert_eq!(line(rest).words(), "Smelt Iron — 20 kg of Iron Beads on hand, resting");
+        assert_eq!(line(rest).words(), "Smelt Iron — 20 kg Iron Beads on hand, resting");
         assert_eq!(line(AutoState::PadFull).words(), "Smelt Iron — pad full, line paused");
         assert_eq!(line(AutoState::InventoryFull).words(), "Smelt Iron — inventory full");
         assert_eq!(line(AutoState::NoHome).words(), "Smelt Iron — no home inventory");

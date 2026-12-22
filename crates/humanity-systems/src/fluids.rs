@@ -209,10 +209,10 @@ pub fn apply_action(
             "The tank is full.".to_string()
         });
     }
-    let max_stack = reg.map(|r| r.max_stack_for(&give)).unwrap_or(99);
+    let max_stack = crate::inventory::stack_limit(reg, &give);
     let unit_vol = reg.map(|r| r.volume_for(&give)).unwrap_or(0.0);
     let take_vol = reg.map(|r| r.volume_for(&take)).unwrap_or(0.0);
-    let take_stack = reg.map(|r| r.max_stack_for(&take)).unwrap_or(99);
+    let take_stack = crate::inventory::stack_limit(reg, &take);
     let mut done = 0u32;
     for (inv, _c) in world.query_mut::<(&mut Inventory, &humanity_core::ecs::components::Controllable)>() {
         // A swap, not an add (2026-09-26): the vessels going out free their

@@ -152,7 +152,7 @@ pub(crate) fn on_game_message(state: &mut EngineState, v: &serde_json::Value) ->
 pub(crate) fn on_meal(state: &mut EngineState, v: &serde_json::Value) {
     let item = v.get("meal_item").and_then(|x| x.as_str()).filter(|_| v.get("success").and_then(|s| s.as_bool()) == Some(true));
     let eaten = item.is_some_and(|item| {
-        let max_stack = state.data_store.get::<humanity_systems::inventory::ItemRegistry>("item_registry").map_or(99, |r| r.max_stack_for(item));
+        let max_stack = humanity_systems::inventory::stack_limit(state.data_store.get::<humanity_systems::inventory::ItemRegistry>("item_registry"), item);
         feed(&mut state.game_world.world, &mut state.gui_state, item, max_stack)
     });
     let said = meal_sentence(v, eaten);

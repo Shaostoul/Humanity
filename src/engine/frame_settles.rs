@@ -168,7 +168,7 @@ pub(crate) fn run(state: &mut EngineState) {
             {
                 for (item, count) in &drops {
                     let max_stack =
-                        items.map(|r| r.max_stack_for(item)).unwrap_or(99);
+                        humanity_systems::inventory::stack_limit(items, item);
                     let unit_vol =
                         items.map(|r| r.volume_for(item)).unwrap_or(0.0);
                     let lost = inv.add_item_volume_gated(
@@ -552,7 +552,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     // must FIT back in the pack, or refuse).
                     if let Some(prev) = outfit.equipped.get(&def.slot).cloned() {
                         let max_stack =
-                            items.map(|r| r.max_stack_for(&prev)).unwrap_or(99);
+                            humanity_systems::inventory::stack_limit(items, &prev);
                         let vol =
                             items.map(|r| r.volume_for(&prev)).unwrap_or(0.0);
                         let lost =
@@ -573,7 +573,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     }
                     if def.slot == "grip_r" && takes_both(&item_id) {
                         if let Some(prev) = outfit.equipped.get("grip_l").cloned() {
-                            let max_stack = items.map(|r| r.max_stack_for(&prev)).unwrap_or(99);
+                            let max_stack = humanity_systems::inventory::stack_limit(items, &prev);
                             let vol = items.map(|r| r.volume_for(&prev)).unwrap_or(0.0);
                             if inv.add_item_volume_gated(&prev, 1, max_stack, vol) > 0 {
                                 return Err("No room to put down what is in your other hand".into());
@@ -592,7 +592,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     // clear; real gear returns to the pack.
                     if equip_reg.and_then(|r| r.get(&prev)).is_some() {
                         let max_stack =
-                            items.map(|r| r.max_stack_for(&prev)).unwrap_or(99);
+                            humanity_systems::inventory::stack_limit(items, &prev);
                         let vol =
                             items.map(|r| r.volume_for(&prev)).unwrap_or(0.0);
                         let lost =
