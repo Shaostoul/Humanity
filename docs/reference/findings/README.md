@@ -1069,3 +1069,13 @@ what we will say about it.
   licence, so they are cited as facts only. Prices companies gather and the USGS prints: one yearly
   average per metal and no more, a judgement. Not used: the World Bank's and FAO's CC BY 4.0 data,
   FRED, OICA, and every source that refuses automated reading. A new source needs its own finding.
+- [`2026-12-22-food-and-first-aid-wording.md`](2026-12-22-food-and-first-aid-wording.md),
+  whether the app's short lines about food, garden plants, medicine plants, first aid and chemicals are
+  safe to follow in life. All 25 doubts the Chinese translators wrote down led to a change, two of them
+  only half right; the danger was mostly in missing steps (peel potatoes and use more pressure higher up
+  when canning, no slow cooker for beans, no fava beans with G6PD deficiency, St John's wort and other
+  medicines, comfrey never on broken skin). Cooking does not break down taro's calcium oxalate, and
+  boric acid is no antiseptic for a wound. Nine more findings cover the other lines of the same kind.
+  Sources: NCHFP, FDA, CDC, WHO, EFSA, BfR, FSANZ, NHS, MedlinePlus, NCCIH, EMA, OSHA, Poison Control and
+  university extensions. Still open: boiling times for green bean pods and lima beans, and 500 mL jars.
+  Not medical advice.
