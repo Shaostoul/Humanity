@@ -59,8 +59,25 @@ nothing to do. A changed or deleted line never fails a check over the Chinese;
 words-i18n.md, FEATURES.md, SELF-HOSTING.md (the `/data/` compression), the modder guide
 translations.md and their Library copies. The longer texts (the dictionary, the help beside each page,
 the how-tos) are Chinese too, as files under `data/i18n/zh/` (words-i18n.md section 10; how-to.md's
-Languages line). Task labels and note tags now split on the Chinese commas as well. Out of date: none
-found (no other guide names the languages).
+Languages line), and so are twelve Library documents and the words of the report window, the message
+and file warnings and the protected setup. Task labels and note tags now split on the Chinese commas
+as well. Out of date by this change: none found (no other guide names the languages).
+
+English the translators read closely and think is wrong; each to be checked against the code, then
+put right (its Chinese then shows as outdated until it is translated again):
+- `docs/user/what_is_protected.md`, "What is kept private": the code has since 9 December removed
+  the dates of MP4 and MOV films and the hidden details of WebM, MKV, TIFF and DNG files as well.
+- `docs/outreach/who_can_read_your_messages.md`: "When the law asks" says group chats are never older
+  than 30 days, but they never expire (what_is_protected.md is right); "Quiet notices": the
+  locked-screen line has been on by default since 1 December.
+- `docs/OVERVIEW.md`: "Your identity and privacy": notes do leave the device, sealed, through
+  settings sync, and mail is deleted read or not; "How it is built": not every word is in
+  `en.json` yet.
+- `docs/user/getting-started.md`, "Who is it for?": `../ai/` is no Library link.
+- `docs/legal/content-policy.md`, the operators' section: the button is "Delete post".
+- The how-tos (their review hash means each change needs its second reader again):
+  `change_furnace_filter`'s two "Stop and call" lines say only "call 911"; `test_jar_seals` gives
+  "each 1,000 feet higher" and `boil_water_safe` 6,500 feet and 1 quart with no metric beside them.
 
 ### 2026-12-21, "The homesteads' gardens differ plot to plot, and dissolve between their levels" (home-grid.md 13.6 rungs 1 and 3)
 

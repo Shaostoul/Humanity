@@ -1599,7 +1599,7 @@ pub(crate) fn draw_appearance_content(ui: &mut egui::Ui, theme: &mut Theme, stat
         if humanity_core::i18n::made_by() == Some("ai") {
             ui.add(egui::Label::new(RichText::new(t("settings.language_by_ai")).size(theme.font_size_small).color(theme.text_secondary())).wrap());
             if widgets::Button::secondary(t("settings.language_correct")).hint("settings.language_correct_hint").show(ui, theme) {
-                state.shell.active_page = crate::gui::GuiPage::BugReport;
+                state.go(crate::gui::GuiPage::BugReport, crate::gui::How::From);
             }
             ui.add_space(theme.spacing_md);
         }

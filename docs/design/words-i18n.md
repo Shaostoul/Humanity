@@ -330,8 +330,8 @@ call for every file it reads.
 **The Library: which documents.** It holds 305 documents, 1.6 million words, and most should not be
 translated. The proposal, in order:
 
-1. **What a person agrees to or relies on, and what this is** (12 documents, 22,000 words, being
-   translated since 2026-12-21): the privacy policy, what is protected, who can read your messages, the
+1. **What a person agrees to or relies on, and what this is** (12 documents, 22,000 words,
+   translated 2026-12-21): the privacy policy, what is protected, who can read your messages, the
    content policy, unfinished software, the overview, getting started, the Humanity Accord and its
    absolute prohibitions, the mission, how HumanityOS helps, what to expect playing.
 2. **Real-life guides that hold anywhere** (about 150,000 words): safe water, first aid, wounds,

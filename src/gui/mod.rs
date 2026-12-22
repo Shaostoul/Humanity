@@ -5,8 +5,7 @@
 
 #[cfg(feature = "native")]
 pub mod areas; // GuiState's parts, one per area (docs/design/base-service.md, prep B)
-#[cfg(feature = "native")]
-pub mod texts; // the help and the Library's documents, in the language in use (words-i18n.md section 10)
+#[cfg(feature = "native")] pub mod texts; // the longer texts, in the language in use (words-i18n.md section 10)
 #[cfg(feature = "native")]
 pub mod theme;
 #[cfg(feature = "native")]
