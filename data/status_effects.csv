@@ -83,7 +83,7 @@ hypothermia,Hypothermia,condition,0,false,1,0,speed:0.5:multiply,0,cold,0,temper
 oxygen_depleted,Oxygen Depleted,condition,0,false,1,5,none:0:none,15,suffocation,0,survival|critical,Rapidly drains health when no breathable air is available
 radiation_exposure,Radiation Exposure,condition,0,true,10,10,max_hp:-5:add,3,radiation,0,radiation|hazard,Reduces max HP by 5 per stack and deals radiation damage
 concussion,Concussion,condition,0,false,1,0,accuracy:0.6:multiply,0,none,0,injury|head,Reduces accuracy by 40% and causes periodic blurred vision
-infected_wound,Infected Wound,wound,864000,false,1,0,none:0:none,0,none,0,injury|infection|bacterial,A wound that has gone bad. It takes your health slowly and stops you healing until Antibiotics end it
+infected_wound,Infected Wound,wound,864000,false,1,0,none:0:none,0,none,0,injury|infection|bacterial,A wound that has gone bad. It takes your health slowly and stops you healing until Antibiotics end it. In life see a doctor urgently
 sleep_deprived,Sleep Deprived,condition,0,false,1,0,xp_gain:0.5:multiply,0,none,0,survival|fatigue,Halves experience gain and reduces accuracy by 20%
 fatigued,Fatigued,condition,0,false,1,0,speed:0.85:multiply,0,physical,0,survival|fatigue,Low energy slows your movement by 15% until you rest
 hypoxia,Hypoxia,condition,0,false,1,0,speed:0.7:multiply,0,none,0,survival|oxygen,Low blood oxygen; movement slowed 30% until you reach breathable air

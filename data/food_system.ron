@@ -342,7 +342,7 @@
             minerals: (iron: 0.54, calcium: 17.0, zinc: 0.24, potassium: 816.0),
             spoilage_rate_hours: 336.0,
             raw_consumption_risk: 0.05,
-            description: "Potatoes, yams, taro, sweet corn, plantains, chestnuts and other starchy staples, usually cooked before eating.",
+            description: "Potatoes, yams, taro, sweet corn, plantains, chestnuts and other starchy staples. Cook them before eating: raw taro burns the mouth. Throw away a green or sprouting potato: cooking does not destroy its poison.",
         ),
 
         // Base: USDA SR Legacy NDB 11134 "Cassava, raw".
@@ -365,7 +365,7 @@
             minerals: (iron: 0.27, calcium: 16.0, zinc: 0.34, potassium: 271.0),
             spoilage_rate_hours: 168.0,
             raw_consumption_risk: 0.30,
-            description: "Fresh cassava root. A staple for hundreds of millions of people, but it must be processed before eating and it spoils within days of digging.",
+            description: "Fresh cassava root. A staple for hundreds of millions of people, and it spoils within days of digging. Never eat it raw: it can release cyanide. Peel sweet cassava, cut it small, soak it, boil it until soft and pour the water away. Bitter cassava, or any you are not sure of, needs days of soaking or fermenting first; boiling alone does not make it safe.",
         ),
 
         // --- Legumes, nuts and seeds ---
@@ -391,7 +391,7 @@
             minerals: (iron: 8.2, calcium: 143.0, zinc: 2.79, potassium: 1406.0),
             spoilage_rate_hours: 8760.0,
             raw_consumption_risk: 0.50,
-            description: "Dry beans, lentils, chickpeas and other pulses. Keep for a year or more, but must be soaked and cooked.",
+            description: "Dry beans, lentils, chickpeas and other pulses. They keep for a year or more. Never eat them raw: soak them at least 5 hours, pour that water away, then boil them in fresh water for at least 30 minutes. A slow cooker alone is not hot enough. Boiling does not make bitter lupins safe, or fava beans safe for anyone with G6PD deficiency (favism).",
         ),
 
         // Base: USDA SR Legacy NDB 11304 "Peas, green, raw".
@@ -410,7 +410,7 @@
             minerals: (iron: 1.47, calcium: 25.0, zinc: 1.24, potassium: 244.0),
             spoilage_rate_hours: 72.0,
             raw_consumption_risk: 0.02,
-            description: "Green peas and other legumes picked fresh. Sweet and tender, and gone within days.",
+            description: "Green peas and other legumes picked fresh. Sweet and tender, and gone within days. Never eat green beans or runner beans raw: boil them until soft.",
         ),
 
         // Base: USDA SR Legacy NDB 12135 "Nuts, mixed nuts, dry roasted, with
@@ -433,7 +433,7 @@
             minerals: (iron: 3.73, calcium: 87.0, zinc: 4.06, potassium: 643.0),
             spoilage_rate_hours: 2880.0,
             raw_consumption_risk: 0.01,
-            description: "Peanuts, walnuts, hazelnuts, sunflower and sesame seeds. The most energy-dense plant food there is.",
+            description: "Peanuts, walnuts, hazelnuts, sunflower and sesame seeds. Among the most energy-dense plant foods there are, though pure oil holds more.",
         ),
 
         // Base: USDA SR Legacy NDB 12104 "Nuts, coconut meat, raw".
@@ -603,7 +603,7 @@
             minerals: (iron: 0.0, calcium: 10.0, zinc: 0.0, potassium: 0.0),
             spoilage_rate_hours: 87600.0,
             raw_consumption_risk: 0.0,
-            description: "Clean drinking water. No calories, and the one thing nobody lives three days without.",
+            description: "Clean drinking water. No calories, and with none at all most people would die in three to seven days.",
         ),
 
         // Oral rehydration solution (BUG-162, 2026-10-05). Base: one sachet of
@@ -1024,7 +1024,7 @@
             minerals: (iron: 2.22, calcium: 35.0, zinc: 1.0, potassium: 405.0),
             spoilage_rate_hours: 72.0,
             raw_consumption_risk: 0.0,
-            description: "Dry beans soaked and boiled hard until soft. Safe once they have boiled long enough.",
+            description: "Dry beans soaked, then boiled in fresh water until soft, for at least 30 minutes. Boiling does not make bitter lupins safe, or fava beans safe for anyone with G6PD deficiency (favism).",
         ),
 
         // BUG-342 (2026-12-17): a fried egg (cook_fried_egg). Base: USDA SR Legacy NDB 01128 "Egg,
