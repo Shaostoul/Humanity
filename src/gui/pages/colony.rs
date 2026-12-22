@@ -484,7 +484,7 @@ fn air(ui: &mut Ui, theme: &Theme, air: Option<&ShipAirStatus>) {
 fn air_next(air: &ShipAirStatus) -> Option<String> {
     let next = air.next?;
     let (key, n) = if next.days < 2.0 { ("colony.air_next_hours", next.days * 24.0) } else { ("colony.air_next_days", next.days) };
-    Some(tf(key, &[("line", t(next.line)), ("n", &format!("{:.0}", n.max(1.0)))]))
+    Some(tf(key, &[("line", &t(next.line)), ("n", &format!("{:.0}", n.max(1.0)))]))
 }
 
 /// The air's readings, each with its name: carbon dioxide now and over the last whole day, oxygen,
