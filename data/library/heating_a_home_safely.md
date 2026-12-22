@@ -656,22 +656,25 @@ carbon monoxide this guide is about.
   the home aboard the station in orbit. With nothing of yours heating it,
   the home's air stays at about 20 C (`crates/humanity-systems/src/atmosphere.rs`), the
   grow rooms at 21 C (`data/garden/humidity.ron`, `room_temp_c`), and the
-  ship's shared spaces, such as the Commons, at 21 C
-  (`crates/humanity-core/src/ecs/components.rs`); holding them there costs you nothing. The
+  air of the ship's ring, which your garden, the streets and the Commons
+  share, at 20 C (`data/ship/air.ron`, `temp_c`); holding them there
+  costs you nothing. The
   home's electric water heater draws power for the hot water its fixtures
   use, but it warms no room (`data/machines/home.ron`).
 - **A space heater you build warms the air it stands in.** The Avatar
-  page's Crafting section's Build Heater recipe makes an "Electric space heater" (two steel
-  ingots, three wire and a copper ingot at a workbench, Engineering level
-  2; `data/recipes.csv`). Placed in a room of your home with the
+  page's Crafting section's Build Heater recipe makes an "Electric space heater" (8 kg of
+  steel, 1.5 kg of copper and 1 kg of copper wire at a workbench,
+  Heating, cooling and ventilation level 2; `data/recipes.csv`). Placed in a room of your home with the
   Construction editor (in Normal play it takes the heater from your
   backpack or home storage), it is a 1,500 W ceramic heater on the home's
   power, and all 1,500 W become heat in the air around it
   (`data/machines/home.ron`, `heater`). With no power it heats nothing. Its
   thermostat holds that air at 24 C: flat out below it, part of the time at
   it, off above it, and it draws its power only while it runs. In a grow
-  room it warms that room's own air; anywhere else it warms the home's own
-  air, which the game keeps as one air for the whole home. The Garden
+  room it warms that room's own air; in any other room of the house it warms the house's own
+  air, which the game keeps as one air for the whole house. In the open
+  garden it runs flat out and warms nothing, because that air is the whole
+  ring's. The Garden
   panel says what each heater is doing and how warm its air is. The
   Greenhouse Construction quest asks you to build one
   (`data/quests/farming.ron`); until 5 October 2026 the heater did nothing
@@ -700,10 +703,10 @@ carbon monoxide this guide is about.
   running in a big room drains the batteries (Settings > Gameplay, Ship
   life support).
 - **A heat pump gives more heat than it draws.** The Avatar page's Crafting section's
-  Build Heat Pump recipe makes a "Heat Pump" (seven steel ingots, five
-  copper ingots, six aluminium ingots, six wire, two circuit boards, six
-  plastic sheets and a rubber sheet at a workbench, Engineering level 4;
-  `data/recipes.csv`). Placed from the Construction editor's Life support
+  Build Heat Pump recipe makes a "Heat Pump" (24.5 kg of steel, 14 kg of
+  copper, 6 kg of aluminium, 1.8 kg of copper wire, two circuit boards,
+  3 kg of plastic and 1 kg of rubber at a workbench, Heating, cooling and
+  ventilation level 4; `data/recipes.csv`). Placed from the Construction editor's Life support
   tab, where the space heater is, it is a ductless air-source heat pump,
   the game's copy of a real one, the Mitsubishi Electric MSZ-FS09NA, whose
   spec sheet it follows (`data/machines/home.ron`, `heat_pump`). It draws
@@ -723,9 +726,9 @@ carbon monoxide this guide is about.
   heat pump, and the reason ENERGY STAR's advice above is about choosing
   the right thermostat for one.
 - **A wood stove needs no power, only wood.** The Build Wood Stove recipe
-  makes a "Wood Stove" (40 steel ingots, five stone bricks for its
-  firebrick lining, three iron ingots, a glass pane and a box of bolts at
-  a workbench, Shelter Building level 3). Placed from the same tab, it is
+  makes a "Wood Stove" (140 kg of steel, 9 kg of iron, five stone bricks
+  for its firebrick lining, a glass pane and a box of bolts at a
+  workbench, Smithing level 3). Placed from the same tab, it is
   an EPA-certified stove, the game's copy of the Drolet Escape 1800: while
   it burns at full it gives 13,040 W of heat, the figure its maker
   publishes, and burns about 4.1 kg of firewood an hour. That burn rate
@@ -743,8 +746,11 @@ carbon monoxide this guide is about.
   empty.
 - **The stove breathes air from outside your home, through its kit.**
   Fire needs oxygen: about 1.1 kg for each kilogram of wood, about 107 kg
-  a day at full, against the roughly 3,100 kg in a home's air, and a
-  sealed home aboard a ship has nothing coming in to replace it. The US
+  a day at full. The house you start in holds about 440 cubic metres of
+  air, with about 120 kg of oxygen in it, and trades only 47 cubic metres
+  an hour with the ring's air outside (`airing_m3_h` in
+  `data/life_support.ron`). A stove that burned that air would thin it
+  within hours. The US
   federal standard for manufactured homes allows a wood stove only with
   "a combustion air inlet" that
   "shall conduct the air directly into the fire chamber" (24 CFR
@@ -753,25 +759,28 @@ carbon monoxide this guide is about.
   duct that brings outside air straight into the firebox (kit AC01211
   for the model on legs, in its 2024 manual). So the game's stove has
   that kit fitted, and its fire takes none of your home's oxygen. Aboard,
-  "outside" is the ship's air beyond your home, which the ship's life
-  support keeps and the game does not model, so the ship never runs
-  short; what the fire burns is counted against your home in the ship's
-  supply ledger. That is the same under both Ship life support settings
+  "outside" is the air of the ship's ring. The ring is so big that one
+  stove does not show in it, and the game does not take the fire's oxygen
+  out of the ring's own figures; what the fire burns is counted against
+  your home in the ship's supply ledger. That is the same under both Ship life support settings
   (Settings > Gameplay): they decide who powers your home, and the
   ship's air is the ship's either way. The Garden panel says "its air
   from outside through its kit", and its day line says how much the
   stove burned from the ship's air, apart from your home's own balance.
   The research, with every quotation, is
   `docs/reference/findings/2026-10-20-stove-combustion-air.md`.
-- **A stove without the kit burns your home's air.** The game can still
+- **A stove without the kit burns your house's air.** The game can still
   hold a stove that takes its air from the room it stands in (most
   stoves in ordinary houses are fitted that way, and Drolet calls room
   air the safest supply there, because a house leaks enough air to
   replace what the fire burns). Such a stove, set in a stove's data with
-  `combustion_air: Room`, takes its oxygen out of your sealed home's air
-  with nothing to replace it, and the Garden panel says "its air from
-  this room" and counts what the stove burned beside what is breathed
-  in. In life that is the danger this guide is about: a fire in a sealed
+  `combustion_air: Room`, takes its oxygen out of the house's own air
+  faster than the airing brings it back, and the Garden panel says "its
+  air from this room" and counts what the stove burned beside what is
+  breathed in. That is a stove in the house. One that stands in a
+  greenhouse or in the open garden of the home you start in burns the
+  ring's oxygen instead, because the ring's air is on every side of it.
+  In life the first is the danger this guide is about: a fire in a closed
   space is safe only with a sound, drawing flue and air to replace what
   it burns.
 - **What the stove's air leaves out.** Its carbon dioxide, water, smoke
@@ -1134,8 +1143,13 @@ used here and the wording is not.
 
 - The home's air held at about 20 C (`crates/humanity-systems/src/atmosphere.rs`, its
   default of 293 K, and `src/engine/survival_env.rs`), the grow rooms at
-  21 C (`room_temp_c` in `data/garden/humidity.ron`), and the ship's
-  shared spaces at the default 21 C (`crates/humanity-core/src/ecs/components.rs`); the
+  21 C (`room_temp_c` in `data/garden/humidity.ron`), and the ring's air,
+  which the ship's shared spaces and the open garden breathe, at 20 C
+  (`data/ship/air.ron`, `crates/humanity-systems/src/ship_air.rs`); where
+  each stove's oxygen comes from, house, greenhouse or garden
+  (`crates/humanity-systems/src/farming/humidity.rs`, checked 2026-12-22);
+  the house's 440 cubic metres (`docs/design/ship-life-support.md`,
+  section 11), its oxygen being our arithmetic; the
   home's electric water heater (`data/machines/home.ron`); the Build
   Heater recipe and the Heater, Smoke Detector and Fire Extinguisher items
   (`data/recipes.csv`, `data/items.csv`); the space heater machine, its

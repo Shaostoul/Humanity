@@ -11,6 +11,15 @@ use crate::updater::UpdateState;
 /// The planet card over a targeted hologram pin (painted, takes no click; 2026-11-15).
 #[path = "hud_planet_card.rs"]
 pub mod planet_card;
+/// The rings and words of what you track and what guides you (Maps increment 4, 2026-12-22).
+#[path = "hud_markers.rs"]
+pub mod markers;
+
+/// The hotbar's slots, points, and where their top edge stands: markers keep over it (hud_markers.rs).
+const HOTBAR_SLOT: f32 = 44.0;
+pub(crate) fn hotbar_top(screen: Rect) -> f32 {
+    screen.bottom() - HOTBAR_SLOT - 16.0
+}
 
 /// What the death screen says under the cause (2026-10-04, the Death setting, the operator's
 /// decision; engine/death_pack.rs). Simplified: nothing was lost, the words it always said.
@@ -33,10 +42,10 @@ pub(crate) fn death_screen_lines(
         Some(DeathNote::Left { items, place_words, landing }) => {
             let at = match landing {
                 Landing::WhereYouFell => tf("hud.death_pack_fell", &[("place", place_words)]),
-                Landing::FromAir { drop_m } => tf("hud.death_pack_air", &[("distance", &marker_distance(*drop_m)), ("place", place_words)]),
-                Landing::FromOpenSpace { dist_m } => tf("hud.death_pack_space", &[("distance", &marker_distance(*dist_m)), ("place", place_words)]),
-                Landing::FromDeepWater { dist_m } => tf("hud.death_pack_water", &[("distance", &marker_distance(*dist_m)), ("place", place_words)]),
-                Landing::FromNoGround { dist_m } => tf("hud.death_pack_no_ground", &[("distance", &marker_distance(*dist_m)), ("place", place_words)]),
+                Landing::FromAir { drop_m } => tf("hud.death_pack_air", &[("distance", &markers::marker_distance(*drop_m)), ("place", place_words)]),
+                Landing::FromOpenSpace { dist_m } => tf("hud.death_pack_space", &[("distance", &markers::marker_distance(*dist_m)), ("place", place_words)]),
+                Landing::FromDeepWater { dist_m } => tf("hud.death_pack_water", &[("distance", &markers::marker_distance(*dist_m)), ("place", place_words)]),
+                Landing::FromNoGround { dist_m } => tf("hud.death_pack_no_ground", &[("distance", &markers::marker_distance(*dist_m)), ("place", place_words)]),
             };
             // Rounded up, as `death_pack::minutes_words` is, so "gone in 0 minutes" is never said.
             let minutes = rules.keep_minutes_of_play.max(0.0).ceil().max(1.0) as i64;
@@ -515,6 +524,10 @@ pub fn draw(
             // leaves out is not drawn, so its label is not either (increment 7 follow-ups,
             // 2026-10-21), by the same rule and at the same point, the machine's foot.
             let cut = crate::gui::pages::construction::storeys::editor_cut_of(state);
+            // While you are guided, the guide's ring and words win: a card or a name that would touch
+            // them is left out, its dot kept (BUG-661).
+            let guide = markers::guide_rect(painter, state, view_proj, screen);
+            let clear = |r: Rect| guide.is_none_or(|g| !g.intersects(r));
             for (i, label) in state.build.machine_labels.iter().enumerate() {
                 if cut.is_some_and(|c| c.hides(Vec3::new(label.pos.x, label.foot_y, label.pos.z))) {
                     continue;
@@ -548,10 +561,14 @@ pub fn draw(
                         if is_target { theme.accent() } else { Color32::from_black_alpha(150) },
                     ),
                 );
+                let name_at = sp + Vec2::new(8.0, 0.0);
                 if cam_dist <= card_dist && card_at_walk_up(label, is_target) {
-                    draw_machine_card(painter, theme, sp, label);
-                } else if cam_dist <= name_dist {
-                    text_shadowed(painter, sp + Vec2::new(8.0, 0.0), Align2::LEFT_CENTER, &label.name, 12.0, Color32::WHITE);
+                    let card = machine_card_rect(painter, sp, label);
+                    if clear(card) {
+                        draw_machine_card(painter, theme, sp, card, label);
+                    }
+                } else if cam_dist <= name_dist && clear(markers::text_rect(painter, name_at, Align2::LEFT_CENTER, &label.name, 12.0)) {
+                    text_shadowed(painter, name_at, Align2::LEFT_CENTER, &label.name, 12.0, Color32::WHITE);
                 }
             }
             // ── Crew NPC nameplates (v0.667): name + live chore over each crew member ──
@@ -562,75 +579,8 @@ pub fn draw(
             // every doorway), the segment test keeps a plate visible straight through an
             // open door or a window, and only hides it behind solid wall - matching the
             // amber figure itself, which walls also hide. No dot LOD on purpose.
-            // ── Tracked target markers (v0.885, operator design) ── an
-            // encapsulating ring + label for map-selected objects; v1 = the
-            // orbital home station. Always visible when tracked (that is the
-            // point of tracking), label + distance next to the ring, brighter
-            // when the camera looks near it - the machine-marker pattern
-            // scaled up for world-sized targets.
-            //
-            // Placed by DIRECTION, never through the camera's depth range
-            // (BUG-148, 2026-10-04). The gameplay camera's far plane is the
-            // Render distance setting (500 m by default, 2,000 m at most) and
-            // the station is about 36,000 km up, so `world_to_screen` dropped
-            // the marker on every frame from anywhere off the station's own
-            // deck, the ground included. `marker_placement` ignores depth;
-            // when the target is off screen or behind, the ring is pinned to
-            // the screen's edge on the side to turn toward, with an arrow.
-            // What the game guides you to ("Guide me" on the Map, a crew member's "Show me the way") is
-            // one more tracked marker, on the next turn of the way there, with the metres left; under
-            // its name, what comes next (src/engine/guide.rs works both out as you move).
-            let guide = state.world.guide.as_ref();
-            let guided = guide.and_then(|g| g.mark.map(|(p, d)| (g.label.clone(), p, d)));
-            let next = guide.and_then(|g| g.way.as_ref()).and_then(|w| w.next.clone());
-            let marks = state.world.target_markers.iter().map(|m| (m, None)).chain(guided.iter().map(|m| (m, next.as_deref())));
-            for ((name, pos, dist_m), next) in marks {
-                let Some(mark) = marker_placement(*pos, view_proj, screen, TARGET_MARKER_MARGIN) else { continue };
-                let sp = mark.pos;
-                let to_target = (*pos - cam_pos).normalize_or_zero();
-                let fwd = (view_proj.inverse() * glam::Vec4::new(0.0, 0.0, 1.0, 0.0))
-                    .truncate()
-                    .normalize_or_zero();
-                // Focus factor: 1 when looking straight at it. fwd from the
-                // inverse view-proj is approximate but monotonic - good
-                // enough to brighten the ring on approach.
-                let focus = to_target.dot(-fwd).clamp(0.0, 1.0).powi(8);
-                let ring_col = if focus > 0.5 { theme.accent() } else { crate::gui::theme::translucent(egui::Color32::WHITE, 140) };
-                painter.circle_stroke(sp, 14.0, egui::Stroke::new(1.6_f32, ring_col));
-                painter.circle_stroke(sp, 2.0, egui::Stroke::new(1.2_f32, ring_col));
-                if let Some(dir) = mark.off_screen {
-                    // Out of view: a small arrow just outside the ring, pointing
-                    // the way to turn (the ring sits TARGET_MARKER_MARGIN in from
-                    // the edge, so the arrow stays on screen).
-                    let side = Vec2::new(-dir.y, dir.x);
-                    let base = sp + dir * 17.0;
-                    painter.add(egui::Shape::convex_polygon(
-                        vec![sp + dir * 25.0, base + side * 6.0, base - side * 6.0],
-                        ring_col,
-                        egui::Stroke::NONE,
-                    ));
-                }
-                let dist_txt = format!("{name} · {}", marker_distance(*dist_m));
-                // The label goes on the side of the ring that faces the middle
-                // of the screen, so a marker pinned to the right edge keeps its
-                // words on screen rather than running off it.
-                let (label_at, align) = if sp.x > screen.center().x + screen.width() * 0.25 {
-                    (sp - Vec2::new(18.0, 0.0), Align2::RIGHT_CENTER)
-                } else {
-                    (sp + Vec2::new(18.0, 0.0), Align2::LEFT_CENTER)
-                };
-                text_shadowed(
-                    painter,
-                    label_at,
-                    align,
-                    &dist_txt,
-                    12.0,
-                    if focus > 0.5 { theme.accent() } else { Color32::WHITE },
-                );
-                if let Some(leg) = next {
-                    text_shadowed(painter, label_at + Vec2::new(0.0, 16.0), align, &humanity_core::i18n::tf("maps.find.guide_next", &[("leg", &leg)]), 12.0, theme.text_secondary());
-                }
-            }
+            // What you track and what guides you: their rings and words (hud_markers.rs).
+            markers::draw(painter, theme, state, view_proj, cam_pos, screen);
             for label in &state.world.crew_labels {
                 let cam_dist = (label.pos - cam_pos).length();
                 let Some((name, activity)) = crew_label_lines(&label.name, &crate::gui::talk::crew_said(&label.activity), cam_dist) else {
@@ -801,8 +751,8 @@ pub fn draw(
             // (operator 2026-07-18: "we have two hotbars... only one set of
             // the 10 number keys") and is gone - carried items live on the
             // Avatar page; the HUD shows only the bar the keys drive.
-            let slot_size = 44.0;
-            let start_y = screen.bottom() - slot_size - 16.0;
+            let slot_size = HOTBAR_SLOT;
+            let start_y = hotbar_top(screen);
             {
                 let castable: Vec<_> = state
                     .acting.abilities
@@ -1430,80 +1380,6 @@ fn world_to_screen(world: Vec3, view_proj: Mat4, screen: Rect) -> Option<Pos2> {
     Some(Pos2::new(x, y))
 }
 
-/// How far in from the screen's edge a tracked marker that is out of view is
-/// pinned, in points: room for its 14-point ring and the arrow beyond it.
-pub(crate) const TARGET_MARKER_MARGIN: f32 = 48.0;
-
-/// Where a tracked marker goes on the screen (BUG-148, `marker_placement`).
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) struct MarkerPlacement {
-    /// The ring's centre, in screen points.
-    pub pos: Pos2,
-    /// When the target is off screen or behind the camera and the ring is
-    /// pinned to the edge: the way to turn, as a unit screen direction (x to
-    /// the right, y down). None when the target is in view.
-    pub off_screen: Option<Vec2>,
-}
-
-/// Place a tracked marker by DIRECTION, at any distance (BUG-148, 2026-10-04).
-///
-/// `world_to_screen` drops anything outside the camera's depth range. That
-/// is right for a machine label a few metres away and wrong for a waypoint:
-/// the gameplay camera's far plane is the Render distance (500 m by default,
-/// 2,000 m at most) and the UHS Mothership is about 36,000 km up, so its
-/// marker was dropped on every frame, from the ground and from anywhere else
-/// farther than that.
-///
-/// A perspective projection builds clip x, y and w from the view alone;
-/// only clip z involves the near and far planes. So this reads x, y and w and
-/// never z. In front of the camera (w > 0) and inside the screen less
-/// `margin`, the marker goes where the target projects. Otherwise it is
-/// pinned to that inset edge along the way to turn. Clip x and y keep their
-/// signs behind the eye (it is only the divide by a negative w that mirrors
-/// them), so they point toward the target whether it is off to one side or
-/// behind; a target dead behind goes to the bottom edge. None only when the
-/// projection is not finite.
-pub(crate) fn marker_placement(world: Vec3, view_proj: Mat4, screen: Rect, margin: f32) -> Option<MarkerPlacement> {
-    let clip = view_proj * world.extend(1.0);
-    if !clip.is_finite() {
-        return None;
-    }
-    let centre = screen.center();
-    let half = screen.size() * 0.5;
-    let inner = screen.shrink(margin);
-    if clip.w > 0.0 {
-        let p = centre + Vec2::new(clip.x / clip.w * half.x, -clip.y / clip.w * half.y);
-        if inner.contains(p) {
-            return Some(MarkerPlacement { pos: p, off_screen: None });
-        }
-    }
-    // Off screen or behind. The lateral part of the clip position, scaled to
-    // screen points (y down), is the way to turn. Next to nothing of it, with
-    // the target behind, means dead behind: point down, the usual "turn
-    // around" cue.
-    let lateral = Vec2::new(clip.x * half.x, -clip.y * half.y);
-    let dead_behind = Vec2::new(clip.x, clip.y).length() <= 1e-5 * clip.w.abs();
-    let dir = if dead_behind || lateral.length() == 0.0 { Vec2::new(0.0, 1.0) } else { lateral.normalized() };
-    // Walk from the centre along `dir` to the inset rectangle's edge (a
-    // window narrower than two margins pins it to the centre line).
-    let reach = (inner.size() * 0.5).max(Vec2::ZERO);
-    let t = (reach.x / dir.x.abs().max(1e-6)).min(reach.y / dir.y.abs().max(1e-6));
-    Some(MarkerPlacement { pos: centre + dir * t, off_screen: Some(dir) })
-}
-
-/// The distance a tracked marker shows: metres below a kilometre, tenths of a
-/// kilometre below ten, then whole kilometres in groups of three ("36,000
-/// km", about how far the UHS Mothership is from the ground).
-pub(crate) fn marker_distance(dist_m: f64) -> String {
-    if dist_m < 1_000.0 {
-        format!("{:.0} m", dist_m.max(0.0))
-    } else if dist_m < 10_000.0 {
-        format!("{:.1} km", dist_m / 1_000.0)
-    } else {
-        format!("{} km", crate::gui::pages::settings::thousands((dist_m / 1_000.0) as f32))
-    }
-}
-
 /// The movement line under the compass: its text, and whether it is drawn in
 /// the warning colour; None for no line (BUG-149, 2026-10-04).
 ///
@@ -2017,6 +1893,12 @@ fn machine_card_size(label: &crate::gui::MachineLabel) -> Vec2 {
     Vec2::new(CARD_W, h)
 }
 
+/// Where the card of a machine whose dot is at `anchor` stands: just right of it.
+fn machine_card_rect(painter: &egui::Painter, anchor: Pos2, label: &crate::gui::MachineLabel) -> Rect {
+    let size = machine_card_size_in(painter, label);
+    Rect::from_min_size(Pos2::new(anchor.x + 12.0, anchor.y - size.y * 0.5), size)
+}
+
 /// The card's size as drawn: `machine_card_size`'s height, and wide enough for its name and its
 /// longest stat line at the card's fonts (a SimReady credit line or a plain-box line is wider than
 /// `CARD_W`, and the values are right-aligned, so a narrow card let them run off its left edge).
@@ -2220,9 +2102,7 @@ pub fn draw_npc_talk_card(ctx: &egui::Context, theme: &Theme, state: &mut GuiSta
 }
 
 /// Floating card next to a machine's screen dot.
-fn draw_machine_card(painter: &egui::Painter, theme: &Theme, anchor: Pos2, label: &crate::gui::MachineLabel) {
-    let size = machine_card_size_in(painter, label);
-    let card = Rect::from_min_size(Pos2::new(anchor.x + 12.0, anchor.y - size.y * 0.5), size);
+fn draw_machine_card(painter: &egui::Painter, theme: &Theme, anchor: Pos2, card: Rect, label: &crate::gui::MachineLabel) {
     draw_machine_card_body(painter, theme, card, label, false);
     // A connector tick from the dot to the card.
     painter.line_segment([anchor + Vec2::new(4.0, 0.0), Pos2::new(card.left(), anchor.y)], egui::Stroke::new(1.0_f32, crate::gui::theme::translucent(egui::Color32::WHITE, 70)));
@@ -3011,6 +2891,34 @@ mod marker_and_mode_tests {
         assert!(find_text_in_shapes(&hud_shapes(&state, &cam), "Next:").is_none(), "nothing comes after the last walk");
     }
 
+    /// THE GUIDE'S WORDS CAN BE READ (BUG-661, seen in the home pod on 2026-12-22): a machine beside the
+    /// next turn leaves its card out while the card would lie under the guide's words, one off to the
+    /// side keeps it, and with nothing guiding you both stand.
+    ///
+    /// Seen red 2026-12-22 with every card drawn: "the machine under them leaves its name out".
+    #[test]
+    fn a_machines_card_gives_way_to_the_guides_words() {
+        use crate::gui::{Guide, GuideTo, MachineLabel};
+        let cam = ground_camera();
+        let mut state = GuiState::default();
+        let turn = cam.position + cam.forward() * 6.0;
+        let machine = |name: &str, pos: Vec3| MachineLabel { pos, foot_y: pos.y, name: name.into(), stats: Vec::new(), room: String::new(), machine_id: name.into(), on_use: None };
+        state.build.machine_labels = vec![machine("Smelter", turn), machine("Workbench", turn - cam.right() * 4.0)];
+        state.build.machine_label_dot_dist = 30.0;
+        state.build.machine_label_name_dist = 20.0;
+        let shapes = hud_shapes(&state, &cam);
+        for name in ["Smelter", "Workbench"] {
+            assert!(find_text_in_shapes(&shapes, name).is_some(), "{name} is named while nothing guides you");
+        }
+        let mut guide = Guide::to(GuideTo::Place("mess_hall".into()), "the mess hall".into());
+        guide.mark = Some((turn, 421.0));
+        state.world.guide = Some(guide);
+        let shapes = hud_shapes(&state, &cam);
+        assert!(find_text_in_shapes(&shapes, "the mess hall").is_some(), "the guide's words are drawn");
+        assert!(find_text_in_shapes(&shapes, "Smelter").is_none(), "the machine under them leaves its name out");
+        assert!(find_text_in_shapes(&shapes, "Workbench").is_some(), "one off to the side keeps it");
+    }
+
     /// BUG-148: behind the player the marker is not lost. It is pinned to
     /// the screen's edge on the side to turn toward (here the right: the
     /// station is behind and to the right), with its label inside the
@@ -3084,94 +2992,11 @@ mod marker_and_mode_tests {
     }
 }
 
-/// The pure rules under the drawn tests above: where a tracked marker goes
-/// (BUG-148), what its distance reads, and the movement line (BUG-149).
+/// The pure rule under the drawn tests above: the movement line (BUG-149). Where a tracked marker goes
+/// and what its distance reads are in hud_markers.rs.
 #[cfg(test)]
-mod placement_and_line_tests {
-    use super::{marker_distance, marker_placement, movement_line, world_to_screen, MarkerPlacement, TARGET_MARKER_MARGIN};
-    use crate::renderer::camera::Camera;
-    use egui::{pos2, vec2, Rect};
-    use glam::Vec3;
-
-    fn screen() -> Rect {
-        Rect::from_min_size(pos2(0.0, 0.0), vec2(1280.0, 900.0))
-    }
-
-    /// The gameplay camera with the default Render distance (500 m) as its
-    /// far plane.
-    fn ground_camera() -> Camera {
-        let mut cam = Camera::new();
-        cam.far = 500.0;
-        cam.aspect = 1280.0 / 900.0;
-        cam
-    }
-
-    /// A target 36,000 km away along `dir`, placed for `cam`.
-    fn place(cam: &Camera, dir: Vec3) -> MarkerPlacement {
-        marker_placement(dir.normalize() * 3.6e7, cam.view_projection_matrix(), screen(), TARGET_MARKER_MARGIN)
-            .expect("a finite projection is always placed")
-    }
-
-    /// Dead ahead and 72,000 times past the far plane: the middle of the
-    /// screen, in view. The depth-range projection drops the same point,
-    /// which is the whole of BUG-148.
-    #[test]
-    fn a_target_far_past_the_far_plane_projects_to_where_it_is() {
-        let cam = ground_camera();
-        let p = place(&cam, cam.forward());
-        assert!((p.pos - screen().center()).length() < 0.5, "{p:?}");
-        assert_eq!(p.off_screen, None, "in view");
-        assert!(
-            world_to_screen(cam.forward() * 3.6e7, cam.view_projection_matrix(), screen()).is_none(),
-            "the depth-range projection drops it"
-        );
-        // A little up and to the right, still in view: up and to the right
-        // of the middle.
-        let p = place(&cam, cam.forward() + cam.right() * 0.2 + cam.up * 0.1);
-        assert!(p.off_screen.is_none() && p.pos.x > 700.0 && p.pos.y < 420.0, "{p:?}");
-    }
-
-    /// Out of view, the ring is pinned TARGET_MARKER_MARGIN in from the edge
-    /// on the side to turn toward, pointing that way: far right in front,
-    /// behind on the right, straight overhead, and dead behind (the bottom
-    /// edge, "turn around").
-    #[test]
-    fn a_target_out_of_view_is_pinned_to_the_edge_it_is_toward() {
-        let cam = ground_camera();
-        let s = screen();
-        let m = TARGET_MARKER_MARGIN;
-        let (f, r, u) = (cam.forward(), cam.right(), cam.up);
-        let near = |a: f32, b: f32| (a - b).abs() < 0.5;
-
-        let p = place(&cam, f * 0.17 + r); // 80 degrees right of ahead
-        let d = p.off_screen.expect("out of view");
-        assert!(near(p.pos.x, s.right() - m) && d.x > 0.99, "far right: {p:?}");
-
-        let p = place(&cam, -f * 3.0 + r); // behind, on the right
-        let d = p.off_screen.expect("behind");
-        assert!(near(p.pos.x, s.right() - m) && d.x > 0.99, "behind on the right: {p:?}");
-
-        let p = place(&cam, u); // straight overhead
-        let d = p.off_screen.expect("overhead");
-        assert!(near(p.pos.y, s.top() + m) && d.y < -0.99, "overhead: {p:?}");
-
-        let p = place(&cam, -f); // dead behind
-        assert_eq!(p.off_screen, Some(vec2(0.0, 1.0)), "dead behind points down");
-        assert!(near(p.pos.y, s.bottom() - m) && near(p.pos.x, s.center().x), "dead behind: {p:?}");
-
-        for target in [f * 0.17 + r, -f * 3.0 + r, u, -f, -f + u * 0.3 - r] {
-            let p = place(&cam, target);
-            assert!(s.shrink(m - 0.5).contains(p.pos), "always on screen, inside the margin: {p:?}");
-        }
-    }
-
-    #[test]
-    fn the_distance_reads_in_metres_then_kilometres() {
-        assert_eq!(marker_distance(850.0), "850 m");
-        assert_eq!(marker_distance(1_520.0), "1.5 km");
-        assert_eq!(marker_distance(3.6e7), "36,000 km");
-        assert_eq!(marker_distance(3.844e8), "384,400 km");
-    }
+mod movement_line_tests {
+    use super::movement_line;
 
     /// Every state of the two bits (BUG-149): WALK only when neither changes
     /// how the player moves; FLY with the note that is true for the state.

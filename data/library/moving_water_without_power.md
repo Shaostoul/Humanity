@@ -539,7 +539,7 @@ guide is about: what happens when the power goes.
   counts toward what you are carrying, as it would on your back.
 - **The only pump you can build is electric.** The Water Pump item is
   described as an electric water extraction pump, and building one at a
-  workbench trains Engineering (`data/recipes.csv`).
+  workbench trains Plumbing (`data/recipes.csv`).
 
 What the game leaves out, so you do not learn it from the game: there is
 no gravity flow, no siphon and no hand pump. Height does not matter to

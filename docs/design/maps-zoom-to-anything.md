@@ -1096,7 +1096,14 @@ working before the next:
   round it ahead of you (`route::next_turn`). It carries the name of where it leads and the metres
   left on foot. Under it, what comes next: "Next: Lift down to Your home pod, 18 s"
   (`route::next_leg`). In a lift's car the ring is at the other stop, and the room card already says
-  which keys send the car. The way also lies on the floor as a thin accent line, hidden by walls.
+  which keys send the car. The way also lies on the floor in the accent colour, hidden by walls: a strip
+  10 cm wide for the next 40 m, as far as a lift's door, and a thin line on to the end.
+- **Looked at in the game (2026-12-22, v0.1596.0), and three things put right** (BUG-661). The way was
+  a one-pixel line, hardly seen on a pale street: it got its strip. A guide behind you was pinned on
+  top of the hotbar, and its words lay over a machine's card: markers now keep over the hotbar
+  (`src/gui/pages/hud_markers.rs`, `room`), and a machine's card or name that would touch the guide's
+  words is left out while it would, its dot kept (`guide_rect`). Looked at again the same day, at the same
+  five spots, and all three are right.
 - **Worked out again as you walk**: at every step of 0.25 m, from your feet, over the ways Directions
   use (`directions::way_to`). So leaving the way finds a new one, and a turn is never behind you: in a doorway the way goes
   straight on through it (`Ways::add_point`), not back to the step inside first. On a
@@ -1117,7 +1124,8 @@ working before the next:
   (`a_person_going_along_a_way_heads_for_its_next_turn_and_hears_of_its_next_ride`,
   `between_two_floors_a_person_goes_on_along_the_way_they_had`), `search_tests.rs`
   (`guide_me_leads_into_the_world_and_one_button_stops_it`) and `hud.rs`
-  (`the_guide_marks_the_next_turn_and_says_what_comes_next`).
+  (`the_guide_marks_the_next_turn_and_says_what_comes_next`,
+  `a_machines_card_gives_way_to_the_guides_words`).
 - **Cost** (`route::tests::what_a_request_costs`, 2026-12-22, an optimized build on the RTX 4070 PC with
   other builds running): a step works the way out again in 0.12 ms (the route 0.04 ms, the ship's
   levels for the words 0.08 ms), at most 20 times a second at a run. Every 40 steps, 10 m, it looks

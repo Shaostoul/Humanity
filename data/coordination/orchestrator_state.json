@@ -254,6 +254,26 @@
       "date": "2026-12-22",
       "decision": "Poison rows in toxins.csv say what to do in the first minutes",
       "why": "Four more passes of the Chinese lane's second reader. Sources and what was not checked: docs/reference/findings/2026-12-22-chemistry-and-medical-wording.md, 55 to 65. Open there: whether cobra and mamba bites get a pressure bandage."
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "Both web servers now compress the public data files: the /data/ block of scripts/nginx/humanity.conf was added to /etc/nginx/sites-available/humanity on united-humanity.us and public.guide, and nginx reloaded. The Chinese words file goes from 2.5 MB to 0.8 MB on the wire, the English from 1.7 MB to 0.5 MB. Checked after: pages, /api/server-info and a missing file answer as before, and API answers stay uncompressed. Backup on each: /root/nginx-humanity.before-data-gzip-2026-12-22.",
+      "why": "The first visit in Chinese was slow. The automatic safety check had blocked it as a change to live servers, so the operator was asked; he answered \"I want to say yes.\""
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "Home printers offer everything a printer can make, weapons, armor, guns and ammunition included; no Armory rule (docs/design/ore-to-parts.md question 1). The Play pages lane builds it after the day's second release. Whole vehicles stay on the dock's printer for their size, ordered from home. Item text never teaches how to make a real weapon.",
+      "why": "The operator, turning down the recommendation to keep guns and ammunition at the Armory: \"They'd offer everything since players need to be able to print everything at their home.\""
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "Leftover slag stays as built (ore-to-parts.md question 2): a home keeps 500 kg, the rest goes to the district's plant, which sends back the metal in it, and each person can keep it all instead.",
+      "why": "The operator: \"Sounds good.\""
+    },
+    {
+      "date": "2026-12-22",
+      "decision": "Names may use any language's letters, but never two alphabets mixed in one name; scripts one language uses together (Japanese, Korean, Chinese with Bopomofo) count as one, and lookalikes of a taken name are refused. No filter on what a name says. The Chinese lane writes the design, then builds it for the server and both apps.",
+      "why": "The operator: \"I guess we'll do that.\" Only A to Z worked, so nobody could take a Chinese name; mixing alphabets is how people fake someone else's name."
     }
   ],
   "active_scopes_to_avoid": [

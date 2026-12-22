@@ -177,8 +177,11 @@ after the save, with no restart and no rebuild:
 `.ron` file in `quests/` (a new one you add counts too), `entities/destinations.ron`,
 `entities/livestock.ron`, `entities/wild_spawns.ron`, `livestock/care.ron`, `blueprints/basic.ron`,
 `weather/events.ron`, `trade_goods.ron`, `vehicles/kits.ron`, the five files in `containers/`,
-`garden/nutrients.ron`, `manufacturing.ron`, `environment/climate.ron` and
-`environment/region_kinds.ron`.
+`garden/nutrients.ron`, `manufacturing.ron`, `environment/climate.ron`,
+`environment/region_kinds.ron`, `asteroids/rock.ron` (what rock is made of), `printing/printers.ron`,
+`printing/made_how.ron` and `printing/recycler.ron` (the home's printers and recycler),
+`feedstock/forms.ron` (rod, strip and wire), `recipe_mass_notes.ron` (where a recipe's lost weight
+goes) and `ship/air.ron` (the air of the ship's rings).
 
 Two more files are read here only in part, and the rest of each only when the game starts:
 
@@ -253,7 +256,9 @@ Everything else is read once, when the app starts. Among the files people change
 - `keymaps.ron`: the list of keys that F1 shows;
 - `sounds.toml`: which sound plays when ([audio-file.md](/library#audio-file));
 - `gameplay/levels.json`: the choices Settings > Gameplay offers;
-- `world/death.ron`: what dying costs in the Realistic death mode.
+- `world/death.ron`: what dying costs in the Realistic death mode;
+- `mining/drones.ron`, `mining/hauler.ron` and `ship/yard.ron`: the mining craft, the ship's hauler
+  and the yard ([tuning-numbers.md](/library#tuning-numbers)).
 
 **If a file is not named in the first two groups, assume it needs a restart.** To see whether the
 game read a save of one of its lists, look at Settings > Data, "Live data files": it names the files

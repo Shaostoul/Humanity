@@ -548,7 +548,9 @@ one thing in the garden.
   wears the utility knife. A craft that an automated machine makes
   needs no tools at all. The rules for which crafts need which tools
   are in `data/crafting/tools.ron`, and the durabilities in the
-  `durability` column of `data/items.csv`.
+  `durability` column of `data/items.csv`. A worn-out tool leaves its
+  metal in your backpack as scrap, which your home's recycler can melt
+  into beads again (`data/printing/recycler.ron`).
 - **Other hand work wears things too.** Hoeing weeds wears the hoe by
   one use for every 10 square metres hoed (a hoe lasts 150 uses), and
   cleaning out a container with soap wears the soap bar by one use.

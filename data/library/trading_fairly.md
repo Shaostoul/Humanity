@@ -396,13 +396,15 @@ You have more honey than the household needs and want to sell some.
 
 ## How the game models it
 
-(Checked against the code on 2026-12-21: trades with other players are on Play's Market since
-20 December 2026, `src/gui/pages/game_market.rs` and `market_trades.rs`.)
+(Checked against the code on 2026-12-22: trades with other players are on Play's Market since
+20 December 2026, `src/gui/pages/game_market.rs` and `market_trades.rs`; what the trading post pays
+and the freight door, `src/gui/pages/vendor.rs` and `crates/humanity-systems/src/economy/`.)
 
 The game has two ways to trade, and both teach something.
 
-- **The trading post.** Your home has a trading post, a machine you
-  walk up to and use to buy and sell goods for credits. Every good has a
+- **The trading post.** Three trading posts stand in the ship's Commons,
+  the shared hall (`data/machines/ship.ron`): machines you walk up to and
+  use to buy and sell goods for credits. Every good has a
   base value in `data/trade_goods.ron`, and the post sells to you at
   125 percent of that value and buys from you at 50 percent, which its
   window states. Buy something with a base value of 100 credits and you
@@ -411,24 +413,31 @@ The game has two ways to trade, and both teach something.
   visible, and it is a reason to trade with other players when you can. The file's own notes say the
   values were set so that one credit is roughly a minute of unskilled
   work.
+- **Materials are sold by weight, and heavy ones go by the freight door.**
+  Steel, plastic, cloth and the like are priced by the kilogram. When you
+  buy more than your backpack can take, the rest goes straight to your
+  home's storage, and the post says so. When you sell, it lists the
+  materials in your home's storage as well as what you carry, so you
+  never have to haul a tonne of iron yourself. Both work only aboard your
+  own ship; anywhere else you trade what you carry. Finished things are
+  always sold from your backpack, because the post looks at how well
+  each one is made.
 - **Quality changes the price, up to a point.** Tools, clothing and
   furniture you make by hand are graded by your skill. The trading post
   pays 0.4 times its usual price for poor work, and it will not buy
   defective goods at all. For better work it pays more: up to 1.5 times
   its usual price for good, 2.5 for excellent and 5 for a masterwork,
-  but never more than the parts to make the piece would cost at the
-  post. A dealer that sells parts and buys finished goods has to keep
-  its offers under its own price for the parts; otherwise anyone could
-  buy the parts, make the piece, sell it back at a profit and do it
-  again, with the dealer paying for every round. So where the parts are
-  cheap next to the finished piece, a grade gets its full figure; where
-  they are not, each better grade closes part of the gap between a
-  standard piece's price and the parts' price (a good piece a third of
-  it, an excellent one three fifths, a masterwork four fifths), and none
-  closes all of it. A hammer's parts cost 16.50 credits at the post: a
-  poor hammer fetches 2 there, a standard one 7, a good one 10, an
-  excellent one 12 and a masterwork 14. Other players are free to pay
-  more for fine work. The grades are in `data/manufacturing.ron` and the
+  but never more than the parts and your time are worth to the post. A
+  dealer that sells parts and buys finished goods has to keep to that;
+  otherwise anyone could buy the parts, make the piece, sell it back at a
+  profit and do it again, with the dealer paying for every round. Each
+  second of a recipe's making time counts as one credit of work
+  (`making_pays_per_second` in `data/manufacturing.ron`), so careful
+  hand work pays: a masterwork hammer fetches at least three times what a
+  standard one does. A machine's time counts for nothing, because nobody
+  has to stand beside it, so what your home's printer makes is worth its
+  materials and no more. Other players are free to pay more for fine
+  work. The grades are in `data/manufacturing.ron` and the
   rule in `crates/humanity-systems/src/economy/parts.rs`. Condition is part of value, in
   the game as in life.
 - **Trades with other players.** Play's Market, the Market page under
@@ -462,8 +471,9 @@ which trades it has already settled so that none is handed over twice.
 
 What the game simplifies: prices at the trading post are fixed, not set
 by supply and demand; there is no haggling, no written agreement, no
-trading of work, no measuring or weighing, and no tax. The Trading
-skill exists in the skill list, but nothing in the game levels it yet.
+trading of work, no scales to check, and no tax. Selling and buying at
+the post, and finishing a trade with another player, raise your Trading
+skill a little each time (`data/skills/practice.json`).
 
 The trading post's prices are in `crates/humanity-systems/src/economy/mod.rs`,
 `crates/humanity-systems/src/economy/parts.rs` (what a better grade fetches) and
@@ -601,8 +611,8 @@ public domain. Web pages were read on 3 October 2026.
 
 - The trading post: `data/trade_goods.ron` (base values and the
   125 and 50 percent rule), `crates/humanity-systems/src/economy/mod.rs`,
-  `src/gui/pages/vendor.rs`, and the `trading_post` machine in
-  `data/machines/home.ron`. Quality grades: `data/manufacturing.ron`
+  `src/gui/pages/vendor.rs`, and the `trading_post` machines in
+  `data/machines/ship.ron`. Quality grades: `data/manufacturing.ron`
   and `crates/humanity-systems/src/crafting/quality.rs`; what the post pays for a
   better grade, and the parts' price that limits it,
   `crates/humanity-systems/src/economy/parts.rs`.

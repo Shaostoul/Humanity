@@ -505,17 +505,19 @@ them.
   the game places stone outcrops, clay deposits and sand drifts. Walk
   up to one and press E to collect from it; it gives you more after a
   while (`data/entities/wild_spawns.ron`, `data/creatures.csv`).
-  Collecting from these, like collecting eggs or berries, counts toward
-  the Farming skill. The Mining skill grows only from the mining drones
-  that fly to asteroids, and they bring back metal ores and graphite,
-  not stone or clay (`crates/humanity-systems/src/mining.rs`).
-- **What you can make.** Cut Stone at a workbench turns one Raw Stone
-  into two Stone Bricks and trains Woodworking; Fire Brick in a kiln
-  turns 8 Raw Clay and 1 coal into 4 Stone Bricks and trains
-  Metalworking; Mix Cement, by hand, makes Cement from Raw Stone, Raw
-  Clay and Sand; Pour Concrete makes Concrete Blocks from Cement, Gravel
-  and Purified Water; and a kiln is built from 12 Stone Bricks and 4 Raw
-  Clay, once your Shelter Building skill reaches level 3
+  Collecting from these trains Mining and quarrying
+  (`data/skills/practice.json`). The mining drone that flies to asteroids
+  trains nobody, because it works alone. It brings home asteroid rock,
+  which the refinery takes apart into metals, water and slag; that rock
+  cannot be cut into bricks (`crates/humanity-systems/src/mining.rs`).
+- **What you can make.** Cut Stone at a workbench turns two Raw Stones
+  into two Stone Bricks and two of Gravel, and trains Masonry; Fire Brick
+  in a kiln turns 8 Raw Clay and 1 coal into 4 Stone Bricks and trains
+  Pottery and ceramics; Mix Cement, by hand, makes Cement from Raw Stone,
+  Raw Clay and Sand; Pour Concrete makes Concrete Blocks from Cement,
+  Sand, Gravel and Purified Water; Pour Slag Concrete does the same with
+  the refinery's slag in place of half the gravel; and a kiln is built
+  from 15 Stone Bricks and 5 Raw Clay, once your Masonry reaches level 3
   (`data/recipes.csv`).
 - **What you can build.** From the Avatar page's Crafting section, a Stone Foundation
   takes 12 Stone Bricks and a Stone Wall 10 (`data/blueprints/basic.ron`).
@@ -723,12 +725,14 @@ where each piece lives now.*
   `gravel_0`, `cement_0` and `concrete_block_0` in `data/items.csv`.
 - Where they are found: the `stone_outcrop`, `clay_pit` and `sand_pit`
   rows of `data/creatures.csv`, placed by `data/entities/wild_spawns.ron`;
-  walk-up collection and its Farming experience in `src/lib.rs`; the
+  walk-up collection in `src/lib.rs`; the
   regrow timer in `crates/humanity-systems/src/livestock.rs`.
-- The Mining skill and the asteroid drones: `crates/humanity-systems/src/mining.rs`, with
-  the test asteroids' ores in `src/lib.rs`.
-- The recipes `cut_stone`, `fire_brick`, `make_cement`, `make_concrete`
-  and `build_kiln` in `data/recipes.csv`; the Stone Foundation and Stone
+- What collecting trains: `data/skills/practice.json`. The mining drone:
+  `crates/humanity-systems/src/mining.rs`; the asteroids and what their
+  rock holds: `data/asteroids/belt.ron` and `data/asteroids/rock.ron`
+  (checked 2026-12-22).
+- The recipes `cut_stone`, `fire_brick`, `make_cement`, `make_concrete`,
+  `make_concrete_slag` and `build_kiln` in `data/recipes.csv`; the Stone Foundation and Stone
   Wall in `data/blueprints/basic.ron`, built through
   `crates/humanity-systems/src/construction/mod.rs`.
 - The Play mode setting (`PlayMode` and `play_mode_allows` in

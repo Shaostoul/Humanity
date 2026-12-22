@@ -447,7 +447,7 @@ have the geometry done for you:
   foundation level, which is why the batter boards are set at its
   height.
 - **Building trains you.** Finishing one of these structures gives
-  experience in the Shelter Building skill.
+  experience in the Construction skill.
 
 The rules for these pieces are in
 `crates/humanity-systems/src/construction/placement.rs`.
@@ -607,7 +607,7 @@ where each piece lives now.*
 - Building placement: `crates/humanity-systems/src/construction/placement.rs` (the 1
   metre grid, quarter turns, resting on the pieces below, and levelling
   touching walls within 0.3 m), `src/engine/build_place.rs` (the
-  placing keys), `crates/humanity-systems/src/construction/mod.rs` (Shelter Building
+  placing keys), `crates/humanity-systems/src/construction/mod.rs` (Construction
   experience on completion) and `data/blueprints/basic.ron` (the sizes
   of every piece). The home construction editor: `src/engine/editor.rs`
   (`try_place_wall_node`, corners on a 0.25 m snap),
