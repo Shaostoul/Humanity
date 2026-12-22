@@ -16,7 +16,7 @@ never ran (see the end of this page). Which check to run for which change, and h
 |---|---|---|---|
 | Std-only lints | 49 small Rust programs in `tests/*.rs` (50 files, one left out: below) that read the source as text | `just lints` | `node scripts/run-lints.js emdash_lint` |
 | Node checks inside `just lints` | encoding, how-tos, crate layers, crate cards, run catalogues, unreferenced items, held i18n keys | `just lints` | the script itself, e.g. `node scripts/check-unreferenced.js` |
-| Node tests | 327 `node --test` files in `scripts/tests/`: the website's checks, the rigs' judges, the scripts' own tests | `just rig-tests` | `node --test scripts/tests/tool-guard.test.js` |
+| Node tests | about 340 `node --test` files in `scripts/tests/`: the website's checks, the rigs' judges, the scripts' own tests | `just rig-tests` | `node --test scripts/tests/tool-guard.test.js` |
 | Library tests | the Rust unit tests of every workspace member | `just test-lib` | `just test-lib <name piece>` |
 | The data validator | how-tos, the menu, and the library tests that read the shipped data | `just validate-data` | the three lines of the recipe, below |
 | The warnings ratchet | rustc warnings in our crates, budget zero | inside `just verify` | `node scripts/warnings-ratchet.js native` (or `relay`) |
@@ -257,8 +257,9 @@ repository's hooks folder (worktrees share it):
 
 ## The tool guard (AI sessions in this repo)
 
-`scripts/hooks/tool-guard.js` runs before every Bash or PowerShell command an AI session started in
-this repo issues (wired in `.claude/settings.json`), and refuses, with the rule and the alternative:
+`scripts/hooks/tool-guard.js` runs before every Bash or PowerShell command, and every file write or
+edit, of an AI session started in this repo (wired in `.claude/settings.json`), and refuses, with the
+rule and the alternative:
 
 1. a sweep of the shared checkout: `git add -A`, `git add .`, `git add -u`, `git commit -a`, a pathless
    `git stash`, `git reset --hard`, `git checkout -- .`, `git restore .` (allowed inside an agent's own
@@ -267,7 +268,12 @@ this repo issues (wired in `.claude/settings.json`), and refuses, with the rule 
 3. a PowerShell write to a repo file (`Set-Content`, `Add-Content`, `Out-File`, `>`);
 4. a backtick inside a double-quoted bash string or an unquoted heredoc (bash runs it as a command);
 5. on Windows, cargo's output filtered by a forward-slash-only path (cargo prints backslashes, so the
-   filter hides errors).
+   filter hides errors);
+6. a release tag or a GitHub release made by hand (only `just tag` makes one);
+7. a session that another session launched, working in the shared checkout: there it may read and make
+   its own worktree, and nothing else (`scripts/hooks/main-checkout.js`, 2026-12-21). It is also told so
+   when it starts. A session a person opens is never held, nor are that session's own subagents. To let
+   a launched session in on purpose: `node scripts/hooks/main-checkout.js allow <session id>`.
 
 It fails open: an error inside the guard lets the command run. Two more hooks sit beside it:
 `scripts/hooks/post-edit-encoding.js` checks each file an AI edit touched for encoding damage, and

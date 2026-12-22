@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// PreToolUse hook for the Bash and PowerShell tools (wired in .claude/settings.json), 2026-10-22.
+// PreToolUse hook for the shell and file-writing tools (wired in .claude/settings.json), 2026-10-22.
 //
 // The operator approved this on 2026-10-22 ("Sounds like a great idea. Do that, please."):
 // the project's standing rules, which until now lived only as sentences in CLAUDE.md and were
@@ -34,12 +34,16 @@
 //      releases (`assets-...`), are not releases and pass. Proven red 2026-12-12: the rule removed
 //      failed nine cases, the gh check alone one.
 //
+//   7. A session another session launched, working in the shared checkout instead of a worktree of
+//      its own (2026-12-21): scripts/hooks/main-checkout.js, which says why and who it holds.
+//
 // Exit 2 refuses the command and shows the reason to the agent; exit 0 lets it run. Any error
 // inside this script lets the command run (fail open): a broken guard must never stop work.
 // Test it with `node scripts/tests/tool-guard.test.js`.
 'use strict';
 
 const path = require('path');
+const mainCheckout = require('./main-checkout.js');
 
 /**
  * The simple commands of a command line: cut at `||`, `&&`, `;`, `|` and newlines, but only outside
@@ -438,7 +442,8 @@ function review(input) {
   const tool = input && input.tool_name;
   const command = String((input && input.tool_input && input.tool_input.command) || '');
   const cwd = (input && input.cwd) || process.cwd();
-  if (!command) return [];
+  const held = mainCheckout.review(input, shell);
+  if (held.length || !command) return held;
   const commandsOnly = tool === 'Bash' ? withoutHeredocBodies(command) : command;
   const problems = [...checkGit(commandsOnly, cwd), ...checkFmt(commandsOnly), ...checkLiveDb(commandsOnly)];
   // In the PowerShell tool every write counts. From bash, only an actual powershell call does, and
@@ -449,7 +454,9 @@ function review(input) {
   return [...new Set(problems)];
 }
 
-module.exports = { review, checkGit, checkFmt, checkPowerShellWrites, checkBackticks, checkCargoPathFilter };
+const shell = { segments, tokens, gitDir };
+
+module.exports = { review, shell, checkGit, checkFmt, checkPowerShellWrites, checkBackticks, checkCargoPathFilter };
 
 if (require.main === module) {
   let raw = '';

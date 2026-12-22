@@ -183,6 +183,7 @@ are genuinely alone). **`git add -A` and `git commit -a` are banned** while anot
 active (the tool-guard hook refuses them): blanket adds swept other sessions' work into unrelated
 commits three times on 2026-07-30 (`docs/history/gotcha-incidents.md`).
 
+- **A session another session launched works in a worktree of its own, never here (operator, 2026-12-21).** The guard holds it to reading here until it has made one (`scripts/hooks/main-checkout.js`; `docs/history/gotcha-incidents.md`).
 - **A red build is often not yours.** Errors in files outside your lane mean another session is mid-edit: do other work and re-check, never "fix" their file. (E05xx borrow-check errors mean type-checking passed.)
 - **Never revert, stash, or `git checkout --` a file outside your lane.** If you must clean up, list exactly what you are restoring and confirm it is yours.
 - **Version bumps collide.** An already-bumped, uncommitted `Cargo.toml` is someone's pending stamp: do NOT bump again; commit your source and let their stamp carry the version. **NEVER type a tag number from memory**: read it back from `Cargo.toml` or let `just tag` do it.
