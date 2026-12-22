@@ -223,9 +223,7 @@ depth; 1 keeps the old unlimited view. The refraction cap in `water.rs` (test
 - **One sea.** Only Earth has the shells, and since 2026-12-20 it is the only shipped world with a
   sea (Agartha became a desert); a modded world's sea is the clamped one.
 - **Lakes are flat and still**; rivers do not fall downstream.
-- **Stale comments in code** (not editable from this document): `frame_planet_walk.rs:791` says
-  Agartha's seas are as wet as the Pacific (it has had none since 2026-12-20; the `has_water` gate
-  it explains still holds); `ocean_waves.rs:4` and the comment
+- **Stale comments in code** (not editable from this document): `ocean_waves.rs:4` and the comment
   at `00-bindings-vertex.wgsl:956` say "four" trains (six run); `frame_water.rs:13` says the vertex
   shader adds "the Gerstner height" (plain cosines); `atmosphere.rs`, `water.rs` and
   `ocean_waves.rs` cite `pbr_simple.wgsl`, deleted when the megashader was split into

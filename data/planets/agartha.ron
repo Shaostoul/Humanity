@@ -90,7 +90,9 @@
     // docs/design/forward-operating-base.md). Low basins a shade darker
     // than the sand where seas would be (a dry world draws them in
     // basin_color; shore_color is only drawn where there is water).
-    land_color: (0.74, 0.58, 0.38, 1.0),
+    // The sand's red stays above 1.40 times its green: the game grows trees
+    // on low ground less red than that, and a desert must stay bare.
+    land_color: (0.81, 0.57, 0.37, 1.0),
     water_color: (0.1, 0.1, 0.1, 0.0),
     shore_color: (0.80, 0.72, 0.58, 1.0),
     highland_color: (0.58, 0.43, 0.29, 1.0),

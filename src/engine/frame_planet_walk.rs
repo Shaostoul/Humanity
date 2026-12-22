@@ -787,8 +787,9 @@ pub(crate) fn run(state: &mut EngineState) {
                 wave_float || submerged,
             );
             // Any has_water world tints when submerged (the
-            // old earth-only gate predates per-body oceans;
-            // Agartha's seas are as wet as the Pacific).
+            // old earth-only gate predates per-body oceans).
+            // Of the shipped worlds only Earth has a sea; a
+            // modded world's is as wet as the Pacific.
             state.gui_state.world.underwater =
                 submerged && def.map(|d| d.has_water).unwrap_or(false);
             // v0.907: metres below sea level for the tint's
