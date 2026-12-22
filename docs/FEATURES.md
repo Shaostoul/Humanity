@@ -4440,11 +4440,9 @@ steps and the current one, "6 more steps to discover", "More quests to discover"
 ahead and the quests not unlocked are left out of the data itself (`Reveal::Learned`), not just
 hidden. The Dev play mode with the cheats switch on (`cheats_active`) shows every quest and step,
 the ones not reached dimmed. The chain is built only while its window is open on the Quests
-page. Web: the /onboarding guides (the web's Quests target) became the same cards, each opening
-its steps in a window (real-life guides: every step shows, the ones after the next dimmed).
+page. The website has no quests of its own: its learn-by-doing guides are Tasks' suggested cards (2026-12-22).
 - Native: src/gui/pages/quests.rs, src/gui/pages/quests/chain_window.rs, src/gui/quest_types.rs,
   crates/humanity-systems/src/quests/chain.rs (the view and its no-spoiler tests); lib.rs quest mirror
-- Web: web/pages/onboarding.html
 - Snapshots: quests, quests_branches, quests_chain_first_steps, quests_chain_branches, quests_chain_dev
 
 ### Market Directory (web mirror, v0.1143)
@@ -8114,12 +8112,11 @@ The Real/Sim toggle was removed (operator, 2026-07-16: "do NOT bring it back";
 `docs/design/two-realities.md`), and its help topic `real-sim` left `data/help/topics.json` on
 2026-12-11. The help system itself: the entry above.
 
-### Onboarding Page (dual UI)
-First-run orientation plus permanent reference. Four core concepts, core-pages overview, data-driven quest chains. Progress tracked locally per step.
+### Learn-by-doing guides (dual UI)
+Six short chains of real-life steps (First Steps, Water Independence, ...), shown as the Tasks page's suggested cards. Progress is kept on the device, per step. On the website they show with no account too, under the words that say My tasks need one (2026-12-22, when its Onboarding page was folded in).
 - Data: `data/onboarding/quests.json` (version 5: six chains, 26 steps; each chain has a one-line `purpose`, a step may name its written `how_to`)
-- Native: no page. `GuiPage::Onboarding` and its nav tab went in v0.415.0, and `onboarding.rs` was removed on 2026-10-30; the chains are the Tasks page's suggested cards (`src/gui/pages/tasks.rs`)
-- Web: `web/pages/onboarding.html`, the chains as quest-style cards with their purpose and a chain window per chain (Go there, and Open the how-to where a step has one); the website's Tasks page has them as suggested cards too
-- Route: `/onboarding` (web only)
+- Native: `src/gui/pages/tasks.rs`
+- Web: `web/pages/tasks.html`, `tasks-app.js`; the front door's Start here shows the matching chain's progress (`web/pages/index-app.js`)
 
 ### Universal Spreadsheet / Nested-Row Widgets (v0.400 - v0.517)
 The one-panel inventory redesign's reusable primitives: a nested expandable row, a fixed-width row cell,

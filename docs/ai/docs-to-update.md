@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "The website's Onboarding page is folded into Tasks"
+
+What a person sees on united-humanity.us: no Onboarding page and no Onboarding link. Tasks shows the same six
+guides (First Steps, Water Independence and the rest) as suggested cards, with no account too. The front door's
+Start here and Mission's Get oriented open Tasks. Go to Quests is gone from Settings, Keybindings.
+FEATURES.md, PAGES.md, navigation.md, front-door.md, ui-system.md, how-to.md and every-page.md are updated.
+
+Check: guides that send someone to "/onboarding" or "the Onboarding page": grep both in `docs/user/`,
+`docs/contributor/`, `docs/admin/`, `data/how_to/`, `data/library/` and `docs/website/`.
+
 ### 2026-12-22, "The website's Download page starts with your own device" (web-native-parity.md rung 4)
 
 What a person sees on united-humanity.us/download: a card for the device they are on, with one button and the

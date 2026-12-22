@@ -238,6 +238,9 @@ test("the columns and cards are the app's, and Priority: shows only the tasks of
   assert.equal(page.el('mine-locked').hidden, false, 'the locked words show');
   assert.equal(page.el('mine-locked').textContent, word('tasks.mine_locked_web'), 'in the page\'s words');
   assert.equal(page.el('col-backlog').innerHTML, '', 'not in a column');
+  // The one difference (2026-12-22): the app always has an identity, a visitor here may not, so the
+  // learn-by-doing cards show under the words (learn-by-doing-web.test.js sees them on the screen).
+  assert.equal(page.el('mine-start').hidden, false, 'the learn-by-doing cards show');
   assert.match(CSS, /body\.kind-mine\.mine-closed \.mine-gate\s*\{\s*display:\s*none/, 'closed, what waits is hidden');
   for (const id of ['btn-suggestions', 'btn-new-task', 'mine-project-filter', 'task-search', 'priority-filter']) {
     const at = BODY.indexOf('id="' + id + '"');

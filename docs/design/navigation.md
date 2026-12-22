@@ -693,7 +693,7 @@ says where it goes and why (CLAUDE.md, "Dual-UI parity": a gap is documented, ne
 | `/mission` | The Mission Dashboard | Humanity > Mission | **Built on the website 2026-12-17** (c2): the desktop's Mission page's mirror (section 8), a forwarder to the Library's essay until then. |
 | `/civilization` | (deleted) | none | **Merged 2026-12-17** into Mission's "Where we stand", as the desktop did in v0.1147 (the overview's Us band comes later). |
 | `/wallet-guide` | The Wallet's "?" help page | none | **Move into the help system** on both apps (a help topic and its Library page), then retire. |
-| `/onboarding` | The learn-by-doing chains as quest cards | none: Start here on the front door opens it | One-sided until the chains become how-tos (how-to.md, increment 6); the desktop shows them as the Tasks page's suggested cards. |
+| `/onboarding` | (deleted) | none | **Merged 2026-12-22** into Tasks, whose suggested cards were the same chains; they show there with no account too. Start here on the front door, and Mission's Get oriented, open Tasks. |
 | `/ops` | Operations and monitoring | Dev > Ops (the website's row) | One-sided for now; its desktop twin is the Servers page's Yours part (health, actions, the console). |
 | `/download` | Download the desktop app | Play (the website's Play opens it) | One-sided by nature: the desktop app is what it downloads; its twin is Settings > Updates. |
 | `/hi` | The printed card's QR address | none | One-sided by nature: a card's address, never in a menu. |
@@ -715,7 +715,7 @@ the website's Chat opens it for such a visitor, and its channels are steps like 
 | The world (Play) | Play | No game runs in a browser: the website's Play opens `/download`. |
 | Characters (the picker) | Play > Characters | Desktop only by nature. |
 | Worlds *(new)* | Play > Worlds | Desktop only by nature: a browser holds no saves. |
-| Quests | Play > Quests | No game in a browser (the website's `/quests` goes to `/onboarding`). |
+| Quests | Play > Quests | No game in a browser (the website's `/quests` goes to `/tasks`). |
 | Studio | Chat > Studio | One-sided (operator, 2026-08-17): broadcasting is the desktop's; the website watches (Watch). |
 | Dev > Testing, Performance, Dev, Planet Tuner, Journal | the Dev row | One-sided by nature (they work on the running game); the website's Dev page lists them as the desktop's. |
 | Server Settings > USER and MOD | Settings > Server settings | **A gap:** the website's `/server-settings` holds the ADMIN part only. Its USER and MOD parts belong on the same website page, for a member and a moderator. |

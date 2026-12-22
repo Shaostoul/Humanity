@@ -481,7 +481,6 @@
     else if (p.startsWith('/home'))      active = 'home';
     // The website's Avatar page (was Inventory until 2026-12-19, when the desktop's game pages folded into Play).
     else if (p.startsWith('/avatar'))      active = 'play';
-    else if (p.startsWith('/onboarding')) active = 'quests';
     else if (p.startsWith('/tasks'))     active = 'tasks';
     else if (p.startsWith('/calendar'))  active = 'calendar';
     else if (p.startsWith('/notes'))     active = 'notes';
@@ -1474,7 +1473,6 @@
       { id: "stuff", href: "/stuff", icon: "box", label: "Stuff", key: "nav.stuff", active: "stuff" } // i18n-exempt: en.json's words for its key
     ] },
     { cls: "nav-group-sim", tabs: [
-      { id: "onboarding", href: "/onboarding", icon: "compass", label: "Onboarding", key: "nav.onboarding", active: "quests" }, // i18n-exempt: en.json's words for its key
       { id: "tasks", href: "/tasks", icon: "tasklist", label: "Tasks", key: "nav.tasks", active: "tasks" }, // i18n-exempt: en.json's words for its key
       { id: "maps", href: "/maps", icon: "map", label: "Maps", key: "nav.maps", active: "map" } // i18n-exempt: en.json's words for its key
     ] },
@@ -1544,7 +1542,6 @@
   ];
   var NAV_OUTSIDE = [
     { id: "menu", href: "/menu", icon: "", label: "Menu", key: "nav.menu", hint: "Opens the list of every page, with help for this page and how the buttons show.", hintKey: "nav.menu_hint" }, // i18n-exempt: en.json's words for its key
-    { id: "onboarding", href: "/onboarding", icon: "compass", label: "Onboarding", key: "nav.onboarding", hint: "Getting started by doing: short chains of steps toward clean water, food and power.", hintKey: "nav.onboarding_hint" }, // i18n-exempt: en.json's words for its key
     { id: "download", href: "/download", icon: "download", label: "Download", key: "nav.download", hint: "Opens the Download page: the HumanityOS app for a computer or an Android phone, where the game and every tool work.", hintKey: "nav.download_hint" } // i18n-exempt: en.json's words for its key
   ];
   var NAV_CRUMB = { home: "humanity", sep: "middle_dot" };
@@ -3082,7 +3079,6 @@
       mobileLink('/apps',      'Apps') +
       mobileLink('/profile',   'Profile') +
       mobileLink('/home',      'Home') +
-      mobileLink('/onboarding','Onboarding') +
       mobileLink('/tasks',     'Tasks') +
       mobileLink('/maps',      'Maps') +
       mobileLink('/dev',       'Dev') +

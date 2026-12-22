@@ -149,9 +149,8 @@ page) in the same order (`scripts/tests/mission-web.test.js` compares the two pa
 one), and the same eight tiles and activity lines from the same server answer (`GET /api/civilization`).
 The website's `/civilization` page, which showed those numbers its own way (six cards of its own,
 coloured by hand), was folded in and deleted. What differs, and why:
-- Get oriented opens Quests on the desktop and `/onboarding` on the website: the learn-by-doing
-  chains are the website's Onboarding page and the desktop's Quests (`navigation.json`'s `outside`
-  entry for `onboarding` says so), so each button has the hint for its own page.
+- Get oriented opens the game's Quests on the desktop and Tasks on the website, whose first cards are the
+  learn-by-doing chains: a browser has no game. Each button has the hint for its own page.
 - The Humanity Accord opens in the Library on both. `/accord` is an address to share that opens it
   there (2026-12-22; it was a page of its own until then).
 - Until 2026-12-17 the desktop's Read the Humanity Accord opened its own copy in a popup (built into
@@ -671,6 +670,11 @@ here and built in rungs, each checked side by side before the next: the app's sn
      has planned (the Roadmap says what comes), a paragraph of highlights that aged, and the version typed
      into the page at every release (its links go to the newest release; sizes come from this server's
      list). Every word is by key. Held by `scripts/tests/download-web.test.js`.
+   - **Onboarding is folded into Tasks, 2026-12-22, website only.** Its chains were already Tasks' suggested
+     cards, as on the desktop, whose own Onboarding page went the same way. What it had that Tasks did not was
+     a visitor with no account: Tasks shows them the cards now, under the words that say My tasks need one,
+     and keeps their ticks in the browser. The four paragraphs, the eight links and the second set of cards
+     are gone; the front door's Start here and Mission's Get oriented open Tasks.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused

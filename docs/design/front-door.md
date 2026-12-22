@@ -64,7 +64,8 @@ re-judging taste.
   tall at 2560 x 1440 (8.1 screens) and 9,528 px on a 390 x 844 phone (11.3 screens)**. Nothing on
   it is useful by itself: no search, no guide, no sign that anyone has done anything this week.
   Its words are not keyed (no `data-i18n`), and its styles carry colour literals.
-- **The Onboarding page** (`web/pages/onboarding.html`): a hero ("Learn to provide for yourself"),
+- **The Onboarding page** (`web/pages/onboarding.html` (removed); folded into Tasks 2026-12-22, which shows
+  its chains to a visitor with no account too): a hero ("Learn to provide for yourself"),
   four pillar paragraphs, eight tool tiles (Chat, Tasks, Maps, Market, Notes, Profile, Wallet,
   Settings), the quest chains from `data/onboarding/quests.json` with progress kept in the browser
   (`humanity_quest_progress`), and three buttons (Open the Chat, the Accord, back to the landing).

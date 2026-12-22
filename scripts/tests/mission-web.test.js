@@ -82,7 +82,7 @@ test('2. its links open what the desktop\'s buttons open; the words load first',
   assert.strictEqual(href('mission.see_laws'), '/laws');
   assert.strictEqual(href('mission.fund_work'), '/donate');
   assert.strictEqual(href('mission.shape_rules'), '/governance');
-  assert.strictEqual(href('mission.get_oriented'), '/onboarding', 'the website\'s learn-by-doing page, where the desktop opens Quests');
+  assert.strictEqual(href('mission.get_oriented'), '/tasks', 'the learn-by-doing cards, where the desktop opens Quests');
   assert.ok(!/http-equiv="refresh"/.test(HTML) && !HTML.includes('mission-redirect.js'), 'no longer a forward to the Library');
   const at = (s) => HTML.indexOf(s);
   assert.ok(at('src="/shared/i18n.js"') > 0 && at('src="/shared/i18n.js"') < at('src="/pages/mission-app.js"'), 'the words load before the page');

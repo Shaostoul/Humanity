@@ -15,7 +15,7 @@
        /data/how_to/planned.json and /data/library/index.json (titles and tags, about 90 KB with
        the words file; never the Library's 9.5 MB full-text index). "Search the whole Library"
        hands the words to /library?q=.
-     - /data/onboarding/quests.json for Start here's steps, with the Onboarding page's own progress
+     - /data/onboarding/quests.json for Start here's steps, with the Tasks page's own progress
        (localStorage humanity_quest_progress), so a tick here is a tick there.
    Kept on this device, in try/catch so a private window still works: the goal picked
    (hos_front_door_goal). Nothing is sent anywhere.
@@ -302,7 +302,7 @@
       right.appendChild(meter);
       if (st.next >= 0) right.appendChild(el('p', 'fd-chain-next', chain.steps[st.next].title));
       var steps = el('a', 'fd-chain-link', T('quests.see_chain'));
-      steps.setAttribute('href', '/onboarding');
+      steps.setAttribute('href', '/tasks');
       env.hint(steps, 'front_door.goal_steps_hint');
       right.appendChild(steps);
       box.appendChild(right);

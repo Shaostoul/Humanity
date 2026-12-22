@@ -142,7 +142,6 @@ Pages you reach another way than the two rows.
 | Title screen | The first screen: every page in one table of contents, and Play. | Desktop only |  |
 | Servers you run | The servers running on this computer: start them, stop them and look after them. | Desktop only |  |
 | Menu | Opens the list of every page, with help for this page and how the buttons show. | Desktop and website | `/menu` |
-| Onboarding | Getting started by doing: short chains of steps toward clean water, food and power. | Website only | `/onboarding` |
 | Download | Opens the Download page: the HumanityOS app for a computer or an Android phone, where the game and every tool work. | Website only |  |
 
 <!-- END GENERATED PAGE LIST -->

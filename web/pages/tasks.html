@@ -56,7 +56,9 @@
        buttons, the filters, the form and the columns wait. */
     body.kind-mine.mine-closed .mine-gate { display: none !important; }
     .mine-locked { margin: var(--space-lg) 0 0; color: var(--text-muted); }
-    .mine-locked[hidden] { display: none; }
+    .mine-locked[hidden], .mine-start[hidden] { display: none; }
+    .mine-start { margin-top: var(--space-lg); color: var(--text-secondary); }
+    .mine-start .suggested-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); align-items: start; gap: var(--space-sm); margin-top: var(--space-sm); }
 
     /* A row of a label in the secondary colour and its control (ui.horizontal). */
     .tasks-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-sm); }
@@ -343,6 +345,8 @@
   <p class="kind-who mine-notice" id="mine-notice" role="status" style="display:none"></p>
   <!-- My tasks cannot open here, or are opening (tasks-app.js renderMineBoard) -->
   <p class="mine-locked" id="mine-locked" role="status" hidden></p>
+  <!-- With no identity here the learn-by-doing cards still show: ticking a step needs none -->
+  <section class="mine-start mine-only" id="mine-start" hidden><p data-i18n="tasks.start_without">You can start with one of these without it. What you tick stays in this browser.</p></section>
 
   <!-- The board's projects -->
   <div class="tasks-row board-only" id="project-bar">
@@ -659,6 +663,6 @@
 <!-- The sign-in puzzle a busy server may ask a newcomer for (docs/design/flood-defense.md). -->
 <script src="/shared/blake3.js?v=3"></script>
 <script src="/shared/puzzle.js?v=2"></script>
-<script src="/pages/tasks-app.js?v=2026122210"></script>
+<script src="/pages/tasks-app.js?v=2026122211"></script>
 </body>
 </html>
