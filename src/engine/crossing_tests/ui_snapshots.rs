@@ -210,7 +210,7 @@ fn find_snapshot(name: &str, query: &str, distance_m: f64) {
         if state.build.ship_structure.is_none() {
             ship_view_state(state, true);
             let household = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/machines/home_cell.ron");
-            state.homes.home_machines = humanity_ship::machines::MachineHome::load(&household);
+            state.homes.home_machines = humanity_systems::grow_machines::load_home(&household);
             let ship = state.build.ship_structure.as_ref().unwrap();
             let plot = ship.home_plot().unwrap();
             let door = humanity_ship::ship_structure::ShipStructure::plot_spawn(plot, &humanity_ship::ship_structure::HomeDesign::built_in(&plot.kind).unwrap());

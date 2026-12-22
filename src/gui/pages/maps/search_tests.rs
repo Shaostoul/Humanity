@@ -15,7 +15,7 @@ fn data() -> std::path::PathBuf {
 
 /// The household the shipped start furnishes, the ship's machines merged in.
 fn household() -> humanity_ship::machines::MachineHome {
-    humanity_ship::machines::MachineHome::load(&data().join("machines/home_cell.ron")).expect("home_cell.ron loads")
+    humanity_systems::grow_machines::load_home(&data().join("machines/home_cell.ron")).expect("home_cell.ron loads")
 }
 
 /// The shipped ship at p1, its rooms, its machines' and your household's footprints and what can be
@@ -119,10 +119,11 @@ fn the_way_is_drawn_full_on_the_level_shown_and_faint_on_the_others() {
 }
 
 /// MOVING ONE OF YOUR MACHINES MAKES THE LIST AND THE WAYS AGAIN: the list and the ways are kept
-/// while the ship and every machine in it stand as they are, and a freezer moved a metre in the build
-/// editor is found where it now stands, though the ship's hash has not changed.
+/// while the ship and every machine in it stand as they are, and a freezer moved half a metre in the
+/// build editor is found where it now stands, though the ship's hash has not changed.
 ///
-/// Seen red SEEN_RED_KEPT
+/// Seen red 2026-12-22 with the list kept by the ship alone: "the freezer is found where it now stands,
+/// 0 m from where it was".
 #[test]
 fn moving_one_of_your_machines_makes_the_list_and_the_ways_again() {
     let (ship, rooms, _, _) = shipped();
