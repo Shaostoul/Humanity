@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2140 Rust files (1,015,209 lines) under `src/` and `crates/*/src/`; 229 JavaScript files (132,786 lines) under `web/`.
+2140 Rust files (1,015,222 lines) under `src/` and `crates/*/src/`; 229 JavaScript files (132,755 lines) under `web/`.
 
 ## Folders
 
@@ -1147,7 +1147,7 @@
 - `apps.rs` (520): Apps (2026-10-19): the Games library and the Tools page made one page (the operator: "What do you think about changing the name of ... Main items: Section, SortBy, View, Picked, AppsState, Act, select, keep_view (+12 more).
 - `avatar.rs` (373): AVATAR: YOU IN THE GAME (2026-12-20, docs/design/top-menu-and-game-pages.md section 10; it was Play's one page from 2026-12-19, section 9). Main items: draw, across, next_pairing, enter_world, WORLD_TINT.
 - `bugs.rs` (673): Bug Reporter page - file a bug against the connected relay and read what everyone else has already filed. Main items: BugReport, BugReporterState, unsent_report, set_draft_for_test, answered_for_test, sample_report, load_lists, ready_for_crash (+1 more).
-- `calculator.rs` (412): Calculator page, full calculator with expression display, result line, button grid with scientific functions, history panel, keyboard input. Main items: CalcMode, draw.
+- `calculator.rs` (425): Calculator page, full calculator with expression display, result line, button grid with scientific functions, history panel, keyboard input. Main items: CalcMode, draw.
 - `calendar.rs` (1052): Calendar (`GuiPage::Calendar`): a month of days, the picked day's events, and the form that adds or changes one. Main items: org_remind_default, unsent_event, reset_form_for_tests, zone_offset, date_short, when_line, draw, set_today_for_tests (+3 more).
 - `chat_text.rs` (464): A chat message's text, parsed (moved out of chat.rs on 2026-09-27 to keep that file inside its line budget, tests/file_size_ratchet.rs): the one fence scanner, the code blocks the Chat page draws a... Main items: CodeBlock, extract_code_blocks, one_line_formatted, draw_code_blocks, bulletize_list_lines.
 - `chat.rs` (2829): 3-panel chat page matching the website layout. Main items: follow_volume_settings_link, draw, before, windows, hold_to_confirm_button, channel_display_label, dm_recency_order, draw_ingame_chat (+16 more).
@@ -2211,7 +2211,7 @@
 - `avatar-app.js` (140): THE WEBSITE'S AVATAR PAGE: an example of the desktop app's Avatar page (2026-12-19 as the website's Main items: t, across, storedPane, arrange, goToHash, lead.
 - `backups-admin.js` (400): ── backups-admin.js ────────────────────────────────────────────────────── Main items: hex, sha256Hex, purpose, destinationFromForm, settingsParams, utc, ago, lagWords (+16 more).
 - `bugs-app.js` (203): The website's Bugs page, beside the app's (src/gui/pages/bugs.rs): a report goes to POST /api/bugs, Main items: el, word, fill, said, me, notice, answer, ask (+5 more).
-- `calculator-app.js` (503): ══════════════════════════════════════════════ Main items: setMode, getExprEl, getResultEl, updateDisplay, inputNum, inputConst, inputOp, inputFn (+30 more).
+- `calculator-app.js` (473): The Calculator (web/pages/calculator.html): the web mirror of the app's (src/gui/pages/calculator.rs), Main items: make, setMode, updateDisplay, inputNum, inputConst, inputOp, inputFn, backspace (+28 more).
 - `calendar-app.js` (1071): The Calendar, the website's page (web/pages/calendar.html): the mirror of the desktop's Main items: clockOf, cleanWords, calendars, occurrenceView, daysFrom, eventsOn, dayName, monthName (+60 more).
 - `colony-app.js` (113): THE WEBSITE'S COLONY PAGE: an example of the desktop app's Colony page (2026-12-20, the third of Main items: note, card, show.
 - `colony-market.js` (232): THE MARKET CARD of the website's Colony page (2026-12-21, docs/design/colonies.md rung 3): what Main items: commas, figures, big, dollars, printedNumber, said, originLines, newestYear (+7 more).
@@ -2316,7 +2316,7 @@
 - `hold-confirm.js` (168): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (144): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: readOpen, writeOpen, createFold.
 - `how-to-logic.js` (523): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+34 more).
-- `i18n-en.js` (17686): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (17685): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (372): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, segments, plain, fillVars, lookup, fetchLang, matchLanguage, storedLanguage (+6 more).
 - `icons.js` (173): HumanityOS Shared Icon System
 - `kept-files.js` (364): ── kept-files.js ───────────────────────────────────────────────────────── Main items: cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req, openDb (+15 more).

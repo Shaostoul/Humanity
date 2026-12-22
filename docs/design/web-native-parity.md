@@ -582,6 +582,12 @@ here and built in rungs, each checked side by side before the next: the app's sn
      those keys are ready for it. The fold of "How this page works" lost its bold on every page that has
      one. Tests: `scripts/tests/apps-look-web.test.js`, three: one seen red on main at b14c3e8c8, two with
      the rule for each taken out.
+   - **Calculator, 2026-12-22.** One pad as the app's (`calculator.rs`), its functions over its keys and the
+     history beside it, where the website had two pads down the middle, one with the functions and one
+     without. Its Converter and Currency are only here, and the app's Pulleys only there: Converter would
+     serve the app too. Its hints said radians, its pow key could not be finished, and the app's + - * /
+     could not be read (BUG-632). Tests: `scripts/tests/calculator-look-web.test.js`, five: one seen red
+     on main at b14c3e8c8, four with the rule for each taken out.
 
 **How each rung is checked:** the node tests of the website's mirrors (`just rig-tests`), the app's
 lib tests and snapshots, and side-by-side screenshots at 2560 x 1440 and 412 x 915. Auto mode refused

@@ -10314,3 +10314,10 @@ he noticed the "2+ hour task".
 - **Cause**: `web/pages/ops-app.js` read `online_users` from `/api/stats`, which answers `connected_peers` (`src/relay/api.rs`). Its typed list of commands kept `just build`, `just dev-desktop` and `just build-desktop` after the justfile lost them, and a path in a folder only the old Tauri app had.
 - **Fix**: the right field; the commands are `data/admin/dev_commands.json`, without `just db` and `just sql`, which open the live server's database (never done since 2026-11-22). The Widget Playground's numerals also drew 0 for a number past 2147483647 (`n | 0`); they draw it now.
 - **Held by**: `scripts/tests/ops-look-web.test.js`, each part seen red.
+
+## BUG-632: a Calculator that could not be read, and one that could not be believed (FIXED 2026-12-22, found 2026-12-22)
+
+- **Found by**: the four-corners lane, moving the website's page into the app's look (web-native-parity.md rung 4), by reading both.
+- **Cause**: in the app, the keys + - * / were drawn in the ink made for the accent (#0d0d0d) on the secondary fill (#010101), 1.07 to 1 (`src/gui/pages/calculator.rs`). On the website, the hints of sin, cos and tan still said radians two months after the sums became degrees (2026-10-24), the pow key typed `pow(`, which needs a comma no key gave, and the Currency tab promised "Live exchange rates coming soon".
+- **Fix**: a key's ink and fill come from one place (`key_colours`), those four in the accent (8.3 to 1). The hints say degrees with a worked example; pow is the app's, the square; Currency says it looks up no rates.
+- **Held by**: `calculator::tests::every_key_can_be_read`; `scripts/tests/calculator-look-web.test.js`, "every key works" and "no hint says radians", seen red.
