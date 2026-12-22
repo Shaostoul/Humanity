@@ -7,16 +7,18 @@
 hunt the player and bite) since v0.761, both 2026-07-07; herds flee and kills train hunting since
 v0.762; the F-key melee swing since v0.765 (2026-07-07); the Dev page's creature spawn since v0.777
 (2026-07-08); a bite leaves wounds since 2026-10-12; Hostile wildlife as a level and Death Off since
-2026-11-11; strikes train the weapon's skill since 2026-11-14. **Not reachable today:** no hostile
+2026-11-11; strikes train the weapon's skill since 2026-11-14; aboard, creatures walk round walls and
+through open doors, bite only what they can reach, and can be spawned as attackers since 2026-12-22
+([alien-invasions.md](alien-invasions.md) rung 1). **Not reachable today:** no hostile
 creature spawns with the shipped data (wolves were taken out of the wild spawns in v0.1025.1,
 2026-07-28), so a fight happens only with a creature placed from the Dev page or a farm or forage
-creature the player attacks. **Dormant code:** the `aggressive` and `guard` behaviours (they target
-by faction and nothing has a faction), the `herd` behaviour (no data maps to it), and the combat
+creature the player attacks. **Dormant code:** the `herd` behaviour (no data maps to it) and the combat
 system's own effect list. **Planned:** PvP arenas first, then PvE against non-humans (the operator,
 2026-11-14), strikes and hit locations from data ([loadouts.md](loadouts.md) section 7).
 
 **Code:** `crates/humanity-systems/src/combat/mod.rs` (`CombatSystem`, `player_swing`), `combat/damage.rs`
-(`DamageEvent`, `DamageType`), `combat/effects.rs`, `crates/humanity-systems/src/ai/mod.rs` (`AISystem`),
+(`DamageEvent`, `DamageType`), `combat/effects.rs`, `crates/humanity-systems/src/ai/mod.rs` (`AISystem`,
+`make_attacker`), `ai/hunt.rs` (the way to a target), `src/engine/creature_ground.rs` (where the walls are),
 `crates/humanity-systems/src/livestock.rs` (`CreatureRegistry`, `behavior_type_for`, `spawn_creature_at`),
 `crates/humanity-systems/src/abilities.rs` (offensive casts), `src/engine/world_sim.rs` (`spawn_wilds`),
 `src/engine/frame_settles.rs` (the swing, loot and armour bridges), `src/engine/frame_look_env.rs`
@@ -82,15 +84,16 @@ There is no ray, projectile or body collision. A hit is decided by distance and 
   same target serves the E collect, the swing and abilities.
 - **The swing** lands if that target is within the weapon's `range_m` (at least 1.5 m) plus 0.5 m;
   it can swing every 0.8 s. **An ability** lands within its `range_m` plus 2 m.
-- **A bite** lands when the creature is within 5 m (`ATTACK_RANGE`) of its target, with no facing or
-  line-of-sight test.
+- **A bite** lands when the creature is within half its body and 1.2 m of its target (`REACH_M`; 5 m
+  until 2026-12-22) and, aboard, no wall, shut door or built piece stands between them. The creature
+  turns to face what it bites.
 
 ### 2.3 Creatures
 
 A creature is a row of `data/creatures.csv` (101 rows: animals, aliens, monsters, demons, robots,
 spirits, and 9 rooted forage plants and resource nodes that use the same pipeline). The columns the
-game reads: `health_base` (its `Health`), `weight_kg` (body size), `movement_speed` (the farm amble
-only), `loot_table`, `ai_behavior`, `renewable_product`, and `type` and `hostility` (for hunting
+game reads: `health_base` (its `Health`), `weight_kg` (body size), `movement_speed` (the farm amble,
+and how fast it chases and flees), `loot_table`, `ai_behavior`, `renewable_product`, and `type` and `hostility` (for hunting
 practice). `behavior_type_for` maps `ai_behavior` to the state machine:
 
 | `ai_behavior` (rows) | Behaviour | Gets `AIBehavior`? |
@@ -111,7 +114,10 @@ practice). `behavior_type_for` maps `ai_behavior` to the state machine:
   killed a player at spawn).
 - **The homestead herd** (passive; [farm-animals.md](farm-animals.md)).
 - **The Cheats page** (`livestock::spawn_creature_at`, v0.777, moved from the Dev page 2026-12-11): any species in front of the player,
-  with the full set of components, regardless of Hostile wildlife. Its creature editor
+  with the full set of components, regardless of Hostile wildlife. "Spawn as an attacker"
+  (2026-12-22) puts it on the attackers' side, whatever its kind (`ai::make_attacker`); a rig does the
+  same with the verb `{"spawn_creature":"hive_drone,6,attacker"}` (`engine/verbs.rs`), with or without a
+  window. Its creature editor
   (`src/engine/frame_bridges_npc.rs`) sets health, tint and size, and a Hostile toggle that sets the
   behaviour to `predator` (on) or `passive` (off).
 
@@ -119,22 +125,64 @@ practice). `behavior_type_for` maps `ai_behavior` to the state machine:
 
 `AISystem::tick` (`ai/mod.rs`, registered at `sim_boot.rs:435`) snapshots every entity with
 `Transform` and `Health`, decides a state, a target and a velocity for each living entity with
-`AIBehavior`, then moves it (`position += velocity * dt`, facing its travel) and lands bites. States
+`AIBehavior`, then moves it (section 2.4.1) and lands bites. States
 are strings on `AIBehavior::state`: `idle`, `wandering`, `fleeing`, `patrolling`, `hunting`,
 `attacking`, `resting`.
 
 | Behaviour | What it does |
 |---|---|
-| `passive` | wanders; flees at 6 m/s when below 30% health and a predator or aggressive creature is within 30 m |
-| `predator` | the nearest prey within 30 m (the player, or a creature whose behaviour is `passive` or `herd`): chases at 5.2 m/s, attacks within 5 m, rests 5 s once its prey is dead |
-| `aggressive` | attacks the nearest creature of another faction within 30 m, else wanders |
+| `passive` | wanders; flees when below 30% health and a predator or aggressive creature is within 30 m |
+| `predator` | the nearest prey within 30 m (the player, or a creature whose behaviour is `passive` or `herd`): chases, bites what it can reach, rests 5 s once its prey is dead |
+| `aggressive` | attacks the nearest body on another side within 30 m, else wanders |
 | `herd` | flees aggressive and predator creatures within 30 m, keeps within 15 m of the herd's centre |
-| `guard` | attacks another faction within 30 m, else stands |
+| `guard` | attacks a body on another side within 30 m, else stands |
 | anything else (`stationary`) | idle |
 
-Wandering picks a point 2 to 10 m away for 3 to 8 s and walks to it at 1.6 m/s, drawn from the run's
+**Sides.** A side is the `Faction` component's id. The player is on the ship's (`SHIP_SIDE`) without
+carrying one; an attacker is given `ATTACKER_SIDE`. A creature with no side fights nobody and is
+fought by nobody of the `aggressive` and `guard` kinds, so a species is never an enemy for what it is.
+
+**Speeds.** A creature chases and flees at its species' `movement_speed`, never faster than the player
+can run at their walking pace (Settings > Gameplay); with no species, 5.2 and 6 m/s. A guard comes on
+at four fifths of it.
+
+Wandering picks a point 2 to 10 m away for 3 to 8 s and walks to it at 1.6 to 2.4 m/s (slower for a
+slower species), drawn from the run's
 seed when it set one (`sim_seed::CREATURES`, BUG-333). Farm animals with no `AIBehavior` run from a
 predator or aggressive creature within 12 m through the `LivestockSystem`.
+
+**Where the player is.** A creature reads the player's feet (`ai::PLAYER_FEET_KEY`), which the engine
+publishes every frame from the camera (`creature_ground::player_feet`), or from where they left their
+body while the build editor or the character showroom has the camera. It never reads the player
+entity's own `Transform`: that is their eye, 1.7 m up, and walking does not move it (BUG-664).
+
+#### 2.4.1 Finding the way (2026-12-22)
+
+Aboard, while a creature with `AIBehavior` is in the world, `engine/creature_ground.rs` puts what
+stands in its way into the data store before the systems tick (`ai::CreatureGround`): the ship's
+walls, the doors shut at that moment, the lifts' landing doors and ladder gates, the built pieces, the
+furniture, and the floors of each storey a creature stands on. They are what the player's own walk
+meets. `ai/hunt.rs` then does the rest:
+
+- **A creature after something** walks the crowd's paths to it (`humanity_ship::crowd_nav`,
+  [crowd-navigation.md](crowd-navigation.md)): round walls and furniture, through open doors, keeping
+  clear of the others hunting with it. Creatures of one size after one target share a path mesh, at
+  most four meshes at once; the mesh is kept while nobody nears its edge and nothing in it changes.
+- **It brakes for whoever it bites.** With nothing between them it slows in time to stand at three
+  quarters of its reach, by how hard it can brake (`accel` in `data/crowd/creatures.ron`), so it
+  stops in front of you instead of running on through you. It matches somebody moving away, so
+  walking off does not shake it.
+- **A shut door is a wall.** An automatic door opens for people and for the home's animals, never for a
+  hostile creature (`doors::animals_a_door_opens_for`, `ai::hostile`), so the creature goes to the
+  nearest place to its target that it can reach and waits. When somebody opens the door the mesh is
+  built again and it comes in.
+- **A creature going anywhere else** (wandering, fleeing) goes straight and is stopped by the same
+  walls the way the player is.
+- **One storey.** It does not climb stairs or ladders, or ride a lift.
+- **Off the ship** there is no ground and creatures go straight, as before.
+- **Not solid to you yet.** Creatures keep off each other, but you can walk through one.
+
+How they start, stop and turn is `data/crowd/creatures.ron`, read live.
 
 ### 2.5 Status effects in a fight
 
@@ -171,8 +219,9 @@ the world first opens is used when it opens, and otherwise needs a restart.
   landed strike trains; empty is `unarmed`), `grip`. A held item with `damage` 0 is not a weapon.
 - **`data/abilities.csv`**: an offensive row has `damage_base` above 0 and no healing or `builds`.
 - **`data/keybinds.toml`**: `attack_swing = ["F"]`.
-- **Hardcoded today** (`ai/mod.rs`, `combat/mod.rs`, `frame_settles.rs`): detect and attack ranges,
-  speeds, bite damage and cooldown, corpse decay, bare hands' 3 damage and 1.5 m, the 0.8 s swing.
+- **`data/crowd/creatures.ron`**: how creatures walk when they are after somebody (2.4.1).
+- **Hardcoded today** (`ai/mod.rs`, `combat/mod.rs`, `frame_settles.rs`): how far a creature notices and
+  reaches, bite damage and cooldown, corpse decay, bare hands' 3 damage and 1.5 m, the 0.8 s swing.
   [loadouts.md](loadouts.md) rung 8 moves the strike numbers to data.
 
 **Safe to change:** any creature's numbers, loot or behaviour column; a new creature is a CSV row; a
@@ -195,10 +244,10 @@ combat: see [body-and-health.md](body-and-health.md) section 3.
 
 - **DataStore channels:** `damage_events` (`Vec<(u64, DamageEvent)>`, in), `loot_drops`
   (`Vec<(String, u32)>`, out), `player_death` (the cause), `death_mode`, `creature_registry`,
-  `wild_spawn_list`, `equipment_registry`, `item_registry`, `ability_request`, `ability_status`.
+  `wild_spawn_list`, `creature_ground` and `creature_walk` (2.4.1), `player_feet` (2.4), `equipment_registry`, `item_registry`, `ability_request`, `ability_status`.
 - **Components:** `Health`, `Armor`, `Dead`, `LootTable`, `Creature`, `AIBehavior`, `Velocity`,
   `Transform`, `Name`, `Controllable` (the player), `StatusEffects` (a body that can be wounded),
-  `HerdSlot` (excludes the herd from hunting practice). `Faction` exists and nothing inserts it.
+  `HerdSlot` (excludes the herd from hunting practice), `Faction` (a side: only an attacker carries one).
 - **Functions:** `combat::player_swing`, `wounds::injure`, `livestock::spawn_creature_at`,
   `behavior_type_for`, `skills::practice_with(data, "landed_strike", skill, None)`,
   `skills::practice(data, "hunt_kill", None)`.
@@ -219,6 +268,17 @@ combat: see [body-and-health.md](body-and-health.md) section 3.
 - **A channel hit kills and drops loot.** `channel_hit_kills_and_drops_loot`.
 - **The swing refuses what is out of reach.** `player_swing_hits_in_range_and_refuses_otherwise`.
 - **Predators hunt the player and bite.** `ai/mod.rs::predator_hunts_the_player_and_bites`.
+- **A shut door keeps a creature out, and an open one is how it comes in.**
+  `ai/attacker_tests.rs::with_the_door_shut_an_attacker_never_gets_in`,
+  `with_the_door_open_it_comes_in_by_the_door`,
+  `a_door_that_opens_lets_it_in_and_one_that_shuts_keeps_it_out`; at the shipped home's own front door,
+  `engine/creature_ground.rs::an_attacker_stays_outside_the_home_until_a_door_opens`.
+- **A door opens for the hens and never for a hostile creature.**
+  `engine/doors.rs::a_door_opens_for_the_hens_and_never_for_an_attacker_or_a_wolf`.
+- **Nothing is bitten through a wall.** `nothing_is_bitten_through_a_wall`.
+- **An attacker is one by its side, never by its species.**
+  `a_creature_is_an_attacker_by_its_side_and_never_by_its_species`.
+- **No creature outruns the player.** `it_moves_at_its_own_speed_and_never_faster_than_the_player_runs`.
 - **Farm animals flee living predators.** `livestock.rs::livestock_flee_living_predators`.
 - **Hostile wildlife Off, Few, Normal** spawn none, a share, all. `src/engine/world_load_tests.rs::hostile_wildlife_off_few_and_normal`
   (it plants its own wolf row, since the shipped file has none).
@@ -231,15 +291,13 @@ combat: see [body-and-health.md](body-and-health.md) section 3.
 ## 6. Limits and known gaps
 
 - **No hostile creature in normal play** (section 3). The wolves return "once hostile AI respects
-  interior/zone boundaries" (`wild_spawns.ron`); that work is not started.
-- **No pathfinding, no collision.** Creatures walk straight through walls and keep their spawn height;
-  that is how the wolves reached the ship interior. Crowd walking for people lives elsewhere
-  (`humanity_ship::crowd_nav`); the behaviour-tree and flow-field stubs were removed in the
-  2026-11-29 [kiss-pass.md](kiss-pass.md).
-- **`aggressive` and `guard` never attack**: both target `nearest_different_faction`, and no creature
-  or player has a `Faction` (the dev editor's comments say so). Only `predator` fights. **`herd` is
-  unreachable from data.** **Predators ignore farm animals**, which have no `AIBehavior`.
-- **The AI's speeds are constants** (1.6, 5.2, 6 m/s), not the species' `movement_speed`.
+  interior/zone boundaries" (`wild_spawns.ron`): walls and doors hold them since 2026-12-22, zones do
+  not, so an open front door still lets one in.
+- **A creature keeps the height it was spawned at**: no stairs, no falling, no climbing (2.4.1).
+- **The walls are not there while the player is off the ship**: a hunting creature left aboard then
+  goes straight, through walls, until the player is back.
+- **`herd` is unreachable from data.** **Predators ignore farm animals**, which have no `AIBehavior`. The
+  crew has no side yet, so an attacker goes only for the player.
 - **Hits are by distance and facing only**: no aim, no line of sight, no hit location, no block or
   dodge, one whole-body armour value per damage type, and every swing is kinetic whatever the weapon's
   `damage_type`.
@@ -287,19 +345,21 @@ Written plans, summarised:
 - **[respawn-and-revival.md](respawn-and-revival.md):** recommends spells as an Arena sport rather
   than in the fleet's world; designed, not built.
 - **Invasions:** [alien-invasions.md](alien-invasions.md) (direction decided 2026-12-22): species drawn from
-  parts in data, an attack from warning to clean-up, and rungs that start from this page's gaps.
+  parts in data, an attack from warning to clean-up. Its rung 1 is sections 2.4 and 2.4.1 here; rung 2,
+  one attack at one gate, is next.
 - **Point defense:** [turret-defense-minigame.md](../game/turret-defense-minigame.md), an idea, unbuilt.
 - **Sensing** for creatures and players: [detection-sensing.md](detection-sensing.md), a design, unbuilt.
 
 Suggestions (this writer's): remove `CombatSystem::active_effects` and `combat/effects.rs` under the
 KISS rule, or wire them to `StatusEffects`; give hostile AI the home's zone boundaries before the
-wolves come back; use the species' `movement_speed` for the AI's speeds.
+wolves come back.
 
 ## 8. Where to look
 
 - `crates/humanity-systems/src/combat/mod.rs`: `player_swing`, `CombatSystem::tick`, `is_hunted_animal`; tests at the bottom.
 - `crates/humanity-systems/src/combat/damage.rs`: `DamageEvent`, `DamageType`.
-- `crates/humanity-systems/src/ai/mod.rs`: `AISystem::tick`, `tick_predator` and the other behaviours, the constants at the top; test `predator_hunts_the_player_and_bites`.
+- `crates/humanity-systems/src/ai/mod.rs`: `AISystem::tick`, `tick_predator` and the other behaviours, `make_attacker`, the constants at the top; test `predator_hunts_the_player_and_bites`. `ai/hunt.rs`: `CreatureGround`, the hunts and their meshes. `ai/attacker_tests.rs`: the two rooms and the door.
+- `src/engine/creature_ground.rs`: the walls, shut doors, furniture and floors handed to it each frame.
 - `crates/humanity-systems/src/livestock.rs`: `CreatureDef`, `loot_entries`, `behavior_type_for`, `spawn_creature_at`, `WildSpawnList`.
 - `crates/humanity-systems/src/abilities.rs`: offensive casts, `combat_damage_type`.
 - `crates/humanity-systems/src/economy/mod.rs`: `EquipmentRegistry::armor_from_worn`.

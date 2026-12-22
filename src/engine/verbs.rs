@@ -27,7 +27,7 @@ use humanity_core::input::bindings::GameAction;
 /// Every verb's key, in the order `poll_showcase_request` takes them (and so the order a request's
 /// verbs run in, on either transport). The test `the_showcase_poll_takes_every_verb_in_order`
 /// reads the poll and holds it to this list.
-pub(crate) const KEYS: &[&str] = &["reload_data", "walk", "illness", "gameplay", "face", "hold", "console", "time", "time_scale", "weather", "enter", "cam"];
+pub(crate) const KEYS: &[&str] = &["reload_data", "walk", "illness", "gameplay", "face", "hold", "console", "time", "time_scale", "weather", "enter", "cam", "spawn_creature"];
 
 /// The keys a verb reads beside its own (`hold_s` with `hold`, `weather_wind` with `weather`):
 /// not verbs, and not refused by the headless transport.
@@ -83,6 +83,11 @@ pub(crate) enum Verb {
     /// `{"cam":"x,y,z,yaw,pitch"}`: the body and the eye put there (in first person the camera
     /// follows the body, so the body is moved), the look set, and the world view shown.
     Place { pos: Vec3, yaw: f32, pitch: f32 },
+    /// `{"spawn_creature":"hive_drone,6,attacker"}` (alien invasions rung 1, 2026-12-22): the
+    /// Cheats page's Spawn, for a rig: one creature of a data/creatures.csv kind that many metres
+    /// ahead of the player (2 when left out), on the attackers' side with the third word.
+    /// `{"spawn_creature":"0"}` (`None`) takes every creature away, as Despawn all does.
+    SpawnCreature(Option<crate::gui::areas::acting::SpawnAsk>),
 }
 
 /// What a verb's value said that the verb cannot take: the sentence for the log, after
@@ -132,6 +137,10 @@ impl Verb {
                 }
                 Ok(Verb::ReloadData)
             }
+            "spawn_creature" => match parse_spawn(&raw) {
+                Some(ask) => Ok(Verb::SpawnCreature(ask)),
+                None => Err(format!("spawn_creature wants \"species[,metres ahead[,attacker]]\" or 0, not {raw:?}")),
+            },
             "console" => Ok(Verb::Console(raw)),
             "time" => Ok(Verb::TimeOfDay(raw.parse::<f32>().ok()?)),
             "time_scale" => Ok(Verb::TimeSpeed(raw.parse::<f32>().ok()?)),
@@ -228,6 +237,15 @@ impl Verb {
                 state.weather_anchor = None;
                 Some(format!("weather -> {name}"))
             }
+            Verb::SpawnCreature(None) => {
+                state.gui_state.acting.pending_cheat_despawn = true;
+                Some("spawn_creature -> every creature taken away".into())
+            }
+            Verb::SpawnCreature(Some(ask)) => {
+                let said = format!("spawn_creature -> {} {} m ahead{}", ask.species, ask.ahead_m, if ask.attacker { ", an attacker" } else { "" });
+                state.gui_state.acting.pending_cheat_spawn = Some(ask);
+                Some(said)
+            }
             Verb::Enter => {
                 if !state.gui_state.apply_last_pairing() {
                     state.gui_state.player.launcher_open_select = true;
@@ -254,6 +272,25 @@ impl Verb {
             }
         }
     }
+}
+
+/// `species[,metres ahead[,attacker]]` as what to spawn, `0` as nothing at all (`Some(None)`).
+fn parse_spawn(raw: &str) -> Option<Option<crate::gui::areas::acting::SpawnAsk>> {
+    let fields: Vec<&str> = raw.split(',').map(str::trim).collect();
+    if fields == ["0"] {
+        return Some(None);
+    }
+    let species = fields.first().filter(|s| !s.is_empty())?.to_string();
+    let ahead_m = match fields.get(1) {
+        Some(m) => m.parse::<f32>().ok().filter(|m| m.is_finite())?,
+        None => 2.0,
+    };
+    let attacker = match fields.get(2) {
+        Some(&"attacker") => true,
+        Some(_) => return None,
+        None => false,
+    };
+    Some(Some(crate::gui::areas::acting::SpawnAsk { species, attacker, ahead_m }))
 }
 
 /// Choose `level` for the gameplay setting `id` the way its radio does (the setting and the save
@@ -332,6 +369,11 @@ mod tests {
         assert_eq!(Verb::parse("time_scale", &request(r#"{"time_scale":"0"}"#)), Some(Ok(Verb::TimeSpeed(0.0))));
         assert_eq!(Verb::parse("time", &request(r#"{"time_scale":"0"}"#)), None, "time_scale is not time");
         assert_eq!(Verb::parse("enter", &request(r#"{"enter":"default"}"#)), Some(Ok(Verb::Enter)));
+        let ask = |species: &str, ahead_m, attacker| Some(Ok(Verb::SpawnCreature(Some(crate::gui::areas::acting::SpawnAsk { species: species.into(), attacker, ahead_m }))));
+        assert_eq!(Verb::parse("spawn_creature", &request(r#"{"spawn_creature":"hive_drone, 6, attacker"}"#)), ask("hive_drone", 6.0, true));
+        assert_eq!(Verb::parse("spawn_creature", &request(r#"{"spawn_creature":"wolf"}"#)), ask("wolf", 2.0, false));
+        assert_eq!(Verb::parse("spawn_creature", &request(r#"{"spawn_creature":"0"}"#)), Some(Ok(Verb::SpawnCreature(None))));
+        assert!(matches!(Verb::parse("spawn_creature", &request(r#"{"spawn_creature":"wolf,6,friend"}"#)), Some(Err(_))));
         // What has always meant nothing still means nothing.
         assert_eq!(Verb::parse("walk", &request(r#"{"walk":"0"}"#)), None);
         assert_eq!(Verb::parse("cam", &request(r#"{"cam":"1,2,3"}"#)), None);

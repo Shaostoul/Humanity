@@ -10,6 +10,8 @@ use crate::gui::*;
 pub struct WorldDevArea {
     /// Search box text on the Cheats page's species list.
     pub cheat_spawn_filter: String,
+    /// The next creature spawned goes after the player (alien invasions rung 1, 2026-12-22).
+    pub cheat_spawn_attacker: bool,
     /// Live count of Creature entities, mirrored from the ECS each frame so the
     /// Cheats page can show "N creatures in the world" without a world handle.
     pub cheat_creature_count: usize,
@@ -31,8 +33,8 @@ pub struct WorldDevArea {
     pub cheat_edit_health_max: f32,
     /// True = hostile. Toggling ON maps to AIBehavior "predator" (the only
     /// behavior that hunts the PLAYER without a Faction component -- plain
-    /// "aggressive" targets by faction and nothing attaches factions, so it
-    /// never attacks anything). Toggling OFF maps to "passive". (v0.779)
+    /// "aggressive" targets by faction, and only a creature spawned as an
+    /// attacker has one). Toggling OFF maps to "passive". (v0.779)
     pub cheat_edit_hostile: bool,
     /// The creature's ORIGINAL behavior_type at editor-open ("" = it had no
     /// AIBehavior at all). Lets the write-back leave the AI untouched unless
@@ -225,6 +227,7 @@ impl Default for WorldDevArea {
     fn default() -> Self {
         Self {
             cheat_spawn_filter: String::new(),
+            cheat_spawn_attacker: false,
             cheat_creature_count: 0,
             planet_tuner: Default::default(),
             cheat_edit_target: None,
