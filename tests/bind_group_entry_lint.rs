@@ -1369,11 +1369,12 @@ fn every_create_bind_group_matches_its_layout() {
             r.sites, r.layouts, r.compared
         ));
     }
-    // The incident's own layout must still be seen whole, with all three of its sites.
+    // The incident's own layout must still be seen whole, with all three of its sites: 16 bindings
+    // until 2026-12-22, when the unread binding 12 left it.
     let tex = r.per_layout.get("texture_bind_group_layout (src/renderer/pipeline.rs)").copied();
-    if !matches!(tex, Some((n, sites)) if n >= 16 && sites >= 3) {
+    if !matches!(tex, Some((n, sites)) if n >= 15 && sites >= 3) {
         msg.push_str(&format!(
-            "\n\n[FAIL] the texture bind group layout (renderer/pipeline.rs) was expected with >= 16 bindings and \
+            "\n\n[FAIL] the texture bind group layout (renderer/pipeline.rs) was expected with >= 15 bindings and \
              >= 3 sites compared against it (the v0.1029 incident's layout, its two eager sites and the lazy \
              albedo one); found {tex:?}. If it was renamed or split, point this anchor at its new name.\n"
         ));

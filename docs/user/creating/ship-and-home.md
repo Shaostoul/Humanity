@@ -220,7 +220,8 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   radius in metres), `rings_per_car`, `cars`, `shape` (a `Drum` with flat end caps, or a `Band`
   with a ribbed glass roof, whose `runs` says which way its vaults run: `Round(streets_per_vault:
   3)`, round the ring over every third street, which the steel ship has, or `Along(blocks_per_vault:
-  1)`, along the ring one block wide), `gravity_g`, `shield` (the water riding each ring, a still shell, or
+  1)`, along the ring one block wide, and whose `front` says what the wall at the ship's open front is:
+  `Glazed`, glass with a promenade along it, which the steel ship has, or `Steel`), `gravity_g`, `shield` (the water riding each ring, a still shell, or
   `Bare`: no water on the rings, which the steel ship has),
   `hull_material`, `head` (a locomotive at the front, or `None`: the front left open, which the
   steel ship has) and `tail` (`Disc`: a still disc past the last ring, which the steel ship has, or
@@ -236,7 +237,8 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
 - **`data/ship/drums.ron`**: which order stands in the world as your ship (`world_ship`), where your
   home stands (`home_at`), the row of other ships (`lineup`), how finely the surfaces are drawn
   (`patches`), which parts are drawn as steel members at their real sizes (`members`: the glass
-  roof's ribs, gutters and columns) and what each part is made of (`materials`, with `skin` and
+  roof's ribs, gutters and columns), how the homes too far away to be drawn are shown (`far_plots`)
+  and what each part is made of (`materials`, with `skin` and
   `shows` for a material that cannot stand bare, such as the water shield inside its painted tanks).
 - **`data/ship/looks.ron`**: how each material is drawn in the materials look: its `pattern`
   (plates, a grid of panes, mottled patches, smooth, or not drawn), its colours, the plate or panel
@@ -245,8 +247,8 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
 
 The world ship's order, `gen_rules.ron`, and `world_ship` and `home_at` in `drums.ron` make the ship
 itself, so the warning in Part 3 holds for them: a changed ship cannot join a server whose ship is
-different. How the ship is drawn (`looks.ron`, and `drums.ron`'s `lineup`, `patches`, `members` and
-`materials`) is not part of that check.
+different. How the ship is drawn (`looks.ron`, and `drums.ron`'s `lineup`, `patches`, `far_plots`,
+`members` and `materials`) is not part of that check.
 
 ## Seeing it in the game
 
@@ -455,6 +457,14 @@ on the Maps page's **Compare ships** view. Its sections:
   Street's first; 0 for no tram. `stop_every_pairs` (4): each line stops under the middle of the ring
   and every fourth pair of rows outward. `width_m` (5.9 m): a line's two tracks. A public stair
   stands over each stop: the kind in `shared_cells` that says `at_tram_stops: true`.
+- `underside_ways`: what else runs under the floor of the rings that have trams. `fire_wall_m` (0.3):
+  how thick the fire walls along both edges of every hangar hall are. `round_line_m` (14): the strip
+  of the middle hall that the one tram line round the ring takes. `hall_road_m` (7.3) and
+  `hall_road_kmh` (25): the road through every hall and its speed limit; faster than that round the
+  ring and you grow noticeably heavier one way and lighter the other. `axis_lane_m` (3.66),
+  `axis_footway_m` (4) and `axis_lane_kmh` (40): the one-way lane under each path without a tram, the
+  footway beside it and its limit; the two widths together must fit under a path, about 8 m.
+  `edge_lift_m` (3): how wide the lift shafts up the end wall are, one beside each lift to the axis.
 - `hull_materials`: what a hull can be made of, each with the stress it is allowed to take
   (`working_mpa`) and its weight (`density_kg_m3`). An order picks one by its `id`.
 - `structure`: the steel that holds the ship together, the glass roof's included (below).
@@ -506,6 +516,10 @@ block of plots, its ribs crossing the view of the ends. Either way the steel is 
 - `roof_arch_width_m` (1), `roof_arch_depth_m` (3) and `roof_arch_wall_m` (0.04): the deep arch
   over each pair of columns, a steel box that holds the roof up when the air is out (before a ring
   is filled, or after a breach). A placeholder size until the ship's structure is worked out.
+- `front_bow_of_height` (0.15): how far a glass front wall bows out at its middle, as a share of its
+  height. The steel ship's is 30 m tall, so it bows out 4.5 m. A flatter wall (a smaller number) needs
+  thicker bars, a rounder one thinner; the ship works out how thick each must be (15 cm as shipped)
+  and draws them so. A front of `Steel` ignores this number.
 
 The roof's weight in the ship's sums comes from these: the glass, the ribs and the deep arches
 (about 1.24 tonnes a square metre of roof as shipped).
@@ -536,6 +550,13 @@ dark lines in the glass no longer sit under the ribs.
   deep arches once each of its sides is at most this many times their width (a 0.38 m rib's patches
   are 97 m).
   Most people leave `patches` alone.
+- `far_plots`: the homes too far away to be drawn as themselves. A ring has 18,144 plots and draws
+  about a dozen homes; the ground under every other plot shows its home and garden as a picture taken
+  from straight above, so looking up at the ring's far side you see a town. `px` (512) is how many
+  dots wide each picture is, a power of two from 64 to 2048: half of it takes a quarter of the
+  graphics memory (1.1 MB a garden instead of 4.2) and looks softer nearer to you. The pictures begin
+  to show `from_m` (60) metres from your eye and show fully from `full_m` (120): bring them closer and
+  the picture on the ground nearby starts to look like a carpet.
 - `members`: the parts drawn as steel members at their real sizes, by their role:
   `["roof_ribs", "gutters", "roof_columns", "roof_arches"]`. Take one out and that part is not drawn
   at all. Each member is drawn once it is about `split_px` pixels wide on your screen (a 0.38 m rib
@@ -558,8 +579,9 @@ materials look draws; the zone colours come from `zone_kinds.ron` instead. The f
 
 - `pattern`, written without quote marks: `Plates` (rows of plates, each row moved half a plate
   along, with seams between), `Grid` (panels in a straight grid with lines between, like glass in
-  frames), `Mottle` (two colours in soft patches, like grass and soil), `Smooth` (one colour, like
-  water or painted steel) or `Void` (not drawn at all, like air). The `fallback` cannot be `Void`.
+  frames), `Mottle` (two colours in soft patches, like grass and soil), `Homes` (a `Mottle` with the
+  far homes' pictures over it, for the ring's ground: `drums.ron`'s `far_plots`), `Smooth` (one
+  colour, like water or painted steel) or `Void` (not drawn at all, like air). The `fallback` cannot be `Void`.
 - `colour`: red, green and blue, each 0 to 255, for example `(226, 228, 226)`. `second`: the lines'
   colour (or the second colour of a `Mottle`), written `Some((150, 152, 150))`; left out, it is the
   same as `colour`.

@@ -116,6 +116,11 @@ pub mod sunline;
 /// The world ship's places: its homes' plots, its streets and spine, and the shared places of
 /// data/ship/shared_places.ron, on its generated ring's cells (the ship generator's goal 3).
 pub mod ring_plots;
+/// A home and its garden drawn once from straight above, for the ring's far floor (ship generator
+/// rung 3b).
+pub mod plot_bake;
+/// Which home's picture stands on each cell of the ring's far floor (ship generator rung 3b).
+pub mod plot_floor;
 /// Where on a storey of a home a person can stand: a floor with room over it, inside the rooms,
 /// never a glass lid or an opening (ship homes increment 7; the build editor's close).
 pub mod standing;
