@@ -10239,11 +10239,12 @@ he noticed the "2+ hour task".
 - **Fix (2026-12-21)**: `land_color` in `data/planets/agartha.ron` is a redder sand of the same brightness (0.81, 0.57, 0.37; ratio 1.42), which the gate reads as bare. `docs/user/creating/planet.md` tells people who make planets about the rule.
 - **Held by**: `agarthas_desert_grows_no_trees` (`crates/humanity-terrain/src/tree_card_stage.rs`): the game's own tree harvest over the shipped file's low land all round the planet, with the same ground painted green as its control. Seen red on the old sand: "Agartha's desert grew 1057 trees at 36 spots of low land (1800 on green ground)".
 
-## BUG-605: trees can grow on the Moon (OPEN, found 2026-12-21)
+## BUG-605: trees and grass could grow on the Moon (FIXED 2026-12-22, found 2026-12-21)
 
 - **Found**: with BUG-604, by running the game's own near-tree harvest (`near_tree_instances`) over the shipped Moon, Mars and Pluto at 468 spots each, every 10 degrees between 60 south and 60 north. The Moon grew trees at 8 of them, each up to the count's cap of 50 within 200 m; Mars and Pluto grew none there. Measured in the code, not yet seen in a boot, and not reported by a person.
 - **Cause**: neither the near-tree harvest nor the card bake asks whether a world has air (the far trees draw on Earth only). They go by the ground's colour (`veg_biome_weight`), and the Moon's imagery is grey enough to pass: over two thirds of it scores above the cutoff, and only the height limits (6 m to 1,700 m above the file's `sea_level`) keep most of it bare. Only the card floor (`CardFloor::for_stage`) asks `breathable`.
-- **Fix (planned)**: for the lane that owns the terrain's vegetation: no trees, cards or grass on a world whose `breathable` is false, asked in one place they all share, with a test over every shipped airless world. Check the grass too: it reads the same weight, its caller asks nothing about air either, and it was not measured.
+- **Fix**: `PlanetDef::grows_plants` (`crates/humanity-terrain/src/planet.rs`), true where the world's file says `breathable`, asked by every plant stream before it reads the ground's colour: the near trees, the tree cards baked into the ground, the far trees and the grass, which went by colour alone as the trees did, and the floor that refines the ground for the cards. `docs/design/planet-vegetation.md`, section 2.
+- **Held by**: `crates/humanity-terrain/src/far_trees.rs` `bug_605_nothing_grows_on_a_world_without_air`: one piece of ground on which all four streams grow with air, and none without. Seen red with each stream in turn not asking: 50 near trees, 247 cards, 687,228 far trees and 500 tufts of grass on that one airless piece of ground.
 
 ## BUG-609: a name changed on the website never reached the server, and a name change left half of a person behind (FIXED 2026-12-21, found 2026-12-21, GitHub #87)
 

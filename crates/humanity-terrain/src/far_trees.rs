@@ -172,7 +172,7 @@ fn cell_stream(ix: i64, iy: i64) -> impl FnMut() -> u64 {
 
 /// Build the sheet around `cam_local` (planet-local metres). Returns the
 /// mesh (positions relative to the returned anchor) or None when nothing
-/// grew (open ocean, poles).
+/// grew (open ocean, poles, a world whose air grows no plants).
 pub fn build_far_tree_sheet(
     def: &PlanetDef,
     hm: &PlanetHeightmap,
@@ -183,7 +183,7 @@ pub fn build_far_tree_sheet(
     let sea = def.sea_level.clamp(0.0, 1.0) as f32;
     let range_m = hm.max_meters() - hm.min_meters();
     let cam_dir = cam_local.normalize_or_zero();
-    if cam_dir.length_squared() < 0.5 {
+    if cam_dir.length_squared() < 0.5 || !def.grows_plants() {
         return None;
     }
     // One map-pack snapshot per sheet build (map_ground), with the disc
@@ -476,6 +476,7 @@ pub mod fixtures {
                 terrain_seed: 7,
                 ore_seed: 1,
                 has_water: true,
+                breathable: true,
                 sea_level: 0.5,
                 surface_relief: 0.011,
             )"#,
@@ -526,6 +527,35 @@ mod tests {
         }
         // Anchor is the camera ground point.
         assert!((anchor.length() - def.radius).abs() < 1.0);
+    }
+
+    /// NOTHING GROWS WITHOUT AIR (BUG-605, 2026-12-22): one piece of ground under one colour, first
+    /// with air people can breathe and then without. With it all four plant streams grow, or finding
+    /// nothing without it would prove nothing. The Moon grew trees at 8 of 468 spots: its imagery is
+    /// grey enough for the colour gate, and no stream asked about air.
+    /// Seen red 2026-12-22 with each stream in turn not asking: "without air: near trees, cards, far
+    /// trees, grass", left [50, 0, 0, 0], [0, 247, 0, 0], [0, 0, 687228, 0] and [0, 0, 0, 500].
+    #[test]
+    fn bug_605_nothing_grows_on_a_world_without_air() {
+        use crate::drawn_surface::fixtures::patch_containing;
+        use crate::planet_chunks::{build_patch_mesh, DetailNoise, ElevationSource, TREE_MIN_DEPTH};
+        let hm = land_heightmap();
+        let detail = DetailNoise::new(7);
+        let src = ElevationSource::Heightmap { hm: &hm, detail: &detail, tiles: None, ocean: None };
+        let dir = DVec3::new(0.6, 0.5, 0.4).normalize();
+        // Near trees, tree cards in the ground, far trees, grass.
+        let grown = |def: &PlanetDef| {
+            [
+                crate::planet_chunks::near_tree_instances(def, &src, None, dir, 200.0, 50).len(),
+                build_patch_mesh(def, &src, None, &patch_containing(dir, TREE_MIN_DEPTH)).card_trees as usize,
+                build_far_tree_sheet(def, &hm, None, dir * (def.radius + 500.0)).map_or(0, |(mesh, _)| mesh.vertices.len()),
+                crate::grass::near_grass_instances_at_cover(def, &src, None, dir, 10.0, 0.0, 17, 500, 1.0).len(),
+            ]
+        };
+        let aired = forest_def();
+        assert!(grown(&aired).iter().all(|n| *n > 0), "with air, all four grow: {:?}", grown(&aired));
+        let airless = PlanetDef { breathable: false, ..aired };
+        assert_eq!(grown(&airless), [0; 4], "without air: near trees, cards, far trees, grass");
     }
 
     #[test]

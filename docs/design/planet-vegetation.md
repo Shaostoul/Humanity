@@ -44,7 +44,10 @@ The planet is divided into latitude and longitude cells of `TREE_CELL_RAD` (3.45
 stream from its indices and a fixed salt, and draws exactly six random words per tree, in order,
 before any test. How many trees a cell holds is `near_trees::trees_in_cell`: `TREES_PER_CELL` (800)
 times the forest density, rounded, times the cosine of the cell's latitude, rounded again (so the
-density per square kilometre stays the same toward the poles). Then, per tree:
+density per square kilometre stays the same toward the poles). None of it runs on a world people
+cannot breathe on: `PlanetDef::grows_plants` (its file's `breathable`) is asked first, by the grass and
+the far trees too (BUG-605, 2026-12-22: the Moon's grey ground passed rule 4 in places and grew
+trees). Then, per tree:
 
 1. **Position** from words 0 and 1 (a point inside the cell), as an f64 unit direction.
 2. **Height above sea level** from the terrain's elevation at depth 20, with the map packs' ground

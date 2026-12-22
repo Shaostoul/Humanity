@@ -258,7 +258,8 @@ The `PlanetDef` fields that shape terrain (units and defaults in `planet.rs`):
   (19,900 m over 6,371 km; the old 0.011 exaggerated it about 3.5 times and was removed in
   v0.883.2).
 - `sea_level` (0 to 1 of the height span; overridden when a real grid loads), `has_water`,
-  `breathable` (also turns the tree card floor on).
+  `breathable` (plants grow only where it is true, and the tree card floor is on:
+  `PlanetDef::grows_plants`).
 - `heightmap` and `albedo`: paths under `data/`; absent means synthesized heights and the band
   classifier's colours (`land_color`, `shore_color`, `highland_color`, `mountain_color`,
   `cap_color`, `basin_color`, `polar_cap_latitude`).

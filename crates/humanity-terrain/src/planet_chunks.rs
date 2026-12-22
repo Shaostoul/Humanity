@@ -2147,7 +2147,7 @@ pub fn build_patch_mesh_at_density(
             let t = (tile as usize).min(fp_table.len() - 1);
             crate::card_hull::emit_sprite_card(base, up, side, h, tile, fp_table[t], &hull_table[t], vertices, indices);
         };
-        let want_trees = id.depth >= TREE_MIN_DEPTH;
+        let want_trees = id.depth >= TREE_MIN_DEPTH && def.grows_plants();
         // Spherical point-in-triangle: a direction is inside the patch when
         // it sits on the same side of each edge's great-circle plane as the
         // opposite corner.
@@ -3110,6 +3110,7 @@ pub(crate) mod tests {
                 terrain_seed: 42,
                 ore_seed: 1,
                 has_water: true,
+                breathable: true,
                 sea_level: 0.6286,
                 surface_relief: 0.011,
             )"#,
