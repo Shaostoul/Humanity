@@ -3993,7 +3993,12 @@ sized for its 225 m end vaults.
   (`gen_rules.ron`'s `stack.hangar_m`), 13 m tall (still a proposal), and between the hangars
   19 m strips under the homes' backs for their lifts and pods. Since 2026-12-22 tram lines run along
   the ring under every third cross path (21 on the steel ship, home-grid.md 12.6), and a public
-  stair cell stands over each of their 210 stops (`gen_rules.ron`'s `trams`, `at_tram_stops`).
+  stair cell stands over each of their 210 stops (`gen_rules.ron`'s `trams`, `at_tram_stops`). Since
+  the same day the plan also has the rest of the underside's ways (`underside_ways`, home-grid.md
+  12.5 to 12.9): fire walls along both edges of every hangar hall, a tram line round the ring under
+  Street 19, a road through every hall, a one-way lane under each path without a tram, and at the
+  hub end a lift up the edge wall to each lift to the axis. They show on Maps' ship lineup; none is
+  drawn in the world or can be used yet.
 - **The disc at the stern** (2026-12-19, one disc since 2026-12-20): one still disc past the last
   ring, 4,682 m across and 30 m off it, the bow open (master plan 1.18: one disc a train, so one side
   of the ship always looks out at the stars, a planet or the Sun). Dry by master plan 1.16 (no

@@ -812,6 +812,103 @@ fn ship_gen_a_public_stair_stands_over_every_tram_stop() {
     assert!(now[stair] > 210, "a few stairs stay spread: {}", now[stair]);
 }
 
+/// THE UNDERSIDE'S WAYS FIT TOGETHER (home-grid.md 12.5 to 12.9, 2026-12-22). On each ring of the
+/// steel ship: a fire wall inside each edge of all 36 strips between the 37 hangar halls, leaving
+/// room for two 8 m pods back to back; one road in every hall; the round tram line in the hall
+/// under Street 19, the middle one, clear of its road; and a lane under every cross path without a
+/// tram, 21 aft and 21 fore, turn about, each no wider than its path. The hall roads' limit keeps a
+/// driver's weight within 10% either way round the ring.
+#[test]
+fn ship_gen_the_undersides_ways_fit_together() {
+    let d = data();
+    let p = plan(&d, "steel_ship");
+    let u = &d.rules.underside_ways;
+    for rp in &p.rings {
+        let g = &rp.grid;
+        // Each run of rings of a role on this ring, from the ring's own fore end.
+        let runs = |role: &str| -> Vec<(f64, f64)> {
+            let mut out: Vec<(f64, f64)> = Vec::new();
+            for q in p.parts.iter().filter(|q| q.role == role && q.id.starts_with(&format!("{}.", rp.id))) {
+                let Shape::RingsAlong { x0, pitch_m, count, width_m, r_out, .. } = q.shape else { panic!("{} are rings", q.id) };
+                assert!((r_out - (rp.radius_m + d.rules.stack.deck_m + d.rules.stack.underside_m)).abs() < 1e-9, "{} stands on the underside's floor", q.id);
+                out.extend((0..count).map(|k| (x0 + k as f64 * pitch_m - rp.x0, x0 + k as f64 * pitch_m + width_m - rp.x0)));
+            }
+            out.sort_by(|a, b| a.0.total_cmp(&b.0));
+            out
+        };
+        let near = |a: f64, b: f64| (a - b).abs() < 1e-6;
+        let (halls, strips) = (g.underside_bands(d.rules.stack.hangar_m, true), g.underside_bands(d.rules.stack.hangar_m, false));
+        assert_eq!((halls.len(), strips.len()), (37, 36));
+        let walls = runs("fire_walls");
+        assert_eq!(walls.len(), 72);
+        for (s, w) in strips.iter().zip(walls.chunks(2)) {
+            assert!(near(w[0].0, s.0) && near(w[1].1, s.1), "the strip {s:?} is walled at {w:?}");
+            assert!(w[1].0 - w[0].1 >= 16.0, "two pods fit between {w:?}");
+        }
+        let roads = runs("hall_roads");
+        assert_eq!(roads.len(), 37);
+        for (h, r) in halls.iter().zip(&roads) {
+            assert!(r.0 >= h.0 - 1e-6 && r.1 <= h.1 + 1e-6 && near(r.1 - r.0, u.hall_road_m), "the hall {h:?} has the road {r:?}");
+        }
+        let line = runs("round_line");
+        assert_eq!(line.len(), 1);
+        let street_19 = g.round_path_x(18) + g.round_path_m / 2.0;
+        assert!(near((halls[18].0 + halls[18].1) / 2.0, street_19), "hall 19 is under Street 19");
+        assert!(line[0].0 >= halls[18].0 - 1e-6 && line[0].1 <= roads[18].0, "the round line {line:?} in {:?}, clear of the road {:?}", halls[18], roads[18]);
+        assert!(near(halls[18].1 - line[0].1, 41.0), "41 m of the hall are left");
+        // The lanes.
+        let mut lanes: Vec<(u64, bool)> = Vec::new();
+        for q in p.parts.iter().filter(|q| q.role == "axis_lanes" && q.id.starts_with(&format!("{}.", rp.id))) {
+            let Shape::UnderPaths { width_m, of, paths, .. } = &q.shape else { panic!("{} lie under cross paths", q.id) };
+            assert_eq!(*of, g.blocks);
+            assert!(*width_m <= g.path_around_m, "a lane and its footway, {width_m} m, fit under a path {} m wide", g.path_around_m);
+            lanes.extend(paths.iter().map(|&k| (k, q.id.contains(".aftward."))));
+        }
+        lanes.sort();
+        assert_eq!(lanes.len() as u64 + g.tram_lines(&d.rules), g.blocks, "each cross path has a tram or a lane under it");
+        assert!(lanes.iter().all(|l| l.0 % 3 != 0), "no lane under a tram's path");
+        assert!((0..lanes.len()).all(|i| lanes[i].1 != lanes[(i + 1) % lanes.len()].1), "each lane runs the other way from its neighbours: {lanes:?}");
+        // Driving round the ring at the limit, with the spin and against it.
+        let rim = (d.rules.gravity_m_s2 * rp.radius_m).sqrt();
+        let weight = |kmh: f64| ((rim + kmh / 3.6) / rim).powi(2) - 1.0;
+        assert!(weight(u.hall_road_kmh) <= 0.10 && weight(-u.hall_road_kmh) >= -0.10, "{} and {}", weight(u.hall_road_kmh), weight(-u.hall_road_kmh));
+    }
+    // A ring without trams has none of it.
+    let small = plan(&d, "sector_car");
+    let ways = ["fire_walls", "hall_roads", "round_line", "axis_lanes", "edge_wall_lifts"];
+    assert!(!small.parts.iter().any(|q| ways.contains(&q.role)), "the sector car's underside is a hall and strips alone");
+}
+
+/// THE EDGE WALL'S LIFTS (home-grid.md 12.7, 2026-12-22): at the end where each ring meets the hub,
+/// and no other, one lift beside the foot of every lift to the axis, clear of it and under a metre
+/// off, from the underside's floor to where that lift starts; against the edge wall's inside, within
+/// the 6 m end street, with room to pass.
+#[test]
+fn ship_gen_a_lift_climbs_the_edge_wall_to_each_lift_to_the_axis() {
+    let d = data();
+    let p = plan(&d, "steel_ship");
+    let s = &d.rules.structure;
+    for (ring, end) in [(0, "aft"), (1, "fore")] {
+        let rp = &p.rings[ring];
+        let part = |role: &str| {
+            let here: Vec<&Part> = p.parts.iter().filter(|q| q.role == role && p.ring_of(&q.id) == Some(ring)).collect();
+            assert_eq!(here.iter().map(|q| q.id.as_str()).collect::<Vec<_>>(), [format!("{}.{end}.{role}", rp.id)]);
+            here[0].shape.clone()
+        };
+        let Shape::BarsAround { count, r_out: foot, .. } = part("spoke_lifts") else { panic!("lifts to the axis are bars") };
+        let Shape::Posts { x0, count_along, count_around, phase, width_m, r_in, r_out, .. } = part("edge_wall_lifts") else { panic!("the wall's lifts are posts") };
+        assert_eq!((count_along, count_around, r_in), (1, count, foot), "one beside each, up to its foot");
+        assert!((r_out - (rp.radius_m + d.rules.stack.deck_m + d.rules.stack.underside_m)).abs() < 1e-9, "from the underside's floor");
+        let gap = phase * foot - (s.spoke_lift_width_m + width_m) / 2.0;
+        assert!(gap > 0.0 && gap < 1.0, "{gap} m between the two shafts");
+        let Shape::Ring { x0: w0, x1: w1, .. } = p.parts.iter().find(|q| q.id == format!("{}.{end}.edge_wall", rp.id)).expect("the wall").shape else { panic!("a wall is a ring") };
+        // How far the shaft reaches in from the wall, and what is left of the end street.
+        let (from, to) = if end == "aft" { (w0 - (x0 + width_m / 2.0), w0 - (x0 - width_m / 2.0)) } else { (x0 - width_m / 2.0 - w1, x0 + width_m / 2.0 - w1) };
+        let street = rp.grid.row_x(&d.rules, 0) - (w1 - w0);
+        assert!(from.abs() < 1e-9 && street - to >= 1.5, "the shaft stands {from} to {to} m off the wall in a street of {street} m");
+    }
+}
+
 /// A ring whose blocks three does not divide keeps its lines evenly round, under cross paths; a
 /// ring with more stops than stairs gives every line its middle stops first; a small ring has none.
 #[test]

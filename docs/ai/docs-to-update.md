@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-22, "The underside's ways: fire walls, roads, lanes, the round tram line, the edge wall's lifts" (ship generator, home-grid.md 12.5 to 12.9)
+
+What a person sees: on the Maps page's ship lineup, five new parts named on the underside and at the
+rings' hub ends. Nothing of them can be walked or driven yet. New for modders: `gen_rules.ron`'s
+`underside_ways`. Updated in the commit: ship-generator.md, home-grid.md sections 12.7 and 14,
+FEATURES.md, the modder guide ship-and-home.md and its Library copy. Out of date: nothing known.
+
 ### 2026-12-22, "The ring's far side shows its homes and gardens" (ship generator rung 3b)
 
 What a person sees: looking up and round the ring from home, the far side is a town of homes and

@@ -406,6 +406,26 @@ pub struct TramRules {
     pub width_m: f64,
 }
 
+/// The underside's other ways on the rings with trams (home-grid.md sections 12.5 to 12.9). The
+/// data's comments say where each number comes from.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UndersideWays {
+    /// The fire walls along both edges of every hangar hall.
+    pub fire_wall_m: f64,
+    /// The strip of the middle hall the round tram line takes.
+    pub round_line_m: f64,
+    /// The road along the edge of every hall, both its lanes, and its speed limit.
+    pub hall_road_m: f64,
+    pub hall_road_kmh: f64,
+    /// A lane under a cross path without a tram, the footway beside it, and its speed limit.
+    pub axis_lane_m: f64,
+    pub axis_footway_m: f64,
+    pub axis_lane_kmh: f64,
+    /// The shafts up the edge wall to the lifts to the axis.
+    pub edge_lift_m: f64,
+}
+
 /// Power and heat per sector ring.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -493,6 +513,7 @@ pub struct GenRules {
     pub hull_materials: Vec<HullMaterial>,
     pub structure: StructureRules,
     pub trams: TramRules,
+    pub underside_ways: UndersideWays,
     pub power: PowerRules,
     pub air: AirRules,
     pub discs: DiscRules,
@@ -663,6 +684,9 @@ pub enum Shape {
     /// `count` bars spaced evenly round the axis, each running `x0` to `x1` along it and `r_in` to
     /// `r_out` out from it, `width_m` across: stringers, cross paths, tram lines, spokes, spoke lifts.
     BarsAround { x0: f64, x1: f64, r_in: f64, r_out: f64, count: u64, width_m: f64 },
+    /// Bars under some of a ring's `of` cross paths, `paths` counted round from the lowest (0), each
+    /// `x0` to `x1` along the axis: the underside's lanes, between the tram's lines.
+    UnderPaths { x0: f64, x1: f64, r_in: f64, r_out: f64, width_m: f64, of: u64, paths: Vec<u64> },
     /// Posts `width_m` square from `r_in` to `r_out`, `count_around` evenly round the axis (the
     /// first `phase` radians round from the cut plane, the way the floor's cells are counted) and
     /// `count_along` along it, `pitch_m` apart, the first centred on `x0`: a band roof's columns.

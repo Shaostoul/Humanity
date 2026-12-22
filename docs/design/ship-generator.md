@@ -273,13 +273,32 @@ the structural solver or the operator to correct).
      the one before it where a park or another shared cell stands there. The other shared cells do
      not move for them; 8 of the ring's 218 stairs stay evenly spread. A ring whose blocks three does
      not divide takes the largest number under three that does. The lines are the superstructure's
-     transit line (mothership-superstructure.md, M2). Not yet: the stops, the cars, the round line.
+     transit line (mothership-superstructure.md, M2). Not yet: the stops and the cars.
+   - **The underside's other ways** (home-grid.md 12.5 to 12.9; built 2026-12-22 as parts of the plan,
+     `gen_rules.ron`'s `underside_ways`), on the rings that have trams:
+     - a 3-hour **fire wall** round the ring along both edges of every hangar hall, so each hall and
+       each strip of pods is a compartment of its own: 72 walls a ring on the steel ship
+       (`fire_walls`);
+     - the **round tram line** in a 14 m strip along the fore edge of the middle hall, under Street
+       19 (`round_line`), which leaves 41 m of that hall;
+     - a **road** through every hall along its edge, 7.3 m wide, 37 a ring (`hall_roads`), its limit
+       25 km/h, where the spin makes a driver 9.5% heavier one way and 9% lighter the other;
+     - a one-way **lane** with a footway under each cross path that has no tram, 42 a ring, 21
+       running aft and 21 fore, turn about (`axis_lanes`, `RingGrid::axis_lanes`), 40 km/h.
+     They show on the Maps page's ship lineup. They are not drawn in the world, since nobody can
+     stand on the underside outside their own pod yet; when that opens they are drawn as members
+     (`drums.ron`'s `members`) and the walls get their doors and shutters (home-grid.md 12.5).
 5. **Lifts.**
    - **One per cell,** from the house down to the underside (home-grid.md section 4).
    - **Shared:** a helix ramp every so many blocks, and freight lifts at the landings sized for
      16 x 10 x 7.8 m, 250 t loads (home-grid.md sections 7 and 8).
    - **Spoke lifts** in each end cap, from the floor to the axis: four a cap at Drum 1
      (ship-geometry.md section 4). The count is judgement, scaled with the cap's size.
+   - **Edge wall lifts** (home-grid.md 12.7; built 2026-12-22, `edge_wall_lifts`): on a ring with a
+     glass roof the lifts to the axis start at the edge wall's top, so at the end where the ring
+     meets its hub a shaft 3 m square climbs the wall's inside from the underside to the foot of
+     each, beside it: 18 a ring on the steel ship, in the end street, which keeps 2.4 m to pass.
+     Not yet drawn in the world, as the lifts to the axis are not.
    - **Spoke length:** 250 m at Drum 1 and 7.77 km at the 1,000,000 module (derived). The car's
      speed is data, and the ride time follows from it.
 6. **Hubs.** The still part between the two rings of a pair: 60 m across and 40 m long at the

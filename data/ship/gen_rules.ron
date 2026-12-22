@@ -249,6 +249,35 @@
     //                      under a cross path is about 8 m
     trams: (from_radius_m: 1000.0, every_cross_paths: 3, stop_every_pairs: 4, width_m: 5.9),
 
+    // THE UNDERSIDE'S OTHER WAYS (home-grid.md sections 12.5 to 12.9), on the rings that have trams.
+    //   fire_wall_m     a 3-hour fire wall this thick runs round the ring along each edge of every
+    //                   hangar hall, from the underside's floor to the deck, so each hall and each
+    //                   strip of pods between two halls is its own compartment. 0.3 is judgement:
+    //                   the 25 cm of concrete a 4-hour wall needs at most, and its finish.
+    //   round_line_m    the strip of the middle hall given to the one tram line round the ring: two
+    //                   tracks and a platform either side. The berths beside it are that much shorter.
+    //   hall_road_m     a road along the edge of every hall, round the ring: two lanes of 3.66 m
+    //                   (12 feet, an industrial street's), so a walking mech 7 m wide fits by itself.
+    //   hall_road_kmh   its limit. Driving round the ring changes your weight: 25 km/h is 9% heavier
+    //                   one way and 9% lighter the other; the planning rule is 10% at most.
+    //   axis_lane_m     a lane along the ring under each cross path without a tram, one way, each the
+    //   axis_footway_m  other way from the last, with a footway this wide beside it; together they
+    //                   must fit under a cross path (about 8 m).
+    //   axis_lane_kmh   its limit: along the ring your weight never changes, so the road sets it.
+    //   edge_lift_m     a lift shaft this wide each way (a 1,600 kg car, 1.4 x 2.4 m, and its walls)
+    //                   up the inside of the edge wall at the end where the ring meets the hub, one
+    //                   beside the foot of each lift to the axis, from the underside to that lift.
+    underside_ways: (
+        fire_wall_m: 0.3,
+        round_line_m: 14.0,
+        hall_road_m: 7.3,
+        hall_road_kmh: 25.0,
+        axis_lane_m: 3.66,
+        axis_footway_m: 4.0,
+        axis_lane_kmh: 40.0,
+        edge_lift_m: 3.0,
+    ),
+
     // POWER AND HEAT (master plan 3.18.1 and 3.18.4; ring-power.js), per sector ring of 496 homes:
     // near a star with sunlight piped in, all-on and on average; and with the mirrors lost, the
     // gardens under lamps (homes all-on 10.9 MW, the gardens' crop light 15.6, services 0.5 and 0.57),

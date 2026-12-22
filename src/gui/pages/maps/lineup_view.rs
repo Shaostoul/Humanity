@@ -282,6 +282,8 @@ fn cut_rects<'a>(plan: &'a ShipPlan, data: &'a GenData, m_per_px: f64) -> Vec<Cu
                 }
             }
             Shape::FrontBars { .. } => {}
+            // The underside's lanes lie beside the tram line the cut runs along, under other paths.
+            Shape::UnderPaths { .. } => {}
             Shape::RingsAlong { x0, pitch_m, count, width_m, r_in, r_out } => {
                 if width_m < min_m || count > MAX_REPEATS {
                     continue;

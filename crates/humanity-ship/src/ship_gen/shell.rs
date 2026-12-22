@@ -1439,7 +1439,7 @@ impl Shell {
                 }
                 // Members (rung 4: drawn below when drums.ron names their role), paths and cores
                 // (rung 2).
-                Shape::FrontBars { .. } | Shape::RingsAlong { .. } | Shape::BarsAround { .. } | Shape::Posts { .. } | Shape::Arches { .. } | Shape::CellCores { .. } => {}
+                Shape::FrontBars { .. } | Shape::RingsAlong { .. } | Shape::BarsAround { .. } | Shape::UnderPaths { .. } | Shape::Posts { .. } | Shape::Arches { .. } | Shape::CellCores { .. } => {}
             }
         }
         let mut surfaces = resolve_coplanar_faces(surfaces);

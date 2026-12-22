@@ -162,6 +162,18 @@ impl RingGrid {
         self.blocks / self.tram_every(rules)
     }
 
+    /// The lanes along the ring on the underside's floor (home-grid.md 12.9): one under every cross
+    /// path without a tram line, as (cross path, does it run aft). Each runs one way, the other way
+    /// from the one before it (an odd number of lanes leaves the last and the first alike). None on
+    /// a ring without trams.
+    pub fn axis_lanes(&self, rules: &GenRules) -> Vec<(u64, bool)> {
+        if self.tram_lines(rules) == 0 {
+            return Vec::new();
+        }
+        let every = self.tram_every(rules);
+        (0..self.blocks).filter(|p| p % every != 0).enumerate().map(|(i, p)| (p, i % 2 == 0)).collect()
+    }
+
     /// The row pairs a tram line stops under, the middle ones first (`trams.stop_every_pairs`).
     fn stop_pairs(&self, rules: &GenRules) -> Vec<u64> {
         let (mid, n) = (self.mid_pair(), rules.trams.stop_every_pairs);

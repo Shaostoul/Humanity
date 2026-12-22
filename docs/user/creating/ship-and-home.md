@@ -457,6 +457,14 @@ on the Maps page's **Compare ships** view. Its sections:
   Street's first; 0 for no tram. `stop_every_pairs` (4): each line stops under the middle of the ring
   and every fourth pair of rows outward. `width_m` (5.9 m): a line's two tracks. A public stair
   stands over each stop: the kind in `shared_cells` that says `at_tram_stops: true`.
+- `underside_ways`: what else runs under the floor of the rings that have trams. `fire_wall_m` (0.3):
+  how thick the fire walls along both edges of every hangar hall are. `round_line_m` (14): the strip
+  of the middle hall that the one tram line round the ring takes. `hall_road_m` (7.3) and
+  `hall_road_kmh` (25): the road through every hall and its speed limit; faster than that round the
+  ring and you grow noticeably heavier one way and lighter the other. `axis_lane_m` (3.66),
+  `axis_footway_m` (4) and `axis_lane_kmh` (40): the one-way lane under each path without a tram, the
+  footway beside it and its limit; the two widths together must fit under a path, about 8 m.
+  `edge_lift_m` (3): how wide the lift shafts up the end wall are, one beside each lift to the axis.
 - `hull_materials`: what a hull can be made of, each with the stress it is allowed to take
   (`working_mpa`) and its weight (`density_kg_m3`). An order picks one by its `id`.
 - `structure`: the steel that holds the ship together, the glass roof's included (below).
