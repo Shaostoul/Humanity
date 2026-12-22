@@ -48,6 +48,20 @@ say otherwise: an admin guide or help topic that lists Server Settings > Channel
 a person's role sets their message length everywhere (none found in docs/user/, docs/admin/ or
 data/help/ on 2026-12-21).
 
+### 2026-12-21, "Simplified Chinese: a translation that knows its English" (words-i18n.md section 9)
+
+What a person sees: choosing 简体中文 shows most of the app and the website in Chinese; a line AI
+translated the language, no native speaker has checked it all, with a button to the Bugs page for a
+correction, sits beside the choice in the first run and in Settings; a line whose English has
+changed shows the new English until it is translated again. For whoever writes English words:
+nothing to do. A changed or deleted line never fails a check over the Chinese;
+`node scripts/i18n-translate.js status` says how many are outdated. Updated in the commit:
+words-i18n.md, FEATURES.md, SELF-HOSTING.md (the `/data/` compression), the modder guide
+translations.md and their Library copies. The longer texts (the dictionary, the help beside each page,
+the how-tos) are Chinese too, as files under `data/i18n/zh/` (words-i18n.md section 10; how-to.md's
+Languages line). Task labels and note tags now split on the Chinese commas as well. Out of date: none
+found (no other guide names the languages).
+
 ### 2026-12-21, "The homesteads' gardens differ plot to plot, and dissolve between their levels" (home-grid.md 13.6 rungs 1 and 3)
 
 What a person sees: the twelve homesteads no longer share one garden. Each is dealt a kitchen

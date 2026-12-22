@@ -935,6 +935,8 @@
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.text();
       })
+      // Its translated sections, where someone made them (web/shared/i18n.js `texts`).
+      .then(function(text) { return window.i18n ? window.i18n.texts('library/' + doc.file, text) : text; })
       .then(function(text) {
         docCache[doc.file] = text;
         // Guard against a slow fetch landing after the reader moved on.
@@ -1239,6 +1241,7 @@
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       })
+      .then(function(j) { return window.i18n ? window.i18n.texts('library/index.json', j) : j; })
       .then(function(j) {
         manifest = j;
         renderTagBar();

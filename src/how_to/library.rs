@@ -30,6 +30,8 @@ pub struct Loaded {
     pub findings: Vec<Finding>,
     /// False when the review's hash no longer matches the words: show "Changed since it was checked".
     pub review_current: bool,
+    /// The words shown are a translation (data/i18n/<code>/how_to/...): the review is the English's.
+    pub translated: bool,
 }
 
 /// A file the checker refused.
@@ -50,6 +52,8 @@ pub struct Library {
     pub problems: Vec<String>,
     /// How long the load took, milliseconds (the startup budget).
     pub load_ms: f32,
+    /// The language it was read in: the page reads it again when the person chooses another.
+    pub language: &'static str,
     /// Names for the ids a how-to names, read with it so the page shows words, not ids: items
     /// (items.csv), skills (skills.csv), Curriculum topics, Library documents by slug, and
     /// jurisdictions (data/laws/laws.json, for "Only in Washington").
@@ -79,18 +83,24 @@ pub struct Locale {
 /// resolved.
 pub type Pages = HashMap<String, Vec<String>>;
 
+/// One of the page's own files, in the person's language where it is translated.
+fn in_language<T: serde::de::DeserializeOwned>(data_dir: &Path, file: &str) -> Result<T, String> {
+    let bytes = std::fs::read(data_dir.join(file)).map_err(|e| e.to_string())?;
+    serde_json::from_slice(&humanity_core::i18n_texts::json(file, &bytes)).map_err(|e| e.to_string())
+}
+
 impl Library {
     /// Read and check everything under `data_dir/how_to/`.
     pub fn load(data_dir: &Path, pages: Option<Pages>) -> Library {
         let t0 = std::time::Instant::now();
         let dir = data_dir.join("how_to");
-        let mut lib = Library::default();
+        let mut lib = Library { language: humanity_core::i18n::language(), ..Default::default() };
         // The website reads the same two files (web/pages/how-to-app.js; tests/page_parity_lint.rs).
-        match std::fs::read(data_dir.join("how_to/categories.json")).map_err(|e| e.to_string()).and_then(|b| serde_json::from_slice::<CategoriesFile>(&b).map_err(|e| e.to_string())) {
+        match in_language::<CategoriesFile>(data_dir, "how_to/categories.json") {
             Ok(f) => lib.categories = f.categories,
             Err(e) => lib.problems.push(format!("data/how_to/categories.json: {e}")),
         }
-        match std::fs::read(data_dir.join("how_to/planned.json")).map_err(|e| e.to_string()).and_then(|b| serde_json::from_slice::<PlannedFile>(&b).map_err(|e| e.to_string())) {
+        match in_language::<PlannedFile>(data_dir, "how_to/planned.json") {
             Ok(f) => lib.planned = f.planned,
             Err(e) => lib.problems.push(format!("data/how_to/planned.json: {e}")),
         }
@@ -119,7 +129,15 @@ impl Library {
                     let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap_or_default();
                     let hash = super::canonical::hash(&json).unwrap_or_default();
                     let review_current = !findings.iter().any(|f| f.code == Code::ReviewHashStale);
-                    lib.how_tos.push(Loaded { file: rel, how_to, hash, findings, review_current });
+                    // The check and the hash are of the English, the words a reviewer read; what is
+                    // shown is the person's language laid over it (humanity_core::i18n_texts).
+                    let theirs = match humanity_core::i18n_texts::json(&format!("how_to/{rel}"), &bytes) {
+                        std::borrow::Cow::Owned(theirs) => serde_json::from_slice(&theirs).ok(),
+                        std::borrow::Cow::Borrowed(_) => None,
+                    };
+                    let translated = theirs.is_some();
+                    let how_to = theirs.unwrap_or(how_to);
+                    lib.how_tos.push(Loaded { file: rel, how_to, hash, findings, review_current, translated });
                 }
                 _ => lib.refused.push(Refused { file: rel, findings }),
             }

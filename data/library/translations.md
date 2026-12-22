@@ -1,9 +1,10 @@
 # Translating HumanityOS
 
-**Checked against the code 2026-12-11:** `crates/humanity-core/src/i18n.rs` (how the desktop app
+**Checked against the code 2026-12-21:** `crates/humanity-core/src/i18n.rs` (how the desktop app
 reads the words), `web/shared/i18n.js` and `scripts/gen-i18n.js` (the website), the Language
 choice in `src/gui/pages/settings.rs`, and `tests/i18n_lint.rs`. The example file below was
-checked against English with the same rules the test uses.
+checked against English with the same rules the test uses. `scripts/i18n-translate.js` (translating
+with the project).
 
 The words you read in HumanityOS (button names, headings, explanations, messages) are kept in
 plain text files, one per language. You can change any of them, or translate the app into a new
@@ -34,10 +35,10 @@ may only go down), and the help topics in `help/topics.json` are not in the word
 | File | Language | Words |
 |---|---|---|
 | `en.json` | English | Every key: the full list, and the fallback for all the others. |
-| `es.json` | Español | About 40 keys so far. |
-| `fr.json` | Français | About 40 keys so far. |
-| `ja.json` | 日本語 | About 40 keys so far. |
-| `zh.json` | 简体中文 | About 40 keys so far. |
+| `es.json` | Español | 39 lines so far. |
+| `fr.json` | Français | 39 lines so far. |
+| `ja.json` | 日本語 | 39 lines so far. |
+| `zh.json` | 简体中文 | Being translated by AI since 2026-12-21. Corrections are welcome. |
 
 Each file is JSON. It begins with a `meta` block, and then groups of keys:
 
@@ -54,6 +55,13 @@ The key `common.save` is the group `common` and, inside it, `save`.
 - `meta.code` is its code, the same as the file's name.
 - `meta.direction` is `ltr` (left to right) or `rtl` (right to left). The website uses it; the
   desktop app does not yet, so a right-to-left language is drawn left to right there.
+- `meta.made_by` is `ai` when AI made the translation. The app then says so beside the language
+  choice. Leave it out of a translation you wrote yourself.
+
+A translation kept by the project also ends with a long `made_from` block. It says which English each
+line was made from, so that when the English changes, the app shows the new English instead of a
+translation that is no longer true. You can ignore it: a line you change yourself keeps showing for
+as long as the English behind it stays the same, and a file of your own needs no such block.
 
 Note: `schemas/locale.toml` in the source code is about real **places** (the town the simulation
 is set in, its climate and soil), not languages. There is no schema file for the word files; the
@@ -124,9 +132,32 @@ computer's own already chosen.
 
 ### Letters from other scripts
 
-The app ships no Chinese, Japanese or Korean fonts. It draws those letters, and any others its own
-fonts lack, with the fonts installed on your computer. If you see empty boxes, install a font for
-that language through your system's settings.
+The app ships fonts for every living writing system, Chinese, Japanese and Korean among them, so a
+translation shows its letters on any computer.
+
+## Correcting a translation
+
+A line that reads wrong is worth telling us, even one word. Two ways:
+
+- **In the app or on the website:** open the **Bugs** page (Settings, beside the language, has a
+  **Correct a translation** button that goes there) and write the words you see and better ones.
+- **In the source code:** `node scripts/i18n-translate.js set zh nav.home "首页"` changes one line and
+  remembers the English it was made from. Before changing many lines, read
+  `data/i18n/translating/zh-terms.json`: the one Chinese word the app uses for each thing.
+
+## Translating with the project
+
+To translate many lines at once, from the source code's folder:
+
+1. `node scripts/i18n-translate.js status` says how much each language has, and how much is outdated
+   (the English changed after the line was translated).
+2. `node scripts/i18n-translate.js batch zh --out my-batch` writes what is missing or outdated into text
+   files: a number, the key and the English on each line.
+3. Write a file with the same name ending in `.zh.txt` beside each: the number, `|`, and your words.
+4. `node scripts/i18n-translate.js merge zh my-batch/batch-01.zh.txt` checks each line and puts the good
+   ones in. It names any line that lost a placeholder or a mark.
+
+Put your language's code in place of `zh`.
 
 ## Checking your file
 
@@ -140,6 +171,9 @@ In the source code, the project's checks look at every word file:
 - `tests/i18n_lint.rs` (run by `just lints`) refuses a word file whose `meta.code` is not its file
   name, that has no `meta.language`, that holds a key English no longer has, or that uses a
   `{{placeholder}}` the English does not.
+- `scripts/tests/i18n-translate.test.js` (or `node scripts/i18n-translate.js check`) refuses a line that
+  lost a placeholder, a glossary mark, a tag, a line break, or one half of a `.one` / `.other` pair.
+  A line whose English has changed since is outdated, never refused.
 - `scripts/tests/glossary-terms.test.js` refuses a `[[mark]]` naming no glossary entry, or a
   half-written mark.
 - `scripts/tests/i18n-web.test.js` checks the website's copy of English (below), and

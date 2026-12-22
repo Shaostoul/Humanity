@@ -1303,6 +1303,9 @@ snapshots:
 # `just snapshot settings_ai` also renders settings_ai_installed and settings_ai_low_memory,
 # and run side by side their shared settings (the test's AI folder, the pretend free memory)
 # leaked into each other's pictures (2026-11-11: settings_ai.png showed Granite installed).
+#
+# In another language: set HUMANITY_SNAPSHOT_LANG to its code (zh) first; the picture is then
+# tests/snapshots/<name>.zh.png (2026-12-21).
 snapshot name:
     @node scripts/snapshot-name.js {{name}}
     node scripts/lib-tests.js snapshot_{{name}} --ignored --test-threads=1 --nocapture

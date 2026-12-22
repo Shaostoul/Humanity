@@ -195,7 +195,9 @@ function reflectA11yPrefs() {
 function applyLanguagePref() {
   var sel = document.getElementById('pref-language');
   if (!sel || !window.i18n || typeof window.i18n.setLanguage !== 'function') return;
-  window.i18n.setLanguage(sel.value).catch(function (e) {
+  // The page is drawn again whole: much of it is built by its scripts as it loads, and those
+  // words would otherwise stay in the language they were built in.
+  window.i18n.setLanguage(sel.value).then(function () { window.location.reload(); }, function (e) {
     console.warn('Language switch failed:', e);
   });
 }
@@ -221,6 +223,8 @@ function reflectLanguagePref() {
   if (lang && [].some.call(sel.options, function (o) { return o.value === lang; })) {
     sel.value = lang;
   }
+  var note = document.getElementById('language-by-ai');
+  if (note) note.hidden = window.i18n.madeBy() !== 'ai';
 }
 
 // ── Extra accessibility toggles (no dedicated module) ─────────────────────

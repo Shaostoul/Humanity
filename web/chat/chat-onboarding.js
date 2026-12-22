@@ -116,6 +116,7 @@ function stepLanguage() {
   return `
     <h2 data-i18n="onboarding.language_title" style="font-size:1.4rem;font-weight:800;color:var(--accent);margin:0 0 var(--space-md)">${obEsc(i.t("onboarding.language_title"))}</h2>
     <p data-i18n="onboarding.language_untranslated" style="font-size:.9rem;line-height:1.65;color:var(--text-secondary);margin:0 0 var(--space-xl)">${i.html("onboarding.language_untranslated")}</p>
+    ${i.madeBy() === 'ai' ? `<p data-i18n="settings.language_by_ai" style="font-size:.9rem;line-height:1.65;color:var(--text-secondary);margin:0 0 var(--space-xl)">${i.html("settings.language_by_ai")}</p>` : ''}
     <div role="group" aria-label="${obEsc(i.t("onboarding.language_title"))}" style="max-width:320px;margin:0 auto">${buttons}</div>
   `;
 }

@@ -1,0 +1,9 @@
+{
+  "about": "The longer texts that live in data files of their own, outside data/i18n/en.json, and which of their fields are words a person reads (docs/design/words-i18n.md, section 10). A translation of data/<file> is data/i18n/<code>/<file>, holding only words. `files` may hold * for any one name; a field is the way to it in the file, * for any one step, ** for any number of them. `node scripts/i18n-translate.js status zh --texts` counts them; `batch`, `merge`, `pairs`, `check` and `set` take `--texts <name>` too. To make another file translatable, add it here and read it through humanity_core::i18n_texts::json (desktop) and i18n.texts (website).",
+  "texts": {
+    "dictionary": { "files": "glossary.json", "fields": ["terms/*/term", "terms/*/definition", "categories/*"] },
+    "help": { "files": "help/topics.json", "fields": ["topics/*/title", "topics/*/body/*"] },
+    "how-to": { "files": "how_to/*/*.json", "fields": ["title", "summary", "for", "tools/*/note", "tools/*/proposed_item", "materials/*/note", "materials/*/proposed_item", "stop_and_call/*/when", "stop_and_call/*/do", "stop_and_call/*/who", "steps/*/text", "steps/*/why/*", "steps/*/detail/*", "steps/*/options/*/label", "steps/*/record/label", "steps/*/record/unit", "steps/*/safety/short", "steps/*/safety/full/*", "problems/*/sign", "problems/*/why", "problems/*/fix", "worked_if/*", "repeat/note"], "not": "^role:" },
+    "how-to page": { "files": "how_to/*.json", "fields": ["words/*", "**/title", "**/line", "**/summary"], "skip": ["how_to/index.json"] }
+  }
+}

@@ -246,6 +246,7 @@
       row-gap: var(--space-xs);
       padding: 0 0 var(--space-md);
     }
+    .setting-row[hidden] { display: none; }
     .setting-label { display: contents; }
     .setting-label > strong, .setting-label > label {
       flex: 0 0 var(--settings-label-width);
@@ -1333,13 +1334,20 @@
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong id="lbl-language">Language</strong>
-            <span>Display language for the interface</span>
+            <strong id="lbl-language" data-i18n="settings.language">Language</strong>
+            <span data-i18n="settings.language_hint">The language the app's words are shown in. Translations are still being written: any word a language does not have yet shows in English.</span>
           </div>
           <select class="setting-select" id="pref-language" aria-labelledby="lbl-language" data-on-change="savePref(); applyLanguagePref();">
             <!-- English here; settings-app.js reflectLanguagePref() adds every other language file, each by its own name (i18n.languages()). -->
             <option value="en">English</option>
           </select>
+        </div>
+        <!-- Shown while the chosen language's words are AI's (its file's meta.made_by): settings-app.js reflectLanguagePref(). -->
+        <div class="setting-row" id="language-by-ai" hidden>
+          <div class="setting-label">
+            <span data-i18n="settings.language_by_ai">AI translated these words, and no native speaker has checked them all. If a line reads wrong, tell us on the Bugs page: the words you see, and better ones.</span>
+          </div>
+          <a class="btn btn-secondary" href="/bugs" data-i18n="settings.language_correct" data-i18n-tip="settings.language_correct_hint" data-tip-desc="Opens the Bugs page, where you can send a line that reads wrong and better words for it.">Correct a translation</a>
         </div>
         <div class="setting-row">
           <div class="setting-label">
@@ -2379,6 +2387,6 @@
 <!-- Audio & Video > Sound levels (2026-11-06): each notification sound's level, kept in this browser. -->
 <script src="/shared/sound-levels.js?v=2"></script>
 <script src="/shared/widgets.js?v=1"></script>
-<script src="/pages/settings-app.js?v=2026122002"></script>
+<script src="/pages/settings-app.js?v=2026122150"></script>
 </body>
 </html>

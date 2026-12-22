@@ -748,7 +748,7 @@ async function submitTask() {
   if (!title) { msg.innerHTML = `<div class="msg-error">${i18n.t('tasks.title_required')}</div>`; return; }
 
   const rawLabels = document.getElementById('f-labels').value.trim();
-  const labelArr = rawLabels ? rawLabels.split(',').map(l => l.trim()).filter(Boolean) : [];
+  const labelArr = rawLabels ? rawLabels.split(/[,\uFF0C\u3001]/).map(l => l.trim()).filter(Boolean) : [];
   // On My tasks the form makes one of my own: kept here, sent sealed to my other
   // devices, nothing to the board (docs/design/tasks.md).
   if (taskKind === 'mine') {

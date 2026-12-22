@@ -42,6 +42,8 @@ pub mod raw_frame;
 /// The one word source: every word a person reads, by key, from data/i18n (was `gui::i18n`).
 #[cfg(feature = "native")]
 pub mod i18n;
+#[cfg(feature = "native")]
+pub mod i18n_texts;
 /// The household permit and a refused build's codes (was in `systems::construction::shared`).
 pub mod build_permission;
 /// The crash-safe file write (was `persistence::write_atomic`).
